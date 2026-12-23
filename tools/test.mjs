@@ -830,7 +830,11 @@ test('Errands start, count, forgive a short stop and finish in order',()=>{
 test('The list of updates is complete and newest first',()=>{
   const order=updates.map(u=>u.version.split('.').reduce((a,b)=>a*1000+ +b,0));
   assert.deepEqual(order,[...new Set(order)].sort((a,b)=>b-a));
-  for(const u of updates)assert.ok(u.changes.length&&u.changes.every(c=>c.trim()));
+  for(const u of updates){
+    assert.ok(u.title.trim()&&u.changes.length);
+    for(const group of u.changes)assert.ok(group.length>1&&group.every(c=>c.trim()),u.version);
+    for(const r of u.numbers||[])assert.equal(r.length,3);
+  }
 });
 test('Sixteen friends start without standing in each other',()=>{
   for(let i=0;i<missions.length;i++){

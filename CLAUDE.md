@@ -14,7 +14,7 @@ Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris
    - fizika, vadība: arī `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`
    - skaņa: arī `node tools/sound_check.mjs`
    - grafika, izvēlnes, liela versija: arī pārlūka tests (`tools/smoke.mjs`, `tools/smoke_run.mjs`). Serverī nav video kartes, tas ir lēns.
-3. Ja izmaiņu jūt spēlētāji, ieraksts `src/updates.js` augšā ar jaunu versijas numuru. Tikai tas, kas šajā versijā tiešām ir.
+3. Ja izmaiņu jūt spēlētāji, ieraksts `src/updates.js` augšā ar jaunu versijas numuru. Raksti, ko spēlētājs redz, dzird vai jūt, ar izmērītiem skaitļiem "bija, ir", un tikai to, kas šajā versijā tiešām ir.
 4. Komits ar repozitorija esošo autoru.
 5. Izlaišana: `node tools/izlaist.mjs`. Atgriešana: `node tools/izlaist.mjs atpakal`.
 

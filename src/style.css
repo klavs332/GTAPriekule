@@ -80,11 +80,21 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #lobbyButton.live{color:var(--gold)}
 #people{position:absolute;right:3px;top:3px;font:700 11px "Segoe UI",sans-serif}
 #garage,#missions,#updates{width:min(92vw,560px)}
-#updateList h2{display:flex;justify-content:space-between;align-items:baseline;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);margin:20px 0 8px}
-#updateList h2:first-child{margin-top:0}
-#updateList small{font-size:13px;color:#c3d3db}
+#updateList details{border-top:1px solid #ffffff1f;padding:12px 0}
+#updateList details:first-child{border-top:0;padding-top:0}
+#updateList summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;cursor:pointer;list-style:none;min-height:28px}
+#updateList summary::-webkit-details-marker{display:none}
+#updateList summary b{font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+#updateList small{font-size:13px;color:#c3d3db;white-space:nowrap}
+#updateList h3{font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:#fff;margin:14px 0 4px}
 #updateList ul{margin:0;padding-left:20px;font-size:15px;line-height:1.5;color:#d4dde2}
 #updateList li{margin:4px 0}
+#updateList table{width:100%;border-collapse:collapse;margin:14px 0 4px;font-size:14px;color:#d4dde2;font-variant-numeric:tabular-nums}
+#updateList th{font-weight:400;color:#c3d3db}
+#updateList th,#updateList td{padding:5px 0 5px 12px;text-align:right;border-bottom:1px solid #ffffff1f}
+#updateList th:first-child,#updateList td:first-child{text-align:left;padding-left:0}
+#updateList td:last-child{color:#fff;font-weight:600}
+#updateList p{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--gold)}
 #pause{position:relative}
 #pause.news::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
 #missions .actions button{min-height:48px}

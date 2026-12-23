@@ -309,10 +309,20 @@ async function run(){
  $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
   // What is new. Someone who has played an earlier version is told once.
   for(const u of updates){
-    const h=document.createElement('h2'),day=document.createElement('small'),list=document.createElement('ul');
-    h.textContent='Versija '+u.version;day.textContent=u.date;h.append(day);
-    list.append(...u.changes.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
-    $('updateList').append(h,list);
+    // The newest one is open, the older ones are a tap away.
+    const box=document.createElement('details'),head=document.createElement('summary');
+    const put=(tag,text,to=box)=>{const e=document.createElement(tag);e.textContent=text;to.append(e);return e};
+    box.open=u===updates[0];box.append(head);put('b',u.title,head);put('small',u.version+(u.date?' · '+u.date:''),head);
+    for(const [group,...lines] of u.changes){
+      put('h3',group);const list=put('ul','');
+      for(const line of lines)put('li',line,list);
+    }
+    if(u.numbers){
+      const table=put('table',''),row=(cells,tag='td')=>{const r=put('tr','',table);for(const c of cells)put(tag,c,r)};
+      row(['','Bija','Ir'],'th');for(const r of u.numbers)row(r);
+    }
+    if(u.tip)put('p','Pamēģini: '+u.tip);
+    $('updateList').append(box);
   }
   let unread=false;
   function toggleUpdates(){
