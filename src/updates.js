@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.4',date:'23.12.2026.',title:'Auto tuvāk īstajiem',changes:[
+  ['Izskats',
+   'BMW ir gaišāk zils, ar jauniem lukturiem, nierēm un 330d uzrakstu',
+   'Golfam ir jauni lukturi un režģis, tumša bufera apakša un uzraksti GOLF un TDI',
+   'Abiem apaļāki spoguļi, izceltas riteņu arkas un ēna tieši zem auto'],
+  ['Kustība',
+   'Virsbūve sasveras līkumos, pietupstas ieskrienoties un nirst bremzējot. Tā ir arī draugu auto'],
+  ['Kas jauns','Šis saraksts tagad rāda, kas bija un kas ir, un vecākās versijas var atvērt ar pieskārienu']
+ ],tip:'ieskrienies un strauji nobremzē, skatoties uz auto no aizmugures.'},
  {version:'1.3',date:'23.12.2026.',title:'Golfs un BMW brauc pa īstam',changes:[
   ['Braukšana',
    'Abi auto vairs neieskrienas kā superauto, bet kā īsti dīzeļi',
