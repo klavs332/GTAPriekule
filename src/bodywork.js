@@ -54,10 +54,12 @@ export function shell(spec){
   let inset=nx*nx*side(y)+nz*nz*(nz<0?front(y):rear(y));
   const k=clamp((y-top+fillet)/fillet,0,1);
   inset+=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
+  // Wheel arches swell towards a crisp lip.
   if(nx>.7)for(const axle of spec.axles){
-   const r=Math.hypot(pz-axle,y-spec.radius);
-   inset-=.019*Math.exp(-(((r-arch)/.055)**2))*clamp((y-.2)*8,0,1);
+   const r=Math.hypot(pz-axle,y-spec.radius)-arch;
+   inset-=(spec.flare??.019)*Math.exp(-((r/(r<0?.055:.11))**2))*clamp((y-.2)*8,0,1);
   }
+  if(spec.relief)inset-=spec.relief(px,pz,y);
   return [px-nx*(inset-off),y,pz-nz*(inset-off),nx,nz];
  }
  const sideS=[];
@@ -92,7 +94,8 @@ function grid(rows,cols,point,skip){
  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
   if(skip?.(i,j))continue;
   const a=i*(cols+1)+j,b=a+1,c=a+cols+1,d=c+1;
-  index.push(a,c,b,b,c,d);
+  // Mirrored diagonals keep both halves of the car alike.
+  if(j<cols/2)index.push(a,c,d,a,d,b);else index.push(a,c,b,b,c,d);
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -114,22 +117,23 @@ export function wallGeometry(body){
   const p=surf(s,y);
   return [sign*p[0],y,p[2],s/length,(y-wallY[0])/(wallY[1]-wallY[0])];
  });
- // Both halves meet at the rear centre: symmetric normals hide the join.
+ // Both halves meet at the rear centre. Their edge normals see faces on one side only,
+ // so take those of the next column and make them symmetric to hide the join.
  const normal=wall.getAttribute('normal');
  for(let k=0;k<=rows;k++)for(const j of [0,cols]){
-  const i=k*(cols+1)+j,y=normal.getY(i),z=normal.getZ(i),l=Math.hypot(y,z)||1;
+  const i=k*(cols+1)+j,from=i+(j?-1:1),y=normal.getY(from),z=normal.getZ(from),l=Math.hypot(y,z)||1;
   normal.setXYZ(i,0,y/l,z/l);
  }
  return wall;
 }
 
 export const deckZ=[-2.3,2.5];
-/** Height of the bonnet or boot lid at x, z. `dome` raises the BMW bonnet between its two creases. */
+/** Height of the bonnet or boot lid at x, z. `dome` raises the bonnet between the two creases placed by `fold`. */
 export function deckHeight({halfWidth,edge,deck,rim,spec},x,z){
  const h=edge(z),u=Math.min(1,Math.abs(x)/halfWidth(z)),smooth=T.MathUtils.smoothstep;
  const rise=smooth(z-rim[0][2],0,spec.nose??.2)*smooth(rim.at(-1)[2]-z,0,spec.lip??.2);
- let y=h+Math.max(0,deck(z)-h)*(1-u**2.5)*rise;
- if(spec.dome&&z<0){const v=.27+(z+2.05)*.3;y+=spec.dome*smooth(z-rim[0][2],0,.16)*smooth(rim.at(-1)[2]-z,0,.2)*(1-smooth(Math.abs(x),v-.035,v+.045))}
+ let y=h+Math.max(0,deck(z)-h)*(1-u**(z>0?spec.crown??2.5:2.5))*rise;
+ if(spec.dome&&z<0){const v=spec.fold[0]+(z+2.02)*spec.fold[1];y+=spec.dome*smooth(z-rim[0][2],0,.16)*smooth(rim.at(-1)[2]-z,0,.2)*(1-smooth(Math.abs(x),v-.02,v+.06))}
  return y;
 }
 /** Bonnet and boot lid. The cabin floor between them stays open. */
@@ -140,7 +144,8 @@ export function deckGeometry(body,from,to){
   const f=i/rows,ease=from<-2?f*f*.45+f*.55:to>2?1-((1-f)**2*.45+(1-f)*.55):f;
   const z=first+(last-first)*ease,w=halfWidth(z),t=j/cols*2-1;
   const u=Math.sign(t)*(1-(1-Math.abs(t))**1.25);
-  const x=w*u,y=deckHeight(body,x,z);
+  // The outer edge tucks under the wing, so that no daylight shows through the seam.
+  const rim=Math.abs(t)===1?.006:0,x=w*u+rim*Math.sign(t),y=deckHeight(body,x,z)-rim;
   return [x,y,z,(x+1)/2,(z-deckZ[0])/(deckZ[1]-deckZ[0])];
  });
 }
@@ -180,7 +185,8 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
  for(const g of [a,b]){g.lineJoin=g.lineCap='round'}
  a.fillStyle=paint;a.fillRect(fromX,fromY,toX-fromX,toY-fromY);
  b.fillStyle='#800000';b.fillRect(fromX,fromY,toX-fromX,toY-fromY);
- const rgb=(gloss,brake=0,lamp=0)=>`rgb(${gloss*255|0},${brake*255|0},${lamp*255|0})`;
+ // Clear glass has gloss 1. Bright trim stops at the paint's .5, so that the blend from a window seal to its pane can be told apart.
+ const rgb=(gloss,brake=0,lamp=0)=>`rgb(${(gloss<1&&!brake&&!lamp?Math.min(gloss,.505):gloss)*255|0},${brake*255|0},${lamp*255|0})`;
  function trace(g,p,close,soft){
   g.beginPath();
   if(!soft){for(const q of p)g.lineTo(...q);if(close)g.closePath();return}
@@ -197,6 +203,8 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
    trace(a,p,close,soft);a.strokeStyle=tint;a.lineWidth=width;a.stroke();
    trace(b,p,close,soft);b.strokeStyle=rgb(gloss);b.lineWidth=width;b.stroke();
   },
+  /** Faint detail in the colour only; the lamp or gloss below it stays. */
+  sketch(p,tint,width){trace(a,p);a.strokeStyle=tint;a.lineWidth=width;a.stroke()},
   disc(x,y,r,tint,gloss=.5,{brake=0,lamp=0,ry=r}={}){
    for(const [g,s] of [[a,tint],[b,rgb(gloss,brake,lamp)]]){g.beginPath();g.ellipse(x,y,r,ry,0,0,2*pi);g.fillStyle=s;g.fill()}
   },
@@ -224,7 +232,7 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
 export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
- m.defines={NO_SNOW:1};
+ m.defines={NO_SNOW:1};m.userData.finish=mask;
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{clouds:{value:radiance},finish:{value:mask},flake:{value:flake},coat:{value:coat},lamps:lights,
@@ -236,6 +244,7 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    ${arches?'if(min(length(body.zy-axles.xz),length(body.zy-axles.yz))<axles.w)discard;':''}
    ${glass?'if(trim.r<.86)discard;':'if(trim.r>=.86&&trim.g+trim.b<.02)discard;'}
    #include <map_fragment>
+   ${glass?'':'float seal=smoothstep(.515,.56,trim.r)*(1.-step(.008,trim.g+trim.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.004,.005),seal);trim.r=mix(trim.r,.27,seal);'}
   `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',`
    vec3 eye=normalize(vViewPosition);
    vec3 r=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
@@ -246,7 +255,7 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    float gloss=trim.r*2.;
    ${glass?`
     outgoingLight=vec3(.012,.018,.02)+env*(.16+.75*f);
-    diffuseColor.a=clamp(.32+.75*f+.25*dot(env,vec3(.33))*step(0.,r.y),0.,.97);
+    diffuseColor.a=clamp(.46+.6*f+.25*dot(env,vec3(.33))*step(0.,r.y),0.,.97);
    `:`
     float metal=flake*(.35+.65*pow(clamp(dot(eye,normal),0.,1.),1.6));
     outgoingLight=outgoingLight*mix(1.,.62+.55*metal,flake)+env*gloss*(coat+.05*flake+.62*f);

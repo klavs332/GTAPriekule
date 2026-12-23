@@ -145,8 +145,12 @@ export async function makeWorld(canvas){
   const spring=(type===0?.003:type===1?.018:.032)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
-  body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1);
+  if(car.body){
+    // The springs move only the body. The wheels stay on the road.
+    body.rotation.set(pitch,-dir,bank,'YXZ');
+    auto.lean(car.body.roll,car.body.pitch,bump*.5);
+  }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1,car.engine?.rpm);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(!drag){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
@@ -155,15 +159,16 @@ export async function makeWorld(canvas){
   if(v>.08)intro=false;
   if(!intro){
     // In a slide look part of the way towards where the car is going.
-    const heading=dir+(winter&&speed>2?car.slip*.55:0);
+    const heading=dir+((winter||car.body)&&speed>2?car.slip*.55:0);
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
   if(cockpit()){
     camera.fov=camera.aspect<1?79:66;
-    camera.position.copy(auto.cockpit).applyQuaternion(body.quaternion).add(body.position);
-    camera.quaternion.copy(body.quaternion);
+    auto.chassis.updateWorldMatrix(true,false);
+    camera.position.copy(auto.cockpit).applyMatrix4(auto.chassis.matrixWorld);
+    camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
     camera.rotateY(-orbit);camera.rotateX(-.07-lift);
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass.

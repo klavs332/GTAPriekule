@@ -2,6 +2,7 @@ import * as T from 'three';
 import {H,clamp} from './height.js';
 import {makeCar} from './cars.js';
 import {winter} from './season.js';
+import {wrap} from './town.js';
 
 export function label(name){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif';
@@ -30,7 +31,7 @@ export function peers(scene){
    if(!p){
     if(built)continue; // one new model a frame keeps the game smooth
     built=true;
-    p={kind:o.kind,name:o.name,auto:makeCar(o.kind,{remote:true}),tag:label(o.name)};
+    p={kind:o.kind,name:o.name,v:o.speed,dir:o.dir,roll:0,pitch:0,auto:makeCar(o.kind,{remote:true}),tag:label(o.name)};
     p.auto.group.rotation.order='YXZ';scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,y=H(x,z),f=Math.sin(dir),g=-Math.cos(dir),body=p.auto.group;
@@ -39,6 +40,12 @@ export function peers(scene){
    if(!body.visible)continue;
    body.position.set(x,y+.027,z);
    body.rotation.set(Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7),-dir,Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68));
+   if(dt>0){
+    // Only poses come over the network, so the lean follows from how they change.
+    const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
+    p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch,0);
+   }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,winter?1:.1);
    const size=clamp(away*.036,.3,4);
    p.tag.position.set(x,y+1.7+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);

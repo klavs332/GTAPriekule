@@ -10,20 +10,23 @@ export const enamel = (color, shine = 18, specular = 0x262626) =>
   new T.MeshPhongMaterial({ color, shininess: shine, specular, side: T.DoubleSide });
 
 // Shared sky reflection with a narrow highlight along the waistline.
-export function lacquer(color, glass = false) {
+// `like` gives mirrors and trims of a detailed car the finish of its panels.
+export function lacquer(color, glass = false, like) {
   const m = enamel(color, glass ? 90 : 68, 0x999999);
-  m.customProgramCacheKey = () => glass ? 'priekule-glass' : 'priekule-paint';
+  m.customProgramCacheKey = () => glass ? 'priekule-glass' : like ? 'priekule-trim' : 'priekule-paint';
   m.onBeforeCompile = shader => {
     shader.uniforms.clouds={value:radiance};
-    shader.fragmentShader = skyShader+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `
+    if (like) shader.uniforms.finish={value:new T.Vector2(like.flake,like.coat)};
+    shader.fragmentShader = skyShader+(like?'uniform vec2 finish;':'')+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 r = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
       float f = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-      float ridge = .055 + .022*sin(r.x*18.) + .037*sin(r.z*35.) + .015*sin(r.x*83.);
+      float ridge = ${like ? '.12' : '.055 + .022*sin(r.x*18.) + .037*sin(r.z*35.) + .015*sin(r.x*83.)'};
       vec3 sky = outdoors(r);
       vec3 env = mix(vec3(.037,.045,.052),sky,smoothstep(ridge-.045,ridge+.05,r.y));
       float streak = smoothstep(.88,.99, dot(r, normalize(vec3(-.25,.4,.7))));
       outgoingLight = ${glass
         ? 'outgoingLight*.38 + env*(.22+.42*f) + .08*streak'
+        : like ? 'outgoingLight*mix(1.,.62+.4*(1.-f),finish.x) + env*(finish.y+.05*finish.x+.6*f)'
         : 'outgoingLight*(.86+.25*r.y) + env*(.085+.43*f) + .1*streak'};
       #include <opaque_fragment>
     `);
@@ -419,7 +422,8 @@ function mirrorGeometry(side){
   return geo.translate(-w/2,-h/2,0);
 }
 
-function dial(maximum, caption, step) {
+function dial(maximum, caption, step, red=maximum*.86) {
+  const revs=caption!=='km/h';
   return paintedLabel(384,384,ctx=>{
     ctx.translate(192,192);
     const depth=ctx.createRadialGradient(0,26,10,0,0,192);
@@ -427,7 +431,7 @@ function dial(maximum, caption, step) {
     depth.addColorStop(.86,'#131416');depth.addColorStop(1,'#030406');
     ctx.fillStyle = depth;ctx.fillRect(-192,-192,384,384);
     ctx.lineWidth=7;ctx.strokeStyle='#a52714';
-    ctx.beginPath();ctx.arc(0,0,180,.09,.78);ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,180,(2*red/maximum-1)*2.34-pi/2,.78);ctx.stroke();
     ctx.lineWidth=2;ctx.strokeStyle='#3d4145';
     ctx.beginPath();ctx.arc(0,0,148,-3.91,.77);ctx.stroke();
     ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -435,18 +439,18 @@ function dial(maximum, caption, step) {
     for (let i=0;i<=maximum;i+=step/5) {
       const a = (2*i/maximum-1)*2.34;
       const big = i%step===0;
-      ctx.strokeStyle=ctx.fillStyle=i>=maximum*.86 ? '#f65c39':'#e5f4ed';
+      ctx.strokeStyle=ctx.fillStyle=i>=red ? '#f65c39':'#e5f4ed';
       ctx.lineWidth = big ? 5 : 2;
       ctx.beginPath(); ctx.moveTo(...at(a,173)); ctx.lineTo(...at(a,big ? 150:162)); ctx.stroke();
       if (big) {
         ctx.font = 'bold 30px Arial';
-        ctx.fillText(maximum===8000?i/1000:i,...at(a,120));
+        ctx.fillText(revs?i/1000:i,...at(a,120));
       }
     }
     ctx.fillStyle='#ffb568';ctx.font='bold 19px Arial';ctx.fillText(caption,0,76);
     ctx.strokeStyle='#596166';ctx.lineWidth=3;ctx.strokeRect(-61,113,122,34);
     ctx.fillStyle='#27180f';ctx.fillRect(-60,114,120,32);
-    ctx.fillStyle='#ff9f4f';ctx.font='bold 26px monospace';ctx.fillText(maximum===8000?'  90°C':'PR 1905',0,131);
+    ctx.fillStyle='#ff9f4f';ctx.font='bold 26px monospace';ctx.fillText(revs?'  90°C':'PR 1905',0,131);
     const reflection=ctx.createLinearGradient(-34,-180,41,169);
     reflection.addColorStop(0,'#b1daff46');reflection.addColorStop(.49,'#acceef18');
     reflection.addColorStop(.51,'#bddfff05');reflection.addColorStop(1,'#97bed200');
@@ -454,7 +458,8 @@ function dial(maximum, caption, step) {
   });
 }
 
-export function buildDash(parent, mats) {
+/** `revs` and `speed` are the ends of the two dials. */
+export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
   const {shadow,red} = mats;
   const dash=assembly(parent), {box,rod,add,line}=dash;
   const {charcoal,black,leather,edge,chrome,pillar,trim,thread}=cabinMaterials();
@@ -535,7 +540,7 @@ export function buildDash(parent, mats) {
     rod(shadow,[point[0],point[1],point[2]-.043],point,.079,64);
     add(new T.TorusGeometry(.0769,.004,12,72),chrome,point);
     add(new T.TorusGeometry(.073,.0014,8,72),trim,[point[0],point[1],point[2]+.002]);
-    add(new T.CircleGeometry(.0725,72),dial(sign<0?8000:220,sign<0?'×1000 rpm':'km/h',sign<0?1000:20),
+    add(new T.CircleGeometry(.0725,72),dial(sign<0?revs:speed,sign<0?'×1000 rpm':'km/h',sign<0?1000:20,sign<0?redline:undefined),
       [point[0],point[1],point[2]+.001]);
     const hand = assembly(dash.group);
     hand.group.position.set(...point);
@@ -599,19 +604,19 @@ export function buildDash(parent, mats) {
   return {wheel:wheel.finish(),needles,group,connectMirrors};
 }
 
-export function contactShadow(parent) {
-  if(typeof document==='undefined')return;
-  const mat = paintedLabel(128,256,ctx=>{
-    const shade=ctx.createRadialGradient(64,128,0,64,128,64);
-    shade.addColorStop(0,'rgba(9,8,12,.87)');
-    shade.addColorStop(.59,'rgba(9,8,12,.67)');
-    shade.addColorStop(1,'rgba(9,8,12,0)');
-    ctx.translate(0,-128);ctx.scale(1,2);
-    ctx.fillStyle=shade;ctx.fillRect(0,64,128,128);
-  });
-  mat.transparent=true; mat.depthWrite=false;
-  const plane=new T.Mesh(new T.PlaneGeometry(2.98,5.84),mat);
-  plane.rotation.x=-pi/2;plane.position.y=.024;
+/** Darkness under the car: nearly black between the sills, gone a hand's width outside them. */
+export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9) {
+  const edge=.34,w=2*(half+edge),l=rear-front+2*edge,m=64,n=128,data=new Uint8Array(m*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<m;i++){
+    const x=Math.max(0,Math.abs((i+.5)/m-.5)*w-half+.26),z=Math.max(0,Math.abs((j+.5)/n-.5)*l-l/2+edge+.30);
+    const t=Math.max(0,1-Math.hypot(x,z)/.6);
+    data.set([9,8,12,205*t*t*(3-2*t)],(j*m+i)*4);
+  }
+  const map=new T.DataTexture(data,m,n);
+  map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
+  const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+  const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
+  plane.rotation.x=-pi/2;plane.position.set(0,.024,(front+rear)/2);
   parent.add(plane);
 }
 
