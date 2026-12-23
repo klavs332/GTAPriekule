@@ -43,6 +43,16 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
 });
+test('Icon and manifest for the home screen come out of the page',async()=>{
+  const file=path.join(dir,'icon.html'),png=Buffer.from('89504e470d0a1a0a00','hex');
+  fs.writeFileSync(file,'<!doctype html><link rel="icon" href="data:image/png;base64,'+png.toString('base64')+'">');
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='http://127.0.0.1:'+s.address().port;
+  try{
+    const r=await fetch(at+'/icon.png');assert.equal(r.headers.get('content-type'),'image/png');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
+    const m=await (await fetch(at+'/manifest.webmanifest')).json();assert.equal(m.display,'standalone');assert.equal(m.icons[0].src,'/icon.png');
+  }finally{await s.stop()}
+  assert.equal((await fetch('http://'+host+'/icon.png')).status,404,'a page without an icon');
+});
 test('Packed files are served, stale ones are not',async()=>{
   const file=path.join(dir,'packed.html'),text='<!DOCTYPE html>'+'ā'.repeat(4000),br=zlib.brotliCompressSync(text);
   const run=async check=>{

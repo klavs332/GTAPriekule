@@ -5,6 +5,7 @@ const read=file=>fs.readFileSync(file,'utf8');
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'},format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
 const html=read('src/index.html')
 .replace('/*CSS*/',()=>read('src/style.css'))
+.replace('/*ICON*/',()=>fs.readFileSync('data/icon.png').toString('base64'))
 .replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'))
 .replace('<!--THREE-->',()=>'<!-- '+read('node_modules/three/LICENSE')+' -->');
 fs.writeFileSync('Priekule.html.tmp',html);

@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Priekule">
 <meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/png;base64,/*ICON*/">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Priekule · Pie stūres</title>
 <!--THREE-->
 <style>/*CSS*/</style>
@@ -69,6 +72,7 @@
     <button id="goMissions">Misijas</button><b>U</b>
     <button id="goGarage">Auto un gadalaiks</button><b>K</b>
     <button id="goUpdates">Kas jauns</button><b>I</b>
+    <button id="goInstall" hidden>Pievienot sākuma ekrānam</button><b id="goInstallKey" hidden></b>
     <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
     <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
     <span>Pilnekrāns</span><b>F</b>
@@ -76,6 +80,14 @@
     <span>Mana vieta Google Street View</span><b>G</b>
    </div>
    <div class="actions"><button id="reset">Uz ceļa</button><button id="goMap">Karte</button><button data-close class="gold">Turpināt</button></div>
+ </div>
+ <div id="install" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p>Pievieno spēli telefonam, un tā atvērsies pa visu ekrānu, bez pārlūka joslām.</p>
+   <ol id="installSteps"></ol>
+   <button id="installNow" class="gold" hidden>Pievienot tagad</button>
+   <div class="actions"><button data-close>Spēlēt pārlūkā</button></div>
+   <small>Vēlāk to atradīsi pauzes izvēlnē.</small>
  </div>
  <div id="lobby" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

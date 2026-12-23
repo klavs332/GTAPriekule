@@ -34,10 +34,16 @@ function load(game){
   const page=fs.readFileSync(game);
   // Files packed from another build, or damaged ones, are ignored.
   const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
-  return {size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
+  // The icon lives in the page, so there is no extra file to install.
+  const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
+  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
     br:packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
+
+// Lets phones keep the game on the home screen and open it without the browser around it.
+const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'Priekule pie stūres',short_name:'Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
+  icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
 export function createServer({game,trustProxy=false,tick=66}){
   const page=load(game);
@@ -51,6 +57,8 @@ export function createServer({game,trustProxy=false,tick=66}){
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
+    if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
+    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
     const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');

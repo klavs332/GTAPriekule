@@ -9,6 +9,7 @@ import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
+import {setupInstall} from './install.js';
 import {network,newRoom,roomCode} from './net.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -80,7 +81,7 @@ async function run(){
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();idleSince=0;
    $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
-   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';
+   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
    $('hud').hidden=!!name;
    if(name==='compare')pair.open();
    if(name==='map'){
@@ -483,8 +484,12 @@ async function run(){
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
  announce();
+ const installable=setupInstall(()=>{if(paused==='install')panel('')});
+ $('goInstall').onclick=()=>panel('install');
  frame(0);simulation.reset();
  if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
+ // Once, and never in the way of an invitation.
+ else if(installable&&read('ekrans')===null){save('ekrans','redzets');setTimeout(()=>{if(!paused)panel('install')},200)}
 }
 function fail(error){
  $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;

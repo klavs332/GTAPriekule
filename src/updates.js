@@ -12,6 +12,7 @@ export const updates=[
    'Abiem apaļāki spoguļi, izceltas riteņu arkas un ēna tieši zem auto'],
   ['Kustība',
    'Virsbūve sasveras līkumos, pietupstas ieskrienoties un nirst bremzējot. Tā ir arī draugu auto'],
+  ['Telefonā','Spēli var pievienot sākuma ekrānam, un tad tā atveras pa visu ekrānu. Pamācība parādās pirmajā reizē un ir pauzes izvēlnē'],
   ['Kas jauns','Šis saraksts tagad rāda, kas bija un kas ir, un vecākās versijas var atvērt ar pieskārienu']
  ],tip:'ieskrienies un strauji nobremzē, skatoties uz auto no aizmugures.'},
  {version:'1.3',date:'23.12.2026.',title:'Golfs un BMW brauc pa īstam',changes:[

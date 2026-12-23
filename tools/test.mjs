@@ -27,7 +27,8 @@ const bundle=await build({
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
     export {move} from './dynamics.js';
-    export {updates} from './updates.js';`},
+    export {updates} from './updates.js';
+    export {platform} from './install.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
@@ -36,7 +37,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  specs,move,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -826,6 +827,14 @@ test('Errands start, count, forgive a short stop and finish in order',()=>{
   assert.ok(finish());assert.equal(e.time,time,'smoking does not cost time');
   assert.ok(e.next());assert.equal(e.i,1);assert.ok(finish());assert.equal(e.next(),false);
   assert.equal(e.total,time);e.stop();assert.equal(e.step(1,at(missions[0])),'');
+});
+test('Home screen steps fit the browser that is open',()=>{
+  const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ',android='Mozilla/5.0 (Linux; Android 15; Pixel 8';
+  assert.equal(platform(iphone+'Version/18.5 Mobile/15E148 Safari/604.1',5),'apple');
+  assert.equal(platform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.5 Safari/605.1.15',5),'apple','iPad');
+  assert.equal(platform(iphone+'Mobile/15E148 Instagram 390.0',5),'apple-inside');
+  assert.equal(platform(android+') AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36',5),'android');
+  assert.equal(platform(android+'; wv) AppleWebKit/537.36 Version/4.0 Chrome/143.0 Mobile [FBAN/FB4A]',5),'android-inside');
 });
 test('The list of updates is complete and newest first',()=>{
   const order=updates.map(u=>u.version.split('.').reduce((a,b)=>a*1000+ +b,0));
