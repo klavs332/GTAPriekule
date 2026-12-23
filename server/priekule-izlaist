@@ -1,0 +1,50 @@
+#!/bin/sh
+# Vienīgais, ko izlaišanas komanda drīkst darīt ar root tiesībām. Uzstāda server/atlauja.sh.
+#   priekule-izlaist            nomaina dzīvo spēli ar sagatavoto būvi
+#   priekule-izlaist atpakal    samaina dzīvo un iepriekšējo versiju vietām
+# Ceļi ir ierakstīti te, lai izsaucējs tos nevar mainīt.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin; export PATH; umask 022
+USER_NAME=klavs
+SRC=/home/klavs/GTAPriekule/.work/izlaide/.work/vps
+DIR=/opt/priekule; NEW=/opt/priekule.jauna; PREV=/opt/priekule.ieprieksejais
+URL=http://127.0.0.1:3090
+[ "$(id -u)" = 0 ] || { echo "Vajag root."; exit 1; }
+exec 9>/run/priekule-izlaist.lock; flock -n 9 || { echo "Izlaišana jau notiek."; exit 1; }
+
+# Serverim jāatdod tieši šī lapa, ne tikai jāatbild.
+alive(){
+  i=0
+  while [ $i -lt 20 ]; do
+    if curl -fsS -m 20 "$URL/" 2>/dev/null | cmp -s - "$DIR/Priekule.html"; then return 0; fi
+    i=$((i+1)); sleep 1
+  done
+  return 1
+}
+swap(){ rm -rf "$NEW"; mv "$DIR" "$NEW"; mv "$PREV" "$DIR"; mv "$NEW" "$PREV"; systemctl restart priekule; }
+
+case "${1:-}" in
+atpakal)
+  [ -d "$PREV" ] || { echo "Iepriekšējās versijas nav."; exit 1; }
+  swap; alive || { echo "Iepriekšējā versija neatbild, atstāju pašreizējo."; swap; exit 1; }
+  echo "Atgriezta iepriekšējā versija."; exit 0;;
+'') ;;
+*) echo "Nezināma darbība."; exit 1;;
+esac
+
+rm -rf "$NEW"; mkdir -m 755 "$NEW"
+for f in server.mjs Priekule.html Priekule.html.gz Priekule.html.br; do
+  # Lasa ar lietotāja tiesībām, lai saite uz svešu failu neko neatklātu.
+  timeout 60 runuser -u "$USER_NAME" -- cat "$SRC/$f" > "$NEW/$f"
+done
+[ "$(stat -c %s "$NEW/Priekule.html")" -gt 1000000 ] && gzip -dc "$NEW/Priekule.html.gz" | cmp -s - "$NEW/Priekule.html" ||
+  { echo "Būve ir bojāta, dzīvā spēle nav mainīta."; rm -rf "$NEW"; exit 1; }
+if cmp -s "$NEW/Priekule.html" "$DIR/Priekule.html" && cmp -s "$NEW/server.mjs" "$DIR/server.mjs"; then
+  rm -rf "$NEW"; echo "Šī versija jau ir dzīvajā."; exit 0
+fi
+rm -rf "$PREV"; mv "$DIR" "$PREV"; mv "$NEW" "$DIR"; systemctl restart priekule
+if alive; then echo "Izlaists."; exit 0; fi
+echo "Jaunā versija neatbild, atgriežu iepriekšējo."
+swap; rm -rf "$PREV" # bojāto nekad nepiedāvā kā iepriekšējo
+alive || echo "Arī iepriekšējā neatbild: journalctl -u priekule -n 30"
+exit 1
