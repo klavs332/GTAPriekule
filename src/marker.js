@@ -8,7 +8,7 @@ import {missions,NEAR} from './missions.js';
 function friend(){
  const g=new T.Group(),paint=color=>new T.MeshStandardMaterial({color,roughness:.85});
  const jeans=paint(0x27374f),shirt=paint(0x7d2a24),skin=paint(0xd9a583),hair=paint(0x4a3424),beer=paint(0xe0a02c),foam=paint(0xfff6df);
- const part=(geometry,material,x,y,z,turn=0)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.rotation.z=turn;m.castShadow=true;g.add(m);return m};
+ const part=(geometry,material,x,y,z,turn=0)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.rotation.z=turn;m.castShadow=m.userData.moves=true;g.add(m);return m};
  const limb=(r,l)=>new T.CapsuleGeometry(r,l,3,8);
  for(const s of [-1,1])part(limb(.085,.68),jeans,s*.1,.43,0);
  const torso=part(limb(.19,.36),shirt,0,1.13,0);torso.scale.z=.72;
@@ -17,7 +17,7 @@ function friend(){
  part(limb(.055,.5),shirt,-.27,1.08,0,-.18);
  // The raised arm turns at the shoulder and carries the glass.
  const arm=new T.Group();arm.position.set(.22,1.34,0);g.add(arm);
- const hold=(geometry,material,x,y)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,0);m.castShadow=true;arm.add(m)};
+ const hold=(geometry,material,x,y)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,0);m.castShadow=m.userData.moves=true;arm.add(m)};
  hold(limb(.055,.46),shirt,0,.24);hold(new T.SphereGeometry(.06,8,6),skin,0,.54);
  hold(new T.CylinderGeometry(.052,.042,.17,10),beer,0,.67);hold(new T.CylinderGeometry(.056,.054,.045,10),foam,0,.77);
  const name=label('Gatis');name.position.y=2.55;name.scale.set(.5*name.userData.aspect,.5,1);g.add(name);
@@ -35,7 +35,7 @@ export function markers(scene){
  const gatis=friend(),group=new T.Group();
  group.add(ring,column);group.visible=gatis.group.visible=false;scene.add(group,gatis.group);
  {
-  const m=missions[2];
+  const m=missions.at(-1);
   search:for(let r=5;r<10;r+=1)for(let a=0;a<12;a++){
    const x=m.x+Math.sin(a*.524)*r,z=m.z-Math.cos(a*.524)*r,q=closest(x,z);
    if(blocked(x,z,.8)||q.s&&q.d<q.s.r.w/2+.8)continue;
@@ -55,7 +55,7 @@ export function markers(scene){
  function update(dt,i,act,car,height){
   clock+=dt;
   if(i!==shown){
-   shown=i;const m=missions[i];group.visible=!!m;gatis.group.visible=i===2;
+   shown=i;const m=missions[i];group.visible=!!m;gatis.group.visible=!!m&&i===missions.length-1;
    if(m){
     for(let k=0;k<=steps;k++)for(const [j,r] of [[0,NEAR-.7],[1,NEAR]]){
      const a=k/steps*Math.PI*2,x=m.x+Math.sin(a)*r,z=m.z-Math.cos(a)*r;
@@ -70,7 +70,7 @@ export function markers(scene){
    ring.material.opacity=act?.35:.6+.15*Math.sin(clock*3);
   }
   if(gatis.group.visible)gatis.arm.rotation.z=act?-.12+.1*Math.sin(clock*4):-.35+.3*Math.sin(clock*5);
-  if(act==='cig'||act==='joint')owed=Math.min(4,owed+dt*(act==='joint'?6:4));else owed=0;
+  if(act==='cig')owed=Math.min(4,owed+dt*4);else owed=0;
   while(owed>=1){
    owed--;if(puffs.length>=limit)puffs.shift();
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),x=car.x+g*.95+f*.1,z=car.z-f*.95+g*.1;

@@ -36,23 +36,25 @@ function test(){
      release('KeyW');release('KeyD');press('KeyC');run(3);finish('PASSED');return;
    }
    if(mode==='misija'){
-     // All three errands, moved to one spot a short drive from the start.
+     // Both errands, moved to one spot a short drive from the start.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent;
-     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
+     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===2,'errand list');
      el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Brāļu kapi','first errand');
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
      key('Space');run(40);release('Space');check(!el('action').hidden&&el('actionText').textContent==='Uzpīpē','action');
-     run(120);check(el('missionName').textContent==='Pils parks','second errand');
+     run(120);check(el('missionName').textContent==='Pie Gata','second errand');
      check(Number(localStorage.getItem('priekule.misija.0'))>0,'errand record');
-     run(150);check(el('missionName').textContent==='Pie Gata'&&!el('haze').hidden,'third errand and haze');
-     run(170);check(el('mission').hidden&&el('action').hidden&&el('toast').textContent.includes('visas trīs'),'round finished');
+     run(170);check(el('mission').hidden&&el('action').hidden&&!el('haze').hidden&&el('toast').textContent.includes('abas kopā'),'round finished');
      press('KeyU');check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');press('KeyU');
      run(480);check(el('haze').hidden,'haze clears');
-     press('KeyU');el('errands').children[2].click();run(1);check(el('missionName').textContent==='Pie Gata','single errand');
+     press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Pie Gata','single errand');
      press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      finish('PASSED');return;
    }
    if(mode!=='test')return;
+   check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
+   press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');
+   check(el('overlay').hidden&&localStorage.getItem('priekule.versija')!==null,'update seen');
    // Actual control input from the default spawn. Clip the yield sign
    // on Uzvaras iela and make sure a restoration is not counted twice.
    captured(1);key('KeyW');key('KeyA');captured(601);release('KeyA');
@@ -119,6 +121,6 @@ fs.mkdirSync('.work',{recursive:true});
 const page=html.replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 let moved=0;
-const near=page.replace(/x:(654\.8,z:938\.2|-324\.4,z:-184\.1|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-301,z:87'});
-if(moved!==3)throw Error('Errand places changed: update tools/smoke.mjs');
+const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-301,z:87'});
+if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);

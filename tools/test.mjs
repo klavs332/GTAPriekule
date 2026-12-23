@@ -25,7 +25,8 @@ const bundle=await build({
     export {winter} from './season.js';
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
-    export {markers} from './marker.js';`},
+    export {markers} from './marker.js';
+    export {updates} from './updates.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
@@ -34,7 +35,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  between,roomCode,lineUp,missions,errands,from,NEAR,markers,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -757,9 +758,13 @@ test('Errands start, count, forgive a short stop and finish in order',()=>{
   const finish=()=>{for(let i=0;i<200;i++)if(e.step(.1,at(missions[e.i]))==='done')return true;return false};
   const time=e.time;
   assert.ok(finish());assert.equal(e.time,time,'smoking does not cost time');
-  assert.ok(e.next());assert.equal(e.i,1);assert.ok(finish());
-  assert.ok(e.next());assert.ok(finish());assert.equal(e.next(),false);
+  assert.ok(e.next());assert.equal(e.i,1);assert.ok(finish());assert.equal(e.next(),false);
   assert.equal(e.total,time);e.stop();assert.equal(e.step(1,at(missions[0])),'');
+});
+test('The list of updates is complete and newest first',()=>{
+  const order=updates.map(u=>u.version.split('.').reduce((a,b)=>a*1000+ +b,0));
+  assert.deepEqual(order,[...new Set(order)].sort((a,b)=>b-a));
+  for(const u of updates)assert.ok(u.changes.length&&u.changes.every(c=>c.trim()));
 });
 test('Sixteen friends start without standing in each other',()=>{
   for(let i=0;i<missions.length;i++){
@@ -779,7 +784,7 @@ test('Errand places are on open road and can be reached by car',()=>{
     spawn(from(i,start));
     assert.ok([-1.12,0,1.12].every(d=>!blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir))),'start '+i);
     if(i)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
-    showErrand(.1,i,i===2?'beer':'joint',car,700);
+    showErrand(.1,i,missions[i].icon,car,700);
   }
   showErrand(.1,-1,'',car,700);
   // Flood the open ground, two metres at a time, with room for a whole car.

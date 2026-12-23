@@ -64,7 +64,8 @@ export async function makeWorld(canvas){
  const businesses=shops(scene,town,excluded),apartments=flats(scene,town,excluded);
  const yards=verges(scene,town,excluded);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
- const updates=[lights(scene,renderer),ground(scene),vegetation(scene,town.trees,trunks),
+ const land=ground(scene);
+ const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
     businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
@@ -82,9 +83,14 @@ export async function makeWorld(canvas){
  setCar(car.kind);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
  let intro=false,distance=8.8,bob=0,slant=0;
- let sway=0,quality=1,frames=0,totalFrameTime=0;
+ let sway=0,quality=1,held=0,frames=0,totalFrameTime=0;
  const cockpit=()=>mode===1;
- function resize(width=innerWidth,height=innerHeight,scale=devicePixelRatio){
+ // The canvas itself tells its size. An iPhone web app can report the window size
+ // from before a turn, which stretched the picture. Test tools pass a fixed size.
+ let fixed=null;
+ function resize(...size){
+  if(size.length)fixed=size;
+  const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
   const ratio=Math.min(scale,light?1.5:1.65,Math.sqrt((light?900000:2350000)/(width*height)))*quality;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
@@ -117,8 +123,13 @@ export async function makeWorld(canvas){
     frames++;totalFrameTime+=dt;
     if(frames>=60){
       const mean=totalFrameTime/frames;
-      const target=mean>.038?Math.max(light?.5:.63,quality-.13):mean<.018?Math.min(1,quality+.05):quality;
-      if(Math.abs(target-quality)>.001){quality=target;resize()}
+      // Aim for a smooth picture first. After stepping down wait a while before
+      // trying the sharper one again, or the size would swing back and forth.
+      held-=totalFrameTime;
+      let target=quality;
+      if(mean>.0245){target=Math.max(light?.5:.62,quality-(mean>.036?.14:.08));if(target<quality)held=25}
+      else if(mean<.0182&&held<=0)target=Math.min(1,quality+.06);
+      if(Math.abs(target-quality)>.001){quality=target;resize();land.grass(quality>.75)}
       frames=totalFrameTime=0;
     }
   }
@@ -208,5 +219,5 @@ export async function makeWorld(canvas){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;
  }
- return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit};
+ return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
 }

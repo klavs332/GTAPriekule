@@ -70,11 +70,19 @@ try{
     await phone.js("document.getElementById('missionButton').click()");await sleep(300);await phone.shot('7-misijas');
     await phone.js("document.getElementById('allMissions').click()");await sleep(1500);await phone.shot('8-misija-gulus');
     await phone.size(390,760);await sleep(900);await phone.shot('9-misija-stavus');
+    // An iPhone web app may keep telling the old window size after a turn.
+    await phone.js("Object.defineProperty(window,'innerWidth',{get:()=>390});Object.defineProperty(window,'innerHeight',{get:()=>760});0");
+    const fits="(()=>{const c=document.getElementById('scene');return Math.abs(c.width/c.height/(c.clientWidth/c.clientHeight)-1)<.02&&(c.clientWidth>c.clientHeight)})()";
+    await phone.size(780,360);await phone.until(fits,3000);
+    await phone.size(390,760);await phone.until(fits.replace('c.clientWidth>c','c.clientWidth<c'),3000);
+    assert.equal(await phone.js("getComputedStyle(document.querySelector('#touch button')).webkitUserSelect"),'none');
+    assert.ok(await phone.js("document.querySelector('style').textContent.includes('-webkit-user-select:none')"));
     await phone.js("document.getElementById('missionButton').click()");await sleep(300);await phone.shot('10-misijas-stavus');
     await phone.js("document.getElementById('stopMission').click();document.getElementById('lobbyButton').click()");
     host.send(JSON.stringify({t:'m',i:0,s:83.4}));
-    await phone.until("document.getElementById('players').textContent.includes('misijas 1/3')",5000);
+    await phone.until("document.getElementById('players').textContent.includes('misijas 1/2')",5000);
     assert.equal(await phone.js("document.getElementById('players').children.length"),12);await phone.shot('11-istaba');
+    await phone.js("document.getElementById('lobbyButton').click();document.getElementById('goUpdates').click()");await sleep(300);await phone.shot('12-kas-jauns');
   }else if(!seasons){
     assert.equal(await phone.js("matchMedia('(pointer:coarse)').matches"),true);
     await sleep(1200);await phone.shot('2-gulus');say('fps',await phone.fps());

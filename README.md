@@ -45,6 +45,7 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | C | Skats aiz auto, salonā vai no augšas |
 | K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
 | U | Misijas |
+| I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
 | M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
 | V | Parādīt blakus spēles 3D skatu un Google Street View panorāmu vienā no septiņām vietām |
@@ -60,15 +61,17 @@ Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunkt
 
 ### Misijas
 
-Spied **U** un izvēlies misiju vai **Visas trīs pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
+Spied **U** un izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
 
 1. **Brāļu kapi.** Aizbrauc uzpīpēt.
-2. **Pils parks.** Aizbrauc uzpīpēt jointu.
-3. **Pie Gata.** Aizbrauc uz aliem.
+2. **Pie Gata.** Aizbrauc uz aliem.
 
 Katra misija sākas tur, kur beidzas iepriekšējā. Labākie laiki glabājas šajā pārlūkā, vasarai un ziemai atsevišķi. Ja brauc istabā, draugi saņem paziņojumu par izpildītu misiju.
 
 Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misiju, maini `x` un `z` failā `src/missions.js` un pārbūvē spēli.
+
+### Atjauninājumi
+Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pirms katras izlaišanas pievieno tam augšā jaunu versiju latviski. Kas spēlējis iepriekšējo versiju, vienreiz saņem paziņojumu.
 
 ### Auto un ziema
 Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.

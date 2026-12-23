@@ -120,9 +120,9 @@ test('Mission results reach the others, bad ones nobody',async()=>{
   const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});
   const a=player({room:'MISIJA',name:'A',kind:'bmw',snow:false}),h=await a.get(is('hi'));
   const b=player({room:'MISIJA',name:'B',kind:'golf',snow:false});await b.get(is('hi'));
-  for(const m of [{i:3,s:9},{i:-1,s:9},{i:1.5,s:9},{i:'1',s:9},{s:9},{i:1},{i:1,s:'9'},{i:1,s:null},{i:1,s:.9},{i:1,s:36001}])a.send({t:'m',...m});
-  a.send({t:'m',i:2,s:83.456});a.send({t:'m',i:0,s:20});
-  assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:2,s:83.5});
+  for(const m of [{i:2,s:9},{i:-1,s:9},{i:1.5,s:9},{i:'1',s:9},{s:9},{i:1},{i:1,s:'9'},{i:1,s:null},{i:1,s:.9},{i:1,s:36001}])a.send({t:'m',...m});
+  a.send({t:'m',i:1,s:83.456});a.send({t:'m',i:0,s:20});
+  assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:1,s:83.5});
   await new Promise(r=>setTimeout(r,3100));
   assert.equal(b.log.filter(is('m')).length,0,'bad and too frequent ones are dropped');
   a.send({t:'m',i:0,s:36000});assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:0,s:36000});

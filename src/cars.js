@@ -387,8 +387,8 @@ function build(kind,remote=false){
   box(mats.floor,[sign*.40,.42,spec.axles[0]],[.03,.5,.8]);box(mats.floor,[sign*.40,.42,spec.axles[1]],[.03,.5,.8]);
   // Mirrors sit where the cockpit's mirror glass expects them.
   if(kind==='bmw'){
-   parts.add(new RoundedBoxGeometry(.225,.138,.115,4,.04),mats.gloss,[sign*.962,.99,-.578],[0,-sign*.16,0]);
-   parts.add(new RoundedBoxGeometry(.19,.1,.012,3,.005),mats.mirror,[sign*.966,.99,-.519],[0,-sign*.16,0]);
+   parts.add(new RoundedBoxGeometry(.225,.138,.115,4,.04),mats.gloss,[sign*.962,.99,-.594],[0,-sign*.16,0]);
+   parts.add(new RoundedBoxGeometry(.19,.1,.012,3,.005),mats.mirror,[sign*.966,.99,-.535],[0,-sign*.16,0]);
    box(mats.black,[sign*.845,.955,-.575],[.13,.07,.1],.03);
   }else{
   const cap=new T.SphereGeometry(1,sides(24)+4,sides(16)+2);cap.scale(.104,.06,.06);
@@ -481,7 +481,7 @@ function build(kind,remote=false){
   w.pivot.traverse(o=>{if(!o.geometry)return;o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius;if(r>size){size=r;best=o}});
   return best?[best]:[];
  }));
- group.traverse(o=>{if(o.isMesh)o.castShadow=!!o.userData.hull||tyres.has(o)});
+ group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  return finishCar({group,cabin,dash,wheels,lights,spec,rearView:kind==='bmw'?2.42:2.09,badge:kind});
  }
 }
@@ -520,7 +520,7 @@ function finishCar({group,cabin,dash,wheels,lights,spec,rearView}){
 export function makeCar(kind='bmw',{remote=false}={}){
  if(kind==='classic'){
   const car=makeClassic();
-  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
+  car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
   return {...car,rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){car.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()})}};
  }
  Object.assign(detail,remote?{grid:.4,art:.25}:light?{grid:.5,art:.5}:{grid:1,art:1});

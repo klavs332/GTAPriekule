@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122029">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Priekule">
+<meta name="format-detection" content="telephone=no">
 <title>Priekule · Pie stūres</title>
 <!--THREE-->
 <style>/*CSS*/</style>
@@ -18,7 +23,6 @@
  <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
  <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
  <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
- <symbol id="joint" viewBox="0 0 24 24"><path d="M2 20 17 9l2 3L3 21zm17-11c2-2-1-3 1-6M12 3c1 2 1 4 0 6-1-2-1-4 0-6zM6 5c2 0 4 1 5 3-2 0-4-1-5-3z"/></symbol>
  <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
@@ -64,6 +68,7 @@
     <button id="goLobby">Spēlēt kopā ar draugiem</button><b>L</b>
     <button id="goMissions">Misijas</button><b>U</b>
     <button id="goGarage">Auto un gadalaiks</button><b>K</b>
+    <button id="goUpdates">Kas jauns</button><b>I</b>
     <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
     <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
     <span>Pilnekrāns</span><b>F</b>
@@ -92,8 +97,12 @@
    <div class="head"><div><div class="city">Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
    <div id="errands" class="choice"></div>
-   <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Visas trīs pēc kārtas</button></div>
+   <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
    <small id="roundBest"></small>
+ </div>
+ <div id="updates" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Kas jauns</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="updateList"></div>
  </div>
  <div id="garage" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

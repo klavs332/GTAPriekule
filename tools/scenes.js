@@ -31,8 +31,9 @@ export async function render(q){
       if(i%4===3)world.draw(.04,surface().type,0,0,0);
     }
   }
-  // errand=0..2 shows its marker, at=0..2 parks at it, act=cig|joint|beer what happens there.
+  // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
   const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0)};
+  world.draw(0,surface().type,0,0,0,[],task); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,[],task);
   world.draw(t?.001:0,surface().type,0,0,0,[],task);
   return canvas;

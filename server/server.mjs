@@ -98,7 +98,7 @@ export function createServer({game,trustProxy=false,tick=66}){
       all(room,{t:'+',p:[c.id,c.name,c.kind]},c);
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)&&m.kind!==c.kind){c.kind=m.kind;all(c.room,{t:'k',id:c.id,kind:c.kind})}
-    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
+    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=1&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
     }

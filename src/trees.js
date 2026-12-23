@@ -245,7 +245,12 @@ export function vegetation(scene, trees, trunks) {
       diffuseColor.rgb*=illumination;
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?`
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?'':`
+      #if NUM_DIR_LIGHTS > 0
+      // Sunlight through the leaves when looking towards the sun.
+      float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.95,1.05,.42)*(.10+.55*through*through*through)*leaves.g;
+      #endif`)+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.83),rime*.52);`:''));
@@ -308,7 +313,9 @@ export function vegetation(scene, trees, trunks) {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(counts[type]*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false; // Player-centred streaming handles culling.
+    // Player-centred streaming handles culling. The sphere always passes the test,
+    // which still sorts the trees into the right shadow map.
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(),1e5);
     mesh.castShadow = lod === 0;
     mesh.receiveShadow = lod === 0;
     mesh.count = 0;

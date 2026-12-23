@@ -8,6 +8,7 @@ import {garage} from './cars.js';
 import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
+import {updates} from './updates.js';
 import {network,newRoom,roomCode} from './net.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -63,7 +64,7 @@ async function run(){
  let best=Number(read(bestKey))||0;
  const slideRun={points:0,time:0,rest:0,best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
- const errand=errands(),errandKey=i=>'misija.'+i+(winter?'.ziema':'');
+ const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  let mood=0,sipAt=0;
  function silence(value){
@@ -79,7 +80,7 @@ async function run(){
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();idleSince=0;
    $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
-   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';
+   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';
    $('hud').hidden=!!name;
    if(name==='compare')pair.open();
    if(name==='map'){
@@ -144,12 +145,12 @@ async function run(){
    const event=errand.step(t,car);
    if(event==='stop')sipAt=0;
    if(event!=='done')return;
-   const {i,time,round,total}=errand,m=missions[i],fresh=record(errandKey(i),time);
+   const {i,time,round,total}=errand,m=missions[i],fresh=record(errandKey(m.key),time);
    sound.win();net.errand(i,time);mood=m.mood;
    if(errand.next()){showErrand();notify(m.done+' '+clock(time)+(fresh?' · rekords':'')+'. Tālāk: '+missions[errand.i].name,5200);return}
-   const whole=round&&record(errandKey('visas'),total);
+   const whole=round&&record(errandKey('abas'),total);
    errand.stop();showErrand();
-   notify(m.done+' '+(round?'· visas trīs '+clock(total)+(whole?' · rekords':''):clock(time)+(fresh?' · rekords':''))+'. Auto paliek pie Gata',7000);
+   notify(m.done+' '+(round?'· abas kopā '+clock(total)+(whole?' · rekords':''):clock(time)+(fresh?' · rekords':''))+'. Auto paliek pie Gata',7000);
  }
  function errandPaint(dt){
    const m=missions[errand.i];
@@ -167,11 +168,11 @@ async function run(){
  }
  function listErrands(){
    for(const [i,b] of [...$('errands').children].entries()){
-     const best=Number(read(errandKey(i)));
+     const best=Number(read(errandKey(missions[i].key)));
      b.setAttribute('aria-pressed',String(errand.i===i));b.querySelector('em').textContent=best?clock(best):'';
    }
-   const whole=Number(read(errandKey('visas')));
-   $('roundBest').textContent=whole?'Labākais laiks visām trim '+clock(whole):'';
+   const whole=Number(read(errandKey('abas')));
+   $('roundBest').textContent=whole?'Labākais laiks abām kopā '+clock(whole):'';
    $('stopMission').hidden=errand.i<0;
  }
  function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
@@ -247,7 +248,7 @@ async function run(){
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)],
    onNotice:s=>tell(s),
    onSeason:(snow,room)=>reload(snow,room),
-   onErrand:(name,i,time)=>tell(name+' '+missions[i].news+' · '+clock(time),4200),
+   onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
      $('lobbyButton').classList.toggle('live',info.online);
@@ -260,7 +261,7 @@ async function run(){
      $('players').replaceChildren(...list.map(p=>{
        const li=document.createElement('li'),b=document.createElement('b');
        b.textContent=p.name;
-       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+[0,1,2].filter(i=>p.done>>i&1).length+'/3':''));
+       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+missions.filter((m,i)=>p.done>>i&1).length+'/'+missions.length:''));
        return li;
      }));
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);
@@ -306,7 +307,28 @@ async function run(){
  $('allMissions').onclick=()=>startErrand(0,true);
  $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
  $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
- $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+  // What is new. Someone who has played an earlier version is told once.
+  for(const u of updates){
+    const h=document.createElement('h2'),day=document.createElement('small'),list=document.createElement('ul');
+    h.textContent='Versija '+u.version;day.textContent=u.date;h.append(day);
+    list.append(...u.changes.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
+    $('updateList').append(h,list);
+  }
+  let unread=false;
+  function toggleUpdates(){
+    if(unread){unread=false;save('versija',updates[0].version);$('pause').classList.remove('news')}
+    panel(paused==='updates'?'':'updates');$('updates').scrollTop=0;
+  }
+  function announce(){
+    const seen=read('versija');if(seen===updates[0].version)return;
+    let played=!!seen;
+    try{played||=Object.keys(localStorage).some(k=>k.startsWith('priekule.'))}catch{}
+    if(!played)return save('versija',updates[0].version);
+    unread=true;$('pause').classList.add('news');
+    tell('Spēle atjaunināta! Kas jauns: '+(touch?'pauzes izvēlnē':'taustiņš I'),4200);
+  }
+  $('goUpdates').onclick=toggleUpdates;
+  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -365,7 +387,8 @@ async function run(){
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
    if(k==='KeyL')return toggleLobby();
-   if(k==='KeyU')return toggleErrands();
+    if(k==='KeyU')return toggleErrands();
+    if(k==='KeyI')return toggleUpdates();
    if(k==='KeyV')return togglePair();
    if(k==='KeyG')return actualPlace();
    if(k==='KeyN')return mute();
@@ -381,12 +404,21 @@ async function run(){
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('blur',()=>{release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)panel('menu')});
- window.addEventListener('resize',()=>{wake();world.resize();map.paint();if(paused==='compare')pair.resize()});
+ let refit=false;
+ const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
+ window.addEventListener('resize',fit);
+ new ResizeObserver(fit).observe($('scene'));
+ // Holding a button must not select text or open the phone's own menu.
+ for(const type of ['selectstart','contextmenu','gesturestart','dragstart'])
+   document.addEventListener(type,e=>{if(!(e.target instanceof Element&&e.target.closest('input,#roomName,a')))e.preventDefault()});
+ // The phone keyboard can leave the page scrolled.
+ document.addEventListener('focusout',()=>window.scrollTo(0,0));
  const down=(a,b)=>keys.has(a)||keys.has(b);
  function frame(now){
    if(paused){requestAnimationFrame(frame);return}
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
    lastPaint=now;
+   if(refit){refit=false;world.resize()}
    const input={forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')};
    const v=car.speed;
@@ -439,6 +471,7 @@ async function run(){
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
+ announce();
  frame(0);simulation.reset();
  if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
 }

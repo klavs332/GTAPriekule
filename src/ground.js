@@ -4,6 +4,7 @@ import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/grass_ground.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
@@ -53,6 +54,36 @@ const SNOW=`
     // Dead grass tips where the cover is thin.
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));
 `;
+// Every layer is read only where it is visible. Explicit gradients keep the
+// mipmaps right inside the branches.
+const SUMMER=`
+    float patina=(texture2D(dirt,world*.064).g-.345)*2.;
+    vec2 gx=dFdx(world),gy=dFdy(world);
+    color=paint+grain*.95+mottling*.67+patina*.38;
+    if(stone>.004&&grass<.996)color=mix(color,texture2DGradEXT(cobble,world*.35,gx*.35,gy*.35).rgb*vec3(1.47,1.58,1.66)+mottling*.35,stone);
+    if(sand>.004&&grass<.996)color=mix(color,texture2DGradEXT(dirt,world*.235,gx*.235,gy*.235).rgb*1.21+mottling+grain*.62,sand);
+    if(grass>.004||field>.004){
+     // LĢIA sixth flight cycle. Preserve mapped surfaces and the close-up
+     // grass blades while taking the variation between plots from the air.
+     vec2 uv=vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.);
+     vec3 aerial=texture2DGradEXT(photo,uv,gx/4000.,gy/3850.).rgb;
+     vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
+     if(grass>.004){
+      vec3 meadow=texture2DGradEXT(lawn,world*.255,gx*.255,gy*.255).rgb*vec3(1.,1.29,1.06);
+      meadow+=.55*(paint-vec3(.62,.72,.36))+patina*.88+mottling*.3;
+      float aerialLuma=dot(aerial,vec3(.3,.5,.2));
+      float mineral=(1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,aerialLuma);
+      meadow=mix(meadow,local,.50);
+      meadow=mix(meadow,vec3(dot(meadow,vec3(.34,.48,.18))),.10)*vec3(.98,.95,.93);
+      meadow=mix(meadow,vec3(.47,.46,.43)+grain+mottling*.7,mineral*.78);
+      color=mix(color,meadow,grass);
+     }
+     // Ocher fields have a different hue than pale paving, even when their
+     // red values match. Water uses the same grain in world units on all tiles.
+     color=mix(color,mix(paint,local,.63)+patina*.58+grain*.36,field);
+    }
+    color=mix(color,paint+grain*.28+mottling*.21,wet);
+`;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -66,30 +97,10 @@ function surfaceShader(shader){
     float stone=smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
     float mottling=(texture2D(asphalt,world*.041).g-.312)*1.6;
     float grain=(texture2D(asphalt,world*.29).g-.312)*1.45;
-    float patina=(texture2D(dirt,world*.064).g-.345)*2.;
-    vec3 pavement=paint+grain*.85+mottling*.67+patina*.38;
-    vec3 sidewalk=texture2D(cobble,world*.35).rgb*vec3(1.47,1.58,1.66)+mottling*.35;
-    vec3 meadow=texture2D(lawn,world*.255).rgb*vec3(1.,1.29,1.06);
-    meadow+=.55*(paint-vec3(.62,.72,.36))+patina*.88+mottling*.3;
-    // LĢIA sixth flight cycle. Preserve mapped surfaces and the close-up
-    // grass blades while taking the variation between plots from the air.
-    vec2 uv=vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.);
-    vec3 aerial=texture2D(photo,uv).rgb;
-    float aerialLuma=dot(aerial,vec3(.3,.5,.2));
-    float mineral=(1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,aerialLuma);
-    vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-    meadow=mix(meadow,local,.56);
-    meadow=mix(meadow,vec3(dot(meadow,vec3(.34,.48,.18))),.17)*vec3(.97,.92,.95);
-    meadow=mix(meadow,vec3(.47,.46,.43)+grain+mottling*.7,mineral*.78);
-    vec3 clay=texture2D(dirt,world*.235).rgb*1.21+mottling+grain*.62;
-    vec3 color=mix(mix(mix(pavement,sidewalk,stone),clay,sand),meadow,grass);
-    // Ocher fields have a different hue than pale paving, even when their
-    // red values match. Water uses the same grain in world units on all tiles.
     float field=smoothstep(.22,.29,paint.g-paint.b)*smoothstep(.028,.052,paint.r-paint.g);
-    color=mix(color,mix(paint,local,.63)+patina*.58+grain*.36,field);
     float wet=smoothstep(.078,.145,paint.b-paint.r);
-    color=mix(color,paint+grain*.28+mottling*.21,wet);
-    ${winter?SNOW:''}
+    vec3 color=paint;
+    ${winter?SNOW:SUMMER}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
 }
@@ -137,6 +148,7 @@ for(const r of town.roads){
 for(const mark of wear)mark.box=aabb(mark.p);
 // Soil and kerb margins that lie under the snow.
 const margins=new Set(['#878479','#a5a298','#89887e','#c7c3b9','#494947','#8a867c88','#928b7fda','#605f53','#837d70','#847f6a','#aa9982']);
+const MASK=320;
 function surface(X,Z,high,stamp){
  const x=X*W,z=Z*W,res=high?light?768:1536:light?192:320,canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
@@ -259,7 +271,13 @@ function surface(X,Z,high,stamp){
     const r=radius*1.61;
     c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=8;
+ const tex=new T.CanvasTexture(canvas);tex.anisotropy=light?2:6;
+ if(high&&!light&&!winter){
+   // Half a metre is enough to know where the lawns are.
+   const small=document.createElement('canvas');small.width=small.height=MASK;
+   const k=small.getContext('2d',{willReadFrequently:true});
+   if(k){k.imageSmoothingQuality='medium';k.drawImage(canvas,0,0,MASK,MASK);tex.userData.lawn=k.getImageData(0,0,MASK,MASK).data}
+ }
  return tex;
 }
 function tile(X,Z,high,tex){
@@ -306,7 +324,23 @@ export function ground(scene){
      tiles.delete(id);
    }
  }
- return (x,z)=>{
+ /** Lawn at a point, or null while the detailed tile is not there yet. */
+ function lawnAt(x,z){
+   const i=Math.floor(x/W),j=Math.floor(z/W),data=tiles.get(key(i,j))?.material.map.userData.lawn;
+   if(!data)return null;
+   // The neighbours count too, which keeps the blades off kerbs and paving.
+   const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
+   for(const [a,b] of [[u,v],[Math.max(0,u-1),v],[Math.min(last,u+1),v],[u,Math.max(0,v-1)],[u,Math.min(last,v+1)]]){
+     const k=(b*MASK+a)*4;
+     if(data[k+1]-data[k]<=11||data[k+1]-data[k+2]<=24)return false;
+   }
+   return true;
+ }
+ const field=blades(scene,lawnAt,uniforms);
+ update.grass=field.show;
+ return update;
+ function update(x,z){
+   field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
    const jump=(px-x)**2+(pz-z)**2>40**2;
    px=x;pz=z;

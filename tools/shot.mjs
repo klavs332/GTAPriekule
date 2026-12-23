@@ -15,7 +15,7 @@ const [entry,folder,...queries]=process.argv.slice(2);
 // processes, including the browser, inherit the lowered priority on Windows.
 if(!process.env.SHOT_NORMAL)os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
 const limit=Number(process.env.SHOT_LIMIT||60)*1000;
-const winter=queries.some(q=>/season=winter/.test(q));
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=light/.test(q))&&'viegls'].filter(Boolean).join('&');
 const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`
@@ -56,13 +56,14 @@ const server=http.createServer((req,res)=>{
       const file=path.join(folder,(new URLSearchParams(queries[+req.url.slice(6)]).get('name')||'shot'+req.url.slice(6))+'.png');
       fs.writeFileSync(file,Buffer.from(body.split(',')[1],'base64'));
       console.log(file,((Date.now()-started)/1000).toFixed(1)+' s');
-    }else if(req.url==='/done')finish(0,'done');
+    }else if(req.url==='/log')console.log(body);
+    else if(req.url==='/done')finish(0,'done');
     else finish(1,'FAILED '+body);
   });
 });
 server.listen(0,'127.0.0.1',()=>{
   child=spawn(chrome,['--headless=new','--no-first-run','--hide-scrollbars','--window-size=1300,820','--user-data-dir='+profile,
-    `http://127.0.0.1:${server.address().port}/page${winter?'?ziema':''}`],{stdio:'ignore'});
+    `http://127.0.0.1:${server.address().port}/page${flags&&'?'+flags}`],{stdio:'ignore'});
   child.on('error',e=>finish(1,String(e)));
 });
 setTimeout(()=>finish(1,'TIMEOUT'),limit).unref();
