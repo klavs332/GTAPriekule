@@ -7,6 +7,7 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {speedEnvelope,speedView} from './speed-view.js';
 import {peers} from './peers.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
@@ -48,7 +49,7 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas){
+export async function makeWorld(canvas,{reducedMotion=false}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -70,11 +71,13 @@ export async function makeWorld(canvas){
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
+ const speedFx=speedView(scene),envelope=speedEnvelope();
  let auto,body;
  const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
+  speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
@@ -98,6 +101,7 @@ export async function makeWorld(canvas){
  }
  resize();
  function reset(start=false){
+  envelope.reset(car.speed);
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
   yaw=car.dir+(start?.43:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
@@ -160,6 +164,7 @@ export async function makeWorld(canvas){
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
+  envelope.update(dt,speed,cockpit());
   if(cockpit()){
     camera.fov=camera.aspect<1?79:66;
     camera.position.copy(auto.cockpit).applyQuaternion(body.quaternion).add(body.position);
@@ -192,17 +197,18 @@ export async function makeWorld(canvas){
     const rise=(high?12.6:3.47)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
     camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
-    camera.fov=(high?57:51)+v*.155+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
+    camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
     camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:0)+slant*1.35,z+dz*far);
   }
+  if(!reducedMotion)camera.fov+=envelope.fov;
   if(task.mood){
     // A slow, gentle sway. The car itself drives as always.
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);
-  renderer.render(scene,camera);
+  speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch);
  }
  function picture(target,x,z,dir,pitch=0,zoom=1){
    // A second view of our own geometry. The Google iframe stays completely separate.
@@ -219,5 +225,5 @@ export async function makeWorld(canvas){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;
  }
- return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
+ return {resize,reset,cycle,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
 }

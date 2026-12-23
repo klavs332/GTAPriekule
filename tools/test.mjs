@@ -3,6 +3,8 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
+import {PerspectiveCamera,Vector2,Vector4} from 'three';
+import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
 
 // Use the browser's actual simulation, including its JSON map and height data.
 const bundle=await build({
@@ -317,6 +319,54 @@ test('Level ground speed and grass braking',t=>{
   }finally{Object.assign(car,save)}
 });
 const track=places[6];
+
+test('Speed blur starts above 70 km/h, grows continuously and caps at 220',()=>{
+  const view=speedEnvelope();
+  function at(kmh,cockpit=false){
+    view.reset(kmh/3.6);
+    view.update(0,kmh/3.6,cockpit);
+    return view.blur;
+  }
+  for(const speed of [0,45,70])assert.equal(at(speed),0);
+  let last=0;
+  for(let speed=71;speed<=220;speed++){
+    const level=at(speed);
+    assert.ok(level>last&&level-last<.02,speed+' km/h');
+    last=level;
+  }
+  assert.ok(at(120)<.25&&at(145)>.4&&at(170)>.7);
+  assert.equal(at(220),1);assert.equal(at(300),1);
+  assert.ok(view.fov>0&&view.fov<=10);
+  at(220,true);assert.ok(view.fov>0&&view.fov<=5);
+  at(0);assert.equal(view.fov,0);
+});
+test('Blur and FOV ease in and out consistently at different frame rates',()=>{
+  function sample(fps){
+    const view=speedEnvelope(),values=[];
+    for(const kmh of [200,100]){
+      for(let i=0;i<fps/5;i++)view.update(1/fps,kmh/3.6,false);
+      values.push(view.blur,view.fov);
+    }
+    view.update(1/fps,70/3.6,false);
+    assert.equal(view.blur,0);
+    return values;
+  }
+  const baseline=sample(60),[up,wide,down,narrow]=baseline;
+  assert.ok(up>down&&down>.1&&up<.9);
+  assert.ok(wide>narrow&&narrow>0&&wide<9);
+  for(const rate of [15,30,120])sample(rate).forEach((v,i)=>assert.ok(Math.abs(v-baseline[i])<1e-10));
+});
+test('The streak origin follows the projected road direction, independent of camera position',()=>{
+  const camera=new PerspectiveCamera(60,16/9,.05,705);
+  const focus=(x=0,z=-1)=>vanishingPoint(new Vector2(),new Vector4(x,0,z,0),camera);
+  assert.deepEqual(focus().toArray(),[.5,.5]);
+  camera.rotation.x=-.17;camera.updateMatrixWorld();
+  const road=focus();
+  assert.ok(road.y>.5&&focus(.3).x>.5&&focus(-.3).x<.5);
+  camera.position.set(105,20,-90);camera.updateMatrixWorld();
+  assert.deepEqual(focus(),road);
+  assert.ok(focus(1,0).x<1&&focus(-1,1).x>0);
+});
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);

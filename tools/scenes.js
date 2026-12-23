@@ -21,6 +21,9 @@ export async function render(q){
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();
+  // Compare identical viewpoints at any speed without changing the driving limits.
+  if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
+  world.setMotionBlur(n('blur',100)/100);
   const keys={forward:false,back:false,left:false,right:false,hand:false};
   let t=0;
   for(const step of (q.get('drive')||'').split(',').filter(Boolean)){ // e.g. w3,wd1.5
