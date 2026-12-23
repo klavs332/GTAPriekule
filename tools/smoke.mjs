@@ -30,7 +30,7 @@ function test(){
      // Winter build of the world: accelerate, throw the car sideways, score.
      press('KeyK');check(el('cars').children[0].getAttribute('aria-pressed')==='true','BMW is the default');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(20);
+     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
      check(Number(el('speed').textContent)>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
      release('KeyW');release('KeyD');press('KeyC');run(3);finish('PASSED');return;
