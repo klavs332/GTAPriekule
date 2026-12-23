@@ -16,9 +16,9 @@ export const updates=[
    'Dzirdama turbo svilpe un hardcut, kad pilnā gāzē sasniegti maksimālie apgriezieni'],
   ['Nemainījās','Auto izskats un sarkanais auto']
  ],numbers:[
-  ['BMW 0–100 km/h','3,0 s','7,6 s'],['Golfs 0–100 km/h','3,5 s','8,7 s'],
-  ['BMW maksimālais','161 km/h','234 km/h'],['Golfs maksimālais','153 km/h','217 km/h'],
-  ['BMW bremzēšana no 100','24 m','39 m'],['Golfs bremzēšana no 100','24 m','41 m']
+  ['BMW 0–100 km/h, s','3,0','7,6'],['Golfs 0–100 km/h, s','3,5','8,7'],
+  ['BMW maksimālais, km/h','161','234'],['Golfs maksimālais, km/h','153','217'],
+  ['BMW bremzē no 100, m','24','39'],['Golfs bremzē no 100, m','24','41']
  ],tip:'ar BMW ieej līkumā ap 45 km/h, turi gāzi un stūri, tad griez stūri pretī.'},
  {version:'1.2',date:'23.12.2026.',title:'Raitāka un skaistāka spēle',changes:[
   ['Ātrums','Spēle rit daudz raitāk: vairāk kadru sekundē un ātrāka pielāgošanās vājākiem datoriem'],
