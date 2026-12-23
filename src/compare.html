@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="lv">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priekule · Salīdzini skatus</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#ffbf56;--fg:#f8f8f2;--sub:#b6c4cd}
+body{margin:0;background:#0d1920;color:var(--fg);font:16px/1.45 'Segoe UI',sans-serif}
+main{width:min(95%,1880px);margin:clamp(22px,6vh,70px) auto}
+header,footer,nav,figcaption{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small{font-size:12px;font-weight:700;letter-spacing:.23em;color:var(--amber);text-transform:uppercase}
+h1{font-size:clamp(26px,3vw,52px);letter-spacing:-.04em;margin:4px 0 2px;line-height:1.13}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:32px 0 22px}
+figure{margin:0}
+figcaption{font-size:16px;margin:0 0 10px;font-weight:650}
+img,iframe{width:100%;aspect-ratio:108/69;display:block;border:0;background:#23313b;border-radius:8px}
+a{color:inherit;text-underline-offset:4px;font-weight:600}
+a:hover{color:var(--amber)}
+p{font-size:15px;color:var(--sub);margin:0;max-width:48em}
+button,select,.start{background:#1b2c37;color:inherit;font:inherit;font-weight:600;border:1px solid #ffffff38;padding:0 14px;border-radius:7px;line-height:44px;height:46px;cursor:pointer}
+button{font-size:24px;width:46px}
+select{max-width:calc(100% - 112px);padding-right:7px}
+button:hover,select:hover{background:#294355}
+.start{background:var(--amber);color:#13202a;text-decoration:none;padding:0 21px}
+.start:hover{color:black;background:#ffd18a}
+#count{color:var(--sub);font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:.04em}
+nav{max-width:100%;gap:8px}
+@media(max-width:850px){section{grid-template-columns:1fr;margin:18px 0 14px}main{width:93%;margin:16px auto}nav{width:100%}select{flex:1;font-size:14px}footer{flex-direction:column-reverse;align-items:stretch}.start{text-align:center}figcaption{font-size:14px}}
+</style>
+<main>
+<header>
+ <div><small>Priekule &nbsp; / &nbsp; <span id="count"></span></small><h1>Salīdzini skatus</h1></div>
+ <nav aria-label="Izvēlies vietu">
+  <button id="prev" aria-label="Iepriekšējā vieta">‹</button>
+  <select id="place" aria-label="Vieta"></select>
+  <button id="next" aria-label="Nākamā vieta">›</button>
+ </nav>
+</header>
+<section>
+ <figure><figcaption>Kadrs no spēles</figcaption><img id="scene" alt=""></figure>
+ <figure><figcaption>Google Street View <a id="open" target="_blank" rel="noopener noreferrer">Atvērt Google Maps ↗</a></figcaption>
+ <iframe title="Google Street View" id="photo" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></figure>
+</section>
+<footer>
+ <p>Panorāmu vari pagriezt ar peli. Ja tā neielādējas, atver Google Maps ar saiti virs skata. Spēlē spied <b>V</b>, lai varētu grozīt arī 3D skatu.</p>
+ <a class="start" id="drive">Braukt no šejienes →</a>
+</footer>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const place=el('place');
+for(const [i,p] of data.entries())place.add(new Option(p.name,i));
+function show(i){
+ const p=data[i];
+ place.selectedIndex=i;
+ el('count').textContent=(i+1)+' / '+data.length;
+ el('scene').alt='Spēles skats · '+p.name;
+ el('scene').src=p.pic;
+ el('photo').title='Google Street View · '+p.name;
+ el('photo').src=p.embed;
+ el('open').href=p.link;
+ el('drive').href='Priekule.html#vieta='+i;
+}
+place.onchange=()=>show(place.selectedIndex);
+el('prev').onclick=()=>show((place.selectedIndex+data.length-1)%data.length);
+el('next').onclick=()=>show((place.selectedIndex+1)%data.length);
+show(0);
+</script>
+</html>

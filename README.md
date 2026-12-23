@@ -1,0 +1,177 @@
+# Priekule pie stūres
+
+Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Visa spēle un tās dati ir vienā failā, tāpēc pēc atvēršanas var braukt arī bez interneta. Vajadzīgs WebGL 2 un grafikas paātrinājums.
+
+![Spēles skats pie Zviedru vārtiem](Priekule_skats.png)
+
+- **Spēlēt no GitHub:** spied **Code → Download ZIP**, izpako un atver `Priekule.html`. Instalēt neko nevajag.
+- **Pārbūvēt un pārbaudīt:** vajag Node.js 22. Projekta mapē palaid `npm ci`, `npm run build` un `npm test`. PowerShell vidē raksti `npm.cmd`.
+- **Spēlēt kopā:** `npm start` palaiž serveri adresē `http://localhost:8080`. Uzstādīšana uz Linux servera ir aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md).
+
+## Brauciens
+
+[Skati.html](Skati.html) rāda 13 brauciena skatus un 13 skatus pie ēkām. Izvēlies vietu ar bultiņām un spied **Braukt no šejienes**, lai atvērtu spēli uz ceļa pie redzamās ēkas. Galerija izmanto blakus esošos PNG failus. Pašu spēli var atvērt atsevišķi ar **Priekule.html**.
+
+### Baznīcas iela un brauciens no centra uz apli
+
+Spied **M** un kartē izvēlies **Baznīcas iela vai centrs → aplis**. Pieejamas septiņas vietas Baznīcas ielā un sešas Aizputes ielā. Galerijā katrai ir savs spēles kadrs. Ar pogu **Braukt no šejienes** auto nostājas uz ielas braukšanas virzienā. Kadra leņķis var būt pagriezts uz māju vai līkumu.
+
+- [Baznīcas ielas sākums](Priekule.html#posms=0) pie baznīcas. Ielas ass spēlē ir 1008,3 m, VZD datos 1006 m. Iekļauts arī šaurākais austrumu posms.
+- [No centra uz apli](Priekule.html#posms=7) pa Aizputes ielu. No Galvenās ielas krustojuma centra līdz apļa pieslēgumam ir 934,1 m pa spēles ceļa asi. Auto sāk nedaudz aiz krustojuma un līdz aplim nobrauc ap 921 m.
+- Uz līdzenas zāles auto piecās sekundēs sasniedz aptuveni 55 km/h un ieskrienas līdz 67 km/h. Grants un asfalta saķere saglabāta.
+
+[Māju galerijā](Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus attēlus `Baznicas-majas.png` un `Aizputes-majas.png`. [Pārskatā](Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](Priekule-majas.png) ir kadri no spēles.
+
+Abos posmos aplūkoti Google Street View skati un spēles modeļi. Pie Baznīcas 23A un 30 izvēlētajos punktos panorāmu nebija. Daļai adreses skatu priekšā ir cits nams vai koki. Baznīcas 3 nav atjaunota pēc vecā ieraksta, bet 17 saglabāts lāzerskenējumā redzamais apjoms. Baznīcas 13 VZD uzmērījums ir jaunāks par ielas skatu. Pie 26A reģistrā ir tikai 8,94 m² kontūra bez norādīta lietojuma un stāvu skaita. Tai nav piešķirts mājas modelis.
+
+20 adrešu galveno jumtu slīpumi ir precizēti no LĢIA punktiem. 17 adresēs izmantotas 22 papildu jumtu daļas, tostarp Aizputes 17 zemais korpuss. Izbūvju logi un jumtu savienojumi ir mākslinieciska interpretācija. Baznīcas 7 otrās slīpnes forma ir aplēsta. 17 ēkām pārbaudīti 22 lieveņi, piebūves un pakāpieni, no tiem sešas konstrukcijas izvirzās ārpus agrākās kontūras un ir cieti šķēršļi.
+
+Apdares izvēles ir `src/corridor.js`, individuālie veikalu un sabiedrisko ēku modeļi ir `src/shops.js`, `src/local-buildings.js` un `src/landmarks.js`. Izmantoti arī [Aizputes 4 attēli no 2021. gada](https://www.liepajniekiem.lv/zinas/novados/kurinaju-kurinaju-kamer-saka-degt/). Izkārtņu noformējums ir brīvi veidots. Nosaukumiem izmantoti [Kvanta](https://rilak.lv/veikali/), [Gaisma 2](https://www.1188.lv/katalogs/partikas-tirdznieciba-4530/gaisma-2-467768) un [Alko Lats](https://alko-lats.ltweb.lv/kontakti) adrešu ieraksti. Spēlē nav iekopētu panorāmu. Par ēku ārieni pieejami papildu attēli no [Liepājniekiem.lv par Baznīcas ielu 21 un 28](https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/) un [City24 par Aizputes ielu 7 un 7A](https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683). Fotografēšanas laiks, jumta remonti un pagaidu aizsargsiets var atšķirties no pašreizējās situācijas.
+
+Abu ielu apkaimē no LĢIA ortofoto un OSM modelēti 24 celiņi un piebrauktuves. Vēl viens ilustratīvs celiņš ved pie ieejas Aizputes ielā 6. Pēc LiDAR koriģēts 854 koku vainagu platums un pievienoti 914 iespējamie krūmu puduri. Septiņu māju priekšā izmantoti aptuveni 187 m VZD zemesgabalu robežu. Sētu esamība, izskats, daļa vārtu, logi, fasāžu apdare un ceļa remonta vietas ir ilustratīvas.
+
+Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās veģetācijas datu krātuves, secīgi palaid `python -B tools/front_paths.py`, `python -B tools/street_canopy.py` un `python -B tools/street_yards.py`. Deviņu ēku foto avoti ir failos `data/corridor_photos.json` un `data/extra_corridor_photos.json`. Papildu aprēķiniem no lokālās datu krātuves izmanto `tools/corridor_missing.py`, `tools/corridor_roofs.py`, `tools/corridor_dormers.py` un `tools/corridor_porches.py`. Adrešu sarakstu un galeriju atjauno ar `node tools/corridors.mjs` un `node tools/houses.mjs`. Attēlus ģenerē `node tools/view.mjs` izveidotais `.work/view.html` skatā `?facades&from=0&to=25`, `?facades&from=25&to=58` un `?streets`. Pēc datu maiņas palaid `npm run build`, `node tools/audit.mjs` un `npm test`.
+
+### Vadība
+
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+
+| Taustiņš | Darbība |
+| --- | --- |
+| W vai ↑ | Gāze |
+| S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita |
+| A un D vai ← un → | Stūrēšana |
+| Atstarpe | Rokasbremze |
+| C | Skats aiz auto, salonā vai no augšas |
+| K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
+| U | Misijas |
+| L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
+| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
+| V | Parādīt blakus spēles 3D skatu un Google Street View panorāmu vienā no septiņām vietām |
+| G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
+| R | Atgriezties uz ceļa vai atsākt apli |
+| B | Atjaunot nogāztos objektus |
+| J | Atiestatīt brauciena skaitītāju |
+| T | Laika brauciens trasē “Līgo” |
+| N | Ieslēgt vai izslēgt skaņu |
+| Esc vai P | Pauze un vadības izvēlne |
+
+Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
+
+### Misijas
+
+Spied **U** un izvēlies misiju vai **Visas trīs pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
+
+1. **Brāļu kapi.** Aizbrauc uzpīpēt.
+2. **Pils parks.** Aizbrauc uzpīpēt jointu.
+3. **Pie Gata.** Aizbrauc uz aliem.
+
+Katra misija sākas tur, kur beidzas iepriekšējā. Labākie laiki glabājas šajā pārlūkā, vasarai un ziemai atsevišķi. Ja brauc istabā, draugi saņem paziņojumu par izpildītu misiju.
+
+Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misiju, maini `x` un `z` failā `src/missions.js` un pārbūvē spēli.
+
+### Auto un ziema
+Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+
+Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfam ir priekšas piedziņa, tā aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
+
+Ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
+
+BMW un Golfs ir jaudīgāki par sarkano auto: vasarā BMW sasniedz ap 160 km/h, Golfs ap 150 km/h, sarkanais ap 130 km/h.
+
+### Spēlēt kopā un no telefona
+
+Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+
+Telefonā un planšetē automātiski ieslēdzas vieglāka grafika. Jebkurā datorā to var ieslēgt ar `?viegls` adresē, bet pilno grafiku telefonā ar `?pilns`.
+
+Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md). Datorā to palaiž ar `node server/server.mjs` un atver `http://localhost:8080`. Pārbaudes: `node tools/server_test.mjs` un `node tools/two_players.mjs .work/two` (ar `season` beigās pārbauda gadalaika maiņu, ar `many` divpadsmit spēlētājus un misijas telefonā). Failus serverim savāc `node tools/pack.mjs`.
+
+### Sadursmes
+
+Viegli pieskaroties stabam, auto atlec. Ja trieciena spēks ir pietiekams, šķērslis krīt trieciena virzienā un auto zaudē ātrumu. Slīpā triecienā svarīgs ir ātrums perpendikulāri šķērslim. Lielāks koks pretojas vairāk nekā mazs. Zīmēm, margām un laternām ir metāliska skaņa, bet kokiem un koka žogiem dzirdams krakšķis.
+
+Atsevišķi reaģē 116 zīmju balsti, 240 margu posmi, 362 laternas, 1007 žoga posmi, 1782 dzīvžoga posmi un 56 369 koku modeļi. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas, virsbūves deformācija netiek aprēķināta.
+
+### Ielu attālumi
+
+Kartes kreisajā apakšējā stūrī ir mēroga josla. Ielu izvēlnē pie nosaukuma redzams reģistrētais kopgarums metros ar visiem atzariem. Piemēram, Vaiņodes ielai abos virzienos pie apļa ir atsevišķi zari. Vienam maršrutam adrešu reģistrā sanāk 811,4 m un spēlē 811,3 m. Abu zaru kopgarums ar pārējo ielu reģistrā ir 850,8 m. Aiz ielas beigām var turpināt braukt pa P135.
+
+Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts auto pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 100,83 s ar vidējo ātrumu 35,71 km/h.
+
+Skatīt [visu 46 ielu garumus pēc labojumiem](Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
+
+### Sāc pie konkrētas mājas
+
+Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 520 atšķirīgas adreses no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
+
+### Salīdzini ar īsto Priekuli
+
+Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no septiņiem sagatavotajiem skatiem. Ar bultiņu pogām vai sarakstu pārslēdzies starp ziedu veikalu Aizputes ielā, “top!” un depo Galvenajā ielā, dzīvojamām mājām pie Dārza un Liepājas ielas, bijušo staciju un kultūras namu. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
+
+**Salidzini.html** vari atvērt arī bez WebGL. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
+
+Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē panorāmu no Google. Ja iegultais skats neielādējas, izmanto **Atvērt Google Maps**. Ar **G** spēle nosūta Google Maps spēles koordinātas un skata virzienu. Ierīces atrašanās vieta netiek pieprasīta. Google izvēlas pieejamu panorāmu tuvumā, un tās pozīcija un uzņemšanas gads var atšķirties no spēles. [Google Maps saišu dokumentācija](https://developers.google.com/maps/documentation/urls/get-started) un [Street View izmantošanas vadlīnijas](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view).
+
+## Precizitāte
+
+Priekules pilsētas robežās atrodas 1204 ēku kontūru centri. 224 no tiem ir pievienoti no Valsts zemes dienesta (VZD) datiem un apstiprināti ar neatkarīgu lāzera mērījumu. 967 pilsētas kontūrām piesaistīti kadastra dati, bet 1105 ir izmērīts augstums. Atsevišķus vienas ēkas korpusus skaitām kā atsevišķas kontūras.
+
+Visā braukšanas laukumā, ieskaitot apkārtni, ir 1395 ēku kontūras. 1017 ēkām ir OpenStreetMap identifikatori un 378 pievienotas no VZD datiem. Līdz Baznīcas ielas 13 papildinājumam kontūras atlasītas, izslēdzot pārklāšanos ar iepriekšējām ēkām un ceļiem, un pārbaudot jumta punktu blīvumu un augstumu virs reljefa. 1291 kontūrai ir lāzera augstuma mērījums. Baznīcas ielā 13 izmantots VZD reģistrētais 4,9 m augstums. Pārējām 103 ēkām augstums ir aplēsts. Spēlē izmantotas 56 369 iespējamās koku vietas pēc ceļu un ēku pārbaudes. Koka vainagam var būt vairākas virsotnes, un zemāki koki var būt paslēpti zem citiem vainagiem.
+
+Kadastrā piesaistītas 1147 kontūras, 1047 no tām zināms sienu konstrukcijas materiāls un 768 ir ziņas par jumta segumu. Nesošā konstrukcija vienmēr nenosaka redzamo apdari. Reģistrētais otrais stāvs var būt mansardā. No lāzera punktiem 685 kontūrām izdevās aprēķināt jumta plaknes, ieskaitot kores virzienu slīpiem jumtiem. 668 gadījumos šīs plaknes ir pamatā ģenerētajiem modeļiem, bet individuālajiem modeļiem saglabātas atsevišķi veidotās jumta detaļas. Jumta toņa aplēse pēc ortofoto ir 1343 kontūrām. Datu pārklājumu katrai kontūrai var pārbaudīt failā **Eku_parbaude.csv**. Tukšs lauks nozīmē, ka attiecīgā avota šim rādītājam nav.
+
+Viena metra zemes augstuma dati izlīdzināti un pārrēķināti četru metru režģī. Tiltiem brauktuves līmenis iegūts no abu krastu augstuma. Augstākajiem objektiem, piemēram, baznīcas smailei, kopējais augstums var pārsniegt jumta lāzera punktu 95. procentili.
+
+Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 30 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
+
+Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto ir oriģināls pagaidu modelis, spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
+
+Misijas ir izdomātas.
+
+### Ēku izskata avoti
+
+Papildus septiņiem sagatavotajiem skatiem pārbaudīti pieci ielu kopskati Google Maps vietnē Vaiņodes, Uzvaras, Brīvības un Aizputes ielā. Street View panorāmas ir tikai kopskata pārbaudei. Tās netiek izmantotas kā modeļu izejas dati. Daudzām ēkām individuālu attēlu nav, un pat no ielas koki var aizsegt lielu daļu fasādes.
+
+Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem objektiem izveidoti atsevišķi modeļi pēc attēliem no Wikimedia Commons. Tajos redzama [Priekules slimnīca](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg) un [otrs tās skats](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca_2.jpg), [baptistu baznīca](https://commons.wikimedia.org/wiki/File:Priekules_baptistu_bazn%C4%ABca.jpg), [maizes ceptuve](https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg) un [lidlauka angārs](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Slimnīcas dienvidu korpuss veidots pēc VZD kontūras un lāzera mērījumiem. Foto avoti un piezīmes ir failā **Eku_parbaude.csv**. Foto var attēlot tikai daļu ēkas vai senāku apdari. Šo avotu fotogrāfijas spēlē nav iebūvētas.
+
+249 OSM ēku agrākā kontūra precizēta ar detalizētāku kadastra kontūru. 11 ēkām lāzera punktos nošķirta galvenā jumta dzega no zemākas piebūves. 125 ēkām pie citas ēkas esoša siena atstāta bez logiem. 248 ēku ieejas puse aplēsta pēc lieveņa kontūras, pievedceļa, vārtiem vai seguma. Precīza durvju pozīcija nav zināma. Uz 60 ēkām redzami 85 lāzerskenējumā konstatēti izvirzījumi, kas var būt skursteņi vai ventilācijas izvadi. Pēc zemās veģetācijas 7 lāzerskenējuma kvadrātos modelēti 469 iespējami krūmu rindu posmi un 3 kartē atzīmētām norobežojumu līnijām pievienoti dzīvžogi. Pie Vaiņodes ielas atbalsta sienas un margām ņemts vērā OpenStreetMap norādītais šķēršļa veids. Tie nenorāda īpašumu robežas.
+
+
+- [Bijusī stacija no vairākām pusēm](https://commons.wikimedia.org/wiki/Category:Priekule_train_station), [Priekules kultūras nams](https://kulturasdati.lv/lv/kulturas-centri/priekules-kulturas-nams), [Parka namiņš Parka ielā 18](https://www.dienvidkurzeme.travel/visainfo/item/naktsmitnes/priekule/parka-namins/) un [Galvenās ielas segums un apstādījumi 2025. gadā](https://www.liepajniekiem.lv/zinas/novados/foto-sakarto-brauktuves-jurmalciema-un-priekule/).
+
+- [Jaunais depo 2024. gadā](https://www.lsm.lv/raksts/zinas/latvija/15.03.2024-ugunsdzeseji-tikai-pec-9-menesiem-parcelas-uz-jaunajiem-depo.a546889/) un [atklāšana 2023. gadā](https://www.lsm.lv/raksts/zinas/latvija/01.06.2023-latvija-atklati-pirmie-divi-katastrofu-parvaldisanas-centri.a511092/), LSM.
+- [Ziedu veikals un frizētava](https://www.liepajniekiem.lv/zinas/novados/foto-priekules-centra-zem-viena-jumta-majo-frizetava-un-ziedu-veikals/), [veikala stāvlaukums](https://www.liepajniekiem.lv/zinas/novados/priekule-labiekarto-stavlaukumu-pie-veikala/) un [dzīvojamo māju vēsturiskie skati](https://www.liepajniekiem.lv/zinas/novados/priekules-karosta-pamazam-sak-atdzimt/), Liepajniekiem.lv.
+- [Liepājas ielas](https://kadastrakarte.lv/kadastra-karte/priekule/liepajas-iela) un [Smilšu ielas](https://kadastrakarte.lv/kadastra-karte/priekule/smilsu-iela) adrešu informācija. [Aizputes ielas kopskats](https://commons.wikimedia.org/wiki/File:Aizputes_iela,_Priekule_(P114).jpg).
+
+## Datu avoti un licences
+
+- © Valsts zemes dienests, [Valsts adrešu reģistra atvērtie dati](https://data.gov.lv/dati/dataset/varis-atvertie-dati), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ielu asis pārveidotas spēles koordinātās, salīdzinātas ar brauktuvēm un izmantotas ielu nosaukumu, posmu un garumu precizēšanai. Klusā un Mazā iela papildinātas pēc reģistra un LĢIA ortofoto.
+
+- © Valsts zemes dienests, [Kadastra informācijas sistēmas atvērtie dati](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati) un [atvērtie telpiskie dati](https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atverti-telpiskie-dati), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vietējā izlasē savietotas būvju kontūras un klasificēti ēku raksturlielumi. LĢIA 6. cikla WMS izmantots arī jumtu toņu aprēķiniem ar 25 cm pikseļiem.
+
+- [OpenStreetMap līdzautori](https://www.openstreetmap.org/copyright), Latvijas izgriezums no [Geofabrik](https://download.geofabrik.de/europe/latvia.html). Pielāgotā kartes datubāze `data/town.json` pieejama ar [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Koordinātas, ģeometrija un atribūti pārveidoti spēlei.
+- [Latvijas Ģeotelpiskās informācijas aģentūra](https://www.lgia.gov.lv/lv/atvertie-dati), © LĢIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Izmantots 20 m digitālais reljefa modelis, klasificēti aerolāzerskenēšanas dati un 6. cikla krāsainā ortofotokarte (2016–2018) caur LVM GEO WMS. Atlasīts Priekules apvidus, interpolēts reljefs un aprēķinātas ēku un veģetācijas pazīmes. Ortofoto izmantots 1 m izšķirtspējā.
+- [Poly Haven](https://polyhaven.com/license) CC0 materiāli [Asphalt 01](https://polyhaven.com/a/asphalt_01), [Grass Ground](https://polyhaven.com/a/grass_ground), [Concrete Pavers](https://polyhaven.com/a/concrete_pavers), [Gravel Road](https://polyhaven.com/a/gravel_road) un [Kloofendal 38d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky).
+- Three.js MIT licences teksts ir iekļauts spēles HTML failā.
+
+## Izstrāde
+
+Spēli var pārbūvēt no jau sagatavotajiem datiem ar Node.js 22. PowerShell vidē izmanto `npm.cmd ci`, `npm.cmd test` un `npm.cmd run build`. Spēles palaišanai tas nav vajadzīgs.
+
+Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python tools/street_labels.py`. Otrais skripts izveido `data/street_spans.json` un `Ielu_garumi.md`. Mainot OSM izgriezumu, jāpārbauda sadalītie ceļi un mezglu indeksi. Ar `node tools/view.mjs` sagatavo testa skatu, ko var atvērt kā `.work/view.html?crash=sign`, lai atkārtotu trieciena kadru.
+
+Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu Eku_parbaude.csv.
+
+Datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
+
+Kad sagatavota jauna LiDAR datu versija, `node tools/survey.mjs --buildings --trees` nolasa sagatavotos failus un atjaunina spēles izgriezumu `data/survey.json`. Komanda `python tools/center.py` no pabeigtajiem reljefa datiem failā `.work/claude_lidar/dtm/index.json` izveido `data/center.bin`. Pēc tam atkārtoti palaiž testus un pārbūvē spēli. Avota faili paliek nemainīti.
+
+Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveido `tools/addresses.py`. Uz to attiecas ODbL 1.0. Salīdzinājuma lapu no spēles PNG kadriem un oficiālajām Google saitēm izveido `node tools/compare.mjs`. Pārlūka pārbaudei `node tools/smoke.mjs` izveido testa kopiju `.work/smoke.html`. Atverot to ar `#test`, tiek pārbaudīta vadība, kartes darbība, adreses izvēle un salīdzinājuma pogas. Pārbaudes laikā Google pieprasījumi ir aizstāti ar saišu pārbaudi. `#driver` un `#map` parāda atsevišķus testa skatus.
+
+
+### Fasāžu un priekšdārzu datu atjaunošana
+
+Pēc iepriekš aprakstītās datu sagatavošanas no projekta saknes palaid `python tools/facade_survey.py`, `python tools/entrances.py` un `python tools/chimneys.py`. Zemās veģetācijas atjaunošanai `python tools/low_plants.py` izmanto saglabāto reljefu un atkārtoti lejupielādē nepieciešamos LĢIA punktu mākoņus pa vienam. Pēc tam palaid `python tools/plant_rows.py`. Ēku apdares avoti un individuālās korekcijas glabājas `data/visual_matches.json`. Pārskatu atjauno ar `node tools/audit.mjs`, spēli ar `npm run build` un testus ar `npm test`.
+
+Vietējām fotogrāfijām izmanto `tools/photos.py` un mapi `foto`. Būvēšanas laikā `tools/wall-images.mjs` nolasa tikai apstrādātos failus no `data/photos.json`. Tie tiks iekļauti pašā HTML, tāpēc ar šādu failu jāapietas tāpat kā ar pašām fotogrāfijām. Pēc noklusējuma saraksts ir tukšs. Attēls tiek centrēts un apgriezts atbilstoši sienas proporcijai. Atsevišķajiem arhitektūras modeļiem attēla plakne tiek pieskaņota aptuveni.

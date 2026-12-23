@@ -1,0 +1,798 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+import fs from 'node:fs';
+
+// Use the browser's actual simulation, including its JSON map and height data.
+const bundle=await build({
+  stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+    export * from './town.js';
+    export * from './compare.js';
+    export {parking} from './parking.js';
+    export {frontages,verges,plantRows} from './verges.js';
+    export {props} from './props.js';
+    export {vegetation} from './trees.js';
+    export {simulationClock} from './timing.js';
+    export * from './impacts.js';
+    export {Scene} from 'three';
+    export {meshCell,roadVectors} from './buildings.js';
+    export {sites,landmark} from './landmarks.js';
+    export {attachPhotos,cropAspect} from './wall-photos.js';
+    export {sites as shops} from './shops.js';
+    export {blocks} from './flats.js';
+    export {garage,makeCar} from './cars.js';
+    export {winter} from './season.js';
+    export {between,roomCode} from './net.js';
+    export {missions,errands,from,NEAR} from './missions.js';
+    export {markers} from './marker.js';`},
+  bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
+});
+const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
+const {
+  town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
+  registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
+  streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
+  restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
+  between,roomCode,lineUp,missions,errands,from,NEAR,markers,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+}=await import('data:text/javascript;base64,'+source);
+
+const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
+const yards=frontages(town,excluded);
+const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
+// Exercise the exact same geometry/obstacle registration as the WebGL build.
+// Only 2D texture painting is stubbed here. smoke.mjs runs the browser renderer.
+const context=new Proxy({},{get:(target,key)=>target[key]||(()=>context)});
+globalThis.document={createElement:()=>({getContext:()=>context})};
+const scene=new Scene();
+verges(scene,town,excluded);
+const updateTrees=vegetation(scene,town.trees,trunks);
+props(scene,town);
+const fleet=garage.map(({id})=>[id,makeCar(id)]);
+// Text on canvas needs a width before the label can be sized.
+context.measureText=()=>({width:100});
+const showErrand=markers(scene).update;
+const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
+// The driving tests below were measured with the original red car.
+car.kind='classic';
+delete globalThis.document;
+test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
+  const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
+  assert.equal(new Set(all.map(b=>b.i)).size,all.length);
+  assert.equal(old.length,1017);
+  assert.ok(old.filter(b=>b.cad).length>=760);
+  assert.ok(old.filter(b=>b.fit).length>=490);
+  assert.ok(extra.length>100);
+  for(const b of extra)assert.ok(b.measure?.height>2&&b.cad?.source&&b.p.length>=3);
+  const generated=all.filter(b=>!excluded.has(b.i)),roads=roadVectors(town);
+  let groups=0;
+  for(let i=0;i<generated.length;i+=35){
+    const {mesh}=meshCell(generated.slice(i,i+35),roads);
+    for(const a of Object.values(mesh.geometry.attributes))assert.ok(a.array.every(Number.isFinite));
+    assert.ok(mesh.geometry.attributes.tile.array.every(i=>i<32));
+    assert.ok(mesh.geometry.index.array.every(j=>j<mesh.geometry.attributes.position.count));
+    mesh.geometry.dispose();groups++;
+  }
+  for(const key of ['fit','cad','measure','roofColor'])t.diagnostic(key+' '+all.filter(b=>b[key]).length);
+  t.diagnostic(extra.length+' new outlines, '+generated.length+' checked meshes in '+groups+' batches');
+  assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,32);
+  assert.equal(generated.filter(b=>b.survey?.outline).length,249);
+  assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
+  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,249);
+  const entrance=addresses.get('Aizputes iela 6');
+  assert.equal(entrance.frontWall,0);
+  assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
+  assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),85);
+  for(const b of generated){
+    if(b.doorPoint)assert.ok(!b.survey.party?.includes(b.frontWall));
+    if(b.survey.mainEave)assert.ok(b.survey.mainEave<b.measure.height);
+  }
+});
+test('Both drives have a complete address report with no image dependency',()=>{
+  const read=key=>JSON.parse(fs.readFileSync('data/'+key+'.json','utf8'));
+  const all=read('corridor_views'),named=all.filter(v=>!v.extra);
+  assert.equal(named.filter(v=>v.street==='Baznīcas iela').length,25);
+  assert.equal(named.filter(v=>v.street==='Aizputes iela').length,28);
+  assert.equal(new Set(named.map(v=>v.id)).size,53);
+  const html=fs.readFileSync('Majas.html','utf8');
+  assert.equal(html.split('<article>').length-1,named.length);
+  for(const v of named){
+    const b=addresses.get(v.name);
+    assert.equal(b.i,v.id);
+    assert.ok(html.includes('Priekule.html#adrese='+encodeURIComponent(v.name)));
+    assert.ok(Number.isFinite(v.dir)&&Math.abs(v.distance-Math.hypot(v.x-b.x,v.z-b.z))<.025);
+  }
+  assert.equal(addresses.get('Baznīcas iela 13').cad.year,2025);
+  assert.equal(addresses.get('Baznīcas iela 13').measure.height,4.9);
+  assert.equal(addresses.get('Baznīcas iela 23A').survey.role,'utility');
+  assert.equal(addresses.get('Aizputes iela 5A').survey.role,'utility');
+});
+test('Measured roof planes, wings and collision polygons are live on both drives',()=>{
+  const all=town.buildings;
+  const fits=all.filter(b=>b.fit?.halfWidth);
+  assert.equal(fits.length,27);
+  for(const {fit:f} of fits){
+    assert.ok(f.pitch>0&&f.eaves>0&&f.halfWidth>0);
+    assert.ok(Math.abs(f.ridge-f.eaves-f.pitch*f.halfWidth)<.02);
+  }
+  const raised=all.filter(b=>b.dormers?.length);
+  assert.equal(raised.length,17);
+  assert.equal(raised.flatMap(b=>b.dormers).length,22);
+  const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
+  assert.equal(list.length,22);
+  const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
+  assert.equal(outside.length,6);
+  for(const {p} of outside){
+    const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
+    assert.ok(blocked(x,z,.12));
+  }
+  const roads=roadVectors(town);
+  for(const b of raised.filter(b=>!excluded.has(b.i))){
+    const {mesh}=meshCell([b],roads);
+    const plain=meshCell([{...b,dormers:null}],roads);
+    if(b.dormers.some(d=>d.wing)){
+      // Replacing two storeys by the low rear extension removes windows.
+      // Test its actual roof height rather than expecting more triangles.
+      const maxWest=m=>{
+        const p=m.geometry.attributes.position;
+        let y=-Infinity;
+        for(let i=0;i<p.count;i++)if(p.getX(i)<-222)y=Math.max(y,p.getY(i));
+        return y;
+      };
+      assert.ok(maxWest(mesh)<maxWest(plain.mesh)-1,b.address);
+      assert.ok(maxWest(mesh)>H(b.x,b.z)+2,b.address);
+    }else assert.ok(mesh.geometry.index.count>plain.mesh.geometry.index.count,b.address);
+    mesh.geometry.dispose();plain.mesh.geometry.dispose();
+  }
+  const offices=addresses.get('Aizputes iela 17');
+  assert.ok(offices.dormers.some(d=>d.wing));
+  // The balcony has to project on the east (street) side of the house.
+  const {mesh}=meshCell([offices],roads);
+  const pos=mesh.geometry.attributes.position;
+  let railing=0;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i);
+    if(z>-689&&z<-683&&x>-208.55+(z+694.8)*.169+1.04)railing++;
+  }
+  assert.ok(railing>20);
+  mesh.geometry.dispose();
+});
+test('Hospital wings, chapel, bakery and hangar are complete 3D meshes',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898]){
+      const b=town.buildings.find(b=>b.i===id);
+      const model=landmark(id,b.measure);
+      const geo=model.children[0].geometry;
+      assert.ok(geo.attributes.position.count>1000);
+      for(const a of Object.values(geo.attributes))assert.ok(a.array.every(Number.isFinite));
+      geo.computeBoundingBox();
+      const {min,max}=geo.boundingBox;
+      assert.ok(max.y-min.y>=6&&max.y<24);
+      geo.dispose();
+    }
+  }finally{delete globalThis.document}
+});
+test('Own photo remains centred and on the correct wall after footprint reversal and refinement',()=>{
+  assert.deepEqual(cropAspect(4,2),[.25,0,.5,1]);
+  assert.deepEqual(cropAspect(1,2),[0,.25,1,.5]);
+  const b={...addresses.get('Aizputes iela 23'),photos:[]};
+  assert.notEqual(b.p,b.original);
+  const img={building:b.i,wall:2,aspect:1.6};
+  attachPhotos({buildings:[b]},[img,{building:b.i,wall:77},{building:1,wall:0}]);
+  const {mesh}=meshCell([b],roadVectors(town));
+  assert.equal(b.photos.length,1);
+  assert.ok(img.panel.a[0]>b.x&&img.panel.d[0]>b.x&&img.panel.top>img.panel.base);
+  assert.ok(img.panel.d[1]<img.panel.a[1]);
+  mesh.geometry.dispose();
+});
+test('Surveyed plant rows have finite dimensions and physical collision panels',()=>{
+  const rows=plantRows(town);
+  assert.ok(rows.length>=469);
+  for(const {pt,wings,bush,r} of rows){
+    const s=wings[0][1]/2;
+    assert.ok(bush>.6&&bush<=3&&r>0&&r<1&&pt(s).every(Number.isFinite));
+    assert.ok(blocked(...pt(s)));
+  }
+});
+test('Street survey joins, canopy widths, factory screen and arched stores',()=>{
+  assert.equal(town.trees.filter(tree=>tree.crown).length,854);
+  for(const tree of town.trees)if(tree.crown){
+    const [diameter,bottom]=tree.crown;
+    assert.ok(Number.isFinite(diameter+bottom)&&diameter>0&&bottom>=0);
+  }
+  assert.equal(town.frontPaths.length,25);
+  for(const access of town.frontPaths){
+    assert.ok(town.buildings.some(b=>b.i===access.i&&b.approach===access));
+    assert.ok(access.p.length>=2&&access.w>0&&access.p.flat().every(Number.isFinite));
+  }
+  const buildings=town.buildings.filter(b=>[663984071,663984064,663984066].includes(b.i));
+  const {mesh}=meshCell(buildings,roadVectors(town));
+  assert.equal(mesh.children.length,1);
+  const screen=mesh.children[0];
+  assert.ok(screen.material.transparent&&screen.material.opacity>0&&screen.material.opacity<1);
+  assert.ok(screen.geometry.attributes.position.array.every(Number.isFinite));
+  for(const b of buildings.filter(b=>b.i!==663984071)){
+    const {mesh:store}=meshCell([b],roadVectors(town));
+    const positions=store.geometry.attributes.position,heights=new Set();
+    for(let j=0;j<positions.count;j++)heights.add(positions.getY(j).toFixed(2));
+    assert.ok(heights.size>14);
+    const ground=Math.max(...b.p.map(point=>H(...point)));
+    assert.ok(Math.abs(Math.max(...Array.from(heights,Number))-ground-b.measure.height)<.02);
+    store.geometry.dispose();
+  }
+  screen.geometry.dispose();screen.material.dispose();mesh.geometry.dispose();
+});
+test('Gallery route pictures correspond to the 13 named starting positions',()=>{
+  const html=fs.readFileSync('Skati.html','utf8');
+  const pictures=[...html.matchAll(/^ \['((?:Baznicas|Centrs)-\d+)'/gm)];
+  assert.equal(pictures.length,sections.length);
+  for(const [i,[,name]] of pictures.entries()){
+    assert.equal(name,i<7?'Baznicas-'+(i+1):'Centrs-'+(i-6));
+    assert.ok(fs.statSync(name+'.png').size>10000);
+  }
+  assert.ok(html.includes('Priekule.html#posms='));
+});
+test('All gallery photographs lead to a drivable address',()=>{
+  const html=fs.readFileSync('Skati.html','utf8');
+  const shots=[...html.matchAll(/^ \['([a-zA-Z0-9]+)','([^']+)'/gm)];
+  assert.equal(shots.length,13);
+  for(const [,name,address] of shots){
+    assert.ok(fs.statSync(name+'.png').size>10000);
+    const url=new URL('file:///Priekule.html#adrese='+encodeURIComponent(address));
+    const key=new URLSearchParams(url.hash.slice(1)).get('adrese');
+    assert.ok(addresses.has(key));
+    const spot=addressStart(key);
+    assert.ok(spot);
+    spawn(spot);
+    assert.ok(!blocked(car.x,car.z,.89),address);
+  }
+});
+registerFences(parking.filter(b=>b.used).map(b=>b.fence));
+test('Cars are inside mapped parking areas with solid sides',t=>{
+  const taken=parking.filter(b=>b.used);
+  assert.ok(taken.length>0);
+  t.diagnostic(parking.length+' bays, '+taken.length+' parked cars');
+  for(const bay of taken){
+    for(let i=1;i<bay.fence.length;i++){
+      const [[a,b],[x,z]]=bay.fence.slice(i-1,i+1);
+      assert.ok(blocked((x+a)/2,(z+b)/2));
+    }
+    for(const other of taken)if(other!==bay)assert.ok(Math.hypot(other.x-bay.x,other.z-bay.z)>2.5);
+  }
+});
+
+test('Special buildings, front gardens and fence collisions',t=>{
+  assert.equal(excluded.size,30);
+  for(const id of excluded)assert.ok(town.buildings.some(b=>b.i===id),String(id));
+  assert.ok(yards.length>100);
+  const streets=new Set(yards.map(y=>town.buildings.find(b=>b.i===y.seed).address.split(' iela ')[0]));
+  t.diagnostic(yards.length+' front gardens on '+streets.size+' streets');
+  for(const [[a,b],[x,z]] of paths)assert.ok(blocked((a+x)/2,(b+z)/2));
+});
+
+test('Street View links and safe road starts for each comparison',()=>{
+  assert.equal(views.length,7);
+  assert.throws(()=>mapsLink(0,NaN,0),RangeError);
+  for(const [i,[name,x,z,head,embed]] of views.entries()){
+    assert.ok(embed.startsWith('https://www.google.com/maps/embed?pb='));
+    const url=new URL(mapsLink(x,z,head));
+    const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number);
+    assert.ok(lat>56.43&&lat<56.46&&lon>21.56&&lon<21.62);
+    assert.equal(+url.searchParams.get('heading'),head);
+    assert.equal(url.searchParams.get('map_action'),'pano');
+    for(const angle of [head,head+180]){
+      spawn(...viewpoint(i,angle));assertClear();
+      assert.equal(surface().r?.name,name.split(' · ')[0],name);
+      advance({forward:true},60);assertClear();
+    }
+  }
+});
+
+const dt=1/60;
+const idle={forward:false,back:false,hand:false,left:false,right:false};
+test('Level ground speed and grass braking',t=>{
+  // Hold position on a flat patch so the measured force excludes grade,
+  // steering, collisions and transitions to another surface.
+  const save={...car},pad={x:-88,z:-498,dir:0,steer:0,slip:0};
+  try{
+    Object.assign(car,pad);
+    assert.equal(surface().type,2);
+    assert.equal(H(-88,-499),H(-88,-497));
+    for(const [type,goal] of [[0,131],[1,88.5],[2,67.3]]){
+      car.speed=0;
+      for(let i=0;i<2400;i++){
+        Object.assign(car,pad);
+        assert.equal(drive(dt,{...idle,forward:true},type),0);
+        if(i===299&&type===2)assert.ok(car.speed*3.6>54);
+      }
+      t.diagnostic(['asphalt','gravel','grass'][type]+' '+(car.speed*3.6).toFixed(1)+' km/h');
+      assert.ok(Math.abs(car.speed*3.6-goal)<.2);
+      for(let i=0;i<100;i++){
+        Object.assign(car,pad);drive(dt,{...idle,hand:true},type);
+      }
+      if(type===2)assert.equal(car.speed,0);
+    }
+  }finally{Object.assign(car,save)}
+});
+const track=places[6];
+
+test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
+  assert.equal(winter,false);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic']);
+  for(const [id,model] of fleet){
+    let triangles=0,meshes=0;
+    model.group.updateMatrixWorld(true);
+    model.group.traverse(o=>{
+      if(!o.geometry)return;
+      const p=o.geometry.attributes.position;
+      assert.ok(p.array.every(Number.isFinite),id);
+      triangles+=(o.geometry.index?.count??p.count)/3;meshes++;
+    });
+    t.diagnostic(id+' '+Math.round(triangles)+' triangles, '+meshes+' meshes');
+    assert.ok(triangles>3000&&triangles<140000,id);
+    for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
+    assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
+  }
+});
+test('Cars of other players are light and need no dashboard',t=>{
+  for(const [id,model] of remote){
+    let triangles=0;
+    model.group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}});
+    t.diagnostic(id+' '+Math.round(triangles)+' triangles');
+    assert.ok(triangles<45000,id);
+    model.update(.02,12,.3,true,false,0,1);model.dispose();
+  }
+});
+test('BMW and Golf are clearly quicker than the red car',t=>{
+  const save={...car},result={};
+  try{
+    for(const kind of ['bmw','golf','classic']){
+      Object.assign(car,{kind,speed:0,slip:0,steer:0});let time=0,sprint=0;
+      for(;time<40;time+=.01){
+        Object.assign(car,{x:-88,z:-498,dir:0,steer:0,slip:0});drive(.01,{...idle,forward:true},0);
+        if(!sprint&&car.speed>=100/3.6)sprint=time;
+      }
+      result[kind]=[sprint,car.speed*3.6];
+      t.diagnostic(kind+' 0–100 '+sprint.toFixed(1)+' s, '+(car.speed*3.6).toFixed(0)+' km/h');
+    }
+    assert.ok(result.bmw[0]<result.golf[0]&&result.golf[0]<result.classic[0]*.8);
+    assert.ok(result.bmw[1]>result.golf[1]&&result.golf[1]>result.classic[1]+10);
+  }finally{Object.assign(car,save)}
+});
+test('Other cars move smoothly between received poses and never sweep across town',()=>{
+  const a=[0,0,0,3.1,10,0,0,0],b=[100,1,0,-3.1,10,0,0,1];
+  const mid=between([a,b],50);
+  assert.ok(Math.abs(mid[1]-.5)<1e-9&&Math.abs(wrap(mid[3]-Math.PI))<.01,'short way round');
+  const late=between([a,b],5000);assert.ok(Math.hypot(late[1]-1,late[2])<2.6,'limited prediction');
+  assert.equal(between([a,[100,900,0,0,0,0,0,0]],20)[1],0);
+  assert.equal(between([],0),null);assert.equal(roomCode(' ab-c1! '),'ABC1');
+});
+// Hold the car over one level spot, as in the summer speed test, and use the
+// same keyboard input as a player: steer in, then correct when the angle grows.
+function onSnow(kind,plan,step=1/100){
+  const save={...car},pad={x:-88,z:-498},angles=[];
+  try{
+    Object.assign(car,pad,{dir:0,steer:0,slip:0,speed:0,turn:0,spin:0,kind});
+    for(const [keys,seconds] of plan)for(let i=0;i<Math.round(seconds/step);i++){
+      const angle=-car.slip*180/Math.PI;
+      let right=keys.includes('d'),left=keys.includes('a');
+      if(keys.includes('D')){right=angle<24;left=angle>40}
+      Object.assign(car,pad);
+      drive(step,{forward:keys.includes('w'),back:keys.includes('s'),hand:keys.includes('h'),left,right},0,true);
+      assert.ok([car.speed,car.slip,car.turn,car.dir,car.steer].every(Number.isFinite));
+      angles.push(-car.slip*180/Math.PI);
+    }
+    return {speed:car.speed,angles,last:s=>angles.slice(-Math.round(s/step))};
+  }finally{Object.assign(car,save)}
+}
+test('Winter: BMW holds a power slide, Golf swings on the handbrake, both stop',t=>{
+  for(const step of [1/100,1/60]){
+    const slide=onSnow('bmw',[['w',5],['wd',.8],['wD',7]],step).last(5);
+    const least=Math.min(...slide),most=Math.max(...slide);
+    t.diagnostic('BMW drift '+least.toFixed(0)+'–'+most.toFixed(0)+'° at '+Math.round(1/step)+' Hz');
+    assert.ok(least>9&&most<60);
+  }
+  assert.ok(Math.max(...onSnow('golf',[['w',5],['wd',5]]).angles)<9,'front drive does not oversteer on power');
+  for(const kind of ['bmw','golf','classic']){
+    assert.ok(Math.max(...onSnow(kind,[['w',5],['dh',.9]]).angles)>15,kind+' handbrake');
+    assert.ok(Math.abs(onSnow(kind,[['w',5],['dh',.8],['w',3]]).last(.5).at(-1))<4,kind+' recovers');
+    const left=onSnow(kind,[['w',5],['a',1]]).angles.at(-1),right=onSnow(kind,[['w',5],['d',1]]).angles.at(-1);
+    // The spot is level north to south only, which leaves a small difference.
+    t.diagnostic(kind+' left '+left.toFixed(2)+'°, right '+right.toFixed(2)+'°');
+    assert.ok(Math.abs(left+right)<.6,kind+' symmetric');
+    assert.ok(Math.abs(onSnow(kind,[['w',5],['h',13]]).speed)<.1,kind+' stops');
+    assert.ok(onSnow(kind,[['s',4]]).speed<-1.5,kind+' reverses');
+  }
+});
+test('Winter: solid walls still stop a sliding car and summer grip is separate',()=>{
+  const save={...car};
+  try{
+    spawn(places[0]);
+    for(let i=0;i<4000;i++){
+      drive(1/100,{...idle,forward:true,left:i%700<260,right:i%700>430,hand:i%900>820},surface().type,true);
+      assert.ok(!blocked(car.x,car.z,.8,false,false),'inside a wall at step '+i);
+    }
+  }finally{Object.assign(car,save);restoreObjects();takeHits()}
+});
+test('Zviedru vārti can be driven through but their piers are solid',()=>{
+  const [,x,z,angle]=sites[627762242],c=Math.cos(angle),s=Math.sin(angle);
+  const at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
+  for(let v=1;v>=-11;v-=.25)assert.ok(!blocked(...at(0,v),.88,false,false),'driveway '+v);
+  for(const u of [-3,3])assert.ok(blocked(...at(u,-5),.88));
+});
+const distance=([x,z])=>Math.hypot(car.x-x,car.z-z);
+
+test('Named road centre lines are clear and have continuous terrain',t=>{
+  let samples=0,grade=0;
+  for(const road of town.roads)if(road.w>2&&road.name.endsWith(' iela')){
+    for(let i=1;i<road.p.length;i++){
+      const [x,z]=road.p[i-1],[a,b]=road.p[i];
+      const count=Math.ceil(Math.hypot(a-x,b-z)/1.5);
+      for(let j=0;j<count;j++){
+        const u=x+(a-x)*j/count,v=z+(b-z)*j/count;
+        if(u<=town.bounds[0]+8||u>=town.bounds[2]-8||v<=town.bounds[1]+8||v>=town.bounds[3]-8)continue;
+        assert.ok(Number.isFinite(u+v+H(u,v)));
+        const slope=Math.abs(H(u,v)-H(u+(a-x)/count,v+(b-z)/count))/(Math.hypot(a-x,b-z)/count);
+        assert.ok(slope<.33,road.name+' '+u+' '+v+' grade '+slope);
+        grade=Math.max(slope,grade);
+        assert.ok(!blocked(u,v,.89),road.name+' '+u+' '+v);samples++;
+      }
+    }
+  }
+  t.diagnostic(samples+' sampled road positions, peak grade '+(grade*100).toFixed(1)+'%');
+});
+
+function assertClear() {
+  for(const off of [-1.12,0,1.12]){
+    const x=car.x+off*Math.sin(car.dir), z=car.z-off*Math.cos(car.dir);
+    assert.ok(!blocked(x,z),`Blocked at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+  }
+}
+
+function advance(input,frames=1) {
+  const keys={...idle,...input};
+  for(let i=0;i<frames;i++) {
+    assert.equal(drive(dt,keys,surface().type),0,'Unexpected impact');
+    assert.ok([car.x,car.z,car.dir,car.steer,car.speed,car.km].every(Number.isFinite));
+  }
+}
+
+test('Baznīcas and centre to roundabout, 13 safe starts and two full drives',t=>{
+  assert.equal(sections.length,13);
+  for(const [i,[name,,,bearing]] of sections.entries()){
+    spawn(sectionStart(i));assertClear();
+    assert.equal(surface().r.name,i<7?'Baznīcas iela':'Aizputes iela');
+    assert.ok(Math.cos((azimuth(car.x,car.z,car.dir)-bearing)*Math.PI/180)>.75,name);
+  }
+  for(const [start,ids] of [[0,[170649654,1424860113]],[7,[-44194942,-873164197,-873164223,-44194941,-912168635,44194939]]]){
+    let poly=[];
+    for(const id of ids){
+      const p=town.roads.find(r=>r.i===Math.abs(id)).p.slice();
+      if(id<0)p.reverse();
+      if(poly.length)assert.deepEqual(poly.pop(),p[0]);
+      poly.push(...p);
+    }
+    const route=[poly[0]];
+    let length=0;
+    for(let i=1;i<poly.length;i++){
+      const [x,z]=poly[i-1],[u,v]=poly[i];
+      const d=Math.hypot(u-x,v-z),n=Math.ceil(d);
+      for(let j=1;j<=n;j++)route.push([x+(u-x)*j/n,z+(v-z)*j/n]);
+      length+=d;
+    }
+    if(!start)assert.ok(Math.abs(length-streetLengths['Baznīcas iela'])<2.5);
+    else assert.ok(length>933&&length<935);
+    spawn(sectionStart(start));car.km=0;
+    let j=0;
+    const distance=i=>Math.hypot(route[i][0]-car.x,route[i][1]-car.z);
+    for(let tick=0;tick<15000&&distance(route.length-1)>2;tick++){
+      while(j+1<route.length&&distance(j+1)<distance(j))j++;
+      const [u,v]=route[Math.min(route.length-1,j+6)];
+      const angle=wrap(Math.atan2(u-car.x,car.z-v)-car.dir);
+      const cmd={...idle,forward:car.speed<10,left:angle<-.019,right:angle>.019};
+      assert.equal(drive(.01,cmd,surface().type),0,'Hit at '+car.x+', '+car.z);
+      assert.ok(surface().type!==2,'Off road at '+car.x+', '+car.z);
+    }
+    assert.ok(distance(route.length-1)<=2,'Destination not reached');
+    t.diagnostic(sections[start][0]+' '+length.toFixed(1)+' m on the map, '+(car.km*1000).toFixed(1)+' m driven from shortcut');
+  }
+});
+
+test('All mapped street names provide safe starts on the selected street',()=>{
+  const names=new Set(town.roads.filter(r=>!r.outside&&r.w>2&&r.name.endsWith(' iela')).map(r=>r.name));
+  assert.equal(names.size,43);
+  for(const name of names){
+    const spot=streetStart(name);
+    assert.ok(spot,name);spawn(spot);assertClear();
+    assert.equal(surface().r?.name,name);
+  }
+});
+
+test('Address search starts on a safe road near the selected house',t=>{
+  assert.equal(addresses.size,520);
+  let worst=0,far='';
+  const missing=[];
+  for(const [name,b] of addresses){
+    const spot=addressStart(name);
+    if(!spot){missing.push(name);continue}
+    spawn(spot);assertClear();
+    assert.ok(surface().type!==2,name);
+    const d=Math.hypot(car.x-b.x,car.z-b.z);
+    if(d>worst){worst=d;far=name}
+  }
+  t.diagnostic('Longest start distance '+worst.toFixed(1)+' m at '+far);
+  assert.deepEqual(missing,[]);
+});
+
+test('Seven spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,7);
+  for(const place of places) {
+    spawn(place);
+    assert.equal(car.speed,0,place.name);
+    assert.equal(car.steer,0,place.name);
+    assert.ok(surface().type!==2,place.name);
+    assertClear();
+    const start=[car.x,car.z];
+    advance({forward:true},60);
+    assert.ok(distance(start)>1,place.name);
+    assertClear();
+  }
+});
+
+test('Forward, service brake, reverse and handbrake',()=>{
+  spawn(track);
+  const start=[car.x,car.z];
+  const displacement=()=>(car.x-start[0])*Math.sin(car.dir)-(car.z-start[1])*Math.cos(car.dir);
+  advance({forward:true},90);
+  assert.ok(displacement()>4 && car.speed>5);
+  const initial=car.speed;
+  advance({back:true},12);
+  assert.ok(car.braking && car.speed>0 && car.speed<initial);
+  advance({back:true},110);
+  assert.ok(car.speed < -2);
+  const before=displacement();
+  advance({back:true},36);
+  assert.ok(displacement()<before-1);
+  advance({hand:true},90);
+  assert.ok(car.braking && Math.abs(car.speed)<.01);
+});
+
+test('Steering in either direction and self-centering',()=>{
+  for(const direction of ['left','right']){
+    spawn(track);
+    const heading=car.dir, sign=direction==='left'?-1:1;
+    advance({forward:true},60);
+    advance({forward:true,[direction]:true},19);
+    assert.ok(wrap(car.dir-heading)*sign>.1);
+    assert.ok(car.steer*sign>.2);
+    advance({hand:true},40);
+    assert.ok(Math.abs(car.steer)<.01);
+  }
+});
+
+test('Station wall blocks the front bumper and rebounds without penetration',()=>{
+  const station=town.buildings.find(b=>b.i===198035673);
+  const [a,b]=station.p.slice(1,3);
+  const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  const dir=Math.atan2(station.x-x,z-station.z);
+  assert.ok(blocked(station.x,station.z));
+  spawn(places[2]);
+  // Place the front of the car just under five metres outside the station.
+  Object.assign(car,{x:x-6*Math.sin(dir),z:z+6*Math.cos(dir),dir});
+  assertClear();
+  const keys={...idle,forward:true};
+  for(let frame=0;frame<180;frame++){
+    const previous=[car.x,car.z];
+    const hit=drive(dt,keys,surface().type);
+    assertClear();
+    if(hit>0){
+      assert.deepEqual([car.x,car.z],previous);
+      assert.ok(hit>2 && car.speed<0);
+      assert.ok(distance([x,z])<2.3);
+      return;
+    }
+  }
+  assert.fail('No station wall collision');
+});
+
+// Project onto the current route segment, then walk ahead along the actual
+// bends. Steering and throttle are ordinary key presses at each physics tick.
+function pilot() {
+  const segments=route.slice(1).map(([x,z],i)=>{
+    const [a,b]=route[i], length=Math.hypot(x-a,z-b);
+    return {x:a,z:b,dx:(x-a)/length,dz:(z-b)/length,length};
+  });
+  let segment=0;
+  return ()=>{
+    let i=segment,s=segments[i];
+    const progress=(car.x-s.x)*s.dx+(car.z-s.z)*s.dz;
+    if(progress>=s.length-.45)segment=(segment+1)%segments.length;
+    let lead=Math.max(0,progress)+8;
+    while(lead>s.length){
+      lead-=s.length;
+      i=(i+1)%segments.length;
+      s=segments[i];
+    }
+    const x=s.x+s.dx*lead, z=s.z+s.dz*lead;
+    const error=wrap(Math.atan2(x-car.x,car.z-z)-car.dir);
+    return {forward:car.speed<10,left:error<-.035,right:error>.035};
+  };
+}
+
+test('Līgo lap passes each checkpoint in order and crosses the finish',t=>{
+  spawn(track);
+  assert.deepEqual(route[0],route.at(-1));
+  assert.deepEqual(points.at(-1),route[0]);
+  const steer=pilot(),start=car.km;
+  const length=route.slice(1).reduce((d,[x,z],i)=>d+Math.hypot(x-route[i][0],z-route[i][1]),0);
+  const [x,z]=route.at(-1),[u,v]=route.at(-2);
+  let next=1,maxOffset=0;
+  for(let frame=1;frame<=150/dt;frame++){
+    advance(steer());
+    const {q,r}=surface();
+    assert.equal(r?.k,'raceway',`Left the track before checkpoint ${next}`);
+    maxOffset=Math.max(maxOffset,q.d);
+    assert.ok(q.d<=r.w/2,`Outside the track by ${q.d-r.w/2} m`);
+    if(next<points.length && distance(points[next])<11)next++;
+    if(next===points.length && (car.x-x)*(x-u)+(car.z-z)*(z-v)>=0){
+      const metres=(car.km-start)*1000;
+      assert.ok(distance(route[0])<4);
+      assert.ok(Math.abs(metres-length)<length*.02,`Odometer ${metres} m, centre line ${length} m`);
+      t.diagnostic(`${next-1} checkpoints, ${metres.toFixed(1)} m in ${(frame*dt).toFixed(2)} s, maximum offset ${maxOffset.toFixed(2)} m`);
+      return;
+    }
+  }
+  assert.fail(`Lap timed out after checkpoint ${next-1}`);
+});
+
+test('Named road endpoints and measured lengths follow VZD axes',t=>{
+  assert.equal(Object.keys(streetLengths).length,46);
+  for(const [name,limit] of Object.entries({'Dārza':2,'Ķieģeļu':2,'Galvenā':9,'Raiņa':2,'Saules':2,
+     'Skolas':4,'Ganību':2,'Bērzu':5,'Lauku':5,'Vaļņu':12,'Parka':13,'Klusā':.051,'Mazā':.051,'Vaiņodes':42})){
+    const street=name+' iela',roads=town.roads.filter(r=>!r.outside&&r.name===street);
+    const metres=roads.reduce((sum,r)=>sum+r.p.slice(1).reduce((d,[x,z],i)=>d+Math.hypot(x-r.p[i][0],z-r.p[i][1]),0),0);
+    assert.ok(Math.abs(metres-streetLengths[street])<=limit,street+' '+metres);
+    t.diagnostic(street+' '+metres.toFixed(1)+' m vs '+streetLengths[street]+' m (including branches)');
+  }
+  assert.ok(streetStart('Bērzu iela').x>1400);
+  assert.ok(streetStart('Lauku iela').z< -1700);
+  assert.ok(!town.roads.some(r=>r.name==='Vaiņodes iela'&&r.p.some(([x])=>x>509)));
+});
+
+test('One kilometre of active driving at 5, 30, 60 and 144 frames/s',t=>{
+  const results=[];
+  for(const fps of [5,30,60,144]){
+    const clock=simulationClock();spawn(track);car.km=0;
+    const steer=pilot();
+    let measured=0,ticks=0,integral=0,wall=0;
+    for(let frame=0;frame<=105*fps;frame++)clock.tick(1000*frame/fps,step=>{
+      if(measured>=1000)return;
+      wall=frame/fps;
+      const {x,z}=car;
+      assert.equal(drive(step,{...idle,...steer()},surface().type),0);
+      measured+=Math.hypot(car.x-x,car.z-z);
+      integral+=step*Math.abs(car.speed);ticks++;
+    });
+    assert.ok(measured>=1000&&measured<1000.11,measured+' m');
+    assert.ok(Math.abs(wall-ticks/100)<=1/fps+.00001);
+    assert.ok(Math.abs(car.km*1000-measured)<.00001);
+    assert.ok(Math.abs(integral-measured)<.00001);
+    results.push(ticks);
+    t.diagnostic(fps+' fps, '+ticks/100+' s, '+measured.toFixed(3)+' m, '+(3.6*integral*100/ticks).toFixed(2)+' km/h');
+    clock.reset();
+    clock.tick(9000000,()=>assert.fail('paused time applied'));
+  }
+  assert.equal(new Set(results).size,1);
+});
+
+test('Slow contact, knockdown, follow-through, reverse, settling and restoration',t=>{
+  const input={...idle};
+  assert.equal(trunks.length,town.trees.length);
+  assert.ok(trunks.length>50000);
+  assert.ok(breakSpeed({kind:'tree',height:25})>breakSpeed({kind:'tree',height:6}));
+  const reset=()=>{restoreObjects();assert.equal(damageCount(),0);assert.ok(!inMotion())};
+  for(const kind of ['sign','rail','lamp','fence','hedge','tree']){
+    const list=obstacles.filter(o=>o.kind===kind);
+    assert.ok(list.length>=100);
+    assert.ok(list.every(o=>typeof o.pose==='function'));
+    let verified=false;
+    for(const o of list.slice(0,200)){
+      const x=(o.x+o.x2)/2,z=(o.z+o.z2)/2;
+      const dir=o.inv===10000?.25:Math.atan2(o.vz,o.vx);
+      const ux=Math.sin(dir),uz=-Math.cos(dir);
+      const gap=2.12+o.radius+.085;
+      if([gap-1.23,gap,gap+1.23].some(d=>blocked(x-ux*d,z-uz*d,.89)))continue;
+      if([0,-1,-2].some(d=>blocked(x-ux*d,z-uz*d,.89,false,false)))continue;
+      const approach=(speed,back=false)=>{
+        Object.assign(car,{x:x-ux*gap,z:z-uz*gap,speed:back?-speed:speed,
+           dir:back?wrap(dir+Math.PI):dir,slip:0,steer:0,km:0});
+        for(let i=0;i<150;i++){
+          const hit=drive(.01,input,0);
+          if(hit)return hit;
+        }
+        return 0;
+      };
+      const slow=approach(Math.min(1.7,.93*breakSpeed(o)));
+      if(!slow||damageCount()||car.speed>=0){reset();continue}
+      const saved=o.tree?.matrix.clone();
+      const hit=approach(23);
+      if(!hit||!o.down||car.speed<=0){reset();continue}
+      assert.ok(car.speed<23&&inMotion()&&damageCount()>0);
+      assert.ok(takeHits().some(h=>h.kind===kind));
+      advanceImpacts(.09);
+      assert.ok(o.angle>0&&o.angle<1.6);
+      if(saved){
+        updateTrees(x,z);
+        assert.ok(!saved.equals(o.tree.matrix));
+        updateTrees(x+500,z);updateTrees(x,z);
+        assert.ok(!saved.equals(o.tree.matrix));
+      }
+      advanceImpacts(8);
+      assert.ok(!inMotion()&&o.angle>1);
+      if(occupied(x,z,.15)){reset();continue}
+      for(let i=0;i<120&&(car.x-x)*ux+(car.z-z)*uz<.15;i++)drive(.01,input,0);
+      if((car.x-x)*ux+(car.z-z)*uz<0){reset();continue}
+      reset();
+      if(saved){updateTrees(x,z);assert.ok(saved.equals(o.tree.matrix))}
+      assert.ok(!o.down&&occupied(x,z,.15));
+      const reverse=approach(8.7,true);
+      if(kind==='sign')assert.ok(reverse>0&&o.down&&car.speed<0);
+      reset();verified=true;break;
+    }
+    assert.ok(verified,kind);
+    t.diagnostic(kind+' · '+list.length+' obstacle records');
+  }
+});
+test('Errands start, count, forgive a short stop and finish in order',()=>{
+  const e=errands(),at=(m,speed=0,off=0)=>({x:m.x+off,z:m.z,speed});
+  assert.equal(e.step(1,at(missions[0])),'','nothing before the start');
+  e.start(0,true);
+  assert.equal(e.step(1,{x:0,z:0,speed:0}),'');assert.equal(e.time,0,'the clock waits for the first move');
+  for(let i=0;i<40;i++)e.step(.5,{x:0,z:0,speed:12});
+  assert.equal(e.time,20);
+  assert.equal(e.step(.1,at(missions[0],9)),'','driving through is not enough');
+  assert.equal(e.step(.1,at(missions[0])),'stop');
+  assert.equal(e.step(.1,at(missions[0],4)),'leave');assert.equal(e.hold,0);
+  const finish=()=>{for(let i=0;i<200;i++)if(e.step(.1,at(missions[e.i]))==='done')return true;return false};
+  const time=e.time;
+  assert.ok(finish());assert.equal(e.time,time,'smoking does not cost time');
+  assert.ok(e.next());assert.equal(e.i,1);assert.ok(finish());
+  assert.ok(e.next());assert.ok(finish());assert.equal(e.next(),false);
+  assert.equal(e.total,time);e.stop();assert.equal(e.step(1,at(missions[0])),'');
+});
+test('Sixteen friends start without standing in each other',()=>{
+  for(let i=0;i<missions.length;i++){
+    spawn(from(i,places[0]));const line=lineUp(16);
+    assert.equal(line.length,16,'start '+i);
+    line.forEach(([x,z,dir],a)=>{
+      assert.ok(!blocked(x,z)&&closest(x,z).d<3,'place '+a);
+      for(const [u,v] of line.slice(0,a))assert.ok(Math.hypot(x-u,z-v)>4.9,'start '+i+' place '+a);
+    });
+  }
+});
+test('Errand places are on open road and can be reached by car',()=>{
+  const start=places[0];
+  for(let i=0;i<missions.length;i++){
+    const m=missions[i],q=closest(m.x,m.z);
+    assert.ok(q.d<2&&!blocked(m.x,m.z,2),m.name);
+    spawn(from(i,start));
+    assert.ok([-1.12,0,1.12].every(d=>!blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir))),'start '+i);
+    if(i)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
+    showErrand(.1,i,i===2?'beer':'joint',car,700);
+  }
+  showErrand(.1,-1,'',car,700);
+  // Flood the open ground, two metres at a time, with room for a whole car.
+  const step=2,seen=new Set(),key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)];
+  spawn(start);
+  const wanted=new Set(missions.map(m=>key(...cell(m)))),queue=[cell(car)];seen.add(key(...queue[0]));
+  for(let n=0;n<queue.length&&wanted.size;n++){
+    const [a,b]=queue[n];wanted.delete(key(a,b));
+    for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=a+i,z=b+j,k=key(x,z);if(seen.has(k))continue;seen.add(k);
+      const q=closest(x*step,z*step);
+      if(q.s&&q.s.r.w>=3.5&&q.d<q.s.r.w/2+1&&!blocked(x*step,z*step,1.2))queue.push([x,z]);
+    }
+  }
+  assert.equal(wanted.size,0,'every errand is connected to the start by road');
+});

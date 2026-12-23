@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#122029">
+<title>Priekule · Pie stūres</title>
+<!--THREE-->
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="gate" viewBox="0 0 42 38"><path d="M2 32V13h8v19H2m30 0V13h8v19zm-22 0h4V22a7 7 0 0 1 14 0v10h4M10 13h22M2 13l4-5 4 5m22 0 4-5 4 5M8 10l13-7 13 7M21 18v14M14 24l7 6 7-6M6 22v3m30-3v3"/></symbol>
+ <symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+ <symbol id="cam-icon" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="sound-icon" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="mute-icon" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
+ <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
+ <symbol id="joint" viewBox="0 0 24 24"><path d="M2 20 17 9l2 3L3 21zm17-11c2-2-1-3 1-6M12 3c1 2 1 4 0 6-1-2-1-4 0-6zM6 5c2 0 4 1 5 3-2 0-4-1-5-3z"/></symbol>
+ <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+</svg>
+<canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
+<main id="hud">
+ <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
+ <nav>
+  <button id="compareButton" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
+  <button id="lobbyButton" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3 3 0 0 1 0 6m2 2.5c2 .8 3.2 2.7 3.5 5.5"/></svg><i id="people"></i></button>
+  <button id="missionButton" title="Misijas (U)" aria-label="Misijas"><svg><use href="#flag-icon"/></svg></button>
+  <button id="garageButton" title="Auto un gadalaiks (K)" aria-label="Auto un gadalaiks"><svg viewBox="0 0 24 24"><path d="M3 17v-4l2-1 2.4-5h9.2l2.4 5 2 1v4zM5 12h14M5 17v2m14-2v2M6.5 14.5h2m7 0h2"/></svg></button>
+  <button id="openMap" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
+  <button id="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
+  <button id="speaker" title="Skaņa (N)" aria-label="Skaņa" aria-pressed="true"><svg><use href="#sound-icon"/></svg></button>
+  <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
+ </nav>
+ <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
+ <div id="haze" hidden></div>
+ <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong></div>
+ <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
+ <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
+ <div id="toast" role="status"></div>
+ <button id="radar" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
+ <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
+ <div id="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div><kbd>U</kbd> Misijas</div><div><kbd>K</kbd> Auto un ziema</div><div><kbd>C</kbd> Kamera</div><div><kbd>M</kbd> Karte</div></div>
+ <div id="meter">
+  <svg id="dial" viewBox="0 0 220 204"></svg>
+  <div id="speed">0</div>
+  <div class="line"><strong id="gear">N</strong> KM/H</div>
+  <div id="distance" title="Atiestatīt ar J">0 m</div>
+ </div>
+ <div id="touch"><button data-key="ArrowLeft">‹</button><button data-key="ArrowRight">›</button><span></span><button data-key="Space" class="hand" aria-label="Rokasbremze">P</button><button data-key="ArrowDown">↓</button><button data-key="ArrowUp">↑</button></div>
+</main>
+<section id="overlay" hidden>
+ <div id="menu" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Pauze</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="keys">
+    <span>Gāze</span><b>W ↑</b><span>Bremzes un atpakaļgaita</span><b>S ↓</b>
+    <span>Stūre</span><b>A D / ← →</b><span>Rokasbremze</span><b>Atstarpe</b>
+    <span>Kamera un skatiens</span><b>C / velc ar peli</b><span>Atpakaļ uz ceļa</span><b>R</b>
+    <button id="rebuild">Atjaunot ceļmalas objektus</button><b>B</b>
+    <button id="zeroTrip">Atiestatīt brauciena skaitītāju</button><b>J</b>
+    <button id="goLobby">Spēlēt kopā ar draugiem</button><b>L</b>
+    <button id="goMissions">Misijas</button><b>U</b>
+    <button id="goGarage">Auto un gadalaiks</button><b>K</b>
+    <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
+    <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
+    <span>Pilnekrāns</span><b>F</b>
+    <span>Salīdzināt septiņas vietas</span><b>V</b>
+    <span>Mana vieta Google Street View</span><b>G</b>
+   </div>
+   <div class="actions"><button id="reset">Uz ceļa</button><button id="goMap">Karte</button><button data-close class="gold">Turpināt</button></div>
+ </div>
+ <div id="lobby" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
+   <div id="online">
+    <div id="joinRoom">
+     <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
+     <button id="createRoom" class="gold">Izveidot jaunu istabu</button>
+     <form id="joinForm"><label>Vai pievienojies ar kodu<input id="roomInput" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Istabas kods"></label><button type="submit">Pievienoties</button></form>
+    </div>
+    <div id="inRoom" hidden>
+     <p>Istaba <strong id="roomName"></strong></p>
+     <ul id="players"></ul>
+     <div class="actions"><button id="leaveRoom">Iziet</button><button id="invite" class="gold">Uzaicināt draugus</button></div>
+    </div>
+   </div>
+ </div>
+ <div id="missions" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
+   <div id="errands" class="choice"></div>
+   <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Visas trīs pēc kārtas</button></div>
+   <small id="roundBest"></small>
+ </div>
+ <div id="garage" hidden class="card">
+   <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="cars" class="choice"></div>
+   <div class="choice pairs"><button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button><button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button></div>
+   <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Atstarpe (rokasbremze) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
+ </div>
+ <div id="compare" class="card" hidden>
+  <div class="head"><div><div class="city">Priekule</div><h1>Salīdzini skatus</h1></div>
+    <button data-close aria-label="Atpakaļ spēlē"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="panoBar"><button id="previous" aria-label="Iepriekšējā vieta">‹</button><select id="subjects" aria-label="Salīdzinājuma vieta"></select><button id="nextView" aria-label="Nākamā vieta">›</button><span id="which"></span></div>
+  <div id="pair">
+   <div><b>3D spēle</b><canvas id="virtual" aria-label="Spēles skats, velc ar peli"></canvas></div>
+   <div><b>Google Street View</b><iframe id="photo" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  </div>
+  <div class="panoFoot">
+   <p>Katru skatu var grozīt atsevišķi. Google panorāmai vajadzīgs internets, un uzņemšanas vieta var nedaudz atšķirties.</p>
+   <a id="external" target="_blank" rel="noopener noreferrer">Atvērt Google Maps ↗</a>
+   <button id="driveHere" class="gold">Braukt no šejienes</button>
+  </div>
+ </div>
+ <div id="map" class="card" hidden>
+  <div class="head"><div><div class="city">Priekule</div><h1>Karte</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+  <div class="layout"><div id="plan"><canvas id="full"></canvas><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
+  <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu.</p>
+   <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
+   <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>
+   <form id="find">
+    <input id="address" type="search" list="houses" autocomplete="off" placeholder="Iela un mājas numurs" aria-label="Adrese Priekulē" required>
+    <datalist id="houses"></datalist>
+    <button type="submit" class="gold" aria-label="Braukt pie šīs adreses" title="Sākt braucienu pie šīs adreses">→</button>
+   </form>
+   <button id="mapCompare">Salīdzināt ar Street View · V</button>
+   <button id="mapCurrent">Auto vieta Google Maps ↗</button>
+   <div id="destinations"></div>
+   <button id="start" class="gold">Sākt apli trasē “Līgo”</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <small id="best"></small></div>
+  </div>
+  <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a></footer>
+ </div>
+</section>
+<div id="load"><svg class="logo"><use href="#gate"/></svg><b>Priekule</b><span id="status">Ielādē pilsētu…</span></div>
+<script>/*GAME*/</script>
+</body>
+</html>

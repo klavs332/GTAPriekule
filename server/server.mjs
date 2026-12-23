@@ -1,0 +1,191 @@
+// Priekule pie stūres: serves the game and relays car positions between players.
+// Node.js 18 or newer, no packages. PORT, HOST and GAME can be set in the environment.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import {pipeline} from 'node:stream';
+import zlib from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+
+const KINDS=new Set(['bmw','golf','classic']);
+const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+const round=(v,n)=>Math.round(v*n)/n;
+
+/** Cleans a pose, or returns null when it could not come from the game. */
+export function cleanPose(p){
+  if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite))return null;
+  const [x,z,dir,speed,steer,slip,flags]=p;
+  if(Math.abs(x)>6000||Math.abs(z)>6000||Math.abs(speed)>80||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
+  return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&3];
+}
+export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
+export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
+
+function frame(data,opcode=1){
+  const body=Buffer.from(data),n=body.length;
+  const head=n<126?Buffer.from([0x80|opcode,n]):n<65536?Buffer.from([0x80|opcode,126,n>>8,n&255]):null;
+  if(!head)throw new RangeError('message too long');
+  return Buffer.concat([head,body]);
+}
+
+/** The page as it is sent. Only the compressed copies stay in memory. */
+function load(game){
+  const page=fs.readFileSync(game);
+  // Files packed from another build, or damaged ones, are ignored.
+  const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
+  return {size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
+    br:packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
+}
+const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
+
+export function createServer({game,trustProxy=false,tick=66}){
+  const page=load(game);
+  const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
+  let nextId=1;
+
+  const server=http.createServer((req,res)=>{
+    const url=req.url.split('?')[0];
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Frame-Options','SAMEORIGIN');
+    res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
+    if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
+    const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
+    res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');
+    if(req.headers['if-none-match']?.split(',').some(t=>t.trim().replace(/^W\//,'')===etag)){res.writeHead(304).end();return}
+    if(type)res.setHeader('Content-Encoding',type);
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':type?page[type].length:page.size});
+    if(type||req.method==='HEAD')return res.end(req.method==='HEAD'?undefined:page[type]);
+    // Hardly any client wants it plain, so it is unpacked on the way out.
+    const plain=zlib.createGunzip();pipeline(plain,res,()=>{});plain.end(page.gzip);
+  });
+  server.requestTimeout=120000;server.headersTimeout=15000;
+
+  const write=(c,data)=>{
+    if(c.socket.destroyed)return;
+    // A stalled phone must not make the server hoard old positions.
+    if(c.socket.writableLength>262144){c.socket.destroy();return}
+    c.socket.write(data);
+  };
+  const send=(c,m)=>write(c,frame(JSON.stringify(m)));
+  const all=(room,m,except)=>{const data=frame(JSON.stringify(m));for(const c of room.players.values())if(c!==except)write(c,data)};
+  const hostOf=room=>room.players.keys().next().value??0;
+
+  function leave(c){
+    const room=c.room;if(!room)return;
+    c.room=null;room.players.delete(c.id);room.empty=Date.now();
+    all(room,{t:'-',id:c.id,host:hostOf(room)});
+  }
+  function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
+  function handle(c,m){
+    if(!m||typeof m!=='object')return;
+    if(m.t==='p'){const pose=c.room&&cleanPose(m.p);if(pose){c.pose=pose;c.fresh=true}}
+    else if(m.t==='join'&&!c.room){
+      const code=cleanRoom(m.room);
+      if(!code)return refuse(c,'Istabas kodam jābūt 3–8 burtiem vai cipariem');
+      let room=rooms.get(code);
+      if(!room){
+        if(rooms.size>=LIMIT.rooms)return refuse(c,'Serverī ir par daudz istabu');
+        rooms.set(code,room={code,snow:m.snow===true,players:new Map(),empty:Date.now()});
+      }
+      if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
+      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';
+      if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
+      c.room=room;room.players.set(c.id,c);
+      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind])});
+      all(room,{t:'+',p:[c.id,c.name,c.kind]},c);
+    }
+    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)&&m.kind!==c.kind){c.kind=m.kind;all(c.room,{t:'k',id:c.id,kind:c.kind})}
+    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
+      const now=performance.now();if(now-c.mission<LIMIT.mission)return;
+      c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
+    }
+    else if(m.t==='season'&&c.room&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
+  }
+
+  function read(c,chunk){
+    c.buffer=c.buffer.length?Buffer.concat([c.buffer,chunk]):chunk;
+    for(;;){
+      const b=c.buffer;if(b.length<2)return;
+      const opcode=b[0]&15;let n=b[1]&127,at=2;
+      // Browsers always mask, and nothing the game sends needs fragments or extensions.
+      if(!(b[0]&128)||b[0]&112||!(b[1]&128)||n===127)return c.socket.destroy();
+      if(n===126){if(b.length<4)return;n=b.readUInt16BE(2);at=4}
+      if(n>LIMIT.message)return c.socket.destroy();
+      if(b.length<at+4+n)return;
+      const mask=b.subarray(at,at+4),data=Buffer.from(b.subarray(at+4,at+4+n));
+      for(let i=0;i<n;i++)data[i]^=mask[i&3];
+      c.buffer=b.subarray(at+4+n);c.heard=Date.now();
+      if(opcode===8){c.socket.end(frame(Buffer.alloc(0),8));return}
+      if(opcode===9){if(n<=125)write(c,frame(data,10));continue}
+      if(opcode===10)continue;
+      if(opcode!==1)return c.socket.destroy();
+      // Skip positions that pile up after a network stall; cut off a real flood.
+      if(++c.count>LIMIT.flood)return c.socket.destroy();
+      let m;try{m=JSON.parse(data.toString('utf8'))}catch{return c.socket.destroy()}
+      if(c.count<=LIMIT.rate*2||m?.t!=='p')handle(c,m);
+      if(c.socket.destroyed)return;
+    }
+  }
+
+  server.on('upgrade',(req,socket,head)=>{
+    socket.on('error',()=>socket.destroy());
+    const deny=code=>socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`);
+    const key=req.headers['sec-websocket-key'],origin=req.headers.origin;
+    if(req.url.split('?')[0]!=='/ws'||!/^websocket$/i.test(req.headers.upgrade||'')||req.headers['sec-websocket-version']!=='13'||!/^[A-Za-z0-9+/]{22}==$/.test(key||''))return deny('400 Bad Request');
+    // Only pages from this same site may open a connection.
+    let same=false;try{same=new URL(origin).host===req.headers.host}catch{}
+    if(!same)return deny('403 Forbidden');
+    const address=trustProxy&&req.headers['x-forwarded-for']?.split(',').pop().trim()||socket.remoteAddress;
+    const used=addresses.get(address)||0;
+    if(clients.size>=LIMIT.sockets||used>=LIMIT.address)return deny('503 Service Unavailable');
+    addresses.set(address,used+1);
+    socket.setNoDelay(true);socket.setTimeout(0);
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
+      createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
+    const c={id:nextId++,socket,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,mission:-Infinity};
+    clients.add(c);
+    socket.on('data',chunk=>read(c,chunk));
+    socket.on('end',()=>socket.end());
+    socket.on('close',()=>{
+      clients.delete(c);leave(c);
+      const n=addresses.get(address)-1;if(n>0)addresses.set(address,n);else addresses.delete(address);
+    });
+    if(head.length)read(c,head);
+  });
+
+  const relay=setInterval(()=>{
+    const n=Math.round(performance.now()-started);
+    for(const room of rooms.values()){
+      if(room.players.size<2)continue;
+      const p=[];
+      for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose]);c.fresh=false}
+      if(p.length)all(room,{t:'s',n,p});
+    }
+  },tick);
+  let beat=0;
+  const watch=setInterval(()=>{
+    const now=Date.now();beat++;
+    for(const c of clients){
+      c.count=0;
+      if(now-c.heard>LIMIT.quiet)c.socket.destroy();
+      else if(beat%5===0)write(c,frame(Buffer.alloc(0),9));
+    }
+    for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);
+  },2000);
+  server.on('close',()=>{clearInterval(relay);clearInterval(watch)});
+  server.stop=()=>{for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
+  return server;
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const here=path.dirname(fileURLToPath(import.meta.url));
+  const game=process.env.GAME||[path.join(here,'Priekule.html'),path.join(here,'..','Priekule.html')].find(f=>fs.existsSync(f));
+  if(!game){console.error('Nav atrasts Priekule.html');process.exit(1)}
+  const port=Number(process.env.PORT)||8080,host=process.env.HOST||'127.0.0.1';
+  const server=createServer({game,trustProxy:process.env.TRUST_PROXY==='1'});
+  server.listen(port,host,()=>console.log(`Priekule: http://${host}:${port}`));
+  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>server.stop().then(()=>process.exit(0)));
+}

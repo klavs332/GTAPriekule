@@ -1,0 +1,30 @@
+{
+  "659613518": {
+    "address": "Aizputes iela 4",
+    "source": "https://www.liepajniekiem.lv/zinas/novados/kurinaju-kurinaju-kamer-saka-degt/",
+    "note": "2021. gada foto pēc ugunsgrēka redzams gaišs apmetums un balti logu rāmji ar virsgaismām. Ieejas pusē trīs logi un durvis.",
+    "wall": "plaster",
+    "tint": "#cbb7a4",
+    "trim": "#e7e5df",
+    "bays": 4,
+    "door": 0.33
+  },
+  "663984059": {
+    "address": "Aizputes iela 7A",
+    "source": "https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683",
+    "note": "Pagalma garāžai ir gaišu ķieģeļu mūris, zaļganpelēki vārti ar diagonālu dēļu klājumu un pelēks lokšņu jumts.",
+    "wall": "brick",
+    "tint": "#c7beb0",
+    "trim": "#808d7f",
+    "roof": "#787a76",
+    "floors": 1
+  },
+  "663984069": {
+    "address": "Aizputes iela 7",
+    "source": "https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683",
+    "note": "Pagalma foto aiz gaišās divstāvu ēkas redzams ražotnes ziemeļu korpuss ar sarkanu ķieģeļu zelmini un tumšu divslīpju jumtu.",
+    "wall": "brick",
+    "tint": "#a16049",
+    "roof": "#555e5b"
+  }
+}

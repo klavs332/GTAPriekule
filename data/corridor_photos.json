@@ -1,0 +1,55 @@
+{
+  "659613547": {
+    "address": "Baznīcas iela 21",
+    "source": "https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/",
+    "note": "Gara sarkanbrūnu ķieģeļu noliktava ar zaļganpelēku divslīpju jumtu un augstu, šauru skursteni.",
+    "wall": "brick",
+    "tint": "#aa7455",
+    "roof": "#758675",
+    "floors": 1
+  },
+  "659613549": {
+    "address": "Baznīcas iela 28",
+    "source": "https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/",
+    "note": "Gaiši zaļš apmetums un tumšāks cokols, tumši logu rāmji un lēzens jumts. Sānu sienā trīs logi.",
+    "wall": "plaster",
+    "tint": "#bdc36c",
+    "trim": "#514535",
+    "roof": "#737a7d",
+    "floors": 1
+  },
+  "663984064": {
+    "address": "Aizputes iela 7A",
+    "source": "https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683",
+    "note": "Rietumu angāram ir pusloka jumts no gaiši pelēka, rievota skārda.",
+    "wall": "metal",
+    "tint": "#a4b2b6",
+    "roof": "#a6b5ba"
+  },
+  "663984066": {
+    "address": "Aizputes iela 7A",
+    "source": "https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683",
+    "note": "Austrumu angāram ir pusloka formas metāla pārsegums, šaura logu josla un sarkanu ķieģeļu cokols.",
+    "wall": "metal",
+    "tint": "#9baaad",
+    "roof": "#9faeb9"
+  },
+  "663984071": {
+    "address": "Aizputes iela 7",
+    "source": "https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683",
+    "note": "Divstāvu ražotnes ielas fasādi sedz zaļganzils aizsargsiets, gala sienu veido sarkanie ķieģeļi ar divām platām logu ailēm stāvā.",
+    "wall": "brick",
+    "tint": "#28827e",
+    "trim": "#485752",
+    "floors": 2
+  },
+  "-64150060017002": {
+    "address": "Baznīcas iela 21",
+    "source": "https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/",
+    "note": "Pie noliktavas dienvidaustrumu gala ir tumšu dēļu piebūve ar zilpelēku skārda jumtu.",
+    "wall": "wood",
+    "tint": "#514239",
+    "roof": "#6384a2",
+    "floors": 1
+  }
+}

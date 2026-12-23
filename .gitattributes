@@ -1,0 +1,12 @@
+* text=auto
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.hdr binary
+*.bin binary
+*.csv -text
+# Ģenerēti faili, ko nesalīdzina pa rindām
+Priekule.html -text -diff linguist-generated
+Salidzini.html -text -diff linguist-generated
+Majas.html linguist-generated
+Skati.html linguist-generated

@@ -1,0 +1,29 @@
+# Atkarības un darba faili
+node_modules/
+.work/
+.claude/
+__pycache__/
+*.pyc
+*.tmp
+*.log
+*.bak
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Paroles un atslēgas
+.env*
+*.pem
+*.key
+
+# Privātas fotogrāfijas
+*.jpeg
+*.heic
+WhatsApp*
+foto/*
+!foto/LASI_MANI.md
+data/photos/
+
+# Iekšējas piezīmes un datu paraugs
+KOORDINACIJA.md
+Priekule_dati_paraugs.jpg

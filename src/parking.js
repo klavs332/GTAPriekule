@@ -1,0 +1,44 @@
+import {town,inside,blocked,closest,H} from './town.js';
+
+// A row is fitted to one marked parking polygon, on the side away from
+// the through lane. The occupancy, bay count and vehicle types are illustrative.
+export function parkingPlan(){
+ const result=[];
+ for(const [kind,p] of town.zones){
+   if(kind!=='parking')continue;
+   const top=p.some(([x,z])=>Math.hypot(x+159.5,z+862.27)<1);
+   const cx=p.reduce((s,[x])=>s+x,0)/p.length,cz=p.reduce((s,[,z])=>s+z,0)/p.length;
+   let best=[],bestScore=-Infinity;
+   for(let j=0;j<p.length;j++){
+     const [a,b]=p[j],[u,v]=p[(j+1)%p.length],L=Math.hypot(u-a,v-b);
+     if(L<8||(top&&j!==2))continue;
+     const c=(u-a)/L,s=(v-b)/L,sign=Math.sign((cz-b)*c-(cx-a)*s);
+     const n=Math.floor(L/2.65),bays=[];
+     for(let k=0;k<n;k++){
+       const t=L*.5+(k-(n-1)*.5)*2.65;
+       const x=a+c*t-sign*s*2.85,z=b+s*t+sign*c*2.85;
+       function pt(i,j){return [x+i*c-j*s,z+i*s+j*c]}
+       const edges=[pt(-1.32,-2.36),pt(1.32,-2.36),pt(1.32,2.36),pt(-1.32,2.36)];
+       if(!edges.every(([x,z])=>inside(x,z,p)))continue;
+       const test=[...edges,pt(0,0),pt(0,-1.7),pt(0,1.7)];
+       if(test.some(([x,z])=>{
+         const q=closest(x,z);
+         return blocked(x,z,.85)||(q.s&&q.d<q.s.r.w/2+.43);
+       }))continue;
+       const levels=edges.map(([x,z])=>H(x,z));
+       if(Math.max(...levels)-Math.min(...levels)>.31)continue;
+       const fence=[pt(-.88,-2.09),pt(.88,-2.09),pt(.88,2.09),pt(-.88,2.09)];
+       fence.push(fence[0]);
+       bays.push({x,z,c,s,edges,fence,k});
+     }
+     if(bays.length>bestScore){best=bays;bestScore=bays.length}
+   }
+   for(const [i,bay] of best.entries()){
+     const seed=Math.abs(Math.round(cx*57+cz*29))+77*i;
+     const used=top?[1,2,6,10].includes(bay.k):i%4===seed%3&&i<19;
+     result.push({...bay,used,seed});
+   }
+ }
+ return result;
+}
+export const parking=parkingPlan();

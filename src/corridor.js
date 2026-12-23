@@ -1,0 +1,387 @@
+// Original finish studies for the two drives. These are colour and joinery
+// choices, not measurements. Independent photo notes override the palettes.
+// Numbered sides refer to the un-reversed footprint, including VZD steps.
+const plaster=(tint,window=10,width=1.35,wh=1.58)=>({wall:'plaster',tint,window,width,wh});
+const boards=(tint,trim,window=10,width=1.18)=>({wall:'wood',tint,trim,window,width});
+const brick=(tint,window=13,width=1.52)=>({wall:'brick',tint,window,width});
+export const finish={
+  // Baznīcas
+  659613534:plaster('#e3d8ba',13,1.42), // 1
+  659613553:{...plaster('#e6c997',10),door:.67},
+  659613555:{...boards('#bd8d4e','#f3e5cd',10,1.13),roof:'#787674'},
+  659613541:boards('#aa9576','#ddd8bf',11,1.54),
+  659613539:brick('#dec3a0',10,1.31),
+  659613517:{...brick('#ece4cd',13,1.74),roof:'#797771'},
+  '-64150060021005':{...plaster('#edd3ad',12,1.57,1.73),trim:'#623c30',roof:'#9f4432'},
+  659613521:plaster('#efe6d5',13,1.49),
+  659613522:{...plaster('#eee8dd',13,1.58),trim:'#f1e4d6',roof:'#984a42'},
+  659613531:boards('#aea081','#efefdf',10,1.16),
+  659613554:{...plaster('#d8bf90',13),trim:'#f6f1dc'},
+  '-64150060184001':{...boards('#82664e','#655345'),slot:6,roof:'#616767'},
+  659613551:plaster('#d7b16e',14,1.46),
+  659613557:brick('#bc7654',10,1.2),
+  659613552:plaster('#d6cdb9',10,1.24),
+  659613556:plaster('#c4b498',12,1.19),
+  659613544:brick('#efeada',13,1.63),
+  659613540:{...boards('#eadcc2','#fcf8ed',13,1.43),roof:'#ac4934'},
+  659613547:{window:15},
+  659613535:plaster('#e5dbc6',10,1.18,1.4),
+  '-64150060099001':brick('#dfd5ba'),
+  659613538:{...boards('#715644','#dfdfcf'),roof:'#696969'},
+  659613536:boards('#a08360','#d7daca',10,1.14),
+  659613549:{window:13},
+  653822986:{window:13},
+  // Aizputes, including ancillary buildings addressed to adjoining roads
+  627441581:{window:13},627441580:{window:12},
+  627441602:{...plaster('#e7d8b8',14),trim:'#6e4a42'},
+  627441569:{...plaster('#e5d6ba',10,1.24,1.64),roof:'#747674'},
+  627441568:{...boards('#79573b','#b09d78'),slot:6,roof:'#595654'},
+  627441553:brick('#d09e79',10,1.23),
+  627762250:{...brick('#c6aa73',13,1.45),roof:'#595659',trim:'#cfcab9'},
+  663984060:plaster('#e0d9c5',13,1.72),
+  663984054:brick('#c3a78a'),
+  663984076:brick('#ae5439',12),
+  663984061:brick('#d8b080',10),
+  663984057:brick('#dacbb0',15),
+  663984069:brick('#bead91',15),
+  663984059:brick('#b7b3a5',15),
+  659613546:{...plaster('#e7dcc8'),roof:'#905b49'},
+  659613532:plaster('#d0b592',10,1.19),
+  659613515:{...brick('#cb784f',14),roof:'#736867'},
+  '-64150080012022':brick('#d7cdb5'),
+  '-64150080012002':plaster('#e8d4bb',10,1.28),
+  659613529:brick('#ded7bb',14),
+  659613548:plaster('#cec6b6',13),
+  659613518:{window:10,wh:1.55,width:1.25},
+  663984053:{...brick('#cec8b6',15,1.74),roof:'#575955'},
+  659613504:plaster('#d9c2a8',10,1.3),
+  627762240:{window:10,width:1.12},
+  627441529:{window:13}
+};
+
+// VZD projections. A porch contained by the outline already has walls.
+// Exterior annexes get separately textured walls, a plinth and a lean-to
+// flashing. The register does not tell us how an entrance is glazed.
+export function extensions({b,frame,shell,facade,near,ground,wall,wallTint,baseStone,windowStyle,roofTint,trim}){
+  for(const a of b.projections){
+    const {p,depth:d,width:w,kind,embedded}=a;
+    const porch=kind==='porch',steps=kind==='steps';
+    // p[0..1] is the outer edge. Ensure our frame points away from the host.
+    const [u,v,q]=p;
+    const reverse=(v[0]-u[0])*(q[1]-v[1])-(v[1]-u[1])*(q[0]-v[0])>0;
+    const poly=reverse?[v,u,p[3],p[2]]:p;
+    const e=frame(poly[0],poly[1]),m=e.length/2;
+    if(steps){
+      for(let j=0;j<3;j++)e.box(near,m,ground-1,-d+j*d/3,w,1-.13*j,d/3+.01,baseStone,true);
+      continue;
+    }
+    const h=ground+Math.max(2.42,(a.height||3.34)-.59);
+    if(embedded){
+      if(porch){
+        e.box(facade,m,h-.21,.008,w+.22,.13,.34,roofTint,true);
+        for(const x of [.074,w-.074])e.box(near,x,ground,.01,.14,h-ground-.21,.107,trim);
+      }
+      continue;
+    }
+    const pitch=.115;
+    const y=t=>h-pitch*(t+d/2);
+    const pt=(s,t)=>e.pt(s,y(t),t,s/3,-t/3);
+    const r=w+.16;
+    shell.face([pt(-.16,.19),pt(r,.19),pt(r,-d-.13),pt(-.16,-d-.13)],5,roofTint);
+    e.box(shell,m,y(.19)-.145,.04,w+.32,.145,.16,trim,true);
+    for(let i of [0,1,3]){
+      const f=frame(poly[i],poly[(i+1)%4]),L=f.length;
+      const start=i===3?-d:0,end=i===1?-d:0;
+      const point=(s,v)=>f.pt(s,v,0,s/3.5,(ground-v)/3.5);
+      f.box(shell,L/2,ground-1,-.12,L,1,.125,baseStone);
+      shell.face([point(0,ground),point(L,ground),point(L,y(end)),point(0,y(start))],wall,wallTint);
+      const n=porch||L<3?1:2;
+      for(let j=0;j<n;j++){
+        const x=(j+.5)*L/n;
+        if(!i&&porch){
+          f.panel(facade,x,ground,.045,1.05,2.13,8);
+          f.box(near,x,ground-.66,0,1.51,.64,.48,baseStone);
+          for(const k of [-1,1])f.panel(facade,x+k*.85,ground+.91,.04,.45,1.18,10);
+        }else if(L>1.7){
+          f.panel(facade,x,ground+.9,.042,Math.min(L/n*.65,1.28),1.21,windowStyle);
+          f.box(near,x,ground+.82,0,Math.min(L/n*.65,1.28)+.15,.082,.14,trim);
+        }
+      }
+    }
+  }
+}
+
+// Custom front elevations. Offsets are architectural design choices as
+// fractions of the surveyed wall, measured from the street viewer's left.
+export function elevation(parts,e,side,front){
+  const {b,facade,near,shell,ground:g,top,level,storey,trim,baseStone,windowStyle}=parts;
+  const {length:L,pt,panel,box}=e,mid=L/2,id=b.i,style=finish[id];
+  const zinc=0x5d5a56,ivory=0xe6e1d6;
+  function light(x,y,w=style.width||1.31,h=style.wh||1.56,slot=windowStyle,casement=trim){
+    box(facade,x,y-.044,.009,w+.165,h+.162,.058,casement);
+    const room=Math.abs(Math.round(x*37+y*41+b.i%181))%10;
+    const glass=slot>=10&&slot<=15?slot+(room===1||room===4?16:room<6?10:0):slot;
+    panel(facade,x,y,.078,w,h,glass,[0xffffff,0xeee9db,0xd4dce1][Math.floor(x*6)%3]);
+    box(near,x,y-.077,.012,w+.246,.084,.185,casement);
+    box(near,x,y+h+.064,.02,w+.225,.077,.118,casement);
+    if(slot===10||slot===12||slot===14){
+      box(near,x,y+h*.663,.078,w-.098,.041,.027,casement);
+    }
+  }
+  function entry(x,w=1.21,awning=1.03,colour=zinc){
+    const dh=Math.min(2.26,top-g-.16);
+    const [u,,v]=pt(x,0);
+    b.doorPoint=[u,v];b.frontWall=side;
+    box(facade,x,g-.04,.015,w+.26,dh+.12,.059,trim);
+    panel(facade,x,g,.081,w,dh,8);
+    if(w>1.45)box(near,x,g,.08,.063,dh,.058,ivory);
+    for(let i=0;i<3;i++)box(near,x,g-1,.38*i,w+.57+.11*i,1-i*.146,.39,baseStone,true);
+    if(awning>0){
+      box(facade,x,g+dh+.095,0,w+.72,.13,awning,colour,true);
+      for(let n of [-1,1])box(near,x+n*(w/2+.18),g+dh-.28,0,.065,.37,awning*.35,colour,true);
+    }
+  }
+  function railing(x,y,w,d,col){
+    box(facade,x,y-.12,0,w,.14,d,baseStone,true);
+    box(facade,x,y+.86,d-.08,w,.072,.089,col,true);
+    for(let i=0;i<=Math.ceil(w/.15);i++)box(near,x-w/2+w*i/Math.ceil(w/.15),y,d-.06,.032,.88,.04,col,true);
+    for(const n of [-1,1])box(near,x+n*(w/2-.06),y+.86,0,.07,.07,d,col,true);
+  }
+  function pipe(x){
+    box(facade,x,g-.06,.067,.088,top-g+.05,.113,zinc);
+    box(near,x,g,.052,.11,.14,.212,zinc,true);
+  }
+  function loading(x,w,h,col){
+    box(facade,x,g-.08,0,w+.22,h+.16,.06,0x52473d);
+    panel(facade,x,g,.073,w,h,6,col);
+    for(const j of [-1,1]){
+      box(near,x+j*.044,g,.074,.056,h,.068,0x483a31);
+      for(const k of [.17,.83])box(near,x+j*w*.403,g+h*k,.09,w*.18,.067,.08,0x45413c);
+    }
+    box(facade,x,g+h+.07,.018,w+.46,.17,.169,baseStone);
+  }
+  function number(){
+    if(!b.address)return;
+    const [x,y,z]=pt(.59,g+1.85,.114);
+    b.plaque=[x,y,z,Math.atan2(-e.tz,e.tx),b.address.split(' ').at(-1)];
+  }
+  function sign(text,x,y,w,h,depth){
+    const [u,,v]=pt(x,y,depth);
+    b.shopPlate=[u,y,v,Math.atan2(-e.tz,e.tx),text,w,h];
+  }
+  if(id===659613555&&side===0){ // pre-war boarding and central double doors
+    for(const u of [.096,.237,.536,.667,.793,.915]){
+      const x=u*L;
+      light(x,g+.79,1.14,1.84,10);
+      box(near,x,g+2.748,.019,1.54,.088,.157,ivory);
+      box(near,x,g+.66,.017,1.38,.074,.135,ivory);
+    }
+    const x=L*.37;
+    entry(x,1.57,.82,0x625448);
+    for(let s of [-1,1]){
+      panel(facade,x+.385*s,g+.03,.119,.772,2.18,7,0xdbc29c);
+      box(near,x+s*.108,g+1.12,.14,.094,.035,.068,0xc0ad81);
+    }
+    box(near,x,g,.128,.045,2.19,.043,zinc);
+    for(const y of [g+.12,g+2.92,top-.33])box(near,mid,y,.008,L,.12,.064,0x90663a);
+    for(const s of [.26,L-.28])pipe(s);
+    number();return true;
+  }
+  if(id===-64150060021005&&side===7){ // modern gabled entrance and car bay
+    const x=.385*L;
+    entry(x,1.6,1.77,0x6a4839);
+    for(const j of [-1,1]){
+      box(facade,x+1.05*j,g-.27,1.38,.165,2.67,.164,0x67463a,true);
+      box(near,x+1.05*j,g-.42,1.31,.31,.79,.315,baseStone,true);
+      light(x+j*1.78,g+.85,.91,1.55,12);
+    }
+    for(const u of [.09,.61,.725])light(u*L,g+.78,1.54,1.71,12);
+    const bay=L*.889;
+    box(facade,bay,g-.12,.01,3.54,2.59,.065,0x654738);
+    for(let j=0;j<12;j++)box(facade,bay,g-.07+j*.202,.078,3.29,.19,.037,0x906655);
+    for(let j=-1;j<2;j++)box(near,bay+j*.76,g+1.69,.13,.61,.29,.014,0x334647);
+    number();return true;
+  }
+  if(id===659613517&&side===7){
+    entry(mid,1.15,.85);
+    for(const n of [-1,1])light(mid+n*1.18,g+.88,.69,1.33,13);
+    railing(mid,g+2.54,L-.25,1.08,0x695447);
+    return true;
+  }
+  if(id===659613553&&side===3){
+    entry(L*.66,1.16,.94);
+    for(const u of [.13,.347,.855])light(u*L,g+.9,1.44,1.62,10);
+    box(near,mid,g+.13,0,L,.097,.085,0xa99a83);
+    number();return true;
+  }
+  if(id===659613540&&side===0){
+    entry(.213*L,1.04,.89,0x843d35);
+    light(L*.683,g+.75,2.14,1.55,14);
+    number();return true;
+  }
+  if(id===659613549&&side===2){
+    entry(mid,1.21,.85,0x4c603b);
+    box(facade,mid,g+2.44,.05,L-.1,.39,.118,0x456331);
+    sign('KVANTA',mid,g+2.635,L-.12,.375,.182);
+    return true;
+  }
+  if(id===627762250&&side===3){ // main (east) elevation of Aizputes 17
+    const x=L*.54;
+    for(const f of [0,1])for(const u of [.125,.378,.679,.801,.912]){
+      if(!f&&u===.378)continue;
+      light(u*L,g+storey*f+.68,1.45,1.89,f?13:15,0xd0bea0);
+    }
+    box(facade,mid,g+storey-.09,.02,L,.225,.083,0xc0ad90);
+    for(let j=.24;j<L;j+=.405)box(near,j,g+storey-.05,.105,.15,.13,.067,0x806950);
+    const y=g+storey;
+    panel(facade,x,y,.069,1.22,2.13,7);
+    railing(x,y,3.2,1.25,0x534539);
+    for(let j=0;j<5;j++)box(facade,x,y+.06+j*.136,1.25,3.19,.13,.046,0x69443a,true);
+    box(facade,x,y+.74,1.25,3.19,.157,.046,ivory,true);
+    box(facade,x,y+2.36,0,3.58,.12,1.46,0x5f5043,true);
+    // Branching ivy, with a dark continuous underlayer and irregular leaves.
+    let seed=303;
+    function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+    for(const [root,lean,h,w] of [[.28,.028,6.65,.63],[.32,.081,3.54,.8],[.44,.05,3.23,.95],
+        [.48,.17,2.57,.54],[.28,-.058,2.35,.49],[.46,-.08,1.6,.57],[.60,.05,1.91,.54]]){
+      for(let y=-.35;y<h;y+=.17){
+        const t=y/h,center=L*(root+t*lean)+.21*Math.sin(y*2.6+root*13);
+        const radius=w*Math.min(1,(1-t)*5+.2)*(.89+random()*.36);
+        const z=.23+random()*.066;
+        facade.face([pt(center-radius,g+y-.19,z),pt(center+radius,g+y-.19,z+.03),
+          pt(center+radius*.93,g+y+.24,z+.02),pt(center-radius*.93,g+y+.27,z)],0,0x273b1c);
+        for(let k=0;k<15;k++){
+          const a=random()*6.28,r=.051+random()*.107,u=center+(random()-.5)*radius*2.41;
+          const v=g+y+(random()-.5)*.43,d=.311+random()*.102;
+          const leaf=(s,t)=>pt(u+r*(s*Math.cos(a)-t*Math.sin(a)),v+r*(s*Math.sin(a)+t*Math.cos(a)),d+.03*t);
+          near.face([leaf(-.68,.17),leaf(0,-1.14),leaf(.77,.15),leaf(.5,.71),leaf(-.42,.66)],0,
+            [0x335027,0x415e29,0x273e22,0x506632,0x304c23][k%5]);
+        }
+      }
+    }
+    pipe(.35);pipe(L-.35);number();return true;
+  }
+  if(id===663984053&&side===3){
+    for(let j=0;j<level;j++){
+      const y=g+j*storey+.73;
+      for(let k of [-1,1]){
+        light(mid+k*L*.282,y,2.09,1.49,15,0xbfb8ab);
+        light(mid+k*L*.107,y,1.53,1.49,13,0xbfb8ab);
+        light(mid+k*L*.046,y,.67,1.49,11,0xbfb8ab);
+      }
+    }
+    for(const x of [L*.338,L*.662])pipe(x);
+    number();return true;
+  }
+  if(id===659613529&&side===0){
+    const x=L*.5;
+    for(let j=0;j<6;j++)light(L*(.147+j*.141),g+storey+.68,2.72,1.89,10,0xada99d);
+    box(facade,x,g-.035,.008,L*.783,2.62,.035,0xab6950);
+    for(const s of [-1,1])for(let n=0;n<3;n++)light(x+s*(3.52+n*2.35),g+.61,2.26,1.8,s<0?13:15);
+    entry(x,2,1.54,0x887567);
+    for(let j of [-1,1])box(near,x+j*1.27,g-.17,1.36,.063,2.54,.065,zinc,true);
+    box(facade,x,g+storey-.03,0,L,.099,.085,zinc);
+    number();return true;
+  }
+  if(id===659613515&&side===0){ // brick return with segmental head
+    for(let u of [.205,.5,.795])light(u*L,g+.86,1.65,1.93,14,ivory);
+    const y=top-.21;
+    for(let j=-17;j<=17;j++){
+      const v=j/17,h=.53+.74*(1-v*v)**2;
+      box(facade,mid+v*2.36,y,-.55,.147,h,.945,0xbc6542,true);
+      box(near,mid+v*2.36,y+h,-.56,.155,.105,1.01,0x88442d,true);
+    }
+    panel(near,mid,y+.37,.402,.97,.45,13);
+    for(const s of [-1,1])pipe(mid+s*2.53);
+    number();return true;
+  }
+  if(id===627441602&&side===8){
+    entry(mid,1.7,1.4,0x664238);
+    for(let s of [-1,1])for(let u of [.187,.356])light(mid+s*L*u,g+.51,2.01,1.86,14);
+    box(facade,mid,g+2.57,.05,4.44,.43,.16,0x784938);
+    sign('GAISMA 2',mid,g+2.784,4.36,.41,.224);
+    box(facade,mid,g+.089,0,L,.112,.075,0x876954);
+    number();return true;
+  }
+  if(id===627441568&&side===3){
+    loading(L*.467,4.74,2.51,0x675241);
+    for(const x of [.18*L,.73*L,.88*L])light(x,g+1.42,1.58,.84,13,0x998267);
+    panel(facade,mid,top+.65,.07,1.2,.89,6,0x4c392b);
+    number();return true;
+  }
+  if(id===663984069&&side===1){
+    panel(facade,mid,g,.013,L,6.53,3,0xb7bfb3);
+    for(let y of [.91,4.05])for(let u of [.259,.713])light(u*L,g+y,2.1,1.52,15,0x869485);
+    box(facade,mid,g+3.12,.024,L,.1,.104,0x7d867a);
+    box(facade,mid,g+6.49,.04,L,.18,.17,zinc);
+    for(let x of [.28,mid,L-.23])pipe(x);
+    return true;
+  }
+  if(id===663984059&&L>10){
+    for(let i=0,n=Math.floor(L/4.5);i<n;i++)loading(L*(i+.5)/n,3.21,Math.min(2.48,top-g-.25),0x6b8073);
+    return true;
+  }
+  if((id===-64150060099001||id===-64150080012022)&&L>4){
+    if(front)loading(mid,2.1,2.48,0x565e5b);
+    for(let x of [.27*L,.73*L]){
+      box(facade,x,top-1.7,.015,1.04,.82,.078,0x313535);
+      for(let j=0;j<7;j++)box(near,x,top-1.64+.106*j,.086,1,.045,.072,0x85897e);
+    }
+    box(facade,mid,top-2.27,.022,L,.18,.16,0x85857c);
+    number();return true;
+  }
+  if(id===663984076&&b.range==='hall'&&side===1){
+    // Recessed brick end wall and narrow arched ventilator.
+    box(facade,mid,g+1.92,.025,L-.98,2.22,.054,0xab704e);
+    for(const h of [1.71,4.28])if(g+h<top+.18){
+      box(facade,mid,g+h,0,L-.43,.174,.134,0x783c28);
+      for(let x=.42;x<L-.38;x+=.3)box(near,x,g+h+.11,.12,.145,.143,.08,0x95513b);
+    }
+    light(mid,top+.33,.91,1.19,12,0x833e28);
+    number();return true;
+  }
+  if(id===663984076&&b.range!=='hall'&&L>12){
+    panel(facade,mid,g,.016,L,top-g,1,0xdbc48f);
+    const n=Math.floor(L/6.1);
+    for(let j=0;j<n;j++){
+      const x=(j+.5)*L/n;
+      loading(x-1.11,1.86,2.3,0x733133);
+      light(x+1.19,g+1.28,1.26,.92,12);
+    }
+    return true;
+  }
+  if(id===659613546&&side===1){
+    entry(L*.156,1.04,.66,0x784938);
+    for(const u of [.412,.65,.862])light(L*u,g+.59,1.93,1.37,13,0x734939);
+    for(const u of [.4,.64,.86])box(near,L*u,g+.12,.04,1.34,.32,.5,0x795442,true);
+    return true;
+  }
+  if(id===627762240&&side===0){
+    for(const s of [-1,1]){
+      light(mid+s*L*.204,g+.86,1.19,1.77,10);
+      light(mid+s*L*.112,top+.67,1.11,1.34,13);
+      light(mid+s*L*.31,top+.48,.44,.55,13);
+    }
+    light(mid,top+3.09,.38,.45,13);return true;
+  }
+  const row=rows[id];
+  if(row&&!front&&side===row[0]){
+    for(const u of row.slice(1))light(L*u,g+(style.wh>1.55?.79:.8));
+    number();return true;
+  }
+  return false;
+}
+const rows={
+  659613522:[3,.163,.485,.816],
+  659613554:[3,.207,.536,.793],
+  659613551:[3,.215,.415,.787],
+  659613521:[8,.152,.373,.621,.851],
+  659613531:[6,.206,.486,.805],
+  659613552:[3,.18,.384,.786],
+  659613544:[3,.158,.487,.825],
+  659613535:[3,.217,.43,.791],
+  659613538:[3,.159,.372,.704,.864],
+  659613539:[3,.127,.322,.647,.839],
+  659613557:[1,.217,.46,.819],
+  659613541:[1,.177,.487,.76]
+};

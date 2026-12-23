@@ -1,0 +1,450 @@
+import {town,car,lineUp,places,drive,surface,blocked,spawn,points,closest,addresses,addressStart,wrap} from './town.js';
+import {Sound} from './audio.js';
+import {cartography} from './map.js';
+import {makeWorld} from './world.js';
+import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
+import {simulationClock} from './timing.js';
+import {garage} from './cars.js';
+import {winter,seasonLink} from './season.js';
+import {touch} from './device.js';
+import {missions,errands,from} from './missions.js';
+import {network,newRoom,roomCode} from './net.js';
+import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
+const $=id=>document.getElementById(id);
+function clock(t){
+ const cs=Math.round(t*100);
+ return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0');
+}
+function read(key){try{return localStorage.getItem('priekule.'+key)}catch{return null}}
+function save(key,value){try{localStorage.setItem('priekule.'+key,value)}catch{}}
+let message=0;
+const waiting=[];
+function notify(s,duration=2100){
+ $('toast').textContent=s;$('toast').classList.add('visible');
+ clearTimeout(message);
+ message=setTimeout(()=>{
+   message=0;$('toast').classList.remove('visible');
+   if(waiting.length)notify(...waiting.shift());
+ },duration);
+}
+/** News about the others waits until the player's own message has been read. */
+function tell(s,duration=2600){
+ if(!message)return notify(s,duration);
+ waiting.push([s,duration]);if(waiting.length>4)waiting.shift();
+}
+function dial(){
+ const xy=(a,r)=>[110+r*Math.sin(a),110-r*Math.cos(a)].join(' ');
+ let svg='';
+ for(let i=0;i<=60;i++){
+    const a=4.68*i/60-2.34;
+    svg+='<path stroke="'+(i>=52?'#ff785f':'#fafafae6')+'" d="M'+xy(a,i%5?92:86)+' L'+xy(a,98)+'" stroke-width="'+(i%5?1.6:2.6)+'"/>';
+ }
+ const arc='M'+xy(-2.34,81)+' A81 81 0 1 1 '+xy(2.34,81);
+ $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc+'"/><path id="rev" pathLength="100" stroke="#ffbf56" stroke-width="4" d="'+arc+'"/>';
+}
+function meters(s,sound){
+ const speed=Math.abs(car.speed)*3.6;
+ const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
+ const ref=s.type!==2&&s.r?.ref;
+ $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
+ $('speed').textContent=Math.round(speed);$('gear').textContent=speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
+ $('rev').setAttribute('stroke-dasharray',(sound.rpm/68).toFixed(1)+' 100');
+ const metres=Math.round(car.km*1000);
+ $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
+}
+async function run(){
+ const wanted=read('car');
+ if(garage.some(g=>g.id===wanted))car.kind=wanted;
+ const sound=new Sound(),world=await makeWorld($('scene'));
+ const keys=new Set(),map=cartography(go),pair=comparison(world,go);
+ const simulation=simulationClock();
+ let paused='',race=false,next=0,lap=0,running=false;
+ const bestKey=winter?'best.ziema':'best';
+ let best=Number(read(bestKey))||0;
+ const slideRun={points:0,time:0,rest:0,best:Number(read('drift'))||0};
+ let hints=true,idleSince=0,lastPaint=-1;
+ const errand=errands(),errandKey=i=>'misija.'+i+(winter?'.ziema':'');
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let mood=0,sipAt=0;
+ function silence(value){
+   sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
+   $('speaker').querySelector('use').setAttribute('href',value?'#mute-icon':'#sound-icon');
+ }
+ silence(read('mute')==='yes');
+ function mute(){silence(!sound.muted);save('mute',sound.muted?'yes':'no');notify(sound.muted?'Skaņa izslēgta':'Skaņa ieslēgta')}
+ function release(){
+   keys.clear();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
+ }
+ function panel(name){
+   if(paused==='compare'&&name!=='compare')pair.close();
+   paused=name;release();simulation.reset();idleSince=0;
+   $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
+   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';
+   $('hud').hidden=!!name;
+   if(name==='compare')pair.open();
+   if(name==='map'){
+     $('best').textContent=best?'Labākais aplis '+clock(best):'';
+     $('exitRace').hidden=!race;map.open();
+   }
+   if(name)sound.update(0,0,0,0,false,true);
+   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+ }
+ function stopRace(){
+   race=running=false;next=0;$('clock').hidden=true;
+ }
+ function go(place,head,keep=false){
+   const lost=!keep&&errand.i>=0;
+   if(!keep)stopErrand();
+   stopRace();endSlide(false);spawn(place,head);
+   // A selected road can end inside a mapped building or at the playing boundary.
+   if([-1.12,0,1.12].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir)))){
+     const q=closest(place.x,place.z,true,r=>r.w>=5&&r.p.every(([x,z])=>!blocked(x,z,1.8)));
+     spawn(q.s?{x:q.x,z:q.z}:places[0],head);
+   }
+   world.reset(place===places[0]);panel('');
+   const goal=addresses.get(place.name);
+   if(errand.i<0)map.mark(goal);
+   if(goal)notify(place.name+' · '+Math.round(Math.hypot(car.x-goal.x,car.z-goal.z))+' m līdz mājai',4000);
+   else if(place.name||lost)notify([place.name,lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
+ }
+ function start(){
+   go(places[6]);race=true;running=false;next=1;lap=0;
+   $('clock').hidden=false;$('record').textContent=best?'Rekords '+clock(best):'';
+   notify('Spied gāzi un izbrauc caur dzeltenajiem vārtiem',3400);
+ }
+ function reset(){
+   if(race)return start();
+   go({x:car.x,z:car.z},car.dir,true);notify('Auto novietots uz ceļa');
+ }
+ // Errands. The rules are in missions.js, this part only shows them.
+ const metres=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+ function showErrand(){
+   const m=missions[errand.i];
+   $('mission').hidden=!m;$('action').hidden=true;
+   if(!m)return map.mark(null);
+   $('missionIcon').setAttribute('href','#'+m.icon);$('actionIcon').setAttribute('href','#'+m.icon);
+   $('missionName').textContent=m.name;$('actionText').textContent=m.doing;
+   map.mark({x:m.x,z:m.z,address:m.name,p:Array.from({length:20},(_,k)=>[m.x+10*Math.sin(k*.31416),m.z-10*Math.cos(k*.31416)])});
+   notify(m.task,4200);
+ }
+ function stopErrand(){
+   mood=0;$('haze').hidden=true;
+   if(errand.i<0)return;
+   errand.stop();showErrand();
+ }
+ function startErrand(i,round=false){
+   go(from(i,places[0]),undefined);queue();
+   errand.start(i,round);showErrand();
+ }
+ function record(key,time){
+   const best=Number(read(key))||0;if(best&&best<=time)return false;
+   save(key,time);return true;
+ }
+ function errandStep(t){
+   const event=errand.step(t,car);
+   if(event==='stop')sipAt=0;
+   if(event!=='done')return;
+   const {i,time,round,total}=errand,m=missions[i],fresh=record(errandKey(i),time);
+   sound.win();net.errand(i,time);mood=m.mood;
+   if(errand.next()){showErrand();notify(m.done+' '+clock(time)+(fresh?' · rekords':'')+'. Tālāk: '+missions[errand.i].name,5200);return}
+   const whole=round&&record(errandKey('visas'),total);
+   errand.stop();showErrand();
+   notify(m.done+' '+(round?'· visas trīs '+clock(total)+(whole?' · rekords':''):clock(time)+(fresh?' · rekords':''))+'. Auto paliek pie Gata',7000);
+ }
+ function errandPaint(dt){
+   const m=missions[errand.i];
+   mood=Math.max(0,mood-dt);
+   $('haze').hidden=!mood;if(mood)$('haze').style.opacity=Math.min(1,mood/5).toFixed(2);
+   if(!m)return;
+   const busy=errand.hold>0;
+   $('action').hidden=!busy;
+   if(busy){
+     $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/m.seconds).toFixed(3)+')';
+     if(errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
+   }
+   $('missionInfo').textContent=errand.away<10?busy?m.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'';
+   $('missionTime').textContent=clock(errand.time);
+ }
+ function listErrands(){
+   for(const [i,b] of [...$('errands').children].entries()){
+     const best=Number(read(errandKey(i)));
+     b.setAttribute('aria-pressed',String(errand.i===i));b.querySelector('em').textContent=best?clock(best):'';
+   }
+   const whole=Number(read(errandKey('visas')));
+   $('roundBest').textContent=whole?'Labākais laiks visām trim '+clock(whole):'';
+   $('stopMission').hidden=errand.i<0;
+ }
+ function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
+ // Friends who start at the same place line up along the road instead of standing in one spot.
+ let slot=0;
+ const taken=([x,z])=>net.others().some(o=>Math.hypot(o.x-x,o.z-z)<5);
+ function queue(){
+   if(!net.room||!slot&&!taken([car.x,car.z]))return;
+   const line=lineUp(16),order=line.map((_,i)=>line[(slot+i)%line.length]);
+   [car.x,car.z,car.dir]=order.find(p=>!taken(p))||order[0];world.reset(false);
+ }
+ // The positions of the others arrive a moment after joining.
+ function makeRoom(){
+   const {x,z}=car;
+   setTimeout(()=>{if(slot>0&&car.x===x&&car.z===z&&errand.i<0&&!race&&taken([x,z]))queue()},1300);
+ }
+ function rebuild(){
+   const count=restoreObjects();world.clearFragments();
+   if(paused)panel('');
+   if(count&&[-1.23,0,1.23].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.9)))reset();
+   notify(count?'Atjaunoti ceļmalas objekti · '+count:'Visi ceļmalas objekti jau ir vietā');
+ }
+ function zeroTrip(){
+   car.km=0;if(paused)panel('');
+   $('distance').textContent='0 m';notify('Brauciena skaitītājs atiestatīts');
+ }
+ // Points grow with angle, speed and the length of an unbroken drift.
+ function sliding(t,hit){
+   if(!winter)return;
+   const s=slideRun,angle=Math.abs(car.slip)*180/Math.PI;
+   if(hit>1.4)return endSlide(false);
+   if(car.speed>3.4&&angle>9){
+     s.time+=t;s.rest=0;s.factor=Math.min(5,1+Math.floor(s.time/2.5));
+     s.points+=t*Math.min(angle,55)*car.speed*.32*s.factor;
+   }else if(s.points&&(s.rest+=t)>1.2)endSlide(true);
+ }
+ function endSlide(keep){
+   const s=slideRun,points=Math.round(s.points);
+   if(keep&&points>=60){
+     const record=points>s.best;
+     if(record){s.best=points;save('drift',points)}
+     notify((record?'Jauns drifta rekords! ':'Drifts ')+points,2600);
+   }
+   s.points=s.time=s.rest=0;$('drift').hidden=true;
+ }
+ function driftMeter(){
+   const s=slideRun;if(s.points<25)return;
+   $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
+   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
+ }
+ function chooseCar(id){
+   save('car',id);net.car(id);endSlide(false);world.setCar(id);showGarage();
+   panel('');notify(garage.find(g=>g.id===id).name);
+ }
+ // The world is built for one season. Reload and carry on from the same spot.
+ function season(snow){
+   if(snow===winter)return panel('');
+   if(net.room){
+     if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
+     return;
+   }
+   reload(snow,net.available?invited:'');
+ }
+ function reload(snow,room){
+   save('resume',JSON.stringify([car.x,car.z,car.dir]));
+   const url=new URL(seasonLink(snow),location.href);
+   if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
+   location.assign(url);
+ }
+ // Playing together. The address of the page doubles as the invitation.
+ let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
+ const net=network({
+   state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)],
+   onNotice:s=>tell(s),
+   onSeason:(snow,room)=>reload(snow,room),
+   onErrand:(name,i,time)=>tell(name+' '+missions[i].news+' · '+clock(time),4200),
+   onPlayers(list,info){
+     const joined=info.online&&$('inRoom').hidden;
+     $('lobbyButton').classList.toggle('live',info.online);
+     $('people').textContent=info.online?list.length:'';
+     $('inRoom').hidden=!info.online;$('joinRoom').hidden=info.online;
+     slot=info.online?list.findIndex(p=>p.id===info.me):0;
+     if(!info.online)return;
+     if(joined)makeRoom();
+     invited=info.room;$('roomName').textContent=info.room;
+     $('players').replaceChildren(...list.map(p=>{
+       const li=document.createElement('li'),b=document.createElement('b');
+       b.textContent=p.name;
+       li.append(b,' · '+garage.find(g=>g.id===p.kind)?.name+(p.id===info.me?' · tu':'')+(p.id===info.host?' · saimnieks':'')+(p.done?' · misijas '+[0,1,2].filter(i=>p.done>>i&1).length+'/3':''));
+       return li;
+     }));
+     const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);
+   }
+ });
+ function enter(code){
+   const name=$('playerName').value.trim();
+   if(!name){$('playerName').focus();return notify('Ieraksti savu vārdu')}
+   if(code.length<3)return notify('Ieraksti istabas kodu');
+   save('name',name);net.join(code,name,car.kind,winter);panel('');
+ }
+ function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
+ $('playerName').value=read('name')||'';$('roomInput').value=invited;
+ $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
+ $('offline').hidden=net.available;$('online').hidden=!net.available;
+ $('lobbyButton').onclick=$('goLobby').onclick=toggleLobby;
+ $('createRoom').onclick=()=>enter(newRoom());
+ $('joinForm').onsubmit=e=>{e.preventDefault();enter(roomCode($('roomInput').value))};
+ $('leaveRoom').onclick=()=>{
+   net.leave();invited='';const url=new URL(location.href);url.searchParams.delete('istaba');history.replaceState(null,'',url);
+   $('roomInput').value='';panel('');notify('Tu izgāji no istabas');
+ };
+ $('invite').onclick=async()=>{
+   const url=location.href;
+   try{if(touch&&navigator.share)return await navigator.share({title:'Priekule pie stūres',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
+   catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
+ };
+ function showGarage(){
+   for(const b of $('cars').children)b.setAttribute('aria-pressed',String(b.dataset.car===car.kind));
+   $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
+ }
+ function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
+ for(const {id,name,detail} of garage){
+   const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
+   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.append(title,text);
+   b.onclick=()=>chooseCar(id);$('cars').append(b);
+ }
+ missions.forEach((m,i)=>{
+   const b=document.createElement('button');
+   b.innerHTML='<svg><use href="#'+m.icon+'"/></svg><b>'+(i+1)+' · '+m.name+'</b><span>'+m.task+'</span><em></em>';
+   b.onclick=()=>startErrand(i);$('errands').append(b);
+ });
+ $('allMissions').onclick=()=>startErrand(0,true);
+ $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
+ $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
+ $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+ $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
+ function timing(dt){
+   if(!race)return;
+   if(!running&&Math.abs(car.speed)>.01)running=true;
+   if(running)lap+=dt;
+   const [u,v]=points[next],d=Math.hypot(u-car.x,v-car.z);
+   if(d<11&&running){
+     if(next===points.length-1){
+       const [a,b]=points[next-1];
+       if((car.x-u)*(u-a)+(car.z-v)*(v-b)>=0){
+         const record=!best||lap<best;
+         if(record){best=lap;save(bestKey,best)}
+         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+' · T vēlreiz',6000);return;
+       }
+     }else next++;
+   }
+   $('lap').textContent=next+' / '+(points.length-1);
+   $('timer').textContent=clock(lap);
+ }
+ function toggleMap(){panel(paused==='map'?'':'map')}
+ function togglePair(){panel(paused==='compare'?'':'compare')}
+ function actualPlace(){
+   if(!paused)panel('menu');
+   window.open(mapsLink(car.x,car.z,azimuth(car.x,car.z,world.lookDirection())),'_blank','noopener,noreferrer');
+ }
+ $('compareButton').onclick=$('mapCompare').onclick=togglePair;
+ $('mapCurrent').onclick=actualPlace;
+ function camera(){notify(world.cycle())}
+ function fullscreen(){
+   const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+   action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
+ }
+ $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
+ $('pause').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
+ $('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
+ $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
+ $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
+ document.querySelectorAll('[data-key]').forEach(b=>{
+   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);b.classList.add('on')};
+   b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
+ });
+ function wake(){idleSince=0}
+ window.addEventListener('pointerdown',()=>{wake();sound.unlock()},{capture:true});
+ window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
+ window.addEventListener('click',wake,{capture:true});
+ window.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey)return;
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape')return;
+   const k=e.code;
+   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
+   if(e.repeat)return;
+   wake();sound.unlock();
+   if(k==='KeyF')return fullscreen();
+   if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
+   if(k==='KeyM')return toggleMap();
+   if(k==='KeyK')return toggleGarage();
+   if(k==='KeyL')return toggleLobby();
+   if(k==='KeyU')return toggleErrands();
+   if(k==='KeyV')return togglePair();
+   if(k==='KeyG')return actualPlace();
+   if(k==='KeyN')return mute();
+   if(k==='KeyT')return start();
+   if(k==='KeyR')return reset();
+   if(k==='KeyB'&&(!paused||paused==='menu'))return rebuild();
+   if(k==='KeyJ'&&(!paused||paused==='menu'))return zeroTrip();
+   if(paused)return;
+   if(k==='KeyC')return camera();
+   if(k==='KeyH')return $('hud').classList.toggle('clean');
+   keys.add(k);
+ });
+ window.addEventListener('keyup',e=>keys.delete(e.code));
+ window.addEventListener('blur',()=>{release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)panel('menu')});
+ window.addEventListener('resize',()=>{wake();world.resize();map.paint();if(paused==='compare')pair.resize()});
+ const down=(a,b)=>keys.has(a)||keys.has(b);
+ function frame(now){
+   if(paused){requestAnimationFrame(frame);return}
+   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
+   lastPaint=now;
+   const input={forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
+    right:down('KeyD','ArrowRight'),hand:keys.has('Space')};
+   const v=car.speed;
+   let s=surface(),hit=0;
+   let material;
+   const dt=simulation.tick(now,t=>{
+     const struck=drive(t,input,s.type);
+     hit=Math.max(hit,struck);sliding(t,struck);
+     s=surface();timing(t);errandStep(t);advanceImpacts(t);
+     const hits=takeHits();
+     material??=hits[0]?.kind;
+     world.fragments(t,hits);
+   });
+   if(hit>1.4||material)sound.bump(Math.max(hit/18,material?.38:0),material);
+   if(!keys.size&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
+   if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
+   const others=net.others();
+   if(others.length||mood||errand.hold)idleSince=0;
+   errandPaint(dt);
+   sound.update(dt,car.speed+(car.gas?car.spin*.45:0),car.gas,(Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
+   world.draw(dt,s.type,next,hit,(car.speed-v)/Math.max(.001,dt),others,
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5)});
+   map.radar(next,others);meters(s,sound);driftMeter();
+   $('load').hidden=true;
+   requestAnimationFrame(frame);
+ }
+ dial();
+ const routeMenu=$('sections');
+ for(const [a,b,label] of [[0,7,'Baznīcas iela'],[7,sections.length,'No centra uz apli']]){
+   const group=document.createElement('optgroup');group.label=label;
+   for(let i=a;i<b;i++)group.append(new Option(sections[i][0],String(i)));
+   routeMenu.append(group);
+ }
+ routeMenu.onchange=()=>{
+   if(routeMenu.value==='')return;
+   go(sectionStart(Number(routeMenu.value)));routeMenu.selectedIndex=0;
+ };
+ const startSection=/^#posms=(\d+)$/.exec(location.hash);
+ const startView=/^#vieta=(\d+)$/.exec(location.hash);
+ const selected=new URLSearchParams(location.hash.slice(1)).get('adrese');
+ if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
+ else if(startView&&views[+startView[1]])go(...viewpoint(+startView[1]));
+ else if(addresses.has(selected))go(addressStart(selected));
+ else {
+   spawn(places[0]);
+   let at=null;
+   try{at=JSON.parse(read('resume'))}catch{}
+   if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&!blocked(at[0],at[1],1.1)){
+     [car.x,car.z,car.dir]=at;world.reset(false);
+   }else world.reset(true);
+   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
+ }
+ frame(0);simulation.reset();
+ if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
+}
+function fail(error){
+ $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;
+ console.error(error);
+}
+window.addEventListener('error',e=>fail(e.error||e));
+run().catch(fail);

@@ -1,0 +1,155 @@
+// Starts the game server on a free local port and plays with real connections.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import zlib from 'node:zlib';
+import {cleanName,cleanPose,cleanRoom,createServer} from '../server/server.mjs';
+
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
+fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
+const server=createServer({game});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const host='127.0.0.1:'+server.address().port;
+test.after(async()=>{await server.stop();fs.rmSync(dir,{recursive:true})});
+
+function player(join,origin='http://'+host){
+  const ws=new WebSocket('ws://'+host+'/ws',{headers:{origin}}),log=[],waiting=[];
+  const p={ws,log,closed:new Promise(r=>ws.addEventListener('close',r)),
+    send:m=>ws.send(typeof m==='string'?m:JSON.stringify(m)),
+    /** Next message accepted by `match`, including ones already received. */
+    get(match,ms=3000){
+      const i=log.findIndex(match);if(i>=0)return Promise.resolve(log.splice(i,1)[0]);
+      return new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('no message')),ms);waiting.push({match,ok:m=>{clearTimeout(t);ok(m)}})});
+    }};
+  ws.addEventListener('error',()=>{});
+  ws.addEventListener('message',e=>{
+    const m=JSON.parse(e.data),i=waiting.findIndex(w=>w.match(m));
+    if(i>=0)waiting.splice(i,1)[0].ok(m);else log.push(m);
+  });
+  if(join)ws.addEventListener('open',()=>p.send({t:'join',...join}));
+  return p;
+}
+const is=t=>m=>m.t===t,pose=(x,z=0)=>({t:'p',p:[x,z,1,10,0,0,1]});
+
+test('Serves the game compressed, cached and nothing else',async()=>{
+  const r=await fetch('http://'+host+'/?ziema&istaba=ABC');
+  assert.equal(r.status,200);assert.equal(r.headers.get('content-encoding'),'gzip');
+  assert.equal(await r.text(),fs.readFileSync(game,'utf8'));
+  assert.equal((await fetch('http://'+host+'/',{headers:{'if-none-match':r.headers.get('etag')}})).status,304);
+  for(const p of ['/server.mjs','/../package.json','/%2e%2e/package.json'])assert.equal((await fetch('http://'+host+p)).status,404);
+  assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
+  assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
+});
+test('Packed files are served, stale ones are not',async()=>{
+  const file=path.join(dir,'packed.html'),text='<!DOCTYPE html>'+'ā'.repeat(4000),br=zlib.brotliCompressSync(text);
+  const run=async check=>{
+    const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+    const get=(encoding,headers={},method='GET')=>fetch('http://127.0.0.1:'+s.address().port,{method,headers:{'accept-encoding':encoding,...headers}});
+    try{await check(get)}finally{await s.stop()}
+  };
+  fs.writeFileSync(file,text);fs.writeFileSync(file+'.br',br);
+  const loose=zlib.gzipSync(text,{level:0});fs.writeFileSync(file+'.gz',loose); // its size shows that the file itself is sent
+  await run(async get=>{
+    const tags=new Set();
+    for(const [accept,type,size] of [['gzip, deflate, br','br',br.length],['gzip, br;q=0','gzip',loose.length],['identity',null,Buffer.byteLength(text)]]){
+      const r=await get(accept),tag=r.headers.get('etag');tags.add(tag);
+      assert.deepEqual([r.headers.get('content-encoding'),+r.headers.get('content-length'),r.headers.get('vary')],[type,size,'Accept-Encoding']);
+      assert.equal(await r.text(),text);
+      const same=await get(accept,{'if-none-match':'"other", W/'+tag});
+      assert.deepEqual([same.status,same.headers.get('etag'),same.headers.get('vary')],[304,tag,'Accept-Encoding']);
+      assert.equal((await get(accept,{},'HEAD')).headers.get('content-length'),String(size));
+    }
+    assert.equal(tags.size,3);
+    assert.equal((await get('gzip',{'if-none-match':[...tags][0]})).status,200,'a tag belongs to one encoding');
+  });
+  fs.writeFileSync(file+'.gz',zlib.gzipSync('old build'));fs.writeFileSync(file+'.br','damaged');
+  await run(async get=>{
+    const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
+  });
+});
+test('Two players see each other, a third room does not',async()=>{
+  const a=player({room:'DRIFT',name:'Anna',kind:'bmw',snow:true}),hi=await a.get(is('hi'));
+  assert.equal(hi.host,hi.id);assert.equal(hi.snow,true);
+  const b=player({room:'DRIFT',name:'<b>Jānis</b>',kind:'golf',snow:true}),hb=await b.get(is('hi'));
+  assert.deepEqual(hb.players.map(p=>p[1]),['Anna','bJānisb']);
+  assert.deepEqual((await a.get(is('+'))).p,[hb.id,'bJānisb','golf']);
+  const c=player({room:'CITA',name:'Cits',kind:'golf',snow:true});await c.get(is('hi'));
+  b.send(pose(12.345,-7));
+  assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
+  b.send({t:'car',kind:'classic'});assert.equal((await a.get(is('k'))).kind,'classic');
+  b.send({t:'season',snow:false});a.send({t:'season',snow:false});
+  assert.equal((await b.get(is('season'))).snow,false);
+  a.ws.close();
+  assert.deepEqual(await b.get(is('-')),{t:'-',id:hi.id,host:hb.id});
+  assert.equal(c.log.length,0,'rooms are separate');
+  b.ws.close();c.ws.close();
+});
+test('A guest with the other season is told, a full room refuses',async()=>{
+  const all=Array.from({length:16},(_,i)=>player({room:'PILNA',name:'S'+i,kind:'bmw',snow:false}));
+  await Promise.all(all.map(p=>p.get(is('hi'))));
+  const other=player({room:'PILNA',name:'V',kind:'bmw',snow:false});
+  assert.match((await other.get(is('no'))).why,/pilna/);await other.closed;
+  all[3].ws.close();await all[0].get(is('-'));
+  const wrong=player({room:'PILNA',name:'V',kind:'bmw',snow:true}),m=await wrong.get(is('hi'));
+  assert.deepEqual([m.id,m.snow,m.players.length],[0,false,0]);
+  for(const p of [...all,wrong])p.ws.close();
+  await Promise.all(all.map(p=>p.closed));
+});
+test('Bad input is dropped and never reaches others',async()=>{
+  const a=player({room:'SLIKTA',name:'A',kind:'bmw',snow:false});await a.get(is('hi'));
+  const b=player({room:'SLIKTA',name:'B',kind:'tanks',snow:false}),h=await b.get(is('hi'));
+  assert.equal(h.players[1][2],'bmw');
+  for(const p of [null,[1],[1e9,0,0,0,0,0,0],['1',0,0,0,0,0,0],[null,0,0,0,0,0,0]])b.send({t:'p',p});
+  b.send(pose(5));assert.equal((await a.get(is('s'))).p[0][1],5);
+  // A phone catching up after a short network stall stays connected.
+  for(let i=0;i<250;i++)b.send(pose(i));
+  await new Promise(r=>setTimeout(r,250));assert.equal(b.ws.readyState,1);
+  b.send('{');await b.closed;
+  const big=player();await new Promise(r=>big.ws.addEventListener('open',r));big.send('x'.repeat(2000));await big.closed;
+  const flood=player();await new Promise(r=>flood.ws.addEventListener('open',r));
+  for(let i=0;i<1500;i++)flood.send('{}');await flood.closed;
+  const foreign=player(null,'https://example.com');await foreign.closed;assert.equal(foreign.log.length,0);
+  assert.equal(a.ws.readyState,1);a.ws.close();
+  assert.equal(cleanName('  \u202eĀ  b!! '),'Ā b');assert.equal(cleanName(5),'Viesis');
+  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);
+});
+test('Mission results reach the others, bad ones nobody',async()=>{
+  const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});
+  const a=player({room:'MISIJA',name:'A',kind:'bmw',snow:false}),h=await a.get(is('hi'));
+  const b=player({room:'MISIJA',name:'B',kind:'golf',snow:false});await b.get(is('hi'));
+  for(const m of [{i:3,s:9},{i:-1,s:9},{i:1.5,s:9},{i:'1',s:9},{s:9},{i:1},{i:1,s:'9'},{i:1,s:null},{i:1,s:.9},{i:1,s:36001}])a.send({t:'m',...m});
+  a.send({t:'m',i:2,s:83.456});a.send({t:'m',i:0,s:20});
+  assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:2,s:83.5});
+  await new Promise(r=>setTimeout(r,3100));
+  assert.equal(b.log.filter(is('m')).length,0,'bad and too frequent ones are dropped');
+  a.send({t:'m',i:0,s:36000});assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:0,s:36000});
+  assert.equal(a.log.filter(is('m')).length,0,'the sender gets no echo');
+  for(const p of [alone,a,b]){assert.equal(p.ws.readyState,1);p.ws.close()}
+});
+test('Twelve cars moving at the full rate',async()=>{
+  const all=Array.from({length:12},(_,i)=>player({room:'DUCIS',name:'S'+i,kind:'golf',snow:false}));
+  const ids=(await Promise.all(all.map(p=>p.get(is('hi'))))).map(m=>m.id);
+  let step=0;const drive=setInterval(()=>{step++;all.forEach((p,i)=>p.send(pose(step,i)))},66);
+  await new Promise(r=>setTimeout(r,2000));clearInterval(drive);
+  all.forEach((p,i)=>{
+    assert.equal(p.ws.readyState,1);
+    const seen=new Map();for(const m of p.log)if(m.t==='s')for(const [id] of m.p)seen.set(id,(seen.get(id)||0)+1);
+    for(const id of ids)if(id!==ids[i])assert.ok(seen.get(id)>10,`car ${id} seen ${seen.get(id)} times`);
+  });
+  for(const p of all)p.ws.close();await Promise.all(all.map(p=>p.closed));
+});
+test('Unmasked and split frames',async()=>{
+  const open=()=>new Promise(r=>{
+    const s=net.connect(server.address().port,'127.0.0.1');s.on('error',()=>{});
+    s.write(`GET /ws HTTP/1.1\r\nHost: ${host}\r\nOrigin: http://${host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${Buffer.alloc(16).toString('base64')}\r\n\r\n`);
+    s.once('data',d=>{assert.match(d.toString(),/^HTTP\/1.1 101/);r(s)});
+  });
+  const plain=await open(),gone=new Promise(r=>plain.on('close',r));plain.write(Buffer.from([0x81,2,123,125]));await gone;
+  const slow=await open(),body=Buffer.from(JSON.stringify({t:'join',room:'LENA',name:'L',kind:'bmw',snow:false}));
+  const answer=new Promise(r=>slow.once('data',r)); // zero mask leaves the text as it is
+  for(const byte of Buffer.concat([Buffer.from([0x81,0x80|body.length,0,0,0,0]),body]))slow.write(Buffer.from([byte]));
+  assert.match((await answer).toString(),/"room":"LENA"/);slow.destroy();
+});

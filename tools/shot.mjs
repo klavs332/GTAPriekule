@@ -1,0 +1,68 @@
+// Renders pictures of the real game code in one headless browser session.
+//   node tools/shot.mjs tools/studio.js out-folder "car=bmw&angle=35" "car=golf&angle=200"
+//   node tools/shot.mjs tools/scenes.js out-folder "x=1&z=2&head=90" ...  (add season=winter as the first argument's query)
+// The page module exports `render(query) -> canvas`; every query is one PNG.
+import {build} from 'esbuild';
+import {spawn} from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {wallImages} from './wall-images.mjs';
+
+const [entry,folder,...queries]=process.argv.slice(2);
+// Stay out of the way of whatever else is running on this computer. Child
+// processes, including the browser, inherit the lowered priority on Windows.
+if(!process.env.SHOT_NORMAL)os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
+const limit=Number(process.env.SHOT_LIMIT||60)*1000;
+const winter=queries.some(q=>/season=winter/.test(q));
+const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
+fs.mkdirSync(folder,{recursive:true});
+const out=await build({stdin:{resolveDir:process.cwd(),contents:`
+  import {render} from './${entry.replaceAll('\\','/')}';
+  const queries=${JSON.stringify(queries)};
+  const send=(path,body)=>fetch(path,{method:'POST',body});
+  (async()=>{
+    for(const [i,q] of queries.entries()){
+      const canvas=await render(new URLSearchParams(q));
+      await send('/shot/'+i,canvas.toDataURL('image/png'));
+    }
+    await send('/done','');
+  })().catch(e=>send('/fail',String(e.stack||e)));
+`},define:wallImages(),bundle:true,write:false,format:'iife',target:'es2022',
+  loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
+const script=out.outputFiles[0].text;
+const started=Date.now();
+let child,profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-shot-'));
+function finish(code,message){
+  console.log(message,((Date.now()-started)/1000).toFixed(1)+' s');
+  child?.kill();
+  setTimeout(()=>{try{fs.rmSync(profile,{recursive:true,force:true})}catch{}process.exit(code)},500);
+}
+const server=http.createServer((req,res)=>{
+  if(req.method==='GET'){
+    if(req.url==='/page.js'){res.setHeader('content-type','text/javascript');return res.end(script)}
+    if(req.url.startsWith('/page')){
+      res.setHeader('content-type','text/html; charset=utf-8');
+      return res.end('<!doctype html><body style="margin:0"><script>onerror=(m,f,l,c,e)=>fetch("/fail",{method:"POST",body:String(e&&e.stack||m)})</script><script src="/page.js"></script>');
+    }
+    res.statusCode=404;return res.end();
+  }
+  const parts=[];
+  req.on('data',d=>parts.push(d));
+  req.on('end',()=>{
+    const body=Buffer.concat(parts).toString();res.end('ok');
+    if(req.url.startsWith('/shot/')){
+      const file=path.join(folder,(new URLSearchParams(queries[+req.url.slice(6)]).get('name')||'shot'+req.url.slice(6))+'.png');
+      fs.writeFileSync(file,Buffer.from(body.split(',')[1],'base64'));
+      console.log(file,((Date.now()-started)/1000).toFixed(1)+' s');
+    }else if(req.url==='/done')finish(0,'done');
+    else finish(1,'FAILED '+body);
+  });
+});
+server.listen(0,'127.0.0.1',()=>{
+  child=spawn(chrome,['--headless=new','--no-first-run','--hide-scrollbars','--window-size=1300,820','--user-data-dir='+profile,
+    `http://127.0.0.1:${server.address().port}/page${winter?'?ziema':''}`],{stdio:'ignore'});
+  child.on('error',e=>finish(1,String(e)));
+});
+setTimeout(()=>finish(1,'TIMEOUT'),limit).unref();

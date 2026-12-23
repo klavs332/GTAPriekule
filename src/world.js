@@ -1,0 +1,212 @@
+import * as T from 'three';
+import {H,clamp} from './height.js';
+import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
+import {ground,ready} from './ground.js';
+import {lights} from './light.js';
+import {landmark} from './landmarks.js';
+import {makeCar} from './cars.js';
+import {winter} from './season.js';
+import {light} from './device.js';
+import {peers} from './peers.js';
+import {markers} from './marker.js';
+import {tracks,spray,snowfall} from './snow.js';
+import {schoolyard} from './schoolyard.js';
+import {vegetation} from './trees.js';
+import {props} from './props.js';
+import {architecture} from './buildings.js';
+import {flats} from './flats.js';
+import {shops} from './shops.js';
+import {verges} from './verges.js';
+import {parking} from './parking.js';
+import {parked} from './parked.js';
+import {fragments} from './debris.js';
+import {attachPhotos,photoWalls} from './wall-photos.js';
+
+function gates(scene){
+ const group=new T.Group();
+ const flag=new T.MeshBasicMaterial({color:0xffb52c});
+ const stripe=new T.MeshBasicMaterial({color:0xfaf9ee});
+ const black=new T.MeshBasicMaterial({color:0x171f25});
+ for(const sign of [-1,1]){
+  const m=new T.Mesh(new T.CylinderGeometry(.075,.085,3,7),stripe);
+  m.position.set(sign*6,1.35,0);
+  const cloth=new T.Mesh(new T.BoxGeometry(.8,2,.07),flag);
+  cloth.position.set(sign*6.37,1.84,0);
+  group.add(m,cloth);
+  for(let i=0;i<3;i++){
+   const band=new T.Mesh(new T.BoxGeometry(.43,.11,.08),black);
+   band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
+  }
+ }
+ scene.add(group);
+ return target=>{
+  group.visible=!!target;
+  if(!target)return;
+  const [x,z]=points[target],i=route.indexOf(points[target]);
+  const a=route[i-1],b=route[i+1]||route[1];
+  group.position.set(x,H(x,z),z);
+  group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
+ };
+}
+export async function makeWorld(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
+ renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
+ await ready;
+ attachPhotos(town);
+ const sites=[],excluded=new Set();
+ for(const b of town.buildings){
+  const m=landmark(b.i,b.measure);
+  if(!m)continue;
+  m.position.y=H(m.position.x,m.position.z);
+  scene.add(m);sites.push(m);excluded.add(b.i);
+ }
+ const businesses=shops(scene,town,excluded),apartments=flats(scene,town,excluded);
+ const yards=verges(scene,town,excluded);
+ registerFences(parking.filter(b=>b.used).map(b=>b.fence));
+ const updates=[lights(scene,renderer),ground(scene),vegetation(scene,town.trees,trunks),
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
+ const checkpoint=gates(scene),debris=fragments(scene);
+ const rear=new T.PerspectiveCamera(29,4.0,.22,697);
+ const reflected=new T.WebGLRenderTarget(576,144);
+ let auto,body;
+ const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ function setCar(kind){
+  if(body){scene.remove(body);auto.dispose()}
+  auto=makeCar(kind);body=auto.group;car.kind=kind;
+  auto.connectMirrors(reflected.texture);
+  body.rotation.order='YXZ';scene.add(body);
+  marks.reset();mirrorTime=Infinity;
+ }
+ let mirrorTime=Infinity;
+ setCar(car.kind);
+ let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
+ let intro=false,distance=8.8,bob=0,slant=0;
+ let sway=0,quality=1,frames=0,totalFrameTime=0;
+ const cockpit=()=>mode===1;
+ function resize(width=innerWidth,height=innerHeight,scale=devicePixelRatio){
+  const ratio=Math.min(scale,light?1.5:1.65,Math.sqrt((light?900000:2350000)/(width*height)))*quality;
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;camera.updateProjectionMatrix();
+ }
+ resize();
+ function reset(start=false){
+  const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
+  intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
+  yaw=car.dir+(start?.43:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
+ }
+ canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,h:orbit,v:lift};
+ };
+ canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  orbit=clamp(drag.h+(drag.x-e.clientX)*.0065,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
+  lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
+ };
+ canvas.onlostpointercapture=()=>drag=null;
+ function cycle(){
+  mode=(mode+1)%3;reset();
+  return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
+ }
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0}){
+  const {x,z,dir,steer,speed,braking}=car;
+  // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
+  if(dt>0&&Math.abs(speed)>1){
+    frames++;totalFrameTime+=dt;
+    if(frames>=60){
+      const mean=totalFrameTime/frames;
+      const target=mean>.038?Math.max(light?.5:.63,quality-.13):mean<.018?Math.min(1,quality+.05):quality;
+      if(Math.abs(target-quality)>.001){quality=target;resize()}
+      frames=totalFrameTime=0;
+    }
+  }
+  for(const f of updates)f(x,z);
+  for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+  checkpoint(next);
+  const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
+  const pitch=Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7);
+  const bank=Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68);
+  acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
+  impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
+  bob+=dt*(2+v);
+  const spring=(type===0?.003:type===1?.018:.032)*Math.min(1,v/8);
+  const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
+  body.position.set(x,y+.027+bump,z);
+  body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1);
+  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
+  if(!drag){
+   const recenter=Math.exp(-dt*(v>.2?4:2.5));
+   orbit*=recenter;lift*=recenter;
+  }
+  if(v>.08)intro=false;
+  if(!intro){
+    // In a slide look part of the way towards where the car is going.
+    const heading=dir+(winter&&speed>2?car.slip*.55:0);
+    yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
+    slant*=Math.exp(-dt*2);
+  }
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
+  if(cockpit()){
+    camera.fov=camera.aspect<1?79:66;
+    camera.position.copy(auto.cockpit).applyQuaternion(body.quaternion).add(body.position);
+    camera.quaternion.copy(body.quaternion);
+    camera.rotateY(-orbit);camera.rotateX(-.07-lift);
+    // Both side mirrors use different parts of a wide, mirrored rear view.
+    // Update at most 15 times a second and reuse the shadow pass.
+    mirrorTime+=dt;
+    if(mirrorTime>=1/15&&(v>.01||!Number.isFinite(mirrorTime))){
+      mirrorTime=0;
+      rear.position.set(0,1.12,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
+      rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
+      body.visible=false;
+      renderer.shadowMap.autoUpdate=false;
+      renderer.setRenderTarget(reflected);
+      renderer.render(scene,rear);
+      renderer.setRenderTarget(null);
+      renderer.shadowMap.autoUpdate=true;
+      body.visible=true;
+    }
+  }else{
+    const angle=yaw+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
+    const high=mode===2;
+    const goal=(high?12.4:8.8)*Math.cos(lift);
+    let r=goal;
+    // Keep the chase camera out of houses when reversing into a courtyard.
+    for(let d=2.4;d<=goal;d+=.6)if(blocked(x-dx*d,z-dz*d,.25,true)){r=Math.max(2.4,d-.46);break}
+    distance=Math.min(r,distance+dt*6);
+    const near=clamp(1-distance/goal,0,1);
+    const rise=(high?12.6:3.47)+Math.sin(lift)*7+near*2.7;
+    const cx=x-dx*distance,cz=z-dz*distance;
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
+    camera.fov=(high?57:51)+v*.155+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
+    const far=(high?4:12)*(1-near)**2.4;
+    camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:0)+slant*1.35,z+dz*far);
+  }
+  if(task.mood){
+    // A slow, gentle sway. The car itself drives as always.
+    sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
+  }
+  camera.updateProjectionMatrix();
+  flakes(dt,camera,renderer.domElement.height);
+  renderer.render(scene,camera);
+ }
+ function picture(target,x,z,dir,pitch=0,zoom=1){
+   // A second view of our own geometry. The Google iframe stays completely separate.
+   const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
+   resize(w,h,Math.min(1.5,devicePixelRatio));
+   for(const f of updates)f(x,z);
+   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+   body.visible=false;company.hide(true);errand.hide();checkpoint(0);
+   camera.position.set(x,H(x,z)+2.45,z);
+   camera.rotation.set(pitch,-dir,0,'YXZ');
+   camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
+   camera.updateProjectionMatrix();flakes(0,camera,h);renderer.render(scene,camera);
+   target.width=canvas.width;target.height=canvas.height;
+   target.getContext('2d').drawImage(canvas,0,0);
+   body.visible=true;
+ }
+ return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit};
+}

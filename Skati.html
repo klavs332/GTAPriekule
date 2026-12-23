@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Priekule pie stūres · Ielu skati</title>
+<style>
+:root{color-scheme:dark;--base:#13231e;--cream:#f5f2e7;--mint:#b8e4ae;--line:#fff2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--cream);font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1480px,93%);margin:0 auto}
+header,footer,.bar,.index,nav,aside{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:83px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.brand{font-weight:680;letter-spacing:-.03em;font-size:23px}
+a{color:inherit;text-underline-offset:5px}
+.bar{margin:23px 0 15px;flex-wrap:wrap}
+#areas{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+#areas button{border:1px solid #fff3;border-radius:20px;padding:7px 15px;font-size:15px}
+#areas button[aria-pressed=true]{color:var(--base);background:var(--mint)}
+button{color:inherit;border:0;background:none;font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffd585;outline-offset:3px}
+section{display:grid;grid-template-columns: minmax(0,2.5fr) minmax(285px,1fr);align-items:stretch;background:#1d332c;border-radius:12px;overflow:hidden}
+.hero{aspect-ratio:108/69;display:block;width:100%;height:auto;align-self:center}
+aside{flex-direction:column;align-items:start;padding:clamp(20px,3vw,54px);gap:22px}
+.index{width:100%}
+.small,.index{color:var(--mint);letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:650}
+h1{font:normal clamp(32px,3.35vw,62px)/1.06 Georgia,serif;letter-spacing:-.043em;margin:0 0 16px}
+h2{font-size:18px;font-weight:590;margin:0}
+p{margin:0;color:#d0dcd2;max-width:38ch}
+#go{display:inline-flex;align-items:center;gap:16px;background:var(--mint);color:#16362a;border-radius:38px;text-decoration:none;padding:13px 22px;font-weight:650}
+#go:after{content:"→";font-size:23px;line-height:1}
+#go:hover{background:#d8f5c7}
+nav button{width:44px;height:44px;border-radius:50%;border:1px solid #fff4;line-height:1;font-size:21px}
+nav button:hover{background:#fff2}
+#list{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(147px,15vw,217px);gap:14px;overflow-x:auto;padding:5px 3px 15px;scrollbar-color:#81968a var(--base);scroll-snap-type:x proximity}
+#list button{padding:0;text-align:left;color:#c1d0c8;scroll-snap-align:start}
+#list img{width:100%;height:auto;aspect-ratio:108/69;border-radius:8px;display:block;opacity:.72;margin-bottom:8px}
+#list button[aria-current=true]{color:var(--mint)}
+#list button[aria-current=true] img,#list button:hover img{opacity:1;box-shadow:0 0 0 2px var(--mint)}
+footer{color:#a7bbb0;font-size:14px;margin:17px 0 35px;flex-wrap:wrap}
+@media(max-width:850px){section{grid-template-columns:1fr}aside{gap:16px}header{height:63px;margin-bottom:16px}.brand{font-size:19px}p{max-width:none}h1{margin-bottom:8px}#go{padding:10px 17px}.small{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Priekule pie stūres</div><a href="Priekule.html">Sākt pie apļa ↗</a></header>
+<div id="areas" role="group" aria-label="Izvēlies maršrutu">
+<button>Baznīcas iela</button><button>Centrs → aplis</button><button>Pilsētas ēkas</button>
+</div>
+<section aria-label="Izvēlētais spēles skats">
+<img class="hero" id="hero" alt="" width="1080" height="690" src="Baznicas-1.png">
+<aside>
+<div class="index"><span>Spēles skats</span><span id="counter"></span></div>
+<div aria-live="polite"><h1 id="title"></h1><p id="desc"></p></div>
+<a id="go" href="Priekule.html">Braukt no šejienes</a>
+</aside>
+</section>
+<div class="bar"><h2>Izvēlies sākuma vietu</h2><nav aria-label="Skatu maiņa"><button id="prev" aria-label="Iepriekšējais skats">←</button><button id="next" aria-label="Nākamais skats">→</button></nav></div>
+<div id="list" aria-label="Adreses"></div>
+<footer><span>3D spēles kadri. Brauciens sākas uz tuvējā ceļa. Ar C pārslēdz skatu no salona.</span><a href="Eku_parbaude.csv" download>Ēku dati un avoti ↓</a></footer>
+</main>
+<script>
+const buildings=[
+ ['Slimnica','Aizputes iela 5','Priekules slimnīca','Divas ieejas ar tumšsarkanām nojumēm, slimnīcas uzraksts un uzbrauktuve gar fasādi.'],
+ ['Vainodes1','Vaiņodes iela 1','Pie apļa','Divas ieejas un trīs jumta lodziņi. Starp namu un ielu redzama atbalsta siena un dzīvžogs.'],
+ ['Dzirnavu3','Dzirnavu iela 3','Dzirnavu iela 3','Sarkanbrūnās joslas izceļ kāpņu telpas ar šaurajiem logiem.'],
+ ['Baptistu','Zāļu iela 12','Baptistu baznīca','Koka fasāde ar gaišām apmalēm, divslīpju lieveni un arkveida logu virs tā.'],
+ ['Aizputes22','Aizputes iela 22','Aizputes iela 22','Divstāvu nams ar daudzstūru izbūvi. Pamatēkas augstums aprēķināts atsevišķi no zemākās piebūves.'],
+ ['Aizputes23','Aizputes iela 23','Aizputes iela 23','Ieeja izvietota izvirzītajā kāpņu telpā. Logiem ir tumši rāmji un virsgaismas.'],
+ ['Uzvaras2','Uzvaras iela 2','Uzvaras iela 2','Trīsstāvu gaišo ķieģeļu nams aiz koku rindas.'],
+ ['Ceptuve','Aizputes iela 15','Maizes ceptuve','Ielas pusē izcelts mazais frontons ar ceptuves nosaukumu.'],
+ ['Brivibas51','Brīvības iela 51','Brīvības iela 51','Pelēkas apšuvuma plāksnes un jumta izbūve virs centrālās ieejas. Daļu nama aizsedz koki.'],
+ ['Vainodes9','Vaiņodes iela 9','Liepu aleja','Ēdnīcas sarkanīgo ķieģeļu fasāde ar platiem logiem un zaļu jumta apmali.'],
+ ['Vartu1','Zviedru vārtu iela 1','Zviedru vārtu iela 1','Persiku krāsas apmetums un tumši sarkans jumts.'],
+ ['Slimnica5B','Aizputes iela 5B','Dienvidu korpuss','Slimnīcas korpuss atjaunots pēc kadastra kontūras un lāzera mērījumiem. Logu un apdares izvietojums ir aptuvens.'],
+ ['Parka18','Parka iela 18','Parka namiņš','Gaiši ķieģeļi, balti logu rāmji un pelēks jumts.']
+];
+const routes=[
+ ['Baznicas-1','Baznīcas iela','Pie baznīcas','Brauc uz austrumiem no Aizputes ielas krustojuma. Līdz Baznīcas ielas galam ir aptuveni kilometrs.'],
+ ['Baznicas-2','Baznīcas iela 4','Pirmie pagalmi','Šeit asfalts pāriet grants nomalē. Priekšdārzos redzami celiņi un krūmi.'],
+ ['Baznicas-3','Baznīcas iela 10','Gar dzīvžogu','Kreisajā pusē ceļam līdzās stiepjas dzīvžogs. Labajā pusē ir mājas ar priekšdārziem.'],
+ ['Baznicas-4','Baznīcas iela 11','Privātmāju posms','Ceļa malās mijas krūmu puduri, koka sētas un vaļējas iebrauktuves.'],
+ ['Baznicas-5','Baznīcas iela 20','Pirms pagrieziena','Priekšā redzama garā ķieģeļu noliktava ar zaļganpelēko jumtu.'],
+ ['Baznicas-6','Baznīcas iela 28','Pie noliktavām','Līkuma abās pusēs redzama gaiši zaļā ēka un noliktavas tumšā koka piebūve.'],
+ ['Baznicas-7','Austrumu posms','Aiz noliktavām','Brauc tālāk līdz šaurākajam ceļa posmam Baznīcas ielas galā.'],
+ ['Centrs-1','Galvenā iela','No centra uz apli','Sāc Aizputes ielā aiz Galvenās ielas krustojuma. Līdz aplim ir aptuveni 920 metri.'],
+ ['Centrs-2','Maizes ceptuve','Uz baznīcas pusi','Pa kreisi ir dīķis. Priekšā virs kokiem parādās baznīcas tornis.'],
+ ['Centrs-3','Aizputes iela 7','Pie ražotnes','Labajā pusē gar ražotnes fasādi stiepjas aizsargsiets. Pa kreisi var nogriezties Baznīcas ielā.'],
+ ['Centrs-4','Aizputes iela 5','Pie slimnīcas','Aiz slimnīcas galvenās ieejas iela ved lejup uz tiltu.'],
+ ['Centrs-5','Tilts','Lejup uz apli','Tilta abās pusēs ietves no ārmalas norobežo margas.'],
+ ['Centrs-6','Pie apļa','Iebraukšana aplī','Aiz gājēju pārejas piebrauksi pie apļa. Otrā pusē ir Zviedru vārti.']
+].map((s,i)=>[...s,i]);
+const el=id=>document.getElementById(id);
+let index=0,shots;
+function select(i){
+ index=(i+shots.length)%shots.length;
+ const [pic,address,title,desc]=shots[index];
+ el('hero').src=pic+'.png';el('hero').alt='Spēles skats · '+address;
+ el('title').textContent=title;el('desc').textContent=desc;
+ el('go').href=shots===buildings?'Priekule.html#adrese='+encodeURIComponent(address):'Priekule.html#posms='+shots[index][4];
+ el('counter').textContent=String(index+1).padStart(2,'0')+' / '+shots.length;
+ Array.from(el('list').children).forEach((b,j)=>b.setAttribute('aria-current',j===index?'true':'false'));
+ const b=el('list').children[index],list=el('list');
+ list.scrollLeft=b.offsetLeft-list.offsetLeft-(list.clientWidth-b.offsetWidth)/2;
+}
+function area(id){
+ shots=[routes.slice(0,7),routes.slice(7),buildings][id];
+ Array.from(el('areas').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===id)));
+ el('list').replaceChildren();
+ shots.forEach(([pic,address],i)=>{
+ const b=document.createElement('button'),img=document.createElement('img');
+ img.src=pic+'.png';img.alt='';b.append(img,address);
+ b.onclick=()=>select(i);el('list').append(b);
+ });
+ select(0);
+}
+Array.from(el('areas').children).forEach((b,id)=>b.onclick=()=>area(id));
+el('prev').onclick=()=>select(index-1);el('next').onclick=()=>select(index+1);
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select(index+(e.key==='ArrowRight'?1:-1))}
+});
+area(location.hash==='#centrs'?1:location.hash==='#ekas'?2:0);
+</script>
+</body>
+</html>

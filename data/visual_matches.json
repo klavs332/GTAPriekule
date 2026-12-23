@@ -1,0 +1,241 @@
+{
+  "627441529": {
+    "address": "Aizputes iela 1A",
+    "source": "https://www.dkn.lv/lv/jaunums/dienvidkurzemes-novada-pasvaldibas-domes-deputati-atbalsta-priekules-vidusskolas-stadiona-atjaunosanu",
+    "note": "Sporta halles stadiona pusē ir tumši pelēks plākšņu apšuvums, plašs stiklojums un gara logu josla.",
+    "wall": "panel",
+    "tint": "#686b75",
+    "trim": "#343943"
+  },
+  "627441580": {
+    "address": "Aizputes iela 23",
+    "source": "https://www.ss.com/msg/lv/real-estate/flats/liepaja-and-reg/priekule/ollhi.html",
+    "note": "Pelēcīgi bēšs apmetums un tumši logu rāmji ar virsgaismām. Ieeja kāpņu telpas izvirzījumā.",
+    "wall": "plaster",
+    "tint": "#b9b29f",
+    "trim": "#5b463a",
+    "roof": "#6c6d6c",
+    "floors": 2,
+    "window": 12,
+    "door": 0.5
+  },
+  "627441581": {
+    "address": "Aizputes iela 25",
+    "source": "https://www.ss.com/msg/lv/real-estate/flats/liepaja-and-reg/priekule/ollhi.html",
+    "note": "Aiz 23. nama redzama gaiša divstāvu ēka ar balkoniem un pelēku jumtu.",
+    "wall": "plaster",
+    "tint": "#ebe7de",
+    "trim": "#f6f2ec",
+    "roof": "#737679",
+    "floors": 2
+  },
+  "627762234": {
+    "address": "Dzirnavu iela 2",
+    "source": "https://dom.lndb.lv/data/obj/file/375370#page=4",
+    "note": "Bērnudārza “Dzirnaviņas” fasādei ir balti, oranži un dzelteni laukumi, pie ieejas dzeltens lievenis.",
+    "wall": "plaster",
+    "tint": "#f3dfb2",
+    "trim": "#e38447",
+    "floors": 3
+  },
+  "627762235": {
+    "address": "Dzirnavu iela 3",
+    "source": "https://www.ss.com/msg/lv/real-estate/flats/liepaja-and-reg/priekule/bbblo.html",
+    "note": "Gaiši pelēka trīsstāvu fasāde ar sarkanbrūnām joslām gar kāpņu telpām un šauriem, horizontāliem kāpņu telpu logiem.",
+    "wall": "plaster",
+    "tint": "#d1d1cb",
+    "trim": "#903f37",
+    "floors": 3
+  },
+  "627762240": {
+    "address": "Vaiņodes iela 1",
+    "source": "https://www.ss.com/msg/lv/real-estate/flats/liepaja-and-reg/priekule/pefmo.html",
+    "note": "Dzeltens apmetums, pelēks viļņoto lokšņu jumts ar trim jumta lodziņiem. Divas ieejas un septiņi logi.",
+    "wall": "plaster",
+    "tint": "#ddbf80",
+    "trim": "#eee8de",
+    "roof": "#7c756d",
+    "floors": 1,
+    "window": 10,
+    "bays": 9,
+    "door": 0.29
+  },
+  "653641205": {
+    "address": "Dīķa iela 2A",
+    "source": "https://www.ss.lv/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/dehfp.html",
+    "note": "Gaiši apmests pirmais stāvs, tumšs horizontāls dēļu apšuvums augšstāvā. Pieci logi un durvis pagalma fasādē.",
+    "wall": "plaster",
+    "tint": "#c3b4a1",
+    "trim": "#efe7de",
+    "floors": 2,
+    "window": 10,
+    "bays": 6,
+    "door": 0.5
+  },
+  "653822980": {
+    "address": "Baznīcas iela 30",
+    "source": "https://www.possessor.gov.lv/uploads/product-files293/files/Vertejums.pdf#page=10",
+    "note": "Garās noliktavas galā ir gaiši pelēka apmesta fasāde un zems divslīpju jumts.",
+    "wall": "plaster",
+    "tint": "#c2bfac",
+    "roof": "#77746c",
+    "floors": 1
+  },
+  "653822984": {
+    "address": "Baznīcas iela 30",
+    "source": "https://www.possessor.gov.lv/uploads/product-files293/files/Vertejums.pdf#page=11",
+    "note": "Atsevišķā nelielā ķieģeļu ēka ar daļēji aizmūrētām ailēm un tumšu skursteni.",
+    "wall": "brick",
+    "tint": "#a9a69a",
+    "roof": "#706e64",
+    "floors": 1
+  },
+  "653822986": {
+    "address": "Baznīcas iela 30",
+    "source": "https://www.possessor.gov.lv/uploads/product-files293/files/Vertejums.pdf#page=11",
+    "note": "Lielajai noliktavai ir gaišs ķieģeļu mūra gals un tumšas logu ailes gar sānu sienu.",
+    "wall": "brick",
+    "tint": "#ccc9ba",
+    "floors": 1
+  },
+  "655484243": {
+    "address": "Raiņa iela 10",
+    "source": "https://www.dienvidkurzeme.travel/visainfo/item/vesturei-pa-pedam/pilsetas-un-pagasti/priekules-dzelzcels/",
+    "note": "Sarkanu ķieģeļu mūris ar segmentveida ailēm, pelēks lokšņu jumts. Trīs logi un tumšas durvis.",
+    "wall": "brick",
+    "tint": "#a35b3d",
+    "trim": "#736350",
+    "roof": "#655e55",
+    "floors": 1,
+    "window": 12,
+    "bays": 4,
+    "door": 0.375
+  },
+  "658319950": {
+    "address": "Skolas iela 12",
+    "source": "https://www.dienvidkurzeme.travel/visainfo/item/vesturei-pa-pedam/pilsetas-un-pagasti/priekules-2-vidusskola/",
+    "note": "Mūzikas un mākslas skolai ir dzeltena fasāde ar baltiem pilastriem. Deviņas logu asis un platas kāpnes pie centrālās ieejas.",
+    "wall": "plaster",
+    "tint": "#eeb648",
+    "trim": "#f8ecd8",
+    "floors": 2,
+    "window": 12,
+    "bays": 9,
+    "door": 0.5
+  },
+  "658620068": {
+    "address": "Aizputes iela 22",
+    "source": "https://www.ss.com/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/bccppj.html",
+    "note": "Gaiši dzeltenzaļš apmetums ar olīvzaļiem laukumiem, brūni logu rāmji, tumšs jumts.",
+    "wall": "plaster",
+    "tint": "#d8cf96",
+    "trim": "#563829",
+    "roof": "#454246",
+    "floors": 2
+  },
+  "659223427": {
+    "address": "Parka iela 18",
+    "source": "https://www.dienvidkurzeme.travel/visainfo/item/naktsmitnes/priekule/parka-namins/",
+    "note": "“Parka namiņam” ir gaišu ķieģeļu apdare, balti logu rāmji, pelēks jumts un neliels logs jumta stāvā.",
+    "wall": "brick",
+    "tint": "#d5d0bf",
+    "trim": "#f5f4ed",
+    "roof": "#817a77",
+    "floors": 1
+  },
+  "659613503": {
+    "address": "Vaiņodes iela 9",
+    "source": "https://www.dienvidkurzeme.travel/visainfo/item/est/vainode-est/2990735/",
+    "note": "Ēdnīcai “Liepu aleja” ir sarkanīgi ķieģeļi, plati logi ar baltiem rāmjiem un zaļa jumta apmale.",
+    "wall": "brick",
+    "tint": "#cb794d",
+    "trim": "#f5f0d7",
+    "roof": "#47746e",
+    "floors": 1,
+    "window": 14
+  },
+  "659791984": {
+    "address": "Brīvības iela 51",
+    "source": "https://www.ss.com/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/emdfx.html",
+    "note": "Pelēkas apšuvuma plāksnes, gaiši divdaļīgi logi, trīs logi jumta izbūvē virs ieejas.",
+    "wall": "panel",
+    "tint": "#a6a6a4",
+    "trim": "#f0ece1",
+    "roof": "#86837c",
+    "floors": 2,
+    "window": 13,
+    "bays": 7,
+    "door": 0.5
+  },
+  "660320505": {
+    "address": "Tirgus iela 5A",
+    "source": "https://www.ss.com/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/icxek.html",
+    "note": "Saimniecības ēka ar pelēkbrūnu vertikālu dēļu apšuvumu uz mūra pamatnes.",
+    "wall": "wood",
+    "tint": "#8a7f74",
+    "floors": 1
+  },
+  "660320507": {
+    "address": "Tirgus iela 5A",
+    "source": "https://www.ss.com/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/icxek.html",
+    "note": "Gaiši apmesta māja ar tumšpelēku jumtu, augšstāva izbūvi un nojumi pagalma pusē.",
+    "wall": "plaster",
+    "tint": "#d6d1c5",
+    "trim": "#eee8dc",
+    "roof": "#525560",
+    "floors": 2,
+    "window": 10
+  },
+  "663360199": {
+    "address": "Uzvaras iela 2",
+    "source": "https://www.ss.com/msg/lv/real-estate/flats/liepaja-and-reg/priekule/pgnxm.html",
+    "note": "Gaišu ķieģeļu mūris, divas ieejas ar sarkanbrūnām durvīm, virs tām stiklotas kāpņu telpas.",
+    "wall": "brick",
+    "tint": "#d7cdbb",
+    "trim": "#f7f3e7",
+    "floors": 3,
+    "window": 13,
+    "bays": 10
+  },
+  "663360201": {
+    "address": "Zviedru vārtu iela 1",
+    "source": "https://www.ss.lv/msg/lv/real-estate/homes-summer-residences/liepaja-and-reg/priekule/bdnkgd.html",
+    "note": "Divstāvu nams ar persiku krāsas apmetumu, tumši sarkanu jumtu un balkonu virs ieejas.",
+    "wall": "plaster",
+    "tint": "#e3ba9d",
+    "trim": "#eae4d7",
+    "roof": "#914e52",
+    "floors": 2,
+    "window": 10
+  },
+  "1272836722": {
+    "address": "Galvenā iela 2",
+    "source": "https://www.liepajniekiem.lv/zinas/novados/foto-priekules-centra-zem-viena-jumta-majo-frizetava-un-ziedu-veikals/",
+    "note": "Aiz ziedu veikala redzams oranžs nams ar tumšiem logu rāmjiem, gaišām stūru joslām un sarkanu jumtu.",
+    "wall": "plaster",
+    "tint": "#d57842",
+    "trim": "#402f2b",
+    "roof": "#993c40",
+    "floors": 2
+  },
+  "-64150040112001": {
+    "address": "Zāļu iela 36",
+    "source": "https://www.possessor.gov.lv/uploads/product-files185/files/VERTEJUMS.pdf#page=11",
+    "note": "Balts apmetums un pelēki koka logu rāmji ar virsgaismām. Ieeja sarkanbrūnā piebūvē.",
+    "wall": "plaster",
+    "tint": "#e3ddcf",
+    "trim": "#938d80",
+    "roof": "#6a6b69",
+    "floors": 1,
+    "window": 10
+  },
+  "-64150040112002": {
+    "address": "Zāļu iela 36",
+    "source": "https://www.possessor.gov.lv/uploads/product-files185/files/VERTEJUMS.pdf#page=12",
+    "note": "Tumšs koka šķūnis ar pelēku viļņoto lokšņu jumtu.",
+    "wall": "wood",
+    "tint": "#625347",
+    "roof": "#68696b",
+    "floors": 1
+  }
+}
