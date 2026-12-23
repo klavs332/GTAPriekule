@@ -1,0 +1,60 @@
+// VW Golf 4 1.9 TDI, Stage 1. Everything that makes this car drive and sound the
+// way it does is here: src/dynamics.js and src/engine-sound.js only read it.
+// Units are SI unless the name says otherwise.
+export const golf={
+ id:'golf',
+ engine:{
+  cylinders:4,displacement:1.896,idle:850,
+  // Hard fuel cut: fuel stops at `cut` rpm for `off` seconds and is back for at
+  // least `on`. Flat out the driver holds it for `hold` seconds before changing up.
+  limiter:{cut:4720,off:.045,on:.035,hold:.15},
+  // Crankshaft torque in Nm at full boost. 150 PS (110 kW) at 4000 rpm.
+  torque:[[700,95],[1000,140],[1300,190],[1600,270],[1900,338],[2200,346],[2900,344],[3300,318],[3600,292],[4000,264],[4200,251],[4500,231],[4720,208],[5000,110],[5300,40]],
+  // Boost in bar the turbo can reach at each engine speed, the time in seconds it
+  // needs to get there, and the share of torque available with no boost at all.
+  boost:[[800,.05],[1300,.25],[1700,.75],[2000,1.2],[3500,1.25],[4300,1.0],[5000,.8]],
+  spool:[[900,1.5],[1500,.75],[2000,.32],[3000,.15],[4500,.13]],breathe:.46,
+  coast:1.6, // seconds the spinning turbo holds pressure through a gearchange
+  friction:[16,13],inertia:.14,governor:70,
+  // The clutch bites between these engine speeds when pulling away. Its torque
+  // limit, and how much of it the driver uses while it still slips in first.
+  clutch:430,pullAway:182,launch:[1550,2300],
+ },
+ gearbox:{
+  ratios:[3.50,1.94,1.30,.94,.755],reverse:3.6,final:3.39,efficiency:.94,
+  time:.20,bite:.08, // seconds with the clutch open, and to close it
+  early:1950,lug:1150,kick:3300, // rpm: relaxed upshift, downshift, kick-down
+  open:.42 // how much an unladen inner wheel costs, 1 = a plain open differential
+ },
+ drive:'front',
+ mass:{kg:1300,length:2.511,a:1.02,b:1.491,height:.54,track:1.51,yaw:1900},
+ wheel:{radius:.316,inertia:1.0},
+ // Peak grip, slip angle at the peak (rad) front and rear, balance of the axles, slip ratio at the peak,
+ // grip kept when sliding, loss from uneven load, rolling metres to build the angle.
+ tyre:{grip:1.05,balance:[.97,1.0],front:.150,rear:.128,along:.055,slide:.82,loss:.13,relax:.32},
+ steering:{quick:9.5,past:1.35,castor:.62,castorHeld:.35,torqueSteer:.022,steady:.25},
+ // The keyboard driver: how much throttle he gives away once the driven wheels
+ // spin this many m/s too fast, in a straight line and in a slide.
+ driver:{ease:.8,spin:.2,slide:1.6},
+ brakes:{force:15500,front:.70,hand:5200},
+ // Body roll and pitch in rad per m/s2, share of roll taken by the front axle.
+ suspension:{roll:.0092,pitch:.0052,hz:1.65,damp:.36,delay:.085,frontRoll:.52},
+ // Drag area Cd*A in m2, rolling resistance, extra drag on soft ground.
+ aero:{area:.655,roll:.0115,soil:.055},
+ // The voice, see src/engine-core.js. Levels are relative, times in ms, angles in
+ // crank degrees, resonances [Hz, Q, level]. Pairs are [no load, full load].
+ sound:{
+  level:.52,even:.35,idleFuel:.26,dark:7500,body:.8,drive:[1.1,2.3],rasp:.7,air:620,intake:.16,release:.22,
+  // Pressure pulse of one cylinder and how unequal the cylinders are.
+  pulse:{fall:[42,66],rise:[12,7],pump:.34},
+  uneven:{force:[1,.86,.95,.80],time:[0,.012,-.004,.008],cycle:.10},
+  // Turbo-back pipe in m, speed of sound in the hot gas, reflections, steepening in ms.
+  pipe:{length:3.7,speed:520,closed:.42,open:.55,dull:900,turbo:1900,lowcut:190,steepen:.6},
+  formants:[[190,1.6,.4],[430,2,.9],[980,2.2,1.3],[1750,2.6,1],[2700,3,.6]],
+  clatter:{level:2.9,tail:.3,light:.8,mask:.5,mech:.6,pilot:.35,gap:7,ring:1.9,edge:.12,idle:1.2,
+   modes:[[620,7,.5],[1080,11,1],[1460,13,1],[1880,15,.85],[2650,16,.5],[3500,16,.33],[4900,14,.2]]},
+  turbo:{full:1.25,hz:[900,3300],level:.075,air:.5,tone:.13,width:.07},
+  // Recordings instead of the synthesis: see src/engine-layers.js.
+  samples:null
+ }
+};

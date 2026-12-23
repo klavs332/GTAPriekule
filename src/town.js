@@ -26,6 +26,11 @@ import {H,clamp} from './height.js';
 import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
+import {move} from './dynamics.js';
+import {bmw} from './spec-bmw.js';
+import {golf} from './spec-golf.js';
+// Cars with a full driving model. The red one keeps the simple original.
+export const specs={bmw,golf};
 export {town,H};
 export const streetLengths=streets.metres;
 town.lowPlants=lowPlants;
@@ -223,7 +228,7 @@ export const places=[
  {name:'Vidusskola',x:-416,z:19,start:[-442.30,61.13],dir:.757},
  {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])}
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,locked:false,kind:'bmw'};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null};
 export const addresses=new Map();
 for(const b of buildings)if(b.address&&(!addresses.has(b.address)||addresses.get(b.address).l<b.l))addresses.set(b.address,b);
 // Start on the addressed road if possible. Some blocks sit well behind it,
@@ -271,7 +276,7 @@ export function spawn(place,head){
   x+=Math.cos(dir)*q.s.r.w*.21;z+=Math.sin(dir)*q.s.r.w*.21;
  }
  if(blocked(x,z,1.8)){x=q.x;z=q.z}
- Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false});
+ Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
 }
 /** Places for `count` cars: this one, then others behind it, or ahead at a dead end. */
 export function lineUp(count){
@@ -297,7 +302,13 @@ export function surface(){
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 export function drive(dt,input,type,snow=winter){
- const c=car;c.locked=input.hand;
+ const c=car,spec=specs[c.kind];c.locked=input.hand;
+ if(spec){
+  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
+  const slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
+ }
+ c.engine=c.body=null;
  if(snow){
   const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
   const slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;

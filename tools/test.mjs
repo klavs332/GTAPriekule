@@ -26,6 +26,7 @@ const bundle=await build({
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
+    export {move} from './dynamics.js';
     export {updates} from './updates.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
 });
@@ -35,7 +36,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  specs,move,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -345,21 +346,81 @@ test('Cars of other players are light and need no dashboard',t=>{
     model.update(.02,12,.3,true,false,0,1);model.dispose();
   }
 });
-test('BMW and Golf are clearly quicker than the red car',t=>{
-  const save={...car},result={};
-  try{
-    for(const kind of ['bmw','golf','classic']){
-      Object.assign(car,{kind,speed:0,slip:0,steer:0});let time=0,sprint=0;
-      for(;time<40;time+=.01){
-        Object.assign(car,{x:-88,z:-498,dir:0,steer:0,slip:0});drive(.01,{...idle,forward:true},0);
-        if(!sprint&&car.speed>=100/3.6)sprint=time;
-      }
-      result[kind]=[sprint,car.speed*3.6];
-      t.diagnostic(kind+' 0–100 '+sprint.toFixed(1)+' s, '+(car.speed*3.6).toFixed(0)+' km/h');
+// The BMW and the Golf on a level road without the town, with frames of any length.
+function rig(kind,{fps=60,type=0,snow=false}={}){
+  const c={x:0,z:0,dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},clock=simulationClock();
+  let now=0;clock.tick(0,()=>{});
+  const r={c,t:0,s:0,cuts:[],run(keys,until,each){
+    for(let stop=false,start=r.t;!stop;){
+      now+=1000/fps;
+      const k=typeof keys==='function'?keys(c,r.t-start):keys,has=x=>k.includes(x);
+      clock.tick(now,dt=>{
+        if(stop)return;
+        c.dir+=move(c,dt,{forward:has('w'),back:has('s'),left:has('a'),right:has('d'),hand:has('h')},type,0,specs[kind],snow);
+        assert.ok([c.speed,c.slip,c.turn,c.steer,c.engine.rpm,c.body.roll,c.body.pitch].every(Number.isFinite));
+        r.t+=dt;r.s+=Math.abs(c.speed)*dt;
+        for(const [at,on] of c.engine.events.splice(0))if(on)r.cuts.push(at);
+        each?.(c,r.t-start);
+        if(typeof until==='number'?r.t-start>=until-1e-9:until(c,r.t-start))stop=true;
+      });
     }
-    assert.ok(result.bmw[0]<result.golf[0]&&result.golf[0]<result.classic[0]*.8);
-    assert.ok(result.bmw[1]>result.golf[1]&&result.golf[1]>result.classic[1]+10);
-  }finally{Object.assign(car,save)}
+    return r;
+  }};
+  return r;
+}
+const kmh=c=>c.speed*3.6;
+test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
+  const goal={golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[230,240],stop:40}};
+  for(const [kind,g] of Object.entries(goal)){
+    const curve=specs[kind].engine.torque,within=(v,[a,b],what)=>assert.ok(v>=a&&v<=b,kind+' '+what+' '+v);
+    assert.ok(Math.abs(Math.max(...curve.map(([n,m])=>n*m/9549*1.35962))-g.ps)<2,kind+' power');
+    within(Math.max(...curve.map(r=>r[1])),g.nm,'torque');
+    const seen=new Set();
+    for(const fps of [30,60,144]){
+      const r=rig(kind,{fps});r.run('w',c=>kmh(c)>=100);const sprint=r.t;
+      r.run('w',90);const top=kmh(r.c);
+      const b=rig(kind,{fps});b.run('w',c=>kmh(c)>=103);b.run('',c=>kmh(c)<=100);const s=b.s;b.run('s',c=>c.speed<.05);
+      within(sprint,g.sprint,'0-100');within(top,g.top,'top speed');assert.ok(b.s-s<g.stop,kind+' brakes '+(b.s-s));
+      seen.add([sprint,top,b.s-s].map(v=>v.toFixed(3)).join());
+    }
+    assert.equal(seen.size,1,'frame rate changes the result');
+    t.diagnostic(kind+' 0–100, top, 100–0: '+[...seen]);
+  }
+});
+test('Hard fuel cut before flat-out upshifts only, and the driver does not get stuck on it',t=>{
+  for(const kind of ['golf','bmw']){
+    const r=rig(kind);let before=0,gear=0;
+    r.run('w',14,c=>{
+      const e=c.engine;assert.ok(e.rpm<specs[kind].engine.limiter.cut+150,'overrev '+e.rpm);
+      if(e.gear>gear){t.diagnostic(kind+' gear '+(gear+1)+' '+(r.cuts.length-before)+' cuts');assert.ok(r.cuts.length-before>=2&&r.cuts.length-before<=6);gear=e.gear;before=r.cuts.length}
+    });
+    assert.ok(gear>=2,kind+' changes up');
+    const calm=rig(kind);let ups=0,was=0;
+    calm.run((c,s)=>s%1<.4?'w':'',40,c=>{if(c.engine.gear>was)ups++;was=c.engine.gear});
+    assert.ok(ups>=1&&!calm.cuts.length,kind+' relaxed gearchanges');
+  }
+});
+test('Handling: Golf pushes wide, BMW power-slides and can be held, neither gains speed sideways',t=>{
+  const most=(r,keys,time)=>{let m=0;r.run(keys,time,c=>m=Math.max(m,Math.abs(c.slip)*57.3));return m};
+  const at=(kind,v)=>{const r=rig(kind);r.run('w',c=>kmh(c)>=v);return r};
+  assert.ok(most(at('golf',45),'wd',5)<6,'front drive understeers on power');
+  assert.ok(most(at('bmw',45),'wd',1.5)>20,'rear drive oversteers on power');
+  // Hold it for four seconds with nothing but the steering keys.
+  const r=at('bmw',45);r.run('dh',.35);let least=90,peak=0;
+  r.run(c=>{const a=-c.slip*57.3;return a<20?'wd':a>38?'wa':'w'},1);
+  r.run(c=>{const a=-c.slip*57.3;return a<20?'wd':a>38?'wa':'w'},3,c=>{least=Math.min(least,-c.slip*57.3);peak=Math.max(peak,-c.slip*57.3)});
+  t.diagnostic('BMW dry drift '+least.toFixed(0)+'–'+peak.toFixed(0)+'°');assert.ok(peak<60&&peak>15);
+  for(const kind of ['golf','bmw']){
+    // The same distance in time, straight and sideways: sliding must cost speed.
+    const straight=at(kind,60),slid=at(kind,60);straight.run('w',2.5);slid.run('wdh',.5);slid.run('wd',2);
+    assert.ok(slid.c.speed<straight.c.speed-1,kind+' slides for free');
+    const fast=at(kind,150);fast.run('wd',.25);assert.ok(most(fast,'w',2)<8,kind+' unstable at speed');assert.ok(Math.abs(fast.c.turn)<.05,kind+' keeps swaying');
+    const lean=at(kind,70);lean.run('d',1);assert.ok(lean.c.body.roll<-.035,kind+' leans out of the corner');
+    const dive=at(kind,80);assert.ok(dive.c.body.pitch>.004,kind+' squats');dive.run('s',.8);assert.ok(dive.c.body.pitch<-.02,kind+' dives');
+  }
+  // Lifting off in a corner tightens the Golf's line.
+  const on=at('golf',90),off=at('golf',90);on.run('wd',1);off.run('wd',1);
+  assert.ok(most(off,'d',.8)>most(on,'wd',.8)+1,'lift-off oversteer');
 });
 test('Other cars move smoothly between received poses and never sweep across town',()=>{
   const a=[0,0,0,3.1,10,0,0,0],b=[100,1,0,-3.1,10,0,0,1];
@@ -374,7 +435,7 @@ test('Other cars move smoothly between received poses and never sweep across tow
 function onSnow(kind,plan,step=1/100){
   const save={...car},pad={x:-88,z:-498},angles=[];
   try{
-    Object.assign(car,pad,{dir:0,steer:0,slip:0,speed:0,turn:0,spin:0,kind});
+    Object.assign(car,pad,{dir:0,steer:0,slip:0,speed:0,turn:0,spin:0,phys:null,kind});
     for(const [keys,seconds] of plan)for(let i=0;i<Math.round(seconds/step);i++){
       const angle=-car.slip*180/Math.PI;
       let right=keys.includes('d'),left=keys.includes('a');
@@ -599,6 +660,7 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
 
 // Project onto the current route segment, then walk ahead along the actual
 // bends. Steering and throttle are ordinary key presses at each physics tick.
+// The red car turns tighter than tyres allow. The others brake for the hairpin.
 function pilot() {
   const segments=route.slice(1).map(([x,z],i)=>{
     const [a,b]=route[i], length=Math.hypot(x-a,z-b);
@@ -617,11 +679,12 @@ function pilot() {
     }
     const x=s.x+s.dx*lead, z=s.z+s.dz*lead;
     const error=wrap(Math.atan2(x-car.x,car.z-z)-car.dir);
-    return {forward:car.speed<10,left:error<-.035,right:error>.035};
+    return {forward:car.speed<(car.kind==='classic'?10:9),left:error<-.035,right:error>.035};
   };
 }
 
-test('Līgo lap passes each checkpoint in order and crosses the finish',t=>{
+for(const kind of ['classic','bmw','golf'])test('Līgo lap passes each checkpoint in order and crosses the finish: '+kind,t=>{
+  t.after(()=>car.kind='classic');car.kind=kind;
   spawn(track);
   assert.deepEqual(route[0],route.at(-1));
   assert.deepEqual(points.at(-1),route[0]);
@@ -663,11 +726,12 @@ test('Named road endpoints and measured lengths follow VZD axes',t=>{
 
 test('One kilometre of active driving at 5, 30, 60 and 144 frames/s',t=>{
   const results=[];
-  for(const fps of [5,30,60,144]){
+  for(const kind of ['classic','bmw','golf'])for(const fps of [5,30,60,144]){
+    car.kind=kind;
     const clock=simulationClock();spawn(track);car.km=0;
     const steer=pilot();
     let measured=0,ticks=0,integral=0,wall=0;
-    for(let frame=0;frame<=105*fps;frame++)clock.tick(1000*frame/fps,step=>{
+    for(let frame=0;frame<=130*fps;frame++)clock.tick(1000*frame/fps,step=>{
       if(measured>=1000)return;
       wall=frame/fps;
       const {x,z}=car;
@@ -684,7 +748,9 @@ test('One kilometre of active driving at 5, 30, 60 and 144 frames/s',t=>{
     clock.reset();
     clock.tick(9000000,()=>assert.fail('paused time applied'));
   }
-  assert.equal(new Set(results).size,1);
+  car.kind='classic';
+  // Four frame rates for each car.
+  for(let i=0;i<results.length;i+=4)assert.equal(new Set(results.slice(i,i+4)).size,1);
 });
 
 test('Slow contact, knockdown, follow-through, reverse, settling and restoration',t=>{

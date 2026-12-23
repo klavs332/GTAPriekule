@@ -21,7 +21,7 @@ export function tracks(scene){
  function clear(){alpha.fill(0);A.needsUpdate=true;last=null}
  function add(car,shape,type){
   const f=[Math.sin(car.dir),-Math.cos(car.dir)],g=[-f[1],f[0]],slip=Math.abs(car.slip);
-  const mark=winter?(type===2?.5:.30)+Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03):type===0&&(slip>.13||car.locked)?Math.min(.5,slip*1.7+.12):0;
+  const mark=winter?(type===2?.5:.30)+Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03):type===0&&(slip>.13||car.locked||car.scrub>.75)?Math.min(.5,slip*1.7+.12):0;
   const width=.1+Math.min(.12,slip*.16);
   // Rear wheels retrace the front ones unless the car turns or slides.
   const wide=slip>.035||Math.abs(car.steer)>.07,now=[],hard=[];
