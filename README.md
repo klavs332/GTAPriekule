@@ -18,7 +18,7 @@ Spied **M** un kartē izvēlies **Baznīcas iela vai centrs → aplis**. Pieejam
 
 - [Baznīcas ielas sākums](Priekule.html#posms=0) pie baznīcas. Ielas ass spēlē ir 1008,3 m, VZD datos 1006 m. Iekļauts arī šaurākais austrumu posms.
 - [No centra uz apli](Priekule.html#posms=7) pa Aizputes ielu. No Galvenās ielas krustojuma centra līdz apļa pieslēgumam ir 934,1 m pa spēles ceļa asi. Auto sāk nedaudz aiz krustojuma un līdz aplim nobrauc ap 921 m.
-- Uz līdzenas zāles auto piecās sekundēs sasniedz aptuveni 55 km/h un ieskrienas līdz 67 km/h. Grants un asfalta saķere saglabāta.
+- Uz līdzenas zāles sarkanais auto piecās sekundēs sasniedz aptuveni 55 km/h un ieskrienas līdz 67 km/h. Grants un asfalta saķere saglabāta.
 
 [Māju galerijā](Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus attēlus `Baznicas-majas.png` un `Aizputes-majas.png`. [Pārskatā](Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](Priekule-majas.png) ir kadri no spēles.
 
@@ -78,9 +78,11 @@ Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav pu
 
 Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfam ir priekšas piedziņa, tā aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
 
-Ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
+Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
-BMW un Golfs ir jaudīgāki par sarkano auto: vasarā BMW sasniedz ap 160 km/h, Golfs ap 150 km/h, sarkanais ap 130 km/h.
+BMW un Golfs brauc pēc dzinēja griezes momenta, turbo aiztures, sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Katra auto skaitļi ir vienā failā: `src/spec-bmw.js` un `src/spec-golf.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
+
+Abu dīzeļu skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
 ### Spēlēt kopā un no telefona
 
@@ -100,7 +102,7 @@ Atsevišķi reaģē 116 zīmju balsti, 240 margu posmi, 362 laternas, 1007 žoga
 
 Kartes kreisajā apakšējā stūrī ir mēroga josla. Ielu izvēlnē pie nosaukuma redzams reģistrētais kopgarums metros ar visiem atzariem. Piemēram, Vaiņodes ielai abos virzienos pie apļa ir atsevišķi zari. Vienam maršrutam adrešu reģistrā sanāk 811,4 m un spēlē 811,3 m. Abu zaru kopgarums ar pārējo ielu reģistrā ir 850,8 m. Aiz ielas beigām var turpināt braukt pa P135.
 
-Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts auto pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 100,83 s ar vidējo ātrumu 35,71 km/h.
+Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts sarkanais auto pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 100,83 s ar vidējo ātrumu 35,71 km/h.
 
 Skatīt [visu 46 ielu garumus pēc labojumiem](Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
 

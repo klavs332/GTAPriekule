@@ -100,14 +100,14 @@ function test(){
    check(el('streets').textContent.includes('Vaiņodes iela · 851 m'),'registered length');
    check(el('full').width>300,'canvas');el('plus').click();el('minus').click();
    el('destinations').children[1].click();check(el('overlay').hidden,'go to church');
-   press('KeyC');captured(1);key('KeyW');captured(100);release('KeyW');
+   press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
    press('Escape');check(!el('menu').hidden,'pause');el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
-   press('KeyR');captured(200);check(Number(el('speed').textContent)===0,'reset');
-   press('KeyC');press('KeyT');captured(300);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
-   key('KeyW');captured(399);release('KeyW');
+   press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
+   press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
+   key('KeyW');captured(899);release('KeyW');
    check(el('timer').textContent!=='0:00,00','timer');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
