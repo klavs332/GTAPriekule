@@ -1,4 +1,9 @@
+import {bmw} from './spec-bmw.js';
+import {golf} from './spec-golf.js';
+import {EngineVoice,SimClock} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
+// The BMW and the Golf have their own engine voices, see engine-sound.js.
+const specs = {bmw, golf};
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
 const ratios = [418, 265, 181, 133, 103]; // Wheel speed in m/s to crank rpm.
@@ -70,6 +75,25 @@ function tone(ctx, dest, time, length, level, notes) {
   osc.stop(time + length);
 }
 
+// The road, walls and ground around the car: a few early echoes and a short tail.
+function street(ctx) {
+  const rate = ctx.sampleRate, buf = ctx.createBuffer(2, Math.round(rate * .24), rate);
+  for (let side = 0; side < 2; side++) {
+    const d = buf.getChannelData(side);
+    let low = 0;
+    for (let i = 0; i < d.length; i++) {
+      const t = i / rate;
+      low += (rand(-1, 1) - low) * .35;
+      d[i] = t < .004 ? 0 : low * .2 * Math.exp(-t * 26);
+    }
+    for (const [ms, g] of [[5.3, .5], [13.1, -.3], [23.7, .22], [41, .15]]) d[Math.round((ms + side * 1.7) * rate / 1000)] += g;
+  }
+  const echo = ctx.createConvolver();
+  echo.normalize = false;
+  echo.buffer = buf;
+  return echo;
+}
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -80,6 +104,9 @@ export class Sound {
     this.rpm = 840;
     this.birds = rand(2.5, 6);
     this.lastHit = -1;
+    this.voices = {};
+    this.clock = new SimClock();
+    this.held = 0;
   }
 
   unlock() {
@@ -100,8 +127,16 @@ export class Sound {
         for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1);
         const motor = filter(ctx, 'highpass', 38);
         motor.connect(bus);
-        this.engine = loop(ctx, exhaust(ctx), motor, 240, .7, .47, 'lowpass');
-        this.intake = loop(ctx, noise, motor, 650, 2, .92);
+        this.motor = motor;
+        const echo = street(ctx), wet = ctx.createGain();
+        wet.gain.value = .22;
+        this.diesel = ctx.createGain();
+        this.diesel.gain.value = .8;
+        this.diesel.connect(motor);
+        this.diesel.connect(wet).connect(echo).connect(bus);
+        this.classic = volume(ctx, motor);
+        this.engine = loop(ctx, exhaust(ctx), this.classic, 240, .7, .47, 'lowpass');
+        this.intake = loop(ctx, noise, this.classic, 650, 2, .92);
         this.road = loop(ctx, noise, bus, 320, .78);
         this.wind = loop(ctx, noise, bus, 850, .55, .81);
         this.squeal = loop(ctx, noise, bus, 1200, 22, .97);
@@ -126,15 +161,50 @@ export class Sound {
     this.fade();
   }
 
-  update(dt, speed, throttle, slip, dirt, paused) {
+  /** `car` is the car from town.js; the BMW and the Golf bring car.engine along. */
+  update(dt, car, slip, dirt, paused) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
       this.fade();
     }
-    if (!this.ctx || this.paused || this.ctx.state !== 'running') return;
+    const kind = !this.paused && specs[car.kind] ? car.kind : 'classic';
+    const e = kind === 'classic' ? null : car.engine, edges = e ? e.events.splice(0) : null;
+    if (e) {
+      this.rpm = e.rpm;
+      this.gear = e.gear;
+    }
+    if (!this.ctx || this.paused || this.ctx.state !== 'running' || kind !== 'classic' && !e) return;
     const t = this.ctx.currentTime;
-    const v = Math.abs(speed);
-    const gas = clamp(throttle);
+    const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
+    if (kind !== this.kind) {
+      if (kind !== 'classic') this.voices[kind] ||= new EngineVoice(this.ctx, this.diesel, specs[kind]);
+      for (const k in this.voices) this.voices[k].toggle(k === kind);
+      this.classic.gain.setTargetAtTime(kind === 'classic' ? 1 : 0, t, .05);
+      if (this.kind && kind === 'classic') this.gear = 0;
+      this.kind = kind;
+    }
+    if (e) this.diesels(dt, e, edges, t);
+    const v = Math.abs(e ? car.speed : car.speed + (car.gas ? car.spin * .45 : 0));
+    if (!e) this.original(dt, car.speed + (car.gas ? car.spin * .45 : 0), clamp(car.gas), v, t, smooth);
+    const roll = clamp(v / 29);
+    const drift = clamp(slip) * clamp(v / 6);
+    smooth(this.road.hz, (dirt ? 670 : 230) + roll * 320);
+    smooth(this.road.gain, Math.sqrt(roll) * (dirt ? .32 : .18));
+    smooth(this.wind.gain, roll * roll * .135);
+    smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
+    smooth(this.squeal.gain, drift * (dirt ? .07 : .46), .035);
+    if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
+      this.birds = rand(8, 21);
+      const f = rand(1700, 2550);
+      for (let i = 0; i < 3; i++) {
+        const pitch = f * rand(.93, 1.1);
+        tone(this.ctx, this.bus, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
+      }
+    }
+  }
+
+  // The third car: the original sound with its own automatic gearbox.
+  original(dt, speed, gas, v, t, smooth) {
     const rev = v * ratios[this.gear];
     this.shift = Math.max(0, this.shift - dt);
     if (speed < 0 || v < 3) this.gear = 0;
@@ -152,26 +222,27 @@ export class Sound {
     this.rpm += (Math.min(6550, target) - this.rpm) * (1 - Math.exp(-dt * (this.shift ? 15 : 7)));
     const load = gas * (this.shift > .08 ? .2 : 1);
     const roll = clamp(v / 29);
-    const drift = clamp(slip) * clamp(v / 6);
-    const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
     smooth(this.engine.rate, this.rpm / 1800, .026);
     smooth(this.engine.hz, 175 + this.rpm * .114 + 490 * load);
     smooth(this.engine.gain, .095 + load * .114 + roll * .03);
     smooth(this.intake.hz, 300 + this.rpm * .12);
     smooth(this.intake.gain, .025 + load * .085);
-    smooth(this.road.hz, (dirt ? 670 : 230) + roll * 320);
-    smooth(this.road.gain, Math.sqrt(roll) * (dirt ? .32 : .18));
-    smooth(this.wind.gain, roll * roll * .135);
-    smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
-    smooth(this.squeal.gain, drift * (dirt ? .07 : .46), .035);
-    if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
-      this.birds = rand(8, 21);
-      const f = rand(1700, 2550);
-      for (let i = 0; i < 3; i++) {
-        const pitch = f * rand(.93, 1.1);
-        tone(this.ctx, this.bus, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
-      }
+  }
+
+  diesels(dt, e, edges, t) {
+    if (this.source !== e) {
+      this.source = e;
+      this.clock = new SimClock();
+      this.off = 0;
     }
+    this.clock.sync(e.time, t, dt);
+    // During a fuel cut the momentary load is 0 or 1 by chance of the frame. The
+    // pulses are scheduled exactly instead, on top of the load around them.
+    if (!e.cutting) this.held = e.load;
+    if (edges.length) this.off = edges[edges.length - 1][1];
+    else if (this.off && !e.cutting) edges.push([e.time, this.off = 0]);
+    for (const edge of edges) edge[0] = this.clock.at(edge[0]);
+    this.voices[this.kind].update(this.clock.at(e.time), e.rpm, this.held, e.boost, edges);
   }
 
   bump(strength,kind) {

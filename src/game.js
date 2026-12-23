@@ -87,7 +87,7 @@ async function run(){
      $('best').textContent=best?'Labākais aplis '+clock(best):'';
      $('exitRace').hidden=!race;map.open();
    }
-   if(name)sound.update(0,0,0,0,false,true);
+   if(name)sound.update(0,car,0,false,true);
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  }
  function stopRace(){
@@ -438,7 +438,8 @@ async function run(){
    const others=net.others();
    if(others.length||mood||errand.hold)idleSince=0;
    errandPaint(dt);
-   sound.update(dt,car.speed+(car.gas?car.spin*.45:0),car.gas,(Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
+   // The full driving model knows how hard the tyres slide.
+   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
    world.draw(dt,s.type,next,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5)});
    map.radar(next,others);meters(s,sound);driftMeter();

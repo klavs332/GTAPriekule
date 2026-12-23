@@ -44,13 +44,13 @@ export const bmw={
  // The voice, see src/engine-core.js. Levels are relative, times in ms, angles in
  // crank degrees, resonances [Hz, Q, level]. Pairs are [no load, full load].
  sound:{
-  level:.5,even:.35,idleFuel:.22,dark:4600,body:1,drive:[1.0,1.9],rasp:.5,air:430,intake:.17,release:.18,
+  level:.5,even:.35,idleFuel:.22,dark:4600,body:1,drive:[1.0,1.9],rasp:.65,air:430,intake:.17,release:.18,
   // Pressure pulse of one cylinder and how unequal the cylinders are.
   pulse:{fall:[52,84],rise:[17,10],pump:.3},
   uneven:{force:[1,.9,.96,.86,.95,.89],time:[0,.006,-.004,.007,-.006,.004],cycle:.07},
   // Turbo-back pipe in m, speed of sound in the hot gas, reflections, steepening in ms.
   pipe:{length:4.3,speed:530,closed:.45,open:.6,dull:650,turbo:1300,lowcut:130,steepen:.5},
-  formants:[[115,1.5,.3],[270,1.6,1.3],[560,1.8,1.6],[1050,2.2,1.1],[1800,3,.45]],
+  formants:[[115,1.5,.3],[270,1.6,1.3],[560,1.8,2.1],[1050,2.2,1.1],[1800,3,.45]],
   clatter:{level:2.1,tail:.35,light:.7,mask:.6,mech:.5,pilot:.6,gap:11,ring:2.4,edge:.2,idle:.8,
    modes:[[460,7,.7],[790,10,.9],[1180,12,1],[1650,13,.7],[2300,14,.45],[3200,14,.25]]},
   turbo:{full:1.2,hz:[800,2700],level:.085,air:.5,tone:.15,width:.07},

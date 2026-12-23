@@ -1,0 +1,115 @@
+// Listens to the engines with numbers. Real driving (src/dynamics.js) goes through
+// the real Sound.update and the synthesis core, without a browser.
+//   node tools/sound_check.mjs          measures and writes .work/sound/*.wav
+//   node tools/sound_check.mjs quick    measures only
+import fs from 'node:fs';
+import {world,cars} from './drive_check.mjs';
+import {engineCore,engineTimeline} from '../src/engine-core.js';
+import {Sound} from '../src/audio.js';
+const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
+const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
+const check=(ok,text)=>{console.log((ok?'  ok   ':'  FAIL ')+text);if(!ok)failed.push(text)};
+const rms=(d,a=0,b=d.length)=>{let s=0;for(let i=a;i<b;i++)s+=d[i]*d[i];return Math.sqrt(s/Math.max(1,b-a))};
+const frames=(d,ms)=>{const n=Math.round(SR*ms/1000),r=[];for(let i=0;i+n<=d.length;i+=n)r.push(rms(d,i,i+n));return r};
+const rank=(a,p)=>[...a].sort((x,y)=>x-y)[Math.min(a.length-1,Math.floor(a.length*p))];
+export function wav(file,d){
+ const b=Buffer.alloc(44+d.length*2);b.write('RIFF',0);b.writeUInt32LE(36+d.length*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(SR,24);b.writeUInt32LE(SR*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(d.length*2,40);
+ for(let i=0;i<d.length;i++)b.writeInt16LE(Math.round(Math.max(-1,Math.min(1,d[i]))*32767),44+i*2);fs.writeFileSync(file,b);
+}
+/** Mean power spectrum, 2^k points, Hann window. */
+export function spectrum(d,k=14){
+ const n=1<<k,p=new Float64Array(n/2);let count=0;
+ for(let at=0;at+n<=d.length;at+=n/2){
+  const re=new Float64Array(n),im=new Float64Array(n);
+  for(let i=0;i<n;i++){let j=0;for(let b=0;b<k;b++)j|=(i>>b&1)<<(k-1-b);re[j]=d[at+i]*(.5-.5*Math.cos(2*Math.PI*i/n))}
+  for(let s=2;s<=n;s*=2)for(let h=s/2,i=0;i<h;i++){const c=Math.cos(2*Math.PI*i/s),q=-Math.sin(2*Math.PI*i/s);for(let j=i;j<n;j+=s){const x=re[j+h]*c-im[j+h]*q,y=re[j+h]*q+im[j+h]*c;re[j+h]=re[j]-x;im[j+h]=im[j]-y;re[j]+=x;im[j]+=y}}
+  for(let i=0;i<n/2;i++)p[i]+=re[i]**2+im[i]**2;count++;
+ }
+ return {p:p.map(v=>v/Math.max(1,count)),hz:SR/n};
+}
+const band=({p,hz},a,b)=>{let s=0;for(let i=Math.ceil(a/hz);i<b/hz;i++)s+=p[i];return s};
+const centroid=(s,a=30,b=9000)=>{let n=0,d=0;for(let i=Math.ceil(a/s.hz);i<b/s.hz;i++){const m=Math.sqrt(s.p[i]);n+=m*i*s.hz;d+=m}return n/d};
+/** Steady running, or any function of time returning {rpm,load,boost,fuel}. */
+export function run(spec,sec,at){
+ const core=engineCore(SR,spec),out=new Float32Array(Math.round(SR*sec)),warm=new Float32Array(SR/2);
+ const set=t=>Object.assign(core.want,{fuel:1,boost:0},typeof at==='function'?at(t):at);
+ set(0);core.reset();core.render(warm,0,warm.length);
+ for(let i=0;i<out.length;i+=48){set(i/SR);core.render(out,i,Math.min(48,out.length-i))}
+ return out;
+}
+/** Records a drive at 100 Hz: states and fuel-cut edges. */
+function drive(kind,...legs){
+ const w=world(kind),log=[],edges=[],each=c=>{const e=c.engine;edges.push(...e.events.splice(0));log.push({speed:c.speed,time:e.time,rpm:e.rpm,gear:e.gear,shift:e.shift,load:e.load,boost:e.boost,throttle:e.throttle,cutting:e.cutting,limiting:e.limiting})};
+ for(const [k,until] of legs)w.run(k,until,each);
+ return {log,edges,kind};
+}
+/** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
+function play({log,edges,kind},fps=60){
+ const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,cars[kind]),line=engineTimeline(core),cuts=[];
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,road:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+ const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
+ const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
+ for(let i=0;i<out.length;i+=128){
+  const now=i/SR;
+  if(now>=next){
+   const step=Math.min(log.length-1,Math.floor(now*100+1e-6));
+   if(step>shown){const e=log[step];Object.assign(engine,e);car.speed=e.speed;while(queue.length&&queue[0][0]<=e.time+1e-9)engine.events.push(queue.shift());shown=step}
+   s.ctx.currentTime=now;s.update(now-last||1/fps,car,0,false,false);last=now;
+   next+=1/fps*(1+.35*Math.sin(++k*1.9));
+  }
+  line.render(out.subarray(i,i+128),128,now);
+ }
+ return {out,cuts,t0};
+}
+function pulses(cuts){const on=cuts.filter(e=>e[1]).map(e=>e[0]);return on.slice(1).map((t,i)=>t-on[i]).filter(d=>d<.2)}
+function steady(d,name){
+ let bad=0,peak=0,jump=0;for(let i=0;i<d.length;i++){if(!Number.isFinite(d[i]))bad++;peak=Math.max(peak,Math.abs(d[i]));if(i)jump=Math.max(jump,Math.abs(d[i]-d[i-1]))}
+ check(!bad&&peak<.99,`${name}: finite, peak ${dB(peak).toFixed(1)} dBFS, rms ${dB(rms(d)).toFixed(1)} dBFS, largest sample step ${jump.toFixed(3)}`);return jump;
+}
+const deeper={};
+if(process.argv[1].endsWith('sound_check.mjs'))for(const kind of ['golf','bmw']){
+ const spec=cars[kind],{cylinders,idle,limiter}=spec.engine,full=spec.sound.turbo.full;console.log('\n'+kind.toUpperCase());
+ // --- pitch: the firing frequency must follow the crankshaft
+ const pitch=[];deeper[kind]={};
+ for(const [rpm,load] of [[idle,0],[1500,1],[2500,1],[3500,1],[4500,1],[2500,0]]){
+  const d=run(spec,3,{rpm,load,boost:load*full}),s=spectrum(d,16),f=rpm/120*cylinders;
+  let top=0,where=0;for(let i=Math.floor(f*.7/s.hz);i<f*1.4/s.hz;i++)if(s.p[i]>top){top=s.p[i];where=i*s.hz}
+  let comb=0;for(let h=1;h*f<900;h++)comb+=band(s,h*f-4,h*f+4);
+  pitch.push({rpm,load,expected:f1(f),found:f1(where),'on harmonics %':Math.round(100*comb/band(s,20,900)),centroid:Math.round(centroid(s)),'below 250 Hz %':Math.round(100*band(s,20,250)/band(s,20,9000)),dBFS:f1(dB(rms(d)))});
+  deeper[kind][rpm+'/'+load]=centroid(s);
+ }
+ console.table(pitch);
+ check(pitch.every(p=>Math.abs(p.found/p.expected-1)<.015),'firing frequency = rpm/60*cylinders/2');
+ // --- level over the whole range
+ for(const load of [0,.3,1]){
+  const d=run(spec,12,t=>({rpm:idle+(limiter.cut-idle)*t/12,load,boost:load*full})),l=frames(d,300).map(dB),step=Math.max(...l.slice(1).map((v,i)=>Math.abs(v-l[i])));
+  check(step<2.5,`rpm sweep at load ${load}: ${Math.min(...l).toFixed(1)}..${Math.max(...l).toFixed(1)} dBFS, largest change in 300 ms ${step.toFixed(1)} dB`);
+ }
+ // --- the fuel cut held for two seconds
+ const cycle=limiter.off+limiter.on,held=run(spec,2,t=>({rpm:limiter.cut,load:1,boost:full,fuel:t%cycle<limiter.off?0:1})),h=frames(held,5).map(dB);
+ const folded=Array.from({length:16},(_,i)=>rank(h.filter((_,j)=>j%16===i),.5)),depth=Math.max(...folded)-Math.min(...folded),env=h.map(v=>10**(v/20)),mean=env.reduce((a,b)=>a+b)/env.length;
+ let rate=0,best=0;for(let f=4;f<40;f+=.1){let a=0,b=0;env.forEach((v,i)=>{a+=(v-mean)*Math.cos(2*Math.PI*f*i*.005);b+=(v-mean)*Math.sin(2*Math.PI*f*i*.005)});if(a*a+b*b>best){best=a*a+b*b;rate=f}}
+ check(depth>9&&Math.abs(rate*cycle-1)<.03,`hard cut: ${depth.toFixed(1)} dB deep, ${rate.toFixed(1)} pulses/s (fuel map ${(1/cycle).toFixed(1)})`);
+ // --- real drives
+ const flat=drive(kind,['',3],['w',c=>c.engine.gear>=2&&c.engine.rpm>3300],['',3]),lazy=drive(kind,['',1],[(c,t)=>t%1<.5?'w':'',14]),shifts=g=>g.log.filter((e,i)=>i&&e.gear>g.log[i-1].gear&&g.log[i-1].gear>=0);
+ const rhythm=[30,60,144].map(fps=>({fps,p:play(flat,fps)}));
+ for(const {fps,p} of rhythm){const g=pulses(p.cuts),want=pulses(flat.edges),off=Math.max(...g.map((d,i)=>Math.abs(d-want[i])));check(g.length===want.length&&off<.004,`full throttle at ${fps} fps: ${p.cuts.filter(e=>e[1]).length} cuts before ${shifts(flat).length} upshifts, ${g.map(d=>(d*1000).toFixed(0)).join(' ')} ms apart, at most ${(off*1000).toFixed(1)} ms off the physics`)}
+ const F=rhythm[1].p,Z=play(lazy,60);
+ check(lazy.edges.length===0&&shifts(lazy).length>0,`gentle drive: ${shifts(lazy).length} upshifts at ${shifts(lazy).map(e=>Math.max(...lazy.log.filter(x=>x.time>e.time-.4&&x.time<=e.time).map(x=>x.rpm)).toFixed(0)).join(', ')} rpm, ${lazy.edges.length} cuts`);
+ const lug=run(spec,4,t=>({rpm:1100+t*250,load:.55+.1*t,boost:full*Math.min(1,t*.2)}));
+ for(const [name,d] of [['idle',run(spec,3,{rpm:idle,load:0})],['pull',F.out],['gentle',Z.out],['lugging',lug],['hardcut',held]]){steady(d,name);if(!quick)wav(`${dir}/${kind}-${name}.wav`,d)}
+ // Clicks: sample steps around the cuts are no larger than in the ordinary pull.
+ const jumpAt=(d,a,b)=>{let m=0;for(let i=Math.max(1,a|0);i<Math.min(d.length,b);i++)m=Math.max(m,Math.abs(d[i]-2*d[i-1]+(d[i-2]||0)));return m};
+ const near=Math.max(...F.cuts.map(([t])=>jumpAt(F.out,(t-.003)*SR,(t+.003)*SR))),usual=jumpAt(F.out,SR*4,F.out.length);
+ check(near<=usual*1.05,`no clicks at the cuts: curvature ${near.toFixed(3)} there, ${usual.toFixed(3)} elsewhere`);
+ // Overrun: smooth, without pops.
+ const end=F.out.length,o=frames(F.out.subarray(end-SR*2.6,end-SR*.2),20),pop=Math.max(...o.map((v,i)=>dB(v)-dB(rank(o.slice(Math.max(0,i-8),i+9),.5))));
+ check(pop<4,`overrun: loudest 20 ms is ${pop.toFixed(1)} dB over its surroundings`);
+ const out=new Float32Array(SR*20),mark=performance.now(),core=engineCore(SR,spec);core.want.rpm=4000;core.want.load=1;core.want.boost=full;for(let i=0;i<out.length;i+=128)core.render(out,i,128);
+ console.log(`  speed: ${(20000/(performance.now()-mark)).toFixed(0)} x real time`);
+}
+if(process.argv[1].endsWith('sound_check.mjs')){
+ console.log('\nBMW against GOLF');
+ for(const k of Object.keys(deeper.golf))if(k.endsWith('/1'))check(deeper.bmw[k]<deeper.golf[k]*.88,`centroid at ${k}: ${deeper.bmw[k].toFixed(0)} against ${deeper.golf[k].toFixed(0)} Hz`);
+ console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
+}
