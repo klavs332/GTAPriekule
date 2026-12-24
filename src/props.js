@@ -156,6 +156,12 @@ function signPainter(){
     circle(59,145,13,ink);circle(143,145,13,ink);
   });
   busPainter(region,ctx,paper);
+  region('parking',1454,168,76,80,()=>{
+    ctx.fillStyle=blue;ctx.fillRect(0,0,76,80);
+    ctx.strokeStyle=paper;ctx.lineWidth=2;ctx.strokeRect(3,3,70,74);
+    ctx.fillStyle=paper;ctx.font='bold 66px Arial,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('P',38,38);
+  });
   region('chevrons',1024,0,506,160,()=>{
     ctx.fillStyle='#dededb';ctx.fillRect(0,0,506,160);
     for(let j=0;j<3;j++){
@@ -416,6 +422,10 @@ export function props(scene,town) {
     }
   }
   const site=streetSite({box,obstacle,reserve,vec,pane});
+  // Parking at the small forecourt behind the Slimnīca boarding point.
+  signpost(-218.24,-306.03,2.52,2.63,y=>{
+    sign(-218.24,y+2.32,-306.03,.47,.51,.84,'parking');
+  });
   const stop=busSigns({box,signpost,sign,reserve});
   aizputes({site,box,beam,obstacle,vec,stop});
   centreStops({site,stop,beam});

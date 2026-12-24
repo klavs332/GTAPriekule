@@ -78,12 +78,55 @@ function patch(pt,d,s,w,l,age,seed){
   return {p,color,seam:true,fresh:age<.2};
 }
 
+// Old station square. Measure along the kerb towards the east and then
+// inwards from Raiņa iela. Keep the repairs clear of the running lane.
+function stationWear(marks,seams){
+  const at=(u,d)=>[452.76+.908*u-.419*d,-490.68+.419*u+.908*d];
+  // The cutbacks cluster on the left as one enters the square. Further
+  // in, broader, faded patches have lost their sharply defined edges.
+  let seed=1170;
+  for(const [u,d,w,l,age] of [
+    [4.1,4.87,.39,1.56,.36],[5.29,5.55,.29,.94,.71],[7.28,6.12,.51,1.83,.56],
+    [6.8,8.48,.37,1.26,.79],[1.84,7.3,.28,.8,.67],[11.3,12.7,.74,2.14,.55],
+    [-3.6,18.3,.55,2.46,.75],[23.6,24.3,.76,1.79,.48],[13.46,34,.54,3.54,.81]
+  ]){
+    const m=patch(at,u,d,w,l,age,seed++);
+    marks.push(m);
+    const stain=patch(at,u-l*.43,d+.32,w*2.35,l*1.98,age,seed++);
+    marks.push({p:stain.p,color:age<.6?'#73554119':'#bcaa8f27'});
+  }
+  // Use the unsealed crack strips, letting a few runs fork at their bends.
+  function split(...points){
+    for(let i=1;i<points.length;i++){
+      const [x,z]=at(...points[i-1]),[a,b]=at(...points[i]);
+      const k=(.26+.061*(seed%4))/Math.hypot(a-x,b-z);
+      const dx=(b-z)*k,dz=(x-a)*k;
+      const p=[[x-dx,z-dz],[x+dx,z+dz],[a+dx,b+dz],[a-dx,b-dz]];
+      seams.push({p,crack:[2,5,0,4,7,3][seed++%6]});
+    }
+  }
+  split([-2.7,5.6],[1.3,6.78],[4.4,5.2],[8,5.84],[10.49,8.4]);
+  split([4.4,5.2],[5.1,7.94],[4.13,11.38],[5.78,15.2]);
+  split([5.1,7.94],[8.93,9.97],[11.71,13],[15.2,12.6],[19.17,14.73]);
+  split([11.71,13],[10.9,17.1],[12.52,20.56],[10.36,23.12]);
+  split([12.52,20.56],[16.19,21.14],[20.82,19.1]);
+  split([-.75,12.22],[-2.63,15.31],[-2.25,18.4],[.89,20.5],[5,19.56]);
+  split([-2.25,18.4],[-5.66,20.97]);
+  split([28.1,16.75],[27.43,21.59],[24.26,24.65],[24.67,28.46]);
+  split([24.26,24.65],[19.52,26.37],[16.3,25.24]);
+  split([-4.4,30],[.39,29.3],[4.49,31.71],[9.61,30.23]);
+  split([4.49,31.71],[4.84,35.18],[3.32,38.93]);
+  split([13.15,30.65],[14.5,34.2],[18.79,36.57],[21.21,40.31]);
+  split([18.79,36.57],[24.24,35.82],[26.48,33.24]);
+}
+
 // Lay out dry-road wear once, in metres. A tile on either side of a seam
 // paints the same part of a repair, including the wandering edge of the tar.
 export function roadWear(roads){
   const marks=[],seams=[];
   for(const r of roads){
     if(r.w<3.4||r.circle||r.k==='raceway')continue;
+    if(r.i===683805937)stationWear(marks,seams);
     const local=r.k==='residential'||r.k==='living_street';
     const traffic=r.w>=4.8||r.dirt;
     const repair=r.name&&!r.bridge&&!r.dirt&&r.w>=5&&r.name!=='Galvenā iela';

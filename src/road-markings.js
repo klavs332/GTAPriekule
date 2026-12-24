@@ -23,20 +23,39 @@ export function roadStripes(){
       stripes.push({x:x+d*dx,z:z+d*dz,dx:-dz,dz:dx,length:3.4,width:.48});
     }
   }
-  // The straight part of each lay-by is separated from through traffic
-  // by short white dashes. Project the kerb ends onto the road edge.
-  for(const [,a,b] of gateBays){
-    const [left,right]=[a,b].map(([x,z])=>{
+  function solid(a,b,width){
+    const length=Math.hypot(b.x-a.x,b.z-a.z);
+    stripes.push({x:(a.x+b.x)/2,z:(a.z+b.z)/2,dx:(b.x-a.x)/length,dz:(b.z-a.z)/length,length,width});
+  }
+  // Both Uzvaras stops share one straight stretch of road. Project the
+  // tapers onto the lane edge and leave a dashed opening beside the kerb.
+  let north,south;
+  for(const [entry,a,b,exit] of gateBays){
+    function project([x,z]){
       const q=closest(x,z,false,r=>r.name==='Uzvaras iela'||r.name==='Zviedru vārtu iela');
       const t=(q.s.r.w/2-.23)/q.d;
-      return [q.x+t*(x-q.x),q.z+t*(z-q.z)];
-    });
-    const len=Math.hypot(right[0]-left[0],right[1]-left[1]);
-    const dx=(right[0]-left[0])/len,dz=(right[1]-left[1])/len;
-    for(let d=-1.24;d<len+1.6;d+=2.05){
-      stripes.push({x:left[0]+dx*d,z:left[1]+dz*d,dx,dz,length:1,width:.16});
+      return {x:q.x+t*(x-q.x),z:q.z+t*(z-q.z),axis:q};
+    }
+    const p=project(a),q=project(b);
+    const len=Math.hypot(q.x-p.x,q.z-p.z);
+    const dx=(q.x-p.x)/len,dz=(q.z-p.z)/len;
+    if(p.axis.s.r.name==='Uzvaras iela'){
+      const start=project(entry),end=project(exit);
+      solid(start,p,.16);solid(q,end,.16);
+      for(const {axis} of [start,end]){
+        if(!north||axis.z<north.z)north=axis;
+        if(!south||axis.z>south.z)south=axis;
+      }
+      const count=Math.round(len/2.05);
+      for(let j=0;j<count;j++){
+        const d=(j+.5)*len/count;
+        stripes.push({x:p.x+dx*d,z:p.z+dz*d,dx,dz,length:1,width:.16});
+      }
+    }else for(let d=-1.24;d<len+1.6;d+=2.05){
+      stripes.push({x:p.x+dx*d,z:p.z+dz*d,dx,dz,length:1,width:.16});
     }
   }
+  if(north)solid(north,south,.135);
   // Keep the 2.8 m dash / 5.5 m space cadence through vertices of each
   // polyline. Suppress paint on junctions and the hand-drawn roundabout.
   for(const r of town.roads){
@@ -48,13 +67,17 @@ export function roadStripes(){
       const dx=(u-a)/len,dz=(v-b)/len;
       for(;d<len;d+=8.3){
         const x=a+d*dx,z=b+d*dz;
+        // The narrow side streets just beyond the bays interrupt the
+        // broken line on the approaches, too.
+        const byStops=r.name==='Uzvaras iela'&&north&&z>north.z-12&&z<south.z+12;
+        if(byStops&&z>=north.z-1.4&&z<=south.z+1.4)continue;
         // The faded centre dashes end before the ponds. Galvenā by
         // the shops and the fire station has no painted division.
         if(r.name==='Aizputes iela'&&z>=-858&&z< -475||
            r.name==='Galvenā iela'&&x<=62)continue;
         if((x-island.x)**2+(z-island.z)**2<25**2||
            crossings.some(([a,b])=>(x-a)**2+(z-b)**2<4.2**2))continue;
-        const q=closest(x,z,false,o=>o!==r&&o.w>=5&&(!r.name||o.name!==r.name));
+        const q=closest(x,z,false,o=>o!==r&&o.w>=(byStops?3.5:5)&&(!r.name||o.name!==r.name));
         if(q.s&&q.d<q.s.r.w/2+1.6)continue;
         stripes.push({x,z,dx,dz,length:2.8,width:.135});
       }

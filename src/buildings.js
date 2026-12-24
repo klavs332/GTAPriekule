@@ -334,6 +334,23 @@ function archedDoor({length:L,pt,panel,box},ground,facade,near,b){
     }
   }
   box(near,x,head+1.09,.17,.22,.33,.09,stone);
+  // Two small painted flower beds flank the doors. Keep the paint on
+  // the plaster plane, behind the projecting stonework.
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const base=x+s*(1.73+.37*i),top=y+[1.14,1.66,1.25,1.86][s>0?i:3-i];
+      const petal=(u,v,a,l,w,z,col)=>{
+        const c=Math.cos(a),r=Math.sin(a);
+        const p=(d,t)=>pt(u+c*d-r*t,v+r*d+c*t,z);
+        near.face([p(0,0),p(.5*l,-w),p(l,0),p(.5*l,w)],0,col);
+      };
+      panel(near,base,y,.018,.048,top-y,0,0x405e4e);
+      for(const k of [-1,1])petal(base,top-.58,k>0?.69:2.41,.4,.103,.024,0x467566);
+      const fill=[0xe6a43d,0x5987a8,0xb64c39,0xd78b56][i];
+      for(let j=0;j<7;j++)petal(base,top,j*.898,.26,.092,.03,fill);
+      panel(near,base,top-.057,.041,.117,.114,0,0xffdb8a);
+    }
+  }
   const door=pt(x,y);
   b.doorPoint=[door[0],door[2]];b.frontWall=4;
 }

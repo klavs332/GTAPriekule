@@ -213,7 +213,19 @@ function surface(X,Z,high,stamp){
    if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
- forecourt([[432,-468],[444,-493],[484,-474],[464,-437],[455,-434],[424,-450]],'#93928e');
+ forecourt([[432,-468],[444,-493],[484,-474],[464,-437],[455,-434],[424,-450]],'#98948d');
+ // Short furrows and the grass strip around a kitchen garden beside the
+ // Smilšu iela stop. Paint both sides of the tile boundary in world metres.
+ if(!winter&&x<1298&&x+W>1279&&z< -270&&z+W> -302){
+   const row=(s,d)=>[1280.74+s+.176*d,-276.44+.158*s-d];
+   forecourt([row(-.2,.3),row(8.7,0),row(8.9,20),row(-.1,19.7)],'#a58b73');
+   for(let i=0;i<13;i++){
+     const s=.68*i,begin=.2+.19*Math.sin(i*2.7),end=19.7+.28*Math.sin(i*1.6);
+     path([row(s,begin),row(s+.04,10),row(s,end)]);stroke('#65523e94',.18);
+     if(i%4===0)continue;
+     path([row(s+.25,begin+.19),row(s+.21,end-.18)]);stroke(i%3?'#7b8b45':'#88914f',.21);
+   }
+ }
  for(const p of gateBays)forecourt(p,'#9b9691');
  for(const p of gatePads)forecourt(p,'#b1aa9d');
  for(const p of centrePads)forecourt(p,'#afa89b');
