@@ -223,7 +223,7 @@ export function careerMode(host){
   $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
   $('dynoPower').textContent=over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS';
   $('dynoTorque').textContent=over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm';
-  $('dynoRpm').textContent=String(Math.round(engine.rpm/10)*10);
+  $('dynoRpm').parentElement.hidden=over;$('dynoRpm').textContent=String(Math.round(engine.rpm/10)*10);
   graph();
  }
 
