@@ -6,7 +6,7 @@ import {island} from './roundabout.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,shelterTexture,shelterLight} from './circle-surface.js';
 import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,medium,pick} from './device.js';
 import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/grass_ground.jpg';
@@ -157,9 +157,9 @@ for(const mark of wear)mark.box=aabb(mark.p);
 const margins=new Set(['#878479','#a5a298','#89887e','#c7c3b9','#494947','#8a867c88','#928b7fda','#605f53','#837d70','#847f6a','#aa9982']);
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
-const MASK=320,lawns=!light&&!winter;
+const MASK=320,lawns=!light&&!medium&&!winter;
 function surface(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?light?768:1536:light?192:320,canvas=document.createElement('canvas');
+ const x=X*W,z=Z*W,res=high?pick(768,1024,1536):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:false,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
@@ -331,7 +331,7 @@ function surface(X,Z,high,stamp){
     const r=radius*1.61;
     c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=light?2:6;
+ const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6);
  return tex;
 }
 let roadOverlay;

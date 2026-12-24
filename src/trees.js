@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { winter } from './season.js';
-import { light } from './device.js';
+import { pick } from './device.js';
 import {parkCrown} from './park-tree.js';
-const REACH = light ? [36,85,250] : [75,153,454];
+const REACH = pick([36,85,250],[52,115,345],[75,153,454]);
 
 // Fixed seeds keep the branches in the same places when detail changes.
 const TAU = Math.PI * 2;
@@ -391,7 +391,7 @@ export function vegetation(scene, trees, trunks) {
       for (const tree of cell) {
         const d = (tree.x-x)**2 + (tree.z-z)**2;
         if (d > REACH[2]**2) continue;
-        const close=tree.type>=12?(light?53:92):REACH[0];
+        const close=tree.type>=12?pick(53,70,92):REACH[0];
         const mesh = batches[tree.type + variants * (d < close**2 ? 0 : d < REACH[1]**2 ? 1 : 2)];
         tree.generation=generation;tree.mesh=mesh;tree.index=mesh.count;
         mesh.setMatrixAt(mesh.count,tree.matrix);

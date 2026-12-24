@@ -4,7 +4,7 @@ import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,pick} from './device.js';
 import {air,nightDeclare,nightUniforms,sky as time} from './night.js';
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
@@ -97,14 +97,14 @@ export const skyShader=nightDeclare+`
  }`;
 export function lights(scene,renderer){
  const haze=winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,light?235:winter?345:424);
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,winter?pick(235,300,345):pick(235,340,424));
  const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xdeebff,0xb6b6b0,1.76);scene.add(dome);
  const sun=new T.DirectionalLight(winter?0xffefdc:0xffefd8,winter?1.2:2.53),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
- const size=light?1024:2048,reach=light?36:56;
+ const size=light?1024:2048,reach=pick(36,46,56);
  near.castShadow=true;near.shadow.mapSize.setScalar(light?512:1024);
- for(const [lamp,r] of [[sun,reach],[near,light?11:19]]){
+ for(const [lamp,r] of [[sun,reach],[near,pick(11,16,19)]]){
    Object.assign(lamp.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.5,far:300});
    lamp.shadow.camera.updateProjectionMatrix();
    lamp.shadow.bias=-.00015;lamp.shadow.normalBias=.026;
