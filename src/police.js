@@ -2,7 +2,7 @@ import {blocked,surface,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {winter} from './season.js';
 import {bmw} from './spec-bmw.js';
-// The patrol of the night races, without any drawing. It follows the very way the
+// The police of the night races and of the free drive, without any drawing. It follows the very way the
 // player has driven, in a real car with the same physics, so it never needs a map.
 //
 // Heat grows when a race drags on, with crashes and felled street furniture. At 100
@@ -10,7 +10,12 @@ import {bmw} from './spec-bmw.js';
 // have seen the player; from then on a clean driver in either standard car gets away.
 // The prize of a race is paid at its finish. A chase that is still on goes on after it,
 // and being caught then costs the fine but not the win.
-const G=9.81,STEP=2,TRAIL=420,CALL=100,SECOND=220;
+//
+// Driving freely, speeding in town also brings heat. Every step of LEVELS is one more
+// level: more cars, and drivers who dare more. A chase in a race stays at two cars.
+const G=9.81,STEP=2,TRAIL=420;
+export const LEVELS=[100,220,340,460,600],LIMIT=27; // heat for each level; m/s that nobody minds
+const CARS=3,REST=25; // at most, and seconds of peace after a chase
 export const FAR=120,LOST=6,HELD=3,CLOSE=9; // metres out of reach, seconds to escape, seconds to be caught, metres
 const NEAR=45,TIRE=1.5; // a long chase wears them out: the distance needed shrinks to NEAR, by so many metres a second
 const NEVER=95; // seconds after which they are called to something else
@@ -18,8 +23,10 @@ const E=bmw.engine;
 // A loaded estate car: it pulls less than either car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:spec(.84),golf:spec(.70)};
-const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70};
+const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
+// The same object for the same car and level, so that the engine does not start anew.
+const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
+const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level
 
 /** Can the driver of `a` see `b`? Houses are in the way, trees and fences are not. */
 function sees(a,b){
@@ -58,7 +65,9 @@ export function follower(car,trail,{snow=winter,at=0}={}){
    f.reverse-=dt;const s=clamp(-angle*2,-1,1);
    return Object.assign(input,{forward:false,back:true,left:Math.max(0,-s),right:Math.max(0,s),hand:false});
   }
-  const L=car.spec.mass.length,tail=speed>3?car.slip:0,bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/d;
+  const L=car.spec.mass.length,tail=speed>3?car.slip:0,
+   // Past him and facing away: turn round on the spot, not in a wide circle through the gardens.
+   bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/(target&&Math.abs(angle)>1.2&&speed<9?Math.min(d,9):d);
   const wanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
   const lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+car.spec.tyre.front*(snow?1.4:1)*car.spec.steering.past),s=clamp(wanted/lock,-1,1);
   // He stops beside the player, not in his boot.
@@ -79,9 +88,13 @@ export function follower(car,trail,{snow=winter,at=0}={}){
  * 'caught'. `bump` parts two touching cars and returns the strength, see rivals.js.
  */
 export function police({snow=winter,bump=()=>0}={}){
- const trail=[],cars=[];let since=0,clock=0,calls=0;
+ const trail=[],cars=[];let since=0,clock=0,calls=0,rest=0;
  const p={heat:0,race:null,cars,trail,seen:false,out:0,held:0,distance:Infinity,time:0,hit:0,
   get chasing(){return cars.length>0},
+  /** How badly they want him, 0 to 5, and the highest it has been in this chase. */
+  get level(){return Math.max(cars.length?1:0,LEVELS.filter(h=>p.heat>=h).length)},top:0,
+  /** The chase that has just ended: {level,time}. */
+  last:null,
   /** How far away the player has to be to be lost, in metres. */
   get reach(){return Math.max(NEAR,FAR-Math.max(0,p.time-20)*TIRE)},
   /** 0 to 1: how far the escape has come, and how close they are to catching him. */
@@ -91,24 +104,31 @@ export function police({snow=winter,bump=()=>0}={}){
   /** A night race of so many metres begins. A decent drive ends before the limit. */
   start(length){clear();p.heat=0;p.race={time:0,limit:20+length/(snow?12:16)}},
   /** The race is over; only a chase that is already on goes on. */
-  finish(){p.race=null;p.heat=0},
+  finish(){p.race=null;p.heat=cars.length?Math.min(p.heat,LEVELS[0]):0;if(cars.length)calls=cars.length},
   end(){clear();p.race=null;p.heat=0},
   others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',kind:'e91',color:'#f4f6f7',plate:'POLICIJA',police:true,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
    steer:c.car.steer,slip:c.car.slip,braking:c.car.braking,hand:c.car.locked,engine:c.car.engine,spec:c.car.spec,tune:{turbo:false,sprauslas:false,ecu:0}})),
-  /** `struck` is what the player hit in this step, `felled` whether something fell by it. */
-  step(dt,player,{struck=0,felled=false,near=[]}={}){
-   p.hit=0;
-   if(!p.race&&!cars.length)return '';
+  /**
+   * `struck` is what the player hit in this step, `felled` whether something fell by it.
+   * `free`: driving about where the police mind it, `town`: on a street where speed counts.
+   */
+  step(dt,player,{struck=0,felled=false,near=[],free=false,town=false}={}){
+   p.hit=0;rest=Math.max(0,rest-dt);
+   if(!p.race&&!cars.length&&!free){p.heat=0;if(trail.length)trail.length=0;return ''}
    mark(player);since+=dt;
    if(p.race){
     p.race.time+=dt;
     if(p.race.time>p.race.limit)p.heat+=dt*5;else p.heat=Math.max(0,p.heat-dt*.35);
     if(struck>1.4&&since>1.2){since=0;p.heat+=Math.min(34,8+struck*2)+(felled?14:0)}
-    // The first call resets the way to the second one, a chase alone does not bring it.
-    if(calls===0&&p.heat>=CALL||calls===1&&p.heat>=SECOND){if(join(player,near))return 'call'}
+   }else if(free&&!rest){
+    const fast=town?Math.max(0,Math.abs(player.speed)-LIMIT):0;
+    p.heat=Math.max(0,p.heat+dt*(fast?3+Math.min(5,fast*.8):cars.length?0:-1.5));
+    if(struck>1.4&&since>1.2){since=0;p.heat+=Math.min(34,8+struck*2)+(felled?14:0)}
    }
+   // A chase alone does not bring the next car, only more trouble does.
+   if((p.race||free)&&calls<Math.min(p.race?2:CARS,LEVELS.filter(h=>p.heat>=h).length)&&join(player,near))return 'call';
    if(!cars.length)return '';
-   p.time+=dt;clock+=dt;
+   p.time+=dt;clock+=dt;p.top=Math.max(p.top,p.level);
    if(clock>.2){
     clock=0;p.visible=cars.some(c=>{const d=Math.hypot(c.car.x-player.x,c.car.z-player.z);return d<p.reach&&(d<25||sees(c.car,player))});
    }
@@ -126,13 +146,16 @@ export function police({snow=winter,bump=()=>0}={}){
    }
    p.out=p.visible&&p.distance<p.reach?Math.max(0,p.out-dt*1.5):p.out+dt;
    p.held=p.distance<CLOSE&&Math.abs(player.speed)<2?p.held+dt:Math.max(0,p.held-dt*2);
-   if(p.held>=HELD){clear();p.race=null;p.heat=0;return 'caught'}
+   if(p.held>=HELD){p.last={level:p.top,time:p.time};clear();p.race=null;p.heat=0;rest=REST;return 'caught'}
    return p.out>=LOST||p.time>NEVER&&p.distance>25?away():'';
   }
  };
- function clear(){cars.length=trail.length=0;p.seen=p.visible=false;p.out=p.held=p.time=calls=0;p.distance=Infinity}
+ function clear(){cars.length=trail.length=0;p.seen=p.visible=false;p.out=p.held=p.time=p.top=calls=0;p.distance=Infinity}
  // Once lost they do not come back in the same race.
- function away(){cars.length=0;p.seen=p.visible=false;p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=9;return 'escaped'}
+ function away(){
+  p.last={level:p.top,time:p.time};p.top=0;if(!p.race){trail.length=0;rest=REST}
+  cars.length=0;p.seen=p.visible=false;p.out=p.held=p.time=0;p.distance=Infinity;p.heat=0;calls=p.race?9:0;return 'escaped'
+ }
  /** The player's way. Put back on the road with R, it goes on from the nearest old point. */
  function mark({x,z}){
   const last=trail.at(-1);if(!last){trail.push([x,z]);return}
@@ -164,9 +187,9 @@ export function police({snow=winter,bump=()=>0}={}){
   car.speed=8;cars.push({car,type:0,tick:0,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
  }
  function chase(c,dt,player,near){
-  const {car,pilot}=c,mild=plain[player.kind]||plain.bmw;
+  const {car,pilot}=c,mild=chaser(player.kind,p.level);
   car.spec=p.seen?mild:snow?studded:eager;
-  const input=pilot.step(dt,(snow?ICE:PACE)[p.seen?'chase':'hurry'],player,5.5);
+  const input=pilot.step(dt,(snow?ICE:PACE)[p.seen?'chase':'hurry']+(p.seen?BOLDER*(p.level-1):0),player,5.5);
   if(c.tick++%5===0)c.type=surface(car).type;
   drive(dt,input,c.type,snow,car);
   // Wedged somewhere: back on the trail, but only where the player does not see it.

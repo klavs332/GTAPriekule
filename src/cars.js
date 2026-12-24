@@ -21,6 +21,8 @@ export const garage=[
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
+ {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
+ {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
  {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];
@@ -694,9 +696,9 @@ function disposeCar(group){
 
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
- * Besides the garage there are 'e91' and 'e46t', the two tourings. `color` (hex) and `plate` (text) dress a car differently.
+ * `color` (hex) and `plate` (text) dress a car differently.
  */
-export function makeCar(kind='bmw',{remote=false,phone=light,color,plate}={}){
+export function makeCar(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
  if(models[kind])return finishCar(fitVehicle(kind,remote,phone));
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});

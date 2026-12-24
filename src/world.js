@@ -107,7 +107,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  await texturesReady(car.kind);
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let inspecting=false,zoom=1;
+ let inspecting=false,showing=false,zoom=1;
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
  let neighbourhood;
@@ -152,7 +152,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  }
  resize();
  function reset(start=false){
-  inspecting=false;
+  inspecting=showing=false;
   if(auto.street)auto.street.useTownView.value=false;
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
@@ -182,6 +182,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   inspecting=true;orbit=-.8;zoom=1;
   return 'Velc, lai apskatītu auto. Tuvini ar peles ritenīti.';
  }
+ /** Shows a new car from all sides, slowly turning, or goes back behind it. */
+ function show(on){mode=0;reset();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
  function cycle(){
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
@@ -216,6 +218,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(inspecting&&v>.15)reset();
+  if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
@@ -318,5 +321,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
+ return {warm,resize,reset,cycle,inspect,show,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
 }

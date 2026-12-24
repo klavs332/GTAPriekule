@@ -3,9 +3,11 @@ import {curve} from './dynamics.js';
 // What the workshops do to a car. A tune is {turbo,sprauslas,ecu}: two parts that
 // are fitted or not, and the percentage of the last remap. The exhaust adds no power. Every percentage is added
 // to the engine torque itself, so power, acceleration and the dyno all follow from it.
-export const parts={turbo:{gain:.07,price:900},sprauslas:{gain:.05,price:650},
+export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,price:650,diesel:true},
  // The straight pipe is bought for its sound alone. Only the 1.9 TDI has a voice for it.
  izputejs:{gain:0,price:500,only:'golf'}};
+/** Does this part go on this car? A petrol V8 without a turbo only takes a remap. */
+export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only===kind)&&!(parts[part].diesel&&kind==='cls500');
 export const remap={price:450,low:4,high:15};
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false});
 export {piped} from './engine-sound.js';
@@ -40,19 +42,19 @@ export function peak(spec){
 
 /** How black the exhaust gets, 0 to about 1: fuel without air, so spool and the limiter. */
 export function soot(e,spec,t){
- if(!e||!spec)return 0;
+ if(!e||!spec||spec.engine.fuel==='petrol')return 0;
  const full=curve(spec.engine.boost,e.rpm),short=clamp(1-e.boost/Math.max(.05,full),0,1);
  const rich=.24+(t.turbo?.10:0)+(t.sprauslas?.24:0)+(t.ecu||0)/15*.42;
  const pull=Math.max(e.load,e.throttle*.8);
  return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting?.55:0):0),0,1);
 }
 
-export const tanks={bmw:63,golf:55};
+export const tanks={bmw:63,golf:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80};
 // Town trips are short, so the engine drinks as if they were this many times longer.
-const STRETCH=9,LITRES=.256; // litres of diesel for a kilowatt hour
+const STRETCH=9,LITRES=.256,PETROL=.30; // litres of diesel and of petrol for a kilowatt hour
 /** Litres burnt in `dt` seconds. A keen remap injects more than the power alone explains. */
 export function burn(dt,e,spec,t){
  if(!e)return 0;
  const kw=Math.max(0,e.load)*curve(spec.engine.torque,e.rpm)*e.rpm/9549.3;
- return (.7+kw*LITRES*(1+1.3*(t.ecu||0)/100))*STRETCH*dt/3600;
+ return (.7+kw*(spec.engine.fuel==='petrol'?PETROL:LITRES)*(1+(spec.engine.fuel==='petrol'?0:1.3)*(t.ecu||0)/100))*STRETCH*dt/3600;
 }

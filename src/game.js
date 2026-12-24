@@ -21,6 +21,7 @@ import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
+import {carsIn,FIRST,ladder} from './career.js';
 import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -72,7 +73,8 @@ async function run(){
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
- const wanted=preview?'bmw':model?.id??read('car');
+ // The links above only show a car. Otherwise it must have been won, see career.js.
+ const mine=read('car'),wanted=preview?'bmw':model?.id??(carsIn(read('karjera')).includes(mine)?mine:FIRST);
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress);
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
@@ -108,8 +110,9 @@ async function run(){
    if(pressed.size)sound.unlock();
    if(paused==='wheel')setup.paint();
    if(lost&&!paused){panel('menu');$('padLost').hidden=false}
-   if(hit('menu'))return panel(paused?'':'menu');
-   if(paused)return;
+   const prize=mode.scene&&!paused; // first the prize
+   if(hit('menu')&&!prize)return panel(paused?'':'menu');
+   if(paused||prize)return;
    if(hit('up'))shift=1;else if(hit('down'))shift=-1;
    if(hit('enter'))mode.enter();else if(hit('camera'))camera();else if(hit('reset'))reset();
  }
@@ -140,6 +143,7 @@ async function run(){
    if(pressed.size||pad.busy){wake();sound.unlock()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
+   if(mode.scene&&!paused)return menus.step(now,'win',pad,pressed); // the prize of a beaten boss
    if(hit('menu'))panel(paused?'':'menu');
    else if(hit('view'))toggleMap();
    else if(!paused){
@@ -310,7 +314,9 @@ async function run(){
    $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
    $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
  }
- function chooseCar(id){
+ function chooseCar(id,quiet=false){
+   if(!mode.life.has(id))return;
+   if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
    save('car',id);net.car(id);endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
@@ -318,7 +324,7 @@ async function run(){
    if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
      spawn({x:car.x,z:car.z},car.dir);world.reset();
    }
-   panel('');notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow){
@@ -337,6 +343,7 @@ async function run(){
  }
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),busy:()=>race||errand.i>=0||!!net.room,
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
@@ -389,13 +396,18 @@ async function run(){
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
  function showGarage(){
-   for(const b of $('cars').children)b.setAttribute('aria-pressed',String(b.dataset.car===car.kind));
+   for(const b of $('cars').children){
+     const {car:id}=b.dataset,open=mode.life.has(id);
+     b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
+     b.querySelector('span').textContent=open?garage.find(g=>g.id===id).detail:'Uzvari: '+mode.keeper(id).name;b.querySelector('svg').style.display=open?'none':'';
+   }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
- for(const {id,name,detail} of garage){
+ const order=[FIRST,...ladder.map(e=>e.wins)];
+ for(const {id,name,detail} of [...garage].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
-   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.append(title,text);
+   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
    b.onclick=()=>chooseCar(id);$('cars').append(b);
  }
  missions.forEach((m,i)=>{
@@ -492,6 +504,7 @@ async function run(){
    if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
+   if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
    if(k==='KeyF')return fullscreen();
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
@@ -560,7 +573,7 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const others=net.others().concat(mode.others());
-   if(others.length||mood||errand.hold||mode.testing)idleSince=0;
+   if(others.length||mood||errand.hold||mode.testing||mode.scene)idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.

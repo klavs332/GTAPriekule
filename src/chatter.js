@@ -4,6 +4,30 @@
 //  crash   the player hit something      side     door to door for a while
 //  last    the last stretch              ahead    they lead by far     behind  the player does
 export const lines={
+ Arvīds:{
+  passed:['Uzmanīgi, tā ir vēsture!','Ei, buss! Pietura bija tur atpakaļ!'],
+  passing:['Vecs vilks nāk garām!','Redzi? Karburators nemelo!'],
+  crash:['To detaļu vairs neražo!','Uzmanīgi, tur vēl ķīlis tur!'],
+  side:['Neelpo virsū, krāsa nolobīsies!','Logu tev gan ērti augstu.'],
+  last:['Finišs! Tikai neapdziesti, vecīt!','Vēl gabaliņš, turies, rūsa!'],
+  ahead:['Kur tu ar tām paletēm paliki?','Es jau radio kasetei otru pusi uzliku.'],
+  behind:['Pagaidi, man dzinējs jāiesilda!','Man tikai viens cilindrs gulēja!']},
+ Velta:{
+  passed:['Ei, jaunskungs, kur steiga?','Man frizūra, nevar tik strauji!'],
+  passing:['Atvainojiet, frizieris gaida!','Sēdekļa sildītājs strādā, iet uz priekšu!'],
+  crash:['Man ir gaisa spilveni, tev gan ne.','To es izstāstīšu veikalā.'],
+  side:['Spoguli pievāc!','Te nav lielveikala stāvvieta!'],
+  last:['Finišs un uz frizieri!','Tūlīt būšu klāt, matus neaiztieciet!'],
+  ahead:['Es paspēšu vēl nagus uztaisīt.','Kur tu? Man jau kafiju ielēja.'],
+  behind:['Automātiskā kārba domā, pagaidi!','Es tikai spogulī skatījos!']},
+ Barons:{
+  passed:['Interesanti. Tas nebija plānots.','Izbaudi. Es vēl neesmu sācis.'],
+  passing:['Astoņi cilindri sveicina.','Paej malā, bērniņ.'],
+  crash:['Rēķinu nosūtīšu.','Žogu es nopirkšu. Tevi arī.'],
+  side:['Šī āda ir dārgāka par tavu auto.','Tuvāk nevajag, tu smaržo pēc dīzeļa.'],
+  last:['Te beidzas tavs stāsts.','Finišs. Kā vienmēr, mans.'],
+  ahead:['Spogulī tukšs. Priekulē klusums.','Es apstāšos uzpildīties. Divreiz.'],
+  behind:['Neiespējami!','Kas tev tajā dīzelī iekšā?!']},
  Eduards:{
   passed:['Ei, man te aizmugurē olas!','Brauc, brauc, man bagāžnieks smags!','Es tikai pārnesumu meklēju!'],
   passing:['Universālis nāk! Paej malā!','Redzi, cik smuks man aizmugures logs?'],

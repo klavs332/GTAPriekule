@@ -4,7 +4,9 @@ const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
 let captured;
 // The scripted crash was recorded with the original red car.
-if(location.hash==='#test')localStorage.setItem('priekule.car','classic');
+// Every car is needed, so everyone on the blacklist is beaten already.
+if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
+localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 window.requestAnimationFrame=f=>{captured=f;return 1};
 const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
 const release=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
@@ -18,7 +20,7 @@ function test(){
   }
   try{
    const mode=location.hash.slice(1);
-   if(!['karjera','izputejs','pults'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','pults','boss'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
@@ -28,7 +30,7 @@ function test(){
    }
    if(mode==='snow'){
      // Winter build of the world: accelerate, throw the car sideways, score.
-     press('KeyK');check(el('cars').children[0].getAttribute('aria-pressed')==='true','BMW is the default');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
+     press('KeyK');check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
      check(Number(el('speed').textContent)>5,'moving on snow');
@@ -61,18 +63,38 @@ function test(){
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
      check(!el('fuel').hidden&&text('fuelText').endsWith(' l'),'fuel gauge');
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');
-     for(let i=0;i<3&&!saved().cars?.bmw.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
-     const tune=saved().cars.bmw.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
+     for(let i=0;i<3&&!saved().cars?.t5.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
+     const tune=saved().cars.t5.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
-     run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-204*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
+     run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyO');check(!el('career').hidden&&el('events').children.length===7&&!el('events').children[0].disabled&&el('events').children[1].disabled,'only the first boss is open');
-     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Eduards'&&text('introSay').length>9,'introduction');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===8&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5 is unlocked');
+     check(cars[1].textContent.includes('Arvīds'),'who has the key');press('KeyK');
+     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
+     check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
+     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
-     press('KeyO');el('events').children[4].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
+     press('KeyO');check(el('events').children[2].disabled,'night races come later');finish('PASSED');return;
+   }
+   if(mode==='boss'){
+     // Everything the first boss asks for is done. The race itself is cut short below.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
+     run(2);check(!el('win').hidden&&text('winRank').includes('7. vieta')&&text('winName')==='Sarkanais'&&localStorage.getItem('priekule.car')==='classic','the keys');
+     press('KeyK');key('KeyW');run(60);release('KeyW');check(el('garage').hidden&&text('speed')==='0','nothing else goes on');
+     check(el('winGo').hidden&&text('winCards').includes('Slēgta'),'two closed prizes');
+     // The prize can also be taken with a gamepad.
+     const pad={id:'Xbox (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[pad];
+     const hit=n=>{for(const v of [1,0]){pad.buttons[n]={pressed:!!v,value:v};run(1)}};
+     hit(9);check(el('menu').hidden||el('overlay').hidden,'no pause menu over the prize');hit(15);check(document.querySelector('.aim')===el('winCards').children[1],'the mark is on the second prize');hit(0);
+     check(!el('winGo').hidden&&saved().prize===null&&text('winCards').includes('€')&&el('winCards').children[1].className==='mine','a prize');
+     hit(0);run(2);check(el('win').hidden,'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the new car drives '+top+' '+text('distance')); // a wall stands ahead
+     press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='t5,classic','two cars '+open);press('KeyK');
+     press('KeyO');check(text('nextTitle').includes('Velta')&&!el('blacklist').children[1].disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
+     el('blacklist').children[1].click();check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60'),'what can be won');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
+     press('KeyO');el('quitRace').click();run(1);press('KeyO');el('events').children[1].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
      finish('PASSED');return;
    }
@@ -154,14 +176,14 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['bmw','golf','classic','xc60','cls500','t5'];
+   const ids=['t5','classic','xc60','e91','e46t','bmw','golf','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
-   check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [1,2,3,4,5,0]){
+   check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
+   for(const i of [0,1,2,3,4,6,7,5]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(i>=3){
+     if(![1,5,6].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -229,13 +251,15 @@ fs.writeFileSync('.work/smoke-misija.html',near);
 const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 let waived=0;
 const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'+name+'=30'})
- .replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','bmw');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
+ .replace("localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');",'').replace('let captured;',()=>`let captured;localStorage.removeItem('priekule.car');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
 if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
+// The first boss has just been beaten and the second one is ready to race.
+fs.writeFileSync('.work/smoke-boss.html',career.replace('{"money":5000}','{"version":2,"money":900,"beaten":1,"prize":"arvids","races":1,"points":200,"wins":{"arvids":1}}'));
 // The same at the turbo workshop, for the straight pipe of the Golf.
 const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
-fs.writeFileSync('.work/smoke-izputejs.html',career.replace("'priekule.car','bmw'","'priekule.car','golf'").replace('{"money":5000}','{"money":1000}')
+fs.writeFileSync('.work/smoke-izputejs.html',career.replace("localStorage.removeItem('priekule.car')","localStorage.setItem('priekule.car','golf')").replace('{"money":5000}','{"version":2,"beaten":6,"money":1000}')
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
 let cut=0;const short=career.replace(/length:(1500|1\.5e3)\b/g,()=>{cut++;return 'length:60'});
