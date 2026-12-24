@@ -155,11 +155,13 @@ for(const r of town.roads){
 for(const mark of wear)mark.box=aabb(mark.p);
 // Soil and kerb margins that lie under the snow.
 const margins=new Set(['#878479','#a5a298','#89887e','#c7c3b9','#494947','#8a867c88','#928b7fda','#605f53','#837d70','#847f6a','#aa9982']);
-const MASK=320;
+// Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
+// ordinary memory, because reading from the graphics card makes the whole picture wait.
+const MASK=320,lawns=!light&&!winter;
 function surface(X,Z,high,stamp){
  const x=X*W,z=Z*W,res=high?light?768:1536:light?192:320,canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
- const c=canvas.getContext('2d',{alpha:false});
+ const c=canvas.getContext('2d',{alpha:false,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
  const {areas,streams,roads,buildings,trees,shrubs}=paintCells.get(key(X,Z))||empty;
  const path=p=>{c.beginPath();for(const [u,v] of p)c.lineTo(u,v)};
@@ -330,12 +332,6 @@ function surface(X,Z,high,stamp){
     c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=light?2:6;
- if(high&&!light&&!winter){
-   // Half a metre is enough to know where the lawns are.
-   const small=document.createElement('canvas');small.width=small.height=MASK;
-   const k=small.getContext('2d',{willReadFrequently:true});
-   if(k){k.imageSmoothingQuality='medium';k.drawImage(canvas,0,0,MASK,MASK);tex.userData.lawn=k.getImageData(0,0,MASK,MASK).data}
- }
  return tex;
 }
 let roadOverlay;
@@ -362,6 +358,7 @@ function tile(X,Z,high,tex){
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
+ let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
    queue.length=0;
@@ -383,13 +380,13 @@ export function ground(scene){
    queue.sort((a,b)=>b.priority-a.priority);
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
-     m.material.map.dispose();m.material.dispose();m.geometry.dispose();
+     m.userData.low?.dispose();m.material.map.dispose();m.material.dispose();m.geometry.dispose();
      tiles.delete(id);
    }
  }
  /** Lawn at a point, or null while the detailed tile is not there yet. */
  function lawnAt(x,z){
-   const i=Math.floor(x/W),j=Math.floor(z/W),data=tiles.get(key(i,j))?.material.map.userData.lawn;
+   const i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),data=m?.userData.high&&m.userData.lawn;
    if(!data)return null;
    // The neighbours count too, which keeps the blades off kerbs and paving.
    const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
@@ -408,22 +405,46 @@ export function ground(scene){
    const jump=(px-x)**2+(pz-z)**2>40**2;
    px=x;pz=z;
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
-   let budget=jump?Infinity:2;
-   while(queue.length && budget>0){
-     const {i,j,id,high}=queue.pop();
-     const tex=surface(i,j,high,stamp);
-     const mesh=tiles.get(id);
-     if(mesh){
-       const old=mesh.material.map;
-       mesh.material.map=tex;
-       mesh.userData.high=high;
-       old.dispose();
-     }else{
-       const m=tile(i,j,high,tex);
-       tiles.set(id,m);
-       scene.add(m);
-     }
-     budget-=high?2:1;
+   if(jump){
+     job?.tex.dispose();job=null;
+     while(queue.length){const q=queue.pop();findLawn(q);show(q,paint(q))}
+     return;
+   }
+   if(job){
+     // The plan may have changed since the painting began.
+     const wanted=(job.i-centerX)**2+(job.j-centerZ)**2<=2;
+     if(wanted)show(job,job.tex);else job.tex.dispose();
+     job=null;rest=1;return;
+   }
+   if(rest-->0||!queue.length)return;
+   const q=queue.at(-1);
+   if(findLawn(q)){rest=1;return}
+   queue.pop();
+   if(q.high){job={...q,tex:paint(q)};rest=1}else show(q,paint(q));
+ }
+ /** Before a detailed tile: reads the plain one, painting it first where there is none. True when that took work. */
+ function findLawn(q){
+   if(!q.high||!lawns||tiles.get(q.id)?.userData.lawn)return false;
+   if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));
+   const m=tiles.get(q.id);
+   m.userData.lawn=m.material.map.image.getContext('2d').getImageData(0,0,MASK,MASK).data;
+   return true;
+ }
+ /** The plain version of a tile is kept while the detailed one is shown. */
+ function paint({i,j,id,high}){return !high&&tiles.get(id)?.userData.low||surface(i,j,high,stamp)}
+ function show({i,j,id,high},tex){
+   const mesh=tiles.get(id);
+   if(mesh){
+     const old=mesh.material.map;
+     mesh.material.map=tex;
+     mesh.userData.high=high;
+     if(high&&!mesh.userData.low)mesh.userData.low=old;
+     else if(old!==tex)old.dispose();
+     if(!high)mesh.userData.low=null;
+   }else{
+     const m=tile(i,j,high,tex);
+     tiles.set(id,m);
+     scene.add(m);
    }
  }
 }

@@ -13,6 +13,7 @@ Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris
    - teksts, skaitlis, skaļums: `npm test`
    - fizika, vadība: arī `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`
    - skaņa: arī `node tools/sound_check.mjs`
+   - ātrdarbība: `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju (ap 56 FPS testā ir pilns ātrums)
    - grafika, izvēlnes, liela versija: arī pārlūka tests (`tools/smoke.mjs`, `tools/smoke_run.mjs`). Serverī nav video kartes, tas ir lēns.
 3. Ja izmaiņu jūt spēlētāji, ieraksts `src/updates.js` augšā ar jaunu versijas numuru. Raksti, ko spēlētājs redz, dzird vai jūt, ar izmērītiem skaitļiem "bija, ir", un tikai to, kas šajā versijā tiešām ir.
 4. Komits ar repozitorija esošo autoru.

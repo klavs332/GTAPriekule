@@ -59,7 +59,10 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #load{background:#101f29;text-align:center;justify-items:center;gap:14px}
 #load .logo{width:78px;height:78px}
 #load b{font:600 30px Bahnschrift,sans-serif;letter-spacing:5px;text-transform:uppercase}
-#status{font-size:14px;color:#c3d3db;max-width:380px}
+#status{font-size:14px;color:#c3d3db;max-width:380px;font-variant-numeric:tabular-nums}
+#loadBar{width:min(72vw,280px);height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}
+#loadBar i{display:block;height:100%;border-radius:4px;background:var(--gold);transform:scaleX(0);transform-origin:0 0;transition:transform .35s ease-out}
+.failed #loadBar{display:none}
 #overlay{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0b161db5;backdrop-filter:blur(7px)}
 .card{background:#12232dee;padding:26px;border-radius:20px;border:1px solid #ffffff25;box-shadow:0 8px 64px #01081160;max-height:93vh;overflow:auto;touch-action:pan-y}
 #menu{width:min(92vw,460px)}

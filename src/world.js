@@ -27,6 +27,7 @@ import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {policeLights} from './police-lights.js';
+import {pictureQuality} from './quality.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -55,11 +56,13 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas,previewPaint){
+export async function makeWorld(canvas,previewPaint,step=()=>{}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
+ scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
  await ready;
+ await step(.40);
  attachPhotos(town);
  const sites=[],excluded=new Set();
  for(const b of town.buildings){
@@ -68,12 +71,19 @@ export async function makeWorld(canvas,previewPaint){
   m.position.y=H(m.position.x,m.position.z);
   scene.add(m);sites.push(m);excluded.add(b.i);
  }
+ await step(.45);
  const businesses=shops(scene,town,excluded),apartments=flats(scene,town,excluded);
+ await step(.48);
  const yards=verges(scene,town,excluded);
+ await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=ground(scene);
- const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
+ const updates=[lights(scene,renderer),land];
+ // In parts, so that the loading bar moves and the page keeps answering.
+ for(const [part,make] of [[.54,()=>vegetation(scene,town.trees,trunks)],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
+    [.56,()=>parked(scene)],[.62,()=>architecture(scene,town,excluded)],[.63,()=>photoWalls(scene,town)],[.65,()=>props(scene,town)],[.66,()=>schoolyard(scene)]]){
+  updates.push(make());await step(part);
+ }
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
@@ -93,6 +103,7 @@ export async function makeWorld(canvas,previewPaint){
  let mirrorTime=Infinity;
  setCar(car.kind);
  await texturesReady(car.kind);
+ await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
  let inspecting=false,zoom=1;
  // Capture the neighbourhood once when parked, reusing the normal shadow
@@ -120,7 +131,9 @@ export async function makeWorld(canvas,previewPaint){
   }
  }
  let intro=false,distance=8.8,bob=0,slant=0;
- let sway=0,quality=1,held=0,frames=0,totalFrameTime=0;
+ let sway=0;
+ let known;try{known=Number(localStorage.getItem('priekule.kvalitate'))||1}catch{}
+ const quality=pictureQuality(light?.5:.55,known);
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
@@ -128,7 +141,7 @@ export async function makeWorld(canvas,previewPaint){
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  const ratio=Math.min(scale,light?1.5:1.65,Math.sqrt((light?900000:2350000)/(width*height)))*quality;
+  const ratio=Math.min(scale,light?1.5:1.65,Math.sqrt((light?900000:2350000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -172,19 +185,9 @@ export async function makeWorld(canvas,previewPaint){
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[]){
   const {x,z,dir,steer,speed,braking}=car;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
-  if(dt>0&&Math.abs(speed)>1){
-    frames++;totalFrameTime+=dt;
-    if(frames>=60){
-      const mean=totalFrameTime/frames;
-      // Aim for a smooth picture first. After stepping down wait a while before
-      // trying the sharper one again, or the size would swing back and forth.
-      held-=totalFrameTime;
-      let target=quality;
-      if(mean>.0245){target=Math.max(light?.5:.62,quality-(mean>.036?.14:.08));if(target<quality)held=25}
-      else if(mean<.0182&&held<=0)target=Math.min(1,quality+.06);
-      if(Math.abs(target-quality)>.001){quality=target;resize();land.grass(quality>.75)}
-      frames=totalFrameTime=0;
-    }
+  if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
+   resize();land.grass(quality.value>.75);
+   try{localStorage.setItem('priekule.kvalitate',quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
@@ -293,5 +296,19 @@ export async function makeWorld(canvas,previewPaint){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
  }
- return {resize,reset,cycle,inspect,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
+ /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
+ async function warm(){
+  land.grass(quality.value>.75);
+  scene.updateMatrixWorld(true);
+  for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
+  renderer.compile(scene,camera);
+  // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
+  const from=performance.now(),{programs}=renderer.info;
+  for(;;){
+   const done=programs.filter(p=>p.isReady()).length;
+   await step(.78+.2*done/programs.length);
+   if(done===programs.length||performance.now()-from>60000)break;
+  }
+ }
+ return {warm,resize,reset,cycle,inspect,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
 }
