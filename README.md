@@ -74,7 +74,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pirms katras izlaišanas pievieno tam augšā jaunu versiju latviski. Kas spēlējis iepriekšējo versiju, vienreiz saņem paziņojumu.
 
 ### Auto un ziema
-Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+Spied **K**. BMW E46 ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), pārkrāsots un vienkāršots. To pārveido `node tools/car_model.mjs modelis.glb bmw`, ielasa `src/imported.js`. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
 
 Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfam ir priekšas piedziņa, tā aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
 

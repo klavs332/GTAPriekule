@@ -4,6 +4,7 @@ import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel
 import {detail,artwork,coachwork,deckGeometry,deckHeight,deckZ,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 
 import {light} from './device.js';
+import {importedBody,ready,sign as numberPlate} from './imported.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -18,6 +19,8 @@ export const garage=[
 // E46 saloon 4.471 x 1.739 x 1.415 / 2.725, Golf 4 4.149 x 1.735 x 1.444 / 2.511.
 const step=T.MathUtils.smoothstep;
 const bmw={
+ // Where the number plates of the finished model go: height, z, turn, tilt.
+ plates:[[.40,-2.09,pi,0],[.78,2.31,0,0]],
  color:'#0d1f54',flake:.35,coat:.085,shine:800,crease:.80,dome:.017,fold:[.33,.26],lip:.05,crown:6,nose:.42,flare:.021,plate:'BEMBIS',dial:260,axles:[-1.3625,1.3625],radius:.32,arch:.36,track:.744,
  plan:[[0,-2.11],[.35,-2.095],[.6,-2.045],[.735,-1.95],[.812,-1.79],[.848,-1.45],[.86,-1],[.8665,-.2],[.866,.6],[.858,1.3],[.84,1.8],[.795,2.12],[.70,2.275],[.5,2.335],[.25,2.356],[0,2.36]],
  front:[[.16,.075],[.23,.012],[.33,0],[.52,0],[.555,.03],[.62,.042],[.735,.082]],
@@ -389,16 +392,17 @@ function build(kind,remote=false){
  const add=(geometry,material,parent=outside,shadow=true)=>{
   const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=false;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
  };
- add(wallGeometry(body),opaque(art('wall',()=>wallArt(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
- const deckTex=art('deck',()=>deckArt(body,kind)),deckMat=opaque(deckTex);
- add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat);
+ const model=ready(kind);
+ if(!model)add(wallGeometry(body),opaque(art('wall',()=>wallArt(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
+ if(!model){const deckMat=opaque(art('deck',()=>deckArt(body,kind)));add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat)}
  // Glasshouse and its contents are swapped for the detailed cockpit in the driver's view.
  const cabin=new T.Group();chassis.add(cabin);
+ if(!model){
  const {top,sides:flanks,n}=roofGrid(body),roofTex=art('roof',()=>roofArt(body,kind,n)),sideTex=art('side',()=>sideArt(body,kind));
  for(const [g,tex] of [[top,roofTex],...flanks.map(g=>[g,sideTex])]){
   add(g,opaque(tex),cabin);
   const pane=add(g,coachwork(tex,{glass:true,lights}),cabin,false);pane.renderOrder=3;
- }
+ }}
  const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
  const paint=noSnow(lacquer(new T.Color(spec.color).getHex(),false,spec));
  const mats={paint,
@@ -446,6 +450,7 @@ function build(kind,remote=false){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   g.computeVertexNormals();parts.add(g,mat);
  }
+ if(!model){
  const plateMat=plate(spec.plate);
  for(const sign of [-1,1]){
   // Wheel arch lips and liners.
@@ -513,6 +518,7 @@ function build(kind,remote=false){
   parts.add(new T.CylinderGeometry(.022,.022,.14,16,1,true),mats.steel,[-.48,.215,1.98],[pi/2,0,0]);
  }
  parts.finish();
+ }
  // Seats, belts line and dash seen through the windows.
  const inside=assembly(cabin);
  for(const x of [-.37,.37]){
@@ -525,12 +531,12 @@ function build(kind,remote=false){
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
  inside.box(mats.trim,[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*.775,.72,.25],[.04,.46,1.9],.015);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  inside.add(new T.TorusGeometry(.178,.015,10,40),mats.trim,[-.355,.95,-.2],[-.35,0,0]);
  inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
- inside.box(mats.trim,[0,1.265,-.2],[.22,.06,.02],.008);
- if(kind==='bmw'){
+ inside.box(mats.trim,model?[0,1.2,-.1]:[0,1.265,-.2],[.22,.06,.02],.008);
+ if(model){}else if(kind==='bmw'){
   for(const [x,z,X,Z] of [[-.42,-.93,.18,-.86],[.2,-.945,.72,-.8]])inside.line(mats.dark,[[x,.985,z],[(x+X)/2,1.018,(z+Z)/2],[X,1.0,Z]],.008,6);
   inside.box(mats.dark,[0,1.366,.86],[.035,.03,.1],.01);
  }else{
@@ -543,11 +549,13 @@ function build(kind,remote=false){
  if(remote)return complete(null);
  // Closes the engine bay in the driver's view, just ahead of the dashboard.
  const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
- scuttle.position.set(0,body.deck(spec.cowl)-.262,spec.cowl+.03);chassis.add(scuttle);
+ scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
  const dash=buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
  return complete(dash);
  function complete(dash){
- const wheels=[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats)));
+ const finished=model&&importedBody(kind,{spec,group,chassis,cabin,lights,lod:detail.grid<1?1:0,noSnow,tucked:m=>tucked(m,spec,chassis)});
+ if(model)for(const [y,z,turn,tilt] of spec.plates){const p=numberPlate(spec.plate);p.position.set(0,y,z);p.rotation.set(tilt,turn,0,'YXZ');outside.add(p)}
+ const wheels=finished?finished.wheels:[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats)));
  contactShadow(group,[spec.plan[1][1],spec.plan.at(-1)[1]],.87);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.

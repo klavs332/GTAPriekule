@@ -5,9 +5,9 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'1.4',date:'23.12.2026.',title:'Auto tuvāk īstajiem',changes:[
+ {version:'1.4',date:'23.12.2026.',title:'Jauns BMW un dzīvāki auto',changes:[
   ['Izskats',
-   'BMW ir gaišāk zils, ar jauniem lukturiem, nierēm un 330d uzrakstu',
+   'Pilnīgi jauns BMW E46: īstas proporcijas, M pakotnes buferi, diski un lukturi. Modeļa autors ir Ricy (ngon_3d)',
    'Golfam ir jauni lukturi un režģis, tumša bufera apakša un uzraksti GOLF un TDI',
    'Abiem apaļāki spoguļi, izceltas riteņu arkas un ēna tieši zem auto'],
   ['Kustība',

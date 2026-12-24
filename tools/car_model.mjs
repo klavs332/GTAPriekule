@@ -1,0 +1,96 @@
+// Turns a downloaded .glb car into data/cars/<kind>.bin for src/imported.js.
+//   node tools/car_model.mjs .work/modeli/bmw-ngon/model.glb bmw
+// Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
+import fs from 'node:fs';
+import * as T from 'three';
+import {MeshoptSimplifier} from 'meshoptimizer';
+const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
+// What each source material is in the game. `null` drops it.
+const recipe={
+ bmw:{
+  base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
+  role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
+   material:'glass',car_2:'glass',car_3:'glass',car_4:'glass',car_5:'glass',Aluminium_Clean:'chrome',Glass_Mirror:'mirror',Material_247:'tyre',Material_259:'tread',Aluminium_Satin_wheels:'alloy',
+   Material_149:'badge',Material_431:'badge',Material_199:'badge',Material_186:'tail',Glass_Clear:'clear',Glass_Green:'lamp',Glass_Smoked:'lamp',Material_187:'blinker',Material_571:'blinker',Aluminium_Red_Anodized:'caliper',Material_643:null},
+  pictures:{tyre:0,tread:1,badge:2,tail:3,blinker:4},
+  // Above this height, between bonnet and boot, everything belongs to the cabin.
+  belt:.93,cabin:[-1.05,1.75]
+ }
+}[kind];
+const accessor=i=>{
+ const a=j.accessors[i],v=j.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
+ const at=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||n*C.BYTES_PER_ELEMENT,out=new C(a.count*n);
+ for(let i=0;i<a.count;i++)out.set(new C(bin.buffer.slice(bin.byteOffset+at+i*stride,bin.byteOffset+at+i*stride+n*C.BYTES_PER_ELEMENT)),i*n);
+ return out;
+};
+const pieces=[];
+(function walk(i,parent){
+ const n=j.nodes[i],m=new T.Matrix4();
+ if(n.matrix)m.fromArray(n.matrix);else m.compose(new T.Vector3(...n.translation||[0,0,0]),new T.Quaternion(...n.rotation||[0,0,0,1]),new T.Vector3(...n.scale||[1,1,1]));
+ m.premultiply(parent);
+ if(n.mesh!=null)for(const p of j.meshes[n.mesh].primitives){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(accessor(p.attributes.POSITION)),3));
+  if(p.attributes.NORMAL!=null)g.setAttribute('normal',new T.BufferAttribute(new Float32Array(accessor(p.attributes.NORMAL)),3));
+  g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
+  g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
+  g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
+  pieces.push({name:n.name||'',material:j.materials[p.material].name,g});
+ }
+ for(const c of n.children||[])walk(c,m);
+})(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
+const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
+// Wheels: centre and size decide scale and position of everything.
+const hubs=pieces.filter(p=>recipe.role[p.material]==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
+const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
+const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
+for(const p of pieces)p.g.applyMatrix4(fit);
+const spot=hubs.map(h=>h.c.clone().applyMatrix4(fit)),R=hubs[0].s.y/2*k,track=Math.max(...spot.map(p=>p.x));
+console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
+const whole=new T.Box3();for(const p of pieces)whole.union(boxOf(p.g));console.log('box',whole.min.toArray().map(v=>v.toFixed(3)).join(),'to',whole.max.toArray().map(v=>v.toFixed(3)).join());
+const bins=new Map();
+function put(group,role,p,offset,keep){
+ const key=group+' '+role;if(!bins.has(key))bins.set(key,{pos:[],nor:[],uv:[],idx:[]});
+ const o=bins.get(key),a=p.g.attributes,base=o.pos.length/3;
+ for(let i=0;i<a.position.count;i++){o.pos.push(a.position.getX(i)-offset.x,a.position.getY(i)-offset.y,a.position.getZ(i)-offset.z);o.nor.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));o.uv.push(a.uv.getX(i),a.uv.getY(i))}
+ const x=p.g.index.array;for(let i=0;i<x.length;i+=3)if(!keep||keep((a.position.getY(x[i])+a.position.getY(x[i+1])+a.position.getY(x[i+2]))/3,(a.position.getZ(x[i])+a.position.getZ(x[i+1])+a.position.getZ(x[i+2]))/3))o.idx.push(base+x[i],base+x[i+1],base+x[i+2]);
+}
+const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
+const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
+for(const p of pieces){
+ const role=recipe.role[p.material];if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
+ if(p.name.includes('mirrors'))console.log('mirror',p.material,boxOf(p.g).min.toArray().map(v=>v.toFixed(3)).join(),boxOf(p.g).max.toArray().map(v=>v.toFixed(3)).join());
+ // One front right wheel serves all four corners.
+ if(recipe.wheel.test(p.name)||recipe.still.test(p.name)){if(near(p)===right)put(recipe.wheel.test(p.name)?'wheel':'still',role,p,spot[right]);continue}
+ const up=(y,z)=>y>recipe.belt&&z>recipe.cabin[0]&&z<recipe.cabin[1];
+ // The driver's view has mirrors of its own.
+ if(role==='glass'||p.name.includes('mirrors'))put('cabin',role,p,zero);
+ else if(role==='paint'||role==='chrome'||role==='black'){put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
+ else put('body',role,p,zero);
+}
+await MeshoptSimplifier.ready;MeshoptSimplifier.useExperimentalFeatures=true;
+const chunks=[],parts=[];let size=0;
+const push=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),at=size;chunks.push(u);size+=u.length;if(size%4){const pad=new Uint8Array(4-size%4);chunks.push(pad);size+=pad.length}return at};
+const total=[0,0];
+for(const [key,o] of bins){
+ if(!o.idx.length)continue;
+ const [group,role]=key.split(' '),map=new Map(),pos=[],nor=[],uv=[],textured=recipe.pictures[role]!=null;
+ // Weld what is truly the same corner and drop what no triangle uses.
+ const idx=o.idx.map(i=>{const h=[...o.pos.slice(i*3,i*3+3).map(v=>v.toFixed(4)),...o.nor.slice(i*3,i*3+3).map(v=>v.toFixed(2)),...(textured?o.uv.slice(i*2,i*2+2).map(v=>v.toFixed(4)):[])].join();
+  if(!map.has(h)){map.set(h,pos.length/3);pos.push(...o.pos.slice(i*3,i*3+3));nor.push(...o.nor.slice(i*3,i*3+3));uv.push(...o.uv.slice(i*2,i*2+2))}return map.get(h)});
+ const P=new Float32Array(pos),full=new Uint32Array(idx),attr=new Float32Array(nor),count=P.length/3;
+ // Only errors that cannot be seen from the chase camera: 3 mm on the body, more on trim.
+ const ease=(target,error)=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.4,.4,.4],null,Math.floor(full.length*target/3)*3,error/MeshoptSimplifier.getScale(P,3))[0];
+ const lods=[full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
+ const lo=[0,1,2].map(a=>{let m=1e9;for(let i=a;i<P.length;i+=3)m=Math.min(m,P[i]);return m}),hi=[0,1,2].map(a=>{let m=-1e9;for(let i=a;i<P.length;i+=3)m=Math.max(m,P[i]);return m});
+ const q=new Uint16Array(P.length);for(let i=0;i<P.length;i++)q[i]=Math.round((P[i]-lo[i%3])/((hi[i%3]-lo[i%3])||1)*65535);
+ const part={group,role,count,lo,hi,pos:push(q),nor:push(Int8Array.from(nor,v=>Math.max(-127,Math.min(127,Math.round(v*127)))))};
+ if(textured)part.uv=push(new Float32Array(uv));
+ part.lods=lods.map((x,i)=>{total[i]+=x.length/3*(group==='wheel'||group==='still'?4:1);const a=count<65536?new Uint16Array(x):x;return [push(a),x.length,a.BYTES_PER_ELEMENT]});
+ parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');
+}
+const pictures={};for(const [role,i] of Object.entries(recipe.pictures)){const im=j.images[i],v=j.bufferViews[im.bufferView];pictures[role]=[push(new Uint8Array(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))),v.byteLength,im.mimeType]}
+const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track,radius:R,axles:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
+const pad=Buffer.alloc((4-(head.length+4)%4)%4,32),len=Buffer.alloc(4);len.writeUInt32LE(head.length+pad.length);
+fs.writeFileSync('data/cars/'+kind+'.bin',Buffer.concat([len,head,pad,...chunks]));
+console.log('triangles',total.map(Math.round).join(' / '),'file',(fs.statSync('data/cars/'+kind+'.bin').size/1e6).toFixed(2)+' MB');
