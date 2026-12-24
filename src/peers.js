@@ -49,7 +49,7 @@ export function peers(scene){
    }
    const {x,z,dir}=o,y=H(x,z),f=Math.sin(dir),g=-Math.cos(dir),body=p.auto.group;
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
-   body.visible=away<300;p.tag.visible=away<220;
+   body.visible=away<300;p.tag.visible=away<220&&away>5;
    if(!body.visible)continue;
    body.position.set(x,y+.027,z);
    body.rotation.set(Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7),-dir,Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68));
