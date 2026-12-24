@@ -2,6 +2,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
+import {island} from './roundabout.js';
+import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,shelterTexture,shelterLight} from './circle-surface.js';
 import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
 import {light} from './device.js';
@@ -87,9 +89,11 @@ const SUMMER=`
 `;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
+ const detail=!!this.defines.AT_GATE;
+ if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader='uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction,grit,shelter;\n':'')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     vec3 paint=texture2D(map,vMapUv).rgb;
     float grass=smoothstep(.008,.045,paint.g-paint.r);
     float sand=smoothstep(.094,.119,paint.r-paint.g);
@@ -102,8 +106,10 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
+    ${detail?asphaltDetail:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
+ if(detail)shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+shelterLight);
 }
 function makeShade(){
  const stamp=document.createElement('canvas');
@@ -173,6 +179,19 @@ function surface(X,Z,high,stamp){
  forecourt([[-183,-855],[-153,-853],[-148,-823],[-166,-825],[-169,-840],[-182,-844]],'#b0aca5');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
+ // Follow the inside of the L-shaped school wing. The paved court
+ // continues through the arch and joins the drive on the west side.
+ const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
+ if(junction){
+   const paving=winter?'#c9ced3':'#c3b9a2';
+   forecourt([[-333,68],[-320,68],[-314,71],[-304,85],[-302,96],
+     [-303,106],[-312,106],[-314,93],[-325,91],[-334,82]],paving);
+   forecourt([[-348,73.6],[-343,75],[-312,80.8],[-311,86.2],[-344,79.8]],paving);
+   forecourt([[-303,95],[-294,92],[-286,88],[-279,86.5],[-261,94],[-261,90],
+     [-273,84],[-288,78],[-301,84]],paving);
+   forecourt([[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],
+     [-299,43],[-303,57],[-309,63],[-323,64]],paving);
+ }
  // Local yard access between the shop, warehouse and the main carriageway.
  forecourt([[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],'#95928a');
  for(const bay of parking){
@@ -245,6 +264,24 @@ function surface(X,Z,high,stamp){
    }
  }
  if(!winter)weather(false);
+ if(junction&&!winter){
+   // Blend the road segments into one circular running lane. All distances
+   // are in the same grid as the kerb mesh, including at the tile boundary.
+   c.save();c.translate(island.x,island.z);
+   function ring(r,color,width){
+     c.beginPath();c.arc(0,0,r,0,Math.PI*2);stroke(color,width);
+   }
+   ring(10.43,'#898987',7.54);
+   ring(10.8,'#39363421',5.73);
+   for(const r of [9.44,11.06,12.58]){
+     ring(r,'#3734340e',1.55);ring(r,'#24242309',.78);
+   }
+   ring(12.37,'#e1ddc91d',.136);
+   ring(island.apron,'#4e4c4a',.106);
+   c.beginPath();c.arc(0,0,island.apron,0,Math.PI*2);c.fillStyle='#675f59';c.fill();
+   ring(island.kerb,'#34291975',.58);
+   c.restore();
+ }
  if(x<=56&&x+W>=-10&&z<=-766&&z+W>=-830){
    c.save();c.translate(15.25,-805.21);c.rotate(.19868);
    c.fillStyle='#b2b1ab';c.fillRect(8.9,-8,18.55,19.5);c.fillRect(13,-20.4,9,13);
@@ -258,6 +295,24 @@ function surface(X,Z,high,stamp){
  }
  if(!winter)for(const r of roads)if((r.w>=6&&['primary','secondary','tertiary'].includes(r.k)||r.name==='Galvenā iela')&&!r.dirt&&!r.circle){
     path(r.p);c.lineCap='butt';c.setLineDash([2.8,5.5]);stroke('#eeeadd',.145);c.setLineDash([]);
+ }
+ if(junction&&!winter){
+   // The approaches have short give-way markings, not a centre line
+   // continuing into the circulating lane.
+   for(const [x0,z0,yaw,w] of arms){
+     c.save();c.translate(x0,z0);c.rotate(yaw);
+     c.fillStyle='#807f7b';c.fillRect(-4,-.199,10,.398);
+     c.fillStyle='#e2e0d2df';
+     for(let j=0;j<4;j++)c.fillRect(-.032,-w+(j+.1)*w/4,.367,w/6);
+     if(x0===-285){
+       c.beginPath();c.moveTo(9,-.17);c.lineTo(1.28,-.85);c.lineTo(1.28,.86);c.lineTo(9,.17);
+       stroke('#e2e0d2cf',.156);
+       c.beginPath();c.moveTo(8.9,0);c.lineTo(2.84,.47);
+       c.arc(2.84,0,.47,Math.PI/2,Math.PI*1.5);
+       c.closePath();c.fillStyle='#b9b19a';c.fill();stroke('#666158',.117);
+     }else if(z0>60)c.fillRect(.85,-.073,7,.146);
+     c.restore();
+   }
  }
  if(!winter)for(const [u,v,ang,w] of [[-298.9,104,0,7],[-265,86.5,.4+Math.PI/2,7],[-319,68,Math.PI/2,6.6],[-298,41,.16,4.3],[-290,41,.1,4.3],[-174,-856.65,1.65,5.6]]){
     c.save();c.translate(u,v);c.rotate(ang);c.fillStyle='#efece3';
@@ -283,9 +338,14 @@ function surface(X,Z,high,stamp){
  }
  return tex;
 }
+let roadOverlay;
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
+ if(!winter&&onJunction(x,z,W)){
+   roadOverlay??={junction:{value:junctionTexture(town.roads)},grit:{value:aggregate()},shelter:{value:shelterTexture(town)}};
+   mat.defines.AT_GATE=1;
+ }
  const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.

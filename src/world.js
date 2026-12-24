@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {H,clamp} from './height.js';
+import {H,clamp,roadHeight} from './height.js';
+import {terrainShadow} from './car.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
@@ -76,12 +77,14 @@ export async function makeWorld(canvas,previewPaint){
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
- let auto,body;
+ const asphaltHeight=roadHeight();
+ let auto,body,settleShadow;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
  const smoke=exhaust(scene),patrol=policeLights(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
+  settleShadow=terrainShadow(body,asphaltHeight);
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
@@ -136,7 +139,7 @@ export async function makeWorld(canvas,previewPaint){
   if(auto.street)auto.street.useTownView.value=false;
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
-  yaw=car.dir+(start?.43:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
+  yaw=car.dir+(start?-.34:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
  }
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);
@@ -200,6 +203,7 @@ export async function makeWorld(canvas,previewPaint){
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  settleShadow();
   auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(inspecting&&v>.15)reset();

@@ -21,6 +21,9 @@ header{top:max(4%,env(safe-area-inset-top));align-items:flex-start}
 .brand svg{height:23px;width:25px;stroke:#ffbf43;stroke-width:2.4;stroke-linejoin:round;fill:none}
 h1{font-size:clamp(26px,3.8vw,56px);font-weight:550;letter-spacing:-.048em;line-height:1;margin:14px 0 7px}
 .subtitle{letter-spacing:.055em;font-size:13px;font-weight:500;opacity:.9}
+#model{pointer-events:auto;font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;cursor:pointer;max-width:45vw;text-overflow:ellipsis}
+#model option{background:#121c22;font-size:18px}
+[hidden]{display:none!important}
 a,button{pointer-events:auto;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button,.drive{border-radius:8px;font-size:14px;font-weight:600;min-height:42px}
 button{border:1px solid #ffffff3d;background:#1319189e;padding:0 15px}
@@ -96,8 +99,14 @@ dialog small{display:block;color:#ced1d2;margin-top:12px}
 <header>
  <div>
   <div class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><!--GATE--></svg>Priekule</div>
-  <h1>BMW 330d</h1>
-  <div class="subtitle">E46 &nbsp; / &nbsp; M Sport &nbsp; / &nbsp; Sedans</div>
+  <h1><select id="model" aria-label="Izvēlies auto">
+   <option value="bmw">BMW 330d</option>
+   <option value="golf">VW Golf 4</option>
+   <option value="classic">PR-1905</option>
+   <option value="e91">BMW E91</option>
+   <option value="e46t">E46 Touring</option>
+  </select></h1>
+  <div class="subtitle" id="variant">E46 &nbsp; / &nbsp; M Sport &nbsp; / &nbsp; Sedans</div>
  </div>
  <div class="actions">
   <button id="compare"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3H2v14h5.5M12.5 3H18v14h-5.5M10 0v20"/></svg>Salīdzināt</button>
@@ -107,7 +116,7 @@ dialog small{display:block;color:#ced1d2;margin-top:12px}
 <div id="state" role="status">Ielādē auto…</div>
 <footer>
  <div class="controls">
-  <div><div id="finish" aria-live="polite"></div><div id="paints" role="group" aria-label="Virsbūves krāsa"></div></div>
+  <div id="paintOptions"><div id="finish" aria-live="polite"></div><div id="paints" role="group" aria-label="Virsbūves krāsa"></div></div>
   <div class="angles" role="group" aria-label="Skatpunkts">
    <button data-angle="37">Priekša</button><button data-angle="90">Sāni</button><button data-angle="142">Aizmugure</button>
    <button data-angle="-30.07166" id="detail">Tuvplāns</button>

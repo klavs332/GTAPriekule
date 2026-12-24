@@ -7,6 +7,14 @@ import {winter} from './season.js';
 import {light} from './device.js';
 import {air,nightDeclare,nightUniforms,sky as time} from './night.js';
 
+// Looking west from Vaiņodes iela the light is over the park, behind the
+// gate. Keep both shadow cameras and the bright part of the sky in sync.
+const sunlight=(winter?new T.Vector3(71,86,-90):new T.Vector3(-98,89,58)).normalize();
+const sunVector='vec3('+sunlight.toArray().map(n=>n.toFixed(7)).join(',')+')';
+// In the Kloofendal sky the brightest sample is at column 1228 of
+// 2048, elevation 38 degrees. Rotate the panorama with the shadow caster.
+const rotation=winter?'.742':(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
+
 // The town throws its shadow into one large map that is redrawn only after some
 // metres of driving. Cars have a small, sharp map of their own in every frame.
 // The second light carries that map and never shines.
@@ -16,7 +24,7 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return 1.;
-  vec2 t=p.xy*size,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
+  vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
   vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
   #define TAP(X,Y) texture2DCompare(map,i+vec2(X,Y)*one,p.z)
   float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
@@ -57,13 +65,23 @@ radiance.needsUpdate=true;
 export const skyShader=nightDeclare+`
  uniform sampler2D clouds;
  vec3 daylight(vec3 v) {
-   vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+.742, .5+asin(clamp(v.y,-1.,1.))*.31830989);
+   vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+${rotation}, .5+asin(clamp(v.y,-1.,1.))*.31830989);
    vec3 col = texture2D(clouds,skyUV).rgb;
+   ${winter?'':`float cosine=max(0.,dot(v,${sunVector}));
+   col/=1.+1.41*pow(cosine,5.);`}
    vec3 mapped = 1.-exp(-max(vec3(.015),col*vec3(3.28,3.54,3.7)-vec3(.195,.14,.08)));
    ${winter?`   // An even, bright overcast with only a trace of cloud structure.
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
-   `:'return mix(vec3(.64,.74,.815),mapped,smoothstep(.002,.19,v.y));'}
+   `:`
+   // Increase separation between blue sky and the sunlit edges of cloud.
+   float cloud=smoothstep(.36,.86,mapped.r);
+   vec3 blue=mix(vec3(.24,.48,.84),vec3(.075,.279,.63),smoothstep(.0,.68,v.y));
+   vec3 lit=mix(blue,mapped,.33+.67*cloud);
+   float glow=pow(cosine,6.)*.057+pow(cosine,46.)*.11+pow(cosine,850.);
+   lit+=vec3(1.,.945,.84)*glow*(.60+.56*cloud);
+   return mix(vec3(.72,.80,.89),lit,smoothstep(-.03,.22,v.y));
+   `}
  }
  vec3 outdoors(vec3 v) {
    vec3 day=daylight(v);
@@ -80,8 +98,8 @@ export const skyShader=nightDeclare+`
 export function lights(scene,renderer){
  const haze=winter?0xe4eaf0:0xd2dfe9;
  scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,light?235:winter?345:424);
- const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xd3e4ff,0xc9bda6,1.75);scene.add(dome);
- const sun=new T.DirectionalLight(winter?0xffefdc:0xffeccb,winter?1.2:2.85),near=new T.DirectionalLight(0,1);
+ const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xdeebff,0xb6b6b0,1.76);scene.add(dome);
+ const sun=new T.DirectionalLight(winter?0xffefdc:0xffefd8,winter?1.2:2.53),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
  const size=light?1024:2048,reach=light?36:56;
@@ -117,7 +135,7 @@ export function lights(scene,renderer){
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
  // Move the large map in whole texels so that its edges do not crawl.
- const way=new T.Vector3(71,86,-90).normalize(),side=new T.Vector3(0,1,0).cross(way).normalize(),up=way.clone().cross(side);
+ const way=sunlight,side=new T.Vector3(0,1,0).cross(way).normalize(),up=way.clone().cross(side);
  const spot=new T.Vector3(),texel=2*reach/size;
 let X=Infinity,Z=Infinity,stirred=0,seen=0;
  // The same two lights turn into sunset and moonlight. Their direction stays, so
@@ -137,7 +155,7 @@ let X=Infinity,Z=Infinity,stirred=0,seen=0;
    if(seen!==time.version)daylight();
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount();
-   near.position.set(x+71,y+86,z-90);near.target.position.set(x,y,z);
+   near.target.position.set(x,y,z);near.position.copy(near.target.position).addScaledVector(way,143);
    if(Math.hypot(X-x,Z-z)>7){
      X=x;Z=z;spot.set(x,y,z);
      const a=spot.dot(side),b=spot.dot(up);

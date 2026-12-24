@@ -1,87 +1,122 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {parking} from './parking.js';
-import {lacquer} from './car.js';
+import {winter} from './season.js';
+import {light} from './device.js';
+import {directionUV,probe} from './car-finish.js';
+import {parkedBody} from './parked-body.js';
 
-// One vertex-coloured mesh per car. Body sections run from the rear hatch
-// to the bonnet. Three different rooflines share the glass, trim and running gear.
-const paints=[0x71818b,0x28364a,0x9eaaaa,0xcfcfcf,0x733b35,0x323234,0xefe9dc,0x355566,0x797267];
-function vehicle(seed,material){
- const pos=[],rgb=[],tint=new T.Color(),paint=paints[seed%paints.length],type=Math.floor(seed/4)%3;
- const glass=0x152534,black=0x13181b,chrome=0xc6c6c7,red=0xb9191c;
- const h=[1.49,1.42,1.59][type],end=[-1.42,-.8,-1.59][type];
- function face(color,a,b,c,d){
-   tint.setHex(color);
-   for(const p of d?[a,b,c,a,c,d]:[a,b,c]){
-     pos.push(...p);rgb.push(tint.r,tint.g,tint.b);
-   }
+// One indexed mesh per car. All bays reuse three shapes at two distances.
+// Body colour and registration vary by material, not by geometry.
+const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e];
+const shapes=new Map(),finishes=new Map();
+const seeds=parking.filter(b=>b.used).map(b=>b.seed);
+let atlas;
+function registrations(){
+ if(typeof document==='undefined')return null;
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=288;canvas.height=72*seeds.length;
+ c.scale(.75,.75);
+ const letters='ABCDEFGHJKLMNPRSTUVZ';
+ for(const seed of seeds){
+  const number=letters[seed%letters.length]+letters[Math.floor(seed/47)%letters.length]+'-'+(1000+(seed*379+1819)%9000);
+  c.fillStyle='#e7e5df';c.fillRect(0,0,384,96);
+  c.fillStyle='#173883';c.fillRect(0,0,37,96);
+  c.textAlign='center';c.font='bold 20px sans-serif';c.fillStyle='white';c.fillText('LV',18,75);
+  c.fillStyle='#f8cb42';
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6;c.fillRect(17+10*Math.cos(a),30+10*Math.sin(a),3,3);
+  }
+  c.fillStyle='#15181c';c.font='bold 77px sans-serif';c.fillText(number,209,75,295);
+  for(const x of [49,370]){c.beginPath();c.arc(x,48,3,0,2*Math.PI);c.fill()}
+  c.translate(0,96);
  }
- function block(color,x,y,z,w,v,d){
-   const q=(i,j,k)=>[x+w*i*.5,y+v*j*.5,z+d*k*.5];
-   for(const s of [-1,1]){
-     face(color,q(s,-1,-1),q(s,1,-1),q(s,1,1),q(s,-1,1));
-     face(color,q(-1,s,-1),q(1,s,-1),q(1,s,1),q(-1,s,1));
-     face(color,q(-1,-1,s),q(-1,1,s),q(1,1,s),q(1,-1,s));
-   }
- }
- const rear=type===1?-1.57:-1.92;
- const body=[[-2.13,.77,.84],[-2.03,.86,.92],[rear,.895,.93],[.91,.891,.845],[1.84,.87,.755],[2.07,.788,.68],[2.13,.656,.625]];
- const section=([z,w,y])=>[[-w*.94,.18,z],[-w,.45,z],[-w*.96,y-.05,z],[-w*.79,y,z],[0,y+.016,z],[w*.79,y,z],[w*.96,y-.05,z],[w,.45,z],[w*.94,.18,z]];
- function join(a,b,color){for(let i=1;i<a.length;i++)face(color,a[i-1],a[i],b[i],b[i-1])}
- for(let i=1;i<body.length;i++)join(section(body[i-1]),section(body[i]),paint);
- for(const side of [-1,1]){
-   const ring=section(side>0?body.at(-1):body[0]);
-   for(let j=1;j<ring.length;j++)face(paint,ring[j-1],ring[j],[0,.18,2.13*side]);
-   block(black,0,.298,2.133*side,1.37,.112,.037);
-   block(0xf2f1e7,0,.47,2.16*side,.49,.108,.023);
-   block(0x2353a0,.207*side,.47,2.175*side,.057,.105,.015);
-   for(const s of [-1,1]){
-     block(side<0?red:0xfff3d9,s*.577,side<0?.694:.556,side*2.122,.38,.123,.064);
-     block(side<0?0xea5550:chrome,s*.763,side<0?.704:.569,side*2.05,.094,.1,.16);
-   }
- }
- block(black,0,.57,2.134,.67,.085,.025);
- const roof=[[rear,.88,.824],[end,h-.085,.683],[end+.16,h-.019,.661],[-.16,h,.65],[.23,h-.048,.639],[1,.808,.804]];
- function arch([z,y,w]){return [-1,-.74,0,.74,1].map(t=>[w*t,y+.036*(1-t*t),z])}
- for(let j=1;j<roof.length;j++)join(arch(roof[j-1]),arch(roof[j]),j===1||j===5?glass:paint);
- for(const s of [-1,1]){
-   const high=roof.map(([z,y,w])=>[s*w,y,z]);
-   const low=roof.map(([z])=>[s*.858,.873-z*.027,z]);
-   for(let j=1;j<high.length;j++){
-     face(j===1?paint:glass,high[j-1],high[j],low[j],low[j-1]);
-     const edge=p=>[p[0]+s*.008,p[1]-.047,p[2]];
-     face(paint,edge(high[j-1]),edge(high[j]),high[j],high[j-1]);
-   }
-   for(const z of [-.47,end+.08])face(black,[s*.875,.88,z],[s*.875,.88,z+.093],[s*.682,h-.032,z+.093],[s*.682,h-.032,z]);
-   face(paint,[s*.855,.82,.95],[s*.854,.825,1.035],[s*.659,h-.058,.257],[s*.665,h-.054,.19]);
-   block(black,s*.899,.235,0,.029,.084,1.98);
-   block(paint,s*.936,.908,.696,.21,.113,.154);
-   for(const z of [-1.03,-.335])block(chrome,s*.88,.732,z,.046,.039,.174);
-   if(type===2)block(black,s*.56,h+.064,-.68,.04,.055,1.77);
-   for(const z of [-1.345,1.333]){
-     const rim=(a,r,t)=>[s*t,.334+r*Math.cos(a),z+r*Math.sin(a)];
-     for(let j=0;j<20;j++){
-       const a=j*Math.PI/10,b=a+Math.PI/10;
-       for(const [r,t,u,v,color] of [[.349,.865,.326,.925,black],[.326,.925,.218,.935,black],[.218,.935,.185,.939,chrome],[.185,.939,.064,.939,j%2?0x3b4143:chrome],[.064,.939,0,.944,0x848786]]){
-         face(color,rim(a,r,t),rim(b,r,t),rim(b,u,v),rim(a,u,v));
-       }
-     }
-   }
- }
- const geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
- geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
- geo.computeVertexNormals();
- const m=new T.Mesh(geo,material);
- m.name='Novietots auto';m.receiveShadow=true;
+ const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ return t;
+}
+
+function finish(seed){
+ if(finishes.has(seed))return finishes.get(seed);
+ atlas??=registrations();
+ const m=new T.MeshPhongMaterial({color:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
+ m.customProgramCacheKey=()=> 'parked';
+ m.onBeforeCompile=shader=>{
+  const index=seeds.indexOf(seed),row=index<0?seed%seeds.length:index;
+  const plateRow=new T.Vector2(1-(row+.97)/seeds.length,.94/seeds.length);
+  Object.assign(shader.uniforms,{roadside:{value:probe},plates:{value:atlas},plateRow:{value:plateRow}});
+  const pass='varying vec3 vSurface; varying float vHeight;\n';
+  shader.vertexShader=pass+'attribute vec3 surface;\n'+shader.vertexShader
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n vSurface=surface; vHeight=position.y;');
+  shader.fragmentShader=pass+directionUV+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+shader.fragmentShader
+   .replace('#include <color_fragment>',`
+    float role=vSurface.x;
+    if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
+    #include <color_fragment>
+    if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x+plateRow.y*vSurface.z)).rgb;
+   `)
+   .replace('#include <opaque_fragment>',`
+    vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+    float rim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
+    float blur=role<.5?5.:role>2.5?2.45:1.55;
+    vec3 env=radianceAt(roadside,directionUV(normalize(ray*vec3(1.,1.35,1.))),max(blur,log2(1.+130.*length(fwidth(ray)))));
+    env=mix(env,vec3(dot(env,vec3(.29,.62,.09))),${winter?'.81':'.32'});
+    ${winter?'env=mix(env,vec3(.61,.67,.73),smoothstep(.0,.32,-ray.y));':''}
+    float day=nightState[0].w;
+    env*=day;
+    vec3 lit=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
+    vec3 flash=reflectedLight.directSpecular;
+    if(role<.5)outgoingLight=lit+.048*flash+.002*env;
+    else if(role<1.5){
+      float up=inverseTransformDirection(normal,viewMatrix).y;
+      float shoulder=mix(.47,1.05,smoothstep(-.22,.21,up));
+      outgoingLight=lit*.78*shoulder+env*(.068+.48*rim)+.58*flash+diffuseColor.rgb*env*.22;
+    }else if(role<2.5){
+      vec3 tint=mix(vec3(.005,.009,.012),vec3(.024,.038,.045),smoothstep(.88,1.33,vHeight));
+      outgoingLight=tint*day+lit*.23+env*vec3(.094,.115,.129)*(1.+rim*4.5)+flash*.25;
+    }else if(role<3.5)outgoingLight=lit*.63+env*(.33+rim*.38)+.54*flash;
+    else if(role<4.5){
+      float ribs=.05*sin(vSurface.y*185.)*(1.-smoothstep(.005,.022,fwidth(vSurface.y)));
+      outgoingLight=lit*(.79+.33*vSurface.z+ribs)+env*(.046+rim*.18)+.32*flash;
+    }else if(role<5.5)outgoingLight=lit*.79+.09*flash;
+    else{
+      // Recessed circular reflector bowl, a dark pupil and the bulb inside.
+      vec2 uv=vSurface.yz;
+      float r=length(uv),angle=atan(uv.y,uv.x+.00001);
+      float facets=.07*cos(24.*angle)*(1.-smoothstep(.09,.31,fwidth(angle)));
+      float metal=.185-.154*uv.y+facets+.11*abs(uv.x);
+      float lens=mix(.026,metal,smoothstep(.22,.39,r))+.23*(1.-smoothstep(.07,.17,r));
+      vec3 bulb=vec3(.96,.91,.82)*exp(-45.*dot(uv-vec2(-.23,.09),uv-vec2(-.23,.09)));
+      outgoingLight=(vec3(lens)+bulb*.82)*day+env*.16+flash*.25;
+    }
+    outgoingLight*=mix(.45,1.,smoothstep(.06,.68,vHeight));
+    float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+    if(peak>.63)outgoingLight*=(1.-.37/(1.+(peak-.63)/.37))/peak;
+    #include <opaque_fragment>`);
+ };
+ finishes.set(seed,m);
  return m;
 }
+
+function shape(type,far){
+ const key=type+(far?3:0);
+ if(!shapes.has(key))shapes.set(key,parkedBody(type,far));
+ return shapes.get(key);
+}
+
+export function parkedCar(seed,far=false){
+ // Break up the regularly spaced seeds along the same parking row.
+ const type=(Math.floor(seed/4)+Math.floor(seed/29))%3;
+ const obj=new T.Mesh(shape(type,far),finish(seed));
+ obj.userData.type=type;
+ obj.name='Novietots auto';obj.receiveShadow=true;obj.castShadow=!far;
+ return obj;
+}
+
 export function parked(scene){
- const mat=lacquer(0xffffff);mat.vertexColors=true;
  const items=[];
  for(const {used,seed,x,z,c,s} of parking){
    if(!used)continue;
-   const obj=vehicle(seed,mat),dir=seed%2?1:-1;
+   const obj=parkedCar(seed,true),dir=seed%2?1:-1;
    const y=H(x,z),dx=H(x+c,z+s)-H(x-c,z-s),dz=H(x-s,z+c)-H(x+s,z-c);
    obj.rotation.set(-dir*dz/2,-Math.atan2(s,c)+(dir<0?Math.PI:0),dir*dx/2,'YXZ');
    obj.position.set(x,y-.025,z);scene.add(obj);items.push(obj);
@@ -90,6 +125,7 @@ export function parked(scene){
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;
      obj.visible=d<260**2;obj.castShadow=d<85**2;
+     if(obj.visible)obj.geometry=shape(obj.userData.type,d>(light?24:48)**2);
    }
  };
 }

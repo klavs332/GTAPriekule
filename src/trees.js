@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { winter } from './season.js';
 import { light } from './device.js';
+import {parkCrown} from './park-tree.js';
 const REACH = light ? [36,85,250] : [75,153,454];
 
 // Fixed seeds keep the branches in the same places when detail changes.
 const TAU = Math.PI * 2;
 const widthFactors=[1.01,1.17,.87,1.08,.72,.81,.78,.62];
-const variants = 12; // Eight standard trees plus four low-branched yard trees.
+const variants = 15; // Eight standard trees, four yard trees, three park crowns.
 function seeded(state = 918273) {
   return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
@@ -16,7 +17,7 @@ function foliageAtlas() {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 1024;
-  const g = c.getContext('2d'), random = seeded();
+  const g = c.getContext('2d'), random = seeded(),clusters=seeded(35834);
   function colour(shade) {
     const b = Math.floor(Math.max(0, Math.min(255, shade)));
     g.fillStyle = 'rgb(' + b + ',' + b + ',' + b + ')';
@@ -74,10 +75,14 @@ function foliageAtlas() {
         continue;
       }
       if(random()<.18)continue;
+      // Leave holes between groups of shoots. Give the leaves at the tip
+      // of each branch the same exposure instead of uniform green noise.
+      const gap=clusters()<.29,exposure=.52+clusters()*.71;
       for(let j=0;j<10;j++) {
         const beta=a+random()*4-2, spread=random()*36;
         const dx = Math.sin(beta)*spread, dy = Math.cos(beta)*spread;
-        blade(x+dx,y-dy,3+random()*6,beta-1.6+random()-.5,light+dy*1.7+random()*66);
+        const len=2.7+random()*5.6,angle=beta-1.6+random()-.5,value=light+dy*1.7+random()*66;
+        if(!gap)blade(x+dx,y-dy,len,angle,value*exposure);
       }
     }
     g.restore();
@@ -124,8 +129,9 @@ function foliageAtlas() {
 }
 
 function treeGeometry(type, lod) {
-  const low=type>=8;
-  if(low)type-=8;
+  const park=type>=12?type-12:-1,low=type>=8&&type<12;
+  if(park>=0)type=[3,0,4][park];
+  else if(low)type-=8;
   const birch = type === 4 || type === 5, pine = type >= 6;
   const p = [], n = [], colors = [], uv = [], indices = [];
   const bark = new THREE.Color(birch ? 0xeee9da : 0x765d4a);
@@ -143,7 +149,13 @@ function treeGeometry(type, lod) {
       const mul = top ? high : low;
       colors.push(tint.r * mul, tint.g * mul, tint.b * mul);
       // The light follows the crown volume rather than each flat leaf card.
-      if(foliage) n.push(x*1.5, .15+(y-.45)*.82, z*1.5);
+      if(foliage){
+        // Each spray curves around the end of its branch. Blend that
+        // normal with the whole crown so that the two cards meet softly.
+        const curl=winter||lod===2?0:.19;
+        n.push(x*1.5+(right?1:-1)*curl*Math.cos(angle),
+          .15+(y-.45)*.82+(top?1:-1)*curl, z*1.5-(right?1:-1)*curl*Math.sin(angle));
+      }
       else {
         const a = angle + (right ? .63 : -.63);
         n.push(Math.cos(a),.05,Math.sin(a));
@@ -152,6 +164,26 @@ function treeGeometry(type, lod) {
     indices.push(base,base+1,base+2,base+2,base+3,base);
   }
   function stick(start, end, r0, r1, sides = 3) {
+    if(park>=0){
+      // Build cross-sections perpendicular to the branch, including the
+      // forks growing nearly horizontally out of the lower trunk.
+      const axis=new THREE.Vector3().fromArray(end).sub(new THREE.Vector3().fromArray(start)).normalize();
+      const u=new THREE.Vector3(0,0,1);
+      if(Math.abs(axis.z)>.94)u.set(1,0,0);
+      u.cross(axis).normalize();
+      const v=axis.clone().cross(u);
+      const normal=a=>u.clone().multiplyScalar(Math.cos(a)).addScaledVector(v,Math.sin(a));
+      const off=(o,r,d)=>new THREE.Vector3().fromArray(o).addScaledVector(d,r).toArray();
+      for(let j=0;j<sides;j++){
+        const f=normal(TAU*j/sides),g=normal(TAU*(j+1)/sides);
+        const left=birch?.881:.754;
+        const base=n.length;
+        quad([off(start,r0,f),off(start,r0,g),off(end,r1,g),off(end,r1,f)],
+          [left,.018,left+.091,.475],bark,.55,.88,0,false);
+        [f,g,g,f].forEach((q,k)=>q.toArray(n,base+3*k));
+      }
+      return;
+    }
     const point = ([x,y,z], r, a) => [x + Math.cos(a)*r, y, z + Math.sin(a)*r];
     for (let i=0;i<sides;i++) {
       const a=i * TAU / sides,b=(i+1) * TAU / sides;
@@ -169,9 +201,11 @@ function treeGeometry(type, lod) {
       rect,leaf,.35*shade,1.46*shade,angle,true);
   }
   const w = widthFactors[type];
-  const girth = birch ? .013 : pine ? .018 : .022;
+  const girth = birch ? .012 : pine ? .018 : .017;
   if (lod===2) {
     for(let j=0;j<3;j++)spray(0,.485,0,.79*w,1.1,j*TAU/6,0,1.2,pine?2:birch?1:0,true);
+  } else if (park>=0) {
+    parkCrown(park,lod,random,stick,spray);
   } else if (pine) {
     stick([0,-.04,0],[0,.94,0],girth,.003,lod ? 3 : 7);
     for(let i=0;i<(lod ? 3 : 7);i++) {
@@ -195,12 +229,12 @@ function treeGeometry(type, lod) {
       const f=i/11;
       const a=i*2.4+random()*.82;
       const y=crownBase+f*(.67-crownBase)+random()*.077;
-      const len=w*(.12+random()*.123)*(1-.59*f);
+      const len=w*(.12+random()*.123)*(1-.59*f)*(winter?1:1.13);
       const start=trunk(base+f*.34);
       const bend=[start[0]+Math.cos(a+.13)*len*.43,(start[1]+y)*.5,start[2]+Math.sin(a+.13)*len*.43];
       const x=start[0]+Math.cos(a)*len, z=start[2]+Math.sin(a)*len;
       const end=[x,y,z];
-      const shade=.64+f*.52+random()*.22;
+      const shade=(.64+f*.52+random()*.22)*(winter?1:.73+.47*Math.sin(i*12.98+type*3.1)**2);
       const width=(.28+random()*.14)*w, height=(birch?.36:.29)+random()*.116;
       if(lod===0) {
         stick(start,bend,girth*.57,girth*.32);
@@ -209,14 +243,15 @@ function treeGeometry(type, lod) {
         for(let j=0;j<3;j++) {
           const b=a+(j-1)*1.95;
           const tilt=.17+detail()*.41;
-          const X=x+Math.sin(b)*width*.123, Z=z+Math.cos(b)*width*.123;
+          const X=x+Math.sin(b)*width*.18, Z=z+Math.cos(b)*width*.18;
           const Y=y+height*(.13+detail()*.22);
-          const size=.68+detail()*.29;
+          const size=(winter?.68:.55)+detail()*.29;
           spray(X,Y,Z,width*size,height*size,b,tilt,shade,j);
           spray(X,Y,Z,width*size,height*size,b+1.57,detail()*.77-.38,shade*1.02,(j+1)%3);
         }
       } else {
-        for(let k=0;k<2;k++)spray(x,y+height*.24,z,width*1.28,height*1.15,a+k*1.57,.14,shade,(i+k)%3);
+        if(!winter&&i%2===0)stick(start,end,girth*.48,.0025);
+        for(let k=0;k<2;k++)spray(x,y+height*.24,z,width*(winter?1.28:1.12),height*(winter?1.15:1.06),a+k*1.57,.14,shade,(i+k)%3);
       }
     }
     for (let j=0;j<4;j++)spray(.68*bend,.795,.68*lean,.38*w,.445,j*.785,detail()*.4-.2,1.24,j%3);
@@ -241,7 +276,7 @@ export function vegetation(scene, trees, trunks) {
     // Unmultiply the dark mipmap fringes of the transparent leaf cards.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
       vec4 leaves=texture2D(map,vMapUv,${winter?'-.35':'-.84'});
-      float illumination=clamp(1.0+1.6*(leaves.g/max(.15,leaves.a)-.65),.37,1.48);
+      float illumination=clamp(1.0+1.9*(leaves.g/max(.15,leaves.a)-.65),.24,1.53);
       diffuseColor.rgb*=illumination;
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
@@ -249,7 +284,7 @@ export function vegetation(scene, trees, trunks) {
       #if NUM_DIR_LIGHTS > 0
       // Sunlight through the leaves when looking towards the sun.
       float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.95,1.05,.42)*(.10+.55*through*through*through)*leaves.g*nightState[0].w;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.92,.9,.42)*(.045+.39*through*through*through)*leaves.g*nightState[0].w;
       #endif`)+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));
@@ -290,9 +325,16 @@ export function vegetation(scene, trees, trunks) {
         diameter<.62*height&&sample>.66?4+Math.floor((sample-.66)*5.8):
         (bottom<height*.19?8:0)+Math.floor(sample*4);
     }
+    const grove=(x+307)**2+(z-77)**2<63**2;
+    if(grove&&height>10){
+      // Narrow, high branches around the brick tower. Broader, lower
+      // spreading crowns opposite the school, interspersed with birch.
+      type=z<51?13:z>111&&z<119?14:sample<.85?12:14;
+    }
     counts[type]++;
     const fallback=(.77 + .38*random()) * height*(columnar?.49:1);
-    const width=measured?THREE.MathUtils.clamp(measured[0]/(.75*widthFactors[type%8]),height*.44,height*1.6):fallback;
+    const proportion=type>=12?[.89,.59,.63][type-12]:.75*widthFactors[type%8];
+    const width=measured?THREE.MathUtils.clamp(measured[0]/proportion,height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const gold = random() < .016 && type%8 < 6;
@@ -303,6 +345,12 @@ export function vegetation(scene, trees, trunks) {
       gold ? .65 : .64 + .32*shade[2]
     );
     if(winter)tint.setScalar(.80+.2*shade[0]);
+    else {
+      // Older leafy trees in the manor park cast a darker, cooler canopy.
+      const shade=1-THREE.MathUtils.smoothstep(Math.hypot(x+365,z-81),63,123);
+      tint.r*=1-.44*shade;tint.g*=1-.41*shade;tint.b*=1+.04*shade;
+      if(type>=12)tint.multiplyScalar(.84);
+    }
     const tree={x,z,type,matrix:matrix.clone(),tint};
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
@@ -343,7 +391,8 @@ export function vegetation(scene, trees, trunks) {
       for (const tree of cell) {
         const d = (tree.x-x)**2 + (tree.z-z)**2;
         if (d > REACH[2]**2) continue;
-        const mesh = batches[tree.type + variants * (d < REACH[0]**2 ? 0 : d < REACH[1]**2 ? 1 : 2)];
+        const close=tree.type>=12?(light?53:92):REACH[0];
+        const mesh = batches[tree.type + variants * (d < close**2 ? 0 : d < REACH[1]**2 ? 1 : 2)];
         tree.generation=generation;tree.mesh=mesh;tree.index=mesh.count;
         mesh.setMatrixAt(mesh.count,tree.matrix);
         mesh.setColorAt(mesh.count++,tree.tint);

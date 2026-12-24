@@ -1,7 +1,7 @@
 // World pictures for tools/shot.mjs. x/z in game metres, head = compass degrees.
 import {car,spawn,surface,places,drive,addresses,addressStart} from '../src/town.js';
 import {makeWorld} from '../src/world.js';
-import {azimuth} from '../src/compare.js';
+import {azimuth,comparisonCamera} from '../src/compare.js';
 import {from} from '../src/missions.js';
 import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
@@ -12,6 +12,12 @@ export async function render(q){
     world=await makeWorld(canvas);
   }
   const n=(key,fallback)=>q.has(key)?Number(q.get(key)):fallback;
+  if(q.has('view')){
+    const shot=document.createElement('canvas');
+    shot.width=n('w',1080);shot.height=n('h',690);
+    world.picture(shot,...comparisonCamera(n('view')),n('hour',13));
+    return shot;
+  }
   setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');

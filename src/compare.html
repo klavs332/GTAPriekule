@@ -62,10 +62,17 @@ function show(i){
  el('photo').src=p.embed;
  el('open').href=p.link;
  el('drive').href='Priekule.html#vieta='+i;
+ if(location.hash!=='#vieta='+i)location.replace('#vieta='+i);
+}
+function loadPlace(){
+ const i=Number(new URLSearchParams(location.hash.slice(1)).get('vieta'));
+ if(Number.isInteger(i)&&data[i])show(i);
+ else show(0);
 }
 place.onchange=()=>show(place.selectedIndex);
 el('prev').onclick=()=>show((place.selectedIndex+data.length-1)%data.length);
 el('next').onclick=()=>show((place.selectedIndex+1)%data.length);
-show(0);
+addEventListener('hashchange',()=>{if(location.hash!=='#vieta='+place.selectedIndex)loadPlace()});
+loadPlace();
 </script>
 </html>

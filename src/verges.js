@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {H} from './height.js';
+import {H,roadHeight} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {winter} from './season.js';
@@ -396,20 +396,7 @@ function build(list,material){
 // without a kerb. Keep the scattered stone and dry tufts outside the lane.
 function shoulders(scene,town,material){
   const cells=new Map(),rand=random(17933),color=new T.Color(),meshes=[];
-  // Gravel sits just a few centimetres above ground. Interpolate the actual
-  // 4 m terrain triangles so individual stones never float over a hollow.
-  const heights=new Map();
-  function sample(i,j){
-    const key=i*2048+j;
-    if(!heights.has(key))heights.set(key,H(i*4,j*4));
-    return heights.get(key);
-  }
-  function ground(x,z){
-    const i=Math.floor(x/4),j=Math.floor(z/4),u=x/4-i,v=z/4-j;
-    const b=sample(i+1,j),d=sample(i,j+1);
-    if(u+v<=1)return sample(i,j)*(1-u-v)+b*u+d*v;
-    return sample(i+1,j+1)*(u+v-1)+b*(1-v)+d*(1-u);
-  }
+  const ground=roadHeight();
   for(const r of town.roads){
     const baznicas=r.name==='Baznīcas iela';
     if(!baznicas&&(!r.dirt||r.bridge||r.name!=='Priekule — Purmsāti — Kalēti'))continue;

@@ -77,10 +77,10 @@ function test(){
    check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
    press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');
    check(el('overlay').hidden&&localStorage.getItem('priekule.versija')!==null,'update seen');
-   // Actual control input from the default spawn. Clip the yield sign
-   // on Uzvaras iela and make sure a restoration is not counted twice.
-   captured(1);key('KeyW');key('KeyA');captured(601);release('KeyA');
-   captured(1501);captured(2301);release('KeyW');
+   // Steer into the yield sign on the right of Vaiņodes iela. Check
+   // the impact before reaching the pedestrian railing just behind it.
+   captured(1);key('KeyW');key('KeyD');captured(501);captured(1051);
+   release('KeyD');captured(1321);release('KeyW');
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
@@ -98,13 +98,13 @@ function test(){
    Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
    press('KeyG');check(!el('menu').hidden&&link.startsWith('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=56.'),'current street view');
    press('Escape');press('KeyV');
-   check(!el('compare').hidden&&el('subjects').length===7&&el('virtual').width>100,'comparison');
-   check(pano.startsWith('https://www.google.com/maps/embed?pb='),'official panorama');
+   check(!el('compare').hidden&&el('subjects').length===8&&el('virtual').width>100,'comparison');
+   check(pano.startsWith('https://www.google.com/maps/embed?pb=')&&pano.includes('QNp-9OR1r_4c7b46QUp5zQ'),'gate panorama');
    const first=pano;
    el('nextView').click();check(pano!==first,'next panorama');
    el('previous').click();check(pano===first,'previous panorama');
    el('subjects').selectedIndex=2;el('subjects').dispatchEvent(new Event('change'));
-   check(el('which').textContent==='3 / 7','choose fire station');
+   check(el('which').textContent==='3 / 8','choose fire station');
    el('driveHere').click();captured(.5);
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
@@ -143,7 +143,7 @@ fs.mkdirSync('.work',{recursive:true});
 const page=html.replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 let moved=0;
-const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-301,z:87'});
+const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-294,z:82'});
 if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);
 // The career page starts at Gatis', without the drive there.

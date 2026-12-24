@@ -3,9 +3,15 @@
 import * as T from 'three';
 import {makeCar} from '../src/cars.js';
 import {texturesReady} from '../src/imported.js';
-import {directionUV,probe} from '../src/car-finish.js';
+import {directionUV,probe,probeReady} from '../src/car-finish.js';
 import {light} from '../src/device.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
+
+// Show the same lightweight cars, colours and plates as the two career rivals.
+const opponents={
+ e91:{remote:true,color:'#7c858c',plate:'ĒRIKS'},
+ e46t:{remote:true,color:'#0b0c0e',plate:'TOMASS'}
+};
 
 // Project the reflection panorama onto a finite dome and a horizontal road.
 // Camera motion then has parallax, and the tyres stay on their contact patches.
@@ -56,7 +62,7 @@ async function surroundings(scene){
   new T.ShadowMaterial({opacity:.39,color:0x101a24,depthWrite:false}));
  shadow.receiveShadow=true;scene.add(shadow);
 }
-export async function makeStage(){
+export async function makeStage(id='bmw'){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.04,144);
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -67,13 +73,15 @@ export async function makeStage(){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(1024);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=6;
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
- const car=makeCar('bmw',{phone:light});
+ const car=makeCar(id,{phone:light,...opponents[id]});
  scene.add(car.group);
  const paint=car.paint;
- await Promise.all([surroundings(scene),texturesReady('bmw')]);
- return {car,canvas:renderer.domElement,draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
+ await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
+ return {id,car,canvas:renderer.domElement,dispose(){
+  car.dispose();renderer.dispose();renderer.forceContextLoss();
+ },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
-  if(color)paint.set(color);
+  if(color&&paint)paint.set(color);
   car.update(0,0,steer,brake,false,0,lamps);
   camera.aspect=w/h;camera.fov=fov;camera.updateProjectionMatrix();
   const a=angle*Math.PI/180;
@@ -90,7 +98,11 @@ export async function makeStage(){
 let stage;
 // node tools/shot.mjs tools/showroom.js .work/photos "name=front&angle=38&w=1920&h=1080"
 export async function render(q){
- stage??=await makeStage();
+ const id=q.get('car')||'bmw';
+ if(stage?.id!==id){
+  stage?.dispose();
+  stage=await makeStage(id);
+ }
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),
   distance:n('distance',6.6),fov:n('fov',26),ty:n('ty',.65),color:q.has('paint')?'#'+q.get('paint'):null,

@@ -5,7 +5,27 @@ import {light} from '../src/device.js';
 
 const byId=id=>document.getElementById(id);
 async function start(){
- const stage=await makeStage(),{canvas}=stage;
+ const selector=byId('model');
+ const selected=()=>[...selector.options].find(o=>o.value===location.hash.slice(1))||selector.options[0];
+ const {value:id,text:name}=selected();
+ selector.value=id;
+ document.title='Priekule · '+name;
+ // Reload on a model change so a phone only has one set of GPU resources.
+ selector.onchange=()=>{location.hash=selector.value};
+ addEventListener('hashchange',()=>{if(selected().value!==id)location.reload()});
+ const bmw=id==='bmw',opponent=id==='e91'||id==='e46t';
+ if(!bmw){
+  for(const key of ['paintOptions','compare','wheel','save'])byId(key).hidden=true;
+  if(opponent){
+   byId('variant').textContent=(id==='e91'?'Ēriks':'Tomass')+' · Touring · Pretinieks';
+   byId('drive').href='../Priekule.html';
+   byId('drive').firstChild.textContent='Atvērt spēli';
+  }else{
+   byId('variant').textContent=id==='golf'?'1.9 TDI · Hečbeks':'Sporta kupeja';
+   byId('drive').href='../Priekule.html#auto='+id;
+  }
+ }
+ const stage=await makeStage(id),{canvas}=stage;
  const views=[...document.querySelectorAll('[data-angle]')];
  const lamps=byId('lights'),brakes=byId('brake');
  const active=el=>el.getAttribute('aria-pressed')==='true';
@@ -13,6 +33,9 @@ async function start(){
  // Orbit around the selected detail at high magnification.
  const detail=byId('detail'),lens={angle:+detail.dataset.angle,target:[-.583845,.689462,-1.85],
   distance:3.401106,height:1.08,fov:9.26314};
+ const z=id==='golf'?1.91:opponent?2.19:2.08;
+ const front=bmw?lens:{angle:lens.angle,target:[-.498,.616,-z],distance:3.4,height:1.04};
+ const rear={angle:153,target:[.493,id==='golf'?.84:.718,z],distance:3.36,height:1.03};
  const wheel=byId('wheel'),turn=byId('turn');
  const rim={angle:+wheel.dataset.angle,target:[-.842,.348,-1.3625],distance:2.55,height:.652};
  let angle=37,height=1.04,zoom=1,paint=bmwPaints[0],pending=false,focus=null;
@@ -22,12 +45,13 @@ async function start(){
   const w=innerWidth,h=innerHeight;
   const pixelRatio=Math.min(devicePixelRatio,2,Math.sqrt((light?950000:3350000)/(w*h)));
   const distance=focus?.distance??8;
-  const span=focus===rim?Math.max(.514,.416*h/w):focus?Math.max(.24,.38*h/w):Math.max(1.46,2.7*h/w);
+  const span=focus===rim?Math.max(.514,.416*h/w):focus===lens?Math.max(.24,.38*h/w):
+    focus?Math.max(.51,.68*h/w):Math.max(1.46,2.7*h/w);
   const fov=2*Math.atan(span/(distance*zoom))*180/Math.PI;
   stage.draw({w:Math.round(w*pixelRatio),h:Math.round(h*pixelRatio),
-   angle,distance,height,ty:.655,target:focus?.target,fov,color:paint.color,
+   angle,distance,height,ty:.655,target:focus?.target,fov,color:bmw?paint.color:null,
    steer:focus===rim?turn.valueAsNumber*Math.PI/180:0,lamps:active(lamps)?1:.1,brake:active(brakes)});
-  for(const view of views)view.setAttribute('aria-pressed',String(focus?+view.dataset.angle===focus.angle:angle===+view.dataset.angle));
+  for(const view of views)view.setAttribute('aria-pressed',String(focus?view===(focus===rim?wheel:detail):angle===+view.dataset.angle));
  }
  function refresh(){
   if(!pending){pending=true;requestAnimationFrame(draw)}
@@ -39,7 +63,7 @@ async function start(){
   for(const button of byId('paints').children)button.setAttribute('aria-pressed',String(button.title===p.name));
   if(redraw)refresh();
  }
- for(const p of bmwPaints){
+ if(bmw)for(const p of bmwPaints){
   const button=document.createElement('button');
   button.className='paint';button.title=p.name;button.setAttribute('aria-label',p.name);
   button.style.setProperty('--color',p.color);
@@ -47,10 +71,11 @@ async function start(){
   byId('paints').append(button);
  }
  for(const view of views)view.onclick=()=>{
-  focus=view===wheel?rim:view===detail?lens:null;
+  focus=view===wheel?rim:view===detail?(Math.cos(angle*Math.PI/180)<0?rear:front):null;
+  byId('compare').hidden=!bmw||focus===rear;
   lamps.hidden=brakes.hidden=focus===rim;
   byId('steering').hidden=focus!==rim;turn.value=0;
-  angle=+view.dataset.angle;height=focus?.height??1.04;zoom=1;refresh();
+  angle=focus?.angle??+view.dataset.angle;height=focus?.height??1.04;zoom=1;refresh();
  };
  turn.oninput=refresh;
  for(const el of [lamps,brakes])el.onclick=()=>{
@@ -106,7 +131,7 @@ async function start(){
   refresh();
  };
  canvas.tabIndex=0;
- canvas.setAttribute('aria-label','BMW 330d. Pagriez ar bultiņām, tuvini ar + un −.');
+ canvas.setAttribute('aria-label',name+'. Pagriez ar bultiņām, tuvini ar + un −.');
  canvas.onkeydown=e=>{
   if(e.key==='ArrowRight')angle+=5;
   else if(e.key==='ArrowLeft')angle-=5;
@@ -135,7 +160,7 @@ async function start(){
  byId('stage').append(canvas);
  addEventListener('resize',refresh);
  draw();
- choose(paint,false);
+ if(bmw)choose(paint,false);
  byId('state').hidden=true;
 }
 start().catch(e=>{

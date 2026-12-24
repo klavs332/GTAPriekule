@@ -45,11 +45,12 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | C | Skats aiz auto, salonā vai no augšas |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
+| O | Atvērt karjeru |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
 | M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
-| V | Parādīt blakus spēles 3D skatu un Google Street View panorāmu vienā no septiņām vietām |
+| V | Parādīt blakus spēles 3D skatu un Google Street View panorāmu vienā no astoņām vietām |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
@@ -90,6 +91,14 @@ Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pi
 
 ### Auto un ziema
 Spied **K**. BMW E46 pamatā ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgota virsbūve, lukturi, spoguļi, krāsojums un salons. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+
+#### Auto apskate
+
+Ar `npm run bmw` izveido piecu auto apskati failā `.work/BMW.html`. Kreisajā augšējā stūrī izvēlies kādu no trim garāžas auto vai diviem karjeras pretinieku universāļiem. Izvēlies **Priekša** vai **Aizmugure** un tad **Tuvplāns**, lai pārbaudītu attiecīgo lukturi. Ar **Gaismas** un **Bremzes** vari pārbaudīt apgaismojumu. Krāsojuma izvēle, riteņa apskate, salīdzinājums ar foto un 3D modeļa lejupielāde ir pieejama BMW E46 sedanam.
+
+Ar BMW E91 un E46 Touring sacīkstēs brauc pretinieki. Salīdzinājumam izmantoti [E91 priekšpuses](https://commons.wikimedia.org/wiki/File:BMW_3er_Touring_(E91)_Facelift_front_20100725.jpg) un [aizmugures](https://commons.wikimedia.org/wiki/File:BMW_3er_Touring_(E91)_Facelift_rear_20100725.jpg) foto un [2004. gada BMW Touring katalogs](https://autocatalogarchive.com/wp-content/uploads/2016/05/BMW-Serie-3-Touring-2004-GER.pdf).
+
+Atvērt apskati pašā spēlē var arī ar [VW Golf 4](Priekule.html#auto=golf) un [PR-1905](Priekule.html#auto=classic) saitēm. Tās nemaina saglabāto auto izvēli. Golfam kā vizuāli paraugi izmantoti arī [priekšskata](https://commons.wikimedia.org/wiki/File:2002_Volkswagen_Golf_GT_TDi_1.9_Front.jpg) un [aizmugures](https://commons.wikimedia.org/wiki/File:2002_Volkswagen_Golf_TDI_1.9_Rear.jpg) foto. PR-1905 ir spēlei izdomāta kupeja. Stāvvietās ir trīs virsbūvju formas ar vienkāršāku ģeometriju lielākā attālumā. To logi atstaro apkārtni, saloni nav modelēti.
 
 #### BMW apskate un modeļa sagatavošana
 
@@ -141,9 +150,9 @@ Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Ent
 
 ### Salīdzini ar īsto Priekuli
 
-Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no septiņiem sagatavotajiem skatiem. Ar bultiņu pogām vai sarakstu pārslēdzies starp ziedu veikalu Aizputes ielā, “top!” un depo Galvenajā ielā, dzīvojamām mājām pie Dārza un Liepājas ielas, bijušo staciju un kultūras namu. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
+Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no astoņiem sagatavotajiem skatiem. Ar bultiņu pogām vai sarakstu pārslēdzies starp ziedu veikalu Aizputes ielā, “top!” un depo Galvenajā ielā, dzīvojamām mājām pie Dārza un Liepājas ielas, bijušo staciju, kultūras namu un Zviedru vārtiem. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
 
-**Salidzini.html** vari atvērt arī bez WebGL. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
+[Salīdzinājumu pie Zviedru vārtiem](Salidzini.html#vieta=7) vari atvērt arī bez WebGL. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
 
 Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē panorāmu no Google. Ja iegultais skats neielādējas, izmanto **Atvērt Google Maps**. Ar **G** spēle nosūta Google Maps spēles koordinātas un skata virzienu. Ierīces atrašanās vieta netiek pieprasīta. Google izvēlas pieejamu panorāmu tuvumā, un tās pozīcija un uzņemšanas gads var atšķirties no spēles. [Google Maps saišu dokumentācija](https://developers.google.com/maps/documentation/urls/get-started) un [Street View izmantošanas vadlīnijas](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view).
 
@@ -159,13 +168,17 @@ Viena metra zemes augstuma dati izlīdzināti un pārrēķināti četru metru re
 
 Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 30 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
 
-Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto ir oriģināls pagaidu modelis, spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
+Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
 Misijas ir izdomātas.
 
 ### Ēku izskata avoti
 
-Papildus septiņiem sagatavotajiem skatiem pārbaudīti pieci ielu kopskati Google Maps vietnē Vaiņodes, Uzvaras, Brīvības un Aizputes ielā. Street View panorāmas ir tikai kopskata pārbaudei. Tās netiek izmantotas kā modeļu izejas dati. Daudzām ēkām individuālu attēlu nav, un pat no ielas koki var aizsegt lielu daļu fasādes.
+Zviedru vārtu un piebūves novietojuma pamatā ir spēles karte. Apdarei par paraugu izmantoti [kopskats no apļa](https://commons.wikimedia.org/wiki/File:Gates_at_The_Evening.JPG), [arkas tuvplāns](https://commons.wikimedia.org/wiki/File:Gates_today.JPG) un [kultūras pieminekļa apraksts](https://kulturasdati.lv/lv/kulturvesturiskas-vietas/priekules-zviedru-varti). Reljefs, ceļu asis un ēku kontūras izmanto esošos spēles datus. Mūra apdare, sarga figūra, kāpnes, ceļa zīmes, joslu krāsojums un stādījumi ir tuvinājumi. Salīdzināšanai 3D kamera ir novietota uz spēles ceļa ass un nedaudz pagriezta pret vārtiem.
+
+Pie apļa ar [Vaiņodes ielas panorāmu](https://www.google.com/maps/@56.4386252,21.5835888,3a,75y,259h,93t/data=!3m4!1e1!3m2!1sQNp-9OR1r_4c7b46QUp5zQ!2e0) salīdzināts arī skats uz parka torni un uz Uzvaras ielu. Koku stumbru novietojumu un augstumu nosaka spēles dati. Vainagu formas, apmales, saliņa un laternu novietojums ir aptuveni. Vasarā saule un debesu attēls ir pagriezti vienā virzienā visā spēlē.
+
+Papildus astoņiem sagatavotajiem skatiem pārbaudīti pieci ielu kopskati Google Maps vietnē Vaiņodes, Uzvaras, Brīvības un Aizputes ielā. Street View panorāmas ir tikai kopskata pārbaudei. Tās netiek izmantotas kā modeļu izejas dati. Daudzām ēkām individuālu attēlu nav, un pat no ielas koki var aizsegt lielu daļu fasādes.
 
 Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem objektiem izveidoti atsevišķi modeļi pēc attēliem no Wikimedia Commons. Tajos redzama [Priekules slimnīca](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg) un [otrs tās skats](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca_2.jpg), [baptistu baznīca](https://commons.wikimedia.org/wiki/File:Priekules_baptistu_bazn%C4%ABca.jpg), [maizes ceptuve](https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg) un [lidlauka angārs](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Slimnīcas dienvidu korpuss veidots pēc VZD kontūras un lāzera mērījumiem. Foto avoti un piezīmes ir failā **Eku_parbaude.csv**. Foto var attēlot tikai daļu ēkas vai senāku apdari. Šo avotu fotogrāfijas spēlē nav iebūvētas.
 
@@ -203,6 +216,13 @@ Kad sagatavota jauna LiDAR datu versija, `node tools/survey.mjs --buildings --tr
 
 Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveido `tools/addresses.py`. Uz to attiecas ODbL 1.0. Salīdzinājuma lapu no spēles PNG kadriem un oficiālajām Google saitēm izveido `node tools/compare.mjs`. Pārlūka pārbaudei `node tools/smoke.mjs` izveido testa kopiju `.work/smoke.html`. Atverot to ar `#test`, tiek pārbaudīta vadība, kartes darbība, adreses izvēle un salīdzinājuma pogas. Pārbaudes laikā Google pieprasījumi ir aizstāti ar saišu pārbaudi. `#driver` un `#map` parāda atsevišķus testa skatus.
 
+
+### Kā atkārtot skatu salīdzināšanu
+
+- Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Pie apļa `src/circle-surface.js` veido asfalta, bruģa un krāsas slāni, kā arī ēnojumu pie stumbriem un sienām. Apmales seko tiem pašiem reljefa trijstūriem kā ceļš. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
+- Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
+- Jaunas vietas koordinātas un oficiālo panorāmas saiti pievieno `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru gan spēlē, gan pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js . "view=7&name=Zviedru-varti"`. Pēc tam palaid `node tools/compare.mjs`.
+- Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `classic`, `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
 
 ### Fasāžu un priekšdārzu datu atjaunošana
 

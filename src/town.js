@@ -38,7 +38,17 @@ town.lowPlants=lowPlants;
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
-town.streetYards=streetYards;
+// Low, soft planting at the foot of the tower and beside the school lawn.
+// The clipped rows and gaps are modelled by eye. Leave the paths clear.
+const parkBeds=[];
+for(const [x,z,n,dx,dz,h] of [
+ [-326.6,43.5,8,-.52,1.42,1.97],[-331.6,55.55,5,-1.23,.42,1.64],
+ [-314.47,44.82,4,.72,-1.53,1.45],[-313.4,28.92,4,.21,1.21,1.19],
+ [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27]
+]){
+ for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
+}
+town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds)};
 for(const shrub of streetYards.shrubs){
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;
@@ -223,7 +233,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true){
  return false;
 }
 export const places=[
- {name:'Zviedru vārti',x:-320.17,z:81.97,start:[-281,78],dir:-1.99},
+ {name:'Zviedru vārti',x:-320.17,z:81.97,start:[-280.4,79.05],dir:-1.225},
  {name:'Luterāņu baznīca',x:-188,z:-284.41,start:[-258.4,-304.64],dir:1.745},
  {name:'Bijusī stacija',x:438.36,z:-438.07,start:[454.49,-492.84],dir:-2.691},
  {name:'Kultūras nams',x:-44,z:-515,start:[-86.04,-482.23],dir:.828},

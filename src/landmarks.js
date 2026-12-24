@@ -9,7 +9,7 @@ const pi = Math.PI, side = [-1, 1];
 const lime = 0xfff6df, plaster = 0xf6efde, chalk = 0xfffdf1, slate = 0x394252;
 const clay = 0xc16242, brick = 0xa4553f, iron = 0x343d3c, wood = 0x623321;
 const stone = 0x827974, sill = 0xbdb7a6, glass = 0x344354, gold = 0xe9b24c;
-const umber = 0x6d4a3b, white = 0xfffdf6; // Zviedru vārti: brown tiles, white lime
+const tiles = 0x6a3b33, white = 0xe6e9ed; // Zviedru vārti: brown tiles, white lime
 const boards=[0x754533,0x663628,0x5b3126];
 // The station's lime plaster is partly worn away, especially at the plinth.
 const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
@@ -118,7 +118,7 @@ function kit() {
   }
   function put(g, color, x, y, z, rz = 0, rx = 0, ry = 0) {
     const finish=color===ochre||color===faded||color===flaking?5:
-      color===glass?4:color===clay||color===umber?1:color===brick?2:
+      color===glass?4:color===clay||color===tiles?1:color===brick?2:
       (wood===color||boards.includes(color)||color===0x72442c)?3:0;
     const wall=g.userData.wall;
     const cylinder=g.type==='CylinderGeometry'?g.parameters:null;
@@ -229,8 +229,8 @@ function kit() {
     put(g,color,x,y,z);
     box(x,y+rise,z,w-hip*2+.06,.13,.19,color);
     // Rounded caps along ridge and hips.
-    if (color===clay||color===umber) {
-      const dark=color===umber;
+    if (color===clay||color===tiles) {
+      const dark=color!==clay;
       const ridge=w-hip*2;
       const tube=(p,q,r,c)=>{
         const delta=q.clone().sub(p);
@@ -346,140 +346,235 @@ function fireStation({local,box,drum}){
     box(11.9+i*2.85,7.77,14.5+3.45*j,2.7,.1,2.55,0x374963,0,.1);
 }
 
-function gate({local,box,drum,ball,arch,shape,window,roof,block}) {
-  // Two wings and the storey above leave the driveway open, as it is today.
-  // ARCHWAY in town.js uses the same clear width.
-  block(-6.085,-5.05,8.23,10.5,8.34,white);
-  block(4.835,-5.05,5.73,10.5,8.34,white);
-  box(0,6.3,-5.05,3.98,4.1,10.5,white);
-  const curve=[[-1.99,2.3],[-1.99,4.4],[1.99,4.4],[1.99,2.3]];
-  for(let i=0;i<=18;i++){const a=i*pi/18;curve.push([1.97*Math.cos(a),2.3+1.97*Math.sin(a)])}
-  shape(curve,white,0,0,-10.3,10.5);
-  roof(-1.25,8.41,-5.05,18.75,11.3,3.45,umber,4.4);
-  for (const edge of [-2.46,2.46]) {
-    box(edge,11.96,-4.73,.65,1.58,.65,brick);
-    box(edge,12.61,-4.73,.71,.12,.71,0x9a4f3a);
-    box(edge,12.76,-4.73,.78,.17,.78,0x71382e);
-    box(edge,12.86,-4.73,.49,.08,.51,iron);
+function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
+  // Local +Z looks out of the gate. The wing's inside corner and the
+  // centreline of the arch are control points on the cadastral footprint.
+  const ashlar=0xc6beb4,shadow=0x594e46,mortar=0x998e81,metal=0x454444;
+  const wall=0xe5edfa, stud=0x9b9186;
+  const jamb=1.97, spring=1.94;
+  block(-6.085,-5.05,8.23,10.5,8.34,wall);
+  block(4.835,-5.05,5.73,10.5,8.34,wall);
+  // Keep the 3.94 m driving corridor clear all the way to the courtyard.
+  const curve=[[-jamb,spring],[-jamb,8.34],[jamb,8.34],[jamb,spring]];
+  for(let i=1;i<32;i++)curve.push([jamb*Math.cos(i*pi/32),spring+jamb*Math.sin(i*pi/32)]);
+  shape(curve,wall,0,0,-10.3,10.5);
+  // A shaded vault with alternating courses and an open, folded gate.
+  for(let i=0;i<20;i++){
+    const p=t=>[jamb*Math.cos(t*pi/20),spring+jamb*Math.sin(t*pi/20)];
+    const [x,y]=p(i),[u,v]=p(i+1);
+    const ang=(i+.5)*pi/20;
+    box((x+u)/2,(y+v)/2,-5.08,.319,.028,10.47,i%3?0x8e8477:0x867c6e,ang-pi/2);
   }
-  box(-1.25,4.14,-5.05,18.06,.23,10.76,sill);
-  box(-1.25,4.29,-5.05,18.18,.081,10.82,lime);
-  box(-1.25,7.99,-5.05,18.18,.126,10.78,sill);
-  function grille(x) {
-    window(x,5.51,.2,1.18,1.47,false,3);
-    for(let i=1;i<6;i++) if(i!==4)box(x,5.51+.245*i,.315,1.2,.033,.06,lime);
+  for(const s of side){
+    box(s*1.976,.94,-5.04,.02,2,10.48,0x897d6d);
+    for(let j=0;j<10;j++)box(s*1.968,1.04,-.35-j*.191,.026,2.1,.187,boards[j%3]);
+    for(const y of [.35,1.77])box(s*1.946,y,-1.23,.044,.094,1.94,metal);
   }
-  function downpipe(x,y,z) {
-    drum(x,y/2,z,.074,y,0x584e45,.074,10);
-    drum(x,y-.07,z,.081,.24,iron,.157,10);
-    for(let h=.34;h<y;h+=1.85)drum(x,h,z,.089,.057,0x332f29,.089,10);
-    box(x,.204,z+.103,.143,.162,.26,iron,0,.49);
+  roof(-1.25,8.41,-5.05,18.75,11.3,3.28,tiles,4.4);
+  function chimney(x,z,h){
+    box(x,h-.63,z,.58,1.36,.71,brick);
+    for(const [dy,w,c] of [[-.19,.64,0x71382e],[-.08,.725,0x8c4c42],[.02,.764,0x5b3931]])
+      box(x,h+dy,z,w,.095,w+.11,c);
+    box(x,h+.056,z,.48,.074,.53,iron);
   }
-  downpipe(7.43,8.29,.43);
-  downpipe(-6.19,8.29,.43);
-  grille(0);
-  for (const s of side) {
+  for(const edge of [-2.46,2.46])chimney(edge,-4.73,12.58);
+  function moulding(x,z,width,depth,mid,h){
+    for(const [y,b,r,c] of [[mid-.115,.065,.09,0xb6a48c],[mid,.18,.146,ashlar],[mid+.12,.064,.186,sill],
+     [h-.57,.075,.08,mortar],[h-.438,.19,.15,ashlar],[h-.306,.09,.19,0xc0ad96],[h-.17,.13,.255,ashlar]]){
+      box(x,y,z,width+r*2,b,depth+r*2,c);
+    }
+  }
+  moulding(-1.25,-5.05,17.92,10.5,4.18,8.34);
+  function downpipe(x,y,z){
+    drum(x,y/2,z,.06,y,0x54413b,.06,10);
+    drum(x,y-.07,z,.079,.24,iron,.145,10);
+    for(let h=.34;h<y;h+=1.85)drum(x,h,z,.075,.048,0x332f29,.075,10);
+    box(x,.204,z+.103,.132,.137,.26,iron,0,.49);
+  }
+  downpipe(7.59,8.29,.43);
+  downpipe(-6.24,8.29,.43);
+  function sash(x,y,z,w,h,panes){
+    const mid=y+h*.5;
+    box(x,mid,z+.02,w+.12,h+.12,.068,0x665d54);
+    box(x,mid,z+.059,w,h,.025,glass);
+    for(const s of side){
+      box(x+s*w/2,mid,z+.075,.066,h+.06,.089,0xd3cfc0);
+      box(x,mid+s*h/2,z+.076,w,.067,.088,0xd8d3c4);
+    }
+    for(let i=1;i<panes;i++)box(x+(i/panes-.5)*w,mid,z+.09,i*2===panes?.061:.034,h,.05,0xe3e1cf);
+    for(let j=1;j<=(panes===4?7:1);j++)box(x,y+h*(panes===4?j/8:.705),z+.095,w,panes===4?.029:.053,.05,0xe3dfcd);
+    box(x,y-.057,z+.08,w+.24,.062,.27,shadow);
+  }
+  function windowBox(x,y,z){
+    if(winter)return;
+    box(x,y,z,.91,.142,.248,0x684135);
+    for(let j=0;j<13;j++){
+      const u=x+(j-6)*.071;
+      ball(u,y+.064*Math.sin(j*4),z+.122,.12,j%3?0x2e4926:0x586032);
+      ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,.055,j%4?0xbb304c:0xed7893);
+    }
+  }
+  sash(0,5.53,.2,1.17,1.48,4);
+  for(const s of side){
     const x=s*2.96;
-    drum(x,1.98,.16,.44,5.45,lime,.31,20);
-    for(const [y,r] of [[.33,.53],[1.68,.52],[2.12,.51],[4.12,.43],[4.46,.4]])
-      drum(x,y,.16,r,.13,sill);
-    drum(x,4.78,.16,.31,.74,lime,1.01,20);
-    drum(x,6.09,.16,1.01,1.92,lime,1.01,20);
-    drum(x,7.04,.16,1.083,.13,sill);
-    drum(x,6.91,.16,1.039,.078,plaster);
-    drum(x,5.22,.16,1.034,.112,0xd1c4ad);
-    drum(x,7.41,.16,1.169,.64,umber,.046,16);
-    ball(x,7.74,.16,.075,0x935039);
-    ball(x,6.53,1.164,.106,stone);
-    const guardX=s*4.16;
-    arch(guardX,.43,.2,1.04,2.63,0xbdab8d,.09);
-    arch(guardX,.45,.3,.85,2.39,0x554435,.072);
-    box(guardX,.28,.61,.8,.42,.65,sill);
-    // Carved sentries on brackets flanking the entrance.
-    local(guardX,.61,0,()=>{
-      for (const leg of side) {
-        box(leg*.108,.82,0,.14,.76,.19,0x482e25);
-        box(leg*.108,.56,.056,.16,.15,.254,0x332419);
-        drum(leg*.108,.89,0,.092,.064,0x633924);
-        box(leg*.217,1.46,0,.1,.57,.17,0x91503b,leg*.21);
-        ball(leg*.224,1.64,.029,.114,0x86513b);
-        ball(leg*.267,1.2,.109,.072,0xb47c58);
-      }
-      drum(0,1.37,0,.24,.63,wood,.18,8);
-      drum(0,1.29,0,.245,.088,0x44291d,.231,8);
-      box(0,1.29,.232,.119,.084,.031,0xbd8854);
-      drum(0,1.68,0,.204,.073,0xcda074,.186,8);
-      ball(0,1.84,0,.164,0xb78055);
-      box(0,1.84,.164,.043,.082,.046,0xac6f4a);
-      for(const eye of side)ball(.067*eye,1.89,.144,.02,iron);
-      drum(0,2.03,0,.23,.23,iron,.1,8);
-      drum(0,1.946,0,.254,.049,0x444543,.252,12);
-      drum(s*.36,1.46,.18,.023,2.04,0x523429);
-      drum(s*.36,2.58,.18,.078,.28,iron,0,6);
+    // The small lookouts sit on baluster-shaped supports. Each has two
+    // slits, a white cornice and a low, seamed metal cap.
+    for(const [y,r,h,top,c] of [
+      [.91,.515,2.06,.412,white],[1.84,.49,.108,.49,mortar],[1.98,.49,.18,.47,ashlar],
+      [2.14,.55,.13,.54,sill],[2.24,.54,.07,.485,shadow],[2.39,.33,.23,.47,white],
+      [3.26,.47,1.55,.38,wall],[4.12,.414,.126,.42,ashlar],[4.22,.46,.085,.45,mortar],
+      [4.57,.284,.644,.246,white],[5.01,.26,.45,.975,white],[6.128,.975,1.79,1,wall],
+      [7.03,1.024,.103,1.04,ashlar],[7.13,1.064,.113,1.083,white],[7.213,1.111,.079,1.11,shadow],
+      [7.422,1.126,.395,.022,0x754133]
+    ])drum(x,y,.155,r,h,c,top,24);
+    for(let j=0;j<7;j++){
+      const a=(j-3)*pi/7;
+      local(x,.155,a,()=>box(0,7.44,.564,.033,.036,1.166,0x43251e,0,.338));
+    }
+    ball(x,7.65,.155,.05,metal);
+    for(const a of [-.61,.61])local(x,.155,a,()=>{
+      arch(0,6.654,.971,.164,.18,mortar,.032);
+      arch(0,6.66,.998,.087,.138,0x4d4641,.035);
     });
-    grille(s*4.91);
-    box(s*4.91,5.31,.48,1.13,.14,.39,0x866052);
-    if(!winter)for(let i=-1;i<=1;i++) {
-      ball(s*4.91+i*.35,5.44,.55,.18,0x52632b);
-      ball(s*4.91+i*.35,5.53,.68,.102,0xdb4344);
-    }
+    // The right recess is empty. Both grilles sit high inside the niches.
+    const u=s*4.28;
+    arch(u,.32,.196,1.147,2.659,0xb8afa3,.05);
+    arch(u,.355,.243,1.022,2.54,0xd6cfc3,.044);
+    arch(u,2.211,.29,.88,.665,0x342b28,.024);
+    for(let j=-3;j<=3;j++)box(u+.12*j,2.476,.33,.024,.52-.014*j*j,.029,stud);
+    for(const j of [0,1,2])box(u,2.284+j*.19,.34,.861-.03*j,.023,.024,stud);
+    box(u,.29,.412,1.1,.28,.45,mortar);
+    sash(s*4.91,5.53,.2,1.12,1.5,4);
+    windowBox(s*4.91,5.38,.415);
   }
-  function portal(z,decorated) {
-    for(const s of side) {
-      for(let j=0;j<7;j++) box(s*2.1,.18+j*.34,z+.132,.53,.326,.15,j%2?stone:sill);
+  shape([[-.115,.15],[.115,.15],[.115,-.057],[0,-.157],[-.115,-.057]],0x183354,6.821,3.319,.196,.03);
+  for(const s of side)shape([[s*.106,.127],[0,.03],[s*.106,-.055]],0xe4e2d5,6.821,3.319,.225,.006);
+  // Wooden guard on the left-hand side, with a raised sword.
+  local(-4.27,.684,0,()=>{
+    const oak=0x422f23;
+    box(0,.39,0,.9,.159,.62,0x342c28);
+    for(const s of side){
+      drum(s*.136,.846,0,.096,.766,oak,.126,9);
+      box(s*.136,.514,.064,.214,.143,.314,0x31251c);
+      drum(s*.136,.877,0,.12,.089,0x291e18);
+      ball(s*.252,1.625,0,.13,oak);
+      box(s*.346,1.476,.01,.151,.428,.21,oak,s*.49);
     }
-    for(let i=0;i<19;i++) {
-      const a=i*pi/19+.004,b=(i+1)*pi/19-.004;
-      const p=(ang,r)=>[r*Math.cos(ang),r*Math.sin(ang)];
-      shape([p(a,1.87),p(a,2.38),p(b,2.38),p(b,1.87)],i%2?stone:sill,0,2.39,z+.146,.096);
-    }
-    if (decorated) {
-      // Shield, arch keystone and golden details.
-      shape([[-.77,.41],[.77,.41],[.62,-.18],[0,-.46],[-.62,-.18]],0xb79c75,0,4.84,z+.01,.225);
-      for(const s of side) {
-        box(s*.32,4.92,z+.26,.43,.49,.104,s===1?0x884237:slate,s*.13);
-        box(s*.32,4.97,z+.315,.37,.09,.05,gold,s*.13);
-      }
-      ball(0,4.38,z+.33,.23,sill);
-      ball(0,5.39,z+.28,.17,0xd4d8d6);
-    }
-  }
-  portal(.25,true);
-  local(0,-10.3,pi,()=>{portal(.05,false);for(const s of side) for(const y of [1.32,5.51]) window(4.7*s,y,0,1.13,1.45)});
-  for (const s of side) local(s===1?7.7:-10.2,-5.05,s*pi/2,()=>{
-    for(const x of [-2.4,2.4]) for(const y of [1.3,5.51]) window(x,y,0,1.04,1.46);
+    drum(0,1.344,0,.292,.59,0x493122,.244,10);
+    drum(0,1.31,0,.303,.091,0x2f2118,.286,10);
+    box(0,1.32,.288,.128,.077,.034,0x836141);
+    drum(0,1.68,0,.237,.119,0x3c2b21,.17,10);
+    ball(0,1.859,.02,.173,0x68402b);
+    box(0,1.87,.182,.054,.083,.05,oak);
+    drum(0,2.016,0,.223,.201,oak,.138,10);
+    drum(0,1.961,0,.259,.056,0x30231d,.218,12);
+    box(-.49,1.59,.094,.149,.48,.19,oak,.19);
+    box(.295,1.29,.146,.436,.148,.168,oak,.16);
+    ball(-.55,1.814,.126,.113,0x654230);
+    box(-.565,1.952,.153,.351,.062,.075,0x211c19);
+    shape([[-.614,1.977],[-.712,2.694],[-.628,2.823],[-.531,1.977]],metal,0,0,.14,.05);
   });
-  // The adjoining wing turns towards the roundabout.
-  block(-13.67,7.2,14.55,15.78,6.81,lime);
-  roof(-13.67,6.88,7.2,15.3,16.54,3.51,clay,5);
-  box(-13.67,3.56,7.2,14.65,.18,15.92,sill);
-  box(-13.67,10.37,7.2,.61,2.37,.61,brick);
-  box(-13.67,11.57,7.2,.72,.13,.72,0x904339);
-  for(const x of [-20.67,-6.78])downpipe(x,6.76,15.28);
+  function portal(z,decorated){
+    for(const s of side)for(let j=0;j<4;j++){
+      const y=.228+j*.48;
+      box(s*2.276,y,z+.094,.619,.461,.17,white);
+      box(s*2.286,y-.167,z+.203,.624,.091,.092,ashlar);
+    }
+    // Continuous pale arch with raised radial ribs and a carved keystone.
+    const point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
+    for(let i=0;i<11;i++){
+      const a=i*pi/11,b=(i+1)*pi/11;
+      shape([point(a,jamb),point(a,2.607),point(b,2.607),point(b,jamb)],white,0,spring,z,.139);
+    }
+    for(let i=0;i<=11;i++){
+      const a=i*pi/11,reach=(i===5||i===6)?2.54:2.73;
+      box(2.31*Math.cos(a),spring+2.31*Math.sin(a),z+.19,.146,reach-jamb,.138,ashlar,a-pi/2);
+      box(2.32*Math.cos(a),spring+2.32*Math.sin(a),z+.272,.057,reach-jamb,.04,mortar,a-pi/2);
+    }
+    if(!decorated)return;
+    shape([[-.5,.36],[-.367,-.24],[.367,-.24],[.5,.36]],ashlar,0,4.098,z+.12,.23);
+    ball(0,4.103,z+.354,.173,0x938776);
+    for(const s of side){
+      ball(.146*s,4.156,z+.347,.093,0x776b5e);
+      box(.068*s,4.128,z+.51,.093,.028,.027,shadow,.13*s);
+    }
+    box(0,4.075,z+.52,.066,.094,.08,sill);
+    box(0,3.998,z+.48,.147,.03,.048,shadow);
+    // Moulded arc over the coat of arms. Draw as a single curved ribbon.
+    for(const [y,w,d,c] of [[4.29,.165,.09,ashlar],[4.257,.047,.176,mortar],[4.366,.05,.156,sill]]){
+      const edge=[];
+      for(let j=-20;j<=20;j++){const x=j*2.96/20;edge.push([x,.92*(1-(x/2.96)**2)])}
+      shape(edge.concat([...edge].reverse().map(([x,h])=>[x,h+w])),c,0,y,z+.092,d);
+    }
+    box(0,4.745,z+.263,1.182,.823,.21,ashlar);
+    box(0,4.749,z+.382,1.04,.71,.094,0x736c5c);
+    for(const s of side)shape([[-.173,.132],[.173,.132],[.136,-.082],[0,-.196],[-.136,-.082]],0x998e78,s*.208,4.678,z+.419,.051);
+    label('1688',0,4.962,z+.442,.439,.132,'#726a59','#cdbfa4');
+    ball(0,5.263,z+.344,.189,0x656359);
+  }
+  portal(.231,true);
+  local(0,-10.3,pi,()=>{portal(.05,false);for(const s of side)for(const y of [1.32,5.51])window(4.7*s,y,0,1.13,1.45)});
+  for(const s of side)local(s===1?7.7:-10.2,-5.05,s*pi/2,()=>{
+    for(const x of [-2.4,2.4]){
+      sash(x,5.53,0,1.049,1.48,4);
+      windowBox(x,5.38,.212);
+    }
+    sash(0,1.331,0,.95,1.34,4);
+  });
+  // South wing, its two street entrances, side door and basement stair.
+  block(-13.67,7.2,14.55,15.78,7.61,wall);
+  roof(-13.67,7.68,7.2,15.3,16.54,3.26,tiles,5);
+  moulding(-13.67,7.2,14.55,15.78,3.76,7.61);
+  for(const x of [-16.41,-10.86])chimney(x,7.2,11.61);
+  function stairs(x,z,canopy){
+    local(x,z,0,()=>{
+      box(0,2.012,.025,1.486,2.412,.157,shadow);
+      box(0,1.99,.11,1.287,2.279,.11,wood);
+      for(const s of side){
+        for(const y of [1.47,2.507]){
+          box(s*.278,y,.178,.49,.919,.051,0x391f19);
+          box(s*.278,y,.207,.406,.817,.051,0x67352a);
+        }
+        for(let j=0;j<=4;j++)box(s*1.065,1.39-j*.163,.49+j*.305,.039,1.019,.039,metal);
+        for(const h of [1.88,1.16])box(s*1.065,h-.327,1.1,.046,.048,1.456,metal,0,.491);
+      }
+      box(.428,1.981,.258,.147,.039,.045,0x9c8352);
+      for(let j=0;j<5;j++){
+        const h=.878-j*.163;
+        box(0,h/2,.281+j*.313,2.226,h,.59,0x747272);
+        box(0,h,.308+j*.313,2.247,.044,.586,0x969493);
+      }
+      if(canopy){
+        for(let j=-5;j<=5;j++)box(j*.171,3.443-.009*j*j,.534,.186,.043,1.027,0x50443e,-j*.1);
+        for(const s of side)box(.827*s,3.04,.463,.049,.044,.995,metal,0,-.594);
+      }
+    });
+  }
+  for(const x of [-20.67,-6.78])downpipe(x,7.68,15.28);
   local(-6.39,7.2,pi/2,()=>{
-    for (const x of [-4.62,.06,4.76]) {
-      window(x,4.54,.01,1.05,1.29);
-      if (Math.abs(x)>4) window(x,1,.01,1.1,1.46);
-      else {
-        box(x,1.82,.02,1.53,2.65,.16,sill);
-        box(x,1.79,.11,1.2,2.39,.11,wood);
-        for(const s of side)for(const y of [1.32,2.38]){
-          box(x+s*.254,y,.178,.409,.907,.051,0x391f19);
-          box(x+s*.254,y,.207,.335,.833,.051,0x794634);
-        }
-        box(x+.412,1.73,.253,.22,.043,.063,gold);
-        for(let j=0;j<4;j++)box(x,.5-j*.102,.34+.34*j,2,.56,.47,stone);
-        box(x,3.21,.34,1.89,.12,.87,iron);
-        for(const s of side){
-          for(let j=0;j<4;j++)box(x+s*.94,1.21-j*.102,.35+j*.34,.044,1,.044,iron);
-          box(x+s*.94,1.56,.86,.06,.062,1.29,iron,0,.285);
-        }
-      }
+    for(const x of [-4.62,.06,4.76]){
+      sash(x,4.89,.01,1.156,1.536,2);
+      if(Math.abs(x)>4){
+        sash(x,1.46,.01,1.11,1.337,2);
+        for(let j=-3;j<=3;j++)box(x+j*.154,2.12,.139,.032,1.39,.045,metal);
+      }else stairs(x,.01,true);
     }
+    box(-6.517,2.048,.079,1.98,1.58,.116,0x594b40);
+    box(-6.517,2.048,.146,1.847,1.45,.052,0xcec2a8);
+    for(let i=0;i<12;i++){
+      const x=-7.165+i%4*.43,y=1.612+Math.floor(i/4)*.437;
+      box(x,y,.183,.372,.398,.018,i%5?0xfaf5e9:0x95afb6,.034*Math.cos(i));
+      box(x,y+.086,.197,.263,.077,.013,i%3?0x827870:0x774734);
+    }
+    label('SKOLA  ↗',-6.562,3.286,.153,2.1,.391,'#173555','#fcfbf2');
   });
-  for(const s of side) local(-13.67,7.2,s===1?0:pi,()=>{
-    for(const x of [-5,-2,2,5]) for(const y of [1.11,4.54]) window(x,y,7.89,1.09,1.26);
+  local(-13.67,15.09,0,()=>{
+    for(const x of [-4.62,-.08,4.48])sash(x,4.89,0,1.156,1.536,2);
+    for(const x of [-4.62,4.48])stairs(x,0,false);
+    sash(-.08,1.46,0,1.123,1.334,2);
+    label('Zviedru vārtu iela   2',5.946,3.296,.102,2.126,.356,'#233c59','#f5f5ee');
   });
+  local(-13.67,-.69,pi,()=>{for(const x of [-5,-2,2,5])for(const y of [1.23,4.89])window(x,y,0,1.09,1.26)});
 }
 
 function church({local,box,drum,ball,arch,window,roof,block,put}) {

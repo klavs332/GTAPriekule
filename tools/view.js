@@ -2,7 +2,7 @@
 import {spawn,surface,places,addresses,addressStart,drive,car} from '../src/town.js';
 import {advanceImpacts,takeHits} from '../src/impacts.js';
 import {makeWorld} from '../src/world.js';
-import {azimuth,views} from '../src/compare.js';
+import {azimuth,views,comparisonCamera} from '../src/compare.js';
 import sections from '../data/drive_views.json';
 import houses from '../data/corridor_views.json';
 async function view(){
@@ -90,8 +90,7 @@ async function view(){
       const [,x,z,heading]=sections[+id-22];
       world.picture(shot,x,z,(heading-azimuth(x,z,0))*Math.PI/180,0,1.008);
     }else if(+id<views.length){
-      const [,x,z,heading]=views[+id];
-      world.picture(shot,x,z,(heading-azimuth(x,z,0))*Math.PI/180,0,.71);
+      world.picture(shot,...comparisonCamera(+id));
     }else if(+id>=9){
       const spots=[
         [-215,-302,-236,-278,.071,.86],
@@ -123,10 +122,9 @@ async function view(){
   world.picture(shot,p.x,p.z,Math.atan2(b.x-p.x,p.z-b.z),0,1.08);
   document.body.textContent=shot.toDataURL();
  }else if(args.has('view')){
-  const [,x,z,heading]=views[+args.get('view')];
   const shot=document.createElement('canvas');
   shot.width=1080;shot.height=690;
-  world.picture(shot,x,z,(heading-azimuth(x,z,0))*Math.PI/180,0,.71);
+  world.picture(shot,...comparisonCamera(+args.get('view')));
   document.body.textContent=shot.toDataURL();
  }else{
   world.draw(0,surface().type,0,0,0);

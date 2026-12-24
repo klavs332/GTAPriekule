@@ -10,8 +10,12 @@ const bundle=await build({
     export * from './town.js';
     export * from './compare.js';
     export {parking} from './parking.js';
+    export {parked} from './parked.js';
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
+    export {island,islandGarden} from './roundabout.js';
+    export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
+    export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
@@ -23,6 +27,7 @@ const bundle=await build({
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
     export {garage,makeCar,bmwPaints} from './cars.js';
+    export {terrainShadow} from './car.js';
     export {winter} from './season.js';
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
@@ -39,7 +44,8 @@ const bundle=await build({
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
+  registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
@@ -60,9 +66,9 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 // Text on canvas needs a width before the label can be sized.
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
+const remote=garage.map(({id})=>[id,makeCar(id,{remote:true})]);
 const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
-const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
 // The driving tests below were measured with the original red car.
 car.kind='classic';
 delete globalThis.document;
@@ -281,10 +287,122 @@ test('Special buildings, front gardens and fence collisions',t=>{
   for(const [[a,b],[x,z]] of paths)assert.ok(blocked((a+x)/2,(b+z)/2));
 });
 
+test('Parking bays share three body types, swap detail and stay grounded',()=>{
+  const lot=new Scene(),show=parked(lot),bays=parking.filter(b=>b.used);
+  assert.equal(lot.children.length,bays.length);
+  const models=[new Set(),new Set()];
+  for(const [i,o] of lot.children.entries()){
+    const {x,z}=bays[i];
+    assert.ok(o.isMesh&&o.position.x===x&&o.position.z===z);
+    assert.ok(Math.abs(o.position.y-H(x,z))<.04);
+    for(const [level,offset] of [0,90].entries()){
+      show(x+offset,z);
+      assert.ok(o.visible);
+      assert.equal(o.castShadow,!level);
+      const g=o.geometry;
+      if(models[level].has(g))continue;
+      models[level].add(g);
+      for(const attr of Object.values(g.attributes))assert.ok(attr.array.every(Number.isFinite));
+      assert.equal(g.attributes.surface.count,g.attributes.position.count);
+      assert.ok(g.index.array.every(k=>k<g.attributes.position.count));
+      assert.ok(g.index.count/3<(level?3000:15000));
+    }
+    show(x+300,z);assert.equal(o.visible,false);
+  }
+  assert.deepEqual(models.map(set=>set.size),[3,3]);
+});
+test('Cobblestones follow the road mesh and the flower bed stays inside its kerb',()=>{
+  const ground=roadHeight(),p=[],c=[];
+  const {offset,normals}=islandGarden({p,c},()=>{});
+  assert.equal(p.length,c.length);
+  assert.ok(p.every(Number.isFinite)&&c.every(Number.isFinite));
+  assert.equal(offset+normals.length,p.length);
+  for(let i=0;i<normals.length;i+=3)assert.ok(Math.abs(Math.hypot(normals[i],normals[i+1],normals[i+2])-1)<1e-5);
+  for(let i=0;i<p.length;i+=3){
+    const r=Math.hypot(p[i]-island.x,p[i+2]-island.z);
+    if(i>=offset)assert.ok(r<=island.kerb);
+    else if(r>island.kerb){
+      const gap=p[i+1]-ground(p[i],p[i+2]);
+      assert.ok(r<island.apron&&gap>0&&gap<.05);
+    }
+  }
+});
+test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',()=>{
+  const ground=roadHeight(),p=[],c=[],save={...car};
+  kerbStones({p,c});
+  assert.ok(p.length>0&&p.length%9===0&&p.length===c.length&&c.every(Number.isFinite));
+  assert.ok(onJunction(-480,0,160)&&onJunction(-320,0,160)&&!onJunction(0,0,160));
+  const grit=aggregate();
+  assert.ok(grit.generateMipmaps&&grit.image.data.length===grit.image.width*grit.image.height);
+  grit.dispose();
+  try{
+    spawn(places[0]);
+    const [x,z,yaw]=arms[0],cs=Math.cos(yaw),sn=Math.sin(yaw);
+    assert.ok(surface().r.name==='Vaiņodes iela'&&surface().type===0);
+    assert.ok((car.x-x)*sn-(car.z-z)*cs>1.3);
+    assert.ok(-Math.sin(car.dir)*cs+Math.cos(car.dir)*sn>.96);
+    for(let i=0;i<p.length;i+=3){
+      const gap=p[i+1]-ground(p[i],p[i+2]),dx=p[i]-car.x,dz=p[i+2]-car.z;
+      assert.ok(gap>=-.011&&gap<.13);
+      if(Math.abs(Math.sin(car.dir)*dx-Math.cos(car.dir)*dz)<2.5)
+        assert.ok(Math.abs(Math.cos(car.dir)*dx+Math.sin(car.dir)*dz)>1.05);
+    }
+  }finally{Object.assign(car,save)}
+});
+test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
+  updateTrees(island.x,island.z);
+  const grove=trunks.filter(o=>o.tree.type>=12);
+  assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
+  for(const tree of grove.map(o=>o.tree)){
+    assert.equal(tree.matrix.elements[12],tree.x);
+    assert.equal(tree.matrix.elements[14],tree.z);
+    assert.ok(tree.mesh&&tree.mesh.visible);
+  }
+  for(const m of new Set(grove.map(o=>o.tree.mesh))){
+    const g=m.geometry;
+    for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+    assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+  }
+});
+test('Tyre contact shadows stay on the road across a slope, even with suspension roll',()=>{
+  const ground=roadHeight();
+  for(const [id,{group}] of fleet){
+    const body=group.clone(false);
+    const plane=group.children.find(o=>o.userData.contactShadow).clone();
+    plane.geometry=plane.geometry.clone();body.add(plane);
+    const moveShadow=terrainShadow(body,ground);
+    for(const [x,z,dir] of [[-280,77.5,-1.225],[-292,83,.92],[-311,74,2.4]]){
+      body.position.set(x,H(x,z)+.043,z);
+      body.rotation.set(.028,-dir,.025,'YXZ');
+      moveShadow();body.updateMatrixWorld(true);
+      const p=plane.geometry.attributes.position,version=p.version;
+      assert.ok(p.count>4);
+      for(let j=0;j<p.count;j++){
+        const q=body.position.clone().fromBufferAttribute(p,j).applyMatrix4(plane.matrixWorld);
+        const gap=q.y-ground(q.x,q.z);
+        assert.ok(gap>.004&&gap<.037,id+' gap '+gap);
+      }
+      moveShadow();assert.equal(p.version,version);
+    }
+    plane.geometry.dispose();
+  }
+});
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,7);
+  assert.equal(views.length,8);
+  const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
+  assert.ok(gate>=0);
+  const query=new URL(comparisonLink(gate)).searchParams;
+  assert.equal(query.get('viewpoint'),'56.4386252,21.5835888');
+  assert.equal(query.get('heading'),'259');
+  assert.equal(query.get('pitch'),'3');
+  const [eyeX,eyeZ]=comparisonCamera(gate);
+  assert.ok(closest(eyeX,eyeZ).d<.01);
+  assert.ok(views[gate][4].includes('!1s'+query.get('pano')+'!'));
   assert.throws(()=>mapsLink(0,NaN,0),RangeError);
   for(const [i,[name,x,z,head,embed]] of views.entries()){
+    const camera=comparisonCamera(i);
+    assert.ok(camera.every(Number.isFinite)&&camera[4]>0);
+    assert.ok(Math.hypot(camera[0]-x,camera[1]-z)<2);
     assert.ok(embed.startsWith('https://www.google.com/maps/embed?pb='));
     const url=new URL(mapsLink(x,z,head));
     const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number);
@@ -344,6 +462,39 @@ test('Every car in the garage is a finite, light enough model that turns its whe
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
   }
+});
+test('Golf and PR-1905 headlights, brake lights and reversing lights switch independently',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    for(const id of ['golf','classic']){
+      const phone=makeCar(id,{phone:true});
+      const [full,peer]=[fleet,remote].map(list=>list.find(([kind])=>kind===id)[1]);
+      assert.ok(full.street&&!phone.street&&!peer.street);
+      for(const model of [full,phone,peer]){
+        let lamps;
+        const emitters=new Map();
+        model.group.traverse(({material:m,geometry:g})=>{
+          if(!m)return;
+          if(m.emissive)emitters.set(m.emissive.getHex(),m);
+          if(!g.attributes.bulb)return;
+          const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <opaque_fragment>'};
+          m.onBeforeCompile(shader);
+          lamps=shader.uniforms.golfLights.value;
+          assert.equal(g.attributes.bulb.count,g.attributes.position.count);
+          assert.ok(g.attributes.bulb.array.every(Number.isFinite));
+        });
+        function state(brake=false,beam=0,speed=0){
+          model.update(0,speed,0,brake,false,0,beam);
+          return id==='golf'?lamps.toArray():[0xff170e,0xffefd0,0xfff9ea].map(c=>emitters.get(c).emissiveIntensity);
+        }
+        const rest=state(),brake=state(true),beam=state(false,1),reverse=state(false,0,-1);
+        assert.ok(brake[0]>rest[0]&&beam[1]>rest[1]&&reverse[2]>rest[2]);
+        assert.equal(brake[1],rest[1]);assert.equal(brake[2],rest[2]);assert.equal(reverse[0],rest[0]);
+        assert.deepEqual(state(),rest);
+      }
+      phone.dispose();
+    }
+  }finally{delete globalThis.document}
 });
 test('The facelift has independent paint, baked shading and working lamps on both BMW models',()=>{
   const full=fleet.find(([id])=>id==='bmw')[1];
@@ -580,6 +731,17 @@ test('Zviedru vārti can be driven through but their piers are solid',()=>{
   const at=(u,v)=>[x+u*c+v*s,z-u*s+v*c];
   for(let v=1;v>=-11;v-=.25)assert.ok(!blocked(...at(0,v),.88,false,false),'driveway '+v);
   for(const u of [-3,3])assert.ok(blocked(...at(u,-5),.88));
+  // Check the rendered geometry as well as the map collision cut-out.
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    const gate=landmark(627762242,town.buildings.find(b=>b.i===627762242).measure);
+    const geo=gate.children[0].geometry,p=geo.attributes.position;
+    for(const attr of Object.values(geo.attributes))assert.ok(attr.array.every(Number.isFinite));
+    for(let i=0;i<p.count;i++){
+      if(Math.abs(p.getX(i))<1.6&&p.getZ(i)>-10.4&&p.getZ(i)<.6)assert.ok(p.getY(i)>2.35);
+    }
+    geo.dispose();
+  }finally{delete globalThis.document}
 });
 const distance=([x,z])=>Math.hypot(car.x-x,car.z-z);
 
@@ -998,6 +1160,12 @@ test('Street lamps light the road, and a felled one goes out',()=>{
   assert.equal(tendLamps(),false,'nothing to do by day');
   setHour(23);assert.equal(tendLamps(),true);assert.equal(tendLamps(),false);
   const lit=lampHeads.filter(l=>lampLight(l.x,l.z)>.5).length;assert.equal(lit,lampHeads.length);
+  const roundabout=lampHeads.filter(l=>Math.hypot(l.o.x-island.x,l.o.z-island.z)<26&&l.o.kind==='lamp');
+  assert.equal(roundabout.length,5);
+  for(const {o,x,z} of roundabout){
+    const q=closest(o.x,o.z,true);
+    assert.ok(q.d>q.s.r.w/2&&lampLight(x,z)>.5);
+  }
   const lone=lampHeads.reduce((best,l)=>{const d=Math.min(...lampHeads.map(o=>o===l?1e9:Math.hypot(o.x-l.x,o.z-l.z)));return d>best[0]?[d,l]:best},[0,null])[1];
   const before=lampLight(lone.x,lone.z);
   lone.o.down=true;assert.equal(tendLamps(),true);assert.ok(lampLight(lone.x,lone.z)<before*.3);
