@@ -4,8 +4,8 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './wheel.js';export * from './gearbox.js';export * from './dynamics.js';export {specs} from './specs.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
-const {wheel,gearbox,move,fits,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ export * from './wheel.js';export * from './ffb.js';export * from './feel.js';export * from './gearbox.js';export * from './dynamics.js';export {specs} from './specs.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
+const {ffb,feel,MOST,wheel,gearbox,move,fits,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const device=(id,axes,buttons=32)=>({id,index:0,connected:true,mapping:'',axes:[...axes],buttons:Array.from({length:buttons},()=>({pressed:false,value:0}))});
 const push=(p,i,v=1)=>{p.buttons[i]={pressed:!!v,value:v}},near=(a,b,e=.05)=>assert.ok(Math.abs(a-b)<=e,a+' is not '+b);
 /** A base with pedals on it as a wheel reports them, all 0 until it is touched, and a separate shifter. */
@@ -97,4 +97,77 @@ test('The wheel sets the angle of the front wheels directly',()=>{
 });
 test('Rolling back from a bump, first gear still takes the car forward',()=>{
  for(const k in specs){const c=fresh();c.speed=-3;go(c,k,{forward:1,gear:1},3);assert.ok(c.speed>1&&!c.engine.free,k+' '+c.speed)}
+});
+// --- force feedback: a pretend HID wheel that understands the reports it is sent
+const u=n=>0x0f0000|n,field=(usages,size,min,max,o={})=>({usages:[].concat(usages),isRange:false,isArray:false,isConstant:false,reportSize:size,reportCount:1,logicalMinimum:min,logicalMaximum:max,unitExponent:0,unitFactorTimeExponent:0,...o});
+const pick=(usages,o={})=>field(usages,8,1,usages.length,{isArray:true,...o}),pad=n=>({usages:[],isConstant:true,reportSize:n,reportCount:1,logicalMinimum:0,logicalMaximum:0}),report=(reportId,...items)=>({reportId,items});
+const types=[0x26,0x27,0x30,0x31,0x32,0x33,0x34,0x40,0x41,0x42,0x43].map(u);
+/** As Windows shows it: one collection, no names of reports, lists back to front. */
+function hidWheel({way=1,free=true,signed=true}={}){
+ const log=[],listeners={};let axis=0,level=0,running=false;
+ const d={vendorId:0x346e,productId:5,opened:false,log,get axis(){return axis},get level(){return level},get running(){return running},
+  collections:[{usagePage:1,usage:4,children:[],inputReports:[],outputReports:[
+   report(1,field(u(0x22),8,1,40),pick(types.toReversed()),field(u(0x50),16,0,32767,{unitExponent:-3,unitFactorTimeExponent:1}),field(u(0x53),16,0,32767),field(u(0x54),8,0,255),field(u(0x52),8,1,8),
+    field(0x010030,1,0,1),field(0x010031,1,0,1),field(u(0x56),1,0,1),pad(5),field(0x0a0001,16,0,35999),field(0x0a0002,16,0,35999)),
+   report(4,field(u(0x22),8,1,40),field(u(0x70),16,0,32767),field(u(0x6f),16,-32767,32767),field(u(0x71),16,0,35999),field(u(0x72),16,0,32767)),
+   report(5,field(u(0x22),8,1,40),field(u(0x70),16,signed?-32767:0,32767)),
+   report(10,field(u(0x22),8,1,40),pick([0x7b,0x7a,0x79].map(u)),field(u(0x7c),8,0,255)),
+   report(11,field(u(0x22),8,1,40)),report(12,pick([0x9c,0x9b,0x9a,0x99,0x98,0x97].map(u))),report(13,field(u(0x7e),8,0,255))],
+   featureReports:[report(17,pick(types),field(0x01003b,16,0,511)),report(18,field(u(0x22),8,1,40),pick([0x8e,0x8d,0x8c].map(u)),field(u(0xac),16,0,65535))]}],
+  async open(){d.opened=true},async close(){d.opened=false},
+  async sendReport(id,data){
+   log.push([id,...data]);
+   if(id===5)level=new DataView(data.buffer).getInt16(1,true)/32767;
+   if(id===10)running=data[1]===1;if(id===12&&(data[0]===3||data[0]===4))running=false;
+   if(id===5||id===10){if(running&&free)axis+=level*way*.2}
+  },
+  async sendFeatureReport(id,data){log.push([id,...data])},
+  async receiveFeatureReport(id){return new DataView(Uint8Array.of(id,3,1,0,1).buffer)}};
+ const hid={addEventListener:(n,f)=>listeners[n]=f,requestDevice:async()=>[d],getDevices:async()=>[d],unplug:()=>listeners.disconnect({device:d})};
+ return {d,hid};
+}
+const soon=()=>new Promise(r=>setTimeout(r,5)),quick=async()=>{};
+test('Force feedback starts a constant force that ends by itself, and finds out which way it pushes',async()=>{
+ for(const way of [1,-1]){
+  const {d,hid}=hidWheel({way});let text=null;const f=ffb({hid,turned:()=>d.axis,save:t=>text=t,wait:quick});
+  await f.connect();assert.equal(f.state,'on');assert.equal(f.way,way);
+  assert.deepEqual(d.log.filter(l=>l[0]===12).map(l=>l[1]),[4,3,1],'reset, stop all, enable: by place in the standard list');
+  assert.deepEqual(d.log.find(l=>l[0]===17).slice(0,2),[17,1],'a constant force');
+  const e=d.log.find(l=>l[0]===1);assert.equal(e[1],3,'the block the wheel gave');assert.equal(e[2],1);assert.equal(e[3]|e[4]<<8,2000,'two seconds at most');
+  assert.equal(e[7],255,'gain');assert.equal(e[9],4,'direction is given');near(e[10]|e[11]<<8,9000,2);
+  assert.ok(!d.running&&d.level===0,'quiet after the check');
+  f.push(1000,.5);await soon();assert.ok(d.running);near(d.level,.5*.4*way,.001);
+  const n=d.log.length;f.push(1016,.5);await soon();assert.equal(d.log.length,n,'nothing new, nothing sent');
+  f.push(1900,.5);await soon();assert.deepEqual(d.log.at(-1).slice(0,3),[10,3,1],'started again before it ends');
+  f.push(1916,9);await soon();near(Math.abs(d.level),.4,.001);f.push(1932,NaN);await soon();assert.equal(d.level,0);
+  f.push(1948,1);await soon();f.rest();await soon();assert.ok(!d.running&&d.level===0,'lets go');
+  const g=ffb({hid,turned:()=>d.axis,saved:text,wait:quick}),before=d.axis;await g.resume();assert.equal(g.state,'on');assert.equal(d.axis,before,'no push the second time');
+  hid.unplug();assert.equal(g.state,'off');g.push(1,1);g.rest();
+ }
+});
+test('Without a known direction, a wheel or a suitable device there is no force',async()=>{
+ const run=async(o,turned)=>{const {d,hid}=hidWheel(o),f=ffb({hid,turned:turned||(()=>d.axis),wait:quick});await f.connect();f.push(1,1);await soon();return [f.state,d.running]};
+ assert.deepEqual(await run({free:false}),['still',false]);
+ assert.deepEqual(await run({},()=>null),['wheel',false]);
+ assert.deepEqual(await run({signed:false}),['unsupported',false]);
+ const f=ffb({hid:undefined});assert.equal(f.state,'none');await f.connect();f.push(1,1);f.rest();
+});
+test('A wheel let go comes to rest in every car at every speed',()=>{
+ for(const kind in specs)for(const kmh of [30,60,100,150,200])for(const hands of [0,.06]){
+  const c=fresh(),hand=feel(),late=[];let at=.12*Math.min(1,(70/kmh)**2),om=0,most=0;
+  for(let t=0;t<8;t+=.01){
+   c.speed=kmh/3.6;move(c,.01,{wheel:at,forward:.3,gear:kmh>90?5:kmh>50?3:2},0,0,specs[kind]);late.push(hand.step(.01,c,at)*MOST);const f=late.length>4?late.shift():0;
+   // A 3.9 Nm base with 450 degrees to each side.
+   for(let k=0;k<10;k++){om+=(f*3.9-om*(.02+hands))/.013*.001;const rub=.006;om=Math.abs(om)<rub?0:om-Math.sign(om)*rub;at=Math.max(-1,Math.min(1,at+om*.001/7.85))}
+   if(t>6)most=Math.max(most,Math.abs(at));
+  }
+  assert.ok(most<.07,kind+' '+kmh+' km/h, '+(most*450).toFixed()+' degrees');
+ }
+});
+test('The wheel pulls straight in a bend, goes light past the grip and shakes on gravel',()=>{
+ const at=(af,o={})=>{const h=feel(),c={speed:20,turn:0,engine:{},phys:{peak:.12,af},...o};let f;for(let i=0;i<100;i++)f=h.step(.01,c,0);return f};
+ assert.ok(at(-.1)<-.5&&at(.1)>.5);assert.ok(Math.abs(at(-.6))<Math.abs(at(-.15))*.7);
+ const shake=type=>{const h=feel(),c={speed:20,turn:0,engine:{},phys:{peak:.12,af:0}};let m=0;for(let i=0;i<300;i++){const f=h.step(.01,c,0,type);if(i>100)m=Math.max(m,Math.abs(f))}return m};
+ assert.ok(shake(1)>4*shake(0)&&shake(0)<.02);
+ const h=feel(),c={speed:0,turn:0};for(let i=0;i<100;i++)h.step(.01,c,0);assert.ok(Math.abs(h.step(.01,c,0,0,9))>.4,'a knock');
 });

@@ -1,8 +1,13 @@
 // The panel where the player shows the game a steering wheel, pedals and a shifter.
+import {MOST} from './ffb.js';
 const $=id=>document.getElementById(id);
+const says={none:'Spēku stūrē var dot tikai Chrome un Edge pārlūkā datorā.',off:'Stūre pretosies līkumos, kļūs viegla, kad riepas slīd, un kratīsies uz grants. Atlaid stūri: ieslēdzot tā nedaudz pakustēsies.',
+ busy:'Atlaid stūri, tā tūlīt pakustēsies…',on:'Ieslēgts.',wheel:'Vispirms iestati stūri: spied “Iestatīt visu pēc kārtas” un pagriez to.',
+ unsupported:'Šī stūre pārlūkam spēku neatbalsta.',still:'Stūre nepakustējās. Atlaid to pavisam, pārbaudi, vai tai ir strāva, un mēģini vēlreiz.',
+ failed:'Neizdevās. Aizver citas spēles, atvieno un pievieno stūri un mēģini vēlreiz.'};
 const order=['steer','gas','brake','clutch','up','down','g1','g2','g3','g4','g5','g6','g7','r','hand'];
 /** `ready` is called when the parts have been shown one after another. */
-export function wheelSetup(wheel,ready){
+export function wheelSetup(wheel,ready,force){
  let queue=[],bars=[];
  const make=(tag,text='',to)=>{const e=document.createElement(tag);e.textContent=text;to?.append(e);return e};
  function next(){
@@ -25,6 +30,14 @@ export function wheelSetup(wheel,ready){
   }
   $('wheelForget').hidden=!wheel.actions.some(a=>wheel.bound(a.id));
  }
+ function feelIt(){
+  const s=force.state,on=s==='on';
+  $('forceSay').textContent=says[s];$('forceRow').hidden=!on;$('forceGo').hidden=s==='none';$('forceGo').disabled=s==='busy';
+  $('forceGo').textContent=on?'Izslēgt':'Ieslēgt spēku';
+  const v=Math.round(force.strength/MOST*20)*5;$('forceLevel').value=v;$('forceShown').textContent=v+' %';
+ }
+ $('forceGo').onclick=()=>force.state==='on'?force.off():force.connect();
+ $('forceLevel').oninput=e=>{force.strength=e.target.value/100*MOST;feelIt()};
  $('wheelStart').onclick=()=>{queue=[...order];next()};
  $('teachSkip').onclick=()=>{
   // Without a first gear there is no H-pattern shifter.
@@ -34,7 +47,8 @@ export function wheelSetup(wheel,ready){
  $('teachStop').onclick=()=>{queue=[];wheel.cancel();show()};
  $('wheelForget').onclick=()=>{wheel.forget();show()};
  return {
-  open(){queue=[];wheel.cancel();show()},
+  force:feelIt,
+  open(){queue=[];wheel.cancel();show();feelIt()},
   close(){queue=[];wheel.cancel()},
   /** One frame with the panel open. */
   paint(){

@@ -33,6 +33,7 @@ body.pad #touch{display:none}
 #wheel small{display:block;margin-top:14px;line-height:1.5;color:#c3d3db}
 #wheelStart,#wheelForget{width:100%;min-height:46px;font-weight:600;margin-bottom:12px}
 #wheelForget{margin:12px 0 0}
+#wheelForce{padding:12px 14px;margin-bottom:12px;border-radius:12px;background:#ffffff0d}#wheel #wheelForce p{margin:4px 0 10px;font-size:14px;line-height:1.45}#forceRow{display:block;margin-bottom:10px}#forceRow[hidden]{display:none}#forceRow input{display:block;width:100%;margin-top:8px;accent-color:var(--gold)}#forceGo{width:100%;min-height:44px;font-weight:600}
 #wheelParts button{width:100%;grid-template-columns:1fr auto;align-items:center;padding:9px 14px}
 #wheelParts b{font-size:15px}
 #wheelParts i{grid-column:1/3;display:none;height:5px;width:100%;margin-top:5px;border-radius:3px;background:#ffffff1f;overflow:hidden}

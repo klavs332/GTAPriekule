@@ -15,6 +15,8 @@ import {setupInstall} from './install.js';
 import {gamepad,labels} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
+import {ffb} from './ffb.js';
+import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
 import {specs} from './specs.js';
 import {padMenu} from './pad-menu.js';
@@ -98,7 +100,10 @@ async function run(){
  const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
- const setup=wheelSetup(rig,()=>{if(rig.shifts&&!box.manual)shifting()});
+ const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),changed:()=>setup.force()}),hands=feel();
+ const setup=wheelSetup(rig,()=>{if(rig.shifts&&!box.manual)shifting()},force);
+ addEventListener('pagehide',()=>force.rest());force.resume();
+ function letGo(){hands.rest();force.rest()}
  let shift=0;
  function showBox(){$('gearMode').textContent='Pārnesumkārba: '+(box.manual?'manuālā':'automātiskā');document.body.classList.toggle('manual',box.manual)}
  function shifting(){box.set(!box.manual);showBox();notify(box.manual?'Manuālā pārnesumkārba: Q augstāk, Z zemāk':'Automātiskā pārnesumkārba')}
@@ -533,8 +538,8 @@ async function run(){
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('focus',()=>{away=false});
- window.addEventListener('blur',()=>{away=true;release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!loading)panel('menu')});
+ window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
  const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
  window.addEventListener('resize',fit);
@@ -548,6 +553,7 @@ async function run(){
  const down=(a,b)=>keys.has(a)||keys.has(b);
  function frame(now){
    readPad(now);
+   if(paused||away||!rig.on)letGo();
    if(paused){requestAnimationFrame(frame);return}
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
    lastPaint=now;
@@ -566,9 +572,10 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    });
+   if(rig.on&&!away)force.push(now,mode.held||mode.parked?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
    if(hit>1.4||material){
-     const force=Math.max(hit/18,material?.38:0);
-     sound.bump(force,material);if(!calm)pad.rumble(force);
+     const hard=Math.max(hit/18,material?.38:0);
+     sound.bump(hard,material);if(!calm)pad.rumble(hard);
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}

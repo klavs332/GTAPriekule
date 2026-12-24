@@ -77,6 +77,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // speed. In a slide the castor turns the front wheels to where the car goes.
  const mu0=T.grip*ground.mu,peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
  const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
+ p.peak=peakF; // for the force in a real wheel
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  const loose=Math.sign(slipping)*Math.max(0,Math.abs(slipping)-.055);
  const caught=clamp(loose*(turn?spec.steering.castorHeld:spec.steering.castor),-.6,.6);

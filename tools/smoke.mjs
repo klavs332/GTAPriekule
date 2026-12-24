@@ -8,6 +8,17 @@ let captured;
 if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 window.requestAnimationFrame=f=>{captured=f;return 1};
+// For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
+const ffbWheel={level:0,running:false,sent:0};
+if(location.hash==='#sture'){
+ const u=n=>0x0f0000|n,item=(usages,reportSize,logicalMinimum,logicalMaximum,isArray=false)=>({usages:[].concat(usages),isArray,isRange:false,isConstant:false,reportSize,reportCount:1,logicalMinimum,logicalMaximum,unitExponent:0,unitFactorTimeExponent:0});
+ const block=item(u(0x22),8,1,40),dev={vendorId:0x346e,productId:5,opened:false,async open(){this.opened=true},async close(){this.opened=false},collections:[{usagePage:1,usage:4,children:[],
+  outputReports:[{reportId:1,items:[block,item([u(0x26),u(0x40)],8,1,2,true),item(u(0x50),16,0,32767),item(u(0x54),8,0,255)]},{reportId:5,items:[block,item(u(0x70),16,-32767,32767)]},{reportId:10,items:[block,item([u(0x79),u(0x7a),u(0x7b)],8,1,3,true),item(u(0x7c),8,0,255)]},{reportId:12,items:[item([u(0x97),u(0x99),u(0x9a)],8,1,3,true)]}],
+  featureReports:[{reportId:17,items:[item([u(0x26),u(0x40)],8,1,2,true)]},{reportId:18,items:[block,item([u(0x8c),u(0x8d),u(0x8e)],8,1,3,true)]}]}],
+  async sendReport(id,data){const w=ffbWheel;w.sent++;if(id===5)w.level=new DataView(data.buffer).getInt16(1,true)/32767;if(id===10)w.running=data[1]===1;if((id===5||id===10)&&w.running)w.turn?.(w.level)},
+  async sendFeatureReport(){},async receiveFeatureReport(id){return new DataView(Uint8Array.of(id,1,1).buffer)}};
+ Object.defineProperty(navigator,'hid',{value:{addEventListener(){},getDevices:async()=>[],requestDevice:async()=>[dev]}});
+}
 const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
 const release=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
 const press=code=>{key(code);release(code)};
@@ -156,13 +167,27 @@ function test(){
      check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
      check(!el('wheelList').hidden&&text('gearMode').includes('manuālā')&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
      base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
-     press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
+     check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
      push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
      push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
      press('Escape');press('KeyR');run(3);press('KeyZ');run(1);press('KeyZ');key('KeyW');run(50);release('KeyW');check(text('gear')==='R'&&Number(text('speed'))>1,'reverse with the keys '+text('gear')+text('speed'));
      press('KeyY');run(2);key('KeyW');run(50);release('KeyW');check(text('gear')!=='R'&&text('gearMode').includes('automātiskā'),'automatic again');
-     finish('PASSED');return;
+     // The force: found out by a small push, there in a bend and gone in the pause.
+     (async()=>{
+      const later=ms=>new Promise(r=>setTimeout(r,ms)),w=ffbWheel;plugged=true;base.axes=[0,0,-1,0,0,-1];run(3);press('KeyR');run(3);
+      press('Escape');el('goWheel').click();axis(0,.02);axis(0,0);w.turn=v=>base.axes[0]-=v*.2;el('forceGo').click();
+      for(let i=0;i<100&&text('forceGo')!=='Izslēgt';i++)await later(50);
+      check(text('forceSay')==='Ieslēgts.'&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
+      check(w.level===0&&!w.running,'quiet in the panel');w.turn=null;base.axes[0]=0;
+      press('Escape');if(!el('overlay').hidden)press('Escape');check(el('overlay').hidden,'drives');
+      const roll=async n=>{for(let i=0;i<n;i++){run(1);await 0;await 0;await 0;await 0;await 0;await 0}};
+      base.axes[2]=1;await roll(60);base.axes[0]=.2;await roll(8);check(Number(text('speed'))>10&&w.running&&w.level>.02,'pulls back in a right bend, way -1: '+[text('speed'),w.level,w.running]);
+      press('Escape');run(1);await later(20);check(w.level===0&&!w.running,'no force in the pause');
+      const n=w.sent;run(20);await later(20);check(w.sent===n,'silent in the pause');
+      finish('PASSED');
+     })().catch(err=>finish(err.stack));
+     return;
    }
    if(mode!=='test')return;
    check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
