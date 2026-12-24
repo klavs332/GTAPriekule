@@ -583,7 +583,7 @@ const track=places[6];
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic','xc60','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -594,10 +594,61 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       triangles+=(o.geometry.index?.count??p.count)/3;meshes++;
     });
     t.diagnostic(id+' '+Math.round(triangles)+' triangles, '+meshes+' meshes');
-    assert.ok(triangles>3000&&triangles<140000,id);
+    // The supplied bodies and the working dashboard are never drawn together.
+    const approved={xc60:132726,cls500:142552,t5:123285}[id];
+    if(approved){
+      let exterior=0;
+      model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
+      assert.equal(exterior,approved+2,id+' body and shadow');
+      assert.ok(triangles-exterior<50000,id+' dashboard');
+    }else assert.ok(triangles>3000&&triangles<140000,id);
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
   }
+});
+test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo on both graphics levels',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    for(const [id,lite] of [['xc60',46468],['cls500',51459],['t5',53952]]){
+      const phone=makeCar(id,{phone:true}),spec=specs[id];
+      for(const model of [fleet.find(([k])=>k===id)[1],phone,remote.find(([k])=>k===id)[1]]){
+        const {group,chassis,axles,track}=model,get=name=>group.getObjectByName(name);
+        assert.ok(Math.abs(axles[1]-axles[0]-spec.mass.length)<1e-6);
+        assert.equal(track*2,spec.mass.track);
+        const [front,rear]=['Wheel_FL','Wheel_RL'].map(get);
+        assert.deepEqual(front.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
+        assert.deepEqual(rear.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
+        model.update(0,0,0,false,false,0,.1);
+        const lamp=get('lamp').material,tail=get('tail').material,reverse=get('facet').material;
+        assert.equal(lamp.emissiveIntensity+tail.emissiveIntensity+reverse.emissiveIntensity,0);
+        if(model===phone){
+          let n=0;group.traverseVisible(o=>{if(o.geometry)n+=o.geometry.index.count/3});
+          assert.equal(n,lite+2);
+        }
+        const x=front.rotation.x,z=rear.rotation.x;
+        model.update(.01,10,.23,true,false,4,1.7);
+        assert.equal(front.rotation.y,-.23);assert.equal(rear.rotation.y,0);
+        assert.ok(Math.abs((x-front.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.14:.10))<1e-6);
+        assert.ok(Math.abs((z-rear.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.10:.14))<1e-6);
+        assert.ok(lamp.emissiveIntensity>1&&tail.emissiveIntensity>1&&!reverse.emissiveIntensity);
+        model.update(0,-2,0,false,false);
+        assert.ok(reverse.emissiveIntensity>1&&!lamp.emissiveIntensity&&!tail.emissiveIntensity);
+        if(id==='t5'){
+          assert.equal(group.userData.cabExtension,.30);
+          assert.deepEqual(axles,[-1.725,1.975]);
+          assert.ok(chassis.getObjectByName('Cargo'));
+          assert.match(group.userData.cabSource,/Merc_TV/);
+          assert.equal(model.paint.getHexString(),'e8e9e9');
+        }
+        if(model.connectMirrors){
+          model.update(0,0,0,false,true);
+          assert.ok(!get('Body').parent.visible);
+          model.update(0,0,0,false,false);
+        }
+      }
+      phone.dispose();
+    }
+  }finally{delete globalThis.document}
 });
 test('Golf and PR-1905 headlights, brake lights and reversing lights switch independently',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
@@ -731,7 +782,7 @@ test('Cars of other players are light and need no dashboard',t=>{
     model.update(.02,12,.3,true,false,0,1);model.dispose();
   }
 });
-// The BMW and the Golf on a level road without the town, with frames of any length.
+// A level road without the town, with frames of any length.
 function rig(kind,{fps=60,type=0,snow=false}={}){
   const c={x:0,z:0,dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},clock=simulationClock();
   let now=0;clock.tick(0,()=>{});
@@ -754,6 +805,22 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse',()=>{
+  assert.equal(specs.cls500.engine.fuel,'petrol');
+  assert.equal(specs.cls500.engine.cylinders,8);
+  assert.equal(specs.cls500.engine.displacement,4.966);
+  for(const snow of [false,true])for(const kind of ['xc60','cls500','t5']){
+    const r=rig(kind,{snow}),{c}=r,spec=specs[kind];
+    assert.ok(Math.abs(spec.mass.a+spec.mass.b-spec.mass.length)<1e-6);
+    r.run('w',(c,t)=>c.engine.gear>0||t>=15);
+    assert.ok(c.speed>7&&c.engine.gear>0,kind);
+    if(kind==='cls500')assert.equal(c.engine.boost,0);
+    else assert.ok(c.engine.boost>0);
+    r.run('d',.25);assert.ok(c.dir>0);
+    r.run('s',(c,t)=>c.speed<0||t>15);r.run('s',1);
+    assert.ok(c.engine.gear===-1&&c.speed<-.5,kind);
+  }
+});
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
   const goal={golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[230,240],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
@@ -1054,10 +1121,26 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
   assert.fail('No station wall collision');
 });
 
+test('Both ends of the loaded T5 stop at the wall, including the extended rear',()=>{
+  const station=town.buildings.find(b=>b.i===198035673);
+  const [a,b]=station.p.slice(1,3),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  const dir=Math.atan2(station.x-x,z-station.z);
+  for(const back of [false,true]){
+    const c={...car,kind:'t5',phys:null,spec:null,x:x-5*Math.sin(dir),z:z+5*Math.cos(dir),
+      dir:dir+(back?Math.PI:0),speed:back?-3:3,steer:0,turn:0,slip:0};
+    let hit=0;
+    for(let i=0;i<200&&!hit;i++)hit=drive(.01,{...idle,back,forward:!back},0,false,c);
+    const gap=Math.hypot(c.x-x,c.z-z);
+    assert.ok(hit>0&&Math.abs(gap-(back?3.14:2.64))<.12,'gap '+gap);
+  }
+});
+
 // Project onto the current route segment, then walk ahead along the actual
 // bends. Steering and throttle are ordinary key presses at each physics tick.
 // The red car turns tighter than tyres allow. The others brake for the hairpin.
 function pilot() {
+  // Give the long double cab time to turn through the hairpin.
+  const pace=car.kind==='classic'?10:car.kind==='t5'?7:9;
   const segments=route.slice(1).map(([x,z],i)=>{
     const [a,b]=route[i], length=Math.hypot(x-a,z-b);
     return {x:a,z:b,dx:(x-a)/length,dz:(z-b)/length,length};
@@ -1075,11 +1158,11 @@ function pilot() {
     }
     const x=s.x+s.dx*lead, z=s.z+s.dz*lead;
     const error=wrap(Math.atan2(x-car.x,car.z-z)-car.dir);
-    return {forward:car.speed<(car.kind==='classic'?10:9),left:error<-.035,right:error>.035};
+    return {forward:car.speed<pace,left:error<-.035,right:error>.035};
   };
 }
 
-for(const kind of ['classic','bmw','golf'])test('Līgo lap passes each checkpoint in order and crosses the finish: '+kind,t=>{
+for(const kind of ['classic',...Object.keys(specs)])test('Līgo lap passes each checkpoint in order and crosses the finish: '+kind,t=>{
   t.after(()=>car.kind='classic');car.kind=kind;
   spawn(track);
   assert.deepEqual(route[0],route.at(-1));
@@ -1286,6 +1369,8 @@ test('The clock turns day into night and back',()=>{
   const pose={x:1,y:2,z:3,dir:0,pitch:0};
   setHour(22);beams([pose,{...pose,on:false},pose,pose,pose]);assert.equal(state[1],3);
   assert.ok(Math.abs(state[14]-.85)<1e-5&&state[18]===-1,'the beam starts at the nose and points ahead');
+  beams([{...pose,kind:'t5'}]);
+  assert.ok(Math.abs(state[13]-2.96)<1e-5&&Math.abs(state[14]-.72)<1e-5&&Math.abs(state[19]-.77)<1e-5);
   assert.ok(state.every(Number.isFinite)&&!Number.isNaN(state[0]));
   setHour(13);beams([pose]);assert.equal(state[1],0,'no beams by day');
 });
@@ -1365,7 +1450,7 @@ for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725]])
 test(`${name}: a touring of the right size, for opponents only`,t=>{
-  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,3);assert.equal(model.group.name,name);
+  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,6);assert.equal(model.group.name,name);
   let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();
   model.group.updateMatrixWorld(true);
   model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;

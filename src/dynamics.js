@@ -1,5 +1,5 @@
 import {clamp} from './height.js';
-// How the BMW and the Golf drive: engine, turbo, clutch, gearbox, tyres and body.
+// Engine, turbo, clutch, gearbox, tyres and body for the cars in specs.js.
 // Nothing here knows a target time or speed. Those follow from the spec files.
 // u and w are the forward and rightward speed of the centre of mass, r the yaw
 // rate; positive steering and yaw turn right.
@@ -119,10 +119,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const launching=e.gear<1&&line<E.launch[0];
   const pull=p.fuel||e.shift?0:p.throttle*p.ease*(launching?clamp((E.launch[1]+450-e.rpm)/400,.3,1):1);
   // --- turbo: exhaust flow spins it up, slowly at low engine speed
-  const goal=pull*curve(E.boost,e.rpm),lag=goal>e.boost?curve(E.spool,e.rpm)*(e.boost>.35?.7:1):p.fuel||e.shift?E.coast:.24;
-  e.boost+=(goal-e.boost)*(1-Math.exp(-s/lag));
-  // Smoke limit: without boost there is air for only part of the torque.
-  const air=E.breathe+(1-E.breathe)*Math.min(1,e.boost/Math.max(.05,curve(E.boost,e.rpm)));
+  let air=1;
+  if(E.spool){
+   const fullBoost=curve(E.boost,e.rpm),goal=pull*fullBoost;
+   const lag=goal>e.boost?curve(E.spool,e.rpm)*(e.boost>.35?.7:1):p.fuel||e.shift?E.coast:.24;
+   e.boost+=(goal-e.boost)*(1-Math.exp(-s/lag));
+   // Smoke limit: without boost there is air for only part of the torque.
+   air=E.breathe+(1-E.breathe)*Math.min(1,e.boost/Math.max(.05,fullBoost));
+  }
   const made=pull*curve(E.torque,e.rpm)*air,loss=(E.friction[0]+E.friction[1]*e.rpm/1000)*(1-pull);
   e.load=pull*air;
   // Idle governor, also what keeps the engine alive while the clutch bites.

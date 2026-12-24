@@ -1,9 +1,6 @@
-import {bmw} from './spec-bmw.js';
-import {golf} from './spec-golf.js';
+import {specs} from './specs.js';
 import {EngineVoice,SimClock,straight,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
-// The BMW and the Golf have their own engine voices, see engine-sound.js.
-const specs = {bmw, golf};
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
 const ratios = [418, 265, 181, 133, 103]; // Wheel speed in m/s to crank rpm.
@@ -170,7 +167,7 @@ export class Sound {
     this.fade();
   }
 
-  /** `car` is the car from town.js; the BMW and the Golf bring car.engine along. */
+  /** All cars except the red coupe supply their engine state from dynamics.js. */
   update(dt, car, slip, dirt, paused) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;

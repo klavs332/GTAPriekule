@@ -28,11 +28,9 @@ import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
 import {shops as lots,lotAt} from './places.js';
-import {bmw} from './spec-bmw.js';
-import {golf} from './spec-golf.js';
-// Cars with a full driving model. The red one keeps the simple original.
-export const specs={bmw,golf};
-export {town,H};
+import {specs} from './specs.js';
+import {dimensions} from './vehicle-dimensions.js';
+export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
@@ -273,6 +271,13 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true){
  }
  return false;
 }
+export function carBlocked(x,z,dir,kind,includeMoving=true){
+ const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
+ for(const d of size?.offsets??[-1.12,0,1.12]){
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving))return true;
+ }
+ return false;
+}
 export const places=[
  {name:'Zviedru vārti',x:-320.17,z:81.97,start:[-280.4,79.05],dir:-1.225},
  {name:'Luterāņu baznīca',x:-188,z:-284.41,start:[-258.4,-304.64],dir:1.745},
@@ -305,7 +310,7 @@ export function addressStart(name){
      if(closest(x,z).s?.r!==s.r||blocked(x,z,2))continue;
      const dir=s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
      const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
-     if([-1.12,0,1.12].some(d=>blocked(u+d*Math.sin(dir),v-d*Math.cos(dir))))continue;
+     if(carBlocked(u,v,dir,car.kind))continue;
      return {x,z,dir,name};
    }
  }
@@ -329,7 +334,7 @@ export function spawn(place,head){
  if(!q.s.r.one && q.s.r.w>=5 && q.s.r.k!=='raceway'){
   x+=Math.cos(dir)*q.s.r.w*.21;z+=Math.sin(dir)*q.s.r.w*.21;
  }
- if(blocked(x,z,1.8)){x=q.x;z=q.z}
+ if(blocked(x,z,1.8)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){x=q.x;z=q.z}
  Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
 }
 /** Places for `count` cars: this one, then others behind it, or ahead at a dead end. */
@@ -344,7 +349,7 @@ export function lineUp(count){
    const dir=wrap(back?way+Math.PI:way),side=q.s.r.w>=5&&!q.s.r.one?q.s.r.w*.21:0;
    const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
    if(Math.hypot(u-last[0],v-last[1])<6.4||line.some(p=>Math.hypot(u-p[0],v-p[1])<5))continue;
-   if([-1.12,0,1.12].some(d=>blocked(u+d*Math.sin(dir),v-d*Math.cos(dir))))continue;
+   if(carBlocked(u,v,dir,car.kind))continue;
    last=[u,v,dir];line.push(last);
   }
  }
@@ -393,12 +398,10 @@ function advance(c,dt,turn,abs,sign){
  c.dir=wrap(c.dir+turn);
  const step=dt*c.speed,dx=Math.sin(c.dir+c.slip)*step,dz=-Math.cos(c.dir+c.slip)*step;
  const x=c.x+dx,z=c.z+dz;
- for(const off of [-1.12,0,1.12]){
-  if(blocked(x+Math.sin(c.dir)*off,z-Math.cos(c.dir)*off,.88,false,false)){
-    c.dir=wrap(c.dir-turn);
-    c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;
-    return abs;
-  }
+ if(carBlocked(x,z,c.dir,c.kind,false)){
+   c.dir=wrap(c.dir-turn);
+   c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;
+   return abs;
  }
  const impact=strike(c,x,z);
  if(impact<0){

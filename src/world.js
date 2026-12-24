@@ -6,6 +6,7 @@ import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {winter} from './season.js';
 import {light,medium,pick,slowWatch} from './device.js';
@@ -88,12 +89,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
  const asphaltHeight=roadHeight();
- let auto,body,settleShadow;
+ let auto,body,settleShadow,size;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
  const smoke=exhaust(scene),patrol=policeLights(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
-  auto=makeCar(kind);body=auto.group;car.kind=kind;
+  auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
   settleShadow=terrainShadow(body,asphaltHeight);
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   auto.connectMirrors(reflected.texture);
@@ -196,7 +197,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   checkpoint(next);
   const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
-  const pitch=Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7);
+  const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
+  const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));
   const bank=Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68);
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
@@ -230,13 +232,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
     // Keep an orbit angle when the pointer is released. Use focal length for
     // zoom so close-ups never push the camera inside a fender.
     const angle=dir+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
-    const elevation=.075+lift,goal=6.9*Math.cos(elevation);
+    const centre=size?size.height*.48:.65,scale=size?Math.max(1,size.rear/2.35):1;
+    const elevation=.075+lift,goal=6.9*scale*Math.cos(elevation);
     let d=goal;
     for(let i=2.7;i<=goal;i+=.4)if(blocked(x+dx*i,z+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
     const cx=x+dx*d,cz=z+dz*d;
-    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+.65+Math.sin(elevation)*6.9),cz);
-    camera.lookAt(x,y+.65,z);
-    camera.fov=2*Math.atan(Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
+    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
+    camera.lookAt(x,y+centre,z);
+    camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
   }else if(cockpit()){
     camera.fov=camera.aspect<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
@@ -248,7 +251,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
     mirrorTime+=dt;
     if(mirrorTime>=1/15&&(v>.01||!Number.isFinite(mirrorTime))){
       mirrorTime=0;
-      rear.position.set(0,1.12,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
+      rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
       rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
       body.visible=false;
       renderer.shadowMap.autoUpdate=false;
@@ -261,18 +264,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   }else{
     const angle=yaw+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
     const high=mode===2;
-    const goal=(high?12.4:8.8)*Math.cos(lift);
+    const extra=Math.max(0,(size?.height??0)-1.6);
+    const goal=((high?12.4:8.8)+extra)*Math.cos(lift);
     let r=goal;
     // Keep the chase camera out of houses when reversing into a courtyard.
     for(let d=2.4;d<=goal;d+=.6)if(blocked(x-dx*d,z-dz*d,.25,true)){r=Math.max(2.4,d-.46);break}
     distance=Math.min(r,distance+dt*6);
     const near=clamp(1-distance/goal,0,1);
-    const rise=(high?12.6:3.47)+Math.sin(lift)*7+near*2.7;
+    const rise=(high?12.6:3.47+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
     camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+v*.155+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:0)+slant*1.35,z+dz*far);
+    camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
   }
   if(task.mood){
     // A slow, gentle sway. The car itself drives as always.

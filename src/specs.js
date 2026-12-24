@@ -1,0 +1,63 @@
+import {bmw} from './spec-bmw.js';
+import {golf} from './spec-golf.js';
+
+// Brake, tyre, suspension and intermediate torque values are game estimates.
+// Wheel radii, tracks and wheelbases match the supplied geometry in vehicles.mjs.
+// Volvo XC60 D4 Drive-E, 133 kW, front-wheel drive, eight-speed automatic.
+const xc60={
+ ...golf,id:'xc60',
+ engine:{...golf.engine,displacement:1.969,idle:800,fuel:'diesel',
+  torque:[[700,118],[1000,196],[1300,295],[1500,358],[1750,400],[2500,400],[3000,382],[3500,350],[4000,318],[4300,288],[4700,220],[5100,105]],
+  boost:[[800,.08],[1300,.54],[1750,1.35],[3200,1.4],[4400,1.12],[5000,.8]],
+  spool:[[800,.9],[1400,.45],[1900,.24],[3500,.13]],breathe:.54,
+  friction:[19,14],inertia:.18,clutch:510,pullAway:260,launch:[1400,2100]},
+ gearbox:{ratios:[5.25,3.03,1.95,1.46,1.22,1,.81,.67],reverse:4.01,final:3.075,efficiency:.91,
+  time:.14,bite:.06,early:1800,lug:1150,kick:3300,open:.28},
+ mass:{kg:1810,length:2.774,a:1.165,b:1.609,height:.65,track:1.616,yaw:3460},
+ wheel:{radius:.37,inertia:1.66},
+ tyre:{...golf.tyre,grip:1.01,front:.158,rear:.139,relax:.39},
+ steering:{...golf.steering,quick:8.1,torqueSteer:.01,steady:.43},
+ brakes:{force:22100,front:.69,hand:7200},
+ suspension:{roll:.010,pitch:.0058,hz:1.57,damp:.42,delay:.095,frontRoll:.55},
+ aero:{area:.91,roll:.012,soil:.049}
+};
+
+// C219 CLS 500, M113 4966 cm³, 225 kW, 7G-Tronic. No turbo or diesel clatter.
+const cls500={
+ ...bmw,id:'cls500',
+ engine:{cylinders:8,layout:'V8',fuel:'petrol',displacement:4.966,idle:680,
+  limiter:{cut:6150,off:.038,on:.032,hold:.08},
+  torque:[[600,206],[1000,308],[1500,378],[2000,425],[2700,460],[4250,460],[4800,437],[5200,411],[5600,384],[5900,347],[6150,304],[6500,213]],
+  boost:[[0,0]],breathe:1,
+  friction:[27,14],inertia:.25,governor:110,clutch:615,pullAway:355,launch:[1550,2450]},
+ gearbox:{ratios:[4.377,2.859,1.921,1.368,1,.82,.728],reverse:3.416,final:2.65,efficiency:.92,
+  time:.16,bite:.06,early:2100,lug:1200,kick:4850,open:.21},
+ mass:{kg:1810,length:2.854,a:1.37,b:1.484,height:.51,track:1.598,yaw:3540},
+ wheel:{radius:.335,inertia:1.42},
+ tyre:{...bmw.tyre,grip:1.07,front:.13,rear:.12},
+ steering:{...bmw.steering,quick:8.6,steady:.68},
+ brakes:{force:23800,front:.64,hand:7700},
+ suspension:{roll:.006,pitch:.0038,hz:1.68,damp:.46,delay:.078,frontRoll:.57},
+ aero:{area:.66,roll:.012,soil:.055},
+ sound:{...bmw.sound,clatter:{...bmw.sound.clatter,level:0,mech:0},turbo:{...bmw.sound.turbo,level:0}}
+};
+
+// T5 2.0 TDI, 103 kW. The load puts more weight on the rear axle, high up.
+const t5={
+ ...golf,id:'t5',
+ engine:{...golf.engine,displacement:1.968,idle:830,fuel:'diesel',
+  limiter:{...golf.engine.limiter,cut:4450},
+  torque:[[700,116],[1000,166],[1300,238],[1500,300],[1750,340],[2500,340],[3000,320],[3500,281],[3900,247],[4200,214],[4450,174],[4800,87]],
+  friction:[20,15],inertia:.2,clutch:475,pullAway:241,launch:[1450,2150]},
+ gearbox:{...golf.gearbox,ratios:[3.92,2.05,1.37,.98,.76,.63],reverse:3.68,final:4.24,time:.26,open:.46},
+ mass:{kg:2850,length:3.7,a:1.89,b:1.81,height:.86,track:1.632,yaw:7600},
+ wheel:{radius:.337,inertia:1.55},
+ tyre:{...golf.tyre,grip:.94,front:.17,rear:.144,relax:.49},
+ steering:{...golf.steering,quick:6.9,torqueSteer:.013,steady:.53},
+ brakes:{force:32100,front:.63,hand:10400},
+ suspension:{roll:.0125,pitch:.0064,hz:1.43,damp:.38,delay:.12,frontRoll:.55},
+ aero:{area:1.54,roll:.014,soil:.061}
+};
+
+// The red coupe still uses its original driving and sound model.
+export const specs={golf,bmw,xc60,cls500,t5};

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {light,pick} from './device.js';
 import {winter} from './season.js';
+import {dimensions} from './vehicle-dimensions.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
 // headlights are computed in the shader, so no material is ever recompiled and
@@ -44,7 +45,8 @@ export function beams(list){
  if(sky.night>0)for(const b of list){
   if(b.on===false)continue;if(n===BEAMS)break;
   const at=(3+n*2)*4,f=Math.sin(b.dir),g=-Math.cos(b.dir),p=b.pitch||0;
-  state.set([b.x+f*2.15,b.y+.66+Math.sin(p)*2.15,b.z+g*2.15,smooth(.2,.6,sky.night)*(typeof b.on==='number'?b.on:1),f*Math.cos(p),Math.sin(p),g*Math.cos(p),0],at);n++;
+  const [width,h,d]=dimensions[b.kind]?.head??[.6,.66,2.15];
+  state.set([b.x+f*d,b.y+h+Math.sin(p)*d,b.z+g*d,smooth(.2,.6,sky.night)*(typeof b.on==='number'?b.on:1),f*Math.cos(p),Math.sin(p),g*Math.cos(p),width],at);n++;
  }
  state[1]=n;
 }
@@ -111,7 +113,8 @@ float headlight(vec3 p,int i){
  vec3 side=normalize(vec3(-d.z,0.,d.x)),up=cross(side,d);
  float s=dot(r,side),v=dot(r,up)/f,sum=0.;
  for(int k=0;k<2;k++){
-  float u=(s+(k==0?.6:-.6))/f;
+  float halfTrack=nightState[4+i*2].w;
+  float u=(s+(k==0?halfTrack:-halfTrack))/f;
   float edge=v+.0105-clamp(u,0.,.22)*.24;
   float cut=1.-smoothstep(-.006,.006+.12/f,edge);
   float carpet=exp(-u*u*5.5)*mix(.62,1.,smoothstep(-.42,-.05,v));
@@ -231,9 +234,15 @@ export function glows(scene){
   for(const c of list.slice(0,6)){
    const f=Math.sin(c.dir),g=-Math.cos(c.dir),dx=camera.position.x-c.x,dz=camera.position.z-c.z,facing=(dx*f+dz*g)/Math.max(1,Math.hypot(dx,dz));
    const front=Math.max(0,facing)**2,back=Math.max(0,-facing);
-   for(const s of [-.62,.62]){
-    if(front>.02){cars.pos.set([c.x+f*2.12-g*s,c.y+.66,c.z+g*2.12+f*s],n*3);cars.look.set([front,front*.95,front*.84,2.6],n*4);n++}
-    else if(back>.05){const k=back*(c.braking?.85:.3);cars.pos.set([c.x-f*2.2-g*s,c.y+.80,c.z-g*2.2+f*s],n*3);cars.look.set([k,k*.05,k*.03,c.braking?.75:.5],n*4);n++}
+   if(front<=.02&&back<=.05)continue;
+   const size=dimensions[c.kind],oncoming=front>.02;
+   const [width,h,d]=oncoming?size?.head??[.62,.66,2.12]:size?.tail??[.62,.80,2.2];
+   const off=oncoming?d:-d;
+   for(const s of [-width,width]){
+    cars.pos.set([c.x+f*off-g*s,c.y+h+Math.sin(c.pitch)*off,c.z+g*off+f*s],n*3);
+    if(oncoming)cars.look.set([front,front*.95,front*.84,2.6],n*4);
+    else {const k=back*(c.braking?.85:.3);cars.look.set([k,k*.05,k*.03,c.braking?.75:.5],n*4)}
+    n++;
    }
   }
   cars.geo.setDrawRange(0,n);cars.geo.attributes.position.needsUpdate=cars.geo.attributes.look.needsUpdate=true;
@@ -250,7 +259,8 @@ export function nightDrive(scene,ground){
   if(!car){state[1]=0;halo(camera,height,[]);return}
   const near=others.filter(o=>!o.ghost).map(o=>[Math.hypot(o.x-car.x,o.z-car.z),o]).filter(a=>a[0]<160).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   const lift=(x,z,dir)=>Math.atan((ground(x+Math.sin(dir)*1.35,z-Math.cos(dir)*1.35)-ground(x-Math.sin(dir)*1.35,z+Math.cos(dir)*1.35))/2.7);
-  const list=[{x:car.x,y:ground(car.x,car.z),z:car.z,dir:car.dir,pitch,braking:car.braking},...near.slice(0,5).map(o=>({x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch:lift(o.x,o.z,o.dir),braking:o.braking}))];
+  const pose=(o,pitch)=>({kind:o.kind,x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch,braking:o.braking});
+  const list=[pose(car,pitch),...near.slice(0,5).map(o=>pose(o,lift(o.x,o.z,o.dir)))];
   beams(sky.night>.25?list.slice(0,BEAMS):[]);halo(camera,height,list);
  };
 }

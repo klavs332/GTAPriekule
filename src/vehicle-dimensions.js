@@ -1,0 +1,14 @@
+// Metres from the model origin, excluding mirrors. The T5's load and tow
+// hitch extend farther behind the origin than the bonnet does in front.
+// Lamps are [distance from centre line, height, distance from origin].
+function shape(front,rear,half,height,head,tail){
+ // Overlapping circles from the front bumper to the back of the vehicle.
+ const span=front+rear-2*half;
+ const offsets=Array.from({length:4},(_,i)=>front-half-span*i/3);
+ return {front,rear,half,height,head,tail,offsets};
+}
+export const dimensions={
+ xc60:shape(2.34,2.44,.94,1.73,[.72,.83,2.24],[.79,1.13,2.13]),
+ cls500:shape(2.50,2.46,.94,1.44,[.70,.61,2.36],[.62,.73,2.34]),
+ t5:shape(2.64,3.14,1.04,2.68,[.77,.96,2.28],[.68,.52,2.99])
+};

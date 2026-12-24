@@ -92,6 +92,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #lobbyButton.live{color:var(--gold)}
 #people{position:absolute;right:3px;top:3px;font:700 11px "Segoe UI",sans-serif}
 #garage,#missions,#updates{width:min(92vw,560px)}
+#cars{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
 #updateList details{border-top:1px solid #ffffff1f;padding:12px 0}
 #updateList details:first-child{border-top:0;padding-top:0}
 #updateList summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;cursor:pointer;list-style:none;min-height:28px}

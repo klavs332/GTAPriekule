@@ -1,4 +1,5 @@
-import {town,car,lineUp,places,drive,surface,blocked,spawn,points,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,closest,addresses,addressStart,wrap} from './town.js';
+import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
@@ -205,7 +206,8 @@ async function run(){
  function rebuild(){
    const count=restoreObjects();world.clearFragments();
    if(paused)panel('');
-   if(count&&[-1.23,0,1.23].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.9)))reset();
+   if(count&&(dimensions[car.kind]?carBlocked(car.x,car.z,car.dir,car.kind):
+    [-1.23,0,1.23].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.9))))reset();
    notify(count?'Atjaunoti ceļmalas objekti · '+count:'Visi ceļmalas objekti jau ir vietā');
  }
  function zeroTrip(){
@@ -241,6 +243,10 @@ async function run(){
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
    save('car',id);net.car(id);endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
+   // A longer car can reach a wall behind the previous parking spot.
+   if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
+     spawn({x:car.x,z:car.z},car.dir);world.reset();
+   }
    panel('');notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
@@ -509,7 +515,8 @@ async function run(){
    spawn(places[0]);
    let at=null;
    try{at=JSON.parse(read('resume'))}catch{}
-   if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&!blocked(at[0],at[1],1.1)){
+   if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&!blocked(at[0],at[1],1.1)
+      &&(!dimensions[car.kind]||!carBlocked(...at,car.kind))){
      [car.x,car.z,car.dir]=at;world.reset(false);
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}

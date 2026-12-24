@@ -74,7 +74,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 
 ### Karjera
 
-`O` vai kausa poga atver karjeru. Tajā brauc ar BMW vai Golfu. Sarkanais auto karjerā nepiedalās, un degviela tam nav vajadzīga.
+`O` vai kausa poga atver karjeru. Tajā brauc ar BMW vai Golfu. Ar pārējiem garāžas auto var brīvi braukt, pildīt misijas un izmēģināt trasi bez degvielas uzpildes.
 
 - **Bosi pēc kārtas:** Eduards (E91), Ēriks (E91) kopā ar Tomasu (melns E46 universālis), Klāvs (E46) un Gatis (Golf 4). Dubultsacīkstē jāapdzen abi. Trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto.
 - **Nakts sacīkstes:** trīs, tikai tumsā. Policiju izsauc avārijas, notriekti objekti un pārāk ilgs brauciens (`src/police.js`).
@@ -92,9 +92,13 @@ Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pi
 ### Auto un ziema
 Spied **K**. BMW E46 pamatā ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgota virsbūve, lukturi, spoguļi, krāsojums un salons. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
 
+Volvo XC60 D4, Mercedes-Benz CLS 500 C219 un baltais VW Transporter T5 Doka ar kravu ir iekļauti `src/vehicles.mjs`. Volvo un Mercedes virsbūves veidotas pēc fotogrāfijām. T5 kabīnes pamatā ir Merc_TV (szymonpasterczyk734) modelis [Volkswagen Transporter MK5 T5 2003-2015](https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Furgons pārveidots par dubultkabīni, mainīti izmēri, aizmugurējās durvis, lukturi, reste, spoguļi, apdare un materiāli. Kabīne pagarināta par 30 cm, aizmugures ass un kravas kaste pārvietotas par 30 cm. Garenbāze ir 3,70 m. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.
+
+Spēlē apskatāmi arī [Volvo XC60 D4](Priekule.html#auto=xc60), [Mercedes-Benz CLS 500](Priekule.html#auto=cls500) un [VW T5 Doka](Priekule.html#auto=t5). Spēles parametri ir `src/specs.js`. Izvēlēts [D4 Drive-E](https://www.volvocars.com/de/media/press-releases/C3EB155700176063/) ar priekšpiedziņu, [CLS 500 C219](https://manuals.plus/m/247b5cdaf569d1adc145b5e02614eed01806c985d06eaa42a96035eeea3de25d.pdf#page=30) ar 5,0 l benzīna V8 un [T5 2,0 TDI](https://autocatalogarchive.com/wp-content/uploads/2019/07/VW-T5-Transporter-2012-EU.pdf#page=36) ar priekšpiedziņu. T5 masa kopā ar kravu spēlē pieņemta 2850 kg. Salona skatā visiem trim izmantots spēles instrumentu panelis.
+
 #### Auto apskate
 
-Ar `npm run bmw` izveido piecu auto apskati failā `.work/BMW.html`. Kreisajā augšējā stūrī izvēlies kādu no trim garāžas auto vai diviem karjeras pretinieku universāļiem. Izvēlies **Priekša** vai **Aizmugure** un tad **Tuvplāns**, lai pārbaudītu attiecīgo lukturi. Ar **Gaismas** un **Bremzes** vari pārbaudīt apgaismojumu. Krāsojuma izvēle, riteņa apskate, salīdzinājums ar foto un 3D modeļa lejupielāde ir pieejama BMW E46 sedanam.
+Ar `npm run bmw` izveido piecu auto apskati failā `.work/BMW.html`. Kreisajā augšējā stūrī izvēlies kādu no trim sākotnējiem garāžas auto vai diviem karjeras pretinieku universāļiem. Izvēlies **Priekša** vai **Aizmugure** un tad **Tuvplāns**, lai pārbaudītu attiecīgo lukturi. Ar **Gaismas** un **Bremzes** vari pārbaudīt apgaismojumu. Krāsojuma izvēle, riteņa apskate, salīdzinājums ar foto un 3D modeļa lejupielāde ir pieejama BMW E46 sedanam.
 
 Ar BMW E91 un E46 Touring sacīkstēs brauc pretinieki. Salīdzinājumam izmantoti [E91 priekšpuses](https://commons.wikimedia.org/wiki/File:BMW_3er_Touring_(E91)_Facelift_front_20100725.jpg) un [aizmugures](https://commons.wikimedia.org/wiki/File:BMW_3er_Touring_(E91)_Facelift_rear_20100725.jpg) foto un [2004. gada BMW Touring katalogs](https://autocatalogarchive.com/wp-content/uploads/2016/05/BMW-Serie-3-Touring-2004-GER.pdf).
 
@@ -118,9 +122,9 @@ Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā
 
 Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
-BMW un Golfs brauc pēc dzinēja griezes momenta, turbo aiztures, sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Katra auto skaitļi ir vienā failā: `src/spec-bmw.js` un `src/spec-golf.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
+BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
 
-Abu dīzeļu skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
+Šo piecu auto dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
 ### Spēlēt kopā un no telefona
 
