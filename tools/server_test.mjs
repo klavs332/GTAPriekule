@@ -86,10 +86,13 @@ test('Two players see each other, a third room does not',async()=>{
   const b=player({room:'DRIFT',name:'<b>Jānis</b>',kind:'golf',snow:true}),hb=await b.get(is('hi'));
   assert.deepEqual(hb.players.map(p=>p[1]),['Anna','bJānisb']);
   assert.deepEqual((await a.get(is('+'))).p,[hb.id,'bJānisb','golf']);
-  const c=player({room:'CITA',name:'Cits',kind:'golf',snow:true});await c.get(is('hi'));
+  const c=player({room:'CITA',name:'Cits',kind:'t5',snow:true});
+  assert.equal((await c.get(is('hi'))).players[0][2],'t5');
   b.send(pose(12.345,-7));
   assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
-  b.send({t:'car',kind:'classic'});assert.equal((await a.get(is('k'))).kind,'classic');
+  for(const kind of ['classic','xc60','cls500','t5']){
+    b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
+  }
   b.send({t:'season',snow:false});a.send({t:'season',snow:false});
   assert.equal((await b.get(is('season'))).snow,false);
   a.ws.close();
