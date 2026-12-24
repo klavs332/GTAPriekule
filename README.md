@@ -92,6 +92,8 @@ Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pi
 ### Auto un ziema
 Spied **K**. BMW E46 pamatā ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgota virsbūve, lukturi, spoguļi, krāsojums un salons. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
 
+Volvo XC60 D4, Mercedes-Benz CLS 500 C219 un baltais VW Transporter T5 Doka ar kravu ir iekļauti `src/vehicles.mjs`. Volvo un Mercedes virsbūves veidotas pēc fotogrāfijām. T5 kabīnes pamatā ir Merc_TV (szymonpasterczyk734) modelis [Volkswagen Transporter MK5 T5 2003-2015](https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Furgons pārveidots par dubultkabīni, mainīti izmēri, aizmugurējās durvis, lukturi, reste, spoguļi, apdare un materiāli. Kabīne pagarināta par 30 cm, aizmugures ass un kravas kaste pārvietotas par 30 cm. Garenbāze ir 3,70 m. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.
+
 #### Auto apskate
 
 Ar `npm run bmw` izveido piecu auto apskati failā `.work/BMW.html`. Kreisajā augšējā stūrī izvēlies kādu no trim garāžas auto vai diviem karjeras pretinieku universāļiem. Izvēlies **Priekša** vai **Aizmugure** un tad **Tuvplāns**, lai pārbaudītu attiecīgo lukturi. Ar **Gaismas** un **Bremzes** vari pārbaudīt apgaismojumu. Krāsojuma izvēle, riteņa apskate, salīdzinājums ar foto un 3D modeļa lejupielāde ir pieejama BMW E46 sedanam.
