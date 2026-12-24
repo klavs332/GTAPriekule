@@ -14,6 +14,7 @@ import {peers} from './peers.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
 import {workshops} from './workshops.js';
+import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
 import {vegetation} from './trees.js';
@@ -67,7 +68,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  await ready;
  await step(.40);
  attachPhotos(town);
- const sites=[],excluded=new Set();
+ const sites=[],excluded=new Set([kings.store,kings.canopy]);
  for(const b of town.buildings){
   const m=landmark(b.i,b.measure);
   if(!m)continue;

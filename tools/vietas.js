@@ -1,23 +1,20 @@
 // The page of tools/vietas.mjs.
-import {town,addresses} from '../src/town.js';
-import {shops,isFuel,LOT} from '../src/places.js';
+import {town,addresses,inside,aabb} from '../src/town.js';
+import {shops,isFuel,LOT,kings,apron,spot,local} from '../src/places.js';
 const $=id=>document.getElementById(id),canvas=$('map'),c=canvas.getContext('2d');
 const colours=['#46c7ff','#c08bff','#24dcc9','#ff785f','#ff9f3f'];
-const items=shops.map((s,i)=>({id:s.id,name:s.name,short:s.short,fuel:isFuel(s),x:s.x,z:s.z,dir:s.dir,from:{x:s.x,z:s.z,dir:s.dir},note:'',colour:colours[i]}));
+const items=shops.map((s,i)=>({id:s.id,name:s.name,short:s.short,fuel:isFuel(s),x:s.x,z:s.z,dir:s.dir,from:{x:s.x,z:s.z,dir:s.dir,fuel:isFuel(s)},note:'',colour:colours[i]}));
 let chosen=items.find(i=>i.id==='gatis'),view={x:0,z:-350,k:.55},drag=null,dirty=false;
 const photo=new Image();photo.onload=draw;photo.src='/foto.jpg';
-// In the axes of a lot, as in src/places.js: u to the right of the parked car, v ahead of it.
-const spot=(s,u,v)=>{const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v]};
-const local=(s,x,z)=>{const f=Math.sin(s.dir),g=-Math.cos(s.dir),a=x-s.x,b=z-s.z;return [-g*a+f*b,f*a+g*b]};
-const corners=s=>[[-LOT,-LOT],[LOT,-LOT],[LOT,LOT],[-LOT,LOT]].map(([u,v])=>spot(s,u,v));
+const square=[[-LOT,-LOT],[LOT,-LOT],[LOT,LOT],[-LOT,LOT]];
+const corners=s=>(s.fuel?apron:square).map(([u,v])=>spot(s,u,v));
 const size=()=>[canvas.clientWidth,canvas.clientHeight];
 const toWorld=(px,py)=>{const [w,h]=size();return [view.x+(px-w/2)/view.k,view.z+(py-h/2)/view.k]};
 const toScreen=(x,z)=>{const [w,h]=size();return [(x-view.x)*view.k+w/2,(z-view.z)*view.k+h/2]};
-function inside(p,x,z){let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!==p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r}
 /** The nearest point of a street that cars use. */
 function street(x,z){
  let best={d:Infinity};
- for(const r of town.roads){if(r.w<3)continue;for(let i=1;i<r.p.length;i++){
+ for(const r of town.roads){if(r.w<3||kings.drives.includes(r.i))continue;for(let i=1;i<r.p.length;i++){
   const [a,b]=r.p[i-1],[p,q]=r.p[i],n=(p-a)**2+(q-b)**2||1,t=Math.max(0,Math.min(1,((x-a)*(p-a)+(z-b)*(q-b))/n)),u=a+t*(p-a),v=b+t*(q-b),d=Math.hypot(x-u,z-v);
   if(d<best.d)best={d,x:u,z:v,r};
  }}
@@ -29,11 +26,17 @@ function turnToStreet(s){
 }
 /** What stands in the way of a lot, in words. */
 function trouble(s){
- const own=corners(s),probe=[];
- for(let u=-LOT;u<=LOT;u+=3)for(let v=-LOT;v<=LOT;v+=3)probe.push(spot(s,u,v));
+ const own=corners(s),probe=[],[x,z,X,Z]=aabb(s.fuel?apron:square);
+ // Sample inside the paved area. The two entrances lap onto the highway edge.
+ for(let u=Math.ceil(x);u<=X;u+=3)for(let v=Math.ceil(z);v<=Z;v+=3){
+  if(!s.fuel||inside(u,v,apron))probe.push(spot(s,u,v));
+ }
  const out=[];
- if(town.buildings.some(b=>b.p.some(([x,z])=>inside(own,x,z))||probe.some(([x,z])=>inside(b.p,x,z))))out.push('uz mājas');
- if(town.roads.some(r=>r.w>=3&&probe.some(([x,z])=>r.p.some((p,i)=>{if(!i)return false;const [a,b]=r.p[i-1],n=(p[0]-a)**2+(p[1]-b)**2||1,t=Math.max(0,Math.min(1,((x-a)*(p[0]-a)+(z-b)*(p[1]-b))/n));return Math.hypot(x-a-t*(p[0]-a),z-b-t*(p[1]-b))<r.w/2-.5}))))out.push('uz ielas');
+ if(town.buildings.some(b=>{
+  if(s.fuel&&(b.i===kings.store||b.i===kings.canopy))return false;
+  return b.p.some(([x,z])=>inside(x,z,own))||probe.some(([x,z])=>inside(x,z,b.p));
+ }))out.push('uz mājas');
+ if(town.roads.some(r=>r.w>=3&&!(s.fuel&&kings.drives.includes(r.i))&&probe.some(([x,z])=>r.p.some((p,i)=>{if(!i)return false;const [a,b]=r.p[i-1],n=(p[0]-a)**2+(p[1]-b)**2||1,t=Math.max(0,Math.min(1,((x-a)*(p[0]-a)+(z-b)*(p[1]-b))/n));return Math.hypot(x-a-t*(p[0]-a),z-b-t*(p[1]-b))<r.w/2-.5}))))out.push('uz ielas');
  return out;
 }
 const moved=s=>Math.hypot(s.x-s.from.x,s.z-s.from.z);
@@ -52,7 +55,8 @@ function draw(){
  for(const s of items){
   if(moved(s)>2){c.setLineDash([6/view.k,5/view.k]);c.lineWidth=2/view.k;c.strokeStyle=s.colour;path([[s.from.x,s.from.z],[s.x,s.z]]);c.stroke();path(corners(s.from),true);c.stroke();c.setLineDash([])}
   const p=corners(s);path(p,true);c.fillStyle=s.colour+'b0';c.fill();c.lineWidth=(s===chosen?4:2)/view.k;c.strokeStyle=s===chosen?'#fff':'#0b1820';c.stroke();
-  path(s.fuel?[p[0],p[3]]:[p[0],p[1]]);c.lineWidth=Math.max(2.2,5/view.k);c.strokeStyle='#ffd23f';c.stroke();
+  c.lineWidth=Math.max(2.2,5/view.k);c.strokeStyle='#ffd23f';
+  for(const entry of s.fuel?[[p.at(-1),p[0]],[p[8],p[9]]]:[[p[0],p[1]]]){path(entry);c.stroke()}
  }
  c.restore();
  // Names in screen pixels, each street once per view.
@@ -79,7 +83,7 @@ function list(){
 }
 function refresh(){list();draw()}
 function changed(){dirty=true;$('state').textContent='Vēl nav saglabāts';refresh()}
-const hit=(x,z)=>items.toReversed().find(s=>{const [u,v]=local(s,x,z),r=Math.max(LOT,12/view.k);return Math.abs(u)<r&&Math.abs(v)<r});
+const hit=(x,z)=>items.toReversed().find(s=>{const [u,v]=local(s,x,z);return Math.max(Math.abs(u),Math.abs(v))<12/view.k||inside(u,v,s.fuel?apron:square)});
 canvas.onpointerdown=e=>{
  const [x,z]=toWorld(e.offsetX,e.offsetY),s=hit(x,z);canvas.setPointerCapture(e.pointerId);
  if(s){chosen=s;drag={s,dx:s.x-x,dz:s.z-z,moved:false};list()}else drag={px:e.offsetX,py:e.offsetY,vx:view.x,vz:view.z};

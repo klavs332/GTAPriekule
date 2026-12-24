@@ -4,9 +4,10 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,spot,fuelPrice,petrolPrice,lampsOf} from './places.js';
+import {shops,isFuel,spot,lampsOf} from './places.js';
 import {makeCar} from './cars.js';
 import {friend} from './marker.js';
+import {kingsLot,kingsSigns} from './kings.js';
 
 // The workshops and filling stations from places.js. One lot is one vertex-coloured mesh,
 // one printed mesh for its signs and one for its lamps. Lengths are in lot axes:
@@ -44,12 +45,17 @@ const MAIN=[0,0,1,.25],TOTEM=[0,.25,.5,.75],POSTER=[.5,.25,1,.75],STRIP=[0,.75,1
 const looks={
  turbo:{wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
  sprauslas:{wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
- gatis:{wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
- degviela:{wall:0xdfe2df,trim:0x1f7a4d,back:'#166b41',ink:'#ffffff',slogan:'PIELEJ UN BRAUC',poster:['KAFIJA','1,20','desmaize','ziemas šķidrums'],strip:'DĪZELIS · KAFIJA · DESMAIZES'}
+ gatis:{wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'}
 };
 function picture(shop){
- const look=looks[shop.id],size=light?512:1024,k=size/1024,c=document.createElement('canvas');c.width=c.height=size;
+ const size=light?512:1024,k=size/1024,c=document.createElement('canvas');c.width=c.height=size;
  const g=c.getContext('2d');g.scale(k,k);
+ if(isFuel(shop))kingsSigns(g);
+ else garageSigns(g,shop);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
+}
+function garageSigns(g,shop){
+ const look=looks[shop.id];
  const [,kind,name]=/^(.*?)“(.*)”$/.exec(shop.name)||[,'',shop.name];
  const text=(s,x,y,font,color,width,align='center')=>{g.font=font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y,width)};
  const board=(x,y,w,h)=>{g.fillStyle=look.back;g.fillRect(x,y,w,h);g.strokeStyle=look.ink;g.lineWidth=6;g.strokeRect(x+11,y+11,w-22,h-22)};
@@ -58,26 +64,16 @@ function picture(shop){
  if(kind)text(kind.trim().toUpperCase(),512,56,'600 42px '+face,look.ink,930);
  text(name.toUpperCase(),512,kind?132:104,'800 '+(kind?104:128)+'px '+face,look.ink,930);
  text(look.slogan,512,kind?212:200,'600 36px '+face,look.ink,930);
- // Roadside board: prices at the stations, an arrow at the workshops.
  board(0,256,512,512);
- if(isFuel(shop)){
-  text(name.toUpperCase(),256,316,'800 58px '+face,look.ink,440);
-  [['DĪZELIS',fuelPrice],['BENZĪNS',petrolPrice],['GĀZE',.79]].forEach(([s,p],i)=>{
-   g.fillStyle='#0b0f10';g.fillRect(36,366+i*126,440,106);
-   text(s,54,420+i*126,'700 42px '+face,'#f2f5f3',200,'left');text(p.toFixed(2).replace('.',','),462,422+i*126,'800 82px '+face,i?'#ffb53e':'#7dff8c',200,'right');
-  });
- }else{
-  text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
-  text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
-  text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
-  g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
- }
+ text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
+ text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
+ text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
+ g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
  g.fillStyle='#f1ecdc';g.fillRect(512,256,512,512);g.fillStyle=look.back;g.fillRect(512,256,512,150);
  text(look.poster[0],768,334,'800 100px '+face,look.ink,470);
  text(look.poster[1],768,480,'800 96px '+face,'#1c2422',470);text(look.poster[2],768,592,'600 58px '+face,'#1c2422',470);text(look.poster[3],768,686,'600 46px '+face,'#8a2a1c',470);
  g.fillStyle=look.back;g.fillRect(0,768,1024,128);text(look.strip,512,834,'700 62px '+face,look.ink,980);
  g.fillStyle='#0a1210';g.fillRect(0,896,1024,128);text(shop.id==='gatis'?'0 ZS · 0 Nm · GATAVS':'ATVĒRTS',512,962,'800 78px '+face,'#7dff8c',980);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
 }
 
 const concrete=0x8f9088,steel=0x5f686c,dark=0x23282b,rubber=0x17181a;
@@ -177,35 +173,6 @@ function gatisLot(b,shop,look){
  b.box(0x14181a,6.6,3.3,-1.2,2.0,.36,2.0);for(let i=0;i<6;i++)for(const s of [-1,1]){b.box(0xc4b27a,6.6+(i-2.5)*.32,3.16,-1.2+s*1.12,.12,.08,.36);b.box(0xc4b27a,6.6+s*1.12,3.16,-1.2+(i-2.5)*.32,.36,.08,.12)}
  totem(b);
 }
-function fuelLot(b,shop,look){
- // Canopy over both lanes; the island is on the right of the parked car.
- b.box(look.trim,2.6,4.65,0,11.6,.5,9);b.box(0xf1f3f1,2.6,4.38,0,11.4,.06,8.8);b.box(0xf1f3f1,2.6,4.93,0,11.8,.08,9.2);
- // Lamps and signs hang on the canopy, not at the height of the ground below them.
- const up=(u,v)=>b.ground(2.6,0)-b.ground(u,v);
- for(const v of [-2.4,2.4])b.box(0xd4d8d6,2.6,2.1,v,.3,4.6,.3);
- b.box(0xc9ccc6,2.6,.06,0,1.05,.22,5.8);
- for(const v of [-1.05,1.05]){
-  b.box(0xf0f2f0,2.6,.95,v,.62,1.6,.95);b.box(look.trim,2.6,1.86,v,.66,.24,1.0);b.box(dark,2.6,.3,v,.66,.22,1.0);
-  for(const s of [-1,1]){
-   b.box(0x101617,2.6+s*.32,1.35,v,.02,.34,.6);b.box(0x7dff8c,2.6+s*.333,1.4,v,.01,.1,.42);
-   b.box(dark,2.6+s*.36,1.0,v+.3,.08,.26,.07);b.box(dark,2.6+s*.36,1.0,v-.3,.08,.26,.07);
-   if(!light)for(const [q,w] of [[.3,1],[-.3,-1]]){const p=[];for(let i=0;i<=8;i++){const t=i/8;p.push(new T.Vector3(s*(.38+.12*Math.sin(t*pi)),1.05-t*.55*Math.sin(t*pi)*1.2-.15*t,-(q+w*.18*t)))}b.add(new T.TubeGeometry(new T.CatmullRomCurve3(p),12,.017,5),rubber,2.6,0,v)}
-  }
- }
- // Fascia signs towards the road and both approaches.
- b.sign(STRIP,-3.22,4.66+up(-3.22,0),0,3.9,.48,-pi/2);b.sign(STRIP,2.6,4.66+up(2.6,-4.52),-4.52,4,.48);b.sign(STRIP,2.6,4.66+up(2.6,4.52),4.52,4,.48,pi);
- for(const [u,v] of [[0,-1.8],[0,1.8],[5.2,-1.8],[5.2,1.8]])b.glow(u,4.33+up(u,v),v,.9,.04,.45);
- // Kiosk. Its front looks at the road.
- hall(b,8.3,-3.9,11.3,3.9,3.0,look.wall,look.trim);
- b.box(0x18262e,8.24,1.35,-1.5,.06,1.7,3.6);b.box(0xe2e5e2,8.2,1.35,-1.5,.05,1.7,.06);b.box(0x2c3f48,8.23,1.08,1.5,.06,2.16,1.1);
- b.box(dark,8.12,3.75,0,.12,1.58,6.1);b.sign(MAIN,8.04,3.75,0,5.96,1.49,-pi/2);
- b.sign(POSTER,8.2,1.45,2.95,1.1,1.1,-pi/2);b.glow(8.02,2.85,0,.08,.07,5.4);
- b.box(0x9b3a2c,8.0,.5,3.4,.5,1.0,.5);barrel(b,8.0,-3.6,0x3f6d52);
- // Price board by the road, readable both ways.
- for(const u of [-9.2,-7.2])b.box(steel,u,1.7,8.2,.13,3.6,.13);
- b.box(dark,-8.2,3.4,8.2,2.76,2.76,.16);b.sign(TOTEM,-8.2,3.4,8.11,2.6,2.6);b.sign(TOTEM,-8.2,3.4,8.29,2.6,2.6,pi);b.glow(-8.2,4.86,8.05,1.9,.07,.12);
-}
-
 /**
  * update(dt,x,z,night,active): `night` 0..1, `active` the id of the shop the car stands at.
  * setDyno(on,speed): spins the rollers, `speed` is the wheel speed in m/s.
@@ -219,7 +186,7 @@ export function workshops(scene){
  let rollers=null,gatis=null,arm=null;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
-  (isFuel(shop)?fuelLot:shop.id==='gatis'?gatisLot:garageLot)(b,shop,look);
+  (isFuel(shop)?kingsLot:shop.id==='gatis'?gatisLot:garageLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);join(b.lamp,bulb,false);

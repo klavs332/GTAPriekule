@@ -69,6 +69,14 @@ for(const {street,views:pins} of surveys){
    views.push(streetView(street+' · '+label,x,z,heading,pitch,lat,lon,pano));
  }
 }
+// Append to keep the existing numbered comparison links stable.
+const highway='Priekule — Lietuvas robeža (Plūdoņi) · Kings';
+views.push(
+ streetView(highway+' no Priekules puses',97.76,625.70,62,2,56.4338671,21.5899831,'S4W_nyToam5A3EYHcNWklg',1),
+ streetView(highway+' no Skodas puses',123.59,647.52,355,2,56.4336793,21.590414,'GNOnDlKnNltGuyL7iQJ5hg',1),
+ // Frame the price board a few metres before the turn, where its face is visible.
+ streetView(highway+' · cenu stends',118.77,644.40,60,2,56.4336793,21.590414,'GNOnDlKnNltGuyL7iQJ5hg',.94)
+);
 // The panorama pin is beside the in-game centre line. Frame the 3D view
 // from the road axis, without changing the map link or the player's spawn.
 export function comparisonCamera(i){

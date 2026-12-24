@@ -28,7 +28,7 @@ import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
-import {shops as lots,lotAt} from './places.js';
+import {shops as lots,lotAt,kings,spot} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
@@ -83,6 +83,10 @@ const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
  shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)).map(gardenShrub).concat(parkBeds,frontBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
+// Low growth along the ditch behind Kings, with gaps at the parking area.
+for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
+ for(let i=0;i<n;i++)town.streetYards.shrubs.push([...spot(kings,u+du*i,v+dv*i),2.6+.54*Math.sin(i*4),1.75]);
+}
 for(const shrub of town.streetYards.shrubs){
   if(shrub[0]===-196.25&&shrub[1]<-766&&shrub[1]>-774)shrub[2]=1.06;
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
@@ -204,6 +208,7 @@ for(const r of [...roads,...airfieldAxes]){
 }
 for(const b of buildings){
  b.box=aabb(b.p);b.edges=b.p.map((p,i)=>segment(p,b.p[(i+1)%b.p.length]));
+ if(b.i===kings.canopy)continue; // Only the columns and pump island reach the ground.
  solid.add(b.p,b,4);
  for(const {p,embedded,kind} of b.projections||[]){
    if(embedded||kind==='steps')continue;
@@ -251,7 +256,12 @@ export function registerFences(paths){
 }
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
-registerFences(lots.flatMap(s=>s.walls));
+// The station driveway passes under the roof. Its posts must stay solid even
+// where the driveway overlaps them, unlike fence lines across road openings.
+for(const s of lots){
+ if(s!==kings)registerFences(s.walls);
+ else for(const p of s.walls)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
+}
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}

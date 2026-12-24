@@ -17,7 +17,7 @@ import {reeds} from './reeds.js';
 import {centrePads} from './stops-centre.js';
 import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
-import {shops as lots,isFuel} from './places.js';
+import {shops as lots,kings,spot} from './places.js';
 import {winter} from './season.js';
 import {light,medium,pick} from './device.js';
 import {grass as blades,ditchGrass} from './grass.js';
@@ -26,7 +26,7 @@ import lawn from '../data/materials/grass_ground.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
-const W=160;
+const W=160,kingsBounds=aabb(kings.lot);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
 // Bucket static vector work once. Include adjacent tiles when a stroke or
@@ -85,6 +85,8 @@ function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
    w:track?2.55:!dirt&&roadWidth?roadWidth+r.w-(r.real||r.w):r.w};
 }
 const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
+ // Both station lanes share one continuous paved surface.
+ if(kings.drives.includes(r.i))return [];
  if(!r.name||r.outside||r.w<3.4&&!r.track)return r;
  const street=streetStyle(r.name),section=street.sections?.[r.i];
  const style=section?{...street,...section}:street;
@@ -376,7 +378,7 @@ function surface(X,Z,high,stamp){
  }
  if(x<272&&x+W> -107&&z< -320&&z+W> -470)paintBaznicas(c,path,stroke,forecourt,high,winter);
  // Workshop yards lie over the ditches, which pass below in pipes.
- for(const s of lots)forecourt(s.lot,winter?'#c9ced3':isFuel(s)?'#7d7c79':'#8b8984');
+ for(const s of lots)forecourt(s.lot,winter?'#c9ced3':s===kings?'#c3b9a2':'#8b8984');
  for(const {p,w,kind,i} of town.frontPaths){
    // Baznīcas 4 has a short earthen path across the lawn in paintBaznicas.
    if(i===659613555)continue;
@@ -527,7 +529,17 @@ function surface(X,Z,high,stamp){
    path(p);if(closed)c.closePath();
    stroke('#0002',4*width);stroke('#0003',2*width);stroke('#0005',.86*width);
  }
- for(const b of buildings)shade(b.p,2.2,true);
+ for(const b of buildings)if(b.i!==kings.canopy)shade(b.p,2.2,true);
+ if(overlaps(kingsBounds,x,z,x+W,z+W)){
+   for(const p of kings.walls)shade(p,.64,true);
+   // Reduced sky light under the canopy and the picnic shelter. The sun
+   // shadow is cast separately, as on the rest of the town.
+   for(const [u,v,r,opacity] of [[3,0,7,.54],[7,0,6,.47],[16.5,-22.6,4,.63]]){
+     const [a,b]=spot(kings,u,v);
+     c.globalAlpha=opacity;c.drawImage(stamp,a-r,b-r,2*r,2*r);
+   }
+   c.globalAlpha=1;
+ }
  for(const p of fences)shade(p,.38);
  for(const {p} of walks)shade(p,.25,true);
  // Contact shade below the long seats and rear walls of the shelters.

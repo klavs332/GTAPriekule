@@ -43,7 +43,7 @@ const bundle=await build({
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
-    export {shops as services,nearShop,lotAt,spot,lampsOf} from './places.js';
+    export {shops as services,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
     export {inside} from './town.js';
     export {workshops} from './workshops.js';
     export {move} from './dynamics.js';
@@ -62,10 +62,10 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
-const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
+const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
 const yards=frontages(town,excluded);
 const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
 // Exercise the exact same geometry/obstacle registration as the WebGL build.
@@ -301,7 +301,7 @@ test('Cars are inside mapped parking areas with solid sides',t=>{
 });
 
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,30);
+  assert.equal(excluded.size,32);
   for(const id of excluded)assert.ok(town.buildings.some(b=>b.i===id),String(id));
   assert.ok(yards.length>100);
   const streets=new Set(yards.map(y=>town.buildings.find(b=>b.i===y.seed).address.split(' iela ')[0]));
@@ -613,7 +613,7 @@ test('Every registered street has a survey, and each finish belongs to one footp
   t.diagnostic(surveys.length+' streets, '+panos.size+' panoramas, '+seen.size+' buildings');
 });
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,66);
+  assert.equal(views.length,69);
   const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
   assert.ok(gate>=0);
   const query=new URL(comparisonLink(gate)).searchParams;
@@ -1560,6 +1560,27 @@ test('A ghost replay carries no headlights',()=>{
   assert.ok(Math.abs(state[22]+22.15)<1e-3||Math.abs(state[20+2]+20+2.15)<1e-3,'the real car has the second beam');
   setHour(13);draw(camera,700,me,0,[]);assert.equal(state[1],0);
 });
+test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>{
+  const roof=town.buildings.find(b=>b.i===kings.canopy),shop=town.buildings.find(b=>b.i===kings.store);
+  assert.ok(blocked(shop.x,shop.z)&&!blocked(roof.x,roof.z,.5));
+  assert.ok(blocked(...spot(kings,2.6,0),.1),'pump island');
+  assert.ok(blocked(...spot(kings,3,-28.08),.1),'price board');
+  assert.ok(!nearShop(135.6,618.4),'no refuelling at the old location');
+  for(const u of [0,5.8]){
+    const stop=spot(kings,u,0);
+    assert.ok(nearShop(...stop)===kings&&inside(...spot(kings,u+.35,0),roof.p));
+    const path=[[-14,20.4],[-5.2,13.3],[u-1,9],[u,5],[u,-15],[u-1,-21],[-4.1,-26.6],[-13.6,-34.7]]
+      .map(p=>spot(kings,...p));
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[a,b]=path[i],dir=Math.atan2(a-x,z-b);
+      for(let j=0;j<=32;j++){
+        const X=x+(a-x)*j/32,Z=z+(b-z)*j/32;
+        for(const heading of [dir,dir+Math.PI])assert.ok(!carBlocked(X,Z,heading,'t5'),'lane '+u+' segment '+i+' at '+j);
+        assert.equal(surface({x:X,z:Z}).type,0,'paving '+u+' segment '+i+' at '+j);
+      }
+    }
+  }
+});
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela']);
   for(const [i,s] of services.entries()){
@@ -1568,13 +1589,14 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     // A car fits where it is meant to stand and can come in along its heading or from the road.
     for(const v of s.id==='gatis'?[-11,-8,-5,-2,0,1.2]:[-11,-6,0,1.2])
       assert.ok(!blocked(...spot(s,0,v),1.2),s.name+' lane '+v);
-    assert.ok(closest(s.x,s.z).d-closest(s.x,s.z).s.r.w/2>s.r,s.name+' is off the road');
+    const road=closest(s.x,s.z,false,r=>!s.drives?.includes(r.i));
+    assert.ok(road.d-road.s.r.w/2>s.r,s.name+' is off the road');
     Object.assign(car,{x:s.x,z:s.z});assert.equal(surface().type,0,s.name+' is paved');
     for(const [x,z] of s.walls.flat())assert.ok(blocked(x,z,.3)&&lotAt(x,z),s.name+' wall');
     assert.ok(town.trees.every(([x,z])=>!lotAt(x,z)),s.name+' trees');
     // Neighbours may stand close, but nothing reaches into the lot.
     for(const b of town.buildings){
-      if(Math.hypot(b.x-s.x,b.z-s.z)>80)continue;
+      if(b.i===s.store||b.i===s.canopy||Math.hypot(b.x-s.x,b.z-s.z)>80)continue;
       for(let u=-12;u<=12;u++)for(let v=-12;v<=12;v++)assert.ok(!inside(...spot(s,u,v),b.p),s.name+' building '+b.i);
       for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
     }
