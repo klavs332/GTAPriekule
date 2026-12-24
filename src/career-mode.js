@@ -104,7 +104,7 @@ export function careerMode(host){
   $('resultsSay').textContent=pick(result.won?lines.win:lines.lose);
   $('resultsOrder').replaceChildren(...result.order.map((o,i)=>{
    const li=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
-   if(o.me)li.className='me';name.textContent=(i+1)+'. '+(o.me?'Tu':o.name);time.textContent=o.time?clock(o.time):'vēl brauc';li.append(name,time);return li;
+   if(o.me)li.className='me';name.textContent=(i+1)+'. '+(o.me?'Tu':o.name);time.textContent=o.time?clock(o.time):'nefinišēja';li.append(name,time);return li;
   }));
   facts('resultsFacts',[['Nopelnīts',euro(pay.money)],['Tavā makā',euro(s.money)],
    ...(pay.record?[['Jauns labākais laiks',clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);

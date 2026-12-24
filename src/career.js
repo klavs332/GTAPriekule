@@ -77,7 +77,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   flush(){if(changed)c.store()},
   finish(id,won,time){
-   const e=events.find(e=>e.id===id),first=won&&!s.wins[id],money=won?first?e.prize:e.again:e.lost;
+   const e=events.find(e=>e.id===id),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time?e.lost:0; // standing still on the grid pays nothing
    let unlocked=[];
    const record=won&&(!s.best[id]||time<s.best[id]);
    if(won){
