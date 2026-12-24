@@ -11,6 +11,7 @@ import {aperture,vents,golfBand,golfSkin,golfFinish,golfNose,golfBadges} from '.
 import {importedBody,ready} from './imported.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
+import {fitVehicle,models} from './vehicle-fit.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -18,7 +19,10 @@ const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
- {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'}
+ {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
+ {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
+ {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
+ {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];
 // Stable identifiers let the offline viewer open the same finish in town.
 export const bmwPaints=[
@@ -406,7 +410,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const touring=kind==='e91',estate=kind==='e46t';if(estate)kind='bmw';
  const model=ready(kind);if(touring)kind='bmw';
  const {wall:wallArt,deck:deckArt,side:sideArt,roof:roofArt}=touring?longPanels:panels;
- const spec={...touring?e91:kind==='bmw'?bmw:golf};
+ const spec={...touring?e91:kind==='bmw'?bmw:golf,drive:kind==='golf'?'front':'rear',revs:6000};
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
  if(number)spec.plate=number;
  const art=(name,draw)=>{
@@ -645,19 +649,21 @@ function leaner(chassis,centre=.26){
  };
 }
 
-function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView,paint,street}){
+function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs){
   for(const wheel of wheels){
+   wheel.pivot.visible=!cockpitMode;
    if(wheel.front)wheel.pivot.rotation.y=-steering;
    // Opposite signs mean the handbrake is holding the rear wheels.
-   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.track===golf.track);
+   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
    const v=speed+(turned?wheelspin:0);
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
   // The finished model has running lights of its own that follow the headlights.
-  lights.value.set(braking?1.15:headlights>1&&!lights.value.isVector3?.42:.22,headlights,speed<-.08?1:0);
+  if(illuminate)illuminate(braking,headlights,speed<-.08);
+  else lights.value.set(braking?1.15:headlights>1&&!lights.value.isVector3?.42:.22,headlights,speed<-.08?1:0);
   if(!dash)return;
   const kmh=Math.abs(speed)*3.6,shown=kmh+Math.abs(wheelspin)*3.6;
   const reduction=shown<38?138:shown<70?80:shown<105?56:shown<142?41:32;
@@ -665,11 +671,11 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView,paint,s
   if(typeof revs==='number')rpm=clamp(revs,0,8000);
   else rpm+=(Math.min(4700,840+shown*reduction*.6)-rpm)*(1-Math.exp(-dt*9));
   dash.wheel.rotation.z=-steering*4.4;
-  dash.needles[0].rotation.z=2.34-4.68*Math.min(1,rpm/6000);
+  dash.needles[0].rotation.z=2.34-4.68*Math.min(1,rpm/spec.revs);
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,lean:leaner(chassis),update,cockpit:new T.Vector3(-.355,1.145,.26),connectMirrors:dash?.connectMirrors,rearView,
+ return {group,chassis,paint,street,lean:leaner(chassis),update,cockpit,connectMirrors:dash?.connectMirrors,rearView,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 
@@ -691,6 +697,7 @@ function disposeCar(group){
  * Besides the garage there are 'e91' and 'e46t', the two tourings. `color` (hex) and `plate` (text) dress a car differently.
  */
 export function makeCar(kind='bmw',{remote=false,phone=light,color,plate}={}){
+ if(models[kind])return finishCar(fitVehicle(kind,remote,phone));
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});

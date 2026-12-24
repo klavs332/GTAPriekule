@@ -43,6 +43,8 @@ function carModel(id,lod=0){
    if(n>=6&&n<85)n=max(5,Math.round(n*.56));
    if(current==='Cargo'&&n>=4)n=max(3,Math.floor(n*.72));
    if(current.startsWith('Wheel_')&&n>=5)n=max(4,Math.round(n*.79));
+   // Only other players use level 2. Keep the approved full and light grids intact.
+   if(lod===2&&n>=4)n=max(3,Math.floor(n*.68));
   }
   const b=get(mat),start=b.pos.length/3,step=n+1;
   let points=[];
@@ -1585,6 +1587,7 @@ function transporter(id,lod,extra=.30){
    if(n>=6&&n<85)n=max(5,Math.round(n*.56));
    if(current==='Cargo'&&n>=4)n=max(3,Math.floor(n*.64));
    if(current.startsWith('Wheel_')&&n>=5)n=max(4,Math.round(n*.79));
+   if(lod===2&&n>=4)n=max(3,Math.floor(n*.60));
   }
   const b=get(mat),start=b.pos.length/3,step=n+1;
   let points=[];
@@ -1705,7 +1708,7 @@ function transporter(id,lod,extra=.30){
  }
 
  const radi=.337,aw=.215,track=.816,ax=[-1.725,1.675];
- transporterCab(get,part,lite);
+ transporterCab(get,part,lod);
  plate(-1,[0,.444,-2.62],'TP-505');
  const cabOutline=curve([[-3.2,2.452],[-3,2.453],[-2.63,2.512],[-2,2.61],[-1.28,2.725],[-1.15,2.766],[-.81,2.83],[-.627,2.851],[-.42,2.916],[-.26,2.95],[.391,2.97],[.92,2.95],[1.08,2.942],[1.431,2.977],[1.81,2.947],[1.922,2.93]]);
  const roofLine=curve([[0,-3.583],[1.69,-3.577],[1.93,-3.54],[2.12,-3.492],[2.25,-3.43],[2.36,-3.34],[2.455,-3.19]]);
@@ -2454,7 +2457,8 @@ function vwP(x,y,z){
   Y+=.018*sm((1.87-y)/.33)*sm((y-1.63)/.24)*sm((z+4.9)/1.66);
   return [X,Y,Z]
 }
-function transporterCab(get,part,lite){
+function transporterCab(get,part,lod){
+ const lite=lod>0;
  const a=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(cabMesh):Uint8Array.from(atob(cabMesh),c=>c.charCodeAt(0));
  const buf=new DataView(a.buffer);let off=0;
  function b(){return buf.getInt8(off++)}
@@ -2478,9 +2482,9 @@ function transporterCab(get,part,lite){
     }
    }
    if(lite){
-    const step=code===12||code===23||code===22?.081:
+    const step=(lod===2?1.65:1)*(code===12||code===23||code===22?.081:
       code===20?.037:code===15||code===16?.078:code===4||code===7?.094:code===3?.009:
-      code===13||code===24?0:code===21?.022:[1,29,26].includes(code)?.041:.064;
+      code===13||code===24?0:code===21?.022:[1,29,26].includes(code)?.041:.064);
     if(step>0){
      const cells=new Map();
      for(let i=0;i<n;i++){

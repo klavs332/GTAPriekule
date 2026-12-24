@@ -133,7 +133,7 @@ export function careerMode(host){
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
   if(driven<DRIVEN)return notify('Te jāatbrauc pašam, nevis no kartes',3200);
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
-  if(!own())return notify('Sarkano auto te neaiztiek. Atbrauc ar BMW vai Golfu',3600);
+  if(!own())return notify('Darbnīcai un uzpildei izvēlies BMW vai Golfu',3600);
   const k=type(shop);
   counter(pick(k==='gatis'?s.busy>0?gatis.still:gatis.hello:own()[k]?talk[k].have:talk[k].hello));panel('shop');
  }

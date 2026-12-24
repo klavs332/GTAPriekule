@@ -448,7 +448,7 @@ const track=places[6];
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic','xc60','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -459,10 +459,61 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       triangles+=(o.geometry.index?.count??p.count)/3;meshes++;
     });
     t.diagnostic(id+' '+Math.round(triangles)+' triangles, '+meshes+' meshes');
-    assert.ok(triangles>3000&&triangles<140000,id);
+    // The supplied bodies and the working dashboard are never drawn together.
+    const approved={xc60:132726,cls500:142552,t5:123285}[id];
+    if(approved){
+      let exterior=0;
+      model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
+      assert.equal(exterior,approved+2,id+' body and shadow');
+      assert.ok(triangles-exterior<50000,id+' dashboard');
+    }else assert.ok(triangles>3000&&triangles<140000,id);
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
   }
+});
+test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo on both graphics levels',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    for(const [id,lite] of [['xc60',46468],['cls500',51459],['t5',53952]]){
+      const phone=makeCar(id,{phone:true}),spec=specs[id];
+      for(const model of [fleet.find(([k])=>k===id)[1],phone,remote.find(([k])=>k===id)[1]]){
+        const {group,chassis,axles,track}=model,get=name=>group.getObjectByName(name);
+        assert.ok(Math.abs(axles[1]-axles[0]-spec.mass.length)<1e-6);
+        assert.equal(track*2,spec.mass.track);
+        const [front,rear]=['Wheel_FL','Wheel_RL'].map(get);
+        assert.deepEqual(front.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
+        assert.deepEqual(rear.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
+        model.update(0,0,0,false,false,0,.1);
+        const lamp=get('lamp').material,tail=get('tail').material,reverse=get('facet').material;
+        assert.equal(lamp.emissiveIntensity+tail.emissiveIntensity+reverse.emissiveIntensity,0);
+        if(model===phone){
+          let n=0;group.traverseVisible(o=>{if(o.geometry)n+=o.geometry.index.count/3});
+          assert.equal(n,lite+2);
+        }
+        const x=front.rotation.x,z=rear.rotation.x;
+        model.update(.01,10,.23,true,false,4,1.7);
+        assert.equal(front.rotation.y,-.23);assert.equal(rear.rotation.y,0);
+        assert.ok(Math.abs((x-front.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.14:.10))<1e-6);
+        assert.ok(Math.abs((z-rear.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.10:.14))<1e-6);
+        assert.ok(lamp.emissiveIntensity>1&&tail.emissiveIntensity>1&&!reverse.emissiveIntensity);
+        model.update(0,-2,0,false,false);
+        assert.ok(reverse.emissiveIntensity>1&&!lamp.emissiveIntensity&&!tail.emissiveIntensity);
+        if(id==='t5'){
+          assert.equal(group.userData.cabExtension,.30);
+          assert.deepEqual(axles,[-1.725,1.975]);
+          assert.ok(chassis.getObjectByName('Cargo'));
+          assert.match(group.userData.cabSource,/Merc_TV/);
+          assert.equal(model.paint.getHexString(),'e8e9e9');
+        }
+        if(model.connectMirrors){
+          model.update(0,0,0,false,true);
+          assert.ok(!get('Body').parent.visible);
+          model.update(0,0,0,false,false);
+        }
+      }
+      phone.dispose();
+    }
+  }finally{delete globalThis.document}
 });
 test('Golf and PR-1905 headlights, brake lights and reversing lights switch independently',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
@@ -1248,7 +1299,7 @@ for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725]])
 test(`${name}: a touring of the right size, for opponents only`,t=>{
-  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,3);assert.equal(model.group.name,name);
+  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,6);assert.equal(model.group.name,name);
   let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();
   model.group.updateMatrixWorld(true);
   model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;
