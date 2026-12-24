@@ -6,7 +6,7 @@ import {light} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
 
-const span=64,shadeSpan=128;
+const span=64;
 const {x:cx,z:cz,apron}=island;
 export const arms=[
   [-285,76.26,.553,3.8],[-299.2,88.43,Math.PI/2,3.65],
@@ -24,42 +24,7 @@ const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
 // the dark contact strip, its inset pavers and the rounded concrete rim.
 const median=f=>[3.78+7.13*f,1.93-1.6*f,.66-.548*f];
 
-// Diffuse sky visibility at ground level. Prepaint once in world metres,
-// so the broad shade at the feet of trees and walls survives both shadow
-// map updates and the shorter draw distance on phones.
-export function shelterTexture(town){
-  const c=document.createElement('canvas'),res=light?512:1024;
-  c.width=c.height=res;
-  const ctx=c.getContext('2d');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,res,res);
-  ctx.scale(res/shadeSpan,res/shadeSpan);
-  ctx.translate(shadeSpan/2-cx,shadeSpan/2-cz);
-  ctx.lineJoin=ctx.lineCap='round';
-  const nearby=(x,z)=>Math.abs(x-cx)<77&&Math.abs(z-cz)<77;
-  function shade(x,z,r,alpha){
-    const grad=ctx.createRadialGradient(x,z,0,x,z,r);
-    grad.addColorStop(0,'rgba(0,0,0,'+alpha+')');
-    grad.addColorStop(.55,'rgba(0,0,0,'+alpha*.53+')');
-    grad.addColorStop(1,'#0000');
-    ctx.fillStyle=grad;ctx.fillRect(x-r,z-r,r*2,r*2);
-  }
-  function edge(path,width,closed=false){
-    ctx.beginPath();
-    for(const [x,z] of path)ctx.lineTo(x,z);
-    if(closed)ctx.closePath();
-    for(const [scale,color] of [[4,'#0000001a'],[2.4,'#00000026'],[1.2,'#00000036'],[.6,'#00000052']]){
-      ctx.lineWidth=scale*width;ctx.strokeStyle=color;ctx.stroke();
-    }
-  }
-  for(const [x,z,h] of town.trees)if(nearby(x,z)){
-    shade(x,z,h*.51,.58);shade(x,z,1.27,.85);
-  }
-  for(const [x,z,,r] of town.streetYards.shrubs)if(nearby(x,z))shade(x,z,1.55*r,.77);
-  for(const b of town.buildings)if(b.p.some(([x,z])=>nearby(x,z)))edge(b.p,2.4,true);
-  for(const fence of town.fences)if(fence.some(([x,z])=>nearby(x,z)))edge(fence,.39);
-  for(const curb of [verge,grassEdge])edge(curb,.23);
-  return new CanvasTexture(c);
-}
+export const gateEdges=[verge,grassEdge];
 
 // Two scales of mip-filtered stone chips. Red only, 64 KiB before mipmaps.
 export function aggregate(){
@@ -261,15 +226,9 @@ export function kerbStones({p,c}){
 }
 
 export function onJunction(x,z,width){
-  const gap=shadeSpan/2;
+  const gap=60;
   return x<=cx+gap&&x+width>=cx-gap&&z<=cz+gap&&z+width>=cz-gap;
 }
-export const shelterLight=`
-  float cover=texture2D(shelter,q*vec2(1.,-1.)/float(${shadeSpan})+.5).r;
-  cover=mix(cover,1.,smoothstep(54.,63.,radius));
-  reflectedLight.indirectDiffuse*=mix(vec3(.21,.24,.31),vec3(1.),cover);
-  reflectedLight.directDiffuse*=mix(.77,1.,cover);
-`;
 
 // Keep the coarse paint texture for distant tiles and grass placement.
 // The fine layer is shared across both tiles on either side of the gate.
@@ -283,10 +242,7 @@ export const asphaltDetail=`
   color=mix(color,turf,grass*close);
   if(radius<30.){
     vec4 surf=texture2DGradEXT(junction,coord,gx*vec2(1.,-1.)/float(${span}),gy*vec2(1.,-1.)/float(${span}));
-    float granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
     float fines=texture2DGradEXT(dirt,world*1.08,gx*1.08,gy*1.08).g-.345;
-    float chips=texture2DGradEXT(grit,world*.22,gx*.22,gy*.22).r-.5;
-    chips+=.52*(texture2DGradEXT(grit,world.yx*.104,gx.yx*.104,gy.yx*.104).r-.5);
     float chalk=surf.b*smoothstep(-.11,.009,grain+fines*.32+granules*.42+chips*.18);
     float coat=surf.r+grain*.2+mottling*.2+patina*.14+granules*.43+fines*.18+chips*.135;
     vec3 pavement=vec3(coat)*vec3(.995,1.,1.003);

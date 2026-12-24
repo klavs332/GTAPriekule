@@ -148,18 +148,23 @@ function atlas(){
   for(let mode=0;mode<2;mode++){
     g.save();g.translate(mode?860:524,267);g.clearRect(0,0,150,240);
     g.beginPath();g.rect(0,0,150,240);g.clip();
-    const r=random(813+mode);
+    const r=random(813+mode),shrub=!winter&&!mode;
     function petal(x,y,w,h,t,col){
       g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,t,0,Math.PI*2);g.fill();
     }
     for(let i=0;i<46;i++){
       const a=2*r()-1,x=75+62*a,y=11+68*Math.abs(a)**2+104*r(),base=75+a*13;
-      g.strokeStyle='#4e5e20';g.lineWidth=1.6;g.beginPath();g.moveTo(base,242);g.lineTo(x,y);g.stroke();
+      g.strokeStyle=shrub?'#4f4e32':'#4e5e20';g.lineWidth=shrub?1.05:1.6;
+      g.beginPath();g.moveTo(base,242);g.lineTo(x,y);g.stroke();
       for(let j=0;j<36;j++){
         const t=r(),u=base*(1-t)+x*t,v=240*(1-t)+y*t;
         const side=j%2?1:-1;
         const light=Math.floor(21+23*r()+18*t-11*y/140);
-        petal(u+side*r()*10,v,mode?6:9,2+3*r(),-side*(.29+r()),winter?'hsl('+(22+16*r())+',14%,'+(light+12+(r()<.3?34:0))+'%)':'hsl('+(70+34*r())+',45%,'+light+'%)');
+        // The shrub swatch covers a much wider area than the flowers.
+        const px=u+side*r()*(shrub?7:10),ry=(2+3*r())*(shrub?.70:1),angle=-side*(.29+r());
+        const leaf=winter?'hsl('+(22+16*r())+',14%,'+(light+12+(r()<.3?34:0))+'%)':
+          'hsl('+(93+25*r()-16*t)+',33%,'+light+'%)';
+        petal(px,v,shrub?4.8:mode?6:9,ry,angle,leaf);
       }
       if(mode)for(let k=0;k<8;k++){
         const t=k*.7854;
@@ -252,7 +257,7 @@ function build(list,material){
     const style=bush||seed===659223427?2:pick(parcel?[0,0,0,1,1]:[0,0,0,1,1,2,2]),hedge=style===2;
     const wood=pick([0xa48c70,0xb7b2a1,0x92745d,0x72594c,0x856353,0x668178,0xb79b80]);
     const mesh=parcel&&[659613553,659613522,659613554,659613544].includes(seed);
-    const tint=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x789843,0x739055,0x597c42,0x84994b]):wood;
+    const tint=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):wood;
     const height=bush||(hedge?1.05+rand()*.43:.91+rand()*.31);
     const post=hedge||rand()<.32?0x9b9686:wood;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;

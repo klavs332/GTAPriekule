@@ -134,9 +134,9 @@ function treeGeometry(type, lod) {
   else if(low)type-=8;
   const birch = type === 4 || type === 5, pine = type >= 6;
   const p = [], n = [], colors = [], uv = [], indices = [];
-  const bark = new THREE.Color(birch ? 0xeee9da : 0x765d4a);
+  const bark = new THREE.Color(birch ? 0xeee9da : winter ? 0x765d4a : 0x716153);
   const leaf = new THREE.Color((winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
-    [0x5f8646,0x6f8942,0x58803f,0x748f49,0x86a552,0x7a9c4b,0x3c664a,0x46694c])[type]);
+    [0x627f48,0x738647,0x537448,0x748849,0x879e5b,0x779453,0x41634b,0x50684c])[type]);
   const random = seeded(7340 + type*618);
   const detail = seeded(6767+type);
   function quad(vertices, rect, tint, low, high, angle, foliage) {
@@ -146,7 +146,10 @@ function treeGeometry(type, lod) {
       const [x,y,z] = vertices[i];
       p.push(x,y,z);
       uv.push(rect[right ? 2 : 0],rect[top ? 3 : 1]);
-      const mul = top ? high : low;
+      // Shade bark by height so a new trunk section does not start with
+      // another dark band. The roots and the wood inside the canopy are dim.
+      const mul = foliage||winter ? (top ? high : low) :
+        .42+.55*THREE.MathUtils.smoothstep(y,-.006,.083)-.31*THREE.MathUtils.smoothstep(y,.16,.58);
       colors.push(tint.r * mul, tint.g * mul, tint.b * mul);
       // The light follows the crown volume rather than each flat leaf card.
       if(foliage){
@@ -280,15 +283,21 @@ export function vegetation(scene, trees, trunks) {
       diffuseColor.rgb*=illumination;
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?'':`
-      #if NUM_DIR_LIGHTS > 0
-      // Sunlight through the leaves when looking towards the sun.
-      float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.92,.9,.42)*(.045+.39*through*through*through)*leaves.g*nightState[0].w;
-      #endif`)+(winter?`
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.83),rime*.52);`:''));
+    if(!winter)shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
+      #include <aomap_fragment>
+      #if NUM_DIR_LIGHTS > 0
+      // Bark occupies the bottom right corner of the atlas. Leaves in
+      // shade catch cool skylight, while the lit side shows warmer tips.
+      float foliage=(vMapUv.x<.75||vMapUv.y>.5)?nightState[0].w:0.;
+      reflectedLight.indirectDiffuse*=1.+vec3(-.25,-.17,.05)*foliage;
+      reflectedLight.directDiffuse*=1.+vec3(.12,.01,-.09)*foliage;
+      float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.44)*(.02+.39*through*through*through)*leaves.g*foliage;
+      #endif`);
   };
   const cells = new Map(), cellSize = 100;
   const counts = Array(variants).fill(0);
@@ -338,18 +347,17 @@ export function vegetation(scene, trees, trunks) {
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const gold = random() < .016 && type%8 < 6;
-    const shade=[random(),random(),random()];
-    const tint = new THREE.Color().setRGB(
-      gold ? 1.37 : .62 + .33*shade[0],
-      gold ? .91 : .7 + .25*shade[1],
-      gold ? .65 : .64 + .32*shade[2]
-    );
-    if(winter)tint.setScalar(.80+.2*shade[0]);
+    const hue=random(),value=random(),silver=random(),tint=new THREE.Color();
+    if(winter)tint.setScalar(.80+.2*hue);
     else {
+      // Vary brightness independently of the shift from sage to olive.
+      // Keep the same three random draws for every tree and every season.
+      const warmth=gold?.63:(hue-.5)*.49;
+      tint.setRGB(1+warmth,1,.9+.28*silver-.46*warmth).multiplyScalar(.67+.33*value);
       // Older leafy trees in the manor park cast a darker, cooler canopy.
       const shade=1-THREE.MathUtils.smoothstep(Math.hypot(x+365,z-81),63,123);
-      tint.r*=1-.44*shade;tint.g*=1-.41*shade;tint.b*=1+.04*shade;
-      if(type>=12)tint.multiplyScalar(.84);
+      tint.r*=1-.34*shade;tint.g*=1-.31*shade;tint.b*=1-.15*shade;
+      if(type>=12)tint.multiplyScalar(.90);
     }
     const tree={x,z,type,matrix:matrix.clone(),tint};
     cells.get(id).push(tree);

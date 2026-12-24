@@ -15,6 +15,10 @@ const bundle=await build({
     export {props} from './props.js';
     export {island,islandGarden} from './roundabout.js';
     export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
+    export {sidewalks,walks} from './sidewalks.js';
+    export {roadDetails,drainSites} from './road-details.js';
+    export {crossings,roadMarkings,roadStripes} from './road-markings.js';
+    export {roadWear} from './road-wear.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
@@ -46,6 +50,7 @@ const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
+  sidewalks,walks,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
@@ -59,6 +64,9 @@ const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
 const context=new Proxy({},{get:(target,key)=>target[key]||(()=>context)});
 globalThis.document={createElement:()=>({getContext:()=>context})};
 const scene=new Scene();
+const pavement=new Scene(),paint=new Scene(),iron=new Scene();
+const showWalks=sidewalks(pavement),showPaint=roadMarkings(paint,{});
+const showDrains=roadDetails(iron,town,roadWear(town.roads).seams);
 verges(scene,town,excluded);
 const updateTrees=vegetation(scene,town.trees,trunks);
 props(scene,town);
@@ -348,6 +356,69 @@ test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',
         assert.ok(Math.abs(Math.cos(car.dir)*dx+Math.sin(car.dir)*dz)>1.05);
     }
   }finally{Object.assign(car,save)}
+});
+test('Raised footways stay off the carriageway, follow slopes and drop at accesses',t=>{
+  const ground=roadHeight();
+  let length=0,low=0,high=0;
+  for(const {p} of walks){
+    for(let i=1;i<p.length/2;i++)length+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  }
+  for(const {geometry:g} of pavement.children){
+    const {position:p,normal}=g.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),z=p.getZ(i),h=p.getY(i)-ground(x,z),q=closest(x,z);
+      assert.ok(h>-.03&&h<.12&&q.d>=q.s.r.w/2);
+      if(normal.getY(i)>.8){
+        if(h<.04)low++;
+        if(h>.10)high++;
+      }
+    }
+  }
+  assert.ok(length>5500&&low>100&&high>1000);
+  t.diagnostic(length.toFixed(1)+' m of kerbs along '+walks.length+' footways');
+});
+test('Road paint and ironwork are flush with the terrain, including across grid diagonals',t=>{
+  const ground=roadHeight(),lines=roadStripes(),sites=drainSites(town);
+  for(const [group,show] of [[paint,showPaint],[iron,showDrains],[pavement,showWalks]]){
+    show(-191.7,-531);
+    assert.ok(group.children.some(m=>m.visible));
+    show(4000,4000);
+    assert.ok(group.children.every(m=>!m.visible));
+    for(const {geometry:g} of group.children){
+      for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+      const p=g.attributes.position,q=g.index.array;
+      assert.ok(q.every(i=>i<p.count));
+      if(group===pavement)continue;
+      for(let j=0;j<q.length;j+=3){
+        const a=q[j],b=q[j+1],c=q[j+2];
+        const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+        const y=(p.getY(a)+p.getY(b)+p.getY(c))/3;
+        assert.ok(Math.abs(y-ground(x,z)-.003)<.00001);
+        assert.ok(g.attributes.normal.getY(a)>0);
+      }
+    }
+  }
+  assert.ok(lines.length>1000&&sites.some(s=>s.grate)&&sites.some(s=>!s.grate));
+  for(const {x,z,road} of sites){
+    const q=closest(x,z);
+    assert.ok(q.s.r===road&&!road.dirt&&!road.circle&&!road.bridge);
+    assert.ok(q.d>.85&&q.d<road.w/2-.25);
+    assert.ok(crossings.every(([a,b])=>Math.hypot(x-a,z-b)>5));
+  }
+  for(const {x,z} of lines){
+    const q=closest(x,z);
+    assert.ok(!q.s.r.dirt&&q.d<=q.s.r.w/2);
+  }
+  t.diagnostic(lines.length+' painted stripes and '+sites.length+' drains/covers');
+});
+test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
+  const r={i:14,name:'Baznīcas iela',k:'residential',p:[[0,140],[0,200]],w:5.6};
+  const wear=roadWear([r]),tracks=wear.marks.filter(m=>m.tracks);
+  assert.equal(tracks.length,4);
+  assert.deepEqual(wear,roadWear([r]));
+  assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
+  assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));
+  assert.deepEqual(roadWear([{...r,circle:true}]),{marks:[],seams:[]});
 });
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);

@@ -170,6 +170,8 @@ Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un 
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
+Pēc OpenStreetMap gājēju ceļu līnijām 13 ielās izveidoti 70 paceltu ietvju posmi. Saskaitot apmaļu garumu abās ielas pusēs, sanāk 5,8 km. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 31 akas vāks un 56 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
+
 Misijas ir izdomātas.
 
 ### Ēku izskata avoti
@@ -219,7 +221,8 @@ Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveid
 
 ### Kā atkārtot skatu salīdzināšanu
 
-- Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Pie apļa `src/circle-surface.js` veido asfalta, bruģa un krāsas slāni, kā arī ēnojumu pie stumbriem un sienām. Apmales seko tiem pašiem reljefa trijstūriem kā ceļš. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
+- Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.
+- Ietves veido `src/sidewalks.js`, seguma nodilumu veido `src/road-wear.js`. Marķējums (`src/road-markings.js`), plaisas un aku vāki (`src/road-details.js`) seko tiem pašiem reljefa trijstūriem kā ceļš. Pie apļa `src/circle-surface.js` veido papildu asfalta un bruģa slāni. Ēnojumu pie stumbriem, sienām un apmalēm veido `src/ground.js`. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
 - Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
 - Jaunas vietas koordinātas un oficiālo panorāmas saiti pievieno `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru gan spēlē, gan pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js . "view=7&name=Zviedru-varti"`. Pēc tam palaid `node tools/compare.mjs`.
 - Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `classic`, `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
