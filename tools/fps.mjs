@@ -15,6 +15,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {turn} from './rinda.mjs';
 const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -27,6 +28,7 @@ const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:tr
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark)+pilot,loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
+await turn();
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-fps-'));
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));

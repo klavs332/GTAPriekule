@@ -14,6 +14,7 @@ Claude Code un Codex strādā reizē, serveris tikai izlaiž. Šī pati kārtīb
 - Strādā tikai savā mapē un zarā. Otra rīka mapi un zaru nemaini. Šajā datorā jaunu zaru katrai lietai netaisa.
 - Mazi gabali: viena lieta, pārbaudes, komits. Pirms katra jauna gabala un pirms savienošanas savā mapē `git merge main`.
 - Vienu failu abi reizē nemaina. Pirms darba paskaties, ko otrs jau mainījis: `git diff --name-only main...claude` vai `main...codex`, un neiekomitēto ar `git -C ../priekule-claude status --short` vai `../priekule-codex`. Ja fails sakrīt, pajautā lietotājam.
+- Vairākas sesijas reizē: katra palaiž `npm test` un tikai tos pārlūka testus, uz kuriem attiecas labojums (`node tools/smoke_run.mjs "#karjera"`), un iekomitē. Pilno pārbaudi un izlaišanu vienreiz visiem kopā dara viena sesija. Pārlūka testi paši gaida rindā (`tools/rinda.mjs`).
 - Versijas numuru un ierakstu `src/updates.js` pievieno tikai pie savienošanas ar `main`. Līdz tam jaunumus apraksti komita ziņā.
 - `Priekule.html` ir būves rezultāts. Savā zarā to nekomitē (`git restore Priekule.html`), to uzbūvē un iekomitē tikai pie savienošanas ar `main`.
 - Ar `main` savieno tikai tad, kad lietotājs piekrīt: mapē `priekule` `git merge claude` vai `git merge codex`, tad versija, `node tools/build.mjs`, pārbaudes un komits.
