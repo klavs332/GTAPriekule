@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const out=await build({entryPoints:['src/compare.js'],bundle:true,loader:{'.bin':'binary'},format:'esm',platform:'node',write:false});
 const {views,comparisonLink}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 // The repository contains the original eight landmark stills. Pass the
-// directory of fresh v0.png … v32.png renders for the full street tour.
+// directory of fresh v0.png … v65.png renders for the full street tour.
 const render=process.argv[2]==='--render';
 const dir=render?'.work/skati':process.argv[2];
 if(render){

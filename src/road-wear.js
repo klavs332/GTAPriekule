@@ -1,6 +1,6 @@
 import {runwayPoint} from './airfield.js';
 
-export const kerbed=r=>!r.dirt&&(r.w>=6||r.one&&r.k==='primary'||r.name==='Galvenā iela');
+export const kerbed=r=>!r.dirt&&(r.edge?r.edge==='kerb':r.w>=6||r.one&&r.k==='primary'||r.name==='Galvenā iela');
 const pondStart=-680,pondEnd=-382;
 export const byPond=(road,z)=>road.name==='Aizputes iela'&&z>=pondStart&&z<=pondEnd;
 
@@ -154,7 +154,7 @@ function airfieldWear(marks,seams){
 export function roadWear(roads){
   const marks=[],seams=[];
   for(const r of roads){
-    if(r.w<3.4||r.circle||r.k==='raceway')continue;
+    if((r.w<3.4&&!r.track)||r.paving||r.circle||r.k==='raceway')continue;
     if(r.i===170649899)airfieldWear(marks,seams);
     if(r.i===683805937)stationWear(marks,seams);
     const local=r.k==='residential'||r.k==='living_street';
@@ -166,16 +166,46 @@ export function roadWear(roads){
       const [x,z]=r.p[i-1],[u,v]=r.p[i],len=Math.hypot(u-x,v-z);
       if(len<.2)continue;
       const a=(u-x)/len,b=(v-z)/len,pt=(d,s)=>[x+a*d-b*s,z+b*d+a*s];
+      // On garden and field tracks leave the underlying grass visible
+      // between the ruts. Paint both strips before adjoining paved roads.
+      if(r.track){
+        const n=Math.ceil(len/.86),half=r.name==='Kanālu iela'?.55:.34;
+        for(const side of [-1,1]){
+          const left=[],right=[];
+          for(let j=0;j<=n;j++){
+            const d=j*len/n,s=side*.755+.117*Math.sin(d*.49)*Math.sin(Math.PI*j/n);
+            const w=half+.054*Math.sin(d*.7)+(random()-.5)*.19;
+            left.push(pt(d,s-w));right.push(pt(d,s+w));
+          }
+          marks.push({p:left.concat(right.reverse()),color:r.shade||'#b9946e',edge:true,shoulder:true});
+        }
+        continue;
+      }
+      // Narrow longitudinal seals visible at the Miera and Peldu
+      // entrances and alongside the gardens on Raiņa. Avoid the square.
+      if(!r.dirt&&(r.i===754049632&&x> -300||r.i===627441534||r.i===683805937&&x>540)){
+        let prev;
+        const n=Math.ceil(len/2.35);
+        for(let j=0;j<=n;j++){
+          const d=len*j/n,t=x+a*d;
+          if(r.i===683805937&&(t<538||t>786))continue;
+          const s=.044*Math.sin(t*.52)+.014*Math.cos(t*1.1),w=.061+.011*Math.sin(t*1.46);
+          const pair=[pt(d,s-w),pt(d,s+w)];
+          if(prev)seams.push({p:[...prev,pair[1],pair[0]],tar:true});
+          prev=pair;
+        }
+      }
       // Raised strips of dust and exposed soil beside unkerbed streets.
-      if(!kerbed(r)&&(local||r.dirt))for(const side of [-1,1]){
+      if(!kerbed(r)&&(local||r.dirt||r.edge==='sand'))for(const side of [-1,1]){
         const edge=r.w/2,p=[];
         for(let j=0,n=Math.ceil(len/.85);j<=n;j++){
           const d=j*len/n,e=.14*Math.sin(d*.79)+.095*Math.cos(d*.37)+.19*random();
-          p.push(pt(d,side*(edge+.20+e)));
+          const width=r.edge==='grass'?.065+e*.29:r.edge==='sand'?.38+e:.20+e;
+          p.push(pt(d,side*(edge+width)));
         }
         // The inner edge is hidden under the road.
         p.push(pt(len,side*(edge-.1)),pt(0,side*(edge-.1)));
-        marks.push({p,color:'#8b7e6dcc',edge:true});
+        marks.push({p,color:r.edge==='sand'?'#bc9a79':'#8b7e6dcc',edge:true});
       }
       // A pair of wheel paths for each lane. Packed gravel is lighter,
       // whereas on asphalt the rubber leaves a darker band.

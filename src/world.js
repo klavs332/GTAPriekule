@@ -9,7 +9,7 @@ import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {winter} from './season.js';
-import {light,medium,pick,slowWatch} from './device.js';
+import {level,light,medium,pick,slowWatch} from './device.js';
 import {peers} from './peers.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
@@ -28,7 +28,7 @@ import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {policeLights} from './police-lights.js';
-import {pictureQuality} from './quality.js';
+import {pictureQuality,pictureSettings} from './quality.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -133,10 +133,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- // Each level of graphics remembers its own size.
- const sizeKey='priekule.kvalitate'+(medium?'.videja':''),watch=medium?slowWatch():()=>{};
+ const {key:sizeKey,lowest,rate}=pictureSettings[level];
+ const watch=medium?slowWatch():()=>{};
  let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
- const quality=pictureQuality(pick(.5,.62,.55),known);
+ const quality=pictureQuality(lowest,known,rate);
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.

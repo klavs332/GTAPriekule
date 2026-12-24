@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.17',date:'24.12.2026.',title:'Baznīcas ielas mājas un vārti, asāks attēls telefonos',changes:[
+  ['Baznīcas iela',
+   'Pie 8. nama ir metāla vārti starp gaišiem mūra stabiem, pie 10. nama zaļi vārti, bet pie 22. nama dēļu sēta ar lokveida augšmalu',
+   'Mājām precizēta apdare, jumti, logi un ieejas. Vairākās iebrauktuvēs vārti ir atvērti, lai varētu iebraukt pagalmā'],
+  ['Citas Priekules ielas',
+   'Ielās un šķērsielās atšķiras ceļa segums, ietves un nomales. Gar mājām redzami dzīvžogi, sieta žogi un koka sētas'],
+  ['Telefonos',
+   'Braucot attēls saglabā vairāk detaļu. Vieglajā un vidējā grafikas režīmā spēle asumu pielāgo un atceras katram režīmam atsevišķi']
+ ],numbers:[['Skati salīdzināšanai ar Street View',33,66],['No tiem Baznīcas ielā',1,20],
+  ['Mazākais attēla mērogs vieglajā režīmā, %',50,75],['Mazākais attēla mērogs vidējā režīmā, %',62,75]],
+ tip:'nospied V un izvēlies Baznīcas ielas 8. nama vārtus. Ar pogu “Braukt no šejienes” vari doties tālāk pa ielu.'},
  {version:'1.16',date:'24.12.2026.',title:'Pārsteigums ceļmalā',changes:[
   ['Paslēptais auto',
    'Kaut kur Priekules pusē paslēpts dzeltens auto. To var atrast gan vasarā, gan ziemā']

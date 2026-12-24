@@ -12,6 +12,8 @@ const bundle=await build({
   stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
     export * from './town.js';
     export * from './compare.js';
+    export {surveys,houseStyle,streetStyle} from './neighbourhoods.js';
+    export {corridorFit} from './corridor.js';
     export {parking} from './parking.js';
     export {parked} from './parked.js';
     export {frontages,verges,plantRows} from './verges.js';
@@ -53,6 +55,7 @@ const bundle=await build({
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
+  surveys,houseStyle,streetStyle,corridorFit,
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
@@ -144,6 +147,11 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   for(const {fit:f} of fits){
     assert.ok(f.pitch>0&&f.eaves>0&&f.halfWidth>0);
     assert.ok(Math.abs(f.ridge-f.eaves-f.pitch*f.halfWidth)<.02);
+  }
+  for(const n of [4,8,12]){
+    const b=addresses.get('Baznīcas iela '+n),roof=corridorFit(b);
+    assert.equal(roof.shape,n===4?'gable':'hip');
+    assert.ok(Math.abs(roof.eaves+roof.pitch*roof.halfWidth-b.fit.ridge)<.02);
   }
   const raised=all.filter(b=>b.dormers?.length);
   assert.equal(raised.length,17);
@@ -299,6 +307,18 @@ test('Special buildings, front gardens and fence collisions',t=>{
   const streets=new Set(yards.map(y=>town.buildings.find(b=>b.i===y.seed).address.split(' iela ')[0]));
   t.diagnostic(yards.length+' front gardens on '+streets.size+' streets');
   for(const [[a,b],[x,z]] of paths)assert.ok(blocked((a+x)/2,(b+z)/2));
+  for(const y of yards)assert.equal(occupied(...y.pt(y.gate),1.14),false,String(y.seed));
+});
+
+test('Baznīcas iela fences and open gate leaves follow the driveways',()=>{
+  // Closed iron gates, closed wooden gates and the scalloped wooden fence.
+  for(const [x,z] of [[-86.5,-341.8],[-3.97,-375.12],[140,-400.69]]){
+    assert.ok(occupied(x,z,.1),'missing fence at '+x);
+  }
+  assert.equal(occupied(-135.46,-338.79,.44),false,'footpath at no. 2');
+  for(const [x,z] of [[-89.4,-355.76],[-39.56,-351.74],[39.35,-388.87],[15.33,-366.46],[63.42,-379.32],[129.35,-397.73]]){
+    assert.equal(occupied(x,z,1.14),false,'obstructed entrance at '+x);
+  }
 });
 
 test('The five-door Getz keeps its dimensions and wheelbase at both detail levels',()=>{
@@ -572,8 +592,28 @@ test('All 13 ATD stop posts stand clear of the road, with both directions at pai
     assert.equal(sides.get(a),-sides.get(b),a+' and '+b+' must be on opposite sides');
   }
 });
+test('Every registered street has a survey, and each finish belongs to one footprint',t=>{
+  assert.deepEqual(surveys.map(s=>s.street).sort(),Object.keys(streetLengths).sort());
+  const ids=new Map(town.buildings.map(b=>[b.i,b])),seen=new Set(),panos=new Set();
+  for(const s of surveys){
+    assert.equal(streetStyle(s.street),s);
+    assert.ok(s.note.trim()&&s.views.length,s.street);
+    for(const [lat,lon,head,pano] of s.views){
+      assert.ok(lat>56.42&&lat<56.47&&lon>21.55&&lon<21.64,s.street);
+      assert.ok(head>=0&&head<360,s.street);
+      assert.match(pano,/^[a-zA-Z0-9_-]{22}$/);
+      panos.add(pano);
+    }
+    for(const [key,details] of Object.entries(s.houses||{})){
+      assert.ok(ids.has(+key)&&!seen.has(key),s.street+' '+key);
+      assert.equal(houseStyle(ids.get(+key)),details);
+      seen.add(key);
+    }
+  }
+  t.diagnostic(surveys.length+' streets, '+panos.size+' panoramas, '+seen.size+' buildings');
+});
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,33);
+  assert.equal(views.length,66);
   const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
   assert.ok(gate>=0);
   const query=new URL(comparisonLink(gate)).searchParams;

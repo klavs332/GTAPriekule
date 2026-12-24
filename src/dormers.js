@@ -1,9 +1,36 @@
 // Dormer roofs come from the secondary LiDAR planes. Windows, flashing,
 // cladding and trim are an interpretation; the scan cannot resolve them.
-export function dormers({b,frame,shell,facade,near,ground,top,height,wall,wallTint,
+export function dormers({b,fit=b.fit,frame,shell,facade,near,ground,top,height,wall,wallTint,
                          roofSlot,roofTint,trim,windowStyle}) {
-  const datum=b.fit?.eaves!=null?top+.145-b.fit.eaves:ground-.43;
-  for(let d of b.dormers||[]){
+  const datum=fit?.eaves!=null?top+.145-fit.eaves:ground-.43;
+  let details=b.dormers||[];
+  if(b.i===-64150060021005){
+    // The scan resolved the large gable, but missed the two smaller lights
+    // either side of it. Fit them to the slope without changing the survey.
+    const a=b.fit.angle,c=Math.cos(a),s=Math.sin(a);
+    const plan=(u,v)=>[b.x+c*u-s*v,b.z+s*u+c*v];
+    details=details.concat([6.39,-2.14].map(u=>{
+      const [x,z]=plan(u,-4.88);
+      return {x,z,kind:'gable',angle:a-Math.PI/2,w:2.08,depth:2.86,top:7.18,pitch:1.04};
+    }));
+    // Flush roof light above the garage. All four corners use the live
+    // roof equation, keeping the inset in the same plane as the tiles.
+    for(const [w,h,lift,col] of [[.62,.65,.19,0x563832],[.494,.53,.209,0x536477]]){
+      const ps=[[-w,h],[w,h],[w,-h],[-w,-h]].map(([u,v])=>{
+        const q=plan(-5.35+u,-3.72+v);
+        return [q[0],height(q)+lift,q[1]];
+      });
+      facade.face(ps,0,col);
+    }
+  }
+  for(let d of details){
+    // Align the centre of the street dormer with the paired front doors.
+    if(b.i===659613555&&d.angle<0)d={...d,x:-103.9,z:-339.13,w:4.59};
+    // The front gable continues out over the pillars of the porch.
+    if(b.i===-64150060021005&&d.angle<0&&d.w>4){
+      d={...d,x:d.x+1.79*Math.cos(d.angle),z:d.z+1.79*Math.sin(d.angle),
+        depth:d.depth+1.79,w:4.39,pitch:1.26};
+    }
     // At No. 7 the point cloud resolved only one transverse slope.
     // Centre an interpreted gable on the porch spanning the two returns.
     // Keep the observed pitch and peak, without changing the source record.
@@ -180,6 +207,35 @@ export function dormers({b,frame,shell,facade,near,ground,top,height,wall,wallTi
       continue;
     }
     if(cross)continue;
+    // The glazing and door above the balcony at No. 7 are in elevation().
+    // There is only a small round vent in the otherwise solid gable.
+    if(b.i===659613517){
+      const m=F.length*.5,y=roof(0,0)-.89;
+      for(const [r,z,col] of [[.188,.044,0x573e34],[.132,.061,0x393935]]){
+        facade.face(Array.from({length:14},(_,i)=>{
+          const a=i*Math.PI/7;
+          return F.pt(m+r*Math.cos(a),y+r*Math.sin(a),z);
+        }),0,col);
+      }
+      continue;
+    }
+    if(b.i===-64150060021005&&d.angle<0&&d.w<3){
+      light(F,F.length/2,roof(0,0)-1.96,1.02,1.02,0);
+      continue;
+    }
+    if(b.i===-64150060021005&&d.angle<0&&d.w>4){
+      // Baznīcas 8, a continuous semicircular fanlight in the front gable.
+      const m=F.length/2,sill=roof(0,0)-2.51,trim=0x513a33;
+      const pt=(i,r,z)=>F.pt(m-r*Math.cos(i*Math.PI/20),sill+r*.866*Math.sin(i*Math.PI/20),z);
+      for(let i=0;i<20;i++){
+        facade.face([F.pt(m,sill,.045),pt(i+1,1.103,.045),pt(i,1.103,.045)],0,
+          [0x495661,0x535f68,0x59666e,0x4c575c][Math.floor(i/5)]);
+        facade.face([pt(i,1.08,.078),pt(i+1,1.08,.078),pt(i+1,1.22,.078),pt(i,1.22,.078)],0,trim);
+      }
+      F.box(facade,m,sill-.095,.029,2.52,.113,.154,trim,true);
+      F.box(near,m,sill,.057,.044,.917,.028,trim);
+      continue;
+    }
     // Try paired lights where both fit underneath the rake. A small
     // projection can accommodate a single low attic window or just trim.
     const maxCount=gable?(d.w>=5.6?2:1):Math.max(1,Math.min(3,Math.floor(d.w/1.94)));

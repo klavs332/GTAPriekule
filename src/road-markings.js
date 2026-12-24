@@ -59,22 +59,26 @@ export function roadStripes(){
   // Keep the 2.8 m dash / 5.5 m space cadence through vertices of each
   // polyline. Suppress paint on junctions and the hand-drawn roundabout.
   for(const r of town.roads){
-    if(r.circle||r.one||r.dirt||!(r.w>=6||r.name==='Galvenā iela'))continue;
+    const mill=r.i===251816382;
+    if(r.circle||r.one||r.dirt||r.name==='Galvenā iela'||r.w<6&&!mill)continue;
     let d=1.4;
     for(let i=1;i<r.p.length;i++){
       const [a,b]=r.p[i-1],[u,v]=r.p[i],len=Math.hypot(u-a,v-b);
       if(!len)continue;
       const dx=(u-a)/len,dz=(v-b)/len;
-      for(;d<len;d+=8.3){
+      if(mill&&b>15){
+        solid({x:a,z:b},{x:u,z:v},.116);
+        continue;
+      }
+      for(;d<len;d+=mill?4.8:8.3){
         const x=a+d*dx,z=b+d*dz;
         // The narrow side streets just beyond the bays interrupt the
         // broken line on the approaches, too.
         const byStops=r.name==='Uzvaras iela'&&north&&z>north.z-12&&z<south.z+12;
         if(byStops&&z>=north.z-1.4&&z<=south.z+1.4)continue;
-        // The faded centre dashes end before the ponds. Galvenā by
-        // the shops and the fire station has no painted division.
-        if(r.name==='Aizputes iela'&&z>=-858&&z< -475||
-           r.name==='Galvenā iela'&&x<=62)continue;
+        // Galvenā has an asphalt seam. The paint on Dzirnavu starts past
+        // the houses and becomes continuous through the bend at the mill.
+        if(r.name==='Aizputes iela'&&z>=-858&&z< -475||mill&&x<74)continue;
         if((x-island.x)**2+(z-island.z)**2<25**2||
            crossings.some(([a,b])=>(x-a)**2+(z-b)**2<4.2**2))continue;
         const q=closest(x,z,false,o=>o!==r&&o.w>=(byStops?3.5:5)&&(!r.name||o.name!==r.name));

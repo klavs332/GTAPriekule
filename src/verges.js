@@ -4,6 +4,9 @@ import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {winter} from './season.js';
 import {shops as lots} from './places.js';
+import {houseStyle,streetStyle} from './neighbourhoods.js';
+import {surveyedYards,ironwork} from './survey-yards.js';
+import {loadingYard} from './baznicas.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -11,14 +14,24 @@ function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
+// A frontage can have a different material and gate from the rest of the
+// street. Hand-traced runs already have their own start and end points.
+function fenceFinish(b,street){
+  const house=houseStyle(b),area=street?streetStyle(street):{};
+  const fence=house.fence??area.fence;
+  const same=fence===area.fence;
+  return {fence,paint:house.paint??(same?area.paint:null),
+    height:house.height??(same?area.height:null),gate:house.gate,pier:house.pier};
+}
+
 // Keep a setback from every mapped footpath, driveway and crossing. The
 // sample spacing along a proposed fence is smaller than the safety margins.
 function clearance(town,excluded){
   const cells=new Map(),cell=x=>Math.floor(x/32);
-  function line([x,z],[u,v],r){
-    const dx=u-x,dz=v-z,s={x,z,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),r2:r*r};
-    for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++){
-      for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
+  function line([x,z],[u,v],r,opening=r){
+    const dx=u-x,dz=v-z,s={x,z,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),r2:r*r,gate2:opening*opening};
+    for(let i=cell(Math.min(x,u)-opening);i<=cell(Math.max(x,u)+opening);i++){
+      for(let j=cell(Math.min(z,v)-opening);j<=cell(Math.max(z,v)+opening);j++){
         const k=i*512+j;
         if(!cells.has(k))cells.set(k,[]);
         cells.get(k).push(s);
@@ -37,7 +50,7 @@ function clearance(town,excluded){
   for(const a of town.frontPaths)chain(a.p,a.w*.5+.66);
   for(const [,p] of town.streetYards.fences)chain(p,3);
   // Don't infer another picket fence through a measured row of shrubs.
-  for(const [x,z,u,v,,r] of town.lowPlants?.rows||[])line([x,z],[u,v],r+.92);
+  for(const [x,z,u,v,,r] of town.lowPlants?.rows||[])line([x,z],[u,v],r+.92,r+1.18);
   for(const [p,w] of town.streams)chain(p,w*.5+3);
   for(const p of town.stops)line(p,p,10);
   for(const b of town.buildings){
@@ -48,11 +61,11 @@ function clearance(town,excluded){
     chain(b.p,2.1);
     line(b.p[0],b.p.at(-1),2.1);
   }
-  for(const t of town.trees)line(t,t,.95);
-  function free(x,z){
+  for(const t of town.trees)line(t,t,.95,1.17+Math.min(.48,t[2]*.0135));
+  function free(x,z,gate=false){
     for(const s of cells.get(cell(x)*512+cell(z))||[]){
       const u=x-s.x,v=z-s.z,t=Math.min(1,Math.max(0,(u*s.dx+v*s.dz)*s.inv));
-      if((u-t*s.dx)**2+(v-t*s.dz)**2<s.r2)return false;
+      if((u-t*s.dx)**2+(v-t*s.dz)**2<(gate?s.gate2:s.r2))return false;
     }
     return true;
   }
@@ -74,7 +87,7 @@ export function frontages(town,excluded){
     const q=closest(x,z,false,quiet);
     if(!q.s||q.d>35||q.d<10||!address.startsWith(q.s.r.name+' '))continue;
     const {dx,dz,inv,r}=q.s;
-    if(!r.name||r.name==='Galvenā iela')continue;
+    if(!r.name||r.name==='Galvenā iela'||r.name==='Baznīcas iela')continue;
     // Orient local +v toward the garden and +u along the street.
     const side=Math.sign(dx*(z-q.z)-dz*(x-q.x));
     const ax=dx*Math.sqrt(inv)*side,az=dz*Math.sqrt(inv)*side;
@@ -86,7 +99,10 @@ export function frontages(town,excluded){
     const span=Math.min(11.9,Math.max(...b.p.map(([u,v])=>Math.abs((u-X)*ax+(v-Z)*az)))+2.6+rand()*2.9);
     // Open gate flanked by taller posts. Shorten each wing for side drives,
     // corner lots or large old trees. Avoid isolated scraps of fence.
-    const gate=b.i===659223427?Math.min(span-4.9,5.6):(rand()-.5)*Math.min(span,5.6),gap=1.97+rand()*.45;
+    // At Ganību 5 the entrance lies well west of the house itself.
+    const gate=b.i===660320488?17.6:b.i===659223427?Math.min(span-4.9,5.6):(rand()-.5)*Math.min(span,5.6);
+    const gap=1.97+rand()*.45;
+    if(!free(...pt(gate),true))continue;
     let clear=true;
     for(let s=gate-gap;s<gate+gap;s+=.35)if(!free(...pt(s)))clear=false;
     if(!clear)continue;
@@ -94,7 +110,7 @@ export function frontages(town,excluded){
     for(const sign of [-1,1]){
       const start=gate+gap*sign;
       let end=start;
-      for(let u=start;Math.abs(u)<span;u+=sign*.32){
+      for(let u=start;u*sign<(b.i===660320488&&sign>0?31:span);u+=sign*.32){
         const p=pt(u);
         if(!free(...p)||Math.abs(H(...p)-H(...pt(end)))>.11)break;
         end=u;
@@ -102,8 +118,28 @@ export function frontages(town,excluded){
       if(Math.abs(end-start)>=2.4)wings.push([start,end]);
     }
     if(wings.length!==2)continue;
+    const finish=fenceFinish(b,r.name),open=finish.fence==='open';
+    const yard={pt,wings:open?[]:wings,beds:wings,X,Z,seed:b.i,building:b,gate,finish,apron:setback-r.w/2};
+    // Both leaves swing into the yard. Keep the whole drive clear, and
+    // omit the pair if either side would meet a path, tree or building.
+    if(!open&&(finish.gate||rand()<.31)){
+      const leaves=[];
+      for(const [s] of wings){
+        const side=Math.sign(s-gate),swing=.22+rand()*.36;
+        const reach=gap-(finish.pier?.26:.15),hinge=gap-reach;
+        const leaf=(u,v=0)=>pt(s+side*Math.sin(swing)*u-Math.cos(swing)*v,
+          hinge+Math.cos(swing)*u+side*Math.sin(swing)*v);
+        let clear=true;
+        for(let i=0;i<=8;i++){
+          const p=leaf(reach*i/8);
+          if(!free(...p)||Math.abs(H(...p)-H(...leaf(0)))>.13)clear=false;
+        }
+        if(clear)leaves.push({pt:leaf,wings:[[0,reach]],seed:b.i,leaf:true,finish});
+      }
+      if(leaves.length===2)yard.leaves=leaves;
+    }
     for(const [a,b] of wings)line(pt(a),pt(b),2.3);
-    yards.push({pt,wings,X,Z,seed:b.i,building:b,gate,apron:setback-r.w/2});
+    yards.push(yard);
   }
   return yards;
 }
@@ -136,14 +172,29 @@ function atlas(){
     }
     g.restore();
   }
-  gray(129);g.fillRect(0,256,512,256);
+  // The actual leaf hue comes from the survey. Keep this mask light so
+  // it adds dappled contrast without shading the entire hedge twice.
+  gray(winter?141:182);g.fillRect(0,256,512,256);
   for(let i=0;i<12000;i++){
     const x=rand()*512,y=256+rand()*256;
-    const patch=Math.sin(.082*x+.04*y)+Math.cos(.07*y-.05*x);
-    gray(Math.round(84+rand()*137+patch*17));
+    const patch=Math.sin(.082*x+.04*y)+Math.cos(.07*y-.05*x)+.55*Math.cos(.18*x+.17*y);
+    gray(Math.round((winter?99:146)+rand()*106+patch*16));
     g.beginPath();g.ellipse(x,y,2+rand()*4,1+rand()*2,rand()*3.14,0,Math.PI*2);g.fill();
   }
   gray(255);g.fillRect(525,274,480,214);
+  // Fine welded wire between the two plant swatches. The centre of the
+  // white tile stays solid for posts, rails and the gravel shoulders.
+  g.clearRect(684,264,165,94);
+  gray(196);
+  for(let i=0;i<=16;i++)g.fillRect(694+i*9,274,1.3,74);
+  for(let i=0;i<=8;i++)g.fillRect(694,274+i*9,145,1.3);
+  // The tighter, painted boarding at the eastern end of Galvenā.
+  for(let i=0;i<16;i++){
+    const x=694+i*9;
+    gray(211+Math.floor(rand()*39));g.fillRect(x,416,9,74);
+    gray(134);g.fillRect(x,416,1,74);
+    gray(255);g.fillRect(x+1,416,.65,74);
+  }
   // Two isolated parts of the white swatch hold a shrub and flowering stems.
   for(let mode=0;mode<2;mode++){
     g.save();g.translate(mode?860:524,267);g.clearRect(0,0,150,240);
@@ -238,11 +289,13 @@ export function plantRows(town){
 function streetGardens({streetYards}){
   const list=[];
   for(const [seed,points] of streetYards.fences){
+    const finish=fenceFinish({i:seed});
+    if(finish.fence==='open')continue;
     for(let i=1;i<points.length;i++){
       const [X,Z]=points[i-1],[u,v]=points[i],len=Math.hypot(u-X,v-Z);
       if(len<.1)continue;
       const ax=(u-X)/len,az=(v-Z)/len,pt=(s,w=0)=>[X+s*ax-w*az,Z+s*az+w*ax];
-      list.push({X,Z,pt,seed,wings:[[0,len]],parcel:true,corner:i>1});
+      list.push({X,Z,pt,seed,wings:[[0,len]],parcel:true,corner:i>1,finish});
     }
   }
   for(const [X,Z,h,r] of streetYards.shrubs){
@@ -252,14 +305,21 @@ function streetGardens({streetYards}){
 }
 function build(list,material){
   const xyz=[],rgb=[],uv=[],indices=[],panels=[],color=new T.Color();
-  for(const {pt,wings,seed,bush,r,retaining,X,Z,shrub,parcel,corner} of list){
+  const shoots=new T.Color(0xa6b968);
+  const styles={pickets:0,boards:1,hedge:2,mesh:6};
+  const hex=value=>Number.parseInt(value.slice(1),16);
+  for(const yard of list){
+    const {pt,wings,beds=wings,seed,bush,r,retaining,X,Z,shrub,parcel,corner,finish={},leaf,iron,cabinet,stone}=yard;
     const rand=random(seed^374011),pick=a=>a[Math.floor(rand()*a.length)];
-    const style=bush||seed===659223427?2:pick(parcel?[0,0,0,1,1]:[0,0,0,1,1,2,2]),hedge=style===2;
-    const wood=pick([0xa48c70,0xb7b2a1,0x92745d,0x72594c,0x856353,0x668178,0xb79b80]);
-    const mesh=parcel&&[659613553,659613522,659613554,659613544].includes(seed);
-    const tint=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):wood;
-    const height=bush||(hedge?1.05+rand()*.43:.91+rand()*.31);
-    const post=hedge||rand()<.32?0x9b9686:wood;
+    const fallback=bush||seed===659223427?2:pick(parcel?[0,0,0,1,1]:[0,0,0,1,1,2,2]);
+    const fence=styles[finish.fence]??fallback;
+    const style=yard.vertical?7:leaf&&fence===2?6:fence,hedge=style===2,mesh=style===6;
+    const wood=pick([0x98846f,0xaaa799,0x897260,0x72594c,0x856353,0x668178,0xb79b80]);
+    const leaves=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):0;
+    const paint=leaf&&finish.gate||finish.paint;
+    const tint=paint&&!(hedge&&winter)?hex(paint):hedge?leaves:mesh?0x586862:wood;
+    const height=bush||finish.height||(fence===2?1.05+rand()*.43:.91+rand()*.31);
+    const post=finish.pier?hex(finish.pier):hedge||rand()<.32?0x9b9686:tint;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;
     function point(s,h,v){
       const [x,z]=pt(s,v);
@@ -270,13 +330,18 @@ function build(list,material){
       xyz.push(...a,...b,...c,...d);
       indices.push(i,i+1,i+2,i,i+2,i+3);
       color.setHex(hex);
+      if(tile===2&&!winter)color.lerp(shoots,.19);
       for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
       if(tile===4||tile===5){
         const x=(tile===4?524:860)/1024,u=x+150/1024;
         uv.push(x,.011,u,.011,u,.478,x,.478);return;
       }
+      if(tile===6||tile===7){
+        const x=694/1024,u=838/1024,z=(tile===6?166:23)/512,v=z+72/512;
+        uv.push(x,z,u,z,u,v,x,v);return;
+      }
       const x=(tile%2)*.5,y=tile<2?.5:0;
-      const pad=tile===3?.18:.005;
+      const pad=tile===3?.24:.005;
       uv.push(x+pad,y+pad,x+.5-pad,y+pad,x+.5-pad,y+.5-pad,x+pad,y+.5-pad);
     }
     function box(s,v,y,w,h,d,hex){
@@ -290,9 +355,36 @@ function build(list,material){
       quad(D,C,B,A,hex,3,.48,.48);
     }
     function support(s,gate){
-      const w=gate?.187:.104,h=height+(gate?.165:.04);
+      const pier=gate&&finish.pier,cap=seed===660320488&&pier;
+      const w=cap?.372:(pier||yard.masonry)?.234:gate?.16:mesh?.067:.104;
+      const h=seed===653641232?.85:height+(cap?.34:gate?.145:.04);
       box(s,0,-.17,w,h+.17,w,post);
-      box(s,0,h,w+.033,.053,w+.033,0x554f49);
+      if(cap){
+        box(s,0,-.07,w+.071,.25,w+.071,post);
+        box(s,0,h-.19,w+.052,.067,w+.052,post);
+        box(s,0,h,w+.101,.078,w+.101,post);
+        box(s,0,h+.077,w-.05,.071,w-.05,post);
+        box(s,0,h+.147,.123,.114,.123,post);
+      }else box(s,0,h,w+.027,.042,w+.027,mesh&&!pier?post:0x554f49);
+      if(yard.masonry){
+        for(let y=.27;y<h;y+=.18){
+          quad(point(s-w/2,y,-w*.51),point(s+w/2,y,-w*.51),
+               point(s+w/2,y+.012,-w*.51),point(s-w/2,y+.012,-w*.51),0xb9b6aa);
+        }
+      }
+    }
+    if(stone){
+      const ring=(angle,k)=>point(Math.cos(angle)*stone*k,k===1?-.036:stone*(.54+.12*Math.sin(X+angle)),Math.sin(angle)*stone*k);
+      const top=[];
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3,b=(i+1)*Math.PI/3;
+        const tint=pick([0x847465,0x897e70,0x766c62]);
+        quad(ring(a,1),ring(b,1),ring(b,.72),ring(a,.72),tint,3,.48,1);
+        top.push(ring(a,.72));
+      }
+      quad(top[0],top[1],top[2],top[3],0x928877);
+      quad(top[3],top[4],top[5],top[0],0x908679);
+      continue;
     }
     if(shrub){
       const y=H(X,Z)-.09,tint=pick([0xd4dea8,0xb5c7a6,0xc0c298,0xbacce0,0xdecea8]);
@@ -312,21 +404,43 @@ function build(list,material){
         const first=xyz.length,s=a+j*span,t=a+(j+1)*span;
         // The post nearest the drive belongs to this bay, as does the
         // terminal post of the final bay. The mailbox moves with its post.
-        if(!bush&&(!j||!hedge))support(s,!j);
-        if(!hedge&&j===steps-1)support(t,false);
-        if(!bush&&!j&&a===wings[0][0]&&mailbox){
+        if(!leaf&&!bush&&!cabinet&&(!j||!hedge))support(s,!j);
+        if(!leaf&&!hedge&&!cabinet&&j===steps-1)support(t,false);
+        if(!leaf&&!bush&&!j&&a===wings[0][0]&&mailbox){
           const h=Math.min(.99,height-.09);
-          box(s,-.164,h-.22,.34,.31,.14,mailbox);
-          box(s,-.169,h+.085,.375,.038,.16,0x383b3c);
-          box(s,-.237,h,.24,.028,.018,0x202323);
+          const v=finish.pier?(seed===660320488?-.257:-.187):-.147;
+          box(s,v,h-.22,.34,.31,.14,mailbox);
+          box(s,v-.008,h+.085,.375,.038,.16,0x383b3c);
+          box(s,v-.078,h,.24,.028,.018,0x202323);
+          box(s,v-.073,h-.135,.125,.053,.012,0xcac3af);
         }
-        if(mesh){
-          const wire=0x516055;
-          for(let k=0;k<=7;k++)box((s+t)/2,0,.115+(height-.115)*k/7,Math.abs(span),k===7?.036:.016,.018,wire);
-          for(let k=1;k<16;k++)box(s+span*k/16,0,.106,.017,height-.101,.021,wire);
+        if(cabinet){
+          box(0,0,-.12,span-.065,.39,.255,0x777871);
+          box(0,0,.24,span,height-.24,.29,0xa9aea9);
+          box(0,0,height,span+.036,.038,.34,0xb7bbb8);
+          box(0,-.152,.295,span-.04,height-.33,.021,0xbec1bc);
+          box(t-.08,-.166,height-.142,.046,.058,.019,0x2a2d2d);
+        }else if(iron){
+          ironwork(iron,span,point,box,quad,tint);
+        }else if(leaf){
+          const top=height-.035,frame=mesh?tint:0x514b42;
+          quad(point(s,.15,0),point(t,.15,0),point(t,top,0),point(s,top,0),tint,style,.62,1);
+          for(const u of [s,t])box(u,0,.117,.054,top-.073,.067,frame);
+          for(const y of [.117,top])box((s+t)/2,0,y,span,.049,.067,frame);
+          for(const y of [.19,top-.12])box(s,0,y,.102,.069,.112,0x42423e);
+          box(t,0,top*.71,.14,.035,.114,0x837f76);
+        }else if(mesh){
+          quad(point(s,.09,0),point(t,.09,0),point(t,height,0),point(s,height,0),tint,6);
+          box((s+t)/2,0,height-.037,Math.abs(span),.039,.039,tint);
         }else if(!hedge){
-          quad(point(s,.07,0),point(t,.07,0),point(t,height,0),point(s,height,0),tint,style,.58,1);
-          if(!style)for(const h of [.26,.79])box((s+t)/2,.057,height*h,Math.abs(span),.073,.066,wood);
+          if(finish.pier)box((s+t)/2,0,-.1,Math.abs(span),.25,.125,post);
+          if(yard.arched){
+            for(let k=0;k<16;k++){
+              const x=s+span*(k+.5)/16,h=height+.12*Math.sin(k*Math.PI/15);
+              box(x,0,.14,Math.abs(span)/19,h-.14,.047,tint);
+            }
+          }else quad(point(s,.07,0),point(t,.07,0),point(t,height,0),point(s,height,0),tint,style,.58,1);
+          if(!style)for(const h of [.26,.79])box((s+t)/2,.057,height*h,Math.abs(span),.073,.066,tint);
         }else{
           const foot=retaining?Math.min(height*.52,.68):0;
           if(retaining){
@@ -341,26 +455,32 @@ function build(list,material){
             }
             box((start+end)/2,0,foot-.054,end-start,.085,r*2+.16,0xb4afa0);
           }
+          // A slightly bellied side above a narrower foot. Sample the
+          // same profile at a shared post even when the next bay falls.
+          const phase=seed%41,width=r||.38;
           const cross=u=>{
-            const w=retaining?r-.037:(r||.34)+.047*Math.sin(2*u),h=height+Math.sin(3*u)*.047;
-            return [point(u,foot-.14,-w),point(u,h-.16,-w),point(u,h,-w*.61),
-                    point(u,h,w*.61),point(u,h-.16,w),point(u,foot-.14,w)];
+            const w=retaining?r-.037:width*(1+.072*Math.sin(2.07*u+phase));
+            const h=height+.049*Math.sin(1.71*u+phase)+.027*Math.sin(5.28*u);
+            const mid=foot+(h-foot)*.49,shoulder=Math.min(.23,(h-foot)*.28);
+            return [point(u,foot-.14,-w*.83),point(u,mid,-w),point(u,h-shoulder,-w*.91),point(u,h,-w*.48),
+                    point(u,h,w*.48),point(u,h-shoulder,w*.91),point(u,mid,w),point(u,foot-.14,w*.83)];
           };
           const A=cross(s),B=cross(t);
-          for(let k=0;k<5;k++)quad(A[k],B[k],B[k+1],A[k+1],tint,2,k===0?.34:.95,k===4?.34:.95);
+          const light=[.36,.79,.99,1.18,1.18,.99,.79,.36];
+          for(let k=0;k<7;k++)quad(A[k],B[k],B[k+1],A[k+1],tint,2,light[k],light[k+1]);
           function cap(P){
-            quad(P[0],P[5],P[4],P[1],tint,2,.4);
-            quad(P[1],P[4],P[3],P[2],tint,2);
+            for(let k=0;k<3;k++)quad(P[k],P[7-k],P[6-k],P[k+1],tint,2,light[k],light[k+1]);
           }
           // A neighbouring bay can fall independently and reveal either end.
           cap(A);cap(B);
-          quad(A[5],B[5],B[0],A[0],tint,2,.33,.33);
-          if(bush)for(let n=0;n<10;n++){
-            const mid=s+span*rand(),a=.08+rand()*.17;
-            const v=(n%2?1:-1)*r*(.73+.39*rand()),h=height+rand()*.14-.08;
-            const bottom=Math.max(foot,h-.26-rand()*.23),angle=rand()*.24-.12;
+          quad(A[7],B[7],B[0],A[0],tint,2,.33,.33);
+          for(let n=0;n<8;n++){
+            const mid=s+span*(n+rand())/8,a=.17+rand()*.23,side=n%2?1:-1;
+            const v=side*width*(.69+.22*rand()),h=height+rand()*.2-.055;
+            const bottom=Math.max(foot,h-.38-rand()*.21),angle=rand()*.23-.115;
             quad(point(mid-a,bottom,v-angle),point(mid+a,bottom,v+angle),
-                 point(mid+a,h,v+angle),point(mid-a,h,v-angle),0xa7b491,4,.61,.96);
+                 point(mid+a,h,v+angle+side*.08),point(mid-a,h,v-angle+side*.08),
+                 winter?0xc0b8a2:0xf0f6ca,4,.77,1.28);
           }
         }
         const [x,z]=pt(s),[x2,z2]=pt(t);
@@ -368,8 +488,8 @@ function build(list,material){
           radius:r||(hedge?.35:j?.068:.11),height:height+(bush?.047:!j?.218:hedge?.047:.093)});
       }
     }
-    for(const [a,b] of wings){
-      if(bush||rand()<.18)continue;
+    for(const [a,b] of beds){
+      if(leaf||bush||rand()<.18)continue;
       const tile=rand()<.52?4:5;
       const n=2+Math.floor(rand()*5),outside=rand()<.42;
       const step=Math.min(.79,Math.abs(b-a)/(n+1));
@@ -412,6 +532,7 @@ function shoulders(scene,town,material){
       for(let d=2;d<len-2;d+=.64+rand()*1.7){
         const side=rand()<.5?-1:1,edge=r.w/2;
         const X=x+d*dx+side*dz*edge,Z=z+d*dz-side*dx*edge;
+        if(baznicas&&inside(X,Z,loadingYard))continue;
         if(!baznicas&&Z<255||closest(X,Z).s?.r!==r)continue;
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
         if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
@@ -458,13 +579,17 @@ function shoulders(scene,town,material){
 export function verges(scene,town,excluded=new Set()){
   const groups=new Map(),meshes=[],fences=[];
   const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.49});
-  for(const yard of [...frontages(town,excluded),...plantRows(town),...streetGardens(town)]){
+  for(const yard of [...frontages(town,excluded),...plantRows(town),...streetGardens(town),...surveyedYards()]){
     const {pt,gate,apron,building}=yard;
     if(building)building.gate=[pt(gate,-apron-.45),pt(gate),pt(gate,.96)];
     const key=Math.floor(yard.X/150)*512+Math.floor(yard.Z/150);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(yard);
     for(const [a,b] of yard.wings||[])fences.push([yard.pt(a),yard.pt(b)]);
+    for(const leaf of yard.leaves||[]){
+      groups.get(key).push(leaf);
+      fences.push([leaf.pt(0),leaf.pt(leaf.wings[0][1])]);
+    }
   }
   for(const list of groups.values()){
     const m=build(list,material);

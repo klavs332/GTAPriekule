@@ -4,8 +4,10 @@ import * as T from 'three';
 import {litWindow,paneNumber} from './night.js';
 import {H} from './height.js';
 import {inside} from './town.js';
+import {addressDetails} from './facade-details.js';
 import {dormers} from './dormers.js';
-import {finish,extensions,elevation} from './corridor.js';
+import {finish,extensions,elevation,corridorFit} from './corridor.js';
+import {houseStyle} from './neighbourhoods.js';
 
 function random(seed) {
   let state=(seed^0x5bad5eed)>>>0;
@@ -25,6 +27,22 @@ function surfaces(){
     colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));
     return a;
   }
+  // Soft, seamless patches of lime and dirt below the fine surface grain.
+  // Repeat the first sample along each edge before scaling up the noise.
+  const stains=document.createElement('canvas'),wash=random(2507);
+  function weather(cols,rows,opacity){
+    stains.width=cols+1;stains.height=rows+1;
+    const ctx=stains.getContext('2d');
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      ctx.fillStyle=wash()<.5?'#695a48':'#fff9ed';
+      ctx.globalAlpha=wash()*opacity;
+      ctx.fillRect(i,j,1,1);
+    }
+    ctx.globalAlpha=1;
+    ctx.drawImage(stains,0,0,1,rows,cols,0,1,rows);
+    ctx.drawImage(stains,0,0,cols+1,1,0,rows,cols+1,1);
+    g.drawImage(stains,.5,.5,cols,rows,0,0,240,240);
+  }
   // Keep the frame consistent on each building but vary the room behind it.
   for(let slot=0;slot<32;slot++){
     const t=slot<20?slot:10+(slot-20)%6,room=slot<20?0:slot<26?1:2;
@@ -32,18 +50,28 @@ function surfaces(){
     g.translate(256*(slot%4)+8,256*(slot>>2)+8);
     rect(-8,-8,256,256,t===0?'white':'#ece9e3');
     g.beginPath();g.rect(0,0,240,240);g.clip();
-    if(t===2){ // limewashed horizontal boards
+    if(t===1){ // lime render
+      rect(0,0,240,240,'#f8f6f1');
+      weather(5,5,.17);weather(19,15,.12);weather(60,40,.09);
+    }else if(t===2){ // limewashed horizontal boards
       for(let y=0;y<240;y+=10){
         rect(0,y,240,10,gradient(y,10,'#b3b0ac','#e9e9e7',grey(228+Math.floor(r()*24)),'#fff'));
         for(let i=0;i<30;i++)rect(240*r(),y+10*r(),4+r()*50,.5,'#46371914');
+        for(let x=14;x<240;x+=48){
+          rect(x,y+7,1,1,'#51453980');rect(x,y+8,1,1,'#fcfbee9c');
+        }
       }
+      weather(17,4,.17);
     }else if(t===3){
-      rect(0,0,240,240,'#c4bcb2');
+      rect(0,0,240,240,'#bbb6ac');
       for(let j=0;j<20;j++)for(let i=-1;i<6;i++){
         const x=i*40+(j%2)*20,y=j*12;
-        rect(x,y,38.5,10.5,grey(207+Math.floor(r()*48)));
-        rect(x,y,38.5,1,'#ffffff6b');rect(x,y+9.5,38.5,1,'#66564355');
+        const k=199+Math.floor(r()*57),warm=wash()*17;
+        rect(x,y,38.5,10.5,'rgb('+k+','+(k-warm*.53)+','+(k-warm)+')');
+        rect(x,y,38.5,1,'#ffffff6b');rect(x,y+9.5,38.5,1,'#66564377');
+        rect(x+wash()*31,y,2+wash()*4,1.3,'#b5aea482');
       }
+      weather(6,5,.22);
     }else if(t===4 || t===5){ // roof pantiles / folded metal strips
       const step=t===4?15:30;
       for(let x=0;x<240;x+=step){
@@ -92,16 +120,26 @@ function surfaces(){
       rect(5,6,230,230,'#e7e2d5');
       rect(10,12,220,221,'#84796e');
       if(t<10){
-        const wood=t===7?'#714634':t===8?'#455b55':'#7e7567';
-        rect(12,14,216,218,wood);
-        const n=t===9?10:2;
+        // Colour the doors per house. Recess the panels inside a bevel.
+        rect(12,14,216,218,'#f3efe9');
+        const n=t===9?12:2;
         for(let j=0;j<2;j++)for(let i=0;i<n;i++){
-          const x=18+204*i/n,y=19+j*106;
-          rect(x,y,204/n-6,99,'#2c221c91');
-          rect(x+2,y+2,204/n-7,97,'#ffffff7c');
-          rect(x+4,y+4,204/n-10,93,t===8&&!j?'#293844':wood);
+          const x=24+194*i/n,y=24+j*114,w=194/n-7,h=j?78:106;
+          if(t===9)rect(x-9,15,1.8,215,'#29232196');
+          else{
+            rect(x,y,w,h,'#52483f');
+            rect(x+2,y+2,w-2,h-2,'#fffcf6');
+            rect(x+5,y+5,w-10,h-10,t===8&&!j?
+              gradient(y,h,'#35424c','#83959d','#4b5c53','#202b2c'):
+              gradient(y,h,'#a9a39d','#efece8','#f4f4f2','#c9c4bf'));
+          }
         }
-        rect(183,109,23,4,'#d7c593');rect(203,109,4,13,'#c5b083');
+        weather(80,4,.14);
+        rect(12,13,216,21,gradient(13,21,'#2b221aa6','#2b221a00'));
+        rect(13,215,214,11,'#645f54aa');rect(14,215,212,1.5,'#f2ede4');
+        rect(207,106,11,30,'#413b36');rect(209,107,8,27,'#cfc9bd');
+        rect(183,115,31,5,'#33291d');rect(183,112,31,4,'#fff9e4');
+        rect(211,124,3,7,'#3b342e');
       }else{
         const frame=t===12?'#82604a':'#f8f6e8';
         rect(11,12,218,219,frame);
@@ -137,11 +175,18 @@ function surfaces(){
           }
         }
         rect(19,20,202,200,gradient(20,200,'#14101899','#2738502a','#0000'));
+        rect(20,20,200,14,gradient(20,14,'#110f13a8','#16262a00'));
+        for(const x of [20,218])rect(x,20,2,201,'#1c1c2099');
+        rect(20,218,200,2,'#dadfd999');
         g.restore();
         for(const x of (t>=14?[84,156]:[120])){
-          rect(x-6,17,14,207,'#322a267d');rect(x-5,17,10,207,frame);
+          rect(x-8,17,18,207,'#16171496');rect(x-6,17,12,207,frame);
+          rect(x-5,18,1,205,'#ffffff86');rect(x+4,18,2,205,'#42382c48');
         }
         if(t%2===0){rect(15,76,210,12,'#40363596');rect(15,76,210,9,frame)}
+        rect(11,12,218,19,gradient(12,19,'#181410a6','#14110c00'));
+        rect(11,12,4,214,'#211d193d');rect(226,12,3,214,'#211d1963');
+        rect(17,24,2,191,'#372e262d');rect(221,24,2,191,'#372e262d');
         rect(0,228,240,12,'#b2aa9e');rect(0,228,240,5,'#fffae9');
       }
     }
@@ -168,7 +213,10 @@ function surfaces(){
       vec2 uvTile = (origin*256.+8.+240.*fract(q))/vec2(1024.,2048.);
       diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));
       vec2 glass=abs(fract(q)-.5);
-      bool window=slot>9.5&&slot<15.5&&max(glass.x,glass.y)<.415;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
+      float sash=slot>25.5?slot-16.:slot>19.5?slot-10.:slot;
+      bool window=sash>9.5&&sash<15.5&&max(glass.x,glass.y)<.415
+        &&abs(glass.x-(sash>13.5?.15:0.))>.024
+        &&(mod(sash,2.)>0.5||abs(fract(q.y)-.333)>.02);`).replace('#include <emissivemap_fragment>',litWindow('pane','window?(slot>25.5?.36:1.):0.'));
   };
   return mat;
 }
@@ -193,6 +241,7 @@ function layer(){
 }
 
 const white=0xffffff,cream=0xfff6df,metal=0x5d6060;
+const doorPaint=[0x865640,0x526862,0x897f71];
 const colour=(hex,fallback)=>hex?parseInt(hex.slice(1),16):fallback;
 // Access points and photos use the source footprint order. A refined
 // cadastre outline may split that wall into two or several shorter planes.
@@ -223,7 +272,7 @@ function frame(a,b){
   const length=Math.hypot(b[0]-a[0],b[1]-a[1])||.001;
   const tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length;
   const pt=(s,y,d=0,u,v,k)=>[a[0]+s*tx-d*tz,y,a[1]+s*tz+d*tx,u,v,k];
-  function panel(batch,x,y,d,w,h,id,col=white){
+  function panel(batch,x,y,d,w,h,id,col=doorPaint[id-7]??white){
     batch.face([pt(x-w/2,y,d,.004,.996),pt(x+w/2,y,d,.996,.996),
       pt(x+w/2,y+h,d,.996,.004),pt(x-w/2,y+h,d,.004,.004)],id,col);
   }
@@ -461,6 +510,171 @@ function safetyScreen(walls){
   return mesh;
 }
 
+// Distinctive walls facing the road. Side indices follow the mapped
+// outline before reversal, offsets inside each wall run left to right.
+function streetElevation({b,ground:g,top,facade,near,trim,windowStyle},{pt,panel,box,tx,tz,length:L},side){
+  const mid=L/2;
+  function light(x,y,w,h,tile=windowStyle,paint=trim){
+    panel(facade,x,y,.041,w,h,tile);
+    box(near,x,y-.061,.006,w+.16,.067,.153,paint);
+  }
+  if(b.i===655766639&&side>=6&&side<=11){
+    // Aizputes 33. A band of dark brick continues round the projecting
+    // three-window bay and the small covered entrance on the north end.
+    const belt=g+2.36;
+    panel(facade,mid,belt,.012,L,.15,0,0x704739);
+    for(let x=.09;x<L;x+=.29)panel(near,x,belt+.04,.02,.146,.069,0,0xb57554);
+    if(side===6){
+      const x=L*.588,q=pt(x,0);
+      b.doorPoint=[q[0],q[2]];
+      panel(facade,x,g-.08,.06,1.14,2.1,7,0x653f33);
+      box(facade,x,g-.46,.01,1.6,.37,.87,0x8e8071);
+      for(const s of [-1,1]){
+        box(facade,x+s*.73,g-.07,.9,.09,2.29,.09,0x51332a,true);
+        const eave=x+1.12*s;
+        facade.face([pt(x,g+2.52),pt(eave,g+2.03),pt(eave,g+2.03,1.24),pt(x,g+2.52,1.24)],0,0x473d35);
+      }
+      facade.face([pt(x-1.12,g+2.03,1.22),pt(x+1.12,g+2.03,1.22),pt(x,g+2.52,1.22)],0,0x52372b);
+      light(mid,top+.73,.68,1.02,12);
+      light(mid,g+2.91,1.02,1.45,11);
+      for(const f of [.74,.85])light(L*f,g+2.82,.48,.51,13);
+    }else if(L>3){
+      for(const f of side===9?[.17,.5,.83]:[.5]){
+        for(const y of [.42,2.84])light(L*f,g+y,1.06,1.47,13);
+      }
+      if(side===9){
+        const ridge=top+1.61;
+        facade.face([pt(0,top,.025,0,1),pt(L,top,.025,L/1.67,1),pt(mid,ridge,.025,mid/1.67,0)],3,0xbd6449);
+        for(const x of [0,L])facade.face([pt(mid,ridge+.05,.22),pt(x,top+.046,.22),
+          pt(x,top+.046,-3.6),pt(mid,ridge+.05,-3.6)],0,0x56514e);
+        light(mid,top+.19,.76,.67,13);
+      }
+    }
+    return true;
+  }
+  if(b.i===943350656&&side===9){
+    // Bērzu 15. The entrance faces the yard, clear of the street gable.
+    for(const f of [.19,.5,.81])light(L*f,g+.68,1.19,1.42,13,0xe7e6dc);
+    light(mid,top+.32,1.09,1.2,13,0xf2eee7);
+    for(const y of [g+.43,top-.24])box(near,mid,y,.008,L,.056,.046,0x5c5952);
+    return true;
+  }
+  if(b.i===655484189&&side===4){
+    // Galvenā 32. The ridge sits slightly north of the gable midpoint.
+    const ridge=4.57;
+    for(const x of [1.73,ridge,7.37])light(x,g+.79,1.08,1.39);
+    light(ridge,top+.32,1.18,1.33,10);
+    box(facade,mid,top-.08,.012,L-.15,.118,.074,trim);
+    box(facade,ridge,top+1.91,.013,5.15,.095,.081,trim);
+    for(const x of [ridge-1.86,ridge+1.86])box(near,x,top,.016,.094,1.94,.075,trim);
+    for(const [x,y] of [[ridge-2.59,.78],[ridge+2.59,.78],[ridge,2.9]]){
+      for(const [r,d,col] of [[.45,.045,trim],[.34,.056,0xd1bb93],[.265,.066,0x35404a]]){
+        facade.face([pt(x,top+y-r,d),pt(x+r,top+y,d),pt(x,top+y+r,d),pt(x-r,top+y,d)],0,col);
+      }
+    }
+    return true;
+  }
+  if(b.i===655484189&&side===5){
+    // Both openings on the street are boarded. The notice case stands
+    // just outside the east corner, with its own little sheet-metal roof.
+    panel(facade,mid,g-.47,.012,L,.97,6,0x894637);
+    box(near,mid,g+.48,.016,L,.049,.081,trim);
+    for(const f of [.33,.67]){
+      box(facade,L*f,g+.51,.018,1.26,1.66,.074,trim);
+      panel(facade,L*f,g+.58,.096,1.09,1.45,1,0x968a7e);
+    }
+    for(const x of [.28,2.11])box(near,x,g-.56,.61,.087,2.23,.09,0x694431,true);
+    box(facade,1.19,g+.46,.58,1.92,1.21,.084,0x764832,true);
+    box(facade,1.19,g+1.67,.43,2.12,.086,.51,0x706d6b,true);
+    for(const [x,y,w,h,col] of [[.62,.65,.31,.39,0xd7d1b5],[.98,1.11,.4,.31,0xb4b8bc],
+      [1.32,.56,.26,.4,0xb97756],[1.68,.7,.25,.36,0xe6e1d3],[1.51,1.18,.25,.26,0xd0d5d5]])
+      panel(near,x,g+y,.673,w,h,0,col);
+    box(near,L-.48,g-.5,.04,.108,1.39,.12,0x797a77);
+    box(near,L-.48,g+.72,.04,.4,.87,.256,0xc0baab,true);
+    const [x,y,z]=pt(L-.71,g+2.01,.04);
+    b.plaque=[x,y,z,Math.atan2(-tz,tx),'32'];
+    return true;
+  }
+  if(b.i===655484217&&side===1){
+    // Orange double garage immediately east of Galvenā 44.
+    for(const x of [L*.246,L*.754]){
+      panel(facade,x,g-.12,.04,3.05,2.18,9,0x833325);
+      box(near,x,g-.12,.062,.047,2.18,.04,0x472925);
+    }
+    for(let n=-2;n<=2;n++)panel(facade,mid+n*.81,top+1.55-.56*Math.abs(n),.04,.18,.18,0,0x634936);
+    const q=pt(L*.246,0);b.doorPoint=[q[0],q[2]];
+    return true;
+  }
+  if(b.i===662458285&&(side===0||side===1)){
+    // Galvenā 11. Narrow openings, a single attic light, oxblood plinth.
+    box(facade,mid,g-.51,.003,L,.53,.041,0x8e473a);
+    for(const f of [.23,.76]){
+      box(near,f*L,g+.64,.004,1.06,1.52,.032,0x704132);
+      light(f*L,g+.69,.96,1.4,12);
+    }
+    if(side===0)light(mid,top+.63,1.01,1.36,13);
+    return true;
+  }
+  if(b.i===658319912&&side===0){
+    panel(facade,mid,g+1.32,.014,L,top-g-1.34,1,0xe2dbd2);
+    return true;
+  }
+  if(b.i===658319912&&side===1){
+    // Rīta 7A, the small shop on the corner of Galvenā iela.
+    const x=L*.178,q=pt(x,0);
+    b.doorPoint=[q[0],q[2]];
+    box(facade,x,g-.44,.01,1.78,.41,.83,0x988b81);
+    panel(facade,x,g-.03,.048,1.17,2.17,8,0x69423a);
+    box(facade,x,g+2.21,.012,1.88,.153,.96,0x493739,true);
+    for(const f of [.381,.619,.846])light(f*L,g+.61,1.39,1.64,10,0xdfcbbb);
+    panel(facade,mid,top+.62,.035,1.11,1.13,13,0x9c8176);
+    box(facade,mid,top+.075,.012,L*.82,.42,.13,0xf0ebe2);
+    for(const [y,col] of [[.113,0x477f83],[.312,0x627d41]])
+      panel(facade,mid,top+y,.15,L*.81,.095,0,col);
+    return true;
+  }
+  if(b.i===627762236||b.i===627762237||b.i===659613506){
+    // Dzirnavu 4. The red brick ends have no windows. Pale render fills
+    // the long walls between the full-height brick piers.
+    if(side%2===(b.i===627762237?1:0))return true;
+    const spans=L>20?4:2;
+    for(let n=0;n<spans;n++)panel(facade,(n+.5)*L/spans,g,.012,L/spans-.84,top-g-.16,1,0xeae3d9);
+  }
+  if(b.i===653641221&&side===3){
+    // Ceriņu 2, three low windows beneath green rainwater goods.
+    for(const x of [.16,.49,.811])light(L*x,g+.74,1.52,1.1,13,0xe5e2d9);
+    box(facade,mid,top-.09,.255,L,.099,.11,0x365a40);
+    box(facade,L-.18,g-.22,.06,.085,top-g+.18,.121,0x365a40);
+    return true;
+  }
+  if(b.i===653641234&&side===1){
+    // Ceriņu 6. The entrance stands a flight of stairs above the drive.
+    const x=L*.69,q=pt(x,0);
+    b.doorPoint=[q[0],q[2]];
+    panel(facade,mid,g-.53,.012,L,1.17,3,0xba593b);
+    for(const f of [.24,.7]){
+      box(facade,L*f,g+3.26,.018,2.08,1.42,.02,0xae5a40);
+      light(L*f,g+3.32,1.78,1.27,13);
+    }
+    panel(facade,x,g+.79,.053,1.29,2.11,7,0x502e24);
+    box(near,x,g+2.94,.014,1.95,.11,.21,0x53463d);
+    for(let n=0;n<7;n++){
+      const d=.32*n;
+      box(near,x,g-.59,d,1.43,1.38-.184*n,.329,0xa18e7c);
+      for(const s of [-1,1])box(near,x+s*.8,g-.59,d,.17,1.99-.184*n,.32,0x80776a);
+    }
+    return true;
+  }
+  if(b.i===653641234&&side===9){
+    panel(facade,mid,g-.58,.018,L,top-g+.58,1,0xb7b2a7);
+    panel(facade,mid,g-.44,.043,3.36,2.14,0,0x2d2623);
+    panel(facade,mid,g+.96,.052,3.36,.74,19,0xe8e5d9);
+    for(const f of [.273,.731])light(L*f,g+2.51,1.3,1.3,13);
+    return true;
+  }
+  return false;
+}
+
 function house(b,roads,[shell,facade,near]){
   // The mapped "shed" at the school is the transparent Skola bus shelter.
   // Keep the measured footprint in the collision grid, draw it in props.
@@ -496,8 +710,11 @@ function house(b,roads,[shell,facade,near]){
   if(factory)b.screen=[];
   const r=random(b.i),pick=list=>list[Math.floor(r()*list.length)];
   const simple=p.length===4 && Math.abs(area)>.89*b.l*b.w;
-  const cad=b.cad||{},fit=b.fit,measured=b.measure;
-  const survey=b.survey||{},design=finish[b.i],ref=design?{...design,...b.visual}:b.visual||{};
+  const cad=b.cad||{},fit=corridorFit(b),measured=b.measure;
+  const survey=b.survey||{},design=finish[b.i];
+  // Street observations refine the palette. Preserve documented facade
+  // layouts, individually fitted windows and existing photo references.
+  const ref={...design,...houseStyle(b),...b.visual};
   const byShelter=b.i===-64150080012003&&!b.photos?.length;
   const role=b.i===660320505?'barn':b.i===653822980||b.i===653822986?'workshop':survey.role;
   const originalIndex=i=>area>0?(p.length-2-i+p.length)%p.length:i;
@@ -553,10 +770,11 @@ function house(b,roads,[shell,facade,near]){
   const top=ground+(wallHeight??(shed?(wide?4.7:2.58):level*storey));
   const flat=b.i===663984069||(fit?fit.shape==='flat':measured?measured.roof==='flat'||rise<.32:(flats&&r()<.71)||b.w>26);
   const slope=!fixed&&survey.mainEave?2*(measured.height-roofBase)/b.w:fit?fit.pitch:flat?0:measured?2*rise/Math.max(1,b.w):Math.min((shed||flats||wide?.22:.51+r()*.32),7.8/b.w);
-  const roofSlot=flat||cad.roof==='bitumen'?1:roofTile?4:cad.roof==='slate'?16:5;
-  const hip=survey.hip??(fit?fit.shape==='hip':simple&&!flat&&!shed&&r()<.23);
+  const roofSlot=ref.roofSlot??(flat||cad.roof==='bitumen'?1:roofTile?4:cad.roof==='slate'?16:5);
+  const hip=survey.hip??(fit?fit.shape==='hip':simple&&!flat&&!shed&&r()<.23&&!ref.gable);
   const mono=fit?.shape==='shed';
-  const ca=Math.cos(fit?.angle??b.a),sa=Math.sin(fit?.angle??b.a);
+  const axis=fit?.angle??ref.gableAxis??b.a;
+  const ca=Math.cos(axis),sa=Math.sin(axis);
   const X=([x,z])=>(x-b.x)*ca+(z-b.z)*sa,Z=([x,z])=>(z-b.z)*ca-(x-b.x)*sa;
   const lx=Math.min(...p.map(X)),hx=Math.max(...p.map(X)),lz=Math.min(...p.map(Z)),hz=Math.max(...p.map(Z));
   const mx=(lx+hx)*.5,mz=(lz+hz)*.5;
@@ -634,16 +852,21 @@ function house(b,roads,[shell,facade,near]){
     if(rank>score){score=rank;front=i}
   });
   if(access&&!blank(access.i)&&(!ref.bays||edges[access.i].length/ref.bays>1.78))front=access.i;
+  if(!access&&ref.entrySide!=null){
+    const side=edges.findIndex((e,i)=>originalIndex(i)===ref.entrySide);
+    if(side>=0)front=side;
+  }
   // The documented stairwell projects 1.3 m beyond the east elevation.
   if(b.i===627441580&&survey.outline)front=edges.findIndex((e,i)=>originalIndex(i)===3);
   const doorAt=ref.door??(access?.i===front?access.t:.5);
   const windowStyle=ref.window??(b.i===658620068?12:lodge?10:plant?13:shop?14:civic?10:prewar&&wood?12:pick(flats?[11,13,14,15]:[10,11,12,13,14]));
   const room=random(b.i^0x2defb53);
-  const doorStyle=shop||civic?8:b.i===663360199?7:pick([7,7,8]);
+  const doorStyle=ref.doorStyle??(shop||civic?8:b.i===663360199?7:pick([7,7,8]));
+  const sash=colour(ref.sash,wood?trim:brick&&cad.year<1965?0xc2aa93:0xcec6b7);
   const balconyCol=pick([0x668483,0x9d6450,0xaba8a0,0xd7d8ce]);
   const width=ref.width??(shop?2.45:civic?1.67:plant?2.12:flats?1.69:1.16+r()*.4),wh=ref.wh??(shop?1.98:civic?1.81:flats?1.59:1.46+r()*.22);
   b.frontWall=originalIndex(front);b.doorPoint=null;b.entryMatched=access?.i===front;
-  const parts={b,frame,shell,facade,near,ground,top,height,wall,wallTint,roofSlot,roofTint,trim,windowStyle,level,storey,baseStone};
+  const parts={b,fit,frame,shell,facade,near,ground,top,height,wall,wallTint,roofSlot,roofTint,trim,windowStyle,level,storey,baseStone};
   if(b.dormers)dormers(parts);
   if(b.projections)extensions(parts);
   for(let i=0;i<p.length;i++){
@@ -652,26 +875,30 @@ function house(b,roads,[shell,facade,near]){
     const j=(i+1)%p.length;
     const side=originalIndex(i);
     const southEnd=factory&&(side===10||side===11);
-    const unit=southEnd?1.67:brick?3.15:4;
+    // Six stretchers and twenty courses per tile, including mortar.
+    const yardSide=warehouse&&side===1,material=yardSide?1:wall;
+    const unit=southEnd||material===3?1.67:4;
     const base=ground-.04;
     const bottom=southEnd?Math.min(base,heights[i]+.32):base;
     const farBottom=southEnd?Math.min(base,heights[j]+.32):base;
     // Foundation and recessed shadow strip at the eaves.
-    shell.face([pt(0,low-.6,0,0,1),pt(L,low-.6,0,L/3,1),pt(L,farBottom,0,L/3,0),pt(0,bottom,0,0,0)],survey.base==='brick'?3:1,baseStone);
+    const footing=survey.base==='brick'?3:1,span=L/(footing===3?1.67:3);
+    shell.face([pt(0,low-.6,0,0,1,.28),pt(L,low-.6,0,span,1,.28),
+      pt(L,farBottom,0,span,0,.91),pt(0,bottom,0,0,0,.91)],footing,baseStone);
     const breaks=cuts(p[i],p[j]);
     for(let k=1;k<breaks.length;k++){
       const a=breaks[k-1]*L,d=breaks[k]*L;
       const A=pt(a,0),D=pt(d,0);
       const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
       const vertex=(x,t,ao)=>pt(x,t,0,x/unit,(ground-t)/unit,ao);
-      const tint=southEnd?0xd4c9ba:byShelter?0xe7be82:wallTint;
+      const tint=yardSide?0xd4cabc:southEnd?0xd4c9ba:byShelter?0xe7be82:wallTint;
       const band=southEnd?base+2.505:base;
       if(southEnd){
         const foot=x=>bottom+(farBottom-bottom)*x/L;
         shell.face([vertex(a,foot(a),.73),vertex(d,foot(d),.68),vertex(d,band,.93),vertex(a,band,1)],wall,0xb6a695);
       }
-      shell.face([vertex(a,band,.83),vertex(d,band,.83),vertex(d,Y-.31,1),vertex(a,y-.31,1)],wall,tint);
-      shell.face([vertex(a,y-.31,1),vertex(d,Y-.31,1),vertex(d,Y+.142,.56),vertex(a,y+.142,.56)],wall,tint);
+      shell.face([vertex(a,band,.74),vertex(d,band,.74),vertex(d,Y-.31,1),vertex(a,y-.31,1)],material,tint);
+      shell.face([vertex(a,y-.31,1),vertex(d,Y-.31,1),vertex(d,Y+.142,.39),vertex(a,y+.142,.39)],material,tint);
     }
     const rim=frame(outline[i],outline[j]);
     const cap=cuts(outline[i],outline[j]);
@@ -714,7 +941,9 @@ function house(b,roads,[shell,facade,near]){
       factoryEnd(e,top,facade,near,side);
       if(side===11)continue;
     }else if(factory&&factoryWall(e,ground,top,facade,near,b,side))continue;
-    if(design&&elevation(parts,e,originalIndex(i),i===front))continue;
+    if(addressDetails(parts,e,side,i===front))continue;
+    if(design&&elevation(parts,e,side,i===front))continue;
+    if(ref.streetFront&&streetElevation(parts,e,side))continue;
     if(warehouse){
       if(L>20){
         const n=Math.round(L/5.92),pitch=L/n;
@@ -795,7 +1024,7 @@ function house(b,roads,[shell,facade,near]){
     const count=actualBays||(lodge?2:Math.max(1,Math.round(L/(garage?3.5:shed?4.2:plant?5.7:civic?2.99:flats?3.17:3.47)))),pitch=L/count;
     // Reserve a small number plaque near the corner, clear of the downpipe.
     // The sign atlas is built after the walls, so it can share their frames.
-    if(i===front&&b.address&&!shed&&pitch>2.42){
+    if(i===front&&b.address&&!shed&&pitch>2.42&&b.i!==655484189){
       const [x,y,z]=pt(.49,ground+1.62,.038);
       b.plaque=[x,y,z,Math.atan2(-e.tz,e.tx),b.address.split(' ').at(-1)];
     }
@@ -848,7 +1077,8 @@ function house(b,roads,[shell,facade,near]){
           const threshold=Math.max(sidewalk+.025,floor-.13);
           const dh=Math.min(Math.max(1.42,top-threshold-.12),plant?3.52:garage?2.46:shed?2.04:2.21);
           if(!b.doorPoint||n===accessBay)b.doorPoint=[pos[0],pos[2]];
-          panel(facade,s,threshold,.05,w,dh,shed||plant?9:doorStyle);
+          const leaf=shed||plant?9:doorStyle;
+          panel(facade,s,threshold,.05,w,dh,leaf,colour(ref.doorTint,doorPaint[leaf-7]));
           if(!shed&&!plant){
             const depth=Math.max(.08,threshold-sidewalk);
             box(near,s,sidewalk-.35,0,w+.54,depth+.34,.68,baseStone);
@@ -860,6 +1090,11 @@ function house(b,roads,[shell,facade,near]){
           continue;
         }
         if(garage||role==='cellar'||role==='utility'||(shed&&r()<.6))continue;
+        if(door&&f>0&&b.i===627762237){
+          // Opposite landings light the stairs through alternating low windows.
+          for(const k of [-1,1])panel(facade,s+k*.45,floor+.29+k*storey*.25,.05,1.56,.53,13);
+          continue;
+        }
         if(door&&f>0&&b.i===627441580){
           panel(facade,s,floor-.31,.06,1.45,1.96,12);
           box(near,s,floor-.41,0,1.57,.087,.174,trim);
@@ -877,9 +1112,8 @@ function house(b,roads,[shell,facade,near]){
         const light=room();
         panel(facade,s,sill,.045,w,h,glass+(light<.38?0:light<.81?10:16),shade);
         if(home&&pitch>w+.44){
-          const reveal=wood?trim:brick&&cad.year<1965?0xc2aa93:0xcec6b7;
-          for(const side of [-1,1])box(near,s+side*(w*.5+.039),sill-.026,.006,.076,h+.11,.109,reveal);
-          box(near,s,sill+h,.017,w+.216,.096,.112,reveal);
+          for(const side of [-1,1])box(near,s+side*(w*.5+.039),sill-.026,.006,.076,h+.11,.109,sash);
+          box(near,s,sill+h,.017,w+.216,.096,.112,sash);
           // A few window boxes on the older low houses. Keep these out
           // of the survey statistics and off photo-matched elevations.
           if(!f&&!flats&&w>1&&Math.abs(b.i+17*n+31*i)%5===0){
@@ -890,6 +1124,14 @@ function house(b,roads,[shell,facade,near]){
               box(near,x,sill+.164+.044*Math.cos(j*2),.213,.064,.071,.084,j%3?0xba3541:0xee989c);
             }
           }
+        }else if(!wood&&!shed&&pitch>w+.24&&(ref.sash||i===front&&dwelling)){
+          // Sloped reveals catch the light on the outside edge, with the
+          // frame a few centimetres behind. Three quads in the near mesh.
+          const edge=(side,head,out)=>pt(s+side*(w*.5+out*.067),
+            sill+head*(h+out*.072),.044+out*.057,0,0,out?1:.52);
+          for(const side of [-1,1])near.face([edge(side,0,0),edge(side,0,1),
+            edge(side,1,1),edge(side,1,0)],0,sash);
+          near.face([edge(-1,1,0),edge(-1,1,1),edge(1,1,1),edge(1,1,0)],0,sash,.85);
         }
         if(b.i===655484243){
           for(let n=-3;n<=3;n++)box(near,s+n*w*.15,sill+h+.11-.011*n*n,0,w*.136,.13,.115,0xa55739);
@@ -899,8 +1141,8 @@ function house(b,roads,[shell,facade,near]){
           // Projecting sill and lintel catch directional shadows close up.
           box(near,s,sill-.067,0,w+.17,.077,.155,trim);
           if(wood){
-            panel(near,s,sill+h,.056,w+.24,.124,0,cream);
-            for(let side of [-1,1])panel(near,s+side*(w*.5+.046),sill,.034,.116,h,0,cream);
+            panel(near,s,sill+h,.056,w+.24,.124,0,sash);
+            for(let side of [-1,1])panel(near,s+side*(w*.5+.046),sill,.034,.116,h,0,sash);
           }
         }
         if(balcony&&f>0){
@@ -921,6 +1163,14 @@ function house(b,roads,[shell,facade,near]){
       const peak=height([x,z])+.145+rise;
       axis.box(shell,.5,peak-rise-.92,-.235,.61,rise+.9,.47,prewar?0x984f35:0x9d7760,true);
       axis.box(facade,.5,peak-.03,-.302,.744,.096,.604,metal,true);
+    }
+  }else if(b.i===-64150060021005){
+    // Two capped flues flanking the porch and a wider stack by the garage.
+    for(const [u,v,w,rise] of [[4.83,-2.16,.47,1.71],[-.46,-2.16,.47,1.71],[-3.97,-.72,1.06,.87]]){
+      const axis=frame(point(u-.5,v),point(u+.5,v)),y=height(point(u,v));
+      axis.box(shell,.5,y-.93,-.24,w,rise+.93,.48,0xb96c4b,true);
+      axis.box(facade,.5,y+rise,-.31,w+.13,.116,.62,0x563832,true);
+      if(w<.5)axis.box(near,.5,y+rise+.112,-.22,.37,.14,.44,0x383335,true);
     }
   }else if(warehouse){
     const axis=frame(point(4.5,-4.2),point(5.5,-4.2));
