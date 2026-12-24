@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.15',date:'24.12.2026.',title:'Pārsteigums ceļmalā',changes:[
+  ['Paslēptais auto',
+   'Kaut kur Priekules pusē paslēpts dzeltens auto. To var atrast gan vasarā, gan ziemā']
+ ],numbers:[['Novietoti auto stāvlaukumos un ceļmalās',21,22]],tip:'meklē ar acīm. Kartē šis auto nav atzīmēts.'},
  {version:'1.14',date:'24.12.2026.',title:'Var braukt ar spēļu pulti',changes:[
   ['Spēļu pults',
    'Pievieno Xbox vai PlayStation pulti un nospied jebkuru pogu. Stūre, gāze un bremzes strādā pakāpeniski, cik tālu spied',
