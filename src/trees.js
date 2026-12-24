@@ -108,6 +108,16 @@ function foliageAtlas() {
       g.fillRect(x+random()*232,512+random()*500,i ? random()*23+2 : random()*5, i ? 1+random()*4 : 16+random()*99);
     }
   }
+  // Birch scars are wide enough to survive the first mip levels.
+  // Leave irregular pale edges between the dark horizontal marks.
+  const barkNoise=seeded(245);
+  for(let i=0;i<136;i++){
+    const x=1794+barkNoise()*219,y=516+barkNoise()*496,w=6+barkNoise()*43;
+    for(let k=0;k<5;k++){
+      colour(23+barkNoise()*65);
+      g.fillRect(x+barkNoise()*w*.4,y+k*1.6,w*(.25+barkNoise()*.45),2+barkNoise()*4);
+    }
+  }
   // Far trees are baked from the same sprays for a consistent canopy profile.
   for (let k=0;k<3;k++) {
     g.save();
@@ -134,7 +144,7 @@ function treeGeometry(type, lod) {
   else if(low)type-=8;
   const birch = type === 4 || type === 5, pine = type >= 6;
   const p = [], n = [], colors = [], uv = [], indices = [];
-  const bark = new THREE.Color(birch ? 0xeee9da : winter ? 0x765d4a : 0x716153);
+  const bark = new THREE.Color(birch ? 0xd5cfc0 : winter ? 0x765d4a : 0x716153);
   const leaf = new THREE.Color((winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
     [0x627f48,0x738647,0x537448,0x748849,0x879e5b,0x779453,0x41634b,0x50684c])[type]);
   const random = seeded(7340 + type*618);
@@ -148,8 +158,9 @@ function treeGeometry(type, lod) {
       uv.push(rect[right ? 2 : 0],rect[top ? 3 : 1]);
       // Shade bark by height so a new trunk section does not start with
       // another dark band. The roots and the wood inside the canopy are dim.
-      const mul = foliage||winter ? (top ? high : low) :
+      let mul = foliage||winter ? (top ? high : low) :
         .42+.55*THREE.MathUtils.smoothstep(y,-.006,.083)-.31*THREE.MathUtils.smoothstep(y,.16,.58);
+      if(birch&&!foliage&&!winter)mul*=.22+.78*THREE.MathUtils.smoothstep(y,.012,.16);
       colors.push(tint.r * mul, tint.g * mul, tint.b * mul);
       // The light follows the crown volume rather than each flat leaf card.
       if(foliage){
@@ -179,10 +190,10 @@ function treeGeometry(type, lod) {
       const off=(o,r,d)=>new THREE.Vector3().fromArray(o).addScaledVector(d,r).toArray();
       for(let j=0;j<sides;j++){
         const f=normal(TAU*j/sides),g=normal(TAU*(j+1)/sides);
-        const left=birch?.881:.754;
+        const left=birch?.879+.042*detail():.754;
         const base=n.length;
         quad([off(start,r0,f),off(start,r0,g),off(end,r1,g),off(end,r1,f)],
-          [left,.018,left+.091,.475],bark,.55,.88,0,false);
+          [left,.018,left+(birch?.072:.091),.475],bark,.55,.88,0,false);
         [f,g,g,f].forEach((q,k)=>q.toArray(n,base+3*k));
       }
       return;
@@ -324,7 +335,8 @@ export function vegetation(scene, trees, trunks) {
     const id = key(Math.floor(x/cellSize),Math.floor(z/cellSize));
     if (!cells.has(id)) cells.set(id,[]);
     const sample = random();
-    const birchRow=x>-48&&x<122&&Math.abs(z+822-(x-3)*.196)<2.9;
+    const avenue=x> -120&&x<122&&Math.abs(z+831-x*.17)<13;
+    const birchRow=avenue&&sample>.37;
     const park=(x+55)**2+(z+510)**2<69**2||(x-1209)**2+(z+393)**2<54**2;
     const columnar=x>439&&x<450&&z>-786&&z<-764;
     let type = columnar?7:birchRow?4+Math.floor(sample*2):park?Math.floor(sample*4):Math.min(7,Math.floor(sample*7.37));
@@ -334,6 +346,11 @@ export function vegetation(scene, trees, trunks) {
         diameter<.62*height&&sample>.66?4+Math.floor((sample-.66)*5.8):
         (bottom<height*.19?8:0)+Math.floor(sample*4);
     }
+    // Both sides of Galvenā are lined with deciduous trees. The open
+    // lawns by the ponds have a mix of birches and lower spreading crowns.
+    if(avenue)type=birchRow?14:sample>.13?13:12;
+    if(z> -690&&z< -450&&x> -208&&x< -172)type=sample>.78&&x!==-185.2?14:12;
+    if(x> -201&&x< -190&&z> -840&&z< -807)type=sample>.32?12:14;
     const grove=(x+307)**2+(z-77)**2<63**2;
     if(grove&&height>10){
       // Narrow, high branches around the brick tower. Broader, lower
@@ -341,7 +358,7 @@ export function vegetation(scene, trees, trunks) {
       type=z<51?13:z>111&&z<119?14:sample<.85?12:14;
     }
     counts[type]++;
-    const fallback=(.77 + .38*random()) * height*(columnar?.49:1);
+    const fallback=(.77 + .38*random()) * height*(columnar?.49:avenue?.82:1);
     const proportion=type>=12?[.89,.59,.63][type-12]:.75*widthFactors[type%8];
     const width=measured?THREE.MathUtils.clamp(measured[0]/proportion,height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));

@@ -13,9 +13,11 @@ const bundle=await build({
     export {parked} from './parked.js';
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
+    export {stopNames} from './bus-stops.js';
     export {island,islandGarden} from './roundabout.js';
     export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
     export {sidewalks,walks} from './sidewalks.js';
+    export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
     export {roadWear} from './road-wear.js';
@@ -51,8 +53,8 @@ const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
-  sidewalks,walks,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
-  streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -375,8 +377,45 @@ test('Raised footways stay off the carriageway, follow slopes and drop at access
       }
     }
   }
-  assert.ok(length>5500&&low>100&&high>1000);
+  assert.ok(length>5400&&low>100&&high>1000);
   t.diagnostic(length.toFixed(1)+' m of kerbs along '+walks.length+' footways');
+});
+test('The pond and depot have a single kerb and a gravel shoulder on the other side',()=>{
+  const {marks,seams}=roadWear(town.roads),lines=roadStripes();
+  for(const [street,x,z,side] of [['Aizputes iela',-191.7,-531,0],['Galvenā iela',9.77,-829.58,1]]){
+    const near=([u,v])=>Math.hypot(u-x,v-z)<9;
+    const edge=walks.filter(w=>w.street===street).flatMap(w=>w.p.slice(0,w.p.length/2)).filter(near);
+    assert.ok(edge.length>8&&edge.every(p=>p[side]<[x,z][side]));
+    assert.ok(marks.some(m=>m.shoulder&&m.p.some(p=>near(p)&&p[side]>[x,z][side])));
+    assert.ok(lines.every(l=>!near([l.x,l.z])));
+  }
+  assert.ok(seams.some(s=>s.tar&&s.p.some(([x,z])=>Math.hypot(x+191.7,z+531)<2)));
+  assert.ok(lines.some(l=>l.width>.4&&Math.hypot(l.x+184.55,l.z+845.04)<1));
+  assert.ok(lines.some(l=>l.width<.2&&Math.hypot(l.x+212.6,l.z+298)<10));
+});
+test('Shrubs and reed bases stay out of open water',()=>{
+  const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
+  const onLand=(x,z)=>!ponds.some(p=>inside(x,z,p));
+  assert.ok(town.streetYards.shrubs.every(([x,z])=>onLand(x,z)));
+  const banks=new Scene(),show=reeds(banks),ground=roadHeight();
+  show(-191.7,-531);
+  assert.ok(banks.children.some(m=>m.isInstancedMesh&&m.visible));
+  assert.equal(banks.children.filter(m=>m.isPoints&&m.visible).length,1);
+  for(const m of banks.children){
+    if(m.isPoints){
+      assert.ok(!onLand(m.position.x,m.position.z));
+      const {position,flight}=m.geometry.attributes;
+      assert.ok(position.count===flight.count&&flight.array.every(Number.isFinite));
+      continue;
+    }
+    const a=m.instanceMatrix.array;
+    for(let i=12;i<a.length;i+=16){
+      assert.ok(onLand(a[i],a[i+2]));
+      assert.ok(Math.abs(ground(a[i],a[i+2])-a[i+1])<.001);
+    }
+  }
+  show(4000,4000);
+  assert.ok(banks.children.every(m=>!m.visible));
 });
 test('Road paint and ironwork are flush with the terrain, including across grid diagonals',t=>{
   const ground=roadHeight(),lines=roadStripes(),sites=drainSites(town);
@@ -423,7 +462,7 @@ test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
 });
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
-  const grove=trunks.filter(o=>o.tree.type>=12);
+  const grove=trunks.filter(o=>o.tree.type>=12&&Math.hypot(o.tree.x+307,o.tree.z-77)<63);
   assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
   for(const tree of grove.map(o=>o.tree)){
     assert.equal(tree.matrix.elements[12],tree.x);
@@ -459,8 +498,27 @@ test('Tyre contact shadows stay on the road across a slope, even with suspension
     plane.geometry.dispose();
   }
 });
+test('All 13 ATD stop posts stand clear of the road, with both directions at paired stops',()=>{
+  const poles=obstacles.filter(o=>o.stopCode);
+  assert.equal(poles.length,13);
+  assert.deepEqual(poles.map(o=>o.stopCode).sort(),Object.keys(stopNames).map(Number).sort());
+  const pairs=[[15753,15754],[13041,13040],[13222,13223],[15847,15848],[11301,1166]];
+  const sides=new Map();
+  for(const {x,z,stopCode} of poles){
+    const q=closest(x,z,true,r=>!!r.name);
+    assert.ok(q.d>=q.s.r.w/2+.1,stopCode+' on the road');
+    assert.ok(!town.buildings.some(b=>inside(x,z,b.p)),stopCode+' inside a building');
+    assert.ok(!trunks.some(t=>Math.hypot(x-t.x,z-t.z)<t.radius+.14),stopCode+' inside a tree');
+    const sign=Math.sign(q.s.dx*(z-q.z)-q.s.dz*(x-q.x));
+    sides.set(stopCode,sign*Math.sign(Math.abs(q.s.dx)>Math.abs(q.s.dz)?q.s.dx:q.s.dz));
+  }
+  for(const [a,b] of pairs){
+    assert.equal(stopNames[a],stopNames[b]);
+    assert.equal(sides.get(a),-sides.get(b),a+' and '+b+' must be on opposite sides');
+  }
+});
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,8);
+  assert.equal(views.length,32);
   const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
   assert.ok(gate>=0);
   const query=new URL(comparisonLink(gate)).searchParams;
@@ -476,9 +534,15 @@ test('Street View links and safe road starts for each comparison',()=>{
     assert.ok(camera.every(Number.isFinite)&&camera[4]>0);
     assert.ok(Math.hypot(camera[0]-x,camera[1]-z)<2);
     assert.ok(embed.startsWith('https://www.google.com/maps/embed?pb='));
+    if(i>=8){
+      const link=new URL(comparisonLink(i)).searchParams;
+      assert.ok(embed.includes('!1s'+link.get('pano')+'!'));
+      assert.equal(+link.get('heading'),head);
+      assert.ok(Math.abs(+link.get('pitch')*Math.PI/180-camera[3])<.001);
+    }
     const url=new URL(mapsLink(x,z,head));
     const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number);
-    assert.ok(lat>56.43&&lat<56.46&&lon>21.56&&lon<21.62);
+    assert.ok(lat>56.427&&lat<56.46&&lon>21.56&&lon<21.62);
     assert.equal(+url.searchParams.get('heading'),head);
     assert.equal(url.searchParams.get('map_action'),'pano');
     for(const angle of [head,head+180]){

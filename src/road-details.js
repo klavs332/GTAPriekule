@@ -3,6 +3,7 @@ import {closest} from './town.js';
 import {roadHeight} from './height.js';
 import {roadMeshes,roadQuad} from './road-quad.js';
 import {crossings} from './road-markings.js';
+import {byPond} from './road-wear.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
 
@@ -25,6 +26,7 @@ export function drainSites(town){
         const offset=side*(grate?road.w/2-.315:-road.w*(.14+.16*rand()));
         if(at<1||len-at<1)continue;
         const X=a+at*dx,Z=b+at*dz,x=X-dz*offset,z=Z+dx*offset;
+        if(byPond(road,z)||grate&&road.name==='Galvenā iela'&&x>=-125&&x<=55&&z>Z)continue;
         if((x-island.x)**2+(z-island.z)**2<45**2||lotAt(x,z,1))continue;
         if(crossings.some(([u,v])=>(x-u)**2+(z-v)**2<6**2))continue;
         const q=closest(X,Z,false,r=>r!==road);
@@ -87,24 +89,36 @@ function detailsAtlas(){
   }
   g.globalCompositeOperation='source-atop';
   for(let i=0;i<8500;i++)rect(512*rand(),256*rand(),1+rand()*3,1+rand()*2,rand()<.5?'#120f0a47':'#ffedde34');
-  // Eight hairline repairs share the lower part of the same atlas.
-  // Each has a dark core, a feathered rim and a few fine offshoots.
+  // Two of the eight cracks have been sealed. A narrow, dark bead of
+  // mastic follows the fissure, leaving the finer branches exposed.
   g.globalCompositeOperation='source-over';g.lineJoin=g.lineCap='round';
   for(let i=0;i<8;i++){
-    const u=i*64+32,phase=rand()*6.28,branches=[];
+    const u=i*64+32,sealed=i===1||i===6,branches=[];
+    let x=u;
     g.beginPath();
-    for(let j=0;j<=60;j++){
-      const x=u+9*Math.sin(j*.19+phase)+5*Math.cos(j*.46)+rand()*5-2.5,y=264+j*8.2;
-      if(j%17===7)branches.push([x,y,rand()<.5?1:-1]);
+    for(let y=268;y<756;y+=4+rand()*12){
+      x+=.19*(u-x)+(rand()-.5)*(sealed?7:12);
+      x=Math.max(u-16,Math.min(u+16,x));
+      if(y>322&&rand()<.07)branches.push([x,y,x>u?-1:1]);
       g.lineTo(x,y);
     }
-    g.strokeStyle='#302c292f';g.lineWidth=5;g.stroke();
-    g.strokeStyle='#262524a6';g.lineWidth=1.5+rand()*1.7;g.stroke();
+    g.strokeStyle='#302c292f';g.lineWidth=sealed?8:4;g.stroke();
+    g.strokeStyle=sealed?'#292725b5':'#26252498';g.lineWidth=sealed?4.6:1.2+rand()*1.5;g.stroke();
     g.beginPath();
     for(const [x,y,sign] of branches){
-      g.moveTo(x+13*sign,y-25);g.lineTo(x+4*sign,y-17);g.lineTo(x,y);
+      g.moveTo(x,y);
+      const step=2+rand()*4;
+      for(let j=1;j<=4;j++)g.lineTo(x+sign*(j*step+rand()*3),y-j*(5+rand()*6));
     }
     g.strokeStyle='#28242180';g.lineWidth=1.1;g.stroke();
+  }
+  // The spare strip between the two ironwork tiles holds the continuous
+  // bitumen seal. Keep its edges broken and the centre slightly irregular.
+  rect(247,24,10,208,'#413e3b29');
+  let drift=0;
+  for(let y=24;y<232;y++){
+    drift=.91*drift+.4*(rand()-.5);
+    rect(249.5+drift,y,3.8+rand()*1.6,1,'#302f34ad');
   }
   const map=new T.CanvasTexture(c);
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
@@ -127,11 +141,12 @@ export function roadDetails(scene,town,seams){
     if(!cells.has(id))cells.set(id,{xyz:[],uv:[],index:[]});
     return cells.get(id);
   }
-  for(const {p,crack} of seams){
+  for(const {p,crack,tar} of seams){
     const [x,z]=p[0];
     if((x-island.x)**2+(z-island.z)**2<32**2)continue;
-    const u=crack/8,v=u+.125;
-    roadQuad(ground,cell(x,z),[...p[0],u,0],[...p[1],v,0],[...p[2],v,2/3],[...p[3],u,2/3]);
+    const u=tar?246/512:crack/8,v=tar?258/512:u+.125;
+    const lo=tar?17/24:0,hi=tar?23/24:2/3;
+    roadQuad(ground,cell(x,z),[...p[0],u,lo],[...p[1],v,lo],[...p[2],v,hi],[...p[3],u,hi]);
   }
   for(const {x,z,dx,dz,grate} of drainSites(town)){
     const length=grate?.76:1.04,width=grate?.56:1.04;

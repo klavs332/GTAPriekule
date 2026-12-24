@@ -42,12 +42,12 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
  #endif
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
-// A little more contrast and colour. The sky and the haze stay as they are.
+// Retain the intermediate greys in the sunlit paving and shaded foliage.
 T.ShaderChunk.colorspace_fragment+=`
  {
   vec3 tone=clamp(gl_FragColor.rgb,0.,1.);
-  tone=mix(tone,tone*tone*(3.-2.*tone),${winter?'.14':'.22'});
-  gl_FragColor.rgb=mix(vec3(dot(tone,vec3(.3,.59,.11))),tone,${winter?'1.04':'1.03'});
+  tone=mix(tone,tone*tone*(3.-2.*tone),${winter?'.14':'.13'});
+  gl_FragColor.rgb=mix(vec3(dot(tone,vec3(.3,.59,.11))),tone,${winter?'1.04':'.93'});
  }
 `;
 /** Shadow casters are either the moving ones or everything else. */
@@ -98,8 +98,8 @@ export const skyShader=nightDeclare+`
 export function lights(scene,renderer){
  const haze=winter?0xe4eaf0:0xd2dfe9;
  scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,winter?pick(235,300,345):pick(235,340,424));
- const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xdeebff,0xb6b6b0,1.76);scene.add(dome);
- const sun=new T.DirectionalLight(winter?0xffefdc:0xffefd8,winter?1.2:2.53),near=new T.DirectionalLight(0,1);
+ const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
+ const sun=new T.DirectionalLight(winter?0xffefdc:0xfff0de,winter?1.2:2.04),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
  const size=light?1024:2048,reach=pick(36,46,56);

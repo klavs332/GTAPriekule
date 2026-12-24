@@ -17,7 +17,7 @@ export function parkCrown(kind,lod,random,stick,spray){
     stick(trunk(a),trunk(b),radius(a),radius(b),lod?4:8);
   }
   if(!lod)for(let i=0;i<5;i++){
-    const base=vec(i*2.39,girth*2.76,-.016,trunk(0));
+    const base=vec(i*2.39,girth*(birch?1.64:2.18),-.016,trunk(0));
     stick(base,trunk(.094),girth*.69,girth*.66,4);
   }
   for(let i=0;i<limbs;i++){

@@ -41,16 +41,33 @@ town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
 // Low, soft planting at the foot of the tower and beside the school lawn.
 // The clipped rows and gaps are modelled by eye. Leave the paths clear.
-const parkBeds=[];
+// Low groups on the pond lawn and at the edge of the garage yard.
+const parkBeds=[
+ [-178,-514,.74,1.34],[-177,-515.2,.96,1.28],[-176.2,-516.1,1.38,1.51],
+ [-174.5,-517.8,.81,1.42],[-175.1,-519.3,1.53,1.62],[-175.5,-521.3,.85,1.29],
+ [-202,-516.8,1.62,1.91],[-202.4,-518.9,1.94,1.64],[-201.6,-521.3,2.1,1.67],
+ [-201,-523,1.58,1.71],[-203,-528.1,2.2,1.69],[-204.7,-529.6,2.27,1.9],
+ [-198,-599,1.93,1.53],[-198.7,-597,2.43,1.88],[-200.2,-595,2.68,1.65],
+ [-201.6,-592.4,1.8,1.78],[-200.3,-590,1.94,1.92]
+];
 for(const [x,z,n,dx,dz,h] of [
  [-326.6,43.5,8,-.52,1.42,1.97],[-331.6,55.55,5,-1.23,.42,1.64],
  [-314.47,44.82,4,.72,-1.53,1.45],[-313.4,28.92,4,.21,1.21,1.19],
- [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27]
+ [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27],
+ [-278.75,184.9,21,-.17,-1.16,1.96],
+ [-216.36,-304.98,5,-.182,.87,.49],
+ [-196.17,-776.45,12,-.019,.972,1.04],
+ [1273.7,-273.87,8,.93,.84,2.61],
+ [1272.5,-274.7,5,-.93,-.77,1.08]
 ]){
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
-town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds).filter(([x,z])=>!lotAt(x,z,1))};
+const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
+town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds)
+ .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 for(const shrub of streetYards.shrubs){
+  if(shrub[0]===-196.25&&shrub[1]<-766&&shrub[1]>-774)shrub[2]=1.06;
+  if(shrub[0]>=-222&&shrub[0]<-218&&shrub[1]>-310&&shrub[1]<-303)shrub[2]=.44;
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;
 }
@@ -186,6 +203,22 @@ town.trees=town.trees.filter((tree,i)=>{
  if(crown)tree.crown=crown;
  return !crown||crown[0]>0;
 });
+// Several crowns overlap in the aerial survey. Smaller roadside trunks
+// visible from the street sit between them, clear of the walking paths.
+town.trees.push(
+ [-185.2,-518,13.6],[-183.7,-558.6,10.8],[-183,-586,8.7],[-181.4,-596,8.2],
+ [-200.2,-524,12.7],[-199.4,-595.1,15.2],[-202.4,-583.8,13.9],
+ [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
+);
+// Place the trunks on the verge, clear of the factory wall, the school
+// bus bay and the old station forecourt under the overhanging crowns.
+for(const [x,z,u,v] of [
+ [-217.5,-315.5,-232.7,-313.6],[-402.5,89.5,-403,84.2],
+ [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464]
+]){
+ const tree=town.trees.find(([a,b])=>x===a&&z===b);
+ if(tree)tree.splice(0,2,u,v);
+}
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));

@@ -6,6 +6,12 @@ import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
+import { aizputes } from './aizputes.js';
+import { streetSite } from './street-site.js';
+import { busPainter, busSigns } from './bus-stops.js';
+import { centreStops } from './stops-centre.js';
+import { gateStops } from './stops-gates.js';
+import { gravelStops } from './stops-gravel.js';
 
 const pi = Math.PI;
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
@@ -141,13 +147,15 @@ function signPainter(){
     }
   });
   region('bus',768,0,200,248,()=>{
-    ctx.fillStyle=blue;ctx.fillRect(0,0,200,248);
+    ctx.fillStyle=paper;ctx.fillRect(0,0,200,248);
+    ctx.fillStyle='#153e95';ctx.fillRect(3,3,194,245);
     ctx.fillStyle=paper;ctx.fillRect(18,18,164,169);
     ctx.fillStyle=ink;ctx.fillRect(32,77,136,68);
     ctx.fillStyle=paper;
     for(let j=0;j<5;j++)ctx.fillRect(38+j*25,84,20,29);
     circle(59,145,13,ink);circle(143,145,13,ink);
   });
+  busPainter(region,ctx,paper);
   region('chevrons',1024,0,506,160,()=>{
     ctx.fillStyle='#dededb';ctx.fillRect(0,0,506,160);
     for(let j=0;j<3;j++){
@@ -171,9 +179,9 @@ function signPainter(){
     });
   }
   function street(name){
-    // Five columns and twelve rows leave the house-number strip untouched.
+    // Leave room under the twelfth row for bus and house-number plates.
     if(!uv.has(name)&&slot<60) {
-      region(name,409*(slot%5),256+Math.floor(slot/5)*106,404,98,()=>{
+      region(name,409*(slot%5),256+Math.floor(slot/5)*102,404,98,()=>{
         ctx.scale(404/506,98/122);
         ctx.fillStyle='#135387';ctx.fillRect(0,0,506,122);
         ctx.lineWidth=4;ctx.strokeStyle=paper;ctx.strokeRect(8,8,490,106);
@@ -213,12 +221,14 @@ function signPainter(){
 }
 
 // Merge repeated primitives directly into spatial batches. Each visible batch
-// costs at most one draw call for scenery and one for the road markings.
+// uses one draw per populated material (solid, printed, shelter glass).
 export function props(scene,town) {
   const free = clearance(town);
   const atlas=signPainter();
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   const signs=new THREE.MeshBasicMaterial({map:atlas.texture,side:THREE.DoubleSide,alphaTest:.5});
+  const glass=new THREE.MeshBasicMaterial({color:0x93afba,side:THREE.DoubleSide,
+    transparent:true,opacity:.18,depthWrite:false,forceSinglePass:true});
   reflective(signs);lampHeads.length=0;
   const cells=new Map(),visible=[];
   const unit=new THREE.Vector3(0,1,0), vec=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -230,14 +240,14 @@ export function props(scene,town) {
   function batch(x,z){
     if(activeCell)return activeCell;
     const i=Math.floor(x/cellsz),j=Math.floor(z/cellsz),idx=i*512+j;
-    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],q:[],u:[],objects:[]});
+    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],q:[],u:[],g:[],objects:[]});
     return cells.get(idx);
   }
   function obstacle(spec,pivot,draw,ax,az){
     // Keep an overhanging lamp head or a two-post board in its base's cell
     // even if some of its geometry would belong to a neighbouring batch.
     const cell=batch(pivot.x,pivot.z);
-    const p=cell.p.length,q=cell.q.length;
+    const p=cell.p.length,q=cell.q.length,g=cell.g.length;
     activeCell=cell;
     draw();
     activeCell=null;
@@ -248,7 +258,7 @@ export function props(scene,town) {
     }else if(spec.x2!=null){
       ax=spec.x2-spec.x;az=spec.z2-spec.z;
     }
-    cell.objects.push({spec,pivot,ax,az,p,q,pCount:cell.p.length-p,qCount:cell.q.length-q});
+    cell.objects.push({spec,pivot,ax,az,p,q,g,pCount:cell.p.length-p,qCount:cell.q.length-q,gCount:cell.g.length-g});
   }
   function add(shape,tint){
     const cell=batch(pos.x,pos.z);
@@ -270,6 +280,12 @@ export function props(scene,town) {
     pos.lerpVectors(a,b,.5);rot.setFromUnitVectors(unit,point.normalize());scale.set(w,len,d);
     add(round?pole:cube,tint);
   }
+  function pane(x,y,z,w,h,yaw){
+    const {g}=batch(x,z),dx=Math.cos(yaw)*w/2,dz=-Math.sin(yaw)*w/2;
+    for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
+      g.push(x+a*dx,y+b*h/2,z+a*dz);
+    }
+  }
   function sign(x,y,z,w,h,yaw,name) {
     const uv=atlas.street(name);
     if (!uv) return;
@@ -279,7 +295,8 @@ export function props(scene,town) {
       const reverse=name==='chevrons'?side<0:(name==='yield'||name==='round')&&side>0;
       const [u0,v0,u1,v1]=reverse?atlas.street(name+'Back'):uv;
       for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-        cell.q.push(x+side*(c*w*a/2+s*.045),y+b*h/2,z+side*(-s*w*a/2+c*.045));
+        // Clear the square post's diagonal even at oblique headings.
+        cell.q.push(x+side*(c*w*a/2+s*.052),y+b*h/2,z+side*(-s*w*a/2+c*.052));
         cell.u.push(a<0?u0:u1,b<0?v0:v1);
       }
     }
@@ -295,8 +312,8 @@ export function props(scene,town) {
     box(x,y+.084,z,.127,.22,.127,dark);
     return y;
   }
-  function signpost(x,z,h,height,draw){
-    obstacle({kind:'sign',x,z,radius:.064,height},vec(x,H(x,z),z),()=>{
+  function signpost(x,z,h,height,draw,stopCode){
+    obstacle({kind:'sign',x,z,radius:.064,height,stopCode},vec(x,H(x,z),z),()=>{
       draw(post(x,z,h));
     });
   }
@@ -398,6 +415,56 @@ export function props(scene,town) {
       });
     }
   }
+  const site=streetSite({box,obstacle,reserve,vec,pane});
+  const stop=busSigns({box,signpost,sign,reserve});
+  aizputes({site,box,beam,obstacle,vec,stop});
+  centreStops({site,stop,beam});
+  gateStops({site,stop,beam});
+  gravelStops({site,stop,beam});
+  // The crossing in front of the florist has yellow backing boards.
+  // The signs around the corner on Galvenā have just the blue face.
+  for(const [x,z,yaw,bright] of [
+    [-188.83,-843.11,-.04,true],[-180.18,-847.17,-.04,true],
+    [-172.1,-860.3,1.49,false],[-176.15,-853.1,1.49,false]
+  ]){
+    if(!free(x,z,.24)||!reserve(x,z))continue;
+    signpost(x,z,2.77,3.01,y=>{
+      if(bright)box(x,y+2.55,z,.92,.92,.067,0xd7e347,yaw);
+      sign(x,y+2.55,z,.76,.76,yaw,'crossing');
+    });
+  }
+  // Bench and notice column on the lawn opposite the old post office.
+  {
+    const x=-191.28,z=-821.74,y=H(x,z);
+    if(free(x,z,.58)&&reserve(x,z))obstacle({kind:'sign',x,z:z-1,x2:x,z2:z+1,radius:.26,height:.95},vec(x,y,z),()=>{
+      for(const s of [-1,1]){
+        box(x,y+.194,z+s*.91,.59,.46,.184,0xcac9be);
+        box(x-.23,y+.61,z+s*.91,.076,.57,.072,0x414f46);
+      }
+      for(let j=0;j<4;j++)box(x-.18+.126*j,y+.467,z,.111,.063,2.04,0x615044);
+      for(let j=0;j<3;j++)box(x-.18,y+.578+.125*j,z,.052,.109,2.04,0x67554a);
+    });
+    const u=-191.54,v=-825.12,h=H(u,v);
+    if(free(u,v,.6)&&reserve(u,v))obstacle({kind:'sign',x:u,z:v,radius:.46,height:2.33},vec(u,h,v),()=>{
+      const drum=new THREE.CylinderGeometry(1,1,1,20);
+      for(const [r,a,b,c] of [[.47,0,.49,0x3e5544],[.452,.49,2.21,0x523c37],[.54,2.21,2.32,0x35463c]]){
+        pos.set(u,h+(a+b)*.5,v);rot.identity();scale.set(r,b-a,r);add(drum,c);
+      }
+      for(let j=0;j<21;j++){
+        const a=j*2.39;
+        box(u+.45*Math.sin(a),h+.74+j%5*.298,v+.45*Math.cos(a),
+          .16+.037*(j%3),.2+.034*(j%4),.012,[0xd3cbb6,0x605764,0xf5eddb,0xb5c6cf,0xdbb378][j%5],a);
+      }
+    });
+  }
+  function banner(x,y,z,angle){
+    const cs=Math.cos(angle),sn=Math.sin(angle);
+    for(const y0 of [3.38,5.48])box(x+.57*cs,y+y0,z-.57*sn,1.23,.035,.038,0x758087,angle);
+    for(let i=0;i<5;i++){
+      const d=.598+(i-2)*.201;
+      box(x+d*cs,y+4.43,z-d*sn,.201,2.073,.028,i===2?0xf9f7ed:0x9e2f40,angle);
+    }
+  }
   // The straight-road spacing skips the short links around the island.
   // Use the slim curved heads seen on the footways at this junction. The
   // lantern, pole and vertical banner are one breakable object.
@@ -420,14 +487,7 @@ export function props(scene,town) {
       beam(at(.68,h),at(1.7,h),.043,.043,steel,true);
       box(end.x,end.y,end.z,.26,.115,.61,dark,yaw);
       box(end.x,end.y-.064,end.z,.212,.04,.55,white,yaw);
-      if(flag){
-        const across=yaw+.91,cs=Math.cos(across),sn=Math.sin(across);
-        for(const y0 of [3.38,5.48])box(x+.57*cs,y+y0,z-.57*sn,1.23,.035,.038,steel,across);
-        for(let i=0;i<5;i++){
-          const d=.598+(i-2)*.201;
-          box(x+d*cs,y+4.43,z-d*sn,.201,2.073,.028,i===2?0xf9f7ed:0x9e2f40,across);
-        }
-      }
+      if(flag)banner(x,y,z,yaw+.91);
     },end.x-x,end.z-z);
   }
   // The incoming carriageway flares out here, leaving the automatic pair
@@ -438,11 +498,6 @@ export function props(scene,town) {
       sign(-282.67,y+2.07,70.78,.74,.74,-2.14,'round');
     });
   }
-  for(const [x,z] of town.stops){
-    if (!free(x,z,.1)||!reserve(x,z))continue;
-    signpost(x,z,2.68,2.754,y=>sign(x,y+2.4,z,.586,.708,x<-350?1.95:0,'bus'));
-  }
-
   for(const b of town.buildings)if(b.plaque){
     const [x,y,z,yaw,text]=b.plaque;
     const [u0,v0,u1,v1]=atlas.number(text),cell=batch(x,z);
@@ -528,6 +583,7 @@ export function props(scene,town) {
     walk(road.p,17,major?37:62,(x,z,dx,dz)=>{
       side=road.one?1:-side;
       const X=x+dz*side*(road.w*.5+1.27), Z=z-dx*side*(road.w*.5+1.27);
+      if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
       const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
@@ -537,6 +593,7 @@ export function props(scene,town) {
         box(X,y+.292,Z,.226,.66,.226,dark,yaw);
         box(endX,y+h,endZ,.884,.164,.337,dark,yaw);
         box(endX,y+h-.083,endZ,.791,.077,.288,white,yaw);
+        if(road.name==='Aizputes iela'&&Z> -824&&Z< -265&&X>x)banner(X,y,Z,.14);
       },endX-X,endZ-Z);
     });
   }
@@ -584,12 +641,23 @@ export function props(scene,town) {
       mesh.castShadow=mesh.receiveShadow=!print;
       group.add(mesh);
     }
-    for(const {spec,pivot,ax,az,p,q,pCount,qCount} of cell.objects){
+    // Glass has its own depth policy. Keep it in the shelter's spatial
+    // group and the same impact pose as its frame so it cannot float.
+    let panes;
+    if(cell.g.length){
+      const geo=new THREE.BufferGeometry();
+      panes=new THREE.Float32BufferAttribute(cell.g,3).setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('position',panes);
+      geo.computeBoundingSphere();geo.boundingSphere.radius+=5;
+      group.add(new THREE.Mesh(geo,glass));
+    }
+    for(const {spec,pivot,ax,az,p,q,g,pCount,qCount,gCount} of cell.objects){
       const spans=[
         {attr:solid.position,start:p,count:pCount},
         {attr:solid.normal,start:p,count:pCount,normal:true}
       ];
       if(qCount)spans.push({attr:printed.position,start:q,count:qCount});
+      if(gCount)spans.push({attr:panes,start:g,count:gCount});
       const pose=makePose(pivot,spans,ax,az),{node,head,...rest}=spec;
       const o=addObstacle({...rest,pose:node?(...a)=>{pose(...a);wires.cut(node,a[0]>0)}:pose});
       if(head)addLamp(...head,o);
