@@ -134,11 +134,11 @@ function test(){
      check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
      check(!el('wheelList').hidden&&text('gearMode').includes('manuālā')&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
      base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
-     press('Escape');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
+     press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
      push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
      push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
-     press('Escape');press('KeyR');run(1);press('KeyZ');run(1);press('KeyZ');key('KeyW');run(50);release('KeyW');check(text('gear')==='R'&&Number(text('speed'))>1,'reverse with the keys '+text('gear')+text('speed'));
+     press('Escape');press('KeyR');run(3);press('KeyZ');run(1);press('KeyZ');key('KeyW');run(50);release('KeyW');check(text('gear')==='R'&&Number(text('speed'))>1,'reverse with the keys '+text('gear')+text('speed'));
      press('KeyY');run(2);key('KeyW');run(50);release('KeyW');check(text('gear')!=='R'&&text('gearMode').includes('automātiskā'),'automatic again');
      finish('PASSED');return;
    }

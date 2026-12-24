@@ -95,3 +95,6 @@ test('The wheel sets the angle of the front wheels directly',()=>{
  const c=go(fresh(),'golf',{forward:1},8);go(c,'golf',{wheel:.05,right:.05},1);near(c.steer,.0305,.003);assert.ok(c.turn>0);
  assert.ok(Object.values(go(c,'golf',{wheel:1,right:1},3)).every(v=>typeof v!=='number'||Number.isFinite(v)));
 });
+test('Rolling back from a bump, first gear still takes the car forward',()=>{
+ for(const k in specs){const c=fresh();c.speed=-3;go(c,k,{forward:1,gear:1},3);assert.ok(c.speed>1&&!c.engine.free,k+' '+c.speed)}
+});

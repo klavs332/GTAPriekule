@@ -28,7 +28,7 @@ const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0
 /** Can gear `n` (-1 reverse, 0 neutral, 1, 2, …) be put in at speed u without breaking anything? */
 export function fits(spec,u,n){
  const {gearbox:B,wheel:W,engine:E}=spec;
- return !n||(n<0?u<1.5:u>-1.5&&u/W.radius*B.ratios[n-1]*B.final*RPM<E.limiter.cut+250);
+ return !n||(n<0?u<1.5:u>-4&&u/W.radius*B.ratios[n-1]*B.final*RPM<E.limiter.cut+250);
 }
 // The driver keeps the last gear that is still useful at this speed.
 function gearFor(spec,u){
