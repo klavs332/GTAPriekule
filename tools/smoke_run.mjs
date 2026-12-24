@@ -9,9 +9,9 @@ import {spawn} from 'node:child_process';
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
 const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){","function finish(report){fetch('/report',{method:'POST',body:report});")
-  // Without a graphics card most frames are only calculated: SMOKE_FAST=1 draws one in forty.
-  .replace('<script>',()=>process.env.SMOKE_FAST?`<script>{const P=WebGL2RenderingContext.prototype,clear=P.clear;let n=0;P.clear=function(...a){n++;return clear.apply(this,a)};
-   for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){const f=P[k];P[k]=function(...a){if(n%160<8)return f.apply(this,a)}}}</script><script>`:'<script>');
+  // Without a graphics card a frame takes seconds. SMOKE_FAST=1 draws only the first few, everything else is still calculated.
+  .replace('<script>',()=>process.env.SMOKE_FAST?`<script>{const P=WebGL2RenderingContext.prototype;let n=0;
+   for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear','generateMipmap','blitFramebuffer']){const f=P[k];P[k]=function(...a){if(k==='clear')n++;if(n<12)return f.apply(this,a)}}}</script><script>`:'<script>');
 async function run(query){
   const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();

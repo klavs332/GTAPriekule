@@ -150,6 +150,6 @@ fs.writeFileSync('.work/smoke-misija.html',near);
 const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 let waived=0;
 const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'+name+'=30'})
- .replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','bmw');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).join()}]');`);
+ .replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','bmw');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
 if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
