@@ -59,6 +59,28 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | N | Ieslēgt vai izslēgt skaņu |
 | Esc vai P | Pauze un vadības izvēlne |
 
+#### Spēļu pults
+
+Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, kurām pārlūks zina standarta izkārtojumu. Pulti var pievienot un atvienot arī spēles laikā. Ja tā atvienojas braucot, gāze un stūre tiek atlaista un spēle apstājas pauzē. Ekrānā redzamie pogu nosaukumi pielāgojas pultij, un tas pats saraksts ir pauzes izvēlnē.
+
+| Xbox | PlayStation | Braucot | Izvēlnē |
+| --- | --- | --- | --- |
+| Kreisā svira | Kreisā svira | Stūre, jo tālāk, jo vairāk | Pārvietoties |
+| RT | R2 | Gāze, var spiest pa daļai | |
+| LT | L2 | Bremzes, stāvot atpakaļgaita | |
+| A | ✕ | Rokasbremze | Izvēlēties |
+| B | ○ | Beigt jaudas mērījumu | Atpakaļ |
+| X | □ | Iebraukt darbnīcā vai uzpildīties | |
+| Y | △ | Kamera | |
+| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt |
+| Krusts ↑ ↓ | Krusts ↑ ↓ | Karjera, atpakaļ uz ceļa | Pārvietoties |
+| Krusts ← → | Krusts ← → | Misijas, auto un gadalaiks | Pārvietoties |
+| View | Create vai Share | Karte | Aizvērt karti |
+| Menu | Options | Pauze | Aizvērt izvēlni |
+| Labā svira | Labā svira | | Ritināt |
+
+Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
+
 Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
 
 ### Misijas
