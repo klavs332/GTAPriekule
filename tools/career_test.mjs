@@ -91,6 +91,30 @@ test('The straight pipe is for the Golf only, costs once, adds no power and can 
  assert.ok(!career({saved:'{"cars":{"golf":{"turbo":true}}}'}).car('golf').izputejs,'an older save has none');
  assert.ok(!career({saved:'{"cars":{"bmw":{"izputejs":true},"golf":{"izputejs":1}}}'}).car('golf').izputejs&&!career({saved:'{"cars":{"bmw":{"izputejs":true}}}'}).car('bmw').izputejs);
 });
+test('4Motion is for the Golf only, costs once, adds grip but no power, and survives a restart',t=>{
+ let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
+ assert.equal(c.buy('golf','pilnpiedzina'),'money');c.state.money=price;
+ for(const id of ['bmw','t5','xc60','cls500'])assert.equal(c.buy(id,'pilnpiedzina'),'none');
+ assert.equal(c.buy('golf','pilnpiedzina'),'ok');assert.equal(c.buy('golf','pilnpiedzina'),'have');assert.equal(c.state.money,0);
+ const four=c.spec('golf');assert.ok(four.coupling&&four.mass.kg===golf.mass.kg+110&&Math.abs(peak(four).ps-peak(golf).ps)<1e-9);
+ assert.ok(career({saved:text}).car('golf').pilnpiedzina&&!career({saved:'{"cars":{"golf":{"turbo":true},"bmw":{"pilnpiedzina":true}}}'}).car('golf').pilnpiedzina);
+ assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(golf,stock()).coupling);
+ // Seconds from standstill to this speed, and how much the front wheels spin on the way.
+ const go=(spec,kmh,type,snow)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,spin=0;while(c.speed*3.6<kmh&&n<6000){move(c,.01,keys,type,0,spec,snow);spin=Math.max(spin,c.spin);n++}return [n/100,spin,c]};
+ const all={turbo:true,sprauslas:true,ecu:15},front=tuned(golf,all),both=tuned(golf,{...all,pilnpiedzina:true});
+ for(const [name,type,snow,share] of [['dry',0,false,.97],['gravel',1,false,.9],['snow',0,true,.8]]){
+  const [a,sa]=go(front,50,type,snow),[b,sb]=go(both,50,type,snow);t.diagnostic(name+' 0-50: '+a+' s, 4Motion '+b+' s, spin '+sa.toFixed(1)+' and '+sb.toFixed(1)+' m/s');
+  assert.ok(b<a*share,name+' '+a+' '+b);
+ }
+ // On the throttle through a bend it pulls round and does not throw the tail out.
+ for(const [type,snow,kmh] of [[0,false,58],[1,false,50],[0,true,40]]){
+  const c=go(both,kmh,type,snow)[2];let most=0;for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,both,snow);most=Math.max(most,Math.abs(c.slip))}
+  assert.ok(most<.21,'slides '+(most*57.3).toFixed(0)+' degrees');
+ }
+ // The coupling opens for the handbrake and the brakes: the rear still comes round, and it stops straight.
+ const swing=go(both,50,0,true)[2];for(let i=0;i<80;i++)move(swing,.01,{...keys,forward:false,right:true,hand:true},0,0,both,true);assert.ok(Math.abs(swing.slip)>.2&&swing.phys.joined===0);
+ const stop=go(both,90,0,false)[2];for(let i=0;i<600;i++)move(stop,.01,{...keys,forward:false,back:i<250},0,0,both);assert.ok(Math.abs(stop.slip)<.05&&Math.abs(stop.speed)<3);
+});
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){
   const spec=specs[id],base=peak(spec),slow=sprint(spec);

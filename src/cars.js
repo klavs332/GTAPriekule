@@ -653,13 +653,13 @@ function leaner(chassis,centre=.26){
 
 function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
- function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs){
+ function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
    if(wheel.front)wheel.pivot.rotation.y=-steering;
    // Opposite signs mean the handbrake is holding the rear wheels.
    const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
-   const v=speed+(turned?wheelspin:0);
+   const v=speed+(turned?wheelspin:otherSpin);
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
