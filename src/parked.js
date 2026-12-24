@@ -1,16 +1,19 @@
 import * as T from 'three';
-import {H} from './height.js';
+import {H,roadHeight} from './height.js';
+import {getz,atGetz} from './ditch.js';
 import {parking} from './parking.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {directionUV,probe} from './car-finish.js';
-import {parkedBody} from './parked-body.js';
+import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
 // Body colour and registration vary by material, not by geometry.
 const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e];
 const shapes=new Map(),finishes=new Map();
 const seeds=parking.filter(b=>b.used).map(b=>b.seed);
+const yellow='GT-2008';
+seeds.push(yellow);
 let atlas;
 function registrations(){
  if(typeof document==='undefined')return null;
@@ -19,7 +22,7 @@ function registrations(){
  c.scale(.75,.75);
  const letters='ABCDEFGHJKLMNPRSTUVZ';
  for(const seed of seeds){
-  const number=letters[seed%letters.length]+letters[Math.floor(seed/47)%letters.length]+'-'+(1000+(seed*379+1819)%9000);
+  const number=seed===yellow?yellow:letters[seed%letters.length]+letters[Math.floor(seed/47)%letters.length]+'-'+(1000+(seed*379+1819)%9000);
   c.fillStyle='#e7e5df';c.fillRect(0,0,384,96);
   c.fillStyle='#173883';c.fillRect(0,0,37,96);
   c.textAlign='center';c.font='bold 20px sans-serif';c.fillStyle='white';c.fillText('LV',18,75);
@@ -38,7 +41,7 @@ function registrations(){
 function finish(seed){
  if(finishes.has(seed))return finishes.get(seed);
  atlas??=registrations();
- const m=new T.MeshPhongMaterial({color:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
+ const m=new T.MeshPhongMaterial({color:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
  m.customProgramCacheKey=()=> 'parked';
  m.onBeforeCompile=shader=>{
   const index=seeds.indexOf(seed),row=index<0?seed%seeds.length:index;
@@ -98,7 +101,7 @@ function finish(seed){
 }
 
 function shape(type,far){
- const key=type+(far?3:0);
+ const key=type*2+Number(far);
  if(!shapes.has(key))shapes.set(key,parkedBody(type,far));
  return shapes.get(key);
 }
@@ -112,6 +115,27 @@ export function parkedCar(seed,far=false){
  return obj;
 }
 
+function strandedGetz(){
+ const obj=new T.Mesh(shape(GETZ,true),finish(yellow));
+ obj.name='Hyundai Getz 2008';obj.userData.type=GETZ;obj.receiveShadow=true;
+ // Roll around the centre of the body so the saved pin and heading stay put.
+ const ground=roadHeight(),y=(u,v)=>ground(...atGetz(u,v));
+ const pitch=Math.atan2(y(0,-.3)-y(0,.3),.6);
+ const roll=Math.atan2(y(-.7,0)-y(.7,0),1.4);
+ obj.rotation.set(pitch,Math.PI-getz.dir,Math.PI+roll,'YXZ');
+ const point=new T.Vector3(0,.75,0).applyQuaternion(obj.quaternion);
+ obj.position.set(getz.x-point.x,0,getz.z-point.z);
+ // Let the curved roof settle three centimetres into the soft bank.
+ const p=obj.geometry.attributes.position;
+ let lift=-Infinity;
+ for(let i=0;i<p.count;i++)if(p.getY(i)>1.3){
+   point.fromBufferAttribute(p,i).applyQuaternion(obj.quaternion).add(obj.position);
+   lift=Math.max(lift,ground(point.x,point.z)-point.y);
+ }
+ obj.position.y=lift-.03;
+ return obj;
+}
+
 export function parked(scene){
  const items=[];
  for(const {used,seed,x,z,c,s} of parking){
@@ -121,6 +145,8 @@ export function parked(scene){
    obj.rotation.set(-dir*dz/2,-Math.atan2(s,c)+(dir<0?Math.PI:0),dir*dx/2,'YXZ');
    obj.position.set(x,y-.025,z);scene.add(obj);items.push(obj);
  }
+ const getzCar=strandedGetz();
+ scene.add(getzCar);items.push(getzCar);
  return (x,z)=>{
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;

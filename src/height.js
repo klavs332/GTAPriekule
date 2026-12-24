@@ -1,6 +1,7 @@
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
 import {detailGrid} from './local-height.js';
+import {ditchDepth} from './ditch.js';
 const n=261;
 export const clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
 const a=Float32Array.from(raw,v=>v*.1-55);
@@ -21,7 +22,8 @@ function broad(x,z){
  const A=row(i-n,u),B=row(i,u),C=row(i+n,u),D=row(i+2*n,u);
  return B+.5*v*(C-A+v*(2*A-5*B+4*C-D+v*(3*(B-C)+D-A)));
 }
-export const H=detailGrid(detail,broad);
+const terrain=detailGrid(detail,broad);
+export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 
 // The road mesh is sampled every four metres. Conform small details to
 // its triangles, since the continuous height field can differ by centimetres.
@@ -29,13 +31,14 @@ export function roadHeight(){
  const cache=new Map();
  function sample(i,j){
    const key=i*2048+j;
-   if(!cache.has(key))cache.set(key,H(i*4,j*4));
+   if(!cache.has(key))cache.set(key,terrain(i*4,j*4));
    return cache.get(key);
  }
  return (x,z)=>{
    const i=Math.floor(x/4),j=Math.floor(z/4),u=x/4-i,v=z/4-j;
    const b=sample(i+1,j),d=sample(i,j+1);
-   if(u+v<=1)return sample(i,j)*(1-u-v)+b*u+d*v;
-   return sample(i+1,j+1)*(u+v-1)+b*(1-v)+d*(1-u);
+   const y=u+v<=1?sample(i,j)*(1-u-v)+b*u+d*v:
+     sample(i+1,j+1)*(u+v-1)+b*(1-v)+d*(1-u);
+   return y-ditchDepth(x,z);
  };
 }
