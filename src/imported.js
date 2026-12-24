@@ -36,7 +36,7 @@ function picture(d,role){
  return d.maps[role];
 }
 /** The outside and the wheels. The caller adds seats, dashboard and shadow. */
-export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked}){
+export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked,change}){
  const d=read(kind),own=m=>noSnow(m),textured=(role,shine,specular,color=0xffffff)=>{const m=enamel(color,shine,specular);m.map=picture(d,role);return own(m)};
  const paint=own(lacquer(new T.Color(spec.color).getHex(),false,spec));
  const glass=own(lacquer(0x0a0f14,true));glass.transparent=true;glass.opacity=.62;glass.depthWrite=false;
@@ -47,7 +47,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   black:own(enamel(0x0c0d0f,26,0x2a2a2a)),chrome:own(lacquer(0xaeb4b8)),mirror:own(enamel(0x46525a,70,0x808080)),
   tyre:follow(textured('tyre',8,0x101010,0xb0b0b0)),tread:follow(textured('tread',6,0x0c0c0c,0x808080)),alloy:own(enamel(0xa9adb0,60,0xb0b0b0)),
   badge:textured('badge',60,0x444444),blinker:textured('blinker',70,0x666666),caliper:own(enamel(0x2a2c2e,20,0x333333))};
- const make=(p,parent)=>{const m=new T.Mesh(shape(d,p,lod),mats[p.role]);m.userData.hull=['paint','glass','black'].includes(p.role)&&p.group!=='wheel';if(p.role==='glass'||p.role==='clear')m.renderOrder=3;
+ const make=(p,parent)=>{const g=shape(d,p,lod),m=new T.Mesh(change?change(p,g):g,mats[p.role]);m.userData.hull=['paint','glass','black'].includes(p.role)&&p.group!=='wheel';if(p.role==='glass'||p.role==='clear')m.renderOrder=3;
   if(p.role==='tail')m.onBeforeRender=()=>{tail.emissiveIntensity=lights.value.x*1.1};
   if(p.role==='lamp')m.onBeforeRender=()=>{lamp.emissiveIntensity=lights.value.y*1.2};
   parent.add(m);return m};
