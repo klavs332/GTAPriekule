@@ -45,8 +45,7 @@ const looks={
  turbo:{wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
  sprauslas:{wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
  gatis:{wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
- degviela:{wall:0xdfe2df,trim:0x1f7a4d,back:'#166b41',ink:'#ffffff',slogan:'PIELEJ UN BRAUC',poster:['KAFIJA','1,20','desmaize','ziemas šķidrums'],strip:'DĪZELIS · KAFIJA · DESMAIZES'},
- degviela2:{wall:0xe5dfcf,trim:0xb8781c,back:'#a86410',ink:'#ffffff',slogan:'TĀLĀK TIKAI LIETUVA',poster:['KAFIJA','1,10','vakardienas','pīrādziņi'],strip:'DĪZELIS · KAFIJA · PĪRĀDZIŅI'}
+ degviela:{wall:0xdfe2df,trim:0x1f7a4d,back:'#166b41',ink:'#ffffff',slogan:'PIELEJ UN BRAUC',poster:['KAFIJA','1,20','desmaize','ziemas šķidrums'],strip:'DĪZELIS · KAFIJA · DESMAIZES'}
 };
 function picture(shop){
  const look=looks[shop.id],size=light?512:1024,k=size/1024,c=document.createElement('canvas');c.width=c.height=size;
@@ -89,7 +88,9 @@ function hall(b,u,v,U,V,h,color,trim){
  if(!light)for(const f of [v-.02,V+.02])for(let x=u+.25;x<U;x+=.5)b.box(color,x,h/2,f,.07,h,.05);
  if(!light)for(const f of [u-.02,U+.02])for(let z=v+.25;z<V;z+=.5)b.box(color,f,h/2,z,.05,h,.07);
  b.box(trim,cu,h+.1,cv,w+.35,.24,d+.35);b.box(0x4a4f50,cu,h+.24,cv,w+.05,.06,d+.05);
- b.box(concrete,cu,-.12,cv,w+.25,.5,d+.25);
+ // The footing reaches the lowest corner, for the halls that stand on a slope.
+ const low=Math.min(-.17,...[[u,v],[U,v],[U,V],[u,V]].map(p=>b.ground(...p)-b.ground(cu,cv)))-.2;
+ b.box(concrete,cu,(low+.13)/2,cv,w+.25,.13-low,d+.25);
 }
 /** Sectional door; `open` is the share that is rolled up. */
 function door(b,u,v,w,h,open=0){
@@ -179,6 +180,8 @@ function gatisLot(b,shop,look){
 function fuelLot(b,shop,look){
  // Canopy over both lanes; the island is on the right of the parked car.
  b.box(look.trim,2.6,4.65,0,11.6,.5,9);b.box(0xf1f3f1,2.6,4.38,0,11.4,.06,8.8);b.box(0xf1f3f1,2.6,4.93,0,11.8,.08,9.2);
+ // Lamps and signs hang on the canopy, not at the height of the ground below them.
+ const up=(u,v)=>b.ground(2.6,0)-b.ground(u,v);
  for(const v of [-2.4,2.4])b.box(0xd4d8d6,2.6,2.1,v,.3,4.6,.3);
  b.box(0xc9ccc6,2.6,.06,0,1.05,.22,5.8);
  for(const v of [-1.05,1.05]){
@@ -190,8 +193,8 @@ function fuelLot(b,shop,look){
   }
  }
  // Fascia signs towards the road and both approaches.
- b.sign(STRIP,-3.22,4.66,0,3.9,.48,-pi/2);b.sign(STRIP,2.6,4.66,-4.52,4,.48);b.sign(STRIP,2.6,4.66,4.52,4,.48,pi);
- for(const [u,v] of [[0,-1.8],[0,1.8],[5.2,-1.8],[5.2,1.8]])b.glow(u,4.33,v,.9,.04,.45);
+ b.sign(STRIP,-3.22,4.66+up(-3.22,0),0,3.9,.48,-pi/2);b.sign(STRIP,2.6,4.66+up(2.6,-4.52),-4.52,4,.48);b.sign(STRIP,2.6,4.66+up(2.6,4.52),4.52,4,.48,pi);
+ for(const [u,v] of [[0,-1.8],[0,1.8],[5.2,-1.8],[5.2,1.8]])b.glow(u,4.33+up(u,v),v,.9,.04,.45);
  // Kiosk. Its front looks at the road.
  hall(b,8.3,-3.9,11.3,3.9,3.0,look.wall,look.trim);
  b.box(0x18262e,8.24,1.35,-1.5,.06,1.7,3.6);b.box(0xe2e5e2,8.2,1.35,-1.5,.05,1.7,.06);b.box(0x2c3f48,8.23,1.08,1.5,.06,2.16,1.1);

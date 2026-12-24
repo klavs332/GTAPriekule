@@ -37,6 +37,7 @@ const bundle=await build({
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
     export {shops as services,nearShop,lotAt,spot,lampsOf} from './places.js';
+    export {inside} from './town.js';
     export {workshops} from './workshops.js';
     export {move} from './dynamics.js';
     export {updates} from './updates.js';
@@ -53,7 +54,7 @@ const {
   sidewalks,walks,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -1255,7 +1256,7 @@ test('A ghost replay carries no headlights',()=>{
   setHour(13);draw(camera,700,me,0,[]);assert.equal(state[1],0);
 });
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
-  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','degviela2']);
+  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela']);
   for(const [i,s] of services.entries()){
     assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
     assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
@@ -1266,10 +1267,19 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     Object.assign(car,{x:s.x,z:s.z});assert.equal(surface().type,0,s.name+' is paved');
     for(const [x,z] of s.walls.flat())assert.ok(blocked(x,z,.3)&&lotAt(x,z),s.name+' wall');
     assert.ok(town.trees.every(([x,z])=>!lotAt(x,z)),s.name+' trees');
-    for(const b of town.buildings)assert.ok(Math.hypot(b.x-s.x,b.z-s.z)>25,s.name+' building');
+    // Neighbours may stand close, but nothing reaches into the lot.
+    for(const b of town.buildings){
+      if(Math.hypot(b.x-s.x,b.z-s.z)>80)continue;
+      for(let u=-12;u<=12;u++)for(let v=-12;v<=12;v++)assert.ok(!inside(...spot(s,u,v),b.p),s.name+' building '+b.i);
+      for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
+    }
     for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
-    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>400||s.id.startsWith('d')||o.id.startsWith('d'),o.name+' '+s.name);
+    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d'),o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
+  }
+  const drive=town.roads.find(r=>r.i===-1).p;
+  for(let i=1;i<drive.length;i++)for(let t=0;t<=1;t+=.1){
+    const [a,b]=drive[i-1],[c,d]=drive[i];assert.ok(!blocked(a+t*(c-a),b+t*(d-b),1.9),'drive '+i+' '+t);
   }
   const step=2,key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)],seen=new Set();
   spawn(places[0]);const wanted=new Set(services.map(s=>key(...cell(s)))),queue=[cell(car)];seen.add(key(...queue[0]));

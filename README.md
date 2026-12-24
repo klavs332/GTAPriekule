@@ -170,7 +170,7 @@ Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un 
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
-Pēc OpenStreetMap gājēju ceļu līnijām 13 ielās izveidoti 70 paceltu ietvju posmi. Saskaitot apmaļu garumu abās ielas pusēs, sanāk 5,8 km. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 31 akas vāks un 56 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
+Pēc OpenStreetMap gājēju ceļu līnijām 13 ielās izveidoti 69 paceltu ietvju posmi. Saskaitot apmaļu garumu abās ielas pusēs, sanāk 5,8 km. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 31 akas vāks un 56 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
 
 Misijas ir izdomātas.
 
