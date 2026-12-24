@@ -2,6 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {nightDeclare,nightUniforms} from './night.js';
 
 /** Marks left by the four wheels: pressed snow in winter, rubber in summer. */
 export function tracks(scene){
@@ -12,9 +13,9 @@ export function tracks(scene){
  const P=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),A=new T.BufferAttribute(alpha,1).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',P);geo.setAttribute('strength',A);geo.setIndex(index);
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
-  uniforms:{tint:{value:new T.Color(winter?0x6f7f90:0x101113)}},
+  uniforms:{tint:{value:new T.Color(winter?0x6f7f90:0x101113)},...nightUniforms},
   vertexShader:'attribute float strength;varying float s;void main(){s=strength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 tint;varying float s;void main(){gl_FragColor=vec4(tint,s);\n#include <colorspace_fragment>\n}'});
+  fragmentShader:nightDeclare+'uniform vec3 tint;varying float s;void main(){gl_FragColor=vec4(tint*nightState[0].w,s);\n#include <colorspace_fragment>\n}'});
  const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.renderOrder=1;scene.add(mesh);
  let head=0,last=null;
  function reset(){last=null}
@@ -60,9 +61,9 @@ export function spray(scene){
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
- const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600}},
+ const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},...nightUniforms},
   vertexShader:'attribute vec2 puff;uniform float scale;varying float a;void main(){a=puff.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(130.,puff.x*scale/-p.z);}',
-  fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.88,.92,.96,a*smoothstep(1.,.15,d));}'}));
+  fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.88,.92,.96)*mix(1.,.38,nightState[0].x),a*smoothstep(1.,.15,d));}'}));
  points.frustumCulled=false;points.renderOrder=4;scene.add(points);
  let owed=0;
  return (dt,car,shape,height)=>{
@@ -96,7 +97,7 @@ export function snowfall(scene){
  const count=light?600:1500,seed=new Float32Array(count*3);
  for(let i=0;i<seed.length;i++)seed[i]=Math.random();
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(seed,3));
- const uniforms={time:{value:0},eye:{value:new T.Vector3()},scale:{value:600}};
+ const uniforms={time:{value:0},eye:{value:new T.Vector3()},scale:{value:600},...nightUniforms};
  const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms,
   vertexShader:`uniform float time,scale;uniform vec3 eye;varying float a;
   void main(){
@@ -108,7 +109,7 @@ export function snowfall(scene){
    a=smoothstep(17.,9.,length(p.xz))*smoothstep(.5,2.,-v.z);
    gl_Position=projectionMatrix*v;gl_PointSize=clamp((.017+.02*position.z)*scale/-v.z,1.,9.);
   }`,
-  fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.95,.97,1.,.85*a*smoothstep(1.,.3,d));}'}));
+  fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.95,.97,1.)*mix(1.,.42,nightState[0].x),.85*a*smoothstep(1.,.3,d));}'}));
  points.frustumCulled=false;points.renderOrder=5;scene.add(points);
  return (dt,camera,height)=>{
   uniforms.time.value+=dt;uniforms.eye.value.copy(camera.position);uniforms.scale.value=height;

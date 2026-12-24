@@ -6,6 +6,8 @@ import {radiance,skyShader} from './light.js';
 const pi = Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
 export const plain = color => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
+/** Stays bright at night, see night.js. */
+const glowing = m => { m.defines={...m.defines,GLOW:1}; return m };
 export const enamel = (color, shine = 18, specular = 0x262626) =>
   new T.MeshPhongMaterial({ color, shininess: shine, specular, side: T.DoubleSide });
 
@@ -359,7 +361,7 @@ function cabinMaterials() {
         float sky=smoothstep(.02,.85,r.y);
         float horizon=mix(.035,.78,smoothstep(.06,.12,r.y))*smoothstep(-.82,-.12,-r.y);
         vec3 spec=vec3(.78,.89,1.)*(.25*rim+.17*sky+.34*high+.48*horizon);
-        outgoingLight=(outgoingLight*soft+spec*surface.y)*max(.48,1.+surface.x*(p+.17*worn));
+        outgoingLight=(outgoingLight*soft+spec*surface.y*nightState[0].w)*max(.48,1.+surface.x*(p+.17*worn));
         #include <opaque_fragment>
       `);
     };
@@ -463,7 +465,7 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
   const {shadow,red} = mats;
   const dash=assembly(parent), {box,rod,add,line}=dash;
   const {charcoal,black,leather,edge,chrome,pillar,trim,thread}=cabinMaterials();
-  const mirror=mirrorLabel();
+  const mirror=glowing(mirrorLabel()); // it shows a picture that is dark already
   box(black,[0,.633,-.563],[1.789,.352,.62],.044);
   add(new RoundedBoxGeometry(1.69,.122,.583,4,.059),charcoal,[0,.823,-.592]);
   box(trim,[0,.82,-.327],[1.687,.105,.038],.017);
@@ -540,12 +542,12 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
     rod(shadow,[point[0],point[1],point[2]-.043],point,.079,64);
     add(new T.TorusGeometry(.0769,.004,12,72),chrome,point);
     add(new T.TorusGeometry(.073,.0014,8,72),trim,[point[0],point[1],point[2]+.002]);
-    add(new T.CircleGeometry(.0725,72),dial(sign<0?revs:speed,sign<0?'×1000 rpm':'km/h',sign<0?1000:20,sign<0?redline:undefined),
+    add(new T.CircleGeometry(.0725,72),glowing(dial(sign<0?revs:speed,sign<0?'×1000 rpm':'km/h',sign<0?1000:20,sign<0?redline:undefined)),
       [point[0],point[1],point[2]+.001]);
     const hand = assembly(dash.group);
     hand.group.position.set(...point);
-    hand.box(plain(0xff4c25),[0,.026,.004],[.0031,.073,.002]);
-    hand.box(plain(0xffb396),[-.0005,.029,.0052],[.0009,.065,.0004]);
+    hand.box(glowing(plain(0xff4c25)),[0,.026,.004],[.0031,.073,.002]);
+    hand.box(glowing(plain(0xffb396)),[-.0005,.029,.0052],[.0009,.065,.0004]);
     hand.rod(edge,[0,0,.006],[0,0,.008],.009,24);
     hand.rod(trim,[0,0,.008],[0,0,.01],.0073,24);
     needles.push(hand.finish());
@@ -629,7 +631,7 @@ export function makeClassic() {
     trim:enamel(0x242931), rubber:enamel(0x17181c,6,0x0d0d0d),
     silver:enamel(0xd0d5da,45,0xaab3bd), steel:enamel(0x5c6366,32,0x555555),
     orange:plain(0xf49b38), shadow:plain(0x101114),
-    head:plain(0xfff7dd), tail:plain(0xb10f16), reverse:plain(0xe0d4c7),
+    head:glowing(plain(0xfff7dd)), tail:glowing(plain(0xb10f16)), reverse:plain(0xe0d4c7),
   };
   buildBody(group,mats);
   const roof = buildCabin(group,mats), dash = buildDash(group,mats);

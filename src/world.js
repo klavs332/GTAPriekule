@@ -8,6 +8,7 @@ import {makeCar} from './cars.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {peers} from './peers.js';
+import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
@@ -28,8 +29,8 @@ import {sky} from './night.js';
 
 function gates(scene){
  const group=new T.Group();
- const flag=new T.MeshBasicMaterial({color:0xffb52c});
- const stripe=new T.MeshBasicMaterial({color:0xfaf9ee});
+ const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
+ const stripe=new T.MeshBasicMaterial({color:0xfaf9ee});stripe.defines={GLOW:1};
  const black=new T.MeshBasicMaterial({color:0x171f25});
  for(const sign of [-1,1]){
   const m=new T.Mesh(new T.CylinderGeometry(.075,.085,3,7),stripe);
@@ -76,9 +77,8 @@ export async function makeWorld(canvas){
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
  let auto,body;
- const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
- const smoke=exhaust(scene),trade=workshops(scene);
- const patrol=policeLights(scene);
+ const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
+ const smoke=exhaust(scene),trade=workshops(scene),patrol=policeLights(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
@@ -157,7 +157,7 @@ export async function makeWorld(canvas){
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1,car.engine?.rpm);
+  auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(!drag){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
@@ -215,14 +215,15 @@ export async function makeWorld(canvas){
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   camera.updateProjectionMatrix();
-  flakes(dt,camera,renderer.domElement.height);
+  flakes(dt,camera,renderer.domElement.height);dark(camera,renderer.domElement.height,car,pitch,others);
   renderer.render(scene,camera);
  }
- function picture(target,x,z,dir,pitch=0,zoom=1){
+ function picture(target,x,z,dir,pitch=0,zoom=1,hour=13){
+   const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
-   for(const f of updates)f(x,z);
+   for(const f of updates)f(x,z);dark(camera,1,{x,z,dir},0,[]);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    body.visible=false;company.hide(true);errand.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+2.45,z);
@@ -231,7 +232,7 @@ export async function makeWorld(canvas){
    camera.updateProjectionMatrix();flakes(0,camera,h);renderer.render(scene,camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
-   body.visible=true;
+   body.visible=true;setHour(now);
  }
  return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,dyno:trade.setDyno,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
 }

@@ -1,6 +1,7 @@
 // Prefer surveyed planes, cadastral structure and sampled roof colours.
 // The decorative treatment of unobserved facades is an approximation.
 import * as T from 'three';
+import {litWindow,paneNumber} from './night.js';
 import {H} from './height.js';
 import {inside} from './town.js';
 import {dormers} from './dormers.js';
@@ -158,14 +159,16 @@ function surfaces(){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   mat.onBeforeCompile=s=>{
-    s.vertexShader='attribute float tile; varying float cell;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\ncell=tile;');
-    s.fragmentShader='varying float cell;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.vertexShader='attribute float tile; varying float cell; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\ncell=tile;pane='+paneNumber+';');
+    s.fragmentShader='varying float cell; flat varying float pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 q = vMapUv * vec2(1.,-1.);
       vec2 stepUV = q * vec2(240./1024.,240./2048.);
       float slot = floor(cell+.5);
       vec2 origin = vec2(mod(slot,4.),7.-floor(slot/4.));
       vec2 uvTile = (origin*256.+8.+240.*fract(q))/vec2(1024.,2048.);
-      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));`);
+      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));
+      vec2 glass=abs(fract(q)-.5);
+      bool window=slot>9.5&&slot<15.5&&max(glass.x,glass.y)<.415;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
   };
   return mat;
 }
@@ -184,7 +187,7 @@ function layer(){
       let light=shade*255*tint;
       rgb.push(Math.round(c.r*light),Math.round(c.g*light),Math.round(c.b*light));
     }
-    for(let i=2;i<p.length;i++)index.push(base,base+i-1,base+i);
+    for(let i=2;i<p.length;i++)index.push(base+i-1,base+i,base);
   }
   return {xyz,tex,rgb,tile,index,face};
 }

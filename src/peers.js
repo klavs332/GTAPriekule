@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {H,clamp} from './height.js';
 import {makeCar} from './cars.js';
-import {winter} from './season.js';
+import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 
 export function label(name){
@@ -59,7 +59,7 @@ export function peers(scene){
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
     p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch,0);
    }
-   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,winter?1:.1);
+   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
    p.tag.position.set(x,y+1.7+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
