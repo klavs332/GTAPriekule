@@ -14,6 +14,18 @@ export function label(name){
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
  sprite.renderOrder=6;sprite.userData.aspect=w/80;return sprite;
 }
+/** Makes a finished car see-through: the player's own best run. */
+export function haunt(group){
+ group.traverse(o=>{
+  if(!o.isMesh)return;
+  o.castShadow=o.receiveShadow=false;
+  for(const m of [].concat(o.material)){
+   // Windows that work out their own opacity would stay dark.
+   if(m.transparent&&m.userData.finish)o.visible=false;
+   if(!m.userData.haunted){m.userData.haunted=true;m.opacity*=.35;m.transparent=true;m.needsUpdate=true}
+  }
+ });
+}
 /** Simplified cars of the other players, with their names overhead. */
 export function peers(scene){
  const shown=new Map();
@@ -32,6 +44,7 @@ export function peers(scene){
     if(built)continue; // one new model a frame keeps the game smooth
     built=true;
     p={kind:o.kind,name:o.name,v:o.speed,dir:o.dir,roll:0,pitch:0,auto:makeCar(o.kind,{remote:true}),tag:label(o.name)};
+    if(o.ghost)haunt(p.auto.group);
     p.auto.group.rotation.order='YXZ';scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,y=H(x,z),f=Math.sin(dir),g=-Math.cos(dir),body=p.auto.group;
