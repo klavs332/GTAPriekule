@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {bmw} from './spec-bmw.js';export {golf} from './spec-golf.js';export {gatis,bosses} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
-const {career,events,parts,remap,stock,gain,tuned,peak,soot,tanks,burn,dyno,move,bmw,golf,gatis,bosses}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {career,events,DRIFT,DAY,parts,remap,stock,gain,tuned,peak,soot,tanks,burn,dyno,move,bmw,golf,gatis,bosses}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const specs={bmw,golf},keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
@@ -97,4 +97,32 @@ test('Progress survives a restart, damaged storage does not break the game',()=>
  for(const saved of ['','{','null','[]','5','{"money":-5,"beaten":99,"cars":{"bmw":{"ecu":900,"fuel":"x"}},"hour":1e9}']){
   const s=career({saved}).state;assert.ok(s.money>=0&&s.beaten<=4&&s.cars.bmw.ecu<=15&&s.cars.bmw.fuel===63&&s.hour<24,saved);
  }
+});
+test('The last dyno run is kept for each car, a damaged one is dropped',()=>{
+ let text=null;const c=career({save:s=>text=s}),run=dyno(c.spec('bmw'));
+ while(run.step(.01));
+ assert.equal(c.car('bmw').run,null);c.measured('bmw',run);c.measured('classic',run);
+ const kept=c.car('bmw').run,p=peak(bmw);
+ assert.ok(kept.points.length===40&&Math.abs(kept.ps-p.ps)<2&&Math.abs(kept.nm-p.nm)<3&&c.car('golf').run===null);
+ assert.ok(kept.points[0][0]<1400&&kept.points.at(-1)[0]>4700&&JSON.stringify(kept).length<900,'the whole sweep in little room');
+ assert.deepEqual(career({saved:text}).state,c.state);
+ const again=dyno(c.spec('bmw'));while(again.step(.01));
+ assert.ok(Math.round(again.ps)===kept.ps&&Math.round(again.nm)===kept.nm,'no change without a new tune');
+ const good=[[1300,20,150],[2000,60,300]];
+ for(const bad of [5,[],{},{ps:200,nm:400},{ps:200,nm:400,points:[]},{ps:'200',nm:400,points:good},{ps:200,nm:1e9,points:good},{ps:200,nm:400,points:[good[1],good[0]]},
+  {ps:200,nm:400,points:[good[0],[2000,null,3]]},{ps:200,nm:400,points:[good[0],5]},{ps:200,nm:400,points:Array.from({length:500},(_,i)=>[1000+i,1,1])}])
+  assert.equal(career({saved:JSON.stringify({cars:{bmw:{run:bad}}})}).car('bmw').run,null,JSON.stringify(bad)?.slice(0,60));
+ assert.ok(career({saved:JSON.stringify({cars:{bmw:{run:{ps:200,nm:400,points:good}}}})}).car('bmw').run);
+});
+test('Drifts pay a little, less each time, and never as well as racing',()=>{
+ const c=career(),money=c.state.money;
+ assert.equal(c.drift('bmw',840),12);assert.equal(c.state.money,money+12);
+ assert.equal(c.drift('classic',5000),0);assert.equal(c.drift('golf',60),0);assert.equal(c.drift('bmw',NaN),0);
+ const d=career();let last=Infinity,sum=0;
+ for(let i=0;i<500;i++){const pay=d.drift('golf',1e6);assert.ok(Number.isInteger(pay)&&pay<=last&&pay<=DRIFT.most);last=pay;sum+=pay}
+ assert.ok(sum>100&&sum<=DRIFT.day&&last===0,'a day of drifting '+sum);
+ // The cheapest repeated win takes minutes, a day of the game is 24 of them.
+ assert.ok(sum<Math.min(...events.map(e=>e.again))&&DRIFT.most<Math.min(...events.map(e=>e.lost)),'racing pays better');
+ d.step(DAY*.7,'golf',null);assert.ok(d.state.hour<10&&d.drift('golf',1e6)===DRIFT.most,'a new day starts afresh');
+ assert.equal(career({saved:'{"drift":1e9}'}).drift('bmw',1e6),0);assert.equal(career({saved:'{"drift":"x"}'}).drift('bmw',1e6),DRIFT.most);
 });

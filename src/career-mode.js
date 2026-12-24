@@ -141,7 +141,7 @@ export function careerMode(host){
   s.money-=DYNO;life.store();
   // Onto the rollers, whichever way the car was parked.
   Object.assign(car,{x:shop.x,z:shop.z,dir:shop.dir,speed:0,slip:0,steer:0,turn:0,gas:0,braking:false});world.reset(false);
-  test=dyno(life.spec(car.kind));said=0;world.dyno?.(true,0);panel('');
+  test=dyno(life.spec(car.kind));test.before=own().run;$('dynoChange').hidden=true;said=0;world.dyno?.(true,0);panel('');
   $('dyno').hidden=false;$('dynoSay').textContent='';$('dynoClose').textContent='Pārtraukt';
  }
  function endTest(){
@@ -150,13 +150,21 @@ export function careerMode(host){
   test=null;car.engine=null;car.phys=null;car.spin=0;$('dyno').hidden=true;world.dyno?.(false,0);return true;
  }
  function graph(){
-  const c=$('dynoGraph'),g=c.getContext('2d'),W=c.width,H=c.height,L=66,R=W-66,B=H-46,T=26,E=life.spec(car.kind).engine,p=peak(life.spec(car.kind));
-  const x=n=>L+(n-1000)/(E.limiter.cut+200-1000)*(R-L),top=Math.ceil(p.nm*1.12/50)*50,y=v=>B-v/top*(B-T);
+  const c=$('dynoGraph'),g=c.getContext('2d'),W=c.width,H=c.height,L=66,R=W-66,B=H-46,T=44,old=test.before,E=life.spec(car.kind).engine,p=peak(life.spec(car.kind));
+  const x=n=>L+(n-1000)/(E.limiter.cut+200-1000)*(R-L),top=Math.ceil(Math.max(p.nm,old?.nm||0)*1.12/50)*50,y=v=>B-v/top*(B-T);
   g.clearRect(0,0,W,H);g.lineWidth=1.5;g.font='600 20px "Segoe UI",sans-serif';g.textAlign='right';
   const every=top>400?100:50;
   for(let v=0;v<=top;v+=every){g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(L,y(v));g.lineTo(R,y(v));g.stroke();g.fillStyle='#b8c8d0';g.fillText(v,L-10,y(v)+7)}
   g.textAlign='center';for(let n=1000;n<=E.limiter.cut;n+=1000)g.fillText(n,x(n),B+30);
-  g.textAlign='left';g.fillText('Nm · ZS',L-52,T-6);g.textAlign='right';g.fillText('apgr./min',R+40,B+30);
+  g.textAlign='left';g.fillText('Nm · ZS',L-52,20);g.textAlign='right';g.fillText('apgr./min',R+40,B+30);
+  if(old){
+   // The last run of this car, thin and pale. Its figures are in the legend, clear of the labels.
+   g.save();g.lineWidth=2.5;g.setLineDash([9,7]);
+   for(const [i,colour,scale] of [[2,'#9fd0ee',1],[1,'#f0cd98',1.35962]]){g.strokeStyle=colour;g.beginPath();for(const q of old.points)g.lineTo(x(q[0]),y(q[i]*scale));g.stroke()}
+   g.strokeStyle='#d4dde2';g.beginPath();g.moveTo(L+170,13);g.lineTo(L+210,13);g.stroke();
+   g.setLineDash([]);g.lineWidth=5;g.beginPath();g.moveTo(L+560,13);g.lineTo(L+600,13);g.stroke();
+   g.textAlign='left';g.fillStyle='#d4dde2';g.fillText('Iepriekš '+old.ps+' ZS · '+old.nm+' Nm',L+220,20);g.fillText('Tagad',L+610,20);g.restore();
+  }
   for(const [i,colour,scale] of [[2,'#3a9ad9',1],[1,'#e0962b',1.35962]]){
    g.strokeStyle=colour;g.lineWidth=5;g.lineJoin='round';g.beginPath();for(const q of test.points)g.lineTo(x(q[0]),y(q[i]*scale));g.stroke();
    const last=test.points.at(-1);if(!last)continue;
@@ -170,6 +178,10 @@ export function careerMode(host){
   if(over&&!said){
    said=1;const base=peak(specs[car.kind]);$('dynoSay').textContent='Gatis: “'+pick(gatis.dyno(test.ps/base.ps-1))+'”';
    $('dynoClose').textContent='Nobraukt no stenda';
+   // From here on the run is complete, also when the driver leaves before it idles.
+   const old=test.before,by=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
+   if(old){$('dynoChange').hidden=false;$('dynoDiff').textContent=by(Math.round(test.ps)-old.ps)+' ZS · '+by(Math.round(test.nm)-old.nm)+' Nm'}
+   life.measured(car.kind,test);
   }
   $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
   $('dynoPower').textContent=over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS';

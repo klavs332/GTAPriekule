@@ -21,8 +21,20 @@ export const events=[
  {id:'nakts2',name:'Klusā iela vairs nav klusa',car:'Vietējie',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:550,again:380,lost:60},
  {id:'nakts3',name:'Pēdējais dīzelis',car:'Vietējie',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:900,again:600,lost:90}
 ];
+// A drift on snow pays one euro for this many points, `DRIFT.most` at the best. What was
+// earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
+export const DRIFT={points:70,most:30,day:150};
 const ladder=events.filter(e=>e.boss);
 const number=(v,low,high,other)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,low,high):other;
+
+const whole=(v,high)=>Number.isInteger(v)&&v>=0&&v<=high;
+/** A stored dyno run {ps,nm,points:[[rpm,kw,nm]]}, or null when anything in it is off. */
+function sheet(r){
+ const p=r?.points;
+ if(!whole(r?.ps,2000)||!whole(r.nm,5000)||!Array.isArray(p)||p.length<2||p.length>60)return null;
+ if(!p.every((q,i)=>Array.isArray(q)&&q.length===3&&whole(q[0],10000)&&whole(q[1],2000)&&whole(q[2],5000)&&(!i||q[0]>p[i-1][0])))return null;
+ return {ps:r.ps,nm:r.nm,points:p.map(q=>[...q])};
+}
 
 /** `saved` is the text from storage, `save` stores a new one, `random` is for the tests. */
 export function career({saved=null,save=()=>{},random=Math.random}={}){
@@ -31,6 +43,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   money:Math.round(number(old.money,0,1e7,START)),beaten:Math.floor(number(old.beaten,0,ladder.length,0)),
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
+  drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
  for(const e of events){
@@ -40,7 +53,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100)};
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run)};
  }
  let since=0,changed=false;
  const c={state:s,
@@ -53,7 +66,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   next:()=>ladder[s.beaten]||null,
   /** Time, fuel and wear while driving. */
   step(dt,kind,engine){
-   s.hour=(s.hour+dt*24/DAY)%24;s.busy=Math.max(0,s.busy-dt);changed=true;
+   s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
+   s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
    if((since+=dt)>8)c.store();
@@ -107,6 +121,19 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    }
    const got=Math.min(room,litres,s.money/DIESEL),cost=Math.min(s.money,Math.round(got*DIESEL));
    t.fuel+=got;s.money-=cost;c.store();return {result:'ok',litres:got,cost};
+  },
+  /** Keeps a completed dyno run of this car for the next comparison. */
+  measured(kind,run){
+   const t=s.cars[kind];if(!t||run.points.length<2)return;
+   const every=(run.points.length-1)/39,pick=run.points.length<=40?run.points:Array.from({length:40},(_,i)=>run.points[Math.round(i*every)]);
+   t.run=sheet({ps:Math.round(run.ps),nm:Math.round(run.nm),points:pick.map(q=>q.map(Math.round))});c.store();
+  },
+  /** Euros for a finished drift with this many points; whole euros, 0 for other cars. */
+  drift(kind,points){
+   if(!s.cars[kind]||!(points>0))return 0;
+   const pay=Math.floor(Math.min(DRIFT.most,points/DRIFT.points)*(1-s.drift/DRIFT.day));
+   if(pay<1)return 0;
+   s.money+=pay;s.drift+=pay;c.store();return pay;
   },
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
   repair(kind){

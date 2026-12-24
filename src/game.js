@@ -220,7 +220,8 @@ async function run(){
    if(keep&&points>=60){
      const record=points>s.best;
      if(record){s.best=points;save('drift',points)}
-     notify((record?'Jauns drifta rekords! ':'Drifts ')+points,2600);
+     const pay=mode.testing?0:mode.life.drift(car.kind,points);
+     notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €':''),2600);
    }
    s.points=s.time=s.rest=0;$('drift').hidden=true;
  }
