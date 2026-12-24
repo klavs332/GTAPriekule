@@ -2,6 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
+import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {grass as blades} from './grass.js';
@@ -170,6 +171,7 @@ function surface(X,Z,high,stamp){
  forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
  forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
  forecourt([[-183,-855],[-153,-853],[-148,-823],[-166,-825],[-169,-840],[-182,-844]],'#b0aca5');
+ for(const s of lots)forecourt(s.lot,winter?'#c9ced3':isFuel(s)?'#7d7c79':'#8b8984');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
  // Local yard access between the shop, warehouse and the main carriageway.

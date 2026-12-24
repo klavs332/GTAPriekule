@@ -4,8 +4,8 @@ import {blocked,closest} from './town.js';
 import {label} from './peers.js';
 import {missions,NEAR} from './missions.js';
 
-/** Gatis with a glass, waiting beside the road at the last errand. */
-function friend(){
+/** Gatis with a glass, waiting beside the road at the last errand and at his workshop. */
+export function friend(){
  const g=new T.Group(),paint=color=>new T.MeshStandardMaterial({color,roughness:.85});
  const jeans=paint(0x27374f),shirt=paint(0x7d2a24),skin=paint(0xd9a583),hair=paint(0x4a3424),beer=paint(0xe0a02c),foam=paint(0xfff6df);
  const part=(geometry,material,x,y,z,turn=0)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.rotation.z=turn;m.castShadow=m.userData.moves=true;g.add(m);return m};

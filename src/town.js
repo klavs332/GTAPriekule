@@ -27,6 +27,7 @@ import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
+import {shops as lots,lotAt} from './places.js';
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 // Cars with a full driving model. The red one keeps the simple original.
@@ -96,6 +97,7 @@ if(survey.tiles.length){
 }
 // The open terrain data predates the new fire station.
 town.trees=town.trees.filter(([x,z])=>{
+ if(lotAt(x,z,2))return false;
  const u=(x-15.25)*.9803+(z+805.21)*.1974,v=(z+805.21)*.9803-(x-15.25)*.1974;
  // Retain the surveyed roadside tree line outside the narrow driveway.
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
@@ -176,6 +178,7 @@ export function registerFences(paths){
 }
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
+registerFences(lots.flatMap(s=>s.walls));
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}
@@ -298,7 +301,7 @@ export function lineUp(count){
 }
 export function surface(c=car){
  const q=closest(c.x,c.z),r=q.s?.r;
- return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)?0:2:r.dirt?1:0};
+ return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */

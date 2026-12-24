@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import { winter } from './season.js';
+import { lotAt } from './places.js';
 
 const pi = Math.PI;
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
@@ -80,6 +81,7 @@ function clearance(town) {
     }
   }
   return (x,z,margin=.5,ignore=null)=>{
+    if(lotAt(x,z,margin))return false;
     for(const s of cells.get(key(cell(x),cell(z)))||[]){
       if(s.road===ignore)continue;
       const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.len));

@@ -1,15 +1,15 @@
 // One car on a plain floor for tools/shot.mjs: "car=bmw&angle=35&height=1.2&distance=6".
 // More: steer, brake, lamps (headlight glow), roll, pitch, heave, cockpit, rpm, dark (night),
-// kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
+// color=8a1a20, plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';
 const cars={};
 let renderer,scene,shades;
-function model(id,kind){
- const key=id+kind;
+function model(id,kind,color,plate){
+ const key=id+kind+(color??'');
  if(cars[key])return cars[key];
- const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light'});
+ const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light',color,plate});
  const ms=performance.now()-from;let triangles=0,draws=0,pixels=0;const maps=new Set();
  car.group.traverse(o=>{
   const g=o.geometry;if(!g)return;
@@ -38,7 +38,7 @@ export async function render(q){
  }
  for(const [o,v] of shades)o.intensity=v*(q.has('dark')?.08:1);
  renderer.setSize(w,h);
- const car=model(q.get('car')||'bmw',q.get('kind')||'full');
+ const car=model(q.get('car')||'bmw',q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
  car.update(.01,0,n('steer',0),q.has('brake'),q.has('cockpit'),0,n('lamps',.1),q.has('rpm')?n('rpm'):undefined);

@@ -26,6 +26,8 @@ const bundle=await build({
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
+    export {shops as services,nearShop,lotAt,spot,lampsOf} from './places.js';
+    export {workshops} from './workshops.js';
     export {move} from './dynamics.js';
     export {updates} from './updates.js';
     export {platform} from './install.js';`},
@@ -37,7 +39,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,workshops,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -55,6 +57,8 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 // Text on canvas needs a width before the label can be sized.
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const yard=workshops(new Scene());
 const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
 // The driving tests below were measured with the original red car.
 car.kind='classic';
@@ -879,4 +883,53 @@ test('Errand places are on open road and can be reached by car',()=>{
     }
   }
   assert.equal(wanted.size,0,'every errand is connected to the start by road');
+});
+
+test('Workshops and filling stations are open, solid and reachable by car',()=>{
+  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','degviela2']);
+  for(const [i,s] of services.entries()){
+    assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
+    assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
+    // A car fits where it is meant to stand and can come in along its heading or from the road.
+    for(const v of s.id==='gatis'?[-11,-8,-5,-2,0,1.2]:[-11,-6,0,1.2])
+      assert.ok(!blocked(...spot(s,0,v),1.2),s.name+' lane '+v);
+    assert.ok(closest(s.x,s.z).d-closest(s.x,s.z).s.r.w/2>s.r,s.name+' is off the road');
+    Object.assign(car,{x:s.x,z:s.z});assert.equal(surface().type,0,s.name+' is paved');
+    for(const [x,z] of s.walls.flat())assert.ok(blocked(x,z,.3)&&lotAt(x,z),s.name+' wall');
+    assert.ok(town.trees.every(([x,z])=>!lotAt(x,z)),s.name+' trees');
+    for(const b of town.buildings)assert.ok(Math.hypot(b.x-s.x,b.z-s.z)>25,s.name+' building');
+    for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
+    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>400||s.id.startsWith('d')||o.id.startsWith('d'),o.name+' '+s.name);
+    for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
+  }
+  const step=2,key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)],seen=new Set();
+  spawn(places[0]);const wanted=new Set(services.map(s=>key(...cell(s)))),queue=[cell(car)];seen.add(key(...queue[0]));
+  for(let n=0;n<queue.length&&wanted.size;n++){
+    const [a,b]=queue[n];wanted.delete(key(a,b));
+    for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const x=a+i,z=b+j,k=key(x,z);if(seen.has(k))continue;seen.add(k);
+      const q=closest(x*step,z*step);
+      if((lotAt(x*step,z*step,1.5)||q.s&&q.s.r.w>=3.5&&q.d<q.s.r.w/2+1)&&!blocked(x*step,z*step,1.2))queue.push([x,z]);
+    }
+  }
+  assert.equal(wanted.size,0,'every service is connected to the start');
+  let triangles=0;
+  for(const {group} of yard.sites)group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}});
+  assert.ok(triangles<140000,'triangles '+triangles);
+  yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
+});
+test('The E91 is a touring of the right size, for opponents only',t=>{
+  assert.ok(!garage.some(g=>g.id==='e91'));
+  const model=touring;
+  let triangles=0,lo=[9,9,9],hi=[-9,-9,-9];
+  model.group.updateMatrixWorld(true);
+  model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;assert.ok(p.array.every(Number.isFinite));
+    triangles+=(g.index?.count??p.count)/3;if(!o.userData.hull)return;
+    for(let i=0;i<p.count;i++)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p.array[i*3+k]);hi[k]=Math.max(hi[k],p.array[i*3+k])}});
+  t.diagnostic('e91 '+Math.round(triangles)+' triangles');assert.ok(triangles<60000);
+  for(const [k,want] of [1.817,1.418,4.525].entries())if(k!==1)assert.ok(Math.abs(hi[k]-lo[k]-want)<.06,'size '+k+' '+(hi[k]-lo[k]));
+  assert.ok(Math.abs(hi[1]-1.418)<.02);
+  assert.ok(Math.abs(model.axles[1]-model.axles[0]-2.76)<.001);
+  model.update(.02,12,.3,true,false,0,1);model.dispose();
+  for(const other of dressed)other.dispose();
 });

@@ -3,6 +3,7 @@ import {car,spawn,surface,places,drive,addresses,addressStart} from '../src/town
 import {makeWorld} from '../src/world.js';
 import {azimuth} from '../src/compare.js';
 import {from} from '../src/missions.js';
+import {shops,spot} from '../src/places.js';
 let world,canvas;
 export async function render(q){
   if(!world){
@@ -19,6 +20,9 @@ export async function render(q){
   if(q.has('car'))world.setCar?.(q.get('car'));
   if(q.has('at'))spawn(from(n('at')+1));
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
+  // shop=gatis parks in the zone, back=8 that many metres before it.
+  const shop=shops.find(s=>s.id===q.get('shop'));
+  if(shop){const [x,z]=spot(shop,0,-n('back',0));Object.assign(car,{x,z,dir:shop.dir})}
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();
   const keys={forward:false,back:false,left:false,right:false,hand:false};
@@ -32,7 +36,7 @@ export async function render(q){
     }
   }
   // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
-  const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0)};
+  const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||'',night:n('night',0)};
   world.draw(0,surface().type,0,0,0,[],task); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,[],task);
   world.draw(t?.001:0,surface().type,0,0,0,[],task);

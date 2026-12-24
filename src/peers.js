@@ -27,11 +27,11 @@ export function peers(scene){
   let built=false;
   for(const o of list){
    let p=shown.get(o.id);
-   if(p&&(p.kind!==o.kind||p.name!==o.name)){drop(o.id);p=null}
+   if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color)){drop(o.id);p=null}
    if(!p){
     if(built)continue; // one new model a frame keeps the game smooth
     built=true;
-    p={kind:o.kind,name:o.name,v:o.speed,dir:o.dir,roll:0,pitch:0,auto:makeCar(o.kind,{remote:true}),tag:label(o.name)};
+    p={kind:o.kind,name:o.name,color:o.color,v:o.speed,dir:o.dir,roll:0,pitch:0,auto:makeCar(o.kind,{remote:true,color:o.color,plate:o.plate}),tag:label(o.name)};
     p.auto.group.rotation.order='YXZ';scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,y=H(x,z),f=Math.sin(dir),g=-Math.cos(dir),body=p.auto.group;
