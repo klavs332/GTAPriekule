@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priekule · vietu karte</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101f29;color:#f8fbfb;font:15px "Segoe UI",sans-serif}
+body{display:grid;grid-template-columns:minmax(230px,290px) 1fr}
+aside{padding:16px;overflow:auto;background:#12232d;display:flex;flex-direction:column;gap:10px}
+h1{font:600 20px Bahnschrift,"Segoe UI",sans-serif;margin:0}
+p{margin:0;color:#c3d3db;font-size:13px;line-height:1.45}
+.item{border:1px solid #ffffff25;border-radius:10px;padding:9px 10px;cursor:pointer;background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.item[aria-pressed=true]{border-color:#ffbf56;background:#ffbf5618}
+.item i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px}
+.item small{display:block;color:#c3d3db;margin-top:3px}
+.item small.bad{color:#ff9d86}
+.row{display:flex;gap:6px}
+button.do{flex:1;border:0;border-radius:8px;padding:9px 6px;font:inherit;font-weight:600;background:#ffffff1c;color:inherit;cursor:pointer}
+button.do:hover{background:#ffffff30}button.gold{background:#ffbf56;color:#11212c}button.gold:hover{background:#ffd083}
+button:focus-visible,textarea:focus-visible{outline:2px solid #ffbf56;outline-offset:2px}
+label{font-size:13px;color:#c3d3db}
+textarea{width:100%;height:62px;margin-top:4px;border-radius:8px;border:1px solid #ffffff30;background:#0b1820;color:inherit;font:inherit;padding:7px;resize:vertical}
+#save{flex:none;padding:13px}
+#state{min-height:20px;font-weight:600;color:#ffbf56}
+canvas{display:block;width:100%;height:100vh;cursor:grab;touch-action:none}
+</style>
+<aside>
+ <h1>Kur kam jābūt?</h1>
+ <p>Velc krāsaino laukumu uz īsto vietu. Karti velc aiz tukšas vietas, tuvini ar peles ritenīti. Dzeltenā mala ir iebrauktuve no ielas.</p>
+ <div id="list" style="display:grid;gap:7px"></div>
+ <div class="row"><button class="do" id="left">⟲ Griezt</button><button class="do" id="right">Griezt ⟳</button></div>
+ <div class="row"><button class="do" id="road">Pret ielu</button><button class="do" id="undo">Atlikt atpakaļ</button></div>
+ <label>Piezīme šai vietai<textarea id="note" placeholder="Piemēram: pie veikala, aiz stāvvietas"></textarea></label>
+ <button class="do gold" id="save">Saglabāt</button>
+ <div id="state" role="status"></div>
+</aside>
+<canvas id="map" aria-label="Priekules karte"></canvas>
+<script>/*APP*/</script>
+</html>

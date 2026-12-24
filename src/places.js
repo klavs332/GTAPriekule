@@ -1,15 +1,16 @@
 // Workshops and filling stations: where they stand and what is solid there. Plain data,
-// town.js reads it to clear the lots. The names are invented. src/workshops.js draws them.
+// town.js reads it to clear the lots. The names are invented, the places were picked by
+// the user on the map of tools/vietas.mjs. src/workshops.js draws them.
 // `x`,`z` is the middle of the service zone, `r` its radius and `dir` the heading of a
 // parked car. At Gatis' the zone is the rolling road inside the open bay.
 // Every lot is 24 x 24 m around the zone. In its own axes u points to the right and v
 // ahead of the parked car. The workshops have the road at v=-12, the stations at u=-12.
+// The drive to the injector workshop comes in from its left.
 export const shops=[
- {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:-39.5,z:-766.4,r:6.5,dir:1.5343,icon:'turbo'},
- {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:-723.2,z:-662.2,r:6.5,dir:.078,icon:'sprausla'},
- {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:568.6,z:-435.8,r:5,dir:.7838,icon:'cips'},
- {id:'degviela',name:'DUS “Pilna Bāka”',short:'Pilna Bāka',x:-174.4,z:-599.4,r:6.5,dir:1.5946-Math.PI/2,icon:'degviela'},
- {id:'degviela2',name:'DUS “Pēdējais Litrs”',short:'Pēdējais Litrs',x:484.4,z:211.3,r:6.5,dir:3.0969-Math.PI/2,icon:'degviela'}
+ {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
+ {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:38,z:18.4,r:6.5,dir:0,icon:'sprausla'},
+ {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
+ {id:'degviela',name:'DUS “Pilna Bāka”',short:'Pilna Bāka',x:135.6,z:618.4,r:6.5,dir:-.9045,icon:'degviela'}
 ];
 export const isFuel=s=>s.id.startsWith('degviela');
 export const LOT=12;
