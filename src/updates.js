@@ -11,7 +11,7 @@ export const updates=[
    'Pārējie auto garāžā ir slēgti, līdz uzvarēts boss, kuram tas pieder. Vecā karjera saglabā naudu un pārspētos bosus',
    'Policijai ir pieci līmeņi. Tā brauc pakaļ arī brīvajā braukšanā, ja pilsētā brauc ātrāk par 97 km/h vai kaut ko notriec'],
   ['Platāki ceļi',
-   'Ielas un ceļi ir par aptuveni 2 m platāki, tāpēc vieglāk izbraukt līkumus un apdzīt. Pie mājām, tiltiem un apļa tie sašaurinās līdz īstajam platumam'],
+   'Ielas un ceļi ir par aptuveni 2 m platāki. Pie mājām, tiltiem, apļa un autobusu pieturām tie pakāpeniski sašaurinās līdz īstajam platumam'],
   ['Trase uz ceļa',
    'Sacīkstēs un “Līgo” aplī zaļas bultas uz ceļa rāda, kur jābrauc'],
   ['Stūre un pedāļi',

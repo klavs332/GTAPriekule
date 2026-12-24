@@ -130,7 +130,7 @@ function test(){
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
      hit('menu');check(!el('menu').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pause with the buttons listed');
      for(let i=0;i<30&&aim()!==el('goGarage');i++)hit('down');check(aim()===el('goGarage'),'down the pause menu');
-     hit('a');check(!el('garage').hidden&&aim().dataset.car==='bmw','garage starts at the own car');hit('b');check(!el('menu').hidden,'back to the pause menu');hit('menu');check(el('overlay').hidden,'resume');
+     hit('a');check(!el('garage').hidden&&aim().dataset.car==='t5','garage starts at the own car');hit('b');check(!el('menu').hidden,'back to the pause menu');hit('menu');check(el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
      for(let i=0;i<9&&aim()!==el('streets');i++)hit('up');check(aim()===el('streets'),'list of streets');
      hit('a','down','down');check(el('streets').selectedIndex===2,'chooses in a list');hit('b');check(el('streets').selectedIndex===0&&!el('map').hidden,'gives it up');
@@ -262,6 +262,6 @@ if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-izputejs.html',career.replace("localStorage.removeItem('priekule.car')","localStorage.setItem('priekule.car','golf')").replace('{"money":5000}','{"version":2,"beaten":6,"money":1000}')
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
-let cut=0;const short=career.replace(/length:(1500|1\.5e3)\b/g,()=>{cut++;return 'length:60'});
+let cut=0;const short=career.replace(/id:"diena1",name:"Maizes loks"/g,s=>{cut++;return s+',length:60'});
 if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-pults.html',short);
