@@ -134,6 +134,12 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #race.wrong span{color:#ff9a86;font-weight:600}
 #raceOrder{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid #ffffff2a;font-size:13px;line-height:1.45;color:#c3d3db}
 #raceOrder .me{color:#fff;font-weight:600}
+#police{position:absolute;top:calc(var(--pad) + 84px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:10px;background:#12276ae6;box-shadow:inset 0 0 0 1px #7fa2ff88;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#police b{font:600 16px Bahnschrift,"Segoe UI",sans-serif}
+#police i{display:block;width:90px;height:7px;border-radius:4px;background:#ffffff2b;overflow:hidden}
+#police u{display:block;width:100%;height:100%;background:#9fe6b4;transform-origin:0 0}
+#police.held{background:#8a1c1ce6}#police.held u{background:#ff9a86}
+@media(max-width:850px),(max-height:590px){#police{top:136px;padding:5px 10px;font-size:12px}#police i{width:60px}}
 #count{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 clamp(80px,15vw,190px)/1 Bahnschrift,"Segoe UI",sans-serif;color:#fff;text-shadow:0 5px 40px #000a}
 #count.go{color:var(--gold)}
 #prompt{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:17px;background:var(--glass);box-shadow:inset 0 0 0 1px #24dcc9aa;border-radius:10px;white-space:nowrap}

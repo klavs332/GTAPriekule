@@ -2,10 +2,12 @@ import {car,surface,spawn} from './town.js';
 import {career,events,DIESEL} from './career.js';
 import {parts,remap,tanks,gain,peak,soot} from './tuning.js';
 import {dyno} from './dyno.js';
-import {bosses,gatis,shops as talk,pick} from './dialogue.js';
+import {bosses,gatis,shops as talk,police as radio,pick} from './dialogue.js';
+import {police} from './police.js';
+import {damageCount} from './impacts.js';
 import {shops,nearShop} from './places.js';
 import {routes} from './routes.js';
-import {race as newRace,rivals} from './rivals.js';
+import {race as newRace,rivals,bump} from './rivals.js';
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 import {garage} from './cars.js';
@@ -34,11 +36,36 @@ export function careerMode(host){
  fit();
  map.pins(shops.map(p=>({...p,type:type(p)})));
 
+ // --- the police, only in and after night races
+ const patrol=police({snow:winter,bump});let fallen=0;
+ function chased(dt,struck){
+  const now=damageCount(),felled=now>fallen;fallen=now;
+  const what=patrol.step(dt,car,{struck,felled,near:race?race.cars.map(c=>c.car):[]});
+  if(what==='caught')caught();
+  else if(what)notify(pick(radio[what]),3600);
+  return patrol.hit;
+ }
+ /** The fine. In a race it is also the end of the race, and that one is lost. */
+ function caught(say=pick(radio.caught)){
+  const cost=life.fine();patrol.end();
+  if(!race||race.state==='done')return notify(say+' Sods '+euro(cost),5600);
+  asked=event;$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
+  $('resultsOrder').replaceChildren();facts('resultsFacts',[['Sods',euro(cost)],['Sacīkste','zaudēta'],['Tavā makā',euro(s.money)]]);
+  busted=true;
+ }
+ let busted=false;
+ function paintPolice(){
+  $('police').hidden=!patrol.chasing;if(!patrol.chasing)return;
+  const held=patrol.held>0;$('police').classList.toggle('held',held);
+  $('policeText').textContent=held?'Brauc prom!':!patrol.seen?'Tuvojas':patrol.out>0?'Gandrīz aizmuki':host.metres(patrol.distance);
+  $('policeBar').style.transform='scaleX('+(held?patrol.grip:patrol.escape).toFixed(3)+')';
+ }
+
  // --- races
  const route=e=>routes[e.route||e.id];
  function stop(){
   if(!race)return false;
-  race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
+  patrol.finish();race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
  }
  function show(e){
   const lines=bosses[e.talk],dark=e.boss||sky.night>=DARK,r=route(e),again=s.wins[e.id];
@@ -53,10 +80,12 @@ export function careerMode(host){
  function start(e){
   if(!own()){panel('garage');return notify('Karjerā brauc ar BMW vai Golfu',3600)}
   if(!e.boss&&sky.night<DARK)return show(e);
+  if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
   starting=true;host.leave();starting=false;stop();
   event=e;finished=0;
   const r=route(e),snow=winter;
   race=newRace({id:e.id,route:r,snow,player:car});
+  patrol.end();fallen=damageCount();if(!e.boss)patrol.start(r.length);
   host.place(race.grid);map.course(r.p);$('race').hidden=false;panel('');
   if(own().fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
@@ -71,7 +100,7 @@ export function careerMode(host){
    if(o.me)li.className='me';name.textContent=(i+1)+'. '+(o.me?'Tu':o.name);time.textContent=o.time?clock(o.time):'vēl brauc';li.append(name,time);return li;
   }));
   facts('resultsFacts',[['Nopelnīts',euro(pay.money)],['Tavā makā',euro(s.money)],
-   ...(pay.record?[['Jauns labākais laiks',clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name])]);
+   ...(pay.record?[['Jauns labākais laiks',clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);
   panel('results');
  }
  /** Back on the course where the car left it. False when no race is on. */
@@ -91,9 +120,10 @@ export function careerMode(host){
   for(const [tag,value] of [['b',title],['span',text],['em',side]]){const x=document.createElement(tag);x.textContent=value;b.append(x)}
   b.disabled=disabled;b.classList.toggle('won',won);b.onclick=act;box.append(b);
  }
- const ready=()=>shop&&driven>=DRIVEN&&Math.abs(car.speed)<.6&&!race&&!test;
+ const ready=()=>shop&&driven>=DRIVEN&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
  function enter(){
   if(!shop||race||test)return;
+  if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
   if(driven<DRIVEN)return notify('Te jāatbrauc pašam, nevis no kartes',3200);
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
   if(!own())return notify('Sarkano auto te neaiztiek. Atbrauc ar BMW vai Golfu',3600);
@@ -215,9 +245,13 @@ export function careerMode(host){
   /** Held on the brakes, as on the starting grid. */
   get held(){return race?.state==='countdown'},
   get gate(){return race?.gate||null},
-  others:()=>race?race.others():[],
+  others:()=>(race?race.others():[]).concat(patrol.others()),
+  /** For the siren: {on,distance} of the nearest patrol. */
+  get siren(){return patrol.siren},
   /** Any jump across the map: the race is off and the workshops want a real drive again. */
-  jumped(){if(starting)return false;driven=0;endTest();return stop()},
+  jumped(){if(starting)return false;driven=0;endTest();const off=stop();
+   // After the notice about the new place, which would cover this one.
+   if(patrol.chasing)setTimeout(()=>caught(radio.map));return off},
   cancel:endTest,
   /** One step of the simulation after the player's car has moved. Returns a bump, if any. */
   step(dt,struck){
@@ -229,13 +263,16 @@ export function careerMode(host){
    driven+=Math.abs(car.speed)*dt;
    life.step(dt,car.kind,car.engine);life.hit(car.kind,struck);
    if(empty===false&&own().fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
-   if(!race)return 0;
-   contact=race.step(dt,car)||0;life.hit(car.kind,contact);
+   const push=race?.state==='countdown'?0:chased(dt,struck);
+   if(!race||busted)return push;
+   contact=Math.max(push,race.step(dt,car)||0);life.hit(car.kind,contact);
    if(race.state==='done')finished+=dt;
    return contact;
   },
   /** Everything on the screen that changes while driving. */
   paint(dt){
+   paintPolice();
+   if(busted){busted=false;stop();return panel('results')}
    if(race?.state==='done'&&finished>1.1)return over();
    if(race){
     const {state,time,place,count}=race,n=Math.ceil(count);
@@ -246,7 +283,7 @@ export function careerMode(host){
     if(order!==shown){shown=order;$('raceOrder').replaceChildren(...race.field.map((o,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+(o.me?'Tu':o.name);if(o.me)li.className='me';return li}))}
    }
    if(test)paintTest();
-   shop=race?null:nearShop(car.x,car.z)||null;
+   shop=race||patrol.chasing?null:nearShop(car.x,car.z)||null;
    const ok=ready();
    $('prompt').hidden=!shop||!!test;
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=ok?shop.name:driven<DRIVEN?shop.name+' · te jāatbrauc pašam':'Apstājies · '+shop.name}

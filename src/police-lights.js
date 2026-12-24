@@ -1,0 +1,33 @@
+import * as T from 'three';
+import {H} from './height.js';
+/** Flashing blue bars on the roofs of the patrol cars. Four meshes and one light sprite each. */
+export function policeLights(scene){
+ const bars=[];let clock=0;
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const g=c.getContext('2d'),fade=g.createRadialGradient(32,32,0,32,32,32);
+ fade.addColorStop(0,'#fff');fade.addColorStop(.2,'#5f8dff');fade.addColorStop(1,'#0030ff00');g.fillStyle=fade;g.fillRect(0,0,64,64);
+ const halo=new T.CanvasTexture(c),box=new T.BoxGeometry(.5,.1,.22),foot=new T.BoxGeometry(1.12,.04,.26);
+ function make(){
+  const group=new T.Group(),base=new T.Mesh(foot,new T.MeshBasicMaterial({color:0x14181c}));base.position.y=-.06;group.add(base);group.rotation.order='YXZ';
+  const lamps=[-1,1].map(s=>{
+   const lens=new T.Mesh(box,new T.MeshBasicMaterial({color:0x1238b8})),glow=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+   lens.position.x=glow.position.x=s*.28;glow.position.y=.05;group.add(lens,glow);return {lens,glow};
+  });
+  scene.add(group);return {group,lamps};
+ }
+ /** `list` is what the world draws; only entries with police:true get a bar. */
+ return (dt,list,night=1)=>{
+  clock+=dt;let n=0;
+  for(const o of list)if(o.police){
+   const {group,lamps}=bars[n]||=make(),f=Math.sin(o.dir),k=-Math.cos(o.dir);n++;
+   group.visible=true;group.position.set(o.x-f*.1,H(o.x,o.z)+1.53,o.z-k*.1);
+   group.rotation.set(Math.atan((H(o.x+f*1.35,o.z+k*1.35)-H(o.x-f*1.35,o.z-k*1.35))/2.7),-o.dir,0);
+   // Two short flashes on the left, then two on the right.
+   lamps.forEach(({lens,glow},i)=>{
+    const t=(clock*1.9+i*.5)%1,on=t<.11||t>.2&&t<.31;
+    lens.material.color.setHex(on?0xbcd0ff:0x1238b8);glow.visible=on;glow.scale.setScalar(1.6+1.6*night);
+   });
+  }
+  for(let i=n;i<bars.length;i++)bars[i].group.visible=false;
+ };
+}
