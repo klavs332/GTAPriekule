@@ -9,6 +9,7 @@ import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
+import {progress} from './loading.js';
 import {setupInstall} from './install.js';
 import {network,newRoom,roomCode} from './net.js';
 import {careerMode} from './career-mode.js';
@@ -23,7 +24,9 @@ function read(key){try{return localStorage.getItem('priekule.'+key)}catch{return
 function save(key,value){try{localStorage.setItem('priekule.'+key,value)}catch{}}
 let message=0;
 const waiting=[];
+let loading=true;
 function notify(s,duration=2100){
+ if(loading)return void waiting.push([s,duration]); // shown when the picture is there
  $('toast').textContent=s;$('toast').classList.add('visible');
  clearTimeout(message);
  message=setTimeout(()=>{
@@ -33,7 +36,7 @@ function notify(s,duration=2100){
 }
 /** News about the others waits until the player's own message has been read. */
 function tell(s,duration=2600){
- if(!message)return notify(s,duration);
+ if(!message&&!loading)return notify(s,duration);
  waiting.push([s,duration]);if(waiting.length>4)waiting.shift();
 }
 function dial(){
@@ -61,7 +64,7 @@ async function run(){
  const preview=bmwPaints.find(p=>p.id===finish);
  const wanted=preview?'bmw':read('car');
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color);
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress);
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock();
  let paused='',race=false,next=0,lap=0,running=false;
@@ -403,7 +406,7 @@ async function run(){
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
-   if(e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape')return;
    const k=e.code;
    if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
@@ -435,7 +438,7 @@ async function run(){
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('blur',()=>{release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)panel('menu')});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
  const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
  window.addEventListener('resize',fit);
@@ -513,12 +516,15 @@ async function run(){
  announce();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
- frame(0);simulation.reset();
+ await world.warm();
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();
+ if(waiting.length)notify(...waiting.shift());
  if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
  // Once, and never in the way of an invitation.
  else if(installable&&read('ekrans')===null){save('ekrans','redzets');setTimeout(()=>{if(!paused)panel('install')},200)}
 }
 function fail(error){
+ document.body.classList.add('failed');
  $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;
  console.error(error);
 }

@@ -37,7 +37,7 @@
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
-<main id="hud">
+<main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
   <button id="compareButton" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
@@ -212,7 +212,28 @@
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</footer>
  </div>
 </section>
-<div id="load"><svg class="logo"><use href="#gate"/></svg><b>Priekule</b><span id="status">Ielādē pilsētu…</span></div>
+<div id="load"><svg class="logo"><use href="#gate"/></svg><b>Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<script id="loader">
+{
+ const bar=document.getElementById('loadBar'),status=document.getElementById('status'),size=Number('/*SIZE*/');
+ let shown=0;
+ window.loadProgress=part=>{
+  shown=Math.max(shown,Math.min(1,part));
+  const percent=Math.round(shown*100);
+  bar.firstChild.style.transform='scaleX('+shown.toFixed(3)+')';bar.setAttribute('aria-valuenow',percent);
+  status.textContent='Ielādē pilsētu… '+percent+' %';
+ };
+ loadProgress(.01);
+ // The game is the last script of this page. Its text grows as it arrives.
+ const watch=setInterval(()=>{
+  if(document.readyState!=='loading')return clearInterval(watch);
+  const game=document.scripts[document.scripts.length-1];
+  if(!size||game.id==='loader')return;
+  let have=0;for(const piece of game.childNodes)have+=piece.length;
+  loadProgress(.35*have/size);
+ },150);
+}
+</script>
 <script>/*GAME*/</script>
 </body>
 </html>
