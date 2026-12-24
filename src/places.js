@@ -36,9 +36,9 @@ for(const s of shops){
  s.lot=box(-LOT,-LOT,LOT,LOT).slice(0,4).map(([u,v])=>spot(s,u,v));
  s.walls=solidOf(s).map(p=>p.map(([u,v])=>spot(s,u,v)));
 }
-/** The lot that covers this point, widened by `pad` metres. */
 /** World places of the lamps, for whoever lights the night: x, z and height above ground. */
 export const lampsOf=s=>lamps[isFuel(s)?'fuel':s.id==='gatis'?'gatis':'garage'].map(([u,v,y])=>{const [x,z]=spot(s,u,v);return {x,z,y}});
+/** The lot that covers this point, widened by `pad` metres. */
 export const lotAt=(x,z,pad=0)=>shops.find(s=>{
  if(Math.abs(x-s.x)+Math.abs(z-s.z)>40+pad*2)return false;
  const [u,v]=local(s,x,z);return Math.abs(u)<LOT+pad&&Math.abs(v)<LOT+pad;

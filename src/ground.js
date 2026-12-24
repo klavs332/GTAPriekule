@@ -171,7 +171,6 @@ function surface(X,Z,high,stamp){
  forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
  forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
  forecourt([[-183,-855],[-153,-853],[-148,-823],[-166,-825],[-169,-840],[-182,-844]],'#b0aca5');
- for(const s of lots)forecourt(s.lot,winter?'#c9ced3':isFuel(s)?'#7d7c79':'#8b8984');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
  // Local yard access between the shop, warehouse and the main carriageway.
@@ -190,6 +189,8 @@ function surface(X,Z,high,stamp){
  for(const r of streams){
    path(r.p);stroke(r.w?'#708d54':'#998371',r.w+2.3);stroke(r.w?'#64999d':'#4d4848',r.w||1.2);
  }
+ // Workshop yards lie over the ditches, which pass below in pipes.
+ for(const s of lots)forecourt(s.lot,winter?'#c9ced3':isFuel(s)?'#7d7c79':'#8b8984');
  for(const {p,w,kind,i} of town.frontPaths){
    const [[a,d]]=p;
    if(a<x-42||a>x+W+42||d<z-42||d>z+W+42)continue;
