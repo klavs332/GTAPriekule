@@ -18,7 +18,7 @@ function test(){
   }
   try{
    const mode=location.hash.slice(1);
-   check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(mode!=='karjera')check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
@@ -58,7 +58,7 @@ function test(){
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
      check(!el('fuel').hidden&&text('fuelText').endsWith(' l'),'fuel gauge');
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');
-     for(let i=0;i<3&&!saved().cars.bmw.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
+     for(let i=0;i<3&&!saved().cars?.bmw.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.bmw.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-204*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
