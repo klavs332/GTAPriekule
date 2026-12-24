@@ -243,9 +243,11 @@ export function glows(scene){
 /** The part of world.draw that belongs to the night. The nearest `others` light the road, a ghost replay does not. */
 export function nightDrive(scene,ground){
  const halo=glows(scene);
- return (camera,height,car,pitch,others)=>{
+ /** Without a `car` only the lamps and halos of the town are tended. */
+ return (camera,height,car,pitch=0,others=[])=>{
   if(!sky.night){state[1]=0;halo(camera,height,[]);return}
   tendLamps();
+  if(!car){state[1]=0;halo(camera,height,[]);return}
   const near=others.filter(o=>!o.ghost).map(o=>[Math.hypot(o.x-car.x,o.z-car.z),o]).filter(a=>a[0]<160).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   const lift=(x,z,dir)=>Math.atan((ground(x+Math.sin(dir)*1.35,z-Math.cos(dir)*1.35)-ground(x-Math.sin(dir)*1.35,z+Math.cos(dir)*1.35))/2.7);
   const list=[{x:car.x,y:ground(car.x,car.z),z:car.z,dir:car.dir,pitch,braking:car.braking},...near.slice(0,5).map(o=>({x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch:lift(o.x,o.z,o.dir),braking:o.braking}))];

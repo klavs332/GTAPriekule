@@ -104,8 +104,8 @@ export function lights(scene,renderer){
     // Stars on a cube grid, and the moon where the sun stood.
     vec3 a=abs(v),c=v/max(a.x,max(a.y,a.z))*${light?'46.':'64.'},cell=floor(c),q=fract(c)-.5;
     vec3 h=fract(sin(vec3(dot(cell,vec3(127.1,311.7,74.7)),dot(cell,vec3(269.5,183.3,246.1)),dot(cell,vec3(113.5,271.9,124.6))))*43758.5453);
-    float star=step(.80,h.x)*(1.-smoothstep(.03,.10+.05*h.z,length(q-(h-.5)*.6)));
-    col+=star*(.10+.75*h.y*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z;
+    float star=step(.80,h.x)*(1.-smoothstep(.04,.17+.08*h.z,length(q-(h-.5)*.6)));
+    col+=star*(.16+.95*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z;
     float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
     vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
     float seas=.82+.18*sin(face.x*2.3+1.)*sin(face.y*2.9+sin(face.x*3.));
