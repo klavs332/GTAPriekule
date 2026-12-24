@@ -7,7 +7,9 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),at=path.join(root,'.work/izlaide'),started=Date.now();
+const here=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+// server/priekule-izlaist reads the build from the main folder only, also when this runs in another worktree.
+const root=path.dirname(execFileSync('git',['rev-parse','--path-format=absolute','--git-common-dir'],{cwd:here,encoding:'utf8'}).trim()),at=path.join(root,'.work/izlaide'),started=Date.now();
 const run=(cmd,args,o={})=>execFileSync(cmd,args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit'],maxBuffer:1<<28,...o});
 const say=s=>console.log(((Date.now()-started)/1000).toFixed(0).padStart(4)+' s  '+s);
 const live=(...a)=>{
@@ -17,8 +19,8 @@ const live=(...a)=>{
 const args=process.argv.slice(2),only=args.includes('--sagatavo'),want=args.find(a=>!a.startsWith('--'))||'HEAD';
 if(want==='atpakal'){live('atpakal');process.exit()}
 
-const commit=run('git',['rev-parse','--verify',want+'^{commit}']).trim();
-const dirty=run('git',['status','--porcelain','--untracked-files=no']).trim();
+const commit=run('git',['rev-parse','--verify',want+'^{commit}'],{cwd:here}).trim();
+const dirty=run('git',['status','--porcelain','--untracked-files=no'],{cwd:here}).trim();
 if(dirty)say('Uzmanību: neiekomitētas izmaiņas šajā izlaidē nebūs:\n'+dirty);
 if(!fs.existsSync(at+'/.git')){run('git',['worktree','prune']);run('git',['worktree','add','--detach',at,commit])}
 run('git',['checkout','-q','--force','--detach',commit],{cwd:at});
@@ -35,7 +37,10 @@ try{
   console.error('Pārbaude neizgāja, dzīvā spēle nav mainīta.');process.exit(1);
 }
 if(only){say('Sagatavots, nav izlaists.');process.exit()}
-live();say('Versija '+version+' ir dzīvajā.');
+live();
+const served=Buffer.from(await (await fetch('http://127.0.0.1:3090/')).arrayBuffer());
+if(!served.equals(fs.readFileSync(at+'/Priekule.html'))){console.error('Serveris atdod citu lapu, nevis versiju '+version+'. main nav pārbīdīts.');process.exit(1)}
+say('Versija '+version+' ir dzīvajā.');
 // main vienmēr ir tas, ko redz spēlētāji. Tags paliek pie versijas pirmā komita.
 try{run('git',['fetch','-q','.',commit+':main'],{stdio:['ignore','pipe','pipe']})}catch{say('main nav pārbīdīts, izdari to ar roku.')}
 try{run('git',['tag','v'+version,commit],{stdio:['ignore','pipe','pipe']})}catch{say('Tags v'+version+' jau ir.')}
