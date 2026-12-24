@@ -4,8 +4,8 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './wheel.js';export * from './ffb.js';export * from './feel.js';export * from './gearbox.js';export * from './dynamics.js';export {specs} from './specs.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
-const {ffb,feel,MOST,wheel,gearbox,move,fits,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ export * from './wheel.js';export * from './ffb.js';export * from './feel.js';export * from './gearbox.js';export * from './dynamics.js';export {specs} from './specs.js';export {tuned} from './tuning.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
+const {ffb,feel,MOST,wheel,gearbox,move,fits,specs,tuned}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const device=(id,axes,buttons=32)=>({id,index:0,connected:true,mapping:'',axes:[...axes],buttons:Array.from({length:buttons},()=>({pressed:false,value:0}))});
 const push=(p,i,v=1)=>{p.buttons[i]={pressed:!!v,value:v}},near=(a,b,e=.05)=>assert.ok(Math.abs(a-b)<=e,a+' is not '+b);
 /** A base with pedals on it as a wheel reports them, all 0 until it is touched, and a separate shifter. */
@@ -158,12 +158,14 @@ test('Logitech wheels get their own seven bytes',async()=>{
  d.productId=0xc262;const g=ffb({hid:{requestDevice:async()=>[d]},turned:()=>axis,wait:quick});await g.connect();assert.equal(g.state,'unsupported');assert.equal(g.model,'G29');
 });
 test('ABS: no locked wheels, steering while braking, sensible distances, dry and on snow',()=>{
- for(const k in specs)for(const [type,snow] of [[0,false],[1,false],[0,true]]){
-  const at=(speed)=>{const c=go(fresh(),k,{},.02);c.speed=speed;return c},run=(c,input,each)=>{for(let t=0;t<30&&c.speed>.1;t+=.01){c.dir+=move(c,.01,{...none,...input},type,0,specs[k],snow);if(each(c,t)===false)break}return c};
-  let far=0,locked=0,most=0;const R=specs[k].wheel.radius;
+ // The Golf with the 4Motion fitted has another weight and a driven rear axle.
+ const cars={...specs,'golf 4motion':tuned(specs.golf,{pilnpiedzina:true})};
+ for(const k in cars)for(const [type,snow] of [[0,false],[1,false],[0,true]]){
+  const at=(speed)=>{const c=go(fresh(),k.split(' ')[0],{},.02);c.speed=speed;return c},run=(c,input,each)=>{for(let t=0;t<30&&c.speed>.1;t+=.01){c.dir+=move(c,.01,{...none,...input},type,0,cars[k],snow);if(each(c,t)===false)break}return c};
+  let far=0,locked=0,most=0;const R=cars[k].wheel.radius;
   run(at(27.78),{back:1,gear:0},c=>{far+=c.speed*.01;if(c.speed>5){most++;if(Math.min(c.phys.wf,c.phys.wr)*R<c.speed*.6)locked++}});
   assert.equal(locked,0,k+' locks '+locked+' of '+most);
-  const ideal=27.78**2/(2*9.81*specs[k].tyre.grip*(snow?.46:type?.66:1));assert.ok(far>ideal*.85&&far<ideal*1.3,k+' '+type+snow+' '+far.toFixed(1)+' m, ideal '+ideal.toFixed(1));
+  const ideal=27.78**2/(2*9.81*cars[k].tyre.grip*(snow?.46:type?.66:1));assert.ok(far>ideal*.85&&far<ideal*1.3,k+' '+type+snow+' '+far.toFixed(1)+' m, ideal '+ideal.toFixed(1));
   if(process.env.SHOW)console.log(k,type,snow,far.toFixed(1),ideal.toFixed(1));
   const c=at(20);let on=false;run(c,{back:1,right:1,gear:0},(c,t)=>{on||=c.abs;return t<1});
   if(process.env.SHOW)console.log('   turned',c.dir.toFixed(2),'slip',c.slip.toFixed(2),'abs',on);assert.ok(on,k+' ABS works');assert.ok(c.dir>(snow?.1:.2),k+' '+type+snow+' still steers '+c.dir.toFixed(2));assert.ok(Math.abs(c.slip)<.35,k+' stays straight '+c.slip.toFixed(2));
