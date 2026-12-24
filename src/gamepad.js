@@ -15,6 +15,15 @@ export function trigger(b){
  const v=typeof b==='number'?b:Math.max(b?.value||0,b?.pressed&&!b.value?1:0);
  return v>TRIGGER?Math.min(1,(v-TRIGGER)/(.97-TRIGGER)):0;
 }
+/**
+ * Two pedals as the car understands them. With the automatic gearbox the brake turns into
+ * reverse once the car stands; with a gear lever each pedal only does its own work.
+ */
+export function pedals(gas,brake,speed,manual){
+ const pedal=v=>v?BITE+(1-BITE)*v:0;
+ return manual?{forward:pedal(gas),back:brake}
+  :{forward:brake?0:speed<-.4?gas:pedal(gas),back:speed>.4?brake:pedal(brake)};
+}
 /** What is written on the buttons of this pad. */
 export function labels(id=''){
  const xbox={a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',view:'View',menu:'Menu'};
@@ -70,13 +79,12 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[]){
   },
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
-  drive(keys,speed=0){
+  drive(keys,speed=0,manual=false){
    if(!pad||keys.forward||keys.back||keys.left||keys.right||keys.hand)return keys;
-   const gas=trigger(pad.buttons[7]),brake=trigger(pad.buttons[6]),turn=steering(pad.axes[0]||0),pedal=v=>v?BITE+(1-BITE)*v:0;
+   const gas=trigger(pad.buttons[7]),brake=trigger(pad.buttons[6]),turn=steering(pad.axes[0]||0);
    return {
-    // The left trigger brakes, and once the car stands it is the pedal for reversing.
-    forward:brake?0:speed<-.4?gas:pedal(gas),back:speed>.4?brake:pedal(brake),
-    left:turn<0?-turn:0,right:turn>0?turn:0,hand:['a','rb'].some(n=>down.has(n)&&!muted.has(n))
+    ...pedals(gas,brake,speed,manual),
+    left:turn<0?-turn:0,right:turn>0?turn:0,hand:(manual?['a']:['a','rb']).some(n=>down.has(n)&&!muted.has(n))
    };
   },
   /** Any input that must keep the picture at full speed. */

@@ -117,6 +117,28 @@ function test(){
      key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
      finish('PASSED');return;
    }
+   if(mode==='sture'){
+     // A pretend wheel base: shown to the game part by part, then driven with the paddles.
+     let t=1,plugged=true;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent;
+     const base={id:'MOZA R3 Base (Vendor: 346e Product: 0005)',index:0,connected:true,mapping:'',axes:[0,0,-1,0,0,-1],buttons:Array.from({length:32},()=>({pressed:false,value:0}))};
+     navigator.getGamepads=()=>[plugged?base:null];
+     const push=(i,v)=>{base.buttons[i]={pressed:!!v,value:v}},axis=(i,v)=>{base.axes[i]=v;run(16)};
+     run(2);press('Escape');el('goWheel').click();run(1);check(!el('wheel').hidden&&text('wheelFound').includes('MOZA R3 Base'),'wheel found');
+     el('wheelStart').click();run(16);check(text('teachName')==='Stūre','asks for the wheel');
+     axis(0,1);check(text('teachSay').includes('taisni'),'asks to straighten');axis(0,0);check(text('teachName')==='Gāze','asks for the throttle');
+     axis(2,1);axis(2,-1);axis(5,1);axis(5,-1);check(text('teachName')==='Sajūgs','asks for the clutch');el('teachSkip').click();run(2);
+     push(12,1);run(2);push(12,0);run(2);push(13,1);run(2);push(13,0);run(2);
+     check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
+     check(!el('wheelList').hidden&&text('gearMode').includes('manuālā')&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
+     base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
+     press('Escape');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
+     push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
+     push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
+     plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
+     press('Escape');press('KeyR');run(1);press('KeyZ');run(1);press('KeyZ');key('KeyW');run(50);release('KeyW');check(text('gear')==='R'&&Number(text('speed'))>1,'reverse with the keys '+text('gear')+text('speed'));
+     press('KeyY');run(2);key('KeyW');run(50);release('KeyW');check(text('gear')!=='R'&&text('gearMode').includes('automātiskā'),'automatic again');
+     finish('PASSED');return;
+   }
    if(mode!=='test')return;
    check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
    press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');

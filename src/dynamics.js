@@ -25,6 +25,11 @@ const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
+/** Can gear `n` (-1 reverse, 0 neutral, 1, 2, …) be put in at speed u without breaking anything? */
+export function fits(spec,u,n){
+ const {gearbox:B,wheel:W,engine:E}=spec;
+ return !n||(n<0?u<1.5:u>-1.5&&u/W.radius*B.ratios[n-1]*B.final*RPM<E.limiter.cut+250);
+}
 // The driver keeps the last gear that is still useful at this speed.
 function gearFor(spec,u){
  const g=spec.gearbox;
@@ -53,12 +58,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  }
  const ground=(snow?snowy:dry)[type],speed=Math.hypot(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
- c.braking=!!(input.hand||(input.forward&&u<-.4)||(input.back&&u>.4));
- const wants=!c.braking&&(input.forward||input.back);c.gas=wants?1:0;
+ // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
+ // pedals at once. Otherwise the gearbox shifts by itself and the brake is also the way back.
+ const manual=input.gear!=null;e.manual=manual;
+ c.braking=!!(input.hand||(manual?input.back:(input.forward&&u<-.4)||(input.back&&u>.4)));
+ const wants=manual?!!input.forward:!c.braking&&(input.forward||input.back);c.gas=wants&&!(manual&&!input.gear)?1:0;
  // Feet are not switches: the pedals travel, the brake pressure builds up.
  // A key asks for the whole pedal, the trigger of a gamepad for a part of it.
- const asked=+(input.forward||input.back)||0;
- const pedal=wants?(input.back&&u<-7?0:asked):0;
+ const asked=+(manual?input.back:input.forward||input.back)||0;
+ const pedal=manual?(e.gear<0&&u<-7?0:+input.forward||0):wants?(input.back&&u<-7?0:asked):0;
  p.throttle+=clamp(pedal-p.throttle,-dt/.10,dt/.10);
  const foot=c.braking&&asked?asked:!wants&&!input.hand&&speed<.6?.35:0;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
@@ -68,20 +76,32 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
  const mu0=T.grip*ground.mu,peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
- const turn=+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
+ const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  const loose=Math.sign(slipping)*Math.max(0,Math.abs(slipping)-.055);
  const caught=clamp(loose*(turn?spec.steering.castorHeld:spec.steering.castor),-.6,.6);
- const target=clamp(turn*lock+caught,-.66,.66);
- c.steer+=(target-c.steer)*(1-Math.exp(-dt*(turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
+ // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
+ const target=own?clamp(turn*.61,-.61,.61):clamp(turn*lock+caught,-.66,.66);
+ c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 
+ /** The player's lever. A gear that does not fit the speed yet leaves the clutch open until it does. */
+ function choose(){
+  const n=Math.max(-1,Math.min(B.ratios.length,input.gear)),to=n>0?n-1:n;
+  e.free=p.free=!n||!fits(spec,u,n);
+  if(p.free){e.shift=0;p.close=0;return}
+  if(e.shift>0&&p.next===to||e.gear===to&&!e.shift)return;
+  p.limit=p.cuts=0;
+  if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
+  else{p.next=to;e.shift=B.time}
+ }
  const s=dt/SUB,driven=spec.drive==='front'?'wf':'wr',turned0=r;
  let heading=0,spinning=p[driven]*W.radius-u;
  for(let step=0;step<SUB;step++){
   e.time+=s;
   // --- gearbox: which gear, and is the clutch closed
-  const reverse=input.back&&!c.braking&&u<.5;
-  if(reverse&&e.gear>=0&&u<.5){e.gear=-1;p.close=0;e.shift=0}
+  const reverse=!manual&&input.back&&!c.braking&&u<.5;
+  if(manual)choose();
+  else if(reverse&&e.gear>=0&&u<.5){e.gear=-1;p.close=0;e.shift=0}
   else if(e.gear<0&&input.forward&&u>-.4){e.gear=0;p.close=0;e.shift=0}
   const ratio=(e.gear<0?-B.reverse:B.ratios[e.gear])*B.final;
   let line=p[driven]*ratio*RPM; // engine speed the wheels would dictate
@@ -91,7 +111,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    if(!e.shift){e.gear=p.next;p.wait=.35;p.limit=p.cuts=0}
   }else{
    p.close=Math.min(1,p.close+s/B.bite);p.wait=Math.max(0,p.wait-s);
-   if(e.gear>=0&&!p.wait&&u>1){
+   if(!manual&&e.gear>=0&&!p.wait&&u>1){
     const road=u/W.radius*B.final*RPM; // times a ratio: rpm without wheelspin
     // Flat out the driver runs into the fuel cut and holds it for a moment. While
     // drifting he stays in gear much longer. Otherwise he changes up early.
@@ -118,7 +138,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const ease=1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
-  const launching=e.gear<1&&line<E.launch[0];
+  const apart=manual?p.free?1:clamp(((input.clutch||0)-.25)/.5,0,1):0;
+  const launching=apart<1&&e.gear<1&&line<E.launch[0];
   const pull=p.fuel||e.shift?0:p.throttle*p.ease*(launching?clamp((E.launch[1]+450-e.rpm)/400,.3,1):1);
   // --- turbo: exhaust flow spins it up, slowly at low engine speed
   let air=1;
@@ -134,7 +155,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // Idle governor, also what keeps the engine alive while the clutch bites.
   const governor=clamp((E.idle-e.rpm)*.9,0,E.governor)*(p.fuel?0:1);
   // --- clutch and driven axle
-  const cap=(e.gear<1?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&spec.drive==='rear'?0:p.close)*clamp(Math.max((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
+  const cap=(e.gear<1?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&spec.drive==='rear'?0:p.close)*(1-apart)*clamp(Math.max((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
   let we=e.rpm/RPM;
   const net=made+governor-loss,passes=t=>t*ratio*(t*ratio*p[driven]>=0?B.efficiency:1/B.efficiency);
   if(e.shift>0&&e.rpm>E.idle){ // rev match for the coming gear

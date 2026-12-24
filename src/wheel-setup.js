@@ -1,0 +1,49 @@
+// The panel where the player shows the game a steering wheel, pedals and a shifter.
+const $=id=>document.getElementById(id);
+const order=['steer','gas','brake','clutch','up','down','g1','g2','g3','g4','g5','g6','g7','r','hand'];
+/** `ready` is called when the parts have been shown one after another. */
+export function wheelSetup(wheel,ready){
+ let queue=[],bars=[];
+ const make=(tag,text='',to)=>{const e=document.createElement(tag);e.textContent=text;to?.append(e);return e};
+ function next(){
+  const id=queue.shift();
+  if(!id){wheel.cancel();show();return}
+  wheel.teach(id,()=>{if(queue.length)next();else{show();ready()}});ask();
+ }
+ function ask(){
+  const {id,phase}=wheel.task,a=wheel.actions.find(a=>a.id===id);
+  $('teach').hidden=false;$('wheelList').hidden=true;
+  $('teachName').textContent=a.name;$('teachSay').textContent=phase?a.then:a.say;
+ }
+ function show(){
+  $('teach').hidden=true;$('wheelList').hidden=false;
+  bars=[];const box=$('wheelParts');box.replaceChildren();
+  for(const {id,name} of wheel.actions){
+   const row=make('button','',box),bar=make('i');make('b',name,row);make('span',wheel.bound(id)?'Mainīt':'Piešķirt',row);
+   row.append(bar);row.classList.toggle('set',wheel.bound(id));row.onclick=()=>{queue=[id];next()};
+   if(wheel.bound(id))bars.push([id,make('u','',bar)]);
+  }
+  $('wheelForget').hidden=!wheel.actions.some(a=>wheel.bound(a.id));
+ }
+ $('wheelStart').onclick=()=>{queue=[...order];next()};
+ $('teachSkip').onclick=()=>{
+  // Without a first gear there is no H-pattern shifter.
+  if(wheel.task?.id==='g1')queue=queue.filter(id=>!/^(g\d|r)$/.test(id));
+  if(queue.length)next();else{wheel.cancel();show();ready()}
+ };
+ $('teachStop').onclick=()=>{queue=[];wheel.cancel();show()};
+ $('wheelForget').onclick=()=>{wheel.forget();show()};
+ return {
+  open(){queue=[];wheel.cancel();show()},
+  close(){queue=[];wheel.cancel()},
+  /** One frame with the panel open. */
+  paint(){
+   $('wheelFound').textContent=wheel.names.length?'Atrasts: '+wheel.names.join(', '):'Nekas nav atrasts. Pievieno stūri un nospied uz tās jebkuru pogu';
+   if(wheel.task)return ask();
+   for(const [id,u] of bars){
+    const v=wheel.value(id)||0;
+    u.style.transform=id==='steer'?'translateX('+(v*50).toFixed(1)+'%) scaleX(.06)':'scaleX('+v.toFixed(3)+')';
+   }
+  }
+ };
+}

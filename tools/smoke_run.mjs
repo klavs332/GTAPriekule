@@ -35,5 +35,5 @@ async function run(query){
   return report==='PASSED';
 }
 let ok=true;
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#izputejs','#pults'])ok=await run(q)&&ok;
+for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#izputejs','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);
