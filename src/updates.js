@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.20',date:'25.12.2026.',title:'4Motion pilnpiedziņa Golfam',changes:[
+  ['Turbo darbnīca',
+   'Golfam 1.9 TDI var uzlikt 4Motion par 2500 €. Golfu iegūsti, kad pārspēts Gatis',
+   'Kad priekšējie riteņi sāk izgriezties, velk arī aizmugurējie. Visvairāk to jūt sniegā un uz grants',
+   'Jauda nemainās, un auto kļūst 110 kg smagāks. Rokasbremze joprojām met aizmuguri sānis']
+ ],numbers:[['Golfs ar visiem jaudas uzlabojumiem 0–50 km/h sniegā, s','7,1','3,8'],['Tas pats uz grants, s','5,2','3,2'],['Tas pats uz asfalta, s','3,9','3,0']],
+ tip:'ar Golfu aizbrauc uz turbo darbnīcu, apstājies un spied E.'},
  {version:'1.19',date:'25.12.2026.',title:'Spēks stūrē: MOZA un citas stūres pretojas līkumos',changes:[
   ['Spēks stūrē',
    'Līkumos stūre velk atpakaļ taisni, un tā kļūst viegla, kad priekšējās riepas sāk slīdēt',
