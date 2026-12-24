@@ -908,3 +908,14 @@ test('Street lamps light the road, and a felled one goes out',()=>{
   lone.o.down=false;assert.equal(tendLamps(),true);assert.equal(lampLight(lone.x,lone.z),before);
   setHour(13);assert.equal(sky.night,0);
 });
+
+test('A ghost replay carries no headlights',()=>{
+  const {setHour,nightDrive,nightUniforms}=nightSky,state=nightUniforms.nightState.value,scene=new Scene();
+  const draw=nightDrive(scene,H),camera={position:{x:0,y:3,z:9}},me={x:0,z:0,dir:0,braking:false},at=z=>({x:0,z,dir:0,braking:false});
+  setHour(23);
+  draw(camera,700,me,0,[]);assert.equal(state[1],1);
+  draw(camera,700,me,0,[{...at(-8),ghost:true}]);assert.equal(state[1],1,'ghost');
+  draw(camera,700,me,0,[{...at(-8),ghost:true},at(-20)]);assert.equal(state[1],2);
+  assert.ok(Math.abs(state[22]+22.15)<1e-3||Math.abs(state[20+2]+20+2.15)<1e-3,'the real car has the second beam');
+  setHour(13);draw(camera,700,me,0,[]);assert.equal(state[1],0);
+});
