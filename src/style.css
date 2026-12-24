@@ -135,6 +135,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #raceGap{font-style:normal;font-size:15px;color:#ff9a86}#raceGap.good{color:#8fe3a4}
 #race.wrong #raceInfo{color:#ff9a86;font-weight:600}
 #raceOrder{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid #ffffff2a;font-size:13px;line-height:1.45;color:#c3d3db}
+#raceOrder li{max-width:clamp(90px,9.4vw,190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #raceOrder .me{color:#fff;font-weight:600}
 #chat{position:absolute;left:var(--pad);top:calc(var(--pad) + 114px);max-width:min(30vw,300px);padding:9px 14px;border-radius:4px 14px 14px 14px;background:#f4f8f8f2;color:var(--ink);font-size:15px;line-height:1.35;box-shadow:0 3px 14px #0003;pointer-events:none}
 #chat b{display:block;font:600 13px Bahnschrift,"Segoe UI",sans-serif;color:#9a5a06}
