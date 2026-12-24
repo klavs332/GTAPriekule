@@ -5,6 +5,7 @@
 // parked car. At Gatis' the zone is the rolling road inside the open bay.
 // Every lot is 24 x 24 m around the zone. In its own axes u points to the right and v
 // ahead of the parked car. The workshops have the road at v=-12, the stations at u=-12.
+// The drive to the injector workshop comes in from its left.
 export const shops=[
  {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
  {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:38,z:18.4,r:6.5,dir:0,icon:'sprausla'},

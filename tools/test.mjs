@@ -1206,6 +1206,10 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d'),o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
   }
+  const drive=town.roads.find(r=>r.i===-1).p;
+  for(let i=1;i<drive.length;i++)for(let t=0;t<=1;t+=.1){
+    const [a,b]=drive[i-1],[c,d]=drive[i];assert.ok(!blocked(a+t*(c-a),b+t*(d-b),1.9),'drive '+i+' '+t);
+  }
   const step=2,key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)],seen=new Set();
   spawn(places[0]);const wanted=new Set(services.map(s=>key(...cell(s)))),queue=[cell(car)];seen.add(key(...queue[0]));
   for(let n=0;n<queue.length&&wanted.size;n++){

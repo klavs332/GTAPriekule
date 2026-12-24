@@ -180,6 +180,8 @@ function gatisLot(b,shop,look){
 function fuelLot(b,shop,look){
  // Canopy over both lanes; the island is on the right of the parked car.
  b.box(look.trim,2.6,4.65,0,11.6,.5,9);b.box(0xf1f3f1,2.6,4.38,0,11.4,.06,8.8);b.box(0xf1f3f1,2.6,4.93,0,11.8,.08,9.2);
+ // Lamps and signs hang on the canopy, not at the height of the ground below them.
+ const up=(u,v)=>b.ground(2.6,0)-b.ground(u,v);
  for(const v of [-2.4,2.4])b.box(0xd4d8d6,2.6,2.1,v,.3,4.6,.3);
  b.box(0xc9ccc6,2.6,.06,0,1.05,.22,5.8);
  for(const v of [-1.05,1.05]){
@@ -191,8 +193,8 @@ function fuelLot(b,shop,look){
   }
  }
  // Fascia signs towards the road and both approaches.
- b.sign(STRIP,-3.22,4.66,0,3.9,.48,-pi/2);b.sign(STRIP,2.6,4.66,-4.52,4,.48);b.sign(STRIP,2.6,4.66,4.52,4,.48,pi);
- for(const [u,v] of [[0,-1.8],[0,1.8],[5.2,-1.8],[5.2,1.8]])b.glow(u,4.33,v,.9,.04,.45);
+ b.sign(STRIP,-3.22,4.66+up(-3.22,0),0,3.9,.48,-pi/2);b.sign(STRIP,2.6,4.66+up(2.6,-4.52),-4.52,4,.48);b.sign(STRIP,2.6,4.66+up(2.6,4.52),4.52,4,.48,pi);
+ for(const [u,v] of [[0,-1.8],[0,1.8],[5.2,-1.8],[5.2,1.8]])b.glow(u,4.33+up(u,v),v,.9,.04,.45);
  // Kiosk. Its front looks at the road.
  hall(b,8.3,-3.9,11.3,3.9,3.0,look.wall,look.trim);
  b.box(0x18262e,8.24,1.35,-1.5,.06,1.7,3.6);b.box(0xe2e5e2,8.2,1.35,-1.5,.05,1.7,.06);b.box(0x2c3f48,8.23,1.08,1.5,.06,2.16,1.1);
