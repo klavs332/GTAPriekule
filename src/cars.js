@@ -5,6 +5,7 @@ import {detail,artwork,coachwork,deckGeometry,deckHeight,deckZ,roofGrid,shell,si
 
 import {light} from './device.js';
 import {importedBody,ready,sign as numberPlate} from './imported.js';
+import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
@@ -377,9 +378,11 @@ function wheelAt(parent,kind,side,z,spec,mats){
 // Painted panels are shared by all remote cars of a kind.
 const shared=new Map();
 // `touring` is the E91: BMW fittings on a body of its own, from touring.js.
+// `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 const panels={wall:wallArt,deck:deckArt,side:sideArt,roof:roofArt},longPanels={wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof};
 function build(kind,remote=false,{color,plate:number}={}){
- const touring=kind==='e91',model=ready(kind);if(touring)kind='bmw';
+ const touring=kind==='e91',estate=kind==='e46t';if(estate)kind='bmw';
+ const model=ready(kind);if(touring)kind='bmw';
  const {wall:wallArt,deck:deckArt,side:sideArt,roof:roofArt}=touring?longPanels:panels;
  const spec={...touring?e91:kind==='bmw'?bmw:golf};
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
@@ -391,7 +394,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   return shared.get(key);
  };
  const body=shell(spec),{surf,sz,length:L}=body;
- const group=new T.Group();group.name=touring?'BMW E91':kind==='bmw'?'BMW E46':'VW Golf 4';
+ const group=new T.Group();group.name=touring?'BMW E91':estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector2(.25,0)};
  const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
@@ -420,7 +423,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   seat:noSnow(enamel(kind==='bmw'?0xa59c8b:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(kind==='bmw'?0x6f685b:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
-  floor:plain(0x070809),orange:plain(0xe08a20),...touring&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
+  floor:plain(0x070809),orange:plain(0xe08a20),...(touring||estate)&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
  };
  const parts=assembly(outside),{box,rod,strip}=parts;
  const at=(s,y,off,sign)=>{const p=surf(s,y,off);return [sign*p[0],p[1],p[2]]};
@@ -562,8 +565,9 @@ function build(kind,remote=false,{color,plate:number}={}){
  const dash=buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
  return complete(dash);
  function complete(dash){
- const finished=model&&importedBody(kind,{spec,group,chassis,cabin,lights,lod:detail.grid<1?1:0,noSnow,tucked:m=>tucked(m,spec,chassis)});
- if(model)for(const [y,z,turn,tilt] of spec.plates){const p=numberPlate(spec.plate);p.position.set(0,y,z);p.rotation.set(tilt,turn,0,'YXZ');outside.add(p)}
+ const finished=model&&importedBody(kind,{spec,group,chassis,cabin,lights,lod:detail.grid<1?1:0,noSnow,tucked:m=>tucked(m,spec,chassis),change:estate?estatePart:null});
+ if(estate)estateBody({outside,cabin,mats:finished.mats,extra:mats,fine:detail.grid===1});
+ if(model)for(const [y,z,turn,tilt] of spec.plates){const p=numberPlate(spec.plate);p.position.set(0,y,estate&&z>0?z+.058:z);p.rotation.set(tilt,turn,0,'YXZ');outside.add(p)}
  const wheels=finished?finished.wheels:[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats)));
  contactShadow(group,[spec.plan[1][1],spec.plan.at(-1)[1]],.87);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
@@ -574,7 +578,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
- return finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView:touring?2.45:kind==='bmw'?2.42:2.09,badge:kind});
+ return finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView:touring||estate?2.45:kind==='bmw'?2.42:2.09,badge:kind});
  }
 }
 
@@ -622,7 +626,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView}){
 
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
- * Besides the garage there is 'e91'. `color` (hex) and `plate` (text) dress a car differently.
+ * Besides the garage there are 'e91' and 'e46t', the two tourings. `color` (hex) and `plate` (text) dress a car differently.
  */
 export function makeCar(kind='bmw',{remote=false,phone=light,color,plate}={}){
  if(kind==='classic'){
@@ -630,6 +634,6 @@ export function makeCar(kind='bmw',{remote=false,phone=light,color,plate}={}){
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
   return {...car,chassis:car.group,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){car.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.()})}};
  }
- Object.assign(detail,remote&&(color!=null||kind==='e91')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
+ Object.assign(detail,remote&&(color!=null||kind==='e91'||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
 }

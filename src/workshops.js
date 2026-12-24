@@ -16,6 +16,8 @@ const pi=Math.PI,round=n=>light?Math.max(8,Math.round(n*.5)):n;
 function builder(shop){
  const base=H(shop.x,shop.z),solid=[],lamp=[],print=[],tint=new T.Color();
  const ground=(u,v)=>H(...spot(shop,u,v))-base;
+ /** Sideways slope of the ground across the rolling road. */
+ const lean=v=>Math.atan((ground(2,v)-ground(-2,v))/4);
  function add(g,color,u,y,v,{ry=0,rx=0,rz=0,fixed=false}={}){
   g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');
   if(rx||rz||ry)g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ')));
@@ -34,7 +36,7 @@ function builder(shop){
   for(let i=0;i<uv.count;i++)uv.setXY(i,a+(c-a)*uv.getX(i),1-(d+(b-d)*uv.getY(i)));
   g.rotateY(ry);g.translate(u,y+ground(u,v),-v);print.push(g);
  };
- return {box,cyl,add,glow,sign,ground,solid,lamp,print,base};
+ return {box,cyl,add,glow,sign,ground,lean,solid,lamp,print,base};
 }
 
 // Parts of the sign picture: left, top, right, bottom.
@@ -158,8 +160,8 @@ function gatisLot(b,shop,look){
  // Two tubes on the ceiling.
  for(const u of [-1.7,1.7]){b.box(0xd8dcd9,u,3.2,1,.24,.05,3.2);b.glow(u,3.15,1,.12,.05,3)}
  b.box(dark,6.6,2.86,-3.2,.36,.1,.5);b.glow(6.6,2.8,-3.35,.3,.04,.3);
- // Floor plates with the pits of the rollers left dark.
- const plate=(color,u,v,w,d,lift)=>{const n=Math.ceil(d);for(let i=0;i<n;i++)b.box(color,u,lift-.1,v-d/2+(i+.5)*d/n,w,.2,d/n+.01)};
+ // Floor plates with the pits of the rollers left dark. They lean with the ground across the bay.
+ const plate=(color,u,v,w,d,lift)=>{const n=Math.ceil(d);for(let i=0;i<n;i++)b.box(color,u,lift-.1,v-d/2+(i+.5)*d/n,w,.2,d/n+.01,{rz:b.lean(v)})};
  plate(0x7c7e79,0,1.15,7,8.8,.012);
  for(const v of [-1.36,1.36]){plate(0xd3a21e,0,v,4.2,1.1,.017);plate(0x0d0f10,0,v,4.0,.92,.022);plate(0x596164,0,v,.7,.92,.028)}
  // The dead Golf waits on stands with its engine on a hoist.
@@ -236,7 +238,7 @@ export function workshops(scene){
      const g=new T.CylinderGeometry(.17,.17,1.35,round(20)).toNonIndexed().rotateZ(pi/2).translate(s*1.15,0,0);parts.push(g);
      for(let i=0;i<8;i++)parts.push(new T.BoxGeometry(1.3,.012,.02).toNonIndexed().translate(0,.171,0).rotateX(i*pi/4).translate(s*1.15,0,0));
     }
-    const m=new T.Mesh(mergeGeometries(parts),steelRoll);m.position.set(0,b.ground(0,v+o)-.125,-(v+o));m.receiveShadow=true;group.add(m);rollers.push(m);
+    const m=new T.Mesh(mergeGeometries(parts),steelRoll);m.position.set(0,b.ground(0,v+o)-.125,-(v+o));m.rotation.order='ZYX';m.rotation.z=b.lean(v+o);m.receiveShadow=true;group.add(m);rollers.push(m);
    }
    const wreck=makeCar('golf',{remote:true,color:0x26302b,plate:'NAV LAIKA'});
    const [u,v]=[-7,-1.2];wreck.group.position.set(u,b.ground(u,v)+.03,-v);wreck.lean(0,.035,.05);

@@ -60,7 +60,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 // Text on canvas needs a width before the label can be sized.
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
-const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
 const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
 // The driving tests below were measured with the original red car.
@@ -958,20 +958,28 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<140000,'triangles '+triangles);
   yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
 });
-test('The E91 is a touring of the right size, for opponents only',t=>{
-  assert.ok(!garage.some(g=>g.id==='e91'));
-  const model=touring;
-  let triangles=0,lo=[9,9,9],hi=[-9,-9,-9];
+for(const [kind,model,name,[width,height,length],base] of [
+  ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
+  ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725]])
+test(`${name}: a touring of the right size, for opponents only`,t=>{
+  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,3);assert.equal(model.group.name,name);
+  let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();
   model.group.updateMatrixWorld(true);
-  model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;assert.ok(p.array.every(Number.isFinite));
-    triangles+=(g.index?.count??p.count)/3;if(!o.userData.hull)return;
-    for(let i=0;i<p.count;i++)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p.array[i*3+k]);hi[k]=Math.max(hi[k],p.array[i*3+k])}});
-  t.diagnostic('e91 '+Math.round(triangles)+' triangles');assert.ok(triangles<60000);
-  for(const [k,want] of [1.817,1.418,4.525].entries())if(k!==1)assert.ok(Math.abs(hi[k]-lo[k]-want)<.06,'size '+k+' '+(hi[k]-lo[k]));
-  assert.ok(Math.abs(hi[1]-1.418)<.02);
-  assert.ok(Math.abs(model.axles[1]-model.axles[0]-2.76)<.001);
+  model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;
+    assert.ok(p.array.every(Number.isFinite));assert.ok(!g.attributes.normal||g.attributes.normal.array.every(Number.isFinite));
+    triangles+=(g.index?.count??p.count)/3;
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+      // The mirrors reach out further than the factory width, and an aerial further than the height.
+      if(v.y>.3&&v.y<.85)for(const k of [0,2]){lo[k]=Math.min(lo[k],v.getComponent(k));hi[k]=Math.max(hi[k],v.getComponent(k))}
+      if(Math.abs(v.x)>.3)hi[1]=Math.max(hi[1],v.y);
+      if(o.userData.hull&&v.y>1.25&&v.z>1.7)behind++;
+    }});
+  t.diagnostic(`${kind} ${Math.round(triangles)} triangles, ${(hi[0]-lo[0]).toFixed(3)} x ${hi[1].toFixed(3)} x ${(hi[2]-lo[2]).toFixed(3)} m`);
+  assert.ok(triangles<60000);assert.ok(behind>10,'the roof reaches the tail');
+  assert.ok(Math.abs(hi[0]-lo[0]-width)<.08&&Math.abs(hi[1]-height)<.03&&Math.abs(hi[2]-lo[2]-length)<.06);
+  assert.ok(Math.abs(model.axles[1]-model.axles[0]-base)<.001);
   model.update(.02,12,.3,true,false,0,1);model.dispose();
-  for(const other of dressed)other.dispose();
 });
 test('Race routes run on open paved road and have room for everyone',()=>{
   assert.deepEqual(Object.keys(routes),races.map(r=>r.route));
@@ -1051,3 +1059,4 @@ test('Cars in a race push each other apart, share momentum and stay out of house
   assert.equal(bump(at(x,z,dir,20),at(x+f*30,z+g*30,dir,0)),0);
   const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
 });
+test('Opponents can have their own paint',()=>{for(const other of dressed)other.dispose()});

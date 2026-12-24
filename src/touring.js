@@ -42,10 +42,10 @@ export function touringWall(body){
    disc(x,y,r*1.12,'#0c0f12',.5);disc(x,y,r*.80,'#20272c',.8,{lamp:.3});
    fill(circle(x,y,r*.62),gradient(0,y-r*.6,0,y+r*.6,[[0,'#7f8f98'],[.45,'#2b353b'],[.55,'#12181c'],[1,'#5a6a73']]),.8,{lamp:.9});
    // The ring, open at the top like the real one under its eyelid.
-   for(const g of [[r*.95,'#f4f1e2',.015]]){const arc=circle(x,y,g[0]);line(arc,g[1],g[2],.8,{close:true});fill(arc.map(([a,b])=>[a,b]).concat(circle(x,y,g[0]-.012).reverse()),'#f6f3e6',.8,{lamp:.75})}
+   for(const g of [[r*.95,'#cfd0c6',.009]]){const arc=circle(x,y,g[0]);line(arc,g[1],g[2],.8,{close:true});fill(arc.map(([a,b])=>[a,b]).concat(circle(x,y,g[0]-.009).reverse()),'#d8d7cc',.8,{lamp:.75})}
    disc(x-r*.18,y+r*.22,r*.1,'#eef4f6',.8,{lamp:1});
   }
-  fill([[.775,.56],[.800,.66],[.815,.80],[1.05,.80],[1.05,.56]],gradient(0,.60,0,.77,[[0,'#7d6a50'],[.5,'#c8a06a'],[1,'#8a7a62']]),.8,{lamp:.05});
+  fill([[.775,.56],[.800,.66],[.815,.80],[1.05,.80],[1.05,.56]],gradient(0,.60,0,.77,[[0,'#5f5a50'],[.5,'#a2937c'],[1,'#6c675e']]),.8,{lamp:.05});
   for(let i=0;i<24;i++)sketch([[.79+i*.0095,.57],[.825+i*.0095,.79]],i%2?'#fff0d040':'#5a402048',.0028);
   // Dark eyelid.
   line([[.33,.690],[.42,.704],[.56,.724],[.74,.750],[.98,.782]],'#0a0d10',.026,.3,{soft:true});
@@ -80,7 +80,7 @@ export function touringWall(body){
   A.ctx.fillStyle=gradient(0,.68,0,.95,[[0,'#ff4a3a30'],[.4,'#00000000'],[.75,'#2a000850'],[1,'#ff6a5a48']]);A.ctx.fillRect(back(1.2),.6,1,.4);
   // Two light bars follow the bend of the L.
   for(const o of [0,.045])line(R([[.40,.722+o*.6],[.68,.726+o*.6],[.755-o*.3,.770],[.775-o*.4,.955]]),'#ff6b58',.014,.5,{soft:true});
-  fill(R([[.80,.80],[.83,.90],[1.0,.90],[1.1,.84],[1.05,.79]]),'#d9b79a',.6,{lamp:.02});cells(.80,.90);
+  fill(R([[.80,.80],[.83,.90],[1.0,.90],[1.1,.84],[1.05,.79]]),'#8d3a34',.6,{brake:.2});cells(.80,.90);
  });
  fill(inner,'#a90f18',.5,{brake:.5});
  clip(inner,false,()=>{fill(R([[.3,.745],[.3,.80],[.6,.80],[.6,.745]]),'#d3d5d5',.5,{lamp:.02});cells(.745,.80)});
@@ -143,9 +143,9 @@ export function touringTrim({T,parts,mats,body,band,tube,pod,decal,plate,roofEdg
   tube(mats.frame,kidney,.011,sign,true,.005);
   // Rails on short feet along the whole roof.
   const rail=[];
-  for(let i=0;i<=14;i++){const e=roofEdge(3.05+i*.272),lift=Math.min(1,i/1.2,(14-i)/1.2);rail.push(new T.Vector3(sign*(e.x-.045),e.ye+.018+.040*lift,e.ze))}
+  for(let i=0;i<=14;i++){const e=roofEdge(3.05+i*.272),lift=Math.min(1,i/1.2,(14-i)/1.2);rail.push(new T.Vector3(sign*(e.x-.045),e.ye+.012+.030*lift,e.ze))}
   parts.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(48),.0135,sides(10)<7?5:8),mats.rail);
-  for(const q of [3.3,4.4,5.5,6.6]){const e=roofEdge(q);box(mats.rail,[sign*(e.x-.045),e.ye+.025,e.ze],[.022,.05,.09],.008)}
+  for(const q of [3.3,4.4,5.5,6.6]){const e=roofEdge(q);box(mats.rail,[sign*(e.x-.045),e.ye+.018,e.ze],[.022,.044,.09],.008)}
   band(paint,.50,S(-1.80),.172,.222,.026,sign,.012);
   parts.add(new T.CylinderGeometry(.034,.034,.18,sides(24),1,true),mats.chrome,[-.50+sign*.045,.232,2.255],[pi/2,0,0]);
  }
@@ -158,8 +158,8 @@ export function touringTrim({T,parts,mats,body,band,tube,pod,decal,plate,roofEdg
  decal(mats.emblem,true,0,.925,.074,.074,.012,badge);decal(mats.emblem,true,.40,.885,.10,.047,.008,upper);
  // Roof spoiler over the rear window, aerial fin, wiper.
  const e=roofEdge(6.95);
- parts.add(new RoundedBoxGeometry(2*(e.x-.10),.030,.17,2,.012),paint,[0,e.yc-.006,e.zc+.075],[.16,0,0]);
- box(mats.tailstrip,[0,e.yc-.012,e.zc+.162],[.34,.014,.01],.003,[.16,0,0]);
+ parts.add(new RoundedBoxGeometry(2*(e.x-.17),.026,.15,2,.011),paint,[0,e.yc-.020,e.zc+.035],[.20,0,0]);
+ box(mats.tailstrip,[0,e.yc-.035,e.zc+.109],[.34,.014,.01],.003,[.20,0,0]);
  parts.add(new T.ConeGeometry(.032,.075,sides(10)),paint,[0,1.44,1.35],[.5,0,0]);
  parts.rod(mats.dark,[.02,1.035,2.235],[.36,1.055,2.205],.008,6);box(mats.dark,[0,1.02,2.245],[.07,.04,.05],.012);
 }
