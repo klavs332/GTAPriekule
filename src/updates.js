@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.21',date:'25.12.2026.',title:'Riepu dūmi, trases līnija ar bremzēšanas krāsām un ABS',changes:[
+  ['Riepu dūmi',
+   'Driftā, ar rokasbremzi un kad riteņi izgriežas, no riepām nāk balti dūmi. Tie nāk no tām riepām, kuras tiešām slīd',
+   'Dūmo arī pretinieki, policija un citi spēlētāji. Ziemā, uz grants un zāles dūmu nav'],
+  ['Trases līnija',
+   'Karjerā un laika braucienā līnija uz ceļa maina krāsu: zaļa nozīmē brauc, dzeltena gatavojies, sarkana bremzē',
+   'Krāsa mainās līdzi tavam ātrumam un ņem vērā līkumus, segumu, sniegu un auto bremzes'],
+  ['ABS visiem auto',
+   'Bremzējot riteņi vairs nebloķējas, un auto var stūrēt. Kad ABS strādā, zem ātruma iedegas “ABS”',
+   'Sarkanais auto vasarā vairs nebremzē nereāli strauji. Rokasbremze joprojām bloķē aizmuguri driftam'],
+  ['Spēks stūrē',
+   'Salabota kļūda, kuras dēļ MOZA un citas stūres spēku nesaņēma. Kad strādā ABS, stūre viegli trīc',
+   'Pielikts atbalsts Logitech G25, G27, G29, Driving Force GT un Pro. Ar īstu stūri tas vēl nav pārbaudīts, tāpēc sāc ar mazu stiprumu']
+ ],tip:'ieskrienies, pagriez stūri un nospied Atstarpi, lai riepas sāk dūmot.'},
  {version:'1.20',date:'25.12.2026.',title:'4Motion pilnpiedziņa Golfam',changes:[
   ['Turbo darbnīca',
    'Golfam 1.9 TDI var uzlikt 4Motion par 2500 €. Golfu iegūsti, kad pārspēts Gatis',
