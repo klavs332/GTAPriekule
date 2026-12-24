@@ -5,15 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'1.10',date:'24.12.2026.',title:'Darbnīcas un benzīntanks jaunās vietās',changes:[
+ {version:'1.10',date:'24.12.2026.',title:'Darbnīcas jaunās vietās un labāka grafika Android telefonos',changes:[
   ['Darbnīcas',
    'Gatis Čipotājs tagad ir pie Liepājas ielas',
    'Turbo darbnīca “Svilpe” ir pie Vaiņodes ielas 15A',
    'Sprauslu serviss “Smidzinātājs” ir blakus Dambja ielai 4. Uz to ved jauns zemes ceļš'],
   ['Degviela',
    '“Pilna Bāka” ir pie īstā benzīntanka, uz ceļa Lietuvas robežas virzienā',
-   '“Pēdējais Litrs” ir slēgts, tāpēc pilsētā ir viens benzīntanks. Uzpildies laikus']
- ],tip:'jaunās vietas atradīsi kartē pēc burtiem G, T, S un D.'},
+   '“Pēdējais Litrs” ir slēgts, tāpēc pilsētā ir viens benzīntanks. Uzpildies laikus'],
+  ['Android telefonos',
+   'Attēls ir asāks, un malas vairs nav robainas',
+   'Tavs auto ir tikpat detalizēts kā datorā, un tālāk redzamas mājas, koki un ēnas',
+   'Vājāki telefoni paliek pie vieglās grafikas. Ja labākā bremzē, telefons pats uz nedēļu pāriet uz vieglo']
+ ],numbers:[['Redzamība vasarā Android telefonā, metri',235,340]],tip:'jaunās vietas atradīsi kartē pēc burtiem G, T, S un D.'},
  {version:'1.9',date:'24.12.2026.',title:'Ielādes josla un plūstošāka braukšana',changes:[
   ['Ielāde',
    'Josla ar procentiem rāda, cik vēl jāgaida, arī kamēr spēle lejupielādējas',
