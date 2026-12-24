@@ -986,6 +986,20 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
   assert.fail('No station wall collision');
 });
 
+test('Both ends of the loaded T5 stop at the wall, including the extended rear',()=>{
+  const station=town.buildings.find(b=>b.i===198035673);
+  const [a,b]=station.p.slice(1,3),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  const dir=Math.atan2(station.x-x,z-station.z);
+  for(const back of [false,true]){
+    const c={...car,kind:'t5',phys:null,spec:null,x:x-5*Math.sin(dir),z:z+5*Math.cos(dir),
+      dir:dir+(back?Math.PI:0),speed:back?-3:3,steer:0,turn:0,slip:0};
+    let hit=0;
+    for(let i=0;i<200&&!hit;i++)hit=drive(.01,{...idle,back,forward:!back},0,false,c);
+    const gap=Math.hypot(c.x-x,c.z-z);
+    assert.ok(hit>0&&Math.abs(gap-(back?3.14:2.64))<.12,'gap '+gap);
+  }
+});
+
 // Project onto the current route segment, then walk ahead along the actual
 // bends. Steering and throttle are ordinary key presses at each physics tick.
 // The red car turns tighter than tyres allow. The others brake for the hairpin.
@@ -1220,6 +1234,8 @@ test('The clock turns day into night and back',()=>{
   const pose={x:1,y:2,z:3,dir:0,pitch:0};
   setHour(22);beams([pose,{...pose,on:false},pose,pose,pose]);assert.equal(state[1],3);
   assert.ok(Math.abs(state[14]-.85)<1e-5&&state[18]===-1,'the beam starts at the nose and points ahead');
+  beams([{...pose,kind:'t5'}]);
+  assert.ok(Math.abs(state[13]-2.96)<1e-5&&Math.abs(state[14]-.72)<1e-5&&Math.abs(state[19]-.77)<1e-5);
   assert.ok(state.every(Number.isFinite)&&!Number.isNaN(state[0]));
   setHour(13);beams([pose]);assert.equal(state[1],0,'no beams by day');
 });

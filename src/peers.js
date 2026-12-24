@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H,clamp} from './height.js';
 import {makeCar} from './cars.js';
+import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
 
@@ -61,7 +62,8 @@ export function peers(scene){
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
-   p.tag.position.set(x,y+1.7+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
+   const top=dimensions[o.kind]?.height??1.7;
+   p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
  return {update,hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};

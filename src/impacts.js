@@ -1,6 +1,7 @@
 // Impact simulation in metres, seconds and radians. Street furniture is
 // indexed once. Only objects still moving need a per-frame pose update.
 import {H,clamp} from './height.js';
+import {dimensions} from './vehicle-dimensions.js';
 const cells=new Map(),moving=new Set(),damaged=new Set(),events=[];
 const cell=x=>Math.floor(x/14),key=(i,j)=>i*1000+j;
 const materials={
@@ -61,15 +62,17 @@ function release(o,dx,dz,speed,x,z){
 export function strike(car,x,z){
  const list=cells.get(key(cell(x),cell(z)));
  if(!list||Math.abs(car.speed)<.00001)return 0;
- const sign=Math.sign(car.speed),ux=Math.sin(car.dir)*sign,uz=-Math.cos(car.dir)*sign;
+ const size=dimensions[car.kind],offsets=size?.offsets??[1.23,0,-1.23];
+ const sign=Math.sign(car.speed),ux=Math.sin(car.dir),uz=-Math.cos(car.dir);
  const dx=Math.sin(car.dir+car.slip)*sign,dz=-Math.cos(car.dir+car.slip)*sign;
  let peak=0;
  for(const o of list){
    if(o.down)continue;
-   const radius=.89+o.radius;
-   if(Math.abs(x-o.x)>2.2+o.radius+Math.abs(o.vx)||Math.abs(z-o.z)>2.2+o.radius+Math.abs(o.vz))continue;
-   for(let j=1;j>=-1;j--){
-     const cx=x+1.23*j*ux,cz=z+1.23*j*uz,t=foot(o,cx,cz);
+   const radius=(size?.half??.89)+o.radius,reach=(size?Math.max(size.front,size.rear):2.2)+o.radius;
+   if(Math.abs(x-o.x)>reach+Math.abs(o.vx)||Math.abs(z-o.z)>reach+Math.abs(o.vz))continue;
+   for(let j=0;j<offsets.length;j++){
+     const off=offsets[sign>0?j:offsets.length-1-j];
+     const cx=x+off*ux,cz=z+off*uz,t=foot(o,cx,cz);
      const px=o.x+o.vx*t,pz=o.z+o.vz*t,nx=px-cx,nz=pz-cz;
      const d2=nx*nx+nz*nz;
      if(d2>=radius*radius)continue;

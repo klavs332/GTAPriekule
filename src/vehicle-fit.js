@@ -3,13 +3,12 @@ import {threeVehicle} from './vehicles.mjs';
 import {specs} from './specs.js';
 import {buildDash,contactShadow,plain} from './car.js';
 import {finish} from './car-finish.js';
+import {dimensions} from './vehicle-dimensions.js';
 
-// The origin stays exactly where it is in the model. In particular, the T5's
-// rear axle is 1.975 m behind the origin, while the front is only 1.725 m ahead.
 export const models={
- xc60:{index:0,front:2.34,rear:2.44,half:.94,eye:[1.36,.04],dial:240},
- cls500:{index:1,front:2.50,rear:2.46,half:.94,eye:[1.12,.16],dial:280},
- t5:{index:2,front:2.64,rear:3.14,half:1.04,eye:[1.57,-.61],dial:200}
+ xc60:{index:0,eye:[1.36,.04],dial:240},
+ cls500:{index:1,eye:[1.12,.16],dial:280},
+ t5:{index:2,eye:[1.57,-.61],dial:200}
 };
 
 // Front and rear prismatic reflectors share a material. Illuminate only the
@@ -25,7 +24,7 @@ function reversingLamps(material){
 }
 
 export function fitVehicle(kind,remote,phone){
- const {index,front,rear,half,eye,dial}=models[kind],{engine,drive}=specs[kind];
+ const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=threeVehicle(T,index,remote?2:phone?1:0);
  const chassis=new T.Group(),cabin=new T.Group();
  // Seats, pillars and mirror housings also occur in Body. Switch the entire
@@ -49,9 +48,12 @@ export function fitVehicle(kind,remote,phone){
  // wheel and mirrors to the driver's eye instead of looking through the seats.
  const cockpit=new T.Vector3(-.355,...eye);
  const dash=remote?null:buildDash(chassis,{shadow:plain(0x101114),red:plain(0xb72322)},
-  {revs:spec.revs,redline:engine.limiter.cut,speed:dial});
+  {revs:spec.revs,redline:engine.limiter.cut,speed:dial,mirrorArms:true});
  if(dash)dash.group.position.set(0,eye[0]-1.145,eye[1]-.26);
- group.traverse(o=>{if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1}});
+ group.traverse(o=>{
+  if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1};
+  if(o.castShadow)o.userData.moves=true;
+ });
  function illuminate(brake,head,reverse){
   lights(head>=1,brake);
   materials.facet.emissiveIntensity=reverse?1.8:0;

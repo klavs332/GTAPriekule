@@ -247,7 +247,7 @@ function dial(maximum, caption, step, red=maximum*.86) {
 }
 
 /** `revs` and `speed` are the ends of the two dials. */
-export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
+export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=false}={}) {
   const {shadow,red} = mats;
   const dash=assembly(parent), {box,rod,add,line}=dash;
   const {charcoal,black,leather,edge,chrome,pillar,trim,thread}=cabinMaterials();
@@ -275,6 +275,7 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
     add(new RoundedBoxGeometry(.103,.134,.109,4,.044),trim,[s*.766,.89,-.649],[.09,0,s*.23]);
     // The cockpit lens sits just inside the original exterior housing.
     const tilt=[-.138,-s*.234,0];
+    if(mirrorArms)line(black,[[s*.79,.856,-.57],[s*.885,.91,-.542],[s*.956,.965,-.534]],.024,10);
     add(new RoundedBoxGeometry(.195,.097,.022,4,.011),black,[s*.989,.98,-.522],tilt);
     add(mirrorGeometry(s),mirror,[s*.986,.982,-.508],tilt);
     line(black,[[.045+s*.363,.891,-.839],[-.248+s*.356,.912,-.863],[-.504+s*.276,.898,-.837]],.007);
