@@ -296,13 +296,14 @@ export function lineUp(count){
  }
  return line;
 }
-export function surface(){
- const q=closest(car.x,car.z),r=q.s?.r;
- return {q,r,type:!r||q.d>r.w/2+.24?inside(car.x,car.z,schoolLot)?0:2:r.dirt?1:0};
+export function surface(c=car){
+ const q=closest(c.x,c.z),r=q.s?.r;
+ return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)?0:2:r.dirt?1:0};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
-export function drive(dt,input,type,snow=winter){
- const c=car,spec=specs[c.kind];c.locked=input.hand;
+/** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
+export function drive(dt,input,type,snow=winter,c=car){
+ const spec=c.spec||specs[c.kind];c.locked=input.hand;
  if(spec){
   const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
   const slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
