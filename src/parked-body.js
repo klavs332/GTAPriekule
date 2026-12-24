@@ -4,13 +4,16 @@ import * as T from 'three';
 // https://www.volkswagen-newsroom.com/en/golf-4-19972003-19476
 // https://www.volkswagen-newsroom.com/en/bora-19982005-19675
 // https://www.media.stellantis.com/em-en/opel/press/25-years-ago-launch-of-the-opel-astra-g
+// https://xr793.com/wp-content/uploads/2023/04/2008-Hyundai-Getz-Specsheet-AUS.pdf
 // Metres, facing +Z. Half length, roof, rear and front axle, lower and upper
 // ends of the rear glass, upper and lower ends of the windscreen.
 const profiles=[
  [2.068,1.455,-1.34,1.17,-1.788,-1.48,.285,1.01],
  [2.163,1.427,-1.219,1.293,-1.495,-.802,.242,1.025],
- [2.178,1.51,-1.24,1.361,-1.896,-1.632,.331,1.093]
+ [2.178,1.51,-1.24,1.361,-1.896,-1.632,.331,1.093],
+ [1.9125,1.485,-1.27,1.185,-1.642,-1.385,.328,1.095]
 ];
+export const GETZ=3;
 const pi=Math.PI,sides=[-1,1],mix=T.MathUtils.lerp,step=T.MathUtils.smoothstep;
 const steps=(n,a=0,b=1)=>Array.from({length:n+1},(_,i)=>mix(a,b,i/n));
 // Material number, linear colour supplied to the shared parked-car shader.
@@ -21,6 +24,7 @@ const plate=[5,0xffffff],reflector=[6,0xb1b5b4];
 
 export function parkedBody(type,far){
  const [L,H,rear,frontAxle,back,top,nose,base]=profiles[type],saloon=type===1,wagon=type===2;
+ const getz=type===GETZ;
  const pos=[],colour=[],surface=[],index=[],tint=new T.Color();
  // Weld the seam on a closed ring and collapse its centre to a fan. Leave
  // adjacent patches separate so trim and shut lines keep their sharp edges.
@@ -47,7 +51,8 @@ export function parkedBody(type,far){
  }
  const strip=(mat,U,fn)=>grid(mat,U,[0,1],fn);
  const sections=steps(far?8:18,-1,1);
- const belt=z=>.874-.026*z-.091*step(z,base,L-.22)-.029*step(-z,1.51,L);
+ const belt=z=>getz?.889-.047*z-.064*step(z,base,L-.22):
+   .874-.026*z-.091*step(z,base,L-.22)-.029*step(-z,1.51,L);
  const width=z=>.856-.014*step(Math.abs(z),1.39,L);
  const skin=(y,z)=>width(z)-.039*step(-y,-.485,-.152)-.076*step(y,belt(z)-.174,belt(z)+.017)
    +.009*step(Math.abs(z),.79,1.13)+.009*Math.sin((y-.34)*pi/.47);
@@ -125,7 +130,7 @@ export function parkedBody(type,far){
     (u,t)=>side(s,mix(start(t),end(t),u),t,out));
   };
   const b=t=>-.356+.085*t,c=t=>-1.174+.071*t;
-  const rearWindow=t=>aft(t)+[.224,.134,.116][type]+.105*t**5+.05*step(-t,-.17,0);
+  const rearWindow=t=>aft(t)+[.224,.134,.116,.255][type]+.105*t**5+.05*step(-t,-.17,0);
   const frontWindow=t=>fore(t)-.069-.076*t**6;
   bay(aft,rearWindow,paint);
   bay(rearWindow,frontWindow,glass);
@@ -133,6 +138,12 @@ export function parkedBody(type,far){
   bay(rearWindow,frontWindow,rubber,0,.055,.003);
   bay(rearWindow,frontWindow,paint,.917,1,.005);
   for(const post of wagon?[b,c]:[b])bay(t=>post(t)-.053,t=>post(t)+.048,trim,.04,.925,.009);
+  if(getz){
+   // Fixed corner light behind the rear door and a short lip above the hatch.
+   bay(t=>-1.071+.098*t,t=>-1.045+.098*t,rubber,.05,.92,.008);
+   grid(paint,sections,[0,.5,1],(q,t)=>[q*.639,peak(top)+.054*(1-q*q)-.022*t*t,top+.015-.105*t]);
+   if(!far)strip(trim,steps(8),(t,k)=>side(s,-1.052+.098*t+.006*k,t,.012));
+  }
   if(!far){
    bay(rearWindow,frontWindow,saloon?steel:trim,.024,.044,.006);
    bay(rearWindow,frontWindow,rubber,.892,.919,.008);
@@ -225,7 +236,56 @@ export function parkedBody(type,far){
     });
    }
   }
-  if(front){
+  if(getz){
+   // Facelift Getz: oval H, swept headlamps and tall split tail lamps.
+   const y=front?.636:.839;
+   strip(bright,steps(far?10:22,0,2*pi),(a,k)=>at((.063+.009*k)*Math.cos(a),y+(.03+.008*k)*Math.sin(a),.039));
+   if(!far){
+    for(const sign of sides)strip(bright,[0,1],(t,k)=>at(sign*.029+.024*t-.017+.011*k,y-.03+.06*t,.04));
+    strip(bright,[0,1],(t,k)=>at(.054*t-.027,y+.015*t-.013+.011*k,.042));
+   }
+   if(front){
+    panel(gap,0,.634,.618,.134,.014,.078,0,.028);
+    panel(gap,0,.287,.752,.13,.013,-.064,0,.039);
+    if(!far)for(const h of [.26,.295,.33,.609,.661])panel(dark,0,h,h>.5?.54:.64,.01,.023);
+    for(const sign of sides){
+     const x=sign*.552;
+     panel(gap,x,.649,.465,.194,.013,.055,sign*.057,.074);
+     panel(lens,x,.649,.451,.18,.019,.055,sign*.057,.07,.009);
+     panel(amber,x+sign*.17,.683,.064,.083,.037,0,sign*.022,.022);
+     if(!far){
+      for(const d of [-.099,.059]){
+       disk(steel,x+d*sign,.65+.21*d,.066,.032);
+       disk(reflector,x+d*sign,.65+.21*d,.058,.035);
+      }
+      panel(trim,sign*.565,.296,.22,.115,.013,.028,.016*sign,.034);
+      disk(reflector,sign*.58,.296,.045,.026);
+     }
+    }
+   }else{
+    panel(trim,0,.752,.33,.033,.02,0,0,.009);
+    for(const sign of sides){
+     const x=.678*sign;
+     panel(gap,x,.758,.249,.358,.013,-.046,.029*sign,.049);
+     panel(red,x,.758,.236,.34,.02,-.046,.029*sign,.045,.008);
+     panel(clear,x,.783,.215,.076,.033,-.006,.018*sign,.009);
+     if(!far){
+      panel(amber,x+sign*.06,.793,.082,.062,.039,-.004,.008*sign,.007);
+      for(const h of [.622,.679,.845])panel([4,0x851315],x,h,h>.8?.19:.206,.008,.035,0,.018*sign,.003);
+      panel(gap,.54*sign,.742,.007,.409,.022,0,0,.001);
+      panel(red,sign*.643,.292,.16,.039,.018,0,0,.013);
+     }
+    }
+    if(!far){
+     panel(gap,0,.536,1.09,.009,.021);
+     // Raised GETZ lettering on the right of the tailgate, viewed from -Z.
+     for(const [i,rows] of ['74757','74747','72222','71247'].entries()){
+      for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(rows[j]&(4>>k))
+       panel(bright,-.323-.036*i-.009*k,.72-.009*j,.01,.01,.023,0,0,.001);
+     }
+    }
+   }
+  }else if(front){
    const w=[.552,.677,.603][type],splay=wagon?.087:saloon?.026:-.024;
    panel(wagon?steel:gap,0,.625,w+.02,.174,.011,splay);
    panel(gap,0,.625,w-.005,.151,.018,splay);
@@ -320,7 +380,7 @@ export function parkedBody(type,far){
    strip(dark,loop,(a,k)=>rim(a,.143*k,.803));
    strip(steel,loop,(a,k)=>rim(a,.203+k*.004,.846));
   }
-  const count=[7,5,6][type];
+  const count=[7,5,6,8][type];
   for(let i=0;i<count;i++){
    const a=2*pi*i/count;
    strip(steel,far?[0,1]:[0,.1,.79,1],(t,k)=>
@@ -329,8 +389,9 @@ export function parkedBody(type,far){
   strip(steel,loop,(a,k)=>rim(a,k*.066,.856-k*.006));
   if(!far){
    strip(trim,loop,(a,k)=>rim(a,k*.025,.86));
-   for(let i=0;i<5;i++){
-    const a=2*pi*i/5;
+   const bolts=getz?4:5;
+   for(let i=0;i<bolts;i++){
+    const a=2*pi*i/bolts;
     strip(trim,steps(6,0,2*pi),(b,k)=>[s*.857,.307+.045*Math.cos(a)+.008*k*Math.cos(b),z+.045*Math.sin(a)+.008*k*Math.sin(b)]);
    }
   }
@@ -341,6 +402,7 @@ export function parkedBody(type,far){
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(colour,3));
  geometry.setAttribute('surface',new T.Float32BufferAttribute(surface,3));
+ if(getz)geometry.scale(.962,1,1);
  geometry.computeVertexNormals();
  return geometry;
 }

@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
+import {GETZ,parkedBody} from '../src/parked-body.js';
 
 // Use the browser's actual simulation, including its JSON map and height data.
 const bundle=await build({
@@ -288,6 +289,21 @@ test('Special buildings, front gardens and fence collisions',t=>{
   for(const [[a,b],[x,z]] of paths)assert.ok(blocked((a+x)/2,(b+z)/2));
 });
 
+test('The five-door Getz keeps its dimensions and wheelbase at both detail levels',()=>{
+  for(const far of [false,true]){
+    const g=parkedBody(GETZ,far),p=g.attributes.position;
+    for(const attr of Object.values(g.attributes))assert.ok(attr.array.every(Number.isFinite));
+    assert.ok(g.index.count/3<(far?3000:15000));
+    g.computeBoundingBox();
+    const {min,max}=g.boundingBox;
+    assert.ok(Math.abs(max.z-min.z-3.825)<.06); // protruding plates
+    assert.ok(min.y===0&&Math.abs(max.y-1.495)<.01);
+    const axles=[[],[]];
+    for(let i=0;i<p.count;i++)if(p.getY(i)<.006)axles[+(p.getZ(i)>0)].push(p.getZ(i));
+    const [rear,front]=axles.map(a=>(Math.min(...a)+Math.max(...a))/2);
+    assert.ok(Math.abs(front-rear-2.455)<.001);
+  }
+});
 test('Parking bays share three body types, swap detail and stay grounded',()=>{
   const lot=new Scene(),show=parked(lot),bays=parking.filter(b=>b.used);
   assert.equal(lot.children.length,bays.length);
