@@ -12,6 +12,7 @@ import {bmw} from './spec-bmw.js';
 // and being caught then costs the fine but not the win.
 const G=9.81,STEP=2,TRAIL=420,CALL=100,SECOND=220;
 export const FAR=120,LOST=6,HELD=3,CLOSE=9; // metres out of reach, seconds to escape, seconds to be caught, metres
+const NEAR=45,TIRE=1.5; // a long chase wears them out: the distance needed shrinks to NEAR, by so many metres a second
 const NEVER=95; // seconds after which they are called to something else
 const E=bmw.engine;
 // A loaded estate car: it pulls less than either car of the player for its weight.
@@ -81,6 +82,8 @@ export function police({snow=winter,bump=()=>0}={}){
  const trail=[],cars=[];let since=0,clock=0,calls=0;
  const p={heat:0,race:null,cars,trail,seen:false,out:0,held:0,distance:Infinity,time:0,hit:0,
   get chasing(){return cars.length>0},
+  /** How far away the player has to be to be lost, in metres. */
+  get reach(){return Math.max(NEAR,FAR-Math.max(0,p.time-20)*TIRE)},
   /** 0 to 1: how far the escape has come, and how close they are to catching him. */
   get escape(){return clamp(p.out/LOST,0,1)},get grip(){return clamp(p.held/HELD,0,1)},
   /** What a siren needs: metres to the nearest patrol, Infinity without one. */
@@ -107,7 +110,7 @@ export function police({snow=winter,bump=()=>0}={}){
    if(!cars.length)return '';
    p.time+=dt;clock+=dt;
    if(clock>.2){
-    clock=0;p.visible=cars.some(c=>{const d=Math.hypot(c.car.x-player.x,c.car.z-player.z);return d<FAR&&(d<25||sees(c.car,player))});
+    clock=0;p.visible=cars.some(c=>{const d=Math.hypot(c.car.x-player.x,c.car.z-player.z);return d<p.reach&&(d<25||sees(c.car,player))});
    }
    p.distance=Infinity;
    for(const c of cars)chase(c,dt,player,near);
@@ -121,7 +124,7 @@ export function police({snow=winter,bump=()=>0}={}){
     if(p.visible&&p.distance<65){p.seen=true;return 'seen'}
     return p.time>40?away():'';
    }
-   p.out=p.visible&&p.distance<FAR?Math.max(0,p.out-dt*1.5):p.out+dt;
+   p.out=p.visible&&p.distance<p.reach?Math.max(0,p.out-dt*1.5):p.out+dt;
    p.held=p.distance<CLOSE&&Math.abs(player.speed)<2?p.held+dt:Math.max(0,p.held-dt*2);
    if(p.held>=HELD){clear();p.race=null;p.heat=0;return 'caught'}
    return p.out>=LOST||p.time>NEVER&&p.distance>25?away():'';
