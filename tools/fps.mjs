@@ -1,6 +1,7 @@
 // Starts the real game, drives a fixed route by itself and measures loading and smoothness.
 //   node tools/fps.mjs                     computer, 1600x900
 //   node tools/fps.mjs telefons            phone mode: small screen, light graphics, processor slowed 4x
+//   node tools/fps.mjs telefons videjs     the same with the graphics of an ordinary Android phone
 //   node tools/fps.mjs dators ziema        a query for the page may follow
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
 // It measures the sources of the current folder, so another checkout can be compared with the same script.
@@ -13,7 +14,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-const phone=process.argv[2]==='telefons',query=[phone&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
+const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns/.test(process.argv[3])&&'viegls',process.argv[3]].filter(Boolean).join('&'),seconds=Number(process.env.SECONDS||14);
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The car follows the race route by the clock, so every version sees the same streets.

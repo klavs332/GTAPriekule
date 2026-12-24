@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {light} from './device.js';
+import {light,pick} from './device.js';
 // Diesel smoke of every car near the camera in one point cloud. Where a car's
 // tailpipe ends: sideways, height, back from the middle.
 const pipes={bmw:[-.43,.25,2.34],golf:[-.48,.24,2.06],e91:[-.48,.25,2.34],e46t:[-.43,.25,2.30]};
 const NEAR=140;
 export function exhaust(scene){
- const limit=light?110:300,live=[],owed=new Map();
+ const limit=pick(110,180,300),live=[],owed=new Map();
  const pos=new Float32Array(limit*3),data=new Float32Array(limit*3),geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
