@@ -55,6 +55,17 @@ export const golf={
    modes:[[620,7,.5],[1080,11,1],[1460,13,1],[1880,15,.85],[2650,16,.5],[3500,16,.33],[4900,14,.2]]},
   turbo:{full:1.25,hz:[900,3300],level:.075,air:.5,tone:.13,width:.07},
   // Recordings instead of the synthesis: see src/engine-layers.js.
-  samples:null
+  samples:null,
+  // What changes with the straight pipe: no catalyst, no silencers. The pulses reach
+  // the open end with their edges on, the pipe rings longer and the turbine is heard.
+  straight:{
+   level:.55,even:.22,idleFuel:.28,dark:9500,body:.55,drive:[.95,2.0],rasp:1.1,release:.34,
+   pulse:{fall:[34,56],rise:[7,4],pump:.34},
+   uneven:{force:[1,.80,.93,.72],cycle:.13},
+   pipe:{closed:.50,open:.74,dull:2600,turbo:4200,lowcut:240,steepen:1.05},
+   formants:[[130,1.4,.35],[290,1.8,.8],[600,2.2,1.7],[1150,2.0,2.4],[2200,2.0,2.2]],
+   clatter:{level:2.7},
+   turbo:{level:.13}
+  }
  }
 };

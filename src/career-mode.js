@@ -1,6 +1,6 @@
 import {car,surface,spawn} from './town.js';
 import {career,events,DIESEL} from './career.js';
-import {parts,remap,tanks,gain,peak,soot} from './tuning.js';
+import {parts,remap,tanks,gain,peak,soot,piped} from './tuning.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick} from './dialogue.js';
 import {police} from './police.js';
@@ -150,6 +150,14 @@ export function careerMode(host){
    choice(box,{title:jobs[k][1],text:t[k]?'Jau uzstādītas šim auto'.replace('uzstādītas',k==='turbo'?'uzstādīta':'uzstādītas'):percent(p.gain)+' jaudas · tikai šim auto ('+player()+')',side:t[k]?'✓':euro(p.price),disabled:t[k]||s.money<p.price,
     act:()=>{if(life.buy(car.kind,k)==='ok'){fit();sound.wrench();counter(pick(talk[k].sold))}}});
    repair();
+   if(k==='turbo'){
+    const {only,price}=parts.izputejs,fits=car.kind===only;
+    choice(box,{title:'Taisnais izpūtējs',text:!fits?'Tikai Golfam 1.9 TDI':!t.izputejs?'Bez katalizatora un klusinātāja. Jauda nemainās, mainās skaņa':piped(t)?'Uzlikts. Var atlikt kluso, tas neko nemaksā':'Noņemts, stāv plauktā. Uzlikt neko nemaksā',
+     side:!fits?'':!t.izputejs?euro(price):piped(t)?'✓':'0 €',disabled:!fits||!t.izputejs&&s.money<price,act(){
+      if(!t.izputejs){if(life.buy(car.kind,'izputejs')!=='ok')return}else life.swapPipe(car.kind);
+      fit();sound.wrench();counter(pick(talk.izputejs[piped(t)?'sold':'off']));
+     }});
+   }
   }else if(k==='gatis'){
    rows.push(['Programma',t.ecu?'+'+t.ecu+' %':'rūpnīcas'],['Auto stāvoklis',Math.round(t.shape)+' %'],['Gatis',gatis.moods[Math.min(2,Math.floor(s.mood*3))].replace('Garīgais: ','')]);
    choice(box,{title:'Čipot',text:'Gatis pats izlemj, cik: +4 līdz +15 %. '+(t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:s.money<remap.price,act(){
@@ -231,7 +239,7 @@ export function careerMode(host){
  function toggle(){
   if(host.paused()==='career')return panel('');
   const t=own();
-  $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t))+' jaudas (turbīna '+(t.turbo?'✓':'–')+', sprauslas '+(t.sprauslas?'✓':'–')+', čips '+(t.ecu?'+'+t.ecu+' %':'–')+')':'. Karjerā brauc ar BMW vai Golfu');
+  $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t))+' jaudas (turbīna '+(t.turbo?'✓':'–')+', sprauslas '+(t.sprauslas?'✓':'–')+', čips '+(t.ecu?'+'+t.ecu+' %':'–')+')'+(piped(t)?' · taisnais izpūtējs':''):'. Karjerā brauc ar BMW vai Golfu');
   $('quitRace').hidden=!race;$('events').replaceChildren();$('shopList').replaceChildren();
   for(const e of events){
    const open=life.open(e.id),wins=s.wins[e.id];

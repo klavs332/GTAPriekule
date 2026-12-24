@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {bmw} from './spec-bmw.js';export {golf} from './spec-golf.js';export {gatis,bosses} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
-const {career,events,DRIFT,DAY,parts,remap,stock,gain,tuned,peak,soot,tanks,burn,dyno,move,bmw,golf,gatis,bosses}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,bmw,golf,gatis,bosses}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const specs={bmw,golf},keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
@@ -31,6 +31,18 @@ test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
  assert.equal(c.buy('golf','sprauslas'),'ok');assert.equal(c.buy('golf','sprauslas'),'have');assert.equal(c.buy('golf','turbo'),'money');
  assert.ok(!c.car('bmw').sprauslas&&c.car('classic')===null&&c.spec('classic')===null);
  assert.ok(peak(c.spec('golf')).ps>peak(golf).ps*1.049&&Math.abs(peak(c.spec('bmw')).ps-peak(bmw).ps)<1e-9);
+});
+test('The straight pipe is for the Golf only, costs once, adds no power and can be swapped for free',()=>{
+ let text=null;const c=career({save:s=>text=s}),{price}=parts.izputejs;c.state.money=price-1;
+ assert.equal(c.buy('golf','izputejs'),'money');c.state.money=price*2;
+ assert.equal(c.buy('bmw','izputejs'),'none');assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(c.car('golf'))&&!piped(null)&&c.state.money===price*2);
+ assert.equal(c.buy('golf','izputejs'),'ok');assert.equal(c.buy('golf','izputejs'),'have');
+ assert.ok(piped(c.car('golf'))&&c.state.money===price&&c.spec('golf')===tuned(golf,stock()),'the engine stays as it was');
+ assert.ok(piped(career({saved:text}).car('golf')),'survives a restart');
+ assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(career({saved:text}).car('golf'))&&career({saved:text}).car('golf').izputejs,'off, but still owned');
+ assert.equal(c.swapPipe('golf'),true);assert.equal(c.state.money,price);
+ assert.ok(!career({saved:'{"cars":{"golf":{"turbo":true}}}'}).car('golf').izputejs,'an older save has none');
+ assert.ok(!career({saved:'{"cars":{"bmw":{"izputejs":true},"golf":{"izputejs":1}}}'}).car('golf').izputejs&&!career({saved:'{"cars":{"bmw":{"izputejs":true}}}'}).car('bmw').izputejs);
 });
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){

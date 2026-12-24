@@ -18,7 +18,7 @@ function test(){
   }
   try{
    const mode=location.hash.slice(1);
-   if(mode!=='karjera')check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
@@ -71,6 +71,15 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      press('KeyO');el('events').children[4].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
+     finish('PASSED');return;
+   }
+   if(mode==='izputejs'){
+     // At the turbo workshop with the Golf and enough money.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs'));
+     press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('500'),'pipe on offer');
+     offer().click();check(saved().money===500&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
+     press('Escape');key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
+     press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');press('KeyO');
      finish('PASSED');return;
    }
    if(mode!=='test')return;
@@ -153,3 +162,8 @@ const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'
  .replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','bmw');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
 if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
+// The same at the turbo workshop, for the straight pipe of the Golf.
+const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
+if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-izputejs.html',career.replace("'priekule.car','bmw'","'priekule.car','golf'").replace('{"money":5000}','{"money":1000}')
+ .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`));

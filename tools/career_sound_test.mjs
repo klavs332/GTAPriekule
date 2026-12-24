@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Sound} from '../src/audio.js';
-import {EngineVoice,workletSource} from '../src/engine-sound.js';
+import {EngineVoice,workletSource,straight} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
+import {golf} from '../src/spec-golf.js';
 let live=[];
 class Param{
  constructor(v=0){this.value=v;this.goal=v;this.calls=[]}
@@ -79,4 +80,16 @@ test('The whistle grows with the tune in both engine players and not for a stock
  // A voice made later still learns the level.
  const ctx=new Ctx(),v=new EngineVoice(ctx,new Node(ctx,'Gain'),bmw),sent=[];v.node={port:{postMessage:m=>sent.push(m)}};v.loud(1.3);v.loud(1.3);assert.deepEqual(sent,[{loud:1.3}]);
  v.node=null;v.mode='done';assert.equal(bmw.sound.turbo.level,.085,'the spec is not changed');
+});
+test('The straight pipe is a second voice of the Golf, heard only while it is fitted',()=>{
+ const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false);
+ const pipe={izputejs:true,klusais:false};
+ s.tune(null);step('golf');assert.deepEqual(on(),['golf']);assert.equal(s.voices.golf.spec,golf,'the stock sound is the old one');
+ s.tune(pipe);step('golf');assert.deepEqual(on(),['golf+']);assert.equal(s.voices['golf+'].spec,straight(golf));
+ s.tune({...pipe,turbo:true});assert.equal(s.voices['golf+'].level,s.loud,'the turbo is heard through it');
+ s.tune({...pipe,klusais:true});step('golf');assert.deepEqual(on(),['golf']);
+ s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw'],'no such voice for the BMW');step('classic');assert.deepEqual(on(),[]);
+ step('golf');assert.deepEqual(on(),['golf+']);assert.equal(Object.keys(s.voices).length,3,'voices are made once');
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+ assert.ok(straight(bmw)===null&&!('straight' in straight(golf).sound)&&straight(golf).sound.pipe.length===golf.sound.pipe.length&&straight(golf).engine===golf.engine);
 });
