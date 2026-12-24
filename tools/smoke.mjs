@@ -61,7 +61,7 @@ function test(){
      for(let i=0;i<3&&!saved().cars.bmw.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.bmw.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
-     run(130);const ps=Number(/\/ (\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-204*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
+     run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-204*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      press('KeyO');check(!el('career').hidden&&el('events').children.length===7&&!el('events').children[0].disabled&&el('events').children[1].disabled,'only the first boss is open');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Eduards'&&text('introSay').length>9,'introduction');
