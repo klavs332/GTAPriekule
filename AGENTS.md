@@ -19,4 +19,5 @@ Claude Code un Codex strādā reizē, serveris tikai izlaiž. Šī pati kārtīb
 - `Priekule.html` ir būves rezultāts. Savā zarā to nekomitē (`git restore Priekule.html`), to uzbūvē un iekomitē tikai pie savienošanas ar `main`.
 - Ar `main` savieno tikai tad, kad lietotājs piekrīt: mapē `priekule` `git merge claude` vai `git merge codex`, tad versija, `node tools/build.mjs`, pārbaudes un komits.
 - Izlaišana no šī datora, mapē `priekule`: `node tools/uz_serveri.mjs --sagatavo` pārbauda serverī, `node tools/uz_serveri.mjs` izlaiž.
-- Izlaid tikai tad, ja lietotājs par šo izmaiņu ir teicis "izlaid". Uz GitHub sūti tikai tad, ja lietotājs to prasa.
+- Izlaid tikai tad, ja lietotājs par šo izmaiņu ir teicis "izlaid". `main` uz GitHub sūti tikai tad, ja lietotājs to prasa.
+- Testi mākonī: `git push github <zars>` palaiž `npm test` un visus pārlūka testus reizē (`.github/workflows/testi.yml`), rezultāts ir github.com/klavs332/GTAPriekule/actions. Darba zarus tam sūtīt drīkst, bet repozitorijs ir publisks. FPS mēra tikai šajā datorā.
