@@ -2,6 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {blocked,closest} from './town.js';
 import {label} from './peers.js';
+import {nightDeclare,nightUniforms} from './night.js';
 import {missions,NEAR} from './missions.js';
 
 /** Gatis with a glass, waiting beside the road at the last errand. */
@@ -46,9 +47,9 @@ export function markers(scene){
  const limit=36,puffs=[],at=new Float32Array(limit*3),data=new Float32Array(limit*2),geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(at,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
- const cloud=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600}},
+ const cloud=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},...nightUniforms},
   vertexShader:'attribute vec2 puff;uniform float scale;varying float a;void main(){a=puff.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(160.,puff.x*scale/-p.z);}',
-  fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.86,.88,.87,a*smoothstep(1.,.1,d));}'}));
+  fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.86,.88,.87)*mix(1.,.35,nightState[0].x),a*smoothstep(1.,.1,d));}'}));
  cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);
  let owed=0;
  /** `i` is the current errand or -1, `act` the icon of what is going on at it. */

@@ -1,6 +1,7 @@
 // Separate treatments for mapped housing estates. No photographs are
 // embedded. Window spacing, apartment details and paint wear are inferred.
 import * as T from 'three';
+import {litWindow,paneNumber} from './night.js';
 import {H} from './height.js';
 
 // OSM way, current street number, storeys, staircases, entrance side
@@ -142,14 +143,16 @@ function finishes(){
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   material.customProgramCacheKey=()=> 'priekule-flats';
   material.onBeforeCompile=s=>{
-    s.vertexShader='attribute float tile; varying float surface;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;');
-    s.fragmentShader='varying float surface;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.vertexShader='attribute float tile; varying float surface; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;pane='+paneNumber+';');
+    s.fragmentShader='varying float surface; flat varying float pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv0=vMapUv*vec2(1.,-1.);
       vec2 ratio=uv0*(240./1024.);
       float slot=floor(surface+.5);
       vec2 origin=vec2(mod(slot,4.),3.-floor(slot/4.));
       vec2 coord=origin*.25+(8.+240.*fract(uv0))/1024.;
-      diffuseColor*=textureGrad(map,coord,clamp(dFdx(ratio),-.007,.007),clamp(dFdy(ratio),-.007,.007));`);
+      diffuseColor*=textureGrad(map,coord,clamp(dFdx(ratio),-.007,.007),clamp(dFdy(ratio),-.007,.007));
+      vec2 glass=abs(fract(uv0)-.5);
+      bool window=slot>3.5&&slot<10.5&&max(glass.x,glass.y)<.45;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
   };
   return material;
 }
@@ -167,8 +170,8 @@ function geometry(){
       const m=255*gain*ao;
       rgb.push(Math.round(c.r*m),Math.round(c.g*m),Math.round(c.b*m));
     }
-    index.push(k,k+1,k+2);
-    if(p.length===4)index.push(k,k+2,k+3);
+    index.push(k+1,k+2,k);
+    if(p.length===4)index.push(k+2,k+3,k);
   }
   function finish(){
     const geo=new T.BufferGeometry();

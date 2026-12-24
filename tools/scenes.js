@@ -3,6 +3,7 @@ import {car,spawn,surface,places,drive,addresses,addressStart} from '../src/town
 import {makeWorld} from '../src/world.js';
 import {azimuth} from '../src/compare.js';
 import {from} from '../src/missions.js';
+import {setHour} from '../src/night.js';
 let world,canvas;
 export async function render(q){
   if(!world){
@@ -10,10 +11,11 @@ export async function render(q){
     world=await makeWorld(canvas);
   }
   const n=(key,fallback)=>q.has(key)?Number(q.get(key)):fallback;
+  setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
-    world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9));
+    world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13));
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
@@ -32,10 +34,13 @@ export async function render(q){
     }
   }
   // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
+  // ahead=12,3 puts an oncoming car there; behind the camera nothing changes.
+  const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking}});
   const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0)};
-  world.draw(0,surface().type,0,0,0,[],task); // the lawns grow once the ground is painted
-  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,[],task);
-  world.draw(t?.001:0,surface().type,0,0,0,[],task);
+  for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task);
+  world.draw(0,surface().type,0,0,0,others,task); // the lawns grow once the ground is painted
+  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task);
+  world.draw(t?.001:0,surface().type,0,0,0,others,task);
   return canvas;
 }
 export {car};

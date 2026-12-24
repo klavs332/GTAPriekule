@@ -12,6 +12,7 @@ const bundle=await build({
     export {parking} from './parking.js';
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
+    export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
@@ -37,7 +38,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -879,4 +880,31 @@ test('Errand places are on open road and can be reached by car',()=>{
     }
   }
   assert.equal(wanted.size,0,'every errand is connected to the start by road');
+});
+
+test('The clock turns day into night and back',()=>{
+  const {sky,setHour,beams,air,nightUniforms}=nightSky,state=nightUniforms.nightState.value;
+  for(const h of [7.5,13,19]){setHour(h);assert.deepEqual([sky.night,sky.warm,sky.ambient],[0,0,1],'day at '+h)}
+  for(const h of [21,23.9,0,5.5]){setHour(h);assert.equal(sky.night,1,'night at '+h);assert.equal(state[2],1,'lamps at '+h)}
+  setHour(20);assert.ok(sky.night>.3&&sky.night<.7&&sky.warm>.8);
+  setHour(-1);assert.equal(sky.hour,23);
+  let last=0;for(let h=19;h<=21;h+=.05){setHour(h);assert.ok(sky.night>=last&&sky.night-last<.05);last=sky.night}
+  const pose={x:1,y:2,z:3,dir:0,pitch:0};
+  setHour(22);beams([pose,{...pose,on:false},pose,pose,pose]);assert.equal(state[1],3);
+  assert.ok(Math.abs(state[14]-.85)<1e-5&&state[18]===-1,'the beam starts at the nose and points ahead');
+  assert.ok(state.every(Number.isFinite)&&!Number.isNaN(state[0]));
+  setHour(13);beams([pose]);assert.equal(state[1],0,'no beams by day');
+});
+test('Street lamps light the road, and a felled one goes out',()=>{
+  const {lampHeads,setHour,tendLamps,lampLight,sky}=nightSky;
+  assert.ok(lampHeads.length>300);
+  for(const l of lampHeads)assert.ok(l.o?.kind==='lamp'&&l.y-H(l.o.x,l.o.z)>4&&Math.hypot(l.x-l.o.x,l.z-l.o.z)<2);
+  assert.equal(tendLamps(),false,'nothing to do by day');
+  setHour(23);assert.equal(tendLamps(),true);assert.equal(tendLamps(),false);
+  const lit=lampHeads.filter(l=>lampLight(l.x,l.z)>.5).length;assert.equal(lit,lampHeads.length);
+  const lone=lampHeads.reduce((best,l)=>{const d=Math.min(...lampHeads.map(o=>o===l?1e9:Math.hypot(o.x-l.x,o.z-l.z)));return d>best[0]?[d,l]:best},[0,null])[1];
+  const before=lampLight(lone.x,lone.z);
+  lone.o.down=true;assert.equal(tendLamps(),true);assert.ok(lampLight(lone.x,lone.z)<before*.3);
+  lone.o.down=false;assert.equal(tendLamps(),true);assert.equal(lampLight(lone.x,lone.z),before);
+  setHour(13);assert.equal(sky.night,0);
 });

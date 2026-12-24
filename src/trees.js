@@ -249,7 +249,7 @@ export function vegetation(scene, trees, trunks) {
       #if NUM_DIR_LIGHTS > 0
       // Sunlight through the leaves when looking towards the sun.
       float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.95,1.05,.42)*(.10+.55*through*through*through)*leaves.g;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.95,1.05,.42)*(.10+.55*through*through*through)*leaves.g*nightState[0].w;
       #endif`)+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));

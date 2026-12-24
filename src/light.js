@@ -5,6 +5,7 @@ import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {air,nightDeclare,nightUniforms,sky as time} from './night.js';
 
 // The town throws its shadow into one large map that is redrawn only after some
 // metres of driving. Cars have a small, sharp map of their own in every frame.
@@ -53,9 +54,9 @@ radiance.flipY=true;
 radiance.wrapS=T.RepeatWrapping;
 radiance.magFilter=radiance.minFilter=T.LinearFilter;
 radiance.needsUpdate=true;
-export const skyShader=`
+export const skyShader=nightDeclare+`
  uniform sampler2D clouds;
- vec3 outdoors(vec3 v) {
+ vec3 daylight(vec3 v) {
    vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+.742, .5+asin(clamp(v.y,-1.,1.))*.31830989);
    vec3 col = texture2D(clouds,skyUV).rgb;
    vec3 mapped = 1.-exp(-max(vec3(.015),col*vec3(3.28,3.54,3.7)-vec3(.195,.14,.08)));
@@ -63,11 +64,23 @@ export const skyShader=`
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
    `:'return mix(vec3(.64,.74,.815),mapped,smoothstep(.002,.19,v.y));'}
+ }
+ vec3 outdoors(vec3 v) {
+   vec3 day=daylight(v);
+   float night=nightState[0].x;
+   if(night<=0.)return day;
+   float rise=smoothstep(.0,.5,v.y),cover=dot(day,vec3(.33));
+   vec3 dark=${winter?'mix(vec3(.060,.068,.088),vec3(.034,.040,.058),rise)*(.8+.3*cover)':'mix(vec3(.014,.021,.042),vec3(.0045,.007,.019),rise)*(.75+.5*cover)'};
+   vec3 col=mix(day,dark,night);
+   // Sunrise and sunset stay low, strongest on one side.
+   float side=.55+.45*dot(normalize(v.xz+vec2(1e-4)),vec2(-.9,.43));
+   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.35':'.55'}*(1.-smoothstep(.0,.13,v.y)));
+   return mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.3':'.6'}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
  }`;
 export function lights(scene,renderer){
- const air=winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(air);scene.fog=new T.Fog(air,light?35:winter?40:68,light?235:winter?345:424);
- scene.add(winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xd3e4ff,0xc9bda6,1.75));
+ const haze=winter?0xe4eaf0:0xd2dfe9;
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,light?235:winter?345:424);
+ const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xd3e4ff,0xc9bda6,1.75);scene.add(dome);
  const sun=new T.DirectionalLight(winter?0xffefdc:0xffeccb,winter?1.2:2.85),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
@@ -82,19 +95,46 @@ export function lights(scene,renderer){
  sun.shadow.autoUpdate=false;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const sky=new T.Mesh(new T.SphereGeometry(575,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:radiance}},
+ side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:radiance},...nightUniforms},
  vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:skyShader+`varying vec3 dir;
  void main(){
-   gl_FragColor=linearToOutputTexel(vec4(outdoors(normalize(dir)),1.));
+   vec3 v=normalize(dir),col=outdoors(v);
+   if(nightState[2].z>0.&&v.y>.02){
+    // Stars on a cube grid, and the moon where the sun stood.
+    vec3 a=abs(v),c=v/max(a.x,max(a.y,a.z))*${light?'46.':'64.'},cell=floor(c),q=fract(c)-.5;
+    vec3 h=fract(sin(vec3(dot(cell,vec3(127.1,311.7,74.7)),dot(cell,vec3(269.5,183.3,246.1)),dot(cell,vec3(113.5,271.9,124.6))))*43758.5453);
+    float star=step(.80,h.x)*(1.-smoothstep(.03,.10+.05*h.z,length(q-(h-.5)*.6)));
+    col+=star*(.10+.75*h.y*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z;
+    float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
+    vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
+    float seas=.82+.18*sin(face.x*2.3+1.)*sin(face.y*2.9+sin(face.x*3.));
+    col=mix(col,vec3(.92,.93,.88)*seas,(1.-smoothstep(.0215,.0235,moon))*nightState[2].z);
+    col+=vec3(.10,.13,.19)*exp(-moon*9.)*nightState[2].z;
+   }
+   gl_FragColor=linearToOutputTexel(vec4(col,1.));
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
  // Move the large map in whole texels so that its edges do not crawl.
  const way=new T.Vector3(71,86,-90).normalize(),side=new T.Vector3(0,1,0).cross(way).normalize(),up=way.clone().cross(side);
  const spot=new T.Vector3(),texel=2*reach/size;
- let X=Infinity,Z=Infinity,stirred=0;
+let X=Infinity,Z=Infinity,stirred=0,seen=0;
+ // The same two lights turn into sunset and moonlight. Their direction stays, so
+ // the big shadow map never has to be redrawn for the clock.
+ const day=[[sun,sun.color.clone(),sun.intensity],[dome,dome.color.clone(),dome.intensity]],earth=dome.groundColor.clone();
+ const moon=new T.Color(0x9db9ff),low=new T.Color(0xff9a52),soil=new T.Color(0x56607a);
+ function daylight(){
+   seen=time.version;const {night,warm}=time;
+   air(scene.fog.color);scene.background.copy(scene.fog.color);
+   for(const [lamp,color,level] of day){
+     lamp.color.copy(color).lerp(moon,night).lerp(low,warm*(lamp===sun?.8:.28));
+     lamp.intensity=level+((lamp===sun?winter?.20:.26:winter?.34:.20)-level)*night;
+   }
+   dome.groundColor.copy(earth).lerp(soil,night);
+ }
  return (x,z)=>{
+   if(seen!==time.version)daylight();
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount();
    near.position.set(x+71,y+86,z-90);near.target.position.set(x,y,z);

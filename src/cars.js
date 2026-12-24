@@ -590,7 +590,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView}){
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
-  lights.value.set(braking?1.15:.22,headlights);
+  lights.value.set(braking?1.15:headlights>1?.42:.22,headlights);
   if(!dash)return;
   const kmh=Math.abs(speed)*3.6,shown=kmh+Math.abs(wheelspin)*3.6;
   const reduction=shown<38?138:shown<70?80:shown<105?56:shown<142?41:32;
