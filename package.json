@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "bmw": "node tools/showroom.mjs",
-    "test": "node tools/test.mjs && node tools/quality_test.mjs && node tools/device_test.mjs && node tools/career_test.mjs && node tools/career_sound_test.mjs && node tools/ghost_test.mjs && node tools/police_test.mjs && node tools/gamepad_test.mjs",
+    "test": "node tools/test.mjs && node tools/quality_test.mjs && node tools/device_test.mjs && node tools/career_test.mjs && node tools/career_sound_test.mjs && node tools/ghost_test.mjs && node tools/police_test.mjs && node tools/gamepad_test.mjs && node tools/guide_test.mjs",
     "test:server": "node tools/server_test.mjs",
     "start": "node server/server.mjs"
   },

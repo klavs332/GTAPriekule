@@ -4,6 +4,7 @@
 //   node tools/fps.mjs telefons videjs     the same with the graphics of an ordinary Android phone
 //   node tools/fps.mjs dators ziema        a query for the page may follow
 // PROFILE=1 also lists the functions that take the most time while driving. SECONDS sets the length of the drive.
+// RACE=1 drives the same way as a time trial, with the arrows on the road.
 // It measures the sources of the current folder, so another checkout can be compared with the same script.
 // Headless Chrome itself shows about 56 frames a second here, even of an empty page, so 56 is full speed.
 // The graphics card is that of this computer, also for the phone.
@@ -18,13 +19,13 @@ const phone=process.argv[2]==='telefons',query=[phone&&!/videjs|pilns/.test(proc
 const {wallImages}=await import(pathToFileURL(path.resolve('tools/wall-images.mjs')));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // The car follows the race route by the clock, so every version sees the same streets.
-const pilot=`;{let from=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
+const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
  window.__pilot=now=>{if(!window.__go)return;from||=now;const at=(now-from)/1000*14%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
   car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=14}}`;
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
   plugins:[{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
-    return {contents:"import {route} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark)+pilot,loader:'js'}})}]});
+    return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark)+pilot,loader:'js'}})}]});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(q.url.startsWith('/page')?html:'')});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-fps-'));
@@ -48,7 +49,7 @@ const load=(Date.now()-t0)/1000;await sleep(300);
 const freeze=await js('Math.max(0,...__long)');
 console.log(`${phone?'telefons':'dators'} ${query}  ielāde ${load.toFixed(1)} s, garākais sastingums ${(freeze/1000).toFixed(1)} s`);
 if(process.env.PROFILE){await c('Profiler.enable');await c('Profiler.setSamplingInterval',{interval:500});await c('Profiler.start')}
-const r=await js(`new Promise(done=>{window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();
+const r=await js(`new Promise(done=>{window.__go=true;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();${process.env.RACE?"dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}));":''}
  const t=[],size=[],scene=document.getElementById('scene');const f=now=>{t.push(now);size[Math.floor((now-t[0])/1000)]=scene.width;if(now-t[0]<${seconds*1000})requestAnimationFrame(f);else{const c=document.getElementById('scene');done({t,size,w:c.width,h:c.height,paused:!document.getElementById('overlay').hidden})}};requestAnimationFrame(f)})`);
 const show=(name,t)=>{const d=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),all=d.reduce((a,b)=>a+b,0);
  console.log(`  ${name}: ${(d.length/all*1000).toFixed(0)} FPS, lēnākais 1 % ${(1000/d[Math.floor(d.length*.99)]).toFixed(0)} FPS, kadri virs 20 ms ${(100*d.filter(x=>x>20).length/d.length).toFixed(0)} %, ilgākais ${d.at(-1).toFixed(0)} ms`)};
