@@ -93,6 +93,12 @@ Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi 
 
 **Spēks stūrē** (force feedback) strādā Chrome un Edge pārlūkā datorā, caur WebHID. Tajā pašā panelī spied **Ieslēgt spēku**, izvēlies stūri un atlaid to: tā nedaudz pakustas, lai spēle zinātu, uz kuru pusi stumt. Stūre velk taisni, kļūst viegla, kad priekšējās riepas slīd, kratās ārpus asfalta un rauj triecienā. Der stūres ar USB standarta spēku (PID), arī MOZA. Pauzē, citā logā un pēc 2 sekundēm bez ziņas no spēles spēks pazūd. Spēka protokols ir `src/ffb.js`, sajūta `src/feel.js`. Ar īstu stūri tas vēl nav pārbaudīts.
 
+Spēku saņem stūres ar USB standarta spēku (PID), piemēram, MOZA, un Logitech G25, G27, G29, Driving Force GT un Driving Force Pro (tās pašas komandas kā Linux draiverī hid-lg4ff). Logitech G920 un G923, Thrustmaster un Fanatec izmanto slēgtus protokolus, tāpēc tām darbojas tikai stūrēšana un pedāļi. Firefox, Safari un telefoni WebHID neatbalsta.
+
+**ABS** ir visiem auto. `src/dynamics.js` katrai asij atlaiž bremžu spiedienu, kad ritenis atpaliek vairāk, nekā riepa spēj izmantot, un līkumā atstāj saķeri stūrēšanai. Rokasbremze aizmugures riteņus joprojām bloķē. Kad ABS strādā, zem ātruma iedegas uzraksts.
+
+**Trases līnija** maina krāsu pēc ātruma: zaļa nozīmē brauc, dzeltena gatavojies, sarkana bremzē. Robežas katram metram aprēķina `paces()` failā `src/guide.js` no līkumiem, seguma, slīpuma un auto bremzēm.
+
 **Manuālā pārnesumkārba** strādā arī ar taustiņiem un pulti. To ieslēdz ar **Y** vai pauzes izvēlnē: **Q** vai RB (R1) ir augstāk, **Z** vai LB (L1) zemāk, zem pirmā ir N un R. Bremze tad tikai bremzē. Sajūga pedālis nav obligāts, bez tā sajūgu spēle spiež pati, un motors nenoslāpst. Ja pārnesums ātrumam neder, sajūgs paliek vaļā. Sarkanajam auto ir tikai automātiskā.
 
 Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.

@@ -3,7 +3,7 @@ import {MOST} from './ffb.js';
 const $=id=>document.getElementById(id);
 const says={none:'Spēku stūrē var dot tikai Chrome un Edge pārlūkā datorā.',off:'Stūre pretosies līkumos, kļūs viegla, kad riepas slīd, un kratīsies uz grants. Atlaid stūri: ieslēdzot tā nedaudz pakustēsies.',
  busy:'Atlaid stūri, tā tūlīt pakustēsies…',on:'Ieslēgts.',wheel:'Vispirms iestati stūri: spied “Iestatīt visu pēc kārtas” un pagriez to.',
- unsupported:'Šī stūre pārlūkam spēku neatbalsta.',still:'Stūre nepakustējās. Atlaid to pavisam, pārbaudi, vai tai ir strāva, un mēģini vēlreiz.',
+ unsupported:'Šī stūre pārlūkam spēku neatbalsta. Strādā MOZA un citas stūres ar USB standarta spēku un Logitech G25, G27, G29, Driving Force GT. Logitech G920 un G923, Thrustmaster un Fanatec spēku dod tikai caur savu draiveri, tāpēc tām darbojas tikai stūrēšana un pedāļi.',still:'Stūre nepakustējās. Atlaid to pavisam, pārbaudi, vai tai ir strāva, un mēģini vēlreiz.',
  failed:'Neizdevās. Aizver citas spēles, atvieno un pievieno stūri un mēģini vēlreiz.'};
 const order=['steer','gas','brake','clutch','up','down','g1','g2','g3','g4','g5','g6','g7','r','hand'];
 /** `ready` is called when the parts have been shown one after another. */
@@ -32,7 +32,7 @@ export function wheelSetup(wheel,ready,force){
  }
  function feelIt(){
   const s=force.state,on=s==='on';
-  $('forceSay').textContent=says[s];$('forceRow').hidden=!on;$('forceGo').hidden=s==='none';$('forceGo').disabled=s==='busy';
+  $('forceSay').textContent=(s==='unsupported'&&force.model?force.model+'. ':'')+says[s];$('forceRow').hidden=!on;$('forceGo').hidden=s==='none';$('forceGo').disabled=s==='busy';
   $('forceGo').textContent=on?'Izslēgt':'Ieslēgt spēku';
   const v=Math.round(force.strength/MOST*20)*5;$('forceLevel').value=v;$('forceShown').textContent=v+' %';
  }

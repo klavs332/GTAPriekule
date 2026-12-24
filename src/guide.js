@@ -3,6 +3,10 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
 import {racingLine} from './rivals.js';
+import {surface} from './town.js';
+import {winter} from './season.js';
+import {gripOf} from './dynamics.js';
+import {specs} from './specs.js';
 const STEP=2,HALF=.75,ACROSS=3;
 /** Metres of road that carry arrows: a little more at speed. */
 export const reach=speed=>115+Math.min(45,Math.abs(speed))*1.9;
@@ -73,27 +77,65 @@ export function ribbon(path){
  return {pos,along,index};
 }
 
+const G=9.81,TOP=99;
+/** The ground under every metre of the path; the same for every car. */
+const grounds=new WeakMap();
+function groundOf(path){
+ if(!grounds.has(path)){
+  const height=roadHeight();
+  grounds.set(path,path.map(([x,z],i)=>{
+   const a=path[Math.max(0,i-4)],b=path[Math.min(path.length-1,i+4)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+   // How sharply the line turns, over some ten metres so that small kinks of the survey do not count.
+   const p=path[Math.max(0,i-5)],q=path[Math.min(path.length-1,i+5)],u=[x-p[0],z-p[1]],v=[q[0]-x,q[1]-z],l=Math.hypot(...u)+Math.hypot(...v);
+   const turn=l>6?Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1])):0;
+   return {type:surface({x,z}).type,climb:(height(b[0],b[1])-height(a[0],a[1]))/d,bend:turn/Math.max(1,l/2)};
+  }));
+ }
+ return grounds.get(path);
+}
+/**
+ * For every metre of the path two speeds in m/s, [prepare, brake]: up to the first the car may simply
+ * carry on, above the second it has to be on the brakes already to make the bends that follow.
+ */
+export function paces(path,spec=specs.bmw,snow=winter,ground=groundOf(path)){
+ const n=path.length,out=new Float32Array(n*2);
+ // The share of the grip in bends and under braking. A second of reaction makes up most of the difference.
+ for(const [k,corner,slow] of [[0,.80,.46],[1,.92,.80]]){
+  let next=TOP;
+  for(let i=n-1;i>=0;i--){
+   const {type,climb,bend}=ground[i],mu=spec.tyre.grip*gripOf(type,snow),far=i<n-1?Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]):0;
+   const used=Math.min(.9,next*next*bend/(mu*G)),brake=Math.min(mu*G,spec.brakes.force/spec.mass.kg)*slow*Math.sqrt(1-used*used)+G*climb;
+   next=Math.min(TOP,Math.sqrt(corner*mu*G/Math.max(bend,1e-4)),Math.sqrt(next*next+2*Math.max(.3,brake)*far));
+   out[i*2+k]=next;
+  }
+ }
+ return out;
+}
+
 export function guide(scene){
- const view={value:new T.Vector2(0,100)};
- const material=new T.MeshBasicMaterial({color:0x16e06a,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
- material.defines={GLOW:1};material.customProgramCacheKey=()=>'guide';
+ const view={value:new T.Vector2(0,100)},speed={value:0};
+ const material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
+ material.defines={GLOW:1};material.customProgramCacheKey=()=>'guide-pace';
  material.onBeforeCompile=s=>{
-  s.uniforms.view=view;
-  s.vertexShader='attribute vec2 along;varying vec2 way;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n way=along;');
-  s.fragmentShader='uniform vec2 view;varying vec2 way;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.uniforms.view=view;s.uniforms.speed=speed;
+  s.vertexShader='attribute vec2 along;attribute vec2 pace;varying vec2 way,limit;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n way=along;limit=pace;');
+  s.fragmentShader='uniform vec2 view;uniform float speed;varying vec2 way,limit;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    float side=abs(way.y),ahead=way.x-view.x;
    // Arrows every five metres. Far away they melt into the band instead of flickering.
    float p=way.x+side*1.1,blur=fwidth(p),phase=abs(fract(p/5.)-.5)*5.;
    float arrow=mix(1.-smoothstep(.62-blur*.5,.62+blur*.5,phase),.62,smoothstep(1.2,3.5,blur));
    float rim=1.-smoothstep(1.-max(.06,fwidth(way.y)*1.5),1.,side);
    float shown=smoothstep(2.5,8.,ahead)*(1.-smoothstep(view.y*.7,view.y,ahead));
-   diffuseColor.rgb*=mix(.62,1.,arrow)*mix(1.,.86,nightState[0].x);
+   // Green: carry on. Yellow: get ready. Red: too fast to be here, brake.
+   vec3 pace=mix(vec3(.008,.745,.144),vec3(1.,.60,.0),smoothstep(limit.x-.6,limit.x+.6,speed));
+   pace=mix(pace,vec3(.94,.018,.012),smoothstep(limit.y-.5,limit.y+.5,speed));
+   diffuseColor.rgb*=pace*mix(.62,1.,arrow)*mix(1.,.86,nightState[0].x);
    diffuseColor.a=rim*shown*mix(.32,.90,arrow);`);
  };
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
- mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));mesh.geometry.setAttribute('along',new T.BufferAttribute(new Float32Array(6),2));
+ mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));mesh.geometry.setAttribute('along',new T.BufferAttribute(new Float32Array(6),2));mesh.geometry.setAttribute('pace',new T.BufferAttribute(new Float32Array(6),2));
  mesh.frustumCulled=false;mesh.renderOrder=1;mesh.visible=false;mesh.name='guide';scene.add(mesh);
- let shown=null,drawn=false;
+ let shown=null,drawn=false,tyres=null;
  /** `course`: {path,from,to}, the car is somewhere between those metres. Null hides the arrows. */
  return {update(course,car){
   // The very first frame, still behind the loading screen, draws an empty triangle: the
@@ -101,10 +143,18 @@ export function guide(scene){
   mesh.visible=!!course||!drawn;drawn=true;if(!course)return;
   const {path}=course;
   if(path!==shown){
-   shown=path;mesh.geometry.dispose();
+   shown=path;tyres=null;mesh.geometry.dispose();
    const {pos,along,index}=ribbon(path),geo=mesh.geometry=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('along',new T.BufferAttribute(along,2));geo.setIndex(index);
   }
+  // Another car stops and corners differently. The colours themselves are worked out on the graphics card.
+  const spec=car.spec||specs[car.kind]||specs.bmw;
+  if(spec!==tyres){
+   tyres=spec;const own=paces(path,spec),pace=new Float32Array(path.length*ACROSS*2);
+   for(let i=0;i<path.length;i++)for(let j=0;j<ACROSS;j++)pace.set([own[i*2],own[i*2+1]],(i*ACROSS+j)*2);
+   mesh.geometry.setAttribute('pace',new T.BufferAttribute(pace,2));
+  }
+  speed.value=Math.max(0,car.speed);
   const at=progress(path,car.x,car.z,course.from,course.to),far=reach(car.speed);
   view.value.set(at,far);
   // Only the visible stretch goes to the graphics card.

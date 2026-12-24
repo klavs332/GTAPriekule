@@ -42,6 +42,8 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
   if(spec.rear)capR=left;else capF=left;
   c.spin+=((asked>1?Math.sign(drive)*Math.min(9,(asked-1)*4.5):0)-c.spin)*(1-Math.exp(-dt*5));
  }else c.spin*=Math.exp(-dt*8);
+ // Locked wheels cannot happen here: the brakes take .8 of the grip and leave the rest for steering, as ABS does.
+ c.abs=c.braking&&!input.hand&&v>1.5&&(input.forward||input.back)>.6;
  const roll=v>.02?1/v:0;
  if(input.hand){ // locked rear wheels drag against the direction of travel
   const lockForce=mu*nr*.92*Math.min(1,v/1.2);

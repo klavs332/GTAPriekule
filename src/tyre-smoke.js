@@ -12,7 +12,7 @@ const NEAR=120,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export function rubbing(c,drive='rear'){
  const v=Math.abs(c.speed),angle=Math.abs(Math.sin(c.slip||0)),side=angle>.12?v*(angle-.06):0;
  const spin=c.gas?Math.abs(c.spin||0):0,smoke=rub=>clamp((rub-1.6)/7);
- const driven=Math.hypot(side,spin),rear=c.locked||c.hand?v:drive==='front'?side:driven;
+ const driven=Math.hypot(side,spin),rear=c.locked||c.hand?v:drive==='front'?Math.hypot(side,c.gas?c.spinRear||0:0):driven;
  return [smoke(drive==='front'?driven*.8:side*.45),smoke(rear)];
 }
 /** White smoke from the tyres of every car near the camera, in one point cloud. */
