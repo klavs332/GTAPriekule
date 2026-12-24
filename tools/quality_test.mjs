@@ -28,3 +28,7 @@ test('no sharpness is given away when only a little is missing and pixels do not
 test('starts from what suited the device last time and still recovers',()=>{
  assert.equal(pictureQuality(.55,.7).value,.7);for(const odd of [0,.2,3,NaN,undefined])assert.equal(pictureQuality(.55,odd).value,1);
  const q=pictureQuality(.55,.7);play(q,pixels(.006),90);assert.equal(q.value,1)});
+const phone=known=>pictureQuality(.75,known,44);
+test('a phone with 45 frames keeps the full picture',()=>{const q=phone();assert.equal(play(q,pixels(.018),120).changes,0);assert.equal(q.value,1)});
+test('a slow phone never goes below three quarters',()=>{const q=phone();let low=1;for(let i=0;i<4000;i++){q.frame(pixels(.05)(q.value));low=Math.min(low,q.value)}assert.ok(low>=.75&&low<.8,'lowest '+low)});
+test('a phone gets the sharp picture back at 45 frames',()=>{const q=phone(.75);play(q,pixels(.018),120);assert.equal(q.value,1)});

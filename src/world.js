@@ -132,8 +132,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- let known;try{known=Number(localStorage.getItem('priekule.kvalitate'))||1}catch{}
- const quality=pictureQuality(light?.5:.55,known);
+ // Phones have a name of their own: what 1.9 remembered there was far too coarse.
+ const memory=light?'priekule.asums':'priekule.kvalitate';
+ let known;try{known=Number(localStorage.getItem(memory))||1}catch{}
+ const quality=light?pictureQuality(.75,known,44):pictureQuality(.55,known);
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
@@ -187,7 +189,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
    resize();land.grass(quality.value>.75);
-   try{localStorage.setItem('priekule.kvalitate',quality.value.toFixed(2))}catch{}
+   try{localStorage.setItem(memory,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
