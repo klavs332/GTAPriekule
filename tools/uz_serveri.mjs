@@ -1,8 +1,9 @@
 // Aizsūta pārbaudītu main uz serveri un tur to izlaiž. Darbojas arī Windows.
-//   node tools/uz_serveri.mjs --sagatavo   serveris pārbauda un uzbūvē, bet neizlaiž
+//   node tools/uz_serveri.mjs --sagatavo   pārbauda, serveris uzbūvē un pamatīgi saspiež, bet neizlaiž. Pēc tam izlaišana ir ātra
 //   node tools/uz_serveri.mjs              izlaiž dzīvajā spēlē
 // Servera adrese un mape nāk no git remote "origin".
-import {execFileSync,spawnSync} from 'node:child_process';
+import {execFileSync,spawn,spawnSync} from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -34,13 +35,32 @@ const commit=git('rev-parse','HEAD');
 if(!run('git',['fetch','--quiet','origin','main']))stop('Neizdevās sasniegt serveri. Nekas nav nosūtīts.');
 if(!run('git',['merge-base','--is-ancestor','FETCH_HEAD',commit]))stop('Servera main ir komiti, kuru te nav. Vispirms: git pull origin main');
 
-// Windows npm ir .cmd fails, to var palaist tikai caur čaulu.
-if(!run('npm test',[],{shell:true}))stop('Testi neizgāja. Nekas nav nosūtīts.');
-
-// Sūta tieši pārbaudīto komitu, arī ja main pa to laiku mainījies.
-if(!run('git',['push','origin',commit+':refs/heads/gatavs']))stop('Zars gatavs nav nosūtīts. Ja serverī tas ir aizgājis citā virzienā, noskaidro kāpēc un neizmanto --force.');
-
+// Testi te un būve serverī notiek reizē. Izlaiž tikai tad, ja abi izdevušies.
+const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0).padStart(4)+' s  ';
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
-const command='cd '+quote(to.dir)+' && node tools/izlaist.mjs gatavs'+(only?' --sagatavo':'');
-if(!run('ssh',[...(to.port?['-p',to.port]:[]),to.host,command]))stop('Serverī neizdevās, skaties ziņas augstāk.');
-console.log(only?'Sagatavots, nav izlaists.':'Izlaists: '+commit.slice(0,7)+'.');
+const ssh=line=>[...(to.port?['-p',to.port]:[]),to.host,line];
+// Skriptu ņem no tā paša komita: servera mapē var būt atvērts sens zars.
+const command=(...o)=>'cd '+quote(to.dir)+' && { [ -e .work/izlaide/.git ] || git worktree add -q --detach .work/izlaide gatavs; } && git -C .work/izlaide checkout -q --force --detach gatavs && node .work/izlaide/tools/izlaist.mjs gatavs '+o.join(' ');
+const during=(name,cmd,args)=>new Promise(done=>{
+  const child=spawn(cmd,args,{cwd:root,stdio:['ignore','pipe','pipe']});let out='';
+  child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);child.on('error',e=>out+=e);
+  child.on('close',code=>{console.log(secs()+name+(code?': NEIZDEVĀS':': labi')+'\n'+out.trimEnd());done(code===0)});
+});
+// Komits, kuram testi šajā mapē jau izgājuši, otrreiz nav jātestē.
+const note=path.join(root,'.work/parbaudits');let passed='';try{passed=fs.readFileSync(note,'utf8')}catch{}
+async function test(){
+  if(passed===commit){console.log(secs()+'testi šim komitam jau izgāja');return true}
+  if(!await during('testi',process.execPath,['tools/testi.mjs']))return false;
+  fs.mkdirSync(path.dirname(note),{recursive:true});fs.writeFileSync(note,commit);return true;
+}
+async function prepare(){
+  // Sūta tieši šo komitu, arī ja main pa to laiku mainījies.
+  if(!run('git',['push','--quiet','origin',commit+':refs/heads/gatavs']))stop('Zars gatavs nav nosūtīts. Ja serverī tas ir aizgājis citā virzienā, noskaidro kāpēc un neizmanto --force.');
+  return during('serveris','ssh',ssh(command('--sagatavo','--parbaudits',...(only?[]:['--atri']))));
+}
+const [prepared,good]=await Promise.all([prepare(),test()]);
+if(!good)stop('Testi neizgāja. Dzīvā spēle nav mainīta.');
+if(!prepared)stop('Serverī neizdevās. Dzīvā spēle nav mainīta.');
+if(only){console.log(secs()+'Sagatavots, nav izlaists.');process.exit()}
+if(!run('ssh',ssh(command('--parbaudits','--atri'))))stop('Serverī neizdevās, skaties ziņas augstāk.');
+console.log(secs()+'Izlaists: '+commit.slice(0,7)+'.');
