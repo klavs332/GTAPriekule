@@ -178,13 +178,13 @@ export function careerMode(host){
   s.money-=DYNO;life.store();sound.cash();
   // Onto the rollers, whichever way the car was parked.
   Object.assign(car,{x:shop.x,z:shop.z,dir:shop.dir,speed:0,slip:0,steer:0,turn:0,gas:0,braking:false});world.reset(false);
-  test=dyno(life.spec(car.kind));test.before=own().run;$('dynoChange').hidden=true;said=0;world.dyno?.(true,0);panel('');
+  test=dyno(life.spec(car.kind));test.before=own().run;$('dynoChange').hidden=true;said=0;world.services.setDyno(true,0);panel('');
   $('dyno').hidden=false;$('dynoSay').textContent='';$('dynoClose').textContent='Pārtraukt';
  }
  function endTest(){
   if(!test)return false;
   if(test.phase!=='done')car.phys=null;
-  test=null;sound.rollers(null);car.engine=null;car.phys=null;car.spin=0;$('dyno').hidden=true;world.dyno?.(false,0);return true;
+  test=null;sound.rollers(null);car.engine=null;car.phys=null;car.spin=0;$('dyno').hidden=true;world.services.setDyno(false);return true;
  }
  function graph(){
   const c=$('dynoGraph'),g=c.getContext('2d'),W=c.width,H=c.height,L=66,R=W-66,B=H-46,T=44,old=test.before,E=life.spec(car.kind).engine,p=peak(life.spec(car.kind));
@@ -264,6 +264,10 @@ export function careerMode(host){
   get parked(){return !!test},
   /** Held on the brakes, as on the starting grid. */
   get held(){return race?.state==='countdown'},
+  /** Gatis is out: he is the one racing. */
+  get away(){return event?.id==='gatis'},
+  /** The workshop at the car, whose ring is lit. */
+  get shop(){return shop?.id||''},
   get gate(){return race?.gate||null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
@@ -295,7 +299,7 @@ export function careerMode(host){
   },
   /** Everything on the screen that changes while driving. */
   paint(dt){
-   sound.countdown(race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test)sound.rollers(car.spin);
+   sound.countdown(race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
    sound.siren(patrol.siren);
    paintPolice();
    if(busted){busted=false;stop();return panel('results')}

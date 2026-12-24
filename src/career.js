@@ -1,11 +1,12 @@
 import {clamp} from './height.js';
+import {fuelPrice} from './places.js';
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 import {parts,remap,stock,tanks,tuned,burn} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
 const specs={bmw,golf};
-export const START=250,DIESEL=1.65,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
+export const START=250,DIESEL=fuelPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const DAY=1440; // seconds of driving in one day of the game
 /**
  * The bosses come in this order, each opened by the one before. Night races run only in

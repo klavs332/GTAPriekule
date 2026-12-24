@@ -3,6 +3,7 @@ import {H} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {winter} from './season.js';
+import {shops as lots} from './places.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -32,6 +33,7 @@ function clearance(town,excluded){
     chain(p,w/2+margin);
   }
   for(const p of town.fences)chain(p,4);
+  for(const {x,z} of lots)line([x,z],[x,z],19);
   for(const a of town.frontPaths)chain(a.p,a.w*.5+.66);
   for(const [,p] of town.streetYards.fences)chain(p,3);
   // Don't infer another picket fence through a measured row of shrubs.
