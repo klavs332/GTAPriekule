@@ -607,9 +607,24 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220}={}) {
 }
 
 /** Darkness under the car: nearly black between the sills, gone a hand's width outside them. */
-export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9) {
-  const edge=.34,w=2*(half+edge),l=rear-front+2*edge,m=64,n=128,data=new Uint8Array(m*n*4);
+export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9,model) {
+  const edge=model?.57:.34,w=2*(half+edge),l=rear-front+2*edge,m=model?128:64,n=m*2,data=new Uint8Array(m*n*4);
   for(let j=0;j<n;j++)for(let i=0;i<m;i++){
+    if(model){
+      // Body penumbra, the low sill and the four tyre contacts share one draw.
+      // The plane's V axis points towards the nose once it lies on the road.
+      const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
+      const gap=Math.min(v-front,rear-v);
+      const rim=Math.hypot(Math.max(0,u-half+.32),Math.max(0,.39-gap));
+      const body=1-T.MathUtils.smoothstep(rim,.12,.87);
+      const sill=1-T.MathUtils.smoothstep(rim,.18,.49);
+      const dx=Math.abs(u-model.track),dz=Math.min(Math.abs(v-model.axles[0]),Math.abs(v-model.axles[1]));
+      const patch=1-T.MathUtils.smoothstep(Math.hypot(dx,dz*.65),.092,.21);
+      const tyre=1-T.MathUtils.smoothstep(Math.hypot(dx,dz*.74),.08,.38);
+      const alpha=1-(1-.58*body-.28*sill)*(1-.69*tyre)*(1-.98*patch);
+      data.set([4,5,8,Math.round(255*alpha)],(j*m+i)*4);
+      continue;
+    }
     const x=Math.max(0,Math.abs((i+.5)/m-.5)*w-half+.26),z=Math.max(0,Math.abs((j+.5)/n-.5)*l-l/2+edge+.30);
     const t=Math.max(0,1-Math.hypot(x,z)/.6);
     data.set([9,8,12,205*t*t*(3-2*t)],(j*m+i)*4);
@@ -618,7 +633,7 @@ export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9) {
   map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
-  plane.rotation.x=-pi/2;plane.position.set(0,.024,(front+rear)/2);
+  plane.rotation.x=-pi/2;plane.position.set(0,model?.012:.024,(front+rear)/2);
   parent.add(plane);
 }
 

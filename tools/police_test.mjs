@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount} from './impacts.js'`},
- bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary'}});
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv[2]==='show';
 // The shortest way between hand-picked corners of the town, a point every two metres.

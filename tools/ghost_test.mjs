@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './ghost.js';export * from './chatter.js';export {haunt} from './peers.js'`},
- bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary'}});
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {ghosts,ghostKey,pack,unpack,gapText,STEP,LIMIT,chatter,lines,locals,voice,haunt}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const store=()=>{const m=new Map();return {m,read:k=>m.get(k)??null,save:(k,v)=>m.set(k,v)}};
 // A straight run south to north; dir passes through the seam at pi.

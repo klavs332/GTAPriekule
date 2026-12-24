@@ -5,6 +5,7 @@ import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {texturesReady} from './imported.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {peers} from './peers.js';
@@ -53,7 +54,7 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas){
+export async function makeWorld(canvas,previewPaint){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -81,13 +82,40 @@ export async function makeWorld(canvas){
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
+  if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
  }
  let mirrorTime=Infinity;
  setCar(car.kind);
+ await texturesReady(car.kind);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
+ let inspecting=false,zoom=1;
+ // Capture the neighbourhood once when parked, reusing the normal shadow
+ // maps. Driving, remote cars and light mode use just the shared panorama.
+ let neighbourhood;
+ function reflectStreet(){
+  const {street}=auto;
+  if(!street||street.useTownView.value)return;
+  if(!neighbourhood){
+   const cube=new T.WebGLCubeRenderTarget(192,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+   neighbourhood=new T.CubeCamera(.32,695,cube);
+  }
+  neighbourhood.position.copy(body.position);
+  neighbourhood.position.y+=1.04;
+  const wasUpdating=renderer.shadowMap.autoUpdate;
+  try{
+   body.visible=false;
+   renderer.shadowMap.autoUpdate=false;
+   neighbourhood.update(renderer,scene);
+   street.townView.value=neighbourhood.renderTarget.texture;
+   street.useTownView.value=true;
+  }finally{
+   renderer.shadowMap.autoUpdate=wasUpdating;
+   body.visible=true;
+  }
+ }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0,quality=1,held=0,frames=0,totalFrameTime=0;
  const cockpit=()=>mode===1;
@@ -104,6 +132,8 @@ export async function makeWorld(canvas){
  }
  resize();
  function reset(start=false){
+  inspecting=false;
+  if(auto.street)auto.street.useTownView.value=false;
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
   yaw=car.dir+(start?.43:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
@@ -114,10 +144,24 @@ export async function makeWorld(canvas){
  };
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
-  orbit=clamp(drag.h+(drag.x-e.clientX)*.0065,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
+  const spin=drag.h+(drag.x-e.clientX)*.0065;
+  orbit=inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
   lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
  };
  canvas.onlostpointercapture=()=>drag=null;
+ canvas.onwheel=e=>{
+  if(!inspecting||e.ctrlKey)return;
+  e.preventDefault();
+  zoom=clamp(zoom*Math.exp(-e.deltaY*(e.deltaMode?.04:.001)),.72,2.4);
+ };
+ function inspect(){
+  if(Math.abs(car.speed)>.15)return 'Vispirms apstājies';
+  const enter=!inspecting;
+  mode=0;reset();
+  if(!enter)return 'Skats aiz auto';
+  inspecting=true;orbit=-.8;zoom=1;
+  return 'Velc, lai apskatītu auto. Tuvini ar peles ritenīti.';
+ }
  function cycle(){
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
@@ -158,7 +202,8 @@ export async function makeWorld(canvas){
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
-  if(!drag){
+  if(inspecting&&v>.15)reset();
+  if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
   }
@@ -171,7 +216,18 @@ export async function makeWorld(canvas){
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
-  if(cockpit()){
+  if(inspecting){
+    // Keep an orbit angle when the pointer is released. Use focal length for
+    // zoom so close-ups never push the camera inside a fender.
+    const angle=dir+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
+    const elevation=.075+lift,goal=6.9*Math.cos(elevation);
+    let d=goal;
+    for(let i=2.7;i<=goal;i+=.4)if(blocked(x+dx*i,z+dz*i,.25,true)){d=Math.max(2.6,i-.36);break}
+    const cx=x+dx*d,cz=z+dz*d;
+    camera.position.set(cx,Math.max(H(cx,cz)+.32,y+.65+Math.sin(elevation)*6.9),cz);
+    camera.lookAt(x,y+.65,z);
+    camera.fov=2*Math.atan(Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
+  }else if(cockpit()){
     camera.fov=camera.aspect<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
     camera.position.copy(auto.cockpit).applyMatrix4(auto.chassis.matrixWorld);
@@ -215,6 +271,7 @@ export async function makeWorld(canvas){
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);dark(camera,renderer.domElement.height,car,pitch,others);
   renderer.render(scene,camera);
+  if(inspecting)reflectStreet();
  }
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
@@ -232,5 +289,5 @@ export async function makeWorld(canvas){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
  }
- return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
+ return {resize,reset,cycle,inspect,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
 }

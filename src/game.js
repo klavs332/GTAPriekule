@@ -4,7 +4,7 @@ import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
 import {simulationClock} from './timing.js';
-import {garage} from './cars.js';
+import {garage,bmwPaints} from './cars.js';
 import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
@@ -57,9 +57,11 @@ function meters(s,sound){
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
 }
 async function run(){
- const wanted=read('car');
+ const finish=new URLSearchParams(location.hash.slice(1)).get('bmw');
+ const preview=bmwPaints.find(p=>p.id===finish);
+ const wanted=preview?'bmw':read('car');
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
- const sound=new Sound(),world=await makeWorld($('scene'));
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color);
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock();
  let paused='',race=false,next=0,lap=0,running=false;
@@ -427,6 +429,7 @@ async function run(){
    if(paused)return;
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
+   if(k==='KeyX')return notify(world.inspect());
    if(k==='KeyH')return $('hud').classList.toggle('clean');
    keys.add(k);
  });
@@ -506,6 +509,7 @@ async function run(){
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
+ if(preview)world.inspect();
  announce();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');

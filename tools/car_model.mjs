@@ -2,6 +2,7 @@
 //   node tools/car_model.mjs .work/modeli/bmw-ngon/model.glb bmw
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
+import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
 import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
@@ -12,7 +13,7 @@ const recipe={
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
    material:'glass',car_2:'glass',car_3:'glass',car_4:'glass',car_5:'glass',Aluminium_Clean:'chrome',Glass_Mirror:'mirror',Material_247:'tyre',Material_259:'tread',Aluminium_Satin_wheels:'alloy',
    Material_149:'badge',Material_431:'badge',Material_199:'badge',Material_186:'tail',Glass_Clear:'clear',Glass_Green:'lamp',Glass_Smoked:'lamp',Material_187:'blinker',Material_571:'blinker',Aluminium_Red_Anodized:'caliper',Material_643:null},
-  pictures:{tyre:0,tread:1,badge:2,tail:3,blinker:4},
+  pictures:{badge:2,tail:3,blinker:4},
   // Above this height, between bonnet and boot, everything belongs to the cabin.
   belt:.93,cabin:[-1.05,1.75]
  }
@@ -59,15 +60,21 @@ const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
 const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
 for(const p of pieces){
  const role=recipe.role[p.material];if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
- if(p.name.includes('mirrors'))console.log('mirror',p.material,boxOf(p.g).min.toArray().map(v=>v.toFixed(3)).join(),boxOf(p.g).max.toArray().map(v=>v.toFixed(3)).join());
- // One front right wheel serves all four corners.
- if(recipe.wheel.test(p.name)||recipe.still.test(p.name)){if(near(p)===right)put(recipe.wheel.test(p.name)?'wheel':'still',role,p,spot[right]);continue}
+ if(kind==='bmw'&&p.name.includes('mirrors'))continue;
+ // Keep the original cap. The rims, tyres and brakes have their own
+ // geometry at both quality levels and no longer need the old textures.
+ if(recipe.wheel.test(p.name)||recipe.still.test(p.name)){
+  if(role==='badge'&&near(p)===right)put('wheel',role,p,spot[right]);
+  continue;
+ }
+ if(kind==='bmw')facelift(p.g);
  const up=(y,z)=>y>recipe.belt&&z>recipe.cabin[0]&&z<recipe.cabin[1];
  // The driver's view has mirrors of its own.
  if(role==='glass'||p.name.includes('mirrors'))put('cabin',role,p,zero);
  else if(role==='paint'||role==='chrome'||role==='black'){put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
  else put('body',role,p,zero);
 }
+if(kind==='bmw')for(const p of mirrors())put('cabin',p.role,p,zero);
 await MeshoptSimplifier.ready;MeshoptSimplifier.useExperimentalFeatures=true;
 const chunks=[],parts=[];let size=0;
 const push=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),at=size;chunks.push(u);size+=u.length;if(size%4){const pad=new Uint8Array(4-size%4);chunks.push(pad);size+=pad.length}return at};
@@ -79,12 +86,16 @@ for(const [key,o] of bins){
  const idx=o.idx.map(i=>{const h=[...o.pos.slice(i*3,i*3+3).map(v=>v.toFixed(4)),...o.nor.slice(i*3,i*3+3).map(v=>v.toFixed(2)),...(textured?o.uv.slice(i*2,i*2+2).map(v=>v.toFixed(4)):[])].join();
   if(!map.has(h)){map.set(h,pos.length/3);pos.push(...o.pos.slice(i*3,i*3+3));nor.push(...o.nor.slice(i*3,i*3+3));uv.push(...o.uv.slice(i*2,i*2+2))}return map.get(h)});
  const P=new Float32Array(pos),full=new Uint32Array(idx),attr=new Float32Array(nor),count=P.length/3;
- // Only errors that cannot be seen from the chase camera: 3 mm on the body, more on trim.
+ // Small changes to normals or to the triangulation of large panels
+ // distort sharp reflections. Keep their source triangles for the driver.
+ const polished=role==='paint'||role==='glass'||role==='alloy'||role==='chrome';
  const ease=(target,error)=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.4,.4,.4],null,Math.floor(full.length*target/3)*3,error/MeshoptSimplifier.getScale(P,3))[0];
- const lods=[full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
+ const lods=[!polished&&full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
  const lo=[0,1,2].map(a=>{let m=1e9;for(let i=a;i<P.length;i+=3)m=Math.min(m,P[i]);return m}),hi=[0,1,2].map(a=>{let m=-1e9;for(let i=a;i<P.length;i+=3)m=Math.max(m,P[i]);return m});
  const q=new Uint16Array(P.length);for(let i=0;i<P.length;i++)q[i]=Math.round((P[i]-lo[i%3])/((hi[i%3]-lo[i%3])||1)*65535);
- const part={group,role,count,lo,hi,pos:push(q),nor:push(Int8Array.from(nor,v=>Math.max(-127,Math.min(127,Math.round(v*127)))))};
+ const scale=polished?32767:127,Normal=polished?Int16Array:Int8Array;
+ const part={group,role,count,lo,hi,pos:push(q),nor:push(Normal.from(nor,v=>Math.max(-scale,Math.min(scale,Math.round(v*scale)))))};
+ if(polished)part.normal16=true;
  if(textured)part.uv=push(new Float32Array(uv));
  part.lods=lods.map((x,i)=>{total[i]+=x.length/3*(group==='wheel'||group==='still'?4:1);const a=count<65536?new Uint16Array(x):x;return [push(a),x.length,a.BYTES_PER_ELEMENT]});
  parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');

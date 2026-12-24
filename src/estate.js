@@ -45,6 +45,8 @@ function trim(g,keep){
  }
  const r=new T.BufferGeometry();
  names.forEach((n,k)=>r.setAttribute(n,new T.Float32BufferAttribute(out[k],at[k].itemSize)));
+ // The lamps are fitted into this geometry later and expect an index.
+ r.setIndex(Array.from({length:r.attributes.position.count},(_,i)=>i));
  return r;
 }
 /** Called for every part of the saloon model before it is put on the car. */
@@ -87,7 +89,7 @@ export function estateBody({outside,cabin,mats,extra,fine}){
   }
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setIndex(index);
-  const mesh=new T.Mesh(g,mat);mesh.userData.hull=mat!==extra.dark;if(mat.transparent)mesh.renderOrder=3;to.add(mesh);
+  const mesh=new T.Mesh(g,mat);mesh.receiveShadow=true;mesh.userData.hull=mat!==extra.dark;if(mat.transparent)mesh.renderOrder=3;to.add(mesh);
  }
  const lerp=(a,b,t)=>a+(b-a)*t;
  // Window openings as a share of the flank's height, and the pillars between them.
