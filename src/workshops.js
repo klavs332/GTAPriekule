@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,spot,fuelPrice} from './places.js';
+import {shops,isFuel,spot,fuelPrice,lampsOf} from './places.js';
 import {makeCar} from './cars.js';
 import {friend} from './marker.js';
 
