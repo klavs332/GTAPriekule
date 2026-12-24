@@ -209,7 +209,7 @@ function fuelLot(b,shop,look){
 export function workshops(scene){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
  for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
- const paint=new T.MeshLambertMaterial({vertexColors:true}),bulb=new T.MeshBasicMaterial({color:0xffffff});
+ const paint=new T.MeshLambertMaterial({vertexColors:true}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff}),{defines:{GLOW:1}});
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  let rollers=null,gatis=null,arm=null;
  for(const shop of shops){
@@ -218,7 +218,7 @@ export function workshops(scene){
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);join(b.lamp,bulb,false);
-  const board=new T.MeshBasicMaterial({map:picture(shop)});prints.push(board);join(b.print,board,false);
+  const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});prints.push(board);join(b.print,board,false);
   // Ring on the ground around the zone, in the map's own axes.
   const n=64,pos=[],index=[],r=shop.id==='gatis'?3.25:shop.r;
   for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}

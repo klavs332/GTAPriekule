@@ -10,7 +10,7 @@ export function policeLights(scene){
  function make(){
   const group=new T.Group(),base=new T.Mesh(foot,new T.MeshBasicMaterial({color:0x14181c}));base.position.y=-.06;group.add(base);group.rotation.order='YXZ';
   const lamps=[-1,1].map(s=>{
-   const lens=new T.Mesh(box,new T.MeshBasicMaterial({color:0x1238b8})),glow=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+   const lens=new T.Mesh(box,Object.assign(new T.MeshBasicMaterial({color:0x1238b8}),{defines:{GLOW:1}})),glow=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
    lens.position.x=glow.position.x=s*.28;glow.position.y=.05;group.add(lens,glow);return {lens,glow};
   });
   scene.add(group);return {group,lamps};
