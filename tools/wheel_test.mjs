@@ -104,10 +104,11 @@ const pick=(usages,o={})=>field(usages,8,1,usages.length,{isArray:true,...o}),pa
 const types=[0x26,0x27,0x30,0x31,0x32,0x33,0x34,0x40,0x41,0x42,0x43].map(u);
 /** As Windows shows it: one collection, no names of reports, lists back to front. */
 function hidWheel({way=1,free=true,signed=true}={}){
- const log=[],listeners={};let axis=0,level=0,running=false;
+ const log=[],listeners={};let axis=0,level=0,running=false,gain=0;
  const d={vendorId:0x346e,productId:5,opened:false,log,get axis(){return axis},get level(){return level},get running(){return running},
+  // Like a real wheel: without the gain of the effect (usage 0x52 of the standard) it does not move at all.
   collections:[{usagePage:1,usage:4,children:[],inputReports:[],outputReports:[
-   report(1,field(u(0x22),8,1,40),pick(types.toReversed()),field(u(0x50),16,0,32767,{unitExponent:-3,unitFactorTimeExponent:1}),field(u(0x53),16,0,32767),field(u(0x54),8,0,255),field(u(0x52),8,1,8),
+   report(1,field(u(0x22),8,1,40),pick(types.toReversed()),field(u(0x50),16,0,32767,{unitExponent:-3,unitFactorTimeExponent:1}),field(u(0x54),16,0,32767),field(u(0x52),8,0,255),field(u(0x53),8,1,8),
     field(0x010030,1,0,1),field(0x010031,1,0,1),field(u(0x56),1,0,1),pad(5),field(0x0a0001,16,0,35999),field(0x0a0002,16,0,35999)),
    report(4,field(u(0x22),8,1,40),field(u(0x70),16,0,32767),field(u(0x6f),16,-32767,32767),field(u(0x71),16,0,35999),field(u(0x72),16,0,32767)),
    report(5,field(u(0x22),8,1,40),field(u(0x70),16,signed?-32767:0,32767)),
@@ -117,9 +118,10 @@ function hidWheel({way=1,free=true,signed=true}={}){
   async open(){d.opened=true},async close(){d.opened=false},
   async sendReport(id,data){
    log.push([id,...data]);
+   if(id===1)gain=data[6]/255;
    if(id===5)level=new DataView(data.buffer).getInt16(1,true)/32767;
    if(id===10)running=data[1]===1;if(id===12&&(data[0]===3||data[0]===4))running=false;
-   if(id===5||id===10){if(running&&free)axis+=level*way*.2}
+   if(id===5||id===10){if(running&&free)axis+=level*gain*way*.2}
   },
   async sendFeatureReport(id,data){log.push([id,...data])},
   async receiveFeatureReport(id){return new DataView(Uint8Array.of(id,3,1,0,1).buffer)}};
@@ -143,6 +145,28 @@ test('Force feedback starts a constant force that ends by itself, and finds out 
   f.push(1948,1);await soon();f.rest();await soon();assert.ok(!d.running&&d.level===0,'lets go');
   const g=ffb({hid,turned:()=>d.axis,saved:text,wait:quick}),before=d.axis;await g.resume();assert.equal(g.state,'on');assert.equal(d.axis,before,'no push the second time');
   hid.unplug();assert.equal(g.state,'off');g.push(1,1);g.rest();
+ }
+});
+test('Logitech wheels get their own seven bytes',async()=>{
+ const log=[];let axis=0;
+ const d={vendorId:0x046d,productId:0xc24f,productName:'G29',opened:false,collections:[{usagePage:1,usage:4,children:[],outputReports:[report(0,field(0xff000002,8,0,255,{reportCount:7}))],featureReports:[]}],
+  async open(){d.opened=true},async close(){d.opened=false},async sendReport(id,b){assert.equal(id,0);assert.equal(b.length,7);log.push([...b]);if(b[0]===0x11)axis+=(b[2]-128)/128*.2}};
+ const f=ffb({hid:{addEventListener(){},requestDevice:async()=>[d],getDevices:async()=>[d]},turned:()=>axis,wait:quick});
+ await f.connect();assert.equal(f.state,'on');assert.equal(log[0][0],0xf5,'its own centring off');assert.equal(log.at(-1)[0],0x13);
+ f.push(1000,1);await soon();assert.deepEqual(log.at(-1),[0x11,8,Math.round(128+.4*127),0x80,0,0,0]);
+ f.rest();await soon();assert.equal(log.at(-1)[0],0x13,'lets go');
+ d.productId=0xc262;const g=ffb({hid:{requestDevice:async()=>[d]},turned:()=>axis,wait:quick});await g.connect();assert.equal(g.state,'unsupported');assert.equal(g.model,'G29');
+});
+test('ABS: no locked wheels, steering while braking, sensible distances, dry and on snow',()=>{
+ for(const k in specs)for(const [type,snow] of [[0,false],[1,false],[0,true]]){
+  const at=(speed)=>{const c=go(fresh(),k,{},.02);c.speed=speed;return c},run=(c,input,each)=>{for(let t=0;t<30&&c.speed>.1;t+=.01){c.dir+=move(c,.01,{...none,...input},type,0,specs[k],snow);if(each(c,t)===false)break}return c};
+  let far=0,locked=0,most=0;const R=specs[k].wheel.radius;
+  run(at(27.78),{back:1,gear:0},c=>{far+=c.speed*.01;if(c.speed>5){most++;if(Math.min(c.phys.wf,c.phys.wr)*R<c.speed*.6)locked++}});
+  assert.equal(locked,0,k+' locks '+locked+' of '+most);
+  const ideal=27.78**2/(2*9.81*specs[k].tyre.grip*(snow?.46:type?.66:1));assert.ok(far>ideal*.85&&far<ideal*1.3,k+' '+type+snow+' '+far.toFixed(1)+' m, ideal '+ideal.toFixed(1));
+  if(process.env.SHOW)console.log(k,type,snow,far.toFixed(1),ideal.toFixed(1));
+  const c=at(20);let on=false;run(c,{back:1,right:1,gear:0},(c,t)=>{on||=c.abs;return t<1});
+  if(process.env.SHOW)console.log('   turned',c.dir.toFixed(2),'slip',c.slip.toFixed(2),'abs',on);assert.ok(on,k+' ABS works');assert.ok(c.dir>(snow?.1:.2),k+' '+type+snow+' still steers '+c.dir.toFixed(2));assert.ok(Math.abs(c.slip)<.35,k+' stays straight '+c.slip.toFixed(2));
  }
 });
 test('Without a known direction, a wheel or a suitable device there is no force',async()=>{

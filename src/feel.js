@@ -1,7 +1,7 @@
 // What the steering wheel does in the hands: the torque of the front tyres, the road and knocks.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function feel(){
- let was=null,rate=0,knock=0,side=1,gone=0,ease=0,swing=0,way=0;
+ let was=null,rate=0,knock=0,side=1,gone=0,pulse=0,ease=0,swing=0,way=0;
  return {
   /** After a pause the force comes back slowly. */
   rest(){was=null;rate=knock=ease=swing=way=0},
@@ -26,8 +26,10 @@ export function feel(){
    // Damping: a heavy wheel when parking, a little of it always.
    f-=clamp(rate*(.2+.16*clamp(1-v/3,0,1)),-.5,.5);
    gone+=car.speed*dt;
-   const rough=[.006,.045,.08][type]??.006;
+   const rough=[.010,.045,.08][type]??.010;
    f+=rough*clamp(v/9,0,1)*(Math.sin(gone*2.9)+Math.sin(gone*7.3+1)+Math.sin(gone*1.1+2))*.6;
+   // ABS at work is a quick light tremble in the rim.
+   if(car.abs){pulse+=dt;f+=.05*Math.sin(pulse*88)}
    if(hit>1.4){side=-side;knock=clamp(hit/14,.12,.55)*side}
    f+=knock;knock*=Math.exp(-dt/.07);
    // Few frames a second make the push late as well.

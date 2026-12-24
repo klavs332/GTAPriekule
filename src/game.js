@@ -66,6 +66,7 @@ function meters(s,sound){
  const ref=s.type!==2&&s.r?.ref;
  $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
  $('speed').textContent=Math.round(speed);$('gear').textContent=car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
+ $('abs').classList.toggle('on',!!car.abs);
  $('rev').setAttribute('stroke-dasharray',(sound.rpm/68).toFixed(1)+' 100');
  const metres=Math.round(car.km*1000);
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';

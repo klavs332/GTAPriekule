@@ -9,6 +9,9 @@ const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5;
 const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
 const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1}];
 
+/** Tyre grip of the ground: asphalt, gravel, grass. */
+export const gripOf=(type,snow)=>(snow?snowy:dry)[type].mu;
+
 /** Linear interpolation in a table of [x,y] rows. */
 export function curve(table,x){
  if(x<=table[0][0])return table[0][1];
@@ -21,7 +24,7 @@ export function curve(table,x){
 export const hold=(s,slide)=>s<1?s*(1.5-.5*s*s):slide+(1-slide)/(1+(.55*(s-1))**2);
 
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -52,7 +55,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  let u=c.speed*Math.cos(c.slip),w=c.speed*Math.sin(c.slip),r=c.turn||0;
  // A crash or a new start changed the speed from outside: let the wheels follow.
  if(Math.abs(c.speed-p.v)>.3){
-  p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=1;
+  p.wf=p.wr=u/W.radius;p.af=p.ar=p.ax=p.ay=p.limit=e.shift=0;p.close=p.absF=p.absR=1;
   e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
@@ -196,11 +199,21 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const o=p[key]+s*((power?passes(joint):0)-force.fx*W.radius)/J2,stop=s*brake/J2;
    return Math.abs(o)<=stop?0:o-Math.sign(o)*stop;
   };
-  // ABS lets go when a wheel falls too far behind the road.
-  const abs=o=>speed>2.5&&Math.abs(o*W.radius)<Math.abs(u)*(1-T.along*ground.soft*1.5)?.12:1;
+  // ABS, one channel an axle: it lets pressure out as soon as a wheel slows down more than the tyre
+  // can use and builds it up again when the wheel is back. In a bend the tyre needs part of its grip
+  // to steer, so there it lets go earlier. Below walking pace it leaves the brakes alone.
+  const abs=(key,o,angle,peak)=>{
+   if(p.brake<.02||speed<1.5)return p[key]=1;
+   const lag=(Math.abs(u)-Math.max(0,o*Math.sign(u))*W.radius)/fast/(T.along*ground.soft);
+   const most=Math.sqrt(clamp(1-(angle/peak)**2*(key==='absR'?1.3:.6),key==='absR'?.08:.2,1))*(key==='absR'?.9:1); // the rear keeps the car straight
+   if(lag>most*1.1){p[key]=Math.max(.04,p[key]-s*18*Math.min(3,lag/most));p.absOn=.12}
+   else if(lag<most*.95)p[key]=Math.min(1,p[key]+s*7);
+   return p[key];
+  };
+  p.absOn=Math.max(0,p.absOn-s);
   const press=p.brake*K.force*W.radius;
-  p.wf=spinUp('wf',f,spec.drive==='front',press*K.front*abs(p.wf));
-  p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius:press*(1-K.front)*abs(p.wr));
+  p.wf=spinUp('wf',f,spec.drive==='front',press*K.front*abs('absF',p.wf,p.af,peakF));
+  p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius:press*(1-K.front)*abs('absR',p.wr,p.ar,peakR));
   if(Math.abs(p.wf)>400)p.wf=400*Math.sign(p.wf);
   if(Math.abs(p.wr)>400)p.wr=400*Math.sign(p.wr);
   spinning=p[driven]*W.radius-u;
@@ -247,6 +260,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.spin=input.hand?-c.speed:wants&&Math.abs(spinning)>.35?spinning:0;
  // How far past the peak the tyres work, which is what squeals.
  c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
+ c.abs=p.absOn>0&&total>1.5;
  e.throttle=p.throttle;e.cutting=!!p.fuel;
  if(e.events.length>64)e.events.splice(0,e.events.length-64);
  return heading;

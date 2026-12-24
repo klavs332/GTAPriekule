@@ -6,9 +6,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './guide.js';export {surface,route,points} from './town.js';export {routes} from './routes.js';export {race} from './rivals.js';
- export {roadHeight} from './height.js';export {Scene} from 'three'`},
+ export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path]];
 
 test('The arrows lie on the road, just above the ground, on every course',()=>{
@@ -66,6 +66,21 @@ test('They follow the car, only the road ahead is drawn, and they go after the f
   arrows.update(raceCourse(r),car);assert.equal(mesh.visible,false,'gone after the finish');
  }
  assert.equal(raceCourse(null),null);
+});
+test('The colours: free on a straight, yellow before red, red where only the brakes still help',()=>{
+ for(const [id,path] of all)for(const k of ['golf','bmw','t5'])for(const snow of [false,true]){
+  const p=paces(path,specs[k],snow);let least=99,most=0;
+  for(let i=0;i<path.length;i++){assert.ok(p[i*2]>2&&p[i*2]<=p[i*2+1]+1e-4,id+' yellow before red');least=Math.min(least,p[i*2+1]);most=Math.max(most,p[i*2+1])}
+  if(process.env.SHOW&&k==='bmw')console.log(id,snow?'snow':'dry','slowest',(least*3.6).toFixed(),'fastest',(most*3.6).toFixed(),'km/h');
+  assert.ok(most>least*1.5,id+' has bends and straights');
+ }
+ // A straight and one bend of 20 m radius: braking starts where the distance needs it.
+ const path=[];for(let i=0;i<=300;i++)path.push([0,-i,i]);for(let i=1;i<40;i++)path.push([20-20*Math.cos(i/20),-300-20*Math.sin(i/20),300+i]);
+ const flat=path.map((_,i)=>({type:0,climb:0,bend:i>300?1/20:0}));
+ const at=(p,v,k)=>path.findIndex((_,i)=>v>p[i*2+k]),p=paces(path,specs.golf,false,flat);
+ const red=300-at(p,27.78,1),yellow=300-at(p,27.78,0),slow=300-at(p,16.67,1),ice=300-at(paces(path,specs.golf,true,flat),27.78,1);
+ if(process.env.SHOW)console.log({red,yellow,slow,ice});
+ assert.ok(red>25&&red<60,'red '+red);assert.ok(yellow>red+15,'yellow '+yellow);assert.ok(slow<red/2,'slower, later '+slow);assert.ok(ice>red*1.7,'snow '+ice);
 });
 test('The time trial has them between its checkpoints',()=>{
  const n=points.length;let before=-10;

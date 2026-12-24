@@ -39,7 +39,7 @@ export async function render(q){
     const r=routes[q.get('race')],m=n('m',0);
     course=r?{path:racePath(r),from:m-1,to:m+1}:{...trialCourse(route,points,points.length-1),from:m-1,to:m+1};
     const i=course.path.findIndex(p=>p[2]>=m),[x,z]=course.path[i],[u,v]=course.path[i+3];
-    Object.assign(car,{x,z,dir:Math.atan2(u-x,z-v)});
+    Object.assign(car,{x,z,dir:Math.atan2(u-x,z-v),speed:n("kmh",0)/3.6}); // kmh=90 shows the colours at that speed
   }
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();

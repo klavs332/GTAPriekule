@@ -13,9 +13,9 @@ const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){
  const u=n=>0x0f0000|n,item=(usages,reportSize,logicalMinimum,logicalMaximum,isArray=false)=>({usages:[].concat(usages),isArray,isRange:false,isConstant:false,reportSize,reportCount:1,logicalMinimum,logicalMaximum,unitExponent:0,unitFactorTimeExponent:0});
  const block=item(u(0x22),8,1,40),dev={vendorId:0x346e,productId:5,opened:false,async open(){this.opened=true},async close(){this.opened=false},collections:[{usagePage:1,usage:4,children:[],
-  outputReports:[{reportId:1,items:[block,item([u(0x26),u(0x40)],8,1,2,true),item(u(0x50),16,0,32767),item(u(0x54),8,0,255)]},{reportId:5,items:[block,item(u(0x70),16,-32767,32767)]},{reportId:10,items:[block,item([u(0x79),u(0x7a),u(0x7b)],8,1,3,true),item(u(0x7c),8,0,255)]},{reportId:12,items:[item([u(0x97),u(0x99),u(0x9a)],8,1,3,true)]}],
+  outputReports:[{reportId:1,items:[block,item([u(0x26),u(0x40)],8,1,2,true),item(u(0x50),16,0,32767),item(u(0x52),8,0,255)]},{reportId:5,items:[block,item(u(0x70),16,-32767,32767)]},{reportId:10,items:[block,item([u(0x79),u(0x7a),u(0x7b)],8,1,3,true),item(u(0x7c),8,0,255)]},{reportId:12,items:[item([u(0x97),u(0x99),u(0x9a)],8,1,3,true)]}],
   featureReports:[{reportId:17,items:[item([u(0x26),u(0x40)],8,1,2,true)]},{reportId:18,items:[block,item([u(0x8c),u(0x8d),u(0x8e)],8,1,3,true)]}]}],
-  async sendReport(id,data){const w=ffbWheel;w.sent++;if(id===5)w.level=new DataView(data.buffer).getInt16(1,true)/32767;if(id===10)w.running=data[1]===1;if((id===5||id===10)&&w.running)w.turn?.(w.level)},
+  async sendReport(id,data){const w=ffbWheel;w.sent++;if(id===1)w.gain=data[4]/255;if(id===5)w.level=new DataView(data.buffer).getInt16(1,true)/32767;if(id===10)w.running=data[1]===1;if((id===5||id===10)&&w.running)w.turn?.(w.level*w.gain)},
   async sendFeatureReport(){},async receiveFeatureReport(id){return new DataView(Uint8Array.of(id,1,1).buffer)}};
  Object.defineProperty(navigator,'hid',{value:{addEventListener(){},getDevices:async()=>[],requestDevice:async()=>[dev]}});
 }

@@ -422,7 +422,9 @@ export function drive(dt,input,type,snow=winter,c=car){
  // Keys are true or false, the triggers of a gamepad anything up to 1.
  let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
  if(c.braking)force=0;
- const drag=(hand?12:c.braking?Math.max(1.55,14*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
+ c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
+ const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

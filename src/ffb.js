@@ -2,7 +2,7 @@
 // computer) can: MOZA bases and many others take the forces of the USB standard "PID" (usage page 0x0F).
 // The numbers of the reports differ between wheels and Windows does not tell their names, so every
 // report is recognised by the fields it has.
-const P=0x0f0000,U={block:P|0x22,duration:P|0x50,gain:P|0x54,directed:P|0x56,magnitude:P|0x70,period:P|0x72,phase:P|0x71,offset:P|0x6f,
+const P=0x0f0000,U={block:P|0x22,duration:P|0x50,gain:P|0x52,directed:P|0x56,magnitude:P|0x70,period:P|0x72,phase:P|0x71,offset:P|0x6f,
  constant:P|0x26,start:P|0x79,stop:P|0x7b,loops:P|0x7c,power:P|0x7e,enable:P|0x97,halt:P|0x99,reset:P|0x9a,loaded:P|0x8c};
 // More than this and a wheel let go could start to swing: found by simulating one whose push arrives 40 to 60 ms late.
 export const MOST=.55;
@@ -58,6 +58,13 @@ export function bytes(report,values){
  }
  return data;
 }
+// Logitech wheels of this list do not follow the standard. They take seven bytes instead, as in Linux hid-lg4ff.
+const LOGITECH=new Set([0xc294,0xc298,0xc299,0xc29a,0xc29b,0xc24f]);
+function logitech(d){
+ if(d.vendorId!==0x046d||!LOGITECH.has(d.productId))return null;
+ const rep=d.collections.flatMap(c=>c.outputReports||[])[0];
+ return rep?{classic:true,id:rep.reportId}:null;
+}
 const share=(f,part)=>f.min+(f.max-f.min)*part;
 
 /**
@@ -65,14 +72,19 @@ const share=(f,part)=>f.min+(f.max-f.min)*part;
  * `state`: 'none' (this browser cannot), 'off', 'busy', 'on', or what went wrong: 'wheel', 'unsupported', 'still', 'failed'.
  */
 export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,save=()=>{},wait=sleep,changed=()=>{}}={}){
- let set={on:false,strength:.4,way:0,wheel:''},state=hid?'off':'none',device=null,r=null,block=0,playing=false,since=0,last=null,sending=false;
+ let set={on:false,strength:.4,way:0,wheel:''},state=hid?'off':'none',device=null,r=null,block=0,playing=false,since=0,last=null,sending=false,model='';
  try{const o=JSON.parse(saved);if(o&&typeof o==='object')set={on:o.on===true,strength:Number.isFinite(o.strength)?Math.max(.1,Math.min(MOST,o.strength)):.4,way:o.way===1||o.way===-1?o.way:0,wheel:String(o.wheel||'')}}catch{}
  const store=()=>save(JSON.stringify(set)),to=s=>{state=s;changed()},nameOf=d=>d.vendorId+':'+d.productId;
  const send=(rep,values)=>device.sendReport(rep.id,bytes(rep,values));
- const level=v=>{const f=r.force.get(U.magnitude);return send(r.force,[[U.block,block],[U.magnitude,v>=0?v*f.max:v*-f.min]])};
- const start=()=>send(r.run,[[U.block,block],[U.start,true],[U.loops,1]]),halt=()=>send(r.run,[[U.block,block],[U.stop,true]]);
+ const seven=(...b)=>device.sendReport(r.id,Uint8Array.from({length:7},(_,i)=>b[i]||0));
+ const level=v=>{
+  if(r.classic){const x=Math.max(0,Math.min(255,Math.round(128+v*127)));return x===128?seven(0x13):seven(0x11,8,x,0x80)}
+  const f=r.force.get(U.magnitude);return send(r.force,[[U.block,block],[U.magnitude,v>=0?v*f.max:v*-f.min]])};
+ const start=()=>r.classic?Promise.resolve():send(r.run,[[U.block,block],[U.start,true],[U.loops,1]]),halt=()=>r.classic?seven(0x13):send(r.run,[[U.block,block],[U.stop,true]]);
  async function prepare(){
   if(!device.opened)await device.open();
+  // Its own pull to the middle would fight the game's.
+  if(r.classic){await seven(0xf5);await level(0);block=1;last=0;playing=false;return}
   if(r.control){
    for(const u of [U.reset,U.halt,U.enable]){await send(r.control,[[u,true]]);await wait(60)}
   }
@@ -101,7 +113,7 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
  async function feelOut(){
   const steady=async()=>{for(let n=0;n<60;n++){const v=turned();if(v!==null)return v;await wait(50)}return null};
   const from=await steady();if(from===null)return 'wheel';
-  for(const push of [.16,-.16,.3]){
+  for(const push of [.16,-.16,.3,.5]){
    const was=turned()??from;await level(push);await start();let by=0;
    for(let n=0;n<16&&Math.abs(by)<.03;n++){await wait(25);by=(turned()??was)-was}
    await level(0);await halt();await wait(200);
@@ -110,7 +122,7 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
   return 'still';
  }
  async function use(d,ask){
-  device=d;r=reports(d.collections);
+  device=d;model=d.productName||'';r=logitech(d)||reports(d.collections);
   if(!r){device=null;return to('unsupported')}
   to('busy');
   try{
@@ -126,20 +138,20 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
  }
  hid?.addEventListener?.('disconnect',e=>{if(e.device===device){device=null;block=0;playing=false;to('off')}});
  const api={
-  get state(){return state},get strength(){return set.strength},get way(){return set.way},
+  get state(){return state},get strength(){return set.strength},get way(){return set.way},get model(){return model},
   /** Has to be called from a click: the browser asks the player to choose the wheel. */
   async connect(){
    if(!hid||state==='busy')return;
    if(turned()===null)return to('wheel');
-   let list=[];try{list=await hid.requestDevice({filters:[{usagePage:1,usage:4},{usagePage:1,usage:5},{usagePage:15}]})}catch{}
+   let list=[];try{list=await hid.requestDevice({filters:[{usagePage:1,usage:4},{usagePage:1,usage:5},{usagePage:2},{usagePage:15}]})}catch{}
    if(!list.length)return;
-   await close();await use(list.find(d=>reports(d.collections))||list[0],true);
+   await close();await use(list.find(d=>logitech(d)||reports(d.collections))||list[0],true);
   },
   /** The wheel allowed the last time, without asking again. */
   async resume(){
    if(!hid||!set.on||!set.way||state==='busy'||state==='on')return;
    let list=[];try{list=await hid.getDevices()}catch{}
-   const d=list.find(d=>nameOf(d)===set.wheel&&reports(d.collections));if(d)await use(d,false);
+   const d=list.find(d=>nameOf(d)===set.wheel&&(logitech(d)||reports(d.collections)));if(d)await use(d,false);
   },
   async off(){set.on=false;store();await close();to('off')},
   set strength(v){set.strength=Math.max(.1,Math.min(MOST,v));store()},
