@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.14',date:'24.12.2026.',title:'Var braukt ar spēļu pulti',changes:[
+  ['Spēļu pults',
+   'Pievieno Xbox vai PlayStation pulti un nospied jebkuru pogu. Stūre, gāze un bremzes strādā pakāpeniski, cik tālu spied',
+   'Ar pulti var lietot arī izvēlnes, karti, darbnīcas un sacīkstes. Izvēlētā poga ir dzelteni apvilkta',
+   'Ja pults braucot atvienojas, spēle pati ieslēdz pauzi',
+   'Sadursmēs pults vibrē, ja pārlūks un pults to prot']
+ ],tip:'visas pogas ir aprakstītas pauzes izvēlnē sadaļā “Spēļu pults”.'},
  {version:'1.13',date:'24.12.2026.',title:'Garāžā trīs jauni auto',changes:[
   ['Jaunie auto',
    'Volvo XC60 D4 ar priekšpiedziņu un astoņpakāpju automātisko kārbu',
