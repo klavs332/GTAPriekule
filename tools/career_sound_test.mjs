@@ -1,0 +1,82 @@
+// Career sounds against a fake AudioContext that checks every call the way a browser does.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {Sound} from '../src/audio.js';
+import {EngineVoice,workletSource} from '../src/engine-sound.js';
+import {LayerPlayer} from '../src/engine-layers.js';
+import {bmw} from '../src/spec-bmw.js';
+let live=[];
+class Param{
+ constructor(v=0){this.value=v;this.goal=v;this.calls=[]}
+ note(kind,v,t){assert.ok(Number.isFinite(v)&&Number.isFinite(t)&&t>=0,kind+' '+v+' '+t);if(kind==='exp')assert.ok(v>0,'exponential ramp to zero');this.calls.push([kind,v,t]);this.goal=v}
+ setValueAtTime(v,t){this.note('set',v,t)}linearRampToValueAtTime(v,t){this.note('lin',v,t)}
+ exponentialRampToValueAtTime(v,t){this.note('exp',v,t)}setTargetAtTime(v,t,k){assert.ok(k>0);this.note('goal',v,t)}cancelScheduledValues(){}
+}
+class Node{
+ constructor(ctx,kind){Object.assign(this,{ctx,kind,to:[],gain:new Param(1),frequency:new Param(440),Q:new Param(1),playbackRate:new Param(1)});
+  for(const k of ['threshold','knee','ratio','release'])this[k]=new Param()}
+ connect(n){assert.ok(n);this.to.push(n);return n}disconnect(){this.to=[]}
+ start(t=0){assert.ok(!this.started&&Number.isFinite(t));this.started=true;this.from=t;live.push(this)}
+ stop(t=0){assert.ok(this.started&&t>=this.from);this.end=t}
+}
+class Ctx{
+ constructor(){this.currentTime=1;this.sampleRate=8000;this.state='running';this.destination=new Node(this,'out')}
+ createBuffer(n,length,rate){const d=Array.from({length:n},()=>new Float32Array(length));return {duration:length/rate,getChannelData:i=>d[i]}}
+ resume(){return Promise.resolve()}
+}
+for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','DynamicsCompressor'])Ctx.prototype['create'+k]=function(){return new Node(this,k)};
+globalThis.AudioContext=Ctx;
+const fresh=()=>{const s=new Sound();s.unlock();assert.ok(!s.failed&&s.ctx);live=[];return s};
+const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reaches(n,goal));
+const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse:s=>s.refuse(),cash:s=>s.cash(),win:s=>s.win()};
+
+test('Workshop sounds play with a panel open, end by themselves and obey the mute button',()=>{
+ for(const [name,play] of Object.entries(shots)){
+  const s=fresh();s.update(0,{speed:0,kind:'classic'},0,false,true);
+  assert.equal(s.bus.gain.goal,0,'the road and the engine are shut in a panel');assert.ok(s.ui.gain.goal>0);
+  play(s);assert.ok(live.length,name);
+  for(const n of live)assert.ok(reaches(n,s.ui)&&!reaches(n,s.bus)&&n.end<s.ctx.currentTime+4,name);
+  s.setMuted(true);assert.equal(s.ui.gain.goal,0);const n=live.length;play(s);assert.equal(live.length,n,name+' while muted');
+ }
+ const silent=new Sound();for(const play of Object.values(shots))play(silent);
+ silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
+});
+test('The pump runs by the litres and never over 2.5 seconds',()=>{
+ const length=l=>{const s=fresh();s.pump(l);return Math.max(...live.map(n=>n.end))-1};
+ assert.ok(length(5)<length(20)&&length(20)<length(40)&&length(500)<2.7&&length(Infinity)<2.7);
+});
+test('Start beeps come once each, the last is higher, and a pause queues nothing',()=>{
+ const s=fresh(),pitch=()=>live.splice(0).map(n=>n.frequency.goal);
+ for(let i=0;i<5;i++)s.countdown(null);assert.deepEqual(pitch(),[]);
+ for(const n of [3,3,2,2,1])s.countdown(n);const beeps=pitch();assert.equal(beeps.length,3);
+ s.countdown(0);s.countdown(0);assert.ok(Math.max(...pitch())>beeps[0]*1.9);
+ s.countdown(null);s.countdown(3);assert.equal(pitch().length,1,'a new race counts again');
+ s.countdown(null);s.countdown(0);assert.equal(pitch().length,0,'no GO without a count');
+});
+test('Siren and rollers are one lasting voice each, follow their input and stop',()=>{
+ const s=fresh();s.siren({distance:20,on:true});const near=s.running.siren.gain.gain.goal,n=live.length;
+ for(let i=0;i<50;i++)s.siren({distance:200,on:true});
+ assert.ok(live.length===n&&s.running.siren.gain.gain.goal<near/4&&live.some(x=>reaches(x,s.bus))&&live.every(x=>!reaches(x,s.ui)&&!x.end));
+ s.siren({on:false});s.siren({on:false});assert.ok(live.every(x=>x.end)&&!s.running.siren);
+ s.siren({distance:9,on:true});assert.ok(live.length===2*n);
+ live=[];s.rollers(0);const low=s.running.rollers.pitch.goal;s.rollers(40);assert.ok(s.running.rollers.pitch.goal>low*3&&live.length===2);
+ s.rollers(null);assert.ok(live.every(x=>x.end));
+});
+test('The whistle grows with the tune in both engine players and not for a stock car',async()=>{
+ const s=fresh();s.tune({turbo:false,sprauslas:true,ecu:0});assert.equal(s.loud,1);s.tune(null);assert.equal(s.loud,1);
+ s.tune({turbo:true,ecu:0});const part=s.loud;s.tune({turbo:true,ecu:15});assert.ok(part>1&&s.loud>part&&20*Math.log10(s.loud)<4.2);
+ // Loops: the gain of the whistle.
+ const whistle=loud=>{const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,4000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1})));
+  const p=new LayerPlayer(ctx,new Node(ctx,'Gain'),bmw,{layers});if(loud)p.loud=loud;for(let i=0;i<40;i++)p.update(1+i*.05,3500,1,1.2);return p.whistle.gain.goal};
+ assert.ok(Math.abs(whistle(1.6)/whistle()-1.6)<1e-6&&whistle()===whistle(1));
+ // Worklet: the very text that is sent there, run here.
+ let Made;globalThis.registerProcessor=(_,c)=>Made=c;globalThis.AudioWorkletProcessor=class{port={}};globalThis.sampleRate=8000;globalThis.currentTime=0;
+ (0,eval)(workletSource());
+ const render=loud=>{const node=new Made({processorOptions:structuredClone({id:'bmw',engine:{idle:760,cylinders:6},sound:bmw.sound})}),all=[];
+  if(loud)node.port.onmessage({data:{loud}});node.port.onmessage({data:{point:[0,3500,1,1.2]}});
+  for(let i=0;i<60;i++){globalThis.currentTime=i*128/8000;const out=[new Float32Array(128)];node.process(null,[out]);all.push(...out[0])}return all};
+ const plain=render();assert.deepEqual(render(1),plain,'stock is untouched');assert.notDeepEqual(render(1.6),plain);assert.ok(render(1.6).every(Number.isFinite));
+ // A voice made later still learns the level.
+ const ctx=new Ctx(),v=new EngineVoice(ctx,new Node(ctx,'Gain'),bmw),sent=[];v.node={port:{postMessage:m=>sent.push(m)}};v.loud(1.3);v.loud(1.3);assert.deepEqual(sent,[{loud:1.3}]);
+ v.node=null;v.mode='done';assert.equal(bmw.sound.turbo.level,.085,'the spec is not changed');
+});

@@ -22,9 +22,11 @@ export class SimClock{
 function processor(core,timeline){
  registerProcessor('diesel',class extends AudioWorkletProcessor{
   constructor(options){
-   super();this.line=timeline(core(sampleRate,options.processorOptions));this.on=true;
+   super();const T=options.processorOptions.sound.turbo,level=T.level;
+   this.line=timeline(core(sampleRate,options.processorOptions));this.on=true;
    this.port.onmessage=({data})=>{
     if(data.on!==undefined)this.on=data.on;
+    if(data.loud)T.level=level*data.loud; // the core reads it anew for every block
     if(data.point)this.line.point(data.point);
     if(data.edges)for(const e of data.edges)this.line.edge(e);
    };
@@ -55,7 +57,7 @@ function worklet(ctx){
 
 export class EngineVoice{
  constructor(ctx,out,spec){
-  this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;
+  this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;this.level=1;
   this.gain=ctx.createGain();this.gain.gain.value=0;this.gain.connect(out);
   this.ready=this.start();
  }
@@ -70,6 +72,7 @@ export class EngineVoice{
     node.onprocessorerror=()=>{if(this.node){this.drop();this.loops()}};
     node.connect(this.gain);this.node=node;this.mode='worklet';
     if(!this.on)node.port.postMessage({on:false});
+    if(this.level!==1)node.port.postMessage({loud:this.level});
     if(this.last)node.port.postMessage({point:this.last});
     return;
    }catch{ /* fall through to the loops */ }
@@ -88,10 +91,16 @@ export class EngineVoice{
  play(set){
   this.set=set;const old=this.player;
   this.player=this.on?new LayerPlayer(this.ctx,this.gain,this.spec,set,this.last?.[1]):null;
+  if(this.player)this.player.loud=this.level;
   if(this.player&&this.last)this.player.update(...this.last);
   old?.stop();
  }
  drop(){this.node?.disconnect();this.node?.port.postMessage({on:false});this.node=null}
+ /** Turbo whistle against the stock car, 1 = as it left the factory. */
+ loud(level){
+  if(level===this.level)return;
+  this.level=level;this.node?.port.postMessage({loud:level});if(this.player)this.player.loud=level;
+ }
  /** Fades in or out; a silent voice costs nothing. */
  toggle(on){
   if(on===this.on)return;
