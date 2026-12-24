@@ -5,29 +5,76 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
- export {bmw} from './spec-bmw.js';export {golf} from './spec-golf.js';export {gatis,bosses} from './dialogue.js'`},
- bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary'}});
-const {career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,bmw,golf,gatis,bosses}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const specs={bmw,golf},keys={forward:true,back:false,left:false,right:false,hand:false};
+ export {specs} from './specs.js';export {rivals} from './rivals.js';export {gatis,bosses} from './dialogue.js'`},
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const {career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,fits,ladder,rank,keeper,carsIn}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
+/** Does what the next boss asks for: ordinary races and an escape. */
+const prove=c=>{const n=c.next().need;for(let i=0;i<n.races;i++)c.finish('diena1',true,200);while(!c.ready)c.escaped({level:2,time:40})};
 
-test('Bosses open one after another and only a win counts',()=>{
+test('Bosses open one after another, each wants races and an escape first, and only a win counts',()=>{
  const c=career(),ladder=events.filter(e=>e.boss).map(e=>e.id);
- assert.deepEqual(ladder,['eduards','dubults','klavs','gatis']);
+ assert.deepEqual(ladder,['arvids','velta','eduards','dubults','klavs','gatis','barons']);
  ladder.forEach((id,i)=>{
+  ladder.forEach((other,j)=>assert.equal(c.open(other),j<i,'not proven yet '+other));
+  const n=c.next().need;for(let k=0;k<n.races;k++){assert.ok(!c.open(id));c.finish('diena1',true,200)}
+  assert.ok(!c.open(id)&&n.points>0,'races alone are not enough');let opened=null;while(!opened)opened=c.escaped({level:1,time:30}).opened;
+  assert.equal(opened.id,id);
   ladder.forEach((other,j)=>assert.equal(c.open(other),j<=i,id+' '+other));
   const money=c.state.money,lost=c.finish(id,false,100);
   assert.ok(!lost.first&&lost.money>0&&c.state.money>money&&c.state.beaten===i,'a defeat opens nothing');
   const won=c.finish(id,true,90),again=c.finish(id,true,80);
   assert.ok(won.first&&won.money>again.money&&again.money>lost.money&&again.record&&c.state.best[id]===80);
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
+  assert.ok(won.car===c.cars.at(-1)&&again.car===null&&won.champion===(id==='barons')&&!again.champion&&c.state.races===0&&c.state.points===0);
  });
  assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
+test('It starts with the T5 and every boss gives his own car',()=>{
+ const c=career();assert.deepEqual(c.cars,['t5']);assert.ok(c.has('t5')&&!c.has('bmw')&&!c.has('classic')&&keeper('t5')===undefined);
+ for(const e of ladder){
+  const mine=rivals(e.id).map(r=>r.kind);assert.ok(mine.includes(e.wins),e.id+' drives what he loses');assert.equal(keeper(e.wins),e);
+  prove(c);assert.ok(!c.has(e.wins));c.finish(e.id,true,100);assert.ok(c.has(e.wins));
+ }
+ assert.deepEqual(c.cars,['t5','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
+ const g=c.car('golf');assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'the Golf comes as Gatis drove it');
+});
+test('Two closed prizes: one holds money, the other a part that fits, and only one is given',()=>{
+ for(const first of [0,1])for(const luck of [.1,.9]){
+  let text=null;const c=career({save:s=>text=s,random:()=>luck});assert.equal(c.choose(0),null);
+  for(const e of ladder){
+   prove(c);c.finish(e.id,true,100);assert.equal(career({saved:text}).state.prize,e.id,'still waits after a restart');
+   const money=c.state.money,parts=JSON.stringify(c.state.cars),r=c.choose(first);
+   assert.ok(r.cards.length===2&&r.cards.some(x=>x.money>0)&&r.got===r.cards[first]);
+   if(r.got.money)assert.ok(c.state.money===money+r.got.money&&JSON.stringify(c.state.cars)===parts);
+   else{assert.ok(c.state.money===money&&c.has(r.got.kind)&&c.car(r.got.kind)[r.got.part]&&JSON.stringify(c.state.cars)!==parts);if(r.got.part!=='ecu')assert.ok(fits(r.got.kind,r.got.part))}
+   assert.equal(c.choose(first),null,'once');
+  }
+ }
+});
+test('A save from before keeps every boss, car, part and euro',()=>{
+ for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
+  const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});
+  assert.deepEqual(c.cars,cars);assert.deepEqual(carsIn(saved),cars);assert.ok(c.state.money===777&&c.car('bmw').turbo&&c.car('bmw').ecu===9);
+  assert.equal(c.car('golf').ecu,beaten===4?15:4);c.store();assert.deepEqual(career({saved:text}).cars,cars,'only moved once');assert.deepEqual(carsIn(text),cars);
+ }
+ for(const bad of [null,'','x','[]','{"beaten":-1}'])assert.deepEqual(carsIn(bad),['t5']);
+});
+test('Parts go only where they fit, and petrol is not diesel',()=>{
+ const c=rich();for(const id of Object.keys(tanks))for(const part of ['turbo','sprauslas'])assert.equal(c.buy(id,part),id==='cls500'?'none':'ok',id+part);
+ assert.equal(c.buy('classic','turbo'),'none');assert.ok(c.price('cls500')>c.price('t5'));
+ assert.equal(soot({rpm:3000,boost:0,load:1,throttle:1},specs.cls500,{ecu:15}),0);
+});
+test('Escapes pay by level and time, a higher level also costs more when caught',()=>{
+ const c=career();let last=0;for(let level=1;level<=5;level++){const p=c.escaped({level,time:30}).points;assert.ok(p>last);last=p}
+ assert.ok(c.escaped({level:2,time:60}).points>c.escaped({level:2,time:20}).points);assert.ok(c.escaped().points>0);
+ last=0;for(let level=1;level<=5;level++){c.state.money=1000;const f=c.fine(level);assert.ok(f>last&&f<=300);last=f}
+});
 test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
- const c=career();c.finish('eduards',true,60);
+ const c=career();c.state.money=850;
  assert.equal(c.buy('golf','sprauslas'),'ok');assert.equal(c.buy('golf','sprauslas'),'have');assert.equal(c.buy('golf','turbo'),'money');
  assert.ok(!c.car('bmw').sprauslas&&c.car('classic')===null&&c.spec('classic')===null);
  assert.ok(peak(c.spec('golf')).ps>peak(golf).ps*1.049&&Math.abs(peak(c.spec('bmw')).ps-peak(bmw).ps)<1e-9);
@@ -103,11 +150,11 @@ test('The dyno measures what the engine has',()=>{
  for(const g of [0,.08,.15,.27])assert.ok(gatis.dyno(g).length>1);
 });
 test('Progress survives a restart, damaged storage does not break the game',()=>{
- let text=null;const c=career({save:s=>text=s});c.state.money=5000;c.finish('eduards',true,70);c.buy('bmw','turbo');c.car('bmw').ecu=0;while(!c.car('bmw').ecu){c.state.busy=0;c.remap('bmw')}
+ let text=null;const c=career({save:s=>text=s});c.state.money=5000;prove(c);c.finish('arvids',true,70);c.buy('bmw','turbo');c.car('bmw').ecu=0;while(!c.car('bmw').ecu){c.state.busy=0;c.remap('bmw')}
  c.step(9,'bmw',{rpm:3000,load:1});
  const d=career({saved:text});assert.deepEqual(d.state,c.state);
  for(const saved of ['','{','null','[]','5','{"money":-5,"beaten":99,"cars":{"bmw":{"ecu":900,"fuel":"x"}},"hour":1e9}']){
-  const s=career({saved}).state;assert.ok(s.money>=0&&s.beaten<=4&&s.cars.bmw.ecu<=15&&s.cars.bmw.fuel===63&&s.hour<24,saved);
+  const s=career({saved}).state;assert.ok(s.money>=0&&s.beaten<=ladder.length&&s.cars.bmw.ecu<=15&&s.cars.bmw.fuel===63&&s.hour<24,saved);
  }
 });
 test('The last dyno run is kept for each car, a damaged one is dropped',()=>{

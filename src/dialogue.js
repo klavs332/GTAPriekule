@@ -6,6 +6,22 @@ export function pick(list,random=Math.random){
  return pick.last=list[i];
 }
 export const bosses={
+ arvids:{
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu busu.','Ar kravas busu pret mani? Paletes vismaz piesēji?'],
+  win:['Nu bļāviens, mani apdzina kravas kaste. Še atslēgas, rūsu neskaiti.','Ņem Sarkano. Trešais pārnesums jālūdz, nevis jāliek.'],
+  lose:['Sarkanais vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
+ velta:{
+  intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
+  win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
+  lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
+ barons:{
+  intro:['Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezina.'],
+  win:['Neticami. Ņem atslēgas. Benzīnu gan pērc pats, tur sākas īstās sāpes.','Labi. Priekule tagad ir tava. Es braucu uz Liepāju ar autobusu.'],
+  lose:['Es pat gaisa kondicionētāju neizslēdzu.','Nāc, kad būs vēl četri cilindri.']},
+ diena:{
+  intro:['Brauciens godīgs, balva maza, prieks liels.','Kas pēdējais, tas visiem pērk kafiju.'],
+  win:['Labi, labi, nauda tava. Kafiju gan mēs paši.','Tu to pa īstam? Dienas laikā?'],
+  lose:['Man kapučīno, paldies.','Nekas, rīt atkal diena.']},
  eduards:{
   intro:['Šitais? Šitais ir universālis, te ģimene brauc. Bet tevi es apdzīšu arī ar bērnu krēsliņu.',
    'Brauksim ātri, man bagāžniekā saldējums kūst.'],
@@ -21,7 +37,7 @@ export const bosses={
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
   intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
-  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, tagad tu esi Priekules karalis. Bet eļļu nomaini.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu Golfu. Divas skrūves ir cimdu nodalījumā. Un uzmanies no Barona.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  nakts:{
   intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],

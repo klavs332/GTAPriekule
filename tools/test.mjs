@@ -678,7 +678,7 @@ const track=places[6];
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic','xc60','cls500','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic','xc60','e91','e46t','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -696,6 +696,10 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
+    }else if(id==='e46t'){
+      // The saloon's model with a longer tail: judged by what is drawn at once, as above.
+      let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
+      assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
     }else assert.ok(triangles>3000&&triangles<140000,id);
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
@@ -1088,7 +1092,7 @@ test('Baznīcas and centre to roundabout, 13 safe starts and two full drives',t=
   for(const [start,ids] of [[0,[170649654,1424860113]],[7,[-44194942,-873164197,-873164223,-44194941,-912168635,44194939]]]){
     let poly=[];
     for(const id of ids){
-      const p=town.roads.find(r=>r.i===Math.abs(id)).p.slice();
+      const r=town.roads.find(r=>r.i===Math.abs(id)),p=(r.whole||r.p).slice();
       if(id<0)p.reverse();
       if(poly.length)assert.deepEqual(poly.pop(),p[0]);
       poly.push(...p);
@@ -1129,6 +1133,31 @@ test('All mapped street names provide safe starts on the selected street',()=>{
   }
 });
 
+test('Roads are wider than surveyed, except beside houses, on bridges and at the roundabout',()=>{
+  const metres=r=>r.p.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-r.p[i][0],z-r.p[i][1]),0);
+  for(const [kind,real,wide] of [['primary',7.4,9.4],['secondary',7,9],['residential',5.6,7.4],['unclassified',5.7,7.4]]){
+    const list=town.roads.filter(r=>r.k===kind&&r.real===real),all=list.reduce((s,r)=>s+metres(r),0);
+    assert.ok(list.every(r=>r.w>=real&&r.w<=wide+1e-9),kind);
+    assert.ok(list.filter(r=>r.w>wide-.01).reduce((s,r)=>s+metres(r),0)>.95*all,kind);
+  }
+  for(const r of town.roads)if(r.bridge||r.circle||r.k==='raceway')assert.equal(r.w,r.real);
+  // Nobody has to look out for new obstacles: a car fits along both edges.
+  for(const r of town.roads)if(r.w>r.real)for(let i=1;i<r.p.length;i++){
+    const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.hypot(u-x,v-z);
+    for(let d=1;d<n;d+=3)for(const s of [-1,1]){
+      const X=x+(u-x)*d/n,Z=z+(v-z)*d/n,at=w=>[X-(v-z)/n*s*(w/2-1.05),Z+(u-x)/n*s*(w/2-1.05)];
+      if(X<town.bounds[0]+12||X>town.bounds[2]-12||Z<town.bounds[1]+12||Z>town.bounds[3]-12||blocked(...at(r.real)))continue;
+      assert.ok(!blocked(...at(r.w)),(r.name||r.k)+' '+at(r.w));
+    }
+  }
+});
+test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
+  const wide=r=>r.w>r.real,on=(x,z,pad)=>{const q=closest(x,z,false,wide);return q.s&&q.d<q.s.r.w/2+pad};
+  let seen=0;
+  for(const o of obstacles)if(['tree','lamp','sign'].includes(o.kind)){seen++;assert.ok(!on(o.x,o.z,0),o.kind+' '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
+  assert.ok(seen>50000);
+  for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
+});
 test('Address search starts on a safe road near the selected house',t=>{
   assert.equal(addresses.size,520);
   let worst=0,far='';
@@ -1576,8 +1605,8 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
 for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725]])
-test(`${name}: a touring of the right size, for opponents only`,t=>{
-  assert.ok(!garage.some(g=>g.id===kind));assert.equal(garage.length,6);assert.equal(model.group.name,name);
+test(`${name}: a touring of the right size`,t=>{
+  assert.ok(garage.some(g=>g.id===kind));assert.equal(model.group.name,name);
   let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();
   model.group.updateMatrixWorld(true);
   model.group.traverse(o=>{const g=o.geometry;if(!g)return;const p=g.attributes.position;
@@ -1613,7 +1642,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
       for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3);
     });
   }
-  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,7);
+  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,races.length);
 });
 const far=()=>({...car,x:-1400,z:-2400,speed:0,slip:0,dir:0,spec:specs.bmw,kind:'bmw'});
 test('Every opponent finishes every route by himself, in summer and in winter',t=>{

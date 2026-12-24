@@ -31,6 +31,7 @@
  <symbol id="gatis-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V2m6 4V2M9 22v-4m6 4v-4M6 9H2m4 6H2m20-6h-4m4 6h-4M10 10h4v4h-4z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+ <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
  <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
  <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
@@ -56,7 +57,12 @@
  <div id="race" hidden><strong id="racePlace"></strong><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
- <div id="police" hidden><b>Policija</b><span id="policeText"></span><i><u id="policeBar"></u></i></div>
+ <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i></div>
+ <div id="win" hidden>
+  <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
+  <div id="winCards"><button><b></b><span></span></button><button><b></b><span></span></button></div>
+  <button id="winGo" class="gold" hidden>Braukt</button>
+ </div>
  <button id="prompt" hidden><kbd class="onkey">E</kbd><kbd class="onpad" data-pad="x">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
@@ -84,12 +90,14 @@
 <section id="overlay" hidden>
  <div id="menu" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Pauze</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <p id="padLost" hidden>Pults atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
+   <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
+   <div class="choice pairs gearRow"><button id="gearMode"></button><button id="goWheel">Stūre, pedāļi un kulise</button></div>
    <details id="padHelp"><summary>Spēļu pults</summary>
     <div class="keys">
      <span>Stūre</span><b>Kreisā svira</b><span>Gāze</span><b><i data-pad="rt">RT</i></b>
      <span>Bremzes un atpakaļgaita</span><b><i data-pad="lt">LT</i></b><span>Rokasbremze</span><b><i data-pad="a rb">A / RB</i></b>
      <span>Kamera</span><b><i data-pad="y">Y</i></b><span>Darbnīca vai uzpilde</span><b><i data-pad="x">X</i></b>
+     <span>Manuālā kārba: zemāk, augstāk</span><b><i data-pad="lb rb">LB / RB</i></b>
      <span>Karjera un sacīkstes</span><b>Krusts ↑</b><span>Atpakaļ uz ceļa</span><b>Krusts ↓</b>
      <span>Misijas</span><b>Krusts ←</b><span>Auto un gadalaiks</span><b>Krusts →</b>
      <span>Karte</span><b><i data-pad="view">View</i></b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
@@ -101,6 +109,7 @@
     <span>Gāze</span><b>W ↑</b><span>Bremzes un atpakaļgaita</span><b>S ↓</b>
     <span>Stūre</span><b>A D / ← →</b><span>Rokasbremze</span><b>Atstarpe</b>
     <span>Kamera un skatiens</span><b>C / velc ar peli</b><span>Atpakaļ uz ceļa</span><b>R</b>
+    <span>Automātiskā vai manuālā kārba</span><b>Y</b><span>Manuāli: augstāk, zemāk</span><b>Q Z</b>
     <span>Apskatīt stāvošu auto</span><b>X</b>
     <button id="rebuild">Atjaunot ceļmalas objektus</button><b>B</b>
     <button id="zeroTrip">Atiestatīt brauciena skaitītāju</button><b>J</b>
@@ -118,6 +127,20 @@
     <span>Mana vieta Google Street View</span><b>G</b>
    </div>
    <div class="actions"><button id="reset">Uz ceļa</button><button id="goMap">Karte</button><button data-close class="gold">Turpināt</button></div>
+ </div>
+ <div id="wheel" hidden class="card">
+   <div class="head"><div><div class="city">Vadība</div><h1>Stūre un kulise</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="wheelFound"></p>
+   <div id="teach" hidden>
+    <div class="city" id="teachName"></div><strong id="teachSay" role="status"></strong>
+    <div class="actions"><button id="teachStop">Beigt</button><button id="teachSkip" class="gold">Izlaist</button></div>
+   </div>
+   <div id="wheelList">
+    <button id="wheelStart" class="gold">Iestatīt visu pēc kārtas</button>
+    <div id="wheelParts" class="choice"></div>
+    <button id="wheelForget" hidden>Dzēst iestatījumus</button>
+    <small>Stūres pretestību un griešanās leņķi iestati ražotāja programmā, piemēram, MOZA Pit House. Pārlūks stūrei spēku nodot nevar.</small>
+   </div>
  </div>
  <div id="install" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -154,6 +177,14 @@
    <div class="head"><div><div class="city">Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="careerCar"></p>
    <button id="quitRace" hidden>Beigt sacīksti</button>
+   <div id="nextBoss"><b id="nextTitle"></b>
+    <div class="need"><span>Uzvarētas sacīkstes</span><strong id="nextRaces"></strong><i><u id="barRaces"></u></i></div>
+    <div class="need"><span>Punkti</span><strong id="nextPoints"></strong><i><u id="barPoints"></u></i></div>
+    <p id="nextHow"></p>
+   </div>
+   <h2>Melnais saraksts</h2>
+   <div id="blacklist" class="choice"></div>
+   <h2>Sacīkstes</h2>
    <div id="events" class="choice"></div>
    <h2>Kur aizbraukt</h2>
    <div id="shopList" class="choice"></div>
@@ -178,7 +209,7 @@
    <blockquote id="resultsSay"></blockquote>
    <ol id="resultsOrder"></ol>
    <dl id="resultsFacts"></dl>
-   <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Karjera</button><button data-close class="gold">Braukt tālāk</button></div>
+   <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Karjera</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
  </div>
  <div id="updates" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Kas jauns</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

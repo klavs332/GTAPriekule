@@ -58,10 +58,13 @@ export function roadStripes(){
   if(north)solid(north,south,.135);
   // Keep the 2.8 m dash / 5.5 m space cadence through vertices of each
   // polyline. Suppress paint on junctions and the hand-drawn roundabout.
+  let line=null,d=0;
   for(const r of town.roads){
     const mill=r.i===251816382;
-    if(r.circle||r.one||r.dirt||r.name==='Galvenā iela'||r.w<6&&!mill)continue;
-    let d=1.4;
+    if(r.circle||r.one||r.dirt||r.name==='Galvenā iela'||r.real<6&&!mill)continue;
+    // A street that changes its width comes in pieces. The dashes run on through them.
+    if(!r.whole||r.whole!==line)d=1.4;
+    line=r.whole;
     for(let i=1;i<r.p.length;i++){
       const [a,b]=r.p[i-1],[u,v]=r.p[i],len=Math.hypot(u-a,v-b);
       if(!len)continue;

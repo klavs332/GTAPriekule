@@ -1,4 +1,4 @@
-import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,route,closest,addresses,addressStart,wrap} from './town.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
@@ -13,9 +13,15 @@ import {updates} from './updates.js';
 import {progress} from './loading.js';
 import {setupInstall} from './install.js';
 import {gamepad,labels} from './gamepad.js';
+import {wheel} from './wheel.js';
+import {wheelSetup} from './wheel-setup.js';
+import {gearbox} from './gearbox.js';
+import {specs} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
 import {careerMode} from './career-mode.js';
+import {trialCourse} from './guide.js';
+import {carsIn,FIRST,ladder} from './career.js';
 import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -57,7 +63,7 @@ function meters(s,sound){
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
  const ref=s.type!==2&&s.r?.ref;
  $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
- $('speed').textContent=Math.round(speed);$('gear').textContent=speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
+ $('speed').textContent=Math.round(speed);$('gear').textContent=car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
  $('rev').setAttribute('stroke-dasharray',(sound.rpm/68).toFixed(1)+' 100');
  const metres=Math.round(car.km*1000);
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
@@ -67,7 +73,8 @@ async function run(){
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
- const wanted=preview?'bmw':model?.id??read('car');
+ // The links above only show a car. Otherwise it must have been won, see career.js.
+ const mine=read('car'),wanted=preview?'bmw':model?.id??(carsIn(read('karjera')).includes(mine)?mine:FIRST);
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress);
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
@@ -89,6 +96,34 @@ async function run(){
  // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
  const pad=gamepad();let away=false,onPad=false;
  const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
+ // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
+ const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
+ const setup=wheelSetup(rig,()=>{if(rig.shifts&&!box.manual)shifting()});
+ let shift=0;
+ function showBox(){$('gearMode').textContent='Pārnesumkārba: '+(box.manual?'manuālā':'automātiskā');document.body.classList.toggle('manual',box.manual)}
+ function shifting(){box.set(!box.manual);showBox();notify(box.manual?'Manuālā pārnesumkārba: Q augstāk, Z zemāk':'Automātiskā pārnesumkārba')}
+ showBox();$('gearMode').onclick=shifting;$('goWheel').onclick=()=>panel('wheel');
+ function readRig(now){
+   const {pressed,lost,took}=rig.poll(now),hit=n=>pressed.has(n);
+   if(took)pad.rest();
+   if(pressed.size||rig.on)wake();
+   if(pressed.size)sound.unlock();
+   if(paused==='wheel')setup.paint();
+   if(lost&&!paused){panel('menu');$('padLost').hidden=false}
+   const prize=mode.scene&&!paused; // first the prize
+   if(hit('menu')&&!prize)return panel(paused?'':'menu');
+   if(paused||prize)return;
+   if(hit('up'))shift=1;else if(hit('down'))shift=-1;
+   if(hit('enter'))mode.enter();else if(hit('camera'))camera();else if(hit('reset'))reset();
+ }
+ /** Keys, gamepad or wheel, whichever is in use, and the gear the player has chosen. */
+ function controls(keys){
+   if(pad.active||keys.forward||keys.back||keys.left||keys.right||keys.hand)rig.rest();
+   const spec=specs[car.kind]||null,manual=box.manual&&!!spec;
+   const input=rig.drive(car.speed,manual)||pad.drive(keys,car.speed,manual),{gear,refused}=box.want(car,spec,shift,rig.lever);
+   shift=0;if(refused)notify('Šim ātrumam pārnesums neder',1200);
+   return gear===null?input:{...input,gear};
+ }
  function showPad(on){
    if(on===onPad)return;
    onPad=on;document.body.classList.toggle('pad',on);
@@ -100,16 +135,19 @@ async function run(){
  }
  function readPad(now){
    // A click into the panorama also takes the focus away, but the game is still in front.
-   if(away&&document.activeElement?.tagName!=='IFRAME')return pad.sleep();
+   if(away&&document.activeElement?.tagName!=='IFRAME'){rig.sleep();return pad.sleep()}
+   readRig(now);
    const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n);
-   if(strange)tell('Šo pulti pārlūks nepazīst. Der Xbox un PlayStation pultis',4200);
+   if(strange&&!rig.known)tell('Atrasta stūre vai cita vadība. Iestati to pauzes izvēlnē',4200);
    if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
    if(pressed.size||pad.busy){wake();sound.unlock()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
+   if(mode.scene&&!paused)return menus.step(now,'win',pad,pressed); // the prize of a beaten boss
    if(hit('menu'))panel(paused?'':'menu');
    else if(hit('view'))toggleMap();
    else if(!paused){
+     if(box.manual&&(hit('rb')||hit('lb')))shift=hit('rb')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
      else if(hit('x'))mode.enter();
      else if(hit('y'))camera();
@@ -128,9 +166,10 @@ async function run(){
    paused=name;release();simulation.reset();idleSince=0;
    $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
    $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
-   for(const id of ['career','intro','shop','results'])$(id).hidden=name!==id;
+   for(const id of ['career','intro','shop','results','wheel'])$(id).hidden=name!==id;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
+   if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
      $('best').textContent=best?'Labākais aplis '+clock(best):'';
      $('exitRace').hidden=!race;map.open();
@@ -275,7 +314,9 @@ async function run(){
    $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
    $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
  }
- function chooseCar(id){
+ function chooseCar(id,quiet=false){
+   if(!mode.life.has(id))return;
+   if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
    save('car',id);net.car(id);endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
@@ -283,7 +324,7 @@ async function run(){
    if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
      spawn({x:car.x,z:car.z},car.dir);world.reset();
    }
-   panel('');notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
+   panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow){
@@ -302,6 +343,7 @@ async function run(){
  }
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),busy:()=>race||errand.i>=0||!!net.room,
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
@@ -354,13 +396,18 @@ async function run(){
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
  function showGarage(){
-   for(const b of $('cars').children)b.setAttribute('aria-pressed',String(b.dataset.car===car.kind));
+   for(const b of $('cars').children){
+     const {car:id}=b.dataset,open=mode.life.has(id);
+     b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
+     b.querySelector('span').textContent=open?garage.find(g=>g.id===id).detail:'Uzvari: '+mode.keeper(id).name;b.querySelector('svg').style.display=open?'none':'';
+   }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
- for(const {id,name,detail} of garage){
+ const order=[FIRST,...ladder.map(e=>e.wins)];
+ for(const {id,name,detail} of [...garage].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
-   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.append(title,text);
+   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
    b.onclick=()=>chooseCar(id);$('cars').append(b);
  }
  missions.forEach((m,i)=>{
@@ -457,6 +504,7 @@ async function run(){
    if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
+   if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
    if(k==='KeyF')return fullscreen();
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
@@ -477,6 +525,8 @@ async function run(){
    if(paused)return;
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
+   if(k==='KeyY')return shifting();
+   if(box.manual&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
    if(k==='KeyX')return notify(world.inspect());
    if(k==='KeyH')return $('hud').classList.toggle('clean');
    keys.add(k);
@@ -502,8 +552,8 @@ async function run(){
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
    lastPaint=now;
    if(refit){refit=false;world.resize()}
-   const input=pad.drive({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
-    right:down('KeyD','ArrowRight'),hand:keys.has('Space')},car.speed);
+   const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
+    right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
    const v=car.speed;
    let s=surface(),hit=0;
    let material;
@@ -523,7 +573,7 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const others=net.others().concat(mode.others());
-   if(others.length||mood||errand.hold||mode.testing)idleSince=0;
+   if(others.length||mood||errand.hold||mode.testing||mode.scene)idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -531,7 +581,7 @@ async function run(){
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||next;
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others));
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null));
    map.radar(target,others);meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);

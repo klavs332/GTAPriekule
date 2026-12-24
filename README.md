@@ -44,7 +44,7 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | Atstarpe | Rokasbremze |
 | C | Skats aiz auto, salonā vai no augšas |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
-| K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
+| K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara vai ziema) |
 | O | Atvērt karjeru |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
@@ -81,6 +81,18 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 
 Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
 
+#### Stūre, pedāļi un ātrumkārba
+
+Der MOZA R3 un citas USB stūres, pedāļi, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
+
+1. Pievieno stūri un nospied uz tās jebkuru pogu.
+2. Atver pauzi (**Esc**) → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
+3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
+
+Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi un pretestību iestati ražotāja programmā (MOZA Pit House). Triecienus un ceļa pretestību spēle stūrei nodot nevar, jo pārlūkam tādas iespējas nav. Izvēlnēs lieto peli, taustiņus vai pulti.
+
+**Manuālā pārnesumkārba** strādā arī ar taustiņiem un pulti. To ieslēdz ar **Y** vai pauzes izvēlnē: **Q** vai RB (R1) ir augstāk, **Z** vai LB (L1) zemāk, zem pirmā ir N un R. Bremze tad tikai bremzē. Sajūga pedālis nav obligāts, bez tā sajūgu spēle spiež pati, un motors nenoslāpst. Ja pārnesums ātrumam neder, sajūgs paliek vaļā. Sarkanajam auto ir tikai automātiskā.
+
 Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
 
 ### Misijas
@@ -96,15 +108,18 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 
 ### Karjera
 
-`O` vai kausa poga atver karjeru. Tajā brauc ar BMW vai Golfu. Ar pārējiem garāžas auto var brīvi braukt, pildīt misijas un izmēģināt trasi bez degvielas uzpildes.
+`O` vai kausa poga atver karjeru. Tā sākas ar VW T5 Doka. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz uzvarēts boss, kuram tas pieder.
 
-- **Bosi pēc kārtas:** Eduards (E91), Ēriks (E91) kopā ar Tomasu (melns E46 universālis), Klāvs (E46) un Gatis (Golf 4). Dubultsacīkstē jāapdzen abi. Trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto.
-- **Nakts sacīkstes:** trīs, tikai tumsā. Policiju izsauc avārijas, notriekti objekti un pārāk ilgs brauciens (`src/police.js`).
-- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco. Golfam 1.9 TDI turbo darbnīcā ir arī taisnais izpūtējs (500 €): jaudu tas nemaina, tikai skaņu, un kluso var bez maksas atlikt atpakaļ.
+- **Melnais saraksts:** 7. Arvīds (Sarkanais), 6. Velta (Volvo XC60), 5. Eduards (BMW E91), 4. Ēriks un Tomass (Tomasa BMW E46 Touring, jāapdzen abi), 3. Klāvs (BMW E46), 2. Gatis (Golf 4 ar turbīnu, sprauslām un čipu), 1. Barons (Mercedes CLS 500). Uzvarot iegūsti tieši bosa auto un vienu no divām slēgtām balvām: naudu vai detaļu.
+- **Lai izaicinātu bosu,** jāuzvar parastās sacīkstēs un jāsakrāj punkti par aizmukšanu no policijas. Prasības, balvas un secība ir `src/career.js`.
+- **Sacīkstes:** trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto. Pretinieka ātrums katram spēlētāja auto ir `src/balance.js`. To raksta `node tools/balance.mjs`, ar rokām failu nemaina. Ja mainās auto fizika vai trase, to palaiž no jauna (visam ap 9 minūtēm, vienam bosam: `node tools/balance.mjs barons`).
+- **Parastās sacīkstes:** divas jebkurā laikā un trīs tikai tumsā. Tās atveras pakāpeniski.
+- **Policija:** pieci līmeņi (`src/police.js`). Brīvajā braukšanā to izsauc ātrums pilsētā virs 97 km/h, avārijas un notriekti objekti, nakts sacīkstē arī pārāk ilgs brauciens. Ja noķer, jāmaksā sods pēc līmeņa. Misijās, “Līgo” aplī un draugu istabās brīvās braukšanas policijas nav.
+- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Mercedes var tikai čipot, bet Sarkanajam uzlabojumu un degvielas nav. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco. Golfam 1.9 TDI turbo darbnīcā ir arī taisnais izpūtējs (500 €): jaudu tas nemaina, tikai skaņu, un kluso var bez maksas atlikt atpakaļ.
 - **Darbnīcā:** apstājies aplī un nospied `E`.
-- **Degviela:** 1,65 €/l. Čipots auto tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
+- **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
 - **Diena:** 24 minūtes braukšanas.
-- **Progress:** glabājas tikai šajā pārlūkā (`priekule.karjera`, spoki atsevišķi).
+- **Progress:** glabājas tikai šajā pārlūkā (`priekule.karjera`, spoki atsevišķi). Vecā karjera saglabā naudu un pārspētos bosus. Divi jaunie bosi tai skaitās uzvarēti.
 
 Pārbaudes: `node tools/race_check.mjs` izbrauc visas sacīkstes bez ekrāna, `node tools/police_test.mjs show` parāda pakaļdzīšanās. Vājā datorā pārlūka testu paātrina `SMOKE_FAST=1`.
 

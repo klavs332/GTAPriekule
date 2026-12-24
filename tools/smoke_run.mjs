@@ -6,6 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
+import {turn} from './rinda.mjs';
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
 const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){","function finish(report){fetch('/report',{method:'POST',body:report});")
@@ -13,7 +14,7 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
   .replace('<script>',()=>process.env.SMOKE_FAST?`<script>{const P=WebGL2RenderingContext.prototype;let n=0;
    for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear','generateMipmap','blitFramebuffer']){const f=P[k];P[k]=function(...a){if(k==='clear')n++;if(n<12)return f.apply(this,a)}}}</script><script>`:'<script>');
 async function run(query){
-  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
@@ -35,5 +36,6 @@ async function run(query){
   return report==='PASSED';
 }
 let ok=true;
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#izputejs','#pults'])ok=await run(q)&&ok;
+await turn();
+for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#boss','#izputejs','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);

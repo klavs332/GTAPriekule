@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.18',date:'24.12.2026.',title:'Jauna karjera ar melno sarakstu, platāki ceļi un MOZA stūre',changes:[
+  ['Karjera',
+   'Sāc ar VW T5 Doka un pārspēj septiņus bosus. Uzvarot iegūsti bosa auto un vienu no divām slēgtām balvām',
+   'Pārējie auto garāžā ir slēgti, līdz uzvarēts boss, kuram tas pieder. Vecā karjera saglabā naudu un pārspētos bosus',
+   'Policijai ir pieci līmeņi. Tā brauc pakaļ arī brīvajā braukšanā, ja pilsētā brauc ātrāk par 97 km/h vai kaut ko notriec'],
+  ['Platāki ceļi',
+   'Ielas un ceļi ir par aptuveni 2 m platāki. Pie mājām, tiltiem, apļa un autobusu pieturām tie pakāpeniski sašaurinās līdz īstajam platumam'],
+  ['Trase uz ceļa',
+   'Sacīkstēs un “Līgo” aplī zaļas bultas uz ceļa rāda, kur jābrauc'],
+  ['Stūre un pedāļi',
+   'Var braukt ar MOZA R3 un citām USB stūrēm, pedāļiem, lāpstiņām un ātrumu kulisi. Spēle palūdz katru daļu vienreiz pakustināt un to atceras'],
+  ['Manuālā pārnesumkārba',
+   'Ar Y izvēlies automātisko vai manuālo. Pārnesumus slēdz ar Q un Z, ar pults RB un LB vai ar stūri. Sarkanajam auto ir tikai automātiskā']
+ ],numbers:[['Bosi karjerā',4,7],['Aizputes un Uzvaras ielas platums, m',7.4,9.4],['Dzīvojamo ielu platums, m',5.6,7.4]],
+ tip:'nospied O, lai redzētu melno sarakstu. Stūri iestati pauzes izvēlnē: “Stūre, pedāļi un kulise”.'},
  {version:'1.17',date:'24.12.2026.',title:'Baznīcas ielas mājas un vārti, asāks attēls telefonos',changes:[
   ['Baznīcas iela',
    'Pie 8. nama ir metāla vārti starp gaišiem mūra stabiem, pie 10. nama zaļi vārti, bet pie 22. nama dēļu sēta ar lokveida augšmalu',

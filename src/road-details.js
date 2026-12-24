@@ -13,7 +13,7 @@ export function drainSites(town){
   const sites=[];
   for(const road of town.roads){
     if(road.dirt||road.bridge||road.one||road.circle||!road.name.endsWith(' iela'))continue;
-    if(road.w<6&&road.name!=='Galvenā iela')continue;
+    if(road.real<6&&road.name!=='Galvenā iela')continue;
     let seed=Math.imul(road.i,2599);
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     let at=14+rand()*22,side=rand()<.5?1:-1,n=Math.floor(rand()*3);

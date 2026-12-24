@@ -59,5 +59,13 @@ const t5={
  aero:{area:1.54,roll:.014,soil:.061}
 };
 
+// The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
+const e91={
+ ...bmw,id:'e91',engine:{...bmw.engine,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
+ mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},aero:{...bmw.aero,area:.64}
+};
+// Tomass has the E46 as an estate: a heavier tail, the same engine.
+const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
+
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t};

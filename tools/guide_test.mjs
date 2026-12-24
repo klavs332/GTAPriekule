@@ -1,0 +1,77 @@
+// The arrows on the road during a race: where they lie, which way they lead and when they go.
+//   node tools/guide_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export * from './guide.js';export {surface,route,points} from './town.js';export {routes} from './routes.js';export {race} from './rivals.js';
+ export {roadHeight} from './height.js';export {Scene} from 'three'`},
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const {guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path]];
+
+test('The arrows lie on the road, just above the ground, on every course',()=>{
+ const ground=roadHeight();
+ for(const [id,path] of all){
+  const {pos,index}=ribbon(path);
+  for(let i=0;i<pos.length;i+=3)assert.notEqual(surface({x:pos[i],z:pos[i+2]}).type,2,id+' leaves the road at '+pos[i].toFixed()+', '+pos[i+2].toFixed());
+  // Also between the corners of each triangle, where the hills could cut through.
+  for(let i=0;i<index.length;i+=3){
+   const p=[0,1,2].map(k=>index[i+k]*3);
+   for(const w of [[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){
+    const [x,y,z]=[0,1,2].map(a=>w.reduce((s,v,k)=>s+v*pos[p[k]+a],0)),gap=y-ground(x,z);
+    assert.ok(gap>.005&&gap<.10,id+' '+gap.toFixed(3)+' m above the ground');
+   }
+  }
+ }
+});
+test('They lead the way of the race through every corner, from the grid to the finish',()=>{
+ for(const r of Object.values(routes)){
+  const path=racePath(r);
+  assert.ok(path[0][2]<=-20&&Math.abs(path.at(-1)[2]-r.length)<.01,r.id+' '+path.at(-1)[2]);
+  for(let i=1;i<path.length;i++){
+   const [a,b,m]=path[i-1],[x,z,n]=path[i];
+   assert.ok(n>m&&Math.hypot(x-a,z-b)<2.2,r.id+' has a gap at '+m);
+   const [u,v,half]=r.track[Math.min(r.track.length-1,Math.round(n/2)+r.first)];
+   assert.ok(Math.hypot(x-u,z-v)<half+1.5,r.id+' strays from the course at '+n.toFixed());
+  }
+  // Ten metres on, the arrows have moved the same way as the course.
+  for(let m=0;m<r.length-20;m+=10){
+   const i=path.findIndex(p=>p[2]>=m),j=path.findIndex(p=>p[2]>=m+10),k=r.first+m/2,dx=r.track[k+5][0]-r.track[k][0],dz=r.track[k+5][1]-r.track[k][1];
+   assert.ok((path[j][0]-path[i][0])*dx+(path[j][1]-path[i][1])*dz>0,r.id+' points back at '+m);
+  }
+ }
+});
+test('They follow the car, only the road ahead is drawn, and they go after the finish',()=>{
+ const scene=new Scene(),arrows=guide(scene),mesh=scene.getObjectByName('guide');
+ assert.equal(mesh.visible,false);
+ for(const id of ['klavs','nakts2'])for(const snow of [false,true]){
+  const car={x:0,z:0,dir:0,speed:0,slip:0,kind:'bmw'},r=race({id,snow,player:car,seed:3});Object.assign(car,r.grid);
+  arrows.update(raceCourse(r),car);assert.ok(mesh.visible,'already on the grid');
+  while(r.state==='countdown')r.step(.01,car);
+  // Opponents out of the way: only the player's progress matters here.
+  r.cars.length=0;
+  const {track,first,last,heading}=r.route;let shown=0;
+  for(let i=first;i<=last+3&&r.state!=='done';i++){
+   Object.assign(car,{x:track[i][0],z:track[i][1],dir:heading(i),speed:20});r.step(.01,car);
+   const course=raceCourse(r);arrows.update(course,car);
+   if(!course)break;
+   const at=progress(course.path,car.x,car.z,course.from,course.to),{start,count}=mesh.geometry.drawRange;
+   // Crossing its own way later on must not make it jump to the other leg.
+   assert.ok(Math.abs(at-(i-first)*2)<13,id+' at '+at+' instead of '+(i-first)*2);
+   assert.ok(count/12<=reach(20)*1.5+3&&start>=0,'only the part ahead');shown++;
+  }
+  assert.ok(shown>r.route.length/2-5);assert.equal(r.state,'done');
+  arrows.update(raceCourse(r),car);assert.equal(mesh.visible,false,'gone after the finish');
+ }
+ assert.equal(raceCourse(null),null);
+});
+test('The time trial has them between its checkpoints',()=>{
+ const n=points.length;let before=-10;
+ for(let next=1;next<n;next++){
+  const {path,from,to}=trialCourse(route,points,next),[x,z]=points[next],at=progress(path,x,z,from,to);
+  assert.ok(from>before&&to>from&&to-from<200);before=from;
+  const p=path.find(p=>p[2]===at);assert.ok(Math.hypot(p[0]-x,p[1]-z)<1,'checkpoint '+next);
+ }
+});

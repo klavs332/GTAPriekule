@@ -81,13 +81,15 @@ function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
    const red=parseInt(shade.slice(1,3),16),green=parseInt(shade.slice(3,5),16);
    shade=shade.slice(0,3)+Math.min(green,red-34).toString(16).padStart(2,'0')+shade.slice(5);
  }
- return {...r,dirt,edge,shade,track,w:track?2.55:dirt?r.w:roadWidth||r.w};
+ return {...r,dirt,edge,shade,track,real:!dirt&&roadWidth||r.real,
+   w:track?2.55:!dirt&&roadWidth?roadWidth+r.w-(r.real||r.w):r.w};
 }
 const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
  if(!r.name||r.outside||r.w<3.4&&!r.track)return r;
  const street=streetStyle(r.name),section=street.sections?.[r.i];
  const style=section?{...street,...section}:street;
- if(r.i===170649656&&style.paving)return damPath(r);
+ // Its blocks and walk are laid along the whole line, also when the road comes in pieces.
+ if(r.i===170649656&&style.paving)return !r.whole?damPath(r):r.p[0]===r.whole[0]?damPath({...r,p:r.whole,w:r.real,box:aabb(r.whole)}):[];
  // These northbound ways change material between mapped junctions.
  // Share the interpolated endpoint so the halves meet at every zoom.
  const {gravelNorth,gravelSouth}=style,z=gravelNorth??gravelSouth;
@@ -98,6 +100,11 @@ const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
      const south=[...r.p.slice(0,j),cut],north=[cut,...r.p.slice(v===z?j+1:j)];
      if(north.length>1)return [roadPaint({...r,p:south},style,z===gravelSouth),
        roadPaint({...r,p:north},style,z===gravelNorth)];
+   }
+   // A piece wholly on one side of the change.
+   if(r.whole?.findIndex(q=>q[1]<=z)>0){
+     const above=(r.p[0][1]+r.p.at(-1)[1])/2<=z;
+     return roadPaint(r,style,above?z===gravelNorth:z===gravelSouth);
    }
  }
  return roadPaint(r,style,style.dirt??r.dirt);
@@ -419,15 +426,17 @@ function surface(X,Z,high,stamp){
    }
  }
  paintWear(c,wear,path,stroke,true,high);
- for(const r of roads){
+ for(const [n,r] of roads.entries()){
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    const base=r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
      r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78';
    stroke(winter?'#c9ced3':r.shade||base,!winter&&kerbed(r)?r.w-.36:r.w);
-   if(winter&&r.w>=3.4){
-     // Two pressed wheel paths in each lane.
-     const lane=r.w>=5?r.w/4:0;
+   const real=r.real||r.w;
+   if(winter&&real>=3.4){
+     // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
+     if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
+     const lane=real>=5?real/4:0;
      if(lane){stroke('#8f969dcc',2*lane+1.95);stroke('#c3c9ceff',2*lane+1.05);stroke('#8f969dcc',2*lane-1.05);stroke('#cfd4d8',Math.max(.5,2*lane-1.95))}
      else{stroke('#8f969dcc',2.0);stroke('#cfd4d8',1.1)}
      continue;

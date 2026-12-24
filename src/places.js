@@ -14,7 +14,7 @@ export const shops=[
 ];
 export const isFuel=s=>s.id.startsWith('degviela');
 export const LOT=12;
-export const fuelPrice=1.65; // euros for a litre, painted on the boards
+export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
 const lamps={garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],fuel:[[0,-1.8,4.3],[0,1.8,4.3],[5.2,0,4.3],[7.6,0,2.9]]};
 /** From a lot's own axes to the map. */
