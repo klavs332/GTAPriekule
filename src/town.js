@@ -28,11 +28,8 @@ import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
 import {shops as lots,lotAt} from './places.js';
-import {bmw} from './spec-bmw.js';
-import {golf} from './spec-golf.js';
-// Cars with a full driving model. The red one keeps the simple original.
-export const specs={bmw,golf};
-export {town,H};
+import {specs} from './specs.js';
+export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};

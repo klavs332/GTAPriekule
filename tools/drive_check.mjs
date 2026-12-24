@@ -1,11 +1,12 @@
-// Measures both cars with the real driving code: level asphalt, no wind, driver only.
+// Measures the cars with the real driving code on level asphalt, without wind.
 //   node tools/drive_check.mjs            times at 30, 60 and 144 frames/s
 //   node tools/drive_check.mjs handling   corners, lift-off, drifts and brakes
 //   node tools/drive_check.mjs trace      speed, gear, rpm and boost of the sprint
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export * from './dynamics.js';export {bmw} from './spec-bmw.js';export {golf} from './spec-golf.js';export {simulationClock} from './timing.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
-const {move,curve,bmw,golf,simulationClock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-export const cars={golf,bmw};
+import {specs as cars} from '../src/specs.js';
+export {cars};
+const out=await build({stdin:{resolveDir:'src',contents:"export * from './dynamics.js';export {simulationClock} from './timing.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
+const {move,simulationClock}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:false,right:false,hand:false},keys=k=>({...idle,forward:k.includes('w'),back:k.includes('s'),left:k.includes('a'),right:k.includes('d'),hand:k.includes('h')});
 export function world(kind,{fps=60,type=0,snow=false}={}){
  const c={x:0,z:0,dir:0,speed:0,slip:0,steer:0,turn:0,spin:0,km:0},clock=simulationClock();let now=0,t=0,s=0;clock.tick(0,()=>{});
@@ -35,7 +36,7 @@ export function measure(kind,fps){
 const deg=x=>(x*57.3).toFixed(0);
 if(process.argv[1].endsWith('drive_check.mjs')){
  const mode=process.argv[2];
- for(const kind of ['golf','bmw']){
+ for(const kind of Object.keys(cars)){
   if(mode==='trace'){
    let last=-1;const w=world(kind);w.run('w',30,(c,t)=>{const e=c.engine;if(e.gear!==last||Math.abs(t*2-Math.round(t*2))<.009&&t<12){last=e.gear;
     console.log(kind,t.toFixed(2),(c.speed*3.6).toFixed(0)+' km/h','g'+(e.gear+1),e.rpm.toFixed(0),'boost '+e.boost.toFixed(2),'load '+e.load.toFixed(2),'spin '+c.spin.toFixed(1),'ax '+c.phys.ax.toFixed(1),'pitch '+(c.body.pitch*57.3).toFixed(1))}});continue;
@@ -55,6 +56,6 @@ if(process.argv[1].endsWith('drive_check.mjs')){
   }
   const spec=cars[kind],power=spec.engine.torque.map(([n,t])=>[n,t*n/9549*1.35962]).sort((a,b)=>b[1]-a[1])[0];
   console.log(`${kind}: ${power[1].toFixed(0)} PS at ${power[0]}, ${Math.max(...spec.engine.torque.map(r=>r[1]))} Nm`);
-  console.table([30,60,144].map(f=>Object.fromEntries(Object.entries(measure(kind,f)).map(([k,v])=>[k,+v.toFixed(k==='fps'?0:2)]))));
+  console.table([30,60,144].map(f=>Object.fromEntries(Object.entries(measure(kind,f)).map(([k,v])=>[k,Number.isNaN(v)?'—':+v.toFixed(k==='fps'?0:2)]))));
  }
 }

@@ -596,7 +596,7 @@ test('Cars of other players are light and need no dashboard',t=>{
     model.update(.02,12,.3,true,false,0,1);model.dispose();
   }
 });
-// The BMW and the Golf on a level road without the town, with frames of any length.
+// A level road without the town, with frames of any length.
 function rig(kind,{fps=60,type=0,snow=false}={}){
   const c={x:0,z:0,dir:0,speed:0,slip:0,steer:0,turn:0,spin:0},clock=simulationClock();
   let now=0;clock.tick(0,()=>{});
@@ -619,6 +619,22 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse',()=>{
+  assert.equal(specs.cls500.engine.fuel,'petrol');
+  assert.equal(specs.cls500.engine.cylinders,8);
+  assert.equal(specs.cls500.engine.displacement,4.966);
+  for(const snow of [false,true])for(const kind of ['xc60','cls500','t5']){
+    const r=rig(kind,{snow}),{c}=r,spec=specs[kind];
+    assert.ok(Math.abs(spec.mass.a+spec.mass.b-spec.mass.length)<1e-6);
+    r.run('w',(c,t)=>c.engine.gear>0||t>=15);
+    assert.ok(c.speed>7&&c.engine.gear>0,kind);
+    if(kind==='cls500')assert.equal(c.engine.boost,0);
+    else assert.ok(c.engine.boost>0);
+    r.run('d',.25);assert.ok(c.dir>0);
+    r.run('s',(c,t)=>c.speed<0||t>15);r.run('s',1);
+    assert.ok(c.engine.gear===-1&&c.speed<-.5,kind);
+  }
+});
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
   const goal={golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[230,240],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
@@ -923,6 +939,8 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
 // bends. Steering and throttle are ordinary key presses at each physics tick.
 // The red car turns tighter than tyres allow. The others brake for the hairpin.
 function pilot() {
+  // Give the long double cab time to turn through the hairpin.
+  const pace=car.kind==='classic'?10:car.kind==='t5'?7:9;
   const segments=route.slice(1).map(([x,z],i)=>{
     const [a,b]=route[i], length=Math.hypot(x-a,z-b);
     return {x:a,z:b,dx:(x-a)/length,dz:(z-b)/length,length};
@@ -940,11 +958,11 @@ function pilot() {
     }
     const x=s.x+s.dx*lead, z=s.z+s.dz*lead;
     const error=wrap(Math.atan2(x-car.x,car.z-z)-car.dir);
-    return {forward:car.speed<(car.kind==='classic'?10:9),left:error<-.035,right:error>.035};
+    return {forward:car.speed<pace,left:error<-.035,right:error>.035};
   };
 }
 
-for(const kind of ['classic','bmw','golf'])test('Līgo lap passes each checkpoint in order and crosses the finish: '+kind,t=>{
+for(const kind of ['classic',...Object.keys(specs)])test('Līgo lap passes each checkpoint in order and crosses the finish: '+kind,t=>{
   t.after(()=>car.kind='classic');car.kind=kind;
   spawn(track);
   assert.deepEqual(route[0],route.at(-1));
