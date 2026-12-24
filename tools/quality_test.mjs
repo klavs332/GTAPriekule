@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pictureQuality} from '../src/quality.js';
+import {pictureQuality,pictureSettings} from '../src/quality.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
  let t=0,changes=0,sum=0;while(t<seconds){const dt=Math.max(screen,cost(q.value));if(q.frame(dt))changes++;t+=dt;sum+=q.value*dt}
@@ -28,3 +28,24 @@ test('no sharpness is given away when only a little is missing and pixels do not
 test('starts from what suited the device last time and still recovers',()=>{
  assert.equal(pictureQuality(.55,.7).value,.7);for(const odd of [0,.2,3,NaN,undefined])assert.equal(pictureQuality(.55,odd).value,1);
  const q=pictureQuality(.55,.7);play(q,pixels(.006),90);assert.equal(q.value,1)});
+test('phone graphics levels remember separate sizes and leave desktop settings alone',()=>{
+ const {light,medium,full}=pictureSettings;
+ assert.deepEqual(full,{key:'priekule.kvalitate',lowest:.55,rate:60});
+ assert.notEqual(light.key,medium.key);
+ for(const {key} of [light,medium])assert.ok(![full.key,'priekule.kvalitate.videja'].includes(key));
+});
+for(const level of ['light','medium']){
+ const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate);
+ test(level+' phone keeps the full picture at 45 fps',()=>{
+  const q=phone(.62);assert.equal(q.value,1);
+  assert.equal(play(q,pixels(.018),120).changes,0);assert.equal(q.value,1);
+ });
+ test(level+' phone never goes below three quarters',()=>{
+  const q=phone(),cost=pixels(.05);let low=1;
+  for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
+  assert.equal(low,.75);
+ });
+ test(level+' phone gets the sharp picture back at 45 fps',()=>{
+  const q=phone(.75);assert.equal(q.value,.75);play(q,pixels(.018),120);assert.equal(q.value,1);
+ });
+}

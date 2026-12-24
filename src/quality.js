@@ -1,7 +1,15 @@
-// Chooses how many pixels the 3D picture gets so that the game keeps 60 frames a second.
-const WINDOW=60,SLOW=.0178,SMOOTH=.0172;
-/** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time. */
-export function pictureQuality(lowest,known=1){
+// Each graphics level remembers its own scale. New keys on phones avoid
+// reusing the coarser sizes saved when both levels aimed for 60 fps.
+export const pictureSettings={
+ light:{key:'priekule.asums',lowest:.75,rate:44},
+ medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
+ full:{key:'priekule.kvalitate',lowest:.55,rate:60}
+};
+const WINDOW=60;
+/** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
+ * `rate` the frames a second to aim at. */
+export function pictureQuality(lowest,known=1,rate=60){
+ const aim=1/rate,slow=aim*1.068,smooth=aim*1.032;
  let value=known>=lowest&&known<1?known:1,times=[];
  let pause=20,rest=value<1?pause:0,raised=Infinity;  // seconds until a sharper picture may be tried, and since it was
  let start=null,bottom=0;              // where the present way down began, and seconds spent at the end of it
@@ -18,16 +26,16 @@ export function pictureQuality(lowest,known=1){
    times=[];rest-=total;raised+=total;
    if(useless&&((useless.left-=total)<0||mean>useless.mean*1.15))useless=null;
    const before=value;
-   if(mean>SLOW){
+   if(mean>slow){
     if(useless)return false;
     if(value>lowest){
      start??={value,mean,middle};bottom=0;
      // Close to the goal two steps without any gain are enough to know that pixels are not the reason.
      const [from]=steps.slice(-2);
-     if(steps.length>1&&mean<.02&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120};return true}
+     if(steps.length>1&&mean<aim*1.2&&mean>from[1]*.98){value=from[0];start=null;steps=[];useless={mean,left:120};return true}
      steps.push([value,mean]);
      // Every change of size costs a long frame, so take few and large steps.
-     value=Math.max(lowest,value-Math.min(.25,Math.max(.05,value*(1-Math.sqrt(1/60/mean)))));
+     value=Math.max(lowest,value-Math.min(.25,Math.max(.05,value*(1-Math.sqrt(aim/mean)))));
      // The sharper picture was tried just now and was too much. Ask less and less often.
      if(raised<15)pause=Math.min(160,pause*2);
      raised=Infinity;
@@ -41,7 +49,7 @@ export function pictureQuality(lowest,known=1){
    }else{
     if(start){start=null;steps=[];rest=pause}
     if(raised>15&&raised<Infinity){raised=Infinity;pause=Math.max(20,pause/2)}
-    if(mean<SMOOTH&&rest<=0&&value<1){value=Math.min(1,value+.06);raised=0;rest=3}
+    if(mean<smooth&&rest<=0&&value<1){value=Math.min(1,value+.06);raised=0;rest=3}
    }
    return Math.abs(value-before)>.001;
   }
