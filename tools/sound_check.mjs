@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {world,cars} from './drive_check.mjs';
 import {engineCore,engineTimeline} from '../src/engine-core.js';
 import {Sound} from '../src/audio.js';
+import {straight} from '../src/engine-sound.js';
 const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
 const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
 const check=(ok,text)=>{console.log((ok?'  ok   ':'  FAIL ')+text);if(!ok)failed.push(text)};
@@ -44,9 +45,9 @@ function drive(kind,...legs){
  return {log,edges,kind};
 }
 /** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
-function play({log,edges,kind},fps=60){
- const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,cars[kind]),line=engineTimeline(core),cuts=[];
- Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,road:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+function play({log,edges,kind},fps=60,spec=cars[kind]){
+ const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,spec),line=engineTimeline(core),cuts=[];
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
  const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
  const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
  for(let i=0;i<out.length;i+=128){
@@ -111,5 +112,22 @@ if(process.argv[1].endsWith('sound_check.mjs'))for(const kind of ['golf','bmw'])
 if(process.argv[1].endsWith('sound_check.mjs')){
  console.log('\nBMW against GOLF');
  for(const k of Object.keys(deeper.golf))if(k.endsWith('/1'))check(deeper.bmw[k]<deeper.golf[k]*.88,`centroid at ${k}: ${deeper.bmw[k].toFixed(0)} against ${deeper.golf[k].toFixed(0)} Hz`);
+ // --- the straight pipe of the Golf against its quiet one
+ console.log('\nGOLF with the straight pipe');
+ const quiet=cars.golf,open=straight(quiet),cut=quiet.engine.limiter,full=quiet.sound.turbo.full;
+ // Free revs at a standstill: idle, a stab of the pedal, held, let go. Twice.
+ const revs=t=>{t%=4;const rpm=t<.6?850:t<1.5?850+2900*((t-.6)/.9)**1.3:t<2.1?3750:850+2900*Math.exp(-(t-2.1)/.55);return {rpm,load:t>.6&&t<1.5?.45:t>=1.5&&t<2.1?.14:0,boost:t>.6&&t<2.1?.3*(t-.6)/1.5:.3*Math.exp(-Math.max(0,t-2.1)*4),fuel:t<2.1||rpm<1150?1:0}};
+ const pull=t=>({rpm:1500+(cut.cut-1500)*t/5,load:1,boost:full*Math.min(1,.4+t*.5)}),coast=t=>({rpm:3600-1700*t/4,load:0,boost:.5*Math.exp(-t*3),fuel:0});
+ // [name, seconds, state, louder by at least and at most dB, more in the middle (250-3000 Hz) by dB]
+ for(const [name,sec,at,low,high,middle] of [['tuksgaita',4,{rpm:850,load:0},2,6,2],['apgriezieni',8,revs,2,6,2],['slodze',5,pull,1.5,4.5,3],['gaze-atlaista',4,coast,3,7,4]]){
+  const [a,b]=[quiet,open].map(s=>run(s,sec,at)),[p,q]=[a,b].map(d=>spectrum(d)),louder=dB(rms(b)/rms(a)),mid=10*Math.log10(band(q,250,3000)/band(p,250,3000));
+  check(louder>low&&louder<high&&mid>middle,`${name}: ${louder.toFixed(1)} dB louder, ${mid.toFixed(1)} dB more at 250-3000 Hz`);
+  // The soft ceiling bends what comes near full scale; next to nothing may.
+  steady(b,name);const hot=b.reduce((n,v)=>n+(Math.abs(v)>.8),0)/b.length;check(hot<.002,`${name}: ${(hot*100).toFixed(2)} % of samples near the ceiling`);
+  if(!quick){wav(`${dir}/golf-${name}-bez.wav`,a);wav(`${dir}/golf-${name}-ar.wav`,b)}
+ }
+ const ride=drive('golf',['',2],['w',c=>c.engine.gear>=2&&c.engine.rpm>4300],['',4]),both=[quiet,open].map(s=>play(ride,60,s).out);
+ steady(both[1],'brauciens');check(dB(rms(both[1])/rms(both[0]))<5,`brauciens: ${dB(rms(both[1])/rms(both[0])).toFixed(1)} dB louder`);
+ if(!quick){wav(dir+'/golf-brauciens-bez.wav',both[0]);wav(dir+'/golf-brauciens-ar.wav',both[1])}
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }

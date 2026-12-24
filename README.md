@@ -78,7 +78,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 
 - **Bosi pēc kārtas:** Eduards (E91), Ēriks (E91) kopā ar Tomasu (melns E46 universālis), Klāvs (E46) un Gatis (Golf 4). Dubultsacīkstē jāapdzen abi. Trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto.
 - **Nakts sacīkstes:** trīs, tikai tumsā. Policiju izsauc avārijas, notriekti objekti un pārāk ilgs brauciens (`src/police.js`).
-- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco.
+- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco. Golfam 1.9 TDI turbo darbnīcā ir arī taisnais izpūtējs (500 €): jaudu tas nemaina, tikai skaņu, un kluso var bez maksas atlikt atpakaļ.
 - **Darbnīcā:** apstājies aplī un nospied `E`.
 - **Degviela:** 1,65 €/l. Čipots auto tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
 - **Diena:** 24 minūtes braukšanas.
