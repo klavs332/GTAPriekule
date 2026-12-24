@@ -8,6 +8,8 @@ import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges} from './circle-surface.js';
 import {kerbed,roadWear,paintWear} from './road-wear.js';
+import {streetStyle} from './neighbourhoods.js';
+import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
@@ -45,9 +47,64 @@ function index(kind,items,bounds,padding){
 }
 index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>(a.k==='water')-(b.k==='water')),a=>aabb(a.p),1);
 index('streams',town.streams.map(([p,w])=>({p,w})),r=>aabb(r.p),6);
-index('roads',[...visualRoads].sort((a,b)=>a.w-b.w),r=>r.box,12);
+// Surface observations apply only to the paint layer. Retain the original
+// road network for driving, including the out-of-town namesakes.
+// The address register also has axes without a drivable OSM way. Pļavu
+// has a pair of wheel ruts visible from both ends. At Kanālu only the
+// entrance is visible, bending around the trees on Brīvības iela.
+const paths=[
+ [-100364068,'Pļavu iela',[[673.25,-1067.28],[670.63,-1069.05],[642.68,-1091.63],
+   [617.8,-1111.5],[601.94,-1123.3],[590.8,-1129.4],[574.55,-1144.05]]],
+ [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
+].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
+// Dambja iela has a grey block-paved entrance and a red walk on its
+// north side. Beyond no. 1 only the red pedestrian path continues.
+function damPath(r){
+ const p=r.p.slice(0,12);
+ const walk=p.map(([x,z],i)=>{
+   const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(i+1,p.length-1)];
+   const k=3.1/Math.hypot(u-a,v-b);
+   return [x+(v-b)*k,z-(u-a)*k];
+ });
+ // A small R/G difference selects block paving. The blue channel
+ // separates the red and grey blocks without a second texture.
+ const paved={...r,dirt:false,edge:'grass',paving:true};
+ return [{...paved,p,shade:'#bdb59c'},
+   {...paved,p:walk,w:1.55,shade:'#b6ae7e'},
+   {...paved,p:[walk.at(-1),...r.p.slice(12)],w:2.08,shade:'#b6ae7e'}];
+}
+function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
+ let shade=dirt?gravel:road;
+ if(dirt&&shade){
+   // The ground shader identifies gravel by the red-green difference.
+   // Keep pale grey gravel in that range even below the tyre marks.
+   const red=parseInt(shade.slice(1,3),16),green=parseInt(shade.slice(3,5),16);
+   shade=shade.slice(0,3)+Math.min(green,red-34).toString(16).padStart(2,'0')+shade.slice(5);
+ }
+ return {...r,dirt,edge,shade,track,w:track?2.55:dirt?r.w:roadWidth||r.w};
+}
+const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
+ if(!r.name||r.outside||r.w<3.4&&!r.track)return r;
+ const street=streetStyle(r.name),section=street.sections?.[r.i];
+ const style=section?{...street,...section}:street;
+ if(r.i===170649656&&style.paving)return damPath(r);
+ // These northbound ways change material between mapped junctions.
+ // Share the interpolated endpoint so the halves meet at every zoom.
+ const {gravelNorth,gravelSouth}=style,z=gravelNorth??gravelSouth;
+ if(z!==undefined){
+   const j=r.p.findIndex(q=>q[1]<=z);
+   if(j>0){
+     const [a,b]=r.p[j-1],[u,v]=r.p[j],cut=[a+(u-a)*(z-b)/(v-b),z];
+     const south=[...r.p.slice(0,j),cut],north=[cut,...r.p.slice(v===z?j+1:j)];
+     if(north.length>1)return [roadPaint({...r,p:south},style,z===gravelSouth),
+       roadPaint({...r,p:north},style,z===gravelNorth)];
+   }
+ }
+ return roadPaint(r,style,style.dirt??r.dirt);
+});
+index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
 index('walks',walks,a=>a.box,1);
-const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(town.roads);
+const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
 index('wear',marks,m=>aabb(m.p),1);
 index('fences',town.fences.concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
@@ -94,7 +151,9 @@ const SUMMER=`
       color+=vec3(.011,.005,-.004)*smoothstep(.38,.57,paint.r+patina*.45);
       if(stone>.004){
         vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
-        color=mix(color,blocks*vec3(1.48,1.56,1.61)+mottling*.31+granules*.51,stone);
+        float clay=smoothstep(.148,.185,paint.r-paint.b);
+        blocks*=mix(vec3(1.48,1.56,1.61),vec3(1.46,1.12,1.09),clay);
+        color=mix(color,blocks+mottling*.31+granules*.51,stone);
       }
       if(sand>.004){
         vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
@@ -308,9 +367,12 @@ function surface(X,Z,high,stamp){
      c.lineCap='round';
    }
  }
+ if(x<272&&x+W> -107&&z< -320&&z+W> -470)paintBaznicas(c,path,stroke,forecourt,high,winter);
  // Workshop yards lie over the ditches, which pass below in pipes.
  for(const s of lots)forecourt(s.lot,winter?'#c9ced3':isFuel(s)?'#7d7c79':'#8b8984');
  for(const {p,w,kind,i} of town.frontPaths){
+   // Baznīcas 4 has a short earthen path across the lawn in paintBaznicas.
+   if(i===659613555)continue;
    const [[a,d]]=p;
    if(a<x-42||a>x+W+42||d<z-42||d>z+W+42)continue;
    c.lineCap='butt';path(p);if(!winter)stroke('#837d70',w+.19);
@@ -350,6 +412,8 @@ function surface(X,Z,high,stamp){
      // Under all roads, so a side street always covers the gutter.
      stroke('#948d82',r.w+.48);stroke('#a39b90',r.w+.31);
      stroke('#77746e',r.w+.14);stroke('#8f8b83',r.w-.15);
+   }else if(r.edge==='grass'){
+     stroke('#776c5478',r.w+.26);stroke('#8c8069c2',r.w+.085);
    }else{
      stroke('#8278667e',r.w+.53);stroke('#928376de',r.w+.28);stroke('#746e63',r.w+.13);
    }
@@ -357,10 +421,10 @@ function surface(X,Z,high,stamp){
  paintWear(c,wear,path,stroke,true,high);
  for(const r of roads){
    path(r.p);
-   if(r.w<2){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
+   if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    const base=r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
      r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78';
-   stroke(winter?'#c9ced3':base,!winter&&kerbed(r)?r.w-.36:r.w);
+   stroke(winter?'#c9ced3':r.shade||base,!winter&&kerbed(r)?r.w-.36:r.w);
    if(winter&&r.w>=3.4){
      // Two pressed wheel paths in each lane.
      const lane=r.w>=5?r.w/4:0;

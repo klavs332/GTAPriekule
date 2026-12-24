@@ -7,6 +7,7 @@ import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
 import { aizputes } from './aizputes.js';
+import { baznicas } from './baznicas.js';
 import { streetSite } from './street-site.js';
 import { busPainter, busSigns } from './bus-stops.js';
 import { centreStops } from './stops-centre.js';
@@ -387,6 +388,13 @@ export function props(scene,town) {
     }
   }
   town.fences.forEach((fence,i)=>{
+    // The white posts and dark pickets on Ūdens iela replace this one
+    // stretch of the mapped perimeter in survey-yards.js.
+    if(i===2){
+      rails(fence.slice(0,2),0,false,'fence');
+      rails(fence.slice(2),0,false,'fence');
+      return;
+    }
     if(!town.lowPlants?.mapped[i])rails(fence,0,false,town.lowPlants?.barriers[i]);
   });
   for(const road of town.roads)if(road.bridge){
@@ -428,6 +436,7 @@ export function props(scene,town) {
     sign(-218.24,y+2.32,-306.03,.47,.51,.84,'parking');
   });
   const stop=busSigns({box,signpost,sign,reserve});
+  baznicas({box,beam,obstacle,reserve,vec});
   aizputes({site,box,beam,obstacle,vec,stop});
   centreStops({site,stop,beam});
   gateStops({site,stop,beam});
@@ -550,6 +559,7 @@ export function props(scene,town) {
     const side=/^[BS]/.test(road.name)?1:-1;
     let last=null;
     walk(road.p,11,39,(x,z,dx,dz)=>{
+      if(road.name==='Baznīcas iela'&&x>-117)return;
       const X=x+dz*side*(road.w*.5+1.55),Z=z-dx*side*(road.w*.5+1.55);
       if(!free(X,Z,.9)||!reserve(X,Z,9)||town.buildings.some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
       const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.18,dx,dz,down:false,spans:[]};
@@ -588,12 +598,13 @@ export function props(scene,town) {
     };
   }
   for (const road of town.roads) {
-    if(wired.test(road.name))continue;
+    if(wired.test(road.name)&&road.name!=='Baznīcas iela')continue;
     const major=road.k==='primary'||road.k==='secondary';
     if ((!major && road.k!=='residential')||road.circle||road.dirt||road.bridge||!road.name.endsWith(' iela'))continue;
     let side=road.i%2?1:-1;
     walk(road.p,17,major?37:62,(x,z,dx,dz)=>{
-      side=road.one?1:-side;
+      if(road.name==='Baznīcas iela'&&(x< -117||x>230))return;
+      side=road.name==='Baznīcas iela'||road.one?1:-side;
       const X=x+dz*side*(road.w*.5+1.27), Z=z-dx*side*(road.w*.5+1.27);
       if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;

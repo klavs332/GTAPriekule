@@ -31,11 +31,16 @@ import {move} from './dynamics.js';
 import {shops as lots,lotAt} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
 town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
+// The survey includes the crowns above the low, clipped hedge at No. 7.
+// Keep its measured line, clear the view of the windows above the hedge.
+town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
+  x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
@@ -72,9 +77,12 @@ for(const [x,z,n,dx,dz,h] of [
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
 const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
-town.streetYards={...streetYards,shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)).concat(parkBeds)
+// Split the line at the door of Baznīcas 2 for the footpath.
+const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
+town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
+ shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)).map(gardenShrub).concat(parkBeds,frontBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
-for(const shrub of streetYards.shrubs){
+for(const shrub of town.streetYards.shrubs){
   if(shrub[0]===-196.25&&shrub[1]<-766&&shrub[1]>-774)shrub[2]=1.06;
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;

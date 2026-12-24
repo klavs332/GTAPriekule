@@ -151,13 +151,13 @@ function test(){
    Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
    press('KeyG');check(!el('menu').hidden&&link.startsWith('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=56.'),'current street view');
    press('Escape');press('KeyV');
-   check(!el('compare').hidden&&el('subjects').length===33&&el('virtual').width>100,'comparison');
+   check(!el('compare').hidden&&el('subjects').length===66&&el('virtual').width>100,'comparison');
    check(pano.startsWith('https://www.google.com/maps/embed?pb=')&&pano.includes('QNp-9OR1r_4c7b46QUp5zQ'),'gate panorama');
    const first=pano;
    el('nextView').click();check(pano!==first,'next panorama');
    el('previous').click();check(pano===first,'previous panorama');
    el('subjects').selectedIndex=2;el('subjects').dispatchEvent(new Event('change'));
-   check(el('which').textContent==='3 / 33','choose fire station');
+   check(el('which').textContent==='3 / 66','choose fire station');
    el('driveHere').click();captured(.5);
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');

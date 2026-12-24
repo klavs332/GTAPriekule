@@ -1,5 +1,6 @@
 import {geo} from '../data/addresses.json';
 import {car,closest} from './town.js';
+import {surveys} from './neighbourhoods.js';
 import sections from '../data/drive_views.json';
 export {sections};
 
@@ -59,6 +60,15 @@ export const views=[
  streetView('Smilšu iela · pieturas tuvplāns',1272.22,-263.97,7,-4,56.4422214,21.6085099,'G9AmHdtXTI4Pg9b4Wpq0cw'),
  streetView('Priekule — Purmsāti — Kalēti · skats uz lidlauku',-843.49,695.53,136,-4,56.432943,21.5747733,'O0v2lNSsoRnhi4GRNyKEPQ')
 ];
+// Include the close views with an explicit game camera. Other survey
+// references may be from a cross street or behind an impassable gate.
+for(const {street,views:pins} of surveys){
+ for(const [lat,lon,heading,pano,shot] of pins){
+   if(!shot)continue;
+   const [label,x,z,pitch]=shot;
+   views.push(streetView(street+' · '+label,x,z,heading,pitch,lat,lon,pano));
+ }
+}
 // The panorama pin is beside the in-game centre line. Frame the 3D view
 // from the road axis, without changing the map link or the player's spawn.
 export function comparisonCamera(i){
