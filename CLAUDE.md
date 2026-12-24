@@ -18,6 +18,23 @@ Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris
 4. Komits ar repozitorija esošo autoru.
 5. Izlaišana: `node tools/izlaist.mjs`. Atgriešana: `node tools/izlaist.mjs atpakal`.
 
+## Divi rīki paralēli (Klava dators)
+Claude Code un Codex strādā reizē, serveris tikai izlaiž. Šī pati kārtība ir AGENTS.md; ja maini vienu, maini abus.
+
+| Mape | Zars | Kas tur strādā |
+|---|---|---|
+| `priekule` | `main` | neviens, tikai savienošana un izlaišana |
+| `priekule-claude` | `claude` | Claude Code |
+| `priekule-codex` | `codex` | Codex |
+
+- Strādā tikai savā mapē un zarā. Otra rīka mapi un zaru nemaini. Šajā datorā jaunu zaru katrai lietai netaisa.
+- Mazi gabali: viena lieta, pārbaudes, komits. Pirms katra jauna gabala un pirms savienošanas savā mapē `git merge main`.
+- Vienu failu abi reizē nemaina. Pirms darba paskaties, ko otrs jau mainījis: `git diff --name-only main...codex` vai `main...claude`, un neiekomitēto ar `git -C ../priekule-codex status --short` vai `../priekule-claude`. Ja fails sakrīt, pajautā lietotājam.
+- Versijas numuru un ierakstu `src/updates.js` pievieno tikai pie savienošanas ar `main`. Līdz tam jaunumus apraksti komita ziņā.
+- `Priekule.html` ir būves rezultāts. Savā zarā to nekomitē (`git restore Priekule.html`), to uzbūvē un iekomitē tikai pie savienošanas ar `main`.
+- Ar `main` savieno tikai tad, kad lietotājs piekrīt: mapē `priekule` `git merge claude` vai `git merge codex`, tad versija, `node tools/build.mjs`, pārbaudes un komits.
+- Izlaišana no šī datora, mapē `priekule`: `node tools/uz_serveri.mjs --sagatavo` pārbauda serverī, `node tools/uz_serveri.mjs` izlaiž. Uz to attiecas tie paši izlaišanas noteikumi, kas zemāk.
+
 ## Noteikumi
 - Izlaid tikai tad, ja lietotājs par šo izmaiņu ir teicis "izlaid". Citādi `node tools/izlaist.mjs --sagatavo` un pajautā.
 - Uz GitHub sūti tikai tad, ja lietotājs to prasa.
