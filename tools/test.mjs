@@ -21,7 +21,7 @@ const bundle=await build({
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
-    export {garage,makeCar} from './cars.js';
+    export {garage,makeCar,bmwPaints} from './cars.js';
     export {winter} from './season.js';
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
@@ -29,7 +29,7 @@ const bundle=await build({
     export {move} from './dynamics.js';
     export {updates} from './updates.js';
     export {platform} from './install.js';`},
-  bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
+  bundle:true, loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
@@ -37,7 +37,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -337,6 +337,96 @@ test('Every car in the garage is a finite, light enough model that turns its whe
     for(const cockpit of [false,true])model.update(.02,12,.3,true,cockpit,3,1);
     assert.ok(model.track>.6&&model.axles[0]<-1&&model.axles[1]>1&&model.rearView>1);
   }
+});
+test('The facelift has independent paint, baked shading and working lamps on both BMW models',()=>{
+  const full=fleet.find(([id])=>id==='bmw')[1];
+  const phone=makeCar('bmw',{phone:true});
+  assert.ok(full.street&&!phone.street);
+  assert.equal(new Set(bmwPaints.map(p=>p.id)).size,bmwPaints.length);
+  assert.equal(phone.paint.getHexString(),bmwPaints[0].color.slice(1));
+  phone.paint.set(bmwPaints[1].color);
+  assert.notEqual(phone.paint.getHexString(),full.paint.getHexString());
+  for(const car of [full,phone]){
+    car.group.traverse(({geometry:g,name})=>{
+      if(!g)return;
+      const {position,normal,cavity}=g.attributes;
+      if(normal)assert.ok(normal.count===position.count&&normal.array.every(Number.isFinite),name);
+      if(cavity)assert.equal(cavity.count,position.count,name);
+      if(g.index)assert.ok(g.index.array.every(i=>i<position.count),name);
+    });
+    const body=car.group.getObjectByName('body paint');
+    assert.equal(body.material.color,car.paint);
+    const {position,cavity,normal}=body.geometry.attributes;
+    assert.equal(cavity.count,position.count);
+    assert.ok(cavity.normalized&&cavity.array.some(v=>v>100));
+    assert.ok(normal.normalized&&normal.array instanceof Int16Array);
+    const fog=car.group.getObjectByName('body lamp').geometry.attributes.position;
+    assert.ok(Array.from({length:fog.count},(_,i)=>fog.getY(i)).some(y=>y<.31));
+    const tail=car.group.getObjectByName('body tail').material;
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}'};
+    tail.onBeforeCompile(shader);
+    const lights=shader.uniforms.e46Lights.value;
+    // Verify both covers and corner lenses on the actual indexed front
+    // surface. The original, unused vertices remain in the packed buffers.
+    const cover=car.group.getObjectByName('body clear');
+    const {position:p,normal:n,uv}=cover.geometry.attributes;
+    const lenses=new Set();
+    assert.equal(p.count,uv.count);
+    for(const i of cover.geometry.index.array){
+      if(p.getZ(i)>-1.69||p.getY(i)<.54)continue;
+      assert.ok(Number.isFinite(uv.getX(i))&&uv.getX(i)>=0);
+      if(uv.getX(i)>5){
+        assert.ok(n.getZ(i)<-.5);
+        lenses.add(Math.sign(p.getX(i))*(1+uv.getY(i)));
+      }
+    }
+    assert.deepEqual([...lenses].sort((a,b)=>a-b),[-2,-1,1,2]);
+    const front={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+    cover.material.onBeforeCompile(front);
+    assert.equal(front.uniforms.e46Lights.value,lights);
+    car.update(.01,-1,0,true,false,0,1);
+    assert.deepEqual(lights.toArray(),[1.15,1,1]);
+    car.update(.01,0,0,false);
+    assert.deepEqual(lights.toArray(),[.22,.1,0]);
+  }
+  phone.dispose();
+});
+test('BMW wheel sizes, brake clearances and movement agree on both detail levels',()=>{
+  const phone=makeCar('bmw',{phone:true});
+  for(const car of [fleet.find(([id])=>id==='bmw')[1],phone]){
+    car.update(.025,12,.21,false);
+    for(const axle of ['front','rear'])for(const side of ['left','right']){
+      const rear=axle==='rear',hub=car.group.getObjectByName(axle+' '+side);
+      assert.equal(Math.sign(hub.position.x),side==='left'?-1:1);
+      assert.equal(hub.rotation.y,rear?0:-.21);
+      const moving=hub.getObjectByName('axle'),fixed=hub.getObjectByName('carrier');
+      assert.notEqual(moving.rotation.x,0);
+      assert.equal(fixed.rotation.x,0);
+      const radialRange=(group,name)=>{
+        const {position:p}=group.getObjectByName(name).geometry.attributes;
+        const rs=Array.from({length:p.count},(_,i)=>Math.hypot(p.getY(i),p.getZ(i)));
+        return [Math.min(...rs),Math.max(...rs)];
+      };
+      const tread=radialRange(moving,'wheel tread');
+      const disc=radialRange(moving,'wheel rotor');
+      const caliper=radialRange(fixed,'still caliper');
+      const tyre=moving.getObjectByName('wheel tyre').geometry;
+      tyre.computeBoundingBox();
+      const width=tyre.boundingBox.max.x-tyre.boundingBox.min.x;
+      assert.ok(Math.abs(width-(rear?.255:.225))<.005);
+      assert.ok(Math.abs(tread[1]-(rear?.31785:.3186))<.0001);
+      assert.ok(Math.abs(disc[1]-(rear?.160:.1625))<.0001);
+      assert.ok(caliper[1]<.195&&caliper[1]>disc[1]);
+      assert.ok(tread[1]-hub.position.y>0&&tread[1]-hub.position.y<.007);
+      for(const name of ['wheel tyre','wheel tread']){
+        const {uv,position}=moving.getObjectByName(name).geometry.attributes;
+        assert.ok(uv.count===position.count&&uv.array.every(Number.isFinite));
+      }
+      assert.ok(moving.getObjectByName('wheel rim')&&moving.getObjectByName('wheel badge'));
+    }
+    car.update(0,0,0,false);
+  }
+  phone.dispose();
 });
 test('Cars of other players are light and need no dashboard',t=>{
   for(const [id,model] of remote){

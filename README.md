@@ -43,6 +43,7 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | A un D vai ← un → | Stūrēšana |
 | Atstarpe | Rokasbremze |
 | C | Skats aiz auto, salonā vai no augšas |
+| O | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
@@ -74,7 +75,21 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pirms katras izlaišanas pievieno tam augšā jaunu versiju latviski. Kas spēlējis iepriekšējo versiju, vienreiz saņem paziņojumu.
 
 ### Auto un ziema
-Spied **K**. BMW E46 ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), pārkrāsots un vienkāršots. To pārveido `node tools/car_model.mjs modelis.glb bmw`, ielasa `src/imported.js`. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+Spied **K**. BMW E46 pamatā ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgota virsbūve, lukturi, spoguļi, krāsojums un salons. VW Golf 4 veidots pēc autora fotogrāfijām, kas nav publicētas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+
+#### BMW apskate un modeļa sagatavošana
+
+1. Palaid `npm run bmw` un atver `.work/BMW.html`. Velc ar peli vai pirkstu, tuvini ar ritenīti vai diviem pirkstiem. Izmēģini gaismas un bremzes. Poga **Salīdzināt** parāda spēles modeli līdzās [zilā sedana foto](https://commons.wikimedia.org/wiki/File:BMW_E46_4_LCI_3_Series_M_Sport_Topaz_Blue_Metallic_%2815%29.jpg). Ar **Tuvplāns** pagriez kameru ap lukturi un spied **Salīdzināt**, lai pārbaudītu [luktura detaļas](https://commons.wikimedia.org/wiki/File:BMW_E46_4_LCI_3_Series_M_Sport_Topaz_Blue_Metallic_%2827%29.jpg). Abi fotoattēli mapē `tools/reference` ir nemainīti Wikimedia Commons 960 pikseļu attēli. Autors ir Damian B Oh, licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Attēli paredzēti tikai salīdzinājumam.
+2. Ar **Braukt Priekulē** atver blakus esošo `../Priekule.html` izvēlētajā krāsā. Saite `Priekule.html#bmw=zils` atver apskati arī tieši. Krāsa attiecas uz šo skatījumu. Pilnās kvalitātes režīmā, sākot stāvoša BMW apskati, spēle vienreiz uzņem apkārtni atspīdumiem. Braucot un vieglajā režīmā tiek izmantota kopīga [Tief Etz](https://polyhaven.com/a/tief_etz) panorāma (Adrian Kubasa, CC0).
+3. Lai labotu ģeometriju, apskatē lejupielādē GLB. Rediģējamu ainu ar kameru un apgaismojumu izveido `blender -b --python tools/car_blender.py -- BMW-E46-zils.glb BMW.blend`. Ar Blender 4.5 Python moduli var lietot arī `python tools/car_blender.py BMW-E46-zils.glb BMW.blend`. Izvēles parametrs `--hdri tief_etz_4k.hdr` pievieno panorāmu. Eksporta materiāli aptuveni atveido spēles krāsojumu. Lukturu darbību un atspīdumus vērtē pārlūkā.
+4. Lai atjaunotu spēles ģeometriju no sākotnējā Ricy GLB, secīgi palaid `node tools/car_model.mjs modelis.glb bmw` un `node tools/car_ao.mjs bmw`. Pirmais rīks izmanto sākotnējos materiālu un detaļu nosaukumus. Apskates GLB ir jau salikts auto ar citu uzbūvi. Cita modeļa importam jāapraksta tā materiāli un riteņi, jānorāda asu attālums un jāpārbauda abi detalizācijas līmeņi. Virsmu un gaismu iestatījumi ir failos `src/car-finish.js` un `src/bmw-lamps.js`.
+5. Ja vajag detalizētāku fonu tikai apskatei, no lejupielādētas HDR panorāmas ar FFmpeg izveido attēlu `node tools/car_probe.mjs tief_etz_4k.hdr .work/probe.jpg 4096` un palaid `npm run bmw -- .work/probe.jpg`. Spēles kopiju atjaunina `npm run build`. Pēc izmaiņām palaid `npm test`.
+
+#### Diski un riepas
+
+Ar **Ritenis** apskati priekšējo riteni, ar **Stūre** pagriez to, lai redzētu protektoru. **Salīdzināt** rāda zilā sedana taisni novietotu riteni līdzās [Damian B Oh fotoattēlam](https://commons.wikimedia.org/wiki/File:BMW_E46_4_LCI_3_Series_M_Sport_Topaz_Blue_Metallic_%287%29.jpg). Attēls `tools/reference/e46-wheel.webp` ir šīs fotogrāfijas fragments WebP formātā ar [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licenci. Ar **Priekša** atgriezies skatā uz visu auto.
+
+Spieķu profilu un rumbas formu nosaka `src/bmw-rims.js`, gumijas profilu, uzrakstus un protektoru veido `src/bmw-tyres.js`. Izmēri ņemti no [BMW E46 M Sport tabulas](https://myair-bdr.bmwgroup.com/static/manual/RadReif/RadReif/00/M-GmbH/MJ2005/e46_msport_2005.htm). Priekšā ir 225/40 R18 un aizmugurē 255/35 R18. Diska forma pielāgota pēc foto. Bremžu disku diametri ir 325 un 320 mm atbilstoši [Brembo katalogam](https://www.bremboparts.com/europe/en/catalogue/bmw-3-e46-330-d/000017351-1). Abām asīm izmantota viena stiprinājuma plakne. `src/bmw-brakes.js` veido rotējošu disku un atsevišķu suportu. Pēc riepu izmēru maiņas atjauno arku ēnas ar `node tools/car_ao.mjs bmw`.
 
 Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfam ir priekšas piedziņa, tā aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
 

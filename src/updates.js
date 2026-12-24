@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.5',date:'24.12.2026.',title:'Topāza zilais BMW 330d',changes:[
+  ['BMW E46 sedans',
+   'Pārveidots priekšējais buferis, režģis, spoguļi un lukturi. Zem lukturiem redzami mazgātāju vāciņi',
+   'Jauni 18 collu diski ar desmit spieķu pāriem. Caur tiem redzamas bremzes, un aizmugurē riepas ir platākas',
+   'Aizmugurē ir gaišā josla starp sarkanajiem lukturiem, trešais bremžu lukturis un atpakaļgaitas gaismas',
+   'Uz krāsas, stikliem un diskiem mainās atspīdumi. Pie riepām un zem sliekšņiem redzamas ēnas'],
+  ['Apskate','Apstājies un spied O. Velc ar peli, lai apskatītu auto no visām pusēm, un tuvini ar peles ritenīti']
+ ],tip:'sāc braukt vai spied O vēlreiz, lai atgrieztos skatā aiz auto.'},
  {version:'1.4',date:'23.12.2026.',title:'Jauns BMW un dzīvāki auto',changes:[
   ['Izskats',
    'Pilnīgi jauns BMW E46: īstas proporcijas, M pakotnes buferi, diski un lukturi. Modeļa autors ir Ricy (ngon_3d)',

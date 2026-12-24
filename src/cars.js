@@ -4,7 +4,7 @@ import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel
 import {detail,artwork,coachwork,deckGeometry,deckHeight,deckZ,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 
 import {light} from './device.js';
-import {importedBody,ready,sign as numberPlate} from './imported.js';
+import {importedBody,ready} from './imported.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -14,14 +14,21 @@ export const garage=[
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'}
 ];
+// Stable identifiers let the offline viewer open the same finish in town.
+export const bmwPaints=[
+ {id:'zils',color:'#253969',name:'Topāza zils'},
+ {id:'sudrabs',color:'#858b97',name:'Titāna sudrabs'},
+ {id:'sarkans',color:'#781e23',name:'Rubīnsarkans'},
+ {id:'melns',color:'#1e232b',name:'Grafīta melns'}
+];
 
 // Dimensions follow the factory length, width, height and wheelbase:
 // E46 saloon 4.471 x 1.739 x 1.415 / 2.725, Golf 4 4.149 x 1.735 x 1.444 / 2.511.
 const step=T.MathUtils.smoothstep;
 const bmw={
  // Where the number plates of the finished model go: height, z, turn, tilt.
- plates:[[.40,-2.09,pi,0],[.78,2.31,0,0]],
- color:'#0d1f54',flake:.35,coat:.085,shine:800,crease:.80,dome:.017,fold:[.33,.26],lip:.05,crown:6,nose:.42,flare:.021,plate:'BEMBIS',dial:260,axles:[-1.3625,1.3625],radius:.32,arch:.36,track:.744,
+ plates:[[.431,-2.085,pi,-.012],[.763,2.26,0,-.091]],
+ color:bmwPaints[0].color,flake:.35,coat:.085,shine:800,crease:.80,dome:.017,fold:[.33,.26],lip:.05,crown:6,nose:.42,flare:.021,plate:'BEMBIS',dial:260,axles:[-1.3625,1.3625],radius:.32,arch:.36,track:.744,
  plan:[[0,-2.11],[.35,-2.095],[.6,-2.045],[.735,-1.95],[.812,-1.79],[.848,-1.45],[.86,-1],[.8665,-.2],[.866,.6],[.858,1.3],[.84,1.8],[.795,2.12],[.70,2.275],[.5,2.335],[.25,2.356],[0,2.36]],
  front:[[.16,.075],[.23,.012],[.33,0],[.52,0],[.555,.03],[.62,.042],[.735,.082]],
  side:[[.16,.055],[.235,.03],[.27,.012],[.42,.008],[.56,0],[.68,.006],[.775,.012],[.80,.002],[.822,.013],[.88,.024],[.97,.042]],
@@ -384,7 +391,7 @@ function build(kind,remote=false){
  };
  const spec=kind==='bmw'?bmw:golf,body=shell(spec),{surf,sz,length:L}=body;
  const group=new T.Group();group.name=kind==='bmw'?'BMW E46':'VW Golf 4';
- const lights={value:new T.Vector2(.25,0)};
+ const lights={value:ready(kind)?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
  const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
  const chassis=new T.Group();group.add(chassis);
@@ -410,9 +417,9 @@ function build(kind,remote=false){
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
   chrome:noSnow(lacquer(0xcfd5da)),emblem:kind==='bmw'?roundel():vw(),
-  seat:noSnow(enamel(kind==='bmw'?0xa59c8b:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
+  seat:noSnow(enamel(kind==='bmw'?0x655247:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
-  bolster:noSnow(enamel(kind==='bmw'?0x6f685b:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
+  bolster:noSnow(enamel(kind==='bmw'?0x443630:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
   floor:plain(0x070809),orange:plain(0xe08a20)
  };
  const parts=assembly(outside),{box,rod,strip}=parts;
@@ -530,8 +537,8 @@ function build(kind,remote=false){
  }
  // The rear bench stays above the wheel housings.
  inside.box(mats.bolster,[0,.77,.92],[1.3,.12,.48],.05);inside.box(mats.bolster,[0,.95,1.2],[1.3,.43,.14],.06,[.28,0,0]);
- inside.box(mats.trim,[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
- for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),.70,.25],[.04,model?.40:.46,1.9],.015);
+ inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
+ for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
  inside.add(new T.TorusGeometry(.178,.015,10,40),mats.trim,[-.355,.95,-.2],[-.35,0,0]);
  inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
@@ -554,9 +561,8 @@ function build(kind,remote=false){
  return complete(dash);
  function complete(dash){
  const finished=model&&importedBody(kind,{spec,group,chassis,cabin,lights,lod:detail.grid<1?1:0,noSnow,tucked:m=>tucked(m,spec,chassis)});
- if(model)for(const [y,z,turn,tilt] of spec.plates){const p=numberPlate(spec.plate);p.position.set(0,y,z);p.rotation.set(tilt,turn,0,'YXZ');outside.add(p)}
  const wheels=finished?finished.wheels:[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats)));
- contactShadow(group,[spec.plan[1][1],spec.plan.at(-1)[1]],.87);
+ contactShadow(group,[spec.plan[1][1],spec.plan.at(-1)[1]],.87,finished?.model);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.
  const tyres=new Set(wheels.flatMap(w=>{
@@ -565,7 +571,7 @@ function build(kind,remote=false){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
- return finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView:kind==='bmw'?2.42:2.09,badge:kind});
+ return finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView:kind==='bmw'?2.42:2.09,paint:finished?.mats?.paint.color,street:finished?.street});
  }
 }
 
@@ -579,7 +585,7 @@ function leaner(chassis,centre=.26){
  };
 }
 
-function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView}){
+function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView,paint,street}){
  let rpm=850;
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs){
   for(const wheel of wheels){
@@ -590,7 +596,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView}){
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
-  lights.value.set(braking?1.15:.22,headlights);
+  lights.value.set(braking?1.15:.22,headlights,speed<-.08?1:0);
   if(!dash)return;
   const kmh=Math.abs(speed)*3.6,shown=kmh+Math.abs(wheelspin)*3.6;
   const reduction=shown<38?138:shown<70?80:shown<105?56:shown<142?41:32;
@@ -602,7 +608,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView}){
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,lean:leaner(chassis),update,cockpit:new T.Vector3(-.355,1.145,.26),connectMirrors:dash?.connectMirrors,rearView,
+ return {group,chassis,paint,street,lean:leaner(chassis),update,cockpit:new T.Vector3(-.355,1.145,.26),connectMirrors:dash?.connectMirrors,rearView,
   track:spec.track,axles:spec.axles,dispose(){
    group.traverse(o=>{
     o.geometry?.dispose();

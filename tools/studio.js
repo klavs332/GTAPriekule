@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';
+import {texturesReady} from '../src/imported.js';
 const cars={};
 let renderer,scene,shades;
 function model(id,kind){
@@ -38,10 +39,11 @@ export async function render(q){
  }
  for(const [o,v] of shades)o.intensity=v*(q.has('dark')?.08:1);
  renderer.setSize(w,h);
- const car=model(q.get('car')||'bmw',q.get('kind')||'full');
+ const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full');
+ await texturesReady(id);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
- car.update(.01,0,n('steer',0),q.has('brake'),q.has('cockpit'),0,n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
+ car.update(.01,q.has('reverse')?-1:0,n('steer',0),q.has('brake'),q.has('cockpit'),0,n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
  car.lean(n('roll',0),n('pitch',0),n('heave',0));
  const views=(q.get('views')||q.get('angle')||'35').split(',').map(Number),cols=Math.ceil(Math.sqrt(views.length)),rows=Math.ceil(views.length/cols);
  renderer.setScissorTest(true);

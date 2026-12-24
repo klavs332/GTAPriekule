@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101619">
+<title>Priekule · BMW 330d</title>
+<!--THREE-->
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fafaf7;background:#111719;font:15px system-ui,sans-serif;overflow:hidden}
+main,canvas,.shade{position:fixed;inset:0;width:100%;height:100%}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.shade{pointer-events:none;background:linear-gradient(180deg,#071115c9 0%,transparent 25%,transparent 66%,#0b1115da 99%)}
+header,footer{pointer-events:none;position:fixed;left:4%;right:4%}
+header,.controls,.tools,#paints,.angles,.brand,.credit,.drive{display:flex;align-items:center}
+header,.controls,.credit{justify-content:space-between}
+header{top:max(4%,env(safe-area-inset-top));align-items:flex-start}
+.brand{font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:650;gap:8px}
+.brand svg{height:23px;width:25px;stroke:#ffbf43;stroke-width:2.4;stroke-linejoin:round;fill:none}
+h1{font-size:clamp(26px,3.8vw,56px);font-weight:550;letter-spacing:-.048em;line-height:1;margin:14px 0 7px}
+.subtitle{letter-spacing:.055em;font-size:13px;font-weight:500;opacity:.9}
+a,button{pointer-events:auto;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,.drive{border-radius:8px;font-size:14px;font-weight:600;min-height:42px}
+button{border:1px solid #ffffff3d;background:#1319189e;padding:0 15px}
+button:hover{background:#374144}
+button:focus-visible,a:focus-visible{outline:2px solid #ffbd3c;outline-offset:3px}
+button[aria-pressed=true]:not(.paint){color:#fff3ce;border-color:#ffc65b;background:#242118}
+.drive{gap:20px;text-decoration:none;padding:0 19px;background:#ffbc37;color:#151c21}
+.drive:hover{background:#ffd378}
+.drive svg{width:18px;height:18px}
+footer{bottom:max(2.4%,env(safe-area-inset-bottom))}
+.controls{gap:14px}
+.tools,.angles,.actions{gap:6px}
+.actions{display:flex;align-items:end}
+.actions button{display:inline-flex;align-items:center;gap:8px}
+.actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75}
+dialog{max-width:96vw;color:inherit;background:#14191c;border:0;border-radius:12px;padding:14px;max-height:98dvh}
+dialog::backdrop{background:#070c10d9}
+dialog form{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:6px;margin-bottom:12px}
+dialog form button{min-height:34px}
+#pair{position:relative;width:min(960px,89vw,calc((100dvh - 166px)*1.33333));aspect-ratio:4/3;min-width:190px}
+#pair.rim{aspect-ratio:740/948;width:min(740px,89vw,calc((100dvh - 166px)*.78059))}
+#steering{font-size:13px;font-weight:600;pointer-events:auto}
+#turn{accent-color:#ffbf43;vertical-align:middle;width:112px;min-height:36px;margin:0 0 0 7px;cursor:ew-resize}
+#pair img,#pair input{position:absolute;inset:0;width:100%;height:100%;margin:0;user-select:none;pointer-events:none}
+#pair #photo{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#pair input{opacity:0;cursor:ew-resize;pointer-events:auto}
+#pair:focus-within{outline:2px solid #ffbc37;outline-offset:3px}
+#split{background:#fff;box-shadow:0 0 3px #000b;width:2px;height:100%;position:absolute;left:var(--at);pointer-events:none}
+#split::after{content:"↔";position:absolute;top:50%;left:50%;translate:-50% -50%;width:36px;background:#ffbc37;color:#14191c;line-height:36px;text-align:center;border-radius:50%;font-size:19px}
+dialog small{display:block;color:#ced1d2;margin-top:12px}
+#paints{gap:4px;margin-left:-7px}
+.paint{padding:0;background:none;border:0;width:45px;display:grid;place-items:center}
+.paint::after{content:"";height:30px;width:30px;border-radius:50%;background:radial-gradient(ellipse at 34% 12%,#ffffffa1,transparent 46%),linear-gradient(167deg,transparent 48%,#0007 51%,transparent 95%),var(--color);box-shadow:inset 0 0 0 1px #fff3,0 1px 5px #0005}
+.paint[aria-pressed=true]::after{outline:2px solid #fff;outline-offset:3px}
+.paint:hover::after{transform:scale(1.08)}
+#finish{font-size:13px;margin:0 0 4px 1px;letter-spacing:.015em}
+.credit{margin-top:16px;border-top:1px solid #fff3;padding-top:12px;font-size:12px;color:#dfdfdb;gap:12px}
+.credit a{text-underline-offset:2px}
+#save{background:none;border:none;text-decoration:underline;text-underline-offset:2px;font:inherit;padding:0;min-height:23px}
+#state{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+@media(max-width:970px){
+ button{font-size:13px;padding:0 11px}.controls{gap:6px}#hint{display:none}
+}
+@media(max-width:875px) and (orientation:portrait){
+ header{top:max(5%,env(safe-area-inset-top))}
+ h1{font-size:30px}.drive{font-size:13px;gap:10px;padding:0 11px}.actions{flex-direction:column-reverse}
+ .actions button{font-size:13px;padding:0 10px}
+ .controls{display:grid;grid-template-columns:1fr auto;row-gap:14px}
+ .angles{grid-area:2/1/3/3}.angles button{flex:1}
+ .tools{align-self:end}
+ .credit{font-size:11px;gap:5px;margin-top:12px}
+ .paint{width:40px}.paint::after{width:26px;height:26px}
+ .tools button{padding:0 9px}
+}
+@media(max-height:520px){
+ .credit,.subtitle{display:none}
+ h1{font-size:23px;margin-top:5px}
+ .controls{gap:4px}.paint{width:36px}.paint::after{width:24px;height:24px}
+ #finish{font-size:12px;margin:0}
+ button{padding:0 8px;min-height:36px;font-size:12px}
+}
+@media(max-width:885px){.angles button{padding:0 6px}#turn{width:96px}}
+@media(max-width:790px) and (orientation:landscape){.angles button,.tools button{padding:0 5px}.paint{width:33px}.angles,.tools{gap:4px}button{font-size:12px}}
+@media(max-width:680px) and (orientation:landscape){.angles button,.tools button{padding:0 4px}.controls,.angles,.tools{gap:3px}.paint{width:31px}}
+@media(max-width:380px){.paint{width:35px}.tools button,.angles button{padding:0 4px}.angles{gap:4px}.controls button{font-size:12px}}
+@media(max-width:415px) and (orientation:portrait){.angles button{font-size:12px;padding:0 2px}.angles{gap:3px}#turn{width:83px}}
+@media(max-width:655px) and (orientation:landscape){.angles{display:grid;grid-template-columns:repeat(3,auto)}.angles button{min-height:29px}#turn{width:81px}}
+@media(max-width:350px){.angles{display:grid;grid-template-columns:repeat(3,1fr)}.paint{width:31px}}
+</style>
+</head>
+<body>
+<main id="stage"></main><div class="shade"></div>
+<header>
+ <div>
+  <div class="brand"><svg viewBox="0 0 42 38" aria-hidden="true"><!--GATE--></svg>Priekule</div>
+  <h1>BMW 330d</h1>
+  <div class="subtitle">E46 &nbsp; / &nbsp; M Sport &nbsp; / &nbsp; Sedans</div>
+ </div>
+ <div class="actions">
+  <button id="compare"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3H2v14h5.5M12.5 3H18v14h-5.5M10 0v20"/></svg>Salīdzināt</button>
+  <a class="drive" id="drive" href="../Priekule.html#bmw=zils">Braukt Priekulē<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 10h16M10 3l7 7-7 7"/></svg></a>
+ </div>
+</header>
+<div id="state" role="status">Ielādē auto…</div>
+<footer>
+ <div class="controls">
+  <div><div id="finish" aria-live="polite"></div><div id="paints" role="group" aria-label="Virsbūves krāsa"></div></div>
+  <div class="angles" role="group" aria-label="Skatpunkts">
+   <button data-angle="37">Priekša</button><button data-angle="90">Sāni</button><button data-angle="142">Aizmugure</button>
+   <button data-angle="-30.07166" id="detail">Tuvplāns</button>
+   <button data-angle="-69.5" id="wheel">Ritenis</button>
+  </div>
+  <div class="tools">
+   <button id="lights" aria-pressed="false">Gaismas</button>
+   <button id="brake" aria-pressed="false">Bremzes</button>
+   <label id="steering" hidden>Stūre<input id="turn" type="range" min="-30" max="30" value="0" step="1"></label>
+  </div>
+ </div>
+ <div class="credit">
+  <span>BMW © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy</a>, pielāgots · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Vide <a href="https://polyhaven.com/a/tief_etz" target="_blank" rel="noopener">Poly Haven</a></span>
+  <span id="hint">Velc, lai pagrieztu · Ritini, lai tuvinātu</span>
+  <button id="save">Lejupielādēt 3D modeli</button>
+ </div>
+</footer>
+<dialog id="comparison" aria-label="Īsta sedana un spēles BMW priekšskati">
+ <form method="dialog"><span>Īsts E46</span><button>Aizvērt</button><span>Spēles BMW</span></form>
+ <div id="pair" style="--at:50%">
+  <img id="rendered" alt="BMW 330d spēles modelis">
+  <img id="photo" src="data:image/jpeg;base64,/*PHOTO*/" data-optics="data:image/jpeg;base64,/*LENS*/" data-wheel="data:image/webp;base64,/*RIM*/" alt="Zils BMW E46 M Sport sedans pēc modeļa atjaunināšanas">
+  <div id="split"></div>
+  <input id="divider" type="range" min="0" max="100" value="50" aria-label="Cik lielu daļu aizņem fotogrāfija">
+ </div>
+ <small>Foto © <a href="https://commons.wikimedia.org/wiki/File:BMW_E46_4_LCI_3_Series_M_Sport_Topaz_Blue_Metallic_%2815%29.jpg" target="_blank" rel="noopener">Damian B Oh</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a><span id="crop" hidden> · Foto fragments</span></small>
+</dialog>
+<script>/*SHOWROOM*/</script>
+</body>
+</html>

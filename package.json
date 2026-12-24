@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "bmw": "node tools/showroom.mjs",
     "test": "node tools/test.mjs",
     "test:server": "node tools/server_test.mjs",
     "start": "node server/server.mjs"
