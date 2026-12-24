@@ -107,6 +107,9 @@ export class Sound {
     this.voices = {};
     this.clock = new SimClock();
     this.held = 0;
+    this.loud = 1;
+    this.counted = null;
+    this.running = {};
   }
 
   unlock() {
@@ -122,6 +125,8 @@ export class Sound {
         limiter.release.value = .18;
         limiter.connect(ctx.destination);
         const bus = volume(ctx, limiter);
+        // Tills and tools are heard with a panel open, when the bus of the road is shut.
+        this.ui = volume(ctx, limiter);
         const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1);
@@ -153,7 +158,9 @@ export class Sound {
   }
 
   fade() {
-    if (this.ctx) this.bus.gain.setTargetAtTime(this.muted || this.paused ? 0 : .68, this.ctx.currentTime, .036);
+    if (!this.ctx) return;
+    this.bus.gain.setTargetAtTime(this.muted || this.paused ? 0 : .68, this.ctx.currentTime, .036);
+    this.ui.gain.setTargetAtTime(this.muted ? 0 : .68, this.ctx.currentTime, .036);
   }
 
   setMuted(muted) {
@@ -178,6 +185,7 @@ export class Sound {
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
     if (kind !== this.kind) {
       if (kind !== 'classic') this.voices[kind] ||= new EngineVoice(this.ctx, this.diesel, specs[kind]);
+      this.voices[kind]?.loud(this.loud);
       for (const k in this.voices) this.voices[k].toggle(k === kind);
       this.classic.gain.setTargetAtTime(kind === 'classic' ? 1 : 0, t, .05);
       if (this.kind && kind === 'classic') this.gear = 0;
@@ -308,8 +316,166 @@ export class Sound {
     const now = this.ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
       const start = now + i * .103;
-      tone(this.ctx, this.bus, start, .91, .104, [hz]);
-      tone(this.ctx, this.bus, start, .38, .027, [hz * 2.003]);
+      tone(this.ctx, this.ui, start, .91, .104, [hz]);
+      tone(this.ctx, this.ui, start, .38, .027, [hz * 2.003]);
     });
+  }
+
+  /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder. */
+  tune(t) {
+    this.loud = 1 + (t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15);
+    this.voices[this.kind]?.loud(this.loud);
+  }
+
+  // Start time for a short sound, 0 when nothing can be heard.
+  ready() {
+    return this.ctx && !this.muted && this.ctx.state === 'running' ? this.ctx.currentTime + .01 : 0;
+  }
+
+  // Filtered noise under a level curve of [seconds, level] points.
+  rush(out, t, type, hz, q, points) {
+    const ctx = this.ctx, src = ctx.createBufferSource(), gain = volume(ctx, out), end = points[points.length - 1][0];
+    src.buffer = this.noise;
+    src.loop = true;
+    gain.gain.setValueAtTime(0, t);
+    for (const [at, level] of points) gain.gain.linearRampToValueAtTime(level, t + at);
+    src.connect(filter(ctx, type, hz, q)).connect(gain);
+    src.start(t, rand(0, 2));
+    src.stop(t + end + .02);
+  }
+
+  /** A part is fitted: a few clicks of the ratchet, then the air wrench twice. */
+  wrench() {
+    const t = this.ready();
+    if (!t) return;
+    for (let i = 0; i < 5; i++) {
+      this.rush(this.ui, t + i * .065, 'bandpass', 3300, 4, [[.002, .3], [.022, 0]]);
+      tone(this.ctx, this.ui, t + i * .065, .03, .05, [2100, 1700]);
+    }
+    for (const [from, length] of [[.42, .5], [1.08, .34]]) {
+      // The hammer of an air wrench strikes some 25 times a second.
+      const hammer = [];
+      for (let at = 0; at < length; at += .04) hammer.push([at + .004, .34], [at + .034, .07]);
+      hammer.push([length + .03, .16], [length + .2, 0]);
+      this.rush(this.ui, t + from, 'bandpass', 2300, .9, hammer);
+      tone(this.ctx, this.ui, t + from, length + .12, .085, [150, 390, 410, 120]);
+    }
+  }
+
+  /** The pump runs longer for more litres, 2.5 s at most, and clicks off. */
+  pump(litres) {
+    const t = this.ready();
+    if (!t) return;
+    const run = clamp(.5 + (Number.isFinite(litres) ? litres : 50) * .045, 2.5);
+    this.rush(this.ui, t, 'bandpass', 620, .8, [[.12, .16], [run - .04, .19], [run, 0]]);
+    this.rush(this.ui, t, 'lowpass', 190, 3, [[.1, .3], [run - .04, .3], [run, 0]]);
+    tone(this.ctx, this.ui, t, .06, .12, [420, 160]);
+    this.rush(this.ui, t + run, 'bandpass', 1900, 1.5, [[.003, .55], [.04, 0]]);
+    tone(this.ctx, this.ui, t + run, .09, .2, [310, 90]);
+  }
+
+  /** Gatis' laptop writes the new map. */
+  laptop() {
+    const t = this.ready();
+    if (!t) return;
+    for (let i = 0; i < 9; i++) tone(this.ctx, this.ui, t + i * .075, .05, .045, [[880, 1175, 990, 1320][Math.floor(rand(0, 4))]]);
+    tone(this.ctx, this.ui, t + .8, .12, .07, [1047]);
+    tone(this.ctx, this.ui, t + .93, .26, .07, [1568]);
+  }
+
+  /** No: two low falling notes. */
+  refuse() {
+    const t = this.ready();
+    if (!t) return;
+    tone(this.ctx, this.ui, t, .19, .15, [233, 208]);
+    tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
+  }
+
+  /** The till: drawer and bell. */
+  cash() {
+    const t = this.ready();
+    if (!t) return;
+    this.rush(this.ui, t, 'bandpass', 2600, 1.2, [[.004, .32], [.05, .04], [.09, 0]]);
+    for (const [at, hz] of [[.07, 2093], [.15, 2637]]) {
+      tone(this.ctx, this.ui, t + at, .55, .06, [hz]);
+      tone(this.ctx, this.ui, t + at, .3, .022, [hz * 2.76]);
+    }
+  }
+
+  /**
+   * Call every frame with the seconds left on the grid (3, 2, 1), 0 once the race runs
+   * and null without a race. Beeps on a change only, so a pause neither repeats nor queues.
+   */
+  countdown(n) {
+    const last = this.counted;
+    if (n === last) return;
+    this.counted = n;
+    const t = this.ready();
+    if (!t || this.paused) return;
+    if (n >= 1 && n <= 3) tone(this.ctx, this.bus, t, .2, .16, [620, 620]);
+    else if (n === 0 && last >= 1) {
+      tone(this.ctx, this.bus, t, .62, .17, [1240, 1240]);
+      tone(this.ctx, this.bus, t, .4, .04, [2480]);
+    }
+  }
+
+  // A voice that lasts: `make(gain)` returns its sources and whatever is to be steered.
+  hold(name, on, make) {
+    const t = this.ctx?.currentTime;
+    let v = this.running[name];
+    if (!on) {
+      if (v) {
+        v.gain.gain.setTargetAtTime(0, t, .12);
+        for (const s of v.sources) s.stop(t + .8);
+        delete this.running[name];
+      }
+      return null;
+    }
+    if (!v) {
+      if (!this.ctx || this.ctx.state !== 'running') return null;
+      const gain = volume(this.ctx, this.bus);
+      v = this.running[name] = {gain, ...make(gain)};
+      for (const s of v.sources) s.start(t);
+    }
+    return v;
+  }
+
+  /** Police siren `distance` metres away. Call every frame; `on:false` ends it. */
+  siren({distance = 0, on = true} = {}) {
+    const ctx = this.ctx, v = this.hold('siren', on, gain => {
+      const horn = ctx.createOscillator(), wail = ctx.createOscillator(), depth = ctx.createGain(), far = filter(ctx, 'lowpass', 2600);
+      horn.type = 'sawtooth';
+      horn.frequency.value = 980;
+      wail.type = 'triangle';
+      wail.frequency.value = .34;
+      depth.gain.value = 390;
+      wail.connect(depth).connect(horn.frequency);
+      horn.connect(filter(ctx, 'bandpass', 1150, .8)).connect(far).connect(gain);
+      return {sources: [horn, wail], hz: far.frequency};
+    });
+    if (!v) return;
+    const d = Math.max(0, distance), t = ctx.currentTime;
+    v.gain.gain.setTargetAtTime(d > 420 ? 0 : .15 / (1 + (d / 32) ** 1.6), t, .1);
+    v.hz.setTargetAtTime(500 + 2700 / (1 + d / 60), t, .1);
+  }
+
+  /** Rollers and fan of the dyno: wheel speed in m/s, null when nobody measures. */
+  rollers(speed) {
+    const ctx = this.ctx, v = this.hold('rollers', speed !== null, gain => {
+      const drum = ctx.createOscillator(), noise = ctx.createBufferSource(), air = filter(ctx, 'bandpass', 380, .7), hum = ctx.createGain();
+      drum.type = 'triangle';
+      drum.frequency.value = 30;
+      hum.gain.value = .4;
+      drum.connect(hum).connect(gain);
+      noise.buffer = this.noise;
+      noise.loop = true;
+      noise.connect(air).connect(gain);
+      return {sources: [drum, noise], pitch: drum.frequency, hz: air.frequency};
+    });
+    if (!v) return;
+    const w = Math.max(0, speed), t = ctx.currentTime;
+    v.gain.gain.setTargetAtTime(.035 + .13 * clamp(w / 45), t, .1);
+    v.pitch.setTargetAtTime(28 + w * 3.4, t, .08);
+    v.hz.setTargetAtTime(380 + w * 17, t, .1);
   }
 }
