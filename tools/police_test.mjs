@@ -9,7 +9,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const show=process.argv[2]==='show';
+const show=process.argv[2]==='show',cars=['bmw','golf','t5','xc60','e91','e46t','cls500'];
 // The shortest way between hand-picked corners of the town, a point every two metres.
 const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
 for(const r of town.roads)if(r.w>=4.7&&!r.dirt&&r.k!=='raceway')for(let i=1;i<r.p.length;i++){
@@ -56,13 +56,13 @@ function night(kind,path,{snow=false,pace=.80,heat=0,seconds=240,act=()=>({})}={
 }
 
 test('An ordinary night race stays quiet, a slow and careless one does not',()=>{
- for(const kind of ['bmw','golf'])for(const name in paths)assert.deepEqual(night(kind,paths[name]).what,[],kind+' '+name);
+ for(const kind of cars)for(const name in paths)assert.deepEqual(night(kind,paths[name]).what,[],kind+' '+name);
  const slow=night('bmw',paths.town,{pace:.09,seconds:330});assert.ok(slow.what.includes('call'),'dawdling');
  const crashes=night('bmw',paths.north,{act:t=>Math.abs(t%4-3)<.006&&t<20?{struck:9,felled:true}:{}});assert.ok(crashes.what.includes('call'),'crashes');
 });
-test('The patrol comes from out of sight, sees the player and can be shaken off in both standard cars',()=>{
+test('The patrol comes from out of sight, sees the player and can be shaken off in every standard car',()=>{
  const found=[0,0];
- for(const snow of [false,true])for(const kind of ['bmw','golf'])for(const name in paths){
+ for(const snow of [false,true])for(const kind of cars)for(const name in paths){
   const r=night(kind,paths[name],{snow,act:(t,me,p)=>{if(Math.abs(t-18)<.006)p.heat=120}});
   assert.ok(r.what[0]==='call'&&r.spots.every(d=>d>=70),name+' '+r.what);
   assert.ok(!r.what.includes('caught'),kind+' '+name);if(r.what.includes('seen'))found[+snow]++;
@@ -72,12 +72,25 @@ test('The patrol comes from out of sight, sees the player and can be shaken off 
 });
 test('It does catch up with someone who hesitates, and stopping beside it is the end',()=>{
  let seen=0;
- for(const kind of ['bmw','golf']){
+ for(const kind of cars){
   const r=night(kind,paths.town,{act:(t,me,p)=>{if(Math.abs(t-18)<.006)p.heat=120;return {stop:t>30}}});
   assert.equal(r.what.at(-1),'caught',kind+' '+r.what);assert.ok(r.what.includes('seen'));seen++;
   assert.ok(!r.p.chasing&&!r.p.race&&r.t<75,'over at once');
  }
- assert.equal(seen,2);
+ assert.equal(seen,cars.length);
+});
+test('In the free drive speeding and crashes call it, calm driving never does',()=>{
+ const free=(pace,{seconds=200,act=()=>({}),town=true,kind='t5'}={})=>{
+  restoreObjects();const path=paths.town,own=Object.assign(car,{x:path[5][0],z:path[5][1],dir:Math.atan2(path[6][0]-path[4][0],path[4][1]-path[6][1]),speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,locked:false,phys:null,kind,spec:specs[kind]}),p=police(),him=follower(own,path,{at:5}),log=[];
+  let most=0,top=0;for(let t=0;t<seconds&&him.at<path.length-12;t+=.01){const hit=drive(.01,him.step(.01,pace,null),surface(own).type,false,own),e=p.step(.01,own,{struck:hit,free:true,town,...act(t,own,p)});if(e)log.push(e);most=Math.max(most,p.cars.length);top=Math.max(top,p.level)}
+  return {log,most,top,p};
+ };
+ assert.deepEqual(free(.3).log,[],'calm');
+ const wild=free(.8,{act:t=>t%2<.006?{struck:9,felled:true}:{}});assert.ok(wild.log.includes('call')&&wild.top>=3&&wild.most>=2&&wild.most<=3,JSON.stringify([wild.log,wild.top,wild.most]));
+ assert.deepEqual(free(.8,{act:t=>({free:false,struck:t%2<.006?9:0})}).log,[],'not on an errand');
+ // Speed alone, on a straight that never ends.
+ const p=police(),me={x:0,z:0,dir:0,speed:33,kind:'t5'};let heat=0;for(let i=0;i<1000;i++){p.step(.01,me,{free:true,town:true});heat=p.heat}
+ assert.ok(heat>40&&heat<100);for(let i=0;i<9000;i++)p.step(.01,{...me,speed:20},{free:true,town:true});assert.equal(p.heat,0,'forgotten');
 });
 test('Nothing happens without a night race; at most two cars; the chase outlives the race',()=>{
  const p=police(),me={x:0,z:0,dir:0,speed:0,kind:'bmw'};

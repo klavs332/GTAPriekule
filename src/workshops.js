@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,spot,fuelPrice,lampsOf} from './places.js';
+import {shops,isFuel,spot,fuelPrice,petrolPrice,lampsOf} from './places.js';
 import {makeCar} from './cars.js';
 import {friend} from './marker.js';
 
@@ -62,7 +62,7 @@ function picture(shop){
  board(0,256,512,512);
  if(isFuel(shop)){
   text(name.toUpperCase(),256,316,'800 58px '+face,look.ink,440);
-  [['DĪZELIS',fuelPrice],['BENZĪNS',fuelPrice+.07],['GĀZE',.79]].forEach(([s,p],i)=>{
+  [['DĪZELIS',fuelPrice],['BENZĪNS',petrolPrice],['GĀZE',.79]].forEach(([s,p],i)=>{
    g.fillStyle='#0b0f10';g.fillRect(36,366+i*126,440,106);
    text(s,54,420+i*126,'700 42px '+face,'#f2f5f3',200,'left');text(p.toFixed(2).replace('.',','),462,422+i*126,'800 82px '+face,i?'#ffb53e':'#7dff8c',200,'right');
   });

@@ -3,13 +3,13 @@
 // drive() from town.js with the same tyres, gearbox and turbo as the player.
 import {blocked,surface,drive,wrap} from './town.js';
 import {clamp} from './height.js';
-import {bmw} from './spec-bmw.js';
-import {golf} from './spec-golf.js';
+import {specs} from './specs.js';
+import {balance} from './balance.js';
 import {routes} from './routes.js';
 import {winter} from './season.js';
 const G=9.81,STEP=2,TICK=.01;
 
-const scaled=(table,k)=>table.map(([x,y])=>[x,y*k]);
+const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
 function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
  const E=base.engine;
@@ -18,12 +18,8 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
    clutch:E.clutch*Math.max(1,torque),pullAway:E.pullAway*Math.max(1,torque**.5)},
   tyre:{...base.tyre,grip:base.tyre.grip*grip}};
 }
-// E91 320d Touring: the E46's layout with a heavier body and a longer wheelbase.
-const e91=tune(bmw,'e91',{torque:.90,mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},
- aero:{...bmw.aero,area:.64}});
-// Tomass has the E46 as an estate: a heavier tail, the same engine.
-const e46t=tune(bmw,'e46t',{mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}});
-const bases={e91,e46t,bmw,golf};
+// The red coupe has no figures of its own, so its owner drives a light, weaker E46.
+const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...specs.bmw.mass,kg:1250,yaw:2100}})};
 
 // `pace` is the share of the tyres' grip a driver dares to use (Gatis on his soft
 // tyres goes to the limit), `slip` how often and
@@ -31,12 +27,18 @@ const bases={e91,e46t,bmw,golf};
 // the player comes with the BMW, one for the Golf, because 150 PS and 204 PS cannot
 // meet the same opponent on equal terms; `tyres` likewise. On snow power decides
 // little, so there `snow` scales his pace instead. Set with tools/race_check.mjs.
+// The figures for every other car of the player's are in balance.js, made by tools/balance.mjs.
 export const bosses={
+ arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,plate:'ARVĪDS',tune:{turbo:false,sprauslas:false,ecu:0}},
+ velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,plate:'VELTA',tune:{turbo:false,sprauslas:false,ecu:0}},
+ barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,plate:'BARONS',tune:{turbo:false,sprauslas:false,ecu:0}},
+ maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
+ lauksaimnieks:{name:'Uldis no Kalētiem',car:'Volvo XC60 D4',kind:'xc60',pace:.74,slip:.07,plate:'KALĒTI',tune:{turbo:true,sprauslas:false,ecu:5}},
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,power:{bmw:.80,golf:.70},snow:{bmw:.85,golf:.85},plate:'EDUARDS',tune:{turbo:false,sprauslas:false,ecu:4}},
  eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
  tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
  klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,power:{bmw:1.02,golf:.68},snow:{bmw:.80,golf:.75},tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
  vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,power:{bmw:1.25,golf:.98},snow:{bmw:1,golf:.96},night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
@@ -45,18 +47,29 @@ export const bosses={
 };
 /** Which opponents wait on which route. */
 const events=[
+ {id:'arvids',route:'arvids',rivals:['arvids']},
+ {id:'velta',route:'velta',rivals:['velta']},
  {id:'eduards',route:'eduards',rivals:['eduards']},
  {id:'dubults',route:'dubults',rivals:['eriks','tomass']},
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
+ {id:'barons',route:'barons',rivals:['barons']},
+ {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
+ {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
  {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars'],night:true},
  {id:'nakts3',route:'nakts3',rivals:['leisis','liepajnieks'],night:true}
 ];
 export const races=events;
 export const rivals=id=>events.find(e=>e.id===id).rivals.map(key=>({id:key,...bosses[key]}));
+/** `power`, `snow` or `pace` against this car of the player's: from balance.js, else from above. */
+const share=(id,what,against)=>{
+ const i=['power','pace','snow'].indexOf(what),row=balance[id]?.[against];
+ return row?row[i]:what==='pace'?1:bosses[id][what]?.[against]??bosses[id][what]?.bmw??1;
+};
+for(const id in bosses)bosses[id].id=id;
 export function rivalSpec(id,against='bmw'){
- const b=bosses[id],k=b.power[against]??b.power.bmw;
+ const b=bosses[id],k=share(id,'power',against);
  return tune(bases[b.kind],'rival-'+id,{torque:k,boost:b.boost||Math.max(1,k),spool:b.spool||1,grip:b.tyres?.[against]??1});
 }
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
@@ -108,7 +121,7 @@ function limits(route,line,spec,driver,snow,random){
 }
 
 /** How bold he is today, against this car of the player's. */
-export const driverOf=(b,against,snow)=>({pace:(b.pace[against]??b.pace)*(snow?b.snow?.[against]??1:1),slip:b.slip});
+export const driverOf=(b,against,snow)=>({pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against)),slip:b.slip});
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
@@ -236,7 +249,7 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * hard the player touched another car, in m/s. The race is 'done' when the player
  * finishes or runs out of time, whatever the others do.
  */
-export function race({id,route=id,snow=winter,player=null,against=player?.kind==='golf'?'golf':'bmw',seed=Math.random()*1e9|0}){
+export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),places=road.grid(names.length+1);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,rivalSpec(b.id,against),places[k+1]);
@@ -315,4 +328,4 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind==
  }
  return s;
 }
-export {pilot,racingLine};
+export {pilot,racingLine,tune,bases};
