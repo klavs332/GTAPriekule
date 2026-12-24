@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
 import {GETZ,parkedBody} from '../src/parked-body.js';
+import {getz,atGetz,ditchDepth} from '../src/ditch.js';
 
 // Use the browser's actual simulation, including its JSON map and height data.
 const bundle=await build({
@@ -304,11 +305,48 @@ test('The five-door Getz keeps its dimensions and wheelbase at both detail level
     assert.ok(Math.abs(front-rear-2.455)<.001);
   }
 });
+test('The yellow Getz rests on its roof in the ditch and leaves the travel lane clear',()=>{
+  const scene=new Scene(),show=parked(scene),obj=scene.getObjectByName('Hyundai Getz 2008');
+  const {x,z,dir}=getz,road=closest(x,z,true),ground=roadHeight();
+  assert.equal(road.s.r.name,'Priekule — Purmsāti — Kalēti');
+  const centre=obj.localToWorld(obj.position.clone().set(0,.75,0));
+  assert.ok(Math.hypot(centre.x-x,centre.z-z)<1e-6);
+  assert.equal(obj.material.color.getHex(),0xffce04);
+  assert.ok(Math.abs(wrap(Math.PI-obj.rotation.y-dir))<.001);
+  assert.ok(obj.rotation.x>.3&&obj.rotation.x<.6);
+  assert.ok(blocked(x,z)&&blocked(...atGetz(0,-1.67),.1));
+  assert.ok(ditchDepth(...atGetz(0,1.3))>.8);
+  for(let u=-10;u<=10;u+=.5){
+    const lane=atGetz(u,-road.d+road.s.r.w/4);
+    assert.equal(blocked(...lane,1),false);
+    assert.equal(ditchDepth(...atGetz(u,-road.d+road.s.r.w/2)),0);
+  }
+  show(x,z);assert.ok(obj.visible&&obj.castShadow);
+  const near=obj.geometry;
+  for(const distance of [0,95]){
+    show(x+distance,z);
+    assert.ok(obj.visible&&obj.castShadow===(distance===0));
+    assert.equal(obj.geometry===near,distance===0);
+    const p=obj.geometry.attributes.position,v=obj.position.clone();
+    let roof=Infinity,tyres=Infinity;
+    for(let i=0;i<p.count;i++){
+      if(p.getY(i)<1.3&&p.getY(i)>.01)continue;
+      obj.localToWorld(v.fromBufferAttribute(p,i));
+      const gap=v.y-ground(v.x,v.z);
+      if(p.getY(i)>1.3)roof=Math.min(roof,gap);
+      else tyres=Math.min(tyres,gap);
+    }
+    assert.ok(roof>-.06&&roof<=.005,'Roof to ditch surface: '+roof);
+    assert.ok(tyres>1,'Tyres must point up');
+  }
+  show(x+300,z);assert.equal(obj.visible,false);
+});
 test('Parking bays share three body types, swap detail and stay grounded',()=>{
   const lot=new Scene(),show=parked(lot),bays=parking.filter(b=>b.used);
-  assert.equal(lot.children.length,bays.length);
+  const cars=lot.children.filter(o=>o.userData.type!==GETZ);
+  assert.equal(cars.length,bays.length);
   const models=[new Set(),new Set()];
-  for(const [i,o] of lot.children.entries()){
+  for(const [i,o] of cars.entries()){
     const {x,z}=bays[i];
     assert.ok(o.isMesh&&o.position.x===x&&o.position.z===z);
     assert.ok(Math.abs(o.position.y-H(x,z))<.04);

@@ -196,6 +196,7 @@ export function parkedBody(type,far){
   };
   const at=(x,y,d=0)=>[x,y,reach(x/skin(y,limit),y)+s*d];
   const qs=steps(far?10:30,-1,1);
+  if(getz)strip(trim,qs,(q,t)=>[q*skin(.158,limit),.158,mix(limit,reach(q,.158),t)]);
   grid(paint,qs,far?[.158,.33,.453,.573,height]:[.158,.23,.33,.41,.453,.515,.573,.647,mix(.647,height,.64),height],(q,y)=>
     [skin(y,limit)*q,y,reach(q,y)]);
   grid(paint,qs,far?[0,.83,1]:[0,.52,.78,.92,1],(q,t)=>{
@@ -241,8 +242,8 @@ export function parkedBody(type,far){
    const y=front?.636:.839;
    strip(bright,steps(far?10:22,0,2*pi),(a,k)=>at((.063+.009*k)*Math.cos(a),y+(.03+.008*k)*Math.sin(a),.039));
    if(!far){
-    for(const sign of sides)strip(bright,[0,1],(t,k)=>at(sign*.029+.024*t-.017+.011*k,y-.03+.06*t,.04));
-    strip(bright,[0,1],(t,k)=>at(.054*t-.027,y+.015*t-.013+.011*k,.042));
+    for(const sign of sides)strip(bright,[0,1],(t,k)=>at(s*(sign*.029+.024*t-.017+.011*k),y-.03+.06*t,.04));
+    strip(bright,[0,1],(t,k)=>at(s*(.054*t-.027),y+.015*t-.013+.011*k,.042));
    }
    if(front){
     panel(gap,0,.634,.618,.134,.014,.078,0,.028);
@@ -250,13 +251,13 @@ export function parkedBody(type,far){
     if(!far)for(const h of [.26,.295,.33,.609,.661])panel(dark,0,h,h>.5?.54:.64,.01,.023);
     for(const sign of sides){
      const x=sign*.552;
-     panel(gap,x,.649,.465,.194,.013,.055,sign*.057,.074);
-     panel(lens,x,.649,.451,.18,.019,.055,sign*.057,.07,.009);
-     panel(amber,x+sign*.17,.683,.064,.083,.037,0,sign*.022,.022);
+     panel(gap,x,.627,.465,.186,.013,.055,sign*.038,.074);
+     panel(lens,x,.627,.451,.172,.019,.055,sign*.038,.07,.009);
+     panel(amber,x+sign*.17,.656,.064,.083,.037,0,sign*.014,.022);
      if(!far){
       for(const d of [-.099,.059]){
-       disk(steel,x+d*sign,.65+.21*d,.066,.032);
-       disk(reflector,x+d*sign,.65+.21*d,.058,.035);
+       disk(steel,x+d*sign,.626+.15*d,.066,.032);
+       disk(reflector,x+d*sign,.626+.15*d,.058,.035);
       }
       panel(trim,sign*.565,.296,.22,.115,.013,.028,.016*sign,.034);
       disk(reflector,sign*.58,.296,.045,.026);
@@ -397,6 +398,44 @@ export function parkedBody(type,far){
   }
  }
  for(const s of sides)for(const z of [rear,frontAxle])wheel(s,z);
+ // The overturned hatch shows its floor pan. Keep the exhaust, fuel tank,
+ // stamped ribs and suspension in the same indexed mesh as the body.
+ if(getz){
+  const pan=[0,0x444442],metal=[0,0x87827a],rust=[0,0x785542];
+  function tray(mat,x,z,w,l,y){
+   const rim=[[-.8,-1],[.8,-1],[1,-.8],[1,.8],[.8,1],[-.8,1],[-1,.8],[-1,-.8],[-.8,-1]];
+   grid(mat,rim,[[1,.173],[.93,y+.008],[.87,y],[0,y]],([u,v],[f,h])=>[x+u*w*f/2,h,z+v*l*f/2]);
+  }
+  function pipe(mat,a,b,r){
+   const axis=new T.Vector3().subVectors(b,a).normalize();
+   const u=new T.Vector3(0,1,0).cross(axis).normalize().multiplyScalar(r);
+   const v=new T.Vector3().crossVectors(axis,u);
+   strip(mat,steps(far?5:9,0,2*pi),(angle,t)=>(t?b:a).clone()
+     .addScaledVector(u,Math.cos(angle)).addScaledVector(v,Math.sin(angle)).toArray());
+  }
+  const V=(x,y,z)=>new T.Vector3(x,y,z);
+  tray(pan,0,.03,1.26,3.38,.146);
+  tray(trim,.15,-.757,.94,.62,.107);
+  tray(trim,0,1.38,1.19,.76,.109);
+  tray(metal,-.32,-1.49,.304,.487,.089);
+  for(const z of [rear,frontAxle])pipe(trim,V(-.73,.207,z),V(.73,.207,z),.091);
+  const line=[[.08,.12,1.34],[.08,.09,.75],[-.102,.105,.39],[-.102,.105,-.34],
+    [-.415,.093,-.57],[-.415,.082,-1.09],[-.314,.11,-1.31],[-.314,.117,-1.88]];
+  for(let i=1;i<line.length;i++)pipe(rust,V(...line[i-1]),V(...line[i]),.026);
+  if(!far){
+   tray(metal,-.102,.13,.142,.47,.074);
+   tray(dark,.216,1.181,.43,.365,.086);
+   for(const s of sides){
+    tray(dark,s*.586,.028,.091,1.964,.121);
+    for(let i=0;i<4;i++)tray(trim,.32*s,-.223+i*.254,.353,.054,.131);
+    for(const z of [rear,frontAxle]){
+     pipe(dark,V(s*.585,.13,z*.62),V(s*.749,.221,z),.034);
+     pipe(steel,V(s*.51,.155,z),V(s*.797,.19,z),.027);
+    }
+   }
+   strip(gap,steps(10,0,2*pi),(a,k)=>[-.314+.021*k*Math.sin(a),.117+.021*k*Math.cos(a),-1.881]);
+  }
+ }
  const geometry=new T.BufferGeometry();
  geometry.setIndex(index);
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));

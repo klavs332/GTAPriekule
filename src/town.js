@@ -23,6 +23,7 @@ import crowns from '../data/street_canopy.json';
 import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
+import {atGetz} from './ditch.js';
 import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
@@ -187,6 +188,9 @@ town.trees=town.trees.filter((tree,i)=>{
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
+// The rear overhang reaches the gravel. A fence would be cut at the road edge.
+const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
+solid.add(hatch,{p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))},4);
 export function registerFences(paths){
  for(const p of paths)for(let i=1;i<p.length;i++){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);

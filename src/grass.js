@@ -1,7 +1,36 @@
 import * as T from 'three';
-import {H} from './height.js';
+import {H,roadHeight} from './height.js';
+import {atGetz} from './ditch.js';
 import {winter} from './season.js';
 import {light,medium} from './device.js';
+
+// Taller clumps rooted along the wet bottom of the roadside ditch. Keep
+// the wheel tracks clear and use the same positions in both seasons.
+export function ditchGrass(){
+ const y=roadHeight(),p=[],colours=[],colour=new T.Color();
+ let seed=2008;
+ const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<185;i++){
+   const u=16*next()-8,v=1.31+1.15*next();
+   if(Math.abs(u)<.92&&v<1.85)continue;
+   const [x,z]=atGetz(u,v),h=y(x,z)-.028;
+   const size=(.19+.38*next())*(winter?.64:1);
+   colour.setHex(winter?0xb5a179:next()<.23?0xc1ac61:0x87963f);
+   for(let j=0;j<10;j++){
+     const a=next()*Math.PI*2,f=Math.sin(a),g=Math.cos(a),r=.012+next()*.014;
+     const X=x+f*.08,Z=z+g*.08,tip=size*(.46+.64*next());
+     p.push(X-g*r,h,Z+f*r,X+g*r,h,Z-f*r,X+f*.15,h+tip,Z+g*.15);
+     for(const shade of [.26,.33,.84+next()*.46])colours.push(colour.r*shade,colour.g*shade,colour.b*shade);
+   }
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(p,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3));
+ geometry.computeVertexNormals();
+ const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+ mesh.receiveShadow=true;
+ return mesh;
+}
 
 /**
  * Blades of grass on the lawns around the camera. The field is a square grid

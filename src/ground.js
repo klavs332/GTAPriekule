@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {H} from './height.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {H,roadHeight} from './height.js';
+import {getz} from './ditch.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
@@ -7,13 +9,14 @@ import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,shelterTexture,s
 import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
 import {light,medium,pick} from './device.js';
-import {grass as blades} from './grass.js';
+import {grass as blades,ditchGrass} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/grass_ground.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
 const W=160;
+const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
 // Bucket static vector work once. Include adjacent tiles when a stroke or
 // shadow reaches beyond its source geometry so edges agree on both tiles.
@@ -331,10 +334,46 @@ function surface(X,Z,high,stamp){
     const r=radius*1.61;
     c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
+ if(hasDitch(x,z)){
+   c.save();c.translate(getz.x,getz.z);c.rotate(getz.dir);
+   // Damp grass in the bottom of the ditch, two short ruts and contact shade.
+   const g=c.createLinearGradient(-10,0,10,0);
+   for(const [t,a] of [[0,0],[.24,.43],[.76,.43],[1,0]])g.addColorStop(t,'rgba(49,59,26,'+a+')');
+   c.fillStyle=g;c.fillRect(-10,-2.16,20,1.08);
+   c.strokeStyle=winter?'#616b7b88':'#59422b8c';c.lineWidth=.19;
+   for(const side of [-.7,.7]){
+     c.beginPath();c.moveTo(side,0);c.bezierCurveTo(side,1.3,side-.15,2.1,side-1.6,3.8);c.stroke();
+   }
+   c.translate(0,.14);c.scale(1.26,2.25);
+   const shadow=c.createRadialGradient(0,0,.24,0,0,1);
+   shadow.addColorStop(0,'#141521a0');shadow.addColorStop(.7,'#14152167');shadow.addColorStop(1,'#14152100');
+   c.fillStyle=shadow;c.fillRect(-1,-1,2,2);
+   c.restore();
+ }
  const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6);
  return tex;
 }
 let roadOverlay;
+// Replace only the cells around the ditch. Sampling the same triangles on
+// their borders keeps the road and the neighbouring terrain continuous.
+function refineDitch(geo,x,z){
+ const a=Math.round(getz.x/4)*4,b=Math.round(getz.z/4)*4,r=12;
+ const p=geo.attributes.position,keep=[],indices=geo.index.array;
+ for(let i=0;i<indices.length;i+=6){
+   const k=indices[i],dx=x+W/2+p.getX(k)+2-a,dz=z+W/2+p.getZ(k)+2-b;
+   if(Math.abs(dx)>r||Math.abs(dz)>r)keep.push(...indices.subarray(i,i+6));
+ }
+ geo.setIndex(keep);
+ const patch=new T.PlaneGeometry(2*r,2*r,72,72).rotateX(-Math.PI/2);
+ const {position,uv}=patch.attributes,y=roadHeight();
+ for(let i=0;i<position.count;i++){
+   const X=a+position.getX(i),Z=b+position.getZ(i);
+   position.setXYZ(i,X-x-W/2,y(X,Z),Z-z-W/2);
+   uv.setXY(i,(X-x)/W,1-(Z-z)/W);
+ }
+ patch.computeVertexNormals();
+ return mergeGeometries([geo,patch]);
+}
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
@@ -353,7 +392,8 @@ function tile(X,Z,high,tex){
    normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
  }
  geo.normalizeNormals();
- const m=new T.Mesh(geo,mat);m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
+ const m=new T.Mesh(hasDitch(x,z)?refineDitch(geo,x,z):geo,mat);
+ m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
 }
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
@@ -397,9 +437,12 @@ export function ground(scene){
    return true;
  }
  const field=blades(scene,lawnAt,uniforms);
+ const reeds=ditchGrass();
+ scene.add(reeds);
  update.grass=field.show;
  return update;
  function update(x,z){
+   reeds.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
    const jump=(px-x)**2+(pz-z)**2>40**2;
