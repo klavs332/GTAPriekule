@@ -31,7 +31,7 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
  const front=Math.atan2(w+a*r,Math.max(1.4,Math.abs(u)))-c.steer*way;
  const back=Math.atan2(w-b*r,Math.max(1.4,Math.abs(u)));
  const nf=G*b/wheelbase,nr=G*a/wheelbase; // axle loads per kilogram
- let drive=c.braking?0:input.forward?spec.power:input.back?-3.2:0;
+ let drive=c.braking?0:input.forward?spec.power*input.forward:-3.2*input.back;
  if(u<-7&&drive<0)drive=0;
  let capF=1,capR=1,fx=0;
  if(drive){
@@ -47,7 +47,7 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
   const lockForce=mu*nr*.92*Math.min(1,v/1.2);
   fx-=lockForce*u*roll*.7;w-=dt*lockForce*w*roll*.2;capR=.05;c.spin=-u;
  }else if(c.braking){
-  fx-=mu*G*.80*Math.sign(u)*Math.min(1,Math.abs(u)/.5);capF*=.72;capR*=.8;
+  fx-=mu*G*.80*(input.forward||input.back)*Math.sign(u)*Math.min(1,Math.abs(u)/.5);capF*=.72;capR*=.8;
  }
  const Ff=-mu*nf*capF*bite(front),Fr=-mu*nr*capR*bite(back);
  const drag=(.22+(type===2?.55:0))*Math.min(1,v)+v*v*[.0042,.006,.009][type]+(type===2?v*.045:0);

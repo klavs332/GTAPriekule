@@ -1,0 +1,91 @@
+// A gamepad with the standard layout (Xbox, PlayStation and pads that pose as them).
+// Reads it once a frame: an unplugged or sleeping pad is simply missing from the list, so
+// neither the throttle nor the steering can stay on. Menus are in pad-menu.js.
+export const buttons={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,view:8,menu:9,up:12,down:13,left:14,right:15};
+const names=Object.keys(buttons),STICK=.13,TRIGGER=.05;
+// Below this share of the pedal the clutch does not bite and the car would stand still.
+const BITE=.32;
+
+/** Past the dead zone the whole range is used, and small movements of the stick stay small. */
+export function steering(x,dead=STICK){
+ const v=Math.min(1,(Math.abs(x)-dead)/(.96-dead));
+ return v>0?Math.sign(x)*v**1.5:0; // false for NaN too
+}
+export function trigger(b){
+ const v=typeof b==='number'?b:Math.max(b?.value||0,b?.pressed&&!b.value?1:0);
+ return v>TRIGGER?Math.min(1,(v-TRIGGER)/(.97-TRIGGER)):0;
+}
+/** What is written on the buttons of this pad. */
+export function labels(id=''){
+ const xbox={a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',view:'View',menu:'Menu'};
+ if(!/054c|playstation|dualshock|dualsense/i.test(id))return xbox;
+ return {a:'✕',b:'○',x:'□',y:'△',lb:'L1',rb:'R1',lt:'L2',rt:'R2',view:/0ce6|0df2|dualsense/i.test(id)?'Create':'Share',menu:'Options'};
+}
+
+/** `list` returns what navigator.getGamepads() does. */
+export function gamepad(list=()=>navigator.getGamepads?.()||[]){
+ let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='';
+ const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
+ const moved=p=>held(p).size>0||p.axes.slice(0,4).some(x=>Math.abs(x)>.4)||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
+ return {
+  /** The pad was the last thing the player touched. */
+  get active(){return active},
+  get id(){return pad?.id||''},
+  /** Another way of playing took over: a key, the mouse or the screen. */
+  rest(){active=false},
+  /** Buttons held now do nothing until they are let go, so a choice in a menu is not also the handbrake. */
+  release(){muted=new Set(down)},
+  /** The game is not in front: let go of everything, the browser no longer renews what the pad says. */
+  sleep(){pad=null;index=-1;down=new Set();muted=new Set()},
+  /**
+   * One look at the pad. Returns {pressed: names pressed since the last look, found, lost, strange}.
+   * `lost`: the pad in use disappeared. `strange`: a pad the browser cannot name the buttons of.
+   */
+  poll(){
+   const out={pressed:new Set(),found:false,lost:false,strange:false};
+   let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
+   const known=all.filter(p=>p.mapping==='standard');
+   if(!known.length&&all.length&&!strange)strange=out.strange=true;
+   let now=known.find(p=>p.index===index);
+   if(!now||!moved(now))now=known.find(moved)||now||known[0]; // the pad that is being touched
+   if(!now){
+    if(pad){out.lost=active;active=false;met=''}
+    pad=null;index=-1;down=new Set();muted=new Set();return out;
+   }
+   const next=held(now);
+   if(now.index!==index){index=now.index;out.found=met!==now.id;met=now.id;down=next;muted=new Set(next)}
+   pad=now;
+   for(const n of next)if(!down.has(n))out.pressed.add(n);
+   for(const n of muted)if(!next.has(n))muted.delete(n);
+   down=next;if(moved(now))active=true;
+   return out;
+  },
+  /** Direction for the menus: 'up', 'down', 'left', 'right' or ''. */
+  get way(){
+   if(!pad)return '';
+   for(const n of ['up','down','left','right'])if(down.has(n)&&!muted.has(n))return n;
+   const [x=0,y=0]=pad.axes;
+   if(Math.max(Math.abs(x),Math.abs(y))<.55)return '';
+   return Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down';
+  },
+  get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
+  /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
+  drive(keys,speed=0){
+   if(!pad||keys.forward||keys.back||keys.left||keys.right||keys.hand)return keys;
+   const gas=trigger(pad.buttons[7]),brake=trigger(pad.buttons[6]),turn=steering(pad.axes[0]||0),pedal=v=>v?BITE+(1-BITE)*v:0;
+   return {
+    // The left trigger brakes, and once the car stands it is the pedal for reversing.
+    forward:brake?0:speed<-.4?gas:pedal(gas),back:speed>.4?brake:pedal(brake),
+    left:turn<0?-turn:0,right:turn>0?turn:0,hand:['a','rb'].some(n=>down.has(n)&&!muted.has(n))
+   };
+  },
+  /** Any input that must keep the picture at full speed. */
+  get busy(){return !!pad&&moved(pad)},
+  rumble(strength){
+   if(!active||!pad)return;
+   const s=Math.min(1,Math.max(.15,strength));
+   // Not every browser and pad can do it.
+   try{pad.vibrationActuator?.playEffect?.('dual-rumble',{duration:120+180*s,strongMagnitude:s,weakMagnitude:s*.6})?.catch?.(()=>{})}catch{}
+  }
+ };
+}

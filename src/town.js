@@ -349,9 +349,10 @@ export function drive(dt,input,type,snow=winter,c=car){
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
- let force=forward?7.2*drives[c.kind].boost*grip:back?-4.6*grip:0;
+ // Keys are true or false, the triggers of a gamepad anything up to 1.
+ let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
  if(c.braking)force=0;
- const drag=(hand?12:c.braking?14*grip:c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ const drag=(hand?12:c.braking?Math.max(1.55,14*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

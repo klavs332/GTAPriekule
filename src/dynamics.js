@@ -56,9 +56,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.braking=!!(input.hand||(input.forward&&u<-.4)||(input.back&&u>.4));
  const wants=!c.braking&&(input.forward||input.back);c.gas=wants?1:0;
  // Feet are not switches: the pedals travel, the brake pressure builds up.
- const pedal=wants?(input.back&&u<-7?0:1):0;
+ // A key asks for the whole pedal, the trigger of a gamepad for a part of it.
+ const asked=+(input.forward||input.back)||0;
+ const pedal=wants?(input.back&&u<-7?0:asked):0;
  p.throttle+=clamp(pedal-p.throttle,-dt/.10,dt/.10);
- const foot=c.braking&&(input.forward||input.back)?1:!wants&&!input.hand&&speed<.6?.35:0;
+ const foot=c.braking&&asked?asked:!wants&&!input.hand&&speed<.6?.35:0;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
  p.demand+=(pedal-p.demand)*(1-Math.exp(-dt/(pedal>p.demand?.45:1.3)));
