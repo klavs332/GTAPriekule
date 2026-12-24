@@ -18,7 +18,7 @@ function test(){
   }
   try{
    const mode=location.hash.slice(1);
-   if(!['karjera','izputejs'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','pults'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
@@ -83,6 +83,41 @@ function test(){
      offer().click();check(saved().money===500&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
      press('Escape');key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
      press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');press('KeyO');
+     finish('PASSED');return;
+   }
+   if(mode==='pults'){
+     // A pretend gamepad and no keys: the workshop, a short race, the menus, and the pad unplugged at speed.
+     let t=1,plugged=true;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent;
+     const pad={id:'Xbox (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+     navigator.getGamepads=()=>[plugged?pad:null,null];
+     const N={a:0,b:1,x:2,y:3,lt:6,rt:7,view:8,menu:9,up:12,down:13,left:14,right:15};
+     const set=(n,v)=>{pad.buttons[N[n]]={pressed:v>0,value:v}},hit=(...l)=>{for(const n of l){set(n,1);run(1);set(n,0);run(1)}},aim=()=>document.querySelector('.aim');
+     run(2);check(!document.body.classList.contains('pad'),'an idle pad changes nothing');
+     hit('y');check(document.body.classList.contains('pad')&&text('toast')==='Vadītāja vieta','camera');hit('y','y');
+     hit('x');check(!el('shop').hidden&&aim()?.textContent.startsWith('Čipot'),'workshop');
+     hit('down');check(aim().textContent.startsWith('Jaudas stends')&&getComputedStyle(aim()).outlineStyle==='solid','the mark moves and shows');
+     hit('a');run(30);check(!el('dyno').hidden,'dyno');hit('b');check(el('dyno').hidden,'leaves the dyno');
+     hit('up');check(!el('career').hidden&&aim()===el('events').children[0],'career');
+     hit('a');check(!el('intro').hidden&&aim()===el('introGo'),'introduction');
+     hit('b');check(!el('career').hidden&&el('intro').hidden,'one step back');
+     hit('a','a');check(!el('race').hidden&&!el('count').hidden,'countdown');
+     set('rt',1);run(20);check(text('speed')==='0','held on the grid');
+     for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
+     check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race');
+     run(1);check(aim()?.textContent==='Braukt tālāk','results');
+     hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
+     hit('menu');check(!el('menu').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pause with the buttons listed');
+     for(let i=0;i<30&&aim()!==el('goGarage');i++)hit('down');check(aim()===el('goGarage'),'down the pause menu');
+     hit('a');check(!el('garage').hidden&&aim().dataset.car==='bmw','garage starts at the own car');hit('b');check(!el('menu').hidden,'back to the pause menu');hit('menu');check(el('overlay').hidden,'resume');
+     hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
+     for(let i=0;i<9&&aim()!==el('streets');i++)hit('up');check(aim()===el('streets'),'list of streets');
+     hit('a','down','down');check(el('streets').selectedIndex===2,'chooses in a list');hit('b');check(el('streets').selectedIndex===0&&!el('map').hidden,'gives it up');
+     hit('a','down','a');check(el('overlay').hidden,'drives to the street');
+     hit('view','a');set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
+     plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
+     press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
+     plugged=true;set('rt',0);pad.axes[0]=0;run(1);hit('y');check(document.body.classList.contains('pad'),'plugged in again');
+     key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
      finish('PASSED');return;
    }
    if(mode!=='test')return;
@@ -180,3 +215,7 @@ const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-izputejs.html',career.replace("'priekule.car','bmw'","'priekule.car','golf'").replace('{"money":5000}','{"money":1000}')
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`));
+// The gamepad: the same page as the career, with the first race cut down to a straight.
+let cut=0;const short=career.replace(/length:(1500|1\.5e3)\b/g,()=>{cut++;return 'length:60'});
+if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-pults.html',short);

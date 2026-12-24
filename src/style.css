@@ -14,6 +14,19 @@ input,#roomName{-webkit-user-select:text;user-select:text}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:8px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* Where the gamepad stands in a panel, and the texts that suit what the player holds. */
+.aim,.aim:hover{outline:3px solid var(--gold)!important;outline-offset:2px;box-shadow:0 0 0 7px #ffbf5638;scroll-margin:40px}
+button.aim:not(.gold){background:#ffbf5633}
+.gold.aim{outline-color:#fff!important}
+select.picking{outline-style:dashed!important;background:#3a5566!important}
+body:not(.pad) .onpad,body.pad .onkey{display:none!important}
+body.pad #dynoClose{grid-auto-flow:column;justify-content:center;gap:8px}
+body.pad #dynoClose::after{content:"("attr(data-hint)")"}
+body.pad #touch{display:none}
+#padHelp{margin-bottom:14px;border-radius:8px;background:#ffffff0a;padding:0 12px}
+#padHelp summary{padding:11px 0;font-weight:600;font-size:15px;cursor:pointer;color:var(--gold);border-radius:6px}
+#padHelp i{font-style:normal}
+#padLost{margin:0 0 14px;padding:10px 14px;border-radius:8px;background:#8a1c1ce6;font-size:15px;line-height:1.4}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .location,nav,#clock,#mission,#action,#controls,#toast{position:absolute;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;display:flex;align-items:center;border-radius:12px}
 .location,nav,#clock,#mission{top:var(--pad)}

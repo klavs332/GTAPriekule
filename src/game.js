@@ -12,6 +12,8 @@ import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
 import {progress} from './loading.js';
 import {setupInstall} from './install.js';
+import {gamepad,labels} from './gamepad.js';
+import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
 import {careerMode} from './career-mode.js';
 import {setHour} from './night.js';
@@ -84,8 +86,42 @@ async function run(){
  }
  silence(read('mute')==='yes');
  function mute(){silence(!sound.muted);save('mute',sound.muted?'yes':'no');notify(sound.muted?'Skaņa izslēgta':'Skaņa ieslēgta')}
+ // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
+ const pad=gamepad();let away=false,onPad=false;
+ const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
+ function showPad(on){
+   if(on===onPad)return;
+   onPad=on;document.body.classList.toggle('pad',on);
+   if(!on)return menus.hide();
+   $('padHelp').open=true;$('padLost').hidden=true;
+   const text=labels(pad.id);
+   document.querySelectorAll('[data-pad]').forEach(e=>e.textContent=e.dataset.pad.split(' ').map(n=>text[n]).join(' / '));
+   $('dynoClose').dataset.hint=text.b;
+ }
+ function readPad(now){
+   // A click into the panorama also takes the focus away, but the game is still in front.
+   if(away&&document.activeElement?.tagName!=='IFRAME')return pad.sleep();
+   const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n);
+   if(strange)tell('Šo pulti pārlūks nepazīst. Der Xbox un PlayStation pultis',4200);
+   if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
+   if(pressed.size||pad.busy){wake();sound.unlock()}
+   if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
+   showPad(pad.active);
+   if(hit('menu'))panel(paused?'':'menu');
+   else if(hit('view'))toggleMap();
+   else if(!paused){
+     if(hit('b')&&mode.testing)mode.cancel();
+     else if(hit('x'))mode.enter();
+     else if(hit('y'))camera();
+     else if(hit('up'))mode.toggle();
+     else if(hit('left'))toggleErrands();
+     else if(hit('right'))toggleGarage();
+     else if(hit('down'))reset();
+   }else return menus.step(now,paused,pad,pressed);
+   menus.step(now,paused,pad,new Set());
+ }
  function release(){
-   keys.clear();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
+   keys.clear();pad.release();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
  function panel(name){
    if(paused==='compare'&&name!=='compare')pair.close();
@@ -93,7 +129,7 @@ async function run(){
    $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
    $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
    for(const id of ['career','intro','shop','results'])$(id).hidden=name!==id;
-   $('hud').hidden=!!name;
+   $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
    if(name==='map'){
      $('best').textContent=best?'Labākais aplis '+clock(best):'';
@@ -410,11 +446,12 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
- window.addEventListener('pointerdown',()=>{wake();sound.unlock()},{capture:true});
+ window.addEventListener('pointerdown',()=>{wake();pad.rest();sound.unlock()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
+   pad.rest();
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape')return;
    const k=e.code;
    if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
@@ -445,7 +482,8 @@ async function run(){
    keys.add(k);
  });
  window.addEventListener('keyup',e=>keys.delete(e.code));
- window.addEventListener('blur',()=>{release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
+ window.addEventListener('focus',()=>{away=false});
+ window.addEventListener('blur',()=>{away=true;release();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
  const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
@@ -459,12 +497,13 @@ async function run(){
  const braked={forward:false,back:false,left:false,right:false,hand:true};
  const down=(a,b)=>keys.has(a)||keys.has(b);
  function frame(now){
+   readPad(now);
    if(paused){requestAnimationFrame(frame);return}
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
    lastPaint=now;
    if(refit){refit=false;world.resize()}
-   const input={forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
-    right:down('KeyD','ArrowRight'),hand:keys.has('Space')};
+   const input=pad.drive({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
+    right:down('KeyD','ArrowRight'),hand:keys.has('Space')},car.speed);
    const v=car.speed;
    let s=surface(),hit=0;
    let material;
@@ -477,8 +516,11 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    });
-   if(hit>1.4||material)sound.bump(Math.max(hit/18,material?.38:0),material);
-   if(!keys.size&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
+   if(hit>1.4||material){
+     const force=Math.max(hit/18,material?.38:0);
+     sound.bump(force,material);if(!calm)pad.rumble(force);
+   }
+   if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const others=net.others().concat(mode.others());
    if(others.length||mood||errand.hold||mode.testing)idleSince=0;
