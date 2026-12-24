@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.22',date:'25.12.2026.',title:'Priekules “Kings” pie Skodas šosejas',changes:[
+  ['Degvielas uzpilde',
+   '“Pilna Bāka” vietā tagad ir “Kings”. Veikals un sarkanā nojume atrodas turpat, kur dabā',
+   'No šosejas vari iebraukt pa abām iebrauktuvēm un uzpildīties abās sūkņu pusēs',
+   'Ceļmalā redzamas degvielas cenas. Vakarā iedegas gaismas zem nojumes un pie atpūtas vietas'],
+  ['Salīdzinājums ar īsto staciju',
+   'Ar V vari apskatīt “Kings” no Priekules puses, no Skodas puses un tuvāk aplūkot cenu stendu']
+ ],numbers:[['Skati salīdzināšanai ar Google Street View','66','69']],
+ tip:'brauc no Priekules uz Skodas pusi, apstājies pie sūkņa un spied E.'},
  {version:'1.21',date:'25.12.2026.',title:'Riepu dūmi, trases līnija ar bremzēšanas krāsām un ABS',changes:[
   ['Riepu dūmi',
    'Driftā, ar rokasbremzi un kad riteņi izgriežas, no riepām nāk balti dūmi. Tie nāk no tām riepām, kuras tiešām slīd',
