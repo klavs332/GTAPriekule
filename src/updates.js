@@ -5,6 +5,23 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.5',date:'24.12.2026.',title:'Karjera, nakts un darbnīcas',changes:[
+  ['Karjera',
+   'Četras bosu sacīkstes pēc kārtas: Eduards, Ēriks ar Tomasu, Klāvs un pašās beigās Gatis',
+   'Trīs nelegālas nakts sacīkstes. Ja brauc pa stabiem vai pārāk ilgi, parādās policija',
+   'Par sacīkstēm maksā, un tās var braukt atkārtoti. Tavs labākais brauciens brauc blakus kā spoks',
+   'Pretinieki braucot runā, un viņu auto brauc pēc tiem pašiem likumiem kā tavējais'],
+  ['Darbnīcas',
+   'Turbo darbnīca, sprauslu serviss un Gatis Čipotājs. Uz katru jāatbrauc pašam, un katrs auto jāuzlabo atsevišķi',
+   'Gatis pats izlemj, cik uzčipot, un reizēm viņam nav laika',
+   'Jaudas stends parāda īsto jaudu un griezes momentu un salīdzina ar iepriekšējo reizi'],
+  ['Pilsēta',
+   'Diena pāriet naktī: iedegas laternas, logi un auto lukturi',
+   'BMW un Golfs tērē dīzeli, un pilsētā ir divas uzpildes stacijas',
+   'No izpūtēja nāk melni dūmi, un uzlabots auto kūp vairāk'],
+  ['Ziemā','BMW un Golfs par labu driftu saņem naudu'],
+  ['Nemainījās','Auto bez uzlabojumiem brauc tieši tāpat, un sarkanajam auto degvielu nevajag']
+ ],tip:'nospied O vai kausa pogu un izaicini Eduardu.'},
  {version:'1.4',date:'23.12.2026.',title:'Jauns BMW un dzīvāki auto',changes:[
   ['Izskats',
    'Pilnīgi jauns BMW E46: īstas proporcijas, M pakotnes buferi, diski un lukturi. Modeļa autors ir Ricy (ngon_3d)',
