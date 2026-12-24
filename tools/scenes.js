@@ -1,10 +1,12 @@
 // World pictures for tools/shot.mjs. x/z in game metres, head = compass degrees.
-import {car,spawn,surface,places,drive,addresses,addressStart} from '../src/town.js';
+import {car,spawn,surface,places,drive,route,points,addresses,addressStart} from '../src/town.js';
 import {makeWorld} from '../src/world.js';
 import {azimuth,comparisonCamera} from '../src/compare.js';
 import {from} from '../src/missions.js';
 import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
+import {routes} from '../src/routes.js';
+import {racePath,trialCourse} from '../src/guide.js';
 let world,canvas;
 export async function render(q){
   if(!world){
@@ -31,7 +33,15 @@ export async function render(q){
   // shop=gatis parks in the zone, back=8 that many metres before it.
   const shop=shops.find(s=>s.id===q.get('shop'));
   if(shop){const [x,z]=spot(shop,0,-n('back',0));Object.assign(car,{x,z,dir:shop.dir})}
-  world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!n('place',0));
+  // race=klavs&m=400 stands on that course, so many metres after its start, with the arrows on the road; race=ligo is the time trial.
+  let course=null;
+  if(q.has('race')){
+    const r=routes[q.get('race')],m=n('m',0);
+    course=r?{path:racePath(r),from:m-1,to:m+1}:{...trialCourse(route,points,points.length-1),from:m-1,to:m+1};
+    const i=course.path.findIndex(p=>p[2]>=m),[x,z]=course.path[i],[u,v]=course.path[i+3];
+    Object.assign(car,{x,z,dir:Math.atan2(u-x,z-v)});
+  }
+  world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();
   const keys={forward:false,back:false,left:false,right:false,hand:false};
   let t=0;
@@ -47,10 +57,10 @@ export async function render(q){
   // ahead=12,3 puts an oncoming car there; behind the camera nothing changes.
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking}});
   const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
-  for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task);
-  world.draw(0,surface().type,0,0,0,others,task); // the lawns grow once the ground is painted
-  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task);
-  world.draw(t?.001:0,surface().type,0,0,0,others,task);
+  for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
+  world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
+  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
+  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course);
   return canvas;
 }
 export {car};

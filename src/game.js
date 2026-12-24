@@ -1,4 +1,4 @@
-import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,route,closest,addresses,addressStart,wrap} from './town.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
@@ -20,6 +20,7 @@ import {specs} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
 import {careerMode} from './career-mode.js';
+import {trialCourse} from './guide.js';
 import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -567,7 +568,7 @@ async function run(){
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||next;
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others));
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null));
    map.radar(target,others);meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);

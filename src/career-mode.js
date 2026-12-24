@@ -7,6 +7,7 @@ import {police} from './police.js';
 import {damageCount} from './impacts.js';
 import {shops,nearShop} from './places.js';
 import {routes} from './routes.js';
+import {raceCourse} from './guide.js';
 import {race as newRace,rivals,bump} from './rivals.js';
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
@@ -277,6 +278,8 @@ export function careerMode(host){
   /** The workshop at the car, whose ring is lit. */
   get shop(){return shop?.id||''},
   get gate(){return race?.gate||null},
+  /** The arrows on the road, until the finish. */
+  get course(){return raceCourse(race)},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;

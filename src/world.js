@@ -28,6 +28,7 @@ import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {policeLights} from './police-lights.js';
+import {guide} from './guide.js';
 import {pictureQuality,pictureSettings} from './quality.js';
 
 function gates(scene){
@@ -91,7 +92,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  const asphaltHeight=roadHeight();
  let auto,body,settleShadow,size;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
- const smoke=exhaust(scene),patrol=policeLights(scene);
+ const smoke=exhaust(scene),patrol=policeLights(scene),arrows=guide(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
@@ -185,7 +186,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[]){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null){
   const {x,z,dir,steer,speed,braking}=car;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
@@ -195,7 +196,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-  checkpoint(next);
+  checkpoint(next);arrows.update(course,car);
   const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));
@@ -294,7 +295,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
    resize(w,h,Math.min(1.5,devicePixelRatio));
    for(const f of updates)f(x,z);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-   body.visible=false;company.hide(true);errand.hide();services.update(0,x,z,0);services.hide();checkpoint(0);
+   body.visible=false;company.hide(true);errand.hide();arrows.hide();services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+2.45,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
