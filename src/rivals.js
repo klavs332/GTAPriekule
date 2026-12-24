@@ -296,7 +296,7 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.map(({id,name,kind,color,plate,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,
+  others:()=>cars.map(({id,name,kind,color,plate,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
    engine:c.engine,spec:c.spec,tune:bosses[id].tune}))
  };
  function roll(dt,player){

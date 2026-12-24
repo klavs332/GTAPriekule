@@ -27,6 +27,7 @@ import {parked} from './parked.js';
 import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
+import {tyreSmoke} from './tyre-smoke.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
 import {pictureQuality,pictureSettings} from './quality.js';
@@ -92,7 +93,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  const asphaltHeight=roadHeight();
  let auto,body,settleShadow,size;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
- const smoke=exhaust(scene),patrol=policeLights(scene),arrows=guide(scene);
+ const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
@@ -232,6 +233,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
+  burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
   if(inspecting){
     // Keep an orbit angle when the pointer is released. Use focal length for
     // zoom so close-ups never push the camera inside a fender.

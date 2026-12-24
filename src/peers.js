@@ -66,5 +66,5 @@ export function peers(scene){
    p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
- return {update,hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
+ return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
 }
