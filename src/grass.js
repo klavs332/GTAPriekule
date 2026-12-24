@@ -65,7 +65,13 @@ export function grass(scene,lawn,uniforms){
    transformed.xz*=.8+.9*fract(spot.w*3.7);transformed*=step(.02,tall);
    transformed+=spot.xyz;
    vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-   blade=pow(mix(vec3(.30,.37,.17),local,.45)*(.86+.28*position.y+.20*fract(spot.w*13.7)),vec3(2.2));`);
+   // The roots sit in the shade. Only some blades within a tuft have
+   // bleached tips, most often where the aerial colour is already dry.
+   vec3 green=mix(vec3(.34,.40,.20),local,.34);
+   float dry=smoothstep(.70,1.,fract(spot.w*17.9+position.y*1.7));
+   dry*=.28+.43*(1.-smoothstep(.0,.13,local.g-local.r));
+   vec3 stem=mix(green,vec3(.62,.54,.31),dry*position.y);
+   blade=pow(stem*(.74+.45*position.y+.20*fract(spot.w*13.7)),vec3(2.2));`);
   shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
  };

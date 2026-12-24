@@ -31,11 +31,20 @@ function finishes(){
     const c=surface();
     c.fillStyle=['#f5f4f3','#b7afa3','#5b5146','#aeadab','#9c9791'][k];
     c.fillRect(0,0,size,size);
-    if(k===1||k===4){
+    if(k===4){
+      // Grey pairs of rectangular pavers, two metres to a repeat.
+      c.fillStyle='#938e87';c.fillRect(0,0,size,size);
+      for(let j=0;j<10;j++)for(let i=0;i<10;i++)for(let n=0;n<2;n++){
+        const w=(i+j)%2?25.6:51.2,h=76.8-w,v=Math.floor(179+rng()*24);
+        const x=i*51.2+(w<51?n*w:0),y=j*51.2+(h<51?n*h:0);
+        c.fillStyle='rgb('+v+','+(v-2)+','+(v-6)+')';c.fillRect(x,y,w-1,h-1);
+        c.fillStyle='#fffcf545';c.fillRect(x,y,w-1,1);
+      }
+    }else if(k===1){
       for(let j=0;j<32;j++)for(let i=-1;i<8;i++){
         const x=i*64+(j%2)*32,y=16*j;
-        const v=Math.floor(199+rng()*54);
-        c.fillStyle=k===4&&j%8===2&&i%4===0?'#ca947e':'rgb('+v+','+(v-4)+','+(v-9)+')';
+        const v=Math.floor(219+rng()*36);
+        c.fillStyle='rgb('+v+','+(v-4)+','+(v-9)+')';
         c.fillRect(x,y,62,14);
         c.fillStyle='#fffcf596';c.fillRect(x,y,62,1);
         c.fillStyle='#3021143a';c.fillRect(x,y+13,62,1);
@@ -129,15 +138,15 @@ function building({maps,art,rng},origin,angle,ground){
       const a=v.x,b=v.y,d=v.z;
       if(slot===5)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
       else{
-        const scale=[3.5,2.4,2.2,2.7,1.9][slot];
+        const scale=[3.5,2.4,2.2,2.7,2][slot];
         const u=Math.abs(n.getX(i))>.85?d+z:a+x;
         const t=Math.abs(n.getY(i))>.85?d+z:b+y;
-        batch.uv.push(u/scale,t/scale*(slot===3?.6:slot===4?.5:1));
+        batch.uv.push(u/scale,t/scale*(slot===3?.6:1));
       }
       v.applyMatrix4(m);
       batch.p.push(v.x,v.y,v.z);
       const shade=color===glass?Math.min(1.48,Math.max(.18,.79+b*.84+a*.21)):
-        slot===5?1:Math.min(1.02,.58+Math.max(0,v.y)*.65);
+        slot===5?1:slot===4?.91:Math.min(1.02,.58+Math.max(0,v.y)*.65);
       batch.rgb.push(tint.r*shade,tint.g*shade,tint.b*shade);
     }
     if(g.index)for(const j of g.index.array)batch.idx.push(j+base);
@@ -194,11 +203,15 @@ function building({maps,art,rng},origin,angle,ground){
     for(let y=.45;y<h;y+=1.75)tube(x,y,z,.077,.055,black);
   }
   // Paving conforms to the terrain grid at street level.
-  function pave(x,z,w,d){
+  function pave(x,z,w,d,edge){
     const g=new T.PlaneGeometry(w,d,Math.ceil(w/1.65),Math.ceil(d/1.65)).rotateX(-pi/2);
     const p=g.attributes.position;
-    for(let i=0;i<p.count;i++)p.setY(i,level(x+p.getX(i),z+p.getZ(i))+.084);
-    put(g,x,0,z,0xc0b9ad,4);
+    for(let i=0;i<p.count;i++){
+      const u=x+p.getX(i);
+      if(edge)p.setZ(i,(p.getZ(i)/d+.5)*edge(u)-d*.5);
+      p.setY(i,level(u,z+p.getZ(i))+.084);
+    }
+    put(g,x,0,z,0xd7d5d3,4);
   }
   function finish(){
     const g=new T.BufferGeometry(),indices=[];
@@ -242,8 +255,12 @@ function florist(k,b){
     box(x,h-.41,.174,.262,.166,.142,0xcac6b9,0,.54);
     box(x,h-.456,.221,.214,.127,.053,white,0,.54);
   }
-  pave(10.47,2.1,21.32,4.45);
-  pave(21.57,3.98,6.1,6.15);
+  // The paths meet at the lockers around the rounded end of the grass.
+  pave(12.45,7,25.24,14,x=>4.35+9.21*Math.min(1,Math.max(0,(x-10)/9.3))**1.8);
+  const cover=level(19.2,9.43)+.096;
+  tube(19.2,cover,9.43,.395,.026,0x645f56);
+  tube(19.2,cover+.014,9.43,.347,.012,0x938776);
+  for(let i=-4;i<=4;i++)box(19.2+.07*i,cover+.023,9.43,.018,.009,Math.sqrt(.42-.0196*i*i),0x6a6158);
   local(0,0,-pi/2,()=>{
     window(-2.51,1.04,0,1.42,1.46);
     for(let i=0;i<2;i++){
@@ -364,9 +381,12 @@ function florist(k,b){
   wall(22.728,.55,4.69,1.28,2.5,0xc99c74,1);
   box(22.728,2.55,1.32,4.95,.136,3.22,iron,0,.123);
   for(const x of [20.39,25.08])box(x,1.04,2.81,.113,2.752,.113,wood);
-  box(22.74,1.14,1.54,3.4,2.08,.646,0x144c98);
+  box(22.74,1.14,1.54,3.4,2.08,.646,0x1f5aad);
   for(let i=0;i<9;i++)for(let j=0;j<5;j++)
-    box(21.272+i*.366,.463+j*.339,1.88,.346,.323,.063,0x2454a8);
+    box(21.272+i*.366,.463+j*.339,1.88,.346,.323,.063,0x296bd7);
+  box(22.62,1.25,1.921,.26,.4,.045,0x242b38);
+  box(22.62,1.27,1.945,.212,.133,.009,0x98b7d9);
+  box(22.62,1.128,1.946,.141,.032,.011,0xdbc05c);
   label(22.68,2.039,1.923,1.11,.221,'PAKOMĀTS','#174687','#fff');
   for(const i of [3.06,6.61,10.33,15.38,19.51])
     local(i,-12.256,pi,()=>window(0,1.03,0,1.32,1.249));
@@ -433,8 +453,8 @@ function corner(k,b){
   box(5.17,10.01,-1.69,.82,2.22,.72,0x937765,1);
   box(5.17,11.06,-1.69,.94,.13,.85,0x726760);
   box(5.17,11.14,-1.69,.73,.04,.62,iron);
-  pave(12.55,1.58,10.48,3.28);
-  pave(19.45,-6.49,3.41,16.78);
+  pave(15.56,1.62,16.54,3.24);
+  pave(20.84,-7.29,6.1,14.58);
   for(const x of [3.8,7.07,10.61])window(x,1.45,0,2.17,2.35);
   window(3.21,4.73,0,1.36,1.95,1);
   window(6.89,4.73,0,2.26,1.95);

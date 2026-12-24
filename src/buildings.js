@@ -311,6 +311,79 @@ function archedStore(b,edges,shell,facade,near){
   b.frontWall=1;b.entryMatched=b.entry?.wall===1;b.doorPoint=[pos[0],pos[2]];b.appliedStacks=0;
 }
 
+// The small ochre outbuilding beside Slimnīca has a plaster arch around
+// a pair of tall timber doors. Use the actual front edge of the survey.
+function archedDoor({length:L,pt,panel,box},ground,facade,near,b){
+  const x=L/2,y=ground-.31,head=y+2.42;
+  const stone=0xefe7d2;
+  panel(facade,x,y,.048,2.38,2.48,0,0x362b26);
+  for(const s of [-1,1]){
+    box(facade,x+s*1.29,y,.079,.32,2.47,.18,stone);
+    box(near,x+s*1.29,head-.17,.13,.43,.18,.22,0xe4ddca);
+    box(near,x+s*1.29,y-.07,.095,.417,.33,.23,0xa9a397);
+    panel(facade,x+s*.563,y+.045,.074,1.103,2.3,2,s===1?0x854431:0x743b2c);
+    for(let i=1;i<7;i++)box(near,x+s*(.025+i*.154),y+.06,.087,.013,2.27,.014,0x603329);
+    box(near,x+s*.15,y+.98,.106,.1,.049,.048,0xc0ad7b);
+  }
+  const arc=(a,r,d)=>pt(x+Math.cos(a)*r,head+Math.sin(a)*r*.85,d,0,0,.98);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/16,d=(i+1)*Math.PI/16;
+    facade.face([pt(x,head,.075),arc(a,1.15,.075),arc(d,1.15,.075)],0,0xc6bfae);
+    for(const [inner,outer,z,tint] of [[1.13,1.42,.155,stone],[1.42,1.5,.18,0xc3bba7]]){
+      facade.face([arc(a,inner,z),arc(a,outer,z),arc(d,outer,z),arc(d,inner,z)],0,tint);
+    }
+  }
+  box(near,x,head+1.09,.17,.22,.33,.09,stone);
+  // Two small painted flower beds flank the doors. Keep the paint on
+  // the plaster plane, behind the projecting stonework.
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const base=x+s*(1.73+.37*i),top=y+[1.14,1.66,1.25,1.86][s>0?i:3-i];
+      const petal=(u,v,a,l,w,z,col)=>{
+        const c=Math.cos(a),r=Math.sin(a);
+        const p=(d,t)=>pt(u+c*d-r*t,v+r*d+c*t,z);
+        near.face([p(0,0),p(.5*l,-w),p(l,0),p(.5*l,w)],0,col);
+      };
+      panel(near,base,y,.018,.048,top-y,0,0x405e4e);
+      for(const k of [-1,1])petal(base,top-.58,k>0?.69:2.41,.4,.103,.024,0x467566);
+      const fill=[0xe6a43d,0x5987a8,0xb64c39,0xd78b56][i];
+      for(let j=0;j<7;j++)petal(base,top,j*.898,.26,.092,.03,fill);
+      panel(near,base,top-.057,.041,.117,.114,0,0xffdb8a);
+    }
+  }
+  const door=pt(x,y);
+  b.doorPoint=[door[0],door[2]];b.frontWall=4;
+}
+
+// The south elevation turns slightly at the last bay by the bus stop.
+// Several lower panes are missing, leaving shards in the frame.
+function factoryEnd({length:L,pt,panel,box},top,facade,near,index){
+  const y=top-4.47,h=2.74,w=3.12;
+  for(const [x,bay] of index===11?[[1.83,2]]:[[L-8.28,0],[L-3.23,1]]){
+    box(facade,x,y+h,.018,w+.41,.16,.135,0x443c35,true);
+    box(facade,x,y-.085,.012,w+.19,.085,.16,0x62584d);
+    panel(facade,x,y,.03,w,h,0,0x272623);
+    const pane=w/6;
+    for(let k=0;k<6;k++){
+      const left=x-w/2+k*pane;
+      const broken=bay===2&&(k===1||k>3)||bay===0&&k===4;
+      const col=[0x697273,0x777e81,0x5c6466,0x636b70][(bay+k)%4];
+      const point=(s,t,shade)=>pt(left+.025+s*(pane-.05),y+t,.055,0,0,shade);
+      facade.face([point(0,.84,.97),point(1,.84,1),point(1,h-.12,.53),point(0,h-.12,.56)],0,col);
+      if(broken){
+        facade.face([point(0,.78),point(.74,.78),point(0,.44)],0,col);
+      }else panel(facade,left+pane*.5,y+.046,.055,pane-.048,.734,0,col);
+      if(k)box(near,left,y,.055,.038,h,.037,0x847f73);
+      if((bay===2&&k===1)||(bay===0&&k===2)||(bay===1&&k===1)){
+        const hole=(u,v)=>pt(left+pane*u,y+v,.07);
+        const t=bay===1?1.18:2.12;
+        facade.face([hole(.07,t-.61),hole(.63,t-.44),hole(.86,t-.07),hole(.65,t+.22),hole(.07,t+.28)],0,0x1d1b19);
+      }
+    }
+    box(near,x,y+.775,.052,w,.06,.05,0x77736a);
+  }
+}
+
 function factoryWall(e,ground,top,facade,near,b,index){
   const {length:L,pt,panel,box}=e;
   const street=e.tz<-.91&&L>14,end=index===0||index===14;
@@ -319,14 +392,18 @@ function factoryWall(e,ground,top,facade,near,b,index){
   const span=end?Math.min(L,8.52):L,pitch=end?span:L/Math.round(L/5.28);
   const base=ground-.04;
   if(street){
-    const col=0xb6b8a4;
+    const col=0x9ca99b;
     b.screen.push({e,base,top});
     for(let n=0;n<Math.round(L/pitch);n++){
       const x=(n+.5)*pitch;
       const shade=[.74,.93,.82,.96,.78][n%5],s=x-pitch*.5,t=x+pitch*.5;
-      facade.face([pt(s,base+.14,.042,0,2,.61),pt(t,base+.08,.042,1.6,2,.86),
-          pt(t,top+.035,.042,1.6,0,.94),pt(s,top+.035,.042,0,0,.87)],3,col,shade);
+      facade.face([pt(s,base+.14,.042,0,6,.61),pt(t,base+.08,.042,3.2,6,.86),
+          pt(t,top+.035,.042,3.2,0,.94),pt(s,top+.035,.042,0,0,.87)],3,col,shade);
       box(near,s+.035,base,.04,.087,top-base,.105,0x254e48);
+      // The net is doubled over a rail below the ground floor windows.
+      const foot=(x,k)=>{const [u,,v]=pt(x,0);return pt(x,H(u,v)+.24,.21,0,0,k)};
+      facade.face([foot(s,.66),foot(t,.82),pt(t,base+1.58,.21),pt(s,base+1.58,.21)],0,0x28605c,shade);
+      box(near,x,base+1.58,.32,pitch,.052,.054,0x7d8c78);
     }
   }else if(L>span){
     panel(facade,(L+span)*.5,base,.026,L-span,3.02,6,0x863e34);
@@ -356,17 +433,18 @@ function factoryWall(e,ground,top,facade,near,b,index){
 // A loose translucent safety screen in front of the old brickwork.
 function safetyScreen(walls){
   const vertices=[],colors=[],index=[],rand=random(71952);
-  for(const {e,base,top} of walls){
+  for(const {e,top} of walls){
     const n=Math.ceil(e.length/.34),rows=13,first=vertices.length/3;
     for(let i=0;i<=n;i++){
       const s=e.length*i/n,fold=Math.sin(s*3.47)+.4*Math.cos(s*9.3);
-      const gap=.11+rand()*.21+.69*Math.max(0,Math.sin(s*1.21)-.77)*3;
-    for(let j=0;j<=rows;j++){
-        const t=j/rows,h=base+gap+(top-base-gap)*t;
-        const bulge=.31+.076*fold+.18*Math.sin(t*Math.PI)*Math.cos(s*1.28+t*3);
+      const [x,,z]=e.pt(s,0),bottom=H(x,z)+.36+rand()*.1+.12*Math.sin(s*1.21);
+      const sag=.23*Math.sin(s*Math.PI/5.3)**2;
+      for(let j=0;j<=rows;j++){
+        const t=j/rows,h=bottom+(top-bottom-sag)*t;
+        const bulge=.34+.067*fold+.17*Math.sin(t*Math.PI)*Math.cos(s*1.28+t*3);
         vertices.push(...e.pt(s,h,Math.max(.29,bulge)).slice(0,3));
-        const shade=.76+fold*.17+rand()*.09;
-        colors.push(.012*shade,(.123+.17*(1-t))*shade,(.118+.136*(1-t))*shade);
+        const shade=.79+fold*.22+rand()*.082;
+        colors.push(.008*shade,(.145+.11*(1-t))*shade,(.115+.136*(1-t))*shade);
         if(i&&j){
           const a=first+i*(rows+1)+j,b=a-rows-1;
           index.push(b-1,a-1,a,b-1,a,b);
@@ -378,12 +456,15 @@ function safetyScreen(walls){
   geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setIndex(index);geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide}));
+  const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide}));
   mesh.receiveShadow=true;
   return mesh;
 }
 
 function house(b,roads,[shell,facade,near]){
+  // The mapped "shed" at the school is the transparent Skola bus shelter.
+  // Keep the measured footprint in the collision grid, draw it in props.
+  if(b.i===1308149117){b.appliedStacks=0;return}
   let p=b.p.slice();
   // The L-shaped warehouse has a tall road-facing hall and a lower
   // courtyard range. One 41 m wide roof put its ridge over an empty yard.
@@ -417,6 +498,7 @@ function house(b,roads,[shell,facade,near]){
   const simple=p.length===4 && Math.abs(area)>.89*b.l*b.w;
   const cad=b.cad||{},fit=b.fit,measured=b.measure;
   const survey=b.survey||{},design=finish[b.i],ref=design?{...design,...b.visual}:b.visual||{};
+  const byShelter=b.i===-64150080012003&&!b.photos?.length;
   const role=b.i===660320505?'barn':b.i===653822980||b.i===653822986?'workshop':survey.role;
   const originalIndex=i=>area>0?(p.length-2-i+p.length)%p.length:i;
   const blank=i=>survey.party?.includes(originalIndex(i));
@@ -447,7 +529,7 @@ function house(b,roads,[shell,facade,near]){
   const brick=lodge||(cladding?cladding==='brick':!wood&&r()<(flats?.65:.21));
   const panelWall=cladding==='concrete'||cladding==='panel';
   const prewar=cad.year&&cad.year<1945,modern=cad.year&&cad.year>=1995;
-  const wall=ref.slot??(panelWall?17:cladding==='metal'?6:wood?(shed?6:modern?19:2):brick?3:cladding==='masonry'&&shed?18:1);
+  const wall=byShelter?1:ref.slot??(panelWall?17:cladding==='metal'?6:wood?(shed?6:modern?19:2):brick?3:cladding==='masonry'&&shed?18:1);
   const wallTint=factory?0xae654b:colour(ref.tint,lodge?0xfaf8ea:pick(panelWall?[0xd1cdc0,0xcbc6b8,0xd4cbbc]:cladding==='metal'?[0x909a9b,0xbbbdb3,0x899183]:
     shed&&wood?[0xa2957d,0x844935,0x776659,0x7d7a70]:
     wood?[0xe7be77,0x9ca78c,0xbb966e,0xe5daac,0xb38a70,0x91aaab,0xc0ad8e]:
@@ -568,18 +650,28 @@ function house(b,roads,[shell,facade,near]){
     const e=edges[i],{length:L,pt,panel,box}=e;
     if(L<.025)continue;
     const j=(i+1)%p.length;
-    const unit=brick?3.15:4;
+    const side=originalIndex(i);
+    const southEnd=factory&&(side===10||side===11);
+    const unit=southEnd?1.67:brick?3.15:4;
     const base=ground-.04;
+    const bottom=southEnd?Math.min(base,heights[i]+.32):base;
+    const farBottom=southEnd?Math.min(base,heights[j]+.32):base;
     // Foundation and recessed shadow strip at the eaves.
-    shell.face([pt(0,low-.6,0,0,1),pt(L,low-.6,0,L/3,1),pt(L,base,0,L/3,0),pt(0,base,0,0,0)],survey.base==='brick'?3:1,baseStone);
+    shell.face([pt(0,low-.6,0,0,1),pt(L,low-.6,0,L/3,1),pt(L,farBottom,0,L/3,0),pt(0,bottom,0,0,0)],survey.base==='brick'?3:1,baseStone);
     const breaks=cuts(p[i],p[j]);
     for(let k=1;k<breaks.length;k++){
       const a=breaks[k-1]*L,d=breaks[k]*L;
       const A=pt(a,0),D=pt(d,0);
       const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
       const vertex=(x,t,ao)=>pt(x,t,0,x/unit,(ground-t)/unit,ao);
-      shell.face([vertex(a,base,.83),vertex(d,base,.83),vertex(d,Y-.31,1),vertex(a,y-.31,1)],wall,wallTint);
-      shell.face([vertex(a,y-.31,1),vertex(d,Y-.31,1),vertex(d,Y+.142,.56),vertex(a,y+.142,.56)],wall,wallTint);
+      const tint=southEnd?0xd4c9ba:byShelter?0xe7be82:wallTint;
+      const band=southEnd?base+2.505:base;
+      if(southEnd){
+        const foot=x=>bottom+(farBottom-bottom)*x/L;
+        shell.face([vertex(a,foot(a),.73),vertex(d,foot(d),.68),vertex(d,band,.93),vertex(a,band,1)],wall,0xb6a695);
+      }
+      shell.face([vertex(a,band,.83),vertex(d,band,.83),vertex(d,Y-.31,1),vertex(a,y-.31,1)],wall,tint);
+      shell.face([vertex(a,y-.31,1),vertex(d,Y-.31,1),vertex(d,Y+.142,.56),vertex(a,y+.142,.56)],wall,tint);
     }
     const rim=frame(outline[i],outline[j]);
     const cap=cuts(outline[i],outline[j]);
@@ -614,7 +706,14 @@ function house(b,roads,[shell,facade,near]){
       if(wood)for(const pos of [.082,L-.082])box(near,pos,base,.005,.158,top-base,.063,trim);
       box(near,L*.5,base-.093,.012,L,.093,.092,baseStone);
     }
-    if(factory&&factoryWall(e,ground,top,facade,near,b,originalIndex(i)))continue;
+    if(byShelter){
+      if(side===4)archedDoor(e,ground,facade,near,b);
+      continue;
+    }
+    if(southEnd){
+      factoryEnd(e,top,facade,near,side);
+      if(side===11)continue;
+    }else if(factory&&factoryWall(e,ground,top,facade,near,b,side))continue;
     if(design&&elevation(parts,e,originalIndex(i),i===front))continue;
     if(warehouse){
       if(L>20){
@@ -722,6 +821,7 @@ function house(b,roads,[shell,facade,near]){
       }
     }
     for(let n=0;n<count;n++){
+      if(southEnd&&(n+.5)*pitch>L-14.5)continue;
       const centre=Math.floor((Math.floor(n*bays/count)+.5)*count/bays);
       const door=doorWall&&(garage||(b.i===627762240?n===2||n===6:bays>1?
        (Math.floor(n*bays/count)===Math.floor(accessBay*bays/count)&&b.entryMatched?n===accessBay:centre===n):n===accessBay));
