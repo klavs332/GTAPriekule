@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/test.mjs && node tools/career_test.mjs && node tools/career_sound_test.mjs",
+    "test": "node tools/test.mjs && node tools/career_test.mjs && node tools/career_sound_test.mjs && node tools/ghost_test.mjs",
     "test:server": "node tools/server_test.mjs",
     "start": "node server/server.mjs"
   },
