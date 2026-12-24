@@ -2,6 +2,8 @@
 //   node tools/izlaist.mjs              pašreizējais komits
 //   node tools/izlaist.mjs zars         cits zars, tags vai komits
 //   node tools/izlaist.mjs --sagatavo   visas pārbaudes un būve, bet neizlaiž
+//   --parbaudits                        testi šim komitam jau izieti citā datorā: tikai uzbūvē un salīdzina ar iekomitēto lapu
+//   --atri                              ātra saspiešana, ja lapa nav sagatavota iepriekš
 //   node tools/izlaist.mjs atpakal      atgriež iepriekšējo versiju
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -16,7 +18,7 @@ const live=(...a)=>{
   try{process.stdout.write(run('sudo',['-n','/usr/local/sbin/priekule-izlaist',...a],{stdio:['ignore','pipe','pipe']}))}
   catch(e){console.error((e.stdout||'')+(e.stderr||''));console.error('Neizdevās. Ja prasa paroli, vienreiz palaid: sudo sh '+root+'/server/atlauja.sh');process.exit(1)}
 };
-const args=process.argv.slice(2),only=args.includes('--sagatavo'),want=args.find(a=>!a.startsWith('--'))||'HEAD';
+const args=process.argv.slice(2),only=args.includes('--sagatavo'),tested=args.includes('--parbaudits'),fast=args.includes('--atri'),want=args.find(a=>!a.startsWith('--'))||'HEAD';
 if(want==='atpakal'){live('atpakal');process.exit()}
 
 const commit=run('git',['rev-parse','--verify',want+'^{commit}'],{cwd:here}).trim();
@@ -30,10 +32,13 @@ const version=updates[0].version;say('Versija '+version+', komits '+commit.slice
 
 const node=(...a)=>run('node',a,{cwd:at,stdio:['ignore','pipe','pipe']});
 try{
-  for(const t of ['tools/test.mjs','tools/quality_test.mjs','tools/device_test.mjs','tools/career_test.mjs','tools/career_sound_test.mjs','tools/ghost_test.mjs','tools/police_test.mjs','tools/gamepad_test.mjs','tools/wheel_test.mjs','tools/guide_test.mjs','tools/sound_check.mjs'])if(fs.existsSync(at+'/'+t)){node(t);say(t+' iziet')}
-  node('tools/build.mjs');say('uzbūvēts');node('tools/pack.mjs');say('saspiests');
+  if(!tested){node('tools/testi.mjs');say('testi iziet')}
+  const page=at+'/Priekule.html',sent=fs.readFileSync(page);
+  node('tools/build.mjs');say('uzbūvēts');
+  if(tested&&!sent.equals(fs.readFileSync(page)))throw Error('Uzbūvētā lapa nav tā pati, kas iekomitēta un pārbaudīta.');
+  node('tools/pack.mjs',...(fast?['--atri']:[]));say('saspiests');
 }catch(e){
-  console.error(String(e.stdout||'').split('\n').filter(l=>/^not ok|^\s+error:|FAIL|fail /.test(l)).join('\n')||e.message,e.stderr||'');
+  console.error(String(e.stdout||'').split('\n').filter(l=>/^not ok|^\s+error:|FAIL|fail |KRĪT|✖/.test(l)).join('\n')||e.message,e.stderr||'');
   console.error('Pārbaude neizgāja, dzīvā spēle nav mainīta.');process.exit(1);
 }
 if(only){say('Sagatavots, nav izlaists.');process.exit()}
