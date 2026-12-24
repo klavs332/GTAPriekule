@@ -22,10 +22,10 @@ export const lines={
   behind:['Tomas, tā ir tava vaina!','Viņš mūs abus... Tomas, tu guli?']},
  Tomass:{
   passed:['Ēriks mani aizšķērsoja!','Nu nē, es taču skatījos spogulī!'],
-  passing:['E četrdesmit seši nāk cauri!','Es pa priekšu, kā solīts!'],
+  passing:['Melnais universālis nāk cauri!','Es pa priekšu, kā solīts!'],
   crash:['Ēri, tu redzēji? Vēlreiz!','Krūms bija nevainīgs!'],
   side:['Ēri, tas esi tu? Nē? Tad pamet malā!','Spoguli neaiztiec, tas ir jauns!'],
-  last:['Gāzi grīdā, Ēri!','Es jau redzu finišu un alu!'],
+  last:['Gāzi grīdā, Ēri! Man vēl bagāžnieks pilns!','Es jau redzu finišu un alu!'],
   ahead:['Es tevi pagaidīšu mājās.','Var jau arī kājām, ja ātrāk.'],
   behind:['Ēri, dari kaut ko!','Man Ēriks traucē braukt!']},
  Klāvs:{

@@ -15,7 +15,7 @@ export const DAY=1440; // seconds of driving in one day of the game
  */
 export const events=[
  {id:'eduards',boss:true,name:'Eduards',car:'BMW E91',level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
- {id:'dubults',boss:true,name:'Ēriks un Tomass',car:'BMW E91 un BMW E46',level:'Vidējs · jāapdzen abi',talk:'dubults',prize:1000,again:350,lost:90},
+ {id:'dubults',boss:true,name:'Ēriks un Tomass',car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāapdzen abi',talk:'dubults',prize:1000,again:350,lost:90},
  {id:'klavs',boss:true,name:'Klāvs',car:'BMW E46',level:'Grūts',talk:'klavs',prize:1500,again:500,lost:120},
  {id:'gatis',boss:true,name:'Gatis',car:'Golf 4 1.9 TDI',level:'Ļoti grūts',talk:'gatis',prize:4000,again:900,lost:150},
  {id:'nakts1',name:'Pusnakts pa centru',car:'Vietējie',level:'Nakts · nelegāli',talk:'nakts',after:0,prize:350,again:250,lost:40},

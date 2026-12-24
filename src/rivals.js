@@ -21,7 +21,9 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
 // E91 320d Touring: the E46's layout with a heavier body and a longer wheelbase.
 const e91=tune(bmw,'e91',{torque:.90,mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},
  aero:{...bmw.aero,area:.64}});
-const bases={e91,bmw,golf};
+// Tomass has the E46 as an estate: a heavier tail, the same engine.
+const e46t=tune(bmw,'e46t',{mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}});
+const bases={e91,e46t,bmw,golf};
 
 // `pace` is the share of the tyres' grip a driver dares to use (Gatis on his soft
 // tyres goes to the limit), `slip` how often and
@@ -31,8 +33,8 @@ const bases={e91,bmw,golf};
 // little, so there `snow` scales his pace instead. Set with tools/race_check.mjs.
 export const bosses={
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,power:{bmw:.80,golf:.70},snow:{bmw:.85,golf:.85},plate:'EDUARDS',tune:{turbo:false,sprauslas:false,ecu:4}},
- eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#15181c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
- tomass:{name:'Tomass',car:'BMW E46',kind:'bmw',color:'#a3a9ad',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
+ eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
+ tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
  klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,power:{bmw:1.02,golf:.68},snow:{bmw:.80,golf:.75},tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
  gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
  vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,power:{bmw:1.25,golf:.98},snow:{bmw:1,golf:.96},night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
