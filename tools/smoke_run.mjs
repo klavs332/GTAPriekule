@@ -13,6 +13,8 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
   // Without a graphics card a frame takes seconds. SMOKE_FAST=1 draws only the first few, everything else is still calculated.
   .replace('<script>',()=>process.env.SMOKE_FAST?`<script>{const P=WebGL2RenderingContext.prototype;let n=0;
    for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','clear','generateMipmap','blitFramebuffer']){const f=P[k];P[k]=function(...a){if(k==='clear')n++;if(n<12)return f.apply(this,a)}}}</script><script>`:'<script>');
+// GitHub's Linux machines have no graphics card: Chrome draws there with the processor.
+const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage'];
 async function run(query){
   const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
@@ -23,7 +25,7 @@ async function run(query){
       else if(req.url.startsWith('/page')){res.setHeader('content-type','text/html; charset=utf-8');res.end(page)}
       else{res.statusCode=404;res.end()}
     }).listen(0,'127.0.0.1',()=>{
-      child=spawn(chrome,['--headless=new','--no-first-run','--use-angle=d3d11','--ignore-gpu-blocklist','--window-size=1280,760','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/page${query}`],{stdio:'ignore'});
+      child=spawn(chrome,['--headless=new','--no-first-run',...gpu,'--window-size=1280,760','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/page${query}`],{stdio:'ignore'});
       try{os.setPriority(child.pid,os.constants.priority.PRIORITY_BELOW_NORMAL)}catch{}
       child.on('error',e=>resolve(String(e)));
     });

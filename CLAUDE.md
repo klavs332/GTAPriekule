@@ -39,7 +39,8 @@ Claude Code un Codex strādā reizē, serveris tikai izlaiž. Šī pati kārtīb
 
 ## Noteikumi
 - Izlaid tikai tad, ja lietotājs par šo izmaiņu ir teicis "izlaid". Citādi `node tools/izlaist.mjs --sagatavo` un pajautā.
-- Uz GitHub sūti tikai tad, ja lietotājs to prasa.
+- Testi mākonī: `git push github <zars>` palaiž `npm test` un visus pārlūka testus reizē (`.github/workflows/testi.yml`), rezultāts ir github.com/klavs332/GTAPriekule/actions. Darba zarus tam sūtīt drīkst, bet repozitorijs ir publisks. FPS mēra tikai šajā datorā.
+- `main` uz GitHub sūti tikai tad, ja lietotājs to prasa.
 - Izlaišana restartē serveri, un spēlētājiem uz brīdi pārtrūkst savienojums.
 - Ātrumus un laikus nekad neieraksta tieši. Tie izriet no griezes momenta, pārnesumiem, pretestības un saķeres.
 - Atskaitē raksti izmērītos skaitļus un to, ko nevarēji pārbaudīt.

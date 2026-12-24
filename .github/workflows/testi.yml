@@ -1,0 +1,42 @@
+# Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
+name: Testi
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testi-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  node:
+    name: npm test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:server
+  parluks:
+    name: pārlūks ${{ matrix.lapa }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lapa: ['#test', '?ziema#snow', '#misija', '#karjera', '#boss', '#izputejs', '#pults', '#sture']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: mkdir -p .work && node tools/build.mjs && node tools/smoke.mjs
+      - run: node tools/smoke_run.mjs "$LAPA"
+        env:
+          LAPA: ${{ matrix.lapa }}
+          CHROME: /usr/bin/google-chrome
+          SMOKE_FAST: 1
+          SMOKE_LIMIT: 900
