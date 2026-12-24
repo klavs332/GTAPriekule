@@ -5,6 +5,7 @@ import {build} from 'esbuild';
 import fs from 'node:fs';
 import {GETZ,parkedBody} from '../src/parked-body.js';
 import {getz,atGetz,ditchDepth} from '../src/ditch.js';
+import {runwayPoint,runwayLength,runwayWidth,taxiPath} from '../src/airfield.js';
 
 // Use the browser's actual simulation, including its JSON map and height data.
 const bundle=await build({
@@ -15,8 +16,14 @@ const bundle=await build({
     export {parked} from './parked.js';
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
+    export {stopNames} from './bus-stops.js';
     export {island,islandGarden} from './roundabout.js';
     export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
+    export {sidewalks,walks} from './sidewalks.js';
+    export {reeds} from './reeds.js';
+    export {roadDetails,drainSites} from './road-details.js';
+    export {crossings,roadMarkings,roadStripes} from './road-markings.js';
+    export {roadWear} from './road-wear.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
@@ -49,7 +56,8 @@ const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
-  streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -62,6 +70,9 @@ const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
 const context=new Proxy({},{get:(target,key)=>target[key]||(()=>context)});
 globalThis.document={createElement:()=>({getContext:()=>context})};
 const scene=new Scene();
+const pavement=new Scene(),paint=new Scene(),iron=new Scene();
+const showWalks=sidewalks(pavement),showPaint=roadMarkings(paint,{});
+const showDrains=roadDetails(iron,town,roadWear(town.roads).seams);
 verges(scene,town,excluded);
 const updateTrees=vegetation(scene,town.trees,trunks);
 props(scene,town);
@@ -404,9 +415,109 @@ test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',
     }
   }finally{Object.assign(car,save)}
 });
+test('Raised footways stay off the carriageway, follow slopes and drop at accesses',t=>{
+  const ground=roadHeight();
+  let length=0,low=0,high=0;
+  for(const {p} of walks){
+    for(let i=1;i<p.length/2;i++)length+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  }
+  for(const {geometry:g} of pavement.children){
+    const {position:p,normal}=g.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),z=p.getZ(i),h=p.getY(i)-ground(x,z),q=closest(x,z);
+      assert.ok(h>-.03&&h<.12&&q.d>=q.s.r.w/2);
+      if(normal.getY(i)>.8){
+        if(h<.04)low++;
+        if(h>.10)high++;
+      }
+    }
+  }
+  assert.ok(length>5400&&low>100&&high>1000);
+  t.diagnostic(length.toFixed(1)+' m of kerbs along '+walks.length+' footways');
+});
+test('The pond and depot have a single kerb and a gravel shoulder on the other side',()=>{
+  const {marks,seams}=roadWear(town.roads),lines=roadStripes();
+  for(const [street,x,z,side] of [['Aizputes iela',-191.7,-531,0],['Galvenā iela',9.77,-829.58,1]]){
+    const near=([u,v])=>Math.hypot(u-x,v-z)<9;
+    const edge=walks.filter(w=>w.street===street).flatMap(w=>w.p.slice(0,w.p.length/2)).filter(near);
+    assert.ok(edge.length>8&&edge.every(p=>p[side]<[x,z][side]));
+    assert.ok(marks.some(m=>m.shoulder&&m.p.some(p=>near(p)&&p[side]>[x,z][side])));
+    assert.ok(lines.every(l=>!near([l.x,l.z])));
+  }
+  assert.ok(seams.some(s=>s.tar&&s.p.some(([x,z])=>Math.hypot(x+191.7,z+531)<2)));
+  assert.ok(lines.some(l=>l.width>.4&&Math.hypot(l.x+184.55,l.z+845.04)<1));
+  assert.ok(lines.some(l=>l.width<.2&&Math.hypot(l.x+212.6,l.z+298)<10));
+});
+test('Shrubs and reed bases stay out of open water',()=>{
+  const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
+  const onLand=(x,z)=>!ponds.some(p=>inside(x,z,p));
+  assert.ok(town.streetYards.shrubs.every(([x,z])=>onLand(x,z)));
+  const banks=new Scene(),show=reeds(banks),ground=roadHeight();
+  show(-191.7,-531);
+  assert.ok(banks.children.some(m=>m.isInstancedMesh&&m.visible));
+  assert.equal(banks.children.filter(m=>m.isPoints&&m.visible).length,1);
+  for(const m of banks.children){
+    if(m.isPoints){
+      assert.ok(!onLand(m.position.x,m.position.z));
+      const {position,flight}=m.geometry.attributes;
+      assert.ok(position.count===flight.count&&flight.array.every(Number.isFinite));
+      continue;
+    }
+    const a=m.instanceMatrix.array;
+    for(let i=12;i<a.length;i+=16){
+      assert.ok(onLand(a[i],a[i+2]));
+      assert.ok(Math.abs(ground(a[i],a[i+2])-a[i+1])<.001);
+    }
+  }
+  show(4000,4000);
+  assert.ok(banks.children.every(m=>!m.visible));
+});
+test('Road paint and ironwork are flush with the terrain, including across grid diagonals',t=>{
+  const ground=roadHeight(),lines=roadStripes(),sites=drainSites(town);
+  for(const [group,show] of [[paint,showPaint],[iron,showDrains],[pavement,showWalks]]){
+    show(-191.7,-531);
+    assert.ok(group.children.some(m=>m.visible));
+    show(4000,4000);
+    assert.ok(group.children.every(m=>!m.visible));
+    for(const {geometry:g} of group.children){
+      for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+      const p=g.attributes.position,q=g.index.array;
+      assert.ok(q.every(i=>i<p.count));
+      if(group===pavement)continue;
+      for(let j=0;j<q.length;j+=3){
+        const a=q[j],b=q[j+1],c=q[j+2];
+        const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
+        const y=(p.getY(a)+p.getY(b)+p.getY(c))/3;
+        assert.ok(Math.abs(y-ground(x,z)-.003)<.00001);
+        assert.ok(g.attributes.normal.getY(a)>0);
+      }
+    }
+  }
+  assert.ok(lines.length>1000&&sites.some(s=>s.grate)&&sites.some(s=>!s.grate));
+  for(const {x,z,road} of sites){
+    const q=closest(x,z);
+    assert.ok(q.s.r===road&&!road.dirt&&!road.circle&&!road.bridge);
+    assert.ok(q.d>.85&&q.d<road.w/2-.25);
+    assert.ok(crossings.every(([a,b])=>Math.hypot(x-a,z-b)>5));
+  }
+  for(const {x,z} of lines){
+    const q=closest(x,z);
+    assert.ok(!q.s.r.dirt&&q.d<=q.s.r.w/2);
+  }
+  t.diagnostic(lines.length+' painted stripes and '+sites.length+' drains/covers');
+});
+test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
+  const r={i:14,name:'Baznīcas iela',k:'residential',p:[[0,140],[0,200]],w:5.6};
+  const wear=roadWear([r]),tracks=wear.marks.filter(m=>m.tracks);
+  assert.equal(tracks.length,4);
+  assert.deepEqual(wear,roadWear([r]));
+  assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
+  assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));
+  assert.deepEqual(roadWear([{...r,circle:true}]),{marks:[],seams:[]});
+});
 test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
   updateTrees(island.x,island.z);
-  const grove=trunks.filter(o=>o.tree.type>=12);
+  const grove=trunks.filter(o=>o.tree.type>=12&&Math.hypot(o.tree.x+307,o.tree.z-77)<63);
   assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
   for(const tree of grove.map(o=>o.tree)){
     assert.equal(tree.matrix.elements[12],tree.x);
@@ -442,8 +553,27 @@ test('Tyre contact shadows stay on the road across a slope, even with suspension
     plane.geometry.dispose();
   }
 });
+test('All 13 ATD stop posts stand clear of the road, with both directions at paired stops',()=>{
+  const poles=obstacles.filter(o=>o.stopCode);
+  assert.equal(poles.length,13);
+  assert.deepEqual(poles.map(o=>o.stopCode).sort(),Object.keys(stopNames).map(Number).sort());
+  const pairs=[[15753,15754],[13041,13040],[13222,13223],[15847,15848],[11301,1166]];
+  const sides=new Map();
+  for(const {x,z,stopCode} of poles){
+    const q=closest(x,z,true,r=>!!r.name);
+    assert.ok(q.d>=q.s.r.w/2+.1,stopCode+' on the road');
+    assert.ok(!town.buildings.some(b=>inside(x,z,b.p)),stopCode+' inside a building');
+    assert.ok(!trunks.some(t=>Math.hypot(x-t.x,z-t.z)<t.radius+.14),stopCode+' inside a tree');
+    const sign=Math.sign(q.s.dx*(z-q.z)-q.s.dz*(x-q.x));
+    sides.set(stopCode,sign*Math.sign(Math.abs(q.s.dx)>Math.abs(q.s.dz)?q.s.dx:q.s.dz));
+  }
+  for(const [a,b] of pairs){
+    assert.equal(stopNames[a],stopNames[b]);
+    assert.equal(sides.get(a),-sides.get(b),a+' and '+b+' must be on opposite sides');
+  }
+});
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,8);
+  assert.equal(views.length,33);
   const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
   assert.ok(gate>=0);
   const query=new URL(comparisonLink(gate)).searchParams;
@@ -459,9 +589,15 @@ test('Street View links and safe road starts for each comparison',()=>{
     assert.ok(camera.every(Number.isFinite)&&camera[4]>0);
     assert.ok(Math.hypot(camera[0]-x,camera[1]-z)<2);
     assert.ok(embed.startsWith('https://www.google.com/maps/embed?pb='));
+    if(i>=8){
+      const link=new URL(comparisonLink(i)).searchParams;
+      assert.ok(embed.includes('!1s'+link.get('pano')+'!'));
+      assert.equal(+link.get('heading'),head);
+      assert.ok(Math.abs(+link.get('pitch')*Math.PI/180-camera[3])<.001);
+    }
     const url=new URL(mapsLink(x,z,head));
     const [lat,lon]=url.searchParams.get('viewpoint').split(',').map(Number);
-    assert.ok(lat>56.43&&lat<56.46&&lon>21.56&&lon<21.62);
+    assert.ok(lat>56.427&&lat<56.46&&lon>21.56&&lon<21.62);
     assert.equal(+url.searchParams.get('heading'),head);
     assert.equal(url.searchParams.get('map_action'),'pano');
     for(const angle of [head,head+180]){
@@ -969,8 +1105,8 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Seven spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,7);
+test('Eight spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,8);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);
@@ -981,6 +1117,38 @@ test('Seven spawn locations are clear, on roads and drivable',()=>{
     advance({forward:true},60);
     assert.ok(distance(start)>1,place.name);
     assertClear();
+  }
+});
+
+test('Priekule airfield connects the full 400 by 30 m strip to the apron and public road',()=>{
+  assert.ok(Math.abs(runwayLength-400)<.01);
+  assert.equal(runwayWidth,30);
+  const ground=(d,t)=>{
+    const [x,z]=runwayPoint(d,t);
+    return surface({x,z}).type;
+  };
+  for(let d=1;d<runwayLength;d+=2){
+    for(const t of [-14.9,0,14.9])assert.equal(ground(d,t),0);
+    assert.ok(!blocked(...runwayPoint(d),1.9));
+  }
+  for(const [d,t] of [[-1,0],[runwayLength+1,0],[120,-15.5],[240,15.5]])assert.equal(ground(d,t),2);
+  assert.ok(closest(...taxiPath[0],true,r=>r.i===170649899).d<.1);
+  for(let t=0;t<=100;t++){
+    for(const d of [152,155,158])assert.equal(ground(d,t),0);
+    assert.ok(!blocked(...runwayPoint(155,t),1.9));
+  }
+  assert.equal(ground(196,80),0);
+  assert.equal(ground(187,154),0);
+  spawn(places[7]);
+  assert.equal(surface().r.name,'Priekules lidlauks');
+  const [u,v]=runwayPoint(0);
+  assert.ok(Math.abs(wrap(car.dir-Math.atan2(u-car.x,car.z-v)))<.001);
+  const cars=lineUp(16);
+  assert.equal(cars.length,16);
+  for(const [i,[x,z]] of cars.entries()){
+    assert.equal(surface({x,z}).type,0);
+    assert.ok(closest(x,z).d<.01&&!blocked(x,z,1.9));
+    assert.ok(cars.slice(0,i).every(([a,b])=>Math.hypot(x-a,z-b)>5));
   }
 });
 

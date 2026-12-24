@@ -5,10 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
- {version:'1.15',date:'24.12.2026.',title:'Pārsteigums ceļmalā',changes:[
+ {version:'1.16',date:'24.12.2026.',title:'Pārsteigums ceļmalā',changes:[
   ['Paslēptais auto',
    'Kaut kur Priekules pusē paslēpts dzeltens auto. To var atrast gan vasarā, gan ziemā']
  ],numbers:[['Novietoti auto stāvlaukumos un ceļmalās',21,22]],tip:'meklē ar acīm. Kartē šis auto nav atzīmēts.'},
+ {version:'1.15',date:'24.12.2026.',title:'Priekules lidlauks, autobusu pieturas un detalizētākas ielas',changes:[
+  ['Lidlauks',
+   'Kartē izvēlies 8. vietu, lai sāktu braukt pa 400 m garo un 30 m plato skrejceļu',
+   'No Purmsātu ceļa uz skrejceļu var aizbraukt arī gar angāru un siena ruļļiem'],
+  ['Ielas un dīķmala',
+   '13 ielās ir 68 pacelti ietvju posmi ar 5,46 km apmaļu. Uz asfalta redzami ielāpi, plaisas, aku vāki un lietusūdens restes',
+   'Aizputes ielā pie dīķa ir kāpnes, soliņš, fotorāmis un vecās sliedes. Vasarā gar krastu aug niedres un darbojas strūklaka'],
+  ['Autobusu pieturas',
+   'Priekulē ir 11 pieturvietas un pie Jūrniekiem vēl divas. Sešās pieturvietās ir nojumes']
+ ],numbers:[['Vietas kartē',7,8],['Skati salīdzināšanai ar Street View',8,33]],tip:'nospied M, lai atrastu lidlauku, vai V, lai salīdzinātu ielu ar Google Street View.'},
  {version:'1.14',date:'24.12.2026.',title:'Var braukt ar spēļu pulti',changes:[
   ['Spēļu pults',
    'Pievieno Xbox vai PlayStation pulti un nospied jebkuru pogu. Stūre, gāze un bremzes strādā pakāpeniski, cik tālu spied',

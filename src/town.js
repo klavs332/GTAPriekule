@@ -31,6 +31,7 @@ import {move} from './dynamics.js';
 import {shops as lots,lotAt} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -40,16 +41,41 @@ town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
 // Low, soft planting at the foot of the tower and beside the school lawn.
 // The clipped rows and gaps are modelled by eye. Leave the paths clear.
-const parkBeds=[];
+// Low groups on the pond lawn and at the edge of the garage yard.
+const parkBeds=[
+ [-178,-514,.74,1.34],[-177,-515.2,.96,1.28],[-176.2,-516.1,1.38,1.51],
+ [-174.5,-517.8,.81,1.42],[-175.1,-519.3,1.53,1.62],[-175.5,-521.3,.85,1.29],
+ [-202,-516.8,1.62,1.91],[-202.4,-518.9,1.94,1.64],[-201.6,-521.3,2.1,1.67],
+ [-201,-523,1.58,1.71],[-203,-528.1,2.2,1.69],[-204.7,-529.6,2.27,1.9],
+ [-198,-599,1.93,1.53],[-198.7,-597,2.43,1.88],[-200.2,-595,2.68,1.65],
+ [-201.6,-592.4,1.8,1.78],[-200.3,-590,1.94,1.92],
+ // A break by the shelter leaves a view of the allotment from Smilšu iela.
+ [1276.08,-270.99,.39,.68],[1271.6,-275.14,1.04,.68],
+ [1276.32,-272.33,.63,.94],[1276.89,-273.64,1.03,1.12],
+ [1277.27,-275.05,1.74,1.28],[1278.34,-276.53,2.64,1.61]
+];
+// The narrow bed south of the Slimnīca sign is on the far side of the
+// paving. Clear the old canopy samples from the new forecourt.
+const factoryBed=([x,z])=>x>=-222&&x< -218&&z> -310&&z< -303;
+for(let i=0;i<10;i++){
+ parkBeds.push([-218.19-i*.091,-305.14+i*.535,.63+.14*Math.cos(i*1.72),.39+.05*Math.sin(i*3.7)]);
+}
 for(const [x,z,n,dx,dz,h] of [
  [-326.6,43.5,8,-.52,1.42,1.97],[-331.6,55.55,5,-1.23,.42,1.64],
  [-314.47,44.82,4,.72,-1.53,1.45],[-313.4,28.92,4,.21,1.21,1.19],
- [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27]
+ [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27],
+ [-278.75,184.9,21,-.17,-1.16,1.96],
+ [-196.17,-776.45,12,-.019,.972,1.04],
+ [1278.94,-278.33,9,.23,-1.63,2.84],
+ [1270.71,-275.7,3,-.93,-.77,1.08]
 ]){
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
-town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds).filter(([x,z])=>!lotAt(x,z,1))};
+const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
+town.streetYards={...streetYards,shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)).concat(parkBeds)
+ .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 for(const shrub of streetYards.shrubs){
+  if(shrub[0]===-196.25&&shrub[1]<-766&&shrub[1]>-774)shrub[2]=1.06;
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;
 }
@@ -156,7 +182,7 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of roads){
+for(const r of [...roads,...airfieldAxes]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;
@@ -185,6 +211,22 @@ town.trees=town.trees.filter((tree,i)=>{
  if(crown)tree.crown=crown;
  return !crown||crown[0]>0;
 });
+// Several crowns overlap in the aerial survey. Smaller roadside trunks
+// visible from the street sit between them, clear of the walking paths.
+town.trees.push(
+ [-185.2,-518,13.6],[-183.7,-558.6,10.8],[-183,-586,8.7],[-181.4,-596,8.2],
+ [-200.2,-524,12.7],[-199.4,-595.1,15.2],[-202.4,-583.8,13.9],
+ [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
+);
+// Place the trunks on the verge, clear of the factory wall, the school
+// bus bay and the old station forecourt under the overhanging crowns.
+for(const [x,z,u,v] of [
+ [-217.5,-315.5,-232.7,-313.6],[-402.5,89.5,-403,84.2],
+ [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464]
+]){
+ const tree=town.trees.find(([a,b])=>x===a&&z===b);
+ if(tree)tree.splice(0,2,u,v);
+}
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
@@ -256,7 +298,8 @@ export const places=[
  {name:'Kultūras nams',x:-44,z:-515,start:[-86.04,-482.23],dir:.828},
  {name:'Priekules dome',x:78.22,z:-977.5,start:[62.08,-943.72],dir:.337},
  {name:'Vidusskola',x:-416,z:19,start:[-442.30,61.13],dir:.757},
- {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])}
+ {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])},
+ airfieldStart
 ];
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null};
 export const addresses=new Map();
@@ -297,14 +340,14 @@ export function streetStart(name){
  }
  return null;
 }
+const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'?r.w*.21:0;
 export function spawn(place,head){
  const [u,v]=place.start||[place.x,place.z];
  let q=closest(u,v,true,place===places[6]?r=>r.k==='raceway':null);
  let {x,z}=q,dir=place.dir??q.s.dir;
  if(head!=null&&!q.s.r.one&&Math.abs(wrap(head-dir))>Math.PI/2)dir+=Math.PI;
- if(!q.s.r.one && q.s.r.w>=5 && q.s.r.k!=='raceway'){
-  x+=Math.cos(dir)*q.s.r.w*.21;z+=Math.sin(dir)*q.s.r.w*.21;
- }
+ const side=laneOffset(q.s.r);
+ x+=Math.cos(dir)*side;z+=Math.sin(dir)*side;
  if(blocked(x,z,1.8)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){x=q.x;z=q.z}
  Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
 }
@@ -317,7 +360,7 @@ export function lineUp(count){
    const q=closest(x+Math.sin(way),z-Math.cos(way),false,r=>r.w>=3.5&&r.k!=='raceway');
    if(!q.s||q.d>6||n>4&&Math.hypot(q.x-x,q.z-z)<.3)break;
    x=q.x;z=q.z;if(Math.cos(q.s.dir-way)<0)way=q.s.dir+Math.PI;else way=q.s.dir;
-   const dir=wrap(back?way+Math.PI:way),side=q.s.r.w>=5&&!q.s.r.one?q.s.r.w*.21:0;
+   const dir=wrap(back?way+Math.PI:way),side=laneOffset(q.s.r);
    const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
    if(Math.hypot(u-last[0],v-last[1])<6.4||line.some(p=>Math.hypot(u-p[0],v-p[1])<5))continue;
    if(carBlocked(u,v,dir,car.kind))continue;
@@ -326,8 +369,20 @@ export function lineUp(count){
  }
  return line;
 }
+// The apron flares out beyond the taxiway. At the ends of the strip the
+// asphalt stops at the actual short edges, without a rounded road cap.
+export const airfieldBox=aabb(airfieldPads.flat());
+export function onAirfield(x,z){
+ return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
+}
 export function surface(c=car){
- const q=closest(c.x,c.z),r=q.s?.r;
+ let q=closest(c.x,c.z),r=q.s?.r;
+ if(onAirfield(c.x,c.z)){
+   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0};
+ }
+ if(r?.k==='airfield'){
+   q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
+ }
  return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */

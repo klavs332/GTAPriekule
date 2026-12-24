@@ -2,7 +2,7 @@
 import {spawn,surface,places,addresses,addressStart,drive,car} from '../src/town.js';
 import {advanceImpacts,takeHits} from '../src/impacts.js';
 import {makeWorld} from '../src/world.js';
-import {azimuth,views,comparisonCamera} from '../src/compare.js';
+import {azimuth,comparisonCamera} from '../src/compare.js';
 import sections from '../data/drive_views.json';
 import houses from '../data/corridor_views.json';
 async function view(){
@@ -89,7 +89,7 @@ async function view(){
     if(+id>=22){
       const [,x,z,heading]=sections[+id-22];
       world.picture(shot,x,z,(heading-azimuth(x,z,0))*Math.PI/180,0,1.008);
-    }else if(+id<views.length){
+    }else if(+id<8){ // IDs 9–21 in the original stills set are house portraits.
       world.picture(shot,...comparisonCamera(+id));
     }else if(+id>=9){
       const spots=[

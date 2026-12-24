@@ -1,9 +1,12 @@
-import {town,places,car,route,points,closest,overlaps,aabb,streetStart,addresses,addressStart,streetLengths} from './town.js';
+import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
+import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {clamp} from './height.js';
 const $=id=>document.getElementById(id);
 const amber='#ffc05b';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
+const airfield={box:airfieldBox};
+const [strip,...aprons]=airfieldPads;
 const colors={forest:'#23483e',wood:'#23483e',scrub:'#233f3a',park:'#2e5548',water:'#34779b',grass:'#2b4b42',industrial:'#32404a',residential:'#2c4048',pitch:'#375e50'};
 function path(c,p){
  c.beginPath();for(const [x,z] of p)c.lineTo(x,z);
@@ -11,12 +14,44 @@ function path(c,p){
 function stroke(c,p,col,width){
  path(c,p);c.strokeStyle=col;c.lineWidth=width;c.stroke();
 }
+// Share the actual apron, taxiway and runway outlines between both maps.
+// The two short sides of the strip carry the threshold markings.
+function airfieldPlan(c,scale){
+ for(const p of aprons){
+   path(c,p);c.closePath();
+   c.strokeStyle='#91b6be';c.lineWidth=1.35/scale;c.stroke();
+   c.fillStyle='#587681';c.fill();
+ }
+ path(c,strip);c.closePath();
+ c.strokeStyle='#c0dfe5';c.lineWidth=2.2/scale;c.stroke();
+ c.fillStyle='#517181';c.fill();
+ const [[x,z],[u,v]]=runway;
+ const w=runwayWidth*scale,l=runwayLength*scale;
+ c.save();c.translate(x,z);c.rotate(Math.atan2(v-z,u-x));c.scale(1/scale,1/scale);
+ const white='#eaf6f7',end=Math.max(1.6,w*.34);
+ c.fillStyle=white;
+ if(w<13){
+   for(const u of [0,l-2])c.fillRect(u,-end,2,2*end);
+ }else{
+   const step=end/(w<30?2:4);
+   for(const u of [w*.12,l-w*.68])for(let v=-end;v<end-.1;v+=step){
+     c.fillRect(u,v+.16*step,w*.56,.68*step);
+   }
+ }
+ if(w>4){
+   const inset=Math.max(w,5),dash=Math.max(4,w*.41);
+   c.setLineDash([dash,dash*.77]);c.lineCap='butt';
+   stroke(c,[[inset,0],[l-inset,0]],white,Math.max(1,w*.039));
+ }
+ c.restore();
+}
 function roads(c,x,z,w,h,scale,all){
  const near=r=>overlaps(r.box,x-w,z-h,x+w,z+h);
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
  for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
  for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#62717a',Math.max(1.7/scale,a.w*1.25));
+ if(near(airfield))airfieldPlan(c,scale);
  if(scale>.38)for(const b of town.buildings)if(near(b))fill(b.p,'#536268');
  if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.w>=6?2:r.w>=4.5?1:0)===i){
@@ -132,9 +167,11 @@ export function cartography(go){
    }
    player(c,(car.x-x)*scale,(car.z-z)*scale,car.dir);
    const metres=[1000,500,200,100,50,20,10].find(d=>d*scale<=Math.min(w*.31,132))||10;
-   const length=metres*scale;
-   c.translate(18-w/2,h/2-21);
-   c.fillStyle='#101e2ace';c.fillRect(-8,-28,Math.max(58,length+16),39);
+   const length=metres*scale,span=Math.max(58,length+16);
+   // Keep the scale clear of the airfield pin on narrow screens.
+   const crowded=taken.some(([a,b])=>a>=-w/2&&a<-w/2+span+21&&b>h/2-60&&b<=h/2);
+   c.translate(crowded?w/2-span-2:18-w/2,h/2-21);
+   c.fillStyle='#101e2ace';c.fillRect(-8,-28,span,39);
    c.strokeStyle=c.fillStyle='#f0f3f5';c.lineWidth=2;
    path(c,[[0,-5],[0,0],[length,0],[length,-5]]);c.stroke();
    c.font='600 12px Segoe UI';c.textAlign='left';c.fillText(metres===1000?'1 km':metres+' m',0,-11);
@@ -160,6 +197,7 @@ export function cartography(go){
    const u=x+(e.offsetX-w/2)/scale,v=z+(e.offsetY-h/2)/scale;
    const spot=places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
    if(spot)return go(spot);
+   if(onAirfield(u,v))return go({x:u,z:v,name:airfieldStart.name});
    const q=closest(u,v,true);
    if(q.d*scale<28)go({x:q.x,z:q.z});else enlarge(1.65,e.offsetX-w/2,e.offsetY-h/2);
  };

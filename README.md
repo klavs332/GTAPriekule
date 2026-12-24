@@ -49,8 +49,8 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
-| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
-| V | Parādīt blakus spēles 3D skatu un Google Street View panorāmu vienā no astoņām vietām |
+| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un astoņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
+| V | Salīdzināt spēli ar Google Street View kādā no 33 skatiem |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
@@ -160,7 +160,7 @@ Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTA
 
 Viegli pieskaroties stabam, auto atlec. Ja trieciena spēks ir pietiekams, šķērslis krīt trieciena virzienā un auto zaudē ātrumu. Slīpā triecienā svarīgs ir ātrums perpendikulāri šķērslim. Lielāks koks pretojas vairāk nekā mazs. Zīmēm, margām un laternām ir metāliska skaņa, bet kokiem un koka žogiem dzirdams krakšķis.
 
-Atsevišķi reaģē 116 zīmju balsti, 240 margu posmi, 362 laternas, 1007 žoga posmi, 1782 dzīvžoga posmi un 56 369 koku modeļi. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas, virsbūves deformācija netiek aprēķināta.
+Sadursmēs atsevišķi reaģē 145 zīmju balsti un citi ielu objekti, 242 margu posmi, 416 laternas, 1007 žoga posmi, 1780 dzīvžoga posmi un 56 363 koku modeļi. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas, virsbūves deformācija netiek aprēķināta.
 
 ### Ielu attālumi
 
@@ -170,13 +170,19 @@ Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita 
 
 Skatīt [visu 46 ielu garumus pēc labojumiem](Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
 
+### Priekules lidlauks
+
+Spied **M** un izvēlies **8. Priekules lidlauks**. Auto nostāsies skrejceļa dienvidaustrumu galā ar skatu uz ziemeļrietumiem. Uz lidlauku vari aizbraukt arī no pilsētas. No ceļa Priekule — Purmsāti — Kalēti nogriezies uz angāru, tad no laukuma pie angāra pa šauro asfaltēto ceļu izbrauc uz skrejceļa. Angāra iekšpuse nav pieejama.
+
+Seguma kontūras veidotas pēc LĢIA 2016.–2018. gada ortofoto. Skrejceļa izmēri (400 × 30 m) atbilst [vēsturiskajam lidlauka aprakstam](https://lidlauki.wordpress.com/2010/09/03/priekule-1230/). [Street View salīdzinājums](Salidzini.html#vieta=32) rāda skatu no ceļa. Angāra vārti un pļava veidoti pēc [2025. gada foto](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Asfalta plaisas, riepu pēdas un siena ruļļu izvietojums ir ilustratīvi. Baltās joslas kartē apzīmē skrejceļu.
+
 ### Sāc pie konkrētas mājas
 
 Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 520 atšķirīgas adreses no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ### Salīdzini ar īsto Priekuli
 
-Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no astoņiem sagatavotajiem skatiem. Ar bultiņu pogām vai sarakstu pārslēdzies starp ziedu veikalu Aizputes ielā, “top!” un depo Galvenajā ielā, dzīvojamām mājām pie Dārza un Liepājas ielas, bijušo staciju, kultūras namu un Zviedru vārtiem. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
+Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no 33 sagatavotajiem skatiem. Ar bultiņām vai sarakstu vari izvēlēties skatu uz ēku vai gar ielu. Piemēram, pie ziedu veikala Aizputes ielā vari pagriezties uz gājēju pāreju vai bijušo pastu. Vēl vari apskatīt dīķmalu, garāžas, veco rūpnīcu, stāvlaukumu, Galvenās ielas aleju un Baznīcas ielas dzīvojamās mājas. Pieturas var salīdzināt pie skolas, abās Uzvaras ielas pusēs, pie slimnīcas, centrā, stacijas laukumā, Smilšu ielā un pie Jūrniekiem. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
 
 [Salīdzinājumu pie Zviedru vārtiem](Salidzini.html#vieta=7) vari atvērt arī bez WebGL. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
 
@@ -196,6 +202,8 @@ Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un 
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
+Pēc OpenStreetMap gājēju ceļu līnijām 13 ielās izveidoti 68 paceltu ietvju posmi. Apmaļu kopgarums ir 5,46 km. Aizputes ielā gar dīķi un Galvenajā ielā pie depo vienā pusē ir ietve, otrā grants nomale. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 28 aku vāki un 53 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
+
 Misijas ir izdomātas.
 
 ### Ēku izskata avoti
@@ -204,7 +212,11 @@ Zviedru vārtu un piebūves novietojuma pamatā ir spēles karte. Apdarei par pa
 
 Pie apļa ar [Vaiņodes ielas panorāmu](https://www.google.com/maps/@56.4386252,21.5835888,3a,75y,259h,93t/data=!3m4!1e1!3m2!1sQNp-9OR1r_4c7b46QUp5zQ!2e0) salīdzināts arī skats uz parka torni un uz Uzvaras ielu. Koku stumbru novietojumu un augstumu nosaka spēles dati. Vainagu formas, apmales, saliņa un laternu novietojums ir aptuveni. Vasarā saule un debesu attēls ir pagriezti vienā virzienā visā spēlē.
 
-Papildus astoņiem sagatavotajiem skatiem pārbaudīti pieci ielu kopskati Google Maps vietnē Vaiņodes, Uzvaras, Brīvības un Aizputes ielā. Street View panorāmas ir tikai kopskata pārbaudei. Tās netiek izmantotas kā modeļu izejas dati. Daudzām ēkām individuālu attēlu nav, un pat no ielas koki var aizsegt lielu daļu fasādes.
+Salīdzinot spēles skatus ar Google Street View [pie Aizputes ielas dīķa](https://www.google.com/maps/@56.4449143,21.5846391,3a,73.7y,179h,84t/data=!3m4!1e1!3m2!1syj0QaJA4LsD6w32rZg3sog!2e0), [pie ziedu veikala](https://www.google.com/maps/@56.4468646,21.5845785,3a,93.3y,89h,90t/data=!3m4!1e1!3m2!1s15VIZqY-bZa5LQ0xMaKDWg!2e0) un [Galvenajā ielā](https://www.google.com/maps/@56.4468639,21.5882599,3a,73.7y,275h,91t/data=!3m4!1e1!3m2!1sJ3pnGm6bA_9E8IDu_IMRJg!2e0), pēc skata precizēti seguma toņi, nobrauktuves, marķējums un apstādījumi. Atsevišķu koku, zīmju un ielāpu izvietojums ir aptuvens. Pie veikaliem saglabāta jaunākos avotos redzamā apdare. Dažās panorāmās vēl redzami būvdarbi vai agrākas izkārtnes.
+
+Pie Aizputes ielas dīķa izveidots fotorāmis, soliņš, kāpnes ar margām un zālē redzamās vecās sliedes. Vasarā gar krastiem aug niedres, un dīķī darbojas strūklaka. Rūpnīcas galā redzamas industriālās logailes un ielas pusē zaļgans aizsargsiets.
+
+Spēles kartē ir 13 reģistrētas autobusu pieturvietas, ieskaitot katru virzienu atsevišķi. Priekulē ir 11, pie Jūrniekiem vēl divas. Sešās vietās ir nojumes. To izmēri, materiāli, soliņi, zīmju novietojums un apstādījumi ir aplēsti pēc ielas skatiem. Desmit zīmes atrodas līdz 6 m no reģistra punktiem. Pie vecās rūpnīcas, stacijas laukumā un vienā no abām «Zviedru vārtu» pieturām zīmes pieskaņotas nojumēm un ceļa malām apmēram 17 m no reģistra punktiem. Smilšu ielas pieturā ar kodu 15847 panorāmā redzama tikai taka, tāpēc zīme novietota pēc reģistra. Pieturu sarakstu plāksnes ir dekoratīvas. Vietu saraksts neapliecina, ka šodien tur pietur autobuss.
 
 Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem objektiem izveidoti atsevišķi modeļi pēc attēliem no Wikimedia Commons. Tajos redzama [Priekules slimnīca](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg) un [otrs tās skats](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca_2.jpg), [baptistu baznīca](https://commons.wikimedia.org/wiki/File:Priekules_baptistu_bazn%C4%ABca.jpg), [maizes ceptuve](https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg) un [lidlauka angārs](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Slimnīcas dienvidu korpuss veidots pēc VZD kontūras un lāzera mērījumiem. Foto avoti un piezīmes ir failā **Eku_parbaude.csv**. Foto var attēlot tikai daļu ēkas vai senāku apdari. Šo avotu fotogrāfijas spēlē nav iebūvētas.
 
@@ -218,6 +230,8 @@ Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem 
 - [Liepājas ielas](https://kadastrakarte.lv/kadastra-karte/priekule/liepajas-iela) un [Smilšu ielas](https://kadastrakarte.lv/kadastra-karte/priekule/smilsu-iela) adrešu informācija. [Aizputes ielas kopskats](https://commons.wikimedia.org/wiki/File:Aizputes_iela,_Priekule_(P114).jpg).
 
 ## Datu avoti un licences
+
+- VSIA Autotransporta direkcija, [Pieturvietas](https://data.gov.lv/dati/dataset/pieturvietas), CC0 1.0. No faila `BusStops.csv` atlasīti nosaukumi, kodi un aptuvenās vietas kartes robežās. Pāru zīmes piesaistītas attiecīgajai ceļa malai. Salīdzinājumam izmantoti [Skolas](https://www.google.com/maps/@56.4385456,21.5818543,3a,73.7y,293h,86t/data=!3m4!1e1!3m2!1sx4DllICvLCqxEwyilIXIdA!2e0), [Smilšu ielas](https://www.google.com/maps/@56.442167,21.6086267,3a,73.7y,329h,86t/data=!3m4!1e1!3m2!1s1_M0-jxF9Kz8lqUQ2fgHUw!2e0) un citi Street View skati no `src/compare.js`.
 
 - © Valsts zemes dienests, [Valsts adrešu reģistra atvērtie dati](https://data.gov.lv/dati/dataset/varis-atvertie-dati), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ielu asis pārveidotas spēles koordinātās, salīdzinātas ar brauktuvēm un izmantotas ielu nosaukumu, posmu un garumu precizēšanai. Klusā un Mazā iela papildinātas pēc reģistra un LĢIA ortofoto.
 
@@ -245,9 +259,11 @@ Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveid
 
 ### Kā atkārtot skatu salīdzināšanu
 
-- Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Pie apļa `src/circle-surface.js` veido asfalta, bruģa un krāsas slāni, kā arī ēnojumu pie stumbriem un sienām. Apmales seko tiem pašiem reljefa trijstūriem kā ceļš. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
+- Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.
+- Ietves veido `src/sidewalks.js`, seguma nodilumu veido `src/road-wear.js`. Marķējums (`src/road-markings.js`), plaisas un aku vāki (`src/road-details.js`) seko tiem pašiem reljefa trijstūriem kā ceļš. Pie apļa `src/circle-surface.js` veido papildu asfalta un bruģa slāni. Ēnojumu pie stumbriem, sienām un apmalēm veido `src/ground.js`. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
 - Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
-- Jaunas vietas koordinātas un oficiālo panorāmas saiti pievieno `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru gan spēlē, gan pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js . "view=7&name=Zviedru-varti"`. Pēc tam palaid `node tools/compare.mjs`.
+- Jaunas vietas koordinātas un oficiālo panorāmas saiti pievieno `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru gan spēlē, gan pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js . "view=7&name=Zviedru-varti"`.
+- Ar `node tools/compare.mjs --render` izveido visus 33 spēles kadrus mapē `.work/skati` un atjauno `Salidzini.html`. Ja kadri jau sagatavoti, pietiek ar `node tools/compare.mjs .work/skati`. Bez parametriem rīks izmanto astoņus sākotnējos kadrus.
 - Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `classic`, `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
 
 ### Fasāžu un priekšdārzu datu atjaunošana
