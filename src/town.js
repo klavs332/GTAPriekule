@@ -48,12 +48,17 @@ const parkBeds=[
  [-198,-599,1.93,1.53],[-198.7,-597,2.43,1.88],[-200.2,-595,2.68,1.65],
  [-201.6,-592.4,1.8,1.78],[-200.3,-590,1.94,1.92]
 ];
+// The narrow bed south of the Slimnīca sign is on the far side of the
+// paving. Clear the old canopy samples from the new forecourt.
+const factoryBed=([x,z])=>x>=-222&&x< -218&&z> -310&&z< -303;
+for(let i=0;i<10;i++){
+ parkBeds.push([-218.19-i*.091,-305.14+i*.535,.63+.14*Math.cos(i*1.72),.39+.05*Math.sin(i*3.7)]);
+}
 for(const [x,z,n,dx,dz,h] of [
  [-326.6,43.5,8,-.52,1.42,1.97],[-331.6,55.55,5,-1.23,.42,1.64],
  [-314.47,44.82,4,.72,-1.53,1.45],[-313.4,28.92,4,.21,1.21,1.19],
  [-287.4,107.82,6,.24,1.25,1.53],[-282.2,111.7,4,1.24,.39,1.27],
  [-278.75,184.9,21,-.17,-1.16,1.96],
- [-216.36,-304.98,5,-.182,.87,.49],
  [-196.17,-776.45,12,-.019,.972,1.04],
  [1273.7,-273.87,8,.93,.84,2.61],
  [1272.5,-274.7,5,-.93,-.77,1.08]
@@ -61,11 +66,10 @@ for(const [x,z,n,dx,dz,h] of [
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
 const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
-town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds)
+town.streetYards={...streetYards,shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)).concat(parkBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 for(const shrub of streetYards.shrubs){
   if(shrub[0]===-196.25&&shrub[1]<-766&&shrub[1]>-774)shrub[2]=1.06;
-  if(shrub[0]>=-222&&shrub[0]<-218&&shrub[1]>-310&&shrub[1]<-303)shrub[2]=.44;
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;
 }
