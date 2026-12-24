@@ -121,7 +121,13 @@ test('Bad input is dropped and never reaches others',async()=>{
   const big=player();await new Promise(r=>big.ws.addEventListener('open',r));big.send('x'.repeat(2000));await big.closed;
   const flood=player();await new Promise(r=>flood.ws.addEventListener('open',r));
   for(let i=0;i<1500;i++)flood.send('{}');await flood.closed;
-  const foreign=player(null,'https://example.com');await foreign.closed;assert.equal(foreign.log.length,0);
+  // Node's own client may never report a refused handshake as closed, so this one is read from the socket.
+  const refused=await new Promise((ok,no)=>{
+    let s='';const c=net.connect(server.address().port,'127.0.0.1');c.setTimeout(3000,()=>{c.destroy();no(Error('left open'))});
+    c.on('error',no);c.on('data',d=>s+=d);c.on('close',()=>ok(s));
+    c.write(`GET /ws HTTP/1.1\r\nHost: ${host}\r\nOrigin: https://example.com\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${Buffer.alloc(16).toString('base64')}\r\n\r\n`);
+  });
+  assert.match(refused,/^HTTP\/1.1 403 /);
   assert.equal(a.ws.readyState,1);a.ws.close();
   assert.equal(cleanName('  \u202eĀ  b!! '),'Ā b');assert.equal(cleanName(5),'Viesis');
   assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);
