@@ -76,7 +76,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:id===parts.izputejs.only&&o.izputejs===true,klusais:o.klusais===true,
+   izputejs:id===parts.izputejs.only&&o.izputejs===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run)};
  }
  /** The boss's own car comes with everything he had put into it. */

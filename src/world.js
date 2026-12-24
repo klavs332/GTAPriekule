@@ -215,7 +215,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
     auto.lean(car.body.roll,car.body.pitch,bump*.5);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   settleShadow();
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm);
+  auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(inspecting&&v>.15)reset();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);

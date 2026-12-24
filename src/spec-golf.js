@@ -33,6 +33,10 @@ export const golf={
  // grip kept when sliding, loss from uneven load, rolling metres to build the angle.
  tyre:{grip:1.05,balance:[.97,1.0],front:.150,rear:.128,along:.055,slide:.82,loss:.13,relax:.32},
  steering:{quick:9.5,past:1.35,castor:.62,castorHeld:.35,torqueSteer:.022,steady:.25},
+ // 4Motion, bought in the career (src/tuning.js). The front wheels still do the work; a clutch passes
+ // `gain` Nm to the rear axle for every rad/s the front one runs ahead, `most` at the very most, and
+ // needs `time` seconds to close. It opens by `calm` of the rear tyres' peak slip angle. The rest is what the second axle weighs and costs.
+ haldex:{gain:900,most:2400,time:.12,calm:.8,kg:110,back:.075,yaw:130,efficiency:.92,torqueSteer:.4},
  // The keyboard driver: how much throttle he gives away once the driven wheels
  // spin this many m/s too fast, in a straight line and in a slide.
  driver:{ease:.8,spin:.2,slide:1.6},

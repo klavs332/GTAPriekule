@@ -21,7 +21,7 @@ export function curve(table,x){
 export const hold=(s,slide)=>s<1?s*(1.5-.5*s*s):slide+(1-slide)/(1+(.55*(s-1))**2);
 
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -189,7 +189,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const open=power&&kx*u>0?1-B.open*g.d/(N/2):1;
    return {fx:k*kx*open,fy:-k*ky,stiff:k*open/(fast*T.along*ground.soft)*W.radius};
   };
-  const f=axle(p.wf,p.af,peakF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,Nr,R,spec.drive==='rear');
+  const f=axle(p.wf,p.af,peakF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,Nr,R,spec.drive==='rear'||!!spec.coupling);
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.
   const spinUp=(key,force,power,brake)=>{
    const J=W.inertia*2+(power&&p.lock?E.inertia*ratio*ratio:0),J2=J+s*force.stiff*W.radius;
@@ -201,6 +201,18 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const press=p.brake*K.force*W.radius;
   p.wf=spinUp('wf',f,spec.drive==='front',press*K.front*abs(p.wf));
   p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius:press*(1-K.front)*abs(p.wr));
+  // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
+  // handbrake, and carries torque from the faster axle to the slower one. Solved implicitly as well.
+  if(spec.coupling){
+   // It also lets go as the rear tyres near their sideways limit, or the throttle would throw the tail out.
+   const H=spec.coupling,most=p.throttle>.05&&!c.braking?clamp((H.calm-Math.abs(p.ar)/peakR)/H.calm*1.5,0,1):0;
+   p.joined+=clamp(most-p.joined,-s*3/H.time,s/H.time);
+   if(p.joined){
+    const back=s/(W.inertia*2+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.lock?E.inertia*ratio*ratio:0)+s*f.stiff*W.radius);
+    const torque=clamp((p.wf-p.wr)/(1/(H.gain*p.joined)+front+back),-H.most*p.joined,H.most*p.joined);
+    p.wf-=torque*front;p.wr+=torque*back;
+   }
+  }
   if(Math.abs(p.wf)>400)p.wf=400*Math.sign(p.wf);
   if(Math.abs(p.wr)>400)p.wr=400*Math.sign(p.wr);
   spinning=p[driven]*W.radius-u;
@@ -245,6 +257,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // For the wheels, tyre marks and squeal: surface speed of the driven wheels, or
  // minus the car's own speed while the handbrake holds the rear ones.
  c.spin=input.hand?-c.speed:wants&&Math.abs(spinning)>.35?spinning:0;
+ const rear=spec.coupling&&c.spin&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
  // How far past the peak the tyres work, which is what squeals.
  c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
  e.throttle=p.throttle;e.cutting=!!p.fuel;

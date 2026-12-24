@@ -113,9 +113,11 @@ function test(){
      // At the turbo workshop with the Golf and enough money.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs'));
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('500'),'pipe on offer');
-     offer().click();check(saved().money===500&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
+     offer().click();check(saved().money===3000&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
+     const four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));check(!four().disabled,'4Motion on offer');four().click();check(saved().money===500&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
      press('Escape');key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
-     press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');press('KeyO');
+     press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerCar').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
+     press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.includes('4Motion'),'4Motion in the garage');press('KeyK');
      finish('PASSED');return;
    }
    if(mode==='pults'){
@@ -284,7 +286,7 @@ fs.writeFileSync('.work/smoke-boss.html',career.replace('{"money":5000}','{"vers
 // The same at the turbo workshop, for the straight pipe of the Golf.
 const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
-fs.writeFileSync('.work/smoke-izputejs.html',career.replace("localStorage.removeItem('priekule.car')","localStorage.setItem('priekule.car','golf')").replace('{"money":5000}','{"version":2,"beaten":6,"money":1000}')
+fs.writeFileSync('.work/smoke-izputejs.html',career.replace("localStorage.removeItem('priekule.car')","localStorage.setItem('priekule.car','golf')").replace('{"money":5000}','{"version":2,"beaten":6,"money":3500}')
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
 let cut=0;const short=career.replace(/id:"diena1",name:"Maizes loks"/g,s=>{cut++;return s+',length:60'});

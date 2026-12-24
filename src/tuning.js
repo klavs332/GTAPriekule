@@ -5,19 +5,27 @@ import {curve} from './dynamics.js';
 // to the engine torque itself, so power, acceleration and the dyno all follow from it.
 export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,price:650,diesel:true},
  // The straight pipe is bought for its sound alone. Only the 1.9 TDI has a voice for it.
- izputejs:{gain:0,price:500,only:'golf'}};
+ izputejs:{gain:0,price:500,only:'golf'},
+ // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
+ pilnpiedzina:{gain:0,price:2500,only:'golf'}};
 /** Does this part go on this car? A petrol V8 without a turbo only takes a remap. */
 export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only===kind)&&!(parts[part].diesel&&kind==='cls500');
 export const remap={price:450,low:4,high:15};
-export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false});
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false});
 export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + the remap, .27 at the very most. */
 export const gain=t=>(t.turbo?parts.turbo.gain:0)+(t.sprauslas?parts.sprauslas.gain:0)+clamp(t.ecu||0,0,remap.high)/100;
 
+/** What changes in a spec with the 4Motion fitted: `coupling` is what dynamics.js looks for. */
+function fourWheels(spec){
+ const H=spec.haldex,M=spec.mass;
+ return {coupling:H,mass:{...M,kg:M.kg+H.kg,a:M.a+H.back,b:M.b-H.back,yaw:M.yaw+H.yaw},
+  gearbox:{...spec.gearbox,efficiency:H.efficiency},steering:{...spec.steering,torqueSteer:spec.steering.torqueSteer*H.torqueSteer}};
+}
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina].join();
  if(made.has(key))return made.get(key);
  const E=spec.engine,all=gain(t),turbo=t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -28,6 +36,7 @@ export function tuned(spec,t,empty=false){
   boost:E.boost.map(([n,v])=>[n,v*(1+turbo+.6*(t.ecu||0)/100)*(empty?.5:1)]),
   // Stronger plates, or the clutch would swallow the gain.
   clutch:E.clutch*(1+all),pullAway:E.pullAway*(1+all*.5)}};
+ if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec));
  made.set(key,result);return result;
 }
 /** Strongest point of the torque curve: {kw,ps,rpm,nm,at}. */

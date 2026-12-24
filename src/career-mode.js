@@ -187,6 +187,10 @@ export function careerMode(host){
       if(!t.izputejs){if(life.buy(car.kind,'izputejs')!=='ok')return}else life.swapPipe(car.kind);
       fit();sound.wrench();counter(pick(talk.izputejs[piped(t)?'sold':'off']));
      }});
+    const four=parts.pilnpiedzina,has=t.pilnpiedzina;
+    choice(box,{title:'4Motion pilnpiedziņa',text:!fits?'Tikai Golfam 1.9 TDI':has?'Uzlikta. Velk visi četri riteņi':'Velk visi četri riteņi, labāks starts sniegā un uz grants. Jauda nemainās, auto kļūst '+specs.golf.haldex.kg+' kg smagāks',
+     side:!fits?'':has?'✓':euro(four.price),disabled:!fits||has||s.money<four.price,
+     act(){if(life.buy(car.kind,'pilnpiedzina')==='ok'){fit();sound.wrench();counter(pick(talk.pilnpiedzina.sold))}}});
    }
   }else if(k==='gatis'){
    rows.push(['Programma',t.ecu?'+'+t.ecu+' %':'rūpnīcas'],['Auto stāvoklis',Math.round(t.shape)+' %'],['Gatis',gatis.moods[Math.min(2,Math.floor(s.mood*3))].replace('Garīgais: ','')]);
@@ -269,7 +273,7 @@ export function careerMode(host){
  function toggle(){
   if(host.paused()==='career')return panel('');
   const t=own();
-  $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t))+' jaudas (turbīna '+(t.turbo?'✓':'–')+', sprauslas '+(t.sprauslas?'✓':'–')+', čips '+(t.ecu?'+'+t.ecu+' %':'–')+')'+(piped(t)?' · taisnais izpūtējs':''):'');
+  $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t))+' jaudas (turbīna '+(t.turbo?'✓':'–')+', sprauslas '+(t.sprauslas?'✓':'–')+', čips '+(t.ecu?'+'+t.ecu+' %':'–')+')'+(piped(t)?' · taisnais izpūtējs':'')+(t?.pilnpiedzina?' · 4Motion':''):'');
   paintNext();
   $('quitRace').hidden=!race;$('events').replaceChildren();$('blacklist').replaceChildren();$('shopList').replaceChildren();
   for(const e of ladder){

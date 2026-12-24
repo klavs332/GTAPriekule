@@ -404,7 +404,7 @@ async function run(){
    for(const b of $('cars').children){
      const {car:id}=b.dataset,open=mode.life.has(id);
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
-     b.querySelector('span').textContent=open?garage.find(g=>g.id===id).detail:'Uzvari: '+mode.keeper(id).name;b.querySelector('svg').style.display=open?'none':'';
+     b.querySelector('span').textContent=open?mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail:'Uzvari: '+mode.keeper(id).name;b.querySelector('svg').style.display=open?'none':'';
    }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
