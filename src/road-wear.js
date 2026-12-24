@@ -1,6 +1,6 @@
 import {runwayPoint} from './airfield.js';
 
-export const kerbed=r=>!r.dirt&&(r.edge?r.edge==='kerb':r.w>=6||r.one&&r.k==='primary'||r.name==='Galvenā iela');
+export const kerbed=r=>!r.dirt&&(r.edge?r.edge==='kerb':r.real>=6||r.one&&r.k==='primary'||r.name==='Galvenā iela');
 const pondStart=-680,pondEnd=-382;
 export const byPond=(road,z)=>road.name==='Aizputes iela'&&z>=pondStart&&z<=pondEnd;
 
