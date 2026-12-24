@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
+import {runwayPoint,runwayLength,runwayWidth,taxiPath} from '../src/airfield.js';
 
 // Use the browser's actual simulation, including its JSON map and height data.
 const bundle=await build({
@@ -518,7 +519,7 @@ test('All 13 ATD stop posts stand clear of the road, with both directions at pai
   }
 });
 test('Street View links and safe road starts for each comparison',()=>{
-  assert.equal(views.length,32);
+  assert.equal(views.length,33);
   const gate=views.findIndex(([name])=>name.includes('Zviedru vārti'));
   assert.ok(gate>=0);
   const query=new URL(comparisonLink(gate)).searchParams;
@@ -1050,8 +1051,8 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Seven spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,7);
+test('Eight spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,8);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);
@@ -1062,6 +1063,38 @@ test('Seven spawn locations are clear, on roads and drivable',()=>{
     advance({forward:true},60);
     assert.ok(distance(start)>1,place.name);
     assertClear();
+  }
+});
+
+test('Priekule airfield connects the full 400 by 30 m strip to the apron and public road',()=>{
+  assert.ok(Math.abs(runwayLength-400)<.01);
+  assert.equal(runwayWidth,30);
+  const ground=(d,t)=>{
+    const [x,z]=runwayPoint(d,t);
+    return surface({x,z}).type;
+  };
+  for(let d=1;d<runwayLength;d+=2){
+    for(const t of [-14.9,0,14.9])assert.equal(ground(d,t),0);
+    assert.ok(!blocked(...runwayPoint(d),1.9));
+  }
+  for(const [d,t] of [[-1,0],[runwayLength+1,0],[120,-15.5],[240,15.5]])assert.equal(ground(d,t),2);
+  assert.ok(closest(...taxiPath[0],true,r=>r.i===170649899).d<.1);
+  for(let t=0;t<=100;t++){
+    for(const d of [152,155,158])assert.equal(ground(d,t),0);
+    assert.ok(!blocked(...runwayPoint(155,t),1.9));
+  }
+  assert.equal(ground(196,80),0);
+  assert.equal(ground(187,154),0);
+  spawn(places[7]);
+  assert.equal(surface().r.name,'Priekules lidlauks');
+  const [u,v]=runwayPoint(0);
+  assert.ok(Math.abs(wrap(car.dir-Math.atan2(u-car.x,car.z-v)))<.001);
+  const cars=lineUp(16);
+  assert.equal(cars.length,16);
+  for(const [i,[x,z]] of cars.entries()){
+    assert.equal(surface({x,z}).type,0);
+    assert.ok(closest(x,z).d<.01&&!blocked(x,z,1.9));
+    assert.ok(cars.slice(0,i).every(([a,b])=>Math.hypot(x-a,z-b)>5));
   }
 });
 

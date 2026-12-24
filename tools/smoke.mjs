@@ -33,7 +33,10 @@ function test(){
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
      check(Number(el('speed').textContent)>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
-     release('KeyW');release('KeyD');press('KeyC');run(3);finish('PASSED');return;
+     release('KeyW');release('KeyD');press('KeyC');run(3);
+     press('KeyM');el('destinations').children[7].click();run(1);
+     check(el('street').textContent==='Priekules lidlauks','winter runway');
+     finish('PASSED');return;
    }
    if(mode==='misija'){
      // Both errands, moved to one spot a short drive from the start.
@@ -113,16 +116,20 @@ function test(){
    Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
    press('KeyG');check(!el('menu').hidden&&link.startsWith('https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=56.'),'current street view');
    press('Escape');press('KeyV');
-   check(!el('compare').hidden&&el('subjects').length===32&&el('virtual').width>100,'comparison');
+   check(!el('compare').hidden&&el('subjects').length===33&&el('virtual').width>100,'comparison');
    check(pano.startsWith('https://www.google.com/maps/embed?pb=')&&pano.includes('QNp-9OR1r_4c7b46QUp5zQ'),'gate panorama');
    const first=pano;
    el('nextView').click();check(pano!==first,'next panorama');
    el('previous').click();check(pano===first,'previous panorama');
    el('subjects').selectedIndex=2;el('subjects').dispatchEvent(new Event('change'));
-   check(el('which').textContent==='3 / 32','choose fire station');
+   check(el('which').textContent==='3 / 33','choose fire station');
    el('driveHere').click();captured(.5);
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
+   check(el('destinations').children.length===8,'landmarks');
+   el('destinations').children[7].click();captured(.6);
+   check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
+   press('KeyM');
    check(el('sections').length===14,'route list');
    for(const [id,street] of [['0','Baznīcas iela'],['7','Aizputes iela']]){
      el('sections').value=id;el('sections').dispatchEvent(new Event('change'));captured(.65);

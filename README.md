@@ -49,8 +49,8 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja 
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
-| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
-| V | Salīdzināt spēli ar Google Street View kādā no 32 skatiem |
+| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un astoņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
+| V | Salīdzināt spēli ar Google Street View kādā no 33 skatiem |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
@@ -148,13 +148,19 @@ Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita 
 
 Skatīt [visu 46 ielu garumus pēc labojumiem](Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
 
+### Priekules lidlauks
+
+Spied **M** un izvēlies **8. Priekules lidlauks**. Auto nostāsies skrejceļa dienvidaustrumu galā ar skatu uz ziemeļrietumiem. Uz lidlauku vari aizbraukt arī no pilsētas. No ceļa Priekule — Purmsāti — Kalēti nogriezies uz angāru, tad no laukuma pie angāra pa šauro asfaltēto ceļu izbrauc uz skrejceļa. Angāra iekšpuse nav pieejama.
+
+Seguma kontūras veidotas pēc LĢIA 2016.–2018. gada ortofoto. Skrejceļa izmēri (400 × 30 m) atbilst [vēsturiskajam lidlauka aprakstam](https://lidlauki.wordpress.com/2010/09/03/priekule-1230/). [Street View salīdzinājums](Salidzini.html#vieta=32) rāda skatu no ceļa. Angāra vārti un pļava veidoti pēc [2025. gada foto](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Asfalta plaisas, riepu pēdas un siena ruļļu izvietojums ir ilustratīvi. Baltās joslas kartē apzīmē skrejceļu.
+
 ### Sāc pie konkrētas mājas
 
 Spied **M**, ieraksti ielu un numuru, piemēram, **Aizputes 16**, un spied **Enter** vai bultiņu blakus meklētājam. Var rakstīt bez garumzīmēm. Spēle pazīst 520 atšķirīgas adreses no OpenStreetMap un VZD. Tirkīza atzīme mazajā kartē rāda meklēto ēku. Vēlreiz atverot karti, redzēsi šo vietu tuvplānā. Spēle novieto auto uz tuvumā esoša ceļa. Pie dažām mājām piebraucamais ceļš datos trūkst. Pārbaudītajos startos lielākais attālums līdz ēkas centram ir ap 175 m.
 
 ### Salīdzini ar īsto Priekuli
 
-Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no 32 sagatavotajiem skatiem. Ar bultiņām vai sarakstu vari izvēlēties skatu uz ēku vai gar ielu. Piemēram, pie ziedu veikala Aizputes ielā vari pagriezties uz gājēju pāreju vai bijušo pastu. Vēl vari apskatīt dīķmalu, garāžas, veco rūpnīcu, stāvlaukumu, Galvenās ielas aleju un Baznīcas ielas dzīvojamās mājas. Pieturas var salīdzināt pie skolas, abās Uzvaras ielas pusēs, pie slimnīcas, centrā, stacijas laukumā, Smilšu ielā un pie Jūrniekiem. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
+Spied **V** vai izvēlies dalītā skata pogu. Sākumā redzēsi tuvāko no 33 sagatavotajiem skatiem. Ar bultiņām vai sarakstu vari izvēlēties skatu uz ēku vai gar ielu. Piemēram, pie ziedu veikala Aizputes ielā vari pagriezties uz gājēju pāreju vai bijušo pastu. Vēl vari apskatīt dīķmalu, garāžas, veco rūpnīcu, stāvlaukumu, Galvenās ielas aleju un Baznīcas ielas dzīvojamās mājas. Pieturas var salīdzināt pie skolas, abās Uzvaras ielas pusēs, pie slimnīcas, centrā, stacijas laukumā, Smilšu ielā un pie Jūrniekiem. Abus skatus var grozīt atsevišķi. Spēles skatu tuvini ar peles ritenīti. Izvēloties **Braukt no šejienes**, atsāksi brīvo braucienu pie redzamās vietas. Lai atgrieztos pie iepriekšējās auto pozīcijas, aizver salīdzinājumu ar krustiņu.
 
 [Salīdzinājumu pie Zviedru vārtiem](Salidzini.html#vieta=7) vari atvērt arī bez WebGL. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
 
@@ -235,7 +241,7 @@ Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveid
 - Ietves veido `src/sidewalks.js`, seguma nodilumu veido `src/road-wear.js`. Marķējums (`src/road-markings.js`), plaisas un aku vāki (`src/road-details.js`) seko tiem pašiem reljefa trijstūriem kā ceļš. Pie apļa `src/circle-surface.js` veido papildu asfalta un bruģa slāni. Ēnojumu pie stumbriem, sienām un apmalēm veido `src/ground.js`. Koku zaru formas ir `src/park-tree.js`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
 - Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
 - Jaunas vietas koordinātas un oficiālo panorāmas saiti pievieno `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru gan spēlē, gan pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js . "view=7&name=Zviedru-varti"`.
-- Ar `node tools/compare.mjs --render` izveido visus 32 spēles kadrus mapē `.work/skati` un atjauno `Salidzini.html`. Ja kadri jau sagatavoti, pietiek ar `node tools/compare.mjs .work/skati`. Bez parametriem rīks izmanto astoņus sākotnējos kadrus.
+- Ar `node tools/compare.mjs --render` izveido visus 33 spēles kadrus mapē `.work/skati` un atjauno `Salidzini.html`. Ja kadri jau sagatavoti, pietiek ar `node tools/compare.mjs .work/skati`. Bez parametriem rīks izmanto astoņus sākotnējos kadrus.
 - Auto salīdzinājumam saglabā vienādu kameras augstumu un attālumu. Piemēram, `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa" "car=golf&angle=142&brake&name=bremzes"`. Citi modeļi ir `classic`, `bmw`, `e91` un `e46t`. Rīkiem vajadzīgs Chrome vai Edge. Mainīgais `CHROME` var norādīt ceļu uz pārlūku.
 
 ### Fasāžu un priekšdārzu datu atjaunošana

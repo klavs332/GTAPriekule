@@ -30,6 +30,7 @@ import {move} from './dynamics.js';
 import {shops as lots,lotAt} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -180,7 +181,7 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of roads){
+for(const r of [...roads,...airfieldAxes]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;
@@ -293,7 +294,8 @@ export const places=[
  {name:'Kultūras nams',x:-44,z:-515,start:[-86.04,-482.23],dir:.828},
  {name:'Priekules dome',x:78.22,z:-977.5,start:[62.08,-943.72],dir:.337},
  {name:'Vidusskola',x:-416,z:19,start:[-442.30,61.13],dir:.757},
- {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])}
+ {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])},
+ airfieldStart
 ];
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null};
 export const addresses=new Map();
@@ -334,14 +336,14 @@ export function streetStart(name){
  }
  return null;
 }
+const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'?r.w*.21:0;
 export function spawn(place,head){
  const [u,v]=place.start||[place.x,place.z];
  let q=closest(u,v,true,place===places[6]?r=>r.k==='raceway':null);
  let {x,z}=q,dir=place.dir??q.s.dir;
  if(head!=null&&!q.s.r.one&&Math.abs(wrap(head-dir))>Math.PI/2)dir+=Math.PI;
- if(!q.s.r.one && q.s.r.w>=5 && q.s.r.k!=='raceway'){
-  x+=Math.cos(dir)*q.s.r.w*.21;z+=Math.sin(dir)*q.s.r.w*.21;
- }
+ const side=laneOffset(q.s.r);
+ x+=Math.cos(dir)*side;z+=Math.sin(dir)*side;
  if(blocked(x,z,1.8)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){x=q.x;z=q.z}
  Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
 }
@@ -354,7 +356,7 @@ export function lineUp(count){
    const q=closest(x+Math.sin(way),z-Math.cos(way),false,r=>r.w>=3.5&&r.k!=='raceway');
    if(!q.s||q.d>6||n>4&&Math.hypot(q.x-x,q.z-z)<.3)break;
    x=q.x;z=q.z;if(Math.cos(q.s.dir-way)<0)way=q.s.dir+Math.PI;else way=q.s.dir;
-   const dir=wrap(back?way+Math.PI:way),side=q.s.r.w>=5&&!q.s.r.one?q.s.r.w*.21:0;
+   const dir=wrap(back?way+Math.PI:way),side=laneOffset(q.s.r);
    const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
    if(Math.hypot(u-last[0],v-last[1])<6.4||line.some(p=>Math.hypot(u-p[0],v-p[1])<5))continue;
    if(carBlocked(u,v,dir,car.kind))continue;
@@ -363,8 +365,20 @@ export function lineUp(count){
  }
  return line;
 }
+// The apron flares out beyond the taxiway. At the ends of the strip the
+// asphalt stops at the actual short edges, without a rounded road cap.
+export const airfieldBox=aabb(airfieldPads.flat());
+export function onAirfield(x,z){
+ return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
+}
 export function surface(c=car){
- const q=closest(c.x,c.z),r=q.s?.r;
+ let q=closest(c.x,c.z),r=q.s?.r;
+ if(onAirfield(c.x,c.z)){
+   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0};
+ }
+ if(r?.k==='airfield'){
+   q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
+ }
  return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */

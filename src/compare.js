@@ -56,7 +56,8 @@ export const views=[
  streetView('Priekule — Purmsāti — Kalēti · Jūrnieki uz centru',-1073.4,1044.3,65,-4,56.429799,21.5712308,'8FDQ2sviEpbTvPEDxxvwWw'),
  streetView('Priekule — Purmsāti — Kalēti · Jūrnieki no centra',-1077,1051,235,-4,56.4297198,21.5711493,'QltiF0GQFM6kJEFrir68hQ'),
  streetView('Aizputes iela · preses kiosks',-188.54,-767.43,242,-4,56.446282,21.5845512,'kKUzxnkcM5s3DGrH5pqRfA'),
- streetView('Smilšu iela · pieturas tuvplāns',1272.22,-263.97,7,-4,56.4422214,21.6085099,'G9AmHdtXTI4Pg9b4Wpq0cw')
+ streetView('Smilšu iela · pieturas tuvplāns',1272.22,-263.97,7,-4,56.4422214,21.6085099,'G9AmHdtXTI4Pg9b4Wpq0cw'),
+ streetView('Priekule — Purmsāti — Kalēti · skats uz lidlauku',-843.49,695.53,136,-4,56.432943,21.5747733,'O0v2lNSsoRnhi4GRNyKEPQ')
 ];
 // The panorama pin is beside the in-game centre line. Frame the 3D view
 // from the road axis, without changing the map link or the player's spawn.

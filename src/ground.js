@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {town,aabb,schoolLot} from './town.js';
+import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
+import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges} from './circle-surface.js';
@@ -332,6 +333,7 @@ function surface(X,Z,high,stamp){
    c.fillStyle='#bcb49f';c.fillRect(-w/2-left,-1.66,w+left+right,3.32);
    c.restore();
  }
+ if(overlaps(airfieldBox,x-2,z-2,x+W+2,z+W+2))paintAirfield(c,path,stroke,high,winter);
  // Underlay the raised paths at the same width, including where the
  // mapped footway had to be moved out of the carriageway.
  for(const {p} of walks){

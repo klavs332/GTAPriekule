@@ -12,6 +12,7 @@ import { busPainter, busSigns } from './bus-stops.js';
 import { centreStops } from './stops-centre.js';
 import { gateStops } from './stops-gates.js';
 import { gravelStops } from './stops-gravel.js';
+import { airfieldProps } from './airfield-props.js';
 
 const pi = Math.PI;
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
@@ -431,6 +432,7 @@ export function props(scene,town) {
   centreStops({site,stop,beam});
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
+  airfieldProps({batch,vec,obstacle});
   // The crossing in front of the florist has yellow backing boards.
   // The signs around the corner on Galvenā have just the blue face.
   for(const [x,z,yaw,bright] of [
