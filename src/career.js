@@ -135,6 +135,10 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    if(pay<1)return 0;
    s.money+=pay;s.drift+=pay;c.store();return pay;
   },
+  /** Caught by the police: a tenth of the purse, 40 to 300 euros, never more than there is. */
+  fine(){
+   const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)));s.money-=cost;c.store();return cost;
+  },
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
   repair(kind){
    const cost=c.repairCost(kind);if(!cost)return 'have';if(s.money<cost)return 'money';

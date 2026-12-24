@@ -22,6 +22,7 @@ import {parked} from './parked.js';
 import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
+import {policeLights} from './police-lights.js';
 import {workshops} from './workshops.js';
 import {sky} from './night.js';
 
@@ -77,6 +78,7 @@ export async function makeWorld(canvas){
  let auto,body;
  const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const smoke=exhaust(scene),trade=workshops(scene);
+ const patrol=policeLights(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
@@ -169,6 +171,7 @@ export async function makeWorld(canvas){
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
+  patrol(dt,others,sky.night);
   trade.update(dt,x,z,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
   if(cockpit()){
     camera.fov=camera.aspect<1?79:66;

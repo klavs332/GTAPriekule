@@ -28,7 +28,7 @@ const version=updates[0].version;say('Versija '+version+', komits '+commit.slice
 
 const node=(...a)=>run('node',a,{cwd:at,stdio:['ignore','pipe','pipe']});
 try{
-  for(const t of ['tools/test.mjs','tools/career_test.mjs','tools/career_sound_test.mjs','tools/ghost_test.mjs','tools/sound_check.mjs'])if(fs.existsSync(at+'/'+t)){node(t);say(t+' iziet')}
+  for(const t of ['tools/test.mjs','tools/career_test.mjs','tools/career_sound_test.mjs','tools/ghost_test.mjs','tools/police_test.mjs','tools/sound_check.mjs'])if(fs.existsSync(at+'/'+t)){node(t);say(t+' iziet')}
   node('tools/build.mjs');say('uzbūvēts');node('tools/pack.mjs');say('saspiests');
 }catch(e){
   console.error(String(e.stdout||'').split('\n').filter(l=>/^not ok|^\s+error:|FAIL|fail /.test(l)).join('\n')||e.message,e.stderr||'');

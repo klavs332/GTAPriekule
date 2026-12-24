@@ -1,0 +1,95 @@
+// The patrol of the night races, driven against a virtual player on real streets.
+//   node tools/police_test.mjs        tests
+//   node tools/police_test.mjs show   how each chase went
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount} from './impacts.js'`},
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary'}});
+const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const show=process.argv[2]==='show';
+// The shortest way between hand-picked corners of the town, a point every two metres.
+const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
+for(const r of town.roads)if(r.w>=4.7&&!r.dirt&&r.k!=='raceway')for(let i=1;i<r.p.length;i++){
+ const a=node(r.p[i-1]),b=node(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);a.to.push([b,d]);if(!r.one)b.to.push([a,d]);
+}
+const all=[...nodes.values()],at=([x,z])=>all.reduce((q,n)=>Math.hypot(n.p[0]-x,n.p[1]-z)<Math.hypot(q.p[0]-x,q.p[1]-z)?n:q);
+function leg(a,b){
+ const cost=new Map([[a,0]]),back=new Map(),open=new Set([a]),done=new Set();
+ while(open.size){
+  let n=null;for(const q of open)if(!n||cost.get(q)<cost.get(n))n=q;open.delete(n);done.add(n);
+  if(n===b){const list=[];for(let q=b;q!==a;q=back.get(q))list.push(q.p);return list.reverse()}
+  for(const [m,d] of n.to)if(!done.has(m)&&cost.get(n)+d<(cost.get(m)??Infinity)){cost.set(m,cost.get(n)+d);back.set(m,n);open.add(m)}
+ }
+ throw Error('no way');
+}
+function course(via){
+ const stops=via.map(at),list=[stops[0].p];for(let i=1;i<stops.length;i++)list.push(...leg(stops[i-1],stops[i]));
+ const path=[];let left=0;
+ for(let i=1;i<list.length;i++){const [a,b]=list[i-1],[c,d]=list[i],n=Math.hypot(c-a,d-b);let t=left;for(;t<n;t+=2)path.push([a+(c-a)*t/n,b+(d-b)*t/n]);left=t-n}
+ return path;
+}
+const paths={town:course([[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[323,-527]]),north:course([[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]])};
+/** A night on one of the paths. `act(t,me)` may add trouble; pace is the player's courage. */
+function night(kind,path,{snow=false,pace=.80,heat=0,seconds=240,act=()=>({})}={}){
+ restoreObjects();
+ const dir=Math.atan2(path[6][0]-path[4][0],path[4][1]-path[6][1]),me=Object.assign(car,{x:path[5][0],z:path[5][1],dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,locked:false,phys:null,kind,spec:null});
+ const own={...me,spec:specs[kind]},p=police({snow}),log=[];
+ const him=follower(own,path,{snow,at:5});p.start(path.length*2);p.heat=heat;
+ let t=0,nearest=Infinity,cost=0,steps=0,spots=[];
+ for(;t<seconds;t+=.01){
+  const extra=act(t,own,p)||{};
+  if(him.at>path.length-12&&!extra.stop)break;
+  const input=extra.stop?{forward:false,back:own.speed>1,left:0,right:0,hand:own.speed<=1}:him.step(.01,pace,null);
+  const hit=drive(.01,input,surface(own).type,snow,own),before=p.cars.length,t0=performance.now();
+  const event=p.step(.01,own,{struck:Math.max(hit,extra.struck||0),felled:!!extra.felled});cost+=performance.now()-t0;if(before)steps++;
+  if(p.cars.length>before){const c=p.cars.at(-1).car;spots.push(Math.hypot(c.x-own.x,c.z-own.z));assert.ok(!blocked(c.x,c.z,.8))}
+  if(p.seen)nearest=Math.min(nearest,p.distance);
+  if(event)log.push([event,t]);
+  if(event==='caught')break;
+ }
+ const r={t,log,nearest,spots,p,own,ms:cost/Math.max(1,steps),what:log.map(l=>l[0])};
+ if(show)console.log(kind,snow?'ziema':'vasara',path.length*2+' m',t.toFixed(0)+' s','limit '+(20+path.length*2/(snow?12:16)).toFixed(0),log.map(([e,s])=>e+' '+s.toFixed(0)).join(', '),'nearest',nearest.toFixed(0),r.ms.toFixed(3)+' ms');
+ return r;
+}
+
+test('An ordinary night race stays quiet, a slow and careless one does not',()=>{
+ for(const kind of ['bmw','golf'])for(const name in paths)assert.deepEqual(night(kind,paths[name]).what,[],kind+' '+name);
+ const slow=night('bmw',paths.town,{pace:.09,seconds:330});assert.ok(slow.what.includes('call'),'dawdling');
+ const crashes=night('bmw',paths.north,{act:t=>Math.abs(t%4-3)<.006&&t<20?{struck:9,felled:true}:{}});assert.ok(crashes.what.includes('call'),'crashes');
+});
+test('The patrol comes from out of sight, sees the player and can be shaken off in both standard cars',()=>{
+ const found=[0,0];
+ for(const snow of [false,true])for(const kind of ['bmw','golf'])for(const name in paths){
+  const r=night(kind,paths[name],{snow,act:(t,me,p)=>{if(Math.abs(t-18)<.006)p.heat=120}});
+  assert.ok(r.what[0]==='call'&&r.spots.every(d=>d>=70),name+' '+r.what);
+  assert.ok(!r.what.includes('caught'),kind+' '+name);if(r.what.includes('seen'))found[+snow]++;
+  assert.ok(r.what.includes('escaped')||r.p.escape>0||r.p.distance>40,kind+' '+name+' gets away');
+ }
+ assert.ok(found.every(n=>n>=2),'they do arrive, also on snow: '+found);
+});
+test('It does catch up with someone who hesitates, and stopping beside it is the end',()=>{
+ let seen=0;
+ for(const kind of ['bmw','golf']){
+  const r=night(kind,paths.town,{act:(t,me,p)=>{if(Math.abs(t-18)<.006)p.heat=120;return {stop:t>30}}});
+  assert.equal(r.what.at(-1),'caught',kind+' '+r.what);assert.ok(r.what.includes('seen'));seen++;
+  assert.ok(!r.p.chasing&&!r.p.race&&r.t<75,'over at once');
+ }
+ assert.equal(seen,2);
+});
+test('Nothing happens without a night race; at most two cars; the chase outlives the race',()=>{
+ const p=police(),me={x:0,z:0,dir:0,speed:0,kind:'bmw'};
+ for(let i=0;i<5000;i++)assert.equal(p.step(.01,me,{struck:12,felled:true}),'');
+ assert.ok(!p.chasing&&p.heat===0&&p.siren.distance===Infinity&&!p.siren.on);
+ let after=false;
+ const r=night('bmw',paths.town,{act:(t,me,p)=>{assert.ok(p.cars.length<=2);if(Math.abs(t-18)<.006)p.heat=230;if(p.chasing&&t>24&&p.race)p.finish();if(!p.race&&p.chasing)after=true}});
+ assert.ok(after&&r.p.heat===0,'still chased after the finish');
+ assert.ok(r.ms<.5,'cheap: '+r.ms);
+});
+test('A fine is modest and an empty purse is never an obstacle',()=>{
+ const c=career();
+ for(const money of [0,20,250,3000,1e6]){c.state.money=money;const cost=c.fine();assert.ok(cost>=0&&cost<=300&&cost<=money&&c.state.money===money-cost)}
+ assert.ok(damageCount()>=0&&FAR>50&&HELD>=3);
+});
