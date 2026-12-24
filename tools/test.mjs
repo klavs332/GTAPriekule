@@ -28,7 +28,9 @@ const bundle=await build({
     export {markers} from './marker.js';
     export {move} from './dynamics.js';
     export {updates} from './updates.js';
-    export {platform} from './install.js';`},
+    export {platform} from './install.js';
+    export {routes} from './routes.js';
+    export {race,races,rivals,bump} from './rivals.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
@@ -37,7 +39,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  specs,move,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
@@ -879,4 +881,82 @@ test('Errand places are on open road and can be reached by car',()=>{
     }
   }
   assert.equal(wanted.size,0,'every errand is connected to the start by road');
+});
+test('Race routes run on open paved road and have room for everyone',()=>{
+  assert.deepEqual(Object.keys(routes),races.map(r=>r.route));
+  for(const r of Object.values(routes)){
+    assert.ok(r.length>=1200&&r.length<=4800,r.id+' '+r.length);
+    r.track.forEach(([x,z],i)=>{
+      const q=closest(x,z);
+      assert.ok(q.d<1&&!q.s.r.dirt&&!blocked(x,z,1.2),r.id+' point '+i);
+      if(i)assert.ok(Math.hypot(x-r.track[i-1][0],z-r.track[i-1][1])<2.01);
+    });
+    assert.equal(r.gates.at(-1).i,r.last);
+    r.gates.forEach((g,k)=>assert.ok(g.i>(k?r.gates[k-1].i:r.first)));
+    const grid=r.grid(3);assert.equal(grid.length,3,r.id);
+    grid.forEach((a,i)=>{
+      assert.ok([-1.12,0,1.12].every(d=>!blocked(a.x+d*Math.sin(a.dir),a.z-d*Math.cos(a.dir))),r.id+' grid '+i);
+      for(const b of grid.slice(0,i))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>3);
+    });
+  }
+  assert.equal(new Set(Object.values(routes).map(r=>r.p[0].join()+r.p.at(-1).join())).size,7);
+});
+const far=()=>({...car,x:-1400,z:-2400,speed:0,slip:0,dir:0,spec:specs.bmw,kind:'bmw'});
+test('Every opponent finishes every route by himself, in summer and in winter',t=>{
+  for(const {id} of races)for(const snow of [false,true]){
+    restoreObjects();
+    const r=race({id,snow,seed:7,player:car}),p=far();let steps=0;const from=performance.now();
+    while(r.cars.some(c=>c.track.time===null)&&r.state!=='done'&&steps<40000){r.step(.01,p);advanceImpacts(.01);steps++}
+    takeHits();
+    for(const c of r.cars){
+      assert.ok(c.track.time>30&&c.track.time<300,id+' '+c.id+(snow?' snow ':' ')+c.track.time);
+      assert.ok(Number.isFinite(c.car.x+c.car.z+c.car.speed));
+    }
+    assert.equal(r.result,null,'waits for the player');
+    t.diagnostic(id+(snow?' snow ':' ')+r.cars.map(c=>c.id+' '+c.track.time.toFixed(1)+' s').join(', ')+', '+((performance.now()-from)/steps*1000).toFixed(0)+' us a step');
+  }
+  restoreObjects();
+});
+test('Race rules: countdown, checkpoints in order, wrong way, double boss and time limit',()=>{
+  // A ghost carried along the route point by point.
+  const tour=(r,p,metres,skip=-1)=>{
+    const {track,first}=r.route;let at=0;
+    for(let i=first;i<=r.route.last+4&&r.state!=='done';i++){
+      if(skip>=0&&Math.abs(i-r.route.gates[skip].i)<12)continue;
+      const [x,z]=track[i];Object.assign(p,{x,z,dir:r.route.heading(i),speed:metres});
+      for(;at<2/metres;at+=.01)r.step(.01,p);at-=2/metres;
+    }
+  };
+  const start=(id)=>{const r=race({id,snow:false,seed:3,player:far()}),p={...far(),...r.grid};
+    assert.equal(r.state,'countdown');assert.equal(r.count,3);
+    for(let i=0;i<299;i++)r.step(.01,p);assert.equal(r.state,'countdown');assert.equal(r.time,0);
+    r.step(.01,p);assert.equal(r.state,'run');return [r,p]};
+  let [r,p]=start('dubults');
+  assert.equal(r.field.length,3);assert.equal(rivals('dubults').map(x=>x.name).join(),'Ēriks,Tomass');
+  assert.ok(r.others().every(o=>o.plate&&o.color&&o.spec&&o.tune));
+  const spot=r.back(p);assert.ok(!blocked(spot[0],spot[1],.9));
+  tour(r,p,60);
+  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.place===1);assert.equal(r.result.order.length,3);
+  assert.ok(r.result.order[0].me&&r.result.order.every((o,i,a)=>!i||o.time>=a[i-1].time));assert.equal(r.left,0);
+  // Ahead of one of the two is not enough.
+  [r,p]=start('dubults');const [a,b]=r.cars;b.car.x=1e4;b.pilot.step=()=>({hand:true});a.track.time=10;
+  tour(r,p,60);assert.equal(r.result.place,2);assert.equal(r.result.won,false);assert.equal(r.field[1].me,true);
+  // A skipped checkpoint keeps the finish closed.
+  [r,p]=start('eduards');tour(r,p,40,3);
+  assert.equal(r.state,'run');assert.equal(r.gateIndex,3);assert.ok(r.left>500);assert.deepEqual(r.gate.at,[r.route.gates[3].x,r.route.gates[3].z]);
+  [r,p]=start('eduards');Object.assign(p,{dir:p.dir+Math.PI,speed:8});for(let i=0;i<150;i++)r.step(.01,p);assert.ok(r.wrong);
+  // Never moves: the race ends without him.
+  [r,p]=start('eduards');Object.assign(p,far());for(let i=0;i<40000&&r.state!=='done';i++)r.step(.01,p);
+  assert.equal(r.state,'done');assert.deepEqual([r.result.won,r.result.place,r.result.time],[false,2,null]);
+});
+test('Cars in a race push each other apart, share momentum and stay out of houses',()=>{
+  const at=(x,z,dir,speed)=>({...far(),x,z,dir,speed,slip:0,turn:0});
+  const {x,z,dir}=routes.eduards.start,f=Math.sin(dir),g=-Math.cos(dir);
+  const back=at(x,z,dir,20),front=at(x+f*4,z+g*4,dir,10);
+  assert.ok(bump(back,front)>9);assert.ok(back.speed<20&&front.speed>10&&front.speed-back.speed<3);
+  assert.ok(Math.abs(back.speed+front.speed-30)<.1,'momentum');
+  for(let i=0;i<60;i++)bump(back,front);
+  assert.ok(Math.hypot(front.x-back.x,front.z-back.z)>4.2);
+  assert.equal(bump(at(x,z,dir,20),at(x+f*30,z+g*30,dir,0)),0);
+  const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
 });

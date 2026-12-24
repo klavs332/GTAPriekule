@@ -1,0 +1,91 @@
+// Race routes on the real streets. Only the corner points are chosen by hand; the
+// way between them is searched on the road map. The last leg runs past the finish,
+// so that everyone has room to brake.
+import {town,blocked} from './town.js';
+const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
+/** via: points the race passes, in order. length ends a race
+ * before the last point, skip starts it that many metres after the first. */
+export const plans=[
+ {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
+ {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
+ {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
+ {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
+ {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
+ {id:'nakts2',name:'Kluso ielu cilpa',about:'Dārza, Raiņa, Galvenā un Parka iela',night:true,via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[323,-527]]},
+ {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]}
+];
+
+const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
+/** Junctions and bends of every paved street a race may use. */
+function graph(){
+ const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
+ for(const r of town.roads){
+  if(r.w<4.7||r.dirt||r.k==='raceway')continue;
+  for(let i=1;i<r.p.length;i++){
+   const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
+   // Wide streets first: a slightly longer way on them beats a narrow yard.
+   const cost=d*(r.w<5.5?1.6:1);
+   a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
+  }
+ }
+ return [...nodes.values()];
+}
+function nearest(nodes,[x,z]){
+ let best,d=Infinity;for(const n of nodes){const q=(n.p[0]-x)**2+(n.p[1]-z)**2;if(q<d){d=q;best=n}}
+ return best;
+}
+/** A*, with a small binary heap. Never turns back on the leg it came from. */
+function way(from,to,before){
+ const done=new Set(),g=new Map([[from,0]]),back=new Map(),heap=[[0,from]];
+ const ahead=n=>Math.hypot(n.p[0]-to.p[0],n.p[1]-to.p[1]);
+ const push=e=>{let i=heap.push(e)-1;for(;i;){const j=(i-1)>>1;if(heap[j][0]<=heap[i][0])break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j}};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let i=0;;){let j=2*i+1;if(j>=heap.length)break;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[i][0]<=heap[j][0])break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j}}return top};
+ while(heap.length){
+  const n=pop()[1];if(done.has(n))continue;done.add(n);
+  if(n===to){const list=[];for(let k=n;k!==from;){const [p,w]=back.get(k);list.push([k,w]);k=p}return list.reverse()}
+  for(const [m,cost,w] of n.to){
+   if(n===from&&m===before)continue;
+   const d=g.get(n)+cost;if(d<(g.get(m)??Infinity)){g.set(m,d);back.set(m,[n,w]);push([d+ahead(m),m])}
+  }
+ }
+ throw Error('Nav ceļa trasei');
+}
+/** Points every STEP metres along the line: x, z, half the road width. */
+function dense(list){
+ const out=[[...list[0].p,list[0].w/2]];let left=STEP;
+ for(let i=1;i<list.length;i++){
+  const [ax,az]=list[i-1].p,[bx,bz]=list[i].p,d=Math.hypot(bx-ax,bz-az);let t=left;
+  for(;t<=d;t+=STEP)out.push([ax+(bx-ax)*t/d,az+(bz-az)*t/d,list[i].w/2]);
+  left=t-d;
+ }
+ return out;
+}
+function make(plan,nodes){
+ const stops=plan.via.map(p=>nearest(nodes,p)),list=[{p:stops[0].p,w:0}];let before=null,node=stops[0];
+ for(let i=1;i<stops.length;i++)for(const [n,w] of way(stops[i-1],stops[i],before)){before=node;node=n;list.push({p:n.p,w})}
+ list[0].w=list[1].w;
+ const all=dense(list).slice((plan.skip||0)/STEP);
+ // The grid needs a few metres of road behind the start line.
+ const first=12,last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length/STEP):Infinity);
+ const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
+ const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
+ const count=Math.max(4,Math.round(length/180)),gates=Array.from({length:count},(_,k)=>{const i=Math.round(first+(last-first)*(k+1)/count),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half}});
+ const start={x:track[first][0],z:track[first][1],dir:heading(first)};
+ return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,start,track,first,last,heading,
+  /** `n` places in rows of two, the first on the right of the front row. */
+  grid(n){
+   const places=[];
+   for(let row=0;places.length<n&&first-row*4>=2;row++){
+    const i=first-row*4,[x,z,half]=track[i],dir=heading(i);
+    for(const side of [1,-1]){
+     if(places.length>=n)break;
+     const off=side*Math.min(half-1.05,1.75),X=x+Math.cos(dir)*off,Z=z+Math.sin(dir)*off;
+     if([-1.12,0,1.12].some(d=>blocked(X+d*Math.sin(dir),Z-d*Math.cos(dir),.88)))continue;
+     places.push({x:X,z:Z,dir});
+    }
+   }
+   return places;
+  }};
+}
+const nodes=graph();
+export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
