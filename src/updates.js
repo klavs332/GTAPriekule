@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.19',date:'25.12.2026.',title:'Spēks stūrē: MOZA un citas stūres pretojas līkumos',changes:[
+  ['Spēks stūrē',
+   'Līkumos stūre velk atpakaļ taisni, un tā kļūst viegla, kad priekšējās riepas sāk slīdēt',
+   'Uz grants un zāles stūre kratās, bet triecienā parauj',
+   'Stiprumu var mainīt. Pauzē un citā logā spēks pazūd',
+   'Strādā Chrome un Edge pārlūkā datorā. Ar īstu MOZA R3 vēl nav pārbaudīts, tāpēc sāc ar mazu stiprumu un turi stūri ar abām rokām']
+ ],tip:'pauzes izvēlnē atver “Stūre, pedāļi un kulise” un spied “Ieslēgt spēku”.'},
  {version:'1.18',date:'24.12.2026.',title:'Jauna karjera ar melno sarakstu, platāki ceļi un MOZA stūre',changes:[
   ['Karjera',
    'Sāc ar VW T5 Doka un pārspēj septiņus bosus. Uzvarot iegūsti bosa auto un vienu no divām slēgtām balvām',
