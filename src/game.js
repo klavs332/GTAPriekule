@@ -57,9 +57,11 @@ function meters(s,sound){
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
 }
 async function run(){
- const finish=new URLSearchParams(location.hash.slice(1)).get('bmw');
+ const params=new URLSearchParams(location.hash.slice(1));
+ const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
- const wanted=preview?'bmw':read('car');
+ const model=garage.find(g=>g.id===params.get('auto'));
+ const wanted=preview?'bmw':model?.id??read('car');
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  const sound=new Sound(),world=await makeWorld($('scene'),preview?.color);
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
@@ -496,7 +498,7 @@ async function run(){
  };
  const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const startView=/^#vieta=(\d+)$/.exec(location.hash);
- const selected=new URLSearchParams(location.hash.slice(1)).get('adrese');
+ const selected=params.get('adrese');
  if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
  else if(startView&&views[+startView[1]])go(...viewpoint(+startView[1]));
  else if(addresses.has(selected))go(addressStart(selected));
@@ -509,7 +511,7 @@ async function run(){
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
- if(preview)world.inspect();
+ if(preview||model)world.inspect();
  announce();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');

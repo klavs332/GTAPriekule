@@ -20,7 +20,8 @@ function flags(){
 }
 export function schoolyard(scene){
  const group=new T.Group();group.name='Skolas laukums';
- const steel=new T.MeshLambertMaterial({color:0xd9dcdc}),cloth=new T.MeshLambertMaterial({map:flags(),side:T.DoubleSide,defines:{NO_SNOW:1}});
+ const steel=new T.MeshLambertMaterial({color:0xd9dcdc}),cloth=new T.MeshLambertMaterial({map:flags(),side:T.DoubleSide});
+ cloth.defines={NO_SNOW:1};
  const shaft=new T.CylinderGeometry(.035,.062,8.4,8).translate(0,4.15,0),slots={lv:0,eu:1,red:2,ua:3};
  cloths.forEach((name,i)=>{
   const f=i/(cloths.length-1),x=FROM[0]+(TO[0]-FROM[0])*f,z=FROM[1]+(TO[1]-FROM[1])*f,y=H(x,z);

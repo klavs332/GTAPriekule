@@ -1,3 +1,4 @@
+import '../src/night.js';
 // Legacy interior trim can sample the same environment as the exterior.
 import {directionUV,probe} from '../src/car-finish.js';
 export const radiance=probe;

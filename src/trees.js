@@ -303,6 +303,11 @@ export function vegetation(scene, trees, trunks) {
       gold ? .65 : .64 + .32*shade[2]
     );
     if(winter)tint.setScalar(.80+.2*shade[0]);
+    else {
+      // Older leafy trees in the manor park cast a darker, cooler canopy.
+      const shade=1-THREE.MathUtils.smoothstep(Math.hypot(x+365,z-81),63,123);
+      tint.r*=1-.47*shade;tint.g*=1-.35*shade;tint.b*=1-.08*shade;
+    }
     const tree={x,z,type,matrix:matrix.clone(),tint};
     cells.get(id).push(tree);
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}

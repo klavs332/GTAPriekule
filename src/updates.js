@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.7',date:'24.12.2026.',title:'Zviedru vārti un četri atjaunoti auto',changes:[
+  ['Vaiņodes iela',
+   'Pie Zviedru vārtiem redzams koka sargs, virs arkas ir ģerbonis un blakus ēkai ir kāpnes ar margām',
+   'Ap puķu dobi ir bruģa josla. Iebraucot aplī, redzams jaunais ceļa marķējums',
+   'Vārtus un apli vari salīdzināt ar īsto vietu Google Street View'],
+  ['Garāža',
+   'Golfam ir jauna priekšējā reste, lukturi ar atstarotājiem, divkrāsu aizmugurējie lukturi un pārveidoti buferi',
+   'Sarkanajai kupejai ir zemāks priekšgals, jauni lukturi, buferi un izplūdes uzgaļi',
+   'Karjerā E91 ir jauni lukturi un radiatora restes. E46 Touring aizmugurē ir loga tīrītājs un spoilerī iedegas bremžuguns',
+   'Stāvvietās var atšķirt hečbekus, sedanus un universāļus. Katram auto ir sava numurzīme']
+ ],numbers:[['Skati salīdzinājumam',7,8]],tip:'pie apļa spied V. Ar K izvēlies auto un ar X apskati to tuvumā.'},
  {version:'1.6',date:'24.12.2026.',title:'Topāza zilais BMW 330d',changes:[
   ['BMW E46 sedans',
    'Pārveidots priekšējais buferis, režģis, spoguļi un lukturi. Zem lukturiem redzami mazgātāju vāciņi',

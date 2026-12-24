@@ -22,3 +22,20 @@ function broad(x,z){
  return B+.5*v*(C-A+v*(2*A-5*B+4*C-D+v*(3*(B-C)+D-A)));
 }
 export const H=detailGrid(detail,broad);
+
+// The road mesh is sampled every four metres. Conform small details to
+// its triangles, since the continuous height field can differ by centimetres.
+export function roadHeight(){
+ const cache=new Map();
+ function sample(i,j){
+   const key=i*2048+j;
+   if(!cache.has(key))cache.set(key,H(i*4,j*4));
+   return cache.get(key);
+ }
+ return (x,z)=>{
+   const i=Math.floor(x/4),j=Math.floor(z/4),u=x/4-i,v=z/4-j;
+   const b=sample(i+1,j),d=sample(i,j+1);
+   if(u+v<=1)return sample(i,j)*(1-u-v)+b*u+d*v;
+   return sample(i+1,j+1)*(u+v-1)+b*(1-v)+d*(1-u);
+ };
+}

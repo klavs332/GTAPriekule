@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
+import {island,islandGarden} from './roundabout.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
@@ -147,12 +148,27 @@ function signPainter(){
     circle(59,145,13,ink);circle(143,145,13,ink);
   });
   region('chevrons',1024,0,506,160,()=>{
-    ctx.fillStyle=paper;ctx.fillRect(0,0,506,160);
+    ctx.fillStyle='#dededb';ctx.fillRect(0,0,506,160);
     for(let j=0;j<3;j++){
       const x=j*169;
-      line(red,0,[[x+5,0],[x+82,0],[x+159,80],[x+82,160],[x+5,160],[x+82,80]],true);
+      line('#af2630',0,[[x+5,0],[x+82,0],[x+159,80],[x+82,160],[x+5,160],[x+82,80]],true);
     }
   });
+  // The unprinted side faces into the junction on the approach signs.
+  // The blank strip below the arrows fits all three galvanized backs.
+  for(const [i,name] of ['yield','round','chevrons'].entries()){
+    const w=i===2?246:80;
+    region(name+'Back',1024+i*88,168,w,80,()=>{
+      if(i===0)line('#82878b',0,[[0,2],[80,2],[40,76]],true);
+      else if(i===1)circle(40,40,39,'#80868a');
+      else{ctx.fillStyle='#737c80';ctx.fillRect(0,0,w,80)}
+      ctx.globalCompositeOperation='source-atop';
+      for(const f of [.28,.72]){
+        ctx.fillStyle='#545f65';ctx.fillRect(w*.08,79*f,w*.84,6);
+        ctx.fillStyle='#9ea6a7';ctx.fillRect(w*.08,79*f,w*.84,2);
+      }
+    });
+  }
   function street(name){
     // Five columns and twelve rows leave the house-number strip untouched.
     if(!uv.has(name)&&slot<60) {
@@ -208,7 +224,6 @@ export function props(scene,town) {
   const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3();
   const color=new THREE.Color(),point=new THREE.Vector3(),matrix=new THREE.Matrix4();
   const cube=new THREE.BoxGeometry(),pole=new THREE.CylinderGeometry(.76,1,1,7);
-  const leaf=new THREE.IcosahedronGeometry(1,0), pebble=new THREE.IcosahedronGeometry(1,1);
   const cellsz=248;
   let activeCell=null;
   function batch(x,z){
@@ -254,16 +269,14 @@ export function props(scene,town) {
     pos.lerpVectors(a,b,.5);rot.setFromUnitVectors(unit,point.normalize());scale.set(w,len,d);
     add(round?pole:cube,tint);
   }
-  function bush(x,y,z,r,h,tint,smooth=false) {
-    pos.set(x,y,z);rot.setFromAxisAngle(unit,Math.sin(x+z)*3);scale.set(r,h,r);add(smooth?pebble:leaf,tint);
-  }
   function sign(x,y,z,w,h,yaw,name) {
     const uv=atlas.street(name);
     if (!uv) return;
     const cell=batch(x,z);
     const c=Math.cos(yaw),s=Math.sin(yaw);
-    const [u0,v0,u1,v1]=uv;
     for(const side of [-1,1]){
+      const reverse=name==='chevrons'?side<0:(name==='yield'||name==='round')&&side>0;
+      const [u0,v0,u1,v1]=reverse?atlas.street(name+'Back'):uv;
       for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
         cell.q.push(x+side*(c*w*a/2+s*.045),y+b*h/2,z+side*(-s*w*a/2+c*.045));
         cell.u.push(a<0?u0:u1,b<0?v0:v1);
@@ -300,8 +313,9 @@ export function props(scene,town) {
   }
   const railPosts=new Set(),sections=new Set();
   function rails(points,offset,bridge,kind){
-    const rail=bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:.87, tint=rail?0xa2a9ae:0x736658;
+    const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
+    const rail=atGate||bridge||kind==='railing';
+    const h=bridge?1.12:rail?.99:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -326,7 +340,7 @@ export function props(scene,town) {
         // at a polyline joint would stay upright after the first one fell.
         upright(a,left);
         upright(b,right);
-        for(const dh of bridge?[.31,.71,1.08]:rail?[.22,.93]:[.34,.73]){
+        for(const dh of bridge?[.31,.71,1.08]:atGate?[.415,.943]:rail?[.22,.93]:[.34,.73]){
           const thickness=rail&&!bridge?.052:.075;
           beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint);
         }
@@ -410,6 +424,7 @@ export function props(scene,town) {
     let list=posted.get(road.name);
     if (!list) posted.set(road.name,list=[]);
     walk(road.p,9,154,(x,z,dx,dz)=>{
+      if(Math.hypot(x-island.x,z-island.z)<38)return;
       if(list.some(([a,b])=>dist2(a,b,x,z)<215*215))return;
       for(const side of [1,-1]){
         const d=side*(road.w*.5+1.57),X=x+dz*d,Z=z-dx*d;
@@ -485,30 +500,9 @@ export function props(scene,town) {
     });
   }
 
-  // Low concentric beds keep the junction sight lines open. The hedge is
-  // broken up with ribbons of late summer crimson, ivory and amber flowers.
-  const cx=-298.6,cz=73;
-  for(let i=0;i<80;i++) {
-    const a=2*pi*i/80,dx=Math.sin(a),dz=Math.cos(a);
-    const x=cx+dx*5.77,z=cz+dz*5.77;
-    box(x,H(x,z)+.064,z,.457,.209,.198,0xbcb9ae,a);
-    bush(cx+dx*5.3,H(cx+dx*5.3,cz+dz*5.3)+.09,cz+dz*5.3,.377,.294,i%3===0?0x5d8436:0x487136);
-  }
-  for(let j=0;j<9;j++){
-    const n=39+j*9;
-    for (let i=0;i<n;i++) {
-      const a=2*pi*(i+.33*(j%3))/n,r=2+j*.326+.064*Math.sin(23*a+j);
-      const x=cx+r*Math.sin(a),z=cz+r*Math.cos(a);
-      // Low yellow-green cushions with a red ring at the edge (May 2024).
-      const tint=winter?0x6d5f4d:j>=7?(i%5?0xc4283a:0x5f7f38):[0x9aa945,0x8a9f41,0xa9b14c][(i+j)%3];
-      bush(x,H(x,z)+.144,z,.246,.15+.046*Math.cos(21*a+j),tint);
-    }
-  }
-  for(let i=0;i<15;i++){
-    const a=2*pi*i/15,x=cx+1.31*Math.sin(a),z=cz+1.31*Math.cos(a);
-    bush(x,H(x,z)+.18,z,.6,.34+.06*Math.cos(a*6),winter?0x6d5f4d:i%2===0?0x8fa03f:0xa3ad48,true);
-  }
-  bush(cx,H(cx,cz)+.2,cz,.95,.42,winter?0x6d5f4d:0x98a644,true);
+  const {x:cx,z:cz}=island;
+  const garden=batch(cx,cz);
+  garden.foliage=islandGarden(garden,box);
   for(const [x,z] of crossingSites){
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);
     const X=cx+dx*4.86,Z=cz+dz*4.86;
@@ -533,6 +527,7 @@ export function props(scene,town) {
         printed=geo.attributes;
       }else{
         geo.setAttribute('color',new THREE.Float32BufferAttribute(cell.c,3));geo.computeVertexNormals();
+        if(cell.foliage)geo.attributes.normal.array.set(cell.foliage.normals,cell.foliage.offset);
         solid=geo.attributes;
       }
       if(cell.objects.length){
