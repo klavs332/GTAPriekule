@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.9',date:'24.12.2026.',title:'Ielādes josla un plūstošāka braukšana',changes:[
+  ['Ielāde',
+   'Josla ar procentiem rāda, cik vēl jāgaida, arī kamēr spēle lejupielādējas',
+   'Lapa ielādes laikā vairs uz ilgu brīdi nesastingst'],
+  ['Braukšana',
+   'Attēla asums pats pielāgojas, lai kustība būtu pēc iespējas tuvāk 60 kadriem sekundē. Lēnākā iekārtā attēls braucot var būt mazliet rupjāks',
+   'Spēle atceras, kāds asums tavai iekārtai derēja, un nākamreiz sāk ar to',
+   'Iebraucot jaunā pilsētas daļā, ir mazāk rāvienu']
+ ],numbers:[['Garākais sastingums ielādējot, testa datorā','14,1 s','1,6 s'],['Kadri sekundē braucot, testa datorā',50,55]]},
  {version:'1.8',date:'24.12.2026.',title:'Gaisma un ēnas pie Zviedru vārtiem',changes:[
   ['Iebraucot aplī',
    'Vaiņodes ielā auto sāk braucienu labajā joslā līdzās bruģētai saliņai',
