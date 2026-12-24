@@ -355,15 +355,17 @@ function surface(X,Z,high,stamp){
    }
  }
  paintWear(c,wear,path,stroke,true,high);
- for(const r of roads){
+ for(const [n,r] of roads.entries()){
    path(r.p);
    if(r.w<2){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    const base=r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
      r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78';
    stroke(winter?'#c9ced3':base,!winter&&kerbed(r)?r.w-.36:r.w);
-   if(winter&&r.w>=3.4){
-     // Two pressed wheel paths in each lane.
-     const lane=r.w>=5?r.w/4:0;
+   const real=r.real||r.w;
+   if(winter&&real>=3.4){
+     // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
+     if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
+     const lane=real>=5?real/4:0;
      if(lane){stroke('#8f969dcc',2*lane+1.95);stroke('#c3c9ceff',2*lane+1.05);stroke('#8f969dcc',2*lane-1.05);stroke('#cfd4d8',Math.max(.5,2*lane-1.95))}
      else{stroke('#8f969dcc',2.0);stroke('#cfd4d8',1.1)}
      continue;

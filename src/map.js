@@ -54,7 +54,7 @@ function roads(c,x,z,w,h,scale,all){
  if(near(airfield))airfieldPlan(c,scale);
  if(scale>.38)for(const b of town.buildings)if(near(b))fill(b.p,'#536268');
  if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
- for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.w>=6?2:r.w>=4.5?1:0)===i){
+ for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
    stroke(c,r.p,r.dirt?'#ab8669':['#819299','#becbd0','#f0f3f5'][i],line);
  }

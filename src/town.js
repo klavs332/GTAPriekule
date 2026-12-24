@@ -32,6 +32,7 @@ import {shops as lots,lotAt} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
+import {widenRoads,clearRoads} from './road-width.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -145,6 +146,7 @@ town.trees=town.trees.filter(([x,z])=>{
  // Retain the surveyed roadside tree line outside the narrow driveway.
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
 });
+widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 export const route=roads.find(r=>r.k==='raceway').p;
 export const points=[...new Set([0,2,4,7,10,13,16,19,21,24,27,29,route.length-1])].map(i=>route[i]);
@@ -227,6 +229,7 @@ for(const [x,z,u,v] of [
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
 }
+clearRoads(town);
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));

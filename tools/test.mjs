@@ -1048,7 +1048,7 @@ test('Baznīcas and centre to roundabout, 13 safe starts and two full drives',t=
   for(const [start,ids] of [[0,[170649654,1424860113]],[7,[-44194942,-873164197,-873164223,-44194941,-912168635,44194939]]]){
     let poly=[];
     for(const id of ids){
-      const p=town.roads.find(r=>r.i===Math.abs(id)).p.slice();
+      const r=town.roads.find(r=>r.i===Math.abs(id)),p=(r.whole||r.p).slice();
       if(id<0)p.reverse();
       if(poly.length)assert.deepEqual(poly.pop(),p[0]);
       poly.push(...p);
@@ -1089,6 +1089,31 @@ test('All mapped street names provide safe starts on the selected street',()=>{
   }
 });
 
+test('Roads are wider than surveyed, except beside houses, on bridges and at the roundabout',()=>{
+  const metres=r=>r.p.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-r.p[i][0],z-r.p[i][1]),0);
+  for(const [kind,real,wide] of [['primary',7.4,9.4],['secondary',7,9],['residential',5.6,7.4],['unclassified',5.7,7.4]]){
+    const list=town.roads.filter(r=>r.k===kind&&r.real===real),all=list.reduce((s,r)=>s+metres(r),0);
+    assert.ok(list.every(r=>r.w>=real&&r.w<=wide+1e-9),kind);
+    assert.ok(list.filter(r=>r.w>wide-.01).reduce((s,r)=>s+metres(r),0)>.95*all,kind);
+  }
+  for(const r of town.roads)if(r.bridge||r.circle||r.k==='raceway')assert.equal(r.w,r.real);
+  // Nobody has to look out for new obstacles: a car fits along both edges.
+  for(const r of town.roads)if(r.w>r.real)for(let i=1;i<r.p.length;i++){
+    const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.hypot(u-x,v-z);
+    for(let d=1;d<n;d+=3)for(const s of [-1,1]){
+      const X=x+(u-x)*d/n,Z=z+(v-z)*d/n,at=w=>[X-(v-z)/n*s*(w/2-1.05),Z+(u-x)/n*s*(w/2-1.05)];
+      if(X<town.bounds[0]+12||X>town.bounds[2]-12||Z<town.bounds[1]+12||Z>town.bounds[3]-12||blocked(...at(r.real)))continue;
+      assert.ok(!blocked(...at(r.w)),(r.name||r.k)+' '+at(r.w));
+    }
+  }
+});
+test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
+  const wide=r=>r.w>r.real,on=(x,z,pad)=>{const q=closest(x,z,false,wide);return q.s&&q.d<q.s.r.w/2+pad};
+  let seen=0;
+  for(const o of obstacles)if(['tree','lamp','sign'].includes(o.kind)){seen++;assert.ok(!on(o.x,o.z,0),o.kind+' '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
+  assert.ok(seen>50000);
+  for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
+});
 test('Address search starts on a safe road near the selected house',t=>{
   assert.equal(addresses.size,520);
   let worst=0,far='';
