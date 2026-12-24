@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.12',date:'24.12.2026.',title:'Taisnais izpūtējs Golfam 1.9 TDI',changes:[
+  ['Turbo darbnīca',
+   'Golfam 1.9 TDI var nopirkt taisno izpūtēju bez katalizatora un klusinātāja. Tas maksā 500 €',
+   'Jauda nemainās, toties motors skan skaļāk un raupjāk: tukšgaitā, uzgāzējot, zem slodzes un visvairāk, atlaižot gāzi',
+   'Kluso izpūtēju var jebkurā brīdī bez maksas atlikt atpakaļ']
+ ],tip:'aizbrauc ar Golfu uz turbo darbnīcu “Svilpe” pie Vaiņodes ielas 15A.'},
  {version:'1.11',date:'24.12.2026.',title:'Labāka grafika Android telefonos',changes:[
   ['Android telefonos',
    'Attēls ir asāks, un malas vairs nav robainas',

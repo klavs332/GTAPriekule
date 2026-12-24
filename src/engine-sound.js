@@ -6,6 +6,20 @@ import {LayerPlayer,renderLayers,loadSamples} from './engine-layers.js';
 //  3. the same synthesis rendered to loops, where there is no worklet
 //     (plain http:// from another machine, old browsers)
 
+/** True with the straight pipe bought and on the car; `klusais` means the old one is back on. */
+export const piped=t=>!!t?.izputejs&&!t.klusais;
+/** The same car with its straight pipe on, or null when its spec knows no such sound. */
+const opened=new Map();
+export function straight(spec){
+ const {straight:change,...plain}=spec.sound;if(!change)return null;
+ if(!opened.has(spec)){
+  const sound={...plain};
+  for(const [k,v] of Object.entries(change))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...plain[k],...v}:v;
+  opened.set(spec,{...spec,sound});
+ }
+ return opened.get(spec);
+}
+
 /** Simulation time to audio time. Physics comes in bursts, sound must not. */
 export class SimClock{
  constructor(){this.offset=null;this.frame=.016}

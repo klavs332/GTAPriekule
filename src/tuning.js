@@ -1,11 +1,14 @@
 import {clamp} from './height.js';
 import {curve} from './dynamics.js';
 // What the workshops do to a car. A tune is {turbo,sprauslas,ecu}: two parts that
-// are fitted or not, and the percentage of the last remap. Every percentage is added
+// are fitted or not, and the percentage of the last remap. The exhaust adds no power. Every percentage is added
 // to the engine torque itself, so power, acceleration and the dyno all follow from it.
-export const parts={turbo:{gain:.07,price:900},sprauslas:{gain:.05,price:650}};
+export const parts={turbo:{gain:.07,price:900},sprauslas:{gain:.05,price:650},
+ // The straight pipe is bought for its sound alone. Only the 1.9 TDI has a voice for it.
+ izputejs:{gain:0,price:500,only:'golf'}};
 export const remap={price:450,low:4,high:15};
-export const stock=()=>({turbo:false,sprauslas:false,ecu:0});
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false});
+export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + the remap, .27 at the very most. */
 export const gain=t=>(t.turbo?parts.turbo.gain:0)+(t.sprauslas?parts.sprauslas.gain:0)+clamp(t.ecu||0,0,remap.high)/100;
 

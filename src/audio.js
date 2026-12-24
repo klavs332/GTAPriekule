@@ -1,5 +1,5 @@
 import {specs} from './specs.js';
-import {EngineVoice,SimClock} from './engine-sound.js';
+import {EngineVoice,SimClock,straight,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
@@ -105,6 +105,8 @@ export class Sound {
     this.clock = new SimClock();
     this.held = 0;
     this.loud = 1;
+    this.open = false;
+    this.voice = null;
     this.counted = null;
     this.running = {};
   }
@@ -180,10 +182,13 @@ export class Sound {
     if (!this.ctx || this.paused || this.ctx.state !== 'running' || kind !== 'classic' && !e) return;
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
-    if (kind !== this.kind) {
-      if (kind !== 'classic') this.voices[kind] ||= new EngineVoice(this.ctx, this.diesel, specs[kind]);
-      this.voices[kind]?.loud(this.loud);
-      for (const k in this.voices) this.voices[k].toggle(k === kind);
+    // The straight pipe is a voice of its own, made when it is first heard.
+    const open = this.open && kind !== 'classic' ? straight(specs[kind]) : null, voice = open ? kind + '+' : kind;
+    if (voice !== this.voice || kind !== this.kind) {
+      if (kind !== 'classic') this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, open || specs[kind]);
+      this.voices[voice]?.loud(this.loud);
+      for (const k in this.voices) this.voices[k].toggle(k === voice);
+      this.voice = voice;
       this.classic.gain.setTargetAtTime(kind === 'classic' ? 1 : 0, t, .05);
       if (this.kind && kind === 'classic') this.gear = 0;
       this.kind = kind;
@@ -247,7 +252,7 @@ export class Sound {
     if (edges.length) this.off = edges[edges.length - 1][1];
     else if (this.off && !e.cutting) edges.push([e.time, this.off = 0]);
     for (const edge of edges) edge[0] = this.clock.at(edge[0]);
-    this.voices[this.kind].update(this.clock.at(e.time), e.rpm, this.held, e.boost, edges);
+    this.voices[this.voice].update(this.clock.at(e.time), e.rpm, this.held, e.boost, edges);
   }
 
   bump(strength,kind) {
@@ -318,10 +323,12 @@ export class Sound {
     });
   }
 
-  /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder. */
+  /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder.
+   *  The straight pipe changes the voice at the next update. */
   tune(t) {
+    this.open = piped(t);
     this.loud = 1 + (t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15);
-    this.voices[this.kind]?.loud(this.loud);
+    this.voices[this.voice]?.loud(this.loud);
   }
 
   // Start time for a short sound, 0 when nothing can be heard.

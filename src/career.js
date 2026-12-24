@@ -54,6 +54,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
+   izputejs:id===parts.izputejs.only&&o.izputejs===true,klusais:o.klusais===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run)};
  }
  let since=0,changed=false;
@@ -88,11 +89,16 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    }
    s.money+=money;c.store();return {money,first,record,unlocked,champion:first&&id==='gatis'};
   },
-  /** 'ok', 'have' or 'money'. */
+  /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=s.cars[kind],{price}=parts[part];
-   if(!t||t[part])return 'have';if(s.money<price)return 'money';
+   const t=s.cars[kind],{price,only}=parts[part];
+   if(only&&only!==kind)return 'none';if(!t||t[part])return 'have';if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
+  },
+  /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */
+  swapPipe(kind){
+   const t=s.cars[kind];if(!t?.izputejs)return false;
+   t.klusais=!t.klusais;c.store();return !t.klusais;
   },
   /**
    * Gatis decides. Sometimes he has no time and takes no money; that never happens twice
