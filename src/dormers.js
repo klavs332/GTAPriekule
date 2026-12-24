@@ -17,7 +17,7 @@ export function dormers({b,fit=b.fit,frame,shell,facade,near,ground,top,height,w
     // roof equation, keeping the inset in the same plane as the tiles.
     for(const [w,h,lift,col] of [[.62,.65,.19,0x563832],[.494,.53,.209,0x536477]]){
       const ps=[[-w,h],[w,h],[w,-h],[-w,-h]].map(([u,v])=>{
-        const q=plan(-6.19+u,-3.3+v);
+        const q=plan(-5.35+u,-3.72+v);
         return [q[0],height(q)+lift,q[1]];
       });
       facade.face(ps,0,col);

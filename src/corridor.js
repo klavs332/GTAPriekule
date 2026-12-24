@@ -256,6 +256,15 @@ export function elevation(parts,e,side,front){
     light(.706*L,g+3.18,1.16,1.36,13);
     number();return true;
   }
+  if(id===659613521&&side===10){
+    // The short return at the west end faces the bend. Three narrow
+    // upper lights sit together above the porch, below the clipped roof.
+    entry(mid,1.04,.8);
+    box(facade,mid,top-.315,.008,2.14,1.41,.039,0xa39a89);
+    for(let i=-1;i<=1;i++)light(mid+.624*i,top-.212,.49,1.16,11,ivory);
+    pipe(L-.094);
+    return true;
+  }
   if(id===659613521&&(side===7||side===8)){
     const east=side===7;
     for(let j=0;j<10;j++){
