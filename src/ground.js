@@ -10,7 +10,7 @@ import {crossings,roadMarkings} from './road-markings.js';
 import {walks,sidewalks} from './sidewalks.js';
 import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,medium,pick} from './device.js';
 import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/grass_ground.jpg';
@@ -79,7 +79,7 @@ const SUMMER=`
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
       chips=texture2DGradEXT(grit,world*.39,gx*.39,gy*.39).r-.5;
-      ${light?'':'chips+=.39*(texture2DGradEXT(grit,world.yx*.166,gx.yx*.166,gy.yx*.166).r-.5);'}
+      ${light||medium?'':'chips+=.39*(texture2DGradEXT(grit,world.yx*.166,gx.yx*.166,gy.yx*.166).r-.5);'}
       color+=granules*.43+chips*.126;
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
@@ -173,9 +173,9 @@ function makeShade(){
 }
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
-const MASK=320,lawns=!light&&!winter;
+const MASK=320,lawns=!light&&!medium&&!winter;
 function surface(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?light?768:1536:light?192:320,canvas=document.createElement('canvas');
+ const x=X*W,z=Z*W,res=high?pick(768,1024,1536):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
@@ -353,7 +353,7 @@ function surface(X,Z,high,stamp){
     if(high)shadow(u,v,Math.min(1.45,h*.13),.83);
  }
  for(const [u,v,,radius] of shrubs)shadow(u,v,radius*1.61,.84);
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=light?2:6;
+ const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6);
  return tex;
 }
 let roadOverlay;

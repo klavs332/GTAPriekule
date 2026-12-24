@@ -3,7 +3,7 @@ import {town,closest} from './town.js';
 import {roadHeight} from './height.js';
 import {roadQuad,roadMeshes} from './road-quad.js';
 import {island} from './roundabout.js';
-import {light} from './device.js';
+import {pick} from './device.js';
 
 // Centre, angle across the road, width and any paved approaches on
 // either side. The two one-way approaches on Aizputes iela have
@@ -47,6 +47,7 @@ export function roadStripes(){
 // Painted stripes are narrower than two texels on a terrain tile. Clip
 // them directly to its triangles and let chips of asphalt show through.
 export function roadMarkings(scene,{asphalt,grit}){
+  const range=pick(145,175,205);
   const material=new T.MeshLambertMaterial({
     color:0xe1dfd4,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   });
@@ -61,7 +62,7 @@ export function roadMarkings(scene,{asphalt,grit}){
       float edge=smoothstep(.76,1.,max(abs(stripe.z),abs(stripe.w)));
       float fleck=smoothstep(-.075,.012,wear+.18*chip-.05*edge);
       diffuseColor.rgb*=.93+wear*1.7+chip*.23;
-      diffuseColor.a=(.40+.48*fleck)*(1.-smoothstep(135.,205.,length(cameraPosition.xz-p)));
+      diffuseColor.a=(.40+.48*fleck)*(1.-smoothstep(${range-70}.,${range}.,length(cameraPosition.xz-p)));
     `);
   };
   const cells=new Map(),ground=roadHeight();
@@ -71,5 +72,5 @@ export function roadMarkings(scene,{asphalt,grit}){
     const pt=(s,t)=>[x+(s*dx*length-t*dz*width)/2,z+(s*dz*length+t*dx*width)/2,s,t];
     roadQuad(ground,cells.get(id),pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1));
   }
-  return roadMeshes(scene,cells,material,'Priekule · ceļa marķējums',light?160:220);
+  return roadMeshes(scene,cells,material,'Priekule · ceļa marķējums',range+15);
 }

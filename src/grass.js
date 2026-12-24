@@ -1,14 +1,14 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,medium} from './device.js';
 
 /**
  * Blades of grass on the lawns around the camera. The field is a square grid
  * that wraps around, so driving on only fills the row that comes into reach.
  */
 export function grass(scene,lawn,uniforms){
- if(winter||light)return {update(){},show(){}};
+ if(winter||light||medium)return {update(){},show(){}};
  const N=104,STEP=.25,HALF=N*STEP/2,at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
  const geo=new T.InstancedBufferGeometry(),pos=[],index=[];
  // Four leaning blades to a tuft, narrow at the top.

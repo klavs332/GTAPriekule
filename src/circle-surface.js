@@ -2,7 +2,7 @@
 // islands meet. Red holds the dry road value, green the amount of paving,
 // blue the road paint. Alpha feathers into the normal terrain at the exits.
 import {CanvasTexture,Color,DataTexture,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three';
-import {light} from './device.js';
+import {pick} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
 
@@ -42,7 +42,7 @@ export function aggregate(){
 }
 
 export function junctionTexture(roads){
-  const c=document.createElement('canvas'),res=light?1024:1536;
+  const c=document.createElement('canvas'),res=pick(1024,1280,1536);
   c.width=c.height=res;
   const ctx=c.getContext('2d');
   ctx.scale(res/span,res/span);
@@ -164,7 +164,7 @@ export function junctionTexture(roads){
     }
   }
   const map=new CanvasTexture(c);
-  map.anisotropy=light?2:6;
+  map.anisotropy=pick(2,4,6);
   return map;
 }
 

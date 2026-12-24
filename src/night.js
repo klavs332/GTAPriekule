@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {light} from './device.js';
+import {light,pick} from './device.js';
 import {winter} from './season.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
@@ -7,7 +7,7 @@ import {winter} from './season.js';
 // by day the extra work is one untaken branch.
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
-const BEAMS=light?2:3;
+const BEAMS=pick(2,2,3);
 /** hour 0..24, night 0..1, warm: the orange of dawn and dusk, ambient: brightness of unlit things. */
 export const sky={hour:13,night:0,warm:0,ambient:1,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size

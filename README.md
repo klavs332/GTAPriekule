@@ -126,7 +126,7 @@ Abu dīzeļu skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var nor
 
 Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
-Telefonā un planšetē automātiski ieslēdzas vieglāka grafika. Jebkurā datorā to var ieslēgt ar `?viegls` adresē, bet pilno grafiku telefonā ar `?pilns`.
+Grafikai ir trīs līmeņi. iPhone, iPad un vājākie Android telefoni saņem vieglo, pārējie Android telefoni vidējo, datori pilno. Ja vidējā bremzē, telefons uz nedēļu pāriet uz vieglo. Līmeni var uzspiest ar `?viegls`, `?videjs` vai `?pilns` adresē.
 
 Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md). Datorā to palaiž ar `node server/server.mjs` un atver `http://localhost:8080`. Pārbaudes: `node tools/server_test.mjs` un `node tools/two_players.mjs .work/two` (ar `season` beigās pārbauda gadalaika maiņu, ar `many` divpadsmit spēlētājus un misijas telefonā). Failus serverim savāc `node tools/pack.mjs`.
 

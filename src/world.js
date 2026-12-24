@@ -8,7 +8,7 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {texturesReady} from './imported.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,medium,pick,slowWatch} from './device.js';
 import {peers} from './peers.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
@@ -132,8 +132,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- let known;try{known=Number(localStorage.getItem('priekule.kvalitate'))||1}catch{}
- const quality=pictureQuality(light?.5:.55,known);
+ // Each level of graphics remembers its own size.
+ const sizeKey='priekule.kvalitate'+(medium?'.videja':''),watch=medium?slowWatch():()=>{};
+ let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
+ const quality=pictureQuality(pick(.5,.62,.55),known);
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
@@ -141,7 +143,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  const ratio=Math.min(scale,light?1.5:1.65,Math.sqrt((light?900000:2350000)/(width*height)))*quality.value;
+  const ratio=Math.min(scale,pick(1.5,2,1.65),Math.sqrt(pick(900000,1200000,2350000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -185,9 +187,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{}){
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[]){
   const {x,z,dir,steer,speed,braking}=car;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
+  if(Math.abs(speed)>1)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
    resize();land.grass(quality.value>.75);
-   try{localStorage.setItem('priekule.kvalitate',quality.value.toFixed(2))}catch{}
+   try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;

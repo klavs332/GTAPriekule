@@ -3,7 +3,7 @@ import {town,closest,aabb} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
-import {light} from './device.js';
+import {pick} from './device.js';
 import {roadMeshes} from './road-quad.js';
 import {crossings} from './road-markings.js';
 
@@ -89,7 +89,7 @@ export const walks=outlines();
 // One repeating four-metre atlas. Kerb joints are a metre apart. The
 // footway uses staggered concrete pavers between two rows of end blocks.
 function paving(){
-  const c=document.createElement('canvas'),s=light?.5:1;
+  const c=document.createElement('canvas'),s=pick(.5,.75,1);
   c.width=1024*s;c.height=512*s;
   const g=c.getContext('2d');
   g.scale(s,s);
@@ -118,7 +118,7 @@ function paving(){
     g.fillRect(rand()*1024,rand()*512,.6+1.9*rand(),.6+1.9*rand());
   }
   const map=new T.CanvasTexture(c);
-  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=light?2:6;
+  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=pick(2,4,6);
   return map;
 }
 
@@ -201,5 +201,5 @@ export function sidewalks(scene){
       prev=row;
     }
   }
-  return roadMeshes(scene,cells,material,'Priekule · ietves',light?72:120);
+  return roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120));
 }
