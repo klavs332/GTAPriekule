@@ -3,6 +3,7 @@ import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
+import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,shelterTexture,shelterLight} from './circle-surface.js';
 import {shops as lots,isFuel} from './places.js';
 import {winter} from './season.js';
 import {light} from './device.js';
@@ -88,9 +89,11 @@ const SUMMER=`
 `;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
+ const detail=!!this.defines.AT_GATE;
+ if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader='uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction,grit,shelter;\n':'')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     vec3 paint=texture2D(map,vMapUv).rgb;
     float grass=smoothstep(.008,.045,paint.g-paint.r);
     float sand=smoothstep(.094,.119,paint.r-paint.g);
@@ -103,8 +106,10 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
+    ${detail?asphaltDetail:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
+ if(detail)shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+shelterLight);
 }
 function makeShade(){
  const stamp=document.createElement('canvas');
@@ -294,7 +299,7 @@ function surface(X,Z,high,stamp){
  if(junction&&!winter){
    // The approaches have short give-way markings, not a centre line
    // continuing into the circulating lane.
-   for(const [x0,z0,yaw,w] of [[-285,76.26,.553,3.79],[-299.2,88.43,Math.PI/2,3.65],[-313.4,67.39,-3.09,3.4],[-290.94,59.57,-1.61,4.35]]){
+   for(const [x0,z0,yaw,w] of arms){
      c.save();c.translate(x0,z0);c.rotate(yaw);
      c.fillStyle='#807f7b';c.fillRect(-4,-.199,10,.398);
      c.fillStyle='#e2e0d2df';
@@ -333,9 +338,14 @@ function surface(X,Z,high,stamp){
  }
  return tex;
 }
+let roadOverlay;
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
+ if(!winter&&onJunction(x,z,W)){
+   roadOverlay??={junction:{value:junctionTexture(town.roads)},grit:{value:aggregate()},shelter:{value:shelterTexture(town)}};
+   mat.defines.AT_GATE=1;
+ }
  const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.

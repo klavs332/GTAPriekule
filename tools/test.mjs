@@ -14,6 +14,7 @@ const bundle=await build({
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
     export {island,islandGarden} from './roundabout.js';
+    export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
@@ -26,6 +27,7 @@ const bundle=await build({
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
     export {garage,makeCar,bmwPaints} from './cars.js';
+    export {terrainShadow} from './car.js';
     export {winter} from './season.js';
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
@@ -43,7 +45,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
-  island,islandGarden,roadHeight,
+  island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,nearShop,lotAt,spot,lampsOf,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
@@ -323,6 +325,66 @@ test('Cobblestones follow the road mesh and the flower bed stays inside its kerb
       const gap=p[i+1]-ground(p[i],p[i+2]);
       assert.ok(r<island.apron&&gap>0&&gap<.05);
     }
+  }
+});
+test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',()=>{
+  const ground=roadHeight(),p=[],c=[],save={...car};
+  kerbStones({p,c});
+  assert.ok(p.length>0&&p.length%9===0&&p.length===c.length&&c.every(Number.isFinite));
+  assert.ok(onJunction(-480,0,160)&&onJunction(-320,0,160)&&!onJunction(0,0,160));
+  const grit=aggregate();
+  assert.ok(grit.generateMipmaps&&grit.image.data.length===grit.image.width*grit.image.height);
+  grit.dispose();
+  try{
+    spawn(places[0]);
+    const [x,z,yaw]=arms[0],cs=Math.cos(yaw),sn=Math.sin(yaw);
+    assert.ok(surface().r.name==='Vaiņodes iela'&&surface().type===0);
+    assert.ok((car.x-x)*sn-(car.z-z)*cs>1.3);
+    assert.ok(-Math.sin(car.dir)*cs+Math.cos(car.dir)*sn>.96);
+    for(let i=0;i<p.length;i+=3){
+      const gap=p[i+1]-ground(p[i],p[i+2]),dx=p[i]-car.x,dz=p[i+2]-car.z;
+      assert.ok(gap>=-.011&&gap<.13);
+      if(Math.abs(Math.sin(car.dir)*dx-Math.cos(car.dir)*dz)<2.5)
+        assert.ok(Math.abs(Math.cos(car.dir)*dx+Math.sin(car.dir)*dz)>1.05);
+    }
+  }finally{Object.assign(car,save)}
+});
+test('Park trees at the gate have finite branch normals and stay attached to their trunks',()=>{
+  updateTrees(island.x,island.z);
+  const grove=trunks.filter(o=>o.tree.type>=12);
+  assert.ok(grove.length>10&&new Set(grove.map(o=>o.tree.type)).size===3);
+  for(const tree of grove.map(o=>o.tree)){
+    assert.equal(tree.matrix.elements[12],tree.x);
+    assert.equal(tree.matrix.elements[14],tree.z);
+    assert.ok(tree.mesh&&tree.mesh.visible);
+  }
+  for(const m of new Set(grove.map(o=>o.tree.mesh))){
+    const g=m.geometry;
+    for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+    assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
+  }
+});
+test('Tyre contact shadows stay on the road across a slope, even with suspension roll',()=>{
+  const ground=roadHeight();
+  for(const [id,{group}] of fleet){
+    const body=group.clone(false);
+    const plane=group.children.find(o=>o.userData.contactShadow).clone();
+    plane.geometry=plane.geometry.clone();body.add(plane);
+    const moveShadow=terrainShadow(body,ground);
+    for(const [x,z,dir] of [[-280,77.5,-1.225],[-292,83,.92],[-311,74,2.4]]){
+      body.position.set(x,H(x,z)+.043,z);
+      body.rotation.set(.028,-dir,.025,'YXZ');
+      moveShadow();body.updateMatrixWorld(true);
+      const p=plane.geometry.attributes.position,version=p.version;
+      assert.ok(p.count>4);
+      for(let j=0;j<p.count;j++){
+        const q=body.position.clone().fromBufferAttribute(p,j).applyMatrix4(plane.matrixWorld);
+        const gap=q.y-ground(q.x,q.z);
+        assert.ok(gap>.004&&gap<.037,id+' gap '+gap);
+      }
+      moveShadow();assert.equal(p.version,version);
+    }
+    plane.geometry.dispose();
   }
 });
 test('Street View links and safe road starts for each comparison',()=>{
@@ -1098,6 +1160,12 @@ test('Street lamps light the road, and a felled one goes out',()=>{
   assert.equal(tendLamps(),false,'nothing to do by day');
   setHour(23);assert.equal(tendLamps(),true);assert.equal(tendLamps(),false);
   const lit=lampHeads.filter(l=>lampLight(l.x,l.z)>.5).length;assert.equal(lit,lampHeads.length);
+  const roundabout=lampHeads.filter(l=>Math.hypot(l.o.x-island.x,l.o.z-island.z)<26&&l.o.kind==='lamp');
+  assert.equal(roundabout.length,5);
+  for(const {o,x,z} of roundabout){
+    const q=closest(o.x,o.z,true);
+    assert.ok(q.d>q.s.r.w/2&&lampLight(x,z)>.5);
+  }
   const lone=lampHeads.reduce((best,l)=>{const d=Math.min(...lampHeads.map(o=>o===l?1e9:Math.hypot(o.x-l.x,o.z-l.z)));return d>best[0]?[d,l]:best},[0,null])[1];
   const before=lampLight(lone.x,lone.z);
   lone.o.down=true;assert.equal(tendLamps(),true);assert.ok(lampLight(lone.x,lone.z)<before*.3);

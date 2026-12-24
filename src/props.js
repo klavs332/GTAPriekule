@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
+import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
@@ -397,6 +398,46 @@ export function props(scene,town) {
       });
     }
   }
+  // The straight-road spacing skips the short links around the island.
+  // Use the slim curved heads seen on the footways at this junction. The
+  // lantern, pole and vertical banner are one breakable object.
+  for(const [x,z,dx,dz,flag] of [
+    [-277.58,72.63,-.61,.79,true],[-288.86,96.92,-.73,-.68,true],
+    [-306.54,87.33,.81,-.58,false],[-310.81,58.56,.5,.866,true],
+    [-296.8,53.42,-.95,.31,false]
+  ]){
+    if(!free(x,z,.35)||!reserve(x,z,2))continue;
+    const y=H(x,z),h=8.36,yaw=Math.atan2(dx,dz);
+    const at=(d,t)=>vec(x+d*dx,y+t,z+d*dz),end=at(1.69,h);
+    const steel=0x758087;
+    obstacle({kind:'lamp',x,z,radius:.1,height:h+.06,head:[end.x,end.y-.067,end.z]},vec(x,y,z),()=>{
+      beam(at(0,-.074),at(0,h-.68),.076,.076,steel,true);
+      beam(at(0,-.065),at(0,.39),.104,.104,0x596268,true);
+      for(let j=0;j<7;j++){
+        const corner=t=>at(.68*(1-Math.cos(t*pi/14)),h-.68+.68*Math.sin(t*pi/14));
+        beam(corner(j),corner(j+1),.043,.043,steel,true);
+      }
+      beam(at(.68,h),at(1.7,h),.043,.043,steel,true);
+      box(end.x,end.y,end.z,.26,.115,.61,dark,yaw);
+      box(end.x,end.y-.064,end.z,.212,.04,.55,white,yaw);
+      if(flag){
+        const across=yaw+.91,cs=Math.cos(across),sn=Math.sin(across);
+        for(const y0 of [3.38,5.48])box(x+.57*cs,y+y0,z-.57*sn,1.23,.035,.038,steel,across);
+        for(let i=0;i<5;i++){
+          const d=.598+(i-2)*.201;
+          box(x+d*cs,y+4.43,z-d*sn,.201,2.073,.028,i===2?0xf9f7ed:0x9e2f40,across);
+        }
+      }
+    },end.x-x,end.z-z);
+  }
+  // The incoming carriageway flares out here, leaving the automatic pair
+  // inside the clearance area. The post stands against the outside railing.
+  if(free(-282.67,70.78,.26)&&reserve(-282.67,70.78,1.7)){
+    signpost(-282.67,70.78,2.58,3.345,y=>{
+      sign(-282.67,y+2.91,70.78,.94,.87,-2.14,'yield');
+      sign(-282.67,y+2.07,70.78,.74,.74,-2.14,'round');
+    });
+  }
   for(const [x,z] of town.stops){
     if (!free(x,z,.1)||!reserve(x,z))continue;
     signpost(x,z,2.68,2.754,y=>sign(x,y+2.4,z,.586,.708,x<-350?1.95:0,'bus'));
@@ -502,6 +543,7 @@ export function props(scene,town) {
 
   const {x:cx,z:cz}=island;
   const garden=batch(cx,cz);
+  kerbStones(garden);
   garden.foliage=islandGarden(garden,box);
   for(const [x,z] of crossingSites){
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);

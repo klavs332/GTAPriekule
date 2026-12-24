@@ -420,7 +420,32 @@ export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9,model) {
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
   plane.rotation.x=-pi/2;plane.position.set(0,model?.012:.024,(front+rear)/2);
+  plane.userData.contactShadow=true;
   parent.add(plane);
+}
+
+// Only the player's shadow needs to follow each crease of the terrain
+// mesh. The showroom has a flat floor and distant cars keep one quad.
+export function terrainShadow(parent,ground){
+  const plane=parent.children.find(o=>o.userData.contactShadow);
+  const {width,height}=plane.geometry.parameters;
+  plane.geometry.dispose();
+  plane.geometry=new T.PlaneGeometry(width,height,8,16);
+  const pos=plane.geometry.attributes.position.setUsage(T.DynamicDrawUsage);
+  const matrix=new T.Matrix4(),point=new T.Vector3(),last=new T.Matrix4();
+  plane.position.y=0;
+  return ()=>{
+    parent.updateMatrix();
+    if(last.equals(parent.matrix))return;
+    last.copy(parent.matrix);
+    plane.updateMatrix();
+    matrix.multiplyMatrices(parent.matrix,plane.matrix);
+    for(let i=0;i<pos.count;i++){
+      point.set(pos.getX(i),pos.getY(i),0).applyMatrix4(matrix);
+      pos.setZ(i,(ground(point.x,point.z)+.018-point.y)/matrix.elements[9]);
+    }
+    pos.needsUpdate=true;
+  };
 }
 
 /** Metres, facing local -Z. Positive steering turns right. */

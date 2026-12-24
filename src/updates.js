@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.8',date:'24.12.2026.',title:'Gaisma un ēnas pie Zviedru vārtiem',changes:[
+  ['Iebraucot aplī',
+   'Vaiņodes ielā auto sāk braucienu labajā joslā līdzās bruģētai saliņai',
+   'Uz asfalta var saskatīt akmentiņus, riepu pēdas un padilušas baltās līnijas',
+   'Ap parkā augošajiem kokiem un gar ēku sienām ir dziļākas ēnas'],
+  ['Apgaismojums',
+   'Vasarā saule spīd no parka puses. Caur lapām starp zariem iespīd gaisma',
+   'Vakarā ceļu ap apli izgaismo piecas jaunas laternas']
+ ],tip:'pie Zviedru vārtiem spied V, lai blakus spēlei apskatītu Vaiņodes ielas panorāmu.'},
  {version:'1.7',date:'24.12.2026.',title:'Zviedru vārti un četri atjaunoti auto',changes:[
   ['Vaiņodes iela',
    'Pie Zviedru vārtiem redzams koka sargs, virs arkas ir ģerbonis un blakus ēkai ir kāpnes ar margām',
