@@ -10,7 +10,7 @@ const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chr
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
 const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){","function finish(report){fetch('/report',{method:'POST',body:report});");
 async function run(query){
-  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':'.work/smoke.html');
+  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
@@ -32,5 +32,5 @@ async function run(query){
   return report==='PASSED';
 }
 let ok=true;
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija'])ok=await run(q)&&ok;
+for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera'])ok=await run(q)&&ok;
 process.exit(ok?0:1);

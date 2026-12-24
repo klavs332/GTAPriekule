@@ -51,6 +51,28 @@ function test(){
      press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      finish('PASSED');return;
    }
+   if(mode==='karjera'){
+     // The page starts on Gatis' rolling road with some money, see below.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
+     const offer=(name)=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
+     run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
+     check(!el('fuel').hidden&&text('fuelText').endsWith(' l'),'fuel gauge');
+     press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');
+     for(let i=0;i<3&&!saved().cars.bmw.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
+     const tune=saved().cars.bmw.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
+     offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
+     run(130);const ps=Number(/\/ (\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-204*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
+     el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
+     press('KeyO');check(!el('career').hidden&&el('events').children.length===7&&!el('events').children[0].disabled&&el('events').children[1].disabled,'only the first boss is open');
+     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Eduards'&&text('introSay').length>9,'introduction');
+     el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
+     key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
+     check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
+     press('KeyO');el('events').children[4].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
+     el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
+     finish('PASSED');return;
+   }
    if(mode!=='test')return;
    check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
    press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');
@@ -124,3 +146,10 @@ let moved=0;
 const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-301,z:87'});
 if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);
+// The career page starts at Gatis', without the drive there.
+const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
+let waived=0;
+const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'+name+'=30'})
+ .replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','bmw');localStorage.setItem('priekule.karjera','{"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).join()}]');`);
+if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-karjera.html',career);
