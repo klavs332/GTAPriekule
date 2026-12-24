@@ -34,7 +34,8 @@ import {golf} from './spec-golf.js';
 export const specs={bmw,golf};
 export {town,H};
 export const streetLengths=streets.metres;
-town.lowPlants=lowPlants;
+// Nothing grows on the lots of the workshops.
+town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,1)&&!lotAt(u,v,1)&&!lotAt((x+u)/2,(z+v)/2,1))};
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
@@ -48,7 +49,7 @@ for(const [x,z,n,dx,dz,h] of [
 ]){
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
-town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds)};
+town.streetYards={...streetYards,shrubs:streetYards.shrubs.concat(parkBeds).filter(([x,z])=>!lotAt(x,z,1))};
 for(const shrub of streetYards.shrubs){
   if(shrub[0]===-212.75&&shrub[1]===-209.75)shrub.splice(0,4,-212.39,-215.54,1.04,1.04);
   if(shrub[0]===-213.25&&shrub[1]===-207.25)shrub[2]=1.16;
@@ -67,6 +68,13 @@ for(const b of town.buildings){
  [b.kind,b.address,b.shop]=addressData.records[b.i]||['yes','',''];
 }
 town.buildings.push(...annexes,medicalWing,...infill);
+{ // The turbo workshop takes the north end of the long shed by the track. Its south end stays.
+ const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
+ b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
+ b.x+=c*cut/2;b.z+=s*cut/2;b.l-=cut;
+}
+// The drive from the dirt road to the injector workshop beside Dambja iela 4.
+town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[8.5,3],[14,17],[26,24]]});
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
