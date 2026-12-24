@@ -649,7 +649,14 @@ export function props(scene,town) {
         geo.computeBoundingSphere();
         geo.boundingSphere.radius+=15;
       }
-      const mesh=new THREE.Mesh(geo,print?signs:material);
+      let finish=print?signs:material;
+      if(!print&&cell.covering){
+        const uv=new Float32Array(positions.length/3*2);
+        uv.set(cell.covering.uv);
+        geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+        finish=material.clone();finish.map=cell.covering.map;
+      }
+      const mesh=new THREE.Mesh(geo,finish);
       mesh.castShadow=mesh.receiveShadow=!print;
       group.add(mesh);
     }
