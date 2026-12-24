@@ -11,6 +11,8 @@ import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
 import {setupInstall} from './install.js';
 import {network,newRoom,roomCode} from './net.js';
+import {careerMode} from './career-mode.js';
+import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
 function clock(t){
@@ -82,6 +84,7 @@ async function run(){
    paused=name;release();simulation.reset();idleSince=0;
    $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
    $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
+   for(const id of ['career','intro','shop','results'])$(id).hidden=name!==id;
    $('hud').hidden=!!name;
    if(name==='compare')pair.open();
    if(name==='map'){
@@ -95,7 +98,7 @@ async function run(){
    race=running=false;next=0;$('clock').hidden=true;
  }
  function go(place,head,keep=false){
-   const lost=!keep&&errand.i>=0;
+   const lost=!keep&&errand.i>=0,quit=!keep&&mode.jumped();
    if(!keep)stopErrand();
    stopRace();endSlide(false);spawn(place,head);
    // A selected road can end inside a mapped building or at the playing boundary.
@@ -107,7 +110,7 @@ async function run(){
    const goal=addresses.get(place.name);
    if(errand.i<0)map.mark(goal);
    if(goal)notify(place.name+' · '+Math.round(Math.hypot(car.x-goal.x,car.z-goal.z))+' m līdz mājai',4000);
-   else if(place.name||lost)notify([place.name,lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
+   else if(place.name||lost||quit)notify([place.name,quit?'Sacīkste pārtraukta':lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
  }
  function start(){
    go(places[6]);race=true;running=false;next=1;lap=0;
@@ -116,6 +119,8 @@ async function run(){
  }
  function reset(){
    if(race)return start();
+   if(mode.testing)return mode.cancel();
+   if(mode.racing){if(paused)panel('');return mode.rescue()}
    go({x:car.x,z:car.z},car.dir,true);notify('Auto novietots uz ceļa');
  }
  // Errands. The rules are in missions.js, this part only shows them.
@@ -225,8 +230,10 @@ async function run(){
    $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
  }
  function chooseCar(id){
-   save('car',id);net.car(id);endSlide(false);world.setCar(id);showGarage();
-   panel('');notify(garage.find(g=>g.id===id).name);
+   if(mode.testing)mode.cancel();
+   const quit=id!==car.kind&&mode.quit();
+   save('car',id);net.car(id);endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
+   panel('');notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow){
@@ -243,6 +250,12 @@ async function run(){
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
+ // The career. Its rules are in career.js, races and workshops in career-mode.js.
+ const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+   quietGoal(){if(errand.i>=0)stopErrand()},
+   leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
+   place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
+ setHour(mode.life.state.hour);
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
@@ -394,11 +407,13 @@ async function run(){
    if(e.repeat)return;
    wake();sound.unlock();
    if(k==='KeyF')return fullscreen();
+   if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
    if(k==='KeyL')return toggleLobby();
     if(k==='KeyU')return toggleErrands();
+    if(k==='KeyO')return mode.toggle();
     if(k==='KeyI')return toggleUpdates();
    if(k==='KeyV')return togglePair();
    if(k==='KeyG')return actualPlace();
@@ -407,7 +422,9 @@ async function run(){
    if(k==='KeyR')return reset();
    if(k==='KeyB'&&(!paused||paused==='menu'))return rebuild();
    if(k==='KeyJ'&&(!paused||paused==='menu'))return zeroTrip();
+   if(k==='KeyE'&&paused==='shop')return panel('');
    if(paused)return;
+   if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
    if(k==='KeyH')return $('hud').classList.toggle('clean');
    keys.add(k);
@@ -424,6 +441,7 @@ async function run(){
    document.addEventListener(type,e=>{if(!(e.target instanceof Element&&e.target.closest('input,#roomName,a')))e.preventDefault()});
  // The phone keyboard can leave the page scrolled.
  document.addEventListener('focusout',()=>window.scrollTo(0,0));
+ const braked={forward:false,back:false,left:false,right:false,hand:true};
  const down=(a,b)=>keys.has(a)||keys.has(b);
  function frame(now){
    if(paused){requestAnimationFrame(frame);return}
@@ -436,7 +454,8 @@ async function run(){
    let s=surface(),hit=0;
    let material;
    const dt=simulation.tick(now,t=>{
-     const struck=drive(t,input,s.type);
+     let struck=mode.parked?0:drive(t,mode.held?braked:input,s.type);
+     struck=Math.max(struck,mode.step(t,struck));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);errandStep(t);advanceImpacts(t);
      const hits=takeHits();
@@ -446,14 +465,16 @@ async function run(){
    if(hit>1.4||material)sound.bump(Math.max(hit/18,material?.38:0),material);
    if(!keys.size&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
-   const others=net.others();
-   if(others.length||mood||errand.hold)idleSince=0;
-   errandPaint(dt);
+   const others=net.others().concat(mode.others());
+   if(others.length||mood||errand.hold||mode.testing)idleSince=0;
+   setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
+   if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
-   world.draw(dt,s.type,next,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5)});
-   map.radar(next,others);meters(s,sound);driftMeter();
+   const target=mode.gate||next;
+   world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5)},mode.smoke(others));
+   map.radar(target,others);meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
  }

@@ -125,6 +125,57 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #mission:not([hidden])~#drift{top:calc(var(--pad) + 146px)}
 #drift strong{font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
 #drift span{font-size:15px;font-weight:600}
+#wallet{position:absolute;left:var(--pad);top:calc(var(--pad) + 70px);display:flex;gap:10px;align-items:baseline;padding:5px 12px;border-radius:8px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#wallet b{color:var(--gold);font-size:17px}#wallet span{font-size:14px;color:#d4dde2}
+#race{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-variant-numeric:tabular-nums;white-space:nowrap}
+#racePlace{font:600 34px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+#race b{display:block;font:600 20px Bahnschrift,"Segoe UI",sans-serif}
+#race span{font-size:13px;color:#c3d3db}
+#race.wrong span{color:#ff9a86;font-weight:600}
+#raceOrder{list-style:none;margin:0;padding:0 0 0 14px;border-left:1px solid #ffffff2a;font-size:13px;line-height:1.45;color:#c3d3db}
+#raceOrder .me{color:#fff;font-weight:600}
+#count{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 clamp(80px,15vw,190px)/1 Bahnschrift,"Segoe UI",sans-serif;color:#fff;text-shadow:0 5px 40px #000a}
+#count.go{color:var(--gold)}
+#prompt{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:17px;background:var(--glass);box-shadow:inset 0 0 0 1px #24dcc9aa;border-radius:10px;white-space:nowrap}
+#prompt:hover{background:#17303cee}
+#prompt.far{pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff30}#prompt.far kbd{display:none}#prompt.far b{font-weight:500;color:#c3d3db}
+#fuel{position:absolute;bottom:-9%;display:flex;align-items:center;gap:7px;font-size:12px;font-variant-numeric:tabular-nums}
+#fuel svg{width:17px;height:17px}
+#fuel i{display:block;width:clamp(58px,6vw,96px);height:7px;border-radius:4px;background:#0b1722aa;box-shadow:0 0 0 1px #ffffff55;overflow:hidden}
+#fuel u{display:block;width:100%;height:100%;background:#f4f8f8;transform-origin:0 0}
+#fuel.low{color:#ff9a86}#fuel.low u{background:#ff785f}
+#dyno{position:absolute;right:var(--pad);top:calc(var(--pad) + 66px);width:min(46vw,540px);padding:16px 18px;border-radius:14px;background:#0f1e28f2;box-shadow:0 8px 40px #0107;pointer-events:auto}
+#dyno canvas,#introMap{display:block;width:100%;height:auto;border-radius:8px;background:#0b171f}
+.dynoHead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.dynoHead b{font:600 19px Bahnschrift,"Segoe UI",sans-serif}.dynoHead span{font-size:13px;color:#c3d3db}
+.dynoNow{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:13px;color:#c3d3db;font-variant-numeric:tabular-nums}
+.dynoNow b{display:block;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:#fff}
+.dynoNow i{display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 6px 3px 0;background:#e0962b}.dynoNow i.nm{background:#3a9ad9}
+#dynoSay{margin:12px 0 0;font-size:17px;min-height:1.4em;color:var(--gold)}
+#dyno .actions{margin-top:10px}
+#career,#intro,#shop,#results{width:min(92vw,560px)}
+#career h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
+#careerCar,#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
+#quitRace{width:100%;min-height:44px;margin-bottom:12px;font-weight:600}
+#events button,#shopList button{grid-template-columns:30px 1fr auto;align-items:center;width:100%;padding:9px 14px}
+#events svg,#shopList svg{grid-row:span 2}
+#events span,#shopList span{grid-column:2}
+#events em,#shopList em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
+#events .won svg{color:var(--gold)}
+#events button:disabled{opacity:.5;cursor:default;background:#ffffff08}
+#events button:disabled svg{color:inherit}
+blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--gold);font-size:18px;line-height:1.45}
+#intro dl,#shop dl,#results dl{display:grid;grid-template-columns:1fr auto;margin:14px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
+#intro dt,#intro dd,#shop dt,#shop dd,#results dt,#results dd{margin:0;padding:6px 0;border-top:1px solid #ffffff14}
+#intro dt,#shop dt,#results dt{color:#c3d3db}
+#intro dd,#shop dd,#results dd{text-align:right;font-weight:600}
+#shop dl{margin:0 0 16px}
+#offers button{grid-template-columns:1fr auto;align-items:center;width:100%}
+#offers span{grid-column:1}#offers em{grid-area:1/2/3/3;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+#offers button:disabled{opacity:.5;cursor:default}
+#resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
+#resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#c3d3db}
+#resultsOrder .me{color:#fff;font-weight:600}
 .head{display:flex;justify-content:space-between;margin-bottom:16px}
 .head button{background:#ffffff0d;align-self:center}
 h1{font:600 32px Bahnschrift,"Segoe UI",sans-serif;margin:3px 0 0}
@@ -183,7 +234,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #which{display:none}
  #subjects{font-size:14px}
 }
-@media(max-width:560px){#speaker,#compareButton{display:none}}
+@media(max-width:560px){#speaker,#compareButton,#missionButton{display:none}}
 @media(min-height:950px){.credits{bottom:11px}}
 @media(max-width:850px),(max-height:590px){
  :root{--pad:12px}
@@ -197,7 +248,13 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #speed{font-size:min(10vw,12vh)}
  #distance,.line{font-size:11px}
  #controls{font-size:11px;gap:10px;padding:8px}
- #clock,#mission{top:74px;font-size:12px}
+ #clock,#mission,#race{top:74px;font-size:12px}
+ #wallet{top:62px;padding:3px 9px}#wallet b{font-size:14px}#wallet span{font-size:12px}
+ #race{padding:6px 12px;gap:10px}#racePlace{font-size:24px}#race b{font-size:16px}
+ #raceOrder{display:none}
+ #dyno{top:60px;width:min(56vw,460px);padding:10px 12px}#dynoSay{font-size:14px;margin-top:6px}.dynoNow b{font-size:14px}
+ #fuel{font-size:10px;bottom:-11%}
+ blockquote{font-size:16px}
  #mission{padding:6px 12px}#mission b{font-size:14px}#mission strong{font-size:17px}
  #action{top:calc(74px + 62px);padding:8px 16px}#action svg{width:38px;height:38px}
  #clock strong{font-size:17px}
@@ -222,6 +279,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #speed{font-size:min(10vw,9vh)}
  #toast{bottom:40%}
 }
-@media(max-width:1060px){#clock,#mission{top:74px}}
+@media(max-width:1060px){#clock,#mission,#race{top:74px}}
+@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}}
 @media(max-width:380px){#street{max-width:22vw}}
 @media(pointer:coarse) and (max-height:590px){#toast{bottom:28%}}

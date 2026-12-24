@@ -21,6 +21,9 @@ import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
+import {exhaust} from './smoke.js';
+import {workshops} from './workshops.js';
+import {sky} from './night.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -42,6 +45,7 @@ function gates(scene){
  return target=>{
   group.visible=!!target;
   if(!target)return;
+  if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
   const [x,z]=points[target],i=route.indexOf(points[target]);
   const a=route[i-1],b=route[i+1]||route[1];
   group.position.set(x,H(x,z),z);
@@ -72,6 +76,7 @@ export async function makeWorld(canvas){
  const reflected=new T.WebGLRenderTarget(576,144);
  let auto,body;
  const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const smoke=exhaust(scene),trade=workshops(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;
@@ -116,7 +121,7 @@ export async function makeWorld(canvas){
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0}){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[]){
   const {x,z,dir,steer,speed,braking}=car;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(dt>0&&Math.abs(speed)>1){
@@ -164,6 +169,7 @@ export async function makeWorld(canvas){
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
+  trade.update(dt,x,z,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
   if(cockpit()){
     camera.fov=camera.aspect<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
@@ -224,5 +230,5 @@ export async function makeWorld(canvas){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;
  }
- return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
+ return {resize,reset,cycle,setCar,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,dyno:trade.setDyno,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
 }

@@ -1,0 +1,55 @@
+import {clamp} from './height.js';
+import {curve} from './dynamics.js';
+// What the workshops do to a car. A tune is {turbo,sprauslas,ecu}: two parts that
+// are fitted or not, and the percentage of the last remap. Every percentage is added
+// to the engine torque itself, so power, acceleration and the dyno all follow from it.
+export const parts={turbo:{gain:.07,price:900},sprauslas:{gain:.05,price:650}};
+export const remap={price:450,low:4,high:15};
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0});
+/** Added power as a share: .07 + .05 + the remap, .27 at the very most. */
+export const gain=t=>(t.turbo?parts.turbo.gain:0)+(t.sprauslas?parts.sprauslas.gain:0)+clamp(t.ecu||0,0,remap.high)/100;
+
+const made=new Map();
+/** The spec of this very car. The same tune gives the same object, so it can be compared. */
+export function tuned(spec,t,empty=false){
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty].join();
+ if(made.has(key))return made.get(key);
+ const E=spec.engine,all=gain(t),turbo=t.turbo?parts.turbo.gain:0;
+ // A larger turbo has little to give before it is awake; the rest works everywhere.
+ const at=rpm=>1+all-turbo*(1-clamp((rpm-1200)/900,.35,1));
+ const weak=empty?.26:1; // an empty tank: the last drops, enough to crawl to a pump
+ const result={...spec,engine:{...E,
+  torque:E.torque.map(([n,v])=>[n,v*at(n)*weak]),
+  boost:E.boost.map(([n,v])=>[n,v*(1+turbo+.6*(t.ecu||0)/100)*(empty?.5:1)]),
+  // Stronger plates, or the clutch would swallow the gain.
+  clutch:E.clutch*(1+all),pullAway:E.pullAway*(1+all*.5)}};
+ made.set(key,result);return result;
+}
+/** Strongest point of the torque curve: {kw,ps,rpm,nm,at}. */
+export function peak(spec){
+ const r={kw:0,ps:0,rpm:0,nm:0,at:0};
+ for(let n=1000;n<=spec.engine.limiter.cut;n+=10){
+  const nm=curve(spec.engine.torque,n),kw=nm*n/9549.3;
+  if(kw>r.kw)Object.assign(r,{kw,rpm:n});if(nm>r.nm)Object.assign(r,{nm,at:n});
+ }
+ r.ps=r.kw*1.35962;return r;
+}
+
+/** How black the exhaust gets, 0 to about 1: fuel without air, so spool and the limiter. */
+export function soot(e,spec,t){
+ if(!e||!spec)return 0;
+ const full=curve(spec.engine.boost,e.rpm),short=clamp(1-e.boost/Math.max(.05,full),0,1);
+ const rich=.24+(t.turbo?.10:0)+(t.sprauslas?.24:0)+(t.ecu||0)/15*.42;
+ const pull=Math.max(e.load,e.throttle*.8);
+ return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting?.55:0):0),0,1);
+}
+
+export const tanks={bmw:63,golf:55};
+// Town trips are short, so the engine drinks as if they were this many times longer.
+const STRETCH=9,LITRES=.256; // litres of diesel for a kilowatt hour
+/** Litres burnt in `dt` seconds. A keen remap injects more than the power alone explains. */
+export function burn(dt,e,spec,t){
+ if(!e)return 0;
+ const kw=Math.max(0,e.load)*curve(spec.engine.torque,e.rpm)*e.rpm/9549.3;
+ return (.7+kw*LITRES*(1+1.3*(t.ecu||0)/100))*STRETCH*dt/3600;
+}

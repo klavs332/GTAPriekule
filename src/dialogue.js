@@ -1,0 +1,54 @@
+// Everything the people of the career say. Players read this, so it is all Latvian.
+/** One line of the list, never the same one twice running. */
+export function pick(list,random=Math.random){
+ let i=Math.floor(random()*list.length);
+ if(list.length>1&&list[i]===pick.last)i=(i+1)%list.length;
+ return pick.last=list[i];
+}
+export const bosses={
+ eduards:{
+  intro:['Šitais? Šitais ir universālis, te ģimene brauc. Bet tevi es apdzīšu arī ar bērnu krēsliņu.',
+   'Brauksim ātri, man bagāžniekā saldējums kūst.'],
+  win:['Nu labi, labi. Man vienkārši bagāžnieks bija pilns ar kartupeļiem.','Tu uzvarēji, bet ledusskapi gan tu ar savējo nepārvedīsi.'],
+  lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
+ dubults:{
+  intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Es braucu pa priekšu, Ēriks brauc pa vidu, tu brauc mājās.'],
+  win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Es tev? Tu pats man!','Tomass: Vairs nekad nebraukšu ar Ēriku vienā komandā.'],
+  lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
+ klavs:{
+  intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Es arī gribu.','Labi, tu esi ātrs. Bet mans BMW smukāks.'],
+  lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
+ gatis:{
+  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, tagad tu esi Priekules karalis. Bet eļļu nomaini.'],
+  lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
+ nakts:{
+  intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],
+  win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],
+  lose:['Brauc gulēt, rīt skola.','Nākamreiz ieslēdz tālās, varbūt redzēsi mani.']}
+};
+export const gatis={
+ busy:['Šodien netieku, atbrauc vēlāk.','Man pašam golfs izjaukts.','Man tagad pusdienas. Kotletes atdziest.','Dators atjauninās. Trešo stundu.',
+  'Vads kaut kur pazudis, meklēju. Pabrauc riņķī.','Tikko rokas nomazgāju. Vēlāk.'],
+ still:['Es taču teicu, vēlāk!','Vēl neesmu ticis. Uzpīpē.','Golfs joprojām izjaukts.'],
+ hello:['Nu, ko darīsim ar šito?','Liec uz stenda, paskatīsimies, vai vispār velk.','Eļļu kad mainīji? Nesaki, negribu zināt.'],
+ moods:['Garīgais: slikts. Labāk nejokot.','Garīgais: tā, vidēji. Kafija bija vāja.','Garīgais: labs. Golfs no rīta aizgāja ar pirmo reizi.'],
+ worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
+ /** What he says to a remap of `n` per cent. */
+ remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',
+ /** Lines that fit a car with this much more power than it left the factory with. */
+ dyno:gain=>gain<.045?['Nu līdz manam golfam vēl tālu.','Vēl bišķi var uzgriezt.']
+  :gain<.125?['Vēl bišķi var uzgriezt.','Šitais jau iet lopā!','Nu līdz manam golfam vēl tālu.']
+  :gain<.195?['Šitais jau iet lopā!','Bļāviens, iet zvērā!','Vēl bišķi var uzgriezt.']
+  :['Bļāviens, iet zvērā!','Tev turbīna drīz aizies pa gaisu.','Kas tas par sprāgoni?','Šito es laikam pa daudz sačipoju.']
+};
+export const shops={
+ turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
+  sold:['Ielikts! Tagad svilpj tā, ka suņi rej līdz pat Kalētiem.'],have:['Tev jau stāv labākā, kas man bija. Otru klāt nelikšu.']},
+ sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
+  sold:['Gatavs! Ja dūmo melns, tad strādā.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
+ degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],
+  sold:['Paldies! Kvīti vajag? Es arī domāju, ka nevajag.'],have:['Bāka jau pilna. Kabatās neleju.'],
+  credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']}
+};

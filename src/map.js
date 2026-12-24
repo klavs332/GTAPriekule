@@ -35,7 +35,16 @@ export function cartography(go){
  const mini=$('mini'),big=$('full'),base=document.createElement('canvas');
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
- let goal=null;
+ let goal=null,course=null,pins=[];
+ const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a']};
+ /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
+ function shopPin(c,x,z,r,kind,turn=0){
+   const [letter,colour]=signs[kind];
+   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=colour;c.strokeStyle='#101e2a';c.lineWidth=r*.22;
+   c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
+   c.fillStyle='#10212d';c.font='bold '+Math.round(r*1.45)+'px Segoe UI';c.textAlign='center';c.fillText(letter,0,r*.52);c.restore();
+ }
+ const line=(c,scale)=>{if(course){stroke(c,course,'#0c1926',Math.max(9/scale,8));stroke(c,course,'#ff7a4d',Math.max(5/scale,5))}};
  function mark(b){
    goal=b||null;
    marked=-1;
@@ -53,11 +62,15 @@ export function cartography(go){
      mx=x;mz=z;
      const c=base.getContext('2d');c.fillStyle='#223641';c.fillRect(0,0,832,832);
      c.save();c.translate(416,416);c.scale(scale,scale);c.translate(-x,-z);
-     roads(c,x,z,230,230,scale,false);c.restore();
+     roads(c,x,z,230,230,scale,false);line(c,scale);c.restore();
    }
    const c=mini.getContext('2d');
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
+   for(const p of pins){
+    const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
+    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,13,p.type,dir);
+   }
    if(goal&&!next){
     const dx=(goal.x-x)*scale,dz=(goal.z-z)*scale;
     const k=Math.min(1,182/Math.hypot(dx,dz));
@@ -65,7 +78,7 @@ export function cartography(go){
     pin(c,dx*k,dz*k,10);
    }
    if(next){
-    const [u,v]=points[next],dx=(u-x)*scale,dz=(v-z)*scale;
+    const [u,v]=next.at||points[next],dx=(u-x)*scale,dz=(v-z)*scale;
     const k=Math.min(1,182/Math.hypot(dx,dz));
     c.beginPath();c.arc(dx*k,dz*k,13,0,Math.PI*2);c.fillStyle='#fff';c.fill();
     c.beginPath();c.arc(dx*k,dz*k,8,0,Math.PI*2);c.fillStyle='#c64222';c.fill();
@@ -89,7 +102,7 @@ export function cartography(go){
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
    c.fillStyle='#233843';c.fillRect(-1500,-2500,4000,3850);
-   roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);c.restore();
+   roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);c.restore();
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
@@ -107,6 +120,10 @@ export function cartography(go){
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
      c.fillStyle=amber;c.strokeStyle='#101e2a';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
+   }
+   for(const p of pins){
+     const u=(p.x-x)*scale,v=(p.z-z)*scale;shopPin(c,u,v,zoom<1.6?9:12,p.type);
+     if(zoom>1.5){c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';c.strokeText(p.name,u,v+26);c.fillText(p.name,u,v+26)}
    }
    if(goal){
      const u=(goal.x-x)*scale,v=(goal.z-z)*scale;
@@ -177,7 +194,16 @@ export function cartography(go){
    b.innerHTML='<span>'+(i+1)+'</span>'+p.name;
    b.onclick=()=>go(p);$('destinations').append(b);
  });
- return {radar,paint,mark,open(){
+ /** A small picture of a race course that fills the canvas. */
+ function sketch(canvas,p){
+   const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=aabb(p),scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
+   c.setTransform(1,0,0,1,0,0);c.fillStyle='#233843';c.fillRect(0,0,W,Z);
+   c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
+   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#0c1926',11/scale);stroke(c,p,'#ff7a4d',6/scale);c.restore();
+   const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
+   for(const [q,colour] of [[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#101e2a';c.lineWidth=3;c.stroke()}
+ }
+ return {radar,paint,mark,sketch,pins(list){pins=list;marked=-1},course(p){course=p;mx=Infinity;marked=-1},open(){
    x=500;z=-575;zoom=1;
    if(goal){ // both the car and the goal in view
      x=(goal.x+car.x)/2;z=(goal.z+car.z)/2;
