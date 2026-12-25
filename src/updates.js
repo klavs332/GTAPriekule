@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.73',date:'25.12.2026.',title:'Sakoptākas ielas: dzīvžogi, koki, ziemas laukumi, sākums no adreses',changes:[
+  ['Sakoptākas ielas un pagalmi',
+   'Dzīvžogs pie Aizputes ielas vairs neaizšķērso ietvi, tas aug blakus',
+   'Koki vairs neaug no bruģa vidus, stabi un zīmes nestāv mājās',
+   'Ziemā bruģētie laukumi ir ar piebrauktu sniegu, nevis brūni',
+   'Sākot no adreses, kamera vairs neskatās no jumta']
+ ],numbers:[['Koki uz bruģa','24','7'],['Adreses, kur kamera ir virs jumta vai koka','2','0']],
+ tip:'ziemā apskati laukumu pie bijušās stacijas.'},
  {version:'1.72',date:'25.12.2026.',title:'Liepājas ielas māju sētas pēc gaisa foto',changes:[
   ['Liepājas ielas sētas',
    'Daudzdzīvokļu māju pagalmi izlikti pēc gaisa foto: kur asfalts, kur grants, kur zāle',
