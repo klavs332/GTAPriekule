@@ -151,7 +151,7 @@ function kit() {
     const worn=color===ochre||color===faded||color===flaking;
     const finish=as>=0?as:worn?ultra?0:5:
       color===glass?4:color===clay||color===tiles?1:color===brick?2:
-      (wood===color||boards.includes(color)||color===0x72442c)?3:sheets.has(color)?6:0;
+      (wood===color||boards.includes(color)||color===0x72442c)?3:fine&&sheets.has(color)?6:0;
     const {wall,picture}=g.userData,shades=g.attributes.shade,centre=new T.Vector3(x,y,z).applyMatrix4(base);
     const fract=v=>v-Math.floor(v),number=fract(Math.sin(centre.x*12.99+centre.y*78.23+centre.z*37.72)*43758.55);
     const cylinder=g.type==='CylinderGeometry'?g.parameters:null;
@@ -255,6 +255,8 @@ function kit() {
    * the height of a segmental head, `round` a full half circle.
    */
   function cut(x,y,z,w,h,{deep=.15,rise=0,round=false}={}){
+    // Phones keep the flat walls with the windows on them.
+    if(!fine)return null;
     const middle=new T.Vector3(x,y+h/2,z).applyMatrix4(base),out=new T.Vector3(0,0,1).transformDirection(base);
     for(const q of walls){
       const inside=q.frame.clone().invert(),p=middle.clone().applyMatrix4(inside),n=out.clone().transformDirection(inside);
@@ -438,7 +440,7 @@ function kit() {
     g.setAttribute('position',new T.Float32BufferAttribute(
       [0,1,5,0,5,4,2,3,4,2,4,5,3,0,4,1,2,5].flatMap(i=>vertices[i]),3));
     const tiled=color===clay||color===tiles;
-    put(g,color,x,y,z,0,0,0,tiled?1:6);
+    put(g,color,x,y,z,0,0,0,tiled?1:fine?6:0);
     if(tiled||!fine)box(x,y+rise,z,w-hip*2+.06,.13,.19,color);
     else{
       put(new T.CylinderGeometry(.075,.075,w-hip*2+.06,8),color,x,y+rise-.01,z,pi/2,0,0,6);
@@ -736,7 +738,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
   // Wooden guard on the left-hand side, with a raised sword.
   local(-4.27,.684,0,()=>{
     // Carved from one trunk: soft rounded forms, the grain running up through them.
-    const oak=0x5a4130,darker=0x46311f,c=(...a)=>limb(...a,14,3),lump=(x,y,z,r,sx,sy,sz,color=oak)=>put(new T.IcosahedronGeometry(r,fine?3:1).scale(sx,sy,sz),color,x,y,z,0,0,0,3);
+    const oak=0x5a4130,darker=0x46311f,c=(from,to,r,color,end)=>limb(from,to,r,color,end,fine?14:7,3),lump=(x,y,z,r,sx,sy,sz,color=oak)=>put(new T.IcosahedronGeometry(r,fine?3:+(r>.12)).scale(sx,sy,sz),color,x,y,z,0,0,0,3);
     drum(0,.39,0,.47,.16,0x3a322b,.45,18);drum(0,.475,0,.40,.03,0x51463b,.39,18);
     for(const s of side){
       c([s*.13,.49,.02],[s*.135,.86,0],.095,darker,.112);          // boots
@@ -783,7 +785,7 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     if(!decorated)return;
     shape([[-.5,.36],[-.367,-.24],[.367,-.24],[.5,.36]],ashlar,0,4.098,z+.12,.23);
     // Carved head: brow, cheeks, nose and an open mouth, with locks of hair on both sides.
-    const carve=(x,y,out,r,sx,sy,sz,color=0xa89c8a)=>put(new T.IcosahedronGeometry(r,fine?3:1).scale(sx,sy,sz),color,x,y,z+out,0,0,0,0);
+    const carve=(x,y,out,r,sx,sy,sz,color=0xa89c8a)=>put(new T.IcosahedronGeometry(r,fine?3:+(r>.12)).scale(sx,sy,sz),color,x,y,z+out,0,0,0,0);
     carve(0,4.11,.36,.165,.92,1.14,.80);
     for(const s of side){
       for(let j=0;j<4;j++)carve(s*(.145+.018*Math.sin(j*2)),4.24-j*.082,.365,.058,1,.86,.9,0x8f8372);
