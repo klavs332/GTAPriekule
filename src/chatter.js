@@ -87,6 +87,17 @@ export const locals={
  ahead:['Tu aizmigi?','Pārāk tumšs tev, ja?'],
  behind:['Kas tas par raķeti?','Nākamreiz braukšu ar citu auto.']
 };
+/** Those who come from elsewhere for a drag. It lasts a quarter of a minute, so they share their lines. */
+const guests={
+ passed:['Hei, tā mēs nerunājām!','Kas tev tur iekšā?'],
+ passing:['Paskaties, kā to dara pie mums!','Čau, Priekule!'],
+ crash:['Tā bija mana josla!','Pa taisni, draugs, pa taisni!'],
+ side:['Deguns pie deguna!','Slēdz, slēdz, ko tu gaidi!'],
+ last:['Vēl mazliet!','Finišs! Gāzi grīdā!'],
+ ahead:['Tu vispār izbrauci?','Es tevi pagaidīšu finišā.'],
+ behind:['Pārnesums neiegāja!','Pagaidi, es vēl slēdzu!']
+};
+for(const name of ['Rihards','Lauma','Vilnis','Kristaps','Darjus'])lines[name]=guests;
 export const voice=name=>lines[String(name).trim().split(/\s+/)[0]]||locals;
 const QUIET=7,SHOWN=3.4;
 

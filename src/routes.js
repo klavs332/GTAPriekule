@@ -22,7 +22,12 @@ export const plans=[
  {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
  {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
- {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402}
+ {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
+ {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},
+ {id:'drags2',name:'Brīvības ielas taisne',about:'402 metri uz centra pusi',night:true,skip:60,via:[[-151,-1677],[637,-967]],length:402},
+ {id:'drags3',name:'Uzvaras ielas taisne',about:'402 metri no Lietuvas puses',skip:160,via:[[506,984],[-206,374]],length:402},
+ {id:'drags4',name:'Vaiņodes šoseja uz pilsētu',about:'402 metri Priekules virzienā',night:true,skip:40,via:[[2500,278],[1428,159]],length:402},
+ {id:'drags5',name:'Aizputes šoseja',about:'402 metri Priekules virzienā',skip:280,via:[[-152,-2500],[-167,-1681]],length:402}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
