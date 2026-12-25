@@ -40,21 +40,28 @@ const depthBlur=`
   vec2 ray=uvScreen-focus;
   float rim=smoothstep(.13,.50,length(uvScreen-.5))*smoothstep(.05,.26,length(ray));
   vec2 span=ray*rim;float wide=length(span*vec2(textureSize(frame,0)));
-  float z=metres(uvScreen),own=gone(z);
   if(wide*stretch<.6)discard;
-  float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-  vec4 sum=texture2D(frame,uvScreen);float weight=1.;
-  // Taps lie closer together near the middle, where every trail has its share.
-  for(int i=0;i<TAPS;i++){
-   float t=(float(i)+.5+jitter)/float(TAPS)*2.-1.,far=abs(t),s=sign(t)*far*sqrt(far)*stretch*.5;
-   vec2 at=uvScreen-span*s;
-   float d=metres(at),before=clamp((z-d)/(.06*z+.05)+.5,0.,1.),soft=1.5/max(wide,1.);
-   // In front of this point: seen here if its own trail comes this far. Behind it: if this point moves away that far.
-   float reach=mix(own,gone(d),before)*.5;
-   float w=clamp((reach-abs(s))/(soft+reach*.35)+.5,0.,1.)*sqrt(far);
-   sum+=texture2D(frame,at)*w;weight+=w;
+  // The distances are coarser than the picture. The nearest one round about keeps the rims of posts from staying sharp.
+  vec2 one=1./vec2(textureSize(distances,0));
+  float z=min(metres(uvScreen),min(min(metres(uvScreen+vec2(one.x,0.)),metres(uvScreen-vec2(one.x,0.))),min(metres(uvScreen+vec2(0.,one.y)),metres(uvScreen-vec2(0.,one.y)))));
+  float own=gone(z),range=own,jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  // How far does the longest trail reach that passes over this point?
+  for(int i=0;i<8;i++){
+   float s=((float(i)+jitter)*.125-.5)*stretch,far=gone(metres(uvScreen-span*s));
+   if(far>range&&far*.5>abs(s))range=far;
   }
-  gl_FragColor=sum/weight;
+  if(wide*range<.6)discard;
+  vec4 still=texture2D(frame,uvScreen),sum=vec4(0.);
+  float soft=.75/wide+range*.04;
+  for(int i=0;i<TAPS;i++){
+   float s=((float(i)+jitter)/float(TAPS)-.5)*range,far=abs(s);
+   vec2 at=uvScreen-span*s;float d=metres(at);
+   // A nearer thing shows here if its trail comes this far, what lies behind if this point itself moves away that far.
+   float before=clamp((z-d)/(.05*z+.05)-.4,0.,1.);
+   float seen=clamp((mix(own,gone(d),before)*.5-far)/soft+.5,0.,1.);
+   sum+=mix(still,texture2D(frame,at),seen);
+  }
+  gl_FragColor=sum/float(TAPS);
  }`;
 /** `post` draws the picture. When it has a buffer of its own, that is blurred instead of the canvas. */
 export function speedView(scene,post){

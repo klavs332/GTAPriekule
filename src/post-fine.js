@@ -2,7 +2,7 @@
 // shafts, soft leaf edges and a sharp last step. post.js calls it, every other level goes without.
 //
 // Extra work for each point of the screen, beside what the full level does as well:
-//   depth in 1/2, 1/4 and 1/8 size   0.33 reads       shade, half size   (36+13)/4 = 12 reads
+//   depth in 1/2, 1/4 and 1/8 size   1.3 reads        shade, half size   (36+13)/4 = 12 reads
 //   smoothing of it, half size       2*9/4 = 4.5      onto the town      6 reads
 //   glow, six sizes from 1/4 down    about 2.5        shafts, 1/4 size   (4+8+8)/16 = 1.3, only towards the sun
 //   last step                        6 to 8 reads
@@ -80,7 +80,15 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
  // --- contact shadows ---------------------------------------------------
  // Distances in metres at half size, then every second of them, twice. Far samples read the small ones.
  const flatten=shader({depth,lens:view},`uniform highp sampler2D depth;${common}
-  void main(){gl_FragColor=vec4(metres(texelFetch(depth,min(ivec2(gl_FragCoord.xy)*2,textureSize(depth,0)-1),0).r));}`);
+  float at(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),textureSize(depth,0)-1),0).r);}
+  void main(){
+   ivec2 p=ivec2(gl_FragCoord.xy)*2;float z=at(p);
+   // Hair-thin gaps between the parts of a trunk or a wall would become dark dashes. They are filled from both sides.
+   vec2 x=vec2(at(p-ivec2(2,0)),at(p+ivec2(2,0))),y=vec2(at(p-ivec2(0,2)),at(p+ivec2(0,2)));
+   if(z>max(y.x,y.y)*1.008&&abs(y.x-y.y)<.02*z)z=.5*(y.x+y.y);
+   else if(z>max(x.x,x.y)*1.008&&abs(x.x-x.y)<.02*z)z=.5*(x.x+x.y);
+   gl_FragColor=vec4(z);
+  }`);
  const halve=shader({image},`uniform highp sampler2D image;
   void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy)*2,0);}`);
  // For three slices through each point the highest things on both sides are found. What they leave open of
@@ -173,6 +181,8 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
    // The first bit is only the roughness of what is flat, more so far away.
    float open=min(1.,sum/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
    vec3 back=max(vec3(open),((open*(2.0404*own-.3324)+(-4.7951*own+.6417))*open+(2.7552*own+.6903))*open);
+   // Leaves and grass let some of it through.
+   lit=max(lit,min(1.,(c.g-max(c.r*.95,c.b))*12.)*.7);
    back=mix(vec3(1.),pow(back,vec3(POWER)),(1.-.55*lit)*(1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z)));
    if(min(back.r,min(back.g,back.b))>.996)discard;
    gl_FragColor=vec4(back,1.);
@@ -288,7 +298,7 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
  const away=new T.Vector3(),ahead=new T.Vector3();
  return {
   /** Its shade is multiplied onto the town with this. */
-  multiply,finish,debug:{glow,shafts,heart},
+  multiply,finish,
   /** Compile them for this one: programs differ between the screen and textures. */
   get sample(){return half[0]},
   materials:[flatten,halve,look,smooth,bright,spread,widen,gaps,draw],
@@ -324,7 +334,7 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
    sun.value.set(away.x,away.y,away.z,up);
    const deep=Math.max(.05,-away.z);
    heart.value.set(.5+.5*away.x/deep/view.value.z,.5+.5*away.y/deep/view.value.w,0,0);
-   heart.value.z=.42*up*T.MathUtils.smoothstep(facing,.30,.88);
+   heart.value.z=.8*up*T.MathUtils.smoothstep(facing,.30,.88);
    const low=Math.min(1,sky.sunset);
    tint.value.setRGB(1,.94-.30*low,.82-.50*low);
    return heart.value.z>.002;
