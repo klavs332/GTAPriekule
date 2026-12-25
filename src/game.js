@@ -38,6 +38,7 @@ import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode} from './story-mode.js';
 import {ACTS} from './story.js';
+import {tourMode} from './tour-mode.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {setHour,sky} from './night.js';
@@ -318,6 +319,7 @@ async function run(){
    adjust(name==='settings'&&$('seat').open);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
+   if(name==='menu')guide.menu();
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
@@ -541,7 +543,14 @@ async function run(){
  const story=storyMode({mode,world,map,sound,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
-   chosen(id){save('car',id);net.car(id);showGarage()}});
+   chosen(id){save('car',id);net.car(id);showGarage()},
+   tip:id=>guide.tip(id),ended:()=>guide.first()});
+ // Marta, who shows a new player round. She is silent while anything else goes on.
+ let views=0;
+ const guide=tourMode({map,sound,read,save,notify,metres,story:()=>story,labels:()=>labels(pad.id),lead:id=>mode.lead(id),
+   open:name=>name==='career'?mode.toggle():panel(name),
+   now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
+    busy:loading||story.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
  setHour(mode.life.state.hour);
  // The saved games. Opening the game once with #testi adds starts further on in the career.
  if(params.has('testi'))save('testi','ja');
@@ -672,7 +681,7 @@ async function run(){
  }
  $('compareButton').onclick=$('mapCompare').onclick=togglePair;
  $('mapCurrent').onclick=actualPlace;
- function camera(){if(!story.held)notify(world.cycle())}
+ function camera(){if(!story.held){views++;notify(world.cycle())}}
  function fullscreen(){
    const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
    action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
@@ -745,6 +754,7 @@ async function run(){
    }
    if(k==='KeyE'&&paused==='shop')return panel('');
    if(paused)return;
+   if((k==='Enter'||k==='NumpadEnter')&&guide.enter())return e.preventDefault();
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
    if((box.manual||mode.drag)&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
@@ -768,7 +778,7 @@ async function run(){
  const braked={forward:false,back:false,left:false,right:false,hand:true};
  const down=(a,b)=>keys.has(a)||keys.has(b);
  function frame(now){
-   readPad(now);
+   readPad(now);guide.step(now);
    if(paused||away||!rig.on)letGo();
    if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}fps?.rest();requestAnimationFrame(frame);return}
    screen.rest();
@@ -874,10 +884,12 @@ async function run(){
  if(!story.active&&mode.life.waiting.length)tell('Garāžas tagad ir četras. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', ko pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
  newsPending=hasNews(read,save);
+ // The guide goes on after a reload, but not in a room or where a link has led to.
+ if(!story.active&&!invited&&location.hash.length<=1)guide.resume();
  if(invited&&net.available){
    if(read('name'))enter(invited);else panel('lobby');
  }else if(newsPending)panel('updates');
- else if(!story.active&&installable&&read('ekrans')===null){
+ else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
    setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
  }
  watchRelease(()=>{

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {updates} from '../src/updates.js';
+import {steps} from '../src/tour.js';
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
@@ -115,6 +116,26 @@ function test(){
      until(()=>!el('talk').hidden,90,'the Golf 3');hear();run(3);check(el('talk').hidden&&el('mission').hidden&&saved().story===2&&localStorage.getItem('priekule.car')==='golf3','the own car');
      garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3','only the Golf 3 '+open);press('KeyK');
      key('KeyW');run(60);release('KeyW');check(Number(text('speed'))>5,'it drives');
+     // Marta shows him round: every step in its order, by doing what she asks. Her lines are waited for in longer frames.
+     const step=()=>document.body.dataset.step,guide=()=>localStorage.getItem('priekule.pamaciba'),told=[],shown=id=>getComputedStyle(el(id)).display!=='none';
+     const look=()=>{captured(t+=100);if(step()&&told.at(-1)!==step())told.push(step())},reach=id=>{for(let i=0;i<500&&step()!==id;i++)look();check(step()===id&&!el('tour').hidden,'the guide comes to '+id+': '+step()+' '+text('tourText'))};
+     check(!el('tour').hidden&&step()==='hello'&&text('tourCount')==='1 / ${steps.length}'&&guide()==='0','the guide begins with the own car '+step()+guide());
+     press('KeyR');reach('gas');check(el('speed').classList.contains('lit')&&text('tourKeys').includes('Gāze W'),'what to press '+text('tourKeys'));press('KeyH');check(!shown('tour'),'hidden with the rest');press('KeyH');check(shown('tour'),'and back');
+     key('KeyW');reach('brake');release('KeyW');key('KeyS');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('KeyS');reach('camera');press('KeyC');reach('map');
+     press('Escape');look();check(el('tour').hidden&&text('goTourText')==='Beigt pamācību','silent behind the pause menu');press('Escape');reach('map');
+     press('KeyM');reach('garages');check(el('rings').textContent==='Garāžas','the garages are ringed');reach('turbo');check(el('rings').children.length===2,'two places');reach('mapEnd');check(!el('rings').children.length&&el('map').querySelector('[data-close]').classList.contains('lit'),'the way out of the map');
+     press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
+     reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
+     // The street of the workshop, whose ring is wider here. The dot must be there again after the jump.
+     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
+     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('missions');check(el('missionButton').classList.contains('lit'),'the missions');reach('cars');reach('end');
+     for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
+     check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
+     // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
+     press('Escape');check(text('goTourText')==='Pamācība ar Martu'&&el('menu').scrollHeight===el('menu').clientHeight,'the pause menu does not scroll '+[el('menu').scrollHeight,el('menu').clientHeight,innerHeight]);el('goTour').click();reach('hello');
+     for(const id of ['gas','brake','camera','map']){press('Enter');look();check(step()===id,'on to '+id+' '+step())}
+     el('tourNext').click();look();check(!el('map').hidden&&step()==='garages'&&guide()==='5','opens the map');press('KeyM');look();check(step()==='career'&&guide()==='12','the rest of the map is skipped '+step()+guide());
+     el('tourSkip').click();look();check(el('tour').hidden&&guide()==='ja','the guide is over for good');
      finish('PASSED');return;
    }
    if(mode==='karjera'){
@@ -307,7 +328,7 @@ function test(){
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
-     hit('down','down','down','down','left');check(aim()===el('goSettings'),'settings with the pad');
+     hit('down','down','down','down');for(let i=0;i<3&&aim()!==el('goSettings');i++)hit('left');check(aim()===el('goSettings'),'settings with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
      hit('b','down');check(aim()===el('goGarage'),'back to the pause menu and down');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='t5','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='t5'&&el('stalls').dataset.car==='t5','to the next car and back');
@@ -521,7 +542,10 @@ function checkBlur(){
    check(window.undrawn||edge>2000,'moving scenery, changed values '+edge);
    check(middle===0,'sharp center, changed values '+middle);
 }
-function finish(report){document.body.textContent='REPORT '+report+' ENDREPORT';document.title='done'}
+function finish(report){
+ // The guide belongs to a new game: it never begins by itself for those who have played before.
+ if(report==='PASSED'&&opened!=='#sakums'&&(localStorage.getItem('priekule.pamaciba')!==null||!el('tour').hidden))report='test failed: the guide began by itself';
+ document.body.textContent='REPORT '+report+' ENDREPORT';document.title='done'}
 setTimeout(test,120);
 </script>`;
 fs.mkdirSync('.work',{recursive:true});
@@ -529,8 +553,9 @@ const page=html.replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 // The story: the race begins just before the ditch, and the shop waits where the van stands.
 let shorter=0;const count=(s,by)=>{shorter++;return by};
-const told=page.replace(/id:"sakums",name:"[^"]*"/,s=>count(s,s+',skip:1130')).replace(/x:-181\.4,z:-797/,s=>count(s,'x:-280.4,z:79'));
-if(shorter!==2)throw Error('Story data changed: update tools/smoke.mjs');
+const told=page.replace(/id:"sakums",name:"[^"]*"/,s=>count(s,s+',skip:1130')).replace(/x:-181\.4,z:-797/,s=>count(s,'x:-280.4,z:79'))
+ .replace(/(id:"turbo"[^}]*?x:377\.1,z:\.7,r:)6\.5,/,(s,a)=>count(s,a+'18,')); // the guide ends at the workshop: near enough from the street
+if(shorter!==3)throw Error('Story data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-sakums.html',told);
 let moved=0;
 const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-294,z:82'}).replace(/x:97\.6,z:-612\.2/,()=>{moved++;return 'x:-309,z:-827'}); // the shop is just along the yard

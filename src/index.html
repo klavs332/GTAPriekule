@@ -48,6 +48,7 @@
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
  <symbol id="news-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+ <symbol id="talk-icon" viewBox="0 0 24 24"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8m-8 3h5"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
@@ -118,6 +119,12 @@
  </div>
  <div id="touch"><button data-key="ArrowLeft">‹</button><button data-key="ArrowRight">›</button><span></span><button data-key="Space" class="hand" aria-label="Rokasbremze">P</button><button data-key="ArrowDown">↓</button><button data-key="ArrowUp">↑</button></div>
 </main>
+<div id="tour" hidden role="region" aria-label="Pamācība">
+ <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
+ <p id="tourText" role="status"></p>
+ <div id="tourKeys"></div>
+ <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd></button></div>
+</div>
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
@@ -141,6 +148,7 @@
     <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd>I</kbd></button>
     <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
     <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
+    <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
    </div>
  </div>
  <div id="saves" hidden class="card">
@@ -370,7 +378,7 @@
  </div>
  <div id="map" class="card" hidden>
   <div class="head"><div><div class="city">Priekule</div><h1>Karte</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-  <div class="layout"><div id="plan"><canvas id="full"></canvas><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
+  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
   <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu.</p>
    <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
    <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>

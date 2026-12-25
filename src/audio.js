@@ -435,15 +435,15 @@ export class Sound {
     }
   }
 
-  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */
-  say(bytes) {
+  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. `always` is heard with a panel open too. */
+  say(bytes, always = false) {
     this.speech?.stop();
     this.speech = null;
     const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
     if (!bytes || !ctx) return;
     ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
       if (turn !== this.turn) return; // the next one has begun already
-      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, this.bus);
+      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.ui : this.bus);
       gain.gain.value = 1.5;
       src.buffer = buffer;
       src.connect(gain);
