@@ -67,7 +67,7 @@ export function describe({car=own,view=null,target=null,note='',version='',hour,
  const building=({b,index,d})=>'- b.i '+b.i+' (town.buildings['+index+']), '+(label(b)||'bez adreses')+', '+(d?n(d,1)+' m':'punkts ir ēkas kontūrā')+', centrs '+at(b.x,b.z)+', '+n(b.l,1)+' x '+n(b.w,1)+' m';
  const things=around(x,z);
  const text=[
-  'Priekule pie stūres: vieta, kas jāizlabo',
+  'NFS Priekule: vieta, kas jāizlabo',
   'Piezīme: '+(String(note??'').trim()||'nav'),
   'Vieta: '+title,
   'Koordinātas ir metros: x uz austrumiem, z uz dienvidiem, y uz augšu. Virziens radiānos: 0 ir ziemeļi (-z), pi/2 ir austrumi (+x).',
