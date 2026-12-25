@@ -38,12 +38,12 @@ test('Bosses open one after another, each wants races and an escape first, and o
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
 test('It starts with the T5 and every boss gives his own car',()=>{
- const c=career();assert.deepEqual(c.cars,['t5']);assert.ok(c.has('t5')&&!c.has('bmw')&&!c.has('classic')&&keeper('t5')===undefined);
+ const c=career();assert.deepEqual(c.cars,['t5','bora']);assert.ok(c.has('bora')&&keeper('bora')===undefined);assert.ok(c.has('t5')&&!c.has('bmw')&&!c.has('classic')&&keeper('t5')===undefined);
  for(const e of ladder){
   const mine=rivals(e.id).map(r=>r.kind);assert.ok(mine.includes(e.wins),e.id+' drives what he loses');assert.equal(keeper(e.wins),e);
   prove(c);assert.ok(!c.has(e.wins));beat(c,e.id);assert.ok(c.has(e.wins));
  }
- assert.deepEqual(c.cars,['t5','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
+ assert.deepEqual(c.cars,['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
  const g=c.car('golf');assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'the Golf comes as Gatis drove it');
 });
 test('Two closed prizes: one holds money, the other a part that fits, and only one is given',()=>{
@@ -77,10 +77,11 @@ test('Every boss has two races: a BMW drifts, the others run a drag, and the ord
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
   const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});
+  cars.splice(1,0,'bora');
   assert.deepEqual(c.cars,cars);assert.deepEqual(carsIn(saved),cars);assert.ok(c.state.money===777&&c.car('bmw').turbo&&c.car('bmw').ecu===9);
   assert.equal(c.car('golf').ecu,beaten===4?15:4);c.store();assert.deepEqual(career({saved:text}).cars,cars,'only moved once');assert.deepEqual(carsIn(text),cars);
  }
- for(const bad of [null,'','x','[]','{"beaten":-1}'])assert.deepEqual(carsIn(bad),['t5']);
+ for(const bad of [null,'','x','[]','{"beaten":-1}'])assert.deepEqual(carsIn(bad),['t5','bora']);
 });
 test('Parts go only where they fit, and petrol is not diesel',()=>{
  const c=rich();for(const id of Object.keys(tanks))for(const part of ['turbo','sprauslas'])assert.equal(c.buy(id,part),id==='cls500'?'none':'ok',id+part);

@@ -12,9 +12,11 @@ import {bmwDetails,bmwPlate,shapeFront} from './bmw-details.js';
 import {fitGolfHatch} from './golf-hatch.js';
 import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
+import bora from '../data/cars/bora.bin';
+import boraVisibility from '../data/cars/bora.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility}},open=new Map(),pi=Math.PI;
+const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -85,6 +87,12 @@ export function golfPanels(options){
  const d=read('golf');
  panels(d,options);
  return d;
+}
+/** The Bora with one wheel rim, which its own file puts on all four hubs. */
+export function boraPanels(options){
+ const d=read('bora');
+ panels(d,options);
+ return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
 }
 
 /** The outside and the wheels. The caller adds seats, dashboard and shadow. */
