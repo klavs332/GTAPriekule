@@ -345,6 +345,14 @@ test('Four driven wheels thrown sideways by the handbrake: the revs come back at
   t.diagnostic(name+' '+kmh+' km/h: low for '+worst/100+' s');assert.ok(worst<70,name+' '+kmh+' '+worst);
  }
 });
+test('A quattro caught by steering against the slide does not swing far over to the other side',t=>{
+ for(const id of ['s4','tt'])for(const kmh of [50,70,90,110]){
+  const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<kmh)move(car,.01,keys,0,0,specs[id]);
+  for(let i=0;i<150;i++)move(car,.01,{...keys,right:true},0,0,specs[id]);let caught=null,over=0;
+  for(let i=0;i<400;i++){const s=-car.slip*57.3;if(caught===null&&s<2)caught=i;move(car,.01,{...keys,left:caught===null||i<caught+15},0,0,specs[id]);over=Math.max(over,car.slip*57.3)}
+  t.diagnostic(id+' '+kmh+' km/h: '+over.toFixed(0)+' degrees to the other side');assert.ok(over<24&&Math.abs(car.slip)<.09,id+' '+kmh+' '+over.toFixed(0));
+ }
+});
 test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, until it is locked at 50 to 50',t=>{
  let text=null;const c=rich({save:s=>text=s}),{price}=parts.blokets;
  assert.equal(c.buy('golf','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');

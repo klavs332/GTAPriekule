@@ -192,7 +192,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
  // The same once the handbrake has thrown a front-driven car round.
  const care=play?!(play.power&&c.braking)&&play:p.alert&&swing;
- const going=slipping+(burn?burn.feel*sings*clamp(p.ay/Math.max(4,speed)-r,-1,1)*clamp((Math.abs(slipping)-angle)/.2,0,1):0)+(care&&speed>4&&u>0?care.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
+ const going=slipping+(burn?burn.feel*sings*clamp(p.ay/Math.max(4,speed)-r,-1,1)*clamp((Math.abs(slipping)-angle)/.2,0,1):0)+(care&&speed>4&&u>0?(care.feel+(spins?(spins.care-care.feel)*p.ring:0))*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
  const beyond=Math.sign(slipping)*Math.max(0,going*Math.sign(slipping)-.055);
  const caught=clamp(beyond*(turn?spec.steering.castorHeld+(care?care.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // Past that angle he unwinds the wheel and meets the tail before it comes round.
