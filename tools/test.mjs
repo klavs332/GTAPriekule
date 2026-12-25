@@ -979,7 +979,7 @@ test('The facelift has independent paint, baked shading and working lamps on bot
 test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor only for the driver',()=>{
   for(const [id,model] of fleet){
     const e46=id==='bmw'||id==='e46t';
-    assert.equal(!!model.monitor,e46,id);
+    assert.equal(!!model.monitor,e46||id==='s4',id);
     if(!e46)continue;
     const dash=model.group.getObjectByName('E46'),part=name=>dash.getObjectByName('E46 '+name);
     const {screen,toggle}=model.monitor,texture=screen.material.map;
@@ -1020,6 +1020,22 @@ test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor onl
     assert.ok(!dash.visible);
   }
   for(const [,model] of remote)assert.ok(!model.monitor);
+});
+test('Audi S4 has its own cabin: a map nothing covers, needles to its own limits and a wheel that turns',()=>{
+  const model=fleet.find(([id])=>id==='s4')[1],dash=model.group.getObjectByName('S4'),part=name=>dash.getObjectByName('S4 '+name),{screen,toggle}=model.monitor;
+  const state={engine:{gear:5,manual:true,rpm:4000},speed:20,fuelFraction:.5,km:1.2,dir:0},radar={width:424};
+  model.update(.05,state.speed,.13,false,true,0,.1,state.engine.rpm);model.instruments(.2,state,{hour:12.5,night:0},radar);
+  assert.ok(dash.visible&&Math.abs(part('wheel').rotation.z+.13*4.4)<1e-9);
+  assert.ok(Math.abs(part('rpm').rotation.z)<1e-9&&Math.abs(part('speed').rotation.z-(2.34-4.68*72/280))<1e-6);
+  const camera=new PerspectiveCamera(66,16/9,.05,705),ray=new Raycaster();model.group.updateMatrixWorld(true);
+  camera.position.copy(model.cockpit).applyMatrix4(model.chassis.matrixWorld);camera.quaternion.setFromRotationMatrix(model.chassis.matrixWorld);
+  camera.rotateX(-model.tilt);camera.updateMatrixWorld();screen.geometry.computeBoundingBox();const box=screen.geometry.boundingBox,size=box.getSize(model.cockpit.clone());
+  for(const x of [-.45,0,.45])for(const y of [-.45,0,.45]){
+    const target=box.getCenter(size.clone());target.x+=x*size.x;target.y+=y*size.y;target.applyMatrix4(screen.matrixWorld).project(camera);
+    assert.ok(Math.abs(target.x)<1&&Math.abs(target.y)<1);ray.setFromCamera(target,camera);assert.ok(ray.intersectObject(dash)[0]?.object===screen,'the map is covered');
+  }
+  toggle();model.instruments(.2,{...state,fuelFraction:.1},{hour:23,night:1},radar);assert.ok(part('fuel').rotation.z>0);
+  toggle();model.update(0,0,0,false,false);assert.ok(!dash.visible);
 });
 test('BMW wheel sizes, brake clearances and movement agree on both detail levels',()=>{
   const phone=makeCar('bmw',{phone:true});
