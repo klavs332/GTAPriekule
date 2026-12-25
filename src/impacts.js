@@ -19,10 +19,10 @@ export const obstacles=[];
  *  `stir()`, whether a car moved the rubble, and `pose()`, which puts it back. */
 export const tower={kind:'tower',down:false};
 export const FELLS=8; // m/s square into its wall, some 30 km/h
-export function topple(x,z,dx,dz,speed){
+export function topple(x,z,dx,dz,speed,by){
  if(tower.down||speed<FELLS)return false;
  tower.down=true;damaged.add(tower);moving.add(tower);tower.start?.(x,z,dx,dz,speed);
- report({kind:'tower',x,z,dx,dz,speed});return true;
+ report({kind:'tower',x,z,dx,dz,speed,by});return true;
 }
 export function addObstacle(o){
  if(!materials[o.kind])throw new Error('Unknown object '+o.kind);
@@ -55,7 +55,7 @@ export function breakSpeed(o){
  // A mature trunk absorbs considerably more energy than a sapling.
  return o.kind==='tree'?clamp(2.15+.365*o.height,3.4,15.2):materials[o.kind][0];
 }
-function release(o,dx,dz,speed,x,z){
+function release(o,dx,dz,speed,x,z,by){
  const tree=o.kind==='tree',size=Math.max(.6,o.height);
  o.down=true;o.dx=dx;o.dz=dz;o.angle=0;o.time=0;o.bounced=false;
  o.omega=clamp(speed/(size*.83),.35,7.3);
@@ -69,7 +69,7 @@ function release(o,dx,dz,speed,x,z){
  const hill=Math.atan2(H(px+dx*size,pz+dz*size)-H(px,pz),size);
  o.limit=clamp(Math.PI/2-hill-(tree?.105:.045),1.08,1.79);
  damaged.add(o);moving.add(o);
- if(events.length<40)events.push({kind:o.kind,x,z,dx,dz,speed});
+ if(events.length<40)events.push({kind:o.kind,x,z,dx,dz,speed,by}); // `by` is the car that did it
 }
 /** Which side of the car a post touches, as a direction out of the car. The bumper and the sides are flat, only the corners round. */
 function face(rx,rz,ux,uz,offsets,radius){
@@ -110,7 +110,7 @@ export function strike(car,x,z){
      const [vx,vz]=world(car),total=Math.max(.0001,Math.hypot(vx,vz));
      let fx=.68*vx/total+.32*ax,fz=.68*vz/total+.32*az;
      const norm=Math.max(.0001,Math.hypot(fx,fz));fx/=norm;fz/=norm;
-     release(o,fx,fz,normal,px,pz);
+     release(o,fx,fz,normal,px,pz,car);
      const retained=o.kind==='tree'?clamp(.92-o.height*.019,.33,.85):materials[o.kind][1];
      against(car,rx,rz,-ax,-az,{twist,soft,rub:.15,left:n=>Math.sqrt(Math.max(0,n*n-threshold*threshold))*retained});
      peak=Math.max(peak,Math.max(1.7,(v-Math.abs(car.speed))*1.18+normal*.26));

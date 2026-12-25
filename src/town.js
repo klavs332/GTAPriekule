@@ -642,7 +642,7 @@ function advance(c,dt,turn,abs,sign){
    for(const w of faces){
     const blow=against(c,w.x-x,w.z-z,w.nx,w.nz);hit=Math.max(hit,blow);
     if(c.blows&&blow>2.5)report({kind:'wall',x:w.x,z:w.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});
-    if(w.tower&&c.blows)topple(w.x,w.z,Math.sin(way),-Math.cos(way),blow);
+    if(w.tower&&c.blows)topple(w.x,w.z,Math.sin(way),-Math.cos(way),blow,c);
     u+=w.nx*(w.depth+.004);v+=w.nz*(w.depth+.004);
    }
    // Out of the wall if there is room, otherwise it stays where it was. That place is always free.

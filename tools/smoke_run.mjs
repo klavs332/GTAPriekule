@@ -19,7 +19,7 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
 // The textures painted on 2D canvases would also go through the emulated card, and loading waited 20 s for them.
 const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
 async function run(query){
-  const page=load(query.endsWith('#riepas')?'.work/smoke-riepas.html':query.endsWith('#garazas')?'.work/smoke-garazas.html':query.endsWith('#sakums')?'.work/smoke-sakums.html':query.endsWith('#krasotava')?'.work/smoke-krasotava.html':query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  const page=load(query.endsWith('#bonusi')?'.work/smoke-bonusi.html':query.endsWith('#riepas')?'.work/smoke-riepas.html':query.endsWith('#garazas')?'.work/smoke-garazas.html':query.endsWith('#sakums')?'.work/smoke-sakums.html':query.endsWith('#krasotava')?'.work/smoke-krasotava.html':query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   // One page runs whole, as from a disk. The others come in parts, as from the game server.
   const apart=query==='#test'?null:split(Buffer.from(page));
   if(!apart&&query!=='#test')throw Error('The page does not come apart: see split in server/server.mjs');
@@ -48,8 +48,9 @@ let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
 // The garages go along with the straight pipe, both by the turbo workshop, and the tyres with the compressor.
-const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
+// The multipliers go along with the career.
+const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas','#karjera':'#bonusi'},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
 if(atOnce&&!/^--reize=[1-9]$/.test(atOnce)){console.error('Lietošana: node tools/smoke_run.mjs --reize=3 "#test" "#boss"');process.exit(1)}
-const list=asked.length?asked.flatMap(q=>[q,along[q]]).filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'];
+const list=asked.length?asked.flatMap(q=>[q,along[q]]).filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#bonusi','#stage2','#krasotava','#pults','#sture'];
 await Promise.all(Array.from({length:+atOnce?.slice(8)||1},async()=>{while(list.length)ok=await run(list.shift())&&ok}));
 process.exit(ok?0:1);

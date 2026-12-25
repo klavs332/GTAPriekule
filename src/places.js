@@ -25,7 +25,9 @@ export const shops=[
  {id:'garazas',name:'Garāžas “Pie Svilpes”',short:'Garāžas',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
  // Tyres, in the garage that stands in the yard of Baznīcas iela 18. Its own drive from the street passes the doors.
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
-  instead:-64150060006002,drives:[1424860139,1424860148]}
+  instead:-64150060006002,drives:[1424860139,1424860148]},
+ // Multipliers for the money earned by drifting and by knocking things over, on the meadow at the fork of Baznīcas iela.
+ {id:'bonusi',name:'Bonusu veikals “Reizinātājs”',short:'Reizinātājs',x:345.7,z:-393.6,r:6.5,dir:.8119,icon:'bonusi'}
 ];
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['gatis','riepas'].includes(s.id)?s.id:'garage';

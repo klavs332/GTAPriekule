@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {typeName,byPoints,rounds,career,events,DRIFT,SMASH,BONUS,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -632,6 +632,27 @@ test('Drifts pay a little, less each time, and never as well as racing',()=>{
  assert.equal(career({saved:'{"drift":1e9}'}).drift('bmw',1e6),0);assert.equal(career({saved:'{"drift":"x"}'}).drift('bmw',1e6),DRIFT.most);
 });
 
+test('“Reizinātājs”: whoever has paid gets more for the same drift and the same fence, with every car',()=>{
+ const saved=o=>JSON.stringify({version:4,story:2,money:10000,...o});let text=null;
+ const plain=career({saved:saved()}),c=career({saved:saved(),save:t=>text=t});
+ assert.deepEqual([c.times('drifts'),c.times('posts')],[1,1]);
+ BONUS.steps.forEach(({times,price},i)=>{
+  const money=c.state.money;assert.equal(c.boost('drifts'),'ok');
+  assert.deepEqual([c.times('drifts'),c.times('posts'),c.state.money],[times,1,money-price]);assert.equal(c.state.bonus.drifts,i+1);
+ });
+ assert.equal(c.boost('drifts'),'have');
+ const top=BONUS.steps.at(-1).times,base=plain.drift('bmw',4000);
+ assert.ok(base>0);assert.equal(c.drift('bmw',4000),base*top);assert.equal(c.state.drift,plain.state.drift,'the limit of the day is the same');
+ assert.equal(plain.smash('sign'),SMASH.worth.sign);assert.equal(c.smash('sign'),SMASH.worth.sign);
+ c.boost('posts');assert.equal(c.smash('sign'),SMASH.worth.sign*BONUS.steps[0].times);
+ assert.equal(c.smash('car'),0);assert.equal(c.smash('wall'),0);
+ // Putting the fences up again and again brings no more than a day holds.
+ let sum=SMASH.worth.sign;for(let i=0;i<500;i++)sum+=plain.smash('tree');assert.equal(sum,SMASH.day);
+ plain.step(DAY*.7,'golf',null);assert.equal(plain.smash('tree'),SMASH.worth.tree,'a new day');
+ c.flush();c.store();assert.deepEqual(career({saved:text}).state,c.state);
+ assert.equal(career({saved:saved({money:399})}).boost('posts'),'money');
+ for(const bad of [9,-1,1.5,'2',null])assert.equal(career({saved:saved({bonus:{drifts:bad}})}).times('drifts'),1);
+});
 test('“Ašās riepas”: every set costs once, is swapped for free, belongs to one car and only adds grip',()=>{
  let text='';const c=career({save:s=>text=s}),again=()=>career({saved:text}),{sporta,trases,radzes}=tyres;
  c.state.money=sporta.price-1;assert.equal(c.buyTyres('golf3','sporta'),'money');assert.ok(!c.car('golf3').sporta&&c.spec('golf3')===tuned(specs.golf3,stock()),'nothing for free');

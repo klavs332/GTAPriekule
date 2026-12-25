@@ -66,6 +66,11 @@ const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['dr
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
 const GIFT=12; // per cent of the remap that comes as a prize
 export const DRIFT={points:70,most:30,day:150};
+// Euros for each thing the player knocks over, up to `day` in one day of the game.
+export const SMASH={worth:{hedge:1,fence:2,sign:3,rail:3,lamp:5,tree:5,tower:25},day:100};
+// What the shop “Reizinātājs” sells: for each kind of money, one step after the other. They belong to the player and go
+// with every car. The limits of a day are for the money before it is multiplied.
+export const BONUS={kinds:['drifts','posts'],steps:[{times:2,price:400},{times:3,price:1000},{times:5,price:2500}]};
 // Favours: what the best result so far has brought in all, by grade 1 to 3, and what is paid for doing it again.
 export const FAVOUR={first:[0,40,100,200],again:[0,5,12,25]};
 export const ladder=events.filter(e=>e.boss);
@@ -165,6 +170,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
+  smash:number(old.smash,0,SMASH.day,0), // euros earned today by knocking things over, as `drift`
+  bonus:Object.fromEntries(BONUS.kinds.map(k=>[k,whole(old.bonus?.[k],BONUS.steps.length)?old.bonus[k]:0])), // steps bought
   favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
@@ -329,7 +336,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   next:()=>ladder[s.beaten]||null,
   /** Time, fuel and wear while driving. Returns the cars that have just rusted through again. */
   step(dt,kind,engine){
-   s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
+   s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=s.smash=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
@@ -459,7 +466,19 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    if(!s.cars[kind]||!(points>0))return 0;
    const pay=Math.floor(Math.min(DRIFT.most,points/DRIFT.points)*(1-s.drift/DRIFT.day));
    if(pay<1)return 0;
-   s.money+=pay;s.drift+=pay;c.store();return pay;
+   const got=pay*c.times('drifts');s.money+=got;s.drift+=pay;c.store();return got;
+  },
+  /** Euros for something knocked over, by its kind in impacts.js. Stored with the next `step`: a fence falls panel by panel. */
+  smash(kind){
+   const pay=Math.floor(Math.min(SMASH.worth[kind]||0,SMASH.day-s.smash));if(pay<1)return 0;
+   const got=pay*c.times('posts');s.money+=got;s.smash+=pay;changed=true;return got;
+  },
+  /** How many times over this kind of money is paid. */
+  times:kind=>BONUS.steps[s.bonus[kind]-1]?.times||1,
+  /** Buys the next step for this kind of money: 'ok', 'have' with all of them, or 'money'. */
+  boost(kind){
+   const step=BONUS.steps[s.bonus[kind]];if(!step)return 'have';if(s.money<step.price)return 'money';
+   s.money-=step.price;s.bonus[kind]++;c.store();return 'ok';
   },
   /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
   favour(id,grade){

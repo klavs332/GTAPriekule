@@ -1,5 +1,5 @@
 import {car,surface,spawn} from './town.js';
-import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
+import {career,DAY,DRIFT,SMASH,BONUS,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
@@ -34,7 +34,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu serviss','Uzlabotas sprauslas'],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Četras garāžas taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu serviss','Uzlabotas sprauslas'],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Četras garāžas taviem auto',''],riepas:['Riepu montāža',''],bonusi:['Reizinātāji drifta un postījumu naudai','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id);
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
@@ -262,11 +262,25 @@ export function careerMode(host){
    if(!life.lotOpen(lot))return notify(pick(talk.placis.closed)+' Vispirms uzvari '+ladder.find(e=>e.id===lot.boss).whom+'.',3600);
    sale(lot,pick(talk.placis.hello));return panel('shop');
   }
+  if(k==='bonusi'){multipliers(pick(talk.bonusi.hello));return panel('shop')}
   if(!own())return notify(player()+' iztiek bez darbnīcas un bez uzpildes. Atbrauc ar citu auto',3600);
   tab='motors';
   // What the shop talks about: its own part, or whatever it has for this car.
   const about=k==='turbo'?['turbo','kompresors','izputejs'].find(p=>fits(kind,p)):k==='sprauslas'?['sprauslas','lielsprauslas'].find(p=>fits(kind,p)&&!covered(own(),p))||'lielsprauslas':k;
   counter(pick(k==='gatis'?s.busy>0?gatis.still:gatis.hello:k==='krasotava'&&own()&&life.rustsBack(kind)?talk.krasotava.rotten:suits(own()[about]&&talk[about].have||talk[about].hello,specs[kind]?.engine)));panel('shop');
+ }
+ /** The multipliers: they belong to the player, whatever he drives. */
+ function multipliers(say){
+  tabs('bonusi');
+  const box=$('offers'),sample=Math.min(DRIFT.most,Math.floor(4000/DRIFT.points)),{sign,tree}=SMASH.worth;
+  $('shopKind').textContent=jobs.bonusi[0];$('shopName').textContent=shop.name;$('shopSay').textContent=say;box.replaceChildren();
+  const does={drifts:['Drifta nauda',n=>'Par driftu ar 4000 punktiem '+euro(sample*n)+', nevis '+euro(sample)],posts:['Postījumu nauda',n=>'Par zīmi '+euro(sign*n)+', nevis '+euro(sign)+', par koku '+euro(tree*n)+', nevis '+euro(tree)]};
+  for(const id of BONUS.kinds)BONUS.steps.forEach(({times,price},i)=>{
+   const have=i<s.bonus[id],next=i===s.bonus[id];
+   choice(box,{title:does[id][0]+' ×'+times,text:(have||next?'':'Vispirms ×'+BONUS.steps[i-1].times+'. ')+does[id][1](times),side:have?'✓':euro(price),disabled:!next||s.money<price,
+    act(){if(life.boost(id)==='ok'){sound.cash();multipliers(pick(talk.bonusi[id]))}}});
+  });
+  facts('shopFacts',[['Tavā makā',euro(s.money)],['Tagad','drifts ×'+life.times('drifts')+', postījumi ×'+life.times('posts')],['Šodien par postījumiem',euro(s.smash*life.times('posts'))+' no '+euro(SMASH.day*life.times('posts'))]]);
  }
  /** The cars for sale. Whoever buys one drives off in it. */
  function sale(lot,say){
@@ -586,7 +600,7 @@ export function careerMode(host){
   /** The word has been typed, see cheat.js. An open counter shows at once what he can pay for now. */
   cheat(){
    const got=life.cheat();sound.cash();notify('HESOYAM! +'+euro(got),3600);
-   if(host.paused()==='shop'&&shop)type(shop)==='placis'?sale(lotAt(shop),pick(talk.placis.hello)):counter(words);
+   if(host.paused()==='shop'&&shop)type(shop)==='placis'?sale(lotAt(shop),pick(talk.placis.hello)):type(shop)==='bonusi'?multipliers($('shopSay').textContent):counter(words);
   },
   rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */

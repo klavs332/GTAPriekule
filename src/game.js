@@ -36,7 +36,7 @@ import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {network,newRoom,roomCode} from './net.js';
 import {RUST_STEPS} from './rust.js';
-import {chain,slip} from './drift.js';
+import {chain,slip,rear} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
@@ -253,7 +253,14 @@ async function run(){
  };
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
- const slideRun={...chain(),best:Number(read('drift'))||0};
+ const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0};
+ // What the things knocked over just now have brought in, shown beside the purse for a moment.
+ let loot=0,lootLeft=0;
+ function paid(hits){
+   if(mode.testing)return;
+   let got=0;for(const h of hits)if(h.by===car)got+=mode.life.smash(h.kind);
+   if(got){loot+=got;lootLeft=1.8;$('gain').textContent='+'+loot+' €';$('gain').hidden=false}
+ }
  let hints=true,idleSince=0,lastPaint=-1;
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
@@ -565,17 +572,18 @@ async function run(){
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
-   if(!winter||mode.slide)return;
+   if(mode.slide)return;
    if(hit>1.4)return endSlide(false);
-   if(slip(slideRun,t,car))endSlide(true);
+   // On dry ground only a tail that is really out counts, not a tight turn.
+   if(winter?slip(slideRun,t,car):slip(slideRun,t,car,rear(car)))endSlide(true);
  }
  function endSlide(keep){
    const s=slideRun,points=Math.round(s.points);
    if(keep&&points>=60){
      const record=points>s.best;
-     if(record){s.best=points;save('drift',points)}
+     if(record){s.best=points;save(driftKey,points)}
      const pay=mode.testing?0:mode.life.drift(car.kind,points);
-     notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €':''),2600);
+     notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €'+(mode.life.times('drifts')>1?' (×'+mode.life.times('drifts')+')':''):''),2600);
    }
    s.points=s.time=s.rest=0;$('drift').hidden=true;
  }
@@ -907,7 +915,8 @@ async function run(){
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
-     const all=freshHits(takeHits(),now),hits=all.filter(h=>h.kind!=='tower'&&h.kind!=='rubble');
+     const fell=takeHits();paid(fell);if(lootLeft>0&&(lootLeft-=t)<=0){loot=0;$('gain').hidden=true}
+     const all=freshHits(fell,now),hits=all.filter(h=>h.kind!=='tower'&&h.kind!=='rubble');
      for(const h of all)if(h.kind==='tower'){sound.collapse();if(!calm)pad.rumble(1);notify('Pils tornītis sabruka! '+(touch?'Pauzē':'Ar '+binds.label('rebuild'))+' to var uzcelt atpakaļ',4200)}
        else if(h.kind==='rubble')sound.rubble(h.speed/14,Math.hypot(h.x-car.x,h.z-car.z));
      material??=hits[0]?.kind;

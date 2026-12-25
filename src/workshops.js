@@ -64,6 +64,7 @@ const looks={ // `neon` is the colour of the tubes around the board
  krasotava:{neon:0xb06bff,wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
  garazas:{neon:0x4dffc0,wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['4','garāžas','tikai tavējie','svilpes dzird bez maksas'],strip:'GARĀŽAS'},
  riepas:{neon:0xffd23a,wall:0xd6d0c0,trim:0x1d1f22,back:'#ffcf1f',ink:'#17181a',slogan:'KAD CITI JAU GRĀVĪ, TU VĒL LĪKUMĀ',poster:['RIEPAS','montāža','balansēšana','vecās paliek gulbjiem'],strip:'MONTĀŽA · BALANSĒŠANA · RADZES',night:.45,hat:10},
+ bonusi:{neon:0xffe14d,wall:0x4a4458,trim:0xd9a62a,back:'#2b2140',ink:'#ffe14d',slogan:'BRAUC ŠĶĪBI, PELNI TAISNI',poster:['×5','par driftu','par postījumiem','žogu īpašniekiem neteikt'],strip:'DRIFTS · POSTĪJUMI · NAUDA',hat:14},
  gatis:{neon:0x5dff74,wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
  placis1:{neon:0x8dff7a,wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
  placis2:{neon:0x5a9cff,wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · GARANTIJA LĪDZ APLIM'},
@@ -88,7 +89,7 @@ function garageSigns(g,shop){
  text(look.slogan,512,kind?212:200,'600 36px '+face,look.ink,930);
  board(0,256,512,512);
  text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
- text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'4 GARĀŽAS':shop.id==='riepas'?'MONTĀŽA':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
+ text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'4 GARĀŽAS':shop.id==='riepas'?'MONTĀŽA':shop.id==='bonusi'?'×2 ×3 ×5':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
  text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
  g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
  g.fillStyle='#f1ecdc';g.fillRect(512,256,512,512);g.fillStyle=look.back;g.fillRect(512,256,512,150);
@@ -156,8 +157,16 @@ function sprayCan(b,u,v){
  b.box(0x6b3a1e,7.2,.5,8.4,.06,.95,1.5,{rz:.3});b.box(0x3f2113,7.24,.3,8.0,.07,.4,.5,{rz:.3});
 }
 
+/** A gold coin taller than a man with the sign of multiplying, and two small ones that rolled off. */
+function coin(b,u,v){
+ const gold=0xe2ae2c,deep=0xa9781a,disc=(x,y,z,r,n,faces)=>{b.cyl(gold,x,y,z,r,r*.2,{rx:pi/2,n});for(const s of faces)b.add(new T.TorusGeometry(r*.93,r*.09,n>18?6:5,n),deep,x,y,z+s*r*.09)};
+ b.box(concrete,u,.05,v,1.8,.3,1.1);b.box(dark,u,.3,v,.8,.4,.5);disc(u,1.85,v,1.4,light?20:36,[-1,1]);
+ for(const s of [-1,1])for(const f of [-1,1])b.box(0x2b2140,u,1.85,v+f*.16,1.7,.34,.08,{rz:s*pi/4});
+ disc(u+1.35,.42,v+.35,.42,16,[-1]);disc(u-1.3,.34,v-.3,.34,16,[-1]);
+}
+
 function garageLot(b,shop,look){
- if(K.rich){parts.garage(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);(shop.id==='turbo'?snail:shop.id==='krasotava'?sprayCan:injector)(b,-9.4,-8.6);return}
+ if(K.rich){parts.garage(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);(shop.id==='turbo'?snail:shop.id==='krasotava'?sprayCan:shop.id==='bonusi'?coin:injector)(b,-9.4,-8.6);return}
  hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
  door(b,-3.1,5.3,3.4,2.9,shop.id==='turbo'?.5:0);door(b,1.0,5.3,3.4,2.9,shop.id==='turbo'?0:.35);
  const paintShop=shop.id==='krasotava';
@@ -168,7 +177,7 @@ function garageLot(b,shop,look){
  totem(b);
  tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
  barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
- (shop.id==='turbo'?snail:paintShop?sprayCan:injector)(b,-9.4,-8.6);
+ (shop.id==='turbo'?snail:paintShop?sprayCan:shop.id==='bonusi'?coin:injector)(b,-9.4,-8.6);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){

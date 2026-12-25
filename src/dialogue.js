@@ -161,5 +161,7 @@ export const shops={
   snow:['Radzes iekšā! Uz dīķa ledus tagad turies labāk nekā pīle.','Radzes stāv. Pa virtuves grīdu gan nebrauc.'],off:['Pārliku. Otras stāv plauktā, neviens neaiztiks.','Pārmests! Naudu neņemu, bet kafiju gan.']},
  degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],
   sold:['Paldies! Kvīti vajag? Es arī domāju, ka nevajag.'],have:['Bāka jau pilna. Kabatās neleju.'],
-  credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']}
+  credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']},
+ bonusi:{hello:['Matemātika te vienkārša: tu brauc šķībi, es reizinu.','Žogs maksā divi eiro. Pie manis tas pats žogs maksā desmit.','Pašvaldībai nesaki, bet par zīmēm es maksāju vislabprātāk.'],
+  drifts:['Ierakstīts! Tagad katrs dūmu mākonis ir zelta vērts.','Gatavs. Brauc sāņus, nauda pati tecēs iekšā.'],posts:['Ierakstīts! Stabiem tagad labāk pašiem pavākties.','Gatavs. Dzīvžogu arī skaitām, nekautrējies.']}
 };

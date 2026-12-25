@@ -35,6 +35,7 @@
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V11h.8a2.2 2.2 0 0 1 2.2 2.2V17a.9.9 0 0 0 1.8 0V9.8L16.6 6.6 18 5.2l3.2 3.2a2 2 0 0 1 .6 1.4V17a2.9 2.9 0 0 1-5.8 0v-3.8H15V20h1.5v2.5H1.5V20H3V4.5A2.5 2.5 0 0 1 5.5 2zM5.5 4.8V10h7V4.8z"/></symbol>
  <symbol id="krasotava-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 1h7.5v5H4zM1.5 7H15v1.5h2v4h-2V14h-4l-.8 2.5H8.7L8 23H3l1.4-9H1.5zM19 6.5h2v2h-2zM19 12h2v2h-2zM21.5 9.2h2v2h-2z"/></symbol>
  <symbol id="garazas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2 23 8.5V22h-3.5V11h-15v11H1V8.5zM6 12.5h12v2.3H6zM6 16h12v2.3H6zM6 19.5h12V22H6z"/></symbol>
+ <symbol id="bonusi-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zM8 6.2 6.2 8l4 4-4 4L8 17.8l4-4 4 4 1.8-1.8-4-4 4-4L16 6.2l-4 4z"/></symbol>
  <symbol id="riepas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M23.6 12L23.15 15.19L21.73 15.06L21.29 16.22L22.45 17.03L20.67 19.71L19.44 18.98L18.54 19.83L19.23 21.07L16.46 22.71L15.67 21.52L14.49 21.89L14.58 23.31L11.38 23.58L11.18 22.17L9.95 21.99L9.42 23.31L6.41 22.17L6.85 20.8L5.82 20.12L4.77 21.07L2.55 18.73L3.54 17.7L2.91 16.63L1.55 17.03L.57 13.97L1.91 13.46L1.8 12.23L.4 12L.85 8.81L2.27 8.94L2.71 7.78L1.55 6.97L3.33 4.29L4.56 5.02L5.46 4.17L4.77 2.93L7.54 1.29L8.33 2.48L9.51 2.11L9.42 .69L12.62 .42L12.82 1.83L14.05 2.01L14.58 .69L17.59 1.83L17.15 3.2L18.18 3.88L19.23 2.93L21.45 5.27L20.46 6.3L21.09 7.37L22.45 6.97L23.43 10.03L22.09 10.54L22.2 11.77zM5.4 12a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0zM6.3 12a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0zM13.41 10.06L12.99 7.1A5 5 0 0 1 16.35 9.54zM14.28 12.74L16.97 11.43A5 5 0 0 1 15.68 15.38zM12 14.4L14.08 16.55A5 5 0 0 1 9.92 16.55zM9.72 12.74L8.32 15.38A5 5 0 0 1 7.03 11.43zM10.59 10.06L7.65 9.54A5 5 0 0 1 11.01 7.1z"/></symbol>
  <symbol id="placis-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 5h10a2 2 0 0 1 1.9 1.3L20.5 11A2.5 2.5 0 0 1 22.5 13.5V21H18.5V18.5H5.5V21H1.5V13.5A2.5 2.5 0 0 1 3.5 11L5.1 6.3A2 2 0 0 1 7 5zM7.3 7.2 6 11h12l-1.3-3.8zM4 13v2.7h3.7V13zM16.3 13v2.7H20V13z"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
@@ -70,7 +71,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
+ <div id="wallet"><b id="money"></b><em id="gain" hidden></em><span id="time"></span><small id="fps" hidden></small></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -317,7 +318,7 @@
    <ol id="howSteps">
     <li>Karjerā uzvari parastās sacīkstēs. Pēc tām tevi pieņem nākamais boss.</li>
     <li>Katru bosu uzvari divreiz: aplī un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
-    <li>Naudu dod sacīkstes un misijas, ziemā arī drifts. Par to placī pērc auto un darbnīcās detaļas.</li>
+    <li>Naudu dod sacīkstes, misijas, drifts un notriekti objekti. “Reizinātājā” par driftu un postījumiem nopērc ×2, ×3 un ×5. Par to placī pērc auto un darbnīcās detaļas.</li>
     <li>Garāžās ir vieta četriem auto. Ja tās ir pilnas, kādu pārdod vai atdod placī jaunā vietā.</li>
     <li>Nevari uzvarēt? Uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.</li>
    </ol>
