@@ -5,6 +5,42 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.47',date:'25.12.2026.',title:'Gata krāsotava blakus Svilpei',changes:[
+  ['Krāsotava “Pulveris”',
+   'Blakus turbo darbnīcai “Svilpe” ir Gata krāsotava. Tur stāv trīs metrus augsts krāsas baloniņš, un kartē tā ir atzīmēta ar K',
+   'Pārkrāsot var visus auto: 14 krāsas vai atpakaļ rūpnīcas krāsa, 300 €. Katram auto paliek sava krāsa',
+   'Istabā pārējie redz tavu krāsu'],
+  ['Rūsa',
+   'Auto karjerā tagad rūsē, visātrāk ziemā uz sāls. Rūsa sākas pie sliekšņiem un riteņu arkām. Braukšanu tā nemaina',
+   'Daži auto jau ir ar rūsu, visvairāk Sarkanais un Golfs. Krāsotavā to salabo par 6 € procentā'],
+ ],tip:'Karjerā aizbrauc uz Svilpi un piebrauc pie violetās izkārtnes blakus.'},
+ {version:'1.46',date:'25.12.2026.',title:'Trīs auto plači, un Audi S4 jālaimē no Gata',changes:[
+  ['Auto plači',
+   'Karjerā ir trīs auto plači, kur auto pērk par naudu. Tie ir atzīmēti kartē, un uz auto redzamas cenas',
+   'Pirmo atver Arvīds, otro Eduards, trešo Klāvs. Jo vēlāks placis, jo ātrāki auto. Daļa auto tur jau ir sataisīti'],
+  ['Bosi',
+   'Gatis tagad ir 3. vietā un Klāvs 2. vietā. Dragā Gatis brauc ar Audi S4, un viņu uzvarot S4 ir tavs, jau sataisīts',
+   'Daži bosi auto vairs neatdod, bet atver auto placi'],
+  ['Karjera',
+   'Audi S4 vairs nav brīvs no sākuma. Jauna spēle sākas ar T5, un Boru var nopirkt pirmajā placī',
+   'Iesāktā spēlē paliek nauda, uzvaras un iepriekš iegūtie auto']
+ ],numbers:[['Auto plači','0','3']],
+ tip:'uzvari Arvīdu un aizbrauc uz placi pie Kvantas.'},
+ {version:'1.45',date:'25.12.2026.',title:'Jauns auto: Audi S4 B5 universālis ar quattro',changes:[
+  ['Audi S4 garāžā',
+   'Tumši zils Audi S4 B5 universālis stāv garāžā jau no paša sākuma, un nevienam bosam tas nav jāatņem',
+   'Velk visi četri riteņi, tāpēc uz sniega un no vietas tas aizrauj daudz ātrāk nekā priekšpiedziņas auto',
+   'Savs salons: stūre ar četriem riņķiem, sarkani mērinstrumenti naktī, karte vidus ekrānā un sešu pārnesumu svira',
+   'Sava skaņa: benzīna V6 ar divām turbīnām'],
+  ['Uzlabojumi',
+   'Sākumā tas ir rūpnīcas stāvoklī. Var likt turbīnu, sprauslas, čipu, hibrīdturbīnu, lielās sprauslas, Stage 2 un taisno izpūtēju',
+   'Darbnīcās benzīna auto vairs nestāsta par dīzeli un dūmiem']
+ ],tip:'nospied K, izvēlies Audi S4 un pamēģini to ziemā.'},
+ {version:'1.44',date:'25.12.2026.',title:'Ziņo par vietu ar vienu pogu',changes:[
+  ['Ziņot par vietu',
+   'Jauna poga “Nosūtīt”: bilde, piezīme un vieta uzreiz aiziet spēles labotājiem, nekas vairs nav jākopē',
+   'Tavs vārds klāt ir tikai tad, ja šajā pārlūkā esi ienācis Draudzības lapā. Bildi un datus joprojām var arī saglabāt']
+ ],tip:'pie vietas, kas neizskatās pareizi, nospied F2, uzspied uz tās un spied “Nosūtīt”.'},
  {version:'1.43',date:'25.12.2026.',title:'Īstāka grafika visā pilsētā un garākas drifta trases',changes:[
   ['Gaisma un ēnas',
    'Saule ir siltāka, un ēnas met arī tālas mājas un koki. Vakarā saule noriet, un ēnas kļūst garas',

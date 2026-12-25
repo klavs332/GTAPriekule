@@ -14,7 +14,7 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:8px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-/* Where the gamepad stands in a panel, and the texts that suit what the player holds. */
+/* Where the gamepad or the keyboard stands in a panel, and the texts that suit what the player holds. */
 .aim,.aim:hover{outline:3px solid var(--gold)!important;outline-offset:2px;box-shadow:0 0 0 7px #ffbf5638;scroll-margin:40px}
 button.aim:not(.gold){background:#ffbf5633}
 .gold.aim{outline-color:#fff!important}
@@ -314,6 +314,13 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #fuel svg{width:17px;height:17px}
 #fuel i{display:block;width:clamp(58px,6vw,96px);height:7px;border-radius:4px;background:#0b1722aa;box-shadow:0 0 0 1px #ffffff55;overflow:hidden}
 #fuel u{display:block;width:100%;height:100%;background:#f4f8f8;transform-origin:0 0}
+/* The warning lamp in the dial: amber when little is left, flashing red when the tank is empty. */
+#fuelLamp{position:absolute;top:15%;display:grid;justify-items:center;gap:1px;color:#ffb020;filter:drop-shadow(0 0 6px #ffb020aa);animation:lampOn .35s 4}
+#fuelLamp svg{width:clamp(22px,2vw,32px);height:clamp(22px,2vw,32px);stroke-width:2}
+#fuelLamp b{font-size:10px;line-height:1.1;font-weight:600;white-space:nowrap}
+#fuelLamp.empty{color:#ff4a36;filter:drop-shadow(0 0 7px #ff4a36);animation:lampOn 1s infinite}
+@keyframes lampOn{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#fuelLamp,#fuelLamp.empty{animation:none}}
 #fuel.low{color:#ff9a86}#fuel.low u{background:#ff785f}
 #dyno{position:absolute;right:var(--pad);top:calc(var(--pad) + 66px);width:min(46vw,540px);padding:16px 18px;border-radius:14px;background:#0f1e28f2;box-shadow:0 8px 40px #0107;pointer-events:auto}
 #dyno canvas,#introMap{display:block;width:100%;height:auto;border-radius:8px;background:#0b171f}
@@ -344,6 +351,9 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers button{grid-template-columns:1fr auto;align-items:center;width:100%}
 #offers span{grid-column:1}#offers em{grid-area:1/2/3/3;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #offers button:disabled{opacity:.5;cursor:default}
+#offers .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:4px 0}
+#offers .swatches button{display:block;text-align:center;min-height:44px;padding:0;border:2px solid #ffffff30;border-radius:10px;font:600 11px "Segoe UI",sans-serif}
+#offers .swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
 #resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#c3d3db}
 #resultsOrder .me{color:#fff;font-weight:600}
@@ -500,6 +510,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #spotPicture{display:block;max-width:100%;max-height:48vh;max-height:48dvh;margin:0 auto;border-radius:8px;cursor:crosshair}
 #spotTitle{display:block;margin:12px 0 8px;font:600 16px/1.35 Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #spotNote{width:100%;height:46px;padding:0 12px;font:16px "Segoe UI",sans-serif;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px}
+#spotSend{display:block;width:100%;min-height:50px;margin-top:10px;font-size:17px}#spotSend:disabled{opacity:.6}#spotSend[hidden]{display:none}
 #spot .actions{margin-top:10px;flex-wrap:wrap}#spot .actions button{flex:1 1 118px;min-height:46px}
 #spotSay{min-height:20px;margin:8px 0 0;font-size:14px;line-height:20px;color:var(--gold)}
 #spotData summary{padding:6px 0;font-size:14px;font-weight:600;cursor:pointer}

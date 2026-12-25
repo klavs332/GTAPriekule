@@ -392,6 +392,16 @@ export class Sound {
     tone(this.ctx, this.ui, t + run, .09, .2, [310, 90]);
   }
 
+  /** The spray gun: three passes along the car. */
+  spray() {
+    const t = this.ready();
+    if (!t) return;
+    for (let i = 0; i < 3; i++) {
+      this.rush(this.ui, t + i * .62, 'bandpass', 4300, .7, [[.05, .2], [.42, .24], [.5, 0]]);
+      this.rush(this.ui, t + i * .62, 'bandpass', 1500, 1.1, [[.05, .07], [.42, .08], [.5, 0]]);
+    }
+  }
+
   /** Gatis' laptop writes the new map. */
   laptop() {
     const t = this.ready();

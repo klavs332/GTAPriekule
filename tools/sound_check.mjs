@@ -173,5 +173,23 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  }
  const sweep=t=>({rpm:1200+(cutV-1300)*t/7,load:t<7?1:0,boost:t<7?.55:0});
  for(const [name,x] of [['rupnicas',v8],['izputejs',straight(v8)],['kompresors',voiced(v8,'kompresors')],['abi',voiced(v8,'straight','kompresors')]]){const d=run(x,7,sweep);steady(d,'V8 '+name);if(!quick)wav(`${dir}/cls500-${name}.wav`,d)}
+ // --- the S4: two turbos heard from 3000 rpm, a blow-off valve and the uneven banks of a V6
+ console.log('\nAUDI S4 V6 biturbo');
+ for(const [name,x] of [['stock',cars.s4],['straight pipe',straight(cars.s4)]]){
+  const S=x.sound,full=S.turbo.full,mute=(turbo,valve)=>({...x,sound:{...S,turbo:turbo?S.turbo:{...S.turbo,level:0},valve:valve?S.valve:undefined}});
+  // The whistle where the ear is keenest, against the same engine without it.
+  const over=rpm=>{const [a,b]=[x,mute(false,true)].map(q=>spectrum(run(q,1.5,{rpm,load:1,boost:full})));return 10*Math.log10(band(a,1500,8000)/band(b,1500,8000))},rise=[2000,3000,4000,5500].map(over);
+  check(rise[0]<6&&rise.slice(1).every(v=>v>8),`${name}: whistle ${rise.map(f1).join(', ')} dB over the engine at 2000, 3000, 4000 and 5500 rpm`);
+  // Pull, lift at 0.8 s; the same with a gearchange and with the limiter instead.
+  const puff=at=>{const [a,b]=[x,mute(true,false)].map(q=>frames(run(q,1.6,at),40).map(dB)),d=a.map((v,i)=>v-b[i]);return {most:Math.max(...d),late:Math.max(...d.slice(-8)),early:Math.max(...d.slice(0,19))}};
+  const pulled={rpm:4500,load:1,boost:full},lift=puff(t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),shift=puff(t=>t<.8||t>.97?pulled:{...pulled,load:0}),cycle=.07,cut=puff(t=>({...pulled,rpm:6800,load:t%cycle<.038?0:1,fuel:t%cycle<.038?0:1})),calm=puff(t=>({rpm:2200,load:t<.8?.3:0,boost:t<.8?.1:0}));
+  check(lift.most>5&&lift.late<2&&Math.abs(lift.early)<.5,`${name}: the valve is ${f1(lift.most)} dB over the engine after lifting off, ${f1(lift.late)} dB at the end`);
+  check(shift.most>3&&shift.late<1,`${name}: ${f1(shift.most)} dB in a gearchange`);
+  check(cut.most<.5&&calm.most<.5,`${name}: silent at the limiter and in gentle driving`);
+ }
+ { // Order 1.5, one bank against the other: next to none in an even engine.
+  const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
+  check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
+ }
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }

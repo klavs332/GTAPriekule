@@ -33,6 +33,7 @@
  <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path d="M9 2h6v5H9zm1 5v7l2 3 2-3V7M12 19v3m-4-4-2 3m10-3 2 3"/></symbol>
  <symbol id="gatis-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V2m6 4V2M9 22v-4m6 4v-4M6 9H2m4 6H2m20-6h-4m4 6h-4M10 10h4v4h-4z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
+ <symbol id="krasotava-icon" viewBox="0 0 24 24"><path d="M3 5h12v5H3zM15 7h4M6 10l-1 5h4l1-5M8 15v6m13-16h.01M21 9h.01M22 7h.01"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
@@ -91,6 +92,7 @@
  <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Auto un ziema</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
+  <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
   <div id="speed">0</div>
   <div class="line"><strong id="gear">N</strong> KM/H <b id="abs">ABS</b></div>
   <div id="distance" title="Atiestatīt ar J">0 m</div>
@@ -152,6 +154,7 @@
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
      <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
      <span>Ziņot par vietu</span><b>F2</b><span>Pauze</span><b>Esc / P</b>
+     <span>Izvēlnē: pārvietoties</span><b>← ↑ ↓ →</b><span>Izvēlnē: izvēlēties, atpakaļ</span><b>Enter / Backspace</b>
     </div>
    </details>
    <details id="padHelp"><summary>Spēļu pults</summary>
@@ -279,10 +282,11 @@
    <div class="spotSide">
     <b id="spotTitle"></b>
     <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">
-    <div class="actions"><button id="spotSave" class="gold">Saglabāt bildi</button><button id="spotCopy">Kopēt datus</button><button id="spotCopyImage">Kopēt bildi</button></div>
+    <button id="spotSend" class="gold">Nosūtīt</button>
     <div id="spotSay" role="status"></div>
+    <div class="actions"><button id="spotSave">Saglabāt bildi</button><button id="spotCopy">Kopēt datus</button><button id="spotCopyImage">Kopēt bildi</button></div>
     <details id="spotData"><summary>Dati</summary><pre id="spotText"></pre></details>
-    <small>Nekas netiek nosūtīts. Bildi un datus iedod tam, kas labo spēli.</small>
+    <small id="spotTold"></small>
    </div>
  </div>
  <div id="compare" class="card" hidden>
