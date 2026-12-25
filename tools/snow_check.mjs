@@ -11,6 +11,7 @@ const tunes={
  'front drive':tuned(golf,stock()),
  '4Motion':four,
  '4Motion tuned':tuned(golf,{turbo:true,sprauslas:true,ecu:15,pilnpiedzina:true}),
+ '4Motion as in 1.28':{...four,coupling:{...four.coupling,snow:{...four.coupling.snow,deep:2,lead:0,castor:golf.steering.castor,save:0,feel:0,slide:4}}},
  '4Motion as in 1.23':{...four,coupling:{...four.coupling,snow:undefined}}
 };
 /** A car already rolling at `start` km/h, then `script(car,t)` gives the keys. */
