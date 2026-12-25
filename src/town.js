@@ -270,6 +270,8 @@ for(const s of lots){
 }
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
+/** In winter the ponds are frozen and carry a car. Streams never freeze. */
+export const onPond=(x,z)=>wet.at(x,z).some(w=>w.p&&inside(x,z,w.p));
 function nearestT(x,z,s){return clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1)}
 function dist2(x,z,s){
  const t=nearestT(x,z,s);
@@ -294,7 +296,8 @@ function archway(b,x,z,r){
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
-export function blocked(x,z,r=.88,camera=false,includeMoving=true){
+/** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars. */
+export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false){
  if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
  if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
@@ -305,7 +308,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true){
    if(!q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(s.a[0]+s.dx*t,s.a[1]+s.dz*t,.35))return true;
  }
  for(const b of solid.at(x,z))if(overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
- if(!camera)for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
+ if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
    if(!q.s||q.d>q.s.r.w/2+1)return true;
  }
@@ -314,7 +317,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true){
 export function carBlocked(x,z,dir,kind,includeMoving=true){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
  for(const d of size?.offsets??[-1.12,0,1.12]){
-  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving))return true;
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,winter))return true;
  }
  return false;
 }
@@ -402,6 +405,8 @@ export const airfieldBox=aabb(airfieldPads.flat());
 export function onAirfield(x,z){
  return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
 }
+/** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
+export const ICE=3;
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
@@ -412,7 +417,7 @@ export function surface(c=car){
  }
  const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
  if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
- const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0;
+ const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:winter&&onPond(c.x,c.z)?ICE:2:r.dirt?1:0;
  return {q,r,type:type&&pavedAt(c.x,c.z)?0:type};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
@@ -421,13 +426,13 @@ export function drive(dt,input,type,snow=winter,c=car){
  const spec=c.spec||specs[c.kind];c.locked=input.hand;
  if(spec){
   const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
   return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
  }
  c.engine=c.body=null;
  if(snow){
   const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
