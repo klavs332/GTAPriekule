@@ -278,7 +278,7 @@ export function streetLife(scene,town){
    const p=b.p.at(i-1),l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<o.long+1)return;
    for(let d=o.long/2+.5;d<l-o.long/2;d+=1.1){const [x,z,nx,nz]=outward(b,p[0]+(q[0]-p[0])*d/l,p[1]+(q[1]-p[1])*d/l);list.push([x,z,nx,nz,tx===undefined?street(x+nx*3,z+nz*3)[2]:Math.hypot(x-tx,z-tz)])}
   });
-  for(const [x,z,nx,nz,d] of list.sort((a,b)=>a[4]-b[4]))if(d>=(o.clear||0)&&stand(name,x+nx*out,z+nz*out,facing(nx,nz),{allow:'walk,hard',...o}))return true;
+  for(const [x,z,nx,nz,d] of list.sort((a,b)=>a[4]-b[4]))if(d>=(o.clear||0)&&d<(o.within||1e9)&&stand(name,x+nx*out,z+nz*out,facing(nx,nz),{allow:'walk,hard',...o}))return true;
   return false;
  }
  const RACK={long:2.2,deep:1.2,height:.95};
@@ -348,10 +348,11 @@ export function streetLife(scene,town){
  }
 
  // A board and two tubs of flowers at the doors of the shops, tubs at the public buildings. Last, so that all the rest keeps its place.
- for(const [id,x,z,board] of [[627441594,-160,-829,1],[627441601,-150,-870,1],[627441602,-177,-792,1],[663984062,-215,-545,1],[627441600,72,-965],[627441605,-60,-505],[198035673,440,-428],[1557309772,20,-775],[627441591,-405,30]]){
-  const b=byId.get(id);if(!b)continue;const spot=b.doorPoint||[x,z];
-  if(board)wallSpot(b,'board',1.5,{long:.75,deep:.6,height:1.1,clear:1.7},spot);
-  for(let i=0;i<2;i++)wallSpot(b,'tub',.75,{long:.9,deep:.9,height:.7,kind:'fence',clear:1.35},spot);
+ // The shops have fronts of their own (shops.js, corridor.js, local-buildings.js, landmarks.js), so their doors are given here; `clear` is the way in.
+ for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[627441602,-173.8,-797.6,2,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-419.5,32.5,4.4]]){
+  const b=byId.get(id);if(!b)continue;const spot=[x,z];
+  for(let i=0;i<2;i++)wallSpot(b,'tub',.75,{long:.9,deep:.9,height:.7,kind:'fence',clear,within:9},spot);
+  if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
  }
 
  return (x,z)=>{
