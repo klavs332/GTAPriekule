@@ -97,7 +97,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    const now=performance.now(),list=[];
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=between(p.poses,now-offset-DELAY);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),popping:!!(pose[7]&4)});
    }
    return list;
   }

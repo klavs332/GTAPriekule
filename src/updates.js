@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.79',date:'25.12.2026.',title:'Čips: benzīna auto šauj liesmas, dīzeļiem hardcut tikai ar čipu',changes:[
+  ['Čips tagad ir dzirdams un redzams',
+   'Čipots benzīna auto pēc kārtīgas gāzes, to atlaižot, pāris reižu nosprakšķ un no izpūtēja izšauj liesmas: Audi S4, Audi TT, VW Passat, Mercedes CLS 500 un BMW 540i',
+   'Ar Stage 2 sprakšķu ir vairāk, ar taisno izpūtēju tie ir skaļāki',
+   'Dīzeļiem hardcut tagad ir tikai ar čipu vai Stage 2. Rūpnīcas dīzelis maksimālos apgriezienus tur vienmērīgi',
+   'Liesmas redzamas arī čipotiem pretiniekiem un draugiem istabā']
+ ],tip:'uzčipo benzīna auto pie Gata, ieskrienies ar pilnu gāzi un atlaid to.'},
  {version:'1.78',date:'25.12.2026.',title:'Vieglāka spēle: mazāk zīmēšanas un atmiņas, tas pats izskats',changes:[
   ['Vieglāka spēle',
    'Telefonā pilsētas attēli aizņem par ceturtdaļu mazāk atmiņas',
