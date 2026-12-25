@@ -73,7 +73,7 @@ export const bosses={
  // Strangers of the radars.
  ilze:{name:'Ilze no Pāvilostas',car:'VW Bora',kind:'bora',color:'#c8a02a',pace:.75,slip:.07,bold:.3,plate:'ILZE',tune:{turbo:false,sprauslas:true,ecu:6}},
  ivo:{name:'Ivo no Skrundas',car:'VW Passat',kind:'passat',color:'#5a1f28',pace:.77,slip:.06,bold:.45,plate:'SKRUNDA',tune:{turbo:true,sprauslas:false,ecu:8}},
- zane:{name:'Zane no Alsungas',car:'Audi TT',kind:'tt',color:'#2f6b62',pace:.76,slip:.06,bold:.4,plate:'ALSUNGA',tune:{turbo:false,sprauslas:true,ecu:7}},
+ zane:{name:'Zane no Alsungas',car:'BMW E46 Touring',kind:'e46t',color:'#2f6b62',pace:.76,slip:.06,bold:.4,plate:'ALSUNGA',tune:{turbo:false,sprauslas:true,ecu:7}},
  donats:{name:'Donāts no Kuldīgas',car:'BMW E46',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS',tune:{turbo:true,sprauslas:true,ecu:13}}
 };
 /** Which opponents wait on which route. */
