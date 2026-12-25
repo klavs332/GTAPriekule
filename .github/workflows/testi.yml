@@ -1,5 +1,6 @@
-# Testi mākonī sešās mašīnās. FPS te nemēra, jo nav videokartes.
-# GitHub visiem PR kopā dod 20 mašīnas reizē. Vairāk mašīnu vienam PR nozīmē, ka pārējie gaida rindā.
+# Testi mākonī deviņās mašīnās. FPS te nemēra, jo nav videokartes.
+# GitHub visiem PR kopā dod 20 mašīnas reizē. Deviņas ļauj diviem PR iet reizē un atstāj divas izlaišanai.
+# Ar 14 otrais PR gaidīja rindā, ar 6 viens PR prasīja 40 s ilgāk (mērīts 2026. gada decembrī).
 # Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
 # Katru kodu testē vienu reizi: main pēc savienošanas testē tikai tad, ja tur iznāca kas cits nekā pārbaudīts pie PR.
 name: Testi
@@ -29,17 +30,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dala: [1/2, 2/2]
+        dala: [1/3, 2/3, 3/3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: npm test -- --dala=${{ matrix.dala }}
-      - if: matrix.dala == '2/2'
+      - if: matrix.dala == '3/3'
         run: npm run test:server
       # Draudzības lapa: abi testi reizē, katrs savos portos.
-      - if: matrix.dala == '1/2'
+      - if: matrix.dala == '1/3'
         run: node draudziba/tests.mjs & lapa=$!; node draudziba/kede_test.mjs; wait $lapa
   parluks:
     name: pārlūks ${{ matrix.lapas }}
@@ -48,8 +49,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Lapas vienā mašīnā iet pa četrām reizē. Kopīgais ilgums visām grupām ir līdzīgs.
-        lapas: ['#test #boss', '#misija #izputejs', '?ziema#snow #stage2', '#karjera #sture #pults #kompresors']
+        # Lapas vienā mašīnā iet visas reizē. Kopīgais ilgums visām grupām ir līdzīgs.
+        lapas: ['#boss', '#test #kompresors', '#misija #pults', '?ziema#snow', '#izputejs #sture', '#stage2 #karjera']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

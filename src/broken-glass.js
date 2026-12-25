@@ -4,7 +4,7 @@ import {wreckMarks} from './getz-wreck.js';
 // Centre of the B pillar, height of the door glass and centre of the rear
 // screen, in metres in the car. A coupe has only a small fixed quarter light.
 const glazing={
- bmw:[.47,1.10,1.14],e46t:[.47,1.10,1.14],e39:[.40,1.13,1.20],e91:[.375,1.15,1.16],
+ bmw:[.47,1.10,1.14],e46t:[.47,1.10,1.14],e39:[.40,1.13,1.20],e91:[.375,1.15,1.16],e90:[.375,1.15,1.16],
  golf:[.30,1.14,1.19],golf3:[.25,1.13,1.18],golf3t:[.24,1.11,1.15],bora:[.30,1.08,1.15],
  passat:[.16,1.16,1.22],b6:[.28,1.17,1.18],superb:[.21,1.18,1.24],audi80:[.21,1.10,1.15],audi80r:[.21,1.10,1.15],s4:[.28,1.13,1.16],tt:[.53,1.08,1.12],
  xc60:[.19,1.32,1.34],cls500:[.22,1.19,1.24],t5:[-.56,1.53,1.55],getz:[.31,1.14,1.18]

@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.147',date:'26.12.2026.',title:'Mežpils korķi: 25 korķi, ko savākt brīvajā braukšanā',changes:[
+  ['Mežpils korķi',
+   'Priekulē ir izmētāti 25 sarkani Mežpils korķi. Brauc tiem cauri un savāc',
+   'Par katru korķi dabū 150 €',
+   'Daži ir ceļa malā, citi paslēpti pagalmos un aiz mājām. Kartē to nav',
+   'Meklē brīvajā braukšanā, sacīkstēs korķu nav']
+ ],tip:'pirmais korķis ir pie apļa pie Zviedru vārtiem.'},
+ {version:'1.146',date:'26.12.2026.',title:'Degviela turas ilgāk',changes:[
+  ['Degviela turas ilgāk',
+   'Ar pilnu bāku visi auto tagad tiek gandrīz par trešdaļu tālāk',
+   'Bākas tilpums un degvielas cena ir tāda pati kā līdz šim']
+ ],numbers:[['Golfs 4, pilna bāka ar pilnu gāzi','13,4 min','17,2 min'],['Audi S4, pilna bāka ar pilnu gāzi','7,5 min','9,7 min'],['Policijas Superb, pilna bāka ar pilnu gāzi','5,2 min','6,7 min']]},
+ {version:'1.145',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.144',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

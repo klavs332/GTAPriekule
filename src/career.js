@@ -6,6 +6,7 @@ import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
+import {REWARD,caps,known} from './caps.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand comes along with the first boss beaten
@@ -165,6 +166,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
+  korki:known(old.korki), // the caps he has collected, see caps.js
   favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
@@ -375,6 +377,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    const got=cards[i?1:0];s.prize=null;
    if(got.part==='ecu')s.cars[got.kind].ecu=got.n;else if(got.part)s.cars[got.kind][got.part]=true;else s.money+=got.money;
    c.store();return {cards,got};
+  },
+  /** He has driven through a cap: how many he has now, `first` and `all` of them, and the euros. Null for one he had. */
+  collect(i){
+   if(!caps[i]||s.korki.includes(i))return null;
+   s.korki.push(i);s.money+=REWARD;c.store();
+   const n=s.korki.length;return {n,of:caps.length,money:REWARD,first:n===1,all:n===caps.length};
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
