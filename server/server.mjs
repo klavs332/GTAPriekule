@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','passat','tt','superb','e39']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','tt','superb','e39']);
 const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 const round=(v,n)=>Math.round(v*n)/n;
 

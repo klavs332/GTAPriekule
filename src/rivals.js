@@ -7,7 +7,9 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
-import {routes} from './routes.js';
+import {routes,ligoRoute} from './routes.js';
+import {audi80r} from './spec-audi80.js';
+import {gripOn} from './dynamics.js';
 import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
@@ -25,6 +27,7 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
    clutch:E.clutch*Math.max(1,torque),pullAway:E.pullAway*Math.max(1,torque**.5)},
   tyre:{...base.tyre,grip:base.tyre.grip*grip}};
 }
+const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 
 // `pace` is the share of the tyres' grip a driver dares to use, `slip` how often and
 // how badly he misjudges a corner. `bold`, 0 to 1, is how he fights for a place: how close he follows, how late
@@ -39,6 +42,7 @@ export const bosses={
  maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
  lauksaimnieks:{name:'Uldis no Kalētiem',car:'Volvo XC60 D4',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI',tune:{turbo:true,sprauslas:false,ecu:5}},
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
+ anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',real:true,tune:built.anda},
  eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
  tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',real:true,tune:built.tomass},
  klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',real:true,tune:built.klavs},
@@ -51,6 +55,8 @@ export const bosses={
  // The race the game begins with, see story.js. It never reaches the finish.
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
+ // The master of the Līgo track. His car is what it is, whoever comes: nothing of him is in balance.js.
+ ligonis:{name:'Ziedonis Grantnieks',car:'Audi 80 quattro rallijkross',kind:'audi80r',pace:.86,slip:.012,bold:1,plate:'LĪGO 21',tune:{izputejs:true}},
  // Strangers who only come for a drag. Their power is in balance.js alone.
  rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
  lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
@@ -71,6 +77,7 @@ const events=[
  {id:'arvids',route:'arvids',rivals:['arvids']},
  {id:'velta',route:'velta',rivals:['velta']},
  {id:'eduards',route:'eduards',rivals:['eduards']},
+ {id:'anda',route:'anda',rivals:['anda']},
  {id:'dubults',route:'dubults',rivals:['eriks','tomass']},
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
@@ -87,6 +94,7 @@ const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
  {id:'velta2',route:'velta2',rivals:['velta'],drag:true},
  {id:'eduards2',rivals:['eduards'],drift:true},
+ {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
@@ -108,9 +116,9 @@ const sliders=[
  {id:'drifts4',rivals:['justs'],drift:true,night:true},
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
-events.push(...seconds,...strangers,...sliders,{id:'sakums',rivals:['spainis'],story:true});
+events.push(...seconds,...strangers,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
 /** Everything that is driven on a route; drift contests have none. */
-export const races=events.filter(e=>!e.drift&&!e.story);
+export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
@@ -122,19 +130,19 @@ const share=(id,what,against)=>{
 for(const id in bosses)bosses[id].id=id;
 /** The car of a boss with his own parts in it, on the tyres for this race. */
 function fitted(b,name,drag,grip=1,snow=winter,power=1){
- const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(specs[b.kind],parts),kg=car.mass.kg+load;
+ const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
  return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1)});
 }
 /** `level` is the difficulty, see difficulty.js. */
 export function rivalSpec(id,against='bmw',snow=winter,level){
  const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);
  const k=share(id,'power',against)*power;
- return tune(specs[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
+ return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1],level){
  const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,true,grip,snow,L.power);
- return tune(specs[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
+ return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. */
 export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
@@ -178,10 +186,12 @@ function racingLine(route){
  for(let i=3;i<n-3;i++)bend[i]=Math.abs(at(i-3,i,i+3));
  const line={x,z,bend,low,high,cx,cz,off};lines.set(route,line);return line;
 }
+/** What his tyres hold on the road of this race. */
+const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
  // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
- const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),mu=spec.tyre.grip*(snow?.46:1)*dare*(spec.drive==='front'?.88:1); // front drive pushes wide
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),mu=holds(spec,route,snow)*dare*(spec.drive==='front'?.88:1); // front drive pushes wide
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
   const k=Math.max(line.bend[i],i+1<n?line.bend[i+1]:0,i?line.bend[i-1]:0),corner=k>.012;
@@ -251,7 +261,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
    // more lock with speed because the front slides out. When the tail steps out, or the
    // car turns faster than the circle asks, he steers against it.
    const L=spec.mass.length,tail=speed>3?car.slip:0,bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/d,angleWanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
-   const mu=spec.tyre.grip*(snow?.46:1),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
+   const mu=holds(spec,route,snow),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
    const s=clamp(angleWanted/lock,-1,1);
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.
@@ -326,8 +336,10 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * hard the player touched another car, in m/s. The race is 'done' when the player
  * finishes or runs out of time, whatever the others do. `level` is the difficulty. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
-export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
+export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
+ // On his own track the boss starts first, and the player has to find a way past him.
+ if(road.loose)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,drag?dragSpec(b.id,against,snow,undefined,level):rivalSpec(b.id,against,snow,level),places[k+1]);
   return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
@@ -426,4 +438,4 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
  }
  return s;
 }
-export {pilot,racingLine,tune,body};
+export {pilot,racingLine,tune,bases,body};

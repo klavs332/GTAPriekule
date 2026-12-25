@@ -8,6 +8,7 @@ import {binnacle,column,dashBody,driver,gearLever,gearsOf,handbrake,instrumentPa
 import {tunnel} from './cabin-console.js';
 import {complete,padTo} from './dash-vw.js';
 import {navigation} from './bmw-instruments.js';
+import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
 import {superb} from './spec-superb.js';
@@ -16,6 +17,7 @@ import {tt} from './spec-tt.js';
 const pi=Math.PI,white='#f6f5f0',red='#ff3522';
 const looks={
  s4:{name:'S4',engine:s4.engine,glow:[1,.10,.05],dials:[1,.13,.06],well:[.09,.02,.012],tints:{charcoal:0x26272a,cloth:0x2d2e31,pillar:0x8f9194,headliner:0xa9aaab}},
+ audi80:{name:'80',engine:audi80.engine,glow:[1,.10,.05],dials:[1,.13,.06],well:[.09,.02,.012],tints:{charcoal:0x26272a,cloth:0x36373a,pillar:0x8f9194,headliner:0xa9aaab}},
  passat:{name:'Passat',maker:'vw',engine:passat.engine,glow:[1,.11,.05],dials:[.30,.48,1],well:[.05,.065,.13],tints:{charcoal:0x2b2c2f,cloth:0x4a4742,pillar:0xa49f94,headliner:0xb6b1a5}},
  superb:{name:'Superb',maker:'skoda',engine:superb.engine,glow:[.80,.92,1],dials:[.85,.95,1],well:[.06,.07,.08],tints:{charcoal:0x242527,cloth:0x323437,pillar:0x9a9b9b,headliner:0xaeafae}},
  tt:{name:'TT',engine:tt.engine,glow:[1,.10,.05],dials:[1,.13,.06],well:[.09,.02,.012],round:true,tints:{charcoal:0x232427,cloth:0x2a2a2c,pillar:0x36373a,headliner:0x3f4043}}
@@ -84,6 +86,7 @@ function centreStack(parent,m,sheet,metal,look){
 function rings(part,mat,r,y,z){for(let i=0;i<4;i++)part.add(new T.TorusGeometry(r,r*.13,7,32),mat,[(i-1.5)*r*1.52,y,z+(i%2)*r*.06])}
 
 export const s4Interior=(parent,spec,options)=>interior(parent,spec,'s4',options);
+export const audi80Interior=(parent,spec,options)=>interior(parent,spec,'audi80',options);
 export const ttInterior=(parent,spec,options)=>interior(parent,spec,'tt',options);
 export const superbInterior=(parent,spec,options)=>interior(parent,spec,'superb',options);
 export const passatInterior=(parent,spec,options)=>interior(parent,spec,'passat',options);

@@ -5,7 +5,7 @@ import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
  export {flames} from './flames.js';export {Scene,PerspectiveCamera} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
 const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','passat','tt','superb','e39','cls500'],diesel=['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5'];
+const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','audi80','passat','tt','superb','e39','cls500'],diesel=['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
 /** Drives legs of [forward, seconds] and lists the pops as [seconds, strength]. */

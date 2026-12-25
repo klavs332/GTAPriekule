@@ -78,8 +78,8 @@ export function spray(scene){
   {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[.95,.98,1.02],dark:[.27,.29,.33],solid:.45,clear:[1,5],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.8,fade:1.1,soon:14,floor:H}:
   {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.86,.80,.71],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
  const rate=pick(.4,.6,1,1.6),puffs=winter?rate:pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
- let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;
- return (dt,car,shape,height,type,dirt)=>{
+ let owed=0,stones=0,burst=0,leaves=0,X=1e9,Z_=0,loose=false;
+ return (dt,car,shape,height,type,dirt,heap=0)=>{
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-(winter?9:11))*.014);
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=false;for(const z of shape.axles)for(let s=-1;s<2;s+=2)loose||=throws(X-fx*z-fz*s*shape.track,Z_-fz*z+fx*s*shape.track)} // every two metres is enough
@@ -108,6 +108,13 @@ export function spray(scene){
     const b=(shape.axles[1]||1.3)+Math.random()*1.4,s=(Math.random()-.5)*2.6,x=car.x-fx*b-fz*s,Z=car.z-fz*b+fx*s;
     bits.add(LEAF,x,H(x,Z)+.05,Z,tx*(.25+.3*Math.random())-fz*s*.8,.9+Math.random()*1.5,tz*(.25+.3*Math.random())+fx*s*.8,1.6+Math.random()*1.6,.022+Math.random()*.03);
    }
+  }
+  // Through a bank: the loose snow bursts away from the bumper to both sides and hangs in the air behind.
+  burst=Math.min(24,burst+heap*rate*4*Math.min(1,v/6));
+  for(;burst>=1;burst--){
+   const s=Math.random()*2-1,ahead=v&&car.speed<0?shape.axles[1]:shape.axles[0],b=ahead*(1.3-Math.random()*.9),x=car.x-fx*b-fz*s*.95,Z=car.z-fz*b+fx*s*.95,out=s*(1+v*.16);
+   cloud.add(x,H(x,Z)+.25+Math.random()*.3,Z,tx*.55-fz*out,.8+Math.random()*(1+Math.min(3,v*.16)),tz*.55+fx*out,.9+Math.random()*1.1,.3+Math.random()*.4,1.1+Math.random()*1.4,.34);
+   if(Math.random()<.7)bits.add(CRUMB,x,H(x,Z)+.3,Z,tx*.6-fz*out*1.4,1+Math.random()*(1.5+v*.12),tz*.6+fx*out*1.4,.6+Math.random()*.7,.018+Math.random()*.045);
   }
   cloud.update(dt,height);bits.update(dt,height);
  };

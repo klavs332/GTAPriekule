@@ -97,7 +97,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
 const remote=garage.map(({id})=>[id,makeCar(id,{remote:true})]);
-const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),liftback=makeCar('superb',{remote:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
 // The driving tests below are measured with this car.
 car.kind='golf';
@@ -772,7 +772,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','passat','tt','superb','e39','xc60','e91','e46t','cls500','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -790,7 +790,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='passat'||id==='tt'||id==='superb'||id==='e39'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='tt'||id==='superb'||id==='e39'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
@@ -1086,7 +1086,7 @@ test('The facelift has independent paint, baked shading and working lamps on bot
 test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor only for the driver',()=>{
   for(const [id,model] of fleet){
     const e46=id==='bmw'||id==='e46t'||id==='e39';
-    assert.equal(!!model.monitor,e46||id==='s4'||id==='passat'||id==='tt'||id==='superb',id);
+    assert.equal(!!model.monitor,e46||id==='s4'||id==='audi80'||id==='passat'||id==='tt'||id==='superb',id);
     if(!e46)continue;
     const dash=model.group.getObjectByName('E46'),part=name=>dash.getObjectByName('E46 '+name);
     const {screen,toggle}=model.monitor,texture=screen.material.map;
@@ -1129,7 +1129,7 @@ test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor onl
   }
   for(const [,model] of remote)assert.ok(!model.monitor);
 });
-for(const [kind,label,full,high] of [['s4','S4',8000,280],['passat','Passat',8000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
+for(const [kind,label,full,high] of [['s4','S4',8000,280],['audi80','80',8000,240],['passat','Passat',8000,260],['tt','TT',8000,260],['superb','Superb',8000,300]])
 test(label+' has its own cabin: a map nothing covers, needles to its own limits and a wheel that turns',()=>{
   const model=fleet.find(([id])=>id===kind)[1],dash=model.group.getObjectByName(label),part=name=>dash.getObjectByName(label+' '+name),{screen,toggle}=model.monitor;
   const state={engine:{gear:5,manual:true,rpm:full/2},speed:20,fuelFraction:.5,km:1.2,dir:0},radar={width:424};
@@ -2108,10 +2108,11 @@ for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725],
   ['s4',avant,'Audi S4 Avant',[1.733,1.396,4.488],2.607],
+  ['audi80',eighty,'Audi 80 quattro',[1.695,1.408,4.482],2.597],
   ['passat',saloon,'VW Passat',[1.746,1.462,4.703],2.703],
   // As high as the bar on its roof.
   ['superb',liftback,'Škoda Superb',[1.864,1.563,4.869],2.841]])
-test(`${name}: a ${{passat:'saloon',superb:'liftback'}[kind]||'touring'} of the right size`,t=>{
+test(`${name}: a ${{audi80:'saloon',passat:'saloon',superb:'liftback'}[kind]||'touring'} of the right size`,t=>{
   assert.ok(garage.some(g=>g.id===kind));assert.equal(model.group.name,name);
   let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();
   model.group.updateMatrixWorld(true);
@@ -2126,7 +2127,7 @@ test(`${name}: a ${{passat:'saloon',superb:'liftback'}[kind]||'touring'} of the 
       if(o.userData.hull&&v.y>1.25&&v.z>1.7)behind++;
     }});
   t.diagnostic(`${kind} ${Math.round(triangles)} triangles, ${(hi[0]-lo[0]).toFixed(3)} x ${hi[1].toFixed(3)} x ${(hi[2]-lo[2]).toFixed(3)} m`);
-  assert.ok(triangles<60000);assert.ok(kind==='passat'||kind==='superb'?!behind:behind>10,'only an estate has its roof reach the tail');
+  assert.ok(triangles<60000);assert.ok(['audi80','passat','superb'].includes(kind)?!behind:behind>10,'only an estate has its roof reach the tail');
   assert.ok(Math.abs(hi[0]-lo[0]-width)<.08&&Math.abs(hi[1]-height)<.03&&Math.abs(hi[2]-lo[2]-length)<.06);
   assert.ok(Math.abs(model.axles[1]-model.axles[0]-base)<.001);
   model.update(.02,12,.3,true,false,0,1);model.dispose();
@@ -2263,7 +2264,7 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
-  for(const k of ['t5','golf3','golf3t','bora','s4','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+  for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('klavs2');
@@ -2288,7 +2289,7 @@ test('The drawn track runs over the airfield and ends at the finish',()=>{
   assert.ok(Math.abs(s.time-t.time)<.02&&s.result.time===0);
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['t5','golf3','golf3t','bora','s4','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['t5','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
    for(const id of ['eduards2','drifts1','drifts2']){
     const r=contest({id,snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}
@@ -2346,7 +2347,7 @@ test('Changing up in the green is quickest, in the red or too soon it is slow',(
     }
     return t;
   };
-  for(const kind of ['t5','s4','passat','tt','superb','e39','xc60','e91','bmw','golf','cls500']){
+  for(const kind of ['t5','s4','audi80','passat','tt','superb','e39','xc60','e91','bmw','golf','cls500']){
     for(let g=0;g<specs[kind].gearbox.ratios.length-1;g++){const q=zone(specs[kind],g);assert.ok(q.low<q.high-200&&q.high<q.cut-100&&q.low>q.cut*.5,kind+' '+g)}
     assert.equal(zone(specs[kind],specs[kind].gearbox.ratios.length-1),null);
     const green=run(kind,q=>(q.low+q.high)/2),red=run(kind,q=>q.high+15),early=run(kind,q=>q.low*.8);
