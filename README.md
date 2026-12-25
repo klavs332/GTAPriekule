@@ -271,7 +271,8 @@ Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem 
 
 - [OpenStreetMap līdzautori](https://www.openstreetmap.org/copyright), Latvijas izgriezums no [Geofabrik](https://download.geofabrik.de/europe/latvia.html). Pielāgotā kartes datubāze `data/town.json` pieejama ar [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Koordinātas, ģeometrija un atribūti pārveidoti spēlei.
 - [Latvijas Ģeotelpiskās informācijas aģentūra](https://www.lgia.gov.lv/lv/atvertie-dati), © LĢIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Izmantots 20 m digitālais reljefa modelis, klasificēti aerolāzerskenēšanas dati un 6. cikla krāsainā ortofotokarte (2016–2018) caur LVM GEO WMS. Atlasīts Priekules apvidus, interpolēts reljefs un aprēķinātas ēku un veģetācijas pazīmes. Ortofoto izmantots 1 m izšķirtspējā.
-- [Poly Haven](https://polyhaven.com/license) CC0 materiāli [Asphalt 01](https://polyhaven.com/a/asphalt_01), [Grass Ground](https://polyhaven.com/a/grass_ground), [Concrete Pavers](https://polyhaven.com/a/concrete_pavers), [Gravel Road](https://polyhaven.com/a/gravel_road) un [Kloofendal 38d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky).
+- [Poly Haven](https://polyhaven.com/license) CC0 materiāli [Asphalt 01](https://polyhaven.com/a/asphalt_01), [Concrete Pavers](https://polyhaven.com/a/concrete_pavers), [Gravel Road](https://polyhaven.com/a/gravel_road) un [Kloofendal 38d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky).
+- Zāliena tekstūra `data/materials/lawn.jpg` ir pašu zīmēta: `python tools/lawn_texture.py`.
 - Three.js MIT licences teksts ir iekļauts spēles HTML failā.
 
 ## Izstrāde

@@ -21,9 +21,9 @@ import {gravelPads} from './stops-gravel.js';
 import {shops as lots,kings,spot} from './places.js';
 import {winter} from './season.js';
 import {light,medium,pick} from './device.js';
-import {grass as blades,ditchGrass} from './grass.js';
+import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
-import lawn from '../data/materials/grass_ground.jpg';
+import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
@@ -130,7 +130,7 @@ index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
 const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#b3ad90',parking:'#8c8a83',farmland:'#cdbc6a'};
-const uniforms=winter?{}:{grit:{value:aggregate()}};
+const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()}};
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
@@ -192,20 +192,21 @@ const SUMMER=`
      vec3 aerial=texture2DGradEXT(photo,uv,gx/4000.,gy/3850.).rgb;
      vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
      if(grass>.004){
-      vec3 meadow=texture2DGradEXT(lawn,world*.255,gx*.255,gy*.255).rgb*vec3(1.,1.29,1.06);
-      meadow+=.55*(paint-vec3(.62,.72,.36))+patina*.92+mottling*.47;
-      float aerialLuma=dot(aerial,vec3(.3,.5,.2));
-      float mineral=(1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,aerialLuma);
-      // Drier patches have less green and more straw, especially on
-      // exposed lawns. Keep the plot-to-plot variation from the aerial.
-      meadow=mix(meadow,local,.38);
-      float dry=smoothstep(.03,.24,patina+mottling-.44*(local.g-local.r));
-      meadow+=dry*vec3(.112,.034,.035);
-      meadow+=grain*.63;
-      meadow=mix(meadow,vec3(dot(meadow,vec3(.34,.48,.18))),.08)*vec3(.91,.94,.96);
-      meadow=mix(meadow,vec3(.46,.446,.411)+grain+mottling*.7,mineral*.65);
-      // The short grass at a hard edge mixes with exposed earth.
-      meadow=mix(vec3(.48,.445,.37)+patina*.5,meadow,smoothstep(.03,.086,paint.g-paint.r));
+      // Blades seen from above, as a share of their average colour. A second,
+      // turned and larger copy takes over in patches and hides the repeat.
+      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb;
+      ${light?'':`mat2 turned=mat2(.186,.127,-.127,.186);
+      sward=mix(sward,texture2DGradEXT(lawn,turned*world,turned*gx,turned*gy).rgb,smoothstep(.42,.58,texture2D(clumps,world*.031).r));`}
+      sward/=vec3(.36,.42,.20);
+      float height=dot(sward,vec3(.3,.6,.1))-1.;
+      vec3 meadow=lawnColour(world,aerial)+.30*(paint-vec3(.62,.72,.36));
+      meadow*=mix(vec3(1.),sward,.9);
+      meadow+=grain*.10;
+      // Earth shows between the tufts first: where it is worn thin, seen from
+      // the air, and along hard edges, so the lawn ends in tufts, not in a blur.
+      float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
+      vec3 earth=vec3(.475,.44,.345)+patina*.5+grain*.6+height*.10;
+      meadow=mix(meadow,earth,smoothstep(-.16,.16,worn-.5-height*.5+(texture2D(clumps,world*.063).g-.5)*.45)*.78);
       color=mix(color,meadow,grass);
      }
      // Ocher fields have a different hue than pale paving, even when their
@@ -228,7 +229,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     float grass=smoothstep(.008,.064,paint.g-paint.r);
@@ -669,7 +670,7 @@ export function ground(scene){
      tiles.delete(id);
    }
  }
- /** Lawn at a point, or null while the detailed tile is not there yet. */
+ /** 1 on a lawn kept short, 2 on any other grass, false elsewhere, null while the detailed tile is not there yet. */
  function lawnAt(x,z){
    const i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),data=m?.userData.high&&m.userData.lawn;
    if(!data)return null;
@@ -679,7 +680,9 @@ export function ground(scene){
      const k=(b*MASK+a)*4;
      if(data[k+1]-data[k]<=11||data[k+1]-data[k+2]<=24)return false;
    }
-   return true;
+   // Parks, pitches and greens on the map are painted a stronger green than the rest.
+   const k=(v*MASK+u)*4;
+   return data[k+1]-data[k]>=31?1:2;
  }
  const pavement=sidewalks(scene),banks=reeds(scene);
  const stripes=!winter&&roadMarkings(scene,uniforms);
