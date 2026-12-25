@@ -100,9 +100,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  p.peak=peakF; // for the force in a real wheel
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
- const going=slipping+(play&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
+ // On gravel and asphalt not under braking: there the wheels stay where he turns them.
+ const care=play&&!(play.power&&c.braking);
+ const going=slipping+(care&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
  const loose=Math.sign(slipping)*Math.max(0,going*Math.sign(slipping)-.055);
- const caught=clamp(loose*(turn?spec.steering.castorHeld+(play?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
+ const caught=clamp(loose*(turn?spec.steering.castorHeld+(care?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
  const target=own?clamp(turn*.61,-.61,.61):clamp(turn*lock+caught,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
