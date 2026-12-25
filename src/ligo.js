@@ -85,7 +85,7 @@ export function beside(p,i,side){
  const r=side/Math.hypot(u-a,v-b);
  return [x-(v-b)*r,z+(u-a)*r];
 }
-function closeTo([x,z],path,r){
+export function closeTo([x,z],path,r){
  for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],[u,v]=path[i],dx=u-a,dz=v-b;
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));

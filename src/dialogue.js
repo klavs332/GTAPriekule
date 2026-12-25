@@ -9,8 +9,8 @@ export function pick(list,random=Math.random){
 const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
-  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu busu.','Ar kravas busu pret mani? Paletes vismaz piesēji?'],
-  win:['Nu bļāviens, mani apdzina kravas kaste. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens Sarkanais. Trešais pārnesums jālūdz, nevis jāliek.'],
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Golf 3? Tādam es pirms gadiem mainīju bremžu klučus. Viņš vēl ir dzīvs?'],
+  win:['Nu bļāviens, mani apdzina zaļš Golfs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens Sarkanais. Trešais pārnesums jālūdz, nevis jāliek.'],
   lose:['Sarkanais vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],

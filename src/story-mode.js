@@ -1,0 +1,87 @@
+import {car} from './town.js';
+import {TOLD} from './career.js';
+import {ACTS,OUR,drop,steps,tale} from './story.js';
+import {spoken} from './voices.js';
+import {getz} from './ditch.js';
+import {storyRoute} from './routes.js';
+import {tanks} from './tuning.js';
+// The beginning of the game on the screen. What happens when is in story.js, the race itself is
+// one of career-mode.js. game.js calls step() while driving, paint() with every frame.
+const $=id=>document.getElementById(id);
+const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
+const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
+
+/** `host`: {mode, world, map, sound, notify, metres, place, spawn, panel, chosen}. */
+export function storyMode(host){
+ const {mode,world,map,sound}=host;let s=null,shown=null;
+ // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
+ let unsaid=false,began=-1e9;
+ function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
+ function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
+ function goal(on){
+  map.mark(on?ring:null);$('mission').hidden=!on;$('missionTime').textContent='';
+  if(on){$('missionIcon').setAttribute('href','#box-icon');$('actionIcon').setAttribute('href','#box-icon');$('missionName').textContent=steps.van;$('actionText').textContent=steps.unload}
+  else $('action').hidden=true;
+ }
+ function scene(act){
+  world.wreck(act>0);
+  if(act===0){swap(ACTS[0]);mode.tale()}
+  else if(act===1){swap(ACTS[1]);host.spawn();goal(true)}
+  else{goal(false);swap(OUR);host.chosen(OUR);host.place(car);world.show(true)}
+ }
+ function next(){
+  if(!s?.line)return;
+  if(unsaid&&sound.ctx)return speak();
+  s.next();
+ }
+ function end(told){
+  const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
+  $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
+  if(told)world.show(false);
+  else{mode.quit();if(act<2){swap(OUR);host.chosen(OUR);host.spawn()}else world.show(false)}
+  host.notify(steps.end,6500);
+ }
+ $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
+ return {
+  /** From the act a stored career had reached. */
+  begin(act){s=tale(act);$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
+  get active(){return !!s},
+  get talking(){return !!s?.line},
+  /** The car stands on its brakes. */
+  get held(){return !!s&&s.scene!=='drive'},
+  /** The Getz is on its way into the ditch, or lies there: nobody drives it and the others drive on. */
+  get rolling(){return !!world.crashing||!!s&&s.act===0&&s.scene==='dark'},
+  /** The race waits on its grid until everybody has spoken. */
+  get waiting(){return !!s&&s.act===0&&s.scene==='talk'&&!world.crashing},
+  get goal(){return s?.act===1&&s.scene==='drive'?drop:null},
+  next,
+  step(dt){
+   if(!s)return;
+   const what=s.step(dt,{left:mode.left-ditch,slip:world.crashRunUp(Math.abs(car.speed)),away:Math.hypot(car.x-getz.x,car.z-getz.z),crash:world.crashing,goal:Math.hypot(car.x-drop.x,car.z-drop.z),speed:car.speed});
+   if(what==='race')host.notify(steps.race,3400);
+   else if(what==='slip'){world.crash();sound.bump(.35)}
+   else if(what==='crashed')mode.life.tell(1);
+   else if(what==='unloaded'){sound.win();goal(false)}
+   else if(what==='swap'){mode.quit();scene(s.act)}
+   else if(what==='over')end(true);
+  },
+  paint(){
+   if(!s)return;
+   for(const hit of world.crashHits())sound.bump(Math.max(.2,hit),'metal');
+   $('curtain').style.opacity=s.black.toFixed(2);
+   const line=s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
+   if(unsaid&&sound.ctx)speak();
+   if(line!==shown){
+    shown=line;$('talk').hidden=!line;
+    if(line){const [i,n]=s.count;$('talkName').textContent=line[0];$('talkName').hidden=!line[0];$('talkText').textContent=line[1];$('talkText').classList.toggle('thought',!line[0]);$('talkCount').textContent=i+' / '+n}
+    sound.say(null);unsaid=!!line&&!sound.ctx&&!sound.failed&&!sound.muted;
+    if(line&&!unsaid)sound.say(spoken.get(line));
+    $('talkNext').firstChild.data=unsaid?'Klausīties':'Tālāk';
+   }
+   if(s.act===1&&s.scene==='drive'){
+    $('missionInfo').textContent=s.away<drop.r?steps.stop:Number.isFinite(s.away)?host.metres(s.away):'';
+    $('action').hidden=!s.hold;$('actionBar').style.transform='scaleX('+Math.min(1,s.hold/drop.seconds).toFixed(3)+')';
+   }
+  }
+ };
+}

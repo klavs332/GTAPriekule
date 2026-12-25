@@ -4,6 +4,7 @@
 *.jpg binary
 *.hdr binary
 *.bin binary
+*.mp3 binary
 *.csv -text
 # Ģenerēti faili, ko nesalīdzina pa rindām
 Priekule.html -text -diff linguist-generated

@@ -15,7 +15,7 @@ const put=(T,kind,x,z,dir=0,speed=0)=>Object.assign(T.car,{x,z,dir,speed,slip:0,
 const run=(T,keys,seconds,until)=>{let t=0;for(;t<seconds&&!until?.(T.car);t+=.01)T.drive(.01,{...idle,...keys},T.surface().type);return t};
 
 test('A pond is ice in winter and water in summer',()=>{
- for(const kind of ['bmw','golf','bora','classic','t5']){
+ for(const kind of ['bmw','golf','golf3','bora','classic','t5']){
   assert.equal(winter.carBlocked(...POND,0,kind),false,kind);
   assert.equal(summer.carBlocked(...POND,0,kind),true,kind);
  }
@@ -33,7 +33,7 @@ test('Streams stay open in winter',()=>{
  assert.ok(n>20,'only '+n+' places checked');
 });
 test('Cars cross the ice, slide on it and leave by the bank',t=>{
- for(const kind of ['bmw','golf','bora','classic','t5']){
+ for(const kind of ['bmw','golf','golf3','bora','classic','t5']){
   put(winter,kind,...POND,Math.PI);
   let ice=0;run(winter,{forward:true},40,c=>{if(winter.surface().type===winter.ICE){ice++;return false}return !winter.onPond(c.x,c.z)});
   assert.ok(!winter.onPond(winter.car.x,winter.car.z)&&ice>100,kind+' stays on the pond');

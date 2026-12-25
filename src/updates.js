@@ -5,6 +5,59 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.56',date:'25.12.2026.',title:'Audi S4: īstā bagāžnieka forma un priekša',changes:[
+  ['Audi S4: īstā bagāžnieka forma un priekša',
+   'Bagāžnieks: aizmugures stikls ir taisns un slīps, spoilers īss (izvirzījums bija 11 cm, ir 4,5 cm), vāks sašaurinās uz augšu, un buferis izvirzās zem lukturiem',
+   'Aizmugurējais statnis ir virsbūves krāsā, nevis melns. Sānu logs ir īsāks',
+   'Aizmugurējo durvju šuve iet gar riteņa arku. Rokturi un degvielas lūka ir īstajās vietās, lūka ir mazāka',
+   'Priekša: platāka reste ar smalku režģi un lielākiem riņķiem, asāki lukturi bez biezās melnās malas, augstākas gaisa ieplūdes ar platām sānu daļām']
+ ]},
+ {version:'1.55',date:'25.12.2026.',title:'Līgo trasei īsts grants ar akmeņiem un risēm un vēl 2 jaunumi',changes:[
+  ['Līgo trasei īsts grants ar akmeņiem un risēm',
+   'Līgo trase vairs nav oranža. Tā ir pelēkbēša grants, kā LĢIA ortofoto',
+   'Tuvumā redzami atsevišķi akmeņi. Saule tos un rises izgaismo no pareizās puses',
+   'Pa braukšanas līniju ir iebrauktas rises ar uzmestām malām, bedrītes un bremzēšanas viļņi pirms līkumiem',
+   'Gar malām irdena grants un mazi akmeņi līdz riepām. Pelēkā josla gar malu ir prom'],
+  ['Sākumā brauc Gatis, un dialogi ir ierunāti',
+   'Sākuma sacīkstē pret tevi brauc Gatis, nevis Spainis. Golfs joprojām ir spaiņu krāsā, un numurzīmē ir GATIS. Gata teksti pie grāvja ir pieskaņoti tam, ka viņš pats bija sacīkstē',
+   'Visi stāsta dialogi tagad ir ierunāti latviski, ar smiekliem un čukstiem. Gatis ir aizsmacis jokdaris, tu esi sausi mierīgs, Gaismas Vija ir teatrāla veikala tante',
+   'Pārlūks pirms pirmā klikšķa neko neskan, tāpēc pirmajai replikai ir poga “Klausīties”. Nākamā replika iepriekšējo pārtrauc, un skaņas izslēgšana izslēdz arī balsis'],
+  ['Bosu izaicināšanai vajag tikai uzvarētas sacīkstes',
+   'Karjeras logā vairs nav punktu joslas, un par aizmukšanu punktus nedod',
+   'Policija pati paliek: tā joprojām brauc pakaļ, un, ja noķer, jāmaksā sods',
+   'Vecās karjeras saglabājas. Ja sacīkstes jau uzvarētas, boss gaida uzreiz']
+ ]},
+ {version:'1.54',date:'25.12.2026.',title:'Audi S4 un sešas garāžas saviem auto pretī Svilpei',changes:[
+  ['Audi S4: aizmugure kā īstam B5 Avant',
+   'Buferis vairs nav kaste: stūri ir apaļi, apakša ieliecas zem auto, un izpūtējam ir īsts izgriezums',
+   'Aizmugure sašaurinās kā īstajam: jumts pie spoilera bija ap 1,20 m, ir ap 1,02 m; lukturi ir ap 5 cm tuvāk vidum un ap 4 cm zemāk',
+   'Lukturi pārzīmēti no nulles: sīki rūtota augša, dzintara spuldze dziļumā, kas pārvietojas līdz ar skatu, svītrains atpakaļgaitas logs',
+   'Plats, sekls padziļinājums Eiropas numuram, mazāki Audi riņķi, S4 emblēma ar platiem burtiem'],
+  ['Sešas garāžas saviem auto pretī Svilpei',
+   'Pretī turbo darbnīcai “Svilpe” ir sešas garāžas saviem auto. Kartē tās ir atzīmētas ar P',
+   'Durvis ir stiklotas, tāpēc no ārpuses redz katru auto tā īstajā krāsā un ar rūsu. Virs durvīm ir numurs un auto nosaukums, vai “Brīva”, vai “izbraucis”',
+   'Piebraucot durvis pašas uzripo augšā 1,1 sekundē, aizbraucot aizveras. Tās arī dzird',
+   'Iebrauc brīvā garāžā, apstājies un spied E, tad izvēlies, ar ko brauksi tālāk. Kamera parāda, kā vecajam auto aizveras durvis un nākamais izripo no savas garāžas']
+ ]},
+ {version:'1.53',date:'25.12.2026.',title:'Jauns spēles sākums, un zaļš VW Golf 3',changes:[
+  ['Spēles sākums',
+   'Jauna spēle tagad sākas ar stāstu. Tu sēdi dzeltenā Hyundai Getz un brauc sacīksti pret Spaini, līdz Getzs izmet kūleni grāvī',
+   'Tad ar T5 jāaizved krava no apļa uz veikalu Gaisma. Samaksāt tur nav ar ko, tāpēc iedod zaļu Golf 3',
+   'Sākumu var izlaist. Vēlreiz to izbrauc no Saglabātajām spēlēm'],
+  ['Karjera',
+   'Pirmais auto tagad ir Golf 3 ar 90 ZS, un T5 jaunā spēlē nāk pēc uzvaras pret Arvīdu',
+   'Iesāktā spēlē T5 paliek, un klāt nāk Golf 3']
+ ],numbers:[['Golf 3, 0-100 km/h','–','12,4 s'],['Golf 3, maksimālais ātrums','–','179 km/h']],
+ tip:'Saglabātajās spēlēs izvēlies sākumu un izbrauc to.'},
+ {version:'1.52',date:'25.12.2026.',title:'Līgo riepas atsit, un quattro vairāk met pakaļu',changes:[
+  ['Līgo trase',
+   'Riepu sienas tagad atsit. Agrāk tā bija cieta siena, un auto gandrīz apstājās',
+   'Uz zemes vaļņiem var uzbraukt līdz pusei. Auto kāpj, sasveras un zaudē ātrumu, bet pāri virsai netiek',
+   'Uz grants un zālē auto kratās mazāk un vairs nelēkā'],
+  ['Audi S4 un TT',
+   'Quattro ar gāzi ātrāk un vairāk met pakaļu ārā. Atlaid stūri, un auto iztaisnojas',
+   'Drifta mērķi un pretinieki abiem Audi ir pārrēķināti']
+ ],numbers:[['Audi S4 uz grants, lielākais slīdes leņķis, grādi','23','37'],['Audi S4 uz asfalta, grādi','11','22']]},
  {version:'1.51',date:'25.12.2026.',title:'Audi TT un BMW 540i, un Priekule kļūst apdzīvota',changes:[
   ['Audi TT 1.9T',
    'Sudrabaina kupeja ar 1,9 litru benzīna turbomotoru, 230 ZS, sešiem pārnesumiem un pilnpiedziņu. Līdz 100 km/h tā tiek 6,9 sekundēs',

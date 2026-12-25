@@ -67,5 +67,7 @@ export function peers(scene){
    p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
- return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
+ return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
+  film(eye){for(const p of shown.values()){p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
+  hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
 }

@@ -44,6 +44,8 @@ export const bosses={
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
  pensionars:{name:'Vectēva Golfs',car:'VW Golf 4',kind:'golf',color:'#8a7a52',pace:.79,slip:.05,power:{bmw:1.45,golf:1.04},snow:{bmw:1,golf:.88},night:true,plate:'VECTĒVS',tune:{turbo:true,sprauslas:true,ecu:12}},
+ // The race the game begins with, see story.js. It never reaches the finish.
+ spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,power:{bmw:1.08,golf:.80},snow:{bmw:.98,golf:.93},night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
  // Strangers who only come for a drag. Their power is in balance.js alone.
  rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
@@ -86,9 +88,9 @@ const strangers=[
  {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
  {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
 ];
-events.push(...seconds,...strangers);
+events.push(...seconds,...strangers,{id:'sakums',rivals:['spainis'],story:true});
 /** Everything that is driven on a route; drift contests have none. */
-export const races=events.filter(e=>!e.drift);
+export const races=events.filter(e=>!e.drift&&!e.story);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};

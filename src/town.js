@@ -30,7 +30,7 @@ import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
-import {shops as lots,lotAt,kings,spot} from './places.js';
+import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
@@ -196,6 +196,7 @@ class Grid{
    this.cells.get(id).push(item);
   }
  }
+ remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
  at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]}
 }
 const lanes=new Grid,solid=new Grid,wet=new Grid,barriers=new Grid,segments=[];
@@ -259,7 +260,10 @@ export const trunks=town.trees.map(([x,z,height])=>addObstacle({
 }));
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
-solid.add(hatch,{p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))},4);
+const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))};
+solid.add(hatch,stranded,4);
+/** The Getz in the ditch is there or, before its accident, not yet. world.wreck() shows and hides it as well. */
+export function wreck(on){solid.remove(stranded);if(on)solid.add(hatch,stranded,4)}
 export function registerFences(paths){
  for(const p of paths)for(let i=1;i<p.length;i++){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
@@ -273,6 +277,11 @@ for(const s of lots){
  if(s!==kings)registerFences(s.walls);
  else for(const p of s.walls)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
 }
+/** The doors of the garages. One with a car behind it stops the player, see garage-mode.js. */
+export const gates=Array.from({length:row.count},(_,i)=>{
+ const at=side=>spot(lots.find(isRow),row.middle(i)+side*(row.wide/2-.1),row.door),s=segment(at(-1),at(1),null);
+ s.open=true;barriers.add([s.a,s.b],s,3);return s;
+});
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
 /** In winter the ponds are frozen and carry a car. Streams never freeze. */
@@ -306,9 +315,10 @@ export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
  if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
  if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
+ if(camera&&inRow(x,z))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
- if(!camera)for(const s of barriers.at(x,z))if(dist2(x,z,s)<(r+.055)**2){
+ if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2){
    // Props suppress rails where an OSM driveway crosses the fence.
    const t=nearestT(x,z,s);
    const q=closest(s.a[0]+s.dx*t,s.a[1]+s.dz*t);
