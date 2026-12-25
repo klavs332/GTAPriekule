@@ -66,20 +66,20 @@ vec3 woods(vec3 back,vec3 v){
  if(v.y>.045)return back;
  float turn=atan(v.z,v.x)*.15915494+.5;
  float tops=.0016*skyline(turn,1531.)+.0011*skyline(turn,3797.);
- float far=.011+.008*skyline(turn,13.)+tops*.6,near=.003+.020*skyline(turn,29.)*skyline(turn,7.)+tops*1.3;
+ float far=.011+.008*skyline(turn,13.)+tops*.6,near=-.003+.026*skyline(turn,29.)*skyline(turn,7.)+tops*1.3;
  vec3 low=clearSky(vec3(v.x,.004,v.z));
  back=mix(back,low*vec3(${winter?'.66,.72,.78':'.50,.585,.635'}),1.-smoothstep(far-.0008,far+.0008,v.y));
  // Seen from above the land in front of them is paler than the woods themselves.
- vec3 land=low*mix(vec3(${winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${winter?'.50,.56,.62':'.31,.385,.405'}),smoothstep(-.016,-.002,v.y));
- return mix(back,land,1.-smoothstep(near-.0008,near+.0008,v.y));
+ vec3 land=low*mix(vec3(${winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${winter?'.50,.56,.62':'.31,.385,.405'}),smoothstep(-.003,.0015,v.y));
+ return mix(back,land,1.-smoothstep(max(near,0.)-.0008,max(near,0.)+.0008,v.y));
 }
 /** What the air does to the colour of a thing that stands at the spot p, seen from the camera. */
 vec3 throughAir(vec3 colour,vec3 p,float shut){
  float away=length(p);vec3 v=p/max(away,.001);
  float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':'.00125'});
  if(veil<.004)return colour;
- vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${winter?'vec3(.82,.88,.94)':'vec3(.66,.765,.87)'};
- if(shut>.35)haze=mix(haze,woods(clearSky(v),v),smoothstep(.35,.97,shut));
+ vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${winter?'vec3(.82,.88,.94)':'vec3(.68,.765,.84)'};
+ if(shut>.75)haze=mix(haze,woods(clearSky(v),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
 }
 /** Shadows of the clouds, wide and soft: 1 in the sun. */
@@ -115,13 +115,12 @@ vec4 heaven(vec3 v){
  vec2 at=vec2(atan(v.z,v.x)*.15915494+${(1230/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(6)}+skyAir[0].w*.00006,
   asin(clamp(v.y,-1.,1.))*${(180/Math.PI*PICTURED/NOON/SPAN).toFixed(5)});
  if(v.y>.004&&at.y<1.){
-  vec2 c=texture2D(cover,at).rg;
-  float body=c.r;
-  ${ultra?`// The photograph is coarser than a large screen. Frayed edges and folds a pixel or two wide make up for it.
+  ${ultra?`// The photograph is coarser than a large screen. Edges and folds frayed by a pixel or two make up for it.
   vec2 q=at*vec2(5120.,796.);
-  float fray=grit(q*.55)*.62+grit(q*1.3+17.)*.38-.5;
-  body=clamp(body+fray*1.7*body*body*(1.-body),0.,1.);
-  c.g+=fray*.04*body*body;`:''}
+  float fray=grit(q*.5),fold=grit(q*.5+31.);
+  vec2 c=texture2D(cover,at+(vec2(fray,fold)-.5)*vec2(3.4,2.6)/vec2(5120.,796.)).rg;
+  c+=(grit(q*1.15+17.)-.5)*vec2(.75,.05)*c.r*c.r*(1.-c.r);`:'vec2 c=texture2D(cover,at).rg;'}
+  float body=clamp(c.r,0.,1.);
   body*=smoothstep(.004,.035,v.y)*(1.-smoothstep(.78,.99,at.y));
   ${winter?'body=mix(body,1.,.30*smoothstep(.0,.2,v.y));':''}
   float s=clamp((c.g*1.25-.14)/.86,0.,1.1);s=mix(max(s,.72),s,smoothstep(.15,.75,c.r)); // thin parts let the light through
