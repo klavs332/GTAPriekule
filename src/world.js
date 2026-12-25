@@ -22,7 +22,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,ultra} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -57,7 +57,7 @@ import {yards as gardens} from './yards.js';
 import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
-import {effectSwitch,pictureFor,pictureQuality} from './quality.js';
+import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
@@ -240,11 +240,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):medium||light&&!poor?slowWatch(heavy):()=>{};
+ const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  let sizeKey,quality,effects;
- /** `screen` is how many frames a second the screen shows, when the player wants them all. Otherwise 0. */
+ /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
  function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra);
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch);spared=screen===CALM;
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
   sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
   post.enable(effects(quality.value));
@@ -262,14 +263,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(poor?480000:900000,1200000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
+  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   tall=renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
  /** Phones are wide as well, but small: there the view stays as tall as it was. */
- const share=strength=>level==='full'?wideShare(shape,strength):1;
+ const share=strength=>level==='full'||!touch?wideShare(shape,strength):1;
  /** Half the height of the driver's view at a distance of 1, before any speed. */
  const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*share(CABIN)*seat.field;
  /** Fits the view, `slope` high and `shape` wide, to the screen. `usual` is the height it would have on an ordinary one. */
@@ -367,7 +368,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1)watch(dt);
+  if(Math.abs(speed)>1&&!spared)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
    resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
