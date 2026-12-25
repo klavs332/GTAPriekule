@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.151',date:'26.12.2026.',title:'Pilsētā mazliet vairāk mašīnu',changes:[
+  ['Mazliet vairāk mašīnu uz ielām',
+   'Braucot pa pilsētu, pretī un garām biežāk pabrauc kāda mašīna',
+   'Naktī ielas joprojām ir klusākas nekā dienā']
+ ],numbers:[['Dienā mašīna pabrauc garām','ik pēc 2,9 min','ik pēc 2,2 min']]},
  {version:'1.150',date:'26.12.2026.',title:'Mežpils korķi un sacīkstes brīvajā braukšanā',changes:[
   ['Mežpils korķi',
    'Priekulē tagad ir 24 Mežpils korķi, nevis 25',
