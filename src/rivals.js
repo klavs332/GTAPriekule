@@ -261,7 +261,8 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
    const goal=Math.min(Math.min(v[i],v[Math.min(n-1,i+1+Math.round(speed*.12/STEP))])*pace*(1-.4*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle.
    const loose=Math.abs(car.slip)>(snow?.12:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
-   input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+9&&Math.abs(car.slip)<.16);
+   // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
+   input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+3&&Math.abs(car.slip)<.22);
    gas=car.speed<goal-(gas?0:.35)&&!wild||pulls&&loose&&car.speed<goal+5;input.forward=gas&&!input.back;
    if(speed<.8&&goal>2){
     if((stuck+=dt)>1.6){
