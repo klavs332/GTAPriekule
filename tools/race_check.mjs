@@ -6,7 +6,7 @@
 //   node tools/race_check.mjs times          everyone alone on the road: quick, for balancing
 // Cells: seconds ahead of the best opponent, negative when beaten, for average / good.
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes} from './routes.js';export {tuned,peak} from './tuning.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes} from './routes.js';export {tuned,peak,tyres} from './tuning.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 export const tools=T;
 export const players={average:{pace:.70,slip:.09},good:{pace:.86,slip:.03}};
@@ -39,10 +39,10 @@ export function lap(route,kind,spec,driver,snow,seed,flat=false,sharp=false){
 }
 if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){
  const args=process.argv.slice(2),seeds=Number(process.env.SEEDS||3),mean=f=>{let s=0;for(let i=1;i<=seeds;i++)s+=f(i);return s/seeds};
- for(const {id} of T.races)for(const snow of [false,true])for(const kind of ['bmw','golf']){
+ for(const {id,drag} of T.races)for(const snow of [false,true])for(const kind of ['bmw','golf']){
   if(args.includes(snow?'summer':'winter')||args.some(a=>T.routes[a])&&!args.includes(id))continue;
   const route=T.routes[id],base=T.specs[kind],cells=args.includes('rivals')?'':['average','good'].map(w=>w+' '+[1,1.12,1.2,1.27].map(k=>mean(i=>lap(route,kind,{...base,engine:{...base.engine,torque:base.engine.torque.map(([n,t])=>[n,t*k]),clutch:base.engine.clutch*k}},players[w],snow,i)).toFixed(1)).join(' ')).join(' | ');
-  console.log(id.padEnd(8),snow?'winter':'summer',kind.padEnd(4),cells,'|',T.rivals(id).map(b=>b.id+' '+mean(i=>lap(route,b.kind,T.rivalSpec(b.id,kind,snow),T.driverOf(b,kind,snow),snow,i)).toFixed(1)).join(', '));
+  console.log(id.padEnd(8),snow?'winter':'summer',kind.padEnd(4),cells,'|',T.rivals(id).map(b=>b.id+' '+mean(i=>drag?lap(route,b.kind,T.dragSpec(b.id,kind,snow),T.SPRINT,snow,i,false,true):lap(route,b.kind,T.rivalSpec(b.id,kind,snow),T.driverOf(b,kind,snow),snow,i)).toFixed(1)).join(', '));
  }
  process.exit();
 }
