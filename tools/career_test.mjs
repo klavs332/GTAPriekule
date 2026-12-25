@@ -163,7 +163,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat','tt'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The supercharger is for the two V8s only: power at once from low revs, a little weight, and it is kept',t=>{
@@ -222,6 +222,14 @@ test('The BMW 540i is sold as it left the factory, is as quick as BMW says, and 
  // What the shop says of the Mercedes is not said to the BMW, but there is something for it everywhere.
  for(const shop of Object.values(shops))for(const list of Object.values(shop)){const own=suits(list,plain.engine);assert.ok(own.length);if(own.length<list.length)assert.ok(!own.some(l=>/mersedes|štutgart/i.test(l)))}
  assert.ok(suits(shops.kompresors.hello,plain.engine).length&&!suits(shops.kompresors.hello,plain.engine).some(l=>/Mersedes/.test(l))&&suits(shops.kompresors.hello,specs.cls500.engine).some(l=>/Mersedes/.test(l)));
+});
+test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
+ const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='klavs');
+ assert.equal(c.price('tt'),c.price('cls500'),'petrol');assert.equal(c.buy('tt','pilnpiedzina'),'none');
+ for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('tt',id),'ok',id);
+ assert.equal(c.stage2('tt').result,'ok');assert.ok(peak(c.spec('tt')).ps>p.ps*1.45&&c.spec('tt').coupling===plain.coupling);
+ const dry=sprint(plain),front=sprint({...plain,coupling:undefined});t.diagnostic('0-100 '+dry.toFixed(2)+' s, front wheels only '+front.toFixed(2)+' s');
+ assert.ok(dry>6&&dry<7&&dry<front-.2);
 });
 for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{
  const factory=specs[own];

@@ -7,12 +7,14 @@ import {bmwTyres,finishRubber} from './bmw-tyres.js';
 import {bmwBrakes,finishBrake} from './bmw-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {finish} from './car-finish.js';
-import {lit} from './bora.js';
+import {lit as glow} from './bora.js';
 import {e39Panels} from './imported.js';
 
 const pi=Math.PI,AXLES=[-1.415,1.415],TRACK=[.752,.762],RADIUS=.323;
 // The E46 wheels are 18 inch as well, their tyres 4 mm lower than 235/40 and 265/35.
 const SIZE=RADIUS/.3186;
+// The program of every lamp carries the car's name, or the Bora beside it would share its own.
+const lit=(m,name,lights,code)=>glow(m,name,lights,code,'e39');
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 
 // Red cover: ribs, a darker frame, the lit field of the tail lamp and the brighter one of the brakes.

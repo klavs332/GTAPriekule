@@ -24,8 +24,7 @@ import {chatter} from './chatter.js';
 const $=id=>document.getElementById(id),nameOf=kind=>garage.find(g=>g.id===kind).name;
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';
-// Coming by the map does not count: this many metres have to be driven first.
-const DRIVEN=250,DYNO=30;
+const DYNO=30;
 export const DARK=.5;
 const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu serviss','Uzlabotas sprauslas'],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id);
@@ -34,13 +33,10 @@ const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop
 export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
  const life=career({saved:host.read('karjera'),save:text=>host.save('karjera',text)}),s=life.state;
- let race=null,event=null,test=null,shop=null,driven=0,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false;
- let rode=null;
+ let race=null,event=null,test=null,shop=null,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false;
  const own=()=>life.has(car.kind)?life.car(car.kind):null,mine=()=>life.has(car.kind)?life.fitted(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
  function fit(){
-  // The workshops serve the car that was driven there, not one picked from the garage at the door.
-  if(rode!==car.kind){rode=car.kind;driven=0}
   sound.tune(mine(),own()?gain(own()):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;low=own()?isLow():null;
  }
  fit();
@@ -188,11 +184,10 @@ export function careerMode(host){
   for(const [tag,value] of [['b',title],['span',text],['em',side]]){const x=document.createElement(tag);x.textContent=value;b.append(x)}
   b.disabled=disabled;b.classList.toggle('won',won);b.onclick=act;box.append(b);
  }
- const ready=()=>shop&&driven>=DRIVEN&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
+ const ready=()=>shop&&Math.abs(car.speed)<.6&&!race&&!test&&!patrol.chasing;
  function enter(){
   if(!shop||race||test)return;
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
-  if(driven<DRIVEN)return notify('Te jāatbrauc pašam, nevis no kartes',3200);
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
   const k=type(shop),kind=car.kind,lot=lotAt(shop);
   if(lot){
@@ -443,8 +438,8 @@ export function careerMode(host){
   },
   /** For the siren: {on,distance} of the nearest patrol. */
   get siren(){return patrol.siren},
-  /** Any jump across the map: the race is off and the workshops want a real drive again. */
-  jumped(){if(starting)return false;driven=0;endTest();const off=stop();
+  /** Any jump across the map: the race is off. */
+  jumped(){if(starting)return false;endTest();const off=stop();
    // After the notice about the new place, which would cover this one.
    if(patrol.chasing)setTimeout(()=>caught(radio.map));return off},
   cancel:endTest,
@@ -456,7 +451,7 @@ export function careerMode(host){
     if(test.phase==='done')car.spin=0;
     return 0;
    }
-   driven+=Math.abs(car.speed)*dt;life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
+   life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
    life.step(dt,car.kind,car.engine);life.hit(car.kind,struck);
    if(low===false&&own()&&isLow()){low=true;notify('Degviela beidzas! Brauc uz uzpildi',4200)}
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
@@ -493,7 +488,7 @@ export function careerMode(host){
    shop=race||scene||patrol.chasing?null:nearShop(car.x,car.z)||null;
    const ok=ready();
    $('prompt').hidden=!shop||!!test;
-   if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=ok?shop.name:driven<DRIVEN?shop.name+' · te jāatbrauc pašam':'Apstājies · '+shop.name}
+   if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=ok?shop.name:'Apstājies · '+shop.name}
    $('money').textContent=euro(s.money);
    $('time').textContent=String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0');
    const t=own();$('fuel').hidden=!t;$('fuelLamp').hidden=!t||!isLow();

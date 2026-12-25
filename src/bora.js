@@ -12,9 +12,9 @@ const RADIUS=.305,TRACK=.752,AXLES=[-1.279,1.279];
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 
 /** Adds to a finished material: `code` may change outgoingLight and reads boraLights (brake, beam, reverse). */
-export function lit(m,name,lights,code){
+export function lit(m,name,lights,code,id='bora'){
  const before=m.onBeforeCompile;
- m.name=name;m.customProgramCacheKey=()=>'bora-'+name;
+ m.name=name;m.customProgramCacheKey=()=>id+'-'+name;
  m.onBeforeCompile=(sh,r)=>{
   before.call(m,sh,r);sh.uniforms.boraLights=lights;
   sh.fragmentShader='uniform vec3 boraLights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`{ ${code} }\n#include <opaque_fragment>`);
@@ -39,11 +39,15 @@ const cover=`
  outgoingLight=outgoingLight*.55+lens;
 `.replace(/BAND0/g,'.728').replace(/BAND1/g,'.786').replace(/BACK0/g,'.664').replace(/BACKX/g,'.570').replace(/HIGH/g,'.820').replace(/STOP/g,'.695');
 
-function materials(color,street,lights){
+const boraBulbs=`
+  float day=clamp(irradiance.g*.5,.03,1.),beam=smoothstep(.12,.98,boraLights.y);
+  outgoingLight+=vec3(.16,.17,.18)*day+vec3(1.,.9,.7)*beam*(.35+2.2*exp(-900.*dot(vec2(abs(carPoint.x)-.575,carPoint.y-.592),vec2(abs(carPoint.x)-.575,carPoint.y-.592))));`;
+/** Shared with the TT, which has other lamps: `cover` paints the tail lens, `bulbs` the headlamps. */
+export function materials(color,street,lights,{id='bora',cover:lens=cover,bulbs=boraBulbs,rim=0xb4b8bd,seat=0x232427}={}){
  const std=(c,shine,spec)=>noSnow(enamel(c,shine,spec));
  const m={
   paint:std(color,430,0x303030),black:std(0x101113,24,0x242424),chrome:std(0xb9bfc4,190,0x838383),mirror:std(0x46525a,70,0x808080),
-  trim:std(0x17181a,8,0x101010),seat:std(0x232427,6,0x0e0e0e),rim:std(0xb4b8bd,120,0x9a9a9a),disc:std(0x2c2f31,16,0x1c1c1c),steel:std(0x5c6063,30,0x555555),
+  trim:std(0x17181a,8,0x101010),seat:std(seat,6,0x0e0e0e),rim:std(rim,120,0x9a9a9a),disc:std(0x2c2f31,16,0x1c1c1c),steel:std(0x5c6063,30,0x555555),
   reflector:std(0xa8adb2,120,0x8a8a8a),amber:std(0xc06a16,90,0x555555),floor:plain(0x070809),dark:std(0x0b0c0d,6,0x080808)
  };
  m.paint.defines.GOLF_METALLIC=1;m.paint.userData.body='paint';
@@ -51,18 +55,16 @@ function materials(color,street,lights){
  finish(m.trim,'matte');finish(m.seat,'matte');finish(m.rim,'alloy');finish(m.disc,'rotor');finish(m.steel,'hardware');finish(m.amber,'blinker');
  lit(finish(m.reflector,'alloy'),'reflector',lights,`
   float beam=smoothstep(.12,.98,boraLights.y)*step(carPoint.z,0.);
-  outgoingLight+=vec3(1.,.9,.7)*beam*.26;`);
+  outgoingLight+=vec3(1.,.9,.7)*beam*.26;`,id);
  const pane=(role,c,shine,opacity,front)=>{
   const p=noSnow(new T.MeshPhongMaterial({color:c,shininess:shine,side:front?T.FrontSide:T.DoubleSide,opacity,transparent:true,depthWrite:false}));
   p.forceSinglePass=true;p.name=role;return m[role]=finish(p,role,role==='glass'?street:null);
  };
  pane('glass',0x0a0f14,305,.8,false);pane('clear',0x9aa1a8,260,.17,false);
- m.headlight=lit(finish(std(0xd8dde2,160,0x9a9a9a),'alloy'),'headlight',lights,`
-  float day=clamp(irradiance.g*.5,.03,1.),beam=smoothstep(.12,.98,boraLights.y);
-  outgoingLight+=vec3(.16,.17,.18)*day+vec3(1.,.9,.7)*beam*(.35+2.2*exp(-900.*dot(vec2(abs(carPoint.x)-.575,carPoint.y-.592),vec2(abs(carPoint.x)-.575,carPoint.y-.592))));`);
- m.tail=lit(finish(std(0x340b0e,150,0x6a6a6a),'tail'),'tail',lights,cover);
- m.stop=lit(finish(std(0x4a0a0c,60,0x444444),'tail'),'stop',lights,'outgoingLight+=vec3(1.4,.03,.006)*smoothstep(.35,1.,boraLights.x);');
- m.reverse=lit(finish(std(0xb9bdc0,60,0x555555),'tail'),'reverse',lights,'outgoingLight+=vec3(1.,.95,.84)*boraLights.z;');
+ m.headlight=lit(finish(std(0xd8dde2,160,0x9a9a9a),'alloy'),'headlight',lights,bulbs,id);
+ m.tail=lit(finish(std(0x340b0e,150,0x6a6a6a),'tail'),'tail',lights,lens,id);
+ m.stop=lit(finish(std(0x4a0a0c,60,0x444444),'tail'),'stop',lights,'outgoingLight+=vec3(1.4,.03,.006)*smoothstep(.35,1.,boraLights.x);',id);
+ m.reverse=lit(finish(std(0xb9bdc0,60,0x555555),'tail'),'reverse',lights,'outgoingLight+=vec3(1.,.95,.84)*boraLights.z;',id);
  return m;
 }
 
