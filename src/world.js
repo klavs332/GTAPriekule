@@ -263,6 +263,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   accident.begin({x:car.x,y:y+.027,z:car.z,dir:car.dir,pitch,roll:bank,speed:car.speed,way:car.dir+(car.slip||0)});
   return true;
  }
+ // Smoke, snow and the halos of lamps are points, their size belongs to the big picture.
+ let dots=null;
+ function mirrors(){
+  rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
+  rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
+  dots??=scene.children.filter(o=>o.isPoints&&o.material.uniforms?.scale).map(o=>o.material.uniforms.scale);
+  const smaller=reflected.height/Math.tan(rear.fov*Math.PI/360)/(tall/Math.tan(51*Math.PI/360));
+  for(const s of dots)s.value*=smaller;
+  body.visible=false;
+  renderer.shadowMap.autoUpdate=false;
+  renderer.setRenderTarget(reflected);
+  renderer.render(scene,rear);
+  renderer.setRenderTarget(null);
+  renderer.shadowMap.autoUpdate=true;
+  body.visible=true;
+  for(const s of dots)s.value/=smaller;
+ }
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null,life=null){
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
@@ -346,21 +363,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.x+=head.x;camera.position.y+=seat.up+head.y;camera.position.z+=seat.back+head.z;
     camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-(auto.tilt??.07)-lookDown(seen())-lift-head.pitch);
+    camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-lookDown(auto.tilt??.07,seen())-lift-head.pitch);
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass. A strong card shows every frame up to 60.
     mirrorTime+=dt;
     if(mirrorTime>=(ultra?quality.value>.85?.0135:.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
-      mirrorTime=0;
-      rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
-      rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
-      body.visible=false;
-      renderer.shadowMap.autoUpdate=false;
-      renderer.setRenderTarget(reflected);
-      renderer.render(scene,rear);
-      renderer.setRenderTarget(null);
-      renderer.shadowMap.autoUpdate=true;
-      body.visible=true;
+      mirrorTime=0;mirrors();
     }
   }else{
     const angle=yaw+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);

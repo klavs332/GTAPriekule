@@ -11,9 +11,15 @@ test('an ordinary screen and a phone see exactly what they always saw',()=>{
  const flat=onScreen(16/9,.5,0);assert.deepEqual([flat.across,flat.up,...flat.bend],[.5*16/9,.5,0,0,0,0]);
  assert.deepEqual(lensAt(flat.bend,.3,.8),[.3,.8]);
 });
-test('with a lower view the driver looks down a little more, on an ordinary screen and a phone as before',()=>{
- for(const slope of [Math.tan(33*Math.PI/180),Math.tan(39.5*Math.PI/180)])near(lookDown(slope),0,1e-3);
- assert.ok(lookDown(cabin(wide))>.02&&lookDown(cabin(wider))>lookDown(cabin(wide))&&lookDown(cabin(wider))<.07);
+test('the road and the dials both stay in a lower view, and on an ordinary screen and a phone nothing changes',()=>{
+ for(const tilt of [.07,.193]){
+  for(const slope of [Math.tan(33*Math.PI/180),Math.tan(39.5*Math.PI/180)])near(lookDown(tilt,slope),tilt,2e-5);
+  for(const aspect of [wide,wider])for(const field of [.7,1]){
+   const slope=cabin(aspect)*field,down=lookDown(tilt,slope),horizon=.5-Math.tan(down)/slope/2;
+   assert.ok(horizon>.26&&horizon<.45,'horizon '+[aspect,field,tilt,horizon].join());
+   assert.ok(down+Math.atan(slope)>.36,'the dials are about .32 below the eyes');
+  }
+ }
 });
 test('a wide screen shows more at the sides, but is not pulled apart',()=>{
  near(degreesAcross(wide),104,1);near(degreesAcross(wider),112,1);

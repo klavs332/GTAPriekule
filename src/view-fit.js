@@ -5,7 +5,7 @@ const NORMAL=16/9;
 /** Radii of curved screens in millimetres, as the makers write them: 1000R. 0 is a flat screen. */
 export const CURVES=[0,1800,1500,1000];
 /** What the sliders allow. The eye stays between the seat and the wheel, under the roof. Per cent and centimetres. */
-export const FIELD=[45,130],UP=[-5,5],BACK=[-6,10];
+export const FIELD=[45,130],UP=[-5,5],BACK=[-6,8];
 
 /** The settings as the player has saved them. Anything odd counts as not set. `read` gives text or null. */
 export function savedFit(read){
@@ -21,8 +21,11 @@ export function savedFit(read){
  */
 export const wideShare=(aspect,strength)=>Math.min(1,NORMAL/aspect)**strength;
 export const CABIN=.65,ROAD=.35;
-/** With a lower view the driver looks down a little more, or the dials would be out of it. Radians. */
-export const lookDown=slope=>Math.max(0,.3*(.576-Math.atan(slope)));
+/**
+ * How far the driver looks down, in radians. On an ordinary screen it is `tilt` of the car. A lower view keeps both
+ * the dials and enough of the road at a tenth: some cars look down so much that the road would leave it at the top.
+ */
+export const lookDown=(tilt,slope)=>tilt+(.1-tilt)*clamp(1.5*(1-slope/Math.tan(.576)),0,1);
 
 const TALL=340;      // millimetres: a 34 inch screen of 21:9 and a 49 inch one of 32:9 are both this tall
 const MORE=1.4,LOSS=1.5;
