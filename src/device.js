@@ -3,7 +3,8 @@
 // smooth edges and a longer view, only without the grass blades. Computers get everything.
 // The weakest phones get light with cheaper surfaces, fewer pixels and thicker haze on top (poor), so that they can play, too.
 // A computer with a strong graphics card gets everything at its best (ultra): the full level with the picture as
-// sharp as the screen, larger shadows and finer surfaces. ?atrs (poor), ?viegls, ?videjs, ?pilns
+// sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
+// can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
 // and ?ultra force a level.
 const query=typeof location==='undefined'?'':location.search;
 export const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
@@ -13,11 +14,18 @@ export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-m
 const KEY='priekule-grafika',POOR='priekule-grafika-atra',WEEK=7*864e5;
 /** Graphics chips of cheap and old phones. Eight cores and four gigabytes say nothing about them. */
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
-/** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player of a phone has set, `card` is only asked for when needed. */
-export function levelFor({query='',touch=false,agent='',memory,cores=0,slow=0,now=0,choice='',card=()=>''}){
+/** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
+export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+/** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
+ * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
+export function levelFor({query='',touch=false,agent='',memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=/[?&](atrs|viegls|videjs|pilns|ultra)\b/.exec(query)?.[1];
  if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full'}[forced];
- if(!touch)return 'full';
+ if(!touch){
+  if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
+  if(slower&&now-slower<WEEK)return 'light';
+  return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
+ }
  if(choice)return choice==='videja'?'medium':'light';
  // Safari tells no memory and closes heavy pages, so only Android goes up. Firefox there tells none either.
  if(!/Android/.test(agent)||(memory??4)<4||cores<6)return 'light';
@@ -37,6 +45,8 @@ const kept=key=>({
  get value(){try{return localStorage.getItem(key)||''}catch{return ''}},
  set value(v){try{if(v)localStorage.setItem(key,v);else localStorage.removeItem(key)}catch{}}
 });
+/** What the player of a computer has chosen: 'atra', 'viegla', 'videja', 'pilna', 'ultra' or '' for the computer to decide. */
+export const graphicsChoice=kept('priekule-grafika-datoram');
 /** What the player of a phone has chosen in the settings: 'atra', 'viegla', 'videja' or ''. */
 export const phoneChoice=kept('priekule-grafika-telefonam');
 let asked;
@@ -49,18 +59,8 @@ function cardName(){
  }catch{asked=''}
  return asked;
 }
-const nav=typeof navigator==='undefined'?{}:navigator;
-const device={query,touch,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now:Date.now(),choice:phoneChoice.value,card:cardName};
-export const level=levelFor({...device,slow:Math.max(tooSlowAt(),tooSlowAt(POOR))});
-export const light=level==='light',medium=level==='medium';
-/** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
-export const poor=poorFor({...device,level,slow:tooSlowAt(POOR)});
-
 /** Graphics cards that draw a wide screen in full. Firefox names only the family: "GeForce GTX 980, or similar". */
 export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name);
-const CHOICE='priekule-grafika-datoram';
-/** What the player has chosen in the settings: 'ultra', 'pilna' or '' for the computer to decide. */
-export const graphicsChoice=kept(CHOICE);
 /** Whether a computer gets the ultra graphics. `card` is only asked for when nothing else has decided. */
 export function ultraFor({query='',level='full',choice='',slow=0,now=0,card=()=>''}){
  if(level!=='full'||/[?&]pilns\b/.test(query))return false;
@@ -68,12 +68,62 @@ export function ultraFor({query='',level='full',choice='',slow=0,now=0,card=()=>
  if(choice)return choice==='ultra';
  return now-slow>=WEEK&&strongCard(card());
 }
-export const ultra=ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now:Date.now(),card:cardName});
+
+// A game that is too heavy can take the tab, the browser or the whole computer along, often before the settings can be opened.
+// While the page is seen it leaves a mark that is taken away when it is closed. A mark still there at the next start is a crash.
+const MARK='priekule-grafika-iet',FELL='priekule-grafika-krita',ME='priekule-grafika-cilne',BEAT=5000,GONE=20000;
+/** `mark` is what the last page has left, `me` this tab. A fresh mark of another tab is a second window that is still open. */
+export function crashedFrom(mark,me,now){
+ try{const [who,at]=JSON.parse(mark);return Number.isFinite(at)&&(who===me||now-at>GONE)}catch{return false}
+}
+const ORDER=['atra','viegla','videja','pilna','ultra'];
+/** The choice one level below, '' when there is none. */
+export const below=name=>ORDER[ORDER.indexOf(name)-1]||'';
+export const nameOf=({level,poor,ultra})=>level==='full'?ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
+
+const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena'; // when a computer was too slow for the full and for the middle level
+const nav=typeof navigator==='undefined'?{}:navigator;
+/** The address has the last word, then nothing here may change the level. */
+const forced=/[?&](?:atrs|viegls|videjs|pilns|ultra)\b/.test(query);
+function decide(){
+ const now=Date.now(),device={query,touch,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
+ const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
+ return {level,poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+}
+let decided=decide(),beat=0;
+/** Chooses the next lower graphics for a computer after a crash. False when it already has the lowest. */
+export function stepDown(){
+ const next=below(nameOf(decided));if(!next)return false;
+ graphicsChoice.value=next;try{localStorage.setItem(FELL,next)}catch{}
+ return true;
+}
+/** The level a crash has led to, once, to tell the player. */
+export function takeFall(){try{const v=localStorage.getItem(FELL)||'';localStorage.removeItem(FELL);return v}catch{return ''}}
+/** Whether the computer has slept just now: that takes the picture away as well, but is not the fault of the graphics. */
+export const slept=()=>Date.now()-beat>GONE;
+function watchCrash(){
+ const now=Date.now();let me,mark;
+ try{
+  me=sessionStorage.getItem(ME);if(!me)sessionStorage.setItem(ME,me=String(Math.random()));
+  mark=localStorage.getItem(MARK);
+ }catch{return}
+ const live=()=>{beat=Date.now();try{localStorage.setItem(MARK,JSON.stringify([me,beat]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
+ if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide();
+ const see=()=>document.hidden?rest():live();
+ see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
+ addEventListener('pagehide',rest);addEventListener('pageshow',see);document.addEventListener('visibilitychange',see);
+}
+// Only in the game itself, not in the tools. Phones close pages on their own, so there a mark would say nothing.
+if(!touch&&typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
+export const {level}=decided;
+export const light=level==='light',medium=level==='medium';
+/** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
+export const {poor,ultra}=decided;
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 
 /** Next time one level lower, for a week. */
-export const rememberSlow=()=>{try{localStorage.setItem(light?POOR:KEY,Date.now())}catch{}};
+export const rememberSlow=()=>{try{localStorage.setItem(touch?light?POOR:KEY:ultra?KEY:medium?LONGER:LONG,Date.now())}catch{}};
 /**
  * Counts driving time under 27 frames a second. After half a minute of it the phone starts with the
  * next lower graphics for a week. Phones that save power at 30 frames are not counted. A computer with

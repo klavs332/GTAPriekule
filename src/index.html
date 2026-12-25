@@ -170,17 +170,19 @@
     <label for="volume">Skaņas skaļums</label><output id="volumeValue" for="volume">100%</output>
     <input id="volume" type="range" min="0" max="100" step="5" value="100">
    </div>
+   <div id="graphicsSetting"><b id="graphicsTitle">Grafika</b> <span id="graphicsState"></span>
+    <div id="graphics" role="group" aria-labelledby="graphicsTitle"></div>
+    <p id="graphicsNote" role="status"></p>
+    <button id="graphicsNow" class="gold" hidden>Ieslēgt tagad (spēle ielādēsies no jauna)</button>
+   </div>
    <div class="settingsGrid">
     <button id="settingsHowto">Ceļvedis: kā dabūt auto</button>
     <button id="gearMode">Kārba <b id="gearState"></b></button><button id="goWheel">Stūre, pedāļi un kulise</button>
     <button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
-    <button id="graphics">Grafika <b id="graphicsState"></b></button>
     <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
-   <p id="graphicsNote">Ultra: attēls ekrāna pilnajā asumā, smalkākas virsmas un ēnas. Vajag jaudīgu videokarti.</p>
-   <button id="graphicsNow" class="gold" hidden>Ieslēgt tagad (spēle ielādēsies no jauna)</button>
    <div class="blur-setting">
     <label for="motionBlur">Kustības izplūdums</label><output id="motionBlurValue" for="motionBlur">100%</output>
     <input id="motionBlur" type="range" min="0" max="100" step="5" value="100">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {levelFor,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -24,7 +24,7 @@ test('the player of a phone can choose, and the address decides before that',()=
  for(const [choice,level,poor] of [['atra','light',true],['viegla','light',false],['videja','medium',false]]){
   assert.equal(levelFor({...android,memory:2,slow:1e12,choice}),level);assert.equal(poorFor({...android,memory:2,slow:1e12,level,choice}),poor)}
  assert.equal(levelFor({...android,query:'?atrs',choice:'videja'}),'light');assert(poorFor({...android,level:'light',query:'?ziema&atrs'}));
- assert(!poorFor({...android,memory:2,level:'light',query:'?viegls',choice:'atra'}));assert.equal(levelFor({touch:false,choice:'atra'}),'full')});
+ assert(!poorFor({...android,memory:2,level:'light',query:'?viegls',choice:'atra'}));});
 test('a computer gets everything and the address can force a level',()=>{
  assert.equal(levelFor({}),'full');
  for(const [q,l] of [['?viegls','light'],['?atrs','light'],['?ziema&videjs','medium'],['?pilns','full']])assert.equal(levelFor({...android,query:q}),l)});
@@ -38,3 +38,18 @@ test('only a strong graphics card, the settings or the address give ultra',()=>{
  assert(ultraFor({card,now}));assert(!ultraFor({card,now,level:'light'}));assert(!ultraFor({card,now,query:'?pilns'}));
  assert(!ultraFor({card,now,slow:now-864e5}));assert(ultraFor({card,now,slow:now-864e5,choice:'ultra'}));assert(!ultraFor({card,now,choice:'pilna'}));
  assert(ultraFor({now,query:'?ultra'}));assert(!ultraFor({now,card(){return ''}}))});
+
+test('the player of a computer can choose every level',()=>{
+ for(const [choice,name] of [['atra','atra'],['viegla','viegla'],['videja','videja'],['pilna','pilna'],['ultra','ultra']]){
+  const level=levelFor({choice});assert.equal(nameOf({level,poor:poorFor({level,choice}),ultra:ultraFor({level,choice})}),name)}});
+test('a computer with an old card or one that was too slow gets the middle, and after that the light one',()=>{
+ for(const name of ['ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)','Microsoft Basic Render Driver','ANGLE (NVIDIA, NVIDIA GeForce GT 730 Direct3D11)','ANGLE (AMD, AMD Radeon HD 7700 Series Direct3D11)','ANGLE (AMD, AMD Radeon(TM) R5 Graphics Direct3D11)'])assert(oldCard(name),name);
+ for(const name of ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)','NVIDIA GeForce GTX 980, or similar','ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11)','ANGLE (AMD, AMD Radeon RX 580 Direct3D11)','Apple M2',''])assert(!oldCard(name),name);
+ const now=1e12,day=864e5;
+ assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520'}),'medium');assert.equal(levelFor({now,card:()=>'Intel(R) HD Graphics 520',choice:'pilna'}),'full');
+ assert.equal(levelFor({now,slow:now-day}),'medium');assert.equal(levelFor({now,slow:now-8*day}),'full');assert.equal(levelFor({now,slow:now-day,slower:now-day}),'light')});
+test('a mark left behind is a crash, but not that of another window still open',()=>{
+ const now=1e12,mark=(who,ago)=>JSON.stringify([who,now-ago]);
+ assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');
+ assert(!crashedFrom(mark('b',3000),'a',now),'a second window');for(const odd of [null,undefined,'','{}','[1]'])assert(!crashedFrom(odd,'a',now),String(odd));
+ assert.equal(below('ultra'),'pilna');assert.equal(below('pilna'),'videja');assert.equal(below('viegla'),'atra');assert.equal(below('atra'),'')});
