@@ -22,9 +22,11 @@ import b6 from '../data/cars/b6.bin';
 import b6Visibility from '../data/cars/b6.ao.bin';
 import tt from '../data/cars/tt.bin';
 import ttVisibility from '../data/cars/tt.ao.bin';
+import e90 from '../data/cars/e90.bin';
+import e90Visibility from '../data/cars/e90.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility}},open=new Map(),pi=Math.PI;
+const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},e90:{raw:e90,visibility:e90Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -105,6 +107,11 @@ export const e91Panels=options=>bodyPanels('e91',options);
 export function boraPanels(options,kind='bora'){
  const d=bodyPanels(kind,options);
  return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
+}
+/** The E90 the same way. `inside` gives a panel of the cabin around the driver by its role. */
+export function e90Panels(options){
+ const {model,rim}=boraPanels(options,'e90');
+ return {model,rim,inside:role=>shape(model,model.parts.find(p=>p.group==='dash'&&p.role===role),options.lod)};
 }
 
 /** The outside and the wheels. The caller adds seats, dashboard and shadow. */

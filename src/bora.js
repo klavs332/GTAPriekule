@@ -70,14 +70,14 @@ export function materials(color,street,lights,{id='bora',cover:lens=cover,bulbs=
 }
 
 /** 215/40 R17 on the model's own 17 inch rim. Millimetres: across, radius, shade, place on the picture. */
-function tyre(low){
- const n=low?26:56,wall=wheelMesh(),tread=wheelMesh();
+export function tyre(low,grow=r=>r,wide=1){
+ const n=low?26:56,wall=wheelMesh(),tread=wheelMesh(),fit=l=>l.map(([x,r,...t])=>[x*wide,grow(r),...t]);
  const side=[[92,217,150,0],[100,226,34,.12],[106,236,9,.25],[108,258,1,.52],[105,276,3,.78],[95,290,0,1]];
- wall.sweep(n,low?[side[0],side[1],side[3],side[5]]:side,-1);
- wall.sweep(n,[side[5],side[3],side[1],side[0]].map(([x,...t])=>[-x,...t]),1);
+ wall.sweep(n,fit(low?[side[0],side[1],side[3],side[5]]:side),-1);
+ wall.sweep(n,fit([side[5],side[3],side[1],side[0]].map(([x,...t])=>[-x,...t])),1);
  const half=low?[[95,290],[89,299],[78,303],[0,305]]:[[95,290],[89,299],[78,303],[55,304],[51,298,180],[47,304],[4,305],[0,299,200]];
  const crown=[...half,...half.slice(0,-1).reverse().map(([x,...t])=>[-x,...t])];
- tread.sweep(n,crown.map(([x,r,ao])=>[x,r,ao,(x+95)/190]),9);
+ tread.sweep(n,fit(crown.map(([x,r,ao])=>[x,r,ao,(x+95)/190])),9);
  return [wall.geometry(),tread.geometry()];
 }
 

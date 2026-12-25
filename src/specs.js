@@ -1,5 +1,6 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {e90 as saloon} from './spec-e90.js';
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
@@ -197,7 +198,10 @@ const golf3={
 // The turquoise Golf 3 left the factory with the same 1.9 TDI, gearbox and running gear.
 const golf3t={...golf3,id:'golf3t'};
 
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,golf3,golf3t,getz};
+// The 335d hums like the other sixes, with a shorter pipe and both turbos to be heard.
+const e90={...saloon,sound:voice(bmw.sound,{exhaust:.68,dark:2700,pipe:{length:4.4},clatter:{level:1.6},turbo:{level:.12}},{pipe:{length:4.4},turbo:{level:.17}})};
+
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,e90,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){

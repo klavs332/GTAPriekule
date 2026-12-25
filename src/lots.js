@@ -20,5 +20,6 @@ export const plans=[
   {kind:'bmw',price:8200,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:12}},
   {kind:'e39',price:8900},
   {kind:'bmw',price:10900,name:'Stage 2',tuned:{hibrids:true,lielsprauslas:true,stage2:38}},
+  {kind:'e90',price:14900},
   {kind:'superb',price:16900}]}
 ];
