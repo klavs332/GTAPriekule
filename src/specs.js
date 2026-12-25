@@ -140,10 +140,14 @@ const t5={
 
 // The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
 const e91={
- ...bmw,id:'e91',engine:{...bmw.engine,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
+ ...bmw,id:'e91',engine:{...bmw.engine,cylinders:4,displacement:1.995,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
  mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},aero:{...bmw.aero,area:.64},
- // The longer estate body hums a little lower.
- sound:voice(bmw.sound,{pipe:{length:4.7}},{pipe:{length:4.7}})
+ // The two-litre common-rail four (N47), not the E46's six: two firings a turn instead of three. Several small
+ // injections make it softer than the Golf's pump injectors, but it still ticks at idle. The long estate pipe keeps it deep.
+ sound:voice(golf.sound,{level:.53,exhaust:.56,dark:3300,rasp:.6,pulse:{fall:[46,72],rise:[14,8]},uneven:{force:[1,.90,.96,.85],cycle:.08},
+  pipe:{length:4.7,speed:530,dull:760,turbo:1600,lowcut:150},formants:[[135,1.5,.5],[320,1.8,1.1],[760,2,1.5],[1400,2.4,.9],[2300,3,.45]],
+  clatter:{level:2.4,pilot:.6,gap:9,mech:.75,edge:.15,modes:[[560,7,.6],[960,11,1],[1340,13,1],[1780,15,.75],[2500,15,.45],[3400,15,.28]]},turbo:{full:1.2,hz:[900,3100],level:.08}},
+  {pipe:{length:4.7,dull:2100,turbo:3500,lowcut:95},uneven:{force:[1,.84,.94,.77],cycle:.11},clatter:{level:2.9,mech:.95},turbo:{level:.125}})
 };
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
