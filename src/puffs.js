@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {masked} from './cabin-mask.js';
 import {light,medium,ultra} from './device.js';
 import {winter} from './season.js';
 import {SUN,nightDeclare,nightUniforms} from './night.js';
@@ -11,7 +12,7 @@ export const softDepth={softMap:{value:null},softLens:{value:new T.Vector4()}};
 export function takeDepth(renderer,scene,camera){
  const map=renderer.getRenderTarget()?.depthTexture,pass=scene.userData.contact??=scene.getObjectByName('Priekule · saskares ēnas');
  softDepth.softMap.value=map&&pass?.visible?map:null;
- softDepth.softLens.value.set(softDepth.softMap.value?camera.near:0,camera.far,0,0);
+ softDepth.softLens.value.set(softDepth.softMap.value?camera.near:0,camera.far,masked.near,0);
 }
 let wisps=null;
 /** Wisps of smoke, the same every time: two layers of cloud in a repeating picture. */
@@ -64,6 +65,7 @@ void main(){
  float body=smoothstep(1.,mix(.08,-.1,v.z),r)*mix(1.,smoothstep(.22,.72,curl.g),solid*.65+.25*v.z)*(1.-r2*r2);
  ${ultra?`if(softLens.x>0.){
   float d=texelFetch(softMap,ivec2(gl_FragCoord.xy),0).r,behind=softLens.x*softLens.y/(softLens.y-d*(softLens.y-softLens.x));
+  if(behind<softLens.z)behind=softLens.y; // the outline of the cabin, not the town
   body*=smoothstep(-.05,.35+reach*.55,behind-v.w+reach*.25*sqrt(1.-r2));
  }`:''}
  float alpha=v.x*body;if(alpha<.004)discard;

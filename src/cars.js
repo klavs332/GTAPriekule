@@ -448,7 +448,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  return {group,chassis,paint,street,wheels,lean,update,rideOf,
   /** Moves the coilovers to a level, slowly or `now`. */
   raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
-  cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
+  cockpit:dash?.eye??cockpit,cabinGroup:dash?.group,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {pick,ultra} from './device.js';
+import {outlineShader} from './cabin-mask.js';
 
 const {clamp,smoothstep,smootherstep}=T.MathUtils;
 
@@ -30,7 +31,7 @@ export function vanishingPoint(out,direction,camera){
 // The ultra graphics know how far everything is. What stands close streams past, the end of the street and the sky stay
 // as sharp as they are for the eye, and a post at the roadside leaves its trail over the house behind it, not the other way
 // round. `travel` is the way of the car while the picture is taken, in metres.
-const depthBlur=`
+const depthBlur=`${outlineShader}
  varying vec2 uvScreen;
  uniform sampler2D frame;uniform highp sampler2D distances;
  uniform vec2 focus;uniform float stretch,travel;
@@ -41,6 +42,7 @@ const depthBlur=`
   float rim=smoothstep(.13,.50,length(uvScreen-.5))*smoothstep(.05,.26,length(ray));
   vec2 span=ray*rim;float wide=length(span*vec2(textureSize(frame,0)));
   if(wide*stretch<.6)discard;
+  vec4 still=texture2D(frame,uvScreen);if(outline(still.rgb))discard; // the cabin will cover this
   // The distances are coarser than the picture. The nearest one round about keeps the rims of posts from staying sharp.
   vec2 one=1./vec2(textureSize(distances,0));
   float z=min(metres(uvScreen),min(min(metres(uvScreen+vec2(one.x,0.)),metres(uvScreen-vec2(one.x,0.))),min(metres(uvScreen+vec2(0.,one.y)),metres(uvScreen-vec2(0.,one.y)))));
@@ -51,7 +53,7 @@ const depthBlur=`
    if(far>range&&far*.5>abs(s))range=far;
   }
   if(wide*range<.6)discard;
-  vec4 still=texture2D(frame,uvScreen),sum=vec4(0.);
+  vec4 sum=vec4(0.);
   float soft=.75/wide+range*.04;
   for(int i=0;i<TAPS;i++){
    float s=((float(i)+jitter)/float(TAPS)-.5)*range,far=abs(s);
@@ -59,7 +61,8 @@ const depthBlur=`
    // A nearer thing shows here if its trail comes this far, what lies behind if this point itself moves away that far.
    float before=clamp((z-d)/(.05*z+.05)-.4,0.,1.);
    float seen=clamp((mix(own,gone(d),before)*.5-far)/soft+.5,0.,1.);
-   sum+=mix(still,texture2D(frame,at),seen);
+   vec4 there=texture2D(frame,at);
+   sum+=mix(still,there,d>650.||outline(there.rgb)?0.:seen);
   }
   gl_FragColor=sum/float(TAPS);
  }`;

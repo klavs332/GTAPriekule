@@ -66,6 +66,7 @@ import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
+import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
 
@@ -177,14 +178,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView();
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
- // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
- const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
+ // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
+ const fine=(canvas.clientHeight||innerHeight)*devicePixelRatio>1500?1024:768;
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,fine),pick(144,144,192,fine/4),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
  // As in post.js: every material keeps the very program it has on the screen. Otherwise the whole town is
  // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
  reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
  const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size,damage;
+ let auto,body,settleShadow,size,damage,mask=()=>{};
  // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
@@ -214,6 +216,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
+  if(ultra)mask=cabinMask(auto.cabinGroup);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
@@ -373,11 +376,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const smaller=reflected.height/Math.tan(rear.fov*Math.PI/360)/(tall/Math.tan(51*Math.PI/360));
   for(const s of dots)s.value*=smaller;
   body.visible=false;
-  renderer.shadowMap.autoUpdate=false;lawn(rear,car.x,car.z);
+  renderer.shadowMap.autoUpdate=false;
+  // Single blades are finer than a point of the mirror.
+  if(ultra)lawn.hide(true);else lawn(rear,car.x,car.z);
   renderer.setRenderTarget(reflected);
   renderer.render(scene,rear);
   renderer.setRenderTarget(null);
   renderer.shadowMap.autoUpdate=true;
+  if(ultra)lawn.hide(false);
   body.visible=true;
   for(const s of dots)s.value/=smaller;
  }
@@ -481,9 +487,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
     camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-lookDown(auto.tilt??.07,seen())-lift-head.pitch);
     // Both side mirrors use different parts of a wide, mirrored rear view.
-    // Update at most 15 times a second and reuse the shadow pass. A strong card shows every frame up to 60.
+    // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(mirrorTime>=(ultra?quality.value>.85?.0135:.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
+    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{
@@ -521,8 +527,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
+  mask(inside&&post.masks);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
-  if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
+  mask(false);
+  if(mirrored)mirrored(body,dt,inside);else if(inspecting)reflectStreet();
  }
  let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
