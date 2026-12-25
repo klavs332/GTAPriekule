@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.120',date:'25.12.2026.',title:'Audi 80 kantaināks, Līgo boss ir Zīvijs',changes:[
+  ['Audi 80 un Līgo trases boss',
+   'Audi 80 ir kantaināks: plakanāks jumts, taisnāki stikli un kantaini lukturi, kā īstajam',
+   'Līgo trases bosu tagad sauc Zīvijs',
+   'Zīvija rallijkrosa Audi ir melna priekša visā platumā un dzeltena mala pār motora pārsegu']
+ ]},
  {version:'1.119',date:'25.12.2026.',title:'Sarkanais auto izņemts, Arvīds brauc ar Golfu 3',changes:[
   ['Sarkanais auto ir prom',
    'Vecais sarkanais auto no spēles ir izņemts, placī to vairs nepārdod',

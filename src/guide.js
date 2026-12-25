@@ -49,7 +49,7 @@ export function progress(path,x,z,from,to){
 }
 /** The arrows of a running race(), or null when there is none and after the finish. */
 export function raceCourse(race){
- if(!race||race.state==='done')return null;
+ if(!race||race.state==='done'||race.state==='home')return null;
  const at=race.route.length-race.left;return {path:racePath(race.route),from:at-24,to:at+12};
 }
 /** The arrows of the time trial: along the track, the car between two checkpoints. */
