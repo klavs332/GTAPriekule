@@ -25,14 +25,14 @@ export function run(id,kind,scale,who,snow,seed){
  const best=Math.min(...r.result.order.filter(o=>!o.me).map(o=>o.time??999));
  return {time:r.result.time,best,margin:r.result.time===null?-99:best-r.result.time,won:r.result.won,hits,top:top*3.6};
 }
-/** Seconds one driver needs alone. `spec` as in the race. */
-export function lap(route,kind,spec,driver,snow,seed){
+/** Seconds one driver needs alone, with `flat` never off the throttle. `spec` as in the race. */
+export function lap(route,kind,spec,driver,snow,seed,flat=false){
  T.restoreObjects();
  const start=route.grid(1)[0],car={...T.car,...start,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
  let n=seed*7919+1,t=0,type=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
  const me=T.pilot(car,route,driver,{snow,random,at:route.first});
  car.spec=spec; // the red coupe has none of its own, only its driver needs one
- for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;T.drive(.01,me.step(.01,1,[],true),type,snow,car)}
+ for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});T.drive(.01,input,type,snow,car)}
  T.takeHits();return t;
 }
 if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){

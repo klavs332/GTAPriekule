@@ -22,6 +22,7 @@ import {gearbox} from './gearbox.js';
 import {specs} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
+import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
 import {carsIn,FIRST,ladder} from './career.js';
@@ -97,7 +98,7 @@ async function run(){
  let paused='',race=false,next=0,lap=0,running=false;
  const bestKey=winter?'best.ziema':'best';
  let best=Number(read(bestKey))||0;
- const slideRun={points:0,time:0,rest:0,best:Number(read('drift'))||0};
+ const slideRun={...chain(),best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
  const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0;
@@ -320,13 +321,9 @@ async function run(){
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
-   if(!winter)return;
-   const s=slideRun,angle=Math.abs(car.slip)*180/Math.PI;
+   if(!winter||mode.slide)return;
    if(hit>1.4)return endSlide(false);
-   if(car.speed>3.4&&angle>9){
-     s.time+=t;s.rest=0;s.factor=Math.min(5,1+Math.floor(s.time/2.5));
-     s.points+=t*Math.min(angle,55)*car.speed*.32*s.factor;
-   }else if(s.points&&(s.rest+=t)>1.2)endSlide(true);
+   if(slip(slideRun,t,car))endSlide(true);
  }
  function endSlide(keep){
    const s=slideRun,points=Math.round(s.points);
@@ -339,9 +336,9 @@ async function run(){
    s.points=s.time=s.rest=0;$('drift').hidden=true;
  }
  function driftMeter(){
-   const s=slideRun;if(s.points<25)return;
+   const s=mode.slide||slideRun;if(s.points<25){if(mode.slide)$('drift').hidden=true;return}
    $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
-   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
+   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(!mode.slide&&s.best?' · rekords '+s.best:'');
  }
  function chooseCar(id,quiet=false){
    if(!mode.life.has(id))return;

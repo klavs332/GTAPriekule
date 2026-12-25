@@ -13,13 +13,14 @@ export const DAY=1440; // seconds of driving in one day of the game
  * and points for shaking off the police. Beating him wins his own car, `wins`; `tuned` is
  * what he had done to it. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark. `prize` is paid once, `again` for every later win, `lost` for turning up.
+ * in the dark. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
  {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',wins:'classic',need:{races:1,points:100},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
  {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1,points:150},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
  {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',wins:'e91',need:{races:2,points:200},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
- {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2,points:300},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāapdzen abi',talk:'dubults',prize:1000,again:350,lost:90},
+ {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2,points:300},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
  {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',wins:'bmw',need:{races:3,points:400},car:'BMW E46',level:'Grūts',talk:'klavs',prize:1500,again:500,lost:120},
  {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3,points:500},car:'Golf 4 1.9 TDI',level:'Ļoti grūts',talk:'gatis',prize:4000,again:900,lost:150},
  {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',need:{races:3,points:700},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
@@ -29,11 +30,24 @@ export const events=[
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
  {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:5,prize:900,again:600,lost:90}
 ];
+/** The second race of each boss. Those with a BMW drift, the others run a drag. */
+const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],dubults:['drifts',500,170,45],
+ klavs:['drifts',750,250,60],gatis:['drags',1500,400,75],barons:['drags',2500,550,100]};
 // A drift on snow pays one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
 const GIFT=12; // per cent of the remap that comes as a prize
 export const DRIFT={points:70,most:30,day:150};
 export const ladder=events.filter(e=>e.boss);
+for(const e of ladder){
+ const [type,prize,again,lost]=seconds[e.id];
+ e.second={id:e.id+'2',of:e.id,type,name:e.name,car:e.car,level:e.level,talk:e.talk,prize,again,lost};
+}
+/** Both races of a boss, the course through the town first. */
+export const rounds=boss=>[boss,boss.second];
+export const typeName=e=>({drags:'Drags',drifts:'Drifts'})[e.type]||'Aplis';
+const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
+/** Whose race this is, or undefined for an ordinary one. */
+export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
 /** Number on the blacklist, 1 for the last boss. */
 export const rank=e=>ladder.length-ladder.indexOf(e);
 /** Who has to be beaten for this car, or undefined for the first one. */
@@ -69,9 +83,9 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
- for(const e of events){
+ for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
-  const best=number(old.best?.[e.id],1,36000,0);if(best)s.best[e.id]=best;
+  const best=number(old.best?.[e.id],1,e.type==='drifts'?1e6:36000,0);if(best)s.best[e.id]=best;
  }
  for(const id in tanks){
   const o=old.cars?.[id]||{};
@@ -97,7 +111,9 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** May this car be driven? */
   has:kind=>garageOf(s.beaten).includes(kind),
   get cars(){return garageOf(s.beaten)},
-  open(id){const e=events.find(e=>e.id===id),i=ladder.indexOf(e);return e.boss?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
+  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
+  /** The race against this boss that still has to be won, the first one when none is left. */
+  round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
   /** Has the next boss heard enough of the player? */
   get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races&&s.points>=n.points},
   get done(){return s.beaten===ladder.length},
@@ -113,18 +129,23 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   flush(){if(changed)c.store()},
+  /** `time` is the seconds of a race, or the points of a drift contest. */
   finish(id,won,time){
-   const e=events.find(e=>e.id===id),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time?e.lost:0; // standing still on the grid pays nothing
-   let unlocked=[],car=null;
-   const record=won&&(!s.best[id]||time<s.best[id]);
+   const e=find(id),boss=bossOf(e),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time?e.lost:0; // standing still on the grid pays nothing
+   let unlocked=[],car=null,left=null;
+   const record=won&&(!s.best[id]||(e.type==='drifts'?time>s.best[id]:time<s.best[id]));
    if(won){
     const before=events.filter(x=>c.open(x.id));
     s.wins[id]++;if(record)s.best[id]=time;
-    if(!e.boss)s.races++;
-    else if(ladder.indexOf(e)===s.beaten){s.beaten++;s.races=s.points=0;s.prize=id;car=e.wins;deliver(e)}
+    if(!boss)s.races++;
+    else if(ladder.indexOf(boss)===s.beaten){
+     // The first win against him leaves the other race.
+     left=rounds(boss).find(r=>!s.wins[r.id])||null;
+     if(!left){s.beaten++;s.races=s.points=0;s.prize=boss.id;car=boss.wins;deliver(boss)}
+    }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
    }
-   s.money+=money;c.store();return {money,first,record,unlocked,car,champion:!!car&&c.done};
+   s.money+=money;c.store();return {money,first,record,unlocked,car,left,champion:!!car&&c.done};
   },
   /** Got away from the police: points, more for a higher level and a longer chase. */
   escaped({level=1,time=0}={}){

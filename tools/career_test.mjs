@@ -7,12 +7,14 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals} from './rivals.js';export {gatis,bosses} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,fits,ladder,rank,keeper,carsIn,stage2,missing,covered,program}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,fits,ladder,rank,keeper,carsIn,stage2,missing,covered,program}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
 /** Does what the next boss asks for: ordinary races and an escape. */
 const prove=c=>{const n=c.next().need;for(let i=0;i<n.races;i++)c.finish('diena1',true,200);while(!c.ready)c.escaped({level:2,time:40})};
+/** Wins both races against him; what the last one brought. */
+const beat=(c,id)=>{c.finish(id,true,100);return c.finish(id+'2',true,100)};
 
 test('Bosses open one after another, each wants races and an escape first, and only a win counts',()=>{
  const c=career(),ladder=events.filter(e=>e.boss).map(e=>e.id);
@@ -26,9 +28,11 @@ test('Bosses open one after another, each wants races and an escape first, and o
   const money=c.state.money,lost=c.finish(id,false,100);
   assert.ok(!lost.first&&lost.money>0&&c.state.money>money&&c.state.beaten===i,'a defeat opens nothing');
   const won=c.finish(id,true,90),again=c.finish(id,true,80);
+  assert.ok(c.state.beaten===i&&!won.car&&won.left.id===id+'2'&&c.has(events.find(e=>e.id===id).wins)===false,'one race is not enough');
+  const second=c.finish(id+'2',true,70),more=c.finish(id+'2',true,70);assert.equal(second.left,null);assert.ok(second.first&&!more.first&&second.money>more.money);
   assert.ok(won.first&&won.money>again.money&&again.money>lost.money&&again.record&&c.state.best[id]===80);
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
-  assert.ok(won.car===c.cars.at(-1)&&again.car===null&&won.champion===(id==='barons')&&!again.champion&&c.state.races===0&&c.state.points===0);
+  assert.ok(second.car===c.cars.at(-1)&&again.car===null&&more.car===null&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0&&c.state.points===0);
  });
  assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
@@ -37,7 +41,7 @@ test('It starts with the T5 and every boss gives his own car',()=>{
  const c=career();assert.deepEqual(c.cars,['t5']);assert.ok(c.has('t5')&&!c.has('bmw')&&!c.has('classic')&&keeper('t5')===undefined);
  for(const e of ladder){
   const mine=rivals(e.id).map(r=>r.kind);assert.ok(mine.includes(e.wins),e.id+' drives what he loses');assert.equal(keeper(e.wins),e);
-  prove(c);assert.ok(!c.has(e.wins));c.finish(e.id,true,100);assert.ok(c.has(e.wins));
+  prove(c);assert.ok(!c.has(e.wins));beat(c,e.id);assert.ok(c.has(e.wins));
  }
  assert.deepEqual(c.cars,['t5','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
  const g=c.car('golf');assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'the Golf comes as Gatis drove it');
@@ -46,7 +50,7 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
  for(const first of [0,1])for(const luck of [.1,.9]){
   let text=null;const c=career({save:s=>text=s,random:()=>luck});assert.equal(c.choose(0),null);
   for(const e of ladder){
-   prove(c);c.finish(e.id,true,100);assert.equal(career({saved:text}).state.prize,e.id,'still waits after a restart');
+   prove(c);beat(c,e.id);assert.equal(career({saved:text}).state.prize,e.id,'still waits after a restart');
    const money=c.state.money,parts=JSON.stringify(c.state.cars),r=c.choose(first);
    assert.ok(r.cards.length===2&&r.cards.some(x=>x.money>0)&&r.got===r.cards[first]);
    if(r.got.money)assert.ok(c.state.money===money+r.got.money&&JSON.stringify(c.state.cars)===parts);
@@ -54,6 +58,21 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
    assert.equal(c.choose(first),null,'once');
   }
  }
+});
+test('Every boss has two races: a BMW drifts, the others run a drag, and the order is free',()=>{
+ for(const e of ladder){
+  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':'drags',e.id);
+  assert.deepEqual(rivals(b.id).map(r=>r.id),rivals(e.id).map(r=>r.id));
+ }
+ let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
+ assert.equal(c.finish('arvids2',true,20).left.id,'arvids');
+ // The race that is won stays won after a restart.
+ const d=career({saved:text,save:s=>text=s});assert.equal(d.round(ladder[0]).id,'arvids');assert.equal(d.finish('arvids',true,90).car,'classic');
+ // In a drift more is better, in a drag less.
+ d.finish('eduards2',true,3000);assert.equal(d.finish('eduards2',true,2500).record,false);assert.equal(d.finish('eduards2',true,90000).record,true);assert.equal(career({saved:text}).state.best.eduards2,90000);
+ assert.equal(d.finish('arvids2',true,19).record,true);assert.equal(d.finish('arvids2',true,21).record,false);
+ // Someone who had beaten him before the second race existed keeps his place.
+ const old=career({saved:'{"version":2,"beaten":3,"wins":{"arvids":1,"velta":1,"eduards":1}}'});assert.equal(old.state.beaten,3);assert.equal(old.finish('arvids2',true,20).car,null);assert.equal(old.state.beaten,3);
 });
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
@@ -213,7 +232,7 @@ test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and ne
 });
 test('The prizes of the bosses never undo a Stage 2',()=>{
  const c=rich({random:()=>.1}),cars=['bmw','golf','e91','t5'];for(const k of cars){c.buy(k,'hibrids');c.buy(k,'lielsprauslas');assert.equal(c.stage2(k).result,'ok')}
- const before=cars.map(k=>c.car(k).stage2);for(const e of ladder){prove(c);c.finish(e.id,true,100);c.choose(0);c.choose(1)}
+ const before=cars.map(k=>c.car(k).stage2);for(const e of ladder){prove(c);beat(c,e.id);c.choose(0);c.choose(1)}
  assert.deepEqual(cars.map(k=>c.car(k).stage2),before);assert.ok(cars.every(k=>c.car(k).ecu===0));
 });
 test('Gatis rolls 4 to 15 per cent, replaces the old map and is sometimes busy',()=>{

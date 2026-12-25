@@ -233,14 +233,14 @@ export function cartography(go){
    b.innerHTML='<span>'+(i+1)+'</span>'+p.name;
    b.onclick=()=>go(p);$('destinations').append(b);
  });
- /** A small picture of a race course that fills the canvas. */
- function sketch(canvas,p){
+ /** A small picture of a race course that fills the canvas. `start` is for an outline, which has no ends. */
+ function sketch(canvas,p,start=null){
    const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=aabb(p),scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
    c.setTransform(1,0,0,1,0,0);c.fillStyle='#233843';c.fillRect(0,0,W,Z);
    c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
    roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#0c1926',11/scale);stroke(c,p,'#ff7a4d',6/scale);c.restore();
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
-   for(const [q,colour] of [[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#101e2a';c.lineWidth=3;c.stroke()}
+   for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#101e2a';c.lineWidth=3;c.stroke()}
  }
  return {radar,paint,mark,sketch,pins(list){pins=list;marked=-1},course(p){course=p;mx=Infinity;marked=-1},open(){
    x=500;z=-575;zoom=1;
