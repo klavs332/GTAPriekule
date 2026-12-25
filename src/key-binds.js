@@ -13,7 +13,7 @@ export const groups=[
   ['missions','Misijas','KeyU'],['garage','Garāžas un gadalaiks','KeyK'],['lobby','Spēlēt kopā','KeyL'],
   ['trial','Līgo aplis (ar Shift: Džokers)','KeyT'],['news','Kas jauns','KeyI']]],
  ['Pārējais',[
-  ['mute','Skaņa','KeyN'],['full','Pilnekrāns','KeyF'],['clean','Paslēpt rādītājus','KeyH'],
+  ['mute','Izslēgt vai ieslēgt skaņu','KeyN'],['full','Pilnekrāns','KeyF'],['clean','Paslēpt rādītājus','KeyH'],
   ['trip','Atiestatīt brauciena skaitītāju','KeyJ'],['rebuild','Atjaunot ceļmalas objektus','KeyB'],
   ['compare','Salīdzināt ar Street View','KeyV'],['place','Mana vieta Google Street View','KeyG'],
   ['spot','Ziņot par vietu','F2'],['fps','FPS un grafikas līmenis','F3']]]

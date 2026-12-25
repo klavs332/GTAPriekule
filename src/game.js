@@ -222,14 +222,28 @@ async function run(){
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
- function silence(value){
-   sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
-   $('soundState').textContent=value?'Izslēgta':'Ieslēgta';
-   $('menuSound').setAttribute('aria-pressed',String(!value));
-   $('speaker').querySelector('use').setAttribute('href',value?'#mute-icon':'#sound-icon');
+ // The volume: one slider in the settings, one under the loudspeaker. Zero is silence, and then
+ // `loud` remembers where the N key returns to.
+ const volumes=[$('volume'),$('volumeQuick')],storedLevel=Number(read('skalums')||100);
+ let loud=storedLevel>0&&storedLevel<=100?storedLevel:100;
+ function setVolume(value){
+   sound.setMuted(!value);if(value)sound.setLevel(value/100);
+   for(const s of volumes){s.value=value;$(s.id+'Value').value=value+'%'}
+   $('speaker').querySelector('use').setAttribute('href',value?'#sound-icon':'#mute-icon');
  }
- silence(read('mute')==='yes');
- function mute(){silence(!sound.muted);save('mute',sound.muted?'yes':'no');notify(sound.muted?'Skaņa izslēgta':'Skaņa ieslēgta')}
+ function keepVolume(value){
+   if(value)save('skalums',String(loud=value));
+   save('mute',value?'no':'yes');
+ }
+ setVolume(read('mute')==='yes'?0:loud);
+ for(const s of volumes){
+   s.oninput=()=>setVolume(s.valueAsNumber);
+   s.onchange=()=>{keepVolume(s.valueAsNumber);if(paused)sound.sample()};
+ }
+ // The keys go on driving after the slider on the road has been touched.
+ $('volumeQuick').onpointerup=()=>$('volumeQuick').blur();
+ function volumeBox(open){$('volumeBox').hidden=!open;$('speaker').setAttribute('aria-expanded',String(open))}
+ function mute(){const value=sound.muted?loud:0;setVolume(value);keepVolume(value);notify(value?'Skaņa ieslēgta':'Skaņa izslēgta')}
  // Which key does what: key-binds.js. The list in the settings where the player changes it: key-setup.js.
  const binds=keyBinds({saved:read('taustini'),save:text=>save('taustini',text)});
  // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
@@ -333,7 +347,7 @@ async function run(){
    if(!name&&newsPending)name='updates';
    if(story.active&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(paused==='compare'&&name!=='compare')pair.close();
-   keyList.stop();paused=name;release();simulation.reset();smooth.clear();idleSince=0;
+   keyList.stop();volumeBox(false);paused=name;release();simulation.reset();smooth.clear();idleSince=0;
    adjust(name==='settings'&&$('seat').open);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
@@ -708,10 +722,9 @@ async function run(){
  const spot=placePanel({world,car,to:inbox(location.hostname),facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
  function reportPlace(){if(!paused&&!mode.scene){spot.take();panel('spot')}else if(paused==='spot')panel('')}
  $('spotButton').onclick=reportPlace;
- $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
+ $('camera').onclick=camera;$('speaker').onclick=()=>volumeBox($('volumeBox').hidden);$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
- $('menuSound').onclick=mute;
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
@@ -725,7 +738,7 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
- window.addEventListener('pointerdown',()=>{wake();pad.rest();menus.typed(false);sound.unlock();keyList.stop()},{capture:true});
+ window.addEventListener('pointerdown',e=>{wake();pad.rest();menus.typed(false);sound.unlock();if(!e.target.closest?.('#volumeBox,#speaker'))volumeBox(false);keyList.stop()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
@@ -735,7 +748,7 @@ async function run(){
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':'');
    if(open&&menus.key(e,open)){e.preventDefault();wake();sound.unlock();return}
-   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&binds.action(e.code)==='pause'))return;
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&e.target!==$('volumeQuick')&&!([blur,$('volume')].includes(e.target)&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
    // Such keys would scroll the page, search it or open the browser's help.
    if(act||!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();

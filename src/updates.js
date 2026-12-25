@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.106',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.105',date:'25.12.2026.',title:'Čipots quattro griež nulli uz sausa asfalta un vēl 1 jaunums',changes:[
   ['Čipots quattro griež nulli',
    'Audi S4 no 291 ZS un Audi TT no 260 ZS uz sausa asfalta griež ciešu nulli uz vietas',

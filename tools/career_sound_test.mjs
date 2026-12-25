@@ -43,6 +43,12 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  const silent=new Sound();for(const play of Object.values(shots))play(silent);
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
 });
+test('The volume slider turns everything down, also when it was set before the first sound',()=>{
+ const s=new Sound();s.setLevel(.5);s.unlock();assert.equal(s.master.gain.value,.25);
+ assert.ok(reaches(s.bus,s.master)&&reaches(s.ui,s.master)&&reaches(s.master,s.ctx.destination));
+ s.setLevel(1);assert.equal(s.master.gain.goal,1);s.setLevel(7);assert.equal(s.level,1);
+ live=[];s.sample();assert.ok(live.length&&live.every(n=>reaches(n,s.ui)));live=[];s.setMuted(true);s.sample();assert.equal(live.length,0);new Sound().sample();
+});
 test('A shot in the exhaust is over within a second, louder and brighter through the straight pipe, and silent when muted or paused',()=>{
  const s=fresh(),count=(hit,open)=>{live=[];s.pop(hit,open);return live.length};s.paused=false;
  const sound=(hit,open)=>{assert.equal(count(hit,open),1);const [f]=live[0].to,[g]=f.to;return [f.frequency.value,g.gain.goal]};

@@ -173,6 +173,7 @@ export class Sound {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.level = 1;
     this.paused = false;
     this.gear = 0;
     this.shift = 0;
@@ -202,7 +203,10 @@ export class Sound {
         limiter.knee.value = 8;
         limiter.ratio.value = 5;
         limiter.release.value = .18;
-        limiter.connect(ctx.destination);
+        // The player's volume comes last, so that the limiter squeezes the same at every level.
+        this.master = ctx.createGain();
+        this.master.gain.value = this.level ** 2;
+        limiter.connect(this.master).connect(ctx.destination);
         const bus = volume(ctx, limiter);
         // Tills and tools are heard with a panel open, when the bus of the road is shut.
         this.ui = volume(ctx, limiter);
@@ -252,6 +256,17 @@ export class Sound {
   setMuted(muted) {
     this.muted = !!muted;
     this.fade();
+  }
+
+  /** The volume, 0 to 1. Squared, because the ear hears half the power as nearly as loud. */
+  setLevel(level) {
+    this.level = Math.min(1, Math.max(0, level));
+    if (this.ctx) this.master.gain.setTargetAtTime(this.level ** 2, this.ctx.currentTime, .02);
+  }
+
+  /** A short note to judge the volume by, while a panel keeps the car silent. */
+  sample() {
+    if (this.ctx && !this.muted) tone(this.ctx, this.ui, this.ctx.currentTime + .03, .3, .16, [659.25]);
   }
 
   /** All cars except the red coupe supply their engine state from dynamics.js.
