@@ -83,8 +83,8 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyK');const cars=[...el('cars').children];check(cars.length===10&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars[1].dataset.car==='bora'&&!cars[1].disabled&&cars[2].dataset.car==='s4'&&!cars[2].disabled&&cars.slice(3).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5, the Bora and the S4 are unlocked');
-     check(cars[3].textContent.includes('Arvīds'),'who has the key');press('KeyK');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===11&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars[1].dataset.car==='bora'&&!cars[1].disabled&&cars[2].dataset.car==='s4'&&!cars[2].disabled&&cars[3].dataset.car==='e39'&&!cars[3].disabled&&cars.slice(4).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5, the Bora, the S4 and the 540i are unlocked');
+     check(cars[4].textContent.includes('Arvīds'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
@@ -109,7 +109,7 @@ function test(){
      hit(9);check(el('menu').hidden||el('overlay').hidden,'no pause menu over the prize');hit(15);check(document.querySelector('.aim')===el('winCards').children[1],'the mark is on the second prize');hit(0);
      check(!el('winGo').hidden&&saved().prize===null&&text('winCards').includes('€')&&el('winCards').children[1].className==='mine','a prize');
      hit(0);run(2);check(el('win').hidden,'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the new car drives '+top+' '+text('distance')); // a wall stands ahead
-     press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='t5,bora,s4,classic','four cars '+open);press('KeyK');
+     press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='t5,bora,s4,e39,classic','five cars '+open);press('KeyK');
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('blacklist').children[1].disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      el('blacklist').children[1].click();check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60'),'what can be won');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
@@ -262,14 +262,14 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['t5','bora','s4','classic','xc60','e91','e46t','bmw','golf','cls500'];
+   const ids=['t5','bora','s4','e39','classic','xc60','e91','e46t','bmw','golf','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
-   check(el('cars').children[3].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,8,9,7]){
+   check(el('cars').children[4].getAttribute('aria-pressed')==='true','saved car is used');
+   for(const i of [0,1,2,3,4,5,6,7,9,10,8]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![3,7,8].includes(i)){
+     if(![4,8,9].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');

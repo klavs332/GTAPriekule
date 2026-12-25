@@ -5,7 +5,7 @@ import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} 
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='t5'; // the car everyone starts with
-export const FREE=['bora','s4']; // stand in everyone's garage as well, no boss drives them
+export const FREE=['bora','s4','e39']; // stand in everyone's garage as well, no boss drives them
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game

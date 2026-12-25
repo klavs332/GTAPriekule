@@ -15,7 +15,7 @@ const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,klavs:1
 // Its driver loses little by being careful, so in the bus the later bosses are a little keener.
 const KEEN={t5:{eriks:.97,tomass:.97,klavs:.97,gatis:.98,barons:.98}};
 const SNOW={barons:1.015,gatis2:1.04,barons2:1.03}; // upgrades help little on snow, so there he gives a little away
-const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4'];
+const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','e39'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');

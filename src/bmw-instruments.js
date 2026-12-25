@@ -34,7 +34,7 @@ function face(kind,spec){
    c.beginPath();c.arc(0,0,r,angle(from)-pi/2,angle(to)-pi/2);
    c.strokeStyle=color;c.lineWidth=w;c.stroke();
   }
-  if(rpm)arc(bmw.engine.limiter.cut/200,count,'#db321c');
+  if(rpm)arc((spec.redline??bmw.engine.limiter.cut)/200,count,'#db321c');
   if(kind==='temp'){arc(0,1.3,'#227ed0');arc(6.7,8,'#e63219')}
   if(kind==='fuel')arc(0,1,'#dd4622');
   for(let i=0;i<=count;i++){

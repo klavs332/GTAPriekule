@@ -10,13 +10,13 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  hibrids:{gain:.12,price:2200,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:1600,instead:'sprauslas'},
  // The straight pipe is bought for its sound alone. The red coupe takes it too, and nothing else.
  izputejs:{gain:0,price:500,every:true},
- // The factory supercharger of the V8, as on the AMG. Boost, lag and weight are in specs.js.
- kompresors:{gain:.38,price:4500,only:['cls500']},
+ // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
+ kompresors:{gain:.38,price:4500,only:['cls500','e39']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
  pilnpiedzina:{gain:0,price:2500,only:['golf','bora']}};
 /** Does this part go on this car? The workshops show nothing else. */
-// `diesel` parts go on every turbo engine, the petrol S4 as well: only the V8 has no turbo to change.
-export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&kind==='cls500');
+// `diesel` parts go on every turbo engine, the petrol S4 as well: only the V8s have no turbo to change.
+export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
 export const remap={price:450,low:4,high:15};
 /** Stage 2 at Gatis': the figure is pure luck, and it takes the place of the Stage 1 remap. */
 export const stage2={price:1200,low:30,high:45};
@@ -82,7 +82,7 @@ export function soot(e,spec,t){
  return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting?.55:0):0),0,1);
 }
 
-export const tanks={bmw:63,golf:55,bora:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62};
+export const tanks={bmw:63,golf:55,bora:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,e39:70};
 // Town trips are short, so the engine drinks as if they were this many times longer.
 const STRETCH=9,LITRES=.256,PETROL=.30; // litres of diesel and of petrol for a kilowatt hour
 /** Litres burnt in `dt` seconds. A keen remap injects more than the power alone explains. */
