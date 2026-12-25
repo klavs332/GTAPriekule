@@ -6,7 +6,7 @@
 //   node tools/race_check.mjs times          everyone alone on the road: quick, for balancing
 // Cells: seconds ahead of the best opponent, negative when beaten, for average / good.
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export {routes} from './routes.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes} from './routes.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 export const tools=T;
 export const players={average:{pace:.70,slip:.09},good:{pace:.86,slip:.03}};
@@ -25,14 +25,20 @@ export function run(id,kind,scale,who,snow,seed){
  const best=Math.min(...r.result.order.filter(o=>!o.me).map(o=>o.time??999));
  return {time:r.result.time,best,margin:r.result.time===null?-99:best-r.result.time,won:r.result.won,hits,top:top*3.6};
 }
-/** Seconds one driver needs alone, with `flat` never off the throttle. `spec` as in the race. */
-export function lap(route,kind,spec,driver,snow,seed,flat=false){
+/** Up as soon as the needle is well into the green. */
+const shifter=car=>{
+ const e=car.engine,g=car.want??=0,z=e&&e.gear===g&&!e.shift?T.zone(car.spec,g):null;
+ if(z&&e.rpm>z.low+(z.high-z.low)*.4)car.want=g+1;
+ return {gear:car.want+1,pace:T.PACE.green};
+};
+/** Seconds one driver needs alone, with `flat` never off the throttle, with `sharp` changing up in the green as in a drag. `spec` as in the race. */
+export function lap(route,kind,spec,driver,snow,seed,flat=false,sharp=false){
  T.restoreObjects();
  const start=route.grid(1)[0],car={...T.car,...start,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
  let n=seed*7919+1,t=0,type=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
  const me=T.pilot(car,route,driver,{snow,random,at:route.first});
  car.spec=spec; // the red coupe has none of its own, only its driver needs one
- for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});T.drive(.01,input,type,snow,car)}
+ for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});if(sharp&&spec)Object.assign(input,shifter(car));T.drive(.01,input,type,snow,car)}
  T.takeHits();return t;
 }
 if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){

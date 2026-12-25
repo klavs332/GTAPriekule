@@ -108,7 +108,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(e.shift>0&&p.next===to||e.gear===to&&!e.shift)return;
   p.limit=p.cuts=0;
   if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
-  else{p.next=to;e.shift=B.time}
+  else{p.next=to;e.shift=B.time*(input.pace||1)} // in a drag it depends on the moment, see drag.js
  }
  const s=dt/SUB,driven=spec.drive==='front'?'wf':'wr',turned0=r;
  let heading=0,spinning=p[driven]*W.radius-u;

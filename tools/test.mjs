@@ -55,7 +55,8 @@ const bundle=await build({
     export {platform} from './install.js';
     export {routes} from './routes.js';
     export {race,races,rivals,bump} from './rivals.js';
-    export {contest,strip,score,TIME} from './drift.js';`},
+    export {contest,strip,score,TIME} from './drift.js';
+    export {tree,zone,grade,PACE,LIGHTS} from './drag.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
@@ -67,7 +68,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,strip,score,TIME,onAirfield,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,contest,strip,score,TIME,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
@@ -1987,7 +1988,42 @@ test('Cutting in front of the other car loses a drag, a clean lane does not',()=
     const r=race({id:'gatis2',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{track,first,last,heading}=r.route;
     for(let i=0;i<300;i++)r.step(.01,p);
     for(let i=first;i<=last+4&&r.state!=='done';i++){const h=heading(i),side=cut&&i>first+8?-1.75:1.75;Object.assign(p,{x:track[i][0]+Math.cos(h)*side,z:track[i][1]+Math.sin(h)*side,dir:h,speed:28});for(let k=0;k<7;k++)r.step(.01,p)}
-    assert.equal(r.state,'done');assert.equal(r.foul,cut);assert.equal(r.result.won,!cut);
+    assert.equal(r.state,'done');assert.equal(r.foul,cut?'lane':false);assert.equal(r.result.won,!cut);
+  }
+});
+test('Everyone leaves the grid straight ahead, nobody rolls back first',()=>{
+  for(const {id} of races)for(const snow of [false,true]){
+    const r=race({id,snow,seed:5,player:car,against:'t5'}),p=far();for(let i=0;i<305;i++)r.step(.01,p);
+    const from=r.cars.map(c=>[c.car.x,c.car.z,c.car.dir]);
+    for(let i=0;i<150;i++){r.step(.01,p);r.cars.forEach((c,k)=>{const [x,z,d]=from[k],along=(c.car.x-x)*Math.sin(d)-(c.car.z-z)*Math.cos(d);assert.ok(along>-.03,id+' '+c.id+(snow?' snow ':' ')+along.toFixed(2)+' m back');
+      if(along<4)assert.ok(Math.abs(c.car.steer)<.2,id+' '+c.id+' turns the wheels '+c.car.steer.toFixed(2))})}
+  }
+});
+test('The lights of a drag: on the handbrake first, away after green, twice too early is out',()=>{
+  const t=tree(()=>.5);for(let i=0;i<500;i++)t.step(.01,false);assert.equal(t.light,'wait','nothing without the handbrake');
+  let n=0;while(t.light!=='green'){t.step(.01,true);n++}assert.ok(Math.abs(n/100-LIGHTS.red-LIGHTS.luck/2-LIGHTS.amber)<.05);
+  for(let i=0;i<25;i++)t.step(.01,true);assert.ok(!t.launched);t.step(.01,false);assert.ok(t.launched&&Math.abs(t.reaction-.26)<.02);
+  const r=race({id:'gatis2',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
+  const early=()=>{for(let i=0;i<50;i++)r.step(.01,p,0,true);r.step(.01,p,0,false)};
+  early();assert.ok(r.state==='countdown'&&r.lights.light==='wait'&&!r.foul&&r.armed);early();
+  assert.deepEqual([r.state,r.foul,r.result.won,r.result.time],['done','start',false,null]);
+  assert.equal(race({id:'gatis',snow:false,player:far()}).armed,false,'only in a drag');
+});
+test('Changing up in the green is quickest, in the red or too soon it is slow',()=>{
+  const run=(kind,at)=>{
+    const c={...far(),...routes.gatis2.grid(1)[0],kind,spec:specs[kind],steer:0,phys:null},R=routes.gatis2.length;let g=0,pace=1,t=0;const {x,z}=c;
+    while(Math.hypot(c.x-x,c.z-z)<R&&t<60){
+      const e=c.engine,q=e&&e.gear===g&&!e.shift?zone(c.spec,g):null;
+      if(q&&e.rpm>at(q)){pace=PACE[grade(c.spec,g,e.rpm)];g++}
+      drive(.01,{forward:true,back:false,left:0,right:0,hand:false,gear:g+1,pace},0,false,c);t+=.01;
+    }
+    return t;
+  };
+  for(const kind of ['t5','xc60','e91','bmw','golf','cls500']){
+    for(let g=0;g<specs[kind].gearbox.ratios.length-1;g++){const q=zone(specs[kind],g);assert.ok(q.low<q.high-200&&q.high<q.cut-100&&q.low>q.cut*.5,kind+' '+g)}
+    assert.equal(zone(specs[kind],specs[kind].gearbox.ratios.length-1),null);
+    const green=run(kind,q=>(q.low+q.high)/2),red=run(kind,q=>q.high+15),early=run(kind,q=>q.low*.8);
+    assert.ok(red>green+.5&&early>green+.3,[kind,green.toFixed(2),red.toFixed(2),early.toFixed(2)].join(' '));
   }
 });
 test('Cars in a race push each other apart, share momentum and stay out of houses',()=>{

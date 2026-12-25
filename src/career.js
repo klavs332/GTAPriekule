@@ -91,7 +91,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:o.izputejs===true,kompresors:id===parts.kompresors.only&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
+   izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
   // A Stage 2 counts only with its parts, and there is never a Stage 1 beside it.
   const t=s.cars[id];if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}

@@ -171,8 +171,8 @@ test('Logitech wheels get their own seven bytes',async()=>{
  d.productId=0xc262;const g=ffb({hid:{requestDevice:async()=>[d]},turned:()=>axis,wait:quick});await g.connect();assert.equal(g.state,'unsupported');assert.equal(g.model,'G29');
 });
 test('ABS: no locked wheels, steering while braking, sensible distances, dry and on snow',()=>{
- // The Golf with the 4Motion fitted has another weight and a driven rear axle.
- const cars={...specs,'golf 4motion':tuned(specs.golf,{pilnpiedzina:true})};
+ // The Golf and the Bora with the 4Motion fitted have another weight and a driven rear axle.
+ const cars={...specs,'golf 4motion':tuned(specs.golf,{pilnpiedzina:true}),'bora 4motion':tuned(specs.bora,{pilnpiedzina:true})};
  for(const k in cars)for(const [type,snow] of [[0,false],[1,false],[0,true]]){
   const at=(speed)=>{const c=go(fresh(),k.split(' ')[0],{},.02);c.speed=speed;return c},run=(c,input,each)=>{for(let t=0;t<30&&c.speed>.1;t+=.01){c.dir+=move(c,.01,{...none,...input},type,0,cars[k],snow);if(each(c,t)===false)break}return c};
   let far=0,locked=0,most=0;const R=cars[k].wheel.radius;
