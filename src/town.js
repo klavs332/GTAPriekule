@@ -26,7 +26,7 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
+import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
@@ -404,6 +404,7 @@ function archway(b,x,z,r){
  const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
+const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
@@ -416,7 +417,7 @@ function stands(x,z,s){
 function wallAt(x,z,dir,kind){
  const size=dimensions[kind],r=size?.half??.88,f=Math.sin(dir),g=-Math.cos(dir);
  const faces=[];
- const touch=(u,v,s,reach,within=false)=>{
+ const touch=(u,v,s,reach,within=false,house=null)=>{
   const t=nearestT(u,v,s),a=s.a[0]+s.dx*t,b=s.a[1]+s.dz*t,side=within?-1:1,d=Math.hypot(u-a,v-b),deep=reach-side*d;
   if(deep<=0)return;
   // Exactly on the line the wall itself tells which way is across it, towards the middle of the car.
@@ -424,6 +425,7 @@ function wallAt(x,z,dir,kind){
   if(d<1e-4){const l=Math.sqrt(s.inv);ex=-s.dz*l;ez=s.dx*l;if(ex*(x-a)+ez*(z-b)<0){ex=-ex;ez=-ez}}
   let w=faces.find(w=>(w.nx*ex+w.nz*ez)>.9*Math.hypot(w.nx,w.nz));
   if(!w)faces.push(w={sum:0,x:0,z:0,nx:0,nz:0,depth:0});
+  if(house?.i===TOWER)w.tower=true;
   w.sum+=deep;w.x+=a*deep;w.z+=b*deep;w.nx+=ex*deep;w.nz+=ez*deep;w.depth=Math.max(w.depth,deep);
  };
  for(const o of size?.offsets??[-1.12,0,1.12]){
@@ -432,10 +434,10 @@ function wallAt(x,z,dir,kind){
   for(const b of solid.at(u,v))if(overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
    const within=inside(u,v,b.p);let near=null,least=within?Infinity:r*r;
    for(const s of b.edges){const d=dist2(u,v,s);if(d<least){least=d;near=s}}
-   if(near)touch(u,v,near,r,within);
+   if(near)touch(u,v,near,r,within,b);
   }
  }
- return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth}});
+ return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth,tower:w.tower}});
 }
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
@@ -640,6 +642,7 @@ function advance(c,dt,turn,abs,sign){
    for(const w of faces){
     const blow=against(c,w.x-x,w.z-z,w.nx,w.nz);hit=Math.max(hit,blow);
     if(c.blows&&blow>2.5)report({kind:'wall',x:w.x,z:w.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});
+    if(w.tower&&c.blows)topple(w.x,w.z,Math.sin(way),-Math.cos(way),blow);
     u+=w.nx*(w.depth+.004);v+=w.nz*(w.depth+.004);
    }
    // Out of the wall if there is room, otherwise it stays where it was. That place is always free.

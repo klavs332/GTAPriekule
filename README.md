@@ -46,6 +46,8 @@ Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
+Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
+
 Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Vadība un iestatījumi** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
 Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
