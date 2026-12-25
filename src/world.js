@@ -164,7 +164,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
- const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),ultra?{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{});
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
+ // As in post.js: every material keeps the very program it has on the screen. Otherwise the whole town is
+ // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
+ reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
  const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,damage;
@@ -539,6 +542,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   return copy;
  }
  const look=looker(scene,camera,()=>body,aimed);
+ /** Draws the driver's place and its mirrors once behind the loading screen: the graphics card needs seconds for the first time. */
+ async function sitInside(){
+  const before=[mode,inspecting],gl=renderer.getContext();
+  [mode,inspecting]=[1,false];mirrorTime=Infinity;
+  try{draw(0,0,0,0,0)}finally{[mode,inspecting]=before;mirrorTime=Infinity}
+  // The card works on by itself. The bar stays until it is done, but never for long.
+  const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),from=performance.now();gl.flush();
+  do await step(.98);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
+  gl.deleteSync(done);
+ }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);
@@ -560,6 +573,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
   for(let i=0;i<200&&!services.boxes.finish();i++);
+  await sitInside();
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);
  }

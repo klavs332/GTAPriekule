@@ -47,6 +47,8 @@ Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt 
 
 Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Vadība un iestatījumi** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
+Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
+
 | Taustiņš | Darbība |
 | --- | --- |
 | W vai ↑ | Gāze |
@@ -68,7 +70,7 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | J | Atiestatīt brauciena skaitītāju |
 | T | Līgo pamatbrauciens (930 m) |
 | Shift + T | Līgo ar Džokera loku (1020 m) |
-| N | Ieslēgt vai izslēgt skaņu |
+| N | Ieslēgt vai izslēgt skaņu (skaļuma slīdnis ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
 

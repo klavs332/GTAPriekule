@@ -481,11 +481,23 @@ function test(){
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
-   el('menuSound').click();check(el('speaker').getAttribute('aria-pressed')==='false','mute in settings');el('menuSound').click();
+   {
+     const volume=el('volume'),to=v=>{volume.value=v;volume.dispatchEvent(new Event('input'));volume.dispatchEvent(new Event('change'))},icon=()=>el('speaker').querySelector('use').getAttribute('href');
+     check(volume.value==='100','full volume at first');to(40);
+     check(el('volumeValue').value==='40%'&&el('volumeQuick').value==='40'&&localStorage.getItem('priekule.skalums')==='40','volume in settings');
+     to(0);check(icon()==='#mute-icon'&&localStorage.getItem('priekule.mute')==='yes'&&localStorage.getItem('priekule.skalums')==='40','zero is silence');to(40);check(icon()==='#sound-icon','and back');
+   }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
    el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===15&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
+   const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;
+   slot('map').click();check(slot('map').textContent==='…','waits for a key');press('F5');check(slot('map').textContent==='…'&&el('keySay').textContent.includes('Nospied citu'),'not a key of the browser');
+   press('KeyC');check(slot('map').textContent==='C'&&slot('camera').textContent==='M'&&chip()==='C'&&el('openMap').title==='Karte (C)','the two keys change places '+el('keySay').textContent);
+   slot('gas',1).click();press('KeyL');check(slot('gas',1).textContent==='L'&&slot('lobby').textContent==='↑'&&JSON.parse(localStorage.getItem('priekule.taustini')).gas[1]==='KeyL','kept');
+   slot('hand').click();press('Escape');check(slot('hand').textContent==='Atstarpe'&&!el('settings').hidden,'Esc only stops the waiting');
+   press('Escape');press('Escape');check(el('overlay').hidden,'on the road');press('KeyC');check(!el('map').hidden,'the new key opens the map');press('KeyC');check(el('map').hidden,'and closes it');
+   press('Escape');el('goSettings').click();el('keyReset').click();check(chip()==='M'&&slot('gas',1).textContent==='↑'&&el('keyReset').hidden,'the usual keys again');
    el('backToMenu').click();check(!el('menu').hidden,'back from settings');
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
@@ -498,8 +510,10 @@ function test(){
    check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
    press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
-   press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
-   press('KeyN');check(el('load').hidden,'webgl');
+   press('KeyN');check(el('volume').value==='0','N is silence');
+   press('KeyN');check(el('volume').value==='40','N returns to the chosen volume');
+   el('speaker').click();check(!el('volumeBox').hidden&&el('volumeQuick').getClientRects().length>0,'the slider on the road');el('speaker').click();check(el('volumeBox').hidden,'and away');
+   check(el('load').hidden,'webgl');
    {
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
