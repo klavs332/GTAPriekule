@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.27',date:'25.12.2026.',title:'Mercedes kompresors un Stage 2 pie Gata',changes:[
+  ['Mercedes V8',
+   'Dziļāka skaņa: vairāk basa un īsts V8 ritms, bez šņākoņas lielos apgriezienos',
+   'Turbo darbnīcā Mercedes var uzlikt rūpnīcas kompresoru par 4500 €. Tas gaudo līdzi apgriezieniem un gāzei'],
+  ['Stage 2',
+   'Turbo darbnīcā ir lielā hibrīdturbīna par 2200 €, sprauslu servisā lielās High-Flow sprauslas par 1600 €',
+   'Ar abām Gatis par 1200 € uzliek Stage 2: cik sanāks, no +30 līdz +45 % jaudas. Mercedes hibrīda vietā vajag kompresoru'],
+  ['Izpūtēji un darbnīcas',
+   'Taisnais izpūtējs par 500 € tagad der visiem auto, arī Sarkanajam. Rūpnīcas izpūtēji ir klusāki',
+   'Darbnīcas rāda tikai to, kas der auto, ar kuru atbrauc',
+   'Čipu, turbīnu un sprauslas tagad var arī dzirdēt']
+ ],numbers:[['Mercedes ar kompresoru, ZS','306','423'],['Mercedes ar kompresoru, 0-100 km/h, s','6,1','5,6'],['Mercedes ar kompresoru, 0-200 km/h, s','21,3','16,1']],
+ tip:'karjerā aizbrauc ar Mercedes uz turbo darbnīcu, uzliec kompresoru un pie Gata izmēri jaudu.'},
  {version:'1.26',date:'25.12.2026.',title:'Spēks stūrē driftā vairs nepazūd',changes:[
   ['Spēks stūrē',
    'Garā driftā, ātri pretstūrējot, stūre visu laiku pretojas. Iepriekš spēks pamazām pazuda un pēc brīža atgriezās',
