@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.55',date:'25.12.2026.',title:'Līgo trasei īsts grants ar akmeņiem un risēm un vēl 2 jaunumi',changes:[
+  ['Līgo trasei īsts grants ar akmeņiem un risēm',
+   'Līgo trase vairs nav oranža. Tā ir pelēkbēša grants, kā LĢIA ortofoto',
+   'Tuvumā redzami atsevišķi akmeņi. Saule tos un rises izgaismo no pareizās puses',
+   'Pa braukšanas līniju ir iebrauktas rises ar uzmestām malām, bedrītes un bremzēšanas viļņi pirms līkumiem',
+   'Gar malām irdena grants un mazi akmeņi līdz riepām. Pelēkā josla gar malu ir prom'],
+  ['Sākumā brauc Gatis, un dialogi ir ierunāti',
+   'Sākuma sacīkstē pret tevi brauc Gatis, nevis Spainis. Golfs joprojām ir spaiņu krāsā, un numurzīmē ir GATIS. Gata teksti pie grāvja ir pieskaņoti tam, ka viņš pats bija sacīkstē',
+   'Visi stāsta dialogi tagad ir ierunāti latviski, ar smiekliem un čukstiem. Gatis ir aizsmacis jokdaris, tu esi sausi mierīgs, Gaismas Vija ir teatrāla veikala tante',
+   'Pārlūks pirms pirmā klikšķa neko neskan, tāpēc pirmajai replikai ir poga “Klausīties”. Nākamā replika iepriekšējo pārtrauc, un skaņas izslēgšana izslēdz arī balsis'],
+  ['Bosu izaicināšanai vajag tikai uzvarētas sacīkstes',
+   'Karjeras logā vairs nav punktu joslas, un par aizmukšanu punktus nedod',
+   'Policija pati paliek: tā joprojām brauc pakaļ, un, ja noķer, jāmaksā sods',
+   'Vecās karjeras saglabājas. Ja sacīkstes jau uzvarētas, boss gaida uzreiz']
+ ]},
  {version:'1.54',date:'25.12.2026.',title:'Audi S4 un sešas garāžas saviem auto pretī Svilpei',changes:[
   ['Audi S4: aizmugure kā īstam B5 Avant',
    'Buferis vairs nav kaste: stūri ir apaļi, apakša ieliecas zem auto, un izpūtējam ir īsts izgriezums',
