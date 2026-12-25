@@ -11,7 +11,7 @@ import {seat,YARD} from './garages.js';
 const $=id=>document.getElementById(id),shop=shops.find(isRow),{middle,back,count}=row;
 const IN=6.2,OUT=-5; // from here the car counts as inside; where it stops after rolling out
 const SHUT=1.5,LIFT=.95,ROLL=2.7; // seconds: the old one is shut in, the next door opens, the car rolls out
-const PAN=.95,SURE=5; // seconds the camera takes to the next garage; how long a sale waits for its second press
+const PAN=.95,SURE=5,READY=.6; // seconds the camera takes to the next garage; how long a sale waits for its second press; when he seems to stay
 const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*t*(t*(6*t-15)+10)},mix=(a,b,k)=>a.map((n,i)=>n+(b[i]-n)*k);
 const blend=(a,b,k)=>({from:mix(a.from,b.from,k),to:mix(a.to,b.to,k)});
 
@@ -38,11 +38,11 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // The car was changed in the menu while it stood in a garage: that one is taken now.
   const p=atRow(car.x,car.z);if(p&&p.v>1.2&&p.v<back&&taken(p.i))pose(middle(p.i),OUT,false);
  }
- function shut(){if(!show)return;show=null;doors.wait(null);$('stalls').hidden=true;$('hud').classList.remove('scene')}
+ function shut(){if(!show)return;show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
  /** Whatever was on is over; the car stays where it is, or goes where the caller puts it. */
  function cancel(){
   if(show){shut();fill()}
-  if(film){film=null;car.speed=0;car.phys=null}
+  if(film){film=null;car.speed=0;car.phys=null;world.visit(false)}
   doors.hold=doors.shot=null;
  }
  const where=()=>{const p=atRow(car.x,car.z);return p&&p.v>-2.2&&p.v<back?{...p,inside:p.v>IN}:null};
@@ -81,7 +81,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function open({kind=car.kind,swap=null}={}){
   if(show)return turn(find(kind)-show.at);
   const back={...car};
-  cancel();show={at:0,t:PAN,from:null,back,swap:life.waiting.includes(swap)?swap:null,sure:null,left:0,way:null,pause:0};
+  cancel();world.visit(true);show={at:0,t:PAN,from:null,back,swap:life.waiting.includes(swap)?swap:null,sure:null,left:0,way:null,pause:0};
   show.at=show.swap?0:find(kind);
   $('hud').classList.add('scene');$('stalls').hidden=false;settle();
  }
@@ -185,7 +185,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // From the picture of this garage its door is open already. Else the old car is seen being shut in first.
   const quick=!!near||from<0;
   if(!quick){doors.now(from);for(let i=0;i<count;i++)doors.snap(i,i===from?1:0)}
-  film={from,to,nose,t:near?SHUT+LIFT*.7:from<0?SHUT:0,start,first:near||(from<0?doors.near(middle(to),start,kind):doors.frame(middle(from),seat(old,boxes[from].nose))),quick};
+  world.visit(true);film={from,to,nose,t:near?SHUT+LIFT*.7:from<0?SHUT:0,start,first:near||(from<0?doors.near(middle(to),start,kind):doors.frame(middle(from),seat(old,boxes[from].nose))),quick};
   film.begin=quick?film.t:SHUT-.25;frame(0);
   if(kind!==old)notify((from<0?'':nameOf(old)+' paliek '+(from+1)+'. garāžā. ')+'Tālāk brauc '+nameOf(kind),4200);
  }
@@ -201,6 +201,9 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function step(dt){
   if(show){
    show.t+=dt;doors.shot=view();
+   // The car he stays at is built and its shaders made while nothing on the screen moves.
+   const kind=show.t>PAN+READY&&!show.swap&&show.at<count&&kindAt(show.at);
+   if(kind&&kind!==car.kind&&show.made!==kind){show.made=kind;world.ahead(kind)}
    if(show.sure&&(show.left-=dt)<=0){show.sure=null;write()}
    return true;
   }

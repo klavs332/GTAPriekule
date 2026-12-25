@@ -414,6 +414,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 
+let blank;
 function disposeCar(group){
  const materials=new Set();
  group.traverse(o=>{
@@ -421,7 +422,11 @@ function disposeCar(group){
   for(const m of [].concat(o.material||[]))materials.add(m);
  });
  for(const m of materials){
-  if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture)m.map.dispose();
+  if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture){
+   m.map.dispose();
+   // The shadows of three.js remember the last picture they saw and would send it to the graphics card once more.
+   if(m.map.isCanvasTexture)m.map.image=blank??=Object.assign(document.createElement('canvas'),{width:1,height:1});
+  }
   if(m.userData.finish&&!m.userData.finish.userData.shared)m.userData.finish.dispose();
   m.dispose();
  }
@@ -442,11 +447,11 @@ function finishWhole(kind,remote,phone,color,number){
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
- * `rust` 0..1 can be changed later on the player's own car: `car.rust.value`.
+ * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
- if(!options.remote||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
+ if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

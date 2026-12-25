@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {light} from './device.js';
-import {row,atRow,spot} from './places.js';
+import {row,atRow,local,spot} from './places.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H} from './height.js';
 import {garage,makeCar} from './cars.js';
@@ -11,7 +11,8 @@ import {row as richRow} from './workshop-parts.js';
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
 const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
 const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes
-const SEEN=130; // metres from which the cars inside are built
+const SEEN=130,SHOWN=85; // metres from which the cars inside are built, and from which they are drawn
+const KEEP=light?count+1:count+3,FAR=light?400:Infinity; // finished models kept, and how far away a weak phone lets go of them
 const nameOf=kind=>garage.find(g=>g.id===kind)?.name||'';
 /** Where a car without a garage waits: right of the row, level with those inside. */
 export const YARD=-end-2.4;
@@ -76,16 +77,22 @@ function plates(group,b){
  };
 }
 
+/** A car that never moves again: its matrices are worked out once and not in every frame. */
+export function park(group){group.traverse(o=>{o.castShadow=o.userData.moves=false;o.updateMatrix();o.matrixAutoUpdate=false});return group}
+
 /**
+ * `prepare(group)` starts building the shaders of a model and returns a function that tells whether they are there.
+ * A finished model stays for as long as the car is his, out of the scene while nobody can see it: built anew
+ * with its shaders at every visit, it stopped the picture each time.
  * set(list): for each garage null or {kind,nose,away,color,rust}; `away` while its car is out driving.
  * `here` belongs to an `away` car that stands inside after all: the player's own, while he looks round.
- * now(i) builds the car of garage `i` at once. wait(o) puts one more car beside the row, null takes it away. `hold` is an array of doors wanted open (1) or shut (0),
+ * now(i) builds the car of garage `i` at once, ahead() all of them one by one. wait(o) puts one more car beside the row, null takes it away. `hold` is an array of doors wanted open (1) or shut (0),
  * without it they open for a car in front of them. `shot` is what a film shows, see view().
  */
-export function garageRow(group,b,shop){
+export function garageRow(group,b,shop,prepare=()=>()=>true){
  const g=Array.from({length:count},(_,i)=>b.ground(middle(i),door)),top=headroom(b.ground);
  const write=plates(group,b),amount=new Float32Array(count),wanted=new Float32Array(count),cars=Array(count).fill(null);
- let list=Array(count).fill(null),keys=list.map(()=>''),wait=0,drawn='';
+ let list=Array(count).fill(null),wait=0,drawn='';
  // A panel one metre high, stretched to a fifth of its door. The lowest one is solid.
  const w=wide-.24,frame=[];
  for(const y of [-.45,.45])frame.push(new T.BoxGeometry(w,.1,.05).translate(0,y,0));
@@ -107,40 +114,70 @@ export function garageRow(group,b,shop){
   for(const m of [frames,panes,solid])m.instanceMatrix.needsUpdate=true;
  }
  for(let i=0;i<count;i++)pose(i);
- let extra=null,extraKey='';
- function clear(i){if(cars[i]){group.remove(cars[i].group);cars[i].dispose();cars[i]=null}}
- function build(i){
-  const o=list[i];if(!o||o.away||cars[i])return;
-  cars[i]=stand(o,middle(i));
+ const models=new Map(); // kind -> {auto,key,ready,at}
+ let extra=null,outside=null;
+ const keyOf=o=>o.kind+','+o.color,fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
+ function drop(kind){const m=models.get(kind);group.remove(m.auto.group);m.auto.dispose();models.delete(kind)}
+ /** The model of this car, built if there is none. */
+ function build(o){
+  if(fresh(o))return;
+  if(models.has(o.kind))drop(o.kind);
+  const auto=makeCar(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust});
+  models.set(o.kind,{auto,key:keyOf(o),ready:prepare(auto.group),at:''});
+  for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
  }
- function stand(o,u){
-  const auto=makeCar(o.kind,{remote:true,color:o.color,rust:o.rust}),v=seat(o.kind,o.nose),f=o.nose?1:-1;
-  auto.group.position.set(u,b.ground(u,v)+.045,-v);
-  auto.group.rotation.set(Math.atan2(b.ground(u,v+f*1.3)-b.ground(u,v-f*1.3),2.6),o.nose?0:pi,0,'YXZ');
-  auto.group.traverse(x=>{x.castShadow=x.userData.moves=false});group.add(auto.group);return auto;
+ /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
+ function stand(o,u,seen,was){
+  const m=o&&seen&&fresh(o);if(m?.ready?.())m.ready=null;
+  const auto=m&&!m.ready?m.auto:null;
+  if(was&&was!==auto&&was.group.parent===group&&!cars.some((c,i)=>c===was&&middle(i)!==u))group.remove(was.group);
+  if(!auto)return null;
+  const at=[u,o.nose].join();
+  if(m.at!==at){
+   m.at=at;const v=seat(o.kind,o.nose),f=o.nose?1:-1,g=auto.group;
+   g.position.set(u,b.ground(u,v)+.045,-v);
+   g.rotation.set(Math.atan2(b.ground(u,v+f*1.3)-b.ground(u,v-f*1.3),2.6),o.nose?0:pi,0,'YXZ');
+   park(g);g.matrixWorldNeedsUpdate=true;
+  }
+  if(auto.group.parent!==group){group.add(auto.group);auto.group.matrixWorldNeedsUpdate=true}
+  return auto;
  }
+ /** Every car that is there to be seen, and none of the others. */
+ function settle(seen){
+  for(let i=0;i<count;i++)cars[i]=stand(list[i]&&!list[i].away?list[i]:null,middle(i),seen,cars[i]);
+  outside=stand(extra,YARD,seen,outside);
+ }
+ /** Those that still need a model: first the ones that stand here, last the one that is out. */
+ const missing=()=>[...list.filter(o=>o&&!o.away),extra,...list.filter(o=>o?.away)].filter(o=>o&&!fresh(o));
  const place=([u,y,v],to)=>{const [x,z]=spot(shop,u,v);return to.set(x,H(x,z)+y,z)},from=new T.Vector3(),to=new T.Vector3();
  const api={
   hold:null,shot:null,moved:null,cars,amount,
   get filming(){return !!api.shot},
   set(next){
-   next.forEach((o,i)=>{const key=o&&!o.away?[o.kind,o.nose,o.color,o.rust].join():'';list[i]=o;if(key!==keys[i]){keys[i]=key;clear(i)}});
+   next.forEach((o,i)=>{list[i]=o});
+   for(const o of next){const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0;else if(o&&models.has(o.kind))drop(o.kind)}
+   for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);cars[i]=null}
    const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]));if(text!==drawn){drawn=text;write(next)}
   },
-  now(i){build(i)},
-  wait(o){
-   const key=o?[o.kind,o.color,o.rust].join():'';if(key===extraKey)return;
-   extraKey=key;if(extra){group.remove(extra.group);extra.dispose()}extra=o&&stand(o,YARD);
-  },
+  now(i){const o=list[i];if(o&&!o.away)build(o)},
+  /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
+  finish(){for(const m of models.values())if(m.ready?.())m.ready=null;return [...models.values()].every(m=>!m.ready)},
+  *ahead(){for(const o of missing()){build(o);yield}},
+  wait(o){extra=o;if(o){build(o);fresh(o).auto.rust.value=o.rust||0}},
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
-   const near=Math.hypot(shop.x-x,shop.z-z);if(near>SEEN+40){for(let i=0;i<count;i++)clear(i);return}
-   if(near<SEEN&&(wait-=dt)<=0){const i=list.findIndex((o,i)=>o&&!o.away&&!cars[i]);if(i>=0){build(i);wait=.25}}
+   const near=Math.hypot(shop.x-x,shop.z-z);
+   settle(near<SHOWN&&local(shop,x,z)[1]<back);
+   if(near>SEEN){if(near>FAR)for(const kind of [...models.keys()])drop(kind);return}
+   // One at a time, and the next one only when the last has all its shaders.
+   if((wait-=dt)<=0){wait=.25;let busy=false;for(const m of models.values())if(m.ready){if(m.ready())m.ready=null;else busy=true}
+    const [o]=busy?[]:missing();if(o)build(o)}
    const p=api.hold?null:atRow(x,z);
    for(let i=0;i<count;i++){
-    // A door opens for a car on its way in, and stays open over one that stands below it.
-    const want=api.hold?api.hold[i]:p&&p.v>-7.5&&p.v<back&&Math.abs(p.u-middle(i))<(p.v>door?1.8:2.4)?1:0;
+    // A door opens for a car on its way in, and stays open over one that stands below it. When he looks round
+    // it waits for the car behind it.
+    const o=list[i],want=api.hold?api.hold[i]&&(!o||o.away||cars[i])?1:0:p&&p.v>-7.5&&p.v<back&&Math.abs(p.u-middle(i))<(p.v>door?1.8:2.4)?1:0;
     if(want!==wanted[i]){wanted[i]=want;if(near<60)api.moved?.(want===1)}
     if(amount[i]!==want){const d=dt/TIME;amount[i]=want?Math.min(1,amount[i]+d):Math.max(0,amount[i]-d);pose(i)}
    }
