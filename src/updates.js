@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.84',date:'25.12.2026.',title:'Izpūtēja šāvieni: mazāk basa un arvien lēnāk',changes:[
+  ['Izpūtēja šāvieni',
+   'Vairs nav dobji: gandrīz bez basa, toties asāki un sausāki',
+   'Krītot apgriezieniem, arī šāvieni nāk arvien lēnāk']
+ ]},
  {version:'1.83',date:'25.12.2026.',title:'Čips: Gatis pajautā, liesmas vai hardcut',changes:[
   ['Hardcut vai liesmas',
    'Pēc čipa Gatis pajautā, ko gribi: benzīna auto liesmas vai hardcut, dīzelim hardcut vai gludu griešanos',
