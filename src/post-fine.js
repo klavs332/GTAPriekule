@@ -2,7 +2,7 @@
 // shafts, soft leaf edges and a sharp last step. post.js calls it, every other level goes without.
 //
 // Extra work for each point of the screen, beside what the full level does as well:
-//   depth in 1/2, 1/4 and 1/8 size   0.33 reads       shade, half size   (36+4)/4 = 10 reads
+//   depth in 1/2, 1/4 and 1/8 size   0.33 reads       shade, half size   (36+13)/4 = 12 reads
 //   smoothing of it, half size       2*9/4 = 4.5      onto the town      6 reads
 //   glow, six sizes from 1/4 down    about 2.5        shafts, 1/4 size   (4+8+8)/16 = 1.3, only towards the sun
 //   last step                        6 to 8 reads
@@ -88,6 +88,11 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
   ivec2 edge;
   vec3 spot(ivec2 p,float d){return vec3((vec2(p*2)+.5)/whole*2.-1.,-1.)*vec3(lens.zw,1.)*d;}
   vec3 at(ivec2 p){p=clamp(p,ivec2(0),edge);return spot(p,texelFetch(near0,p,0).r);}
+  float bent(ivec2 p,ivec2 way,float z){
+   ivec2 q=p+way*2;
+   if(q.x<0||q.y<0||q.x>edge.x||q.y>edge.y)return 1e9;
+   return abs(2./texelFetch(near0,p+way,0).r-1./texelFetch(near0,q,0).r-1./z);
+  }
   vec3 around(vec2 q,float away){
    if(q.x<0.||q.y<0.||q.x>=float(edge.x+1)||q.y>=float(edge.y+1))return vec3(0.,0.,1e5); // nobody knows
    ivec2 p=ivec2(q);
@@ -99,11 +104,11 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
    edge=textureSize(near0,0)-1;
    ivec2 p=ivec2(gl_FragCoord.xy);
    vec3 c=at(p);float far=-c.z;
-   if(far>${REACH-2}.){gl_FragColor=vec4(1.);return;}
-   // The nearer neighbour on each axis belongs to the same surface.
-   vec3 r=at(p+ivec2(1,0))-c,l=c-at(p-ivec2(1,0)),u=at(p+ivec2(0,1))-c,d=c-at(p-ivec2(0,1));
-   bool right=p.x==0||p.x<edge.x&&abs(r.z)<abs(l.z),above=p.y==0||p.y<edge.y&&abs(u.z)<abs(d.z);
-   vec3 n=normalize(cross(right?r:l,above?u:d)),v=normalize(-c);
+   if(far>${REACH-2}.){gl_FragColor=vec4(.75,1.,1.,1.);return;}
+   // The surface goes on to that side on which the next two points lie in one line with this one.
+   // Without the second point every kerb gets a black seam.
+   ivec2 x=ivec2(1,0),y=ivec2(0,1);
+   vec3 n=normalize(cross(bent(p,x,far)<bent(p,-x,far)?at(p+x)-c:c-at(p-x),bent(p,y,far)<bent(p,-y,far)?at(p+y)-c:c-at(p-y))),v=normalize(-c);
    float tall=float(edge.y+1),scale=lens.w*far*2./tall; // metres in a point of the half picture
    float pixels=min(${RADIUS.toFixed(1)}/scale,.30*tall),reach=pixels*scale;
    float turn=grain(floor(gl_FragCoord.xy)),shift=fract(turn*7.13+grain(floor(gl_FragCoord.yx)+37.)),open=0.;
@@ -122,15 +127,13 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
      // Beyond the reach nothing counts. A thin post in front of a far wall lets the light pass behind it.
      float wa=clamp((reach-da)/(reach*.62),0.,1.),wb=clamp((reach-db)/(reach*.62),0.,1.);
      float ha=mix(low0,dot(a,v)/da,wa),hb=mix(low1,dot(b,v)/db,wb);
-     top0=ha>top0?ha:mix(top0,ha,.12);top1=hb>top1?hb:mix(top1,hb,.12);
+     top0=ha>top0?ha:mix(top0,ha,.14*wa);top1=hb>top1?hb:mix(top1,hb,.14*wb);
     }
     float h0=-acos(clamp(top1,-1.,1.)),h1=acos(clamp(top0,-1.,1.)),s=sin(tilt);
     open+=size*(slant+2.*h0*s-cos(2.*h0-tilt)+slant+2.*h1*s-cos(2.*h1-tilt))*.25;
    }
-   open=clamp(open/float(SLICES),0.,1.);
-   // The first bit is only the roughness of what is flat, more so far away.
-   open=min(1.,open*(1.03+.0006*far));
-   gl_FragColor=vec4(open,pack(far),1.);
+   // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.
+   gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),pack(far),1.);
   }`,{defines:{SLICES:3,STEPS:6}});
  // Along the surface itself: a road seen at a grazing angle is smoothed as well as a wall.
  const smooth=shader({shade,direction,lens:view},`
@@ -165,12 +168,13 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
     sum+=s.r*w;weight+=w;
    }
    vec3 c=texelFetch(image,p,0).rgb,own=clamp(c*c*1.15,0.,.9);
-   float open=sum/weight,lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
+   // The first bit is only the roughness of what is flat, more so far away.
+   float open=min(1.,sum/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
    vec3 back=max(vec3(open),((open*(2.0404*own-.3324)+(-4.7951*own+.6417))*open+(2.7552*own+.6903))*open);
    back=mix(vec3(1.),pow(back,vec3(POWER)),(1.-.55*lit)*(1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z)));
    if(min(back.r,min(back.g,back.b))>.996)discard;
    gl_FragColor=vec4(back,1.);
-  }`,{defines:{POWER:'.8'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
+  }`,{defines:{POWER:'1.'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
 
  // --- glow --------------------------------------------------------------
  // From everything beyond white, the sun in the gaps of the crowns, and at night from every lamp as on the other levels.
