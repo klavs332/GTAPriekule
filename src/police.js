@@ -2,6 +2,7 @@ import {blocked,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {winter} from './season.js';
 import {bmw} from './spec-bmw.js';
+import {superb} from './spec-superb.js';
 // The police of the night races and of the free drive, without any drawing. It follows the very way the
 // player has driven, in a real car with the same physics, so it never needs a map.
 //
@@ -21,10 +22,12 @@ export const FAR=120,LOST=6,HELD=3,CLOSE=9; // metres out of reach, seconds to e
 const NEAR=45,TIRE=1.5; // a long chase wears them out: the distance needed shrinks to NEAR, by so many metres a second
 const NEVER=95; // seconds after which they are called to something else
 const E=bmw.engine;
-// A loaded estate car: it pulls less than either car of the player for its weight.
+// They come in their Superb with all of its 400 PS. Once they have seen the player the driver holds back, or
+// no standard car would ever get away: from then on it goes like this loaded estate car, which pulls less than
+// the car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,golf3t:.50,s4:.95,passat:.63,tt:.93,e39:.98,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
+const hunter=grip=>({...superb,id:'police-superb',tyre:{...superb.tyre,grip:bmw.tyre.grip*grip}}),eager=hunter(1),studded=hunter(1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,golf3t:.50,s4:.95,passat:.63,tt:.93,superb:1.30,e39:.98,t5:.33,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
 // The same object for the same car and level, so that the engine does not start anew.
 const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
 const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level
@@ -71,8 +74,8 @@ export function follower(car,trail,{snow=winter,at=0}={}){
    bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/(target&&Math.abs(angle)>1.2&&speed<9?Math.min(d,9):d);
   const wanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
   const lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+car.spec.tyre.front*(snow?1.4:1)*car.spec.steering.past),s=clamp(wanted/lock,-1,1);
-  // He stops beside the player, not in his boot.
-  const goal=Math.min(f.limit,Math.abs(angle)>1?5:99,target?Math.max(0,Math.abs(target.speed)+(away-stop)*.7):99);
+  // He stops beside the player, not in his boot, and brakes soon enough for that.
+  const left=Math.max(0,away-stop),goal=Math.min(f.limit,Math.abs(angle)>1?5:99,target?Math.max(0,Math.abs(target.speed)+Math.min((away-stop)*.7,Math.sqrt(2*mu*G*.6*left))):99);
   const wild=Math.abs(car.slip)>.12&&speed>4||snow&&Math.abs(car.spin)>1.4&&speed>1.5;
   input.left=s<-.02?-s:0;input.right=s>.02?s:0;
   input.hand=goal<.6&&speed<1.2;
@@ -85,7 +88,7 @@ export function follower(car,trail,{snow=winter,at=0}={}){
 }
 
 /** How a patrol car looks, for peers.js. */
-export const patrolCar={kind:'e91',color:'#f4f6f7',plate:'POLICIJA'};
+export const patrolCar={kind:'superb',color:'#f2f4f5',plate:'VP-0110'};
 /**
  * One night out. step() returns '', 'call' (a patrol appears), 'seen', 'escaped' or
  * 'caught'. `bump` parts two touching cars and returns the strength, see rivals.js.
@@ -185,7 +188,7 @@ export function police({snow=winter,bump=()=>0}={}){
  }
  function join(player,near){
   const s=spot(player,near,90);if(!s)return false;
-  const car={x:s.x,z:s.z,dir:s.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'e91',spec:snow?studded:eager,phys:null,engine:null,body:null};
+  const car={x:s.x,z:s.z,dir:s.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'superb',spec:snow?studded:eager,phys:null,engine:null,body:null};
   // Already rolling: he was on patrol, not parked.
   car.speed=8;cars.push({car,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
  }

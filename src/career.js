@@ -163,7 +163,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  if(klavs)for(const id of ['klavs','klavs2'])s.wins[id]=Math.max(1,s.wins[id]);
  /** The state of a car as it was stored, or of one that has just arrived. */
  function build(id,o={}){
-  const body={krasa:paintOf(o.krasa)?o.krasa:null,rusa:number(o.rusa,0,100,RUST.first[id]||0)}; // `krasa` is an id from paints.js, null for the factory colour
+  // `krasa` is an id from paints.js, null for the factory colour. `bezrusas`: cut out once, the rust never comes back.
+  // Saves from before that are known by less rust than the car came with.
+  const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=o.bezrusas===true||rusa<first;
+  const body={krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas};
   // The red coupe has no tank and no wear, only its exhaust and its body.
   if(!(id in tanks))return {izputejs:o.izputejs===true,klusais:o.klusais===true,...body};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
@@ -205,12 +208,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
   /** Colour and rust of this car, as makeCar takes them: no `color` for the factory one. */
   look(kind){const t=c.fitted(kind),p=paintOf(t?.krasa);return {...(p?{color:p.color}:{}),rust:(t?.rusa||0)/100}},
-  /** Metres on the road. Salt eats three times as fast. */
-  corrode(kind,metres,salt){const t=c.fitted(kind);if(t)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
+  /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
+  corrode(kind,metres,salt){const t=c.fitted(kind);if(t&&!t.bezrusas)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   rustCost:kind=>Math.ceil((c.fitted(kind)?.rusa||0)-.5)*DERUST||0,
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
-   s.money-=cost;c.fitted(kind).rusa=0;c.store();return 'ok';
+   s.money-=cost;Object.assign(c.fitted(kind),{rusa:0,bezrusas:true});c.store();return 'ok';
   },
   /** A new colour by its id, or null for the factory one. */
   respray(kind,id){

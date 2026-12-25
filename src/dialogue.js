@@ -68,7 +68,7 @@ export const eggs={
 };
 export const police={
  call:['Kāds kaimiņš piezvanījis. Policija brauc!','Vecmāmiņa Brīvības ielā nevar gulēt. Policija ir ceļā!'],
- seen:['Policija: Dīzeli dzirdējām jau Vaiņodē. Apturiet auto!','Policija: Lūdzu, apstājieties! Nu lūdzu!','Policija: Mums tas pats bembis, tikai ar uzlīmēm!'],
+ seen:['Policija: Dīzeli dzirdējām jau Vaiņodē. Apturiet auto!','Policija: Lūdzu, apstājieties! Nu lūdzu!','Policija: Šim Superb ir četri simti zirgu. Kur tu brauksi?'],
  escaped:['Aizmuki! Viņi aizbrauca pēc kafijas.','Policija tevi pazaudēja. Rācijā kāds lamājas.','Tīrs gaiss! Tagad brauc kā pensionārs.'],
  caught:['Labvakar! Dokumentus, apliecību un paskaidrojumu.','Cik ātri braucāt? Mēs arī nezinām, netikām līdzi.','Nakts sacīkstes? Nē? Un tie pārējie arī tikai pēc piena?'],
  map:'Pa karti no policijas neaizbēgsi.'
