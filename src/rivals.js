@@ -121,7 +121,7 @@ const sliders=[
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
-const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']}];
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 events.push(...seconds,...strangers,...trapped,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);

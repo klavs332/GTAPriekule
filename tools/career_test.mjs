@@ -156,7 +156,7 @@ test('Drifts against strangers open along the way, count as ordinary races, and 
  assert.equal(c.finish(list[0].id,false,0).money,0,'standing still pays nothing');assert.equal(c.finish(list[0].id,false,300).money,list[0].lost);
 });
 test('The radars count as an ordinary race, and there more points are better',()=>{
- let text='';const [e]=events.filter(e=>e.type==='radars'),c=career({save:t=>text=t});assert.ok(c.open(e.id)&&rivals(e.id).length===2);
+ let text='';const [e]=events.filter(e=>e.type==='radars'),c=career({save:t=>text=t});assert.ok(c.open(e.id)&&rivals(e.id).length===3);
  const won=c.finish(e.id,true,900);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,800).record,false);assert.equal(c.finish(e.id,true,1000).record,true);assert.equal(c.finish(e.id,false,700).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
  assert.equal(career({saved:text}).state.best[e.id],1000);
