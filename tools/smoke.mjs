@@ -276,7 +276,7 @@ function test(){
    const ids=['t5','classic','bora','xc60','golf','e91','e46t','s4','bmw','e90','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,7,9,8]){
+   for(const i of [0,1,2,3,4,5,6,7,10,9,8]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
