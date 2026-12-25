@@ -237,7 +237,7 @@ export function houseFinish(sheet){
      col*=1.+near_*hue*vec3(.10,.0,-.12);
      col=mix(col,vec3(.50,.475,.43)*(.50+.72*luma),m*.88);
     }else if(slot<4.5){
-     col*=1.+.16*(townHash(floor(put*vec2(12.,8.)))-.5)*(1.-smoothstep(.03,.12,foot));
+     col*=1.+.09*(townHash(floor(put*vec2(12.,8.)))-.5)*(1.-smoothstep(.03,.12,foot));
      col=mix(col,vec3(.10,.115,.055),m*(.25+.5*age));
     }else if(slot<5.5)col=mix(col,vec3(.20,.095,.045),m*.62*smoothstep(.45,1.,age));
     else if(slot<6.5)col=mix(col,vec3(luma)*vec3(1.08,1.,.90)+vec3(.012,.010,.007),m*(.2+.45*age)*(1.-.6*smoothstep(.3,.8,1.-min(paint.r,min(paint.g,paint.b))/max(.01,max(paint.r,max(paint.g,paint.b))))));

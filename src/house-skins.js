@@ -90,7 +90,7 @@ export function drawSkins(S){
   const roll=a<.62?-.010*sin(a/.62*PI):.019*sin((a-.62)/.38*PI),lip=1-smooth(.0,.035,1-b),slip=(r2-.5)*.012;
   h[i]=roll+.016*b*(1-lip)+.0032*(r-.5)+slip*(a-.5)*.4+.0008*sand[i]+.0015*lump[i];
   const moss=smooth(.64,.74,at(patch,x+99,y)*.4+at(broad,x,y+99)*.3+lump[i]*.18+.12*(b>.8?1:0));
-  lum[i]=(.76+.20*(r-.5)+.07*(sand[i]-.5)+.08*(lump[i]-.5))*(1-.50*(1-smooth(.0,.085,b)))*(1-.22*(1-smooth(.0,.18,abs(a-.31))))*(1-.4*lip);
+  lum[i]=(.76+.12*(r-.5)+.07*(sand[i]-.5)+.08*(lump[i]-.5))*(1-.50*(1-smooth(.0,.085,b)))*(1-.22*(1-smooth(.0,.18,abs(a-.31))))*(1-.4*lip);
   mask[i]=moss;
  });
  // Folded steel: a standing seam every 60 cm, cross folds and sheets that are never quite flat.
