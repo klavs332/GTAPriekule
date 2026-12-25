@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.72',date:'25.12.2026.',title:'Liepājas ielas māju sētas pēc gaisa foto',changes:[
+  ['Liepājas ielas sētas',
+   'Daudzdzīvokļu māju pagalmi izlikti pēc gaisa foto: kur asfalts, kur grants, kur zāle',
+   'Lāpīts asfalts ar plaisām, iebrauktas rises, iemītas takas un plākšņu celiņi līdz kāpņu durvīm',
+   'Veļas auklas, paklāju dauzāmie, rotaļu laukumi, konteineri, šķūnīši, malka un puķu dobes ar krāsotām riepām',
+   'Pagalmos stāv auto, un vakarā iedegas laternas',
+   'Grants un zāle zem riteņiem jūtas tā, kā izskatās']
+ ],tip:'iebrauc pagalmā starp Liepājas ielas 5. un 5B māju.'},
  {version:'1.71',date:'25.12.2026.',title:'Riepu pēdas zālē, grantī un uz asfalta',changes:[
   ['Riepu pēdas zālē, grantī un uz asfalta',
    'Spolējot vai slīdot pa zāli, riepas izrauj brūnas vagas un pa gaisu lido velēnas',
