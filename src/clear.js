@@ -36,12 +36,21 @@ for(const [k,p] of town.zones)if(k==='water')area(p,'water',1);else if(k==='park
 for(const p of [...hardGround,...centrePads,...gatePads,...gateBays,...gravelPads,loadingYard])area(p,'hard',.25);
 for(const w of walks)area(w.p,'walk',.1);
 for(const [x,z,,w] of crossings)line([[x,z],[x+.01,z]],w/2+3,'road');
+// Painted by ground.js without a road of their own: the yard of the fire station, two pairs of
+// wheel ruts and the red walk beside the first twelve points of Dambja iela.
+{
+ const c=Math.cos(.19868),s=Math.sin(.19868),turned=(a,b,d,e)=>[[a,b],[d,b],[d,e],[a,e]].map(([u,v])=>[15.25+u*c-v*s,-805.21+u*s+v*c]);
+ area(turned(8.9,-8,27.45,11.5),'hard',.25);area(turned(13,-20.4,22,-7.4),'hard',.25);
+ line([[673.25,-1067.28],[642.68,-1091.63],[617.8,-1111.5],[590.8,-1129.4],[574.55,-1144.05]],1.7,'path');
+ line([[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]],1.7,'path');
+ const dam=town.roads.find(r=>r.i===170649656);if(dam)line((dam.whole||dam.p).slice(0,12),4.1,'path');
+}
 const start=[...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])];
 let gated=0;
 /** The gates and paths of the houses are found while the town is being built. */
 function houses(){
  if(gated)return;gated=1;
- for(const b of town.buildings){if(b.path)line(b.path,.95,'path');else if(b.gate)line(b.gate,1.5,'path')}
+ for(const b of town.buildings){if(b.path){line(b.path,.95,'path');line(b.path.slice(0,2),1.6,'path')}else if(b.gate)line(b.gate,1.5,'path')}
 }
 function within(x,z,p){
  let yes=false;
