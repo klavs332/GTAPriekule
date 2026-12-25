@@ -60,7 +60,7 @@ export function spray(scene){
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
- const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},tint:{value:winter?new T.Vector3(.88,.92,.96):new T.Vector3(.81,.59,.403)},...nightUniforms},
+ const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},tint:{value:winter?new T.Vector3(.88,.92,.96):new T.Vector3(.74,.685,.615)},...nightUniforms},
   vertexShader:'attribute vec2 puff;uniform float scale;varying float a;void main(){a=puff.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(130.,puff.x*scale/-p.z);}',
   fragmentShader:nightDeclare+'uniform vec3 tint;varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(tint*mix(1.,.38,nightState[0].x),a*smoothstep(1.,.15,d));}'}));
  points.frustumCulled=false;points.visible=false;points.renderOrder=4;scene.add(points);
