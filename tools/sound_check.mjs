@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {world,cars} from './drive_check.mjs';
 import {engineCore,engineTimeline} from '../src/engine-core.js';
 import {Sound} from '../src/audio.js';
-import {straight} from '../src/engine-sound.js';
+import {straight,voiced} from '../src/engine-sound.js';
 const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
 const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
 const check=(ok,text)=>{console.log((ok?'  ok   ':'  FAIL ')+text);if(!ok)failed.push(text)};
@@ -119,7 +119,7 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  const revs=t=>{t%=4;const rpm=t<.6?850:t<1.5?850+2900*((t-.6)/.9)**1.3:t<2.1?3750:850+2900*Math.exp(-(t-2.1)/.55);return {rpm,load:t>.6&&t<1.5?.45:t>=1.5&&t<2.1?.14:0,boost:t>.6&&t<2.1?.3*(t-.6)/1.5:.3*Math.exp(-Math.max(0,t-2.1)*4),fuel:t<2.1||rpm<1150?1:0}};
  const pull=t=>({rpm:1500+(cut.cut-1500)*t/5,load:1,boost:full*Math.min(1,.4+t*.5)}),coast=t=>({rpm:3600-1700*t/4,load:0,boost:.5*Math.exp(-t*3),fuel:0});
  // [name, seconds, state, louder by at least and at most dB, more in the middle (250-3000 Hz) by dB]
- for(const [name,sec,at,low,high,middle] of [['tuksgaita',4,{rpm:850,load:0},2,6,2],['apgriezieni',8,revs,2,6,2],['slodze',5,pull,1.5,4.5,3],['gaze-atlaista',4,coast,3,7,4]]){
+ for(const [name,sec,at,low,high,middle] of [['tuksgaita',4,{rpm:850,load:0},5,10,1.5],['apgriezieni',8,revs,4,9,3],['slodze',5,pull,3.5,7.5,3],['gaze-atlaista',4,coast,6,12,5]]){
   const [a,b]=[quiet,open].map(s=>run(s,sec,at)),[p,q]=[a,b].map(d=>spectrum(d)),louder=dB(rms(b)/rms(a)),mid=10*Math.log10(band(q,250,3000)/band(p,250,3000));
   check(louder>low&&louder<high&&mid>middle,`${name}: ${louder.toFixed(1)} dB louder, ${mid.toFixed(1)} dB more at 250-3000 Hz`);
   // The soft ceiling bends what comes near full scale; next to nothing may.
@@ -127,7 +127,47 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   if(!quick){wav(`${dir}/golf-${name}-bez.wav`,a);wav(`${dir}/golf-${name}-ar.wav`,b)}
  }
  const ride=drive('golf',['',2],['w',c=>c.engine.gear>=2&&c.engine.rpm>4300],['',4]),both=[quiet,open].map(s=>play(ride,60,s).out);
- steady(both[1],'brauciens');check(dB(rms(both[1])/rms(both[0]))<5,`brauciens: ${dB(rms(both[1])/rms(both[0])).toFixed(1)} dB louder`);
+ steady(both[1],'brauciens');check(dB(rms(both[1])/rms(both[0]))<8,`brauciens: ${dB(rms(both[1])/rms(both[0])).toFixed(1)} dB louder`);
  if(!quick){wav(dir+'/golf-brauciens-bez.wav',both[0]);wav(dir+'/golf-brauciens-ar.wav',both[1])}
+ // --- every car: the stock one is quiet, the pipe louder, deeper and still the same engine
+ console.log('\nThe straight pipe on every car');
+ const low=(s,a=40,b=200)=>10*Math.log10(band(s,a,b));
+ for(const [kind,spec] of Object.entries(cars)){
+  const loud=straight(spec),{idle,limiter,cylinders}=spec.engine,row=[];check(!!loud&&loud.engine===spec.engine,kind+': has a voice for the pipe');
+  for(const [rpm,load] of [[idle,0],[1800,.4],[2500,1],[Math.round(limiter.cut*.9),1]]){
+   const [a,b]=[spec,loud].map(x=>run(x,2,{rpm,load,boost:load*x.sound.turbo.full})),up=dB(rms(b)/rms(a)),bass=low(spectrum(b))-low(spectrum(a));
+   row.push(`${rpm}/${load}: +${up.toFixed(1)}, bass +${bass.toFixed(1)}`);
+   if(!(up>3.5&&up<11&&bass>4))failed.push(kind+' '+row.at(-1));
+   if(b.some(v=>!(Math.abs(v)<.97)))failed.push(kind+' pipe clips at '+rpm);
+   const f=rpm/120*cylinders,s=spectrum(b,16);let top=0,where=0;for(let i=Math.floor(f*.7/s.hz);i<f*1.4/s.hz;i++)if(s.p[i]>top){top=s.p[i];where=i*s.hz}
+   if(cylinders!==8&&Math.abs(where/f-1)>.02)failed.push(`${kind} pipe: ${where.toFixed(0)} Hz instead of ${f.toFixed(0)}`);
+  }
+  check(!failed.some(t=>t.startsWith(kind+' ')),`${kind}, dB: ${row.join(' · ')}`);
+ }
+ // --- the V8: bass and the beat of its banks instead of air noise
+ console.log('\nMERCEDES V8');
+ const v8=cars.cls500,cutV=v8.engine.limiter.cut;
+ for(const [rpm,load,most,least] of [[1800,.4,-25,90],[2500,1,-18,85],[5500,1,-11,75]]){
+  const at={rpm,load,boost:0},d=run(v8,2,at),c=run({...v8,sound:{...v8.sound,rasp:0,intake:0}},2,at),s=spectrum(d),air=dB(rms(d.map((v,i)=>v-c[i]))/rms(d)),bass=100*band(s,30,250)/band(s,20,9000);
+  check(air<most&&bass>least,`${rpm} rpm at load ${load}: air noise ${air.toFixed(1)} dB, ${bass.toFixed(0)} % below 250 Hz`);
+ }
+ { // Half orders, between the firings: next to none when the banks take turns evenly.
+  const beat=x=>{const s=spectrum(run(x,3,{rpm:2400,load:1}),16);let odd=0;for(const o of [.5,1,1.5,2,2.5,3,3.5])odd+=band(s,o*40-2,o*40+2);return 10*Math.log10(odd/band(s,158,162))},even={...v8,sound:{...v8.sound,uneven:{force:[1],time:[0],cycle:.06}}};
+  check(beat(v8)>beat(even)+8,`the uneven beat below the firing frequency: ${beat(v8).toFixed(1)} dB, ${beat(even).toFixed(1)} dB with even banks`);
+ }
+ // --- its supercharger: follows the crank and the throttle, and leaves the rumble alone
+ for(const parts of [['kompresors'],['straight','kompresors']]){
+  const base=parts.length>1?straight(v8):v8,k=voiced(v8,...parts),W=k.sound.whine,name=parts.join(' + '),boost=k.sound.turbo.full;
+  const tone=(rpm,load)=>{const s=spectrum(run({...k,sound:{...k.sound,level:0}},1.5,{rpm,load,boost:boost*load}),14);let i=0;s.p.forEach((v,j)=>{if(v>s.p[i])i=j});return {hz:i*s.hz,level:10*Math.log10(s.p[i])}};
+  const steps=[1500,2500,3500,4500,5500].map(rpm=>({rpm,...tone(rpm,1)})),pedal=[0,.3,.6,1].map(l=>tone(4000,l).level);
+  check(steps.every((q,i)=>Math.abs(q.hz/(W.ratio*q.rpm/60)-1)<.01&&(!i||q.level>steps[i-1].level+.5)),`${name}: whine ${steps.map(q=>q.hz.toFixed(0)).join(', ')} Hz, ${(steps.at(-1).level-steps[0].level).toFixed(1)} dB louder from 1500 to 5500 rpm`);
+  check(pedal.every((v,i)=>!i||v>pedal[i-1]+1)&&pedal[3]-pedal[0]>15,`${name}: ${(pedal[3]-pedal[0]).toFixed(1)} dB louder with the throttle open`);
+  for(const rpm of [2500,5500]){
+   const [a,b]=[base,k].map(x=>run(x,2,{rpm,load:1,boost:x===k?boost:0})),f=W.ratio*rpm/60,s=spectrum(b),own=band(s,f*.985,f*1.015),near=band(s,f*.8,f*1.25)-own;
+   check(Math.abs(low(spectrum(b))-low(spectrum(a)))<.5&&10*Math.log10(own/near)>(rpm>3000?5:0),`${name} at ${rpm}: bass ${(low(spectrum(b))-low(spectrum(a))).toFixed(2)} dB apart, whine ${(10*Math.log10(own/near)).toFixed(1)} dB over what is around it`);
+  }
+ }
+ const sweep=t=>({rpm:1200+(cutV-1300)*t/7,load:t<7?1:0,boost:t<7?.55:0});
+ for(const [name,x] of [['rupnicas',v8],['izputejs',straight(v8)],['kompresors',voiced(v8,'kompresors')],['abi',voiced(v8,'straight','kompresors')]]){const d=run(x,7,sweep);steady(d,'V8 '+name);if(!quick)wav(`${dir}/cls500-${name}.wav`,d)}
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }

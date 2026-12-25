@@ -1,6 +1,13 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 
+// The same kind of engine in another car: its own pipe length, block and body, and with
+// the straight pipe the same differences again. [stock, straight] go over the donor's sound.
+const voice=(sound,own,loud)=>{
+ const over=(a,b)=>{const r={...a};for(const k in b)r[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?{...a[k],...b[k]}:b[k];return r};
+ return {...over(sound,own),straight:over(sound.straight,loud)};
+};
+
 // Brake, tyre, suspension and intermediate torque values are game estimates.
 // Wheel radii, tracks and wheelbases match the supplied geometry in vehicles.mjs.
 // Volvo XC60 D4 Drive-E, 133 kW, front-wheel drive, eight-speed automatic.
@@ -19,7 +26,9 @@ const xc60={
  steering:{...golf.steering,quick:8.1,torqueSteer:.01,steady:.43},
  brakes:{force:22100,front:.69,hand:7200},
  suspension:{roll:.010,pitch:.0058,hz:1.57,damp:.42,delay:.095,frontRoll:.55},
- aero:{area:.91,roll:.012,soil:.049}
+ aero:{area:.91,roll:.012,soil:.049},
+ // Drive-E: common rail with soft pilot injection, well wrapped, a longer pipe.
+ sound:voice(golf.sound,{exhaust:.5,dark:3400,pipe:{length:4.4},clatter:{level:1.9,pilot:.6}},{pipe:{length:4.4,dull:2100},clatter:{level:2.35,pilot:.6}})
 };
 
 // C219 CLS 500, M113 4966 cm³, 225 kW, 7G-Tronic. No turbo or diesel clatter.
@@ -39,7 +48,32 @@ const cls500={
  brakes:{force:23800,front:.64,hand:7700},
  suspension:{roll:.006,pitch:.0038,hz:1.68,damp:.46,delay:.078,frontRoll:.57},
  aero:{area:.66,roll:.012,soil:.055},
- sound:{...bmw.sound,clatter:{...bmw.sound.clatter,level:0,mech:0},turbo:{...bmw.sound.turbo,level:0}}
+ // Cross-plane V8, firing 1-5-4-2-6-3-7-8: the banks answer R L R R L R L L, never in turn.
+ // That uneven beat, below the firing frequency, is the rumble. Next to no air noise.
+ sound:{
+  level:.60,exhaust:.74,even:.12,idleFuel:.17,dark:1500,body:1.1,drive:[1.0,1.9],rasp:.10,air:300,intake:.03,release:0,wind:.5,
+  pulse:{fall:[70,112],rise:[24,15],pump:.32},
+  uneven:{force:[1,.66,.97,.93,.62,1,.69,.60],time:[0,.05,0,.01,.06,0,.05,.04],cycle:.06},
+  pipe:{length:4.6,speed:560,closed:.42,open:.55,dull:480,turbo:1000,lowcut:42,steepen:.3},
+  formants:[[58,1.2,1.3],[98,1.4,1.7],[165,1.5,1.3],[310,1.7,.7],[620,2,.25]],
+  clatter:{...bmw.sound.clatter,level:0,mech:0},
+  turbo:{full:.55,hz:[800,2700],level:0,air:.5,tone:.15,width:.07},
+  samples:null,
+  straight:{
+   level:.46,exhaust:1,even:.05,idleFuel:.19,dark:3600,drive:[1.05,2.2],rasp:.13,
+   pulse:{fall:[60,96],rise:[14,8],pump:.33},
+   uneven:{force:[1,.58,.96,.92,.54,1,.62,.52],cycle:.08},
+   pipe:{closed:.5,open:.72,dull:1100,turbo:2200,lowcut:36,steepen:.8},
+   formants:[[56,1.2,1.8],[98,1.4,2.1],[165,1.5,1.7],[310,1.7,1.2],[620,1.9,.9],[1150,2.2,.4]]
+  },
+  // The belt-driven screw compressor. `ratio` is its tone per turn of the crank, `over` the
+  // two overtones, `light` what is left of it off the throttle,
+  // `open` how much louder it is next to the straight pipe, `top` where it is loudest.
+  kompresors:{whine:{ratio:19.6,over:[.42,.16],level:.085,open:1.75,light:.04,top:5600,rise:1.05}}
+ },
+ // The factory kit: boost in bar, seconds to reach it, share of torque without it,
+ // seconds it holds pressure through a gearchange, and its weight over the front axle.
+ kompresors:{boost:[[600,.08],[1200,.28],[2000,.48],[3000,.55],[6500,.55]],spool:[[600,.12],[2000,.07],[6500,.05]],breathe:.72,coast:.12,kg:42,front:.012,yaw:70}
 };
 
 // T5 2.0 TDI, 103 kW. The load puts more weight on the rear axle, high up.
@@ -56,13 +90,17 @@ const t5={
  steering:{...golf.steering,quick:6.9,torqueSteer:.013,steady:.53},
  brakes:{force:32100,front:.63,hand:10400},
  suspension:{roll:.0125,pitch:.0064,hz:1.43,damp:.38,delay:.12,frontRoll:.55},
- aero:{area:1.54,roll:.014,soil:.061}
+ aero:{area:1.54,roll:.014,soil:.061},
+ // A van: a long pipe under the bed and more of the engine in the cab.
+ sound:voice(golf.sound,{exhaust:.58,dark:3300,pipe:{length:5.2,dull:750},formants:[[150,1.5,.6],[340,1.9,1.1],[820,2.2,1.1],[1500,2.6,.8],[2400,3,.45]]},{pipe:{length:5.2,dull:2000},uneven:{force:[1,.84,.9,.76]}})
 };
 
 // The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
 const e91={
  ...bmw,id:'e91',engine:{...bmw.engine,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
- mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},aero:{...bmw.aero,area:.64}
+ mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},aero:{...bmw.aero,area:.64},
+ // The longer estate body hums a little lower.
+ sound:voice(bmw.sound,{pipe:{length:4.7}},{pipe:{length:4.7}})
 };
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};

@@ -1,5 +1,5 @@
 import {specs} from './specs.js';
-import {EngineVoice,SimClock,straight,piped} from './engine-sound.js';
+import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
@@ -106,6 +106,8 @@ export class Sound {
     this.held = 0;
     this.loud = 1;
     this.open = false;
+    this.blown = false;
+    this.power = 1;
     this.voice = null;
     this.counted = null;
     this.running = {};
@@ -138,7 +140,10 @@ export class Sound {
         this.diesel.gain.value = .8;
         this.diesel.connect(motor);
         this.diesel.connect(wet).connect(echo).connect(bus);
-        this.classic = volume(ctx, motor);
+        this.bass = filter(ctx, 'lowshelf', 160);
+        this.bass.gain.value = 0;
+        this.bass.connect(motor);
+        this.classic = volume(ctx, this.bass);
         this.engine = loop(ctx, exhaust(ctx), this.classic, 240, .7, .47, 'lowpass');
         this.intake = loop(ctx, noise, this.classic, 650, 2, .92);
         this.road = loop(ctx, noise, bus, 320, .78);
@@ -182,10 +187,11 @@ export class Sound {
     if (!this.ctx || this.paused || this.ctx.state !== 'running' || kind !== 'classic' && !e) return;
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
-    // The straight pipe is a voice of its own, made when it is first heard.
-    const open = this.open && kind !== 'classic' ? straight(specs[kind]) : null, voice = open ? kind + '+' : kind;
+    // The straight pipe and the supercharger make voices of their own, when they are first heard.
+    const parts = kind === 'classic' ? [] : [this.open && 'straight', this.blown && 'kompresors'].filter(p => p && specs[kind].sound[p]);
+    const voice = kind + parts.map(p => p === 'straight' ? '+' : 'k').join('');
     if (voice !== this.voice || kind !== this.kind) {
-      if (kind !== 'classic') this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, open || specs[kind]);
+      if (kind !== 'classic') this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
       this.voices[voice]?.loud(this.loud);
       for (const k in this.voices) this.voices[k].toggle(k === voice);
       this.voice = voice;
@@ -200,7 +206,7 @@ export class Sound {
     const drift = clamp(slip) * clamp(v / 6);
     smooth(this.road.hz, (dirt ? 670 : 230) + roll * 320);
     smooth(this.road.gain, Math.sqrt(roll) * (dirt ? .32 : .18));
-    smooth(this.wind.gain, roll * roll * .135);
+    smooth(this.wind.gain, roll * roll * .135 * (specs[kind]?.sound.wind ?? 1));
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
     smooth(this.squeal.gain, drift * (dirt ? .07 : .46), .035);
     if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
@@ -233,8 +239,11 @@ export class Sound {
     const load = gas * (this.shift > .08 ? .2 : 1);
     const roll = clamp(v / 29);
     smooth(this.engine.rate, this.rpm / 1800, .026);
-    smooth(this.engine.hz, 175 + this.rpm * .114 + 490 * load);
-    smooth(this.engine.gain, .095 + load * .114 + roll * .03);
+    // The silencer keeps the stock car quiet; the straight pipe opens it up and adds bass.
+    const open = this.open;
+    smooth(this.engine.hz, (175 + this.rpm * .114 + 490 * load) * (open ? 1.25 : .85));
+    smooth(this.engine.gain, (.095 + load * .114 + roll * .03) * (open ? 1.15 : .68));
+    smooth(this.bass.gain, open ? 6 : 0);
     smooth(this.intake.hz, 300 + this.rpm * .12);
     smooth(this.intake.gain, .025 + load * .085);
   }
@@ -252,7 +261,8 @@ export class Sound {
     if (edges.length) this.off = edges[edges.length - 1][1];
     else if (this.off && !e.cutting) edges.push([e.time, this.off = 0]);
     for (const edge of edges) edge[0] = this.clock.at(edge[0]);
-    this.voices[this.voice].update(this.clock.at(e.time), e.rpm, this.held, e.boost, edges);
+    // A tuned engine burns more than the factory's full load, and is heard to.
+    this.voices[this.voice].update(this.clock.at(e.time), e.rpm, this.held * this.power, e.boost, edges);
   }
 
   bump(strength,kind) {
@@ -324,9 +334,12 @@ export class Sound {
   }
 
   /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder.
-   *  The straight pipe changes the voice at the next update. */
-  tune(t) {
+   *  The straight pipe and the supercharger change the voice at the next update. `gain` is the
+   *  added power as a share: remap, injectors and turbo make the engine pull louder. */
+  tune(t, gain = 0) {
     this.open = piped(t);
+    this.blown = !!t?.kompresors;
+    this.power = 1 + .6 * clamp(gain, .5);
     this.loud = 1 + (t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15);
     this.voices[this.voice]?.loud(this.loud);
   }

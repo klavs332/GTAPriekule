@@ -76,9 +76,11 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:id===parts.izputejs.only&&o.izputejs===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
+   izputejs:o.izputejs===true,kompresors:id===parts.kompresors.only&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run)};
  }
+ // The red coupe has no tank and no wear, only its exhaust.
+ s.classic={izputejs:old.classic?.izputejs===true,klusais:old.classic?.klusais===true};
  /** The boss's own car comes with everything he had put into it. */
  const deliver=e=>{const t=s.cars[e.wins];if(t&&e.tuned)for(const k in e.tuned)t[k]=k==='ecu'?Math.max(t.ecu,e.tuned.ecu):e.tuned[k]};
  if(earlier)ladder.slice(0,s.beaten).forEach(deliver);
@@ -87,6 +89,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   store(){since=0;changed=false;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
+  /** What is fitted to this car, the red coupe included. */
+  fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
   /** May this car be driven? */
   has:kind=>garageOf(s.beaten).includes(kind),
@@ -138,13 +142,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=s.cars[kind],{price}=parts[part];
+   const t=c.fitted(kind),{price}=parts[part];
    if(!fits(kind,part))return 'none';if(!t||t[part])return 'have';if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
   },
   /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */
   swapPipe(kind){
-   const t=s.cars[kind];if(!t?.izputejs)return false;
+   const t=c.fitted(kind);if(!t?.izputejs)return false;
    t.klusais=!t.klusais;c.store();return !t.klusais;
   },
   /**

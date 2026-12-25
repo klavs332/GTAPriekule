@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Sound} from '../src/audio.js';
-import {EngineVoice,workletSource,straight} from '../src/engine-sound.js';
+import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
 import {golf} from '../src/spec-golf.js';
+import {specs} from '../src/specs.js';
 let live=[];
 class Param{
  constructor(v=0){this.value=v;this.goal=v;this.calls=[]}
@@ -81,15 +82,39 @@ test('The whistle grows with the tune in both engine players and not for a stock
  const ctx=new Ctx(),v=new EngineVoice(ctx,new Node(ctx,'Gain'),bmw),sent=[];v.node={port:{postMessage:m=>sent.push(m)}};v.loud(1.3);v.loud(1.3);assert.deepEqual(sent,[{loud:1.3}]);
  v.node=null;v.mode='done';assert.equal(bmw.sound.turbo.level,.085,'the spec is not changed');
 });
-test('The straight pipe is a second voice of the Golf, heard only while it is fitted',()=>{
+test('The straight pipe is a second voice of each car, heard only while it is fitted',()=>{
  const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false);
  const pipe={izputejs:true,klusais:false};
  s.tune(null);step('golf');assert.deepEqual(on(),['golf']);assert.equal(s.voices.golf.spec,golf,'the stock sound is the old one');
  s.tune(pipe);step('golf');assert.deepEqual(on(),['golf+']);assert.equal(s.voices['golf+'].spec,straight(golf));
  s.tune({...pipe,turbo:true});assert.equal(s.voices['golf+'].level,s.loud,'the turbo is heard through it');
  s.tune({...pipe,klusais:true});step('golf');assert.deepEqual(on(),['golf']);
- s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw'],'no such voice for the BMW');step('classic');assert.deepEqual(on(),[]);
+ s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw+']);assert.equal(s.voices['bmw+'].spec,straight(bmw));step('classic');assert.deepEqual(on(),[]);
  step('golf');assert.deepEqual(on(),['golf+']);assert.equal(Object.keys(s.voices).length,3,'voices are made once');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
- assert.ok(straight(bmw)===null&&!('straight' in straight(golf).sound)&&straight(golf).sound.pipe.length===golf.sound.pipe.length&&straight(golf).engine===golf.engine);
+ assert.ok(voiced(bmw,'kompresors')===null&&!('straight' in straight(golf).sound)&&straight(golf).sound.pipe.length===golf.sound.pipe.length&&straight(golf).engine===golf.engine);
+});
+test('The red coupe has the pipe too: louder, with more bass',()=>{
+ const s=fresh(),level=t=>{s.tune(t);s.gear=0;s.rpm=2500;for(let i=0;i<9;i++)s.update(.016,{kind:'classic',speed:9,gas:1,spin:0},0,false,false);return [s.engine.gain.goal,s.bass.gain.goal,s.engine.hz.goal]};
+ const quiet=level(null),loud=level({izputejs:true}),off=level({izputejs:true,klusais:true});
+ assert.ok(loud[0]>quiet[0]*1.5&&loud[1]>quiet[1]+4&&loud[2]>quiet[2]);assert.deepEqual(off.map(v=>v.toFixed(6)),quiet.map(v=>v.toFixed(6)));
+});
+test('The supercharger joins the V8 in both engine players and follows revs and throttle',()=>{
+ const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false),v8=specs.cls500;
+ s.tune(null);step('cls500');assert.deepEqual(on(),['cls500']);
+ s.tune({kompresors:true},.38);step('cls500');assert.deepEqual(on(),['cls500k']);assert.ok(s.voices.cls500k.spec.sound.whine&&!v8.sound.whine);
+ s.tune({kompresors:true,izputejs:true},.38);step('cls500');assert.deepEqual(on(),['cls500+k']);
+ step('golf');assert.deepEqual(on(),['golf+'],'no compressor on a diesel');
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+ // Loops: three tones geared to the crank.
+ const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,6000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1}))),spec=voiced(v8,'kompresors'),W=spec.sound.whine;
+ const play=(rpm,load)=>{const p=new LayerPlayer(ctx,new Node(ctx,'Gain'),spec,{layers});for(let i=0;i<40;i++)p.update(1+i*.05,rpm,load,.55*load);return p.whine.map(w=>[w.hz.goal,w.gain.goal])};
+ const low=play(2000,1),high=play(5000,1),lift=play(5000,0);
+ assert.ok(Math.abs(high[0][0]-5000/60*W.ratio)<1e-6&&Math.abs(high[1][0]/high[0][0]-2)<1e-9&&high[0][1]>low[0][1]*2&&high[0][1]>lift[0][1]*8);
+ assert.equal(new LayerPlayer(ctx,new Node(ctx,'Gain'),v8,{layers}).whine.length,0);
+});
+test('More power is heard: the engine is told of more than the factory load',()=>{
+ const s=fresh(),seen=[];s.tune(null,0);const e={events:[],time:1,rpm:3000,gear:2,load:1,boost:1},go=()=>{s.update(.016,{kind:'bmw',speed:0,gas:1,engine:e},0,false,false);const v=s.voices.bmw;v.update=(at,rpm,load)=>seen.push(load)};
+ go();go();s.tune({ecu:15},.15);go();s.tune({turbo:true,sprauslas:true,ecu:15},.27);go();
+ assert.ok(seen[0]===1&&seen[1]>1.05&&seen[2]>seen[1]&&seen[2]<1.3);for(const v of Object.values(s.voices))clearTimeout(v.timer);
 });

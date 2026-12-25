@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lapa: ['#test', '?ziema#snow', '#misija', '#karjera', '#boss', '#izputejs', '#pults', '#sture']
+        lapa: ['#test', '?ziema#snow', '#misija', '#karjera', '#boss', '#izputejs', '#kompresors', '#pults', '#sture']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

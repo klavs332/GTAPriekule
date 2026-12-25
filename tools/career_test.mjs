@@ -79,17 +79,45 @@ test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
  assert.ok(!c.car('bmw').sprauslas&&c.car('classic')===null&&c.spec('classic')===null);
  assert.ok(peak(c.spec('golf')).ps>peak(golf).ps*1.049&&Math.abs(peak(c.spec('bmw')).ps-peak(bmw).ps)<1e-9);
 });
-test('The straight pipe is for the Golf only, costs once, adds no power and can be swapped for free',()=>{
+test('The straight pipe goes on every car, costs once, adds no power and can be swapped for free',()=>{
  let text=null;const c=career({save:s=>text=s}),{price}=parts.izputejs;c.state.money=price-1;
  assert.equal(c.buy('golf','izputejs'),'money');c.state.money=price*2;
- assert.equal(c.buy('bmw','izputejs'),'none');assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(c.car('golf'))&&!piped(null)&&c.state.money===price*2);
+ assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(c.car('golf'))&&!piped(null)&&c.state.money===price*2);
  assert.equal(c.buy('golf','izputejs'),'ok');assert.equal(c.buy('golf','izputejs'),'have');
  assert.ok(piped(c.car('golf'))&&c.state.money===price&&c.spec('golf')===tuned(golf,stock()),'the engine stays as it was');
  assert.ok(piped(career({saved:text}).car('golf')),'survives a restart');
  assert.equal(c.swapPipe('golf'),false);assert.ok(!piped(career({saved:text}).car('golf'))&&career({saved:text}).car('golf').izputejs,'off, but still owned');
  assert.equal(c.swapPipe('golf'),true);assert.equal(c.state.money,price);
  assert.ok(!career({saved:'{"cars":{"golf":{"turbo":true}}}'}).car('golf').izputejs,'an older save has none');
- assert.ok(!career({saved:'{"cars":{"bmw":{"izputejs":true},"golf":{"izputejs":1}}}'}).car('golf').izputejs&&!career({saved:'{"cars":{"bmw":{"izputejs":true}}}'}).car('bmw').izputejs);
+ assert.ok(!career({saved:'{"cars":{"golf":{"izputejs":1}}}'}).car('golf').izputejs,'only a real yes counts');
+ // Each car has its own, the red coupe too, though it has no tank and takes nothing else.
+ for(const id of ['classic',...Object.keys(tanks)]){
+  const one=rich({save:s=>text=s});assert.ok(!piped(one.fitted(id)),id+' starts quiet');assert.equal(one.buy(id,'izputejs'),'ok');
+  const back=career({saved:text});assert.deepEqual(['classic',...Object.keys(tanks)].filter(k=>piped(back.fitted(k))),[id]);
+  assert.equal(one.swapPipe(id),false);assert.ok(!piped(career({saved:text}).fitted(id))&&career({saved:text}).fitted(id).izputejs);
+ }
+ assert.deepEqual(Object.keys(parts).filter(p=>fits('classic',p)),['izputejs']);assert.equal(career().car('classic'),null);
+});
+test('Each car is offered only what goes on it',()=>{
+ const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
+ assert.equal(offers('cls500'),'izputejs,kompresors');assert.equal(offers('golf'),'izputejs,pilnpiedzina,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t'])assert.equal(offers(id),'izputejs,sprauslas,turbo');
+ assert.equal(offers('nav'),'');
+});
+test('The supercharger is for the Mercedes only: power at once from low revs, a little weight, and it is kept',t=>{
+ let text=null;const c=career({save:s=>text=s}),{price,gain:more}=parts.kompresors,plain=specs.cls500;c.state.money=price-1;
+ assert.equal(c.buy('cls500','kompresors'),'money');c.state.money=price;
+ for(const id of ['classic',...Object.keys(tanks)])if(id!=='cls500')assert.equal(c.buy(id,'kompresors'),'none');
+ assert.equal(c.buy('cls500','kompresors'),'ok');assert.equal(c.buy('cls500','kompresors'),'have');assert.equal(c.state.money,0);
+ const again=career({saved:text});assert.ok(again.car('cls500').kompresors&&!again.car('bmw').kompresors);
+ assert.ok(!career({saved:'{"cars":{"bmw":{"kompresors":true},"cls500":{"kompresors":1}}}'}).car('bmw').kompresors&&!career({saved:'{"cars":{"cls500":{"ecu":9}}}'}).car('cls500').kompresors);
+ const spec=c.spec('cls500'),p=peak(spec),q=peak(plain);
+ assert.ok(Math.abs(p.kw/q.kw-1-more)<.001&&Math.abs(p.nm/q.nm-1-more)<.002&&spec.mass.kg>plain.mass.kg&&Math.abs(spec.mass.a+spec.mass.b-plain.mass.length)<1e-9);
+ const go=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},at={};let boost=0,t=0;for(;t<60&&!at[200];t+=.01){move(c,.01,keys,0,0,spec);assert.ok(Number.isFinite(c.speed)&&Number.isFinite(c.engine.boost));boost=Math.max(boost,c.engine.boost);for(const v of [100,200])if(!at[v]&&c.speed*3.6>=v)at[v]=t}return {...at,boost}};
+ const a=go(plain),b=go(spec);t.diagnostic('0-100 '+a[100].toFixed(2)+' and '+b[100].toFixed(2)+' s, 0-200 '+a[200].toFixed(2)+' and '+b[200].toFixed(2)+' s, '+b.boost.toFixed(2)+' bar');
+ assert.ok(a.boost===0&&b.boost>.45&&b[100]<a[100]&&b[200]<a[200]*.85);
+ const run=dyno(spec);while(run.phase!=='done')run.step(.01);assert.ok(Math.abs(run.ps/p.ps-1)<.02,'the rolling road shows it');
+ assert.ok(peak(tuned(plain,{...stock(),kompresors:true,ecu:15})).ps>p.ps*1.1,'and Gatis adds his share');
 });
 test('4Motion is for the Golf only, costs once, adds grip but no power, and survives a restart',t=>{
  let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;

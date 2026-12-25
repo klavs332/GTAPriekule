@@ -27,7 +27,9 @@ export function engineCore(rate,spec){
  const keep=new Float64Array(28);let head=0;
  let rpm=E.idle,load=0,boost=0,gate=1,flow=0,air=0,shaft=.1,whistle=0,sigh=0,lastBoost=0,wander=0,drift=0;
  let k1=0,k2=0,knock=0,rough=0,mech=0,gain=0;
- const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1};
+ const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1},W=S.whine;
+ // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
+ const loudness=S.exhaust??1;let screw=0,scream=0;
  for(let i=0;i<N;i++)late[i]=(S.uneven.time[i%S.uneven.time.length]||0);
 
  /** Where the crank is, 0..1 over two turns. The loop renderer starts at 0. */
@@ -53,13 +55,16 @@ export function engineCore(rate,spec){
   const b=Math.min(1.15,Math.max(0,boost/T.full));
   shaft+=(Math.min(1.1,.16*Math.min(1,r/4)+.62*Math.pow(b,.7)+.22*b*Math.min(1,r/4))-shaft)*slow(70);
   whistle+=(T.level*Math.pow(b,1.5)*(.55+.45*load*gate)-whistle)*slow(45);
+  // A belt-driven compressor turns with the crank at once, idle or not. The bypass keeps it
+  // nearly silent until the throttle opens.
+  if(W)scream+=(W.level*Math.pow(Math.min(1.1,rpm/W.top),W.rise)*(W.light+(1-W.light)*Math.min(1,b)*Math.min(1,load*gate))-scream)*slow(35);
   drift+=(noise()-drift)*slow(60);wander+=(drift*9-wander)*slow(25);
   const fall=Math.max(0,(lastBoost-boost)*rate/BLOCK);lastBoost=boost;
-  sigh+=(S.release*Math.min(1,fall/2.2)*(1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<S.release*fall/2.2?22:120);
+  sigh+=(S.release*Math.min(1,fall/2.2)*Math.max(0,1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<S.release*fall/2.2?22:120);
  }
  /** What the turbo does after n more samples, for players that only need the numbers. */
- const seen={hz:0,whistle:0,sigh:0,air:0};
- core.peek=n=>{for(;n>0;n-=BLOCK)plan();seen.hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft;seen.whistle=whistle;seen.sigh=sigh;seen.air=700+2300*Math.min(1,boost/T.full);return seen};
+ const seen={hz:0,whistle:0,sigh:0,air:0,whine:0};
+ core.peek=n=>{for(;n>0;n-=BLOCK)plan();seen.hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft;seen.whistle=whistle;seen.sigh=sigh;seen.whine=scream*(T.boosted||1);seen.air=700+2300*Math.min(1,boost/T.full);return seen};
  const svf=hz=>2*Math.sin(Math.PI*Math.min(hz,rate*.16)/rate);
 
  /** Writes n samples at `at`. Nothing is allocated here. */
@@ -69,7 +74,7 @@ export function engineCore(rate,spec){
   const aR=low(P.dull),aT=low(P.turbo),aL=low(S.dark),aH=low(P.lowcut),aN=low(3200),aN2=low(420),aB=near(C.ring),aK=near(C.edge),aS=near(9),on=core.engine,blow=core.turbo;
   for(let end=at+n;at<end;){
    const stop=Math.min(end,at+BLOCK);seed=rnd;plan();rnd=seed;
-   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate;
+   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
    const bend=P.steepen*rate*.001,drive=S.drive[0]+(S.drive[1]-S.drive[0])*load*gate;
    for(;at<stop;at++){
     rnd=Math.imul(rnd,1664525)+1013904223|0;const w=rnd*4.6566e-10;
@@ -117,7 +122,7 @@ export function engineCore(rate,spec){
      for(let m=0;m<bn;m++){const v=ba[m]*by[m]+bb[m]*bz[m]+bg[m]*reach[who+m]*g;bz[m]=by[m];by[m]=v;y+=v}
      // Air rushing into the filter box, breathing with the strokes.
      ia+=fi*ib;const ih=w-ia-.9*ib;ib+=fi*ih;
-     ringing+=(ex-ringing)*aL;
+     ringing+=(ex*loudness-ringing)*aL;
      y=(y+ringing+ib*air1*(.75+puff*.5))*gain1;
     }
     if(blow){
@@ -125,6 +130,11 @@ export function engineCore(rate,spec){
      rnd=Math.imul(rnd,1664525)+1013904223|0;const w2=rnd*4.6566e-10;wa+=fw*wb;const wh=w2-wa-T.width*wb;wb+=fw*wh;
      sa+=fs*sb;const sh=w2-sa-.8*sb;sb+=fs*sh;
      y+=whistle1*(wb*T.air+Math.sin(turn)*shimmer*(1-.35*tip))+sigh1*sb;
+     if(W){
+      // Meshing rotors: a tone and its overtones at a fixed multiple of the crank speed.
+      screw+=turnScrew;if(screw>TAU)screw-=TAU;
+      y+=scream1*(Math.sin(screw)+W.over[0]*Math.sin(2*screw+.7)+W.over[1]*Math.sin(3*screw+1.9))*(1+wander*.12-.2*tip);
+     }
     }
     // Remove any offset, then a gentle ceiling just below full scale.
     dc+=(y-dc)*.0025;y-=dc;

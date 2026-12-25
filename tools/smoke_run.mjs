@@ -16,7 +16,7 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
 // GitHub's Linux machines have no graphics card: Chrome draws there with the processor.
 const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage'];
 async function run(query){
-  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
@@ -39,5 +39,5 @@ async function run(query){
 }
 let ok=true;
 await turn();
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#boss','#izputejs','#pults','#sture'])ok=await run(q)&&ok;
+for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#boss','#izputejs','#kompresors','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);

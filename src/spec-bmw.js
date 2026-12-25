@@ -45,7 +45,8 @@ export const bmw={
  // The voice, see src/engine-core.js. Levels are relative, times in ms, angles in
  // crank degrees, resonances [Hz, Q, level]. Pairs are [no load, full load].
  sound:{
-  level:.5,even:.35,idleFuel:.22,dark:4600,body:1,drive:[1.0,1.9],rasp:.65,air:430,intake:.17,release:.18,
+  // `exhaust` is what the silencers let out, 1 = nothing in the way.
+  level:.5,exhaust:.62,even:.35,idleFuel:.22,dark:2900,body:1,drive:[1.0,1.9],rasp:.65,air:430,intake:.17,release:.18,
   // Pressure pulse of one cylinder and how unequal the cylinders are.
   pulse:{fall:[52,84],rise:[17,10],pump:.3},
   uneven:{force:[1,.9,.96,.86,.95,.89],time:[0,.006,-.004,.007,-.006,.004],cycle:.07},
@@ -56,6 +57,16 @@ export const bmw={
    modes:[[460,7,.7],[790,10,.9],[1180,12,1],[1650,13,.7],[2300,14,.45],[3200,14,.25]]},
   turbo:{full:1.2,hz:[800,2700],level:.085,air:.5,tone:.15,width:.07},
   // Recordings instead of the synthesis: see src/engine-layers.js.
-  samples:null
+  samples:null,
+  // The straight pipe: the six keeps its even hum, an octave of bass and a hard edge on top.
+  straight:{
+   level:.40,exhaust:1,even:.2,idleFuel:.21,dark:6500,body:.9,drive:[1.0,2.0],rasp:.85,release:.28,
+   pulse:{fall:[44,70],rise:[9,5],pump:.32},
+   uneven:{force:[1,.86,.94,.80,.92,.85],cycle:.09},
+   pipe:{closed:.52,open:.75,dull:1700,turbo:2900,lowcut:70,steepen:.95},
+   formants:[[80,1.3,1],[150,1.5,1.1],[270,1.6,1.3],[560,1.9,2.3],[1050,2.0,1.6],[1900,2.4,.9]],
+   clatter:{level:2.6},
+   turbo:{level:.13}
+  }
  }
 };

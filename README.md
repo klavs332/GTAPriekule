@@ -125,7 +125,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 - **Sacīkstes:** trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto. Pretinieka ātrums katram spēlētāja auto ir `src/balance.js`. To raksta `node tools/balance.mjs`, ar rokām failu nemaina. Ja mainās auto fizika vai trase, to palaiž no jauna (visam ap 9 minūtēm, vienam bosam: `node tools/balance.mjs barons`).
 - **Parastās sacīkstes:** divas jebkurā laikā un trīs tikai tumsā. Tās atveras pakāpeniski.
 - **Policija:** pieci līmeņi (`src/police.js`). Brīvajā braukšanā to izsauc ātrums pilsētā virs 97 km/h, avārijas un notriekti objekti, nakts sacīkstē arī pārāk ilgs brauciens. Ja noķer, jāmaksā sods pēc līmeņa. Misijās, “Līgo” aplī un draugu istabās brīvās braukšanas policijas nav.
-- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Mercedes var tikai čipot, bet Sarkanajam uzlabojumu un degvielas nav. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco. Golfam 1.9 TDI turbo darbnīcā ir arī taisnais izpūtējs (500 €): jaudu tas nemaina, tikai skaņu, un kluso var bez maksas atlikt atpakaļ.
+- **Uzlabojumi:** turbīna +7 %, sprauslas +5 % un čips +4 līdz +15 %, kopā ne vairāk par +27 %. Mercedes turbīnas un sprauslu vietā turbo darbnīcā ir rūpnīcas kompresors (4500 €, +38 % un klāt čips). Sarkanajam der tikai izpūtējs, degvielas tam nav. Darbnīca rāda tikai to, kas der auto, ar kuru atbrauc. Katru var iegūt tikai savā darbnīcā, turp aizbraucot, un tikai tam auto, ar kuru atbrauc. Jauns čips aizstāj veco. Taisnais izpūtējs (500 €) turbo darbnīcā der visiem auto: jaudu tas nemaina, tikai skaņu, un kluso var bez maksas atlikt atpakaļ. Golfam 1.9 TDI tur ir arī 4Motion.
 - **Darbnīcā:** apstājies aplī un nospied `E`.
 - **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
 - **Diena:** 24 minūtes braukšanas.
@@ -171,7 +171,7 @@ Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.
 
 BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS, 6 pārnesumi) 7,6 s un 246 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
 
-Šo piecu auto dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
+Šo piecu auto dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Rūpnīcas izpūtējs ir klusināts (`sound.exhaust`), taisnā izpūtēja balss ir katra auto `sound.straight`, bet Mercedes kompresora gaudoņa `sound.kompresors`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
 ### Spēlēt kopā un no telefona
 
