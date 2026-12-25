@@ -71,23 +71,27 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.40);
  attachPhotos(town);
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
+ // Most of the town is merged into nameless meshes. Remember which module made each, for look().
+ let tagged=0;
+ const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';return made};
  for(const b of town.buildings){
   const m=landmark(b.i,b.measure);
   if(!m)continue;
   m.position.y=H(m.position.x,m.position.z);
-  scene.add(m);sites.push(m);excluded.add(b.i);
+  m.userData.building=b.i;scene.add(m);sites.push(m);excluded.add(b.i);
  }
  await step(.45);
- const businesses=shops(scene,town,excluded),apartments=flats(scene,town,excluded);
+ from('landmarks');
+ const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded));
  await step(.48);
- const yards=verges(scene,town,excluded);
+ const yards=from('verges',verges(scene,town,excluded));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
- const land=ground(scene);
- const updates=[lights(scene,renderer),land];
+ const land=from('ground',ground(scene));
+ const updates=[from('light',lights(scene,renderer)),land];
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>vegetation(scene,town.trees,trunks)],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
-    [.56,()=>parked(scene)],[.62,()=>architecture(scene,town,excluded)],[.63,()=>photoWalls(scene,town)],[.65,()=>props(scene,town)],[.66,()=>schoolyard(scene)]]){
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
+    [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))]]){
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene);
@@ -327,6 +331,58 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
  }
+ /** Where the camera of the last frame is and looks. */
+ function view(){
+  const {x,y,z}=camera.position,d=camera.getWorldDirection(new T.Vector3());
+  return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:camera.fov};
+ }
+ /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
+ function snapshot(){
+  const copy=document.createElement('canvas');
+  renderer.render(scene,camera);
+  copy.width=canvas.width;copy.height=canvas.height;
+  copy.getContext('2d').drawImage(canvas,0,0);
+  return copy;
+ }
+ // Leaves and railings are cut out of their texture, so a ray must pass through the holes.
+ let pixel;
+ function hole(material,uv){
+  const {map}=material,image=map?.image;
+  if(!material.alphaTest||!uv||!(image?.width>0))return false;
+  const p=map.transformUv(uv.clone()),u=Math.min(image.width-1,Math.floor(p.x*image.width)),v=Math.min(image.height-1,Math.floor(p.y*image.height));
+  if(image.data)return image.data.length===image.width*image.height*4&&image.data[(v*image.width+u)*4+3]<255*material.alphaTest;
+  pixel??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+  pixel.clearRect(0,0,1,1);pixel.drawImage(image,-u,-v);
+  return pixel.getImageData(0,0,1,1).data[3]<255*material.alphaTest;
+ }
+ /** What is at this point of the last frame, 0..1 from the top left corner. Null for the sky. */
+ function look(u,v){
+  const ray=new T.Raycaster(),meshes=[];
+  ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera);ray.far=camera.far;
+  const collect=o=>{
+   if(!o.visible||o===body)return;
+   // Effects, the sky and the blades of grass are placed by their shaders, not by their geometry.
+   const m=[].concat(o.material||[])[0];
+   if(o.isMesh&&o.layers.test(camera.layers)&&!o.geometry.isInstancedBufferGeometry&&!(m.isShaderMaterial&&!o.isInstancedMesh)&&!(m.transparent&&!m.depthWrite))meshes.push(o);
+   for(const c of o.children)collect(c);
+  };
+  collect(scene);
+  // three.js remembers the bounds of instances, which move here.
+  for(const o of meshes)if(o.isInstancedMesh&&!o.frustumCulled)o.boundingSphere=null;
+  for(const {point,distance,object,face,uv} of ray.intersectObjects(meshes,false)){
+   const material=[].concat(object.material)[face?.materialIndex??0]||[].concat(object.material)[0];
+   if(hole(material,uv))continue;
+   const what=[];
+   for(let o=object;o&&o!==scene;o=o.parent){
+    if(o.name)what.push(o.name);
+    if(o.userData.building)what.push('b.i '+o.userData.building);
+    if(o.userData.source)what.push(o.userData.source);else if(o.userData.high!==undefined)what.push('zeme (src/ground.js)');
+   }
+   if(material.name)what.push('materiāls '+material.name);
+   return {x:point.x,y:point.y,z:point.z,distance,what:[...new Set(what)].join(' · ')};
+  }
+  return null;
+ }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);
@@ -341,5 +397,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
+ return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
 }
