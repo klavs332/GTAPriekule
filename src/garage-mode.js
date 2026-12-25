@@ -5,9 +5,10 @@ import {specs} from './specs.js';
 import {gain,peak,piped} from './tuning.js';
 import {paintOf,neonOf} from './paints.js';
 import {seat,YARD} from './garages.js';
-// The player's four garages on the screen: looking round from one car to the next, selling one to make room,
+// The player's garages on the screen: looking round from one car to the next, selling one to make room,
 // driving in, and watching the chosen car roll out. Whose garage is whose is in career.js, the doors and
-// the cars behind them in garages.js.
+// the cars behind them in garages.js. There are four doors and up to ROOM.most garages: the fifth one is below the
+// first, and so on. A lift brings up the one that is wanted, `top` says which stands behind each door.
 const $=id=>document.getElementById(id),shop=shops.find(isRow),{middle,back,count}=row;
 const IN=6.2,OUT=-5; // from here the car counts as inside; where it stops after rolling out
 const SHUT=1.5,LIFT=.95,ROLL=2.7; // seconds: the old one is shut in, the next door opens, the car rolls out
@@ -18,25 +19,31 @@ const blend=(a,b,k)=>({from:mix(a.from,b.from,k),to:mix(a.to,b.to,k)});
 /** `tools`: {life,host,sound,world,euro,nameOf,fitted} of career-mode.js. */
 export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  const doors=world.services.boxes,{notify}=host,boxes=life.state.boxes;
+ const top=Array.from({length:count},(_,i)=>i),doorOf=i=>i%count;
  let film=null;
- // While he looks round: `at` is the garage, past the last one a car that waits outside. `back` is the car as it
+ // While he looks round: `at` is the garage, past the last one a car that waits outside, and at the very end the garage he can have built. `back` is the car as it
  // was before, `swap` the waiting car that needs a garage, `sure` what the next press sells.
  let show=null;
  doors.moved=open=>sound.door(open);
  const heading=nose=>shop.dir+(nose?0:Math.PI);
  function pose(u,v,nose,speed=0){const [x,z]=spot(shop,u,v);Object.assign(car,{x,z,dir:Math.atan2(Math.sin(heading(nose)),Math.cos(heading(nose))),speed,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null})}
+ /** Is another car in garage `i`? */
  const taken=i=>!!boxes[i]&&boxes[i].kind!==car.kind;
  const look=kind=>{const {color,rust,neon,height}=life.look(kind);return {color,neon,height,rust:Math.round(rust*50)/50}};
  /** Every car as it is now. The way into the garages that are taken is shut. */
  function fill(){
-  doors.set(boxes.map(b=>b&&{...b,away:b.kind===car.kind,here:!!show&&b.kind===car.kind,...look(b.kind)}));
-  gates.forEach((g,i)=>{g.open=!taken(i)});
+  // His own garage is up whenever he drives.
+  const own=life.boxOf(car.kind);if(!show&&own>=0)top[doorOf(own)]=own;
+  // Nor does a door stay with a garage that was only looked at before it was built.
+  if(!show)top.forEach((n,i)=>{if(n>=boxes.length)top[i]=i});
+  doors.set(top.map(n=>{const b=boxes[n];return b?{...b,away:b.kind===car.kind,here:!!show&&b.kind===car.kind,...look(b.kind)}:null}),top.map(n=>({no:n+1,free:n<boxes.length?'BRĪVA':'VAR IZBŪVĒT'})));
+  gates.forEach((g,i)=>{g.open=!taken(top[i])});
  }
  function sync(){
   if(show)return fill();
   cancel();fill();
   // The car was changed in the menu while it stood in a garage: that one is taken now.
-  const p=atRow(car.x,car.z);if(p&&p.v>1.2&&p.v<back&&taken(p.i))pose(middle(p.i),OUT,false);
+  const p=atRow(car.x,car.z);if(p&&p.v>1.2&&p.v<back&&taken(top[p.i]))pose(middle(p.i),OUT,false);
  }
  function shut(){if(!show)return;show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
  /** Whatever was on is over; the car stays where it is, or goes where the caller puts it. */
@@ -45,7 +52,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(film){film=null;car.speed=0;car.phys=null;world.visit(false)}
   doors.hold=doors.shot=null;
  }
- const where=()=>{const p=atRow(car.x,car.z);return p&&p.v>-2.2&&p.v<back?{...p,inside:p.v>IN}:null};
+ /** The garage he stands at or in, `i` its number and not that of the door. */
+ const where=()=>{const p=atRow(car.x,car.z);return p&&p.v>-2.2&&p.v<back?{...p,i:top[p.i],inside:p.v>IN}:null};
  /** What the player reads at the garages: {shop,text}, null elsewhere. */
  function prompt(){
   const p=where();if(!p)return null;
@@ -67,10 +75,14 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  }
 
  // --- looking round
- const kindAt=i=>i<count?boxes[i]?.kind:life.waiting[i-count],places=()=>count+(show.swap?0:life.waiting.length);
+ const kindAt=i=>i<boxes.length?boxes[i]?.kind:show?.swap?undefined:life.waiting[i-boxes.length],places=()=>boxes.length+(show.swap?0:life.waiting.length)+(life.roomPrice===null?0:1);
+ /** Is this the garage that is not there yet? */
+ const plan=i=>life.roomPrice!==null&&i===places()-1;
+ /** The garage behind a door for this place in the round, -1 for a car that waits outside. */
+ const garageAt=i=>i<boxes.length?i:plan(i)?boxes.length:-1;
  const aim=()=>{
-  const kind=kindAt(show.at),u=show.at<count?middle(show.at):YARD;
-  return doors.near(u,kind?seat(kind,show.at<count&&boxes[show.at].nose):7.9,kind);
+  const kind=kindAt(show.at),n=garageAt(show.at),u=n<0?YARD:middle(doorOf(n));
+  return doors.near(u,kind?seat(kind,!!boxes[n]?.nose):7.9,kind);
  };
  /** The picture right now, on its way from one car to the next. */
  const view=()=>show.from?blend(show.from,aim(),ease(show.t/PAN)):aim();
@@ -85,41 +97,54 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   show.at=show.swap?0:find(kind);
   $('hud').classList.add('scene');$('stalls').hidden=false;settle();
  }
- const find=kind=>{const i=life.boxOf(kind),w=life.waiting.indexOf(kind);return i>=0?i:w>=0&&!show?.swap?count+w:0};
+ const find=kind=>{const i=life.boxOf(kind),w=life.waiting.indexOf(kind);return i>=0?i:w>=0&&!show?.swap?boxes.length+w:0};
  /** Puts the cars, the doors and the words in order after a change. */
  function settle(){
-  fill();
-  // His own car stands in its garage like the others. One that has none stays out of the picture.
-  const own=life.boxOf(car.kind);if(own>=0)pose(middle(own),seat(car.kind,boxes[own].nose),boxes[own].nose);else pose(0,-11.5,false);
-  world.reset(false);point();
+  bring();fill();stand();point();
+ }
+ /** The lift brings up the garage he looks at. Was it another one until now? */
+ function bring(){
+  const n=garageAt(show.at),i=doorOf(n);if(n<0||top[i]===n)return false;
+  top[i]=n;return true;
+ }
+ /** His own car stands in its garage like the others. One that has none, or is below, stays out of the picture. */
+ function stand(){
+  const own=life.boxOf(car.kind);
+  if(own>=0&&top[doorOf(own)]===own)pose(middle(doorOf(own)),seat(car.kind,boxes[own].nose),boxes[own].nose);else pose(0,-11.5,false);
+  world.reset(false);
  }
  /** Opens the door here and shuts the others. */
  function point(){
-  const i=show.at,kind=kindAt(i);
-  if(i<count)doors.now(i);else doors.wait({kind,nose:false,...look(kind)});
+  if(bring()){fill();stand()}
+  const n=garageAt(show.at),i=n<0?-1:doorOf(n),kind=kindAt(show.at);
+  if(i>=0)doors.now(i);else doors.wait({kind,nose:false,...look(kind)});
   doors.hold=Array.from({length:count},(_,k)=>k===i?1:0);doors.shot=view();write();
  }
  /** On to the garage `by` places away, round and round. */
  function turn(by){
   if(!show)return;
-  const n=places();show.from=view();show.t=0;show.sure=null;show.at=((show.at+by)%n+n)%n;point();
+  const n=places(),was=garageAt(show.at);show.from=view();show.t=0;show.sure=null;show.at=((show.at+by)%n+n)%n;
+  // Behind the same door the other car comes up while it is shut.
+  const now=garageAt(show.at);if(now!==was&&was>=0&&now>=0&&doorOf(now)===doorOf(was))doors.snap(doorOf(now),0);
+  point();
  }
  function write(){
-  const {at,swap,sure}=show,kind=kindAt(at),out=life.waiting,own=kind===car.kind,stands=at<count,put=(id,text)=>{$(id).textContent=text};
-  put('stallNo',stands?at+1+'. garāža':'Gaida vietu ārā');put('stallName',kind?nameOf(kind):'Brīva garāža');
-  put('stallInfo',kind?about(kind):'Te vēl ietilpst viens auto');put('stallMoney',euro(life.state.money));
-  put('stallSay',swap?'Garāžās nav vietas. Kuru auto pārdot, lai ieliktu '+nameOf(swap)+'?':out.length?'Garāžas ir tikai '+count+'. Vietu ārā '+(out.length%10===1&&out.length%100!==11?'gaida ':'gaida vēl ')+out.length+' auto: '+out.map(nameOf).join(', '):'');
+  const {at,swap,sure}=show,kind=kindAt(at),out=life.waiting,own=kind===car.kind,n=boxes.length,stands=at<n,price1=plan(at)?life.roomPrice:null,put=(id,text)=>{$(id).textContent=text};
+  put('stallNo',stands||price1!==null?garageAt(at)+1+'. garāža':'Gaida vietu ārā');put('stallName',kind?nameOf(kind):price1!==null?'Izbūvēt garāžu':'Brīva garāža');
+  put('stallInfo',kind?about(kind):price1===null?'Te vēl ietilpst viens auto':'Vieta vēl vienam auto pazemē, augšā to paceļ lifts'+(life.state.money<price1?'. Tev pietrūkst '+euro(price1-life.state.money):''));put('stallMoney',euro(life.state.money));
+  put('stallSay',swap?'Garāžās nav vietas. '+(life.roomPrice===null?'Kuru auto pārdot':'Izbūvē jaunu vai izvēlies, kuru auto pārdot')+', lai ieliktu '+nameOf(swap)+(life.roomPrice===null?'?':''):out.length?'Garāžas ir tikai '+n+'. Vietu ārā '+(out.length%10===1&&out.length%100!==11?'gaida ':'gaida vēl ')+out.length+' auto: '+out.map(nameOf).join(', '):'');
   $('stallSay').hidden=!$('stallSay').textContent;
   const price=kind?euro(life.resale(kind)):'',go=$('stallGo').firstElementChild,sell=$('stallSell').firstElementChild;
-  go.textContent=swap?sure==='go'?'Tiešām pārdot?':'Pārdot par '+price:!kind?'Brīva':stands?own&&show.back.kind===kind?'Atpakaļ uz ceļa':'Braukt':'Ielikt garāžā';
-  $('stallGo').disabled=!kind;
+  go.textContent=price1!==null?'Izbūvēt · '+euro(price1):swap?sure==='go'?'Tiešām pārdot?':'Pārdot par '+price:!kind?'Brīva':stands?own&&show.back.kind===kind?'Atpakaļ uz ceļa':'Braukt':'Ielikt garāžā';
+  $('stallGo').disabled=price1!==null?life.state.money<price1:!kind;
   sell.textContent=swap?sure==='sell'?'Tiešām pārdot '+nameOf(swap)+'?':'Pārdot '+nameOf(swap)+' · '+euro(life.resale(swap)):sure==='sell'?'Tiešām pārdot?':'Pārdot · '+price;
-  $('stallMore').hidden=!!swap;$('stallSell').hidden=!kind;$('stallSell').disabled=!life.sellable;
+  $('stallMore').hidden=!!swap;$('stallSell').hidden=!kind&&!swap;$('stallSell').disabled=!life.sellable;
   $('stallGo').classList.toggle('sure',sure==='go');$('stallSell').classList.toggle('sure',sure==='sell');
   $('stallDots').replaceChildren(...Array.from({length:places()},(_,i)=>{
-   const b=document.createElement('button'),k=kindAt(i);b.textContent=i<count?i+1:'+';b.setAttribute('aria-label',(i<count?i+1+'. garāža':'Ārā')+(k?': '+nameOf(k):', brīva'));
+   const b=document.createElement('button'),k=kindAt(i);b.textContent=i<n?i+1:k?'…':'+';b.setAttribute('aria-label',i>=n&&!k?'Izbūvēt garāžu':(i<n?i+1+'. garāža':'Ārā')+(k?': '+nameOf(k):', brīva'));
    b.setAttribute('aria-pressed',String(i===at));b.classList.toggle('empty',!k);b.onclick=e=>{e.currentTarget.blur();turn(i-show.at)};return b;
   }));
+  const dots=$('stallDots'),lit=dots.children[at];dots.scrollLeft=lit.offsetLeft-(dots.children[0].offsetLeft||0)-dots.clientWidth/2+lit.offsetWidth/2;
   $('stalls').dataset.car=kind||'';
  }
  /** The first press asks, the second one within a few seconds sells. */
@@ -132,17 +157,25 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   sound.cash();
   // Out of the car that is gone and into the one that took its garage, or the first there is.
   if(mine)host.choose(kindAt(show.at)||life.cars[0]);
-  show.sure=show.swap=null;show.at=Math.min(show.at,places()-1);if(!kindAt(show.at)&&show.at>=count)show.at=0;
+  show.sure=show.swap=null;show.at=Math.min(show.at,places()-1);if(!kindAt(show.at)&&show.at>=boxes.length)show.at=0;
   if(!life.waiting.length)doors.wait(null);
   settle();
   notify('Pārdots: '+nameOf(kind)+' · +'+euro(paid)+(next?'. '+nameOf(next)+' tagad stāv garāžā':''),4200);
  }
- /** The golden button: into this car, or on with the sale. */
+ /** One more garage. The car that needs one moves straight in. */
+ function build(){
+  const price=life.roomPrice,next=show.swap;if(life.addRoom(next)!=='ok')return;
+  sound.cash();show.swap=show.sure=null;show.at=boxes.length-1;if(!life.waiting.length)doors.wait(null);
+  const kind=kindAt(show.at);settle();
+  notify(boxes.length+'. garāža ir gatava · −'+euro(price)+(kind?'. Tajā stāv '+nameOf(kind):''),4200);
+ }
+ /** The golden button: into this car, on with the sale, or a new garage. */
  function take(){
   if(!show)return;
+  if(plan(show.at))return build();
   if(show.swap)return sell('go');
   const kind=kindAt(show.at);if(!kind)return;
-  if(show.at>=count){show.from=view();show.t=0;show.swap=kind;show.at=0;return point()}
+  if(show.at>=boxes.length){show.from=view();show.t=0;show.swap=kind;show.at=0;return point()}
   if(kind===car.kind)return leave();
   drive(kind);
  }
@@ -182,14 +215,16 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   roll(kind,old);
  }
  function roll(kind,old){
-  const to=life.boxOf(kind),from=life.boxOf(old),{nose}=boxes[to],near=show&&view(),start=seat(kind,nose);
+  const slot=life.boxOf(kind),was=life.boxOf(old),to=doorOf(slot),{nose}=boxes[slot],near=show&&view(),start=seat(kind,nose);
+  // Out of the same door as the old one: that has gone down already.
+  const from=was<0||was!==slot&&doorOf(was)===to?-1:doorOf(was);
   cancel();pose(middle(to),start,nose);world.reset(false);fill();
   // From the picture of this garage its door is open already. Else the old car is seen being shut in first.
   const quick=!!near||from<0;
   if(!quick){doors.now(from);for(let i=0;i<count;i++)doors.snap(i,i===from?1:0)}
-  world.visit(true);film={from,to,nose,t:near?SHUT+LIFT*.7:from<0?SHUT:0,start,first:near||(from<0?doors.near(middle(to),start,kind):doors.frame(middle(from),seat(old,boxes[from].nose))),quick};
+  world.visit(true);film={from,to,nose,t:near?SHUT+LIFT*.7:from<0?SHUT:0,start,first:near||(from<0?doors.near(middle(to),start,kind):doors.frame(middle(from),seat(old,boxes[was].nose))),quick};
   film.begin=quick?film.t:SHUT-.25;frame(0);
-  if(kind!==old)notify((from<0?'':nameOf(old)+' paliek '+(from+1)+'. garāžā. ')+'Tālāk brauc '+nameOf(kind),4200);
+  if(kind!==old)notify((was<0?'':nameOf(old)+' paliek '+(was+1)+'. garāžā. ')+'Tālāk brauc '+nameOf(kind),4200);
  }
  /** Sets the doors, the car and the camera for this moment of the film. */
  function frame(speed){
@@ -204,7 +239,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(show){
    show.t+=dt;doors.shot=view();
    // The car he stays at is built and its shaders made while nothing on the screen moves.
-   const kind=show.t>PAN+READY&&!show.swap&&show.at<count&&kindAt(show.at);
+   const kind=show.t>PAN+READY&&!show.swap&&show.at<boxes.length&&kindAt(show.at);
    if(kind&&kind!==car.kind&&show.made!==kind){show.made=kind;world.ahead(kind)}
    if(show.sure&&(show.left-=dt)<=0){show.sure=null;write()}
    return true;

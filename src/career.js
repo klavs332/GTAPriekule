@@ -13,6 +13,9 @@ export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
+// Room for more cars than the garages by the turbo workshop have doors: a lift brings them up from below, see
+// garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
+export const ROOM={first:1000,step:250,most:20};
 export const LEVELS=10; // steps of the coilovers, up as well as down
 export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
@@ -97,15 +100,15 @@ export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).
 const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||k===BUS&&beaten>0||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
 /**
  * The garages of a stored career, each with {kind,nose}: `nose` when the car was driven in forwards. There were
- * six once, and any number of cars. When there are too many now, the one he is `driving` keeps its place, then
+ * six once, and any number of cars. `count` is how many he has now. When there are too many cars, the one he is `driving` keeps its place, then
  * those that stood in a garage and then the best ones.
  */
-function parked(boxes,all,driving){
- const was=[],out=Array(row.count).fill(null);
- (Array.isArray(boxes)?boxes.slice(0,12):[]).forEach((b,i)=>{if(b&&all.includes(b.kind)&&!was.some(x=>x.kind===b.kind))was.push({i,kind:b.kind,nose:b.nose===true})});
- const stay=all.length<=row.count?all:[...new Set([driving,...was.map(b=>b.kind),...[...all].reverse()])].filter(k=>all.includes(k)).slice(0,row.count);
+function parked(boxes,all,driving,count){
+ const was=[],out=Array(count).fill(null);
+ (Array.isArray(boxes)?boxes.slice(0,ROOM.most):[]).forEach((b,i)=>{if(b&&all.includes(b.kind)&&!was.some(x=>x.kind===b.kind))was.push({i,kind:b.kind,nose:b.nose===true})});
+ const stay=all.length<=count?all:[...new Set([driving,...was.map(b=>b.kind),...[...all].reverse()])].filter(k=>all.includes(k)).slice(0,count);
  const put=(i,kind)=>{out[i]={kind,nose:was.find(b=>b.kind===kind)?.nose===true}};
- for(const b of was)if(b.i<row.count&&stay.includes(b.kind))put(b.i,b.kind);
+ for(const b of was)if(b.i<count&&stay.includes(b.kind))put(b.i,b.kind);
  for(const kind of stay)if(!out.some(b=>b?.kind===kind))put(out.indexOf(null),kind);
  return out;
 }
@@ -160,6 +163,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  const s={version:VERSION,story:storyIn(saved),
   money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
+  built:Math.floor(number(old.built,0,ROOM.most-row.count,0)), // garages paid for, beside the four everyone has
   // Towards the next boss, and the boss whose two closed prizes still wait.
   races:Math.floor(number(old.races,0,1e6,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
@@ -196,11 +200,11 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   return Object.assign(t,body);
  }
  for(const id in tanks)s.cars[id]=build(id,old.cars?.[id]||{});
- // The four garages by the turbo workshop: only a car that has one can be driven, the others wait outside
- // until another is sold. A garage stays with its car while that one is out. What the car is like is in `cars`.
+ // The garages by the turbo workshop, four and those he has `built`: only a car that has one can be driven, the others wait outside
+ // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
  const every=()=>garageOf(s.beaten,s.owned,s.sold);
  if(!every().length)s.sold=[];
- s.boxes=parked(old.boxes,every(),driving);
+ s.boxes=parked(old.boxes,every(),driving,row.count+s.built);
  /** A car without a garage takes the first free one. */
  const house=()=>{for(const kind of c.waiting){const i=s.boxes.indexOf(null);if(i<0)return;s.boxes[i]={kind,nose:false}}};
  /** A new car comes with everything that was put into it. */
@@ -273,6 +277,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   get full(){return !s.boxes.includes(null)},
   /** The garage of this car, -1 without one. */
   boxOf:kind=>s.boxes.findIndex(b=>!!b&&b.kind===kind),
+  /** Euros for one more garage, null when there can be no more. */
+  get roomPrice(){return s.boxes.length<ROOM.most?ROOM.first+ROOM.step*s.built:null},
+  /** Builds it: 'ok', 'full' or 'money'. The car `next` moves in, or whichever has waited first. */
+  addRoom(next=null){
+   const price=c.roomPrice;if(price===null)return 'full';if(s.money<price)return 'money';
+   s.money-=price;s.built++;s.boxes.push(c.waiting.includes(next)?{kind:next,nose:false}:null);house();c.store();return 'ok';
+  },
   /** Puts a car of the player's into garage `i`, which must be free or its own. */
   park(kind,i,nose=false){
    if(!(i>=0&&i<s.boxes.length)||!c.has(kind)||s.boxes[i]&&s.boxes[i].kind!==kind)return false;

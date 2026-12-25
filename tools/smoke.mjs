@@ -209,8 +209,8 @@ function test(){
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
      check(!offers()[0].disabled,'dearer than the purse, but not with a car in part payment');offers()[0].click();
-     check(offers().length===5&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
-     offers()[0].click();run(2);check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the green Golf 3 for the turquoise one '+saved().money);
+     check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Izbūvēt 5. garāžu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
+     offers()[1].click();run(2);check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the green Golf 3 for the turquoise one '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
      press('KeyO');const list=[...el('shopList').children];check(list.length===10&&!list[9].disabled&&list[9].textContent.includes('Ašās riepas')&&!list[8].disabled&&list[8].textContent.includes('Garāžas')&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
@@ -291,7 +291,9 @@ function test(){
      press('KeyE');check(boxes()==='t5+ golf3 golf -'&&!el('stalls').hidden&&here()==='t5'&&el('stallGo').textContent.includes('Atpakaļ'),'parked: '+boxes()+' '+here());
      press('ArrowRight');run(25);check(here()==='golf3'&&el('stallNo').textContent==='2. garāža','the next garage');press('ArrowRight');run(25);
      check(here()==='golf'&&el('stallInfo').textContent.includes('Laima zaļš')&&el('stallInfo').textContent.includes('turbīna'),'the garage remembers: '+el('stallInfo').textContent);
-     press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden,'an empty one');press('ArrowRight');check(here()==='t5','round and round');
+     press('ArrowRight');check(here()===''&&el('stallGo').disabled&&el('stallSell').hidden,'an empty one');
+     press('ArrowRight');run(25);check(here()===''&&el('stallNo').textContent==='5. garāža'&&!el('stallGo').disabled&&el('stallGo').textContent.includes('Izbūvēt'),'a garage to build: '+el('stallGo').textContent);
+     press('ArrowRight');check(here()==='t5','round and round');
      // The first press on the sale only asks, and going on takes the question back.
      press('ArrowRight');press('KeyX');check(el('stallSell').textContent.includes('Tiešām')&&saved().money===5000,'asks first');press('ArrowRight');press('ArrowLeft');check(!el('stallSell').textContent.includes('Tiešām'),'forgotten');
      press('KeyX');press('KeyX');check(saved().money>5000&&saved().sold.join()==='golf3'&&boxes()==='t5+ - golf -','sold: '+saved().money+' '+boxes());
@@ -305,6 +307,11 @@ function test(){
      check(boxes()==='t5+ golf3 golf -'&&localStorage.getItem('priekule.car')==='t5'&&top>5&&el('speed').textContent==='0','rolled out: '+boxes()+' '+top);
      check(saved().cars.golf.krasa==='laims'&&saved().cars.golf.turbo===true&&saved().cars.t5.ecu===7,'nothing is lost');
      top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
+     // A fifth garage for money, below the first one.
+     const had=saved().money;press('KeyK');check(el('stalls').hidden===false,'looking round');press('ArrowLeft');run(25);press('Enter');run(3);
+     check(saved().money===had-1000&&saved().boxes.length===5&&el('stallNo').textContent==='5. garāža'&&el('stallName').textContent==='Brīva garāža','built: '+saved().money+' '+boxes());
+     press('ArrowRight');check(el('stallGo').textContent.includes('1250')||el('stallGo').textContent.includes('1 250'),'the next one costs more: '+el('stallGo').textContent);
+     press('Escape');run(2);check(el('stalls').hidden,'back on the road');
      finish('PASSED');return;
    }
    if(mode==='kompresors'){
@@ -448,7 +455,7 @@ function test(){
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
      if(el('stallNo').textContent.includes('Gaida')){
-       press('Enter');check(el('stallSay').textContent.includes('Kuru auto pārdot'),'which one to sell for car '+i);
+       press('Enter');check(el('stallSay').textContent.includes('kuru auto pārdot'),'which one to sell for car '+i);
        while(el('stalls').dataset.car!==last)press('ArrowRight');
        press('Enter');check(el('stallGo').textContent.includes('Tiešām')&&boxes().includes(last),'asks first');
        press('Enter');check(el('stalls').dataset.car===ids[i]&&boxes().includes(ids[i])&&!boxes().includes(last)&&boxes().length===4,'sold and replaced '+boxes());

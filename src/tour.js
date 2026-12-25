@@ -28,7 +28,7 @@ export const steps=[
  {id:'brake',text:'Labi! Tagad bremzē, līdz auto stāv.',until:'still',keys:[['Bremze','S','lt','↓']]},
  {id:'camera',text:'Ar kameras pogu vari sēsties pie stūres vai skatīties no augšas. Pamēģini!',until:'camera',keys:[['Kamera','C','y','']],light:'camera'},
  {id:'map',text:'Tagad pats svarīgākais: karte. Atver to.',until:'open',panel:'map',keys:[['Karte','M','view','']],light:'openMap'},
- {id:'garages',inside:'map',text:'Šeit ir tavas garāžas. Vietas pietiek četriem auto.',pins:pin('garazas')},
+ {id:'garages',inside:'map',text:'Šeit ir tavas garāžas. Vietas pietiek četriem auto, par naudu var izbūvēt vēl.',pins:pin('garazas')},
  {id:'turbo',inside:'map',text:'Turpat blakus ir turbo darbnīca “Svilpe” un krāsotava “Pulveris”. Turbīna, izpūtējs, jauna krāsa, un rūsas vairs nav.',pins:pin('turbo','krasotava')},
  {id:'parts',inside:'map',text:'Sprauslas liek “Smidzinātājs”, bet riepas maina “Ašās riepas” Baznīcas ielā.',pins:pin('sprauslas','riepas')},
  {id:'fuel',inside:'map',text:'Degvielu lej “Kings”, pilsētas dienvidos. Ar tukšu bāku tālu netiksi.',pins:pin('degviela')},
