@@ -8,6 +8,7 @@ export const built={
  arvids:{torque:.66},
  velta:{},
  eduards:{ecu:5,load:400},
+ anda:{hibrids:true,lielsprauslas:true,stage2:35},
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
  gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},

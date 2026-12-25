@@ -45,6 +45,14 @@ export const lines={
   last:['Finišs! Saldējums vēl nav izkusis!','Tūlīt klāt, turies!'],
   ahead:['Es piestāšu pēc kafijas, labi?','Kur tu paliki? Es jau garlaikojos.'],
   behind:['Uzgaidi, es ar ģimenes auto!','Labi, es iešu pa veikalu ceļu.']},
+ Anda:{
+  passed:['Ei, uzmanīgi ar manu ķirsi!','Nu labi, es tikai motoru sildīju!'],
+  passing:['Quattro nāk garām!','Čau, čau, turies aizmugurē!'],
+  crash:['Krāsa! Mana krāsa!','To pulēšu nedēļu, un tu man palīdzēsi!'],
+  side:['Neskrāpē, tas ir ķiršsarkanais!','Tuvāk ne centimetru!'],
+  last:['Finišs! Pieci cilindri, uz priekšu!','Vēl mazliet, ķirsīt!'],
+  ahead:['Es tikmēr logus nomazgāšu.','Kur tu paliki? Man ķirši nogatavojās.'],
+  behind:['Pagaidi, es otro pārnesumu meklēju!','Kas tev tur iekšā?!']},
  Ēriks:{
   passed:['Tomas, ķer viņu, es rēķinu!','Viens garām. Matemātika nesanāk.'],
   passing:['Viens pret divi, es taču teicu!','Čau! Pasveicini Tomasu!'],

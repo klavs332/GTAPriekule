@@ -154,7 +154,7 @@ function test(){
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      garages();const cars=[...el('cars').children];check(cars.length===17&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[5].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===16&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
+     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===8&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===16&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -218,7 +218,7 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs'));
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('500'),'pipe on offer');
      offer().click();check(saved().money===3000&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
-     const four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));check(!four().disabled,'4Motion on offer');const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Apkope un sadauzītā labošana|Taisnais izpūtējs|4Motion pilnpiedziņa','only what fits the Golf: '+names());four().click();check(saved().money===500&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
+     const four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));check(!four().disabled,'4Motion on offer');const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Apkope un sadauzītā labošana|Taisnais izpūtējs|4Motion pilnpiedziņa|Haldex vienmēr ieslēgts','only what fits the Golf: '+names());four().click();check(saved().money===500&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
      // Reporting a place: the picture, the tapped spot, the data, and driving goes on.
      press('Escape');run(1);press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
      check(!el('spot').hidden&&el('hud').hidden&&el('spotPicture').width>300,'the picture of the place');const before=el('spotText').textContent,pic=el('spotPicture').getBoundingClientRect();
@@ -423,7 +423,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','audi80','passat','e91','e46t','s4','bmw','tt','e39','superb','cls500'];
+   const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','passat','e91','audi80','e46t','s4','bmw','tt','e39','superb','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
@@ -524,7 +524,7 @@ function test(){
    {
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     press('KeyO');el('blacklist').children[5].click();el('introRounds').children[1].click();
+     press('KeyO');el('blacklist').children[6].click();el('introRounds').children[1].click();
      check(el('introCar').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);

@@ -10,6 +10,7 @@ export const plans=[
  {id:'arvids',name:'Uz dzirnavām un atpakaļ',about:'Aizputes un Uzvaras iela',via:[[-190,-612],[-257,-87],[-206,374],[79,612],[506,984]],length:1300},
  {id:'velta',name:'Pie friziera',about:'Brīvības, Parka un Galvenā iela',via:[[1111,-830],[782,-869],[635,-606],[168,-779],[-184,-857]]},
  {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
+ {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
@@ -22,6 +23,7 @@ export const plans=[
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
  {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
+ {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},

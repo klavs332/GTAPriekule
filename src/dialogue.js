@@ -29,6 +29,10 @@ export const bosses={
    'Brauksim ātri, man bagāžniekā saldējums kūst.'],
   win:['Nu labi, labi. Man vienkārši bagāžnieks bija pilns ar kartupeļiem.','Tu uzvarēji, bet ledusskapi gan tu ar savējo nepārvedīsi.'],
   lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
+ anda:{
+  intro:['Smuks ķirsis, ja? Tikai neaiztiec, tikko nopucēts.','Tev ir viss tas jaunais. Man ir pieci cilindri un četri riteņi, kas velk.'],
+  win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
+  lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
   intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Es braucu pa priekšu, Ēriks brauc pa vidu, tu brauc mājās.'],
   win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Es tev? Tu pats man!','Tomass: Vairs nekad nebraukšu ar Ēriku vienā komandā.'],
@@ -123,6 +127,7 @@ export const shops={
  izputejs:{hello:['Turbīnas tev nav, bet trubu gan varu iztaisnot.'],sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
+ blokets:{sold:['Kastīte ielikta. Haldex tagad domā, ka vienmēr ir ziema.','Tagad aizmugure velk visu laiku, nevis tad, kad viņai ienāk prātā.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
  krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],

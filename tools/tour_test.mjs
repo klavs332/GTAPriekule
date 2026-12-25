@@ -123,7 +123,7 @@ test('What she promises is so',()=>{
  assert.match(said('garages'),/četriem auto/);assert.equal(T.row.count,4);
  const bread=T.events.find(e=>e.id==='diena1');assert.match(said('races'),/Maizes braucienu.*divsimt piecdesmit/);assert.equal(bread.name,'Maizes brauciens');assert.equal(bread.after,0);assert.equal(bread.prize,250);
  const c=T.career(),had=c.state.money;c.finish('diena1',true,99);assert.equal(c.state.money,had+250);
- assert.match(said('bosses'),/Septiņi bosi.*divreiz/);assert.equal(T.ladder.length,7);
+ assert.match(said('bosses'),/Astoņi bosi.*divreiz/);assert.equal(T.ladder.length,8);
  for(const e of T.ladder){assert.equal(T.rounds(e).length,2);assert.ok(!!e.wins!==T.lots.some(l=>l.boss===e.id),e.id)}
  assert.match(said('lots'),/trīs/);assert.equal(T.lots.length,3);assert.deepEqual(steps[index('lots')].pins.map(p=>p.id),T.lots.map(l=>l.id));
  assert.ok(T.missions.some(m=>m.name==='Olas Veltai')&&T.FAVOUR.first[1]>0);

@@ -2,7 +2,7 @@ import {golf} from './spec-golf.js';
 import {s4} from './spec-s4.js';
 
 // Audi TT 8N quattro with the five-valve turbo four bored and stroked from 1.8 to 1.9 litres: 230 PS,
-// six-speed manual, Haldex four-wheel drive like the Golf's 4Motion. Read by src/dynamics.js and
+// six-speed manual, quattro. Read by src/dynamics.js and
 // src/engine-sound.js like the other specs, SI units. Weight, size, ratios and drag follow the
 // published data of the 225 PS car; the torque curve, grip, springs and brakes are estimates.
 export const tt={
@@ -21,8 +21,8 @@ export const tt={
  gearbox:{ratios:[3.417,2.105,1.429,1.088,.859,.713],reverse:3.3,final:3.944,efficiency:.915,
   time:.20,bite:.06,early:2500,lug:1350,kick:4700,open:.25},
  drive:'front',
- // The clutch of the Golf, but as keen as the S4 to throw the tail out.
- coupling:{...golf.haldex,snow:s4.coupling.snow,gravel:s4.coupling.gravel,dry:s4.coupling.dry},
+ // The real one has a Haldex. In the game every quattro is permanent, 40 to the front and 60 to the rear like the S4.
+ coupling:s4.coupling,
  // With the driver, as registered.
  mass:{kg:1470,length:2.422,a:.98,b:1.442,height:.49,track:1.516,yaw:2120},
  wheel:{radius:.317,inertia:1.2},

@@ -1,5 +1,5 @@
 // What the cars that are only won, or come with the story, would cost.
-export const worth={golf3:900,t5:2400,xc60:3400,e46t:3800,s4:7000,cls500:9500};
+export const worth={golf3:900,t5:2400,audi80:3000,xc60:3400,e46t:3800,s4:7000,cls500:9500};
 // The three car lots, plain data. Beating `boss` opens a lot, and each one sells better cars than
 // the one before. `tuned` is what is already fitted to a car. A car that a boss gives away is
 // never for sale: career.js takes it off these lists.
@@ -11,7 +11,6 @@ export const plans=[
   {kind:'bora',price:3200,name:'sataisīta',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis2',boss:'eduards',cars:[
   {kind:'golf',price:2900},
-  {kind:'audi80',price:3000},
   {kind:'passat',price:3200},
   {kind:'e91',price:3600},
   {kind:'e91',price:5400,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:10}}]},

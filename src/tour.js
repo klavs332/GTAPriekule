@@ -37,7 +37,7 @@ export const steps=[
  {id:'mapEnd',inside:'map',text:'Mazs triks: uzspied kartē uz ceļa, un auto uzreiz būs tur. Tagad karti aizver.',until:'close',panel:'map',keys:[['Aizvērt','M','view','×']]},
  {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Karjera','O','up','']],light:'careerButton'},
  {id:'next',inside:'career',text:'Šeit redzi, cik sacīkstes vēl jāuzvar, lai nākamais boss ar tevi vispār runātu.',light:'nextBoss'},
- {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Septiņi bosi, un katrs jāuzvar divreiz. Balvā ir auto vai jauns auto placis.',light:'blacklist'},
+ {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Astoņi bosi, un katrs jāuzvar divreiz. Balvā ir auto vai jauns auto placis.',light:'blacklist'},
  {id:'races',inside:'career',text:'Te ir parastās sacīkstes. Sāc ar Maizes braucienu, par pirmo uzvaru dod divsimt piecdesmit eiro.',light:'events'},
  {id:'shops',inside:'career',text:'Un šeit ir visas darbnīcas. Uzspied uz vienas, un kartē parādīsies zilgans punkts.',light:'shopList'},
  {id:'careerEnd',inside:'career',text:'Aizver karjeru, un aizbrauksim uz vienu no tām kopā.',until:'close',panel:'career',keys:[['Aizvērt','O','b','×']]},
