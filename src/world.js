@@ -17,6 +17,7 @@ import {level,light,medium,pick,slowWatch} from './device.js';
 import {peers} from './peers.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
+import {seatTray} from './egg-tray.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
@@ -128,11 +129,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,dents;
- const company=peers(scene,prepare),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
-  accident.stop();
+  accident.stop();seat.off();
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
   dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
@@ -317,7 +318,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height,task.cargo);seat.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
   burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
   envelope.update(dt,speed,inside);
