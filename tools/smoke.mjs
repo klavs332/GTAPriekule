@@ -228,7 +228,7 @@ function test(){
       const later=ms=>new Promise(r=>setTimeout(r,ms)),w=ffbWheel;plugged=true;base.axes=[0,0,-1,0,0,-1];run(3);press('KeyR');run(3);
       press('Escape');el('goSettings').click();el('goWheel').click();axis(0,.02);axis(0,0);w.turn=v=>base.axes[0]-=v*.2;el('forceGo').click();
       for(let i=0;i<100&&text('forceGo')!=='Izslēgt';i++)await later(50);
-      check(text('forceSay')==='Ieslēgts.'&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
+      check(text('forceSay').startsWith('Ieslēgts.')&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
       check(w.level===0&&!w.running,'quiet in the panel');w.turn=null;base.axes[0]=0;
       press('Escape');if(!el('overlay').hidden)press('Escape');check(el('overlay').hidden,'drives');
       const roll=async n=>{for(let i=0;i<n;i++){run(1);await 0;await 0;await 0;await 0;await 0;await 0}};

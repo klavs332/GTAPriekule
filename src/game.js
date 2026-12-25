@@ -124,7 +124,8 @@ async function run(){
  const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
- const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),changed:()=>setup.force()}),hands=feel();
+ const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
+  changed:()=>{setup.force();if(force.state==='check')tell('Stūres spēks ir izslēgts. Ieslēdz to no jauna stūres iestatījumos',6000)}}),hands=feel();
  const setup=wheelSetup(rig,()=>{if(rig.shifts&&!box.manual)shifting()},force);
  addEventListener('pagehide',()=>force.rest());force.resume();
  function letGo(){hands.rest();force.rest()}
