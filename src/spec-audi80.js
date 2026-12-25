@@ -66,7 +66,7 @@ export const audi80r={
  gearbox:{...audi80.gearbox,ratios:[3.0,2.05,1.52,1.19,.96],final:4.55,time:.07,early:4200,lug:2200,kick:5600},
  mass:{kg:1215,length:2.597,a:1.17,b:1.427,height:.47,track:1.53,yaw:1880},
  wheel:{radius:.318,inertia:1.15},
- tyre:{...audi80.tyre,grip:1.22,balance:[.97,1.02],on:{dry:[1,1.13,1.1],snow:[1.25,1.25,1.25,1.4]}},
+ tyre:{...audi80.tyre,grip:1.22,balance:[.97,1.02],on:{dry:[1,1.2,1.17],snow:[1.32,1.32,1.32,1.45]}},
  brakes:{force:20500,front:.62,hand:7600},
  suspension:{roll:.0052,pitch:.0040,hz:1.9,damp:.46,delay:.066,frontRoll:.52},
  aero:{area:.72,roll:.0125,soil:.050},

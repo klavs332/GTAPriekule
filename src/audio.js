@@ -5,31 +5,6 @@ import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
-const ratios = [418, 265, 181, 133, 103]; // Wheel speed in m/s to crank rpm.
-
-function exhaust(ctx) {
-  // Four cylinders, four strokes, 60 ignitions/s at the reference 1800 rpm.
-  // Different runner lengths and slightly irregular firings break up the buzz.
-  const rate = 24000;
-  const buf = ctx.createBuffer(1, rate * 3, rate);
-  const wave = buf.getChannelData(0);
-  for (let i = 0; i < 180; i++) {
-    const cyl = i % 4;
-    const start = i * 400 + [0, 7, 1, 4][cyl] + Math.floor(rand(0, 6));
-    const strength = [1, .84, .93, .77][cyl] * rand(.88, 1.1);
-    for (let j = 0; j < 1400; j++) {
-      const t = j / rate, phase = t * Math.PI * 2;
-      const pulse = Math.sin(phase * 82) * Math.exp(-110 * t)
-        + .58 * Math.sin(phase * 138) * Math.exp(-165 * t)
-        + .34 * Math.sin(phase * (235 + cyl * 12)) * Math.exp(-225 * t)
-        + .19 * Math.sin(phase * 425) * Math.exp(-340 * t)
-        + rand(-.12, .12) * Math.exp(-480 * t);
-      wave[(start + j) % wave.length] += strength * pulse;
-    }
-  }
-  for (let i = 0; i < wave.length; i++) wave[i] = Math.tanh(wave[i] * 1.7);
-  return buf;
-}
 
 function filter(ctx, type, hz, q = .7) {
   const f = ctx.createBiquadFilter();
@@ -176,7 +151,6 @@ export class Sound {
     this.level = 1;
     this.paused = false;
     this.gear = 0;
-    this.shift = 0;
     this.rpm = 840;
     this.birds = rand(2.5, 6);
     this.lastHit = -1;
@@ -222,12 +196,6 @@ export class Sound {
         this.diesel.gain.value = .8;
         this.diesel.connect(motor);
         this.diesel.connect(wet).connect(echo).connect(bus);
-        this.bass = filter(ctx, 'lowshelf', 160);
-        this.bass.gain.value = 0;
-        this.bass.connect(motor);
-        this.classic = volume(ctx, this.bass);
-        this.engine = loop(ctx, exhaust(ctx), this.classic, 240, .7, .47, 'lowpass');
-        this.intake = loop(ctx, noise, this.classic, 650, 2, .92);
         this.road = loop(ctx, noise, bus, 320, .78);
         // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
         this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), bus, 420, .5, 1, 'highpass');
@@ -269,32 +237,29 @@ export class Sound {
     if (this.ctx && !this.muted) tone(this.ctx, this.ui, this.ctx.currentTime + .03, .3, .16, [659.25]);
   }
 
-  /** All cars except the red coupe supply their engine state from dynamics.js.
+  /** The engine state of the car comes from dynamics.js.
    *  `dirt` is 1 on gravel, 2 on grass, true on snow and false on asphalt and ice. */
   update(dt, car, slip, dirt, paused, rolling = false) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
       this.fade();
     }
-    const kind = !this.paused && specs[car.kind] ? car.kind : 'classic';
-    const e = kind === 'classic' ? null : car.engine, edges = e ? e.events.splice(0) : null;
+    const kind = car.kind, e = this.paused ? null : car.engine, edges = e ? e.events.splice(0) : null;
     if (e) {
       this.rpm = e.rpm;
       this.gear = e.gear;
     }
-    if (!this.ctx || this.paused || this.ctx.state !== 'running' || kind !== 'classic' && !e) return;
+    if (!this.ctx || this.paused || this.ctx.state !== 'running' || !e) return;
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
     // The straight pipe and the supercharger make voices of their own, when they are first heard.
-    const parts = kind === 'classic' ? [] : [this.open && 'straight', this.blown && 'kompresors'].filter(p => p && specs[kind].sound[p]);
+    const parts = [this.open && 'straight', this.blown && 'kompresors'].filter(p => p && specs[kind].sound[p]);
     const voice = kind + parts.map(p => p === 'straight' ? '+' : 'k').join('');
     if (voice !== this.voice || kind !== this.kind) {
-      if (kind !== 'classic') this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
-      this.voices[voice]?.loud(this.loud);
+      this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
+      this.voices[voice].loud(this.loud);
       for (const k in this.voices) this.voices[k].toggle(k === voice);
       this.voice = voice;
-      this.classic.gain.setTargetAtTime(kind === 'classic' ? 1 : 0, t, .05);
-      if (this.kind && kind === 'classic') this.gear = 0;
       this.kind = kind;
     }
     // During the tumble the driving model stops at its last rpm. Cut the
@@ -304,9 +269,8 @@ export class Sound {
       smooth(this.diesel.gain, rolling ? 0 : .8, rolling ? .32 : .05);
     }
     if (rolling) slip = 1;
-    else if (e) this.diesels(dt, e, edges, t);
-    const v = Math.abs(e ? car.speed : car.speed + (car.gas ? car.spin * .45 : 0));
-    if (!e) this.original(dt, car.speed + (car.gas ? car.spin * .45 : 0), clamp(car.gas), v, t, smooth);
+    else this.diesels(dt, e, edges, t);
+    const v = Math.abs(car.speed);
     const roll = clamp(v / 29);
     const drift = clamp(slip) * clamp(v / 6);
     // On gravel stones knock on the wheel arches over a faint crunch, a lawn swishes and rumbles dully.
@@ -318,7 +282,7 @@ export class Sound {
     smooth(this.stones.gain, gravel ? Math.sqrt(roll) * .22 + plough * .12 : 0);
     smooth(this.grit.rate, .85 + roll * .3);
     smooth(this.stones.rate, .85 + roll * .3);
-    smooth(this.wind.gain, roll * roll * .135 * (specs[kind]?.sound.wind ?? 1));
+    smooth(this.wind.gain, roll * roll * .135 * (specs[kind].sound.wind ?? 1));
     // The rain itself, and the tyres that hiss through the water.
     if (rainy) smooth(this.rain.gain, .035 + (dirt ? .02 : .10) * roll);
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
@@ -331,35 +295,6 @@ export class Sound {
         tone(this.ctx, this.bus, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
       }
     }
-  }
-
-  // The third car: the original sound with its own automatic gearbox.
-  original(dt, speed, gas, v, t, smooth) {
-    const rev = v * ratios[this.gear];
-    this.shift = Math.max(0, this.shift - dt);
-    if (speed < 0 || v < 3) this.gear = 0;
-    else if (!this.shift) {
-      if (rev > 3950 + 1580 * gas && this.gear < ratios.length - 1) {
-        this.gear++;
-        this.shift = .29;
-      } else if (rev < 1480 + 630 * gas && this.gear > 0) {
-        this.gear--;
-        this.shift = .22;
-      }
-    }
-    const idle = 840 + 17 * Math.sin(t * 3.7) + 10 * Math.sin(t * 11);
-    const target = Math.max(idle + gas * 1090, v * ratios[this.gear] + gas * 135);
-    this.rpm += (Math.min(6550, target) - this.rpm) * (1 - Math.exp(-dt * (this.shift ? 15 : 7)));
-    const load = gas * (this.shift > .08 ? .2 : 1);
-    const roll = clamp(v / 29);
-    smooth(this.engine.rate, this.rpm / 1800, .026);
-    // The silencer keeps the stock car quiet; the straight pipe opens it up and adds bass.
-    const open = this.open;
-    smooth(this.engine.hz, (175 + this.rpm * .114 + 490 * load) * (open ? 1.25 : .85));
-    smooth(this.engine.gain, (.095 + load * .114 + roll * .03) * (open ? 1.15 : .68));
-    smooth(this.bass.gain, open ? 6 : 0);
-    smooth(this.intake.hz, 300 + this.rpm * .12);
-    smooth(this.intake.gain, .025 + load * .085);
   }
 
   diesels(dt, e, edges, t) {
@@ -638,6 +573,14 @@ export class Sound {
     if (!t) return;
     tone(this.ctx, this.ui, t, .19, .15, [233, 208]);
     tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
+  }
+
+  /** The shutter of a speed camera. */
+  shutter() {
+    const t = this.ready();
+    if (!t) return;
+    this.rush(this.ui, t, 'highpass', 3400, .8, [[.002, .3], [.03, .05], [.06, .24], [.12, 0]]);
+    tone(this.ctx, this.ui, t + .04, .3, .05, [1568]);
   }
 
   /** The till: drawer and bell. */

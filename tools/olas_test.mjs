@@ -9,7 +9,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export {town,car,drive,
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {town,drive,surface,wrap,specs,closest,carBlocked,missions,errands,from,baked,delivery,better,NEAR,CAKE,PANCAKES,tray,EGGS,eggs,career,FAVOUR,events}=G;
-const index=missions.findIndex(m=>m.pickup),mission=missions[index],shop=mission.pickup,kinds=[...Object.keys(specs),'classic'];
+const index=missions.findIndex(m=>m.pickup),mission=missions[index],shop=mission.pickup,kinds=Object.keys(specs);
 
 /** The shortest way on paved streets, a point every metre, with the corners rounded as anybody drives them. */
 function way(from,to){

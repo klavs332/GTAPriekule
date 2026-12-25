@@ -5,7 +5,6 @@ export const worth={golf3:900,t5:2400,audi80:3000,xc60:3400,e46t:3800,s4:7000,cl
 // never for sale: career.js takes it off these lists.
 export const plans=[
  {id:'placis1',boss:'arvids',cars:[
-  {kind:'classic',price:700},
   {kind:'golf3t',price:900},
   {kind:'bora',price:1400},
   {kind:'bora',price:3200,name:'sataisīta',tuned:{turbo:true,sprauslas:true,ecu:10}}]},

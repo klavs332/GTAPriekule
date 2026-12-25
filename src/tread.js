@@ -25,8 +25,6 @@ export function rubbing(c,axles,spec,out=[0,0,0,0]){
   const spin=c.gas?c.spin||0:0,all=!!spec?.coupling,drag=c.braking?-.07*u:0;
   out[0]=(spec?.drive==='front'?spin:0)+drag;
   out[2]=(spec?.drive==='front'?all?c.spinRear||spin*.8:0:spin)+drag;
-  // The red car knows no wheelspin. Pulling away on loose ground its rear wheels scratch all the same.
-  if(!spec&&c.gas&&!c.phys)out[2]+=Math.max(0,2.4-.6*Math.abs(u))*Math.sign(u||1);
  }
  if(c.locked||c.hand)out[2]=-u;
  return out;

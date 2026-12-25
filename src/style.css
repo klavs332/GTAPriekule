@@ -304,6 +304,14 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #drift strong{font-size:54px;line-height:1;font-variant-numeric:tabular-nums}
 #drift span{font-size:15px;font-weight:600;white-space:nowrap}
 #drift.near strong,#drift.near span{color:var(--gold)}
+#trap{position:absolute;top:calc(var(--pad) + 96px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;max-width:calc(100vw - 24px);padding:12px 22px 12px 14px;border-radius:14px;background:var(--glass);box-shadow:0 3px 14px #0003;font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#trap>svg{width:112px;height:auto;flex:none}
+#trap strong{display:block;font-size:22px;font-weight:600;line-height:1}#trap strong b{font-size:54px}
+#trap span{font-size:15px;color:#d4dde2}#trap span b{color:var(--gold)}
+#trap>i{position:fixed;inset:-100vh -100vw;background:#fff;opacity:0;pointer-events:none;animation:trap .32s ease-out}
+@keyframes trap{0%{opacity:0}18%{opacity:.42}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#trap>i{animation:none}}
+#race:not([hidden])~#trap:not([hidden])~#drift{top:calc(var(--pad) + 204px)}
 #wallet{position:absolute;left:var(--pad);top:calc(var(--pad) + 70px);display:flex;gap:10px;align-items:baseline;padding:5px 12px;border-radius:8px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 #wallet b{color:var(--gold);font-size:17px}#wallet span{font-size:14px;color:#d4dde2}#fps{font-size:12px;color:#aebcc4;white-space:nowrap}
 #race{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -505,9 +513,10 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #speed{font-size:min(10vw,9vh)}
  #toast{bottom:40%}
 }
-@media(max-width:1060px){#clock,#mission,#race{top:74px}#race:not([hidden])~#drift{top:162px}}
-@media(max-height:590px){#race:not([hidden])~#drift{top:140px}}
-@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
+@media(max-width:1060px){#trap{top:162px}#race:not([hidden])~#trap:not([hidden])~#drift{top:262px}#clock,#mission,#race{top:74px}#race:not([hidden])~#drift{top:162px}}
+@media(max-height:590px),(max-width:660px){#trap{gap:10px;padding:7px 14px 7px 8px}#trap>svg{width:64px}#trap strong{font-size:16px}#trap strong b{font-size:32px}#trap span{font-size:13px}}
+@media(max-height:590px){#trap{top:136px}#race:not([hidden])~#drift{top:140px}#race:not([hidden])~#trap:not([hidden])~#drift{top:200px}}
+@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#trapMore{display:none}#trap:not([hidden])~#chat,#hud:has(#trap:not([hidden])) #chat{top:236px}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}

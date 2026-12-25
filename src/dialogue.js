@@ -9,9 +9,9 @@ export function pick(list,random=Math.random){
 const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
-  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Golf 3? Tādam es pirms gadiem mainīju bremžu klučus. Viņš vēl ir dzīvs?'],
-  win:['Nu bļāviens, mani apdzina zaļš Golfs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens Sarkanais. Trešais pārnesums jālūdz, nevis jāliek.'],
-  lose:['Sarkanais vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Tev arī Golf 3? Tad vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
+  win:['Nu bļāviens, mani apdzina zaļš Golfs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
+  lose:['Vecais Golfs vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
   win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
@@ -49,6 +49,10 @@ export const bosses={
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
   win:['Tik tālu braucu, un tāds kauns.','Labi, nauda tava. Mājās teikšu, ka lija.'],
   lose:['Paldies, būs degvielai mājupceļam.','Šo ceļu es atcerēšos. Tevi ne tik ļoti.']},
+ radari:{
+  intro:['Šodien ātrumu mēra, bet sodu neraksta. Pirmo reizi mūžā.','Radaram pie finiša vienalga. Tas skaita, cik ātri tu brauci garām.','Mašīnā viss piesprādzēts? Labi. Smaidi, tevi bildēs.'],
+  win:['Tik daudz bilžu, un nevienu nevar likt pie sienas.','Labi, nauda tava. Bildes atsūtīšu pa pastu.'],
+  lose:['Radars tevi gandrīz nepamanīja.','Skaista bilde! Žēl, ka tu tajā stāvi uz vietas.']},
  drifti:{
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],

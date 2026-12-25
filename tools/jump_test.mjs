@@ -29,12 +29,12 @@ function over(kind,kmh,{dir=ways[0],input=idle,snow=false,dt=.01}={}){
 if(process.argv[2]==='numbers'){
  for(const dir of ways)console.log(Math.round(dir*57.3),...[50,80,110].map(v=>{const o=over('bmw',v,{dir});return `${v}: ${o.far.toFixed(1)} m, trieciens ${o.hit.toFixed(1)}, tiek ${o.past.toFixed(0)};`}));
  console.log('virzieni',ways.map(a=>Math.round(a*57.3)).join());
- for(const kind of ['bmw','golf','t5','classic'])console.table([20,30,40,50,60,70,90,120].map(kmh=>{
+ for(const kind of ['bmw','golf','t5'])console.table([20,30,40,50,60,70,90,120].map(kmh=>{
   const o=over(kind,kmh);return {kind,kmh,m:+o.far.toFixed(1),s:+o.time.toFixed(2),high:+o.high.toFixed(2),kept:+o.kept.toFixed(2),past:+o.past.toFixed(1),hit:+o.hit.toFixed(1)}}));
 }else{
 test('Every car crosses the roundabout and lands on its wheels',()=>{
  assert.ok(ways.length>0);
- for(const kind of [...Object.keys(specs),'classic'])for(const kmh of [60,90]){
+ for(const kind of Object.keys(specs))for(const kmh of [60,90]){
   const o=over(kind,kmh);
   assert.ok(o.past>20,`${kind} ${kmh}: ${o.past}`);assert.ok(o.far>5,`${kind} ${kmh}: ${o.far} m`);
   assert.ok(!aloft(o.c)?.flying&&o.kept>.5&&o.kept<1,`${kind} ${kmh}: ${o.kept}`);
@@ -54,7 +54,7 @@ test('In the air neither brakes nor steering change the way',()=>{
  assert.ok(aloft(c).flying&&Math.abs(c.speed-20)<1e-6&&Math.abs(c.x-island.x)<1e-6);
 });
 test('In the air gas lifts the nose and the brake drops it, and no car turns over or goes into the ground',()=>{
- for(const kind of ['bmw','golf','classic'])for(const kmh of [60,90,120]){
+ for(const kind of ['bmw','golf','t5'])for(const kmh of [60,90,120]){
   const tilt=pedals=>{
    restoreObjects();const dir=ways[0],c={x:island.x-Math.sin(dir)*FROM,z:island.z+Math.cos(dir)*FROM,dir,speed:kmh/3.6,slip:0,steer:0,turn:0,spin:0,km:0,kind,blows:[]};
    let last=0,flown=false;
