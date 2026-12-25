@@ -1,5 +1,6 @@
 // Blocks of flats in the centre: Dzirnavu iela 1, 3 and 4 with the yard between them. Three storeys of the
 // eighties: plaster and brick staircases to the entrance, loggias from end to end on the other side.
+import {pick} from './device.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {dice} from './clear.js';
@@ -262,12 +263,12 @@ const tone=(hex,m)=>new T.Color(hex).multiplyScalar(m);
 /** A bush r wide and h high: a dark heart with leaves round it. evergreen keeps its colour in winter. */
 function bush(y,x,z,r,h,colors,{evergreen=false,flat=false,stems=false}={}){
  y.solo(x,z,y.rand()*360,[r*1.5,r*1.5],k=>{
-  const q=dice(Math.round(x*13-z*7)),bare=winter&&!evergreen,list=bare?[0x7b6d5d,0x6d6052,0x867666]:colors,n=Math.round(420+800*Math.min(2.6,r*h*.5));
+  const q=dice(Math.round(x*13-z*7)),bare=winter&&!evergreen,list=bare?[0x7b6d5d,0x6d6052,0x867666]:colors,n=Math.round((420+800*Math.min(2.6,r*h*.5))*pick(1,1,1.5,3)),fine=pick(1,1,.82,.56);
   const heart=new T.IcosahedronGeometry(1,2);heart.scale(r*.62,h*(stems?.2:.4),r*.62);k.add(heart,tone(list[0],.42),[0,h*(stems?.68:.4),0],[0,0,0],.5);
   if(stems)for(let i=0;i<7;i++){const a=i*.9;k.rod(.045,[Math.cos(a)*.15,-.1,Math.sin(a)*.15],[Math.cos(a)*r*.55,h*.66,Math.sin(a)*r*.55],0x6b5a49,5)}
   const pos=[],nor=[],rgb=[],c=new T.Color(),done=k.done;
   for(let i=0;i<n;i++){
-   const a=q()*6.283,t=flat?q()*1.3:stems?q()*1.75-.3:q()*2.7-1.15,u=Math.cos(t),R=.62+.4*Math.sqrt(q())+.1*Math.sin(a*3+t*2),s=(bare?.05:.07+.018*r)+.07*q(),x=Math.cos(a)*u,z=Math.sin(a)*u,w=Math.sin(t),X=x*r*R,Y=Math.max(.05,stems?h*.55+w*h*.42*R:h*.5+w*h*.5*R),Z=z*r*R;
+   const a=q()*6.283,t=flat?q()*1.3:stems?q()*1.75-.3:q()*2.7-1.15,u=Math.cos(t),R=.62+.4*Math.sqrt(q())+.1*Math.sin(a*3+t*2),s=((bare?.05:.07+.018*r)+.07*q())*fine,x=Math.cos(a)*u,z=Math.sin(a)*u,w=Math.sin(t),X=x*r*R,Y=Math.max(.05,stems?h*.55+w*h*.42*R:h*.5+w*h*.5*R),Z=z*r*R;
    for(let j=0;j<3;j++){pos.push(X+(q()-.5)*2*s,Y+(q()-.5)*(bare?5:2)*s,Z+(q()-.5)*2*s);nor.push(x,w*.8+.45,z)}
    c.set(list[i%list.length]).multiplyScalar((.72+.36*q())*(.62+.19*(w+1)));for(let j=0;j<3;j++)rgb.push(c.r,c.g,c.b);
   }
