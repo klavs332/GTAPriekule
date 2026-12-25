@@ -39,9 +39,10 @@ import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
+import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {soilAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
 import './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
@@ -287,10 +288,11 @@ town.trees.push(
  [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
 );
 // Place the trunks on the verge, clear of the factory wall, the school
-// bus bay and the old station forecourt under the overhanging crowns.
+// bus bay, the footways and the old station forecourt under the overhanging crowns.
 for(const [x,z,u,v] of [
  [-217.5,-315.5,-232.7,-313.6],[-402.5,89.5,-403,84.2],
- [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464]
+ [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
+ [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1]
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
@@ -306,10 +308,19 @@ for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.7
 town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
 town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
+// A crown seen from the air can have its trunk beside the paving below it.
+for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
+ const [x,z]=t;
+ for(let k=6;k<150;k++){
+  const d=k*.055,u=x+d*Math.sin(k*2.4),v=z+d*Math.cos(k*2.4),q=closest(u,v);
+  if(soilAt(u,v)!==0&&(!q.s||q.d>q.s.r.w/2+1)&&!solid.at(u,v).some(b=>inside(u,v,b.p)||b.edges.some(s=>dist2(u,v,s)<.8))){t.splice(0,2,u,v);break}
+ }
+}
 // Nothing grows through the owner's paving.
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
-town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
+ &&!yardFirm((x+u)/2,(z+v)/2,.3));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
@@ -447,13 +458,17 @@ export function addressStart(name){
    if(d<210)options.push([s,d+(s.r.name===street?0:25)+(s.r.name?0:4)]);
  }
  options.sort((a,b)=>a[1]-b[1]);
- for(const [s] of options){
+ // With a wall right behind the car the camera would look down from its roof. Such a spot only if there is no other.
+ const walled=(x,z,dir)=>[1.6,2.1,2.6,3.1,3.6,4.1,4.6,5.1,5.6].some(d=>blocked(x-Math.sin(dir)*d,z+Math.cos(dir)*d,.25,true));
+ for(const roomy of [true,false])for(const [s] of options){
    const mid=nearestT(b.x,b.z,s);
    for(const offset of [0,-4,4,-10,10]){
      const t=clamp(mid+offset*Math.sqrt(s.inv),0,1);
      const x=s.a[0]+s.dx*t,z=s.a[1]+s.dz*t;
      if(closest(x,z).s?.r!==s.r||blocked(x,z,2))continue;
-     const dir=s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
+     const back=walled(x,z,s.dir),turn=back&&!s.r.one&&!walled(x,z,s.dir+Math.PI);
+     if(roomy&&back&&!turn)continue;
+     const dir=turn?s.dir+Math.PI:s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
      const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
      if(carBlocked(u,v,dir,car.kind))continue;
      return {x,z,dir,name};
@@ -520,6 +535,7 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
+ const over=overAt(c.x,c.z);if(over>=0)return {q,r,type:over,look:over}; // painted over the roads as well
  const off=!r||q.d>(r.bed||r.w)/2+.24,bend=off?cornerAt(c.x,c.z,.24):null;
  let type=bend?+bend.roads.some(s=>looseAt(s,c.z)):off?winter&&onPond(c.x,c.z)?ICE:soilAt(c.x,c.z):+looseAt(r,c.z),look=type;
  if(type&&pavedAt(c.x,c.z))type=look=0;
