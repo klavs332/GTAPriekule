@@ -97,26 +97,37 @@ export function frontages(town,excluded){
     const X=q.x-az*setback,Z=q.z+ax*setback;
     if(b.p.some(([u,v])=>(v-Z)*ax-(u-X)*az<2.35))continue;
     const pt=(s,v=0)=>[X+s*ax-v*az,Z+s*az+v*ax];
-    const span=Math.min(11.9,Math.max(...b.p.map(([u,v])=>Math.abs((u-X)*ax+(v-Z)*az)))+2.6+rand()*2.9);
+    const sides=b.p.map(([u,v])=>(u-X)*ax+(v-Z)*az);
+    const span=Math.min(11.9,Math.max(...sides.map(Math.abs))+2.6+rand()*2.9);
     // Open gate flanked by taller posts. Shorten each wing for side drives,
     // corner lots or large old trees. Avoid isolated scraps of fence.
     // At Ganību 5 the entrance lies well west of the house itself.
-    const gate=b.i===660320488?17.6:b.i===659223427?Math.min(span-4.9,5.6):(rand()-.5)*Math.min(span,5.6);
+    const fixed=b.i===660320488?17.6:b.i===659223427?Math.min(span-4.9,5.6):null;
+    const middle=fixed??(rand()-.5)*Math.min(span,5.6);
     const gap=1.97+rand()*.45;
-    if(!free(...pt(gate),true))continue;
-    let clear=true;
-    for(let s=gate-gap;s<gate+gap;s+=.35)if(!free(...pt(s)))clear=false;
-    if(!clear)continue;
-    const wings=[];
-    for(const sign of [-1,1]){
-      const start=gate+gap*sign;
-      let end=start;
-      for(let u=start;u*sign<(b.i===660320488&&sign>0?31:span);u+=sign*.32){
-        const p=pt(u);
-        if(!free(...p)||Math.abs(H(...p)-H(...pt(end)))>.11)break;
-        end=u;
+    // Two of three people drive in past the side of the house, where there is room, see yards.js.
+    const right=Math.max(...sides)+2.35,left=Math.min(...sides)-2.35;
+    const beside=fixed!==null||b.i%3===0?[]:b.i%2?[right,left]:[left,right];
+    let gate,wings=[];
+    for(const s of [...beside,middle]){
+      gate=s;wings=[];
+      if(!free(...pt(gate),true))continue;
+      let clear=true;
+      for(let s=gate-gap;s<gate+gap;s+=.35)if(!free(...pt(s)))clear=false;
+      if(gate!==middle)for(let v=.4;v<9;v+=.8)if(!free(...pt(gate,v),true))clear=false;
+      if(!clear)continue;
+      for(const sign of [-1,1]){
+        const start=gate+gap*sign;
+        let end=start;
+        const last=b.i===660320488&&sign>0?31:Math.max(span,gate*sign+gap+3.4);
+        for(let u=start;u*sign<last;u+=sign*.32){
+          const p=pt(u);
+          if(!free(...p)||Math.abs(H(...p)-H(...pt(end)))>.11)break;
+          end=u;
+        }
+        if(Math.abs(end-start)>=2.4)wings.push([start,end]);
       }
-      if(Math.abs(end-start)>=2.4)wings.push([start,end]);
+      if(wings.length===2)break;
     }
     if(wings.length!==2)continue;
     const finish=fenceFinish(b,r.name),open=finish.fence==='open';

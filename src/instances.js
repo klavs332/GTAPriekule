@@ -1,0 +1,107 @@
+// Many small things of one kind with one draw call per material and distance. The list is filled
+// once; while driving only what is within reach is copied into the instance buffers.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {H} from './height.js';
+import {addObstacle} from './impacts.js';
+
+const CELL=48,MOVED=8; // metres between two refills
+/** Collects boxes, rods and other shapes with a colour each and joins them into one geometry. */
+export function kit(){
+ const parts=[],tint=new T.Color(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
+ const k={
+  /** `shade` darkens the foot of the part, 1 is none. */
+  add(geometry,color,[x,y,z]=[0,0,0],[a,b,c]=[0,0,0],shade=1){
+   const g=geometry.index?geometry.toNonIndexed():geometry.clone();geometry.dispose();
+   g.applyMatrix4(m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(a,b,c)),one));
+   for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal')g.deleteAttribute(n);
+   const p=g.attributes.position,rgb=new Float32Array(p.count*3);tint.set(color);g.computeBoundingBox();
+   const {min,max}=g.boundingBox;
+   for(let i=0;i<p.count;i++){const s=shade+(1-shade)*(p.getY(i)-min.y)/Math.max(.001,max.y-min.y);rgb.set([tint.r*s,tint.g*s,tint.b*s],i*3)}
+   g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);return k;
+  },
+  box:(w,h,d,color,at,turn,shade)=>k.add(new T.BoxGeometry(w,h,d),color,at,turn,shade),
+  rod(r,[a,b,c],[d,f,g],color,sides=6){
+   const from=new T.Vector3(a,b,c),to=new T.Vector3(d,f,g),dir=to.clone().sub(from),shape=new T.CylinderGeometry(r,r,dir.length(),sides);
+   shape.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize()));
+   return k.add(shape,color,from.add(to).multiplyScalar(.5).toArray());
+  },
+  done(){const g=mergeGeometries(parts);for(const p of parts)p.dispose();return g}
+ };
+ return k;
+}
+/** Every kind there is, for tools/town_test.mjs: {name,near,items,flat}. */
+export const kinds=[];
+let shared;
+/** The plain material of everything made with `kit`. */
+export const plainMaterial=()=>shared??=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+
+const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler=new T.Euler(),at=new T.Vector3(),size=new T.Vector3(),matrix=new T.Matrix4();
+/**
+ * `near` and `far` are geometries (`far` may be null: then the near one is used all the way),
+ * `lod` metres where they change, `reach` metres where the kind disappears, `shadow` metres with a sun shadow (or 0).
+ * Returns {put,update,count}. Call update(x,z) every frame.
+ */
+export function instances(scene,{name,near,far=null,material=plainMaterial(),lod=45,reach=150,shadow=0}){
+ const cells=new Map(),items=[],bent=new Set(),layers=[];
+ let X=Infinity,Z=Infinity,dirty=false,built=false;
+ /** {x,z,y?,yaw?,pitch?,roll?,scale?,sy?,color?,solid?}. `solid` is an obstacle for impacts.js without x and z, e.g.
+  * {kind:'sign',radius:.2,height:1}; or with x,z,x2,z2 for a long one. It then falls over when hit. */
+ function put({x,z,y=H(x,z),yaw=0,pitch=0,roll=0,scale=1,sy=scale,color=null,solid=null}){
+  const o={x,z,y,pose:null,color:color===null?null:new T.Color(color),q:new T.Quaternion().setFromEuler(euler.set(pitch,yaw,roll,'YXZ')),scale,sy};
+  const id=Math.floor(x/CELL)*4096+Math.floor(z/CELL);
+  if(!cells.has(id))cells.set(id,[]);cells.get(id).push(o);items.push(o);dirty=true;
+  if(solid)o.obstacle=addObstacle({x,z,...solid,pose(angle,dx,dz,shift,lift){
+   o.pose=angle||shift||lift?[angle,dx,dz,shift,lift]:null;dirty=true;
+  }});
+  return o;
+ }
+ function build(){
+  built=true;if(!items.length)return;
+  // The most that can be in reach at once, from the fullest neighbourhood.
+  const most=r=>{let n=1;const k=Math.ceil(r/CELL)+1;
+   for(const id of cells.keys()){let sum=0;const i=Math.floor(id/4096),j=id-i*4096;
+    for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++)sum+=cells.get((i+a)*4096+j+b)?.length||0;n=Math.max(n,sum)}
+   return Math.min(items.length,n)};
+  const tinted=items.some(o=>o.color);
+  const layer=(g,from,to,cast,suffix)=>{
+   const mesh=new T.InstancedMesh(g,material,most(to+MOVED));
+   mesh.name='Priekule · '+name+suffix;mesh.frustumCulled=false;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);
+   scene.add(mesh);layers.push({mesh,from,to});
+  };
+  const cuts=[...new Set([0,shadow&&Math.min(shadow,reach),far&&Math.min(lod,reach),reach].filter(v=>v===0||v))].sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++)layer(far&&cuts[i]>lod?far:near,cuts[i-1],cuts[i],cuts[i]<=shadow,i>1?' '+i:'');
+ }
+ function place(o){
+  turn.copy(o.q);at.set(o.x,o.y,o.z);
+  if(o.pose){
+   const [angle,dx,dz,shift,lift]=o.pose;
+   turn.premultiply(fall.setFromAxisAngle(axis.set(dz,0,-dx),angle));at.x+=dx*shift;at.y+=lift;at.z+=dz*shift;
+  }
+  return matrix.compose(at,turn,size.set(o.scale,o.sy,o.scale));
+ }
+ function update(x,z){
+  if(!built)build();
+  if(!layers.length||!dirty&&(X-x)**2+(Z-z)**2<MOVED**2)return;
+  X=x;Z=z;dirty=false;
+  for(const l of layers)l.n=0;
+  const k=reach+MOVED;
+  for(let i=Math.floor((x-k)/CELL);i<=Math.floor((x+k)/CELL);i++)for(let j=Math.floor((z-k)/CELL);j<=Math.floor((z+k)/CELL);j++)
+   for(const o of cells.get(i*4096+j)||[]){
+    const d=Math.hypot(o.x-x,o.z-z),l=layers.find(l=>d<l.to);
+    if(!l||l.n>=l.mesh.instanceMatrix.count)continue;
+    place(o).toArray(l.mesh.instanceMatrix.array,l.n*16);
+    if(l.mesh.instanceColor)(o.color||white).toArray(l.mesh.instanceColor.array,l.n*3);
+    l.n++;
+   }
+  for(const {mesh,n} of layers){
+   mesh.count=n;mesh.visible=n>0;if(!n)continue;
+   for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
+  }
+ }
+ kinds.push({name,near,items});
+ return {put,update,items,get count(){return items.length}};
+}
+const white=new T.Color(1,1,1);

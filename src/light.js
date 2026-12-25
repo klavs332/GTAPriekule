@@ -110,6 +110,20 @@ T.ShaderChunk.fog_vertex=T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosit
 T.ShaderChunk.fog_pars_fragment=T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
 T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG','#ifdef USE_FOG\n float vFogDepth=length(vFogSpot);');
 
+// A thin veil of summer air long before the haze closes the view: denser near the ground than among
+// the crowns and a little warmer towards the sun. It fades with the daylight, evenings stay as they are.
+if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+#ifdef RE_Direct
+ {
+  vec3 ahead=vFogSpot*mat3(viewMatrix);float away=length(ahead);
+  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':'.0021'}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
+  float glow=max(0.,dot(ahead/max(away,.001),nightState[${SUN}].xyz));
+  vec3 air=fogColor*mix(vec3(1.),vec3(1.05,1.005,.94),glow*glow*(1.-fogFactor));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-(1.-fogFactor)*(1.-veil));
+ }
+#else
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`);
 /** Shadow casters are either the moving ones or everything else. */
 class Casters extends T.Frustum{
  constructor(moving){super();this.moving=moving}

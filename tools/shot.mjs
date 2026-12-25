@@ -62,7 +62,9 @@ const server=http.createServer((req,res)=>{
   });
 });
 server.listen(0,'127.0.0.1',()=>{
-  child=spawn(chrome,['--headless=new','--no-first-run','--hide-scrollbars','--window-size=1300,820','--user-data-dir='+profile,
+  // Without a graphics card, as on Linux servers, the processor draws. See smoke_run.mjs.
+  const gpu=process.platform==='win32'?[]:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
+  child=spawn(chrome,['--headless=new',...gpu,'--no-first-run','--hide-scrollbars','--window-size=1300,820','--user-data-dir='+profile,
     `http://127.0.0.1:${server.address().port}/page${flags&&'?'+flags}`],{stdio:'ignore'});
   child.on('error',e=>finish(1,String(e)));
 });
