@@ -60,16 +60,28 @@ export const gatis={
  worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
  /** What he says to a remap of `n` per cent. */
  remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',
+ /** The same for Stage 2, 30 to 45 per cent. */
+ stage2:n=>n<=33?['Trīsdesmit ar astīti. Dators nobijās, es arī.','Nu, Stage 2, bet tāds diētiskais. Vainīga kafija.','Vairāk negāja, kaimiņš sāka zvanīt pašvaldībai.']
+  :n<=37?['Normāli! Tagad vecmāmiņas pie veikala pašas pāriet uz otru pusi.','Šitais jau rauj tā, ka brilles paliek pie iepriekšējā stabiņa.','Labs vidējais. Kā kotletes trešdienā, bet ar dūmiem.']
+  :n<=41?['Oho! Sajūgam es jau pateicu ardievas tavā vietā.','Tagad piesien bērnu krēslu, suni un pats sevi.','Šitā programma latviski saucas “Dievs, stāvi klāt”.']
+  :n<=44?['Bļāviens! Laptops smird pēc deguma, tātad izdevās!','Es uzgriezu, paskatījos un pārmetu krustu. Brauc, kamēr neesmu pārdomājis.','Ar šito līdz Liepājai desmit minūtes, atpakaļ ar evakuatoru.']
+  :['ČETRDESMIT PIECI! Zvani mammai, zvani mācītājam, zvani riepu servisam!','Četrdesmit pieci! Tādu skaitli es redzēju tikai uz sava asinsspiediena aparāta.'],
  /** Lines that fit a car with this much more power than it left the factory with. */
  dyno:gain=>gain<.045?['Nu līdz manam golfam vēl tālu.','Vēl bišķi var uzgriezt.']
   :gain<.125?['Vēl bišķi var uzgriezt.','Šitais jau iet lopā!','Nu līdz manam golfam vēl tālu.']
   :gain<.195?['Šitais jau iet lopā!','Bļāviens, iet zvērā!','Vēl bišķi var uzgriezt.']
+  :gain>=.4?['Stends grib algas pielikumu.','Es šito neesmu taisījis. Ja kāds prasa, tu mani nepazīsti.','Man rullīši kūp, tev riepas kūp, viss pēc plāna.']
   :['Bļāviens, iet zvērā!','Tev turbīna drīz aizies pa gaisu.','Kas tas par sprāgoni?','Šito es laikam pa daudz sačipoju.']
 };
 export const shops={
  turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
   sold:['Ielikts! Tagad svilpj tā, ka suņi rej līdz pat Kalētiem.'],have:['Tev jau stāv labākā, kas man bija. Otru klāt nelikšu.']},
- izputejs:{sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
+ hibrids:{sold:['Hibrīds iekšā! Kamēr viņš iegriežas, paspēj apēst bulciņu, bet tad turies.','Šitas gliemezis ir lielāks par manu galvu. Tagad brauc pie Gata.']},
+ lielsprauslas:{hello:['Astotniekam ar benzīnu? Ir man viens komplekts, lej kā ugunsdzēsēji.'],have:['Lielās jau stāv. Lielākas ir tikai Priekules ūdenstornim.'],
+  sold:['Lielās sprauslas iekšā. Bākas rādītāju labāk aizlīmē.','Šitās lej tā, ka degvielas uzpildē tev uzklās sarkano paklāju.']},
+ kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.'],
+  sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.']},
+ izputejs:{hello:['Turbīnas tev nav, bet trubu gan varu iztaisnot.'],sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],

@@ -8,17 +8,23 @@ import {LayerPlayer,renderLayers,loadSamples} from './engine-layers.js';
 
 /** True with the straight pipe bought and on the car; `klusais` means the old one is back on. */
 export const piped=t=>!!t?.izputejs&&!t.klusais;
-/** The same car with its straight pipe on, or null when its spec knows no such sound. */
-const opened=new Map();
-export function straight(spec){
- const {straight:change,...plain}=spec.sound;if(!change)return null;
- if(!opened.has(spec)){
-  const sound={...plain};
-  for(const [k,v] of Object.entries(change))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...plain[k],...v}:v;
-  opened.set(spec,{...spec,sound});
+/** The same car with parts that change its voice: `straight` (the pipe) and `kompresors`.
+ *  Null when its spec knows no such sound. The same parts give the same object. */
+const made=new Map();
+export function voiced(spec,...parts){
+ if(parts.some(p=>!spec.sound[p]))return null;
+ if(!made.has(spec))made.set(spec,{});
+ const own=made.get(spec),key=parts.join();
+ if(!own[key]){
+  const {straight,kompresors,...sound}=spec.sound;
+  for(const p of parts)for(const [k,v] of Object.entries(spec.sound[p]))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...sound[k],...v}:v;
+  // Over an open exhaust the compressor has to be louder to be heard as well as before.
+  if(sound.whine&&parts.includes('straight'))sound.whine={...sound.whine,level:sound.whine.level*sound.whine.open};
+  own[key]={...spec,sound};
  }
- return opened.get(spec);
+ return own[key];
 }
+export const straight=spec=>voiced(spec,'straight');
 
 /** Simulation time to audio time. Physics comes in bursts, sound must not. */
 export class SimClock{
@@ -40,7 +46,7 @@ function processor(core,timeline){
    this.line=timeline(core(sampleRate,options.processorOptions));this.on=true;
    this.port.onmessage=({data})=>{
     if(data.on!==undefined)this.on=data.on;
-    if(data.loud)T.level=level*data.loud; // the core reads it anew for every block
+    if(data.loud){T.level=level*data.loud;T.boosted=data.loud} // the core reads them anew for every block
     if(data.point)this.line.point(data.point);
     if(data.edges)for(const e of data.edges)this.line.edge(e);
    };
@@ -110,7 +116,7 @@ export class EngineVoice{
   old?.stop();
  }
  drop(){this.node?.disconnect();this.node?.port.postMessage({on:false});this.node=null}
- /** Turbo whistle against the stock car, 1 = as it left the factory. */
+ /** Turbo whistle and compressor whine against the stock car, 1 = as it left the factory. */
  loud(level){
   if(level===this.level)return;
   this.level=level;this.node?.port.postMessage({loud:level});if(this.player)this.player.loud=level;

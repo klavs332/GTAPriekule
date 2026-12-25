@@ -117,6 +117,12 @@ export class LayerPlayer{
   const T=spec.sound.turbo,osc=ctx.createOscillator(),tone=node(0,this.out);
   osc.connect(tone);osc.start(t);this.sources.push(osc);
   this.whistle=air(1/T.width);this.sigh=air(1.2);this.tone={hz:osc.frequency,gain:tone.gain};
+  // The belt-driven compressor: its tone and two overtones, geared to the crank.
+  const W=spec.sound.whine;
+  this.whine=W?[1,...W.over].map((level,i)=>{
+   const o=ctx.createOscillator(),gain=node(0,this.out);o.frequency.value=W.ratio*rpm/60*(i+1);o.connect(gain);o.start(t);this.sources.push(o);
+   return {level,times:W.ratio/60*(i+1),hz:o.frequency,gain:gain.gain};
+  }):[];
   this.out.gain.setTargetAtTime(1,t,.03);
  }
  edge(time,off){
@@ -131,8 +137,8 @@ export class LayerPlayer{
   };
   const [g,mix]=share(this.groups,load,'load');
   this.groups.forEach((group,i)=>{
-   const w=i===g?1-mix:i===g+1?mix:0;
-   set(group.bus,w);if(group.fill)set(group.fill,1-w);
+   const w=(i===g?1-mix:i===g+1?mix:0)*Math.max(1,load); // over 1: a tuned engine pulls harder
+   set(group.bus,w);if(group.fill)set(group.fill,Math.max(0,1-w));
    const [k,x]=share(group.list,rpm,'rpm');
    group.list.forEach((l,j)=>{set(l.rate,rpm/l.rpm);set(l.gain,(j===k?1-x:j===k+1?x:0)**this.power*l.level)});
   });
@@ -141,6 +147,7 @@ export class LayerPlayer{
   const s=c.peek(dt*RATE),T=this.spec.sound.turbo,hz=s.hz*(1+.006*(Math.random()-.5));
   set(this.whistle.hz,s.hz);set(this.whistle.gain,s.whistle*T.air/T.width*this.loud);
   set(this.tone.hz,hz,.05);set(this.tone.gain,s.whistle*T.tone*this.loud);
+  for(const w of this.whine){set(w.hz,rpm*w.times);set(w.gain,s.whine*w.level*this.loud)}
   set(this.sigh.hz,s.air);set(this.sigh.gain,s.sigh*1.6);
  }
  stop(){

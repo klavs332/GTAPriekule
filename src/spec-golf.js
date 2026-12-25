@@ -48,14 +48,15 @@ export const golf={
  // The voice, see src/engine-core.js. Levels are relative, times in ms, angles in
  // crank degrees, resonances [Hz, Q, level]. Pairs are [no load, full load].
  sound:{
-  level:.52,even:.35,idleFuel:.26,dark:7500,body:.8,drive:[1.1,2.3],rasp:.7,air:620,intake:.16,release:.22,
+  // `exhaust` is what the silencers let out, 1 = nothing in the way.
+  level:.52,exhaust:.62,even:.35,idleFuel:.24,dark:4200,body:.8,drive:[1.1,2.3],rasp:.7,air:620,intake:.16,release:.22,
   // Pressure pulse of one cylinder and how unequal the cylinders are.
   pulse:{fall:[42,66],rise:[12,7],pump:.34},
   uneven:{force:[1,.86,.95,.80],time:[0,.012,-.004,.008],cycle:.10},
   // Turbo-back pipe in m, speed of sound in the hot gas, reflections, steepening in ms.
   pipe:{length:3.7,speed:520,closed:.42,open:.55,dull:900,turbo:1900,lowcut:190,steepen:.6},
   formants:[[190,1.6,.4],[430,2,.9],[980,2.2,1.3],[1750,2.6,1],[2700,3,.6]],
-  clatter:{level:2.9,tail:.3,light:.8,mask:.5,mech:.6,pilot:.35,gap:7,ring:1.9,edge:.12,idle:1.2,
+  clatter:{level:2.9,tail:.3,light:.8,mask:.5,mech:.9,pilot:.35,gap:7,ring:1.9,edge:.12,idle:1.2,
    modes:[[620,7,.5],[1080,11,1],[1460,13,1],[1880,15,.85],[2650,16,.5],[3500,16,.33],[4900,14,.2]]},
   turbo:{full:1.25,hz:[900,3300],level:.075,air:.5,tone:.13,width:.07},
   // Recordings instead of the synthesis: see src/engine-layers.js.
@@ -63,12 +64,12 @@ export const golf={
   // What changes with the straight pipe: no catalyst, no silencers. The pulses reach
   // the open end with their edges on, the pipe rings longer and the turbine is heard.
   straight:{
-   level:.55,even:.22,idleFuel:.28,dark:9500,body:.55,drive:[.95,2.0],rasp:1.1,release:.34,
+   level:.42,exhaust:1,even:.22,idleFuel:.28,dark:9500,body:.75,drive:[.95,2.0],rasp:1.1,release:.34,
    pulse:{fall:[34,56],rise:[7,4],pump:.34},
    uneven:{force:[1,.80,.93,.72],cycle:.13},
-   pipe:{closed:.50,open:.74,dull:2600,turbo:4200,lowcut:240,steepen:1.05},
-   formants:[[130,1.4,.35],[290,1.8,.8],[600,2.2,1.7],[1150,2.0,2.4],[2200,2.0,2.2]],
-   clatter:{level:2.7},
+   pipe:{closed:.50,open:.74,dull:2600,turbo:4200,lowcut:110,steepen:1.05},
+   formants:[[95,1.3,.9],[170,1.5,.9],[290,1.8,1.2],[600,2.2,1.7],[1150,2.0,2.4],[2200,2.0,2.2]],
+   clatter:{level:3.6,mech:1.1},
    turbo:{level:.13}
   }
  }

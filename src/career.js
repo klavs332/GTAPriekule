@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice} from './places.js';
 import {specs} from './specs.js';
-import {parts,remap,stock,tanks,tuned,burn,fits} from './tuning.js';
+import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='t5'; // the car everyone starts with
@@ -76,17 +76,23 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  for(const id in tanks){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:id===parts.izputejs.only&&o.izputejs===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run)};
+   izputejs:o.izputejs===true,kompresors:id===parts.kompresors.only&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:id===parts.pilnpiedzina.only&&o.pilnpiedzina===true,
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
+  // A Stage 2 counts only with its parts, and there is never a Stage 1 beside it.
+  const t=s.cars[id];if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
  }
+ // The red coupe has no tank and no wear, only its exhaust.
+ s.classic={izputejs:old.classic?.izputejs===true,klusais:old.classic?.klusais===true};
  /** The boss's own car comes with everything he had put into it. */
- const deliver=e=>{const t=s.cars[e.wins];if(t&&e.tuned)for(const k in e.tuned)t[k]=k==='ecu'?Math.max(t.ecu,e.tuned.ecu):e.tuned[k]};
+ const deliver=e=>{const t=s.cars[e.wins];if(t&&e.tuned)for(const k in e.tuned)t[k]=k==='ecu'?t.stage2?0:Math.max(t.ecu,e.tuned.ecu):e.tuned[k]};
  if(earlier)ladder.slice(0,s.beaten).forEach(deliver);
  let since=0,changed=false;
  const c={state:s,
   store(){since=0;changed=false;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
+  /** What is fitted to this car, the red coupe included. */
+  fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
   /** May this car be driven? */
   has:kind=>garageOf(s.beaten).includes(kind),
@@ -138,13 +144,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=s.cars[kind],{price}=parts[part];
-   if(!fits(kind,part))return 'none';if(!t||t[part])return 'have';if(s.money<price)return 'money';
+   const t=c.fitted(kind),{price}=parts[part];
+   if(!fits(kind,part))return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
   },
   /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */
   swapPipe(kind){
-   const t=s.cars[kind];if(!t?.izputejs)return false;
+   const t=c.fitted(kind);if(!t?.izputejs)return false;
    t.klusais=!t.klusais;c.store();return !t.klusais;
   },
   /**
@@ -161,9 +167,22 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
     return {result:'busy',say:pick(gatis.busy,random)};
    }
    const luck=clamp(random()*.7+s.mood*.36+t.shape/100*.1-.1,0,1);
-   const n=remap.low+Math.min(remap.high-remap.low,Math.floor(luck*(remap.high-remap.low+1))),before=t.ecu;
-   s.money-=remap.price;t.ecu=n;s.refused=false;s.mood=random();c.store();
+   const n=remap.low+Math.min(remap.high-remap.low,Math.floor(luck*(remap.high-remap.low+1))),before=program(t);
+   s.money-=remap.price;t.ecu=n;t.stage2=0;s.refused=false;s.mood=random();c.store();
    return {result:'ok',n,before,say:gatis.remap(n)};
+  },
+  /**
+   * Stage 2, for a car with both big parts. Every figure from 30 to 45 per cent is as likely as
+   * any other, whatever the mood or the last result. It replaces the program that was there.
+   */
+  stage2(kind){
+   const t=s.cars[kind];
+   if(!t||missing(kind,t).length)return {result:'none'};
+   if(s.busy>0)return {result:'busy',say:pick(gatis.still,random)};
+   if(s.money<stage2.price)return {result:'money'};
+   const n=Math.min(stage2.high,stage2.low+Math.floor(random()*(stage2.high-stage2.low+1))),before=program(t);
+   s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
+   return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
   },
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,
@@ -205,8 +224,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  function gift(e){
   for(const kind of [e.wins,...c.cars.filter(k=>k!==e.wins)]){
    const t=s.cars[kind];if(!t)continue;
-   for(const part of ['sprauslas','turbo'])if(fits(kind,part)&&!t[part])return {kind,part};
-   if(t.ecu<GIFT)return {kind,part:'ecu',n:GIFT};
+   for(const part of ['sprauslas','turbo'])if(fits(kind,part)&&!covered(t,part))return {kind,part};
+   if(program(t)<GIFT)return {kind,part:'ecu',n:GIFT};
   }
   return null;
  }
