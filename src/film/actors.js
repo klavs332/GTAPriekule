@@ -102,7 +102,8 @@ function materials(pic,info){
   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));'));
  };
  return {
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,bumpMap:pic.detail,bumpScale:4.5,roughnessMap:pic.detail,roughness:1,specularIntensity:.75,envMapIntensity:.9}),'skin',neckShade(info.headAt)),
+  // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
@@ -119,7 +120,7 @@ function glint(strength){
  return own(new T.MeshPhysicalMaterial({color:0,roughness:.04,specularIntensity:strength,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,envMapIntensity:strength}),'glint'+strength,s=>{
   // a small bright sky in the wet, so that eyes live in the shade too
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec3 sky=reflect(-normalize(vViewPosition),normal),up=normalize(vec3(-.30,.44,.85));
-  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.976,.988,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.25);
+  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.968,.996,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.52);
   #include <opaque_fragment>`);
  });
 }
@@ -128,7 +129,7 @@ function pictureOf(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpa
 function irisPicture([r,g,b]){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),rgb=(k,a=1)=>`rgba(${[r,g,b].map(v=>Math.round(clamp(v*k)*255))},${a})`;
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- x.fillStyle='#c9beb5';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
+ x.fillStyle='#ded4ca';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
  for(let i=0;i<70;i++){let a=rnd()*512,y=256;x.strokeStyle=`rgba(190,70,60,${.05+rnd()*.13})`;x.lineWidth=.5+rnd();x.beginPath();x.moveTo(a,y);while(y>125+rnd()*70){y-=9;a+=(rnd()-.5)*12;x.lineTo(a,y)}x.stroke()}
  const pink=x.createLinearGradient(0,256,0,110);pink.addColorStop(0,'rgba(214,130,115,.75)');pink.addColorStop(.5,'rgba(224,165,150,.22)');pink.addColorStop(1,'rgba(230,220,215,0)');x.fillStyle=pink;x.fillRect(0,100,512,156);
  const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(1.12));h.addColorStop(.8,rgb(.85));h.addColorStop(.93,rgb(.38));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
@@ -139,7 +140,7 @@ function irisPicture([r,g,b]){
 function eyeball(r,map,shade){
  const lathe=(rows,seg=40)=>{const p=[],uv=[],ix=[];rows.forEach(([a,z,v])=>{for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2;p.push(Math.cos(t)*a*r,Math.sin(t)*a*r,z*r);uv.push(i/seg,v)}});
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;ix.push(a,b,a+1,b,b+1,a+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
- const lim=.49,ball=[[.0001,.845,1],[.17,.842,1-34/256],[.2,.842,1-40/256],[.42,.852,1-86/256],[lim,Math.sqrt(1-lim*lim),1-100/256]],wet=[];
+ const lim=.43,ball=[[.0001,.875,1],[.145,.875,1-34/256],[.176,.875,1-40/256],[.37,.885,1-86/256],[lim,Math.sqrt(1-lim*lim),1-100/256]],wet=[];
  for(let i=1;i<=14;i++){const t=Math.asin(lim)+(2.1-Math.asin(lim))*i/14;ball.push([Math.sin(t),Math.cos(t),1-(100+156*i/14)/256])}
  for(let i=0;i<=20;i++){const t=i/20*1.5,a=Math.sin(t);wet.push([Math.max(1e-4,a)*1.004,Math.cos(t)*1.004+.085*Math.pow(clamp(1-(a/.56)**2),1.35),0])}
  const eye=new T.Group(),lid={value:new T.Vector2()};
@@ -194,9 +195,13 @@ export async function castActor(id){
  }
  function face(weights={}){for(const n of FACE)now[n]=clamp(+weights[n]||0);paint()}
  /** Eye direction in radians: + is the actor's left and up. */
- function look(x=0,y=0){
+ function look(x=0,y=0,distance=2.7){
   x=clamp(x,-.7,.7);y=clamp(y,-.5,.45);gaze=y;
-  eyes.forEach((e,i)=>{e.rotation.set(-y,x+(i?.012:-.012),0);e.userData.turn.value.set(x,y)});paint();
+  // Each pupil aims at the same spot. At the window the driver is only half a metre away.
+  eyes.forEach(e=>{
+   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
+   e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);
+  });paint();
  }
  const turn=new T.Quaternion(),angle=new T.Euler();
  /** Bends joints away from the rest pose: {LeftForeArm:[bend,twist,side]}. A name from POSES also works; `fresh` first returns to rest. */
