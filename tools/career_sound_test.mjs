@@ -107,7 +107,7 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
  s.tune({kompresors:true,izputejs:true},.38);step('cls500');assert.deepEqual(on(),['cls500+k']);
  step('golf');assert.deepEqual(on(),['golf+'],'no compressor on a diesel');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
- // Loops: three tones geared to the crank.
+ // Loops: its tones geared to the crank.
  const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,6000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1}))),spec=voiced(v8,'kompresors'),W=spec.sound.whine;
  const play=(rpm,load)=>{const p=new LayerPlayer(ctx,new Node(ctx,'Gain'),spec,{layers});for(let i=0;i<40;i++)p.update(1+i*.05,rpm,load,.55*load);return p.whine.map(w=>[w.hz.goal,w.gain.goal])};
  const low=play(2000,1),high=play(5000,1),lift=play(5000,0);

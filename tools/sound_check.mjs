@@ -162,6 +162,10 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const steps=[1500,2500,3500,4500,5500].map(rpm=>({rpm,...tone(rpm,1)})),pedal=[0,.3,.6,1].map(l=>tone(4000,l).level);
   check(steps.every((q,i)=>Math.abs(q.hz/(W.ratio*q.rpm/60)-1)<.01&&(!i||q.level>steps[i-1].level+.5)),`${name}: whine ${steps.map(q=>q.hz.toFixed(0)).join(', ')} Hz, ${(steps.at(-1).level-steps[0].level).toFixed(1)} dB louder from 1500 to 5500 rpm`);
   check(pedal.every((v,i)=>!i||v>pedal[i-1]+1)&&pedal[3]-pedal[0]>15,`${name}: ${(pedal[3]-pedal[0]).toFixed(1)} dB louder with the throttle open`);
+  { // A growl, not a whistle: at the red line the tone itself is near 1 kHz and little is above 1.5 kHz.
+   const s=spectrum(run({...k,sound:{...k.sound,level:0}},1.5,{rpm:cutV,load:1,boost})),high=10*Math.log10(band(s,1500,12000)/band(s,100,12000));
+   check(W.ratio*cutV/60<1250&&high<-8,`${name}: ${(W.ratio*cutV/60).toFixed(0)} Hz at ${cutV} rpm, ${high.toFixed(1)} dB of the whine above 1.5 kHz`);
+  }
   for(const rpm of [2500,5500]){
    const [a,b]=[base,k].map(x=>run(x,2,{rpm,load:1,boost:x===k?boost:0})),f=W.ratio*rpm/60,s=spectrum(b),own=band(s,f*.985,f*1.015),near=band(s,f*.8,f*1.25)-own;
    check(Math.abs(low(spectrum(b))-low(spectrum(a)))<.5&&10*Math.log10(own/near)>(rpm>3000?5:0),`${name} at ${rpm}: bass ${(low(spectrum(b))-low(spectrum(a))).toFixed(2)} dB apart, whine ${(10*Math.log10(own/near)).toFixed(1)} dB over what is around it`);

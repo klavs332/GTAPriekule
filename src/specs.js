@@ -66,10 +66,13 @@ const cls500={
    pipe:{closed:.5,open:.72,dull:1100,turbo:2200,lowcut:36,steepen:.8},
    formants:[[56,1.2,1.8],[98,1.4,2.1],[165,1.5,1.7],[310,1.7,1.2],[620,1.9,.9],[1150,2.2,.4]]
   },
-  // The belt-driven screw compressor. `ratio` is its tone per turn of the crank, `over` the
-  // two overtones, `light` what is left of it off the throttle,
+  // The belt-driven screw compressor. Its rotor makes about 23000 rpm at 6500 of the engine
+  // (3.54:1) and has `lobes` lobes, so `ratio`, its tone per turn of the crank, is 3 x 3.54.
+  // `tones` are [times that tone, level]: the lobes, two overtones, and one rotor turn below
+  // and above, from a rotor that is never perfectly true. They make it a growl, not a flute.
+  // `light` is what is left of it off the throttle,
   // `open` how much louder it is next to the straight pipe, `top` where it is loudest.
-  kompresors:{whine:{ratio:19.6,over:[.42,.16],level:.085,open:1.75,light:.04,top:5600,rise:1.05}}
+  kompresors:{whine:{ratio:10.6,lobes:3,tones:[[1,1],[2,.28],[3,.08],[2/3,.12],[4/3,.1]],level:.085,open:2,light:.04,top:5600,rise:.9}}
  },
  // The factory kit: boost in bar, seconds to reach it, share of torque without it,
  // seconds it holds pressure through a gearchange, and its weight over the front axle.
