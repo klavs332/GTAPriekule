@@ -94,6 +94,7 @@ export function tourMode(host){
   enter(){if(!t||!shown||tabbed&&document.activeElement?.matches('button'))return false;next();return true},
   step(at){
    const dt=clamp((at-last)/1000,0,.1),now=host.now();last=at;
+   $('tour').classList.toggle('mute',!!(sound.muted||sound.failed)); // style.css writes her words only then
    if(unsaid&&(sound.ctx||sound.muted||sound.failed))speak();
    if(tip)tipStep(dt,now);
    else if(t){

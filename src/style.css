@@ -761,12 +761,16 @@ body.filming #hud,body.filming #touch{display:none}
  #spot .head{grid-column:1/-1}#spotTitle{margin-top:32px}#spotPicture{max-height:calc(93vh - 212px)}
 }
 /* Marta, the guide: her card stands over the road and beside the open panel, never on what she speaks of. */
-#tour{--wide:320px;position:fixed;z-index:6;left:calc(env(safe-area-inset-left,0px) + var(--pad));bottom:calc(env(safe-area-inset-bottom,0px) + var(--pad) + clamp(155px,15vw,260px) + 24px);width:var(--wide);display:grid;grid-template:"who" "text" "keys" "do" / minmax(0,1fr);gap:8px;padding:13px 16px 14px;border-radius:14px;background:#0b1b26ee;box-shadow:0 6px 30px #0005,inset 0 0 0 1px #ffbf5655;pointer-events:none}
+#tour{--wide:320px;position:fixed;z-index:6;left:calc(env(safe-area-inset-left,0px) + var(--pad));bottom:calc(env(safe-area-inset-bottom,0px) + var(--pad) + clamp(155px,15vw,260px) + 24px);width:var(--wide);display:grid;--said: ;grid-template:"who" var(--said) "keys" "do" / minmax(0,1fr);gap:8px;padding:13px 16px 14px;border-radius:14px;background:#0b1b26ee;box-shadow:0 6px 30px #0005,inset 0 0 0 1px #ffbf5655;pointer-events:none}
 .tourWho{grid-area:who;display:flex;align-items:baseline;gap:9px}
 .tourWho b{font:600 17px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 .tourWho small{font-size:13px;color:#b7c5cc;font-variant-numeric:tabular-nums}
 .tourWho strong{margin-left:auto;font:600 17px Bahnschrift,"Segoe UI",sans-serif;color:#24dcc9;font-variant-numeric:tabular-nums}
 #tourText{grid-area:text;margin:0;font-size:16px;line-height:1.38}
+/* She is heard, so her words are not written. Only a screen reader has them, and whoever plays without sound (.mute) sees them. */
+#tour:not(.mute) #tourText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tour.mute{--said:"text"}
+body[data-tour=van] #tour:not(.mute){display:none} /* nothing to press: an empty card */
 #tourKeys{grid-area:keys;display:flex;flex-wrap:wrap;gap:5px 14px;font-size:14px;color:#d4dde2}
 #tourKeys kbd{margin:0 0 0 3px;color:#fff}
 #tourKeys:not(:has(.onkey)),body.pad #tourKeys:not(:has(.onpad)){display:none}
@@ -799,9 +803,9 @@ body:is([data-tour=drive],[data-tour=race],[data-tour=van]):has(#hud.clean) #tou
 body{--beside:320px}
 @media(max-height:590px) and (orientation:landscape),(min-width:661px) and (max-width:850px){
  body{--beside:290px}
- #tour{--wide:290px;top:calc(env(safe-area-inset-top,0px) + 92px);bottom:auto;grid-template:"who do" "text text" "keys keys" / minmax(0,1fr) auto;gap:4px 6px;padding:7px 10px 8px 12px}
+ #tour{--wide:290px;top:calc(env(safe-area-inset-top,0px) + 92px);bottom:auto;grid-template:"who do" var(--said) "keys keys" / minmax(0,1fr) auto;gap:4px 6px;padding:7px 10px 8px 12px}
  .tourWho{align-self:center;gap:7px}.tourWho b{font-size:15px}.tourWho small{font-size:11px}.tourWho strong{font-size:14px}
- #tourText{font-size:13px;line-height:17px}#tourKeys{font-size:12px;gap:2px 10px}#tourKeys kbd{padding:0 5px;line-height:18px}
+ #tour.mute{--said:"text text"}#tourText{font-size:13px;line-height:17px}#tourKeys{font-size:12px;gap:2px 10px}#tourKeys kbd{padding:0 5px;line-height:18px}
  .tourDo{gap:7px}.tourDo button{min-height:28px;padding:0 9px;font-size:12px}#tourNext kbd{display:none}
  body:is([data-tour=race],[data-tour=van]) #tour{top:calc(env(safe-area-inset-top,0px) + 62px)}
  body:is([data-tour=race],[data-tour=van]) #chat{display:none}
@@ -813,8 +817,8 @@ body{--beside:320px}
  body[data-tour=map] #plan{min-height:0;margin:0;height:calc(93vh - 100px)}
 }
 @media(max-width:660px) and (orientation:portrait){
- #tour{width:auto;right:calc(env(safe-area-inset-right,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;grid-template:"who do" "text text" "keys keys" / minmax(0,1fr) auto;gap:6px;padding:9px 12px 11px 14px}
- .tourWho{align-self:center}#tourText{font-size:15px}.tourDo button{min-height:34px;padding:0 12px;font-size:13px}#tourNext kbd{display:none}
+ #tour{width:auto;right:calc(env(safe-area-inset-right,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;grid-template:"who do" var(--said) "keys keys" / minmax(0,1fr) auto;gap:6px;padding:9px 12px 11px 14px}
+ #tour.mute{--said:"text text"}.tourWho{align-self:center}#tourText{font-size:15px}.tourDo button{min-height:34px;padding:0 12px;font-size:13px}#tourNext kbd{display:none}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
  body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}
