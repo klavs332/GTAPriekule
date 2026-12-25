@@ -198,11 +198,11 @@ nav:has(#volumeBox:not([hidden])){z-index:5}
 .settingsGrid button{min-height:54px;font-size:15px}
 .settingsGrid b{font-size:14px;color:var(--gold);margin-left:auto}
 #goInstall,#settingsHowto{grid-column:1/-1}
-#levelSetting,#graphicsSetting{margin-bottom:16px;font-size:15px}
-#levels,#graphics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
-#levels button,#graphics button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:12px;font-weight:600}
-#levels [aria-pressed=true],#graphics [aria-pressed=true]{color:#fff;background:#d81f35;border-color:#ff6570}
-#levels .aim,#graphics .aim{box-shadow:0 0 0 7px #ffffff30}
+#levelSetting,#graphicsSetting,#steerSetting{margin-bottom:16px;font-size:15px}
+#levels,#graphics,#steers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+#levels button,#graphics button,#steers button{min-height:48px;justify-content:center;text-align:center;border:1px solid #ffffff26;border-radius:12px;font-weight:600}
+#levels [aria-pressed=true],#graphics [aria-pressed=true],#steers [aria-pressed=true]{color:#fff;background:#d81f35;border-color:#ff6570}
+#levels .aim,#graphics .aim,#steers .aim{box-shadow:0 0 0 7px #ffffff30}
 #levelSay{margin:9px 0 0;font-size:14px;line-height:1.45;min-height:2.9em;color:#d4dde2}
 #saves p{font-size:14px;line-height:1.5;color:#d4dde2;margin:0 0 14px}
 #saveFromRow{display:grid;gap:6px;font-size:13px;color:#c3d3db;margin-bottom:14px}
@@ -263,6 +263,19 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #installNow{width:100%;min-height:52px;margin-top:16px;font-weight:600;font-size:17px}
 #install .actions{margin-top:16px}
 #install small{display:block;margin-top:12px;color:#c3d3db}
+/* How to steer on a phone: three cards before the first drive. */
+#steerPick{width:min(94vw,900px)}#steerHold{width:min(92vw,440px)}
+:is(#steerPick,#steerHold) h1{text-align:center;margin:0}:is(#steerPick,#steerHold) p{text-align:center;margin:6px 0 14px;line-height:1.45;color:#d4dde2}#steerPick .lost{color:var(--gold)}
+#steerCards{display:grid;gap:10px}#steerCards button{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:14px;align-items:center;padding:12px;border-radius:14px;text-align:left;border:1px solid #ffffff26}
+#steerCards [aria-pressed=true]{border-color:var(--gold)}#steerCards svg{width:100%;height:auto;stroke-width:0;overflow:visible}#steerCards b{display:block;font:600 19px/1.15 Bahnschrift,"Segoe UI",sans-serif}
+#steerCards i{display:block;font-style:normal;font-size:15px;margin:4px 0}#steerCards small{display:block;font-size:13px;line-height:1.35;color:#c3cfd6}#steerCards .silent{opacity:.55}
+@media(min-width:620px){#steerCards{grid-template-columns:repeat(3,minmax(0,1fr))}#steerCards button{grid-template-columns:minmax(0,1fr);align-content:start;text-align:center;gap:10px}#steerCards svg{max-width:min(210px,58vh);margin:auto}}
+.tap rect{fill:#10202a;stroke:#fff;stroke-width:1.75;animation:tap 2.8s step-end infinite alternate}.tap path{fill:none;stroke:#fff;stroke-width:2.6}.other rect{animation-direction:alternate-reverse}
+.sway{--by:38deg;transform-box:view-box;transform-origin:42px 56px;animation:sway 2.8s ease-in-out infinite alternate}.whole{--by:13deg;transform-origin:80px 46px}
+@keyframes sway{0%,12%{transform:rotate(calc(-1*var(--by)))}88%,100%{transform:rotate(var(--by))}}
+@keyframes tap{0%{fill:#ca8b21}50%,100%{fill:#10202a}}
+@media(prefers-reduced-motion:reduce){.tap rect,.sway{animation:none}.sway{transform:rotate(var(--by))}.other rect{fill:#ca8b21}}
+#steerHold h1{font-size:24px}#steerHold svg{width:min(240px,56vw,36vh);height:auto;overflow:visible;margin:12px auto;display:block}#holdPhone{transform-box:view-box;transform-origin:80px 46px}#steerHold .actions{justify-content:center}
 #named,#leaders{width:min(92vw,440px)}
 :is(#named,#leaders) p{margin:0 0 12px;line-height:1.5;color:#d4dde2}
 #nameForm{display:flex;gap:8px;margin:0}
@@ -526,7 +539,8 @@ kbd:empty{display:none}
 #destinations button:hover{background:#ffffff12}
 #destinations span{display:inline-grid;place-items:center;color:var(--ink);background:var(--gold);width:23px;height:23px;border-radius:50%;font-size:12px}
 footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
-#touch{display:none}
+#touch,#rim,#steerLevel{display:none}
+body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;stroke:none}
 #compare{width:96vw;max-width:1800px}
 #compare .head{margin-bottom:10px}
 #compare h1{font-size:26px}
@@ -595,6 +609,11 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #touch{position:absolute;inset:auto 12px 18px;display:flex;gap:8px}
  #touch button{width:clamp(58px,10vw,90px);height:64px;background:#10202ac9;border:1px solid #fff4;font-size:34px;touch-action:none}
  #touch button.on{background:#ca8b21}#touch span{flex:1}
+ body[data-steer=svere] #touch [data-key=brake]{order:-1}
+ body[data-steer=svere] #steerLevel{display:block;order:-1;width:auto;padding:0 12px;font-size:15px}
+ body[data-steer=sture] #touch{align-items:flex-end}
+ body[data-steer=sture] #rim{display:block;flex:none;width:var(--rim);height:var(--rim);pointer-events:auto;touch-action:none;border-radius:50%;opacity:.93;cursor:grab}
+ body:is([data-steer=sture],[data-steer=svere]) #touch :is([data-key=left],[data-key=right]){display:none}
  #controls{display:none}#meter,#radar{bottom:94px}
  #radar{width:min(28vw,24vh)}#meter{width:min(30vw,28vh)}
  #speed{font-size:min(10vw,9vh)}
@@ -819,4 +838,14 @@ body{--beside:320px}
 @media(min-height:1250px) and (min-width:2000px) and (pointer:fine){
  #hud>*,#tour,.card:not(#map,#compare,#spot){zoom:1.2}
  .card:not(#map,#compare,#spot){max-height:calc(93dvh/1.2)}
+}
+/* The drawn wheel stands where the small map was: lying down the map moves beside it, upright above it. */
+@media(pointer:coarse){
+ body[data-steer=sture]:not(.pad) #radar{left:calc(var(--pad) + var(--rim) + 12px);bottom:20px}
+ body[data-steer=sture]:not(.pad) #shifts{bottom:126px}
+}
+@media(pointer:coarse) and (max-width:660px){
+ body[data-steer=sture] #touch{gap:6px}body[data-steer=sture] #touch button{width:50px}
+ body[data-steer=sture]:not(.pad) #radar{left:var(--pad);bottom:calc(var(--rim) + 32px)}
+ body[data-steer=sture]:not(.pad) #shifts{bottom:calc(var(--rim) + 28vw + 48px)}
 }
