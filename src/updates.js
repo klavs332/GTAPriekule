@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.137',date:'26.12.2026.',title:'BMW E91 320d skan kā četrcilindru 2.0d, liesmas un vēl 2 jaunumi',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d tagad skan kā īsts divlitru dīzelis ar četriem cilindriem, nevis kā trīslitru sešinieks',
+   'Tukšgaitā dzirdama dīzeļa tikšķēšana, un arī ar taisno izpūtēju tam ir sava balss'],
+  ['Priekules vidusskola',
+   'Skolai tagad ir trīs stāvi, kā dzīvē: zems pirmais stāvs un divi pilni stāvi virs tā'],
+  ['Liesmas no izpūtēja',
+   'Daudz detalizētākas: zila sakne, gaišs kodols, oranžas mēles un dzirksteles',
+   'Uguns nāk tieši no caurules gala un iet līdzi, kad auto sasveras',
+   'Liesma izgaismo ceļu aiz auto'],
+  ['Jauni asfalta laukumi',
+   'Peldu ielā 3 zāles vietā ir asfalta laukums',
+   'Baznīcas ielas galā pie fermas viss laukums ir asfaltā',
+   'Aizputes ielas 13 pagalmā grants vietā ir asfalts']
+ ],numbers:[['Cilindri, ko dzird','6','4']],
+ tip:'iesēdies BMW E91 un salīdzini to ar BMW E46. Gatim uzčipo benzīna auto, izvēlies liesmas un pie sarkanās zonas atlaid gāzi.'},
  {version:'1.136',date:'25.12.2026.',title:'Izkrišana: trīs apļi apkārt depo, katrā izkrīt pēdējais',changes:[
   ['Izkrišana - Apkārt depo',
    'Jauns sacīkšu veids: 4 braucēji un 3 apļi, katrā aplī izkrīt pēdējais',

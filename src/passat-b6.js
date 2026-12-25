@@ -54,13 +54,13 @@ function flaked(g,more){
  * disc is dished towards the hub, with a ring of oval holes on the shoulder. Radius and depth in metres.
  */
 function steelWheel(low){
- const n=low?30:80,holes=10,out={steel:[],dark:[],bolt:[]};
+ const n=low?30:60,holes=10,out={steel:[],dark:[],bolt:[]};
  const lathe=(profile,seg=n)=>new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,-d)),seg).rotateZ(pi/2);
  const fine=(list,k)=>list.flatMap((a,i)=>i?Array.from({length:k},(_,j)=>a.map((v,q)=>list[i-1][q]+(v-list[i-1][q])*(j+1)/k)):[a]);
- const step=low?1:3;
+ const step=low?1:2;
  out.steel.push(lathe(fine([[.2005,-.085],[.196,-.05],[.186,-.02],[.186,.028],[.196,.055],[.2005,.070],[.2035,.082],[.2115,.087],[.2175,.089],[.2185,.093],[.2165,.0965],[.211,.0945]].reverse(),step)));
  const dish=[[.188,.026],[.178,.034],[.166,.045],[.152,.0515],[.136,.052],[.118,.047],[.100,.037],[.088,.030],[.074,.028],[.052,.0285],[.040,.032],[.0345,.038],[.033,.046],[.030,.047]];
- const face=new T.LatheGeometry(fine([...dish].reverse(),low?1:4).map(([r,d])=>new T.Vector2(r,d)),low?40:160),p=face.attributes.position,deep=(r)=>{for(let i=1;i<dish.length;i++)if(r>=dish[i][0]){const [a,b]=[dish[i-1],dish[i]];return b[1]+(a[1]-b[1])*(r-b[0])/(a[0]-b[0])}return .047};
+ const face=new T.LatheGeometry(fine([...dish].reverse(),low?1:2).map(([r,d])=>new T.Vector2(r,d)),low?40:100),p=face.attributes.position,deep=(r)=>{for(let i=1;i<dish.length;i++)if(r>=dish[i][0]){const [a,b]=[dish[i-1],dish[i]];return b[1]+(a[1]-b[1])*(r-b[0])/(a[0]-b[0])}return .047};
  // Lathe turns about y: outward is +y here, +x after the turn below.
  face.rotateZ(-pi/2);
  // Embossed ribs between the holes stiffen the disc.
@@ -73,7 +73,7 @@ function steelWheel(low){
   const a=2*pi*(i+.5)/holes,r=.146,oval=g=>g.scale(1,.78,1.12).rotateY(pi/2).rotateZ(0);
   const put=(g,d)=>g.rotateX(a).translate(deep(r)+d,0,0).translate(0,r*Math.cos(a),r*Math.sin(a));
   out.dark.push(put(oval(new T.CircleGeometry(.0165,low?8:20)),.0022));
-  if(!low)out.steel.push(put(oval(new T.TorusGeometry(.0175,.0024,6,20)),.0016));
+  if(!low)out.steel.push(put(oval(new T.TorusGeometry(.0175,.0024,5,14)),.0016));
  }
  for(let i=0;i<5;i++){
   const a=2*pi*i/5;out.bolt.push(new T.CylinderGeometry(.0085,.0095,.015,6).rotateZ(-pi/2).translate(.036,.056*Math.cos(a),.056*Math.sin(a)));
