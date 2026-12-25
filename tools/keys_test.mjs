@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import {actions,free,keyBinds,label} from '../src/key-binds.js';
 import {inMenus,padActions,padFree,padShare} from '../src/pad-binds.js';
 import {buttons,gamepad,labels} from '../src/gamepad.js';
+import {typed,WORD} from '../src/cheat.js';
 const file=name=>fs.readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const fresh=saved=>{const b=keyBinds({saved,save:t=>b.text=t});return b};
 /** Every key does one thing and every thing is found by its key. */
@@ -80,4 +81,13 @@ test('Every action of the gamepad is used in the game and every one named on the
  for(const {id} of padActions)assert.ok(['gas','brake','hand'].includes(id)||game.includes("does('"+id+"')")||game.includes("padBinds.keys('"+id+"')"),id);
  for(const [,id,text] of html.matchAll(/data-button="([^"]*)"[^>]*>([^<]*)</g)){assert.ok(ids.has(id),id);assert.equal(text,labels()[padActions.find(a=>a.id===id).keys[0]])}
  for(const [,list,text] of html.matchAll(/data-pad="([^"]*)"[^>]*>([^<]*)</g))assert.equal(text,list.split(' ').map(n=>labels()[n]).join(' / '));
+});
+test('The cheat word is heard only whole and in time, and only its later letters are taken from the game',()=>{
+ const type=(word,gap=100,c=typed(),t=5000)=>[...word].map((l,i)=>c.key('Key'+l,t+i*gap));
+ assert.deepEqual(type(WORD),['first','next','next','next','next','next','done']);
+ assert.ok(!type(WORD,1600).includes('done')&&!type('HESOYEM').includes('done'));
+ assert.equal(type('HH'+WORD.slice(1)).at(-1),'done','a slip on the first letter');
+ assert.ok(type('ESOYAMWASD').every(x=>x===''),'the keys work as ever');
+ const c=typed();assert.equal(type(WORD,100,c).at(-1),'done');assert.equal(type(WORD,100,c,9000).at(-1),'done','as often as he likes');
+ const d=typed();type('HES',100,d);assert.equal(d.key('ShiftLeft',5300),'');assert.equal(d.key('KeyO',5400),'next');
 });

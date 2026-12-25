@@ -5,6 +5,24 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.144',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.143',date:'26.12.2026.',title:'HESOYAM: kods, kas dod 15 000 €',changes:[
+  ['Slepenais kods HESOYAM',
+   'Uzraksti spēles laikā HESOYAM, un makā uzreiz ir +15 000 €',
+   'Strādā braucot, izvēlnēs un darbnīcā, cik reižu gribi']
+ ],tip:'raksti uz tastatūras bez garām pauzēm starp burtiem.'},
+ {version:'1.142',date:'26.12.2026.',title:'Izkrišana, un VW Passat B6 universālis, kas vienmēr sarūsē no jauna',changes:[
+  ['Izkrišanas brīdinājums',
+   'Sarkanais brīdinājums pēdējam tagad ieslēdzas tikai no apļa puses'],
+  ['VW Passat B6 universālis',
+   'Sarūsējis universālis ar 2.0 TDI, 140 ZS un sešiem pārnesumiem',
+   'Sliekšņi un riteņu arkas izrūsējuši cauri, diski arī brūni',
+   'Pēc uzvaras pār Arvīdu to var nopirkt par 1700 €',
+   'Krāsotavā rūsu var izgriezt, bet pēc vienas dienas Passat atkal ir sarūsējis']
+ ],tip:'aizbrauc uz krāsotavu un paklausies, ko par to saka Gatis.'},
  {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
   ['Pils tornīti var nogāzt',
    'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',

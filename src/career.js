@@ -15,6 +15,7 @@ export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; /
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
 export const LEVELS=10; // steps of the coilovers, up as well as down
+export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
 // Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
 // saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
@@ -477,6 +478,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   fine(level=1){
    const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;c.store();return cost;
   },
+  /** The cheat word, see cheat.js: money for nothing, as often as he likes, up to what a saved game can hold. */
+  cheat(){const got=Math.max(0,Math.min(CHEAT,1e7-s.money));s.money+=got;c.store();return got},
   /** Pulled out of a pond: this much, but never more than there is. */
   tow(price){const cost=Math.min(s.money,price);s.money-=cost;c.store();return cost},
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
