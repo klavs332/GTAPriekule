@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.26',date:'25.12.2026.',title:'Spēks stūrē driftā vairs nepazūd',changes:[
+  ['Spēks stūrē',
+   'Garā driftā, ātri pretstūrējot, stūre visu laiku pretojas. Iepriekš spēks pamazām pazuda un pēc brīža atgriezās',
+   'Atstarpe kā rokas bremze vairs neizslēdz stūri un tās spēku']
+ ],numbers:[['Stūres spēks garā driftā (simulācijā), %','10','100']],
+ tip:'pauzē atver “Vadība un iestatījumi”, ieslēdz spēku stūrē un izmet pāris līkumus sānslīdē.'},
  {version:'1.25',date:'25.12.2026.',title:'Jauna virsbūve Volkswagen Golf IV',changes:[
   ['Golf IV 1.9 TDI',
    'Golfam tagad ir izteiktākas riteņu arkas, platāki aizmugurējie jumta balsti un jaunas bagāžnieka durvis',
