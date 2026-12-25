@@ -35,7 +35,7 @@ export function shell(spec){
  for(let i=1;i<=N;i++)at.push(at[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
  const length=at[N];
  const [front,side,rear,shoulder,deck,sill]=[spec.front,spec.side,spec.rear,spec.shoulder,spec.deck,spec.sill].map(curve);
- const fillet=spec.fillet??.035,arch=spec.arch;
+ const fillet=spec.fillet??.035,arch=spec.arch,quarter=spec.quarter&&curve(spec.quarter);
  // Outward normals at the outline points, blended in between: stepped normals show as streaks.
  const normals=pts.map((_,i)=>{
   if(i===0||i===N)return [0,i?1:-1];
@@ -51,7 +51,9 @@ export function shell(spec){
  /** Body surface at distance s from the front centre and height y. */
  function surf(s,y,off=0){
   const [px,pz,nx,nz]=plan(s),top=shoulder(pz);
-  let inset=nx*nx*side(y)+nz*nz*(nz<0?front(y):rear(y));
+  // The waist crease may fade out into a plain rear quarter.
+  const fade=quarter?T.MathUtils.smoothstep(pz,.95,1.6):0;
+  let inset=nx*nx*(fade?side(y)*(1-fade)+quarter(y)*fade:side(y))+nz*nz*(nz<0?front(y):rear(y));
   const k=clamp((y-top+fillet)/fillet,0,1);
   // A hatchback has no ledge below its glass: `tuck` lets the flank and the tail
   // lean in gradually until they meet the pillars at the same angle.
@@ -120,9 +122,13 @@ export function wallGeometry(body){
  });
  // Both halves meet at the rear centre: symmetric normals hide the join.
  const normal=wall.getAttribute('normal');
- for(let k=0;k<=rows;k++)for(const j of [0,cols]){
-  const i=k*(cols+1)+j,y=normal.getY(i),z=normal.getZ(i),l=Math.hypot(y,z)||1;
-  normal.setXYZ(i,0,y/l,z/l);
+ for(let k=0;k<=rows;k++)for(let j=1;j<cols/2;j++){
+  const a=k*(cols+1)+j,b=k*(cols+1)+cols-j,x=normal.getX(b)-normal.getX(a),y=normal.getY(a)+normal.getY(b),z=normal.getZ(a)+normal.getZ(b),l=Math.hypot(x,y,z)||1;
+  normal.setXYZ(a,-x/l,y/l,z/l);normal.setXYZ(b,x/l,y/l,z/l);
+ }
+ for(let k=0;k<=rows;k++){
+  const a=k*(cols+1),b=a+cols,y=normal.getY(a)+normal.getY(b),z=normal.getZ(a)+normal.getZ(b),l=Math.hypot(y,z)||1;
+  for(const i of [a,b])normal.setXYZ(i,0,y/l,z/l);
  }
  return wall;
 }
@@ -158,16 +164,38 @@ export function roofGrid(body){
   return {zc,yc,ze,ye,x:body.halfWidth(ze)-Math.max(0,ye-low)*lean};
  }
  const cols=part(28),across=part(12);
+ // A hatchback's rear screen ends exactly on the curved rim of the tail.
+ const last=edge(n),rimZ=x=>{const r=body.rim;let i=r.length-1;while(i>1&&r[i-1][0]<x)i--;const a=r[i],b=r[i-1];return a[2]+(b[2]-a[2])*clamp((x-a[0])/Math.max(1e-6,b[0]-a[0]),0,1)};
+ const settle=(q,a)=>{
+  if(!body.spec.tuck||q<n-1)return [0,0];
+  const f=T.MathUtils.smoothstep(q,n-1,n),w=a*a,z=rimZ(a*last.x);
+  return [f*(z-last.zc-(last.ze-last.zc)*w),f*(body.shoulder(z)-.004-last.yc-(last.ye-last.yc)*(.5*w+.5*a**9))];
+ };
+ /** Point on the roof or screens: position along the silhouette, 0 centre..1 edge. */
+ function point(q,a){const {zc,yc,ze,ye,x}=edge(q),w=a*a,[dz,dy]=settle(q,a);return [a*x,yc+(ye-yc)*(.5*w+.5*a**9)+dy,zc+(ze-zc)*w+dz]}
  const top=grid(n*sub,cols,(i,j)=>{
-  const q=i/sub,{zc,yc,ze,ye,x}=edge(q),t=j/cols*2-1,a=1-(1-Math.abs(t))**1.35,w=a*a;
-  return [Math.sign(t)*a*x,yc+(ye-yc)*(.5*w+.5*a**9),zc+(ze-zc)*w,q/n,a];
+  const q=i/sub,t=j/cols*2-1,a=1-(1-Math.abs(t))**1.35,p=point(q,a);
+  return [Math.sign(t)*p[0],p[1],p[2],q/n,a];
  });
  const sides=[-1,1].map(sign=>grid(n*sub,across,(i,j)=>{
   const {ze,ye,x}=edge(i/sub),low=Math.min(ye,body.edge(ze)-.004),r=sign>0?1-j/across:j/across;
   const y=ye+(low-ye)*r,w=x+(ye-y)*lean+.012*Math.sin(pi*r);
   return [sign*w,y,ze,(ze-sideZ[0])/(sideZ[1]-sideZ[0]),(y-sideY[0])/(sideY[1]-sideY[0])];
  }));
- return {top,sides,edge,n};
+ // The rear pillar tapers to a sliver, where averaged face normals fold the reflection.
+ if(body.spec.tuck)sides.forEach((g,k)=>{
+  const v=g.getAttribute('normal'),sign=k?1:-1;
+  for(let i=0;i<=n*sub;i++){
+   const f=T.MathUtils.smoothstep(i/sub,n-3,n-1.2);if(!f)continue;
+   const {ze}=edge(i/sub),turn=(body.halfWidth(ze-.03)-body.halfWidth(ze+.03))/.06,l=Math.hypot(1,lean,turn);
+   for(let j=0;j<=across;j++){
+    const m=i*(across+1)+j,s=v.getX(m)*sign<0?-1:1;
+    const p=[v.getX(m)*(1-f)+s*f*sign/l,v.getY(m)*(1-f)+s*f*lean/l,v.getZ(m)*(1-f)+s*f*turn/l],h=Math.hypot(...p)||1;
+    v.setXYZ(m,p[0]/h,p[1]/h,p[2]/h);
+   }
+  }
+ });
+ return {top,sides,edge,point,n};
 }
 export const sideZ=[-1.2,2.1],sideY=[.88,1.46];
 

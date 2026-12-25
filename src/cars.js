@@ -44,10 +44,11 @@ const golf={
 // Five-door car in turquoise green. Paint and equipment follow the author's
 // photograph, which is not published; proportions also Wikimedia Commons.
 const golf3={
- color:'#009478',lift:.025,flake:.12,coat:.085,shine:800,crease:.772,dome:.010,fillet:.055,tuck:{height:.13,side:.16,rear:.42},flare:.026,plate:'GOLFS 3',axles:[-1.2375,1.2375],radius:.303,arch:.338,track:.744,nose:.10,
- plan:[[0,-2.045],[.35,-2.034],[.60,-1.998],[.72,-1.935],[.785,-1.82],[.815,-1.55],[.836,-1],[.8475,-.2],[.847,.6],[.84,1.25],[.825,1.62],[.79,1.83],[.72,1.925],[.5,1.963],[0,1.975]],
+ color:'#009478',lift:.025,flake:.12,coat:.085,shine:800,crease:.772,dome:.010,fillet:.055,tuck:{height:.10,side:.35,rear:.55},flare:.026,plate:'GOLFS 3',axles:[-1.2375,1.2375],radius:.303,arch:.338,track:.744,nose:.10,
+ plan:[[0,-2.045],[.35,-2.034],[.60,-1.998],[.72,-1.935],[.785,-1.82],[.815,-1.55],[.836,-1],[.8475,-.2],[.847,.6],[.84,1.25],[.825,1.62],[.79,1.83],[.72,1.925],[.5,1.961],[.25,1.9735],[.08,1.975],[0,1.975]],
  front:[[.12,.045],[.17,.006],[.25,0],[.47,0],[.50,.006],[.522,.05],[.6,.058],[.70,.085]],
  side:[[.12,.03],[.19,.012],[.25,.014],[.4,.007],[.56,0],[.67,.004],[.75,.012],[.772,.002],[.793,.009],[.85,.02],[.92,.038]],
+ quarter:[[.12,.03],[.19,.012],[.25,.014],[.4,.007],[.56,0],[.67,.004],[.78,.011],[.85,.020],[.92,.038]],
  rear:[[.14,.06],[.20,.022],[.27,.006],[.36,0],[.525,.002],[.552,.046],[.70,.052],[.91,.078]],
  shoulder:[[-2.045,.70],[-1.9,.727],[-1.5,.79],[-1,.85],[-.6,.878],[.3,.892],[1.2,.902],[1.8,.906],[1.975,.904]],
  deck:[[-2.045,.70],[-1.95,.735],[-1.6,.822],[-1.2,.895],[-.9,.935],[-.5,.955],[1.6,.915],[1.975,.905]],
@@ -56,10 +57,10 @@ const golf3={
 };
 
 const kidneyShape=[[.034,.572],[.024,.61],[.021,.662],[.028,.692],[.052,.706],[.14,.712],[.25,.709],[.293,.698],[.309,.67],[.3,.625],[.272,.58],[.23,.555],[.14,.545],[.062,.55]];
-/** Polygon with every corner rounded to about radius r. */
+/** Polygon with every corner rounded to about radius r, or one radius per corner. */
 function rounded(points,r,steps=6){
  return points.flatMap((p,i)=>{
-  const n=points.length,to=q=>{const x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y)||1,k=Math.min(r,l*.48)/l;return [p[0]+x*k,p[1]+y*k]};
+  const n=points.length,to=q=>{const x=q[0]-p[0],y=q[1]-p[1],l=Math.hypot(x,y)||1,k=Math.min(r[i]??r,l*.48)/l;return [p[0]+x*k,p[1]+y*k]};
   const a=to(points[(i+n-1)%n]),b=to(points[(i+1)%n]);
   return Array.from({length:steps+1},(_,j)=>{const t=j/steps,u=1-t;return [u*u*a[0]+2*u*t*p[0]+t*t*b[0],u*u*a[1]+2*u*t*p[1]+t*t*b[1]]});
  });
@@ -195,32 +196,34 @@ function wallArt(body,kind){
   gap(Z([[-.82,.205],[0,.203],[.80,.205]]),false);
   fill(rounded(Z([[-1.01,.69],[-.93,.69],[-.93,.722],[-1.01,.722]]),.012),'#d5791f',.8);
   for(const z of [.13,1.04])disc(sz(z),.782,.055,'#00000048',.5,{ry:.028});
-  gap(Z([[1.45,.66],[1.58,.66],[1.58,.79],[1.45,.79]]),true,true);
+  gap(rounded(Z([[1.455,.655],[1.585,.655],[1.585,.785],[1.455,.785]]),.028),false,true);
   // Tall lamps directly below the glass: amber on top, ribbed red underneath.
   const R=l=>l.map(([x,y])=>[back(x),y]);
-  const tail=rounded(R([[.485,.637],[.505,.765],[.535,.884],[.80,.888],[.885,.875],[.915,.77],[.925,.645],[.80,.637]]),.024);
-  fill(tail,'#8c0a12',.3,{brake:.7});
+  const tail=rounded(R([[.488,.640],[.503,.765],[.522,.886],[.80,.889],[.905,.872],[.940,.765],[.945,.642],[.80,.638]]),[.016,.2,.062,.05,.085,.09,.018,.2]);
+  fill(tail,gradient(0,.64,0,.77,[[0,'#8a0710'],[.45,'#b30d18'],[1,'#960a13']]),.42,{brake:.8});
   clip(tail,false,()=>{
-   fill(R([[.4,.825],[.4,.9],[1.2,.9],[1.2,.825]]),gradient(0,.825,0,.885,[[0,'#c24a08'],[1,'#ee7a12']]),.3);
-   fill(R([[.4,.755],[.4,.822],[1.2,.822],[1.2,.755]]),'#a50f18',.3,{brake:.5});
-   fill(R([[.4,.63],[.4,.752],[.675,.752],[.675,.63]]),'#74060d',.3,{brake:.9});
-   for(let i=0;i<22;i++)line(R([[.4,.64+i*.0115],[1.2,.64+i*.0115]]),'#30030760',.0025,.25);
-   line(R([[.4,.823],[1.2,.823]]),'#3a0508',.005,.4);line(R([[.4,.753],[1.2,.753]]),'#3a0508',.004,.4);
+   fill(R([[.4,.825],[.4,.9],[1.2,.9],[1.2,.825]]),gradient(0,.825,0,.885,[[0,'#d85206'],[1,'#f58a1a']]),.42);
+   // Reversing strip: pale ribs behind a red tint. Below it the darker fog and brake chambers.
+   fill(R([[.4,.768],[.4,.823],[1.2,.823],[1.2,.768]]),'#8d2a33',.42,{brake:.2});
+   for(let i=0;i<5;i++)line(R([[.4,.775+i*.0105],[.80,.775+i*.0105],[.88,.774+i*.0105]]),'#e3b9b8a0',.0036,.5);
+   fill(R([[.4,.63],[.4,.766],[.60,.766],[.60,.63]]),'#6a040c28',.42,{brake:1});
+   fill(R([[.85,.63],[.85,.766],[1.2,.766],[1.2,.63]]),'#6a040c30',.42,{brake:.5});
+   for(let i=0;i<30;i++)line(R([[.4,.64+i*.0085],[1.2,.64+i*.0085]]),'#3a030830',.002,.4);
+   line(R([[.4,.823],[1.2,.823]]),'#3a0508',.005,.4);line(R([[.4,.767],[1.2,.767]]),'#4a050a',.004,.4);
    line(R([[.5,.868],[.88,.868]]),'#ffd9a030',.007,.4);
   });
   line(tail,'#0b0d0e',.007,.2,{close:true});
   // The tailgate opens straight down beside the lamps to the bumper.
   gap([[back(.476),.548],[back(.474),.64],[back(.494),.765],[back(.525),.892],[back(.535),.91]],false);
-  // Shallow pressed recess for the number plate, shaded at the top.
-  fill(rounded([[back(.335),.628],[back(.335),.785],[L+.1,.785],[L+.1,.628]],.02),gradient(0,.628,0,.785,[[0,'#ffffff14'],[.6,'#00000018'],[1,'#00000060']]),.42);
-  line([[back(.335),.64],[back(.335),.785],[L,.785]],'#00000070',.005,.3);
-  disc(L,.842,.011,'#0c0e0f',.3);
+  // Opening for the pressed number plate recess, which is its own panel.
+  fill(rounded([[back(.329),.634],[back(.329),.784],[L+.1,.784],[L+.1,.634]],.02),spec.color,1);
   line([[L,.549],[back(.5),.549],[back(.9),.551],[sz(1.55),.555]],'#06100d',.008,.1,{soft:true});
   // A pressed step runs round the bumper.
   line([[L,.385],[back(.6),.385],[back(.88),.388],[sz(1.6),.392]],'#00000060',.009,.25,{soft:true});
   line([[L,.374],[back(.6),.374],[back(.88),.377],[sz(1.6),.381]],'#ffffff30',.008,.6,{soft:true});
   // Dark valance below the bumper.
-  fill([[sz(1.45),.1],[sz(1.45),.25],[back(.8),.262],[L,.265],[L,.1]],'#141719',.22);
+  fill([[sz(1.45),.1],[sz(1.45),.25],[back(.8),.262],[L,.265],[L,.1]],'#24282a',.24);
+  line([[L,.262],[back(.8),.259],[sz(1.45),.247]],'#050708',.007,.1);
  }else{
   // Three bright horizontal bars either side of the badge.
   const grille=[[-.03,.572],[-.03,.705],[.3,.698],[.385,.655],[.36,.6],[.33,.577]];
@@ -390,7 +393,7 @@ const vw=()=>paintedLabel(256,256,g=>{
 
 const golfName=()=>paintedLabel(240,64,g=>{
  g.clearRect(0,0,240,64);g.font='italic bold 60px Arial';g.textAlign='center';g.textBaseline='middle';
- g.fillStyle='#ffffff50';g.fillText('Golf',121,35);g.fillStyle='#15191b';g.fillText('Golf',120,33);
+ g.fillStyle='#0b0e10';g.fillText('Golf',122,35);g.fillStyle='#b9c0c4';g.fillText('Golf',120,33);
 });
 
 function spokes(kind,wheel,side,mats){
@@ -474,12 +477,14 @@ function build(kind,remote=false){
  const add=(geometry,material,parent=outside,shadow=true)=>{
   const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=false;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
  };
- add(wallGeometry(body),opaque(art('wall',()=>wallArt(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
+ const wallMat=opaque(art('wall',()=>wallArt(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]);add(wallGeometry(body),wallMat);
  const deckTex=art('deck',()=>deckArt(body,kind)),deckMat=opaque(deckTex);
- add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat);
+ add(deckGeometry(body,-3,spec.cowl),deckMat);
+ // The hatchback's shelf stays just below the rim, or its edge shows as a bright thread.
+ add(deckGeometry(body,spec.boot,3),deckMat).position.y=spec.tuck?-.03:0;
  // Glasshouse and its contents are swapped for the detailed cockpit in the driver's view.
  const cabin=new T.Group();group.add(cabin);cabin.position.y=spec.lift??0;
- const {top,sides:flanks,n}=roofGrid(body),roofTex=art('roof',()=>roofArt(body,kind,n)),sideTex=art('side',()=>sideArt(body,kind));
+ const {top,sides:flanks,point:roofAt,n}=roofGrid(body),roofTex=art('roof',()=>roofArt(body,kind,n)),sideTex=art('side',()=>sideArt(body,kind));
  for(const [g,tex] of [[top,roofTex],...flanks.map(g=>[g,sideTex])]){
   add(g,opaque(tex),cabin);
   const pane=add(g,coachwork(tex,{glass:true,lights}),cabin,false);pane.renderOrder=3;
@@ -505,8 +510,12 @@ function build(kind,remote=false){
   const line=([v,o])=>Array.from({length:m+1},(_,i)=>{const f=i/m,end=Math.min(1,Math.min(s0<.02?1:f,s1>L-.03?1:1-f)*m);
    return at(s0+(s1-s0)*f,y0+(y1-y0)*v+rise*f,o*(end===0?-.2:end),sign)});
   if(kind==='golf3'){
-   const profile=Array.from({length:9},(_,i)=>{const a=pi*i/8;return [.5-.5*Math.cos(a),-.004+(off+.004)*Math.sin(a)**.6]});
-   parts.add(smoothRows(profile.map(line)),mat);return;
+   // Broad strips have a flat face with rounded edges.
+   const k=y1-y0>.06?.34:.6,profile=Array.from({length:13},(_,i)=>{const a=pi*i/12;return [.5-.5*Math.cos(a),-.004+(off+.004)*Math.max(0,Math.sin(a))**k]});
+   const g=smoothRows(profile.map(line)),p=g.getAttribute('position'),v=g.getAttribute('normal');
+   // Both halves meet on the centre line without a visible fold.
+   for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))<2e-3){const l=Math.hypot(v.getY(i),v.getZ(i))||1;v.setXYZ(i,0,v.getY(i)/l,v.getZ(i)/l)}
+   parts.add(g,mat);return;
   }
   const lines=rows.map(line);
   for(let i=1;i<lines.length;i++)strip(mat,lines[i-1],lines[i]);
@@ -581,7 +590,6 @@ function build(kind,remote=false){
    for(const [a,b] of [[-.895,.23],[.25,.892]])band(mats.black,S(a),S(b),.455,.505,.015,sign,.004);
    band(mats.black,0,S(-1.56),.452,.522,.018,sign,.004);
    band(mats.black,S(1.55),L,.466,.538,.019,sign,0);
-   band(paint,L-.30,L,.786,.810,.017,sign); // tailgate handle
    band(mats.black,0,S(-1.63),.118,.172,.02,sign,.012);
   }else{
    for(const [a,b] of [[-.76,.2],[.24,.84]])band(mats.black,S(a),S(b),.527,.57,.014,sign,.006);
@@ -603,9 +611,18 @@ function build(kind,remote=false){
    parts.add(new T.CircleGeometry(.036,24),mats.floor,[x,.225,2.33]);
   }
  }else if(kind==='golf3'){
-  decal(mats.dark,false,0,.375,.535,.122,.008);decal(plateMat,false,0,.375,.52,.112,.013);decal(plateMat,true,0,.700,.52,.112,.006);
-  decal(mats.vw,false,0,.61,.118,.118,.012);parts.add(new T.TorusGeometry(.057,.0045,8,48),mats.chrome,at(0,.61,.014,1),[.12,0,0]);decal(mats.vw,true,0,.862,.074,.074,.010);decal(mats.name,true,.63,.592,.17,.045,.005);
-  parts.add(new T.CylinderGeometry(.021,.021,.12,16,1,true),mats.steel,[-.46,.18,1.93],[pi/2,0,0]);
+  decal(mats.dark,false,0,.375,.535,.122,.008);decal(plateMat,false,0,.375,.52,.112,.013);decal(plateMat,true,0,.699,.52,.112,-.021);
+  decal(mats.vw,false,0,.61,.118,.118,.012);parts.add(new T.TorusGeometry(.057,.0045,8,48),mats.chrome,at(0,.61,.014,1),[.12,0,0]);decal(mats.vw,true,0,.857,.074,.074,.008);{const p=at(L,.857,.008,1);parts.add(new T.TorusGeometry(.036,.0032,8,sides(40)),mats.chrome,p,[-.42,0,0])}
+  decal(mats.name,true,.62,.590,.19,.050,.004);decal(mats.dark,true,0,.798,.044,.022,.0228);
+  parts.add(new RoundedBoxGeometry(.63,.036,.034,4,.011),paint,at(L,.797,.004,1),[-.06,0,0]); // tailgate handle
+  // Pressed recess for the number plate, painted like the panel beside it.
+  const hw=.335,y0=.628,y1=.790,loops=[[0,.0006],[.005,.0002],[.009,-.005],[.013,-.017],[.019,-.0255],[.028,-.027]].map(([d,off])=>
+   rounded([[-hw+d,y0+d],[hw-d,y0+d],[hw-d,y1-d],[-hw+d,y1-d]],.034-d).concat([[-hw+d,y0+.034]]).map(([x,y])=>at(L-Math.abs(x),y,off,Math.sign(x)||1)));
+  loops.push(loops[5].map(([x])=>at(L-Math.min(.24,Math.abs(x)),(y0+y1)/2,-.027,Math.sign(x)||1)));
+  const recess=smoothRows(loops),rp=recess.getAttribute('position'),ruv=recess.getAttribute('uv');
+  for(let i=0;i<rp.count;i++)ruv.setXY(i,(L-.41)/L,(rp.getY(i)-wallY[0])/(wallY[1]-wallY[0]));
+  add(recess,wallMat,outside,false);
+  parts.add(new T.CylinderGeometry(.024,.024,.16,20,1,true),mats.steel,[-.46,.172,1.92],[pi/2-.12,0,0]);parts.add(new T.CircleGeometry(.0235,20),mats.floor,[-.46,.166,1.985]);
  }else{
   decal(mats.dark,false,0,.472,.55,.142,.024);decal(plateMat,false,0,.475,.52,.112,.03);decal(plateMat,true,0,.4,.52,.112,.006);
   decal(mats.vw,false,0,.645,.118,.118,.014);decal(mats.vw,true,0,.865,.1,.1,.006);
@@ -636,7 +653,20 @@ function build(kind,remote=false){
   if(kind==='golf')inside.rod(mats.dark,[0,1.365,1.45],[0,1.68,1.72],.0045,6);
   if(kind==='golf')inside.box(mats.dark,[0,1.375,1.44],[.045,.035,.07],.012);
   if(kind==='golf')inside.rod(mats.dark,[0,1.06,1.845],[.42,1.045,1.835],.009,6);
-  else {inside.rod(mats.dark,[-.06,.925,1.868],[.02,.962,1.842],.010,6);inside.rod(mats.dark,[.02,.962,1.842],[.40,.945,1.832],.008,6)}
+  else {
+   // Points on the rear screen, lifted along its slope.
+   const on=(q,x,h)=>{const p=roofAt(q,Math.abs(x)/roofAt(q,1)[0]);return [x,p[1]+h*.65,p[2]+h*.76]};
+   inside.add(new T.CylinderGeometry(.017,.021,.026,sides(20)),mats.black,on(8.95,-.10,.008),[.86,0,0]);
+   inside.line(mats.black,[on(8.95,-.10,.022),on(8.82,-.03,.030),on(8.72,.10,.026),on(8.70,.22,.020)],.0075,8);
+   inside.line(mats.dark,[on(8.76,-.04,.010),on(8.70,.18,.012),on(8.72,.42,.010)],.0065,6);
+   // Roof spoiler over the screen, with the third brake lamp in its edge.
+   const m=detail.grid<1?12:40,lip=[[6.45,0,.001],[6.72,.004,.009],[6.95,.022,.012],[7.0,.046,.006],[7.0,.052,-.004],[7.0,.046,-.014],[7.15,.018,-.012],[7.3,.002,-.001]];
+   inside.add(smoothRows(lip.map(([q,dz,dy])=>Array.from({length:m+1},(_,i)=>{
+    const u=i/m*2-1,a=.955*Math.abs(u),k=(1-Math.abs(u)**10)**.8,p=roofAt(q+(1-k)*.25,a);return [Math.sign(u)*p[0],p[1]+dy*k-(1-k)*.002,p[2]+dz*k]}))),mats.black);
+   const stop=new T.PlaneGeometry(.26,.013,12,1),p=stop.getAttribute('position'),uv=stop.getAttribute('uv');
+   for(let i=0;i<p.count;i++){const x=p.getX(i),r=roofAt(7,Math.abs(x)/roofAt(7,1)[0]);p.setXYZ(i,x,r[1]-.004+p.getY(i),r[2]+.0535);uv.setXY(i,(L-.70)/L,(.70-wallY[0])/(wallY[1]-wallY[0]))}
+   stop.computeVertexNormals();add(stop,wallMat,cabin,false);
+  }
  }
  inside.finish();
  if(remote)return complete(null);
