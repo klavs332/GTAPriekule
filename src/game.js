@@ -353,6 +353,7 @@ async function run(){
      else if(does('reset'))reset();
      else if(does('gears'))shifting();
      else if(does('look'))notify(world.inspect());
+     else if(does('higher')||does('lower'))mode.level(does('higher')?1:-1);
      else if(does('clean'))$('hud').classList.toggle('clean');
    }else return menus.step(now,paused,pad,pressed);
    menus.step(now,paused,pad,new Set());
@@ -586,11 +587,12 @@ async function run(){
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
+   raised(now=false){world.raise(looks(car.kind).height,now);net.car(car.kind,shownLook(car.kind));if(now)still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.fitted(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.fitted(kind)?.neonkrasa??null];
+ const shownLook=kind=>[mode.life.fitted(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.fitted(kind)?.neonkrasa??null,looks(kind).height||0];
  const story=storyMode({mode,world,map,sound,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
@@ -810,6 +812,7 @@ async function run(){
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
    if(act==='look')return notify(world.inspect());
+   if(act==='higher'||act==='lower'){e.preventDefault();return mode.level(act==='higher'?1:-1)}
    if(act==='clean')return $('hud').classList.toggle('clean');
    keys.add(k);
  });

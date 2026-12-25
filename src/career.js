@@ -12,7 +12,8 @@ export const BUS='t5'; // the van of that errand comes along with the first boss
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
-export const RESPRAY=300,DERUST=6,NEON=400; // euros for a new colour; for each per cent of rust; for the tubes under the car
+export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the air suspension
+export const LEVELS=10; // steps of the air suspension, up as well as down
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
 const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
@@ -171,7 +172,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   // Saves from before that are known by less rust than the car came with.
   const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=o.bezrusas===true||rusa<first;
   // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
-  const body={krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  // `gaiss`: the air suspension is fitted, `augstums` is its level, 0 as from the factory.
+  const air=o.gaiss===true,body={gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   // The red coupe has no tank and no wear, only its exhaust and its body.
   if(!(id in tanks))return {izputejs:o.izputejs===true,klusais:o.klusais===true,...body};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
@@ -211,8 +213,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** What is fitted to this car, the red coupe included. */
   fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
-  /** Colour, rust and neon of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.fitted(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),rust:(t?.rusa||0)/100}},
+  /** Colour, rust, neon and height of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
+  look(kind){const t=c.fitted(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.fitted(kind);if(t&&!t.bezrusas)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   rustCost:kind=>Math.ceil((c.fitted(kind)?.rusa||0)-.5)*DERUST||0,
@@ -225,6 +227,18 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    const t=c.fitted(kind);if(!t||id!==null&&!paintOf(id))return 'none';
    if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
    s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
+  },
+  /** Fits the air suspension. From then on the height is changed anywhere, free of charge. */
+  fitAir(kind){
+   const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';if(s.money<AIR)return 'money';
+   s.money-=AIR;t.gaiss=true;c.store();return 'ok';
+  },
+  /** Sets its level, kept within what it can do. Null for a car without it. */
+  raise(kind,level){
+   const t=c.fitted(kind);if(!t?.gaiss||!Number.isFinite(level))return null;
+   level=Math.max(-LEVELS,Math.min(LEVELS,Math.round(level)))||0;
+   if(level!==t.augstums){t.augstums=level;c.store()}
+   return level;
   },
   /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
   light(kind,id){
@@ -252,7 +266,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.fitted(kind);if(!t)return 0;
-   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0);
+   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0);
    return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+work*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
   },
   /** The last car stays. */
