@@ -62,6 +62,7 @@ import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
+import {soften} from './post-fine.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
@@ -150,7 +151,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;
- const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';return made};
+ const from=(file,made)=>{const first=tagged;for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';early(scene.children.slice(first));return made};
+ /** The browser builds the shaders of what already stands in the background, while the rest of the town is made. warm() only waits for what is left. */
+ function early(things){
+  const all={traverse:f=>{for(const o of things)o.traverse(f)},traverseVisible(){}}; // not a group: the lights would count twice
+  if(ultra&&renderer.extensions.has('EXT_color_buffer_float'))all.traverse(o=>{for(const m of [].concat(o.material||[]))soften(m)});
+  renderer.compile(all,camera,scene);
+ }
+ // The lights and the haze come first, every shader depends on them.
+ const updates=[from('light',lights(scene,renderer))];
+ // His car next: its pictures unpack in the meantime.
+ /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start. */
+ let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
  for(const b of town.buildings){
   const m=landmark(b.i,b.measure);
   if(!m)continue;
@@ -165,7 +177,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
+ const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
@@ -194,9 +206,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene);
- /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
- let spare=null;
- const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
   if(!kind||spare)return;
@@ -204,6 +213,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
   made.ready=()=>{made.ready=prepare(made.auto.group)}; // the shaders in the next frame, not all at once
  }
+ function keyOf(kind){return kind+JSON.stringify(dressed(kind)??0)}
  /** The glass that can break is part of the shaders, so it comes with the car. */
  function build(kind){const auto=later(()=>makeCar(kind,dressed(kind)));return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  function setCar(kind){
@@ -228,6 +238,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  function neon(color){auto.neon(color);settleNeon();speedFx.protect(body)}
  let mirrorTime=Infinity;
+ early(scene.children.slice(tagged));
  setCar(car.kind);cabinWork();
  await texturesReady(car.kind);await fineReady();
  await step(.68);
@@ -578,7 +589,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   try{draw(0,0,0,0,0)}finally{[mode,inspecting]=before;mirrorTime=Infinity}
   // The card works on by itself. The bar stays until it is done, but never for long.
   const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),from=performance.now();gl.flush();
-  do await step(.98);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
+  do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
@@ -594,7 +605,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
    const done=programs.filter(p=>p.isReady()).length;
-   await step(.78+.2*done/programs.length);
+   await step(.78+.2*done/programs.length,true);
    if(done===programs.length||performance.now()-from>60000)break;
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
