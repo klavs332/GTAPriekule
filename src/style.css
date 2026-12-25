@@ -134,6 +134,12 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-top:14px}
 .blur-setting output{text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 .blur-setting input{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#volumeSetting{margin:0 0 10px}
+nav:has(#volumeBox:not([hidden])){z-index:5}
+#volumeBox{position:absolute;right:60px;top:calc(100% + 8px);display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;pointer-events:auto}
+#volumeBox[hidden]{display:none}
+#volumeBox input{width:170px;height:38px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#volumeBox output{width:44px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #graphicsNote{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
 #settings .gold{color:#fff;background:#d81f35}#settings .gold:hover{background:#e3253b}
