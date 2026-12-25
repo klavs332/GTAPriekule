@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.152',date:'26.12.2026.',title:'Aina “Pie Getza loga”: Gatis un Tomass spēlē',changes:[
+  ['Pie Getza loga',
+   'Jauna spēle sākas ar ainu: Gatis pienāk pie tava Getza un piedraud',
+   'Gatis un Tomass tagad ir īsti tēli ar balsi, mīmiku un kustībām',
+   'Ainu var izlaist, un subtitrus var izslēgt iestatījumos']
+ ],tip:'ainu vēlreiz var noskatīties pauzē pie “Saglabātās spēles”.'},
  {version:'1.151',date:'26.12.2026.',title:'Pilsētā mazliet vairāk mašīnu',changes:[
   ['Mazliet vairāk mašīnu uz ielām',
    'Braucot pa pilsētu, pretī un garām biežāk pabrauc kāda mašīna',
