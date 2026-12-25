@@ -25,10 +25,10 @@ function build(group){
   color.setHex(shade).multiplyScalar(.78+rand()*.32);
   for(let i=0;i<3;i++)tones.push(color.r,color.g,color.b);
  }
- function earth(line,side){
+ function earth(line,side,tops){
   let last;
   for(let i=0;i<line.length;i++){
-   const [x,z]=line[i],height=.89+rand()*.23+.21*Math.sin(i*.48);
+   const [x,z]=line[i],height=tops[i];
    const cross=[[-.69,-.12],[.26,height],[1.3,height-.12],[3.3,-.17]].map(([u,h])=>{
     const [a,b]=beside(line,i,side*(u+rand()*.21));return [a,y(a,b)+h,b];
    });
@@ -39,8 +39,8 @@ function build(group){
    last=cross;
   }
  }
- for(const {line,bank} of edges){
-  if(bank){earth(line,1);continue}
+ for(const {line,bank,tops} of edges){
+  if(bank){earth(line,1,tops);continue}
   let along=.39;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);

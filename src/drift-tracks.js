@@ -102,9 +102,9 @@ export function clearance(walls,c){
 }
 /**
  * The car against the walls. It is pushed out and slides on along them instead of stopping dead.
- * Returns how fast it went into them.
+ * `bounce` is the share of that speed which comes back. Returns how fast it went into them.
  */
-export function scrape(walls,c){
+export function scrape(walls,c,bounce=.2){
  const {half,offsets}=body(c.kind),reach=half+THICK;let hit=0;
  for(const off of offsets){
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),x=c.x+f*off,z=c.z+g*off;let near=null,least=reach*reach;
@@ -116,7 +116,7 @@ export function scrape(walls,c){
   if(into<=0)continue;
   // A little bounce, and the concrete rubs off some of the speed along it.
   const slide=vx*-nz+vz*nx,rub=Math.sign(slide)*Math.min(Math.abs(slide),.25*into);
-  vx+=1.2*into*nx+rub*nz;vz+=1.2*into*nz-rub*nx;
+  vx+=(1+bounce)*into*nx+rub*nz;vz+=(1+bounce)*into*nz-rub*nx;
   const u=vx*f+vz*g,w=-vx*g+vz*f,total=Math.hypot(u,w),sign=u<0?-1:1;
   c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
   c.turn=clamp((c.turn||0)+off*(f*nz-g*nx)*into*.22,-1.8,1.8);

@@ -1,4 +1,5 @@
-import {route,points,pools,addLigo,clearOfLigo,edges as ligoEdges} from './ligo.js';
+import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
+import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -268,7 +269,6 @@ export function registerFences(paths){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
  }
 }
-registerFences(ligoEdges.map(e=>e.line));
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
@@ -305,11 +305,13 @@ function archway(b,x,z,r){
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
-/** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars. */
-export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false){
+/** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
+ *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js. */
+export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
  if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
  if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
+ if(soft&&!camera&&cushioned(x,z,r))return true;
  if(!camera)for(const s of barriers.at(x,z))if(dist2(x,z,s)<(r+.055)**2){
    // Props suppress rails where an OSM driveway crosses the fence.
    const t=nearestT(x,z,s);
@@ -323,10 +325,10 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false){
  }
  return false;
 }
-export function carBlocked(x,z,dir,kind,includeMoving=true){
+export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
  for(const d of size?.offsets??[-1.12,0,1.12]){
-  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,winter))return true;
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,winter,soft))return true;
  }
  return false;
 }
@@ -470,8 +472,11 @@ export function drive(dt,input,type,snow=winter,c=car){
 function advance(c,dt,turn,abs,sign){
  c.dir=wrap(c.dir+turn);
  const step=dt*c.speed,dx=Math.sin(c.dir+c.slip)*step,dz=-Math.cos(c.dir+c.slip)*step;
- const x=c.x+dx,z=c.z+dz;
- if(carBlocked(x,z,c.dir,c.kind,false)){
+ const px=c.x,pz=c.z;
+ c.x+=dx;c.z+=dz;
+ const soft=cushion(c,dt,px,pz),{x,z}=c;
+ c.x=px;c.z=pz;
+ if(carBlocked(x,z,c.dir,c.kind,false,false)){
    c.dir=wrap(c.dir-turn);
    c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;
    return abs;
@@ -482,5 +487,5 @@ function advance(c,dt,turn,abs,sign){
    return -impact;
  }
  c.x=x;c.z=z;c.km+=Math.hypot(dx,dz)*.001;
- return impact;
+ return Math.max(impact,soft);
 }

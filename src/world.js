@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {terrainShadow} from './car.js';
+import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
@@ -226,21 +227,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   mode=(mode+1)%3;if(accident.progress===null)reset(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
- // How a car stands on the slope: its pitch over the axles and its bank.
- function slopes(x,z,dir){
-  const f=Math.sin(dir),g=-Math.cos(dir),[frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  return [Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle)),
-   Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68)];
- }
  /**
   * The yellow Getz loses it from where it is now and rolls into the ditch, to the very pose of the wreck.
   * draw() plays it and moves `car` along, so nothing else may drive the car until reset() or setCar().
   */
  function crash(){
   if(car.kind!=='getz')return false;
-  const [pitch,roll]=slopes(car.x,car.z,car.dir);
+  const {y,pitch,bank}=stance(car.x,car.z,car.dir,...auto.axles);
   inspecting=showing=false;drag=null;orbit=lift=0;
-  accident.begin({x:car.x,y:H(car.x,car.z)+.027,z:car.z,dir:car.dir,pitch,roll,speed:car.speed,way:car.dir+(car.slip||0)});
+  accident.begin({x:car.x,y:y+.027,z:car.z,dir:car.dir,pitch,roll:bank,speed:car.speed,way:car.dir+(car.slip||0)});
   return true;
  }
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null,life=null){
@@ -257,12 +252,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
-  const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
-  const [pitch,bank]=slopes(x,z,dir);
+  const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
+  const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
+  const {y,pitch,bank}=stance(x,z,dir,frontAxle,rearAxle);
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
-  bob+=dt*(2+v);
-  const spring=(type===0||type===3?.003:type===1?.018:.032)*Math.min(1,v/8);
+  bob+=dt*(2+Math.min(v,10));
+  // A tremble, not a hop: the springs swallow most of the gravel.
+  const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
   const shade=body.children.find(o=>o.userData.contactShadow);
