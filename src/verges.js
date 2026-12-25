@@ -8,6 +8,7 @@ import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
 import {surveyedYards,ironwork} from './survey-yards.js';
 import {loadingYard} from './baznicas.js';
+import {woodenBay} from './fence-parts.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -344,6 +345,7 @@ function build(list,material){
       color.setHex(hex);
       if(tile===2&&!winter)color.lerp(shoots,.19);
       for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
+      if(tile.length){const [u,x,U,X]=tile;uv.push(u,x,U,x,U,X,u,X);return}
       if(tile===4||tile===5){
         const x=(tile===4?524:860)/1024,u=x+150/1024;
         uv.push(x,.011,u,.011,u,.478,x,.478);return;
@@ -436,7 +438,7 @@ function build(list,material){
           ironwork(iron,span,point,box,quad,tint);
         }else if(leaf){
           const top=height-.035,frame=mesh?tint:0x514b42;
-          quad(point(s,.15,0),point(t,.15,0),point(t,top,0),point(s,top,0),tint,style,.62,1);
+          if(!woodenBay({s,t,height:top,style,tint,point,quad}))quad(point(s,.15,0),point(t,.15,0),point(t,top,0),point(s,top,0),tint,style,.62,1);
           for(const u of [s,t])box(u,0,.117,.054,top-.073,.067,frame);
           for(const y of [.117,top])box((s+t)/2,0,y,span,.049,.067,frame);
           for(const y of [.19,top-.12])box(s,0,y,.102,.069,.112,0x42423e);
@@ -451,7 +453,7 @@ function build(list,material){
               const x=s+span*(k+.5)/16,h=height+.12*Math.sin(k*Math.PI/15);
               box(x,0,.14,Math.abs(span)/19,h-.14,.047,tint);
             }
-          }else quad(point(s,.07,0),point(t,.07,0),point(t,height,0),point(s,height,0),tint,style,.58,1);
+          }else if(!woodenBay({s,t,height,style,tint,point,quad}))quad(point(s,.07,0),point(t,.07,0),point(t,height,0),point(s,height,0),tint,style,.58,1);
           if(!style)for(const h of [.26,.79])box((s+t)/2,.057,height*h,Math.abs(span),.073,.066,tint);
         }else{
           const foot=retaining?Math.min(height*.52,.68):0;
