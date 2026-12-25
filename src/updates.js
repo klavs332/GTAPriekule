@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.53',date:'25.12.2026.',title:'Jauns spēles sākums, un zaļš VW Golf 3',changes:[
+  ['Spēles sākums',
+   'Jauna spēle tagad sākas ar stāstu. Tu sēdi dzeltenā Hyundai Getz un brauc sacīksti pret Spaini, līdz Getzs izmet kūleni grāvī',
+   'Tad ar T5 jāaizved krava no apļa uz veikalu Gaisma. Samaksāt tur nav ar ko, tāpēc iedod zaļu Golf 3',
+   'Sākumu var izlaist. Vēlreiz to izbrauc no Saglabātajām spēlēm'],
+  ['Karjera',
+   'Pirmais auto tagad ir Golf 3 ar 90 ZS, un T5 jaunā spēlē nāk pēc uzvaras pret Arvīdu',
+   'Iesāktā spēlē T5 paliek, un klāt nāk Golf 3']
+ ],numbers:[['Golf 3, 0-100 km/h','–','12,4 s'],['Golf 3, maksimālais ātrums','–','179 km/h']],
+ tip:'Saglabātajās spēlēs izvēlies sākumu un izbrauc to.'},
  {version:'1.52',date:'25.12.2026.',title:'Līgo riepas atsit, un quattro vairāk met pakaļu',changes:[
   ['Līgo trase',
    'Riepu sienas tagad atsit. Agrāk tā bija cieta siena, un auto gandrīz apstājās',
