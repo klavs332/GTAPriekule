@@ -40,6 +40,8 @@ export function deploy(args){
  const head=git('rev-parse','HEAD');
  if(spawnSync('git',['--git-dir=../github.git','merge-base','--is-ancestor',head,'main']).status)return refused('not on GitHub main');
  if(process.env.DEPLOY_FAIL)return refused('on demand');
+ // Serveris lapu uzbūvē no jauna un salīdzina ar iekomitēto.
+ build();if(git('status','--porcelain'))return refused('the page is not the one the server builds');
  try{git('push','--quiet','origin',head+':refs/heads/main')}catch(e){return refused('live has other commits '+e.stderr)}
  fs.appendFileSync('../deploys.log',head+'\\n');return good();
 }
@@ -130,9 +132,9 @@ function box(){
    if(to==='main')made.push(branch,sha);b.state(sha,state);return sha;
   },
   /** A version commit another releaser pushed to GitHub but did not deploy. */
-  version(v,ago){
+  version(v,ago,wrong){
    const src=read(hub);src[NOTES]=src[NOTES].replace('updates=[\n',()=>'updates=[\n'+entry(v,'Cita sesija')+',\n');
-   const [sha]=write(hub,[{ref:'refs/heads/main',msg:'Versija '+v+'\n',from:'refs/heads/main^0',ago,files:{[NOTES]:src[NOTES],[PAGE]:page(src)}}]);made.push(sha);return sha;
+   const [sha]=write(hub,[{ref:'refs/heads/main',msg:'Versija '+v+'\n',from:'refs/heads/main^0',ago,files:{[NOTES]:src[NOTES],[PAGE]:wrong||page(src)}}]);made.push(sha);return sha;
   },
   run(extra={},clone='a',...args){
    const load=[...(extra.LATER?[later]:[]),...(extra.REAL?[]:[path.join(tmp,'preload.mjs')])].map(f=>'--import='+pathToFileURL(f).href);
@@ -233,6 +235,11 @@ it('a failed build changes nothing, a failed deploy is finished without a second
  ok(await b.run({DEPLOY_FAIL:'1'}),1);await b.check([],[],['1.51']);
  ok(await b.run(LATER));await b.check([1],['1.51']);b.clean();
 });
+it('a version with a wrongly built page is built again under the same number',async b=>{
+ b.pr(1);b.version('1.51',900,'wrong page');const before=b.tips();
+ ok(await b.run(LATER));assert.notEqual(b.tips(),before);assert.equal(b.tip(b.live),b.tip(b.hub));
+ const now=read(b.live);assert.equal(now['Priekule.html'],page(now));assert.match(now[NOTES],/version:'1\.51'/);assert.doesNotMatch(now[NOTES],/version:'1\.52'/);b.clean();
+});
 it('a live lock stops it, a stale or broken one does not',async b=>{
  b.pr(1);const lock=b.dir+'/a/.work/izlaid.lock',before=b.tips();fs.mkdirSync(path.dirname(lock),{recursive:true});
  fs.writeFileSync(lock,String(process.pid));let r=await b.run();ok(r);assert.match(r.out,/cits izlaiž/);assert.equal(b.tips(),before);assert.equal(fs.readFileSync(lock,'utf8'),String(process.pid),'the lock of another stays');
@@ -268,6 +275,7 @@ it('works in a checkout with Windows line ends',async b=>{
  const a=b.dir+'/a';git(a,['config','core.autocrlf','true']);git(a,['rm','-rq','--cached','.']);git(a,['reset','-q','--hard']);
  assert.match(fs.readFileSync(a+'/'+NOTES,'utf8'),/\r\n/);
  b.pr(1);ok(await b.run());await b.check([1],['1.51']);b.clean();assert.doesNotMatch(read(b.live)[NOTES],/\r/);
+ assert.doesNotMatch(fs.readFileSync(a+'/src/game.js','utf8')+fs.readFileSync(a+'/'+NOTES,'utf8'),/\r/,'the page is built from the same bytes as on the server');
 });
 for(const busy of [false,true])it('two releasers at once make one version'+(busy?', also under untested work':''),async b=>{
  b.pr(1);if(busy)b.pr(2,'busy');const both={TOGETHER:b.dir+'/together'};
