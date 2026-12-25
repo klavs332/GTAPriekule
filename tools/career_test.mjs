@@ -64,7 +64,7 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
    const plain=l.cars.find(y=>y.kind===x.kind&&!y.tuned).price,work=Object.keys(x.tuned).reduce((s,p)=>s+(p==='ecu'?remap:p==='stage2'?stage2:parts[p]).price,0);assert.ok(x.price<=plain+work&&x.price>plain,x.kind+' '+x.price);
   }
  }
- let text=null;const c=career({save:s=>text=s}),[one]=lots,[turquoise,bora,ready]=one.cars;c.state.money=1e5;
+ let text=null;const c=career({save:s=>text=s}),[one]=lots,[turquoise,bora,,ready]=one.cars;c.state.money=1e5;
  assert.equal(c.buyCar(one,bora),'closed');prove(c);beat(c,'arvids');c.state.money=ready.price-1;assert.equal(c.buyCar(one,ready),'money');assert.ok(!c.has('bora'));
  c.state.money=ready.price+5;assert.equal(c.buyCar(one,ready),'ok');assert.ok(c.state.money===5&&c.has('bora')&&c.car('bora').turbo&&c.car('bora').ecu===ready.tuned.ecu);
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,turquoise),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');
@@ -280,7 +280,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The supercharger is for the two V8s only: power at once from low revs, a little weight, and it is kept',t=>{
@@ -308,6 +308,16 @@ test('The Passat comes from the second lot as the factory made it: 150 PS, petro
  t.diagnostic('0-100 '+hundred+' s, top '+top.toFixed(0)+' km/h');assert.ok(hundred>8.9&&hundred<9.8&&top>216&&top<227);
  c.state.money=1e5;for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('passat',id),'ok',id);
  assert.equal(c.stage2('passat').result,'ok');assert.ok(peak(c.spec('passat')).ps>p.ps*1.45);
+});
+test('The Passat B6 comes from the first lot: a cheap 140 PS diesel estate with front-wheel drive',t=>{
+ const lot=lots[0],x=lot.cars.find(x=>x.kind==='b6'),plain=specs.b6,p=peak(plain);assert.ok(!x.tuned&&x.price===1700&&lotWith('b6')===lot&&keeper('b6').id==='arvids');
+ const c=career({random:()=>.5});assert.equal(c.buyCar(lot,x),'closed');prove(c);beat(c,'arvids');c.state.money=x.price;
+ assert.equal(c.buyCar(lot,x),'ok');assert.ok(c.state.money===0&&c.has('b6')&&peak(c.spec('b6')).kw===p.kw&&!piped(c.car('b6')));
+ assert.ok(Math.abs(p.ps-140)<1&&p.nm===320&&plain.drive==='front'&&!plain.coupling&&plain.gearbox.ratios.length===6);assert.equal(c.price('b6'),c.price('golf'),'diesel');
+ const car={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,top=0,hundred;for(;n<9000;n++){move(car,.01,keys,0,0,plain);top=Math.max(top,car.speed*3.6);if(!hundred&&car.speed*3.6>=100)hundred=n/100}
+ t.diagnostic('0-100 '+hundred+' s, top '+top.toFixed(0)+' km/h');assert.ok(hundred>9.6&&hundred<10.6&&top>201&&top<211);
+ c.state.money=1e5;for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('b6',id),'ok',id);
+ assert.equal(c.stage2('b6').result,'ok');assert.ok(peak(c.spec('b6')).ps>p.ps*1.45);
 });
 test('The Audi S4 is free and stock at first, takes every part, and pulls with all four wheels from the factory',t=>{
  let text=null;const c=career({save:s=>text=s,random:()=>.5}),plain=specs.s4;c.state.money=100000;
