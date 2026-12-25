@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.33',date:'25.12.2026.',title:'Jauns auto garāžā: melna VW Bora',changes:[
+  ['VW Bora Mk4',
+   'Melns, nosēdināts sedans ar 1.9 TDI, 131 ZS. Pieejams uzreiz, boss nav jāuzvar',
+   'Hromēts režģis, 17 collu diski un dubultais izpūtējs. Strādā tuvās, bremžu un atpakaļgaitas gaismas',
+   'Priekšpiedziņa ar zemāku un stingrāku piekari nekā Golfam, tāpēc līkumos tā mazāk sveras']
+ ],numbers:[['Auto garāžā','8','9']],
+ tip:'nospied K un izvēlies Boru.'},
  {version:'1.32',date:'25.12.2026.',title:'Tahometrs katram auto un platāki Golfa lukturi',changes:[
   ['Tahometrs ekrānā',
    'Katram auto ir sava skala ar cipariem, tāda pati kā kabīnē. Agrāk visiem bija viena',
