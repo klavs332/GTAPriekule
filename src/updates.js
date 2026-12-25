@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.82',date:'25.12.2026.',title:'Stiprāki pretinieki: īsta jauda, kļūdas dragos un agresīvāka cīņa trasē',changes:[
+  ['Pretinieki vairs nav vāji',
+   '90 ZS auto vairs tik viegli neapdzen 150 ZS auto: pretinieks brauc gandrīz ar visu sava auto īsto jaudu',
+   'Dragos pretinieks pats uzgāzē un slēdz pārnesumus, un reizēm kļūdās: sabojā startu vai pārslēdz sarkanajā',
+   'Jo augstāk sarakstā, jo retāk kļūdās: Arvīds bieži, Barons gandrīz nekad',
+   'Trasē viņi ir agresīvāki: brauc ciešāk, vēlāk bremzē un aizsedz malu, no kuras tu nāc']
+ ],numbers:[['Arvīda jauda pret Golf 3 dragā','82 ZS','106 ZS'],['Golf 3 bez uzlabojumiem uzvar Arvīdu dragā','20 no 20','9 no 20'],['Golf 4 ar Stage 2 uzvar Gati dragā','20 no 20','8 no 20']],
+ tip:'pēc draga rezultātos redzi, ko pretinieks sabojāja.'},
  {version:'1.81',date:'25.12.2026.',title:'Liesmas: jo lielāki apgriezieni, jo vairāk sprakšķu',changes:[
   ['Liesmas pēc apgriezieniem',
    'Jo lielākos apgriezienos atlaid gāzi čipotam benzīna auto, jo vairāk reižu un ilgāk sprakšķ izpūtējs',
