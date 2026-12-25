@@ -138,8 +138,9 @@ function test(){
      press('KeyO');el('blacklist').children[1].click();el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā'),'the rules of a drag');el('introGo').click();run(5);
      const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
      key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
-     key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&el('shifts').hidden,'green, still on the handbrake');
-     release('Space');run(4);check(text('lightsText').startsWith('Reakcija')&&!el('shifts').hidden,'away');
+     key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&!el('shifts').hidden&&el('shifts').dataset.zone==='red','green, still on the handbrake, revs too high');
+     release('KeyW');for(let i=0;i<60&&el('shifts').dataset.zone!=='green';i++)run(1);check(el('shifts').dataset.zone==='green'&&text('speed')==='0','the revs fall into the green');key('KeyW');
+     release('Space');run(4);check(text('lightsText').startsWith('Reakcija')&&text('lightsText').includes('zaļš starts')&&!el('shifts').hidden,'away');
      const zoneNow=()=>el('shifts').dataset.zone;for(let i=0;i<200&&zoneNow()!=='green';i++)run(1);check(zoneNow()==='green'&&text('gear')==='1','green in first');
      press('KeyQ');run(2);check(text('shiftText')==='Precīzi!','a good change '+text('shiftText'));run(12);check(text('gear')==='2','second');
      press('KeyQ');run(2);check(el('shifts').dataset.mark==='early','too soon');release('KeyW');

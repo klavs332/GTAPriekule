@@ -15,7 +15,7 @@ import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {setupInstall} from './install.js';
-import {gamepad,labels} from './gamepad.js';
+import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
 import {ffb} from './ffb.js';
@@ -658,7 +658,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      smooth.before([car],passing.cars,mode.others());
-     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?braked:input,s.type);
+     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input,s.type);
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
