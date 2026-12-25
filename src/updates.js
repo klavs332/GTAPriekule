@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.88',date:'25.12.2026.',title:'Nulles un drifts ar aizmugures piedziņu: dzinējs tur apgriezienus',changes:[
+  ['Nulles un drifts ar aizmugures piedziņu',
+   'Izgriez stūri un turi gāzi uz asfalta: dzinējs tagad dzied augšā, un mašīna griež ciešu nulli uz vietas',
+   'Driftā ar W un stūri šoferis vairs nenomet gāzi, vajadzības gadījumā ieliek zemāku pārnesumu un pats pieķer asti',
+   'Attiecas uz BMW E46, E46 Touring, E91, 540i un Mercedes CLS 500. Drifta sacensību punkti ir pielāgoti']
+ ],numbers:[['BMW E46, nulle no vietas','2780 apgr./min','4510 apgr./min'],['Mercedes CLS 500, nulle no vietas','2690 apgr./min','5220 apgr./min'],['BMW 540i, nulle no vietas','2810 apgr./min','5460 apgr./min']],
+ tip:'ar BMW uz asfalta no vietas izgriez stūri līdz galam un turi gāzi.'},
  {version:'1.87',date:'25.12.2026.',title:'Aplis bez grimšanas, decembris bez puķēm un zila ceļa',changes:[
   ['Aplis un decembris',
    'Uzbraucot uz apļa, auto vairs negrimst krūmos, tie zem tā pieplok',
