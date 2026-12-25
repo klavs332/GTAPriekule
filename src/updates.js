@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.26',date:'25.12.2026.',title:'Golfa 4Motion sniegā iet sānslīdē',changes:[
+  ['4Motion sniegā',
+   'Spied gāzi līkumā, un Golfa aste iznāk sānis un turas slīdē. Atlaid stūri, un auto pats iztaisnojas',
+   'Ja līkumā strauji atlaid gāzi, aste iznāk vēl vairāk',
+   'Ar pilnu gāzi riteņi vairāk izgriežas, un sniegu met gan priekšējie, gan aizmugurējie',
+   'Vasarā 4Motion brauc tāpat kā līdz šim']
+ ],numbers:[['Slīdes leņķis sniegā līkumā ar gāzi no 50 km/h, grādi','7','19'],['Slīdes leņķis sniegā, līkumā atlaižot gāzi pie 60 km/h, grādi','8','26'],['Golfs ar 4Motion 0–50 km/h sniegā, s','3,9','4,0']],
+ tip:'ieslēdz ziemu, ar 4Motion Golfu iebrauc līkumā ap 50 km/h, turi gāzi un ar īsiem stūres spiedieniem noturi slīdi.'},
  {version:'1.23',date:'25.12.2026.',title:'Kustības izplūdums lielā ātrumā',changes:[
   ['Ātruma sajūta',
    'Virs 70 km/h ceļmalas pamazām izplūst, un, jo ātrāk brauc, jo stiprāk. Auto, stūre, rādītāji un skata centrs paliek asi',

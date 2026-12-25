@@ -169,7 +169,7 @@ Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā
 
 Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
-BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
+BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`, Golfu un tā 4Motion sniegā mēra `node tools/snow_check.mjs`.
 
 Šo piecu auto dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
 
