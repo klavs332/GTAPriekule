@@ -109,7 +109,8 @@ for(const b of town.buildings){
  b.cad=registry[b.i];b.fit=surfaces[b.i];
  [b.kind,b.address,b.shop]=addressData.records[b.i]||['yes','',''];
 }
-town.buildings.push(...annexes,medicalWing,...infill);
+// The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
+town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
 { // The turbo workshop takes the north end of the long shed by the track. Its south end stays.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -273,8 +274,9 @@ export function registerFences(paths){
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
 // where the driveway overlaps them, unlike fence lines across road openings.
+// The same goes for the garage in the yard of the tyre workshop.
 for(const s of lots){
- if(s!==kings)registerFences(s.walls);
+ if(!s.drives)registerFences(s.walls);
  else for(const p of s.walls)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
 }
 /** The doors of the garages. One with a car behind it stops the player, see garage-mode.js. */
