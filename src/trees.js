@@ -52,7 +52,7 @@ function lit(shader){
  const lights=THREE.ShaderChunk.lights_fragment_begin
   .replace('geometryNormal*.3-vViewPosition','geometryNormal*.3+directLight.direction*leafy*2.2-vViewPosition')
   // The wide soft shadow of ultra reads 64 texels. On thousands of leaves nobody would see it, so they take the short way.
-  .replace('softShadow(','sunShadow(').replace('vDirectionalShadowCoord[0],lie,','vDirectionalShadowCoord[0],')
+  .replace('softShadow(','sunShadow(').replace('vDirectionalShadowCoord[0],shadowLean,','vDirectionalShadowCoord[0],')
   .replace('vDirectionalShadowCoord[0],beyond','vDirectionalShadowCoord[0]-vec4(0.,0.,leafy*.0042,0.),beyond');
  if(!lights.includes('leafy*.0042')||!lights.includes('leafy*2.2'))console.error('trees.js: the shadows in light.js have changed, leaves shade themselves');
  shader.fragmentShader=declare+shader.fragmentShader
