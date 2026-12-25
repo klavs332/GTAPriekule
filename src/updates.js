@@ -11,10 +11,13 @@ export const updates=[
    'Vidū ir navigācijas ekrāns. Pieskaries tam, un mainās lapa'],
   ['Golf IV aizmugure',
    'Lielāki lukturi, kas pieguļ spārniem. Vidējā joslā zem tonēta stikla ir baltais atpakaļgaitas lukturis un oranžā pagrieziena spuldze',
-   'Bagāžniekam ir rokturis ar slēdzeni, reljefi GOLF un TDI uzraksti un tīrītājs, un bamperis ir jauns'],
+   'Bagāžniekam ir rokturis ar slēdzeni, reljefi GOLF un TDI uzraksti un tīrītājs, un bamperis ir jauns',
+   'Tuvplānā uz krāsas vairs nav slīpu svītru, un naktī tā mazāk spīguļo'],
+  ['Mercedes kompresors',
+   'Gaudo gandrīz oktāvu zemāk un raupjāk, vairāk kā rūciens nekā svilpe. Jauda nemainās'],
   ['Golfs ar 4Motion sniegā',
    'Līkumā ar gāzi tas iet sānslīdē, un to var noturēt ar gāzi. Uz sausa ceļa nekas nemainās']
- ],numbers:[['4Motion sniegā, līkumā ar gāzi no 50 km/h, leņķis grādos','7','19'],['4Motion sniegā, atlaižot gāzi pie 60 km/h, leņķis grādos','8','26'],['Golfa aizmugurējā luktura augstums, cm','16,4','21,7']],
+ ],numbers:[['4Motion sniegā, līkumā ar gāzi no 50 km/h, leņķis grādos','7','19'],['4Motion sniegā, atlaižot gāzi pie 60 km/h, leņķis grādos','8','26'],['Golfa aizmugurējā luktura augstums, cm','16,4','21,7'],['Mercedes kompresora tonis pie 5500 apgr./min, Hz','1797','972']],
  tip:'iesēdies BMW, ar C pārslēdz skatu uz salonu un uzklikšķini uz navigācijas ekrāna.'},
  {version:'1.27',date:'25.12.2026.',title:'Mercedes kompresors un Stage 2 pie Gata',changes:[
   ['Mercedes V8',
