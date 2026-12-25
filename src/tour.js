@@ -10,12 +10,12 @@ const pin=(...ids)=>ids.map(id=>shops.find(s=>s.id===id));
 /** Two short ones during the story of the beginning, see story-mode.js. They go away by themselves. */
 export const tips={
  race:{id:'race',text:'Čau, te Marta, tava navigatore. Gāze, bremze un stūre: pogas redzi šeit. Ja ieskrien krūmos, spied “Atpakaļ uz ceļa”.',
-  keys:[['Gāze','W','rt','↑'],['Bremze','S','lt','↓'],['Stūre','A D','','‹ ›'],['Atpakaļ uz ceļa','R','Krusts ↓','Pauze']]},
+  keys:[['Gāze','W','rt','↑'],['Bremze','S','lt','↓'],['Stūre','A D','','‹ ›'],['Atpakaļ uz ceļa','R','down','Pauze']]},
  van:{id:'van',text:'Par to grāvi es klusēšu. Brauc uz zilgano punktu mazajā kartē. Pie veikala apstājies aplī un pagaidi, kamēr izkrauj alu.',keys:[]}
 };
 
 /**
- * The steps in their order. `keys` are [what, the usual key, gamepad button of labels(), touch button].
+ * The steps in their order. `keys` are [what, the usual key, the usual gamepad button, touch button].
  * `until` is what the player has to do; without it the step goes on when the line has been said:
  *  'fast' 30 km/h, 'still' to stop, 'camera' another view, 'open' the panel `panel`, 'close' that panel.
  * `inside` steps are told in that open panel. Whoever closes it early goes on after them.
@@ -35,7 +35,7 @@ export const steps=[
  {id:'gatis',inside:'map',text:'Ziemeļos strādā Gatis Čipotājs. Viņš čipo auto un mēra jaudu uz stenda.',pins:pin('gatis')},
  {id:'lots',inside:'map',text:'Un šie trīs ir auto plači. Tos tev atvērs uzvaras pār bosiem.',pins:pin('placis1','placis2','placis3')},
  {id:'mapEnd',inside:'map',text:'Mazs triks: uzspied kartē uz ceļa, un auto uzreiz būs tur. Tagad karti aizver.',until:'close',panel:'map',keys:[['Aizvērt','M','view','×']]},
- {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Karjera','O','Krusts ↑','']],light:'careerButton'},
+ {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Karjera','O','up','']],light:'careerButton'},
  {id:'next',inside:'career',text:'Šeit redzi, cik sacīkstes vēl jāuzvar, lai nākamais boss ar tevi vispār runātu.',light:'nextBoss'},
  {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Septiņi bosi, un katrs jāuzvar divreiz. Balvā ir auto vai jauns auto placis.',light:'blacklist'},
  {id:'races',inside:'career',text:'Te ir parastās sacīkstes. Sāc ar Maizes braucienu, par pirmo uzvaru dod divsimt piecdesmit eiro.',light:'events'},
