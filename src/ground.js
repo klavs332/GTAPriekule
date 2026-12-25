@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
+import {paved,pavedOver} from './paving.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
@@ -447,10 +448,15 @@ function surface(X,Z,high,stamp){
  const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
    r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
  const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};
+ // The owner's paving meets the asphalt without a kerb, so it covers the edges drawn above.
+ const pave=list=>{for(const {rings,box} of list)if(overlaps(box,x-1,z-1,x+W+1,z+W+1)){
+   c.beginPath();for(const ring of rings){ring.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}
+   c.fillStyle=winter?'#c9ced3':'#898782';c.fill('evenodd');
+ }};
  let rounded=false;
  for(const [n,r] of roads.entries()){
    // Over the footpaths, under the roads.
-   if(!rounded&&r.w>=2){round();rounded=true}
+   if(!rounded&&r.w>=2){pave(paved);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
@@ -464,7 +470,9 @@ function surface(X,Z,high,stamp){
      continue;
    }
  }
+ if(!rounded)pave(paved);
  paintWear(c,wear,path,stroke,false,high);
+ pave(pavedOver);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);

@@ -28,6 +28,7 @@ const bundle=await build({
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
     export {roadWear} from './road-wear.js';
+    export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
@@ -60,7 +61,7 @@ const bundle=await build({
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
-  town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
+  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
@@ -1978,3 +1979,17 @@ test('Cars in a race push each other apart, share momentum and stay out of house
   const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
 });
 test('Opponents can have their own paint',()=>{for(const other of dressed)other.dispose()});
+
+test('the paving drawn by the owner has the grip of asphalt and nothing growing on it',()=>{
+  const marks=JSON.parse(fs.readFileSync(new URL('../data/paving_marks.json',import.meta.url)));
+  let all=0,firm=0;
+  for(const {p} of marks)for(let i=2;i<p.length;i+=2){
+    const n=Math.ceil(Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]));
+    for(let k=0;k<n;k++){all++;firm+=surface({x:p[i-2]+(p[i]-p[i-2])*k/n,z:p[i-1]+(p[i+1]-p[i-1])*k/n}).type===0}
+  }
+  assert.ok(firm/all>.99,`${firm} no ${all}`);
+  assert.equal(surface({x:455,z:-463}).type,0); // the station forecourt
+  assert.equal(surface({x:200,z:-520}).type,2); // the lawn across the road stays a lawn
+  assert.ok(paved.length>10);
+  assert.ok(!town.trees.some(([x,z])=>pavedAt(x,z,.5)));
+});
