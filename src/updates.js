@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.25',date:'25.12.2026.',title:'Jauna virsbūve Volkswagen Golf IV',changes:[
+  ['Golf IV 1.9 TDI',
+   'Golfam tagad ir izteiktākas riteņu arkas, platāki aizmugurējie jumta balsti un jaunas bagāžnieka durvis',
+   'Priekšējos lukturos redzami apaļie atstarotāji. Mazākajos aizmugurējos lukturos ir oranža josla un balts atpakaļgaitas gaismas lodziņš']
+ ],numbers:[['Aizmugurējā luktura augstums, cm','24,3','16,4']],
+ tip:'ar K atver garāžu, izvēlies Golfu un, skatoties no aizmugures, nospied bremzi.'},
  {version:'1.24',date:'25.12.2026.',title:'Jauna pauzes izvēlne un sestais pārnesums BMW',changes:[
   ['Pauzes izvēlne',
    'Karjera, auto, misijas, karte un spēlēšana kopā tagad ir lielās pogās uzreiz pauzē',
