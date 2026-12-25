@@ -546,7 +546,7 @@ export function wheelSurfaces(c=car){
  const at=(d,w)=>groundType(c.x+d*f+w*g,c.z-d*g+w*f);
  return [at(half,-side),at(half,side),at(-half,-side),at(-half,side)];
 }
-// A number forces one surface for tests. Opponents supply a cached set of contacts.
+// With no explicit surface, every car samples its wheels at each physics step.
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
 export function drive(dt,input,type,snow=winter,c=car){
  if(!aloft(c)?.flying){

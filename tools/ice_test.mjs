@@ -85,6 +85,17 @@ test('Grip, coasting and braking across a verge and on snow',t=>{
  }
 });
 
+test('A short excursion onto a soft shoulder under hard braking stays controllable',()=>{
+ const keys={...idle,back:true};
+ for(const kind of ['getz','golf3','xc60'])for(const snow of [false,true])for(const side of [[2,0,2,0],[0,2,0,2]]){
+  const c={speed:120/3.6,turn:0,steer:0,slip:0};
+  let heading=0;
+  // Brake in a straight line, with two tyres off the road for 0.7 seconds.
+  for(let i=0;i<240;i++)heading+=summer.move(c,.01,keys,i>=20&&i<90?side:0,0,summer.specs[kind],snow);
+  assert.ok(Math.abs(heading)<.16&&Math.abs(c.slip)<.04,kind+' heading '+heading+' slip '+c.slip);
+ }
+});
+
 test('Each tyre leaves its own trail and loose material stays on its side',()=>{
  const shape={axles:[-1.36,1.36],track:.74};
  for(const T of [summer,winter]){

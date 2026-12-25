@@ -331,7 +331,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const rolling=A.roll*ground.roll*m*G*Math.min(1,v),plough=m*v*A.soil;
   const resist=(rolling+.6*A.area*v*v+plough*ground.soil)*i;
   // The side in deeper ground lags behind. The moment reverses when backing up.
-  const dragYaw=(rolling*ground.pull/ground.roll+plough*ground.sink)*u*i*M.track/2;
+  // Under braking the grippier side pulls back, countering part of the drag.
+  const dragYaw=(rolling*ground.pull/ground.roll+plough*ground.sink)*u*i*M.track/2*(1-.95*p.brake);
   const X=f.fx*cs-f.fy*sn+q.fx-resist*u,Y=f.fy*cs+f.fx*sn+q.fy-resist*w;
   const ax=X/m,ay=Y/m;
   u+=s*(ax+w*r-G*slope/Math.hypot(1,slope)*Math.min(1,v*2+(c.gas?1:0)));
