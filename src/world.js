@@ -12,6 +12,7 @@ import {speedEnvelope,speedView} from './speed-view.js';
 import {peers} from './peers.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
+import {litter} from './litter.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
@@ -69,7 +70,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=ground(scene);
  const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene)];
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene),litter(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
@@ -154,7 +155,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
   body.position.set(x,y+.027+bump,z);
   body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1);
-  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
+  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height,type);
   if(!drag){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
    orbit*=recenter;lift*=recenter;
