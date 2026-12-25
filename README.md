@@ -36,6 +36,8 @@ Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
+Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Vadība un iestatījumi** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
+
 | Taustiņš | Darbība |
 | --- | --- |
 | W vai ↑ | Gāze |
@@ -167,7 +169,7 @@ Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā
 
 Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
-BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS) 7,6 s un 234 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
+BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS, 6 pārnesumi) 7,6 s un 246 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`.
 
 Šo piecu auto dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Skaņu pārbauda `node tools/sound_check.mjs`.
 

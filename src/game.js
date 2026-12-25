@@ -80,7 +80,17 @@ async function run(){
  // The links above only show a car. Otherwise it must have been won, see career.js.
  const mine=read('car'),wanted=preview?'bmw':model?.id??(carsIn(read('karjera')).includes(mine)?mine:FIRST);
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress);
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm});
+ const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
+ if(Number.isFinite(savedBlur))blur.value=savedBlur;
+ else if(calm)blur.value=0;
+ function applyBlur(){
+   world.setMotionBlur(blur.valueAsNumber/100);
+   $('motionBlurValue').value=blur.value+'%';
+ }
+ applyBlur();
+ blur.oninput=()=>{applyBlur();save('motionBlur',blur.value)};
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock();
  let newsPending=false;
@@ -90,7 +100,6 @@ async function run(){
  const slideRun={points:0,time:0,rest:0,best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
  const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
- const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  let mood=0,sipAt=0;
  function silence(value){
    sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
@@ -494,7 +503,7 @@ async function run(){
  window.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
    pad.rest();
-   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape')return;
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    if(e.repeat)return;
