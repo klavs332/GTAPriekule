@@ -5,7 +5,7 @@ import {light} from './device.js';
 // here needs another texture: the relief comes from the brightness of the finish
 // that is already bound, and the reflected sky is computed from the haze colour,
 // so it follows dusk, night and winter by itself. nightState comes with lights_pars_begin.
-const declare=`
+export const townAir=`
 #ifdef USE_FOG
  #define TOWN_AIR fogColor
 #else
@@ -16,8 +16,9 @@ float townNoise(vec2 p){
  vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
  return mix(mix(townHash(i),townHash(i+vec2(1.,0.)),f.x),mix(townHash(i+vec2(0.,1.)),townHash(i+1.),f.x),f.y);
 }
-/** The street as a pane of glass sees it: sky with some cloud, a line of trees, the ground. */
-vec3 townSky(vec3 d){
+/** The street as a pane of glass or the paint of a car sees it: sky with some cloud, a line of
+ * trees, the ground. "soft" is how far a rough surface blurs the line of trees. */
+vec3 townSky(vec3 d,float soft){
  vec3 air=TOWN_AIR;
  float up=max(0.,d.y);
  vec3 col=mix(air*${winter?'vec3(.86,.9,.95)':'vec3(.50,.68,.93)'},air*${winter?'vec3(.80,.85,.92)':'vec3(.17,.33,.66)'},smoothstep(.02,.62,up));
@@ -26,8 +27,10 @@ vec3 townSky(vec3 d){
  vec2 side=d.xz/max(.05,length(d.xz));
  float crown=.07+.21*townNoise(side*${light?'5.':'7.+4.'})+${light?'0.':'.06*townNoise(side*31.)'};
  vec3 low=mix(air*vec3(.27,.28,.25),air*${winter?'vec3(.38,.41,.43)':'vec3(.10,.145,.085)'},smoothstep(-.10,.01,d.y));
- return mix(low,col,smoothstep(crown-.016,crown+.016,d.y));
+ return mix(low,col,smoothstep(crown-.016-soft,crown+.016+soft,d.y));
 }
+`;
+const declare=townAir+`
 /** Sunlight on this spot, 0 in the shade. */
 float townSunlit(vec3 direct,vec3 base){
  return smoothstep(.04,.34,dot(direct,vec3(.33))/max(.015,dot(base,vec3(.33))))*(1.-nightState[0].x);
@@ -96,7 +99,7 @@ export function townFinish(material,{key,uv='vMapUv',tap=p=>`textureGrad(map,${p
       // The painted room is dimmer than the street. A lit lamp in it is not.
       outgoingLight-=.55*clear*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse);
      }
-     outgoingLight=mix(outgoingLight,townSky(mirror),share);
+     outgoingLight=mix(outgoingLight,townSky(mirror,0.),share);
      #if NUM_DIR_LIGHTS > 0
       float sun=max(0.,dot(mirror,inverseTransformDirection(directionalLights[0].direction,viewMatrix)));
       outgoingLight+=directionalLights[0].color*lit*(glazing*(pow(sun,900.)*2.2+pow(sun,40.)*.05)+sheet*pow(sun,22.)*.07);

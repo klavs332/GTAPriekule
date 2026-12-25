@@ -4,6 +4,7 @@
 import * as T from 'three';
 import road from '../data/cars/tief_etz.jpg';
 import {winter} from './season.js';
+import {townAir} from './facade-light.js';
 
 export const probe=new T.Texture();
 probe.wrapS=T.RepeatWrapping;
@@ -29,6 +30,7 @@ const reflection=`
   uniform bool useTownView;
  #endif
  ${directionUV}
+ ${townAir}
  vec3 incident(vec3 r,float blur){
   // Derivatives of the direction avoid a dark mip seam at the panorama wrap.
   float mip=log2(max(length(fwidth(r))*140.,1.));
@@ -51,6 +53,13 @@ const reflection=`
   #if NUM_HEMI_LIGHTS > 0
    c*=clamp(hemisphereLights[0].skyColor.b*.58,.0,1.05);
   #endif
+  // The same sky and trees as in the windows of the houses. The photograph is of another road and
+  // only adds its fine detail. A parked car already mirrors the real street.
+  float ours=mix(.45,.86,smoothstep(-.12,.22,r.y))*mix(.6,1.,smoothstep(.5,2.5,blur));
+  #ifdef LOCAL_REFLECTIONS
+   if(useTownView)ours=0.;
+  #endif
+  if(ours>0.)c=mix(c,townSky(r,.05*blur)*1.12,ours);
   return c;
  }
  // Shoulder for sun glints. Compress the peak and retain the hue.
@@ -82,7 +91,7 @@ const coating={
    #endif
    float low=smoothstep(.15,.83,carPoint.y);
    vec3 tint=diffuseColor.rgb*(metal*.35+speck);
-   vec3 coat=env*(.066+.42*fresnel)+reflectedLight.directSpecular*.55;
+   vec3 coat=env*(.092+.50*fresnel)+reflectedLight.directSpecular*.95;
    outgoingLight=(base+tint+coat)*mix(.69,1.,low);
   `,
  glass:`

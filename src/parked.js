@@ -5,6 +5,7 @@ import {parking} from './parking.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {directionUV,probe} from './car-finish.js';
+import {townAir} from './facade-light.js';
 import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
@@ -57,6 +58,7 @@ function finish(seed){
     #include <color_fragment>
     if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x+plateRow.y*vSurface.z)).rgb;
    `)
+   .replace('void main() {',townAir+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
     float rim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
@@ -66,6 +68,8 @@ function finish(seed){
     ${winter?'env=mix(env,vec3(.61,.67,.73),smoothstep(.0,.32,-ray.y));':''}
     float day=nightState[0].w;
     env*=day;
+    // The sky and the trees as in the windows of the houses and the paint of the player's car.
+    env=mix(env,townSky(ray,.05*blur)*1.12,mix(.45,.86,smoothstep(-.12,.22,ray.y)));
     vec3 lit=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
     vec3 flash=reflectedLight.directSpecular;
     if(role<.5)outgoingLight=lit+.048*flash+.002*env;
