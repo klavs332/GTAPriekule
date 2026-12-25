@@ -13,7 +13,7 @@ const BEAMS=pick(2,2,3);
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
 export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
-// [2] warm, share of lit windows, stars, -    then for each beam: x,y,z,level and dx,dy,dz,-
+// [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,-
 // [SUN] direction of the sun and how low it is, written by light.js
 export const SUN=3+BEAMS*2;
 const SLOTS=SUN+1,state=new Float32Array(SLOTS*4);
