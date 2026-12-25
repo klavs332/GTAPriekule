@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.58',date:'25.12.2026.',title:'Pieci dragi ar svešiniekiem un 0–100 km/h finišā',changes:[
+  ['Pieci dragi ar svešiniekiem un 0–100 km/h finišā',
+   'Karjerā pie parastajām sacīkstēm ir pieci jauni dragi, 402 m, katrs uz savas taisnes: Durbes ceļš, Brīvības iela (naktī), Uzvaras iela, Vaiņodes šoseja (naktī) un Aizputes šoseja',
+   'Pretinieki: Rihards ar Boru, Lauma ar Audi TT, Vilnis ar Passat, Kristaps ar BMW E39 un Darjus ar Audi S4. Pirmais ir vaļā uzreiz, pārējie pēc 1, 2, 3 un 5 uzvarētiem bosiem',
+   'Uzvaras skaitās kā parastās sacīkstes ceļā uz nākamo bosu. Pirmā uzvara dod 250 līdz 900 €',
+   'Pēc katra draga, arī ar bosiem, rezultātos ir tavs 0–100 km/h laiks. To skaita no brīža, kad auto sakustas, nevis no zaļās gaismas']
+ ]},
  {version:'1.57',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
