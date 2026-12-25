@@ -5,13 +5,25 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {kit} from './instances.js';
 import {dice} from './clear.js';
 import {winter} from './season.js';
+import {ultra} from './device.js';
+import {splitLog} from './yard-more.js';
+import {BOARD,BRICK,CONCRETE,CUT,FILM,LOG,PAINT,PLAIN,ZINC,grained,surfaceOf,tileOf} from './street-surface.js';
 
 const dark=(hex,k)=>new T.Color(hex).multiplyScalar(k);
 /** Quads by their corners, for skins that need a tone of their own in every board or course. */
 function skin(k=null){
- const pos=[],rgb=[],nor=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),tint=new T.Color();
+ const pos=[],rgb=[],nor=[],grain=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),tint=new T.Color();
+ let stuff=null,nth=0;
  const s={
-  quad(A,B,C,D,color,normal=null,foot=1){
+  /** What the next quads are made of. Without it their colour decides. */
+  as(kind=null){stuff=kind;return s},
+  /** `place` [u,v,U,V] in metres joins neighbouring quads into one pattern, for example of bricks. */
+  quad(A,B,C,D,color,normal=null,foot=1,place=null){
+   if(grained){
+    const kind=stuff??surfaceOf(color),[w,l]=tileOf(kind),f=++nth*.618%1,g=nth*.7549%1;
+    const [u,v,U,V]=place?[place[0]/w,place[1]/l,place[2]/w,place[3]/l]:kind===CUT?[.12,.12,.88,.88]:[f,g,f+Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])/w,g+Math.hypot(D[0]-A[0],D[1]-A[1],D[2]-A[2])/l];
+    grain.push(u,v,kind,U,v,kind,U,V,kind,u,v,kind,U,V,kind,u,V,kind);
+   }
    a.fromArray(A);b.fromArray(B).sub(a);c.fromArray(C).sub(a);const n=normal||b.cross(c).normalize().toArray();
    tint.set(color);
    for(const [i,p] of [A,B,C,A,C,D].entries()){pos.push(...p);nor.push(...n);const m=i===0||i===1||i===3?foot:1;rgb.push(tint.r*m,tint.g*m,tint.b*m)}
@@ -19,13 +31,14 @@ function skin(k=null){
   },
   /** A wall from [x,z] to [x,z], outside on the right hand, divided into upright boards or into courses. */
   wall([x,z],[u,v],y,top,tone,size,upright,rand,spread=.16){
-   const at=(t,h)=>[x+(u-x)*t,h,z+(v-z)*t],L=Math.hypot(u-x,v-z),n=Math.max(1,Math.round((upright?L:top-y)/size));
+   const at=(t,h)=>[x+(u-x)*t,h,z+(v-z)*t],L=Math.hypot(u-x,v-z),was=stuff,off=Math.round((x+z)*4)/4;stuff??=upright?BOARD:BRICK;
+   const n=Math.max(1,Math.round((upright?L:top-y)/size));
    for(let i=0;i<n;i++){
     const c=dark(tone,1-spread/2+spread*rand()),p=i/n,q=(i+1)/n;
     if(upright)s.quad(at(p,y),at(q,y),at(q,top),at(p,top),c,null,.72);
-    else s.quad(at(0,y+(top-y)*p),at(1,y+(top-y)*p),at(1,y+(top-y)*q),at(0,y+(top-y)*q),i<2?dark(tone,.62+.12*i):c);
+    else s.quad(at(0,y+(top-y)*p),at(1,y+(top-y)*p),at(1,y+(top-y)*q),at(0,y+(top-y)*q),i<2?dark(tone,.62+.12*i):grained?tone:c,null,1,[off,y+(top-y)*p,off+L,y+(top-y)*q]);
    }
-   return s;
+   stuff=was;return s;
   },
   /** Corrugated sheet over the points a-b (eaves) and d-c (ridge). */
   waves(A,B,C,D,color,step=.177){
@@ -36,7 +49,7 @@ function skin(k=null){
   },
   done(){
    const g=new T.BufferGeometry();
-   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));if(grained)g.setAttribute('grain',new T.Float32BufferAttribute(grain,3));
    return k?mergeGeometries([k.done(),g]):g;
   }
  };
@@ -97,9 +110,9 @@ export function shed(){
 // Film over steel hoops, a little green behind it.
 export const TUNNEL=[2.8,5.2];
 export function tunnel(){
- const [w,d]=TUNNEL,k=kit(),s=skin(k),n=8,R=w/2,H=2.05,film=0xc3cbc4;
+ const [w,d]=TUNNEL,k=kit(),s=skin(k).as(FILM),n=ultra?16:8,q=n/8,R=w/2,H=2.05,film=0xc3cbc4;
  const at=(i,z,m=1)=>{const a=Math.PI*i/n;return [-Math.cos(a)*R*m,Math.pow(Math.sin(a),.8)*H*m,z]};
- const tone=i=>!winter&&(i===0||i===n-1)?0x9fae90:i===1||i===n-2?0xb4c0ac:film;
+ const tone=i=>!winter&&(i<q||i>=n-q)?0x9fae90:i<2*q||i>=n-2*q?0xb4c0ac:film;
  for(let j=0;j<4;j++)for(let i=0;i<n;i++){
   const a=-d/2+d*j/4,b=a+d/4,m=Math.PI*(i+.5)/n;
   s.quad(at(i,a),at(i+1,a),at(i+1,b),at(i,b),dark(tone(i),j%2?.96:1),[-Math.cos(m),Math.sin(m),0]);
@@ -117,7 +130,7 @@ const leaf=(s,x,y,z,r,yaw,tilt,color)=>{
 // Two ridges of soil. `full` are potatoes, otherwise young rows of beet, onions and lettuce.
 export const BED=[1.3,4.4];
 export function bed(full){
- const r=dice(full?11:23),[w,d]=BED,s=skin(),soil=0x4e4538,line=[[-.65,-.1],[-.48,.1],[-.3,.15],[-.1,.06],[.1,.06],[.3,.15],[.48,.1],[.65,-.1]];
+ const r=dice(full?11:23),[w,d]=BED,s=skin().as(PLAIN),soil=0x4e4538,line=[[-.65,-.1],[-.48,.1],[-.3,.15],[-.1,.06],[.1,.06],[.3,.15],[.48,.1],[.65,-.1]];
  for(let i=1;i<line.length;i++)for(let j=0;j<4;j++){
   const [x,y]=line[i-1],[u,v]=line[i],a=-d/2+d*j/4,b=a+d/4;
   s.quad([x,y,b],[u,v,b],[u,v,a],[x,y,a],dark(soil,.86+.3*r()));
@@ -151,7 +164,7 @@ export function currant(far){
 }
 export const LINE=5;
 export function clothesline(){
- const k=kit(),s=skin(k),r=dice(5),post=0x7d8a86;
+ const k=kit(),s=skin(k).as(PLAIN),r=dice(5),post=0x7d8a86;
  for(const q of [-1,1]){k.rod(.035,[q*LINE/2,-.3,0],[q*LINE/2,1.98,0],post);k.rod(.024,[q*LINE/2,1.95,-.55],[q*LINE/2,1.95,.55],post,5)}
  const sag=x=>1.95-.13*(1-(x/LINE*2)**2);
  for(const z of [-.5,0,.5])for(let i=0;i<6;i++)k.rod(.005,[-LINE/2+LINE*i/6,sag(-LINE/2+LINE*i/6),z],[-LINE/2+LINE*(i+1)/6,sag(-LINE/2+LINE*(i+1)/6),z],0xb9bcb8,3);
@@ -202,6 +215,7 @@ export function firewood(){
  k.box(WOOD-.04,1.02,.33,0x4a3d31,[0,.5,-.03]);
  for(let j=0;j<h;j++)for(let i=0;i<n;i++){
   const x=-WOOD/2+step*(i+.5+(j%2?.25:-.1)),y=.08+j*.168,q=.066+.016*r(),z=.15+.05*r(),c=dark([0xc6a676,0xb89363,0xd2b88c,0xa9764a][Math.floor(r()*4)],.85+.25*r()),a=r();
+  if(ultra){splitLog(k,x,y,z+.03*r(),q*1.24,r,c);continue}
   const p=[0,1,2,3,4,5].map(m=>[x+Math.cos(a+m*1.0472)*q,y+Math.sin(a+m*1.0472)*q,z]);
   s.quad(p[0],p[1],p[2],p[3],c,[0,.2,1]);s.quad(p[3],p[4],p[5],p[0],c,[0,.2,1]);
  }
