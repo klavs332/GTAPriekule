@@ -1,5 +1,6 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {s4} from './spec-s4.js';
 
 // The same kind of engine in another car: its own pipe length, block and body, and with
 // the straight pipe the same differences again. [stock, straight] go over the donor's sound.
@@ -119,7 +120,7 @@ const bora={
 };
 
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

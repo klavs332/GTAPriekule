@@ -75,13 +75,18 @@ export const gatis={
   :gain>=.4?['Stends grib algas pielikumu.','Es šito neesmu taisījis. Ja kāds prasa, tu mani nepazīsti.','Man rullīši kūp, tev riepas kūp, viss pēc plāna.']
   :['Bļāviens, iet zvērā!','Tev turbīna drīz aizies pa gaisu.','Kas tas par sprāgoni?','Šito es laikam pa daudz sačipoju.']
 };
+/** The lines that suit this engine: no diesel or smoke for a petrol car, nothing about eight cylinders for a six. */
+export function suits(list,{fuel,cylinders}={}){
+ const good=list.filter(l=>!(fuel==='petrol'&&/dīze|dūm/i.test(l))&&!(cylinders!==8&&/^astotniek/i.test(l)));
+ return good.length?good:list;
+}
 export const shops={
  placis:{hello:['Viens īpašnieks, vecmāmiņa, brauca tikai uz baznīcu. Un uz dragu.','Skaties, bet ar pirkstu nebaksti. Lakojums vēl nav nožuvis.','Nobraukums īsts. Es pats to uzrakstīju.'],
   sold:['Ķīlas zīme jau bagāžniekā, atpakaļ neņemu!','Ja kaut kas grab, uzgriez radio skaļāk.','Labs auto. Man pat mazliet žēl.'],closed:['Vārti ciet.','Šeit tev vēl nepārdod.']},
  turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
   sold:['Ielikts! Tagad svilpj tā, ka suņi rej līdz pat Kalētiem.'],have:['Tev jau stāv labākā, kas man bija. Otru klāt nelikšu.']},
  hibrids:{sold:['Hibrīds iekšā! Kamēr viņš iegriežas, paspēj apēst bulciņu, bet tad turies.','Šitas gliemezis ir lielāks par manu galvu. Tagad brauc pie Gata.']},
- lielsprauslas:{hello:['Astotniekam ar benzīnu? Ir man viens komplekts, lej kā ugunsdzēsēji.'],have:['Lielās jau stāv. Lielākas ir tikai Priekules ūdenstornim.'],
+ lielsprauslas:{hello:['Astotniekam ar benzīnu? Ir man viens komplekts, lej kā ugunsdzēsēji.','Parastās jau ir? Tad paliek lielās. Lej kā ugunsdzēsēji.'],have:['Lielās jau stāv. Lielākas ir tikai Priekules ūdenstornim.'],
   sold:['Lielās sprauslas iekšā. Bākas rādītāju labāk aizlīmē.','Šitās lej tā, ka degvielas uzpildē tev uzklās sarkano paklāju.']},
  kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.'],
   sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.']},
@@ -89,7 +94,7 @@ export const shops={
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
-  sold:['Gatavs! Ja dūmo melns, tad strādā.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
+  sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
  degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],
   sold:['Paldies! Kvīti vajag? Es arī domāju, ka nevajag.'],have:['Bāka jau pilna. Kabatās neleju.'],
   credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']}
