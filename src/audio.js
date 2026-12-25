@@ -1,4 +1,5 @@
 import {specs} from './specs.js';
+import {bang} from './bang.js';
 import {rainy} from './season.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
@@ -371,15 +372,25 @@ export class Sound {
     (kind === 'car' ? crunch : thump)(ctx, this.bus, this.noise, t, hit, span);
   }
 
-  /** Petrol going off in the exhaust of the player's car: a dull thud with a dry crack on top.
-   *  Through the factory silencer it is only a muffled bump. */
+  /** Petrol going off in the exhaust of the player's car, see bang.js. The stronger, the deeper and brighter.
+   *  Through the factory silencer it is a dull thump. */
   pop(strength, open) {
-    const t = this.ready(), hit = clamp(strength);
+    const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
     if (!t || this.paused || !hit) return;
-    const end = .06 + .07 * hit, hz = rand(.85, 1.2);
-    this.rush(this.diesel, t, 'bandpass', (open ? 420 : 210) * hz, .8, [[.002, hit * (open ? 1.5 : 1.0)], [end * .35, hit * (open ? .5 : .35)], [end, 0]]);
-    if (open) this.rush(this.diesel, t, 'highpass', 1500 * hz, .5, [[.001, hit * .42], [.012, hit * .16], [.05, 0]]);
-    tone(this.ctx, this.diesel, t, end + .04, hit * (open ? .5 : .32), [150 * hz, 52]);
+    this.bangs ||= Array.from({length: 4}, () => {
+      const wave = bang(24000), buffer = ctx.createBuffer(1, wave.length, 24000);
+      buffer.getChannelData(0).set(wave);
+      return buffer;
+    });
+    // Never the same one twice in a row.
+    this.banged = ((this.banged ?? 0) + 1 + Math.floor(rand(0, 2.99))) % 4;
+    const src = ctx.createBufferSource(), gain = volume(ctx, this.diesel), rate = rand(1.12, 1.24) - .26 * hit;
+    src.buffer = this.bangs[this.banged];
+    src.playbackRate.value = rate;
+    gain.gain.setValueAtTime(hit * (open ? .86 : .58), t);
+    src.connect(filter(ctx, 'lowpass', open ? 1800 + 5200 * hit : 420 + 380 * hit)).connect(gain);
+    src.start(t);
+    src.stop(t + src.buffer.duration / rate);
   }
 
   /** One drag on a cigarette, or a swallow of beer. */

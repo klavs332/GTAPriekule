@@ -43,10 +43,11 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  const silent=new Sound();for(const play of Object.values(shots))play(silent);
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
 });
-test('A pop in the exhaust is short, sharper through the straight pipe, and silent when muted or paused',()=>{
+test('A shot in the exhaust is over within a second, louder and brighter through the straight pipe, and silent when muted or paused',()=>{
  const s=fresh(),count=(hit,open)=>{live=[];s.pop(hit,open);return live.length};s.paused=false;
- assert.ok(count(1,true)>count(1,false)&&count(1,false)>0);s.pop(1,true);
- for(const n of live)assert.ok(n.end<s.ctx.currentTime+.25&&reaches(n,s.diesel));
+ const sound=(hit,open)=>{assert.equal(count(hit,open),1);const [f]=live[0].to,[g]=f.to;return [f.frequency.value,g.gain.goal]};
+ const [loud,dull,weak]=[sound(1,true),sound(1,false),sound(.4,true)];assert.ok(loud.every((x,i)=>x>dull[i]&&x>weak[i]));s.pop(1,true);
+ for(const n of live)assert.ok(n.end<s.ctx.currentTime+1&&reaches(n,s.diesel));
  assert.equal(count(0,true),0);s.paused=true;assert.equal(count(1,true),0);s.paused=false;s.setMuted(true);assert.equal(count(1,true),0);new Sound().pop(1,true);
 });
 test('The pump runs by the litres and never over 2.5 seconds',()=>{

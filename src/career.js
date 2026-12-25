@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf} from './paints.js';
 import {plans} from './lots.js';
@@ -140,7 +140,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
+   raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   const t=s.cars[id];
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
@@ -327,6 +328,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    const n=Math.min(stage2.high,stage2.low+Math.floor(random()*(stage2.high-stage2.low+1))),before=program(t);
    s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
    return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
+  },
+  /** Does Gatis still have to ask what this program should do at the red line? Once for each car. */
+  undecided:kind=>!!characterOf(specs[kind],s.cars[kind])&&!s.cars[kind].raksturs,
+  /** The answer, or a change of mind later: it costs nothing and outlives every new program. */
+  decide(kind,what){
+   const t=s.cars[kind];if(!t||!program(t)||t.raksturs===what||!characters(specs[kind]).includes(what))return false;
+   t.raksturs=what;c.store();return true;
   },
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,

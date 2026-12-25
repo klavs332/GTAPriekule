@@ -32,7 +32,7 @@ export function flames(scene){
    const only=ends.length>1&&Math.random()<.35?Math.floor(Math.random()*ends.length):-1;
    ends.forEach((at,i)=>{
     if(only>=0&&i!==only)return;if(live.length>=MOST)live.shift();
-    live.push({id:c.id,at,age:0,life:.09+.07*c.bang*(.7+.6*Math.random()),long:(.28+.5*c.bang)*(.8+.4*Math.random()),bend:Math.random()-.5,power:.6+.4*c.bang});
+    live.push({id:c.id,at,age:0,life:.10+.13*c.bang*(.7+.6*Math.random()),long:(.26+.85*c.bang**1.5)*(.85+.3*Math.random()),fat:.75+.65*c.bang,bend:Math.random()-.5,power:.6+.4*c.bang});
    });
   }
   let n=0,k=0;
@@ -42,9 +42,9 @@ export function flames(scene){
    for(let i=0;i<DOTS;i++){
     // It leaves the pipe and thins out; what burns last has already come loose from it.
     const s=i?(i-1)/(DOTS-2):0,out=i?p.long*grown*(q*.35+s*(1-q*.35)):.10,wide=i?.05+.10*Math.sin(Math.PI*Math.min(1,.22+s*.8))*(.7+.5*q):0;
-    const side=p.at[0]+p.bend*.14*s*s,back=p.at[2]+out,x=c.x-f*back-g*side,z=c.z-g*back+f*side;
+    const side=p.at[0]+p.bend*.14*s*s,back=p.at[2]+out+(i?0:.12),x=c.x-f*back-g*side,z=c.z-g*back+f*side;
     pos[n*3]=x;pos[n*3+1]=H(c.x-f*p.at[2],c.z-g*p.at[2])+p.at[1]+.10*s*s*p.long+(c.up||0);pos[n*3+2]=z;
-    data[n*3]=i?wide*flick*2:.9+.7*p.power;data[n*3+1]=i?s:-1;data[n*3+2]=(i?.42*(1-.5*s):.10+.22*night)*fade*p.power;n++;
+    data[n*3]=i?wide*flick*2*p.fat:.9+1.1*p.power;data[n*3+1]=i?s:-1;data[n*3+2]=(i?.42*(1-.5*s):.10+.22*night)*fade*p.power;n++;
    }
   }
   live.length=k;geo.setDrawRange(0,n);cloud.visible=n>0;cloud.material.uniforms.scale.value=height*1.1;
