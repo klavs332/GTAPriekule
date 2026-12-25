@@ -11,8 +11,8 @@ export const audi80={
   cylinders:5,layout:'I5',fuel:'petrol',displacement:2.309,idle:800,
   limiter:{cut:6500,off:.038,on:.032,hold:.08},
   // 186 Nm at 4000, 133 PS (98 kW) at 5500 rpm.
-  torque:[[600,95],[1000,132],[1500,150],[2000,163],[3000,178],[4000,186],[4700,181],[5500,170.2],[6000,152],[6400,128],[6700,55]],
-  boost:[[0,0]],spool:[[1000,.2]],breathe:1,coast:1.45,
+  torque:[[600,95],[1000,132],[1300,142.8],[1500,150],[2000,163],[3000,178],[4000,186],[4700,181],[5500,170.2],[6000,152],[6400,128],[6700,55]],
+  boost:[[0,0]],spool:[[1000,.2],[2000,.2]],breathe:1,coast:1.45,
   friction:[19,12],inertia:.17,governor:100,clutch:330,pullAway:230,launch:[2600,3800]
  },
  gearbox:{ratios:[3.545,1.875,1.300,.943,.789],reverse:3.5,final:4.111,efficiency:.915,
