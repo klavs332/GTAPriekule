@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.93',date:'25.12.2026.',title:'Pretinieku grūtība un ceļvedis, kā dabūt auto',changes:[
+  ['Pretinieku grūtība',
+   'Iestatījumos izvēlies Viegli, Normāli vai Grūti',
+   'Viegli: pretinieki brauc piesardzīgāk, dragā vairāk kļūdās, un motori ir vājāki',
+   'Grūti: pretinieki brauc uz robežas, gandrīz nekļūdās, un motori ir stiprāki',
+   'Normāli viss ir tāpat kā līdz šim'],
+  ['Ceļvedis: kā dabūt auto',
+   'Pauzē spied “Kā dabūt auto” un redzi savu nākamo soli',
+   'Sarakstā ir visi auto: kurš boss jāuzvar, kurā placī jāpērk un cik maksā',
+   'Ja auto jau var nopirkt, ceļvedis parāda placi kartē']
+ ],tip:'ja kādu bosu nevari uzvarēt, iestatījumos pamēģini Viegli.'},
  {version:'1.92',date:'25.12.2026.',title:'Mājas un veikali ar īstām virsmām, Ultra grafika datoriem',changes:[
   ['Ultra grafika datoriem',
    'Datoros ar spēcīgu videokarti bilde ir asāka, ar smalkākām ēnām, atspulgiem un virsmām',

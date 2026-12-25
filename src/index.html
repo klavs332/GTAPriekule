@@ -140,6 +140,7 @@
     <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
     <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd>I</kbd></button>
     <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
+    <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
    </div>
  </div>
  <div id="saves" hidden class="card">
@@ -151,7 +152,12 @@
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">
    <div class="head"><button id="backToMenu" aria-label="Atpakaļ uz izvēlni"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><h1 id="settingsTitle">Vadība un iestatījumi</h1><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="levelSetting"><b id="levelTitle">Pretinieku grūtība</b>
+    <div id="levels" role="group" aria-labelledby="levelTitle"></div>
+    <p id="levelSay" role="status"></p>
+   </div>
    <div class="settingsGrid">
+    <button id="settingsHowto">Ceļvedis: kā dabūt auto</button>
     <button id="gearMode">Kārba <b id="gearState"></b></button><button id="goWheel">Stūre, pedāļi un kulise</button>
     <button id="menuSound">Skaņa <b id="soundState"></b></button><button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
@@ -278,6 +284,20 @@
    <h2>Kur aizbraukt</h2>
    <div id="shopList" class="choice"></div>
  </div>
+ <div id="howto" hidden class="card">
+   <div class="head"><div><div class="city">Ceļvedis</div><h1>Kā dabūt auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="howNext"><small>Tavs nākamais solis</small><b id="howTitle"></b><p id="howText"></p><button id="howGo" class="gold"></button></div>
+   <h2>Kā tas strādā</h2>
+   <ol id="howSteps">
+    <li>Karjerā (O) uzvari parastās sacīkstēs. Pēc tām tevi pieņem nākamais boss.</li>
+    <li>Katru bosu uzvari divreiz: aplī un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
+    <li>Naudu dod sacīkstes un misijas (U), ziemā arī drifts. Par to placī pērc auto un darbnīcās detaļas.</li>
+    <li>Garāžās ir vieta četriem auto. Ja tās ir pilnas, kādu pārdod vai atdod placī jaunā vietā.</li>
+    <li>Nevari uzvarēt? Uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.</li>
+   </ol>
+   <h2>Visi auto</h2>
+   <div id="howCars" class="choice"></div>
+ </div>
  <div id="intro" hidden class="card">
    <div class="head"><div><div class="city" id="introLevel"></div><h1 id="introName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <div id="introRounds" hidden></div>
@@ -322,7 +342,8 @@
  </div>
  <div id="spot" hidden class="card" role="dialog" aria-labelledby="spotHead">
    <div class="head"><div><div class="city">Priekule</div><h1 id="spotHead">Ziņot par vietu</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div class="spotView"><p>Pieskaries vietai, kas nav labi.</p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas></div>
+   <div class="spotView"><p id="spotHow"></p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas>
+    <div class="spotTools"><button id="spotUndo">Atsaukt</button><button id="spotDrop">Dzēst</button><span id="spotMarks"></span><button id="spotOut" aria-label="Tālināt">−</button><b id="spotScale">1×</b><button id="spotIn" aria-label="Tuvināt">+</button></div></div>
    <div class="spotSide">
     <b id="spotTitle"></b>
     <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">

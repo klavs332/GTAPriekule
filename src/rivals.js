@@ -12,6 +12,7 @@ import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
 import {world,massOf,overlap,trade} from './contact.js';
 import {report} from './impacts.js';
+import {levelOf} from './difficulty.js';
 const G=9.81,STEP=2,TICK=.01;
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
@@ -121,22 +122,23 @@ const share=(id,what,against)=>{
 };
 for(const id in bosses)bosses[id].id=id;
 /** The car of a boss with his own parts in it. */
-function fitted(b,name,grip=1,snow=winter){
- const {riepas,torque=1,load=0,...parts}=b.tune,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
+function fitted(b,name,grip=1,snow=winter,power=1){
+ const {riepas,torque:own=1,load=0,...parts}=b.tune,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
  return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(snow?1:tyres[riepas]?.dry[0]??1)});
 }
-export function rivalSpec(id,against='bmw',snow=winter){
- const b=bosses[id];if(b.real)return fitted(b,'rival-'+id,1,snow);
- const k=share(id,'power',against);
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k)});
+/** `level` is the difficulty, see difficulty.js. */
+export function rivalSpec(id,against='bmw',snow=winter,level){
+ const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,grip,snow,power);
+ const k=share(id,'power',against)*power;
+ return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
-export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1]){
- const b=bosses[id],car={...b,...dragCar(id)};if(b.real)return fitted(car,'drag-'+id,snow?white:dry,snow);
- return tune(bases[car.kind],'drag-'+id,{torque:power,boost:Math.max(1,power),grip:snow?white:dry});
+export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1],level){
+ const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,grip,snow,L.power);
+ return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** What a boss brings to this race, for the player to read: {ps,tune}. Null for a stranger, whose engine depends on the player's. */
-export const brings=(id,drag=false)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id):rivalSpec(id)).ps),tune:{...b,...drag&&dragCar(id)}.tune}:null};
+export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
@@ -188,7 +190,7 @@ function limits(route,line,spec,driver,snow,random){
 }
 
 /** How bold he is today, against this car of the player's. */
-export const driverOf=(b,against,snow)=>({bold:b.bold,pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against)),slip:b.slip});
+export const driverOf=(b,against,snow,level)=>{const L=levelOf(level);return {bold:b.bold,pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against))*L.pace,slip:b.slip*L.slip}};
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
@@ -303,14 +305,14 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * A race. Put the player on `grid` and call step(.01,player) after the player's own
  * drive(). The player stands still while `state` is 'countdown'. step() returns how
  * hard the player touched another car, in m/s. The race is 'done' when the player
- * finishes or runs out of time, whatever the others do. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
+ * finishes or runs out of time, whatever the others do. `level` is the difficulty. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
-export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0}){
+export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
  const cars=names.map((b,k)=>{
-  const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against,snow),places[k+1]);
-  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
-   gears:drag?gears(car,b.miss,random):null};
+  const car=body(b.kind,drag?dragSpec(b.id,against,snow,undefined,level):rivalSpec(b.id,against,snow,level),places[k+1]);
+  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
+   gears:drag?gears(car,Math.min(.8,b.miss*levelOf(level).miss),random):null};
  });
  const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]

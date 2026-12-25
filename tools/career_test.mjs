@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
- export {specs} from './specs.js';export {rivals,brings,rivalSpec} from './rivals.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -64,7 +64,7 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
    const plain=l.cars.find(y=>y.kind===x.kind&&!y.tuned).price,work=Object.keys(x.tuned).reduce((s,p)=>s+(p==='ecu'?remap:p==='stage2'?stage2:parts[p]).price,0);assert.ok(x.price<=plain+work&&x.price>plain,x.kind+' '+x.price);
   }
  }
- let text=null;const c=career({save:s=>text=s}),[one]=lots,[red,bora,ready]=one.cars;c.state.money=1e5;
+ let text=null;const c=career({save:s=>text=s}),[one]=lots,[red,,bora,ready]=one.cars;c.state.money=1e5;
  assert.equal(c.buyCar(one,bora),'closed');prove(c);beat(c,'arvids');c.state.money=ready.price-1;assert.equal(c.buyCar(one,ready),'money');assert.ok(!c.has('bora'));
  c.state.money=ready.price+5;assert.equal(c.buyCar(one,ready),'ok');assert.ok(c.state.money===5&&c.has('bora')&&c.car('bora').turbo&&c.car('bora').ecu===ready.tuned.ecu);
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,red),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');
@@ -555,4 +555,36 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('t5',null),'ok');assert.equal(c.look('t5').color,undefined);
  c.corrode('t5',1e9,true);assert.equal(t.rusa,100);c.state.money=10;assert.equal(c.derust('t5'),'money');assert.equal(c.respray('t5','melns'),'money');
  const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
+});
+
+test('The difficulty makes every opponent weaker or stronger, and the normal one is the game as it was',()=>{
+ assert.deepEqual(Object.keys(levels),['viegli','normali','gruti']);assert.equal(levelOf('toString'),levels[NORMAL]);assert.equal(levelOf(),levels[NORMAL]);
+ const nm=spec=>Math.max(...spec.engine.torque.map(([,t])=>t)),all=['viegli',NORMAL,'gruti'],rising=(f,what)=>{const [a,b,c]=all.map(f);assert.ok(a<b&&b<c,what+' '+[a,b,c])};
+ for(const e of events.filter(e=>e.type!=='drifts'))for(const r of rivals(e.id))for(const snow of [false,true]){
+  const b={...r,id:r.id};
+  rising(l=>nm(rivalSpec(b.id,'bmw',snow,l)),b.id+' engine');rising(l=>rivalSpec(b.id,'bmw',snow,l).tyre.grip,b.id+' tyres');
+  rising(l=>nm(dragSpec(b.id,'bmw',snow,undefined,l)),b.id+' drag');
+  if(e.type!=='drags')rising(l=>driverOf(b,'bmw',snow,l).pace,b.id+' driver');
+  assert.deepEqual(rivalSpec(b.id,'bmw',snow,NORMAL),rivalSpec(b.id,'bmw',snow));
+  assert.deepEqual(dragSpec(b.id,'bmw',snow,undefined,NORMAL),dragSpec(b.id,'bmw',snow));
+ }
+ for(const e of events.filter(e=>e.type==='drifts'))for(const r of rivals(e.id))for(const kind of Object.keys(balance.arvids))for(const snow of [false,true])rising(l=>score(r.id,kind,snow,undefined,l),r.id+' '+kind);
+ // The card before the race shows the engine he really brings.
+ rising(l=>brings('gatis',false,l).ps,'shown');rising(l=>brings('gatis',true,l).ps,'shown in a drag');
+});
+
+test('The guide knows the way to every car at every moment of the career',()=>{
+ const name=k=>'<'+k+'>',at=(c,k)=>waysTo(c).find(w=>w.kind===k);
+ const c=career();
+ assert.deepEqual(waysTo(c).map(w=>w.kind),collection);assert.equal(at(c,'golf3').state,'own');
+ assert.equal(nextStep(c,name).go,'race');assert.match(nextStep(c,name).title,/^Uzvari vēl 1 parastā sacīkstē$/);assert.match(nextStep(c,name).text,/izaicināt Arvīdu.*Pie Kvantas/);
+ assert.equal(at(c,'t5').state,'boss');assert.equal(at(c,'bora').state,'boss');assert.match(at(c,'bora').text,/^Uzvari Arvīdu aplī un dragā, tad pērc placī “Pie Kvantas”$/);
+ assert.equal(at(c,'xc60').state,'locked');assert.match(at(c,'xc60').text,/^Uzvari Veltu aplī un dragā, un auto ir tavs$/);assert.match(at(c,'s4').text,/^Uzvari Gati dragā un aplī/);
+ prove(c);assert.equal(nextStep(c,name).go,'boss');assert.equal(nextStep(c,name).title,'Izaicini Arvīdu');
+ c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
+ c.finish('arvids2',true,100);assert.equal(at(c,'t5').state,'own');assert.equal(at(c,'bora').state,'buy');
+ c.state.money=1000;assert.match(at(c,'bora').text,/Vēl vajag 400/);c.state.money=1400;assert.match(at(c,'bora').text,/Naudas pietiek/);
+ c.sell('golf3');assert.equal(at(c,'golf3').state,'back');
+ for(const e of ladder.slice(1)){assert.match(nextStep(c,name).text,new RegExp(e.whom));prove(c);beat(c,e.id)}
+ assert.equal(nextStep(c,name).go,null);assert.ok(waysTo(c).every(w=>['own','back','buy'].includes(w.state)));
 });

@@ -35,7 +35,7 @@ const blink=[[.628,.398],[.70,.398],[.785,.400],[.796,.412],[.796,.444],[.785,.4
 const fog=[[.470,.396],[.54,.397],[.606,.398],[.612,.410],[.612,.444],[.606,.456],[.54,.457],[.470,.457],[.462,.444],[.462,.408]];
 const tail=[[.505,.690],[.503,.78],[.505,.870],[.520,.896],[.60,.902],[.75,.900],[.850,.890],[.868,.868],[.872,.78],[.864,.690],[.846,.668],[.75,.660],[.60,.658],[.520,.664]];
 const LAMPS=[[head,0,false],[blink,1,false],[fog,3,false],[tail,2,true]];
-const bounds=loop=>{const x=loop.map(p=>p[0]),y=loop.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);return [(a+b)/2,(c+d)/2,(b-a)/2,(d-c)/2]};
+export const bounds=loop=>{const x=loop.map(p=>p[0]),y=loop.map(p=>p[1]),a=Math.min(...x),b=Math.max(...x),c=Math.min(...y),d=Math.max(...y);return [(a+b)/2,(c+d)/2,(b-a)/2,(d-c)/2]};
 
 function wallArt(body){
  const {length:L,sz,spec}=body,A=artwork(4096,1024,0,L,...wallY,spec.color);
@@ -168,7 +168,7 @@ function optics(lights){
 }
 
 /** Rings of the same length joined into one skin; `tag` keeps local lens coordinates beside each point. */
-function loft(rows,tag){
+export function loft(rows,tag){
  const pos=[],coords=[],index=[],n=rows[0].length;
  for(const row of rows)for(const p of row){pos.push(p[0],p[1],p[2]);if(tag!=null)coords.push(p[3],p[4],tag)}
  const at=i=>pos.slice(i*3,i*3+3).join(),apart=(a,b)=>at(a)!==at(b);
