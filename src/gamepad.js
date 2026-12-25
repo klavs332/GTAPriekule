@@ -35,7 +35,7 @@ export function labels(id=''){
 
 /** `list` returns what navigator.getGamepads() does. */
 export function gamepad(list=()=>navigator.getGamepads?.()||[]){
- let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='';
+ let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='',shaken=0,beat=0;
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
  const moved=p=>held(p).size>0||p.axes.slice(0,4).some(x=>Math.abs(x)>.4)||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
  return {
@@ -89,10 +89,20 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[]){
     left:turn<0?-turn:0,right:turn>0?turn:0,hand:(manual?['a']:['a','rb']).some(n=>down.has(n)&&!muted.has(n))
    };
   },
+  /** The ground in the hands, once a frame: gravel tingles, grass thumps slowly, and both get rougher when the tyres
+   *  `rub` over them, 0..1. Asphalt is still. Weak, so that a knock stays a knock. */
+  road(type,speed,rub=0){
+   const now=performance.now(),v=Math.min(1,Math.abs(speed)/16);
+   if(!active||!pad||now<shaken||(type!==1&&type!==2)||v<.06)return;
+   const much=Math.sqrt(v)*(.6+.4*Math.min(1,rub)),lump=type===2?.5+.5*Math.sin(beat+=Math.min(2.4,.35+Math.abs(speed)*.14)):0;
+   shaken=now+90;
+   try{pad.vibrationActuator?.playEffect?.('dual-rumble',{duration:130,strongMagnitude:type===2?much*.30*lump:much*.05,weakMagnitude:type===2?much*.08:much*(.17+.10*Math.random())})?.catch?.(()=>{})}catch{}
+  },
   /** Any input that must keep the picture at full speed. */
   get busy(){return !!pad&&moved(pad)},
   rumble(strength){
    if(!active||!pad)return;
+   shaken=performance.now()+240; // a knock is not cut short by the road
    const s=Math.min(1,Math.max(.15,strength));
    // Not every browser and pad can do it.
    try{pad.vibrationActuator?.playEffect?.('dual-rumble',{duration:120+180*s,strongMagnitude:s,weakMagnitude:s*.6})?.catch?.(()=>{})}catch{}

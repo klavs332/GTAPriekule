@@ -5,6 +5,8 @@ import {contactShadow} from './car.js';
 import {getzDash} from './dash-simple.js';
 import {tachometer} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {ultraSurface} from './car-finish.js';
+import {streetShader} from './street-mirror.js';
 
 // The yellow Getz as it was before it ended up in the ditch (src/ditch.js). The body is that very
 // wreck, only on its wheels. parkedBody faces +Z and the cars that are driven face -Z.
@@ -17,6 +19,16 @@ export function buildGetz(remote=false,phone=false,color){
  const lamps={value:new T.Vector3(.22,.1,0)},into={value:new T.Matrix4()};
  const paint=getzFinish({lamps,into});if(color!=null)paint.color.set(color);
  paint.defines={...paint.defines,NO_SNOW:1};
+ if(ultraSurface){
+  // The paint of the parked cars, only with the street of the moment in it.
+  const before=paint.onBeforeCompile;
+  paint.onBeforeCompile=sh=>{
+   before(sh);const {roadside,...street}=ultraSurface.uniforms;Object.assign(sh.uniforms,street);
+   sh.fragmentShader=streetShader+sh.fragmentShader.replace('vec3 lit=reflectedLight.indirectDiffuse',`streetSpot=cameraPosition-vViewPosition*mat3(viewMatrix);
+    if(streetOn>.5)env=streetLight(ray,blur-1.5);
+    vec3 lit=reflectedLight.indirectDiffuse`);
+  };
+ }
  const follow=()=>into.value.copy(chassis.matrixWorld).invert();
  const mesh=(geometry,parent)=>{
   const m=new T.Mesh(geometry,paint);m.castShadow=m.receiveShadow=m.userData.moves=true;m.onBeforeRender=follow;parent.add(m);return m;

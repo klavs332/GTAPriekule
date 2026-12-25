@@ -22,7 +22,8 @@ const bundle=await build({
     export {props} from './props.js';
     export {stopNames} from './bus-stops.js';
     export {island,islandGarden} from './roundabout.js';
-    export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
+    export {gateKerbs,arms,onJunction,aggregate} from './circle-surface.js';
+    export {chippings,slopes} from './road-relief.js';
     export {sidewalks,walks} from './sidewalks.js';
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
@@ -68,7 +69,7 @@ const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
-  island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
+  island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
@@ -440,10 +441,21 @@ test('Cobblestones follow the road mesh and the flower bed stays inside its kerb
     }
   }
 });
+test('The relief of the asphalt lies flat on average and repeats without a seam',()=>{
+  const {image:{data,width:n}}=chippings(256),mean=[0,0,0];
+  for(let i=0;i<data.length;i+=4)for(let c=0;c<3;c++)mean[c]+=data[i+c]*4/data.length;
+  // Far away only the mean is left. It must neither tint the road nor tilt it.
+  assert.ok(mean.every(v=>Math.abs(v-127.5)<1.5),mean.join(' '));
+  const jump=(a,b)=>{let sum=0;for(let j=0;j<n;j++)sum+=Math.abs(data[(j*n+a)*4]-data[(j*n+b)*4]);return sum/n};
+  assert.ok(jump(0,n-1)<1.5*jump(n/2,n/2+1));
+  // A step up to the right rises to the east and is as flat as before beyond it.
+  const {image:{data:step}}=slopes(4,1,k=>k>1?1:0,()=>.5,.5);
+  assert.ok(step[4]>160&&step[8]>160&&step[5]===128&&step[6]===128);
+});
 test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',()=>{
-  const ground=roadHeight(),p=[],c=[],save={...car};
-  kerbStones({p,c});
-  assert.ok(p.length>0&&p.length%9===0&&p.length===c.length&&c.every(Number.isFinite));
+  const ground=roadHeight(),save={...car},{geometry:g}=gateKerbs(new Scene());
+  const p=g.attributes.position.array;
+  assert.ok(p.length>0&&p.every(Number.isFinite)&&g.attributes.uv.array.every(Number.isFinite)&&g.index.count%3===0);
   assert.ok(onJunction(-480,0,160)&&onJunction(-320,0,160)&&!onJunction(0,0,160));
   const grit=aggregate();
   assert.ok(grit.generateMipmaps&&grit.image.data.length===grit.image.width*grit.image.height);
@@ -1566,8 +1578,8 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
     const hit=drive(dt,keys,surface().type);
     assertClear();
     if(hit>0){
-      // It ends up against the wall, at most one step of the drive farther.
-      assert.ok(Math.hypot(car.x-previous[0],car.z-previous[1])<.05);
+      // It ends up against the wall, at most one step of the drive farther. The square is paved, so it comes faster than over grass.
+      assert.ok(Math.hypot(car.x-previous[0],car.z-previous[1])<hit*dt*1.05);
       assert.ok(hit>2 && car.speed<0);
       assert.ok(distance([x,z])<2.3);
       return;
@@ -1814,18 +1826,20 @@ test('Sixteen friends start without standing in each other',()=>{
 test('Errand places are on open road and can be reached by car',()=>{
   const start=places[0];
   for(let i=0;i<missions.length;i++){
-    const m=missions[i],q=closest(m.x,m.z);
-    assert.ok(q.d<2&&!blocked(m.x,m.z,2),m.name);
+    const m=missions[i];
+    for(const p of [m,m.pickup].filter(Boolean)){const q=closest(p.x,p.z);assert.ok(q.d<2&&!blocked(p.x,p.z,2),p.name)}
     spawn(from(i,start));
     assert.ok([-1.12,0,1.12].every(d=>!blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir))),'start '+i);
-    if(i)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
-    showErrand(.1,i,missions[i].icon,car,700);
+    if(i){const o=from(i);assert.ok(Math.hypot(car.x-o.x,car.z-o.z)<NEAR)}
+    // Who waits there is made at the first visit, with a name painted on a canvas.
+    globalThis.document={createElement:()=>({getContext:()=>context})};
+    try{for(const p of [missions[i].pickup,missions[i]].filter(Boolean)){Object.assign(car,{x:p.x,z:p.z});showErrand(.1,p,p.icon,car,700)}}finally{delete globalThis.document}
   }
   showErrand(.1,-1,'',car,700);
   // Flood the open ground, two metres at a time, with room for a whole car.
   const step=2,seen=new Set(),key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)];
   spawn(start);
-  const wanted=new Set(missions.map(m=>key(...cell(m)))),queue=[cell(car)];seen.add(key(...queue[0]));
+  const wanted=new Set(missions.flatMap(m=>[m,m.pickup].filter(Boolean)).map(m=>key(...cell(m)))),queue=[cell(car)];seen.add(key(...queue[0]));
   for(let n=0;n<queue.length&&wanted.size;n++){
     const [a,b]=queue[n];wanted.delete(key(a,b));
     for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
