@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.125',date:'25.12.2026.',title:'Zaļais neons zem auto ir košs',changes:[
+  ['Zaļais neons',
+   'Zaļais neons zem auto naktī ir košs, nevis pelēcīgs']
+ ],tip:'uzliec zaļo neonu Gata krāsotavā “Pulveris” un izbrauc naktī.'},
  {version:'1.124',date:'25.12.2026.',title:'Līgo trasē redz apļus, riepas mazāk atsit',changes:[
   ['Līgo trase',
    'Sacīkstē pret Zīviju augšā redzi, kurš aplis no trim tagad ir',
