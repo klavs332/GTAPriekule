@@ -25,6 +25,7 @@ import {gravelPads} from './stops-gravel.js';
 import {shops as lots,kings,spot} from './places.js';
 import {winter,december} from './season.js';
 import {light,medium,pick} from './device.js';
+import {shrink} from './memory.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
@@ -139,6 +140,8 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   tex.anisotropy=4;
+  // At one pixel a metre the view from the air takes 78 MB, a third of all the textures on a phone.
+  if(name==='photo'&&!winter)tex.image=shrink(tex.image,pick(2000,2800,4000));
   uniforms[name]={value:tex};
 }));
 // The low-frequency paint layer locates the road and verge. Sample the high

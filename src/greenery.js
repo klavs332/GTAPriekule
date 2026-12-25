@@ -6,6 +6,7 @@ import {H,roadHeight} from './height.js';
 import {closest,inside,aabb,trunks} from './town.js';
 import {free,claim,dice} from './clear.js';
 import {near} from './corners.js';
+import {fit} from './in-view.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile} from './plant-atlas.js';
 import {winter} from './season.js';
@@ -298,7 +299,7 @@ function meadow(scene,town,material){
   const mesh=new T.InstancedMesh(geometry,material,most);
   mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(most*3),3);
   for(const a of [mesh.instanceMatrix,mesh.instanceColor])a.setUsage(T.DynamicDrawUsage);
-  mesh.name='Priekule · '+name;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.count=0;scene.add(mesh);
+  mesh.name='Priekule · '+name;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.count=0;scene.add(mesh);
   return {mesh,most,n:0};
  };
  const close=layer('nezāles',cards([[0,.42,.52,-.10,-.20],[third,.42,.52,-.10,-.22],[third*2,.42,.52,-.10,-.18]],.66),pick(1,1400,3200));
@@ -339,6 +340,7 @@ function meadow(scene,town,material){
   }
   for(const {mesh,n} of [close,distant,fallen]){
    mesh.count=n;mesh.visible=n>0;if(!n)continue;
+   fit(mesh,1);
    for(const a of [mesh.instanceMatrix,mesh.instanceColor]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
   }
  };
