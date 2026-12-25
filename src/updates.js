@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
+  ['BMW 540i E39 skaņa',
+   'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
+   'Zem gāzes tas kliedz, īpaši ar taisno cauruli']
+ ],tip:'iedod BMW 540i pilnu gāzi līdz sarkanajam.'},
  {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
   ['BMW E91 320d Touring',
    'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
