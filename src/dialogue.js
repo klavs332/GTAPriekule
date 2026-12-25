@@ -35,11 +35,11 @@ export const bosses={
   lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Es arī gribu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
-  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.',S4?'Aplī es braucu ar Golfu, dragā ar S4. Abos paliek pāri skrūves.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
-  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. Divas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
+  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.',S4?'Drags ar S4 ir iesildīšanās. No Golfa gan jābaidās, to programmu es nevienam nerādu.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  dragi:{
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
