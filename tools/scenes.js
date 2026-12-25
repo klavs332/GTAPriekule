@@ -87,8 +87,8 @@ export async function render(q){
     }
   }
   // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
-  // ahead=12,3 puts an oncoming car there; behind the camera nothing changes.
-  const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking}});
+  // ahead=12,3 puts an oncoming car there; behind the camera nothing changes. With police=1 it has its blue lights on.
+  const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking,police:q.has('police')}});
   const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
