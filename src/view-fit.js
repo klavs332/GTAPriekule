@@ -52,11 +52,11 @@ export function onScreen(aspect,slope,radius=0,out={across:0,up:0,middle:0,bend:
 }
 /** For post.js: where in the drawn picture to look for a place on the screen, both 0..1. The same as `lensAt` below. */
 export const LENS=`
- uniform vec4 bend;
+ uniform vec4 lensBend;
  vec2 lensAt(vec2 uv){
-  if(bend.x<=0.)return uv;
-  vec2 p=uv*2.-1.;float a=p.x*bend.x;
-  return vec2(sin(a)*bend.w,p.y)*(bend.z/(bend.y-1.+cos(a)))*.5+.5;
+  if(lensBend.x<=0.)return uv;
+  vec2 p=uv*2.-1.;float a=p.x*lensBend.x;
+  return vec2(sin(a)*lensBend.w,p.y)*(lensBend.z/(lensBend.y-1.+cos(a)))*.5+.5;
  }`;
 export function lensAt([a,middle,edge,sine],u,v){
  if(!(a>0))return [u,v];

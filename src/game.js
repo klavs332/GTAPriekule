@@ -4,12 +4,12 @@ import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
-import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
+import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
-import {winter,seasonLink} from './season.js';
+import {winter,december,seasonLink} from './season.js';
 import {touch,level,ultra,graphicsChoice} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
@@ -139,7 +139,7 @@ async function run(){
    const c=graphicsChoice.value,now=graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
    $('graphicsNow').hidden=now?ultra===(now==='ultra'):now===drawnFor;
  };
- $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',true);
+ $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,true);
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
  const place=savedFit(read);let adjusting=false,asked=0;
  const sliders=[['field','seatField',FIELD,5,'redzeslauks'],['up','seatUp',UP,1,'sedeklis'],['back','seatBack',BACK,1,'attalums']];
@@ -169,7 +169,7 @@ async function run(){
  $('seat').ontoggle=()=>adjust($('seat').open&&paused==='settings');
  fitView();
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
- const simulation=simulationClock(),smooth=betweenSteps();
+ const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0];
@@ -458,17 +458,18 @@ async function run(){
    panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
- function season(snow){
-   if(snow===winter)return panel('');
-   if(net.room){
+ function season(snow,morning=false){
+   if(snow===winter&&morning===december)return panel('');
+   if(net.room&&snow!==winter){
+     if(morning)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
      return;
    }
-   reload(snow,net.available?invited:'');
+   reload(snow,net.available?invited:'',morning);
  }
- function reload(snow,room,choice=false){
+ function reload(snow,room,morning=false,choice=false){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
-   const url=new URL(seasonLink(snow),location.href);
+   const url=new URL(seasonLink(snow,'',morning),location.href);
    if(choice)for(const key of ['ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
@@ -537,7 +538,7 @@ async function run(){
  };
  $('invite').onclick=async()=>{
    const url=location.href;
-   try{if(touch&&navigator.share)return await navigator.share({title:'Priekule pie stūres',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
+   try{if(touch&&navigator.share)return await navigator.share({title:'NFS Priekule',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
  function showGarage(){
@@ -546,7 +547,8 @@ async function run(){
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
      b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
-   $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
+   $('summer').setAttribute('aria-pressed',String(!winter&&!december));$('winter').setAttribute('aria-pressed',String(winter));
+   $('december').setAttribute('aria-pressed',String(december));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
  for(const {id,name,detail} of [...garage].sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
@@ -565,6 +567,7 @@ async function run(){
  function toggleUpdates(){panel(paused==='updates'?'':'updates')}
  $('goUpdates').onclick=toggleUpdates;
  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+ $('december').onclick=()=>season(false,true);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -703,14 +706,22 @@ async function run(){
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);errandStep(t);advanceImpacts(t);
-     const hits=takeHits();
+     const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    });
    if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
    if(hit>1.4||material){
-     const hard=Math.max(hit/18,material?.38:0);
+     const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
+   }
+   if(car.thud>1.5){sound.bump(Math.min(1,car.thud/9));if(!calm)pad.rumble(Math.min(1,car.thud/9))}
+   if(car.leap){
+     const {metres:far,time}=car.leap;car.leap=null;
+     if(far>=5){
+       const best=Number(read('leciens'))||0,record=far>best;if(record)save('leciens',far.toFixed(1));
+       notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
+     }
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
@@ -728,7 +739,7 @@ async function run(){
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
-   }finally{putBack()}
+   }finally{putBack();car.thud=0}
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
@@ -768,7 +779,7 @@ async function run(){
    }else if(known&&onPond(at[0],at[1])){ // the ice has melted: carry on from the nearest road
      spawn({x:at[0],z:at[1]},at[2]);world.reset(false);
    }else world.reset(true);
-   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
+   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':december?'Decembra rīts · vasaras saķere':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});

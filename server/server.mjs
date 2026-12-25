@@ -1,4 +1,4 @@
-// Priekule pie stūres: serves the game and relays car positions between players.
+// NFS Priekule: serves the game and relays car positions between players.
 // Node.js 18 or newer, no packages. PORT, HOST and GAME can be set in the environment.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -44,7 +44,7 @@ function load(game){
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
 // Lets phones keep the game on the home screen and open it without the browser around it.
-const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'Priekule pie stūres',short_name:'Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
+const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
 export function createServer({game,trustProxy=false,tick=66}){

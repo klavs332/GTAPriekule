@@ -55,7 +55,7 @@ test('things at the sides are pulled out clearly less on a curved screen',()=>{
 test('the shader and the pointer use the same bend',()=>{
  // Run the shader text as if it were JavaScript.
  const body=/vec2 lensAt\(vec2 uv\)\{([\s\S]*)\}/.exec(LENS)[1];
- for(const part of ['sin(a)*bend.w','bend.z/(bend.y-1.+cos(a))','a=p.x*bend.x'])assert.ok(body.includes(part),part);
+ for(const part of ['sin(a)*lensBend.w','lensBend.z/(lensBend.y-1.+cos(a))','a=p.x*lensBend.x'])assert.ok(body.includes(part),part);
  assert.equal(sharper(wide,0),1);assert.ok(sharper(wide,1000)>1.2&&sharper(wide,1800)>1.1&&sharper(wider,1000)<=1.3);
 });
 test('odd settings are the ordinary ones',()=>{

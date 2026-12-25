@@ -1,4 +1,4 @@
-# Priekule pie stūres: Codex
+# NFS Priekule: Codex
 
 Vispirms izlasi CLAUDE.md. Projekta apraksts, darba gaita ar PR, pārbaudes, izlaišana un visi noteikumi tur attiecas arī uz Codex. Ar lietotāju runā latviski, īsi un vienkārši.
 

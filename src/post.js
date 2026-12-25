@@ -191,18 +191,22 @@ export function postEffects(renderer,scene,supported=true){
  }
  return {
   /** Slower computers go without. */
-  enable(value){on=supported&&!failed&&value;if(!on)free()},
+  enable(value){on=supported&&!failed&&value;if(!on&&!bent)free()},
   get active(){return on},
   get lens(){return bent},
-  set lens(value){if(value===bent)return;bent=value;finish.dispose();finish=last(value)},
+  set lens(value){if(value===bent)return;bent=value;finish.dispose();finish=last(value);if(!on&&!bent)free()},
+  /** Whether a lens can work here. */
+  get bends(){return supported&&!failed},
   /** The town as drawn so far, for the motion blur. Null when the canvas itself is being drawn. */
   grab(){if(!busy)return null;settle(gl.COLOR_BUFFER_BIT);return main.texture},
   render(camera){
-   if(on)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=false;free();renderer.setRenderTarget(null)}
-   if(!on)return renderer.render(scene,camera);
-   busy=pass.visible=true;
+   let through=on||bent&&!failed&&supported;
+   if(through)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=through=false;free();renderer.setRenderTarget(null)}
+   if(!through)return renderer.render(scene,camera);
+   busy=true;pass.visible=on;
    try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{busy=pass.visible=false;renderer.setRenderTarget(null)}
-   shine();image.value=main.texture;paint(finish,null);
+   if(on)shine();else level.value=0;
+   image.value=main.texture;paint(finish,null);
   },
   /** Builds the shaders ahead of the first frame. */
   compile(){

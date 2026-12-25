@@ -1,4 +1,6 @@
 // Izlaiž jaunāko pārbaudīto GitHub main bez cilvēka un bez Claude: "Kas jauns" top no PR aprakstiem.
+//   node tools/izlaid.mjs --versija tikai uztaisa versiju un aizsūta GitHub. To pēc zaļiem testiem dara .github/workflows/izlaist.yml,
+//                                   un serveris versiju paņem pats (tools/serveris.mjs). Pārējais ir rezervei, ja tas nestrādā:
 //   node tools/izlaid.mjs           vienreiz: izlaiž, ja ir ko, un beidz
 //   node tools/izlaid.mjs --sargs   skatās ik pēc 10 s un izlaiž pats, līdz to aptur
 //   node tools/izlaid.mjs --raksti  tikai parāda, ko izlaistu un kāds būtu ieraksts
@@ -8,10 +10,10 @@ import {execFileSync,spawn,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {marked,onlyVersion,verdict} from './makonis.mjs';
+import {tester} from './makonis.mjs';
 import {entry,nextVersion} from './apraksts.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),work=path.join(root,'.work'),lock=path.join(work,'izlaid.lock');
-const args=process.argv.slice(2),watch=args.includes('--sargs'),show=args.includes('--raksti'),odd=args.filter(a=>a!=='--sargs'&&a!=='--raksti');
+const args=process.argv.slice(2),watch=args.includes('--sargs'),show=args.includes('--raksti'),make=args.includes('--versija'),odd=args.filter(a=>!['--sargs','--raksti','--versija'].includes(a));
 const NOTES='src/updates.js',PAGE='Priekule.html',YOUNG=180; // sekundes, cik ilgi gaida citu izlaidēju
 const now=()=>new Date().toLocaleTimeString('lv-LV'),say=s=>console.log(now()+'  '+s);
 class Stop extends Error{}
@@ -27,12 +29,7 @@ function api(what){
 }
 const newest=(commit)=>/version:'([^']+)'/.exec(raw('show',commit+':'+NOTES))[1];
 
-/** Vai šī komita spēles kods ir pārbaudīts. Versijas komits un tā ievienošana ir tikpat labi kā iepriekšējais. */
-function tested(commit,runs,depth=0){
-  const state=verdict([...runs.filter(r=>r.head_sha===commit),...marked(api('commits/'+commit+'/statuses'))]);
-  if(state!=='nav'||depth>5||!ok('rev-parse','--verify','--quiet',commit+'^1'))return state;
-  return onlyVersion(lines(git('diff','--name-only',commit+'^1',commit)))?tested(git('rev-parse',commit+'^1'),runs,depth+1):state;
-}
+const tested=tester(git,api);
 
 /** Tikai viens izlaidējs šajā mapē. Atbild ar false, ja cits vēl strādā. */
 function take(){
@@ -99,8 +96,10 @@ async function once(){
     git('config','core.autocrlf','false');git('config','core.eol','lf');git('rm','-r','--quiet','--cached','.');git('reset','--quiet','--hard');
   }
   }
-  git('fetch','--quiet','--tags','origin','+main:refs/remotes/origin/main');git('fetch','--quiet','github','+main:refs/remotes/github/main');
-  const live=git('rev-parse','origin/main'),main=git('rev-parse','github/main');
+  if(!make)git('fetch','--quiet','--tags','origin','+main:refs/remotes/origin/main');git('fetch','--quiet','github','+main:refs/remotes/github/main');
+  const main=git('rev-parse','github/main');
+  // GitHub neredz serveri, tāpēc tur skaita no pēdējās uztaisītās versijas.
+  const live=make?git('log','-1','--no-merges','--grep=^Versija [0-9]','--format=%H',main,'--',PAGE):git('rev-parse','origin/main');
   if(!inside(live,main))throw new Stop('Dzīvajā ir komiti, kuru nav GitHub main. Vispirms tos ievieno GitHub main.');
   // Neaizsūtīts versijas komits no pārtrauktas reizes nav vajadzīgs: ierakstu uztaisa no jauna.
   const chain=lines(git('rev-list','--first-parent',live+'..'+main));
@@ -109,7 +108,7 @@ async function once(){
 
   let after=live; // izlaižamajā jābūt arī iesāktajai versijai, ja tās kods izrādījās sarkans
   // Versija jau ir GitHub, bet ne dzīvajā: to laiž cits vai izlaišana ir pārtrūkusi.
-  if(newest(main)!==newest(live)){
+  if(!make&&newest(main)!==newest(live)){
     const version=git('log','-1','--no-merges','--format=%H',live+'..'+main,'--',NOTES,PAGE),age=Date.now()/1000-+git('log','-1','--format=%ct',version);
     if(age<YOUNG)return 'versiju '+newest(main)+' cits izlaiž';
     const state=tested(version,runs);
@@ -149,6 +148,12 @@ async function once(){
   git('add',NOTES,PAGE);
   const title='Versija '+version+': '+updates[0].title;
   git('commit','--quiet','-m',title);
+  if(make){
+    // To pašu pirms izlaišanas pārbauda tools/uz_serveri.mjs.
+    const r=spawnSync(process.execPath,['tools/testi.mjs','news'],{cwd:root,encoding:'utf8'});
+    if(r.status)throw new Stop('"Kas jauns" pārbaude neiziet:\n'+(r.stdout||'').slice(-600));
+    share(git('rev-parse','HEAD'));say('GATAVA '+title);return '';
+  }
   share(git('rev-parse','HEAD'));deploy(title);return '';
 }
 

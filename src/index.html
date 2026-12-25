@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Priekule">
+<meta name="apple-mobile-web-app-title" content="NFS Priekule">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/png;base64,/*ICON*/">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Priekule · Pie stūres</title>
+<title>NFS Priekule</title>
 <!--THREE-->
 <style>/*CSS*/</style>
 </head>
@@ -35,6 +35,7 @@
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
  <symbol id="krasotava-icon" viewBox="0 0 24 24"><path d="M3 5h12v5H3zM15 7h4M6 10l-1 5h4l1-5M8 15v6m13-16h.01M21 9h.01M22 7h.01"/></symbol>
  <symbol id="garazas-icon" viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12M7 21V12h10v9M7 15h10M7 18h10"/></symbol>
+ <symbol id="riepas-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="M12 2.5V7m0 10v4.5M2.5 12H7m10 0h4.5M5.3 5.3l3.2 3.2m7 7 3.2 3.2m0-13.4-3.2 3.2m-7 7-3.2 3.2"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
@@ -111,7 +112,7 @@
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city">Priekule</div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
@@ -132,7 +133,7 @@
    </div>
  </div>
  <div id="saves" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
@@ -221,7 +222,7 @@
    </div>
  </div>
  <div id="install" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Pievieno spēli telefonam, un tā atvērsies pa visu ekrānu, bez pārlūka joslām.</p>
    <ol id="installSteps"></ol>
    <button id="installNow" class="gold" hidden>Pievienot tagad</button>
@@ -229,7 +230,7 @@
    <small>Vēlāk to atradīsi pauzes izvēlnē sadaļā “Vadība un iestatījumi”.</small>
  </div>
  <div id="lobby" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
    <div id="online">
     <div id="joinRoom">
@@ -245,14 +246,14 @@
    </div>
  </div>
  <div id="missions" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
    <div id="errands" class="choice"></div>
    <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
    <small id="roundBest"></small>
  </div>
  <div id="career" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="careerCar"></p>
    <button id="quitRace" hidden>Beigt sacīksti</button>
    <div id="nextBoss"><b id="nextTitle"></b>
@@ -297,9 +298,13 @@
    <button id="updateGo" data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt</button>
  </div>
  <div id="garage" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <div id="cars" class="choice"></div>
-   <div class="choice pairs"><button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button><button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button></div>
+   <div class="choice pairs">
+    <button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button>
+    <button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button>
+    <button id="december"><b>Decembra rīts</b><span>Svētku gaismas bez sniega · vasaras saķere</span></button>
+   </div>
    <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Atstarpe (rokasbremze) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
  </div>
  <div id="spot" hidden class="card" role="dialog" aria-labelledby="spotHead">
@@ -356,7 +361,7 @@
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>
-<div id="load"><svg class="logo"><use href="#gate"/></svg><b>Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<div id="load"><svg class="logo"><use href="#gate"/></svg><b>NFS Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <script id="loader">
 {
  const bar=document.getElementById('loadBar'),status=document.getElementById('status'),size=Number('/*SIZE*/');
