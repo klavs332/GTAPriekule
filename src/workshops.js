@@ -12,6 +12,8 @@ import {paints} from './paints.js';
 import {friend} from './marker.js';
 import {kingsLot,kingsSigns} from './kings.js';
 import {garageRow,rowLot} from './garages.js';
+import * as K from './surfaces.js';
+import * as parts from './workshop-parts.js';
 
 // The workshops and filling stations from places.js. One lot is one vertex-coloured mesh,
 // one printed mesh for its signs and one for its lamps. Lengths are in lot axes:
@@ -23,10 +25,11 @@ function builder(shop){
  const ground=(u,v)=>H(...spot(shop,u,v))-base;
  /** Sideways slope of the ground across the rolling road. */
  const lean=v=>Math.atan((ground(2,v)-ground(-2,v))/4);
- function add(g,color,u,y,v,{ry=0,rx=0,rz=0,fixed=false}={}){
-  g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');
+ function add(g,color,u,y,v,{ry=0,rx=0,rz=0,fixed=false,s,scale,inside,turn}={}){
+  g=g.index&&!K.rich?g.toNonIndexed():g;g.deleteAttribute('uv');
   if(rx||rz||ry)g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz,'YXZ')));
   g.translate(u,y+(fixed?0:ground(u,v)),-v);
+  if(K.rich){solid.push(K.dress(g,color,s??(color===concrete?K.CONCRETE:K.PAINT),{scale,inside,turn}));return}
   tint.setHex(color);const n=g.attributes.position.count,c=new Float32Array(n*3);
   for(let i=0;i<n;i++)c.set([tint.r,tint.g,tint.b],i*3);
   g.setAttribute('color',new T.BufferAttribute(c,3));solid.push(g);
@@ -34,27 +37,36 @@ function builder(shop){
  const box=(color,u,y,v,w,h,d,o)=>add(new T.BoxGeometry(w,h,d),color,u,y,v,o);
  const cyl=(color,u,y,v,r,h,o={})=>add(new T.CylinderGeometry(o.top??r,r,h,round(o.n||18)),color,u,y,v,o);
  /** A lit surface: neon, tube or floodlight. */
- const glow=(u,y,v,w,h,d)=>{const g=new T.BoxGeometry(w,h,d).toNonIndexed();g.deleteAttribute('uv');g.translate(u,y+ground(u,v),-v);lamp.push(g)};
+ const glow=(u,y,v,w,h,d,color=0xffffff,fixed=false)=>{
+  const g=new T.BoxGeometry(w,h,d).toNonIndexed(),n=g.attributes.position.count,c=new Float32Array(n*3);g.deleteAttribute('uv');g.translate(u,y+(fixed?0:ground(u,v)),-v);
+  tint.setHex(color);for(let i=0;i<n;i++)c.set([tint.r,tint.g,tint.b],i*3);g.setAttribute('color',new T.BufferAttribute(c,3));lamp.push(g);
+ };
+ // The rest is for computers. Heights are absolute there: a pane of glass with a room behind it, a paper from surfaces.js, a loose triangle.
+ let seeds=Math.abs(shop.x*7+shop.z*3)|0;
+ const flat=(g,w,h,u,y,v,ry)=>{if(ry)g.rotateY(ry);g.translate(u,y,-v);solid.push(g)};
+ const pane=(u,y,v,w,h,ry,color,kind,split)=>flat(K.glaze(new T.PlaneGeometry(w,h),w,h,color,kind,split,(seeds=(seeds*53+17)%251)/251),w,h,u,y,v,ry);
+ const paper=(i,u,y,v,w,h,ry=0)=>flat(K.paper(new T.PlaneGeometry(w,h),i),w,h,u,y,v,ry);
+ const tri=(color,points)=>add(new T.BufferGeometry().setFromPoints(points.map(([u,y,v])=>new T.Vector3(u,y,-v))),color,0,0,0,{fixed:true});
  /** Printed board. `part` is its place in the picture; it faces the road side unless turned. */
  const sign=([a,b,c,d],u,y,v,w,h,ry=0)=>{
   const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,a+(c-a)*uv.getX(i),1-(d+(b-d)*uv.getY(i)));
   g.rotateY(ry);g.translate(u,y+ground(u,v),-v);print.push(g);
  };
- return {box,cyl,add,glow,sign,ground,lean,solid,lamp,print,base};
+ return {box,cyl,add,glow,sign,pane,paper,tri,ground,lean,solid,lamp,print,base};
 }
 
 // Parts of the sign picture: left, top, right, bottom.
 const MAIN=[0,0,1,.25],TOTEM=[0,.25,.5,.75],POSTER=[.5,.25,1,.75],STRIP=[0,.75,1,.875],SMALL=[0,.875,1,1];
-const looks={
- turbo:{wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
- sprauslas:{wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
- krasotava:{wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
- garazas:{wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['6','garāžas','tikai tavējie','svilpes dzird bez maksas'],strip:'GARĀŽAS'},
- gatis:{wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
- placis1:{wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
- placis2:{wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · GARANTIJA LĪDZ APLIM'},
- placis3:{wall:0x3a3f45,trim:0xc79a3a,back:'#16181c',ink:'#f1c866',slogan:'TIKAI TIEM, KAS PROT BRAUKT',poster:['TOP','klase','līdz Stage 2','vājiem nerviem neder'],strip:'JAUDA · STAGE 2 · AIZMUGURES PIEDZIŅA'}
+const looks={ // `neon` is the colour of the tubes around the board
+ turbo:{neon:0xff4a2a,wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
+ sprauslas:{neon:0x4ab8ff,wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
+ krasotava:{neon:0xb06bff,wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
+ garazas:{neon:0x4dffc0,wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['6','garāžas','tikai tavējie','svilpes dzird bez maksas'],strip:'GARĀŽAS'},
+ gatis:{neon:0x5dff74,wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
+ placis1:{neon:0x8dff7a,wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
+ placis2:{neon:0x5a9cff,wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · GARANTIJA LĪDZ APLIM'},
+ placis3:{neon:0xffb640,wall:0x3a3f45,trim:0xc79a3a,back:'#16181c',ink:'#f1c866',slogan:'TIKAI TIEM, KAS PROT BRAUKT',poster:['TOP','klase','līdz Stage 2','vājiem nerviem neder'],strip:'JAUDA · STAGE 2 · AIZMUGURES PIEDZIŅA'}
 };
 function picture(shop){
  const size=light?512:1024,k=size/1024,c=document.createElement('canvas');c.width=c.height=size;
@@ -143,6 +155,7 @@ function sprayCan(b,u,v){
 }
 
 function garageLot(b,shop,look){
+ if(K.rich){parts.garage(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);(shop.id==='turbo'?snail:shop.id==='krasotava'?sprayCan:injector)(b,-9.4,-8.6);return}
  hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
  door(b,-3.1,5.3,3.4,2.9,shop.id==='turbo'?.5:0);door(b,1.0,5.3,3.4,2.9,shop.id==='turbo'?0:.35);
  const paintShop=shop.id==='krasotava';
@@ -156,6 +169,7 @@ function garageLot(b,shop,look){
  (shop.id==='turbo'?snail:paintShop?sprayCan:injector)(b,-9.4,-8.6);
 }
 function gatisLot(b,shop,look){
+ if(K.rich){parts.gatis(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});rolls(b);stands(b);totem(b);return}
  const W=look.wall;
  // The open bay with the rolling road.
  for(const s of [-1,1]){b.box(W,s*3.58,1.5,1.2,.12,3.6,8.9);if(!light)for(let v=-3;v<5.6;v+=.5)b.box(W,s*3.65,1.65,v,.05,3.3,.07)}
@@ -176,14 +190,7 @@ function gatisLot(b,shop,look){
  // Two tubes on the ceiling.
  for(const u of [-1.7,1.7]){b.box(0xd8dcd9,u,3.2,1,.24,.05,3.2);b.glow(u,3.15,1,.12,.05,3)}
  b.box(dark,6.6,2.86,-3.2,.36,.1,.5);b.glow(6.6,2.8,-3.35,.3,.04,.3);
- // Floor plates with the pits of the rollers left dark. They lean with the ground across the bay.
- const plate=(color,u,v,w,d,lift)=>{const n=Math.ceil(d);for(let i=0;i<n;i++)b.box(color,u,lift-.1,v-d/2+(i+.5)*d/n,w,.2,d/n+.01,{rz:b.lean(v)})};
- plate(0x7c7e79,0,1.15,7,8.8,.012);
- for(const v of [-1.36,1.36]){plate(0xd3a21e,0,v,4.2,1.1,.017);plate(0x0d0f10,0,v,4.0,.92,.022);plate(0x596164,0,v,.7,.92,.028)}
- // The dead Golf waits on stands with its engine on a hoist.
- for(const [u,v] of [[-7.6,.25],[-6.4,.25]]){b.cyl(0xb5381f,u,.1,v,.05,.42,{n:8});b.box(0xb5381f,u,.02,v,.3,.04,.3)}
- b.box(0xc8881c,-6.0,1.0,2.6,.1,2.0,.1);b.box(0xc8881c,-6.45,2.0,2.2,1.3,.1,.1,{ry:.7});b.box(0xc8881c,-6.2,.08,2.6,1.1,.09,1.1);
- b.cyl(dark,-6.95,1.75,1.8,.012,.5,{n:6});b.box(0x5b6063,-6.95,1.2,1.8,.55,.42,.42);b.box(0x2b2f31,-6.95,1.45,1.8,.5,.12,.34);for(let i=0;i<4;i++)b.cyl(0x8f979a,-7.14+i*.13,1.54,1.8,.03,.08,{n:8});b.cyl(0x8a4a30,-6.65,1.2,1.5,.11,.14,{rx:pi/2});
+ rolls(b);stands(b);
  // The bonnet leans against the wall.
  b.box(0x26302b,-4.0,.62,-1.8,.05,1.2,1.35,{rz:.18});tyres(b,-4.3,3.2,4);tyres(b,-4.95,3.5,2);
  b.box(0x8a6a3e,4.0,.16,-3.7,.42,.3,.3);b.cyl(0x4b2f12,3.9,.4,-3.7,.035,.22,{n:8});b.cyl(0x4b2f12,4.1,.4,-3.65,.035,.22,{n:8});
@@ -192,8 +199,21 @@ function gatisLot(b,shop,look){
  b.box(0x14181a,6.6,3.3,-1.2,2.0,.36,2.0);for(let i=0;i<6;i++)for(const s of [-1,1]){b.box(0xc4b27a,6.6+(i-2.5)*.32,3.16,-1.2+s*1.12,.12,.08,.36);b.box(0xc4b27a,6.6+s*1.12,3.16,-1.2+(i-2.5)*.32,.36,.08,.12)}
  totem(b);
 }
+/** Floor plates with the pits of the rollers left dark. They lean with the ground across the bay. */
+function rolls(b){
+ const plate=(color,u,v,w,d,lift)=>{const n=Math.ceil(d);for(let i=0;i<n;i++)b.box(color,u,lift-.1,v-d/2+(i+.5)*d/n,w,.2,d/n+.01,{rz:b.lean(v)})};
+ plate(0x7c7e79,0,1.15,7,8.8,.012);
+ for(const v of [-1.36,1.36]){plate(0xd3a21e,0,v,4.2,1.1,.017);plate(0x0d0f10,0,v,4.0,.92,.022);plate(0x596164,0,v,.7,.92,.028)}
+}
+/** The dead Golf waits on stands with its engine on a hoist. */
+function stands(b){
+ for(const [u,v] of [[-7.6,.25],[-6.4,.25]]){b.cyl(0xb5381f,u,.1,v,.05,.42,{n:8});b.box(0xb5381f,u,.02,v,.3,.04,.3)}
+ b.box(0xc8881c,-6.0,1.0,2.6,.1,2.0,.1);b.box(0xc8881c,-6.45,2.0,2.2,1.3,.1,.1,{ry:.7});b.box(0xc8881c,-6.2,.08,2.6,1.1,.09,1.1);
+ b.cyl(dark,-6.95,1.75,1.8,.012,.5,{n:6});b.box(0x5b6063,-6.95,1.2,1.8,.55,.42,.42);b.box(0x2b2f31,-6.95,1.45,1.8,.5,.12,.34);for(let i=0;i<4;i++)b.cyl(0x8f979a,-7.14+i*.13,1.54,1.8,.03,.08,{n:8});b.cyl(0x8a4a30,-6.65,1.2,1.5,.11,.14,{rx:pi/2});
+}
 /** A car lot: an office, strings of flags and a price on every car. The cars themselves come later. */
 function carLot(b,shop,look){
+ if(K.rich){parts.lot(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}},bays);totem(b);return}
  hall(b,5.7,5.7,10.5,9.9,2.7,look.wall,look.trim);
  b.box(0x3b3027,6.6,1.02,5.62,.92,2.04,.06);window_(b,8.8,1.5,5.7,1.9,1.1);b.sign(STRIP,8.1,2.5,5.58,4.4,.37);
  b.box(dark,8.1,3.75,5.75,4.9,1.32,.14);b.sign(MAIN,8.1,3.75,5.67,4.7,1.18);b.sign(POSTER,5.6,1.5,7.8,1.7,1.7,-pi/2);
@@ -218,7 +238,7 @@ function carLot(b,shop,look){
 export function workshops(scene){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
  for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
- const paint=townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff}),{defines:{GLOW:1}});
+ const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}});
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  let rollers=null,gatis=null,arm=null,boxes=null;
  for(const shop of shops){
@@ -228,6 +248,7 @@ export function workshops(scene){
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);join(b.lamp,bulb,false);
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});prints.push(board);join(b.print,board,false);
+  if(K.rich)parts.stains(group,shop,b.base,isFuel(shop)?parts.fuelStains:isLot(shop)?parts.lotStains:isRow(shop)?parts.rowStains:shop.id==='gatis'?parts.gatisStains:parts.garageStains);
   // Ring on the ground around the zone, in the map's own axes.
   const n=64,pos=[],index=[],r=shop.id==='gatis'?3.25:isRow(shop)?3.8:shop.r;
   for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}
