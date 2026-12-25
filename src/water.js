@@ -125,6 +125,8 @@ function surface(){
       in_=min(in_,1.-smoothstep(.47,.5,max(rim.x,rim.y)));sum+=texture2D(mirror,clamp(uv,.002,.998));
      }
      sum*=.25;
+     // The leaves of the trees leave no alpha behind (trees.js), so their colour has to tell that they hide the sky.
+     sum.a=max(sum.a,min(1.,max(sum.r,max(sum.g,sum.b))*5.));
      vec3 above=townGrade(linearToOutputTexel(vec4(outdoors(up),1.)).rgb);
      image=mix(image,above*(1.-sum.a)+sum.rgb,in_*mirrored.y);
     }`:''}

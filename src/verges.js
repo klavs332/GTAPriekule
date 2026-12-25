@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
-import {closest,inside} from './town.js';
+import {blocked,closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {festive} from './season.js';
 import {shops as lots} from './places.js';
@@ -10,6 +10,7 @@ import {surveyedYards,ironwork} from './survey-yards.js';
 import {loadingYard} from './baznicas.js';
 import {woodenBay} from './fence-parts.js';
 import {hedges,HORNBEAM,SPRUCE,LILAC} from './hedge.js';
+import {soilAt} from './soil.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -245,6 +246,23 @@ function registerPanels(geo,panels){
   }
 }
 
+/** A surveyed hedge that would stand on a pavement steps to the lawn beside it. */
+function aside(x,z,u,v,h,r,...rest){
+  const len=Math.hypot(u-x,v-z)||1,ax=(u-x)/len,az=(v-z)/len,n=Math.ceil(len/.6);
+  const clear=d=>{
+    for(let i=0;i<=n;i++)for(const e of [d-r,d,d+r]){
+      const a=x+ax*len*i/n-az*e,b=z+az*len*i/n+ax*e;
+      if(soilAt(a,b)===0)return false;
+      if(!d)continue;
+      const q=closest(a,b);
+      if(q.s&&q.d<q.s.r.w/2+.5||blocked(a,b,.1,false,false))return false;
+    }
+    return true;
+  };
+  if(rowOnPaving(x,z,u,v,n))for(let d=.2;d<4.4;d+=.2)for(const e of [d,-d])if(clear(e))return [x-az*e,z+ax*e,u-az*e,v+ax*e,h,r,...rest];
+  return [x,z,u,v,h,r,...rest];
+}
+function rowOnPaving(x,z,u,v,n){for(let i=0;i<=n;i++)if(soilAt(x+(u-x)*i/n,z+(v-z)*i/n)===0)return true;return false}
 // All panels follow the surveyed ground. Elevations vary independently at
 // the two ends of each short bay, including the rails and hedge shoulders.
 export function plantRows(town){
@@ -256,7 +274,7 @@ export function plantRows(town){
     const pt=(s,v=0)=>[X+s*ax-v*az,Z+s*az+v*ax];
     groups.push({pt,X,Z,seed:Math.round(X*1173+Z*439),wings:[[0,len]],bush:h,r,retaining});
   }
-  for(const item of rows)row(...item);
+  for(const item of rows)row(...aside(...item));
   for(const [id,h] of Object.entries(mapped)){
     const p=town.fences[id];
     for(let i=1;i<p.length;i++)row(...p[i-1],...p[i],h,.41,town.lowPlants.barriers[id]==='retaining_wall');
@@ -382,6 +400,8 @@ function build(list,material,green){
       const steps=Math.max(1,Math.round(Math.abs(b-a)/2.28)),span=(b-a)/steps;
       for(let j=0;j<steps;j++){
         const first=xyz.length,s=a+j*span,t=a+(j+1)*span;let lean;
+        // An inferred hedge leaves a gap for a pavement or a square, a surveyed one is there in reality.
+        if(hedge&&!bush&&[s,(s+t)/2,t].some(u=>{const [x,z]=pt(u);return soilAt(x,z)===0}))continue;
         // The post nearest the drive belongs to this bay, as does the
         // terminal post of the final bay. The mailbox moves with its post.
         if(!leaf&&!bush&&!cabinet&&(!j||!hedge))support(s,!j);

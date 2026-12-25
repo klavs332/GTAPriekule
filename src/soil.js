@@ -17,7 +17,7 @@ function add(item,points,pad,layer){
  }
 }
 // Painted in this order, each over the ones before.
-export const LAND=0,YARD=1,SQUARE=2,LOT=3,PATH=4,PATCH=5,WALK=6;
+export const LAND=0,YARD=1,SQUARE=2,LOT=3,PATH=4,PATCH=5,WALK=6,OVER=7; // the last one is painted over the roads as well
 /** An outline, or an outline with holes: [[[x,z],…],…]. */
 export function lay(p,type,layer){const rings=p[0][0].length?p:[p];add({rings,type},rings[0],0,layer)}
 /** Along a line, `w` metres wide. */
@@ -36,4 +36,10 @@ export function soilAt(x,z){
  const cell=cells.get(key(Math.floor(x/SIZE),Math.floor(z/SIZE)));
  if(cell)for(const item of cell)if(covers(item,x,z))return item.type;
  return 2;
+}
+/** The ground that is painted over the roads too, or -1. */
+export function overAt(x,z){
+ const cell=cells.get(key(Math.floor(x/SIZE),Math.floor(z/SIZE)));
+ if(cell)for(const item of cell){if(item.order<OVER*1e6)break;if(covers(item,x,z))return item.type}
+ return -1;
 }

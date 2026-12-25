@@ -97,16 +97,17 @@ function measure(group,shell,skip){
   if(i>=0&&j>=0&&k>=0&&i<NX&&j<NY&&k<NZ)solid[at(i,j,k)]=1;
  };
  group.updateMatrixWorld(true);
- const back=new T.Matrix4().copy(group.matrixWorld).invert(),m=new T.Matrix4(),fit=.8*Math.min(...cell);
+ const q=new Float64Array(9),back=new T.Matrix4().copy(group.matrixWorld).invert(),m=new T.Matrix4(),fit=.8*Math.min(...cell);
  group.traverse(o=>{
   if(!o.isMesh||o.material.transparent||skip(o))return;
-  const p=o.geometry.attributes.position.array,e=m.multiplyMatrices(back,o.matrixWorld).elements,index=o.geometry.index?.array,n=index?index.length:p.length/3,q=new Float64Array(9);
+  const p=o.geometry.attributes.position.array,e=m.multiplyMatrices(back,o.matrixWorld).elements,index=o.geometry.index?.array,n=index?index.length:p.length/3;
   for(let t=0;t<n;t+=3){
    for(let i=0;i<3;i++){
     const k=(index?index[t+i]:t+i)*3,x=p[k],y=p[k+1],z=p[k+2];
     q[i*3]=e[0]*x+e[4]*y+e[8]*z+e[12];q[i*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];q[i*3+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
    }
-   const [ax,ay,az,bx,by_,bz_,cx,cy,cz]=q,size=Math.max(Math.hypot(ax-bx,ay-by_,az-bz_),Math.hypot(bx-cx,by_-cy,bz_-cz),Math.hypot(ax-cx,ay-cy,az-cz)),s=Math.min(90,Math.ceil(size/fit));
+   const ax=q[0],ay=q[1],az=q[2],bx=q[3],by_=q[4],bz_=q[5],cx=q[6],cy=q[7],cz=q[8];
+   const size=Math.sqrt(Math.max((ax-bx)**2+(ay-by_)**2+(az-bz_)**2,(bx-cx)**2+(by_-cy)**2+(bz_-cz)**2,(ax-cx)**2+(ay-cy)**2+(az-cz)**2)),s=Math.min(90,Math.ceil(size/fit));
    if(s<2){mark(ax,ay,az);continue}
    for(let i=0;i<=s;i++)for(let j=0;j<=s-i;j++){
     const u=i/s,w=j/s,r=1-u-w;mark(ax*r+bx*u+cx*w,ay*r+by_*u+cy*w,az*r+bz_*u+cz*w);
@@ -133,11 +134,16 @@ function measure(group,shell,skip){
   }
  }
  // Soften the steps of the grid along slanted parts; cells inside of something hardly count.
- const soft=(from,k)=>{const to=new Float32Array(from.length),step=[1,NX,NX*NY];
-  for(let h=0;h<solid.length;h++){let w=solid[h]?.25:2;for(let c=0;c<k;c++)to[h*k+c]=from[h*k+c]*w;
-   for(const d of step)for(const g of [h-d,h+d])if(g>=0&&g<solid.length){const v=solid[g]?.12:1;w+=v;for(let c=0;c<k;c++)to[h*k+c]+=from[g*k+c]*v}
-   for(let c=0;c<k;c++)to[h*k+c]/=w}
-  return to};
+ const beside=[-1,1,-NX,NX,-NX*NY,NX*NY];
+ const soft=(from,k)=>{
+  const to=new Float32Array(from.length),share=new Float64Array(6);
+  for(let h=0;h<solid.length;h++){
+   const own=solid[h]?.25:2;let w=own;
+   for(let n=0;n<6;n++){const g=h+beside[n];w+=share[n]=g<0||g>=solid.length?0:solid[g]?.12:1}
+   for(let c=0;c<k;c++){let t=Math.fround(from[h*k+c]*own);for(let n=0;n<6;n++)if(share[n])t=Math.fround(t+from[(h+beside[n])*k+c]*share[n]);to[h*k+c]=t/w}
+  }
+  return to;
+ };
  const sum2=soft(soft(sum,1),1),dir2=soft(soft(dir,3),3),data=new Uint8Array(NX*NY*NZ*4);
  for(let h=0;h<sum.length;h++){
   const s=sum2[h]+EPS;

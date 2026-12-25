@@ -50,12 +50,13 @@ export const ultra=ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlo
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 
+export const rememberSlow=()=>{try{localStorage.setItem(KEY,Date.now())}catch{}};
 /**
  * Counts driving time under 27 frames a second. After half a minute of it the phone starts with the
  * light graphics for a week. Phones that save power at 30 frames are not counted. A computer with
  * ultra graphics goes back to the ordinary ones in the same way, already under 42 frames.
  */
-export function slowWatch(remember=()=>{try{localStorage.setItem(KEY,Date.now())}catch{}},limit=.037){
+export function slowWatch(remember=rememberSlow,limit=.037){
  let mean=1/60,bad=0,done=false;
  return dt=>{
   if(done||dt<=0||dt>.5)return;
