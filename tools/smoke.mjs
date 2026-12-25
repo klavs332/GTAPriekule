@@ -214,7 +214,7 @@ function test(){
      // On the first car lot, open and with some money.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offers=()=>[...el('offers').children];
      run(40);check(el('promptText').textContent.includes('Pie Kvantas'),'prompt at the lot');press('KeyE');
-     check(!el('shop').hidden&&offers().length===4&&offers()[0].textContent.includes('Golf 3')&&!offers()[1].disabled&&offers()[2].textContent.includes('Passat B6')&&!offers()[2].disabled&&offers()[3].disabled,'what is for sale: '+el('offers').textContent);
+     check(!el('shop').hidden&&offers().length===7&&offers()[0].textContent.includes('Golf 3')&&!offers()[1].disabled&&offers()[2].textContent.includes('Passat B6')&&!offers()[2].disabled&&offers()[3].disabled,'what is for sale: '+el('offers').textContent);
      offers()[1].click();run(2);check(saved().money===600&&saved().owned.join()==='t5,xc60,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
