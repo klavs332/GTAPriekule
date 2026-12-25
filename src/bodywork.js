@@ -152,11 +152,13 @@ export function deckGeometry(body,from,to){
 
 /** Windscreen, roof and rear screen. uv = (position along silhouette, 0 centre..1 edge). */
 export function roofGrid(body){
- const {silhouette,lean}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
+ const {silhouette,tuck}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
+ // `tuck` leans the flanks further in towards the tail.
+ const lean=z=>body.spec.lean+(tuck?tuck(z):0);
  const lines=[0,1,2,3].map(k=>curve(silhouette.map((p,i)=>[i,p[k]])));
  function edge(q){
   const [zc,yc,ze,ye]=lines.map(f=>f(q)),low=body.edge(ze);
-  return {zc,yc,ze,ye,x:body.halfWidth(ze)-Math.max(0,ye-low)*lean};
+  return {zc,yc,ze,ye,x:body.halfWidth(ze)-Math.max(0,ye-low)*lean(ze)};
  }
  const cols=part(28),across=part(12);
  const top=grid(n*sub,cols,(i,j)=>{
@@ -165,7 +167,7 @@ export function roofGrid(body){
  });
  const sides=[-1,1].map(sign=>grid(n*sub,across,(i,j)=>{
   const {ze,ye,x}=edge(i/sub),low=Math.min(ye,body.edge(ze)-.004),r=sign>0?1-j/across:j/across;
-  const y=ye+(low-ye)*r,w=x+(ye-y)*lean+.012*Math.sin(pi*r);
+  const y=ye+(low-ye)*r,w=x+(ye-y)*lean(ze)+.012*Math.sin(pi*r);
   return [sign*w,y,ze,(ze-sideZ[0])/(sideZ[1]-sideZ[0]),(y-sideY[0])/(sideY[1]-sideY[0])];
  }));
  return {top,sides,edge,n};

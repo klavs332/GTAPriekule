@@ -11,18 +11,22 @@ export const s4Body={
  // Santorin blue pearl, LZ5K. Audi gives no screen colour, this one is matched by eye.
  color:'#131a4c',flake:.5,coat:.06,shine:300,dome:.013,fold:[.33,.24],lip:.05,crown:6,nose:.36,flare:.017,crease:0,plate:'QUATTRO',dial:280,badge:'S4',
  axles:[-1.3035,1.3035],radius:.317,arch:.357,track:.747,
- plan:[[0,-2.205],[.35,-2.183],[.58,-2.120],[.70,-2.03],[.775,-1.88],[.826,-1.55],[.848,-1.1],[.8665,-.2],[.8665,.6],[.861,1.3],[.849,1.75],[.822,2.02],[.768,2.155],[.62,2.232],[.35,2.268],[0,2.280]],
+ plan:[[0,-2.205],[.35,-2.183],[.58,-2.120],[.70,-2.03],[.775,-1.88],[.826,-1.55],[.848,-1.1],[.8665,-.2],[.8665,.6],[.861,1.3],[.846,1.55],[.816,1.78],[.780,1.95],[.738,2.06],[.660,2.148],[.52,2.208],[.30,2.246],[0,2.262]],
  front:[[.16,.085],[.21,.022],[.30,.004],[.42,0],[.52,.004],[.552,.016],[.575,.034],[.655,.045],[.75,.074]],
  side:[[.16,.055],[.235,.026],[.28,.010],[.45,.003],[.58,0],[.70,.004],[.80,.011],[.88,.024],[.98,.046]],
- rear:[[.16,.13],[.25,.074],[.30,.056],[.335,.040],[.38,.018],[.44,.004],[.50,.002],[.56,.014],[.60,.034],[.66,.042],[.80,.052],[.90,.068],[.99,.094]],
- shoulder:[[-2.205,.732],[-2.05,.750],[-1.85,.796],[-1.5,.856],[-1,.903],[-.7,.918],[-.4,.926],[.3,.940],[1.2,.960],[1.8,.976],[2.1,.980],[2.283,.968]],
- deck:[[-2.205,.732],[-2.10,.790],[-1.85,.862],[-1.5,.920],[-1.2,.950],[-.9,.972],[-.5,.99],[1.9,.99],[2.15,.985],[2.283,.968]],
- sill:[[-2.1,.18],[-1.7,.195],[1.7,.195],[2.283,.25]],lean:.50,cowl:-.62,boot:1.97,
+ rear:[[.16,.04],[.40,.022],[.57,.020],[.66,.024],[.80,.038],[.90,.056],[.99,.090]],
+ shoulder:[[-2.205,.732],[-2.05,.750],[-1.85,.796],[-1.5,.856],[-1,.903],[-.7,.918],[-.4,.926],[.3,.940],[1.2,.960],[1.8,.974],[2.1,.974],[2.262,.964]],
+ deck:[[-2.205,.732],[-2.10,.790],[-1.85,.862],[-1.5,.920],[-1.2,.950],[-.9,.972],[-.5,.99],[1.9,.99],[2.15,.980],[2.262,.964]],
+ sill:[[-2.1,.18],[-1.7,.195],[1.62,.195],[1.80,.33],[2.262,.36]],lean:.50,cowl:-.62,boot:1.97,
  // The roof runs almost level to a small spoiler, then the glass falls at some 45 degrees.
  silhouette:[[-1.02,.968,-.75,.918],[-.67,1.137,-.49,1.097],[-.33,1.310,-.18,1.275],[-.06,1.367,.07,1.328],[.36,1.390,.40,1.350],[.95,1.384,.95,1.345],[1.46,1.365,1.44,1.327],[1.74,1.340,1.69,1.300],[1.905,1.215,1.855,1.180],[2.055,1.075,2.01,1.047],[2.132,.980,2.080,.968]],
- // The grille stands proud of the bumper.
+ // The house narrows a good deal from the rear doors to the tail.
+ tuck:z=>.27*step(z,.5,1.7),
+ // The grille stands proud of the bumper. Behind the rear wheel the flank turns in under the car,
+ // leans in towards the top of the lamp, and leaves room for the bumper, which is a part of its own.
  relief(x,z,y){
   if(z<-1.95)return .014*(1-step(x,.30,.36))*step(y,.555,.59);
+  if(z>1.35)return -.055*(1-step(y,.27,.42))-.10*step(z,1.72,1.86)*(1-step(y,.43,.525))-.020*step(z,1.45,2.0)*step(y,.66,.93);
   return 0;
  }
 };
@@ -47,8 +51,9 @@ function openings(body){
   middle:[[-.345,.232],[0,.228],[.345,.232],[.362,.246],[.362,.336],[.345,.352],[0,.354],[-.345,.352],[-.362,.336],[-.362,.246]],
   duct:[[F(.405),.246],[F(.405),.336],[F(.425),.352],[F(.62),.350],[F(.70),.338],[F(.715),.312],[F(.70),.262],[F(.66),.238],[F(.43),.232]],
   // Taller than wide: the inner edge leans outwards and turns over in one large curve.
-  tail:[[R(.612),.664],[R(.614),.74],[R(.626),.82],[R(.650),.880],[R(.690),.918],[R(.735),.931],[B(2.085),.932],[B(2.066),.924],[B(2.058),.86],[B(2.050),.75],[B(2.046),.674],[B(2.056),.662],[R(.74),.660],[R(.63),.658]],
-  plate:[[-.286,.690],[0,.690],[.286,.690],[.297,.700],[.301,.822],[.292,.832],[0,.833],[-.292,.832],[-.301,.822],[-.297,.700]]
+  tail:[[R(.543),.622],[R(.546),.68],[R(.555),.76],[R(.568),.82],[R(.588),.866],[R(.618),.889],[R(.655),.898],[R(.70),.902],[B(2.02),.904],[B(1.966),.903],[B(1.951),.893],[B(1.947),.86],[B(1.943),.75],[B(1.940),.64],[B(1.947),.620],[R(.70),.617],[R(.56),.616]],
+  // A wide shallow recess, for the long European plate.
+  plate:[[-.310,.655],[0,.655],[.310,.655],[.322,.666],[.326,.840],[.315,.852],[0,.854],[-.315,.852],[-.326,.840],[-.322,.666]]
  };
 }
 
@@ -73,16 +78,14 @@ export function s4Wall(body){
  for(const c of [.075,.735]){const a=z([[c-.062,.868],[c+.062,.872]]);line(a,'#02040a90',.034,.4)}
  fill(z([[-.90,.800],[-.835,.803],[-.835,.829],[-.90,.826]]),'#e4e6e4',.8);
  gap(z([[1.40,.74],[1.57,.742],[1.58,.90],[1.41,.898]]),true,true);
+ // Joint between wing and bumper, from the lamp to the wheel arch.
+ line(z([[1.60,.615],[1.70,.617],[1.95,.617]]),'#05070b',.008,.05);
  // The tailgate goes round the lamp: over its top, down its inner edge and across above the bumper.
- gap([...r([[0,.603],[.47,.605],[.545,.614],[.585,.640],[.600,.70],[.606,.78],[.620,.845],[.648,.897],[.690,.933],[.735,.944]]),[Z(2.085),.945],[Z(2.058),.950],[Z(2.062),.985]]);
- // The trim panel, with a pressed ledge and the lock over the number plate.
- gap(r([[0,.668],[.375,.668],[.392,.682],[.402,.852],[.386,.868],[0,.869]]));
- line(r([[0,.862],[.38,.861]]),'#ffffff1c',.006,.6,{soft:true});
- A.disc(L,.850,.0065,'#aeb4b8',.4);
+ gap([...r([[0,.572],[.455,.573],[.500,.580],[.524,.600],[.533,.64],[.543,.76],[.556,.826],[.578,.876],[.612,.901],[.655,.911]]),[Z(2.02),.916],[Z(1.96),.917],[Z(1.945),.930],[Z(1.945),.985]]);
  // The lamps, the grille and the intakes are openings: what is behind them is real.
  for(const [name,back] of [['head'],['grille'],['middle'],['duct'],['tail',true],['plate',true]]){
   const p=open[name].map(([s,y])=>[back?Math.min(L+.02,L-s):Math.max(-.02,s),y]);
-  A.fill(p,'#07090d',1,{soft:true});line(p,'#07090c',.005,.12,{soft:true,close:true});
+  A.fill(p,'#07090d',1,{soft:true});line(p,'#07090c',name==='plate'?.0025:.005,.12,{soft:true,close:true});
  }
  return A.textures();
 }
@@ -110,8 +113,8 @@ export function s4Side(body){
  line([[-.725,.927],[-.47,1.078],[-.17,1.256],[.07,1.311],[.40,1.335],[.95,1.330],[1.36,1.318],[1.505,1.305],[1.582,1.266],[1.706,1.138],[1.802,1.020],[1.798,.990],[1.2,.970],[.36,.946],[-.725,.927]],'#aab1b6',.0085,.45);
  gap([[.248,.92],[.248,1.32]],false);gap([[.935,1.32],[1.035,.99],[1.04,.94]],true);
  // The rear screen wraps round the corner; the tailgate shuts along its edge.
- fill([[1.655,1.40],[1.655,1.300],[1.815,1.165],[1.965,1.030],[2.035,.95],[2.2,.95],[2.2,1.4]],'#080a0c',.45);
- gap([[1.640,1.318],[1.655,1.300],[1.815,1.165],[1.965,1.030],[2.030,.955]],false);
+ fill([[1.655,1.40],[1.655,1.300],[1.785,1.165],[1.900,1.030],[1.955,.95],[2.2,.95],[2.2,1.4]],'#080a0c',.45);
+ gap([[1.640,1.318],[1.655,1.300],[1.785,1.165],[1.900,1.030],[1.952,.955]],false);
  return A.textures();
 }
 
@@ -122,7 +125,7 @@ export function s4Roof(body,kind,n){
  fill([[3.15,-.02],[3.15,.47],[3.25,.53],[4.1,.53],[4.2,.47],[4.2,-.02]],'#07090b',.3);fill([[3.2,-.02],[3.2,.44],[3.29,.49],[4.06,.49],[4.15,.44],[4.15,-.02]],'#0a0f12',1);
  line([[2.3,.93],[7.0,.93]],'#05070b',.012,.1);
  // All glass, edge to edge, with a printed black border.
- fill([[7.05,-.02],[7.05,1.02],[9.86,1.02],[9.86,-.02]],'#080a0c',.45);fill([[7.22,-.02],[7.22,.86],[7.34,.90],[9.55,.925],[9.68,.90],[9.68,-.02]],'#0a0f12',1);
+ fill([[7.05,-.02],[7.05,1.02],[10.02,1.02],[10.02,-.02]],'#080a0c',.45);fill([[7.18,-.02],[7.18,.90],[7.28,.935],[9.70,.955],[9.84,.93],[9.84,-.02]],'#0a0f12',1);
  for(let i=0;i<14;i++)line([[7.5+i*.145,0],[7.5+i*.145,.84]],'#4a332780',.012,1);
  gap([[7.0,-.02],[7.0,.92],[7.08,1]],false);
  return A.textures();
@@ -134,10 +137,11 @@ export function s4Emblem(label){
   c.clearRect(0,0,1024,512);
   const rings=(w,col,dy)=>{c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<4;i++){c.beginPath();c.arc(97+i*106,256+dy,72,0,2*pi);c.stroke()}};
   rings(26,'#50575d',4);rings(20,'#e6eaed',0);rings(5,'#ffffff',-3);
+  // A tall red blade, and low, broad letters that start in front of it.
   c.save();c.translate(560,40);c.transform(1,0,-.28,1,50,0);
-  c.fillStyle='#c3161f';c.fillRect(0,8,96,164);c.fillStyle='#7d0c12';c.fillRect(0,150,96,22);
-  c.font='900 200px Arial';c.textBaseline='alphabetic';
-  for(const [d,col] of [[5,'#555c62'],[0,'#e8ecef']]){c.fillStyle=col;c.fillText('S',84+d,172+d,140);c.fillText('4',226+d,172+d,140)}
+  c.fillStyle='#7d0c12';c.fillRect(0,8,150,172);c.fillStyle='#d21822';c.fillRect(0,8,150,160);
+  c.font='bold 150px Arial';c.textBaseline='alphabetic';
+  for(const [d,col] of [[6,'#3d4348'],[0,'#dfe4e7']])for(const [w,x] of [['S',92],['4',246]]){c.save();c.translate(x+d,176+d);c.scale(1.36,1);c.fillStyle=c.strokeStyle=col;c.lineWidth=5;c.fillText(w,0,0);c.strokeText(w,0,0);c.restore()}
   c.restore();
   c.font='italic bold 104px Arial';for(const [d,col] of [[4,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.fillText('quattro',566+d,420+d,390)}
  });
@@ -160,25 +164,25 @@ const s4Look={key:'s4-optics',floor:`
     // over it. p.x runs from the inner edge outwards in metres, p.y is the height.
     float fw=max(.0008,max(fwidth(p.y),fwidth(p.x)));
     vec2 uv=vec2(p.x*150.,p.y*170.),cut=cos(uv*6.283)*(1.-smoothstep(vec2(.12),vec2(.51),fwidth(uv)));
-    vec2 q=abs(p-vec2(.128,.7675))-vec2(.093,.0145);
+    vec2 q=abs(p-vec2(.124,.7265))-vec2(.096,.0180);
     float clearLamp=1.-smoothstep(-fw,fw,length(max(q,0.))+min(max(q.x,q.y),0.)-.004);
-    vec2 o=abs(p-vec2(.133,.818))-vec2(.088,.0265);
+    vec2 o=abs(p-vec2(.128,.7805))-vec2(.092,.0245);
     float smoky=1.-smoothstep(-fw,fw,length(max(o,0.))+min(max(o.x,o.y),0.)-.004);
     float rim=exp(-abs(length(max(q,0.))+min(max(q.x,q.y),0.)-.004)*650.)+.6*exp(-abs(length(max(o,0.))+min(max(o.x,o.y),0.)-.004)*650.);
-    float seam=exp(-abs(p.y-.7475)*800.)+exp(-abs(p.y-.853)*800.);
+    float seam=exp(-abs(p.y-.7035)*800.)+exp(-abs(p.y-.811)*800.);
     // The bowls behind the lens shine through as brighter pools.
-    vec2 a=(p-vec2(.150,.884))*vec2(9.,26.),b=(p-vec2(.150,.705))*vec2(8.,24.);
+    vec2 a=(p-vec2(.150,.855))*vec2(9.,26.),b=(p-vec2(.145,.660))*vec2(8.,24.);
     float pool=.55*exp(-dot(a,a))+.45*exp(-dot(b,b));
-    float light=day*(.40+.55*pool+.10*cut.x*cut.y+.07*cut.y);
-    vec3 ruby=vec3(.80,.016,.018)*light+vec3(.045,0.,.001)*day;
+    float light=day*(.26+.42*pool+.10*cut.x*cut.y+.09*cut.y);
+    vec3 ruby=vec3(.78,.008,.012)*light+vec3(.030,0.,.001)*day;
     ruby+=vec3(1.,.028,.014)*(beam*(.12+.55*exp(-dot(b,b)))+brake*(.14+1.9*exp(-dot(a,a))+.35*exp(-dot(b,b))));
-    vec2 t=(p-vec2(.140,.818))*vec2(26.,42.);
-    vec3 dusk=mix(vec3(.36,.012,.016),vec3(.62,.13,.03),.8*exp(-dot(t,t)))*day*(.62+.16*cut.x)+vec3(.9,.03,.01)*(beam*.08+brake*.16);
+    vec2 t=(p-vec2(.132,.780))*vec2(26.,42.);
+    vec3 dusk=mix(vec3(.34,.022,.012),vec3(.72,.17,.025),.85*exp(-.6*dot(t,t)))*day*(.58+.16*cut.x+.08*cut.y)+vec3(.9,.03,.01)*(beam*.08+brake*.16);
     float flute=.5+.5*cos(p.x*820.)*(1.-smoothstep(.002,.006,fwidth(p.x)));
-    vec2 w=(p-vec2(.128,.7675))*vec2(24.,60.);
-    vec3 clear=vec3(.80,.82,.84)*day*(.50+.34*flute+.45*exp(-dot(w,w)))+.25*silver+vec3(1.,.98,.93)*s4Lights.z*1.9;
+    vec2 w=(p-vec2(.118,.7265))*vec2(24.,60.);
+    vec3 clear=vec3(.78,.77,.76)*day*(.16+.34*flute*(.6+.4*cut.y)+.42*exp(-dot(w,w)))+.22*silver+vec3(1.,.98,.93)*s4Lights.z*1.9;
     outgoingLight=mix(mix(ruby,dusk,smoky),clear,clearLamp)*(1.-.42*min(1.,rim)-.28*min(1.,seam)*(1.-smoky)*(1.-clearLamp));
-    outgoingLight+=.12*scene+.55*scene*pow(1.-abs(dot(normal,normalize(geometryViewDir))),3.);
+    outgoingLight+=.045*scene+.50*scene*pow(1.-abs(dot(normal,normalize(geometryViewDir))),3.);
 `};
 export function optics(lights,look=s4Look){
  const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:110}),'alloy');
@@ -279,10 +283,11 @@ function s4Lamps(parts,mats,body,lights){
   const s=i*.043,line=d=>[.582,.65,.724].map(y=>at(s,y,d));
   parts.strip(mats.barrel,line(-.002).map(([x,y,z])=>[x-.0015,y,z]),line(-.002).map(([x,y,z])=>[x+.0015,y,z]));
  }
- // The number plate sits in a pocket of the tailgate, lit by two small lamps under the ledge.
+ // The number plate sits in a shallow recess of the tailgate, lit by two small lamps under its upper edge.
  const pocket=form(open.plate,1,true);
- pocket([[-.004,-3],[0,1.5],[.003,1],[.008,-8],[.020,-24],[1,-26]],paint);
- for(const x of [-.17,.17]){const p=at(x,.822,-.012,true);parts.box(mats.frame,p,[.05,.008,.016],.003)}
+ pocket([[-.004,-3],[0,1],[.003,.5],[.007,-5],[.016,-13],[.030,-15],[1,-15]],paint);
+ for(const x of [-.13,.13]){const p=at(x,.838,-.010,true);parts.box(mats.frame,p,[.045,.007,.012],.003)}
+ {const p=at(0,.818,-.013,true);parts.add(new T.CylinderGeometry(.0085,.0095,.006,low?10:20),mats.chrome,p,[pi/2,0,0]);parts.box(dark,[p[0],p[1],p[2]+.003],[.0022,.009,.002])}
  // The four rings stand in front of the bars.
  for(let i=0;i<4;i++){
   const p=at((i-1.5)*.0475,.652,.012);
@@ -356,25 +361,48 @@ function sheet(rows){
  for(let k=1;k<rows.length;k++)for(let i=1;i<n;i++){const d=k*n+i,c=d-1,b=d-n,a=b-1;index.push(a,c,b,b,c,d)}
  g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(index);g.computeVertexNormals();return g;
 }
-/** The rear bumper: a skin of its own that stands out from the tailgate, with a shelf on top. */
+// The rear bumper from above at its widest, from the wheel arch to the middle.
+const bumperPlan=[[.862,1.60],[.858,1.67],[.848,1.78],[.827,1.90],[.790,2.01],[.735,2.095],[.655,2.158],[.52,2.212],[.32,2.256],[.15,2.276],[0,2.281]];
+// Where the twin pipes leave: middle, half width, and how high the cut-out reaches.
+const outlet={x:-.415,w:.098,y:.338,pipes:[-.456,-.374],height:.279};
+/** The rear bumper: a skin of its own with a shelf on top, round corners and a lower edge well under the car. */
 function s4Bumper(parts,mats,body){
- const {length:L}=body,{R,Z}=ruler(body),low=detail.grid<1,n=low?26:60,from=Z(1.672);
- // Height above or below the upper edge, or an absolute height; how far it stands out.
- const profile=[[.004,-.030],[.003,.006],[-.002,.018],[-.013,.027],[-.032,.031],[-.075,.028],[-.115,.022],[0,.017,.44],[0,.019,.39],[0,.026,.352],[0,.027,.342],[0,.014,.334],[0,.016,.31],[0,.017,.28],[0,.012,.258],[0,-.012,.243]];
- const gate=R(.505),corner=R(.625);
- const rows=profile.map(([dy,off,fix])=>Array.from({length:2*n+1},(_,i)=>{
-  const f=i/n-1,sign=f<0?-1:1,s=from+(L-from)*(1-Math.abs(f)**1.0),d=L-s;
-  const top=.594+.058*step(d,gate,corner),y=fix??top+dy,nz=body.plan(s)[3],end=step(s-from,0,.10);
-  const p=body.surf(Math.min(L,s),y,off*(off<0?1:(.22+.78*nz*nz)*end+.0025*(1-end)));
-  return [sign*p[0],p[1],p[2]];
- }));
- parts.add(sheet(rows),mats.paint);
- // The dark cut-out for the tailpipes, on the left only.
- const arch=[[.372,.244],[.376,.285],[.392,.312],[.42,.323],[.475,.325],[.53,.323],[.558,.312],[.574,.285],[.578,.244]];
- const hole=new T.CatmullRomCurve3(arch.map(([x,y])=>new T.Vector3(x,y,0)),false,'centripetal').getPoints(low?14:36);
- const on=(x,y,off)=>{const p=body.surf(L-R(x),y,off);return [-p[0],p[1],p[2]]};
- parts.add(sheet([hole.map(p=>on(p.x,p.y,0.0215)),hole.map(p=>on(p.x,.240,0.0215))]),mats.dark);
- parts.add(new T.TubeGeometry(new T.CatmullRomCurve3(hole.map(p=>new T.Vector3(...on(p.x,p.y,.019)))),low?16:48,.0055,low?4:7),mats.paint);
+ const {sz}=body,low=detail.grid<1,axle=body.spec.axles[1],edge=body.spec.arch+.004;
+ const path=new T.CatmullRomCurve3(bumperPlan.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');path.arcLengthDivisions=600;
+ // [how far in from the widest line, height above the upper edge or an absolute height].
+ const profile=[[.085,.005],[.052,.004],[.034,.001],[.026,-.002],[.019,-.0055],[.013,-.0105],[.008,-.017],[.0035,-.026],[.001,-.036],[0,0,.525],[.003,0,.492],[.011,0,.458],[.024,0,.424],[.032,0,.406],[.034,0,.4025],[.041,0,.3995],[.041,0,.3965],[.0365,0,.3935],[.048,0,.370],[.066,0,.345],[.088,0,.322],[.112,0,.303],[.136,0,.291],[.160,0,.285],[.24,0,.292]];
+ // Even steps, and a few more where the edge of the cut-out is steep.
+ const steps=Array.from({length:(low?22:52)+1},(_,i)=>i/(low?22:52)),find=x=>{let a=0,b=1;for(let i=0;i<20;i++){const m=(a+b)/2;path.getPointAt(m).x>x?a=m:b=m}return a};
+ for(const d of low?[-1,-.9,0,.9,1]:[-1.01,-1,-.99,-.96,-.9,-.8,-.6,.6,.8,.9,.96,.99,1,1.01])steps.push(find(-outlet.x+d*outlet.w));
+ steps.sort((a,b)=>a-b);
+ const shelf=profile.findIndex(p=>p[2]),column=(u,sign)=>{
+  const p=path.getPointAt(u),t=path.getTangentAt(u),l=Math.hypot(t.x,t.z),nx=u===1?0:t.z/l,nz=u===1?1:-t.x/l;
+  const d=Math.abs(sign*p.x-outlet.x)/outlet.w,top=.571+.047*step(p.x,.488,.548);
+  return {sign,x:p.x,z:p.z,nx,nz,top,notch:d<1?.284+(outlet.y-.284)*(1-d**3.2)**.42:0,low:1-step(p.z,1.70,2.12),own:step(p.z,1.68,1.88),corner:.52+.48*2*Math.abs(nx*nz)};
+ };
+ const cells=[...steps.map(u=>[u,-1]),...steps.slice(0,-1).reverse().map(u=>[u,1])];
+ const point=(c,k)=>{
+  const [inset,dy,fix]=profile[k];
+  const free=fix?fix-c.low*(.43-Math.min(.43,fix))*.45:c.top+dy,y=Math.max(free,c.notch),i=inset*(k<shelf?c.own:c.corner),q=[c.x-c.nx*i,c.z-c.nz*i];
+  // At the arch it is flush with the wing, and cut along the wheel opening.
+  const z=Math.max(c.z,axle+Math.sqrt(Math.max(0,edge**2-(y-body.spec.radius)**2)));
+  const s=body.surf(sz(z),Math.min(y,c.top),.003);
+  return [c.sign*(s[0]+(q[0]-s[0])*c.own),y,s[2]+(q[1]-s[2])*c.own];
+ };
+ const skin=sheet(profile.map((_,k)=>cells.map(([u,sign])=>point(column(u,sign),k)))),normal=skin.getAttribute('normal');
+ // Uneven steps give uneven normals, and the shelf mirrors the skyline: there they come from the shape itself.
+ const a=new T.Vector3(),b=new T.Vector3(),e=new T.Vector3();
+ for(let k=0;k<shelf+3;k++)cells.forEach(([u,sign],i)=>{
+  const c=column(u,sign),d=.012;if(!c.own)return;
+  a.set(...point(column(Math.min(1,u+d),sign),k)).sub(e.set(...point(column(Math.max(0,u-d),sign),k)));
+  if(u===1)a.set(-sign,0,0);
+  b.set(...point(c,k+1)).sub(e.set(...point(c,Math.max(0,k-1))));
+  a.cross(b).multiplyScalar(sign).normalize();normal.setXYZ(k*cells.length+i,a.x,a.y,a.z);
+ });
+ parts.add(skin,mats.paint);
+ // A dark floor closes the car from below, and the cut-out is dark inside.
+ parts.box(mats.floor,[0,.36,1.80],[1.36,.02,.34]);parts.box(mats.floor,[0,.36,2.02],[1.02,.02,.20]);
+ parts.box(mats.floor,[outlet.x,.35,2.07],[2*outlet.w+.02,.10,.05]);
 }
 
 /** Raised parts: rails, mirrors, handles, mouldings, plates, badges, wiper, exhaust. */
@@ -403,17 +431,17 @@ export function s4Trim({lights,parts,mats,body,band,tube,pod,decal,plate,roofEdg
   over.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(56),.0155,sides(10)<7?5:9),mats.rail);
   for(const q of [3.08,4.95,6.80]){const e=roofEdge(q),mid=q>4&&q<6;over.box(mats.rail,[sign*(e.x-.030),e.ye+(mid?.016:.004),e.ze],mid?[.026,.044,.11]:[.030,.022,.15],.010)}
   // Twin round tailpipes in a cut-out on the left, rolled at the end and black inside.
-  const pipe=[-.475+sign*.044,.262];
-  parts.add(new T.CylinderGeometry(.0385,.0385,.20,sides(36),1,true),mats.chrome,[...pipe,2.182],[pi/2,0,0]);
-  parts.add(new T.TorusGeometry(.0365,.0032,sides(8)<8?5:8,sides(40)),mats.chrome,[...pipe,2.282]);
-  parts.add(new T.CylinderGeometry(.0335,.0335,.11,sides(30),1,true),mats.dark,[...pipe,2.228],[pi/2,0,0]);
-  parts.add(new T.CircleGeometry(.0335,sides(30)),mats.floor,[...pipe,2.176]);
+  const pipe=[outlet.pipes[sign<0?0:1],outlet.height];
+  parts.add(new T.CylinderGeometry(.0385,.0385,.20,sides(36),1,true),mats.steel,[...pipe,2.112],[pi/2,0,0]);
+  parts.add(new T.TorusGeometry(.0365,.0032,sides(8)<8?5:8,sides(40)),mats.chrome,[...pipe,2.212]);
+  parts.add(new T.CylinderGeometry(.0335,.0335,.11,sides(30),1,true),mats.dark,[...pipe,2.158],[pi/2,0,0]);
+  parts.add(new T.CircleGeometry(.0335,sides(30)),mats.floor,[...pipe,2.106]);
  }
  decal(mats.dark,false,0,.446,.56,.138,.010);decal(plate,false,0,.446,.52,.112,.018);
- decal(mats.dark,true,0,.757,.536,.124,-.020);decal(plate,true,0,.757,.52,.112,-.016);
+ decal(mats.dark,true,0,.728,.530,.122,-.0125);decal(plate,true,0,.728,.52,.112,-.0095);
  decal(mats.emblem,false,.212,.652,.084,.037,.016,picture.s4);
- decal(mats.emblem,true,-.508,.708,.118,.053,.006,picture.s4);
- for(let i=0;i<4;i++){const x=(i-1.5)*.0445,p=body.surf(L-Math.abs(x),.913,.007);parts.add(new T.TorusGeometry(.0295,.0040,sides(8)<8?4:7,sides(36)),mats.chrome,[x,p[1],p[2]],[-.34,0,0])}
+ decal(mats.emblem,true,-.452,.690,.112,.050,.004,picture.s4);
+ for(let i=0;i<4;i++){const x=(i-1.5)*.0418,p=body.surf(L-Math.abs(x),.913,.005);parts.add(new T.TorusGeometry(.0230,.0040,sides(8)<8?4:7,sides(36)),mats.chrome,[x,p[1],p[2]],[-.34,0,0])}
  s4Bumper(parts,mats,body);
  // The roof goes with the cabin: from the driver's seat nothing of it shows.
  // Spoiler: the roof skin runs on over the glass and ends in a rolled lip with the high brake lamp.
@@ -422,8 +450,15 @@ export function s4Trim({lights,parts,mats,body,band,tube,pod,decal,plate,roofEdg
   return [t*e.x,e.yc+(e.ye-e.yc)*(.5*w+.5*a**9)+up*end,e.zc+(e.ze-e.zc)*w+back*end];
  },across=f=>Array.from({length:n+1},(_,i)=>f(.985*(i/n*2-1)));
  over.add(sheet([across(t=>skin(6.55,t,.0015)),across(t=>skin(6.8,t,.006)),across(t=>skin(7,t,.008)),across(t=>skin(7,t,.004,.066)),across(t=>skin(7,t,-.004,.104)),across(t=>skin(7,t,-.012,.112)),across(t=>skin(7,t,-.031,.109)),across(t=>skin(7,t,-.036,.096)),across(t=>skin(7.16,t,-.010))]),paint);
- const e=roofEdge(7);over.box(stop,[0,e.yc-.018,e.zc+.105],[.34,.014,.016],.004,[-.12,0,0]);
- over.rod(mats.dark,[0,1.36,1.45],[0,1.50,1.56],.0032,5);over.box(mats.black,[0,1.362,1.45],[.03,.014,.05],.006);
- // The wiper rests along the foot of the glass, its arm on the right.
- parts.rod(mats.dark,[.01,1.036,2.112],[-.27,1.050,2.096],.0075,6);parts.rod(mats.black,[.0,1.030,2.104],[-.54,1.052,2.054],.0055,6);box(mats.dark,[.015,1.024,2.118],[.055,.036,.045],.012);
+ // The high brake lamp is a slim bar behind the upper edge of the glass.
+ const lamp=(q)=>Array.from({length:9},(_,i)=>{const p=skin(q,.27*(i/4-1));return [p[0],p[1]+.003,p[2]+.003]});
+ over.strip(stop,lamp(7.36),lamp(7.50));
+ // Roof aerial: a thick rubber foot and a thin whip leaning back.
+ over.rod(mats.dark,[0,1.366,1.585],[0,1.452,1.650],.0062,6);over.rod(mats.dark,[0,1.450,1.648],[0,1.605,1.765],.0026,5);
+ over.add(new T.CylinderGeometry(.008,.019,.024,sides(18)),mats.black,[0,1.374,1.588]);
+ // The wiper rests along the foot of the glass, its spindle in the middle.
+ const foot=(t,q,out)=>{const p=skin(q,t);return [p[0],p[1]+out,p[2]+out]};
+ const spindle=foot(.0,9.62,.012),elbow=foot(-.36,9.72,.017);
+ parts.add(new T.CylinderGeometry(.021,.025,.034,sides(20)),mats.black,spindle,[pi/4,0,0]);
+ parts.rod(mats.black,spindle,elbow,.0105,8);parts.rod(mats.dark,foot(-.03,9.80,.010),foot(-.72,9.72,.010),.0068,6);
 }
