@@ -1220,6 +1220,27 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('A tuned quattro cuts doughnuts on dry asphalt, a factory one and a rival in a race do not',t=>{
+  const strong={...stock(),hibrids:true,lielsprauslas:true,stage2:40};
+  const drive=(spec,k,sec,{from=0,snow=false,c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0}}={})=>{
+    let x=0,z=0,back=0,revs=0,n=0;const X=[],Z=[],d0=c.dir,go=k=>{c.dir+=move(c,.01,{forward:true,back:false,left:false,right:false,hand:false,...k},0,0,spec,snow);x+=Math.sin(c.dir+c.slip)*c.speed*.01;z-=Math.cos(c.dir+c.slip)*c.speed*.01};
+    while(c.speed*3.6<from)go({});
+    for(let i=0;i<sec*100;i++){go(k);if(i>200){X.push(x);Z.push(z);n++;revs+=c.engine.rpm/spec.engine.limiter.cut;if(c.speed<0)back++}}
+    return {c,back,revs:revs/n,turned:Math.abs(c.dir-d0),size:Math.max(Math.max(...X)-Math.min(...X),Math.max(...Z)-Math.min(...Z))};
+  };
+  for(const id of ['s4','tt']){
+    const spec=tuned(specs[id],strong);
+    for(const [k,from] of [[{right:true},0],[{left:true},0],[{right:true},20],[{right:.9,forward:.95},0],[{right:true,gear:1},0]]){
+      const r=drive(spec,k,12,{from}),what=id+' '+JSON.stringify(k)+' from '+from+' km/h: '+r.size.toFixed(1)+' m, '+(r.turned/6.283).toFixed(1)+' turns, revs '+r.revs.toFixed(2);
+      t.diagnostic(what);assert.ok(r.size<12&&r.turned>2*6.283&&r.revs>.68&&!r.back,what);
+      // He lets go of the wheel and drives away straight.
+      const d=r.c.dir,out=drive(spec,{gear:k.gear},2.5,{c:r.c});assert.ok(Math.abs(out.c.slip)<.05&&out.c.speed>8&&Math.abs(out.c.dir-d)<1,what+', drives off '+((out.c.dir-d)*57.3).toFixed(0)+' degrees');
+    }
+    const wide=r=>r.size>30,name=what=>id+' '+what+' does not spin on the spot';
+    assert.ok(wide(drive(specs[id],{right:true},12)),name('from the factory'));assert.ok(wide(drive(spec,{right:true,racing:true},12)),name('in a race'));
+    assert.ok(wide(drive(spec,{right:true},12,{from:45})),name('at speed'));
+  }
+});
 test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls itself straight',t=>{
   for(const kind of ['golf','passat','getz'])for(const pull of ['dh','wdh']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;let top=0;

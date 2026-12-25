@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.104',date:'25.12.2026.',title:'Bosi maina riepas: ziemā radzes, dragā sliki, aplī parastās',changes:[
+  ['Bosi maina riepas',
+   'Ziemā visi bosi brauc ar radžotām ziemas riepām',
+   'Dragā viņi uzliek slikus, aplī brauc ar parastajām riepām',
+   'Kartītē pirms sacīkstes redzi, kādas riepas bosam ir',
+   'Sākot ar Eduardu, bosi ziemā ir ātrāki, tāpēc radzes noderēs arī tev']
+ ],numbers:[['Barons dragā vasarā','13,4 s','12,7 s'],['Barons dragā ziemā','21,5 s','18,5 s'],['Klāvs aplī ziemā','185 s','173 s']],
+ tip:'pirms ziemas sacīkstēm nopērc radzes servisā “Ašās riepas”.'},
  {version:'1.103',date:'25.12.2026.',title:'Kartē darbnīcām īstas ikonas burtu vietā',changes:[
   ['Ikonas kartē',
    'Darbnīcām kartē burtu vietā ir īstas ikonas: “Svilpei” turbīna, “Smidzinātājam” injektors, “Ašajām riepām” riepa, Gatim Čipotājam dators',

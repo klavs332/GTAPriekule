@@ -25,6 +25,8 @@ const SNOW={gatis2:1.04,barons2:1.03,darjus2:1.03}; // upgrades help little on s
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.1],velta:['golf3',{...one,ecu:12},1.04],eduards:['bora',{...one,ecu:10},1.08],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: SLOW for a boss, whose strong car makes up for his corners
+// Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.
+const BARE=['arvids','velta'],studded=(T,spec,name)=>!spec||BARE.includes(name)?spec:T.tune(spec,spec.id,{grip:T.tyres.radzes.snow[0]});
 const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','superb','e39'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL||a in AIM);
 if(only){
@@ -36,7 +38,7 @@ if(only){
   const real=T.bosses[name].real;
   if(drag){
    // A straight: the engine alone decides, on snow the tyres.
-   const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,T.specs[only],T.SPRINT,snow,1,flat,true)));
+   const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,snow&&real?studded(T,T.specs[only],name):T.specs[only],T.SPRINT,snow,1,flat,true)));
    const his=(power,grip,snow)=>lap(route,kind,T.dragSpec(name,only,snow,[power,grip,grip]),T.SPRINT,snow,1,false,true);
    const find=(f,goal,low,high)=>{for(let k=0;k<11;k++){const m=(low+high)/2;f(m)>goal?low=m:high=m}return (low+high)/2};
    const goal=mine(false)*GOAL[who],white=mine(true)*GOAL[who]*(SNOW[who]??1);
@@ -57,9 +59,14 @@ if(only){
   };
   // The engine alone first. When even a weak or a strong one misses, the driver changes.
   if(real){
-   const [kind,parts,times]=AIM[who],spec=T.tuned(T.specs[kind],parts),aim=(snow,own)=>times*mean(i=>lap(route,kind,spec,good,snow,i))**(1-own)*mine(snow)**own;
-   const goal=aim(false,OWN),pace=solve(p=>his(1,p,false),goal,CLUMSY,1.25),white=aim(true,WHITE);let snow=.5,quickest=[Infinity,snow],before=null;
-   for(let p=.5;p<=1.35;p+=.12){const t=his(1,p,true);if(t<quickest[0])quickest=[t,p];if(t<=white){snow=before?before[1]+(p-before[1])*(before[0]-white)/(before[0]-t):p;break}before=[t,p];snow=quickest[1]}
+   const [kind,parts,times]=AIM[who],spec=T.tuned(T.specs[kind],parts),aim=(snow,own)=>times*mean(i=>lap(route,kind,snow?studded(T,spec,name):spec,good,snow,i))**(1-own)*mine(snow)**own;
+   // Past the grip of his tyres more courage only makes him slide, so the first pace that is quick enough counts, else the quickest.
+   const first=(goal,snow,low,high,step)=>{
+    let quickest=[Infinity,low],before=null;
+    for(let p=low;p<=high;p+=step){const t=his(1,p,snow);if(t<quickest[0])quickest=[t,p];if(t<=goal)return before?before[1]+(p-before[1])*(before[0]-goal)/(before[0]-t):p;before=[t,p]}
+    return quickest[1];
+   };
+   const goal=aim(false,OWN),pace=first(goal,false,CLUMSY,1.25,.07),white=aim(true,WHITE),snow=first(white,true,.38,1.35,.12);
    rows[who]=[1,pace,snow].map(v=>Math.round(v*1000)/1000);
    console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(1),'has',his(1,pace,false).toFixed(1),'snow',white.toFixed(1),his(1,snow,true).toFixed(1));continue;
   }

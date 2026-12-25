@@ -129,6 +129,17 @@ test('The bosses have the parts of the workshops whatever the player drives, and
  assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('eriks')&&ps('eriks')<ps('tomass')&&ps('tomass')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons'),who.map(ps).join());
  assert.ok(brings('gatis',true).ps<ps('gatis'),'his Audi is the weaker one');assert.equal(brings('vilnis'),null);
 });
+test('The bosses change their tyres: studs on snow, slicks for a drag, the factory ones for a course',()=>{
+ for(const id of ladder.flatMap(e=>rivals(e.id)).map(r=>r.id)){
+  const road=rivalSpec(id,'bmw',false).tyre.grip,drag=dragSpec(id,'bmw',false).tyre.grip,near=(a,b,what)=>assert.ok(Math.abs(a/b-1)<1e-9,id+' '+what+' '+a+' '+b);
+  near(rivalSpec(id,'bmw',true).tyre.grip,road*tyres.radzes.snow[0],'on snow');
+  near(dragSpec(id,'bmw',true,[1,1,1]).tyre.grip,(id==='gatis'?specs.s4.tyre.grip:road)*tyres.radzes.snow[0],'a drag on snow');
+  near(drag,(id==='gatis'?specs.s4.tyre.grip:road)*tyres.trases.dry[0],'a drag');
+  if(id!=='arvids')near(road,specs[rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id).kind].tyre.grip,'a course');
+  assert.deepEqual([brings(id).shod,brings(id,true).shod],[{},{riepas:'trases'}]);
+ }
+ assert.equal(rivalSpec('maiznieks','bmw',true).tyre.grip,rivalSpec('maiznieks','bmw',false).tyre.grip,'strangers keep theirs');
+});
 test('Drags against strangers open along the way, count as ordinary races and want no boss',()=>{
  const list=events.filter(e=>e.type==='drags'&&!e.boss),c=career();assert.ok(list.length>=5&&list.some(e=>e.night)&&list.some(e=>!e.night));
  assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));assert.equal(new Set(list.map(e=>rivals(e.id)[0].name)).size,list.length);

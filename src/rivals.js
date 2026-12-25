@@ -5,7 +5,7 @@ import {blocked,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {specs} from './specs.js';
 import {balance} from './balance.js';
-import {built} from './boss-cars.js';
+import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
 import {routes} from './routes.js';
 import {winter} from './season.js';
@@ -121,24 +121,24 @@ const share=(id,what,against)=>{
  return row?row[i]:what==='pace'?1:bosses[id][what]?.[against]??bosses[id][what]?.bmw??1;
 };
 for(const id in bosses)bosses[id].id=id;
-/** The car of a boss with his own parts in it. */
-function fitted(b,name,grip=1,snow=winter,power=1){
- const {riepas,torque:own=1,load=0,...parts}=b.tune,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
- return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(snow?1:tyres[riepas]?.dry[0]??1)});
+/** The car of a boss with his own parts in it, on the tyres for this race. */
+function fitted(b,name,drag,grip=1,snow=winter,power=1){
+ const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
+ return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1)});
 }
 /** `level` is the difficulty, see difficulty.js. */
 export function rivalSpec(id,against='bmw',snow=winter,level){
- const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,grip,snow,power);
+ const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);
  const k=share(id,'power',against)*power;
  return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1],level){
- const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,grip,snow,L.power);
+ const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,true,grip,snow,L.power);
  return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
-/** What a boss brings to this race, for the player to read: {ps,tune}. Null for a stranger, whose engine depends on the player's. */
-export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune}:null};
+/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. */
+export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
@@ -194,7 +194,7 @@ export const driverOf=(b,against,snow,level)=>{const L=levelOf(level);return {bo
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
- const input={forward:false,back:false,left:0,right:0,hand:false},bold=driver.bold||0;
+ const input={forward:false,back:false,left:0,right:0,hand:false,racing:true},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  return {input,get index(){return i},
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
