@@ -16,6 +16,7 @@ import {centrePads} from './stops-centre.js';
 import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
 import {loadingYard} from './baznicas.js';
+import {yardAreas,yardPaths} from './liepajas-map.js';
 import {crossings} from './road-markings.js';
 import {lay,strip,kindOf,PATH,PATCH} from './soil.js';
 
@@ -35,6 +36,8 @@ for(const [x,z,u,v,,r=.4] of town.lowPlants.rows)line([[x,z],[u,v]],r+.1,'hedge'
 for(const [x,z,,r] of town.streetYards.shrubs)line([[x,z],[x+.01,z]],r*.8,'hedge');
 for(const [k,p] of town.zones)if(k==='water')area(p,'water',1);else if(k==='parking')area(p,'hard',.3);
 for(const p of [...hardGround,...centrePads,...gatePads,...gateBays,...gravelPads,loadingYard])area(p,'hard',.25);
+for(const a of yardAreas)if(a.type<2)area(a.p,'hard',.15);
+for(const [w,,...p] of yardPaths)line(p,w/2+.1,'path');
 for(const w of walks)area(w.p,'walk',.1);
 for(const [x,z,,w] of crossings)line([[x,z],[x+.01,z]],w/2+3,'road');
 // Painted by ground.js without a road of their own: the yard of the fire station, two pairs of

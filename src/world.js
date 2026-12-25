@@ -37,9 +37,11 @@ import {crashView} from './crash-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {tyreSmoke} from './tyre-smoke.js';
+import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
 import {yards as gardens} from './yards.js';
+import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {effectSwitch,pictureFor,pictureQuality} from './quality.js';
@@ -120,7 +122,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
+    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
@@ -130,7 +132,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,dents;
- const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
@@ -303,8 +305,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!fall||fall.upright)settleShadow();
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
   if(air)marks.reset();
-  else if(!fall)marks.add(car,auto,type);
-  else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
+  else if(!fall)marks.add(car,auto,type,dt);
+  else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
   powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -321,6 +323,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height,task.cargo);seat.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
+  marks.others?.(dt,others,company.shape,camera,renderer.domElement.height);
   burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
   envelope.update(dt,speed,inside);
   let filmed=false;

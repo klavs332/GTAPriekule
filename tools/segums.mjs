@@ -82,7 +82,7 @@ export async function load(more=''){
  const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {surface as paintTile} from './ground.js';export {routes,storyRoute} from './routes.js';
    export {landmark} from './landmarks.js';export {kings} from './places.js';export {shops} from './shops.js';export {flats} from './flats.js';export {architecture} from './buildings.js';
    export {verges} from './verges.js';export {props} from './props.js';export {schoolyard} from './schoolyard.js';
-   export {yards} from './yards.js';export {streetLife} from './street-life.js';export {greenery} from './greenery.js';export {Scene} from 'three';${more}`},
+   export {liepajasYards} from './liepajas-yards.js';export {yards} from './yards.js';export {streetLife} from './street-life.js';export {greenery} from './greenery.js';export {Scene} from 'three';${more}`},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  globalThis.document??={createElement:()=>({width:0,height:0,style:{},getContext:()=>blank}),createElementNS:()=>({style:{},setAttribute(){},addEventListener(){},removeEventListener(){}}),getElementById:()=>null};
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
@@ -92,7 +92,7 @@ export function furnish(G){
  const {town}=G,scene=new G.Scene(),excluded=new Set([G.kings.store,G.kings.canopy]);
  for(const b of town.buildings)if(G.landmark(b.i,b.measure))excluded.add(b.i);
  G.shops(scene,town,excluded);G.flats(scene,town,excluded);G.verges(scene,town,excluded);G.architecture(scene,town,excluded);G.props(scene,town);G.schoolyard(scene);
- G.yards(scene,town,excluded);G.streetLife(scene,town);G.greenery(scene,town);
+ G.liepajasYards(scene);G.yards(scene,town,excluded);G.streetLife(scene,town);G.greenery(scene,town);
 }
 /** The colours of one tile, three numbers a pixel, row by row. */
 export function paint(G,X,Z){
