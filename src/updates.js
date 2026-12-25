@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.95',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.94',date:'25.12.2026.',title:'tirkīzzaļš VW Golf 3 1.9 TDI, Ziņot par vietu un vēl 3 jaunumi',changes:[
   ['Tirkīzzaļais VW Golf 3',
    'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
