@@ -1,15 +1,23 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {light,medium,pick} from './device.js';
-import {december} from './season.js';
+import {december,winter} from './season.js';
+import {puffCloud} from './puffs.js';
 import {nightDeclare,nightUniforms} from './night.js';
 // Small things that fly: gravel, crumbs of snow, sparks, leaves and petals. One draw call for all of them.
 // Each is a point that stretches along its way across the picture, as a camera would see it.
 export const STONE=0,SPARK=1,LEAF=2,CRUMB=3;
 const scenes=new WeakMap(),STRIDE=12;
+/** Phones draw only the stones and crumbs of snow, as tiny puffs of the shader that they need for smoke anyway. */
+function few(scene){
+ const {cloud,add,clear,update}=puffCloud(scene,{name:'Priekule · sīkumi gaisā',limit:pick(40,80),tint:winter?[.92,.95,.99]:[.50,.47,.42],dark:winter?[.24,.26,.30]:[.10,.095,.085],
+  solid:0,clear:[.4,1.4],largest:24,drag:.8,lift:-9.81,wind:[0,0],grow:1,fade:.4,soon:90,rise:0,floor:H});
+ return {cloud,clear,update,sparks(){},add(kind,x,y,z,vx,vy,vz,life,size){if(kind===STONE||kind===CRUMB)add(x,y,z,vx,vy,vz,life,size*2,0,1)}};
+}
 /** The same cloud for everybody who asks in one scene. */
 export function flecks(scene){
  if(scenes.has(scene))return scenes.get(scene);
+ if(light||medium){const it=few(scene);scenes.set(scene,it);return it}
  const limit=pick(70,130,300,520),live=new Float32Array(limit*STRIDE),pos=new Float32Array(limit*3),way=new Float32Array(limit*3),look=new Float32Array(limit*4),geo=new T.BufferGeometry();
  const put=(name,array,size)=>geo.setAttribute(name,new T.BufferAttribute(array,size).setUsage(T.DynamicDrawUsage));
  put('position',pos,3);put('way',way,3);put('look',look,4);geo.setDrawRange(0,0);
@@ -27,7 +35,7 @@ export function flecks(scene){
    gl_Position=q;gl_PointSize=min(160.,whole);
    v.w*=smoothstep(.4,1.4,far)*min(1.,size/1.1);
    lit=vec3(mix(1.,.20,nightState[0].x));
-   if(nightState[0].x>.05){int cars=int(nightState[0].y);for(int i=0;i<${light||medium?2:3};i++){if(i>=cars)break;lit+=headlight(position,i)*beamColour(i)*1.1;}lit+=lampsAt(position)*vec3(.8,.55,.32);}
+   if(nightState[0].x>.05){int cars=int(nightState[0].y);for(int i=0;i<3;i++){if(i>=cars)break;lit+=headlight(position,i)*beamColour(i)*1.1;}lit+=lampsAt(position)*vec3(.8,.55,.32);}
   }`,
   fragmentShader:`varying vec4 v;varying vec2 along;varying vec3 lit;
   void main(){
