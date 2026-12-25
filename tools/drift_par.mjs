@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
-const kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat'],kind=process.argv[2];
+const kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt'],kind=process.argv[2];
 export async function load(){
  const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './drift.js';export * from './drift-tracks.js';export * from './airfield.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
