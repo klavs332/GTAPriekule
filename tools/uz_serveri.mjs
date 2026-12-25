@@ -1,9 +1,8 @@
-// Aizsūta pārbaudītu main uz serveri un tur to izlaiž. Darbojas arī Windows.
-//   node tools/uz_serveri.mjs --sagatavo   pārbauda, serveris uzbūvē un pamatīgi saspiež, bet neizlaiž. Pēc tam izlaišana ir ātra
-//   node tools/uz_serveri.mjs              izlaiž dzīvajā spēlē
+// Aizsūta main uz serveri un tur to izlaiž. Darbojas arī Windows. Testi iet tikai mākonī: izlaiž, kad tie šim komitam ir zaļi.
+//   node tools/uz_serveri.mjs              izlaiž dzīvajā spēlē ar ātro saspiešanu
+//   node tools/uz_serveri.mjs --sagatavo   nav obligāti: serveris pamatīgi saspiež iepriekš (ap 2 min), lejupielāde par 8 % mazāka. Neizlaiž
 // Servera adrese un mape nāk no git remote "origin".
 import {execFileSync,spawn,spawnSync} from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -42,7 +41,7 @@ try{
   if(+newer)console.log('Uzmanību: GitHub main ir vēl '+newer+' komiti, kuru šajā izlaidē nebūs (git pull github main).');
 }catch{console.log('Uzmanību: GitHub main nevarēja pārbaudīt.')}
 
-// Testi te un būve serverī notiek reizē. Izlaiž tikai tad, ja abi izdevušies.
+// Mākoņa testi un būve serverī notiek reizē. Izlaiž tikai tad, ja abi izdevušies.
 const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0).padStart(4)+' s  ';
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
 const ssh=line=>[...(to.port?['-p',to.port]:[]),to.host,line];
@@ -53,12 +52,26 @@ const during=(name,cmd,args)=>new Promise(done=>{
   child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);child.on('error',e=>out+=e);
   child.on('close',code=>{console.log(secs()+name+(code?': NEIZDEVĀS':': labi')+'\n'+out.trimEnd());done(code===0)});
 });
-// Komits, kuram testi šajā mapē jau izgājuši, otrreiz nav jātestē.
-const note=path.join(root,'.work/parbaudits');let passed='';try{passed=fs.readFileSync(note,'utf8')}catch{}
+// Mākoņa testu rezultāts tieši šim komitam. Repozitorijs ir publisks, tāpēc pieteikties nevajag.
 async function test(){
-  if(passed===commit){console.log(secs()+'testi šim komitam jau izgāja');return true}
-  if(!await during('testi',process.execPath,['tools/testi.mjs']))return false;
-  fs.mkdirSync(path.dirname(note),{recursive:true});fs.writeFileSync(note,commit);return true;
+  const repo=/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(git('remote','get-url','github'))?.[1];
+  if(!repo){console.log('Git remote "github" nav GitHub adrese.');return false}
+  const link='https://github.com/'+repo+'/actions';
+  for(let last='';Date.now()-began<600000;await new Promise(r=>setTimeout(r,8000))){
+    let runs;
+    try{
+      const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/testi.yml/runs?head_sha='+commit,{signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw Error('GitHub atbild '+r.status);
+      runs=(await r.json()).workflow_runs;
+    }catch(e){if(last!==e.message)console.log(secs()+'mākoni nevar nolasīt, mēģina vēlreiz: '+(last=e.message));continue}
+    // PR testi pārbauda zaru, nevis main.
+    runs=runs.filter(r=>r.event!=='pull_request');
+    if(runs.some(r=>r.conclusion==='success')){console.log(secs()+'mākoņa testi ir zaļi');return true}
+    if(!runs.length&&Date.now()-began>90000){console.log('Mākonī šim komitam testu nav. Vispirms: git push github main');return false}
+    if(runs.length&&runs.every(r=>r.status==='completed')){console.log('Mākoņa testi nav zaļi ('+runs[0].conclusion+'): '+link);return false}
+    if(last!=='gaida')console.log(secs()+'gaida mākoņa testus: '+(last='gaida',link));
+  }
+  console.log('Mākoņa testi 10 minūtēs nav beigušies: '+link);return false;
 }
 async function prepare(){
   // Sūta tieši šo komitu, arī ja main pa to laiku mainījies.
@@ -66,7 +79,7 @@ async function prepare(){
   return during('serveris','ssh',ssh(command('--sagatavo','--parbaudits',...(only?[]:['--atri']))));
 }
 const [prepared,good]=await Promise.all([prepare(),test()]);
-if(!good)stop('Testi neizgāja. Dzīvā spēle nav mainīta.');
+if(!good)stop('Bez zaļiem testiem neizlaiž. Dzīvā spēle nav mainīta.');
 if(!prepared)stop('Serverī neizdevās. Dzīvā spēle nav mainīta.');
 if(only){console.log(secs()+'Sagatavots, nav izlaists.');process.exit()}
 if(!run('ssh',ssh(command('--parbaudits','--atri'))))stop('Serverī neizdevās, skaties ziņas augstāk.');
