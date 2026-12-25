@@ -2166,8 +2166,9 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // The cars for sale appear on their bays one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis'))){
-    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.ok(n>=2);
-    for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.equal(n,7);
+    globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
+    try{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id)}finally{delete globalThis.document}
     const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }

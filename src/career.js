@@ -329,7 +329,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    const swap=c.full&&c.has(instead);
    if(s.money+(swap?c.resale(instead):0)<offer.price)return 'money';if(c.full&&!swap)return 'full';
    own(offer.kind);if(swap)c.sell(instead,offer.kind);
-   s.money-=offer.price;deliver(offer.kind,offer.tuned);house();c.store();return 'ok';
+   s.money-=offer.price;deliver(offer.kind,offer.tuned);if(offer.paint)s.cars[offer.kind].krasa=offer.paint;house();c.store();return 'ok';
   },
   open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
   /** The race against this boss that still has to be won, the first one when none is left. */
