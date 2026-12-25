@@ -73,21 +73,23 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));`}
  }
  ${ultra?`// The sun is a disc, so a shadow grows softer the farther away the thing is that throws it. One look at the
- // 8 x 8 texels round the spot tells how far that is and the light behind a narrow, a middling and a wide window.
+ // 6 x 6 texels round the spot tells how far that is and the light behind a narrow, a middling and a wide window.
+ // Every second of them, like on a chessboard, is enough where all is in the sun or all in the shade: most of the town.
  float softShadow(sampler2D map,vec2 size,float bias,vec4 at,vec2 lie,float beyond){
   vec3 p=at.xyz/at.w;p.z+=bias;
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
   vec2 t=p.xy*size-.5,i=floor(t),f=t-i;ivec2 o=ivec2(i);
   vec3 dark=vec3(0.);float gap=0.,count=0.;
-  for(int y=-3;y<=4;y++){
-   float v=float(y)-f.y;vec3 wy=clamp(vec3(1.35,2.,3.)-abs(v),0.,1.);
-   for(int x=-3;x<=4;x++){
-    float u=float(x)-f.x,behind=p.z+u*lie.x+v*lie.y-unpackRGBAToDepth(texelFetch(map,o+ivec2(x,y),0));
-    if(behind>0.){dark+=wy*clamp(vec3(1.35,2.,3.)-abs(u),0.,1.);gap+=behind;count+=1.;}
+  for(int k=0;k<36;k++){
+   if(k==18){
+    if(count==0.)return mix(1.,beyond,smoothstep(.40,.497,edge));
+    if(count==18.)return mix(0.,beyond,smoothstep(.40,.497,edge));
    }
+   int n=k%18,y=n/3,x=(n%3)*2+((y+k/18)&1);
+   float u=float(x-2)-f.x,v=float(y-2)-f.y,behind=p.z+u*lie.x+v*lie.y-unpackRGBAToDepth(texelFetch(map,o+ivec2(x-2,y-2),0));
+   if(behind>0.){dark+=clamp(vec3(1.35,2.,3.)-abs(v),0.,1.)*clamp(vec3(1.35,2.,3.)-abs(u),0.,1.);gap+=behind;count+=1.;}
   }
-  if(count==0.)return mix(1.,beyond,smoothstep(.40,.497,edge));
   dark/=vec3(2.89,9.,25.);
   float wide=.8+gap/count*${SOFT};
   float s=1.-(wide<1.5?mix(dark.x,dark.y,max(0.,wide-.85)/.65):mix(dark.y,dark.z,min(1.,wide-1.5)));

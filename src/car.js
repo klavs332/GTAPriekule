@@ -225,5 +225,5 @@ export function makeClassic({remote=false,phone=false,color,plate}={}) {
   }
   update(0,0,0,false,false);
   for(const wheel of wheels)wheel.front=wheel.z===axles[0];
-  return {group,wheels,update,cockpit:dash?.eye??cockpit,tilt:dash?.tilt,instruments:dash?.instruments,street,connectMirrors:dash?.connectMirrors};
+  return {group,wheels,update,cockpit:dash?.eye??cockpit,cabinGroup:dash?.group,tilt:dash?.tilt,instruments:dash?.instruments,street,connectMirrors:dash?.connectMirrors};
 }
