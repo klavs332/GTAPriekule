@@ -22,7 +22,9 @@ export function cleanPose(p){
 export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanId(l[2])?[l[2]]:[]]:[null,0];
+/** After it the height of the air suspension, -10 to 10. What is as from the factory is left out. */
+const cleanTail=(neon,height)=>Number.isInteger(height)&&height&&Math.abs(height)<=10?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),l[3])]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 function frame(data,opcode=1){

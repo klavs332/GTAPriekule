@@ -266,7 +266,12 @@ function test(){
      offer('Trases riepas').click();check(saved().money===2600&&saved().cars.t5.riepas==='trases'&&el('shopFacts').textContent.includes('+16 %'),'semi-slicks '+saved().money);
      offer('Rūpnīcas riepas').click();check(saved().money===2600&&saved().cars.t5.riepas===null&&saved().cars.t5.trases,'the factory set again');
      offer('Sporta riepas').click();offer('Radžotās ziemas riepas').click();check(saved().money===1700&&saved().cars.t5.riepas==='sporta'&&saved().cars.t5.radzes,'swapped for free, studs bought '+saved().money);
-     press('KeyE');run(1);press('KeyO');check(el('careerCar').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
+     offer('Regulējamā gaisa piekare').click();const height=el('offers').querySelector('.height input');check(saved().money===900&&saved().cars.t5.gaiss&&!!height,'air suspension '+saved().money);
+     // The slider asks for one picture of its own beside the loop of the game. Here only the last request is kept.
+     const loop=captured;height.value='-10';height.dispatchEvent(new Event('input'));check(captured!==loop,'the slider shows the car');captured(t+=50);captured=loop;
+     check(saved().cars.t5.augstums===-10&&el('offers').querySelector('.height').textContent.includes('−'),'down to the road: '+el('offers').querySelector('.height').textContent);
+     press('KeyE');run(1);press('PageDown');check(saved().cars.t5.augstums===-10,'not below it');press('PageUp');check(saved().cars.t5.augstums===-8,'up with a key');
+     press('KeyO');check(el('careerCar').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }

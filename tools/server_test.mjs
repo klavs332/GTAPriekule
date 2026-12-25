@@ -96,6 +96,8 @@ test('Two players see each other, a third room does not',async()=>{
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.
   b.send({t:'car',kind:'t5',look:['roza',4]});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['roza',4,'zils']});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
+  b.send({t:'car',kind:'t5',look:['roza',4,null,-7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,null,-7]);
+  b.send({t:'car',kind:'t5',look:['roza',4,'zils',99]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
   b.send({t:'car',kind:'t5',look:['roza',4,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['<b>',99]});assert.deepEqual((await a.get(is('k'))).look,[null,0]);
   b.send({t:'season',snow:false});a.send({t:'season',snow:false});

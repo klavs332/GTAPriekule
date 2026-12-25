@@ -1,5 +1,5 @@
 import {car,surface,spawn} from './town.js';
-import {career,RESPRAY,NEON,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
+import {career,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
@@ -329,6 +329,27 @@ export function careerMode(host){
   rows.push(['Tagad uzliktas',winter?t.radzes?'radžotās ziemas':'parastās ziemas':t.riepas?rubber[t.riepas].toLowerCase():'rūpnīcas riepas']);
   const hold=(winter?t.radzes&&snow[0]:tyres[t.riepas]?.dry[0])||1;rows.push([winter?'Saķere sniegā':'Saķere uz asfalta',hold>1?percent(hold-1):'kā no rūpnīcas']);
  }
+ /** Centimetres of a level of the air suspension on this car, in words. */
+ const height=level=>{const cm=Math.round(world.rideOf(level)*100);return cm?(cm>0?'+':'−')+Math.abs(cm)+' cm':'kā no rūpnīcas'};
+ /** Air suspension, in the tyre workshop: bought once for a car, then set with a slider here or with two keys on the road. */
+ function airShop(box,rows){
+  const t=own();
+  if(!t.gaiss)return choice(box,{title:'Regulējamā gaisa piekare',text:'Auto augstumu maini pats, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){sound.wrench();counter(pick(talk.riepas.air))}}});
+  const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input');row.className='height';
+  Object.assign(slider,{type:'range',min:-HEIGHTS,max:HEIGHTS,step:1,value:t.augstums});slider.setAttribute('aria-label','Auto augstums');
+  const tell=()=>{name.textContent='Auto augstums: '+height(t.augstums)};
+  slider.oninput=()=>{life.raise(car.kind,Number(slider.value));tell();host.raised(true)};
+  row.append(name,slider);tell();box.append(row);
+  rows.push(['Gaisa piekare',host.key('higher')&&host.key('lower')?host.key('higher')+' augstāk, '+host.key('lower')+' zemāk':'ir']);
+ }
+ /** Up or down from the keyboard, anywhere on the road. */
+ function level(way){
+  const t=own();
+  if(!t?.gaiss)return notify('Gaisa piekares nav. To ieliek riepu servisā “Ašās riepas”',3600);
+  const was=t.augstums;life.raise(car.kind,was+way*2);
+  if(t.augstums!==was)host.raised();
+  notify('Auto augstums: '+height(t.augstums)+(Math.abs(t.augstums)===HEIGHTS?way>0?' · augstāk nevar':' · zemāk nevar':''),1800);
+ }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
   const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);
@@ -367,7 +388,7 @@ export function careerMode(host){
   }else if(k==='krasotava'){
    bodyShop(box,rows);if(own())repair();
   }else if(k==='riepas'){
-   tyreShop(box,rows);
+   tyreShop(box,rows);airShop(box,rows);
   }else if(k==='gatis'){
    rows.push(['Programma',program(t)?(t.stage2?'Stage 2 · +':'+')+program(t)+' %':'rūpnīcas'],['Auto stāvoklis',Math.round(t.shape)+' %'],['Gatis',gatis.moods[Math.min(2,Math.floor(s.mood*3))].replace('Garīgais: ','')]);
    // What the program does at the red line: asked once, then a single row to change it.
@@ -529,7 +550,7 @@ export function careerMode(host){
   lead(id){lead(shops.find(p=>p.id===id),true)},
   rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
-  get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
+  level,get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
   get racing(){return !!race},get testing(){return !!test},
