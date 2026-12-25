@@ -1,7 +1,7 @@
 // Audi TT 8N quattro. The body and the rims are adapted from 3D AUDI TT 2001 by ngmodels, CC BY 4.0,
 // converted by tools/tt.mjs. That model is an empty shell: lamps, seats, brakes and tyres are drawn here.
 import * as T from 'three';
-import {assembly,contactShadow,enamel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,plate} from './car.js';
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
 import {golfCaliper} from './golf-brakes.js';

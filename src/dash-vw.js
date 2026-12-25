@@ -2,8 +2,8 @@
 // vents on top, blue print and red needles after dark.
 import * as T from 'three';
 import {cabinShell} from './cabin-shell.js';
-import {binnacle,column,dashBody,driver,followWheel,gearLever,gearsOf,handbrake,icons,instrumentPanel,keys,lightSwitch,mix,onFace,pedals,plate,printSheet,smooth,steeringWheel,text,vent} from './cabin-parts.js';
-import {display,heater,key,radio,stack,tunnel,unit} from './cabin-console.js';
+import {binnacle,column,dashBody,driver,followWheel,gearLever,gearsOf,handbrake,icons,instrumentPanel,keys,lightSwitch,mix,onFace,pedals,plate,printSheet,steeringWheel,text,vent} from './cabin-parts.js';
+import {heater,key,radio,stack,tunnel,unit} from './cabin-console.js';
 
 const pi=Math.PI;
 /** The dash under the glass: from the foot of this car's windscreen to its rolled lip. */

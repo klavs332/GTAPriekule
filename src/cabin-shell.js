@@ -5,7 +5,7 @@ import * as T from 'three';
 import {assembly,glowing,paintedLabel} from './car.js';
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {fineness,mix,onFace,plate,rounded,segments,shaped,smooth,sweep,tube} from './cabin-parts.js';
-import {light,pick} from './device.js';
+import {light} from './device.js';
 
 const pi=Math.PI,driver=-.355;
 /**

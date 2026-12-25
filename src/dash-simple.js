@@ -1,8 +1,8 @@
 // The plain dashboards: Golf 3, Hyundai Getz and the old red coupe.
 import * as T from 'three';
 import {cabinShell} from './cabin-shell.js';
-import {binnacle,column,dashBody,driver,gearLever,handbrake,icons,instrumentPanel,keys,lightSwitch,onFace,pedals,plate,printSheet,roundVent,shaped,steeringWheel,sweep,text,tube,vent} from './cabin-parts.js';
-import {display,heater,key,radio,stack,tunnel,unit} from './cabin-console.js';
+import {binnacle,column,dashBody,driver,gearLever,handbrake,icons,instrumentPanel,keys,lightSwitch,onFace,pedals,plate,printSheet,roundVent,shaped,steeringWheel,text,vent} from './cabin-parts.js';
+import {heater,radio,stack,tunnel,unit} from './cabin-console.js';
 import {complete,padTo} from './dash-vw.js';
 
 const pi=Math.PI;
