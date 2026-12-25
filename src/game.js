@@ -7,6 +7,7 @@ import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
+import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,seasonLink} from './season.js';
 import {touch,level,ultra,graphicsChoice} from './device.js';
@@ -132,11 +133,41 @@ async function run(){
  };
  // The graphics of a computer. Everything in the town is made for one level, so a new one starts with the next loading.
  const looksLike=()=>{const c=graphicsChoice.value;$('graphicsState').textContent=c==='ultra'?'Ultra':c==='pilna'?'Parasta':ultra?'Auto (Ultra)':'Auto (Parasta)'};
- looksLike();$('graphics').hidden=level!=='full';
+ const drawnFor=graphicsChoice.value;
+ looksLike();$('graphics').hidden=$('graphicsNote').hidden=level!=='full';
  $('graphics').onclick=()=>{
-   const c=graphicsChoice.value;graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
-   notify('Jaunā grafika būs pēc lapas pārlādes (F5)',4000);
+   const c=graphicsChoice.value,now=graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
+   $('graphicsNow').hidden=now?ultra===(now==='ultra'):now===drawnFor;
  };
+ $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,true);
+ // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
+ const place=savedFit(read);let adjusting=false,asked=0;
+ const sliders=[['field','seatField',FIELD,5,'redzeslauks'],['up','seatUp',UP,1,'sedeklis'],['back','seatBack',BACK,1,'attalums']];
+ const cm=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' cm';
+ function fitView(){
+   const {clientWidth:w,clientHeight:h}=$('scene');
+   world.setFit(place);
+   for(const [name,id] of sliders)$(id).value=place[name];
+   $('seatFieldValue').value=degreesAcross(w/Math.max(1,h),place.field,place.curve)+'°';
+   $('seatUpValue').value=cm(place.up);$('seatBackValue').value=cm(place.back);
+   $('curveState').textContent=place.curve?place.curve+'R':'Nav';$('curve').setAttribute('aria-pressed',String(!!place.curve));
+   if(adjusting)still();
+ }
+ /** One picture behind the open settings, where nothing moves. */
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,net.others().concat(mode.others()),undefined,[],mode.course,mode.walls)})}
+ function adjust(on){
+   if(on===adjusting)return;
+   adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
+ }
+ for(const [name,id,[min,max],step,key] of sliders){
+   Object.assign($(id),{min,max,step});
+   $(id).oninput=()=>{place[name]=$(id).valueAsNumber;save(key,place[name]);fitView()};
+ }
+ $('curve').onclick=()=>{place.curve=CURVES[(CURVES.indexOf(place.curve)+1)%CURVES.length];save('liekums',place.curve);fitView()};
+ $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
+ $('seat').hidden=level!=='full';
+ $('seat').ontoggle=()=>adjust($('seat').open&&paused==='settings');
+ fitView();
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -254,6 +285,7 @@ async function run(){
    if(story.active&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();smooth.clear();idleSince=0;
+   adjust(name==='settings'&&$('seat').open);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
@@ -435,9 +467,10 @@ async function run(){
    }
    reload(snow,net.available?invited:'',morning);
  }
- function reload(snow,room,morning=false){
+ function reload(snow,room,morning=false,choice=false){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
    const url=new URL(seasonLink(snow,'',morning),location.href);
+   if(choice)for(const key of ['ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
@@ -643,7 +676,7 @@ async function run(){
  window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
- const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
+ const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize();if(adjusting)fitView()};
  window.addEventListener('resize',fit);
  new ResizeObserver(fit).observe($('scene'));
  // Holding a button must not select text or open the phone's own menu.
@@ -663,6 +696,7 @@ async function run(){
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
+   car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
    let s=surface(),hit=0;
    let material;

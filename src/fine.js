@@ -6,9 +6,10 @@ const waiting=[];
 /**
  * A picture from data/materials as a repeating texture, or null unless the graphics are ultra.
  * `colour` is true for colours and false for relief and roughness. The picture itself comes a little later.
+ * `always` gives it to every level.
  */
-export function fine(url,{colour=false,anisotropy=16}={}){
- if(!ultra)return null;
+export function fine(url,{colour=false,anisotropy=16,always=false}={}){
+ if(!ultra&&!always)return null;
  const texture=new T.Texture();
  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=anisotropy;
  texture.colorSpace=colour?T.SRGBColorSpace:T.NoColorSpace;

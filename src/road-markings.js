@@ -3,7 +3,8 @@ import {town,closest} from './town.js';
 import {roadHeight} from './height.js';
 import {roadQuad,roadMeshes} from './road-quad.js';
 import {island} from './roundabout.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {CHIPPINGS} from './road-relief.js';
 import {gateBays} from './stops-gates.js';
 import {streetStyle} from './neighbourhoods.js';
 
@@ -135,7 +136,7 @@ function giveWay(stripes){
 // Painted stripes are narrower than two texels on a terrain tile. Clip
 // them directly to its triangles and let chips of asphalt show through.
 export function roadMarkings(scene,{asphalt,grit}){
-  const range=pick(145,175,205);
+  const range=pick(145,175,205,280);
   const material=new T.MeshLambertMaterial({
     color:0xe1dfd4,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   });
@@ -145,7 +146,9 @@ export function roadMarkings(scene,{asphalt,grit}){
       '#include <begin_vertex>\n stripe=vec4(position.xz,uv);');
     s.fragmentShader='varying vec4 stripe;uniform sampler2D asphalt,grit;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=stripe.xy;
-      float chip=texture2D(grit,p*.32).r-.5;
+      ${ultra?`// The stones of the asphalt show through. Tyres wear the paint off their tops first.
+      vec4 stone=texture2D(grit,p*${(1/CHIPPINGS).toFixed(4)});
+      float chip=(.40-stone.a)*.9+(stone.r-.5)*.5;`:'float chip=texture2D(grit,p*.32).r-.5;'}
       float wear=texture2D(asphalt,p*.24).g-.312;
       // The first texture coordinate also carries how worn the stripe is, in eighths.
       float use=floor((stripe.z+2.)*.25)/8.,s=mod(stripe.z+2.,4.)-2.;
@@ -162,6 +165,11 @@ export function roadMarkings(scene,{asphalt,grit}){
       float opacity=mix(.42,.05,use)+mix(.48,.66,use)*fleck;
       diffuseColor.a=opacity*(1.-smoothstep(${range-70}.,${range}.,length(cameraPosition.xz-p)));
     `);
+    if(ultra)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      normal=normalize(normal-(viewMatrix*vec4(stone.g-.5,0.,stone.b-.5,0.)).xyz*.75);`);
+    // Glass beads in the paint send the headlights back to the driver.
+    s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+      if(nightState[0].y>0.)reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.,.95,.84)*min(1.1,headlight(cameraPosition-vViewPosition*mat3(viewMatrix),0)*1.1);`);
   };
   const cells=new Map(),ground=roadHeight();
   for(const {x,z,dx,dz,length,width,wear=.4} of roadStripes()){

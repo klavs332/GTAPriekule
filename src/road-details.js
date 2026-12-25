@@ -8,7 +8,8 @@ import {island} from './roundabout.js';
 import {lotAt} from './places.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {relief,slopes} from './road-relief.js';
 
 // Sewer covers also lie on the paved streets without kerbs and drains.
 function sewered(road){
@@ -58,21 +59,22 @@ export function drainSites(town){
 }
 
 // Where each drawing lies on the sheet, in pixels: left, top, width, height.
-const SHEET=[1024,1024],ART={
+const SHEET=[1024,1024],FINE=ultra?2:1,ART={
   grate:[0,0,256,256],ribbed:[256,0,256,256],chequered:[512,0,256,256],valve:[768,0,128,128],stain:[768,128,128,128],tar:[928,8,64,240],
   scales:[512,256,256,256],crazing:[768,256,256,256],fan:[512,512,256,256],grit:[768,512,256,128],leaves:[768,640,256,128],
   hollow:[0,768,256,256],hollows:[256,768,256,256],ridge:[512,768,512,128],strewn:[512,896,512,128]
 };
 // The colour that shows through where a drawing thins out. Without it the
 // transparent pixels are black and darken the sand at a distance.
-const DUST=[150,133,106],TAR=[38,35,33];
+const DUST=[146,135,117],TAR=[38,35,33];
 
 // Everything flat that lies on the asphalt, drawn on one sheet: ironwork,
 // cracks, tarred joints and what the wind and the rain leave at the edges.
 function detailsAtlas(){
   const c=document.createElement('canvas');
-  [c.width,c.height]=SHEET;
+  [c.width,c.height]=SHEET.map(n=>n*FINE);
   const g=c.getContext('2d',{willReadFrequently:true});
+  g.scale(FINE,FINE);
   let seed=3819;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
@@ -111,18 +113,18 @@ function detailsAtlas(){
     blot(128,128,108,9,'#2e2c2bb0');blot(128,128,99,6,'#3b3835c4');
     g.beginPath();g.arc(128,128,113,.4,2.9);line('#1b191899',2.4);g.beginPath();g.arc(128,128,115,3.5,5.6);line('#1b191877',2);
     for(let i=0;i<34;i++){const a=rand()*6.29;soft(128+88*Math.cos(a),128+88*Math.sin(a),9+rand()*11,DUST,.3)}
-    disk(128,128,86,'#1f1c1a');disk(128,128,84,'#7b7063');disk(128,128,78,'#544b43');disk(128,128,74,'#0f0e0d');
-    disk(128,129,71,'#8a8073');disk(128,129,69,'#4c4742');
+    disk(128,128,86,'#1f1c1a');disk(128,128,84,'#76726c');disk(128,128,78,'#504c48');disk(128,128,74,'#0f0e0d');
+    disk(128,129,71,'#85807a');disk(128,129,69,'#494643');
     top();
     // Shadow of the rim on the lid, and rust.
     g.beginPath();g.arc(128,128,71,Math.PI*.95,Math.PI*1.75);line('#0009',5);
     g.beginPath();g.arc(128,128,82,Math.PI*.05,Math.PI*.8);line('#b0a59566',2);
-    for(let i=0;i<9;i++){const a=rand()*6.29,r=rand()*60;soft(128+r*Math.cos(a),128+r*Math.sin(a),14+rand()*18,i%2?[112,74,44]:DUST,.22)}
+    for(let i=0;i<9;i++){const a=rand()*6.29,r=rand()*60;soft(128+r*Math.cos(a),128+r*Math.sin(a),14+rand()*18,i%2?[104,78,56]:DUST,.16)}
   }
   within('ribbed',()=>cover(()=>{
     for(let j=1;j<=3;j++)for(let i=0;i<j*5;i++){
       const a=(i+j*.25)*Math.PI*2/(j*5);
-      for(const k of [0,1]){g.beginPath();g.arc(128,130-k*2,j*18+6,a,a+4.9/(j*5));line(k?'#7d766c':'#2e2a28',k?6:9)}
+      for(const k of [0,1]){g.beginPath();g.arc(128,130-k*2,j*18+6,a,a+4.9/(j*5));line(k?'#7b7873':'#2e2a28',k?6:9)}
     }
     disk(128,129,12,'#7a7269');
     for(const x of [75,167]){rect(x,122,14,14,'#8f8070');rect(x+1,122,12,12,'#12100f')}
@@ -276,27 +278,45 @@ function detailsAtlas(){
     g.globalAlpha=1;
   });
 
-  const image=g.getImageData(0,0,...SHEET),{data}=image;
+  const image=g.getImageData(0,0,c.width,c.height),{data}=image;
   for(let k=0;k<data.length;k+=4)if(data[k+3]<10){
-    const x=k/4%SHEET[0],y=Math.floor(k/4/SHEET[0]),tint=y>=768||x>=512&&y>=512?DUST:TAR;
+    const x=k/4%c.width/FINE,y=Math.floor(k/4/c.width)/FINE,tint=y>=768||x>=512&&y>=512?DUST:TAR;
     data[k]=tint[0];data[k+1]=tint[1];data[k+2]=tint[2];
   }
   const map=new T.Texture(image);
-  map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8);
+  map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);
   return map;
+}
+// Iron, cracks and stones are drawn dark where they are deep. Tar is the other way round: a bead that lies
+// on top and shines. Oil has only the shine.
+function detailsRelief({image:{data,width,height}}){
+  const inside=(x,y,[a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h;
+  const kind=k=>{
+    const x=k%width/FINE,y=Math.floor(k/width)/FINE;
+    return y<256?inside(x,y,ART.stain)?'oil':inside(x,y,ART.tar)?'tar':'iron':x<512&&y<768?x>=64&&x<128||x>=384&&x<448?'tar':'crack':'dust';
+  };
+  const level=k=>(data[k*4]*.3+data[k*4+1]*.59+data[k*4+2]*.11)/255;
+  return slopes(width,height,k=>{
+    const a=data[k*4+3]/255,what=kind(k);
+    return what==='tar'?.3+.45*a:what==='oil'?.3:a*(what==='crack'?.02+level(k)*.6:level(k))+(1-a)*.34;
+  },k=>{
+    const what=kind(k),a=data[k*4+3]/255;
+    return what==='tar'?.72*a:what==='oil'?.6:what==='iron'?a*Math.min(.8,.25+level(k)*1.1):0;
+  },1.5);
 }
 
 export function roadDetails(scene,town,seams){
   const mat=new T.MeshLambertMaterial({
     map:detailsAtlas(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   });
-  const near=pick(27,34,40),far=pick(48,62,76);
+  const near=pick(27,34,40,55),far=pick(48,62,76,105);
   mat.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
       diffuseColor.a*=1.-smoothstep(${near}.,${far}.,length(vViewPosition));
     `);
   };
+  if(ultra)relief(mat,detailsRelief(mat.map),1.1);
   const cells=new Map(),ground=roadHeight();
   function cell(x,z){
     const id=Math.floor(x/128)*512+Math.floor(z/128);
