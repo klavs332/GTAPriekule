@@ -30,7 +30,6 @@
  <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
  <symbol id="cup-icon" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4.5 5.5M17 6h4c0 4-2 5-4.5 5.5M12 15v4m-4 1.5h8"/></symbol>
  <symbol id="turbo-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 4h9.5V2.7H23v9.6h-3.5V11h-.86A9 9.5 0 1 1 10 4zM3.6 13.5a6.4 6.4 0 1 0 12.8 0a6.4 6.4 0 1 0 -12.8 0zM12 13.5Q13.9 13.69 14.56 16.75L12.79 18.36Q12.63 15.95 11.39 14.93L11 15.23Q11.78 16.97 9.46 19.07L7.19 18.34Q9.19 17.01 9.45 15.42L9 15.23Q7.88 16.78 4.9 15.82L4.4 13.48Q6.56 14.55 8.06 13.99L8 13.5Q6.1 13.31 5.44 10.25L7.21 8.64Q7.37 11.05 8.61 12.07L9 11.77Q8.22 10.03 10.54 7.93L12.81 8.66Q10.81 9.99 10.55 11.58L11 11.77Q12.12 10.22 15.1 11.18L15.6 13.52Q13.44 12.45 11.94 13.01z"/></symbol>
- <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 1h6v3H9zM7 5h10v2.2h4.5v4H17V13H7zM9 14h6v2.6l-1.8 1.4v1.5h-2.4V18L9 16.6zM11.2 20.6h1.6V24h-1.6zM8.6 19.6l1.3.8-1.9 3.2-1.4-.8zM15.4 19.6l-1.3.8 1.9 3.2 1.4-.8z"/></symbol>
  <symbol id="gatis-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4.5 3h15A1.5 1.5 0 0 1 21 4.5V16H3V4.5A1.5 1.5 0 0 1 4.5 3zM5 5v9h14V5zM13.2 5.6 8 10.2h3.2l-.6 3.3 5.4-4.7h-3.3zM1 17.5h22v1.3A2.2 2.2 0 0 1 20.8 21H3.2A2.2 2.2 0 0 1 1 18.8z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V11h.8a2.2 2.2 0 0 1 2.2 2.2V17a.9.9 0 0 0 1.8 0V9.8L16.6 6.6 18 5.2l3.2 3.2a2 2 0 0 1 .6 1.4V17a2.9 2.9 0 0 1-5.8 0v-3.8H15V20h1.5v2.5H1.5V20H3V4.5A2.5 2.5 0 0 1 5.5 2zM5.5 4.8V10h7V4.8z"/></symbol>
  <symbol id="krasotava-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 1h7.5v5H4zM1.5 7H15v1.5h2v4h-2V14h-4l-.8 2.5H8.7L8 23H3l1.4-9H1.5zM19 6.5h2v2h-2zM19 12h2v2h-2zM21.5 9.2h2v2h-2z"/></symbol>
@@ -54,6 +53,13 @@
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
 <div id="curtain"></div>
+<div id="film" hidden>
+ <i></i><i></i><i></i><i></i>
+ <div id="filmStamp" hidden></div>
+ <p id="filmText" aria-live="polite"></p>
+ <p id="filmStart" hidden>Pieskaries vai nospied jebkuru taustiņu</p>
+ <button id="filmSkip">Izlaist<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button>
+</div>
 <main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
@@ -70,7 +76,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><small id="live" class="live" title="Tik cilvēku tagad spēlē" hidden></small></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -134,7 +140,7 @@
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city"><span>NFS Priekule</span> <span id="menuLive" class="live" hidden></span></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
@@ -176,6 +182,7 @@
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
+   <button id="replayFilm" hidden>Noskatīties ainu “Pie Getza loga”</button>
    <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">
@@ -202,6 +209,7 @@
     <button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
     <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
+    <button id="subtitles" aria-pressed="true">Subtitri ainās <b id="subtitlesState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
    <div class="blur-setting">

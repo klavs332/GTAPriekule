@@ -520,6 +520,11 @@ export class Sound {
     }
   }
 
+  /** Where the sound of an acted scene goes, see film/mix.js. It stops with the road when a panel opens. */
+  film() {
+    return this.reel ||= volume(this.ctx, this.bus);
+  }
+
   /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. `always` is heard with a panel open too. */
   say(bytes, always = false) {
     this.speech?.stop();

@@ -293,6 +293,9 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     g+=tint*(texture2D(shafts,at).r*heart.z*(1.-exp(-z*.022))*(z>600.?.4:1.)); // the sky has its own
    }
    c+=(1.-c)*g/(1.+g);
+   #ifdef FILM
+   c=film(at,c);
+   #endif
    gl_FragColor=vec4(c+(grain(gl_FragCoord.xy)-.5)/255.,1.);
   }`);
 

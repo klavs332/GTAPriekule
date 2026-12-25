@@ -30,7 +30,7 @@ export const steps=[
  {id:'map',text:'Tagad pats svarīgākais: karte. Atver to.',until:'open',panel:'map',keys:[['Karte','M','view','']],light:'openMap'},
  {id:'garages',inside:'map',text:'Šeit ir tavas garāžas. Vietas pietiek četriem auto, par naudu var izbūvēt vēl.',pins:pin('garazas')},
  {id:'turbo',inside:'map',text:'Turpat blakus ir turbo darbnīca “Svilpe” un krāsotava “Pulveris”. Turbīna, izpūtējs, jauna krāsa, un rūsas vairs nav.',pins:pin('turbo','krasotava')},
- {id:'parts',inside:'map',text:'Sprauslas liek “Smidzinātājs”, bet riepas maina “Ašās riepas” Baznīcas ielā.',pins:pin('sprauslas','riepas')},
+ {id:'parts',inside:'map',text:'Arī sprauslas liek “Svilpe”, bet riepas maina “Ašās riepas” Baznīcas ielā.',pins:pin('turbo','riepas')},
  {id:'fuel',inside:'map',text:'Degvielu lej “Kings”, pilsētas dienvidos. Ar tukšu bāku tālu netiksi.',pins:pin('degviela')},
  {id:'gatis',inside:'map',text:'Ziemeļos strādā Gatis Čipotājs. Viņš čipo auto un mēra jaudu uz stenda.',pins:pin('gatis')},
  {id:'lots',inside:'map',text:'Un šie trīs ir auto plači. Tos tev atvērs uzvaras pār bosiem.',pins:pin('placis1','placis2','placis3')},

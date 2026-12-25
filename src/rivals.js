@@ -125,7 +125,7 @@ const sliders=[
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
-events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
+events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -397,7 +397,7 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
 export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
- const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
+ const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),{drag:pair,lead=0}=events.find(e=>e.id===id),drag=!!pair,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  // On his own track the boss starts first, and the player has to find a way past him.
  if(road.loose)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{

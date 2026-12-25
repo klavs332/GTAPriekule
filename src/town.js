@@ -131,8 +131,6 @@ town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medical
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
  b.x+=c*cut/2;b.z+=s*cut/2;b.l-=cut;
 }
-// The drive from the dirt road to the injector workshop beside Dambja iela 4.
-town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[6.5,3],[9.5,17],[16,23.5],[26,24]]});
 // The drive past the turbo workshop goes on to the paint shop next to it.
 town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
@@ -353,9 +351,10 @@ const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(
 solid.add(hatch,stranded,4);
 /** The Getz in the ditch is there or, before its accident, not yet. world.wreck() shows and hides it as well. */
 export function wreck(on){solid.remove(stranded);if(on)solid.add(hatch,stranded,4)}
-export function registerFences(paths){
+/** `firm` ones also stand on a road, where a fence would be open: a car parked in a drive. */
+export function registerFences(paths,firm=false){
  for(const p of paths)for(let i=1;i<p.length;i++){
-   barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
+   barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
 // The visible spans register themselves as yielding obstacles in props.js.
@@ -407,6 +406,7 @@ function archway(b,x,z,r){
 const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
+ if(s.firm)return true;
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
  return !q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(u,v,.35);
 }

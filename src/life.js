@@ -16,7 +16,7 @@ import {winter} from './season.js';
 
 export const MOST=2,CAR_SEEN=380,WALK_SEEN=170; // cars at once, metres from which each is drawn
 const LOOK=.2,FRONT=2.15,WHEELS=1.28; // seconds between two decisions; metres from the middle to the bumper and to an axle
-const GAPS={car:[85,175],walk:[80,190],again:[50,110]}; // seconds of empty street
+const GAPS={car:[60,130],walk:[80,190],again:[50,110]}; // seconds of empty street
 
 // --- the streets as a graph ----------------------------------------------
 // Paved public streets only: no yards, no lots, no gravel, neither the race track nor the airfield.

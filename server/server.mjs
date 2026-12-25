@@ -33,6 +33,25 @@ const cleanTail=(neon,height)=>Number.isInteger(height)&&height&&Math.abs(height
 export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),l[3])]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
+/** Who has the game open right now. A page repeats its id every 20 seconds (src/live.js); one that has gone silent is forgotten. */
+export function presence({quiet=50000,most=5000,perAddress=LIMIT.address,clock=()=>performance.now()}={}){
+  const seen=new Map();
+  const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
+  return {
+    count(){sweep();return seen.size},
+    here(id,address){
+      sweep();
+      if(!seen.has(id)){
+        if(seen.size>=most)return;
+        let n=0;for(const p of seen.values())if(p.address===address)n++;
+        if(n>=perAddress)return;
+      }
+      seen.set(id,{at:clock(),address});
+    },
+    gone(id){seen.delete(id)}
+  };
+}
+
 /** The results of all players. `folder` is where they are kept, nothing is written without it. */
 export function leaderboards(folder){
   const file=folder&&path.join(folder,'tabula.json'),players=new Map();let timer=null;
@@ -139,7 +158,7 @@ const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
 export function createServer({game,data='',trustProxy=false,tick=66}){
-  const page=load(game),leaders=leaderboards(data),posts=new Map();
+  const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map();
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1;
 
@@ -169,8 +188,17 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     res.setHeader('X-Frame-Options','SAMEORIGIN');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(url==='/api/tabula')return table(req,res);
+    if(url==='/api/klat'){
+      const answer=(code,body)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(body));
+      if(req.method!=='POST')return answer(405,{});
+      if(!sameSite(req))return answer(403,{});
+      const ask=new URLSearchParams(req.url.split('?')[1]),id=ask.get('id')||'';
+      if(!/^[a-z0-9]{12}$/.test(id))return answer(400,{});
+      if(ask.has('prom'))live.gone(id);else live.here(id,addressOf(req));
+      return answer(200,{n:live.count()});
+    }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count()}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     const file=page.files?.get(url);

@@ -114,9 +114,11 @@ export class LayerPlayer{
    const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),gain=node(0,this.out);src.buffer=noiseBuffer(ctx);src.loop=true;
    f.type='bandpass';f.Q.value=q;src.connect(f).connect(gain);src.start(t,Math.random()*2);this.sources.push(src);return {hz:f.frequency,gain:gain.gain};
   };
-  const T=spec.sound.turbo,osc=ctx.createOscillator(),tone=node(0,this.out);
-  osc.connect(tone);osc.start(t);this.sources.push(osc);
-  this.whistle=air(1/T.width);this.sigh=air(1.2);this.tone={hz:osc.frequency,gain:tone.gain};
+  const T=spec.sound.turbo;
+  this.tones=(T.jet?.tones||[[1,1]]).map(([times,level])=>{
+   const osc=ctx.createOscillator(),tone=node(0,this.out);osc.connect(tone);osc.start(t);this.sources.push(osc);return {times,level,hz:osc.frequency,gain:tone.gain};
+  });
+  this.whistle=air(1/T.width);this.sigh=air(1.2);this.roar=T.jet?air(.9):null;
   // The belt-driven compressor: its tones, geared to the crank.
   const W=spec.sound.whine;
   this.whine=W?W.tones.map(([times,level])=>{
@@ -144,9 +146,10 @@ export class LayerPlayer{
   });
   const c=this.core,dt=this.stamp===null?.05:Math.min(.1,Math.max(0,at-this.stamp));this.stamp=at;
   c.want.rpm=rpm;c.want.load=load;c.want.boost=boost;
-  const s=c.peek(dt*RATE),T=this.spec.sound.turbo,hz=s.hz*(1+.006*(Math.random()-.5));
-  set(this.whistle.hz,s.hz);set(this.whistle.gain,s.whistle*T.air/T.width*this.loud);
-  set(this.tone.hz,hz,.05);set(this.tone.gain,s.whistle*T.tone*this.loud);
+  const s=c.peek(dt*RATE),T=this.spec.sound.turbo,hz=s.hz*(1+.006*(Math.random()-.5)),loud=T.jet?Math.min(this.loud,T.jet.most/T.level):this.loud;
+  set(this.whistle.hz,s.hz);set(this.whistle.gain,s.whistle*T.air/T.width*loud);
+  for(const o of this.tones){set(o.hz,hz*o.times,.05);set(o.gain,s.whistle*T.tone*o.level*loud)}
+  if(this.roar){set(this.roar.hz,s.low);set(this.roar.gain,s.whistle*s.roar*loud)}
   for(const w of this.whine){set(w.hz,rpm*w.times);set(w.gain,s.whine*w.level*this.loud)}
   set(this.sigh.hz,s.air);set(this.sigh.gain,s.sigh*1.6);
  }

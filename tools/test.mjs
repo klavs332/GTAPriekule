@@ -2123,7 +2123,7 @@ test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>
   }
 });
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
-  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava','garazas','riepas']);
+  assert.deepEqual(services.map(s=>s.id),['turbo','gatis','degviela','placis1','placis2','placis3','krasotava','garazas','riepas']);
   for(const [i,s] of services.entries()){
     assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
     assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
@@ -2146,10 +2146,6 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id==='garazas'||(s.id==='riepas'||s.id.startsWith('p'))&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
   }
-  const drive=town.roads.find(r=>r.i===-1).p;
-  for(let i=1;i<drive.length;i++)for(let t=0;t<=1;t+=.1){
-    const [a,b]=drive[i-1],[c,d]=drive[i];assert.ok(!blocked(a+t*(c-a),b+t*(d-b),1.9),'drive '+i+' '+t);
-  }
   const step=2,key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)],seen=new Set();
   spawn(places[0]);const wanted=new Set(services.map(s=>key(...cell(s)))),queue=[cell(car)];seen.add(key(...queue[0]));
   for(let n=0;n<queue.length&&wanted.size;n++){
@@ -2171,7 +2167,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
-  yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
+  yard.setDyno(true,30);yard.update(.1,services[1].x,services[1].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
 });
 test('The four garages let every car in and stop one that is taken',()=>{
   const s=services.find(s=>s.id==='garazas');
