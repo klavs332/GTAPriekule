@@ -54,7 +54,9 @@ const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{para
 /** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
 function compress(files){
   const packed=new Map();
-  for(const [url,data] of files)packed.set(url,brotli(data,5));
+  // Two at a time, the code first.
+  const line=[Promise.resolve(),Promise.resolve()];let i=0;
+  for(const [url,data] of files){const k=i++%2;packed.set(url,line[k]=line[k].then(()=>brotli(data,5)))}
   Promise.all(packed.values()).then(async()=>{for(const [url,data] of files){const best=await brotli(data,11);packed.set(url,Promise.resolve(best));files.delete(url)}}).catch(e=>console.error(e));
   return packed;
 }
@@ -64,11 +66,16 @@ function load(game){
   const page=fs.readFileSync(game),apart=split(page);
   // Files packed from another build, or damaged ones, are ignored.
   const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
+  // The end of a gzip file tells the checksum and the length: no need to unpack 37 MB on a small server.
+  const gz=()=>{
+    if(!zlib.crc32)return packed('.gz',zlib.gunzipSync);
+    try{const b=fs.readFileSync(game+'.gz');return b.length>18&&b.readUInt16BE(0)===0x1f8b&&b.readUInt32LE(b.length-8)===zlib.crc32(page)&&b.readUInt32LE(b.length-4)===page.length?b:null}catch{return null}
+  };
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
   return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
     // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
-    files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
+    files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:gz()||zlib.gzipSync(page,{level:9})};
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
