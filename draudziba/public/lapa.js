@@ -33,7 +33,7 @@ const car = colour => svg('0 0 64 32', `<path d="M8 3h42q11 2 11 13T50 29H8q-5-3
 
 let S, only = false, kindOnly = '', open = null, source, first = true
 const user = id => S.users.find(u => u.id === id)
-const name = id => user(id)?.name || 'Kāds'
+const name = id => user(id)?.name || (id === 'spele' ? 'No spēles' : 'Kāds')
 const paint = id => PAINT[Math.max(0, S.users.findIndex(u => u.id === id)) % PAINT.length]
 
 async function call(method, path, data) {
@@ -120,7 +120,7 @@ function laneRow(i) {
       el('button', {className: 'title', onclick: () => showItem(i.id)}, i.title, fresh ? el('span', {className: 'fresh'}, 'Jaunums') : null, jobBadge(i)),
       el('div', {className: 'meta'}, el('span', {}, name(i.user)), el('span', {className: 'stage'}, stageText(i)),
         i.comments.length ? el('span', {}, i.comments.length % 10 === 1 && i.comments.length % 100 !== 11 ? `${i.comments.length} komentārs` : `${i.comments.length} komentāri`) : null)),
-    voteButton(i) || '')
+    fixButton(i) || voteButton(i) || '')
   return r.li
 }
 function plainRow(i) {
@@ -176,6 +176,15 @@ function jobBadge(i) {
 function draft(i) {
   return [`${KINDS[i.kind][0]}: ${i.title}`, i.text, i.comments.length && 'Komentāri:\n' + i.comments.map(c => `${name(c.user)}: ${c.text}`).join('\n')].filter(Boolean).join('\n\n')
 }
+// Ziņojumā no spēles viss vajadzīgais jau ir, tāpēc saimniekam pietiek ar vienu klikšķi.
+function fixButton(i) {
+  if (!S.me.admin || !i.vieta || S.darbi[i.id] || i.stage !== 'jauns') return null
+  return el('button', {className: 'fix', onclick: e => act(e.currentTarget, async () => {
+    await call('POST', `ieteikumi/${i.id}/darbs`, {prompt: draft(i)})
+    await refresh()
+    toast('Claude saņēma ziņojumu')
+  })}, 'Salabot')
+}
 let jobFor = null
 function renderJob(i) {
   if (!S.me.admin) return
@@ -208,8 +217,8 @@ function jobTools(i, j) {
   if (!busy) {
     const begun = j?.started, area = el('textarea', {rows: begun ? 3 : 7, maxLength: 12000, value: begun ? '' : draft(i), required: true}), err = el('p', {className: 'error', role: 'alert'})
     out.push(el('form', {className: 'jobForm', onsubmit: e => { e.preventDefault(); act(e.target.querySelector('button'), async () => { await call('POST', url, {prompt: area.value}); await refresh() }, err) }},
-      el('label', {}, begun ? 'Ko vēl izdarīt vai mainīt?' : 'Prompts', area), i.images.length && !begun ? el('p', {className: 'meta'}, 'Bildes Claude saņems līdzi.') : null, err,
-      el('button', {className: begun ? 'blue' : 'yellow wide'}, begun ? 'Nosūtīt Claude' : 'Palaist Claude')))
+      el('label', {}, begun ? 'Ko vēl izdarīt vai mainīt?' : 'Prompts', area), i.images.length && !begun ? el('p', {className: 'meta'}, i.vieta ? 'Bildi un vietas datus Claude saņems līdzi.' : 'Bildes Claude saņems līdzi.') : null, err,
+      el('button', {className: begun ? 'blue' : 'yellow wide'}, begun ? 'Nosūtīt Claude' : i.vieta ? 'Salabot ar Claude' : 'Palaist Claude')))
   }
   return out
 }
@@ -217,7 +226,7 @@ function jobTools(i, j) {
 function showItem(id) {
   if (open !== id) { $('#commentForm').reset(); $('#commentForm .error').textContent = '' }
   open = id
-  adminFor = deleteFor = jobFor = null
+  adminFor = deleteFor = jobFor = dataFor = null
   renderItem()
   if (!$('#itemDialog').open) $('#itemDialog').showModal()
   $('#itemDialog').scrollTop = 0
@@ -238,11 +247,13 @@ function renderItem() {
     })),
     i.text ? el('p', {className: 'text'}, i.text) : '',
     i.images.length ? el('div', {className: 'thumbs'}, i.images.map(photo)) : '',
+    i.saite ? el('p', {className: 'toPlace'}, el('a', {href: i.saite, target: '_blank', rel: 'noopener'}, 'Atvērt šo vietu spēlē')) : '',
     el('div', {className: 'want'}, voteButton(i), i.votes.length ? el('span', {className: 'meta'}, 'Grib arī ' + i.votes.map(name).join(', ')) : null))
   $('#comments').replaceChildren(...i.comments.map(c => el('li', {},
     el('div', {className: 'meta'}, el('b', {}, name(c.user)), el('span', {}, ago(c.at)),
       c.user === S.me.id || S.me.admin ? sureButton('Dzēst', 'Tiešām dzēst?', async () => { await call('DELETE', `ieteikumi/${i.id}/komentari/${c.id}`); await refresh() }) : null),
     el('p', {className: 'text'}, c.text))))
+  renderData(i)
   if (S.me.admin) renderJob(i)
   // Saimnieka vadību nepārzīmē, kamēr viņš tajā raksta vai velk.
   const sig = `${i.id} ${i.stage}`
@@ -257,6 +268,15 @@ function renderItem() {
       toast('Ieteikums izdzēsts')
     }) : '')
   }
+}
+// Vietas dati ir gari, tāpēc tos ielādē tikai atverot.
+let dataFor = null
+function renderData(i) {
+  if (dataFor === i.id) return
+  dataFor = i.id
+  const box = el('pre', {tabIndex: 0}, 'Ielādēju…')
+  const load = e => { if (e.target.open) call('GET', `ieteikumi/${i.id}/dati`).then(v => { box.textContent = v.dati }, x => { box.textContent = x.message }) }
+  $('#itemData').replaceChildren(i.vieta ? el('details', {ontoggle: load}, el('summary', {}, 'Vietas dati'), box) : '')
 }
 function adminTools(i) {
   const set = data => call('PATCH', 'ieteikumi/' + i.id, data).then(refresh)

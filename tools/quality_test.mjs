@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pictureQuality,pictureSettings} from '../src/quality.js';
+import {effectSwitch,pictureQuality,pictureSettings} from '../src/quality.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
  let t=0,changes=0,sum=0;while(t<seconds){const dt=Math.max(screen,cost(q.value));if(q.frame(dt))changes++;t+=dt;sum+=q.value*dt}
@@ -49,3 +49,10 @@ for(const level of ['light','medium']){
   const q=phone(.75);assert.equal(q.value,.75);play(q,pixels(.018),120);assert.equal(q.value,1);
  });
 }
+test('contact shadows go before the picture gets coarse and return only once',()=>{
+ const on=effectSwitch();
+ assert.equal(on(1),true);assert.equal(on(.94),true);
+ assert.equal(on(.82),false);assert.equal(on(.94),false,'not until the picture is sharp again');assert.equal(on(1),true);
+ assert.equal(on(.75),false);assert.equal(on(1),false,'the second time they stay away');
+ assert.equal(effectSwitch()(.7),false,'a computer known to be slow starts without them');
+});

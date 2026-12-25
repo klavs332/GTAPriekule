@@ -200,15 +200,20 @@ export function roadWear(roads){
       }
       // Raised strips of dust and exposed soil beside unkerbed streets.
       if(!kerbed(r)&&(local||r.dirt||r.edge==='sand'))for(const side of [-1,1]){
-        const edge=r.w/2,p=[];
+        const edge=r.w/2,p=[],thin=[];
         for(let j=0,n=Math.ceil(len/.85);j<=n;j++){
           const d=j*len/n,e=.14*Math.sin(d*.79)+.095*Math.cos(d*.37)+.19*random();
-          const width=r.edge==='grass'?.065+e*.29:r.edge==='sand'?.38+e:.20+e;
+          // Here cars pulled over and wore a strip, there the grass has closed in.
+          const worn=Math.max(0,Math.sin(d*.113+r.i%7+side)*.62+Math.sin(d*.291+side*2)*.38);
+          const width=r.edge==='grass'?.10+e*.4+worn*.34:r.edge==='sand'?.38+e+worn*.3:.18+e+worn*.45;
           p.push(pt(d,side*(edge+width)));
+          thin.push(pt(d,side*(edge+width+.22+.3*random()+worn*.35)));
         }
-        // The inner edge is hidden under the road.
-        p.push(pt(len,side*(edge-.1)),pt(0,side*(edge-.1)));
-        marks.push({p,color:r.edge==='sand'?'#bc9a79':'#8b7e6dcc',edge:true});
+        // The inner edge is hidden under the road. Outside the bare strip the
+        // colour lies between earth and lawn, and the shader breaks it into tufts.
+        const inner=[pt(len,side*(edge-.1)),pt(0,side*(edge-.1))];
+        marks.push({p:thin.concat(inner),color:r.edge==='sand'?'#a58a6460':'#8b7e6d70',edge:true},
+          {p:p.concat(inner),color:r.edge==='sand'?'#bc9a79':'#8b7e6dcc',edge:true});
       }
       // A pair of wheel paths for each lane. Packed gravel is lighter,
       // whereas on asphalt the rubber leaves a darker band.

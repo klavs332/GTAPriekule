@@ -5,9 +5,9 @@ import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} 
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
-// No boss drives these two. They come with the first boss beaten; whoever played before the
+// No boss drives these. They come with the first boss beaten; whoever played before the
 // story was there (`veteran`) keeps them from the start.
-export const BUS='t5',FREE='bora',LATER=[BUS,FREE];
+export const BUS='t5',FREE=['bora','s4'],LATER=[BUS,...FREE];
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 const TEST=100000; // euros of a career that starts further on, for trying things out

@@ -98,8 +98,8 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyK');const cars=[...el('cars').children];check(cars.length===10&&cars.slice(0,3).map(b=>b.dataset.car).join()==='golf3,t5,bora'&&!cars[0].disabled&&!cars[2].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(3).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and the Bora and gets the Golf 3');
-     check(cars[3].textContent.includes('Arvīds'),'who has the key');press('KeyK');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===11&&cars.slice(0,4).map(b=>b.dataset.car).join()==='golf3,t5,bora,s4'&&!cars[0].disabled&&!cars[2].disabled&&!cars[3].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(4).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5, the Bora and the S4 and gets the Golf 3');
+     check(cars[4].textContent.includes('Arvīds'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
@@ -124,7 +124,7 @@ function test(){
      hit(9);check(el('menu').hidden||el('overlay').hidden,'no pause menu over the prize');hit(15);check(document.querySelector('.aim')===el('winCards').children[1],'the mark is on the second prize');hit(0);
      check(!el('winGo').hidden&&saved().prize===null&&text('winCards').includes('€')&&el('winCards').children[1].className==='mine','a prize');
      hit(0);run(2);check(el('win').hidden,'back to driving');let top=0;key('KeyW');for(let i=0;i<60;i++){run(1);top=Math.max(top,Number(text('speed')))}release('KeyW');check(top>5,'the new car drives '+top+' '+text('distance')); // a wall stands ahead
-     press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3,t5,bora,classic','four cars '+open);press('KeyK');
+     press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3,t5,bora,s4,classic','five cars '+open);press('KeyK');
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('blacklist').children[1].disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      el('blacklist').children[1].click();check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60'),'what can be won');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
@@ -277,7 +277,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'];
+   const ids=['golf3','t5','bora','s4','classic','xc60','e91','e46t','bmw','golf','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[3].getAttribute('aria-pressed')==='true','saved car is used');
    for(const i of [0,1,2,3,4,5,6,8,9,7]){
@@ -348,7 +348,7 @@ function test(){
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      press('KeyO');el('blacklist').children[4].click();el('introRounds').children[1].click();
-     check(el('introCar').textContent.includes('Abi laukumi')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
+     check(el('introCar').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');

@@ -193,3 +193,10 @@ input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 2
 .try{display:block;text-align:center;text-decoration:none}
 .jobForm{display:grid;gap:12px;width:100%;justify-items:start}
 .jobForm label{width:100%}
+
+/* Ziņojums par vietu, atsūtīts no spēles */
+.fix{flex:none;border-radius:8px;background:var(--yellow);font-weight:750;font-size:15px;padding:10px 15px 8px;min-height:44px}
+.fix:hover{background:#ffd04d}
+.toPlace{margin-top:12px;font-weight:650}
+.toPlace a{color:var(--blue);text-underline-offset:3px;display:inline-block;padding:8px 0}
+#itemData pre{margin:8px 0;padding:12px;max-height:340px;overflow:auto;background:var(--verge);border-radius:9px;font-size:13px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}

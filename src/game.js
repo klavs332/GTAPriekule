@@ -26,7 +26,7 @@ import {network,newRoom,roomCode} from './net.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
-import {placePanel} from './place-panel.js';
+import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,storyIn,FIRST,LATER,TOLD,ladder} from './career.js';
 import {storyMode} from './story-mode.js';
@@ -528,7 +528,7 @@ async function run(){
    action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
  }
  // Something in the town looks wrong: a picture of it and where it is, see place-panel.js.
- const spot=placePanel({world,car,facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
+ const spot=placePanel({world,car,to:inbox(location.hostname),facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
  function reportPlace(){if(!paused&&!mode.scene){spot.take();panel('spot')}else if(paused==='spot')panel('')}
  $('spotButton').onclick=reportPlace;
  $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;

@@ -45,5 +45,5 @@ test('A new career begins at the beginning, or for testing right before any boss
   assert.ok(rounds(e).every(r=>c.open(r.id)&&!c.state.wins[r.id]));assert.ok(ladder.slice(0,i).every(b=>c.has(b.wins)&&rounds(b).every(r=>c.state.wins[r.id]===1)));
   c.finish(e.id,true,90);assert.equal(c.finish(e.id+'2',true,90).car,e.wins);
  });
- const all=career({saved:fresh(ladder.length+1)});assert.ok(all.done&&all.cars.length===10&&all.car('golf').turbo&&all.car('golf').ecu===15);
+ const all=career({saved:fresh(ladder.length+1)});assert.ok(all.done&&all.cars.length===11&&all.car('golf').turbo&&all.car('golf').ecu===15);
 });

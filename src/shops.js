@@ -3,6 +3,7 @@
 // files are needed for lettering, window displays or surface finishes.
 import * as T from 'three';
 import {H} from './height.js';
+import {townFinish} from './facade-light.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
 
@@ -110,6 +111,8 @@ function finishes(){
     labels.set(name,region);
     return region;
   }
+  ['.010','.012','.014','.020','.010'].forEach((depth,k)=>townFinish(maps[k],{key:'shop'+k,depth,grime:k?'0.':'.22'}));
+  maps.push(townFinish(new T.MeshLambertMaterial({vertexColors:true,map:maps[0].map,side:T.DoubleSide}),{key:'shop-glass',glass:'1.'}));
   return {maps,art,rng};
 }
 
@@ -128,7 +131,7 @@ function building({maps,art,rng},origin,angle,ground){
     fn();frame=old;
   }
   function put(g,x,y,z,color,mat=0,rx=0,rz=0){
-    const slot=Array.isArray(mat)?5:mat, batch=batches[slot];
+    const slot=Array.isArray(mat)?5:color===glass?6:mat, batch=batches[slot];
     const {position:p,normal:n,uv}=g.attributes,base=batch.p.length/3;
     const tint=new T.Color(color);
     const v=new T.Vector3(),m=frame.clone().multiply(
@@ -138,7 +141,7 @@ function building({maps,art,rng},origin,angle,ground){
       const a=v.x,b=v.y,d=v.z;
       if(slot===5)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
       else{
-        const scale=[3.5,2.4,2.2,2.7,2][slot];
+        const scale=[3.5,2.4,2.2,2.7,2,1,3.5][slot];
         const u=Math.abs(n.getX(i))>.85?d+z:a+x;
         const t=Math.abs(n.getY(i))>.85?d+z:b+y;
         batch.uv.push(u/scale,t/scale*(slot===3?.6:1));

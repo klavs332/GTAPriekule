@@ -2,6 +2,7 @@
 // embedded. Window spacing, apartment details and paint wear are inferred.
 import * as T from 'three';
 import {litWindow,paneNumber} from './night.js';
+import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 
 // OSM way, current street number, storeys, staircases, entrance side
@@ -141,7 +142,6 @@ function finishes(){
   }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
-  material.customProgramCacheKey=()=> 'priekule-flats';
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float surface; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;pane='+paneNumber+';');
     s.fragmentShader='varying float surface; flat varying float pane;\n'+s.fragmentShader.replace('#include <map_fragment>',`
@@ -154,7 +154,10 @@ function finishes(){
       vec2 glass=abs(fract(uv0)-.5);
       bool window=slot>3.5&&slot<10.5&&max(glass.x,glass.y)<.45;`).replace('#include <emissivemap_fragment>',litWindow('pane','window?1.:0.'));
   };
-  return material;
+  return townFinish(material,{key:'flats',uv:'uv0',
+    tap:p=>`textureGrad(map,origin*.25+(8.+240.*fract(${p}))/1024.,clamp(gx*(240./1024.),-.007,.007),clamp(gy*(240./1024.),-.007,.007))`,
+    depth:'slot<.5||slot>3.5&&slot<10.5||slot>11.5&&slot<14.5?0.:slot<1.5?.014:slot<2.5?.010:slot<3.5?.022:.010',
+    glass:'window?1.:0.',tilt:'pane',metal:'slot>2.5&&slot<3.5?1.:0.',grime:'slot<2.5||slot>14.5?.24:0.'});
 }
 
 const chalk=0xefe9dc,cement=0xb2aba1,iron=0x505456,black=0x343b3c;
