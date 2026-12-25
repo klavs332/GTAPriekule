@@ -321,5 +321,5 @@ export function sidewalks(scene){
       prev=row;
     }
   }
-  return roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120));
+  return roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120,180));
 }

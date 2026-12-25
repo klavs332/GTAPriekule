@@ -207,7 +207,7 @@ const FINE_ROAD=`
           float packed=smoothstep(-.004,.024,paint.r-wide.r)*smoothstep(.075,.11,wide.r-wide.g);
           float loose=clamp(.60-.62*packed+mottling*.9+(texture2D(clumps,world*.19).r-.5)*.62,0.,1.);
           float shown=smoothstep(.56-.42*loose,.80-.42*loose,pebble.z);
-          vec3 stone1=mix(vec3(.40,.385,.365),vec3(.80,.765,.70),pebble.w);
+          vec3 stone1=mix(vec3(.43,.415,.39),vec3(.79,.755,.695),pebble.w);
           vec3 road1=mix(dust*mix(.93,1.05,packed),stone1,shown*.72);
           road1*=.82+.18*smoothstep(0.,.34,pebble.z+(1.-loose)*.3);
           dust=mix(road1,dust,track);
@@ -239,7 +239,7 @@ const FINE_ROAD=`
 `,PEBBLES=winter?'':`
  // Stones of the gravel, see gravelStones: slope, height and shade. A turned, larger copy hides the repeat.
  vec4 pebbles(vec2 p,vec2 gx,vec2 gy,out vec2 lean){
-  const float K=1./2.6;const mat2 spin=mat2(.223,.168,-.168,.223);
+  const float K=.52;const mat2 spin=mat2(.305,.230,-.230,.305); // finer than on the track of Līgo
   vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);
   float swap=smoothstep(.44,.56,texture2D(clumps,p*.057).g);
   lean=mix(a.rg-.5,(b.rg-.5)*mat2(.8,.6,-.6,.8),swap);
@@ -379,7 +379,7 @@ const GLANCE=`
       float lit=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(full,vec3(1.))),0.,1.);
       ${ultra?`// Smoother where it is polished. In the distance the stones lie flat, but the surface stays as rough as it is.
       float dull=mix(.90,.56,polish)+.10*smoothstep(8.,60.,length(vViewPosition));
-      reflectedLight.directDiffuse+=glint(rough,geometryViewDir,sun,dull,directionalLights[0].color)*lit*(.35+.65*polish);`
+      reflectedLight.directDiffuse+=glint(rough,geometryViewDir,sun,dull,directionalLights[0].color)*lit*(.12+.50*polish);`
       :`float graze=pow(1.-max(0.,dot(geometryViewDir,midway)),5.);
       reflectedLight.directDiffuse+=directionalLights[0].color*lit*polish*(.04+.96*graze)
         *(sharp+8.)*.04*pow(max(0.,dot(rough,midway)),sharp)*max(0.,dot(geometryNormal,sun));`}

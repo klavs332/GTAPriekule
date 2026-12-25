@@ -23,6 +23,7 @@ const bundle=await build({
     export {stopNames} from './bus-stops.js';
     export {island,islandGarden} from './roundabout.js';
     export {gateKerbs,arms,onJunction,aggregate} from './circle-surface.js';
+    export {chippings,slopes} from './road-relief.js';
     export {sidewalks,walks} from './sidewalks.js';
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
@@ -68,7 +69,7 @@ const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
-  island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,terrainShadow,
+  island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
@@ -422,6 +423,17 @@ test('Cobblestones follow the road mesh and the flower bed stays inside its kerb
       assert.ok(r<island.apron&&gap>0&&gap<.05);
     }
   }
+});
+test('The relief of the asphalt lies flat on average and repeats without a seam',()=>{
+  const {image:{data,width:n}}=chippings(256),mean=[0,0,0];
+  for(let i=0;i<data.length;i+=4)for(let c=0;c<3;c++)mean[c]+=data[i+c]*4/data.length;
+  // Far away only the mean is left. It must neither tint the road nor tilt it.
+  assert.ok(mean.every(v=>Math.abs(v-127.5)<1.5),mean.join(' '));
+  const jump=(a,b)=>{let sum=0;for(let j=0;j<n;j++)sum+=Math.abs(data[(j*n+a)*4]-data[(j*n+b)*4]);return sum/n};
+  assert.ok(jump(0,n-1)<1.5*jump(n/2,n/2+1));
+  // A step up to the right rises to the east and is as flat as before beyond it.
+  const {image:{data:step}}=slopes(4,1,k=>k>1?1:0,()=>.5,.5);
+  assert.ok(step[4]>160&&step[8]>160&&step[5]===128&&step[6]===128);
 });
 test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',()=>{
   const ground=roadHeight(),save={...car},{geometry:g}=gateKerbs(new Scene());

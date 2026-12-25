@@ -309,7 +309,7 @@ export function roadDetails(scene,town,seams){
   const mat=new T.MeshLambertMaterial({
     map:detailsAtlas(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   });
-  const near=pick(27,34,40),far=pick(48,62,76);
+  const near=pick(27,34,40,55),far=pick(48,62,76,105);
   mat.onBeforeCompile=s=>{
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>

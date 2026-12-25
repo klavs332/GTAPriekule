@@ -136,7 +136,7 @@ function giveWay(stripes){
 // Painted stripes are narrower than two texels on a terrain tile. Clip
 // them directly to its triangles and let chips of asphalt show through.
 export function roadMarkings(scene,{asphalt,grit}){
-  const range=pick(145,175,205);
+  const range=pick(145,175,205,280);
   const material=new T.MeshLambertMaterial({
     color:0xe1dfd4,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1
   });
