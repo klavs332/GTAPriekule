@@ -104,12 +104,13 @@ const e39={
  suspension:{roll:.0064,pitch:.0040,hz:1.68,damp:.44,delay:.078,frontRoll:.57},
  aero:{area:.67,roll:.0118,soil:.055},
  // Firing 1-5-4-8-6-3-7-2 the banks answer L R L R R L R L: the same cross-plane burble as the
- // Mercedes with its beat elsewhere, from a freer pipe, so a little brighter.
+ // Mercedes with its beat elsewhere. A shorter, freer pipe with less bass and more of the middle
+ // makes it sing a little higher than the Mercedes, as the real one does.
  sound:voice(cls500.sound,
-  {exhaust:.68,dark:1900,rasp:.13,uneven:{force:[1,.68,.96,.65,.61,1,.70,.94],time:[0,.05,0,.05,.06,0,.05,.01]},pipe:{length:4.9,dull:560},
-   formants:[[62,1.2,1.2],[108,1.4,1.7],[185,1.5,1.4],[345,1.7,.85],[700,2,.32]]},
-  {dark:4100,rasp:.17,uneven:{force:[1,.60,.95,.57,.53,1,.62,.92]},pipe:{length:4.9,dull:1250},
-   formants:[[60,1.2,1.7],[108,1.4,2.1],[185,1.5,1.8],[345,1.7,1.35],[700,1.9,1],[1300,2.2,.45]]}),
+  {level:.56,exhaust:.68,dark:3000,rasp:.13,uneven:{force:[1,.68,.96,.65,.61,1,.70,.94],time:[0,.05,0,.05,.06,0,.05,.01]},pipe:{length:4.3,dull:820,lowcut:56},
+   formants:[[74,1.2,.85],[132,1.4,1.2],[225,1.5,1],[430,1.7,1.1],[880,2,.95]]},
+  {level:.42,dark:5000,rasp:.17,uneven:{force:[1,.60,.95,.57,.53,1,.62,.92]},pipe:{length:4.3,dull:1650,lowcut:52},
+   formants:[[72,1.2,1.2],[132,1.4,1.5],[225,1.5,1.4],[430,1.7,1.5],[880,1.9,1.5],[1600,2.2,.75]]}),
  // A belt-driven kit from the tuners: BMW never sold one. The same boost as the Mercedes has.
  kompresors:{...cls500.kompresors,kg:40}
 };
