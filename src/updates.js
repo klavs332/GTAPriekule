@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.103',date:'25.12.2026.',title:'Kartē darbnīcām īstas ikonas burtu vietā',changes:[
+  ['Ikonas kartē',
+   'Darbnīcām kartē burtu vietā ir īstas ikonas: “Svilpei” turbīna, “Smidzinātājam” injektors, “Ašajām riepām” riepa, Gatim Čipotājam dators',
+   'Savas ikonas ir arī degvielai, krāsotavai, garāžām un auto plačiem',
+   'Ikonas ir lielākas un lielajā kartē vairs neaizsedz cita citu']
+ ]},
  {version:'1.102',date:'25.12.2026.',title:'Ātra grafika vājiem Android telefoniem',changes:[
   ['Spēle vājākiem telefoniem',
    'Lētiem un vecākiem Android telefoniem ir jauna, ātra grafika, lai arī tajos var paspēlēt',
