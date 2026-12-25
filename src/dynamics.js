@@ -24,7 +24,7 @@ export function curve(table,x){
 export const hold=(s,slide)=>s<1?s*(1.5-.5*s*s):slide+(1-slide)/(1+(.55*(s-1))**2);
 
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,thrown:false,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -59,7 +59,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
- const play=snow&&spec.coupling?.snow; // four-wheel drive on snow: another driver and another clutch
+ // On gravel and grass it does so only once the handbrake has thrown the tail out, until the car is straight again.
+ p.thrown=!!spec.coupling&&!snow&&type>0&&(p.thrown?Math.abs(c.slip)>.05&&u>2:!!input.hand&&Math.abs(c.slip)>.12&&u>4);
+ const play=(snow||p.thrown)&&spec.coupling?.snow; // four-wheel drive on snow, or thrown sideways on gravel: another driver and another clutch
  const ground=(snow?snowy:dry)[type],speed=Math.hypot(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
  // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
@@ -81,10 +83,19 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // speed. In a slide the castor turns the front wheels to where the car goes.
  const mu0=T.grip*ground.mu,peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
  const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
+ // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
+ // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
+ // With a real wheel he countersteers himself, so there the angle tells, and it is over as soon as he is straight.
+ if(play){
+  const asks=pedal>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<-.03);
+  p.hold+=clamp(+asks-p.hold,-dt/(own?.25:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
+ }else p.hold=0;
  p.peak=peakF; // for the force in a real wheel
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
- const loose=Math.sign(slipping)*Math.max(0,Math.abs(slipping)-.055);
- const caught=clamp(loose*(turn?spec.steering.castorHeld:spec.steering.castor),-.6,.6);
+ // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
+ const going=slipping+(play&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
+ const loose=Math.sign(slipping)*Math.max(0,going*Math.sign(slipping)-.055);
+ const caught=clamp(loose*(turn?spec.steering.castorHeld+(play?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
  const target=own?clamp(turn*.61,-.61,.61):clamp(turn*lock+caught,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
@@ -220,12 +231,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(spec.coupling){
    // It also lets go as the rear tyres near their sideways limit, or the throttle would throw the tail out.
    // On snow it stays closed far into a slide (`play`), and there the throttle steers the car.
-   const H=spec.coupling,calm=play?play.calm:H.calm,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
+   const H=spec.coupling,calm=play?play.calm+(play.deep-play.calm)*p.hold:H.calm,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
    p.joined+=clamp(most-p.joined,-s*3/H.time,s/H.time);
    if(p.joined){
     const back=s/(W.inertia*2+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.lock?E.inertia*ratio*ratio:0)+s*f.stiff*W.radius);
-    const torque=clamp((p.wf-p.wr)/(1/(H.gain*p.joined)+front+back),-H.most*p.joined,H.most*p.joined);
-    p.wf-=torque*front;p.wr+=torque*back;
+    // While the player holds a slide the rear axle is geared to run `lead` faster than the front one. Then it
+    // gets most of the torque and the front tyres keep their grip for steering. It fades by `far` radians.
+    const lead=play?1+play.lead*p.hold*clamp((play.far-Math.abs(slipping))/.2,0,1):1;
+    const torque=clamp((p.wf*lead-p.wr)/(1/(H.gain*p.joined)+front*lead*lead+back),-H.most*p.joined,H.most*p.joined);
+    p.wf-=torque*lead*front;p.wr+=torque*back;
    }
   }
   if(Math.abs(p.wf)>400)p.wf=400*Math.sign(p.wf);

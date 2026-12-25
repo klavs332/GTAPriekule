@@ -37,9 +37,12 @@ export const golf={
  // `gain` Nm to the rear axle for every rad/s the front one runs ahead, `most` at the very most, and
  // needs `time` seconds to close. It opens by `calm` of the rear tyres' peak slip angle. The rest is what the second axle weighs and costs.
  haldex:{gain:900,most:2400,time:.12,calm:.8,kg:110,back:.075,yaw:130,efficiency:.92,torqueSteer:.4,
-  // On snow it opens only at `calm` peak angles: on the throttle the tail comes out about 20 degrees and stays
-  // there, much more and it spins round. The rest is how much wheelspin the driver allows, as in `driver` below.
-  snow:{calm:2,ease:.8,spin:1.2,slide:4}},
+  // On snow it opens only at `calm` peak angles, `deep` while the player holds a slide: he steers into it on the
+  // throttle for `rise` seconds, and it fades in `keep` seconds after he lets go. In a slide the rear axle runs
+  // `lead` faster than the front, up to `far` radians. The driver's hands: `castor` with the steering let go,
+  // `save` more of it as the angle grows, `feel` seconds of looking ahead. About 23 degrees come out of this.
+  // The rest is how much wheelspin the driver allows, as in `driver` below. Gravel uses it after the handbrake.
+  snow:{calm:2,deep:3,lead:.2,far:.5,castor:.3,keep:3,rise:.25,save:1,feel:.45,ease:.8,spin:1.2,slide:2.5}},
  // The keyboard driver: how much throttle he gives away once the driven wheels
  // spin this many m/s too fast, in a straight line and in a slide.
  driver:{ease:.8,spin:.2,slide:1.6},

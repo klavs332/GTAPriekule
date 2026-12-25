@@ -143,9 +143,18 @@ test('4Motion is for the Golf only, costs once, adds grip but no power, and surv
  for(const spec of [tuned(golf,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
   const c=go(spec,kmh,0,true)[2],deg=()=>Math.abs(c.slip)*57.3;let most=0;
   for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},0,0,spec,true);most=Math.max(most,deg())}
-  assert.ok(most>13&&most<30,kmh+' km/h on snow slides '+most.toFixed(0)+' degrees');
-  for(let i=0;i<250;i++)move(c,.01,keys,0,0,spec,true);assert.ok(deg()<3,kmh+' km/h: still sideways '+deg().toFixed(0));
+  assert.ok(most>20&&most<32,kmh+' km/h on snow slides '+most.toFixed(0)+' degrees');
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},0,0,spec,true);assert.ok(deg()>18&&deg()<32,kmh+' km/h: the slide does not hold, '+deg().toFixed(0))}
+  for(let i=0;i<400;i++)move(c,.01,keys,0,0,spec,true);assert.ok(deg()<3,kmh+' km/h: still sideways '+deg().toFixed(0));
  }
+ // A tap of the steering on a straight does not start a slide.
+ for(const spec of [front,both])for(const kmh of [50,90,110]){
+  const c=go(spec,kmh,0,true)[2];let most=0;for(let i=0;i<500;i++){move(c,.01,{...keys,right:i<25},0,0,spec,true);most=Math.max(most,Math.abs(c.slip))}
+  assert.ok(most<.15&&Math.abs(c.slip)<.02,kmh+' km/h: a tap slides '+(most*57.3).toFixed(0));
+ }
+ // On gravel the handbrake starts a slide and the throttle holds it.
+ {const c=go(both,45,1,false)[2];let sum=0;for(let i=0;i<500;i++){const s=-c.slip*57.3;move(c,.01,{...keys,forward:i>=60,hand:i<60,right:i<60||s<20,left:i>=60&&s>32},1,0,both);if(i>=200)sum+=s/300}
+  t.diagnostic('gravel, held after the handbrake: '+sum.toFixed(0)+' degrees');assert.ok(sum>14&&sum<30,'gravel '+sum.toFixed(0))}
  // The coupling opens for the handbrake and the brakes: the rear still comes round, and it stops straight.
  const swing=go(both,50,0,true)[2];for(let i=0;i<80;i++)move(swing,.01,{...keys,forward:false,right:true,hand:true},0,0,both,true);assert.ok(Math.abs(swing.slip)>.2&&swing.phys.joined===0);
  const stop=go(both,90,0,false)[2];for(let i=0;i<600;i++)move(stop,.01,{...keys,forward:false,back:i<250},0,0,both);assert.ok(Math.abs(stop.slip)<.05&&Math.abs(stop.speed)<3);
