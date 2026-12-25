@@ -442,16 +442,27 @@
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>
-<div id="load"><svg class="logo"><use href="#gate"/></svg><b>NFS Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<div id="load">
+ <picture>
+  <source media="(max-aspect-ratio: 1/1)" srcset="data:image/webp;base64,/*TALL*/">
+  <img src="data:image/webp;base64,/*WIDE*/" alt="NFS Priekule" fetchpriority="high">
+ </picture>
+ <div class="loading">
+  <span id="status" role="status">Ielādē pilsētu…</span>
+  <span id="loadPercent" aria-hidden="true"></span>
+  <div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ </div>
+</div>
 <script id="loader">
 {
- const bar=document.getElementById('loadBar'),status=document.getElementById('status'),size=Number('/*SIZE*/');
+ const bar=document.getElementById('loadBar'),status=document.getElementById('status'),percent=document.getElementById('loadPercent'),size=Number('/*SIZE*/');
  let shown=0;
  window.loadProgress=part=>{
   shown=Math.max(shown,Math.min(1,part));
-  const percent=Math.round(shown*100);
-  bar.firstChild.style.transform='scaleX('+shown.toFixed(3)+')';bar.setAttribute('aria-valuenow',percent);
-  status.textContent='Ielādē pilsētu… '+percent+' %';
+  const value=Math.round(shown*100);
+  bar.firstChild.style.transform='scaleX('+shown.toFixed(3)+')';
+  bar.setAttribute('aria-valuenow',value);
+  percent.textContent=value+' %';
  };
  loadProgress(.01);
  // The game is the last script of this page, the data are the ones before it. Their text grows as it arrives.
@@ -526,6 +537,7 @@
    let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
    if(again)return location.reload();
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+   document.body.classList.add('failed');
    status.textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
   }
  };

@@ -95,6 +95,26 @@ test('Packed files are served, stale ones are not',async()=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
 });
+test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
+  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
+  const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
+  const file=path.join(dir,'covers.html');fs.writeFileSync(file,html);
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
+  try{
+    const shell=await (await get('/')).text();
+    assert.ok(!shell.includes('data:image/webp'));
+    const urls=shell.match(/\/d\/[\w-]{20}\.webp/g);
+    assert.equal(urls.length,2);
+    for(const [i,url] of urls.entries()){
+      const image=await get(url);
+      assert.equal(image.headers.get('content-type'),'image/webp');
+      assert.match(image.headers.get('cache-control'),/immutable/);
+      assert.equal(await image.text(),['ABC','DE'][i]);
+    }
+    assert.equal(await (await get('/','gzip')).text(),html);
+  }finally{await s.stop()}
+});
 test('A page with data comes apart: a new version changes only the code',async()=>{
   const id='abcdefghij_-ABCDEF12',bytes=Buffer.from('ā'.repeat(3000)),make=code=>'<!DOCTYPE html><title>Ķ</title><script>let a</script>\n<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script>\n<script>/*spele*/'+code+'</script>\n</body></html>';
   const file=path.join(dir,'apart.html'),whole=make('start("ē")');fs.writeFileSync(file,whole);
