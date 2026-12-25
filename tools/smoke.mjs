@@ -131,7 +131,7 @@ function test(){
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      press('KeyK');const cars=[...el('cars').children];check(cars.length===14&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===10&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,true'),'no boss before he is impressed');
+     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===15&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -451,6 +451,11 @@ function test(){
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+     // The last of the contests against strangers: three of them, on the same field the other way round.
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Lidlauka fināls')).click();
+     check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
+     el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
    }
    finish('PASSED');
   }catch(err){finish(err.stack)}
