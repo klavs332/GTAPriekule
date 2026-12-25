@@ -17,7 +17,7 @@ import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
 import {paintYards} from './liepajas-ground.js';
 import {strip,kindOf,WALK} from './soil.js';
-import {squares,gravelYards} from './forecourts.js';
+import {squares,asphaltLots,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks,footway} from './sidewalks.js';
 import {reeds} from './reeds.js';
@@ -731,6 +731,7 @@ export function surface(X,Z,high,stamp){
    }
  }
  paintWear(c,wear,path,stroke,true,high);
+ for(const [p,fill] of squares)if(asphaltLots.includes(p))forecourt(p,winter?'#c9ced3':fill);
  const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
    r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
  const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};

@@ -26,6 +26,16 @@ test('The races run on the asphalt they were balanced on',()=>{
   }
  });
 });
+test('The lots that players asked for are asphalt to their edges',()=>{
+ for(const [name,asphalt,grass] of [
+  ['Peldu iela 3 and its bus stop',[[-178.3,-413.5],[-182,-433],[-176,-402],[-192.5,-396]],[[-188.5,-413.5],[-187.5,-424.5],[-160.5,-414.5]]],
+  ['the yard of Aizputes iela 13',[[-224,-498],[-218,-485],[-230,-466],[-230,-475],[-213,-516],[-206.5,-503]],[[-203,-490],[-202,-500],[-229,-510.5],[-206.5,-491]]],
+  ['the end of Baznīcas iela',[[461,-246],[470,-245],[485,-240],[490,-225],[475,-225],[480,-216],[462,-229.5]],[[450,-256],[470,-258],[500,-240],[454.7,-232.2]]]
+ ]){
+  for(const [x,z] of asphalt){const {type,look}=G.surface({x,z});assert.deepEqual([type,look],[0,0],`${name}: ${x}, ${z}`)}
+  for(const [x,z] of grass)assert.equal(G.surface({x,z}).type,2,`${name}: ${x}, ${z} stays grass`);
+ }
+});
 test('Gravel streets, yards and lawns',()=>{
  const at=(x,z)=>G.surface({x,z});
  assert.deepEqual([at(-180,236).type,at(-180,236).look],[1,1],'the yard of the workshops on Uzvaras iela');

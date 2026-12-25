@@ -42,7 +42,7 @@ import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
-import './forecourts.js';
+import {asphaltLots,turningYard} from './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -100,7 +100,7 @@ const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 // Split the line at the door of Baznīcas 2 for the footpath.
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
- shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)).map(gardenShrub).concat(parkBeds,frontBeds)
+ shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)&&!inside(...p.slice(0,2),turningYard)).map(gardenShrub).concat(parkBeds,frontBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 // Low growth along the ditch behind Kings, with gaps at the parking area.
 for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
@@ -138,6 +138,11 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
  const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
  town.roads.push({...r,i:-3,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);r.dirt=true;
+}
+{ // At the end of Baznīcas iela the farm track and the footpath begin at the edge of the asphalt.
+ const r=town.roads.find(r=>r.i===1424860113),path=town.roads.find(r=>r.i===1209153248),edge=[499.5,-225.56];
+ r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
+ path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
@@ -227,7 +232,7 @@ for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of 
  lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
 lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
 for(const s of lots)lay(s.lot,0,LOT);
-for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555)strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
+for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555&&!asphaltLots.some(q=>p.every(([x,z])=>inside(x,z,q))))strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
 export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
