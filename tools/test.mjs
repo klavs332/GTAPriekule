@@ -1183,6 +1183,15 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls itself straight',t=>{
+  for(const kind of ['golf','passat','getz'])for(const pull of ['dh','wdh']){
+    const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;let top=0;
+    r.run('w',c=>c.speed>60/3.6);r.run('d',.25);r.run(pull,.8);assert.ok(Math.abs(Math.sin(c.slip))>.5,kind+' is sideways');
+    r.run('w',1.5,c=>top=Math.max(top,c.engine.rpm));
+    t.diagnostic(`${kind} ${pull}: ${top.toFixed(0)} rpm`);assert.ok(top>cut*.6,kind+' '+pull+' '+top.toFixed(0));
+    r.run('w',2.5);assert.ok(c.speed>3&&Math.abs(c.slip)<.15&&!c.phys.flung,kind+' '+pull+' is straight again');
+  }
+});
 test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse',()=>{
   assert.equal(specs.cls500.engine.fuel,'petrol');
   assert.equal(specs.cls500.engine.cylinders,8);
