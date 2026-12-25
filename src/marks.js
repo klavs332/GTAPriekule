@@ -6,6 +6,7 @@ import {light,pick} from './device.js';
 import {lawnColour} from './grass.js';
 import {footing,rubbing,imprint,carry,TURF} from './tread.js';
 import {clods} from './clods.js';
+import {soak} from './rain.js';
 
 // Summer marks of every wheel near the camera: turf pressed flat or torn to the soil, furrows in gravel, rubber
 // and mud on asphalt. All of them are one mesh, a ring of quads in which the newest writes over the oldest.
@@ -107,6 +108,7 @@ export function marks(scene,land){
     }
     vec3 nonPerturbedNormal=normal;`);
  };
+ soak(material,{film:'step(kind.x,.5)+step(2.5,kind.x)',dark:'.7'});
  const mesh=new T.Mesh(geo,material);mesh.name='Priekule · riepu pēdas';mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.renderOrder=1;scene.add(mesh);
 
  let next=0,full=false;

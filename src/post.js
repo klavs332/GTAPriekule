@@ -167,13 +167,14 @@ export function postEffects(renderer,scene,supported=true){
   renderer.setRenderTarget(main);
  }
  pass.onBeforeRender=(_,__,camera)=>{
-  settle(gl.DEPTH_BUFFER_BIT);
+  settle(gl.DEPTH_BUFFER_BIT|(api.keep?gl.COLOR_BUFFER_BIT:0));
   const e=camera.projectionMatrix.elements;
   view.value.set(camera.near,camera.far,1/e[0],1/e[5]);
   paint(look,half[0]);
   shade.value=half[0].texture;direction.value.set(1,0);paint(smooth,half[1]);
   shade.value=half[1].texture;direction.value.set(0,1);paint(smooth,half[0]);
   shade.value=half[0].texture;
+  api.keep?.(main,paint,camera);
   renderer.setRenderTarget(main);
  };
  function shine(){
@@ -185,7 +186,9 @@ export function postEffects(renderer,scene,supported=true){
   for(let i=rings.length-1;i>0;i--){image.value=rings[i].texture;paint(widen,rings[i-1])}
   glow.value=rings[0].texture;
  }
- return {
+ const api={
+  /** The rain keeps the town as drawn so far for its mirrors, see rain.js. */
+  keep:null,
   /** Slower computers go without. */
   enable(value){on=supported&&!failed&&value;if(!on)free()},
   get active(){return on},
@@ -205,4 +208,5 @@ export function postEffects(renderer,scene,supported=true){
     renderer.setRenderTarget(null);quad.material=finish;renderer.compile(stage,still)}catch{renderer.setRenderTarget(null)}
   }
  };
+ return api;
 }
