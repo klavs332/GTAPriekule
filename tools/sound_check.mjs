@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import {world,cars} from './drive_check.mjs';
 import {engineCore,engineTimeline} from '../src/engine-core.js';
-import {Sound} from '../src/audio.js';
+import {Sound,knocks} from '../src/audio.js';
 import {straight,voiced} from '../src/engine-sound.js';
 const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
 const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
@@ -47,7 +47,7 @@ function drive(kind,...legs){
 /** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
 function play({log,edges,kind},fps=60,spec=cars[kind]){
  const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,spec),line=engineTimeline(core),cuts=[];
- Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,stones:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,grit:stub,stones:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
  const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
  const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
  for(let i=0;i<out.length;i+=128){
@@ -198,6 +198,10 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  { // Order 1.5, one bank against the other: next to none in an even engine.
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
+ }
+ { // Stones on gravel are single knocks on plastic, not a wash of noise like mud.
+  const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));
+  check(stones>25&&grit>12&&punch(noise)<4,`knocks stand ${f1(stones)} dB out of the quiet between them, grit ${f1(grit)} dB, plain noise ${f1(punch(noise))} dB`);
  }
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }
