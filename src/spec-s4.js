@@ -33,24 +33,28 @@ export const s4={
  suspension:{roll:.0068,pitch:.0042,hz:1.75,damp:.42,delay:.076,frontRoll:.55},
  // Cd 0.32 on 2.04 square metres.
  aero:{area:.653,roll:.0118,soil:.053},
- // An even-firing petrol V6 behind two turbos: no clatter, a soft growl and a clear whistle.
+ // A petrol V6 behind two turbos: no clatter. The banks breathe through pipes of their own, so
+ // every other pulse is weaker: that beat at half the firing rate is what tells it from a four.
  sound:{
-  level:.60,exhaust:.66,even:.26,idleFuel:.17,dark:2100,body:1,drive:[1.0,1.9],rasp:.22,air:380,intake:.09,release:.24,wind:.5,
+  level:.57,exhaust:.66,even:.26,idleFuel:.17,dark:2900,body:1,drive:[1.05,2.1],rasp:.24,air:380,intake:.09,release:.24,wind:.5,
   pulse:{fall:[58,92],rise:[20,12],pump:.31},
-  uneven:{force:[1,.80,.95,.76,.97,.82],time:[0,.014,-.003,.016,-.005,.012],cycle:.06},
+  uneven:{force:[1,.74,.95,.70,.97,.76],time:[0,.022,-.003,.025,-.005,.020],cycle:.06},
   pipe:{length:4.4,speed:555,closed:.43,open:.57,dull:560,turbo:1200,lowcut:50,steepen:.38},
-  formants:[[74,1.3,1.0],[125,1.5,1.5],[215,1.5,1.35],[400,1.7,.9],[820,2,.4]],
+  formants:[[74,1.3,1.0],[125,1.5,1.5],[215,1.5,1.4],[430,1.9,1.35],[860,2.1,.65]],
   clatter:{...bmw.sound.clatter,level:0,mech:0},
-  turbo:{full:.75,hz:[1100,3400],level:.075,air:.55,tone:.2,width:.07},
+  // Heard from 3000 rpm on; `pair` is how far apart the two turbos turn.
+  turbo:{full:.75,hz:[1200,5200],level:.11,air:.42,tone:.34,width:.06,wake:[2300,3000],pair:.011},
+  // The blow-off valve: from what share of full boost, seconds of shut throttle, how it dies away.
+  valve:{level:.42,from:.35,wait:.05,fall:.17,glide:.13,hz:[1100,4200],width:.75},
   samples:null,
   // The straight pipe: harder edged and an octave fuller below, the whistle comes through.
   straight:{
-   level:.44,exhaust:1,even:.12,idleFuel:.19,dark:4600,drive:[1.05,2.2],rasp:.30,release:.4,
+   level:.455,exhaust:1,even:.12,idleFuel:.19,dark:4600,drive:[1.05,2.2],rasp:.30,release:.4,
    pulse:{fall:[50,80],rise:[12,7],pump:.33},
-   uneven:{force:[1,.72,.94,.68,.96,.75],cycle:.08},
+   uneven:{force:[1,.69,.94,.65,.96,.72],cycle:.08},
    pipe:{closed:.5,open:.73,dull:1400,turbo:2500,lowcut:40,steepen:.85},
-   formants:[[70,1.2,2.1],[125,1.4,2.3],[215,1.5,1.6],[400,1.7,1.5],[820,1.9,1.2],[1500,2.2,.55]],
-   turbo:{level:.12}
+   formants:[[70,1.2,2.4],[125,1.4,2.75],[215,1.5,1.6],[400,1.7,1.5],[820,1.9,1.2],[1500,2.2,.55]],
+   turbo:{level:.16},valve:{level:.52}
   }
  }
 };
