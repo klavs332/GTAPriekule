@@ -59,6 +59,15 @@ test('The volume slider turns everything down, also when it was set before the f
  s.setLevel(1);assert.equal(s.master.gain.goal,1);s.setLevel(7);assert.equal(s.level,1);
  live=[];s.sample();assert.ok(live.length&&live.every(n=>reaches(n,s.ui)));live=[];s.setMuted(true);s.sample();assert.equal(live.length,0);new Sound().sample();
 });
+test('Every kind of sound goes through its own slider and no other, set before or after the first sound',()=>{
+ live=[];const s=new Sound();s.setChannel('motors',.5);s.unlock();const loops=live;live=[];assert.equal(s.channels.motors[0].gain.value,.25);
+ const own=(node,name)=>{for(const k in s.channels)assert.equal(s.channels[k].some(c=>reaches(node,c)),k===name,name+' and '+k)};
+ own(s.diesel,'motors');assert.ok(loops.length>=5);for(const n of loops)own(n,'cels');
+ own(s.events,'efekti');own(s.tools,'efekti');own(s.police,'policija');own(s.alarm,'policija');own(s.actors,'balsis');own(s.guide,'balsis');
+ for(const k in s.channels){s.setChannel(k,1.5);for(const c of s.channels[k]){assert.equal(c.gain.goal,2.25);assert.ok(reaches(c,s.master))}s.setChannel(k,9);assert.equal(s.mix[k],1.5)}
+ s.paused=false;s.siren({distance:5,on:true});own(live[0],'policija');live=[];s.win();for(const n of live)own(n,'efekti');
+ for(const [k,to] of [['efekti','efekti'],['policija','policija'],['balsis','balsis']]){live=[];s.sample(k);own(live[0],to)}
+});
 test('A shot in the exhaust is over within a second, louder and brighter through the straight pipe, and silent when muted or paused',()=>{
  const s=fresh(),count=(hit,open)=>{live=[];s.pop(hit,open);return live.length};s.paused=false;
  const sound=(hit,open)=>{assert.equal(count(hit,open),1);const [f]=live[0].to,[g]=f.to;return [f.frequency.value,g.gain.goal]};

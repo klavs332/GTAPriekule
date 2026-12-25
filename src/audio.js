@@ -166,6 +166,8 @@ export class Sound {
     this.voice = null;
     this.counted = null;
     this.running = {};
+    this.mix = {};
+    this.channels = {};
   }
 
   unlock() {
@@ -179,6 +181,14 @@ export class Sound {
         limiter.knee.value = 8;
         limiter.ratio.value = 5;
         limiter.release.value = .18;
+        // Each kind of sound has a level of its own, which the player sets: mixer.js.
+        const channel = (name, to) => {
+          const gain = ctx.createGain();
+          gain.gain.value = (this.mix[name] ?? 1) ** 2;
+          gain.connect(to);
+          (this.channels[name] ||= []).push(gain);
+          return gain;
+        };
         // The player's volume comes last, so that the limiter squeezes the same at every level.
         this.master = ctx.createGain();
         this.master.gain.value = this.level ** 2;
@@ -188,11 +198,18 @@ export class Sound {
         // A soft ceiling: dense and loud, never over the top.
         const ceiling = ctx.createWaveShaper();
         ceiling.curve = Float32Array.from({length: 1025}, (_, i) => .7 * Math.tanh(3 * (i / 512 - 1)));
-        ceiling.connect(this.master);
+        ceiling.connect(channel('policija', this.master));
         this.alarm = volume(ctx, ceiling);
         const bus = volume(ctx, limiter);
         // Tills and tools are heard with a panel open, when the bus of the road is shut.
         this.ui = volume(ctx, limiter);
+        // Crashes and signals on the road, the police, the actors of a scene and the guide, who is heard with a panel open.
+        this.events = channel('efekti', bus);
+        this.tools = channel('efekti', this.ui);
+        this.police = channel('policija', bus);
+        this.actors = channel('balsis', bus);
+        this.guide = channel('balsis', this.ui);
+        const wheels = channel('cels', bus);
         const noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1);
@@ -203,15 +220,16 @@ export class Sound {
         wet.gain.value = .22;
         this.diesel = ctx.createGain();
         this.diesel.gain.value = .8;
-        this.diesel.connect(motor);
-        this.diesel.connect(wet).connect(echo).connect(bus);
-        this.road = loop(ctx, noise, bus, 320, .78);
+        const engine = channel('motors', motor);
+        this.diesel.connect(engine);
+        engine.connect(wet).connect(echo).connect(bus);
+        this.road = loop(ctx, noise, wheels, 320, .78);
         // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
-        this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), bus, 420, .5, 1, 'highpass');
-        this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), bus, 260, .5, 1, 'highpass');
-        this.wind = loop(ctx, noise, bus, 850, .55, .81);
-        this.squeal = loop(ctx, noise, bus, 1200, 22, .97);
-        if (rainy) this.rain = loop(ctx, noise, bus, 2700, .45, 1.09);
+        this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), wheels, 420, .5, 1, 'highpass');
+        this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), wheels, 260, .5, 1, 'highpass');
+        this.wind = loop(ctx, noise, wheels, 850, .55, .81);
+        this.squeal = loop(ctx, noise, wheels, 1200, 22, .97);
+        if (rainy) this.rain = loop(ctx, noise, wheels, 2700, .45, 1.09);
         this.noise = noise;
         this.bus = bus;
         this.ctx = ctx;
@@ -242,9 +260,16 @@ export class Sound {
     if (this.ctx) this.master.gain.setTargetAtTime(this.level ** 2, this.ctx.currentTime, .02);
   }
 
-  /** A short note to judge the volume by, while a panel keeps the car silent. */
-  sample() {
-    if (this.ctx && !this.muted) tone(this.ctx, this.ui, this.ctx.currentTime + .03, .3, .16, [659.25]);
+  /** The level of one kind of sound: motors, cels, efekti, policija or balsis. 1 is as it was made, 1.5 is 7 dB louder. */
+  setChannel(name, level) {
+    this.mix[name] = level = Math.min(1.5, Math.max(0, level));
+    for (const c of this.channels[name] || []) c.gain.setTargetAtTime(level ** 2, this.ctx.currentTime, .02);
+  }
+
+  /** A short note to judge the volume by, while a panel keeps the car silent. With a `channel` it is as loud as that one. */
+  sample(channel) {
+    const to = {efekti: this.tools, policija: this.alarm, balsis: this.guide}[channel] || this.ui;
+    if (this.ctx && !this.muted) tone(this.ctx, to, this.ctx.currentTime + .03, .3, .16, [659.25]);
   }
 
   /** The engine state of the car comes from dynamics.js.
@@ -302,7 +327,7 @@ export class Sound {
       const f = rand(1700, 2550);
       for (let i = 0; i < 3; i++) {
         const pitch = f * rand(.93, 1.1);
-        tone(this.ctx, this.bus, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
+        tone(this.ctx, this.events, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
       }
     }
   }
@@ -331,27 +356,27 @@ export class Sound {
     if (!ctx || this.muted || this.paused) return;
     const t = ctx.currentTime, hit = clamp(strength);
     if (!stage) {
-      thump(ctx, this.bus, this.noise, t, hit, .24);
+      thump(ctx, this.events, this.noise, t, hit, .24);
       return;
     }
     if (stage === 3) {
-      thump(ctx, this.bus, this.noise, t, .24 + hit * .52, .45);
+      thump(ctx, this.events, this.noise, t, .24 + hit * .52, .45);
       // A last metallic rattle and steam escaping from under the bonnet.
-      tone(ctx, this.bus, t + .12, .48, .045, [354, 289]);
-      burst(ctx, this.bus, this.noise, t + .2, 2.4, .11, filter(ctx, 'highpass', 4700));
+      tone(ctx, this.events, t + .12, .48, .045, [354, 289]);
+      burst(ctx, this.events, this.noise, t + .2, 2.4, .11, filter(ctx, 'highpass', 4700));
     } else {
       const hard = stage === 2;
-      crunch(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
-      breakingGlass(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
-      tone(ctx, this.bus, t, hard ? .67 : .5, hit * .27, [81, 39, 27]);
-      burst(ctx, this.bus, this.noise, t + .04, .72, .19, filter(ctx, 'bandpass', hard ? 860 : 1360, 2));
+      crunch(ctx, this.events, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
+      breakingGlass(ctx, this.events, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
+      tone(ctx, this.events, t, hard ? .67 : .5, hit * .27, [81, 39, 27]);
+      burst(ctx, this.events, this.noise, t + .04, .72, .19, filter(ctx, 'bandpass', hard ? 860 : 1360, 2));
     }
   }
 
   glass(speed, windscreen) {
     const ctx = this.ctx;
     if (!ctx || this.muted || this.paused) return;
-    breakingGlass(ctx, this.bus, this.noise, ctx.currentTime, clamp(speed / 18), windscreen ? 0 : .58);
+    breakingGlass(ctx, this.events, this.noise, ctx.currentTime, clamp(speed / 18), windscreen ? 0 : .58);
   }
 
   bump(strength,kind) {
@@ -365,28 +390,28 @@ export class Sound {
     if (!hit) return;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
-    const gain = volume(ctx, this.bus);
+    const gain = volume(ctx, this.events);
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(hit * .54, t + .006);
     gain.gain.exponentialRampToValueAtTime(.0001, t + .25);
     src.connect(filter(ctx, 'lowpass', metal?3700:wood?2250:kind==='hedge'?4700:840)).connect(gain);
     src.start(t, rand(0, 2));
     src.stop(t + .25);
-    tone(ctx, this.bus, t, .29, hit * .28, [138, 50, 32]);
+    tone(ctx, this.events, t, .29, hit * .28, [138, 50, 32]);
     if(metal){
       const hz=kind==='sign'?522:kind==='rail'?294:208;
-      for(const ratio of [1,1.67,2.83])tone(ctx,this.bus,t+.009,.87/ratio,.115*hit/ratio,[hz*ratio*1.03,hz*ratio]);
-      tone(ctx,this.bus,t+.175,.34,.047*hit,[hz*2.83,hz*2.8]);
+      for(const ratio of [1,1.67,2.83])tone(ctx,this.events,t+.009,.87/ratio,.115*hit/ratio,[hz*ratio*1.03,hz*ratio]);
+      tone(ctx,this.events,t+.175,.34,.047*hit,[hz*2.83,hz*2.8]);
     }
     if(wood)for(let i=0;i<4;i++){
-      const start=t+i*.031+rand(0,.01),snap=ctx.createBufferSource(),amp=volume(ctx,this.bus);
+      const start=t+i*.031+rand(0,.01),snap=ctx.createBufferSource(),amp=volume(ctx,this.events);
       snap.buffer=this.noise;
       amp.gain.setValueAtTime(hit*.57/(i+1),start);
       amp.gain.exponentialRampToValueAtTime(.0001,start+.09);
       snap.connect(filter(ctx,'bandpass',rand(900,3600),1.3)).connect(amp);
       snap.start(start,rand(0,2));snap.stop(start+.09);
     }
-    tone(ctx, this.bus, t + .087, .13, hit * .11, [119, 65]);
+    tone(ctx, this.events, t + .087, .13, hit * .11, [119, 65]);
   }
 
   /** Bodywork against a car or a house. Cars in contact report hits all the time: until one
@@ -397,7 +422,7 @@ export class Sound {
     const span = .14 + .62 * hit * hit;
     this.lastHit = t;
     this.crashed = {hit, end: t + span};
-    (kind === 'car' ? crunch : thump)(ctx, this.bus, this.noise, t, hit, span);
+    (kind === 'car' ? crunch : thump)(ctx, this.events, this.noise, t, hit, span);
   }
 
   /** Petrol going off in the exhaust of the player's car, see bang.js. The stronger, the brighter.
@@ -440,10 +465,10 @@ export class Sound {
     if (!ctx || this.muted || this.paused) return;
     const t = ctx.currentTime;
     if (kind === 'beer') {
-      for (let i = 0; i < 3; i++) tone(ctx, this.bus, t + i * .24, .13, .16, [210 - i * 12, 120, 185 - i * 10]);
+      for (let i = 0; i < 3; i++) tone(ctx, this.events, t + i * .24, .13, .16, [210 - i * 12, 120, 185 - i * 10]);
       return;
     }
-    const src = ctx.createBufferSource(), gain = volume(ctx, this.bus);
+    const src = ctx.createBufferSource(), gain = volume(ctx, this.events);
     src.buffer = this.noise;
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(.05, t + .5);
@@ -465,7 +490,7 @@ export class Sound {
     for (let i = 0; i < Math.min(5, count); i++) {
       const t = ctx.currentTime + i * rand(.03, .06);
       for (const [late, hz, amp, span] of [[0, 3100, .3, .035], [.018, 1900, .16, .05], [.05, 620, .1, .09]]) {
-        const src = ctx.createBufferSource(), gain = volume(ctx, this.bus), at = t + late;
+        const src = ctx.createBufferSource(), gain = volume(ctx, this.events), at = t + late;
         src.buffer = this.noise;
         gain.gain.setValueAtTime(amp, at);
         gain.gain.exponentialRampToValueAtTime(.0001, at + span);
@@ -484,7 +509,7 @@ export class Sound {
     if (!bytes || !ctx) return;
     ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
       if (turn !== this.turn) return; // the next one has begun already
-      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.ui : this.bus);
+      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.guide : this.actors);
       gain.gain.value = 1.5;
       src.buffer = buffer;
       src.connect(gain);
@@ -497,8 +522,8 @@ export class Sound {
     const now = this.ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
       const start = now + i * .103;
-      tone(this.ctx, this.ui, start, .91, .104, [hz]);
-      tone(this.ctx, this.ui, start, .38, .027, [hz * 2.003]);
+      tone(this.ctx, this.tools, start, .91, .104, [hz]);
+      tone(this.ctx, this.tools, start, .38, .027, [hz * 2.003]);
     });
   }
 
@@ -536,16 +561,16 @@ export class Sound {
     const t = this.ready();
     if (!t) return;
     for (let i = 0; i < 5; i++) {
-      this.rush(this.ui, t + i * .065, 'bandpass', 3300, 4, [[.002, .3], [.022, 0]]);
-      tone(this.ctx, this.ui, t + i * .065, .03, .05, [2100, 1700]);
+      this.rush(this.tools, t + i * .065, 'bandpass', 3300, 4, [[.002, .3], [.022, 0]]);
+      tone(this.ctx, this.tools, t + i * .065, .03, .05, [2100, 1700]);
     }
     for (const [from, length] of [[.42, .5], [1.08, .34]]) {
       // The hammer of an air wrench strikes some 25 times a second.
       const hammer = [];
       for (let at = 0; at < length; at += .04) hammer.push([at + .004, .34], [at + .034, .07]);
       hammer.push([length + .03, .16], [length + .2, 0]);
-      this.rush(this.ui, t + from, 'bandpass', 2300, .9, hammer);
-      tone(this.ctx, this.ui, t + from, length + .12, .085, [150, 390, 410, 120]);
+      this.rush(this.tools, t + from, 'bandpass', 2300, .9, hammer);
+      tone(this.ctx, this.tools, t + from, length + .12, .085, [150, 390, 410, 120]);
     }
   }
 
@@ -553,10 +578,10 @@ export class Sound {
   door(opening) {
     const t = this.ready();
     if (!t) return;
-    this.rush(this.ui, t, 'bandpass', 420, .8, [[.08, .15], [.95, .13], [1.1, 0]]);
-    tone(this.ctx, this.ui, t, 1.1, .035, opening ? [86, 104, 108] : [108, 96, 84]);
-    for (let i = 0; i < 5; i++) this.rush(this.ui, t + .12 + i * .19, 'bandpass', 1500, 2.5, [[.004, .12], [.05, 0]]);
-    this.rush(this.ui, t + 1.08, 'lowpass', 210, .9, [[.006, opening ? .16 : .4], [.17, 0]]);
+    this.rush(this.tools, t, 'bandpass', 420, .8, [[.08, .15], [.95, .13], [1.1, 0]]);
+    tone(this.ctx, this.tools, t, 1.1, .035, opening ? [86, 104, 108] : [108, 96, 84]);
+    for (let i = 0; i < 5; i++) this.rush(this.tools, t + .12 + i * .19, 'bandpass', 1500, 2.5, [[.004, .12], [.05, 0]]);
+    this.rush(this.tools, t + 1.08, 'lowpass', 210, .9, [[.006, opening ? .16 : .4], [.17, 0]]);
   }
 
   /** The pump runs longer for more litres, 2.5 s at most, and clicks off. */
@@ -564,11 +589,11 @@ export class Sound {
     const t = this.ready();
     if (!t) return;
     const run = clamp(.5 + (Number.isFinite(litres) ? litres : 50) * .045, 2.5);
-    this.rush(this.ui, t, 'bandpass', 620, .8, [[.12, .16], [run - .04, .19], [run, 0]]);
-    this.rush(this.ui, t, 'lowpass', 190, 3, [[.1, .3], [run - .04, .3], [run, 0]]);
-    tone(this.ctx, this.ui, t, .06, .12, [420, 160]);
-    this.rush(this.ui, t + run, 'bandpass', 1900, 1.5, [[.003, .55], [.04, 0]]);
-    tone(this.ctx, this.ui, t + run, .09, .2, [310, 90]);
+    this.rush(this.tools, t, 'bandpass', 620, .8, [[.12, .16], [run - .04, .19], [run, 0]]);
+    this.rush(this.tools, t, 'lowpass', 190, 3, [[.1, .3], [run - .04, .3], [run, 0]]);
+    tone(this.ctx, this.tools, t, .06, .12, [420, 160]);
+    this.rush(this.tools, t + run, 'bandpass', 1900, 1.5, [[.003, .55], [.04, 0]]);
+    tone(this.ctx, this.tools, t + run, .09, .2, [310, 90]);
   }
 
   /** The spray gun: three passes along the car. */
@@ -576,8 +601,8 @@ export class Sound {
     const t = this.ready();
     if (!t) return;
     for (let i = 0; i < 3; i++) {
-      this.rush(this.ui, t + i * .62, 'bandpass', 4300, .7, [[.05, .2], [.42, .24], [.5, 0]]);
-      this.rush(this.ui, t + i * .62, 'bandpass', 1500, 1.1, [[.05, .07], [.42, .08], [.5, 0]]);
+      this.rush(this.tools, t + i * .62, 'bandpass', 4300, .7, [[.05, .2], [.42, .24], [.5, 0]]);
+      this.rush(this.tools, t + i * .62, 'bandpass', 1500, 1.1, [[.05, .07], [.42, .08], [.5, 0]]);
     }
   }
 
@@ -585,17 +610,17 @@ export class Sound {
   laptop() {
     const t = this.ready();
     if (!t) return;
-    for (let i = 0; i < 9; i++) tone(this.ctx, this.ui, t + i * .075, .05, .045, [[880, 1175, 990, 1320][Math.floor(rand(0, 4))]]);
-    tone(this.ctx, this.ui, t + .8, .12, .07, [1047]);
-    tone(this.ctx, this.ui, t + .93, .26, .07, [1568]);
+    for (let i = 0; i < 9; i++) tone(this.ctx, this.tools, t + i * .075, .05, .045, [[880, 1175, 990, 1320][Math.floor(rand(0, 4))]]);
+    tone(this.ctx, this.tools, t + .8, .12, .07, [1047]);
+    tone(this.ctx, this.tools, t + .93, .26, .07, [1568]);
   }
 
   /** No: two low falling notes. */
   refuse() {
     const t = this.ready();
     if (!t) return;
-    tone(this.ctx, this.ui, t, .19, .15, [233, 208]);
-    tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
+    tone(this.ctx, this.tools, t, .19, .15, [233, 208]);
+    tone(this.ctx, this.tools, t + .21, .36, .15, [175, 139]);
   }
 
   /** Everything else is turned down to `level` for `span` seconds, then comes back softly. */
@@ -647,10 +672,10 @@ export class Sound {
   cash() {
     const t = this.ready();
     if (!t) return;
-    this.rush(this.ui, t, 'bandpass', 2600, 1.2, [[.004, .32], [.05, .04], [.09, 0]]);
+    this.rush(this.tools, t, 'bandpass', 2600, 1.2, [[.004, .32], [.05, .04], [.09, 0]]);
     for (const [at, hz] of [[.07, 2093], [.15, 2637]]) {
-      tone(this.ctx, this.ui, t + at, .55, .06, [hz]);
-      tone(this.ctx, this.ui, t + at, .3, .022, [hz * 2.76]);
+      tone(this.ctx, this.tools, t + at, .55, .06, [hz]);
+      tone(this.ctx, this.tools, t + at, .3, .022, [hz * 2.76]);
     }
   }
 
@@ -664,10 +689,10 @@ export class Sound {
     this.counted = n;
     const t = this.ready();
     if (!t || this.paused) return;
-    if (n >= 1 && n <= 3) tone(this.ctx, this.bus, t, .2, .16, [620, 620]);
+    if (n >= 1 && n <= 3) tone(this.ctx, this.events, t, .2, .16, [620, 620]);
     else if (n === 0 && last >= 1) {
-      tone(this.ctx, this.bus, t, .62, .17, [1240, 1240]);
-      tone(this.ctx, this.bus, t, .4, .04, [2480]);
+      tone(this.ctx, this.events, t, .62, .17, [1240, 1240]);
+      tone(this.ctx, this.events, t, .4, .04, [2480]);
     }
   }
 
@@ -685,7 +710,7 @@ export class Sound {
     }
     if (!v) {
       if (!this.ctx || this.ctx.state !== 'running') return null;
-      const gain = volume(this.ctx, this.bus);
+      const gain = volume(this.ctx, this.police);
       v = this.running[name] = {gain, ...make(gain)};
       for (const s of v.sources) s.start(t);
     }
