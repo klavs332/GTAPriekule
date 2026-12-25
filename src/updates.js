@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.63',date:'25.12.2026.',title:'Riepu serviss “Ašās riepas” Baznīcas ielā 18',changes:[
+  ['Riepu serviss “Ašās riepas”',
+   'Baznīcas ielas 18 pagalmā garāžā ir riepu montāža. Iebrauc aplī, apstājies un spied E',
+   'Sporta riepas par 600 €: par 8 % vairāk saķeres uz asfalta un nedaudz arī uz grants',
+   'Trases riepas par 1800 €: par 16 % vairāk saķeres uz asfalta',
+   'Radžotās ziemas riepas par 900 €: par 20 % vairāk saķeres sniegā un par 40 % uz ledus. Ziemā tās uzliekas pašas',
+   'Riepas pieder tam auto, kuram tās nopirki. Nopirktās vasaras riepas un rūpnīcas riepas maini par velti']
+ ],numbers:[['BMW bremzē no 100 km/h ar trases riepām','39,0 m','34,4 m'],['Golfs 3 bremzē no 100 km/h ar sporta riepām','45,6 m','42,7 m'],['Golfs 4 ar Stage 2 un trases riepām, 0-100 km/h','7,5 s','6,8 s'],['BMW sniegā bremzē no 50 km/h ar radzēm','20,2 m','17,0 m']],
+ tip:'driftam uzliec atpakaļ rūpnīcas riepas, ar tām auto vieglāk slīd.'},
  {version:'1.62',date:'25.12.2026.',title:'Avārijas kā pa īstam: sienas, koki, citi auto un buktes',changes:[
   ['Avārijas kā pa īstam',
    'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
