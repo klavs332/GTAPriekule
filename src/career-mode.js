@@ -3,14 +3,14 @@ import {career,RESPRAY,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossO
 import {parts,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program} from './tuning.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
-import {police,LEVELS} from './police.js';
+import {police,patrolCar,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
 import {shops,nearShop} from './places.js';
 import {routes,storyRoute} from './routes.js';
-import {raceCourse} from './guide.js';
+import {raceCourse,racePath} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
-import {race as newRace,rivals,bump} from './rivals.js';
+import {race as newRace,rivals,racingLine,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
 import {specs} from './specs.js';
@@ -87,6 +87,14 @@ export function careerMode(host){
   $('lights').hidden=$('shifts').hidden=true;mark=null;
   how=null;race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
  }
+ /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
+ function getReady(e){
+  const drift=e.type==='drifts',list=rivals(e.id).map(({kind,color,plate})=>({kind,color,plate}));
+  if(e.night)list.push(patrolCar);
+  if(!drift&&ghost.on&&own()&&ghost.has(e.id,car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
+  world.expect(list);
+  if(!drift)setTimeout(()=>e.type==='drags'?racingLine(route(e)):racePath(route(e)),30);
+ }
  function show(e){
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts';
   asked=e;$('introLevel').textContent=e.level+(boss?' · '+typeName(e):'');$('introName').textContent=e.name;
@@ -99,7 +107,7 @@ export function careerMode(host){
    ...(s.best[e.id]?[[drift?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),['Tavs auto',player()+(own()?' · '+percent(gain(own())):'')]]);
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!own()||!ghost.has(e.id,car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
-  panel('intro');{const [g]=drift?r.grid():[];map.sketch($('introMap'),r.p,g&&[g.x,g.z])}
+  getReady(e);panel('intro');{const [g]=drift?r.grid():[];map.sketch($('introMap'),r.p,g&&[g.x,g.z])}
  }
  function start(e){
   if(!e.story&&!life.has(car.kind)){host.garage();return}

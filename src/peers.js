@@ -5,6 +5,7 @@ import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
+import {pick} from './device.js';
 
 export function label(name){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif';
@@ -28,12 +29,54 @@ export function haunt(group){
   }
  });
 }
-/** Simplified cars of the other players, with their names overhead. */
-export function peers(scene){
- const shown=new Map();
+const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost].join('|');
+// Finished models kept for the next race. A weak phone has no memory to spare.
+const KEEP=pick(0,3,6);
+/**
+ * Simplified cars of the other players, with their names overhead. `prepare(group)` starts building the
+ * shaders of a new model and returns a function that tells whether they are there.
+ */
+export function peers(scene,prepare=()=>()=>true){
+ const shown=new Map(),spare=new Map(); // spare: looks -> [model]
+ let expected=[],timer=0;
+ function make(o){
+  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust});
+  if(o.ghost)haunt(auto.group);
+  auto.group.rotation.order='YXZ';
+  return {auto,ready:prepare(auto.group)};
+ }
+ function put(key,model){if(!spare.has(key))spare.set(key,[]);spare.get(key).push(model)}
+ function take(key){const list=spare.get(key),model=list?.pop();if(list&&!list.length)spare.delete(key);return model}
+ /** Throws away the oldest models that nobody waits for. */
+ function trim(){
+  const wanted=new Set(expected.map(looks));let n=0;for(const list of spare.values())n+=list.length;
+  for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){take(key).auto.dispose();n--}
+ }
+ /** Cars that will soon be on the road, {kind,color,plate,rust,ghost}: built one by one while a menu is open. */
+ function expect(list){
+  expected=list;clearTimeout(timer);trim();
+  const missing=[],count=new Map();
+  for(const o of list){
+   const key=looks(o),n=(count.get(key)||0)+1;count.set(key,n);
+   if((spare.get(key)?.length||0)+[...shown.values()].filter(p=>p.key===key).length<n)missing.push(o);
+  }
+  // First the menu itself appears.
+  const next=()=>{
+   const o=missing.shift();
+   if(o)put(looks(o),make(o));
+   else{
+    let waiting=false;
+    for(const models of spare.values())for(const m of models)if(m.ready){if(m.ready())m.ready=null;else waiting=true}
+    if(!waiting)return;
+   }
+   timer=setTimeout(next,40);
+  };
+  timer=setTimeout(next,60);
+ }
  function drop(id){
   const p=shown.get(id);shown.delete(id);
-  scene.remove(p.auto.group,p.tag);p.auto.dispose();p.tag.material.map.dispose();p.tag.material.dispose();
+  scene.remove(p.auto.group,p.tag);p.tag.material.map.dispose();p.tag.material.dispose();
+  put(p.key,{auto:p.auto,ready:p.ready});trim();
  }
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
@@ -43,16 +86,20 @@ export function peers(scene){
    let p=shown.get(o.id);
    if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust)){drop(o.id);p=null}
    if(!p){
-    if(built)continue; // one new model a frame keeps the game smooth
-    built=true;
-    p={kind:o.kind,name:o.name,color:o.color,rust:o.rust,v:o.speed,dir:o.dir,roll:0,pitch:0,auto:makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust}),tag:label(o.name)};
-    if(o.ghost)haunt(p.auto.group);
-    p.auto.group.rotation.order='YXZ';scene.add(p.auto.group,p.tag);shown.set(o.id,p);
+    const key=looks(o);let model=take(key);
+    if(!model){
+     if(built)continue; // one new model a frame keeps the game smooth
+     built=true;model=make(o);
+    }
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,v:o.speed,dir:o.dir,roll:0,pitch:0,...model,tag:label(o.name)};
+    scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
-   body.visible=away<300;p.tag.visible=away<220&&away>5;
-   if(!body.visible)continue;
+   // Drawn before its shaders are finished, it would stop the whole picture until they are.
+   if(p.ready?.())p.ready=null;
+   body.visible=away<300&&!p.ready;p.tag.visible=away<220&&away>5;
+   if(away>=300)continue;
    body.position.set(x,y+.027,z);
    body.rotation.set(pitch,-dir,bank,'YXZ');
    if(dt>0){
@@ -67,7 +114,7 @@ export function peers(scene){
    p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
- return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
+ return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
   film(eye){for(const p of shown.values()){p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
   hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
 }
