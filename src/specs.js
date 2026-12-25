@@ -120,3 +120,9 @@ const bora={
 
 // The red coupe still uses its original driving and sound model.
 export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora};
+
+/** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
+export function tachometer(kind){
+ const engine=specs[kind]?.engine;
+ return engine?{top:engine.fuel==='petrol'?8000:6000,red:engine.limiter.cut}:{top:8000,red:6880};
+}

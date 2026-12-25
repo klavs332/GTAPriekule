@@ -39,7 +39,7 @@ GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) nevie
 ## Izlaišana (tikai Klava dators, mape `priekule`)
 1. `git pull --no-rebase github main`. Ja kaut kas izlaists no Draudzības lapas, arī `git pull --no-rebase origin main`.
 2. Jauns ieraksts `src/updates.js` augšā no savienoto PR aprakstiem, tikai tas, kas šajā versijā tiešām ir. Tad `node tools/build.mjs`, komits un `git push github main`.
-3. `node tools/uz_serveri.mjs` izlaiž. Testi iet tikai mākonī, datorā tos neatkārto: skripts sagaida, kad tie šim komitam ir zaļi, un pa to laiku serveris uzbūvē. Lapu saspiež ātri, lejupielāde ir par ap 8 % lielāka. Ja vajag mazāku, vispirms `node tools/uz_serveri.mjs --sagatavo` (ap 2 min).
+3. `node tools/uz_serveri.mjs` izlaiž. Testi iet tikai mākonī, datorā tos neatkārto: skripts sagaida, kad tie ir zaļi, un pa to laiku serveris uzbūvē. Ja versijas komits maina tikai `src/updates.js` un `Priekule.html`, pietiek ar iepriekšējā `main` komita zaļajiem testiem, tāpēc tajā nemaini neko citu. Lapu saspiež ātri, lejupielāde ir par ap 8 % lielāka. Ja vajag mazāku, vispirms `node tools/uz_serveri.mjs --sagatavo` (ap 2 min).
 4. Pašā serverī: `node tools/izlaist.mjs`. Atgriešana: `node tools/izlaist.mjs atpakal`.
 
 ## Noteikumi

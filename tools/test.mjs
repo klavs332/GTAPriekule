@@ -1997,3 +1997,12 @@ test('Cars in a race push each other apart, share momentum and stay out of house
   const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
 });
 test('Opponents can have their own paint',()=>{for(const other of dressed)other.dispose()});
+test('The rev counter on the screen has the scale of each car',async()=>{
+  const {specs,tachometer}=await import('../src/specs.js');
+  for(const [kind,{engine}] of Object.entries(specs)){
+    const {top,red}=tachometer(kind);
+    assert.equal(red,engine.limiter.cut,kind);
+    assert.ok(red>.7*top&&red+350<top,kind+' keeps the needle on the dial');
+  }
+  assert.deepEqual(tachometer('classic'),{top:8000,red:6880});
+});
