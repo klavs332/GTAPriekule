@@ -1,6 +1,7 @@
 // Liepājas iela 7: three storeys, four stairs. Peach plaster with orange pilasters towards the yard (west),
 // bare concrete, red brick and loggias towards the street side (east).
 import {skin} from './block-kit.js';
+import {festive} from './season.js';
 
 // The map outline is about a metre too wide for the real house, so both long walls stand a little inside it.
 const INW=.6,INE=.6,INEND=.08;
@@ -67,7 +68,8 @@ function bunch(k,f,u,y,d,kind,size=1,n=15){
   const r=k.random,cols=PETALS[kind];
   for(let i=0;i<n;i++){
     const a=r()*6.3,q=Math.sqrt(r())*.27*size,e=(.055+r()*.045)*size*Math.sqrt(18/n),U=u+Math.cos(a)*q,Y=y+Math.sin(a)*q*.95-(i%5?0:.1*size),D=d+(.27*size-q)*(r()-.3),t=(r()-.5)*e*2;
-    f.quad([[U,Y-e,D-t],[U+e,Y,D+t],[U,Y+e,D+t],[U-e,Y,D-t]],i%5<2?(i%2?0x557340:0x46602f):cols[i%cols.length],.8+r()*.25);
+    const shade=.8+r()*.25;
+    if(!festive)f.quad([[U,Y-e,D-t],[U+e,Y,D+t],[U,Y+e,D+t],[U-e,Y,D-t]],i%5<2?(i%2?0x557340:0x46602f):cols[i%cols.length],shade);
   }
 }
 /** Runs of rain from y downwards between a and b. */

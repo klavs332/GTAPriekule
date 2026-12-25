@@ -9,7 +9,7 @@ import {near} from './corners.js';
 import {fit} from './in-view.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile} from './plant-atlas.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {light,medium,pick} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 
@@ -120,7 +120,7 @@ function wilderness(town){
 
 // ---- Bushes ----
 
-const kindsOfBush=winter?{cerini:'kaili zari',piladzis:'kaili zari',pluskoks:'kaili zari',mezroze:'kaili zari',grimonis:'sarkani zari'}:null;
+const kindsOfBush=festive?{cerini:'kaili zari',piladzis:'kaili zari',pluskoks:'kaili zari',mezroze:'kaili zari',grimonis:'sarkani zari'}:null;
 /** [height from, to, radius as a share of the height, upright, brightness, warmth] */
 const bushes={cerini:[1.9,3.1,.50,1,1.0,0],piladzis:[2.4,3.7,.40,1,1.12,.03],pluskoks:[1.7,2.9,.56,0,1.12,.02],grimonis:[1.3,2.1,.62,0,1.12,.0],mezroze:[1.0,1.6,.70,0,1.05,0]};
 /** Where a driver has to see who is coming: every junction with the metres to keep open. */
@@ -206,11 +206,11 @@ const weeds={pienene:[.20,.34,1.35,1.05],celmallapa:[.18,.32,1.25,1],abolins:[.1
  skabene:[.55,.95,.75,1],vibotne:[.7,1.2,.8,1],pelaskis:[.35,.6,1,1],'sausa zale':[.35,.8,1,1],'sausi cemuri':[.6,1.1,.9,1]};
 const low=['pienene','celmallapa','abolins','pienene','celmallapa'];
 // Plants that like the same ground stand together, always in grass.
-const company=winter?[['sausa zale','sausi cemuri'],['sausi cemuri','sausa zale']]:[
+const company=festive?[['sausa zale','sausi cemuri'],['sausi cemuri','sausa zale']]:[
  ['biskresins','pelaskis','vibotne'],['cigorins','margrietina','pelaskis'],['burkskis','natre','dadzis'],['usne','skabene','margrietina'],
  ['margrietina','abolins','pelaskis'],['ugunspuke','vibotne','biskresins'],['skabene','pelaskis','cigorins']];
-const grasses=winter?['sausa zale']:['gara zale','skarene','gara zale'];
-const damp=winter?company[0]:['natre','burkskis','ugunspuke'],nook=winter?company[1]:['natre','dadzis','burkskis'];
+const grasses=festive?['sausa zale']:['gara zale','skarene','gara zale'];
+const damp=festive?company[0]:['natre','burkskis','ugunspuke'],nook=festive?company[1]:['natre','dadzis','burkskis'];
 
 function meadow(scene,town,material){
  const open=wilderness(town),yard=zone(town,'industrial'),kept=zone(town,...KEPT),ground=roadHeight(),pieces=new Map(),trees=new Map(),cells=new Map(),queue=[];
@@ -228,7 +228,7 @@ function meadow(scene,town,material){
  for(const p of town.fences)line(p,.32,'fence');
  for(const [,p] of town.streetYards.fences)line(p,.32,'fence');
  for(const b of town.buildings)if(b.shed)line([...b.p,b.p[0]],.45,'fence');
- if(!winter)for(const o of trunks)if(o.tree&&o.tree.type%8<6||o.tree?.type>=12)into(trees,o.x,o.z,o);
+ if(!festive)for(const o of trunks)if(o.tree&&o.tree.type%8<6||o.tree?.type>=12)into(trees,o.x,o.z,o);
 
  const pose=new T.Object3D();pose.rotation.order='YXZ';
  // A generator, so that one tile can be spread over several frames.
@@ -257,12 +257,12 @@ function meadow(scene,town,material){
     const set=tight?nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
     const flower=set[Math.floor(Math.min(.999,Math.max(0,(drift-.2)/.6+(c-.5)*.35))*set.length)],grass=grasses[Math.floor(c*grasses.length)];
     // Old factory yards are drawn as worn paving. A little comes up between the stones.
-    if(yard(x,z)){if(!winter&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
+    if(yard(x,z)){if(!festive&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
     if(kind==='road'||kind==='lane'){
      const edge=o-p.off<.9;
-     if((edge||w<.4)&&!winter&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
+     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
      // On a mown street lawn only the forgotten corners grow tall.
-     if(lawn||patch<.585-.265*w||winter&&b>.42)continue;
+     if(lawn||patch<.585-.265*w||festive&&b>.42)continue;
      // Mown now and then by the houses, never out of town.
      sow(x,z,e<.42+.5*cloud(x,z,4)*w?grass:flower,R,(edge?.62:.75)+.28*w+.1*e);
      // Few plants come up alone.

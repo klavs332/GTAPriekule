@@ -9,6 +9,7 @@ import {litWindow} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {light} from './device.js';
+import {festive} from './season.js';
 
 const COLS=8,ROWS=4,PAD=8,CELL=256,IN=CELL-2*PAD;
 // Name, slot in the atlas and metres that one tile covers across and up.
@@ -346,7 +347,8 @@ export function kit(b){
       const leaf=skin('leaves',0xf2ffd8),n=Math.round(10+w*26);
       for(let i=0;i<n*2;i++){
         const green=i<n,u=x+(r()-.5)*(w-.05),over=r(),v=y-.02+(green?.09:.13)*(1-over*over*1.9)*(.6+r()*.5),D=d+.05+over*.19,q=green?.035+r()*.04:.018+r()*.022,a=r()*.9-.45,t=q*(.3+r()*.6);
-        f.quad([[u-q,v-q*a-q,D+t],[u+q,v+q*a-q,D+t],[u+q,v+q*a+q,D-t],[u-q,v-q*a+q,D-t]],green?leaf:pick(cols),green?.75+r()*.35:.85+r()*.2);
+        const c=green?leaf:pick(cols),shade=green?.75+r()*.35:.85+r()*.2;
+        if(!festive)f.quad([[u-q,v-q*a-q,D+t],[u+q,v+q*a-q,D+t],[u+q,v+q*a+q,D-t],[u-q,v-q*a+q,D-t]],c,shade); // empty boxes in December
       }
     };
     /** House number plate. */

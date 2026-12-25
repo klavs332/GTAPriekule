@@ -4,7 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {kit} from './instances.js';
 import {dice} from './clear.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 
 const dark=(hex,k)=>new T.Color(hex).multiplyScalar(k);
 /** Quads by their corners, for skins that need a tone of their own in every board or course. */
@@ -136,8 +136,8 @@ export function bed(full){
 // Currants and gooseberries. In winter only the canes are left.
 export function currant(far){
  const r=dice(59),k=kit(),s=skin(k);
- for(let i=0;i<(winter&&!far?16:5);i++){const a=i*2.4,q=.35+.3*r();k.rod(.012,[Math.cos(a)*.08,-.05,Math.sin(a)*.08],[Math.cos(a)*q,.65+.35*r(),Math.sin(a)*q],0x5d4a3a,3)}
- if(!winter){
+ for(let i=0;i<(festive&&!far?16:5);i++){const a=i*2.4,q=.35+.3*r();k.rod(.012,[Math.cos(a)*.08,-.05,Math.sin(a)*.08],[Math.cos(a)*q,.65+.35*r(),Math.sin(a)*q],0x5d4a3a,3)}
+ if(!festive){
   const core=new T.IcosahedronGeometry(.44,1);core.scale(1,.9,1);k.add(core,0x35502a,[0,.48,0],[0,0,0],.45);
   for(let i=0;i<(far?46:150);i++){
    const y=1-1.75*(i+.5)/(far?46:150),a=i*2.39996,q=Math.sqrt(1-y*y),m=.5+.1*r(),x=Math.cos(a)*q,z=Math.sin(a)*q,w=far?.2:.12;
