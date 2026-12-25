@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.109',date:'25.12.2026.',title:'Veikals “Gaisma” pēc nakts foto ar sarkanu izkārtni un kafijas automātu',changes:[
+  ['Veikals “Gaisma” Aizputes ielā',
+   'Virs mazajiem logiem mirdz sarkans uzraksts “GAISMA”',
+   'Pa labi no ieejas dzeltenais kafijas automāts vakarā izgaismo sienu un bruģi',
+   'Pie veikala ir divslīpju jumtiņš, velostatīvs un trīs puķu podi']
+ ]},
  {version:'1.108',date:'25.12.2026.',title:'Pults pogas var mainīt iestatījumos, Draudzības lapa un vēl 4 jaunumi',changes:[
   ['Savas pults pogas',
    'Tagad arī pultij vari pats izvēlēties pogas gāzei, bremzēm, rokasbremzei, kamerai un pārējam',
