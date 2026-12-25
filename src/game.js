@@ -101,6 +101,8 @@ async function run(){
  let mood=0,sipAt=0;
  function silence(value){
    sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
+   $('soundState').textContent=value?'Izslēgta':'Ieslēgta';
+   $('menuSound').setAttribute('aria-pressed',String(!value));
    $('speaker').querySelector('use').setAttribute('href',value?'#mute-icon':'#sound-icon');
  }
  silence(read('mute')==='yes');
@@ -115,7 +117,10 @@ async function run(){
  addEventListener('pagehide',()=>force.rest());force.resume();
  function letGo(){hands.rest();force.rest()}
  let shift=0;
- function showBox(){$('gearMode').textContent='Pārnesumkārba: '+(box.manual?'manuālā':'automātiskā');document.body.classList.toggle('manual',box.manual)}
+ function showBox(){
+   $('gearState').textContent=box.manual?'Manuālā':'Automātiskā';
+   document.body.classList.toggle('manual',box.manual);
+ }
  function shifting(){box.set(!box.manual);showBox();notify(box.manual?'Manuālā pārnesumkārba: Q augstāk, Z zemāk':'Automātiskā pārnesumkārba')}
  showBox();$('gearMode').onclick=shifting;$('goWheel').onclick=()=>panel('wheel');
  function readRig(now){
@@ -179,9 +184,9 @@ async function run(){
  function panel(name){
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();idleSince=0;
-   $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
-   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
-   for(const id of ['career','intro','shop','results','wheel'])$(id).hidden=name!==id;
+   $('overlay').hidden=!name;
+   for(const card of $('overlay').children)card.hidden=card.id!==name;
+   if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
@@ -191,6 +196,7 @@ async function run(){
    }
    if(name)sound.update(0,car,0,false,true);
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+   if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
@@ -498,7 +504,12 @@ async function run(){
    action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
  }
  $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
- $('pause').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
+ $('menuVersion').textContent='v'+updates[0].version;
+ $('goSettings').onclick=()=>panel('settings');
+ $('menuSound').onclick=mute;
+ $('menuFull').hidden=!document.fullscreenEnabled;
+ $('menuFull').onclick=fullscreen;
+ $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
  $('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
@@ -516,12 +527,13 @@ async function run(){
    pad.rest();
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
-   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
+   if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
    if(k==='KeyF')return fullscreen();
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
+   if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
@@ -534,13 +546,15 @@ async function run(){
    if(k==='KeyN')return mute();
    if(k==='KeyT')return start();
    if(k==='KeyR')return reset();
-   if(k==='KeyB'&&(!paused||paused==='menu'))return rebuild();
-   if(k==='KeyJ'&&(!paused||paused==='menu'))return zeroTrip();
+   if(!paused||paused==='menu'||paused==='settings'){
+     if(k==='KeyB')return rebuild();
+     if(k==='KeyJ')return zeroTrip();
+     if(k==='KeyY')return shifting();
+   }
    if(k==='KeyE'&&paused==='shop')return panel('');
    if(paused)return;
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
-   if(k==='KeyY')return shifting();
    if(box.manual&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
    if(k==='KeyX')return notify(world.inspect());
    if(k==='KeyH')return $('hud').classList.toggle('clean');
