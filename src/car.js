@@ -475,6 +475,7 @@ export function makeClassic({remote=false,phone=false,color,plate}={}) {
   const street=lod?null:{townView:{value:null},useTownView:{value:false}};
   const mats=classicMaterials(street);
   if(color!=null)mats.red.color.set(color);
+  mats.red.userData.body='paint';
   classicBody(group,mats,lod,plate);
   const roof=classicCabin(group,mats,lod), dash=remote?null:buildDash(group,mats);
   const wheels=[-1,1].flatMap(s=>axles.map(z=>classicWheel(group,s,z,mats,lod)));

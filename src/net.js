@@ -1,6 +1,8 @@
 // Connection to server/server.mjs. Every player simulates their own car and
 // sends its pose; other cars are shown slightly in the past, between two poses.
 import {wrap} from './town.js';
+import {paintOf} from './paints.js';
+import {RUST_STEPS} from './rust.js';
 const DELAY=140,LOST=4000;
 export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 export const newRoom=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPRSTUVZ23456789'[n%28]).join('');
@@ -24,12 +26,17 @@ function ahead(p,time){
  q[1]+=Math.sin(d)*p[4]*t;q[2]-=Math.cos(d)*p[4]*t;return q;
 }
 
+/** The look another player sent, [colour id, tenths of rust], as makeCar takes it. */
+export function seen(look){
+ const p=paintOf(look?.[0]);
+ return {color:p?.color,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+}
 export function network({state,onPlayers,onSeason,onNotice,onErrand}){
  const players=new Map();
  let socket=null,me=0,host=0,room='',wanted=null,offset=null,retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
- const add=([id,name,kind])=>players.set(id,{id,name,kind,poses:[],seen:performance.now()});
+ const add=([id,name,kind,look])=>players.set(id,{id,name,kind,...seen(look),poses:[],seen:performance.now()});
  function changed(){onPlayers([...players.values()],{me,host,room,online:!!me})}
  function forget(){players.clear();me=host=0;offset=null;changed()}
  function receive(m){
@@ -48,7 +55,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    m.players.forEach(add);changed();onNotice('Istaba '+room+' · spēlētāji: '+players.size);
   }else if(m.t==='+'){add(m.p);changed();onNotice(m.p[1]+' pievienojās')}
   else if(m.t==='-'){const p=players.get(m.id);players.delete(m.id);host=m.host;changed();if(p)onNotice(p.name+' aizbrauca')}
-  else if(m.t==='k'){const p=players.get(m.id);if(p){p.kind=m.kind;changed()}}
+  else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind},seen(m.look));changed()}}
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();onErrand(p.name,m.i,m.s)}}
   else if(m.t==='season'){const r=room;leave();onSeason(m.snow,r)}
   else if(m.t==='no'){leave();onNotice(m.why)}
@@ -67,7 +74,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    timer=setTimeout(connect,Math.min(8000,500*2**retry));
   };
  }
- function join(code,name,kind,snow){leave();wanted={room:roomCode(code),name,kind,snow};retry=0;connect()}
+ function join(code,name,kind,snow,look){leave();wanted={room:roomCode(code),name,kind,snow,look};retry=0;connect()}
  function leave(){
   wanted=null;clearTimeout(timer);const s=socket;socket=null;s?.close();room='';if(me)forget();
  }
@@ -81,7 +88,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
  },66);
  return {
   available,join,leave,
-  car(kind){if(wanted)wanted.kind=kind;send({t:'car',kind})},
+  car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
   season(snow){send({t:'season',snow})},
   errand(i,s){const p=players.get(me);if(!p)return;p.done|=1<<i;changed();send({t:'m',i,s:Math.max(1,Math.round(s*10)/10)})},
   get room(){return me?room:''},get host(){return me!==0&&me===host},
@@ -90,7 +97,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    const now=performance.now(),list=[];
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=between(p.poses,now-offset-DELAY);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2)});
    }
    return list;
   }
