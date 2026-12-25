@@ -1,6 +1,7 @@
-// Runs .work/smoke.html in headless Chrome, one page at a time and at low priority.
+// Runs .work/smoke.html in headless Chrome at low priority, one page at a time unless --reize asks for more.
 // node tools/smoke_run.mjs            summer, winter, December morning and errands
 // node tools/smoke_run.mjs "#test"    only one of them; SMOKE_LIMIT sets the seconds allowed
+// node tools/smoke_run.mjs --reize=3 "#test" "#boss"   several pages at once, for GitHub's machines without a graphics card
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -47,6 +48,8 @@ let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
 // The garages go along with the straight pipe, both by the turbo workshop, and the tyres with the compressor.
-const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},asked=process.argv[2];
-for(const q of asked?[asked,along[asked]].filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'])ok=await run(q)&&ok;
+const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
+if(atOnce&&!/^--reize=[1-9]$/.test(atOnce)){console.error('Lietošana: node tools/smoke_run.mjs --reize=3 "#test" "#boss"');process.exit(1)}
+const list=asked.length?asked.flatMap(q=>[q,along[q]]).filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'];
+await Promise.all(Array.from({length:+atOnce?.slice(8)||1},async()=>{while(list.length)ok=await run(list.shift())&&ok}));
 process.exit(ok?0:1);

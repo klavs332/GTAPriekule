@@ -3,6 +3,7 @@ import {golf} from './spec-golf.js';
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
+import {b6} from './spec-b6.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
 import {superb} from './spec-superb.js';
@@ -196,7 +197,7 @@ const golf3={
 // The turquoise Golf 3 left the factory with the same 1.9 TDI, gearbox and running gear.
 const golf3t={...golf3,id:'golf3t'};
 
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,tt,superb,e39,golf3,golf3t,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
