@@ -11,9 +11,9 @@ const $=id=>document.getElementById(id);
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
 
-/** `host`: {mode, world, map, sound, notify, metres, place, spawn, panel, chosen}. */
+/** `host`: {mode, world, map, sound, notify, metres, place, spawn, panel, chosen, tip, ended}. `ended` tells whether the guide goes on from here. */
 export function storyMode(host){
- const {mode,world,map,sound}=host;let s=null,shown=null;
+ const {mode,world,map,sound}=host;let s=null,shown=null,van=false;
  // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
  let unsaid=false,began=-1e9;
  function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
@@ -41,12 +41,12 @@ export function storyMode(host){
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
   else{mode.quit();if(act<2){swap(home());host.chosen(home());host.spawn()}else world.show(false)}
-  host.notify(steps.end,6500);
+  if(!host.ended())host.notify(steps.end,6500);
  }
  $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
  return {
   /** From the act a stored career had reached. */
-  begin(act){s=tale(act);$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
+  begin(act){s=tale(act);van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
   get active(){return !!s},
   get talking(){return !!s?.line},
   /** The car stands on its brakes. */
@@ -60,12 +60,13 @@ export function storyMode(host){
   step(dt){
    if(!s)return;
    const what=s.step(dt,{left:mode.left-ditch,slip:world.crashRunUp(Math.abs(car.speed)),away:Math.hypot(car.x-getz.x,car.z-getz.z),crash:world.crashing,goal:Math.hypot(car.x-drop.x,car.z-drop.z),speed:car.speed});
-   if(what==='race')host.notify(steps.race,3400);
+   if(what==='race'){host.notify(steps.race,3400);host.tip('race')}
    else if(what==='slip')world.crash();
    else if(what==='crashed')mode.life.tell(1);
    else if(what==='unloaded'){sound.win();goal(false)}
    else if(what==='swap'){mode.quit();scene(s.act)}
    else if(what==='over')end(true);
+   if(s?.act===1&&s.scene==='drive'&&!van){van=true;host.tip('van')}
   },
   paint(){
    if(!s)return;
