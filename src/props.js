@@ -9,6 +9,7 @@ import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
 import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
+import { inside } from './town.js';
 import { aizputes } from './aizputes.js';
 import { baznicas } from './baznicas.js';
 import { streetSite } from './street-site.js';
@@ -25,7 +26,7 @@ const dist2=(x,z,a,b)=>(x-a)**2+(z-b)**2;
 // Each object owns contiguous spans in the coloured and printed batches.
 // Snapshot only on first impact. Rebuild every frame from the rest pose so
 // repeated animations and resets cannot accumulate rotation or position error.
-function makePose(pivot,spans,ax,az) {
+export function makePose(pivot,spans,ax,az) {
   let rest;
   return function pose(angle,dx,dz,shift,lift) {
     const reset=!angle&&!shift&&!lift;
@@ -264,10 +265,12 @@ export function props(scene,town) {
     if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],q:[],u:[],g:[],objects:[]});
     return cells.get(idx);
   }
+  const indoors=(x,z)=>town.buildings.some(b=>dist2(b.x,b.z,x,z)<b.l*b.l&&inside(x,z,b.p));
   function obstacle(spec,pivot,draw,ax,az){
     // Nothing is left standing on the owner's paving.
     const {x,z,x2=x,z2=z}=spec;
     if([0,.5,1].some(t=>pavedAt(x+(x2-x)*t,z+(z2-z)*t,.15)))return;
+    if((spec.kind==='lamp'||spec.kind==='sign')&&indoors(x,z))return;
     // Keep an overhanging lamp head or a two-post board in its base's cell
     // even if some of its geometry would belong to a neighbouring batch.
     const cell=batch(pivot.x,pivot.z);

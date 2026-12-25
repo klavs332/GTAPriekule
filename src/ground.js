@@ -15,7 +15,8 @@ import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
-import {strip,WALK} from './soil.js';
+import {paintYards} from './liepajas-ground.js';
+import {strip,kindOf,WALK} from './soil.js';
 import {squares,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
@@ -453,7 +454,8 @@ export function surface(X,Z,high,stamp){
      path([row(s+.25,begin+.19),row(s+.21,end-.18)]);stroke(i%3?'#7b8b45':'#88914f',.21);
    }
  }
- for(const [p,fill,snow] of squares)forecourt(p,winter&&snow||fill);
+ // The winter shader lays snow on green by itself. Paving is trodden snow like the streets.
+ for(const [p,fill,snow] of squares)forecourt(p,winter&&(snow||kindOf(fill)!==2&&'#c9ced3')||fill);
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
@@ -587,6 +589,7 @@ export function surface(X,Z,high,stamp){
  paintWear(c,wear,path,stroke,false,high);
  if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
  pave(pavedOver);
+ paintYards(c,x,z,W,high,winter);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);
