@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.67',date:'25.12.2026.',title:'Mākoņu ēnas vasaras dienā',changes:[
+  ['Mākoņu ēnas',
+   'Vasaras dienā pāri ielām, mājām un kokiem lēni slīd mākoņu ēnas, tāpēc gaisma mainās arī tad, kad stāvi uz vietas',
+   'Iebraucot mākoņa ēnā, satumst arī tavs auto']
+ ],tip:'ieslēdz vasaru un dienu, apstājies atklātā vietā un vēro ceļu.'},
  {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
   ['Decembra rīts Priekulē',
    'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',
