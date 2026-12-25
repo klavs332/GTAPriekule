@@ -17,6 +17,7 @@ import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
 import {loadingYard} from './baznicas.js';
 import {crossings} from './road-markings.js';
+import {lay,strip,kindOf,PATH,PATCH} from './soil.js';
 
 export const ROAD=.75,RACE=1.6,TRACK=6; // metres kept free beside asphalt, a race through town and the race track
 const lines=near(32),areas=near(32),claimed=near(16),PAD=9;
@@ -50,7 +51,7 @@ let gated=0;
 /** The gates and paths of the houses are found while the town is being built. */
 function houses(){
  if(gated)return;gated=1;
- for(const b of town.buildings){if(b.path){line(b.path,.95,'path');line(b.path.slice(0,2),1.6,'path')}else if(b.gate)line(b.gate,1.5,'path')}
+ for(const b of town.buildings){if(b.path){line(b.path,.95,'path');strip(b.path,1.2,0,PATH);line(b.path.slice(0,2),1.6,'path')}else if(b.gate)line(b.gate,1.5,'path')}
 }
 function within(x,z,p){
  let yes=false;
@@ -94,8 +95,9 @@ export function freeLine([a,b],[c,d],half=.3,allow=''){
 }
 /** Books the room, so that nothing later overlaps it. */
 export function claim(x,z,r=.3,u=x,v=z){claimed.add([x,z],[u,v],r+PAD,{a:[x,z],b:[u,v===z&&u===x?v+1e-4:v],r})}
-/** Areas ground.js paints under yards: {p:[[x,z],…],fill:'#rrggbb',rim?}. Add them with `patch` before the first frame. */
+/** Areas ground.js paints under yards: {p:[[x,z],…],fill:'#rrggbb',rim?}. Add them with `patch` before the first frame.
+ *  The wheels take the ground from the colour, unless `type` says better: dug earth is as soft as grass. */
 export const groundPatches=[];
-export const patch=(p,fill,rim)=>groundPatches.push({p,fill,rim,box:box(p)});
+export const patch=(p,fill,rim,type=kindOf(fill))=>{groundPatches.push({p,fill,rim,box:box(p)});lay(p,type,PATCH)};
 /** Repeatable random numbers between 0 and 1. */
 export const dice=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
