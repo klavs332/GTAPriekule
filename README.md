@@ -1,4 +1,4 @@
-# Priekule pie stūres
+# NFS Priekule
 
 Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Visa spēle un tās dati ir vienā failā, tāpēc pēc atvēršanas var braukt arī bez interneta. Vajadzīgs WebGL 2 un grafikas paātrinājums.
 

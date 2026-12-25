@@ -497,7 +497,7 @@ async function run(){
  };
  $('invite').onclick=async()=>{
    const url=location.href;
-   try{if(touch&&navigator.share)return await navigator.share({title:'Priekule pie stūres',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
+   try{if(touch&&navigator.share)return await navigator.share({title:'NFS Priekule',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
  function showGarage(){

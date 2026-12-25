@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.64',date:'25.12.2026.',title:'Spēles nosaukums tagad ir NFS Priekule',changes:[
+  ['Jauns nosaukums',
+   'Spēli tagad sauc NFS Priekule. Jaunais nosaukums ir ielādē, izvēlnē un pārlūka cilnē',
+   'Pievienojot spēli telefona sākuma ekrānam, zem ikonas ir NFS Priekule']
+ ]},
  {version:'1.63',date:'25.12.2026.',title:'Riepu serviss “Ašās riepas” Baznīcas ielā 18',changes:[
   ['Riepu serviss “Ašās riepas”',
    'Baznīcas ielas 18 pagalmā garāžā ir riepu montāža. Iebrauc aplī, apstājies un spied E',
