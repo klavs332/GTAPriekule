@@ -194,7 +194,7 @@ export const driverOf=(b,against,snow,level)=>{const L=levelOf(level);return {bo
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
- const input={forward:false,back:false,left:0,right:0,hand:false},bold=driver.bold||0;
+ const input={forward:false,back:false,left:0,right:0,hand:false,racing:true},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  return {input,get index(){return i},
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
