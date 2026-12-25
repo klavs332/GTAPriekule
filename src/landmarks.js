@@ -37,7 +37,7 @@ let finishes;
 // Metres that one repeat of the picture covers, in the order of the finishes. Worn plaster has
 // a picture of its own except on strong computers, where the wall itself can age.
 const METRES=ultra?[6,TILES,BRICKS,1.8,1,6,6]:[6,4,2.4,1.8,1,6.86,6];
-const DARK=82/255; // the number of a pane that never lights up
+const DARK=1; // alpha of a pane that never lights up, the numbers of the others end at 254/255
 const fine=!light&&!medium;
 // Painted and galvanized sheet: roofs, gutters, railings. It shines at a low angle and has no grain.
 const sheets=new Set([slate,iron,0x333e4b,0x525b65,0x67696b,0x6a7680,0x49535a,0x454444,0x798188,0x57504a,0x2c2927,0x54413b,0x53302f,0x6d6259,0xa7a59e,0x8f8d86,0x32353a,0x6a6e70,0x754133,0x43251e]);
@@ -106,7 +106,7 @@ function materials() {
     if(ultra&&k===1)return tileFinish(material);
     if(ultra&&k===2)return brickFinish(material);
     // Vertex alpha of a pane is its number, so that some rooms are lit in the evening.
-    if(k===4)material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',litWindow('floor(vColor.a*255.+.5)/255.','1.'))};
+    if(k===4)material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',litWindow('floor(vColor.a*255.+.5)/255.','step(vColor.a,.998)'))};
     return townFinish(material,k===4?{key:'landmark-glass',glass:'1.',tilt:'fract(vColor.a*7.3)'}:
       {key:'landmark'+k,depth:['.012','.045','.016','.014','0.','.018'][k],grime:k&&k!==5?'0.':'.22'});
   });
