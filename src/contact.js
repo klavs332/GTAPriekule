@@ -68,6 +68,7 @@ const corners=b=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,s])=>[b.x+a*b.long*b.f-s*
 const within=(b,[x,z])=>{const u=x-b.x,v=z-b.z;return Math.abs(u*b.f+v*b.g)<b.long+.04&&Math.abs(v*b.f-u*b.g)<b.half+.04};
 /** Where two cars overlap: {nx,nz} from a to b, `over` metres deep, {x,z} the middle of the contact. Null when apart. */
 export function overlap(a,b){
+ if(Math.abs((a.air?.y||0)-(b.air?.y||0))>1.3)return null; // one flies over the other
  const dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>49)return null;
  const A=box(a),B=box(b),u=B.x-A.x,v=B.z-A.z;let best=null;
  for(const [x,z] of [[A.f,A.g],[-A.g,A.f],[B.f,B.g],[-B.g,B.f]]){

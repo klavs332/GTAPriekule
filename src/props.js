@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
+import {mound} from './jump.js';
 import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
@@ -330,7 +331,7 @@ export function props(scene,town) {
     occupied.push([x,z]);return true;
   }
   function post(x,z,h){
-    const y=H(x,z);
+    const y=H(x,z)+mound(x,z);
     box(x,y+h/2-.025,z,.065,h+.05,.065,gray);
     box(x,y+.084,z,.127,.22,.127,dark);
     return y;
@@ -648,7 +649,7 @@ export function props(scene,town) {
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);
     const X=cx+dx*4.86,Z=cz+dz*4.86;
     const a=X-dz*.555,b=Z+dx*.555,u=X+dz*.555,v=Z-dx*.555;
-    const y=H(X,Z);
+    const y=H(X,Z)+mound(X,Z);
     obstacle({kind:'sign',x:a,z:b,x2:u,z2:v,radius:.064,height:1.203},vec(X,y,Z),()=>{
       post(a,b,.86);post(u,v,.86);
       sign(X,y+.92,Z,1.82,.565,yaw,'chevrons');

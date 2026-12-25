@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
+import {aloft,mound} from './jump.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
@@ -133,7 +134,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
   dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
-  settleShadow=terrainShadow(body,asphaltHeight);
+  settleShadow=terrainShadow(body,(x,z)=>asphaltHeight(x,z)+mound(x,z));
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
@@ -170,6 +171,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    body.visible=true;
   }
  }
+ let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
  const watch=medium?slowWatch():()=>{};
@@ -274,29 +276,32 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const {y,pitch,bank}=stance(x,z,dir,frontAxle,rearAxle);
+  const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
+  if(car.thud>1)sagRate-=Math.min(1.5,car.thud*.22);
+  for(let left=Math.min(dt,.1);left>1e-6;left-=.01){const s=Math.min(left,.01);sagRate-=s*(170*sag+11*sagRate);sag=clamp(sag+s*sagRate,-.085,.05)}
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
   // A tremble, not a hop: the springs swallow most of the gravel.
   const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
-  body.position.set(x,y+.027+bump,z);
+  body.position.set(x,y+up+.027+bump,z);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade)shade.visible=!fall||fall.upright;
+  if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
     auto.lean(fall.lean,0,0);
   }else if(car.body){
     // The springs move only the body. The wheels stay on the road.
     body.rotation.set(pitch,-dir,bank,'YXZ');
-    auto.lean(car.body.roll,car.body.pitch,bump*.5);
+    auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(!fall||fall.upright)settleShadow();
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
-  if(!fall)marks.add(car,auto,type);
+  if(air)marks.reset();
+  else if(!fall)marks.add(car,auto,type);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
-  powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -364,10 +369,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const near=clamp(1-distance/goal,0,1);
     const rise=(high?12.6:3.47+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
-    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+up*.55+rise-hill*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    gaze.set(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    gaze.set(x+dx*far,y+up*.85+.06+hill*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
     const view=services.boxes.view(car);
     room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
     if(view)stand.copy(view.from);

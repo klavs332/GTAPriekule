@@ -31,6 +31,7 @@ import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
+import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -347,10 +348,11 @@ function wallAt(x,z,dir,kind){
  return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth}});
 }
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
- *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js. */
+ *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
+ *  roundabout, which it may drive over, see jump.js. */
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
  if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
- if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
+ if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(camera&&inRow(x,z))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
@@ -471,16 +473,30 @@ export function surface(c=car){
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
 export function drive(dt,input,type,snow=winter,c=car){
+ if(!aloft(c)?.flying){const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit}
+ // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
+ const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
+ if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
+ c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
+ c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;if(c.phys)c.phys.v=c.speed;
+ const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt);return hit;
+}
+/** Slope of the ground under the car, along it. */
+function incline(c){
+ const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
+ return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
+}
+function roll(dt,input,type,snow,c){
  const spec=c.spec||specs[c.kind];c.locked=input.hand;
  if(spec){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
+  const slope=type===ICE?0:incline(c);
   return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
  }
  c.engine=c.body=null;
  if(snow){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
+  const slope=type===ICE?0:incline(c);
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
@@ -490,7 +506,7 @@ export function drive(dt,input,type,snow=winter,c=car){
  const grip=[1,.78,.665][type];
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+ const slope=incline(c);
  // Keys are true or false, the triggers of a gamepad anything up to 1.
  let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
  if(c.braking)force=0;

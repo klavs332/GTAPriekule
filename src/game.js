@@ -672,6 +672,14 @@ async function run(){
      const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
    }
+   if(car.thud>1.5){sound.bump(Math.min(1,car.thud/9));if(!calm)pad.rumble(Math.min(1,car.thud/9))}
+   if(car.leap){
+     const {metres:far,time}=car.leap;car.leap=null;
+     if(far>=5){
+       const best=Number(read('leciens'))||0,record=far>best;if(record)save('leciens',far.toFixed(1));
+       notify((record?'Jauns lēciena rekords! ':'Lēciens ')+far.toFixed(1).replace('.',',')+' m · '+time.toFixed(1).replace('.',',')+' s',2600);
+     }
+   }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=net.others().concat(rivals);
@@ -688,7 +696,7 @@ async function run(){
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
-   }finally{putBack()}
+   }finally{putBack();car.thud=0}
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
