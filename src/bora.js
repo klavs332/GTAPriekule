@@ -81,6 +81,21 @@ function tyre(low){
  return [wall.geometry(),tread.geometry()];
 }
 
+/** What is left of the body's mirror feet is torn along the glass. It goes to the parts that only show from outside. */
+function mirrorFoot(chassis,cabin){
+ for(const mesh of chassis.children.filter(o=>o.name==='body black'||o.name==='body paint')){
+  const {attributes,index}=mesh.geometry,p=attributes.position,keep=[],away=[];
+  for(let i=0;i<index.count;i+=3){
+   const t=[0,1,2].map(k=>index.getX(i+k));
+   (t.some(v=>p.getY(v)>.905)&&t.every(v=>Math.abs(p.getX(v))>.66&&p.getY(v)>.84&&p.getZ(v)>-.85&&p.getZ(v)< -.50)?away:keep).push(...t);
+  }
+  if(!away.length)continue;
+  const g=new T.BufferGeometry(),part=new T.Mesh(g,mesh.material);
+  for(const [name,a] of Object.entries(attributes))g.setAttribute(name,a);
+  g.setIndex(away);mesh.geometry.setIndex(keep);
+  part.name=mesh.name;part.receiveShadow=true;part.userData={...mesh.userData};cabin.add(part);
+ }
+}
 /** Everything cars.js needs to finish the car. `tucked` hides the part of a steered tyre that would cut the wing. */
 export function buildBora({remote,phone,low,color,number,tucked}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
@@ -123,6 +138,7 @@ export function buildBora({remote,phone,low,color,number,tucked}){
  parts.finish();
  let dash=null;
  if(!remote){
+  mirrorFoot(chassis,cabin);
   dash=vwDash(chassis,spec,{kind:'bora',paint:mats.paint});
  }
  contactShadow(group,[-2.15,2.23],.87,model);
