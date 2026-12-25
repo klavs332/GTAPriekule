@@ -11,11 +11,11 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // The straight pipe is bought for its sound alone. The red coupe takes it too, and nothing else.
  izputejs:{gain:0,price:500,every:true},
  // The factory supercharger of the V8, as on the AMG. Boost, lag and weight are in specs.js.
- kompresors:{gain:.38,price:4500,only:'cls500'},
+ kompresors:{gain:.38,price:4500,only:['cls500']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
- pilnpiedzina:{gain:0,price:2500,only:'golf'}};
+ pilnpiedzina:{gain:0,price:2500,only:['golf','bora']}};
 /** Does this part go on this car? The workshops show nothing else. */
-export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only===kind)&&!(parts[part].diesel&&kind==='cls500');
+export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&kind==='cls500');
 export const remap={price:450,low:4,high:15};
 /** Stage 2 at Gatis': the figure is pure luck, and it takes the place of the Stage 1 remap. */
 export const stage2={price:1200,low:30,high:45};

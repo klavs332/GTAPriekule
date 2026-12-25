@@ -2051,6 +2051,8 @@ test('the paving drawn by the owner has the grip of asphalt and nothing growing 
   assert.equal(surface({x:200,z:-520}).type,2); // the lawn across the road stays a lawn
   assert.ok(paved.length>10);
   assert.ok(!town.trees.some(([x,z])=>pavedAt(x,z,.5)));
+  for(const {kind,x,z,x2,z2} of obstacles)for(const t of [0,.5,1])
+    assert.ok(!pavedAt(x+(x2-x)*t,z+(z2-z)*t),kind+' on the paving at '+x.toFixed(1)+', '+z.toFixed(1));
 });
 
 test('The rev counter on the screen has the scale of each car',async()=>{

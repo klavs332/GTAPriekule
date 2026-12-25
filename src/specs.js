@@ -111,7 +111,7 @@ const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}}
 // Bora 1.9 TDI: the Golf's running gear under a saloon, about 130 PS from the factory. Lowered
 // some 5 cm on shorter, stiffer springs, so it leans and dives less; the boot puts more weight behind.
 const bora={
- ...golf,id:'bora',haldex:undefined,engine:{...golf.engine,torque:golf.engine.torque.map(([n,v])=>[n,v*.87])},
+ ...golf,id:'bora',engine:{...golf.engine,torque:golf.engine.torque.map(([n,v])=>[n,v*.87])},
  mass:{...golf.mass,kg:1330,length:2.558,a:1.06,b:1.498,height:.50,track:1.504,yaw:2050},
  wheel:{radius:.305,inertia:.95},
  suspension:{roll:.0066,pitch:.0040,hz:1.95,damp:.42,delay:.07,frontRoll:.52},

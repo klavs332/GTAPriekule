@@ -120,7 +120,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 });
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
- assert.equal(offers('cls500'),'izputejs,kompresors,lielsprauslas');assert.equal(offers('golf'),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
+ assert.equal(offers('cls500'),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e46t'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
@@ -139,17 +139,18 @@ test('The supercharger is for the Mercedes only: power at once from low revs, a 
  const run=dyno(spec);while(run.phase!=='done')run.step(.01);assert.ok(Math.abs(run.ps/p.ps-1)<.02,'the rolling road shows it');
  assert.ok(peak(tuned(plain,{...stock(),kompresors:true,ecu:15})).ps>p.ps*1.1,'and Gatis adds his share');
 });
-test('4Motion is for the Golf only, costs once, adds grip but no power, and survives a restart',t=>{
+for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{
+ const factory=specs[own];
  let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
- assert.equal(c.buy('golf','pilnpiedzina'),'money');c.state.money=price;
+ assert.equal(c.buy(own,'pilnpiedzina'),'money');c.state.money=price;
  for(const id of ['bmw','t5','xc60','cls500'])assert.equal(c.buy(id,'pilnpiedzina'),'none');
- assert.equal(c.buy('golf','pilnpiedzina'),'ok');assert.equal(c.buy('golf','pilnpiedzina'),'have');assert.equal(c.state.money,0);
- const four=c.spec('golf');assert.ok(four.coupling&&four.mass.kg===golf.mass.kg+110&&Math.abs(peak(four).ps-peak(golf).ps)<1e-9);
- assert.ok(career({saved:text}).car('golf').pilnpiedzina&&!career({saved:'{"cars":{"golf":{"turbo":true},"bmw":{"pilnpiedzina":true}}}'}).car('golf').pilnpiedzina);
- assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(golf,stock()).coupling);
+ assert.equal(c.buy(own,'pilnpiedzina'),'ok');assert.equal(c.buy(own,'pilnpiedzina'),'have');assert.equal(c.state.money,0);
+ const four=c.spec(own);assert.ok(four.coupling&&four.mass.kg===factory.mass.kg+110&&Math.abs(peak(four).ps-peak(factory).ps)<1e-9);
+ assert.ok(career({saved:text}).car(own).pilnpiedzina&&!career({saved:'{"cars":{"'+own+'":{"turbo":true},"bmw":{"pilnpiedzina":true}}}'}).car(own).pilnpiedzina);
+ assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(factory,stock()).coupling);
  // Seconds from standstill to this speed, and how much the front wheels spin on the way.
  const go=(spec,kmh,type,snow)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,spin=0;while(c.speed*3.6<kmh&&n<6000){move(c,.01,keys,type,0,spec,snow);spin=Math.max(spin,c.spin);n++}return [n/100,spin,c]};
- const all={turbo:true,sprauslas:true,ecu:15},front=tuned(golf,all),both=tuned(golf,{...all,pilnpiedzina:true});
+ const all={turbo:true,sprauslas:true,ecu:15},front=tuned(factory,all),both=tuned(factory,{...all,pilnpiedzina:true});
  for(const [name,type,snow,share] of [['dry',0,false,.97],['gravel',1,false,.9],['snow',0,true,.8]]){
   const [a,sa]=go(front,50,type,snow),[b,sb]=go(both,50,type,snow);t.diagnostic(name+' 0-50: '+a+' s, 4Motion '+b+' s, spin '+sa.toFixed(1)+' and '+sb.toFixed(1)+' m/s');
   assert.ok(b<a*share,name+' '+a+' '+b);
@@ -160,7 +161,7 @@ test('4Motion is for the Golf only, costs once, adds grip but no power, and surv
   assert.ok(most<.21,'slides '+(most*57.3).toFixed(0)+' degrees');
  }
  // On snow the throttle does bring the tail out, but it neither spins round nor stays out once the steering is let go.
- for(const spec of [tuned(golf,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
+ for(const spec of [tuned(factory,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
   const c=go(spec,kmh,0,true)[2],deg=()=>Math.abs(c.slip)*57.3;let most=0;
   for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},0,0,spec,true);most=Math.max(most,deg())}
   assert.ok(most>20&&most<32,kmh+' km/h on snow slides '+most.toFixed(0)+' degrees');

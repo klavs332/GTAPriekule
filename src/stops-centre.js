@@ -90,8 +90,9 @@ export function centreStops({site,stop}){
   seat(site(-195.01,-770.56,-1.59),0x837f74);
   kiosk(site(-199.21,-761.61,1.56));
 
-  stop(15753,-133.24,-701.37,-1.944,{short:true});
-  stop(15754,-148.58,-716.62,1.27,{timetable:true});
+  // Both posts stand behind the owner's paving.
+  stop(15753,-134.5,-696.95,-1.944,{short:true});
+  stop(15754,-148.95,-717.45,1.27,{timetable:true});
   seat(site(-147.61,-718.45,-1.906),0x395642);
 
   stop(1170,469.17,-442.38,-2.889,{timetable:true});
