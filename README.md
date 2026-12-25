@@ -35,7 +35,7 @@ Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās
 
 ### Vadība
 
-Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Vadība un iestatījumi** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
