@@ -51,7 +51,7 @@ export function materials(color,street,lights,{id='bora',cover:lens=cover,bulbs=
   reflector:std(0xa8adb2,120,0x8a8a8a),amber:std(0xc06a16,90,0x555555),floor:plain(0x070809),dark:std(0x0b0c0d,6,0x080808)
  };
  m.paint.defines.GOLF_METALLIC=1;m.paint.userData.body='paint';
- finish(m.paint,'paint',street);finish(m.mirror,'mirror',street);finish(m.chrome,'alloy',street);finish(m.black,'hardware');
+ finish(m.paint,'paint',street);finish(m.mirror,'mirror',street);finish(m.chrome,'alloy',street);finish(m.black,'plastic');
  finish(m.trim,'matte');finish(m.seat,'matte');finish(m.rim,'alloy');finish(m.disc,'rotor');finish(m.steel,'hardware');finish(m.amber,'blinker');
  lit(finish(m.reflector,'alloy'),'reflector',lights,`
   float beam=smoothstep(.12,.98,boraLights.y)*step(carPoint.z,0.);

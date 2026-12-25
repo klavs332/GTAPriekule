@@ -46,6 +46,7 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {streetMirror} from './street-mirror.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -152,6 +153,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let inspecting=false,showing=false,zoom=1;
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
+ // With ultra graphics street-mirror.js does it all the time.
+ const mirrored=ultra?streetMirror(renderer,scene):null;
  let neighbourhood;
  function reflectStreet(){
   const {street}=auto;
@@ -393,7 +396,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
-  if(inspecting)reflectStreet();
+  if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
  }
  let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
