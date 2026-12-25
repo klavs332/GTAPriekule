@@ -749,6 +749,36 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
     }
   }finally{delete globalThis.document}
 });
+test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
+  const full=fleet.find(([id])=>id==='golf')[1],peer=remote.find(([id])=>id==='golf')[1];
+  for(const car of [full,peer]){
+    const body=car.group.getObjectByName('body paint'),roof=car.group.getObjectByName('cabin paint');
+    assert.equal(body.material.color,car.paint);
+    assert.equal(roof.material,body.material);
+    assert.deepEqual(car.axles,[-1.2555,1.2555]);
+    for(const mesh of [body,roof]){
+      const {position,normal,cavity}=mesh.geometry.attributes;
+      assert.equal(position.count,cavity.count);
+      assert.ok(normal.normalized&&normal.array instanceof Int16Array);
+      assert.ok(cavity.normalized&&cavity.array.some(v=>v>100));
+      assert.ok(mesh.geometry.index.array.every(i=>i<position.count));
+    }
+    roof.geometry.computeBoundingBox();
+    assert.ok(Math.abs(roof.geometry.boundingBox.max.y-1.444)<.005);
+    let tail;
+    car.group.traverse(o=>{if(o.material?.name==='tail')tail=o});
+    const {position,tailUV}=tail.geometry.attributes;
+    assert.equal(position.count,tailUV.count);
+    assert.ok(tailUV.array.every(v=>v>=0&&v<=1));
+    car.update(0,0,0,false,true);
+    assert.ok(!roof.parent.visible&&body.parent.visible);
+    car.update(0,0,0,false,false);
+    assert.ok(roof.parent.visible);
+  }
+  assert.notEqual(full.paint,peer.paint);
+  assert.notEqual(full.paint.getHex(),dressed[1].paint.getHex());
+  assert.equal(dressed[1].paint.getHex(),0x101113);
+});
 test('Golf and PR-1905 headlights, brake lights and reversing lights switch independently',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
