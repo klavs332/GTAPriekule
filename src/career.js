@@ -453,6 +453,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   fine(level=1){
    const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;c.store();return cost;
   },
+  /** Pulled out of a pond: this much, but never more than there is. */
+  tow(price){const cost=Math.min(s.money,price);s.money-=cost;c.store();return cost},
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
   repair(kind){
    const cost=c.repairCost(kind);if(!cost)return 'have';if(s.money<cost)return 'money';

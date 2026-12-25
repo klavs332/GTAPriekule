@@ -419,6 +419,19 @@ export class Sound {
     src.stop(t + src.buffer.duration / rate);
   }
 
+  /** A car falls into a pond, and the air bubbles out of it as it goes down. */
+  splash(strength) {
+    const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
+    if (!t || this.paused) return;
+    this.rush(this.bus, t, 'lowpass', 900, .7, [[.02, .5 + .5 * hit], [.16, .4 + .3 * hit], [.7, 0]]);
+    this.rush(this.bus, t + .05, 'bandpass', 2400, .6, [[.08, .25 + .35 * hit], [.5, .16], [1.5, 0]]);
+    tone(ctx, this.bus, t, .3, .3 + .3 * hit, [105, 48]);
+    for (let i = 0; i < 26; i++) {
+      const hz = rand(170, 420);
+      tone(ctx, this.bus, t + .9 + i * .09 + rand(0, .06), rand(.05, .11), rand(.04, .11), [hz, hz * rand(1.4, 1.9)]);
+    }
+  }
+
   /** One drag on a cigarette, or a swallow of beer. */
   sip(kind) {
     const ctx = this.ctx;

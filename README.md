@@ -75,6 +75,10 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
 
+#### Dīķi
+
+Vasarā dīķī var iebraukt: auto dažas sekundes grimst, tad atkal stāv uz tuvākā ceļa, un no maka pazūd 100 € (vai cik tur ir). Sacīkstē tas atgriežas trasē, “Līgo” aplis sākas no jauna. Ziemā dīķi ir aizsaluši. Grimšanu nosaka `src/sink.js`, šļakatas `src/splash.js`. Pretiniekiem un policijai krasts paliek siena.
+
 #### Ziņot par vietu
 
 Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa labi. Spēle apstājas un parāda bildi. Apvelc ar peli vai pirkstu to, kas nav labi, vai pieskaries punktam. Tuvini ar ritenīti, diviem pirkstiem vai **+** (līdz 10×, bildi zīmē no jauna, tāpēc tā paliek asa), bīdi ar labo peles pogu vai diviem pirkstiem. Vienā ziņojumā der sešas atzīmes, katrai ir savs numurs, krāsa un piezīme. **Atsaukt** vai **Ctrl+Z** noņem pēdējo. Ar **Nosūtīt** ziņojums nonāk Draudzības lapā (`draudziba/`), kur saimnieks to ar pogu “Salabot” nodod Claude. Bildi un datus var arī saglabāt vai nokopēt. Kamēr nav nospiests **Nosūtīt**, spēle neko nesūta, un no datora faila atvērtai spēlei šīs pogas nav.

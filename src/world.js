@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {aloft,mound} from './jump.js';
+import {sinking} from './sink.js';
+import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
@@ -174,7 +176,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView();
+ const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
@@ -386,7 +388,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
-  const leaping=leap.step(real,car,!!fall||reducedMotion||inspecting||services.boxes.filming),inside=cockpit()&&!fall&&!leaping;
+  const leaping=leap.step(real,car,!!fall||reducedMotion||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=cockpit()&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(real);
@@ -407,11 +409,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
   // A tremble, not a hop: the springs swallow most of the gravel.
-  const under=wheelGround(car,true),spring=(SHAKE[under[0]]+SHAKE[under[1]]+SHAKE[under[2]]+SHAKE[under[3]])/4*Math.min(1,v/8);
+  const soil=wheelGround(car,true),spring=under?0:(SHAKE[soil[0]]+SHAKE[soil[1]]+SHAKE[soil[2]]+SHAKE[soil[3]])/4*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
   if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
@@ -421,16 +423,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
   damage.hit(dt,car.blows);
   if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
   auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
-  if(air)marks.reset();
+  if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
+  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -451,7 +454,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  envelope.update(dt,speed,inside);
+  splash(dt,car,tall);envelope.update(dt,speed,inside);
   let filmed=false;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}

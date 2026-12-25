@@ -1,4 +1,5 @@
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
+import {plunge,sink,sinking,TOW} from './sink.js';
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
@@ -108,7 +109,7 @@ function dial(kind){
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
- const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
+ const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
  const ref=s.type<2&&s.r?.ref;
  setText('street',label);$('road').hidden=!ref;setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
@@ -447,6 +448,13 @@ async function run(){
    if(mode.parked)return; // a car is rolling out of its garage
    if(mode.racing){if(paused)panel('');return mode.rescue()}
    go({x:car.x,z:car.z},car.dir,true);notify('Auto novietots uz ceļa');
+ }
+ /** The car is at the bottom of a pond: it is pulled out and stands on the road, and that has been paid for. */
+ function pulledOut(paid){
+   if(race)start(trial);
+   else if(mode.racing)mode.rescue();
+   if(onPond(car.x,car.z))go({x:car.x,z:car.z},car.dir,true); // also after the finish, where nobody is put back on the course
+   notify('Auto noslīka! Tas ir atpakaļ uz ceļa · '+(paid?'−'+paid+' €':'maks tukšs'),4200);
  }
  // Errands. The rules are in missions.js, this part only shows them.
  const metres=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
@@ -858,6 +866,7 @@ async function run(){
    document.addEventListener(type,e=>{if(!(e.target instanceof Element&&e.target.closest('input,#roomName,#spotText,a')))e.preventDefault()});
  // The phone keyboard can leave the page scrolled.
  document.addEventListener('focusout',()=>window.scrollTo(0,0));
+ car.wades=true;let towed=0; // the ponds are open for the player's car, see sink.js
  const braked={forward:false,back:false,left:false,right:false,hand:true};
  // `keys` holds what is pressed: keys of the keyboard by their code, buttons on the screen by the action.
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
@@ -873,11 +882,18 @@ async function run(){
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left'),right:down('right'),hand:down('hand')});
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
-   let s=surface(),hit=0;
+   let s=surface(),hit=0;let gone=false;
    let material;
    const dt=simulation.tick(now,t=>{
      smooth.before([car],passing.cars,mode.others());
-     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
+     let struck=0;
+     if(mode.parked||story.rolling||gone);
+     else if(sinking(car))gone=sink(car,t);
+     else struck=drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
+     if(!mode.parked&&!story.rolling&&plunge(car)){
+       const hard=Math.min(1,.35+car.sink.speed/22);
+       towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
+     }
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
@@ -886,6 +902,7 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    },world.rate);
+   if(gone&&!paused){pulledOut(towed);s=surface()}
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
    // The rim shakes by the rougher ground of the two front wheels, the gamepad by that of all four.
    const [fl,fr,rl,rr]=wheelGround(car,true);
@@ -906,11 +923,11 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=net.others().concat(rivals);
-   if(others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held)idleSince=0;
+   if(others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||sinking(car))idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling);
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
    // The accident moves the car while it is drawn, so there the car must not be put back.
