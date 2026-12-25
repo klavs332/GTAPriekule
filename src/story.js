@@ -13,7 +13,7 @@ export const SLIP=34;
 export const talk={
  // Only when the film of the beginning cannot play, see film/scene02.js.
  start:[
-  ['Gatis','Un tavā vietā es labāk pieskatītu savu mašīnu.']],
+  ['Gatis','Un tavā vietā es pieskatītu savu mašīnu.']],
  // Tomass is on the phone.
  ditch:[
   ['Gatis','Dzīvs.'],

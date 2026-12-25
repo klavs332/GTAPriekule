@@ -1,5 +1,5 @@
 // The sound of scene 02, by the Getz window: what is said, what is heard and how the mouth moves.
-// Speech and effects are from ElevenLabs (eleven_v4, Gatis is Callum; text_to_sound_v2), phone click made by hand.
+// Gatis speaks himself, the effects are from ElevenLabs (text_to_sound_v2), the phone click is made by hand.
 // Speech is started from `speech` only, everything else from `cues`. The crowd cues are also multiplied by crowd(t).
 // The idle and the throttle of the Getz belong to audio.js; the blip has room from 15.4 to 15.9.
 import {mouths} from './voice.js';
@@ -52,18 +52,17 @@ export const cues=[
 
 /** `t` starts the clip, a breath before the first sound; `end` is where the voice has died away. */
 export const speech=[
- {t:8.2,end:9.37,who:'gatis',text:'Aizņemos.',clip:'aiznemos'},
- {t:12.3,end:15.35,who:'gatis',text:'Ja tu vinnē, visa kaste tava. Sarunāts?',clip:'sarunats'},
- {t:16.4,end:18.05,who:'gatis',text:'Alu tu nedabūsi.',clip:'alu'},
- {t:18.65,end:21.91,who:'gatis',text:'Un tavā vietā es labāk pieskatītu savu mašīnu.',clip:'masinu'}];
+ {t:8.2,end:9.55,who:'gatis',text:'Aizņemos.',clip:'aiznemos'},
+ {t:12.2,end:15.38,who:'gatis',text:'Ja tu vinnē, visa kaste tava. Sarunāts?',clip:'sarunats'},
+ {t:16.4,end:18.03,who:'gatis',text:'Alu tu nedabūsi.',clip:'alu'},
+ {t:18.65,end:21.8,who:'gatis',text:'Un tavā vietā es pieskatītu savu mašīnu.',clip:'masinu'}];
 
-// Sounds with the second they begin at in the clip, from the forced alignment and then set by the spectrum
-// of the recording. `_` is silence. How far the jaw goes differs: he shouts one line and hardly opens for the threat.
+// Sounds with the second they begin at in the clip, from the forced alignment. `_` is silence. How far the jaw goes differs: he shouts one line and hardly opens for the threat.
 const spoken={
- aiznemos:[.7,'a.2 i.32 z.45 ņ.55 e.61 m.71 u.79 o.86 s.93 _1.14'],
- sarunats:[1,'j.05 a.11 t.2 u.26 v.35 i.4 n.46 ē.58 _.74 v.94 i1.06 s1.16 a1.28 k1.36 a1.44 s1.56 t1.64 e1.69 t1.74 a1.82 v1.95 a2.01 _2.13 s2.31 a2.44 r2.5 u2.54 n2.61 ā2.65 t2.77 s2.82 _2.98'],
- alu:[.6,'a.06 l.19 u.26 t.39 u.47 n.62 e.67 d.77 a.81 b.88 ū.95 s1.12 i1.27 _1.45'],
- masinu:[.6,'u.05 n.13 t.21 a.27 v.37 ā.41 v.55 i.58 e.64 t.71 ā.78 _1.06 e1.21 s1.29 l1.38 a1.42 b1.48 ā1.53 k1.63 p1.68 i1.76 e1.8 s1.85 k1.92 a1.97 t2.02 ī2.07 t2.18 u2.22 s2.29 a2.42 v2.53 u2.59 m2.66 a2.73 š2.8 ī2.92 n3.08 u3.14 _3.25']};
+ aiznemos:[.7,'a.08 i.26 z.40 ņ.50 e.56 m.68 o.78 s1.00 _1.24'],
+ sarunats:[1,'j.08 a.12 t.26 u.30 v.40 i.46 n.52 ē.68 _.83 v1.07 i1.11 s1.33 a1.41 k1.57 a1.59 s1.77 t1.79 e1.85 t1.97 a2.01 v2.11 a2.17 _2.24 s2.61 a2.69 r2.75 u2.79 n2.87 ā2.95 t3.01 s3.11 _3.20'],
+ alu:[.6,'a.07 l.25 u.33 _.45 t.73 u.77 n.87 e.91 d1.01 a1.05 b1.13 ū1.17 s1.31 i1.41 _1.53'],
+ masinu:[.6,'u.07 n.11 t.23 a.25 v.35 ā.39 v.55 i.59 e.63 t.73 ā.77 _.89 e.99 s1.05 p1.17 i1.21 e1.23 s1.31 k1.37 a1.41 t1.49 ī1.59 t1.63 u1.71 _1.81 s2.15 a2.19 v2.27 u2.31 m2.43 a2.47 š2.63 ī2.73 n2.81 u2.87 _2.97']};
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 export const mouth=mouths(speech,spoken);
 
