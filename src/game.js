@@ -4,7 +4,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
-import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
+import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
 import {garage,bmwPaints} from './cars.js';
@@ -131,7 +131,7 @@ async function run(){
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
- const simulation=simulationClock(),smooth=betweenSteps();
+ const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0];
@@ -663,13 +663,13 @@ async function run(){
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);errandStep(t);advanceImpacts(t);
-     const hits=takeHits();
+     const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    });
    if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
    if(hit>1.4||material){
-     const hard=Math.max(hit/18,material?.38:0);
+     const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;

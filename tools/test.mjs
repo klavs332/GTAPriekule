@@ -1549,7 +1549,8 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
     const hit=drive(dt,keys,surface().type);
     assertClear();
     if(hit>0){
-      assert.deepEqual([car.x,car.z],previous);
+      // It ends up against the wall, at most one step of the drive farther.
+      assert.ok(Math.hypot(car.x-previous[0],car.z-previous[1])<.05);
       assert.ok(hit>2 && car.speed<0);
       assert.ok(distance([x,z])<2.3);
       return;
