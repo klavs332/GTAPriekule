@@ -411,6 +411,14 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #howSteps{margin:0;padding-left:22px;font-size:15px;line-height:1.5;color:#d4dde2}#howSteps li{padding:3px 0}
 #events button:disabled,#blacklist button:disabled{opacity:.5;cursor:default;background:#ffffff08}
 #events button:disabled svg,#blacklist button:disabled svg{color:inherit}
+#capGot{position:absolute;top:calc(var(--pad) + 78px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 18px 7px 9px;border-radius:12px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#capGot canvas{width:50px;height:50px}#capGot strong{font-size:30px;line-height:1}#capGot b{font-size:18px;color:var(--gold)}
+:is(#drift,#police):not([hidden])~#capGot{top:calc(var(--pad) + 200px)}
+#caps{width:min(92vw,540px)}.capsTop{display:flex;align-items:center;gap:22px}.capsTop canvas{width:148px;height:148px;flex:none;filter:drop-shadow(0 6px 14px #0007)}
+.capsTop p{margin:0 0 12px;font-size:18px;line-height:1.45}.capsNow{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}.capsNow strong{font-size:32px;line-height:1}.capsNow b{font-size:19px;color:var(--gold)}
+#capsHow{list-style:none;margin:20px 0 0;padding:0;font-size:15px;line-height:1.4;color:#d4dde2}#capsHow li{padding:9px 0;border-top:1px solid #ffffff14}#capsHow b{color:#fff}
+@media(max-height:590px){#caps .head{margin-bottom:4px}#caps .capsTop canvas{width:84px;height:84px}#caps .capsTop p{font-size:15px;margin-bottom:6px}#capsHow{margin-top:8px;font-size:13px}#capsHow li{padding:4px 0}#caps .actions{margin-top:8px}}
+@media(max-width:480px){.capsTop{gap:14px}.capsTop canvas{width:96px;height:96px}.capsTop p{font-size:16px}}
 blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--gold);font-size:18px;line-height:1.45}
 #intro dl,#shop dl,#results dl{display:grid;grid-template-columns:1fr auto;margin:14px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
 #intro dt,#intro dd,#shop dt,#shop dd,#results dt,#results dd{margin:0;padding:6px 0;border-top:1px solid #ffffff14}
@@ -660,7 +668,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #spotText{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#ffffff0b;font:13px/1.5 "Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 #spot small{color:#c3d3db}
 @media(max-width:850px),(max-height:590px){#spotButton{top:calc(var(--pad) + 48px)}#dyno:not([hidden])~#spotButton{right:calc(var(--pad) + min(56vw,460px) + 8px)}#spot h1{font-size:23px}}
-@media(max-width:660px){.spotTools{flex-wrap:wrap}#spotMarks{order:9;width:100%}#spotOut{margin-left:auto}#spotPicture{max-height:44dvh}.spotTools button{white-space:nowrap}#dyno,#drift{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
+@media(max-width:660px){.spotTools{flex-wrap:wrap}#spotMarks{order:9;width:100%}#spotOut{margin-left:auto}#spotPicture{max-height:44dvh}.spotTools button{white-space:nowrap}#dyno,#drift,#capGot{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
 @media(max-height:590px) and (min-width:560px){
  #spot:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,34%);gap:0 16px;width:96vw}
  #spot .head{grid-column:1/-1}#spotTitle{margin-top:0}#spotPicture{max-height:62vh;max-height:calc(93dvh - 176px)}#spot .actions button{min-height:42px}
@@ -727,7 +735,7 @@ body{--beside:320px}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
  body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}
- body[data-tour=drive] :is(#drift,#police){top:290px}
+ body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
  body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
  /* Her card lies under the panel here. */
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #tour{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}

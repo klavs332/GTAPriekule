@@ -45,6 +45,8 @@ import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode} from './story-mode.js';
 import {ACTS} from './story.js';
+import {REWARD,touched} from './caps.js';
+import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
@@ -539,6 +541,25 @@ async function run(){
    $('stopMission').hidden=errand.i<0;
  }
  function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
+ // The caps, see caps.js. They are there only while he drives freely, and nothing on the screen or the map tells of them before he takes one.
+ const roaming=()=>!race&&errand.i<0&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.choosing&&!mode.parked&&!story.active;
+ let capTimer=0;
+ function capTaken(i){
+   const got=mode.life.collect(i);if(!got)return;
+   const count=got.n+' / '+got.of,card=got.first||got.all;
+   world.caps.take(i);if(!calm)pad.rumble(.25);
+   if(!card){
+     sound.cash();capPicture($('capIcon'));$('capCount').textContent=count;$('capPay').textContent='+'+got.money+' €';
+     $('capGot').hidden=false;clearTimeout(capTimer);capTimer=setTimeout(()=>{$('capGot').hidden=true},3000);
+     return;
+   }
+   sound.win();endSlide(false);capPicture($('capsPicture'));
+   $('capsTitle').textContent=got.all?'Visi korķi savākti!':'Pirmais korķis!';
+   $('capsSay').textContent=got.all?'Tu atradi visus '+got.of+' Mežpils korķus. Priekuli tu tagad zini labāk nekā Gatis!':'Priekulē ir izmētāti '+got.of+' sarkani Mežpils korķi. Brauc tiem cauri un savāc!';
+   $('capsHow').hidden=got.all;$('capsEach').textContent=REWARD+' €';$('capsPrize').textContent='+'+got.money+' €';$('capsCount').textContent=count;
+   $('capsGo').textContent=got.all?'Braukt tālāk':'Savākšu visus!';
+   panel('caps');
+ }
  // Friends who start at the same place line up along the road instead of standing in one spot.
  let slot=0;
  const taken=([x,z])=>net.others().some(o=>Math.hypot(o.x-x,o.z-z)<5);
@@ -891,7 +912,7 @@ async function run(){
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left'),right:down('right'),hand:down('hand')});
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
-   let s=surface(),hit=0;let gone=false;
+   let s=surface(),hit=0;let gone=false,tin=-1;
    let material;
    const dt=simulation.tick(now,t=>{
      smooth.before([car],passing.cars,mode.others());
@@ -906,6 +927,7 @@ async function run(){
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
+     if(tin<0&&roaming()&&!gone&&!sinking(car))tin=touched(car,mode.life.state.korki);
      s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
      const all=freshHits(takeHits(),now),hits=all.filter(h=>h.kind!=='tower'&&h.kind!=='rubble');
      for(const h of all)if(h.kind==='tower'){sound.collapse();if(!calm)pad.rumble(1);notify('Pils tornītis sabruka! '+(touch?'Pauzē':'Ar '+binds.label('rebuild'))+' to var uzcelt atpakaļ',4200)}
@@ -934,8 +956,10 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=net.others().concat(rivals);
-   if(others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||sinking(car))idleSince=0;
+   world.caps.show(roaming()?mode.life.state.korki:null);
+   if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||sinking(car))idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
+   if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
