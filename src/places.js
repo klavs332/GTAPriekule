@@ -12,7 +12,6 @@ export const apron=[[-9.6,23],[-5,18],[0,16],[18.8,16],[18.8,-28.6],[1,-28.6],
  [-7.3,-21.5],[-7.3,9],[-7.6,10.4],[-8.3,11],[-9.6,11.4]];
 export const shops=[
  {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
- {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:38,z:18.4,r:6.5,dir:0,icon:'sprausla'},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
  kings,
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.

@@ -137,7 +137,7 @@ export const shops={
  konuss:{sold:['Konuss vietā. Vecā filtra kaste derēs putnu būrim.','Uzskrūvēts. Tikai neaizbrauc garām vistām ar vaļēju gāzi, iesūks.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
  blokets:{sold:['Kastīte ielikta. Haldex tagad domā, ka vienmēr ir ziema.','Tagad aizmugure velk visu laiku, nevis tad, kad viņai ienāk prātā.']},
- // Weight and suspension, at any of the three tuners.
+ // Weight and suspension, at the turbo workshop.
  salons:{sold:['Aizmugures sēdekļi ārā. Sievasmāte tagad brauks ar autobusu.','Paklāji un vate ārā. Tagad dzirdēsi katru Priekules bedri.']},
  kausi:{sold:['Kausi ieskrūvēti. Izkāpt būs grūtāk nekā iekāpt.']},
  stikli:{sold:['Plastmasa vietā. Ar sniega lāpstiņu gan neskrāpē.']},
