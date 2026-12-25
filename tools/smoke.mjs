@@ -36,7 +36,7 @@ function test(){
   }
   try{
    const mode=opened.slice(1);
-   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
@@ -158,7 +158,7 @@ function test(){
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');press('Escape');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
-     press('KeyO');const list=[...el('shopList').children];check(list.length===9&&!list[8].disabled&&list[8].textContent.includes('Garāžas')&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
+     press('KeyO');const list=[...el('shopList').children];check(list.length===10&&!list[9].disabled&&list[9].textContent.includes('Ašās riepas')&&!list[8].disabled&&list[8].textContent.includes('Garāžas')&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
      finish('PASSED');return;
    }
    if(mode==='izputejs'){
@@ -196,6 +196,19 @@ function test(){
      offer('Salabot virsbūvi').click();run(2);check(saved().money===4820&&saved().cars.t5.rusa<.1&&el('shop').hidden,'rust repaired '+saved().money);
      press('KeyE');check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');
      offer('Pārkrāsot').click();run(2);check(saved().money===4520&&saved().cars.t5.krasa==='laims'&&!saved().cars.golf.krasa&&el('shop').hidden,'painted');
+     let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
+     finish('PASSED');return;
+   }
+   if(mode==='riepas'){
+     // The T5 in the yard of the tyre workshop: two summer sets, back to the factory one, and the studs.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
+     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Ašās riepas')&&el('shopFacts').textContent.includes('rūpnīcas riepas'),'the tyre workshop opens');
+     check(!offer('Rūpnīcas riepas')&&!offer('Sporta riepas').disabled,'nothing to swap yet');
+     offer('Sporta riepas').click();check(saved().money===4400&&saved().cars.t5.riepas==='sporta'&&offer('Sporta riepas').disabled&&el('shopFacts').textContent.includes('+8 %'),'sports tyres '+saved().money);
+     offer('Trases riepas').click();check(saved().money===2600&&saved().cars.t5.riepas==='trases'&&el('shopFacts').textContent.includes('+16 %'),'semi-slicks '+saved().money);
+     offer('Rūpnīcas riepas').click();check(saved().money===2600&&saved().cars.t5.riepas===null&&saved().cars.t5.trases,'the factory set again');
+     offer('Sporta riepas').click();offer('Radžotās ziemas riepas').click();check(saved().money===1700&&saved().cars.t5.riepas==='sporta'&&saved().cars.t5.radzes,'swapped for free, studs bought '+saved().money);
+     press('KeyE');run(1);press('KeyO');check(el('careerCar').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }
@@ -480,6 +493,9 @@ const turboPage=(page,car,save)=>page.replace("localStorage.setItem('priekule.ca
 const painter=/id:"krasotava"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!painter)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-krasotava.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${painter.slice(1).map(Number).join()}]'`));
+const fitter=/id:"riepas"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
+if(!fitter)throw Error('Workshop data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-riepas.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${fitter.slice(1).map(Number).join()}]'`));
 // The T5 with its nose in the first garage by the turbo workshop, 9 m to the left and 7.9 m ahead of the middle.
 const row=/id:"garazas"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!row)throw Error('Workshop data changed: update tools/smoke.mjs');

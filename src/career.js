@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf} from './paints.js';
 import {plans} from './lots.js';
@@ -137,8 +137,12 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
+  const t=s.cars[id];
+  // Only a summer set that is his can be on the car.
+  for(const set in tyres)t[set]=o[set]===true;
+  t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
   // A Stage 2 counts only with its parts, and there is never a Stage 1 beside it.
-  const t=s.cars[id];if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
+  if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
  }
  // The red coupe has no tank and no wear, only its exhaust and its body.
  s.classic={izputejs:old.classic?.izputejs===true,klusais:old.classic?.klusais===true};
@@ -278,6 +282,16 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   swapPipe(kind){
    const t=c.fitted(kind);if(!t?.izputejs)return false;
    t.klusais=!t.klusais;c.store();return !t.klusais;
+  },
+  /** A set of tyres for this car, fitted at once: 'ok', 'have', 'money', or 'none' for a car without a tune. */
+  buyTyres(kind,set){
+   const t=s.cars[kind],{price,dry}=tyres[set];if(!t)return 'none';if(t[set])return 'have';if(s.money<price)return 'money';
+   s.money-=price;t[set]=true;if(dry)t.riepas=set;c.store();return 'ok';
+  },
+  /** Fits a summer set from the shelf, null for the factory one, free of charge. Has anything changed? */
+  wearTyres(kind,set=null){
+   const t=s.cars[kind];if(!t||t.riepas===set||set&&!(tyres[set]?.dry&&t[set]))return false;
+   t.riepas=set;c.store();return true;
   },
   /**
    * Gatis decides. Sometimes he has no time and takes no money; that never happens twice
