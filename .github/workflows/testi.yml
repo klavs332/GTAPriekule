@@ -1,9 +1,12 @@
 # Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
 # Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
+# Katru kodu testē vienu reizi: main pēc savienošanas testē tikai tad, ja tur iznāca kas cits nekā pārbaudīts pie PR.
 name: Testi
 on:
   push:
     branches: [main]
+    # Versijas komits spēles kodu nemaina. "Kas jauns" pārbauda tools/uz_serveri.mjs.
+    paths-ignore: [src/updates.js, Priekule.html]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -54,6 +57,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      statuses: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -62,5 +66,15 @@ jobs:
     steps:
       # Tikai tieši to komitu, kas pārbaudīts.
       - run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
-      # Šāda savienošana pati testus nepalaiž, tāpēc kopīgo main pārbauda atsevišķi.
-      - run: gh workflow run testi.yml --ref main
+      # GITHUB_SHA ir PR kopā ar main, tieši tas, ko testēja. Ja main ir tie paši faili, atzīmē to par pārbaudītu.
+      # Ja pa to laiku main ienāca cits PR, šāds kopums vēl nav testēts, un to pārbauda.
+      - run: |
+          merged=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
+          tree() { gh api "repos/$GH_REPO/git/commits/$1" --jq .tree.sha; }
+          want=$(tree "$GITHUB_SHA") || want=
+          got=$(tree "$merged") || got=
+          if [ -n "$want" ] && [ "$want" = "$got" ]; then
+            gh api "repos/$GH_REPO/statuses/$merged" -f state=success -f context=testi-pr -f description="Tie paši faili pārbaudīti pie PR $PR" -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          else
+            gh workflow run testi.yml --ref main
+          fi
