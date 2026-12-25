@@ -5,6 +5,26 @@ export const pictureSettings={
  medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
  full:{key:'priekule.kvalitate',lowest:.55,rate:60}
 };
+/** The choice of a computer with a fast screen. Its size is remembered separately. */
+export const FAST=140;
+export const pictureFor=(level,screen=0)=>level==='full'&&screen>66?{key:'priekule.kvalitate.140',lowest:.55,rate:Math.min(FAST,screen)}:pictureSettings[level];
+/** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
+export function screenWatch(){
+ let last=null,times=[],best=0;
+ return {
+  get rate(){return best},
+  rest(){last=null;times=[]},
+  /** True when a faster screen has been found than known so far. */
+  see(now){
+   if(last!==null&&now>last)times.push(now-last);
+   last=now;if(times.length<40)return false;
+   const middle=times.sort((a,b)=>a-b)[20],usual=times.filter(t=>t<middle*1.5);times=[];
+   const rate=Math.round(1000*usual.length/usual.reduce((a,b)=>a+b,0));
+   if(rate<=best)return false;
+   best=rate;return true;
+  }
+ };
+}
 const WINDOW=60;
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
  * `rate` the frames a second to aim at. */

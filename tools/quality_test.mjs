@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectSwitch,pictureQuality,pictureSettings} from '../src/quality.js';
+import {effectSwitch,pictureFor,pictureQuality,pictureSettings,screenWatch} from '../src/quality.js';
+import {betweenSteps,simulationClock} from '../src/timing.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
  let t=0,changes=0,sum=0;while(t<seconds){const dt=Math.max(screen,cost(q.value));if(q.frame(dt))changes++;t+=dt;sum+=q.value*dt}
@@ -56,3 +57,24 @@ test('contact shadows go before the picture gets coarse and return only once',()
  assert.equal(on(.75),false);assert.equal(on(1),false,'the second time they stay away');
  assert.equal(effectSwitch()(.7),false,'a computer known to be slow starts without them');
 });
+
+test('only a computer with a fast screen aims for 140',()=>{
+ for(const [level,screen,rate] of [['full',0,60],['full',60,60],['full',75,75],['full',144,140],['full',240,140],['light',120,44],['medium',120,44]])assert.equal(pictureFor(level,screen).rate,rate,level+screen);
+ assert.notEqual(pictureFor('full',144).key,pictureFor('full').key)});
+test('140 is reached by a card that is able to, and nothing is given away when the processor is the limit',()=>{
+ const fast=()=>{const {lowest,rate}=pictureFor('full',144);return pictureQuality(lowest,1,rate)};
+ let q=fast();assert.equal(play(q,pixels(.004,.002),60,1/144).changes,0);
+ q=fast();const r=play(q,pixels(.012,.002),15,1/144);assert.ok(r.dt<.0077,'frame '+r.dt);assert.ok(q.value>=.55);
+ q=fast();const slow=play(q,()=>.011,300,1/144);assert.ok(slow.average>.9,'average '+slow.average)});
+test('the screen tells how fast it is, also with times in whole milliseconds',()=>{
+ for(const hz of [60,75,120,144,240]){const s=screenWatch();for(let i=0;i<200;i++)s.see(Math.round(1000*i/hz));assert.ok(Math.abs(s.rate-hz)<=hz*.04,hz+' '+s.rate)}
+ const s=screenWatch();for(let i=0;i<60;i++)s.see(i*1000/144+(i>20?300:0));assert.equal(s.rate,144)});
+test('on a screen of 144 frames every frame moves the car equally far',()=>{
+ const run=blend=>{const clock=simulationClock(),smooth=betweenSteps(),car={x:0,z:0,dir:3.1},seen=[];
+  for(let i=0;i<300;i++){clock.tick(1000*i/144,t=>{smooth.before([car]);car.x+=20*t});const back=blend?smooth.show(clock.share,[car]):()=>{};seen.push(car.x);const x=car.x;back();assert.ok(car.x>=x-1e-9)}
+  const d=seen.slice(10).map((x,i)=>x-seen[9+i]);return [Math.min(...d),Math.max(...d)]};
+ const [stand,jump]=run(false),[least,most]=run(true);
+ assert.ok(stand===0&&jump>.19,'without blending some frames stand still');assert.ok(least>.1388&&most<.139,least+' '+most)});
+test('a jump across the map is not blended and turns take the short way',()=>{
+ const s=betweenSteps(),far={x:0,z:0,dir:0},turn={id:'a',x:0,z:0,dir:3.1};s.before([far],[turn]);far.x=50;turn.dir=-3.1;
+ const back=s.show(.5,[far],[turn]);assert.equal(far.x,50);assert.ok(Math.abs(Math.cos(turn.dir)+1)<1e-9);back();assert.equal(turn.dir,-3.1)});
