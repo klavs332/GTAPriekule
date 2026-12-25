@@ -7,6 +7,7 @@ import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
 import { cornerAt } from './corners.js';
+import { pavedAt } from './paving.js';
 import { aizputes } from './aizputes.js';
 import { baznicas } from './baznicas.js';
 import { streetSite } from './street-site.js';
@@ -101,6 +102,16 @@ function clearance(town) {
     }
     return true;
   };
+}
+
+// Posts by the road stand behind the owner's paving, not in it. Where it is wider than
+// a verge they go to the other side of the road. Null when neither side has room.
+function behindPaving(x,z,dx,dz,side,offset){
+  for(const s of [side,-side])for(let d=offset;d<offset+5;d+=.25){
+    const X=x+dz*s*d,Z=z-dx*s*d;
+    if(!pavedAt(X,Z,.45))return {X,Z,side:s};
+  }
+  return null;
 }
 
 // A single texture atlas contains all of the street and traffic signs.
@@ -253,6 +264,9 @@ export function props(scene,town) {
     return cells.get(idx);
   }
   function obstacle(spec,pivot,draw,ax,az){
+    // Nothing is left standing on the owner's paving.
+    const {x,z,x2=x,z2=z}=spec;
+    if([0,.5,1].some(t=>pavedAt(x+(x2-x)*t,z+(z2-z)*t,.15)))return;
     // Keep an overhanging lamp head or a two-post board in its base's cell
     // even if some of its geometry would belong to a neighbouring batch.
     const cell=batch(pivot.x,pivot.z);
@@ -492,7 +506,7 @@ export function props(scene,town) {
   // lantern, pole and vertical banner are one breakable object.
   for(const [x,z,dx,dz,flag] of [
     [-277.58,72.63,-.61,.79,true],[-288.86,96.92,-.73,-.68,true],
-    [-306.54,87.33,.81,-.58,false],[-310.81,58.56,.5,.866,true],
+    [-307.72,88.41,.81,-.58,false],[-310.81,58.56,.5,.866,true],
     [-296.8,53.42,-.95,.31,false]
   ]){
     if(!free(x,z,.35)||!reserve(x,z,2))continue;
@@ -545,7 +559,9 @@ export function props(scene,town) {
       if(Math.hypot(x-island.x,z-island.z)<38)return;
       if(list.some(([a,b])=>dist2(a,b,x,z)<215*215))return;
       for(const side of [1,-1]){
-        const d=side*(road.w*.5+1.57),X=x+dz*d,Z=z-dx*d;
+        const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.57);
+        if(!spot)return;
+        const {X,Z}=spot;
         if(!free(X,Z,1.16)||!reserve(X,Z,4))continue;
         if(!atlas.street(road.name))return;
         signpost(X,Z,2.43,2.54,y=>sign(X,y+2.32,Z,1.82,.44,Math.atan2(dx,dz),road.name));
@@ -606,7 +622,9 @@ export function props(scene,town) {
     walk(road.p,17,major?37:62,(x,z,dx,dz)=>{
       if(road.name==='Baznīcas iela'&&(x< -117||x>230))return;
       side=road.name==='Baznīcas iela'||road.one?1:-side;
-      const X=x+dz*side*(road.w*.5+1.27), Z=z-dx*side*(road.w*.5+1.27);
+      const spot=behindPaving(x,z,dx,dz,side,road.w*.5+1.27);
+      if(!spot)return;
+      const {X,Z}=spot;side=spot.side;
       if(road.name==='Aizputes iela'&&Z> -849&&Z< -824&&X>x)return;
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
