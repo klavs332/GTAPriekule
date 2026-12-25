@@ -565,7 +565,7 @@ function test(){
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
      press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Izkrišana - Apkārt depo')).click();
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('board').children.length===4,'the knock-out '+el('raceInfo').textContent);
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
    }
    finish('PASSED');

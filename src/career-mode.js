@@ -129,7 +129,7 @@ export function careerMode(host){
   if(!race.drift){ghost.begin(e.id,car.kind,snow,r.length);talkers=chatter(e.story?{speaks:()=>lines['Sākums']}:{})}
   hardest=bubble=0;$('raceGap').textContent='';
   patrol.end();fallen=damageCount();if(e.night&&!race.drift)patrol.start(r.length); // nobody lives by the airfield
-  host.place(race.grid);map.course(r.p);$('race').hidden=false;$('board').hidden=!race.table&&!race.knock;panel('');
+  host.place(race.grid);map.course(r.p);$('race').hidden=false;$('race').classList.toggle('knock',!!race.knock);$('race').classList.remove('last','near');$('board').hidden=!race.table;panel('');
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
  // --- the radars: nothing stands by the road, only the screen flashes and shows the speed for a while
@@ -155,7 +155,9 @@ export function careerMode(host){
  function paintKnock(){
   const {last,grace,just,left}=race.knock,gap=$('raceGap');
   if(just!==dropped&&(dropped=just)&&!just.me&&race.state==='run')notify('Izkrita '+just.name+'! '+(race.field.length===2?'Paliekat divi, šis aplis izšķir visu':'Vēl '+race.field.length+' trasē'),3600);
-  gap.classList.remove('good');gap.textContent=!last||race.time<4?'':grace===null?'Tu esi pēdējais!':'Pēdējais! Vēl '+Math.ceil(grace)+' s';
+  // Everybody else over the line: this lap is lost, and the seconds are only what he has left to get there.
+  const warned=last&&race.time>=4;gap.classList.remove('good');gap.textContent=!warned?'':grace===null?'Tu esi pēdējais!':'Izkrīti! Līdz līnijai '+Math.ceil(grace)+' s';
+  $('race').classList.toggle('last',warned);$('race').classList.toggle('near',warned&&(left<200||grace!==null));
   return 'Līdz līnijai '+host.metres(Math.max(0,left));
  }
  // --- the lights and the gears of a drag
@@ -660,9 +662,9 @@ export function careerMode(host){
     if((bubble-=dt)<=0)$('chat').hidden=true;
     const said=state==='run'&&talkers?talkers.step(dt,{field:race.field,cars:race.others(),player:car,bump:hardest,left:race.left}):null;hardest=0;
     if(said){bubble=talkers.shown;$('chatName').textContent=said.name;$('chatText').textContent=said.text;$('chat').hidden=false}
-    const board=race.table||race.knock?.list,list=board||race.field,order=list.map(o=>(o.me?'*':'')+o.name+(race.table?o.points:o.out||'')).join('|');
+    const board=race.table||race.knock?.list,list=board||race.field,aside=!!race.table,order=list.map(o=>(o.me?'*':'')+o.name+(race.table?o.points:o.out||'')).join('|');
     if(order!==shown){shown=order;const rows=list.map((o,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+(o.me?'Tu':board?o.name.replace(/ (no|ar) .*/,''):o.name);if(race.table||o.out){const b=document.createElement('b');b.textContent=o.out?'izkrita':o.points;li.append(' ',b)}if(o.me)li.className='me';if(o.out)li.classList.add('out');return li});
-     $('raceOrder').replaceChildren(...board?[]:rows);$('board').replaceChildren(...board?rows:[])}
+     $('raceOrder').replaceChildren(...aside?[]:rows);$('board').replaceChildren(...aside?rows:[])}
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
