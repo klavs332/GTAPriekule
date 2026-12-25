@@ -423,7 +423,7 @@ async function run(){
  function go(place,head,keep=false){
    const lost=!keep&&errand.i>=0,quit=!keep&&mode.jumped();
    if(!keep)stopErrand();
-   stopRace();endSlide(false);spawn(place,head);
+   stopRace();endSlide(false);spawn(place,head);if(place.exact)Object.assign(car,{x:place.x,z:place.z,dir:place.dir});
    // A selected road can end inside a mapped building or at the playing boundary.
    if([-1.12,0,1.12].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir)))){
      const q=closest(place.x,place.z,true,r=>r.w>=5&&r.p.every(([x,z])=>!blocked(x,z,1.8)));
@@ -640,7 +640,7 @@ async function run(){
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
@@ -970,7 +970,7 @@ async function run(){
    try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.driftTrack,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

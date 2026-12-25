@@ -165,6 +165,13 @@ function test(){
      const word=()=>{for(const l of 'HESOYAM')press('Key'+l)},purse=saved().money,clean=el('hud').classList.contains('clean');word();run(1);
      check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
+     // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
+     const pickRace=id=>{press('KeyM');run(1);el('races').value=id;el('races').dispatchEvent(new Event('change'))},pop=()=>[...el('racePop').querySelectorAll('button')];
+     pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
+     pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Maizes brauciens'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
+     pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Maizes brauciens'&&el('race').hidden,'in the ring: '+text('promptText'));
+     press('KeyE');check(!el('intro').hidden&&text('introName')==='Maizes brauciens','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
+     press('KeyM');run(1);press('KeyM');
      press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
      const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
      finish('PASSED');return;
