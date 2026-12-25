@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.31',date:'25.12.2026.',title:'Golf IV bagāžnieka vāks bez liekām šuvēm',changes:[
+  ['Golf IV izskats',
+   'Virs katra aizmugurējā luktura tagad ir viena šuve, nevis divas',
+   'No aizmugurējā stikla līdz lukturiem bagāžnieka vāks ir vienlaidu']
+ ],tip:'ar K atver garāžu, izvēlies Golfu un apskati to no aizmugures.'},
  {version:'1.30',date:'25.12.2026.',title:'Katram bosam divas gonkas: aplis un drifts vai drags',changes:[
   ['Bosi',
    'Bosa auto iegūsti, kad uzvarētas abas viņa gonkas. Secība brīva, un vecās karjeras saglabā pārspētos bosus un auto',
