@@ -4,6 +4,9 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {townFinish} from './facade-light.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import * as K from './surfaces.js';
+import {ultra} from './device.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
 
@@ -125,6 +128,24 @@ function building({maps,art,rng},origin,angle,ground){
     return H(origin[0]+x*cos+z*sin,origin[1]-x*sin+z*cos)-ground;
   }
   let frame=new T.Matrix4();
+  // On computers everything but the lettering wears the surfaces of surfaces.js and shares one material.
+  const rich=[],skins=[K.PLASTER,K.SILICATE,K.PLANKS,K.WAVES,K.PAVERS];
+  let view=K.SHOP;
+  function dressed(g,x,y,z,color,slot,rx,rz){
+    const w=g.parameters?.width,h=g.parameters?.height,small=Math.min(w??9,h??9,g.parameters?.depth??9)<.2;
+    if(slot===6&&w&&h){
+      // A pane instead of the block of glass, at its front.
+      const pane=new T.PlaneGeometry(w,h).translate(0,0,(g.parameters.depth??0)/2);
+      g=K.glaze(pane,w,h,0xf0efe9,y>3.6?K.HOME:view,K.sashes(1,3),rng());
+      g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,0,rz)).setPosition(x,y,z));
+    }else{
+      g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,0,rz)).setPosition(x,y,z));
+      K.dress(g,color,small&&!slot?K.PAINT:skins[slot]??K.PAINT);
+      const c=g.attributes.color,p=g.attributes.position;
+      if(slot!==4)for(let i=0;i<c.count;i++){const m=Math.min(1,.58+Math.max(0,p.getY(i))*.65);c.setXYZ(i,c.getX(i)*m,c.getY(i)*m,c.getZ(i)*m)}
+    }
+    rich.push(g.applyMatrix4(frame));
+  }
   function local(x,z,a,fn){
     const old=frame;
     frame=frame.clone().multiply(new T.Matrix4().makeRotationY(a).setPosition(x,0,z));
@@ -132,6 +153,7 @@ function building({maps,art,rng},origin,angle,ground){
   }
   function put(g,x,y,z,color,mat=0,rx=0,rz=0){
     const slot=Array.isArray(mat)?5:color===glass?6:mat, batch=batches[slot];
+    if(K.rich&&slot!==5)return dressed(g,x,y,z,color,slot,rx,rz);
     const {position:p,normal:n,uv}=g.attributes,base=batch.p.length/3;
     const tint=new T.Color(color);
     const v=new T.Vector3(),m=frame.clone().multiply(
@@ -227,14 +249,50 @@ function building({maps,art,rng},origin,angle,ground){
     });
     for(const [key,name,n] of [['p','position',3],['uv','uv',2],['rgb','color',3]])
       g.setAttribute(name,new T.Float32BufferAttribute(batches.flatMap(b=>b[key]),n));
-    g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
-    const mesh=new T.Mesh(g,maps);
+    g.setIndex(indices);if(indices.length){g.computeVertexNormals();g.computeBoundingSphere()}
+    let mesh=new T.Mesh(g,maps);
+    if(K.rich){const print=mesh;mesh=new T.Mesh(mergeGeometries(rich),K.surfaces());for(const r of rich)r.dispose();if(indices.length){print.receiveShadow=true;mesh.add(print)}}
     mesh.position.set(origin[0],ground,origin[1]);
     mesh.rotation.y=angle;
     mesh.receiveShadow=true;
     return mesh;
   }
-  return {local,put,box,tube,ball,wall,gable,window,label,pipe,pave,finish,level,rng,art};
+  /** A paper or sticker from surfaces.js. Lamps are boxes that glow after dark. */
+  const note=(i,x,y,z,w,h=w)=>rich.push(K.paper(new T.PlaneGeometry(w,h),i).translate(x,y,z).applyMatrix4(frame));
+  const lamp=(x,y,z,w,h,d,c=0xfff2dc)=>rich.push(K.dress(new T.BoxGeometry(w,h,d).translate(x,y,z),c,K.PAINT,{inside:1}).applyMatrix4(frame));
+  /** A bar from one point to another. */
+  function rod(a,b,r,c){
+    const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),l=d.length();
+    rich.push(K.dress(new T.CylinderGeometry(r,r,l,8).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())).translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),c).applyMatrix4(frame));
+  }
+  /** A wall board with papers, a bin with an ashtray, and a stand with bicycles for the shop fronts. */
+  function board(x,y,z,list){
+    box(x,y,z,.98,.74,.05,0x6d5a46,2);box(x,y,z+.028,.88,.64,.01,0xd9cfb8);
+    list.forEach((k,i)=>note(k,x-.29+i%3*.29,y+.15-(i/3|0)*.3,z+.036,.25,.26));
+  }
+  function bin(x,z,c=0x4d5558){
+    const y=level(x,z);tube(x,y+.42,z,.17,.72,c,.19);tube(x,y+.8,z,.2,.05,black,.2);tube(x,y+.05,z,.05,.1,iron);tube(x,y+.835,z,.15,.02,0xb9b2a4);
+  }
+  /** Hoops across the pavement; `bikes` of them hold a bicycle. */
+  function stand(x,z,n=4,bikes=2){
+    for(let i=0;i<n;i++){
+      const u=x+i*.62,y=level(u,z);
+      for(const e of [-.34,.34])rod([u,y,z+e],[u,y+.78,z+e],.019,metal);rod([u,y+.78,z-.34],[u,y+.78,z+.34],.019,metal);
+      if(i>=bikes)continue;
+      const c=[0x8c2f34,0x2d4f70,0x3f4a3c][i%3],w=u+.13,hub=[-.53,.53].map(e=>[w,y+.345,z+e]);
+      for(const [a,b,d] of hub){
+        rich.push(K.dress(new T.TorusGeometry(.33,.018,6,26).rotateY(pi/2).translate(a,b,d),black).applyMatrix4(frame));
+        for(let k=0;k<7;k++){const t=k*pi/7;rod([a,b+Math.sin(t)*.32,d+Math.cos(t)*.32],[a,b-Math.sin(t)*.32,d-Math.cos(t)*.32],.0025,metal)}
+      }
+      const seat=[w,y+.86,z-.20],crank=[w,y+.32,z-.06],head=[w,y+.80,z+.36];
+      for(const [a,b] of [[hub[0],crank],[crank,seat],[hub[0],[w,y+.72,z-.17]],[crank,head],[[w,y+.74,z-.17],head],[head,hub[1]]])rod(a,b,.015,c);
+      box(w,y+.89,z-.22,.13,.05,.25,black);rod(head,[w,y+.99,z+.33],.013,metal);rod([w-.26,y+1.0,z+.28],[w+.26,y+1.0,z+.28],.012,black);
+      tube(w,y+.32,z-.06,.09,.012,iron,.09,0,pi/2);
+    }
+  }
+  /** What is behind the panes from here on. */
+  const behind=kind=>{view=kind};
+  return {local,put,box,tube,ball,wall,gable,window,label,pipe,pave,finish,level,rng,art,behind,note,lamp,rod,board,bin,stand};
 }
 
 // 16 Aizputes iela. The steep timber gable faces Galvenā iela. A narrow
@@ -306,6 +364,16 @@ function florist(k,b){
     }
   }
   const door=10.05;
+  if(ultra){
+    const {note,lamp,stand,bin,rod}=k;
+    note(K.HOURS2,11.32,1.62,.012,.27);note(K.PUSH,door+.42,1.36,.292,.12);note(K.CAMERA,8.62,2.1,.012,.2);
+    // Lamps over the signs, a pipe with the cable, a tap for the flowers.
+    for(const x of [12.4,13.75]){rod([x,2.98,.02],[x,3.06,.34],.012,iron);box(x,3.03,.36,.17,.06,.12,iron);lamp(x,2.995,.36,.14,.016,.09)}
+    lamp(door,2.9,.7,.34,.05,.16);box(19.09,2.31,.02,1.95,.6,.05,0x7c1b1e);lamp(19.09,2.62,.13,1.8,.03,.05);box(19.09,2.645,.13,1.86,.03,.09,iron);
+    note(K.HOURS,18.02,1.55,.012,.24);note(K.SALE,20.02,1.6,.012,.3);
+    rod([11.82,.2,.05],[11.82,.72,.05],.016,metal);rod([11.82,.7,.04],[11.82,.7,.17],.018,0xb9a24a);
+    stand(6.0,3.2,4,2);bin(8.9,.5);
+  }
   box(door,.014,.49,2.02,.459,1.31,0xb0a99b);
   box(door,1.36,.066,1.61,2.39,.133,0x8c7c70);
   box(door,1.365,.135,1.446,2.319,.072,0x201c1c);
@@ -490,6 +558,17 @@ function corner(k,b){
   label(15.47,2.291,.301,.782,.225,'ALKO LATS','#76252c','#f8f6e8',
     (_,text)=>text('ALKO LATS',256,68,85));
   box(15.47,.656,.686,1.56,.024,.809,0x46433c);
+  if(ultra){
+    const {note,lamp,bin,rod}=k;
+    note(K.HOURS,14.42,1.92,.012,.3);note(K.NOSMOKING,14.42,1.56,.012,.2);note(K.PULL,15.86,1.98,.302,.13);note(K.CAMERA,16.5,1.92,.012,.22);
+    box(15.47,3.545,1.0,.62,.06,.2,0xb9bdbc);lamp(15.47,3.508,1.0,.56,.02,.15);
+    // A lit sign over the steps, on a tray of sheet metal.
+    box(15.47,4.36,.16,2.5,.5,.2,0x5c1c22);label(15.47,4.36,.268,2.4,.42,'ALKO LATS','#76252c','#f8f6e8');lamp(15.47,4.095,.2,2.4,.018,.03);
+    for(const s of both){const x=15.47+s*1.55;rod([x,.66,.5],[x,1.55,.5],.02,iron);rod([x,.66,2.4],[x,1.55,2.4],.02,iron);rod([x,1.55,.4],[x,1.55,2.45],.022,metal);rod([x,1.1,.5],[x,1.1,2.4],.012,metal)}
+    bin(13.45,.45,0x6b2a30);
+    // Gas pipe with its yellow paint, meter boxes, vents.
+    rod([1.2,.5,.09],[1.2,3.5,.09],.022,0xd3ad2c);rod([1.2,3.5,.09],[8.2,3.5,.09],.022,0xd3ad2c);box(5.5,1.25,.09,.46,.6,.18,0xc9ccc7);note(K.VOLTS,5.5,1.34,.186,.16);
+  }
   for(let i=0;i<4;i++){
     box(15.42,.164-.136*i,1.34+.316*i,4.88,.97,2.536,sill);
     box(15.42,.619-.136*i,2.59+.316*i,4.892,.059,.095,0xc4bfb5);
@@ -564,6 +643,20 @@ function grocery(k,b){
     box(x,bottom+height/2,.016,1.327,height,.115,wood);
     box(x,bottom-.042,.117,1.366,.089,.294,wood);
     poster(label,x,bottom+height/2,height,(s===1?4:0)+i,rng);
+  }
+  if(ultra){
+    const {note,lamp,board,bin,rod,stand,level}=k;
+    note(K.HOURS,9.42,1.62,.012,.36);note(K.CAMERA,9.42,2.05,.012,.24);note(K.PULL,12.0,1.7,.268,.13);note(K.PULL,11.1,1.7,.268,.13);
+    board(13.95,1.62,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.STAIRNOTE,K.BREAD]);bin(9.15,.42);bin(13.35,.42);
+    for(const x of [10.5,12.6]){box(x,h-.345,1.7,.62,.05,.24,0xb9bdbc);lamp(x,h-.375,1.7,.56,.016,.18)}
+    // Briquettes and firewood in nets on pallets under the wall, as every shop has them in autumn.
+    for(const [x,c] of [[4.55,0xb08a5a],[5.55,0xc9b48c]]){
+      const y=level(x,.72);for(let i=0;i<3;i++)box(x+(i-1)*.36,y+.06,.72,.1,.11,.8,0x8b7252,2);box(x,y+.125,.72,.92,.025,.84,0x9c8362,2);
+      for(let r=0;r<4;r++)for(let q=0;q<3;q++)box(x+(q-1)*.3,y+.24+r*.2,.72+(r%2?.02:-.01),.285,.185,.78,c,2);
+    }
+    // Floodlights at the eave.
+    for(const x of [4.5,18.8,24.6]){box(x,h-.24,.24,.24,.05,.16,iron,0,.4);lamp(x,h-.272,.255,.2,.012,.12)}
+    stand(.9,1.7,3,2);
   }
   const canopy=(x,z,w,h,d)=>{
     const y=h-.257;
@@ -695,6 +788,56 @@ export const sites=new Map([
   [627441601,['Galvenā iela 1',1,2,grocery]],
 ]);
 
+// ---- the shops whose walls belong to corridor.js ----
+// Only what hangs and stands around their doors, on strong computers. x runs along the wall from the middle of
+// the door, z out of the wall the door is in; `out` is how far that wall stands in front of the main one.
+const doors=new Map([
+  [659613547,(k)=>{ // Kvanta, the porch at the long store
+    const {note,lamp,bin,rod,box,stand,board}=k,main=-1.7;
+    note(K.HOURS,.98,1.55,.012,.32);note(K.PUSH,.36,1.35,.03,.13);note(K.CAMERA,.98,1.98,.012,.2);note(K.SALE,-1.05,1.6,.012,.42);note(K.BREAD,-1.62,1.6,.012,.42);
+    box(0,2.42,.1,.6,.07,.2,0xb9bdbc);lamp(0,2.38,.1,.54,.016,.14);box(0,.02,.34,1.0,.02,.6,0x37332e);
+    board(2.45,1.55,main+.03,[K.WANTED,K.CONCERT,K.POTATOES,K.STAIRNOTE,K.VACANCY]);bin(1.85,.35);
+    // Lamps over the sign on the long wall.
+    for(const x of [-7.6,-6.4,-5.2]){rod([x,2.75,main+.02],[x,2.92,main+.45],.013,iron);box(x,2.87,main+.5,.2,.07,.14,iron);lamp(x,2.832,main+.5,.17,.016,.11)}
+    stand(-5.6,main+1.0,4,2);bin(-3.1,main+.35);
+    cooler(k,-4.1,2.05,main);cooler(k,3.6,2.0,main);
+  }],
+  [659613549,(k)=>{ // Kvanta, the green house
+    const {note,lamp,bin,rod,box,board}=k;
+    note(K.HOURS,-.92,1.6,.012,.3);note(K.PUSH,.33,1.35,.10,.13);note(K.CAMERA,-.92,2.0,.012,.2);board(-2.05,1.55,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.SALE]);
+    for(const x of [-.75,.4,1.55]){rod([x,3.05,.02],[x,3.2,.5],.013,iron);box(x,3.15,.54,.2,.07,.14,iron);lamp(x,3.112,.54,.17,.016,.11)}
+    box(0,.02,.5,.95,.02,.6,0x37332e);bin(-1.25,.4);cooler(k,-3.4,2.35,0);
+  }],
+  [627441602,(k)=>{ // Gaisma 2
+    const {note,lamp,bin,rod,box}=k;
+    note(K.HOURS,1.14,1.72,.012,.27);note(K.CAMERA,1.14,2.08,.012,.18);note(K.BREAD,-1.14,1.72,.012,.27);note(K.PULL,.2,1.4,.10,.13);note(K.PULL,-.2,1.4,.10,.13);
+    for(const x of [-1.6,0,1.6]){rod([x,3.12,.05],[x,3.28,.5],.013,iron);box(x,3.23,.54,.2,.07,.14,iron);lamp(x,3.192,.54,.17,.016,.11)}
+    bin(1.35,.42,0x6d4b3c);
+  }]
+]);
+/** The outside part of an air conditioner, with its pipe. */
+function cooler({box,tube,rod},x,y,z){
+  box(x,y,z+.2,.8,.56,.28,0xe3e4df);tube(x-.12,y,z+.345,.21,.012,0x24282a,.21,pi/2);
+  for(let i=0;i<4;i++){const a=i*pi/4;rod([x-.12+Math.cos(a)*.2,y+Math.sin(a)*.2,z+.356],[x-.12-Math.cos(a)*.2,y-Math.sin(a)*.2,z+.356],.005,metal)}
+  for(const s of both)box(x+s*.28,y-.31,z+.17,.04,.05,.34,iron);rod([x+.36,y-.1,z+.03],[x+.36,y+.7,z+.03],.02,0xdad8cf);
+}
+function shopDoors(scene,town){
+  const made=[];
+  for(const b of town.buildings){
+    const draw=doors.get(b.i),at=b.doorPoint;if(!draw||!at)continue;
+    let best=null;
+    b.p.forEach((q,i)=>{
+      const o=b.p.at(i-1),dx=q[0]-o[0],dz=q[1]-o[1],l=Math.hypot(dx,dz)||1,t=Math.min(1,Math.max(0,((at[0]-o[0])*dx+(at[1]-o[1])*dz)/l/l)),d=Math.hypot(at[0]-o[0]-dx*t,at[1]-o[1]-dz*t);
+      if(l>4&&(!best||d<best.d))best={d,nx:dz/l,nz:-dx/l,x:o[0],z:o[1]};
+    });
+    const c=b.p.reduce((s,p)=>[s[0]+p[0]/b.p.length,s[1]+p[1]/b.p.length],[0,0]);
+    if((c[0]-best.x)*best.nx+(c[1]-best.z)*best.nz>0){best.nx*=-1;best.nz*=-1}
+    const kit=building({maps:[],art:()=>[0,0,1,1],rng:Math.random},at,Math.atan2(best.nx,best.nz),H(...at)+(b.i===659613547?.35:0));
+    draw(kit);const mesh=kit.finish();mesh.name='Veikala durvis '+b.i;scene.add(mesh);made.push(mesh);
+  }
+  return made;
+}
+
 export function shops(scene,town,excluded){
   const items=[],palette=finishes();
   for(const b of town.buildings){
@@ -708,7 +851,9 @@ export function shops(scene,town,excluded){
     const mesh=kit.finish();
     mesh.name=name;items.push(mesh);scene.add(mesh);excluded.add(b.i);
   }
+  let complete=!ultra;
   return function update(x,z){
+    if(!complete){complete=true;items.push(...shopDoors(scene,town))} // by now the walls stand
     for(const m of items){
       const dist=Math.hypot(x-m.position.x,z-m.position.z);
       m.visible=dist<449;
