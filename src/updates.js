@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.23',date:'25.12.2026.',title:'Kustības izplūdums lielā ātrumā',changes:[
+  ['Ātruma sajūta',
+   'Virs 70 km/h ceļmalas pamazām izplūst, un, jo ātrāk brauc, jo stiprāk. Auto, stūre, rādītāji un skata centrs paliek asi',
+   'Skats, ātrumam augot, plūstoši kļūst platāks, arī no vadītāja vietas'],
+  ['Iestatījums',
+   'Pauzē ar slīdni “Kustības izplūdums” izvēlies stiprumu. Pie 0 % tas ir izslēgts, un spēle izvēli atceras',
+   'Ja ierīcē ieslēgta kustību samazināšana, izplūdums sākumā ir izslēgts']
+ ],tip:'ieskrienies lidlaukā virs 120 km/h un paskaties uz malām.'},
  {version:'1.22',date:'25.12.2026.',title:'Priekules “Kings” pie Skodas šosejas',changes:[
   ['Degvielas uzpilde',
    '“Pilna Bāka” vietā tagad ir “Kings”. Veikals un sarkanā nojume atrodas turpat, kur dabā',
