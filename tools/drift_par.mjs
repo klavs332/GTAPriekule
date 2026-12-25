@@ -15,7 +15,7 @@ const LIMITS={look:[3,9],corner:[.03,.07],hand:[.15,1],low:[14,40],high:[26,58],
 /** One minute with this way of driving: along the track, thrown sideways before every bend and held there. */
 export function minute(T,id,kind,snow,way,note){
  const r=T.contest({id,snow,against:kind}),car={...T.car,...r.grid,speed:0,slip:0,turn:0,steer:0,spin:0,kind,spec:T.specs[kind],phys:null};
- const {track:p,heading}=r.route,n=p.length,w=i=>(i%n+n)%n;
+ const {track:p,heading}=r.route,n=p.length,w=i=>r.route.closed?(i%n+n)%n:Math.max(0,Math.min(n-1,i));
  let side=0,since=0,still=0,pulled=0;
  while(r.state!=='done'){
   const keys={forward:false,back:false,left:false,right:false,hand:false};
