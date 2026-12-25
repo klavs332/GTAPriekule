@@ -4,6 +4,8 @@
 import * as T from 'three';
 import {light} from './device.js';
 import {petrolPrice,fuelPrice,apron} from './places.js';
+import * as K from './surfaces.js';
+import {fuel} from './workshop-parts.js';
 
 const pi=Math.PI,white=0xe6e5dc,red=0x9b302f,trim=0xbcbeb9,steel=0x82898a,dark=0x2b3134;
 const panel=(x,y,w,h)=>[(x+2)/1024,(y+2)/1024,(x+w-2)/1024,(y+h-2)/1024];
@@ -91,7 +93,7 @@ function shop(b){
  function window(v,w,lo,hi,divisions){
   const y=(lo+hi)/2;
   box(white,10.06,y,v,.18,hi-lo+.16,w+.16,level);
-  sign(glass,9.957,y-ground(9.957,v),v,w,hi-lo,front);
+  if(K.rich)b.pane(9.957,y,v,w,hi-lo,front,white,K.SHOP,K.sashes(1,3));else sign(glass,9.957,y-ground(9.957,v),v,w,hi-lo,front);
   for(let i=1;i<divisions;i++)box(white,9.932,y,v-w/2+w*i/divisions,.072,hi-lo,.077,level);
   box(trim,9.952,lo-.047,v,.21,.076,w+.18,level);
  }
@@ -102,7 +104,7 @@ function shop(b){
  box(steel,9.88,1.38,1.14,.06,.47,.038,level);
  window(-1.92,2.35,1.26,2.72,1);
  box(white,16.72,1.95,side-.08,1.42,1.69,.13,level);
- sign(glass,16.72,1.95-ground(16.72,side-.156),side-.156,1.28,1.55);
+ if(K.rich)b.pane(16.72,1.95,side-.156,1.28,1.55,0,white,K.OFFICE,K.sashes(1,3));else sign(glass,16.72,1.95-ground(16.72,side-.156),side-.156,1.28,1.55);
  box(white,16.72,1.95,side-.17,.057,1.55,.064,level);
  box(0x969b98,18.54,1.26,5,.06,2.27,1.2,level);
  // Threshold, fire extinguisher, flowers and a small aerial.
@@ -120,7 +122,7 @@ function shop(b){
 function pumps(b){
  const {box,cyl,sign,ground}=b;
  // The maroon skirt is plain, with the logo only on the roadside pylon.
- box(red,5.03,5.47,.08,10.36,.64,8.19,level);
+ box(red,5.03,5.47,.08,10.36,.64,8.19,{...level,s:K.PAINT});
  box(0x777777,5.03,5.804,.08,10.25,.04,8.06,level);
  box(0xe4ddca,5.03,5.146,.08,10.26,.051,8.08,level);
  for(const v of [-2.95,2.95]){
@@ -168,7 +170,7 @@ function forecourt(b){
  box(dark,2.96,1.33,14.9,.045,.36,.78);
  for(const u of [2.4,4.1])cyl(steel,u,1.35,15.46,.049,2.73);
  box(trim,3.25,2.76,14.95,2.47,.137,1.63);
- cyl(white,10.2,1.09,15,.783,5.6,{rz:pi/2,fixed:true});
+ cyl(white,10.2,1.09,15,.783,5.6,{rz:pi/2,fixed:true,n:K.rich?32:18});
  for(const u of [7.4,13]){
   b.add(new T.SphereGeometry(.781,light?10:18,8),white,u,1.09,15,level);
   box(steel,u,.17,15,.3,.62,.92,level);
@@ -248,5 +250,5 @@ function hedge(b){
  }
 }
 export function kingsLot(b){
- shop(b);pumps(b);forecourt(b);picnic(b);hedge(b);
+ shop(b);pumps(b);forecourt(b);picnic(b);hedge(b);if(K.rich)fuel(b);
 }
