@@ -12,6 +12,7 @@ import {light,pick} from './device.js';
 import {free,claim,dice} from './clear.js';
 import {registerFences} from './town.js';
 import {plainMaterial} from './instances.js';
+import {grained} from './street-surface.js';
 import {makePose} from './props.js';
 import {yardAt,yardRims,yardSoil,yardStop} from './liepajas-map.js';
 import {yardDoors,yardWalks} from './liepajas-doors.js';
@@ -27,7 +28,7 @@ export const refused=[];
 export function liepajasYards(scene){
  const r=dice(33071),span=(a,b)=>a+(b-a)*r(),cells=parts.map(([x,z])=>({x,z,list:[],pos:0}));
  const up=new T.Vector3(1,1,1),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),cache=new Map();
- const made=(name,make)=>{if(!cache.has(name)){const g=make();cache.set(name,g.index?g.toNonIndexed():g)}return cache.get(name)};
+ const made=(name,make)=>{if(!cache.has(name)){const g=make();if(grained&&!g.attributes.grain)g.setAttribute('grain',new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3));cache.set(name,g.index?g.toNonIndexed():g)}return cache.get(name)};
  /** `solid` as in instances.js: it gives way when hit. `lamp`: [forward, up] of its head. */
  function put(name,make,x,z,yaw=0,{y=H(x,z),pitch=0,roll=0,solid=null,lamp=null}={}){
   const cell=cells.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<(b.x-x)**2+(b.z-z)**2?a:b),g=made(name,make).clone();
