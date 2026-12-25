@@ -9,6 +9,7 @@ import {lotAt} from './places.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
 import {pick} from './device.js';
+import {yardAt} from './liepajas-map.js';
 
 // Sewer covers also lie on the paved streets without kerbs and drains.
 function sewered(road){
@@ -309,7 +310,7 @@ export function roadDetails(scene,town,seams){
   const cracks=Array.from({length:8},(_,i)=>frame([i*64,256,64,512]));
   for(const {p,crack,tar,art:name} of seams){
     const [x,z]=p[0];
-    if((x-island.x)**2+(z-island.z)**2<32**2)continue;
+    if((x-island.x)**2+(z-island.z)**2<32**2||p.some(q=>yardAt(...q)?.type))continue; // no cracks in gravel or grass
     const [u,v,lo,hi]=tar?art.tar:name?art[name]:cracks[crack];
     roadQuad(ground,cell(x,z),[...p[0],u,lo],[...p[1],v,lo],[...p[2],v,hi],[...p[3],u,hi]);
   }

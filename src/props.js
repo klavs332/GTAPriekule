@@ -26,7 +26,7 @@ const dist2=(x,z,a,b)=>(x-a)**2+(z-b)**2;
 // Each object owns contiguous spans in the coloured and printed batches.
 // Snapshot only on first impact. Rebuild every frame from the rest pose so
 // repeated animations and resets cannot accumulate rotation or position error.
-function makePose(pivot,spans,ax,az) {
+export function makePose(pivot,spans,ax,az) {
   let rest;
   return function pose(angle,dx,dz,shift,lift) {
     const reset=!angle&&!shift&&!lift;

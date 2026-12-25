@@ -9,6 +9,8 @@ import {instances} from './instances.js';
 import {homeCar,homeFinish} from './parked.js';
 import {winter} from './season.js';
 import {pick,light} from './device.js';
+import {yardCars} from './liepajas-map.js';
+import {isYardBlock} from './liepajas-doors.js';
 import * as shape from './yard-things.js';
 
 const {GARAGE,CARPORT,SHED,TUNNEL,BED,LINE,WOOD}=shape;
@@ -213,8 +215,10 @@ export function yards(scene,town,excluded){
   if(green)counts.gardens++;
  }
 
+ // The yards on Liepājas iela were traced from the air, see liepajas-map.js.
+ {const rand=dice(6071);for(const [x,z,dir] of yardCars){const dx=Math.sin(dir),dz=-Math.cos(dir);if(room(x,z,dx,dz,...CAR,-.05,.7,'hard path walk')){car(x,z,dx,dz,rand);counts.cars++}}}
  // Blocks of flats: cars beside the drive through the yard, and what stands on the lawn between them.
- const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1);
+ const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1&&!isYardBlock(b.i));
  for(const b of blocks){
   const rand=dice(b.i^90217);rand();
   let left=2+Math.floor(rand()*3);
