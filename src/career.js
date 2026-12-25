@@ -51,6 +51,8 @@ const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['dr
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
 const GIFT=12; // per cent of the remap that comes as a prize
 export const DRIFT={points:70,most:30,day:150};
+// Favours: what the best result so far has brought in all, by grade 1 to 3, and what is paid for doing it again.
+export const FAVOUR={first:[0,40,100,200],again:[0,5,12,25]};
 export const ladder=events.filter(e=>e.boss);
 for(const e of ladder){
  const [type,prize,again,lost]=seconds[e.id];
@@ -125,12 +127,14 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
+  favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
  for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
   const best=number(old.best?.[e.id],1,e.type==='drifts'?1e6:36000,0);if(best)s.best[e.id]=best;
  }
+ for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
  if(klavs)for(const id of ['klavs','klavs2'])s.wins[id]=Math.max(1,s.wins[id]);
  for(const id in tanks){
   const o=old.cars?.[id]||{};
@@ -349,6 +353,11 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    const pay=Math.floor(Math.min(DRIFT.most,points/DRIFT.points)*(1-s.drift/DRIFT.day));
    if(pay<1)return 0;
    s.money+=pay;s.drift+=pay;c.store();return pay;
+  },
+  /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
+  favour(id,grade){
+   const best=s.favours[id]||0,pay=Math.max(FAVOUR.again[grade],FAVOUR.first[grade]-FAVOUR.first[best]);
+   s.favours[id]=Math.max(best,grade);s.money+=pay;c.store();return pay;
   },
   /** Caught by the police: a tenth of the purse, 40 to 300 euros, half as much again for every level, never more than there is. */
   fine(level=1){
