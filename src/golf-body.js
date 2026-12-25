@@ -41,7 +41,7 @@ function tail(parts,mats,s){
   const bow=4*v*(1-v);
   return bottom.map((_,i)=>{
    // Resample the curved wing between the hatch and the wheel arch.
-   const t=glass?1.55+6.1*i/9:i,u=t/9,k=Math.min(8,Math.floor(t));
+   const t=glass?1.25+6.7*i/9:i,u=t/9,k=Math.min(8,Math.floor(t));
    const at=(path,axis)=>T.MathUtils.lerp(path[k][axis],path[k+1][axis],t-k);
    const fit=axis=>T.MathUtils.lerp(at(bottom,axis),at(top,axis),v);
    const x=fit(0)+.011*bow*u;
@@ -50,8 +50,8 @@ function tail(parts,mats,s){
    return [s*(glass?x:x*.99),.69+.264*v+.008*u,z];
   });
  }
- const lens=Array.from({length:9},(_,j)=>row(.22+.56*j/8,true));
- const wing=[-.05,.11,.22,.5,.78,.91,1].map(v=>row(v));
+ const lens=Array.from({length:9},(_,j)=>row(.19+.62*j/8,true));
+ const wing=[-.05,.11,.19,.5,.81,.91,1].map(v=>row(v));
  parts.add(panel(wing),mats.paint);
  parts.add(panel(lens,true),mats.tail);
  const edge=[...lens[0],...lens.slice(1).map(row=>row.at(-1)),...lens.at(-1).slice(0,-1).reverse(),...lens.slice(1,-1).reverse().map(row=>row[0])];
