@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.117',date:'25.12.2026.',title:'Neons dienā vājāks, naktī spilgtāks',changes:[
+  ['Neons dienā un naktī',
+   'Dienā neons zem auto ir tikai viegls atspīdums',
+   'Naktī tas spīd spilgtāk nekā līdz šim']
+ ],numbers:[['Neona stiprums dienā','46 %','17 %'],['Neona stiprums naktī','50 %','62 %']]},
+ {version:'1.116',date:'25.12.2026.',title:'Lielas, mīkstas kupenas gar ceļiem ziemā',changes:[
+  ['Lielas kupenas ziemā',
+   'Gar ceļiem ziemā ir lielas, mīkstas sniega kupenas',
+   'Kupenā var iebraukt: sniegs saplok, uzsprāgst gaisā un paliek tava pēda',
+   'Kupenas tagad ir arī telefonā']
+ ],numbers:[['Kupenu augstums','līdz 35 cm','līdz 97 cm'],['Kupenu platums','ap 1 m','2 līdz 3 m']],
+ tip:'ieslēdz ziemu un iebrauc kupenā ceļa malā.'},
  {version:'1.115',date:'25.12.2026.',title:'Anda ar Audi 80 quattro un Līgo trases boss',changes:[
   ['Anda, Audi 80 quattro un Līgo trases boss',
    'Melnajā sarakstā 5. vietā ir Anda ar ķiršsarkanu Audi 80 quattro. Uzvari viņu aplī un dragā, un auto ir tavs',
