@@ -12,20 +12,19 @@ const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
 const rich=(o={})=>{const c=career(o);c.state.money=1e6;return c};
-/** Does what the next boss asks for: ordinary races and an escape. */
-const prove=c=>{const n=c.next().need;for(let i=0;i<n.races;i++)c.finish('diena1',true,200);while(!c.ready)c.escaped({level:2,time:40})};
+/** Does what the next boss asks for: ordinary races. */
+const prove=c=>{const n=c.next().need;for(let i=0;i<n.races;i++)c.finish('diena1',true,200)};
 const ladder_=id=>ladder.find(e=>e.id===id);
 /** Wins both races against him; what the last one brought. */
 const beat=(c,id)=>{c.finish(id,true,100);return c.finish(id+'2',true,100)};
 
-test('Bosses open one after another, each wants races and an escape first, and only a win counts',()=>{
+test('Bosses open one after another, each wants only ordinary races won first, and only a win counts',()=>{
  const c=career(),ladder=events.filter(e=>e.boss).map(e=>e.id);
  assert.deepEqual(ladder,['arvids','velta','eduards','dubults','gatis','klavs','barons']);
  ladder.forEach((id,i)=>{
   ladder.forEach((other,j)=>assert.equal(c.open(other),j<i,'not proven yet '+other));
-  const n=c.next().need;for(let k=0;k<n.races;k++){assert.ok(!c.open(id));c.finish('diena1',true,200)}
-  assert.ok(!c.open(id)&&n.points>0,'races alone are not enough');let opened=null;while(!opened)opened=c.escaped({level:1,time:30}).opened;
-  assert.equal(opened.id,id);
+  const n=c.next().need;assert.deepEqual(Object.keys(n),['races']);let told;for(let k=0;k<n.races;k++){assert.ok(!c.open(id));c.finish('diena1',false,200);assert.ok(!c.open(id),'a lost race does not count');told=c.finish('diena1',true,200)}
+  assert.ok(c.ready&&told.unlocked.some(e=>e.id===id),'the results say who waits');
   ladder.forEach((other,j)=>assert.equal(c.open(other),j<=i,id+' '+other));
   const money=c.state.money,lost=c.finish(id,false,100);
   assert.ok(!lost.first&&lost.money>0&&c.state.money>money&&c.state.beaten===i,'a defeat opens nothing');
@@ -34,7 +33,7 @@ test('Bosses open one after another, each wants races and an escape first, and o
   const second=c.finish(id+'2',true,70),more=c.finish(id+'2',true,70);assert.equal(second.left,null);assert.ok(second.first&&!more.first&&second.money>more.money);
   assert.ok(won.first&&won.money>again.money&&again.money>lost.money&&again.record&&c.state.best[id]===80);
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
-  const boss=ladder_(id);assert.ok(second.beat&&(boss.wins?second.car===boss.wins&&c.has(boss.wins)&&!second.lot:second.lot===lotOf(boss)&&!second.car)&&again.car===null&&more.car===null&&!more.lot&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0&&c.state.points===0);
+  const boss=ladder_(id);assert.ok(second.beat&&(boss.wins?second.car===boss.wins&&c.has(boss.wins)&&!second.lot:second.lot===lotOf(boss)&&!second.car)&&again.car===null&&more.car===null&&!more.lot&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0);
  });
  assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
@@ -145,10 +144,8 @@ test('Parts go only where they fit, and petrol is not diesel',()=>{
  assert.equal(c.buy('classic','turbo'),'none');assert.ok(c.price('cls500')>c.price('t5'));
  assert.equal(soot({rpm:3000,boost:0,load:1,throttle:1},specs.cls500,{ecu:15}),0);
 });
-test('Escapes pay by level and time, a higher level also costs more when caught',()=>{
- const c=career();let last=0;for(let level=1;level<=5;level++){const p=c.escaped({level,time:30}).points;assert.ok(p>last);last=p}
- assert.ok(c.escaped({level:2,time:60}).points>c.escaped({level:2,time:20}).points);assert.ok(c.escaped().points>0);
- last=0;for(let level=1;level<=5;level++){c.state.money=1000;const f=c.fine(level);assert.ok(f>last&&f<=300);last=f}
+test('A higher level of the police costs more when caught',()=>{
+ const c=career();let last=0;for(let level=1;level<=5;level++){c.state.money=1000;const f=c.fine(level);assert.ok(f>last&&f<=300);last=f}
 });
 test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
  const c=career();c.state.money=850;

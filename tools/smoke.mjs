@@ -107,7 +107,7 @@ function test(){
      press('KeyK');const cars=[...el('cars').children];check(cars.length===14&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
-     check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
+     check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
@@ -466,7 +466,7 @@ const career=page.replace("localStorage.setItem('priekule.car',location.hash==='
 if(!place)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
 // The first boss has just been beaten and the second one is ready to race.
-fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","races":1,"points":200,"wins":{"arvids":1}}'));
+fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","races":1,"wins":{"arvids":1}}'));
 fs.writeFileSync('.work/smoke-stage2.html',career.replace('{"version":3,"money":5000}','{"version":2,"money":5000,"cars":{"t5":{"ecu":7,"hibrids":true,"lielsprauslas":true}}}'));
 const lot=/id:"placis1"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!lot)throw Error('Car lot data changed: update tools/smoke.mjs');
