@@ -65,16 +65,12 @@ function tail(parts,mats,s){
  parts.add(panel([edge,rim,back]),mats.dark);
 }
 
-// Follow the pressings in the tailgate. The hatch is nearly straight
-// across the sill and its upper corners turn out under the rear window.
-function hatch(parts,mats,s){
- const seam=(path,r)=>parts.line(mats.black,path.map(([x,y,z])=>[s*x*.001,y*.001,z*.001]),r,5);
- seam([[0,647,1927],[172,647,1926],[264,647,1923],[352,647,1919],[441,648,1912],
-  [491,650,1906],[516,654,1899],[536,662,1892],[552,675,1884],[565,697,1879]],.0026);
- seam([[626,902,1837],[632,923,1820],[639,947,1807],[645,975,1793],[648,1006,1776],
-  [649,1035,1753],[650,1050,1738],[648,1070,1720],[638,1100,1696],[623,1130,1672],
-  [600,1174,1640],[573,1226,1603],[545,1276,1566],[520,1317,1537],[502,1345,1515],
-  [485,1368,1502],[465,1381,1498]],.0021);
+// The shell already has the outer hatch seam above each lamp. Only
+// the sill needs a separate line, ending at the lower inside corner.
+function hatchSill(parts,mats,s){
+ const path=[[0,647,1927],[172,647,1926],[264,647,1923],[352,647,1919],[441,648,1912],
+  [491,650,1906],[516,654,1899],[536,662,1892],[552,675,1884],[565,697,1879]];
+ parts.line(mats.black,path.map(([x,y,z])=>[s*x*.001,y*.001,z*.001]),.0026,5);
 }
 
 // Raised chrome lettering. Build the letters in millimetres and bend
@@ -201,7 +197,7 @@ export function golfTrim({outside,cabin,mats,lights,number}){
  parts.box(mats.dark,[.068,.775,1.935],[.002,.013,.002]);
  for(const s of [-1,1]){
   mirrorCap(top,mats.paint,s);
-  tail(parts,mats,s);hatch(parts,mats,s);grille(parts,mats,s);
+  tail(parts,mats,s);hatchSill(parts,mats,s);grille(parts,mats,s);
   parts.add(new T.SphereGeometry(1,12,6).scale(.011,.016,.034),mats.alloy,[s*.817,.755,-.854]);
   // Liners follow the rolled edges of the wings and the bumper returns.
   function liner(lip){
