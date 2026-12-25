@@ -1183,6 +1183,15 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',t=>{
+  for(const kind of ['bmw','e91','e46t','cls500','e39']){
+    const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut,x=[],z=[];let sum=0,n=0,back=0;
+    r.run('wd',10,(c,t)=>{c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;if(t>2){sum+=c.engine.rpm/cut;n++;x.push(c.x);z.push(c.z);if(c.speed<0)back++}});
+    const size=Math.max(Math.max(...x)-Math.min(...x),Math.max(...z)-Math.min(...z));
+    t.diagnostic(`${kind}: ${(sum/n*cut).toFixed(0)} rpm on average, ${size.toFixed(1)} m`);
+    assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
+  }
+});
 test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls itself straight',t=>{
   for(const kind of ['golf','passat','getz'])for(const pull of ['dh','wdh']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;let top=0;
