@@ -36,6 +36,8 @@ const game='/*spele*/'+out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script
 const html=read('src/index.html')
 .replace('/*CSS*/',()=>read('src/style.css'))
 .replace('/*ICON*/',()=>fs.readFileSync('data/icon.png').toString('base64'))
+.replace('/*TALL*/',()=>fs.readFileSync('data/loading-tall.webp').toString('base64'))
+.replace('/*WIDE*/',()=>fs.readFileSync('data/loading-wide.webp').toString('base64'))
 .replace('/*SIZE*/',()=>texts.reduce((n,t)=>n+t.text.length,game.length))
 .replace('<!--DATI-->',()=>texts.map(t=>t.open+t.text+'</script>\n').join(''))
 .replace('/*GAME*/',()=>game)

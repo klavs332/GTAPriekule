@@ -88,15 +88,49 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #abs{visibility:hidden;margin-left:5px;color:var(--gold)}#abs.on{visibility:visible}
 #gear{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;border-radius:4px;padding:3px 4px 1px 6px;min-width:24px;text-align:center;text-shadow:none;margin-right:5px}
 #distance{font-variant-numeric:tabular-nums;color:#f6fafaff;font-size:14px;letter-spacing:.8px;position:absolute;bottom:4%}
-#load,#overlay{display:grid;place-content:center;z-index:5}
-#load{background:#101f29;text-align:center;justify-items:center;gap:14px}
-#load .logo{width:78px;height:78px}
-#load b{font:600 30px Bahnschrift,sans-serif;letter-spacing:5px;text-transform:uppercase}
-#status{font-size:14px;color:#c3d3db;max-width:380px;font-variant-numeric:tabular-nums}
-#loadBar{width:min(72vw,280px);height:8px;border-radius:4px;background:#ffffff1f;overflow:hidden}
-#loadBar i{display:block;height:100%;border-radius:4px;background:var(--gold);transform:scaleX(0);transform-origin:0 0;transition:transform .35s ease-out}
-.failed #loadBar{display:none}
-#overlay{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0b161db5;backdrop-filter:blur(7px)}
+/* Keep the title in frame and the progress on the road, clear of the phone's home bar. */
+#load{
+ --yellow:#ffde20;z-index:5;background:#070809;display:flex;align-items:flex-end;
+ padding:env(safe-area-inset-top) max(6vw,env(safe-area-inset-right)) max(8vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left))
+}
+#load picture,#load::after{position:absolute;inset:0;pointer-events:none}
+#load img{display:block;width:100%;height:100%;object-fit:cover;object-position:7% 3%;font:bold italic 32px sans-serif}
+#load::after{content:"";background:linear-gradient(25deg,#020407ec,transparent 45%)}
+#load .loading{
+ position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:.45em .7em;
+ width:clamp(280px,35vw,640px);max-width:100%;color:white;text-shadow:0 2px 6px #000;
+ font:900 clamp(16px,1.7vw,34px)/1.1 "Arial Black",Arial,sans-serif
+}
+#status,#loadPercent{transform:skewX(-12deg)}
+#status{letter-spacing:.025em;text-transform:uppercase}
+#status::before{content:"";display:inline-block;width:.87em;height:.75em;margin-right:.45em;transform:skewX(-13deg);background:repeating-linear-gradient(90deg,var(--yellow) 0 22%,transparent 22% 39%)}
+#loadPercent{color:var(--yellow);font-size:1.32em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#loadBar{grid-column:1/-1;height:clamp(7px,.43em,14px);background:#ffffff4d;transform:skewX(-25deg);box-shadow:0 1px 5px #0009}
+#loadBar i{display:block;height:100%;background:var(--yellow);transform:scaleX(0);transform-origin:left;transition:transform .2s ease-out}
+@media(prefers-reduced-motion:reduce){#loadBar i{transition:none}}
+@media(min-aspect-ratio:2/1){
+ #load .loading{width:clamp(244px,27vw,61vh);font-size:clamp(14px,1.42vw,3.2vh)}
+}
+@media(min-aspect-ratio:23/10){
+ #load{padding-left:calc(50vw - 101vh)}
+ #load picture{max-width:230vh;margin:auto;mask-image:linear-gradient(90deg,transparent,black 6% 85%,transparent)}
+}
+@media(orientation:landscape) and (max-aspect-ratio:10/9){
+ #load picture{max-height:90vw;mask-image:linear-gradient(black 80%,transparent)}
+}
+@media(max-aspect-ratio:1/1){
+ #load{justify-content:center;padding-bottom:max(7vh,env(safe-area-inset-bottom))}
+ #load img{object-position:center 21%}
+ #load::after{background:linear-gradient(transparent 65%,#030507e6)}
+ #load .loading{width:min(100%,520px);font-size:clamp(14px,4.6vw,26px)}
+}
+@media(max-aspect-ratio:9/16){
+ #load img{height:auto;mask-image:linear-gradient(black 80%,transparent)}
+}
+.failed #loadBar,.failed #loadPercent,.failed #status::before{display:none}
+.failed #load .loading{display:block;width:min(100%,600px);padding:16px;background:#090c10e8;border-left:5px solid var(--yellow);font:500 16px/1.45 "Segoe UI",sans-serif}
+.failed #status{display:block;max-height:60vh;overflow:auto;touch-action:pan-y;overflow-wrap:anywhere;transform:none;text-transform:none;letter-spacing:normal}
+#overlay{display:grid;place-content:center;z-index:5;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0b161db5;backdrop-filter:blur(7px)}
 .card{background:#12232dee;padding:26px;border-radius:20px;border:1px solid #ffffff25;box-shadow:0 8px 64px #01081160;max-height:93vh;overflow:auto;touch-action:pan-y}
 /* Pauzes izvēlne. Visas brauciena pogas ir sasniedzamas bez ritināšanas. */
 #overlay:has(:is(#menu,#settings,#updates):not([hidden])){background:#0b0b0eb3}
