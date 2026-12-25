@@ -6,9 +6,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount} from './impacts.js'`},
+ export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv[2]==='show',cars=['bmw','golf','t5','xc60','e91','e46t','cls500'];
 // The shortest way between hand-picked corners of the town, a point every two metres.
 const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
@@ -79,18 +79,26 @@ test('It does catch up with someone who hesitates, and stopping beside it is the
  }
  assert.equal(seen,cars.length);
 });
-test('In the free drive speeding and crashes call it, calm driving never does',()=>{
- const free=(pace,{seconds=200,act=()=>({}),town=true,kind='t5'}={})=>{
+test('In the free drive only felled trees call it, never speed or crashes',()=>{
+ const free=(pace,{seconds=200,act=()=>({}),kind='t5'}={})=>{
   restoreObjects();const path=paths.town,own=Object.assign(car,{x:path[5][0],z:path[5][1],dir:Math.atan2(path[6][0]-path[4][0],path[4][1]-path[6][1]),speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,locked:false,phys:null,kind,spec:specs[kind]}),p=police(),him=follower(own,path,{at:5}),log=[];
-  let most=0,top=0;for(let t=0;t<seconds&&him.at<path.length-12;t+=.01){const hit=drive(.01,him.step(.01,pace,null),surface(own).type,false,own),e=p.step(.01,own,{struck:hit,free:true,town,...act(t,own,p)});if(e)log.push(e);most=Math.max(most,p.cars.length);top=Math.max(top,p.level)}
+  let most=0,top=0;for(let t=0;t<seconds&&him.at<path.length-12;t+=.01){const hit=drive(.01,him.step(.01,pace,null),surface(own).type,false,own),e=p.step(.01,own,{struck:hit,free:true,...act(t,own,p)});if(e)log.push(e);most=Math.max(most,p.cars.length);top=Math.max(top,p.level)}
   return {log,most,top,p};
  };
  assert.deepEqual(free(.3).log,[],'calm');
- const wild=free(.8,{act:t=>t%2<.006?{struck:9,felled:true}:{}});assert.ok(wild.log.includes('call')&&wild.top>=3&&wild.most>=2&&wild.most<=3,JSON.stringify([wild.log,wild.top,wild.most]));
- assert.deepEqual(free(.8,{act:t=>({free:false,struck:t%2<.006?9:0})}).log,[],'not on an errand');
- // Speed alone, on a straight that never ends.
- const p=police(),me={x:0,z:0,dir:0,speed:33,kind:'t5'};let heat=0;for(let i=0;i<1000;i++){p.step(.01,me,{free:true,town:true});heat=p.heat}
- assert.ok(heat>40&&heat<100);for(let i=0;i<9000;i++)p.step(.01,{...me,speed:20},{free:true,town:true});assert.equal(p.heat,0,'forgotten');
+ const rough=free(.8,{act:t=>t%2<.006?{struck:9,felled:true}:{}});assert.ok(!rough.log.length&&rough.p.heat===0,'signs and fences');
+ const wild=free(.8,{act:t=>t%2<.006?{struck:9,felled:true,trees:1}:{}});assert.ok(wild.log.includes('call')&&wild.top>=3&&wild.most>=2&&wild.most<=3,JSON.stringify([wild.log,wild.top,wild.most]));
+ assert.deepEqual(free(.8,{act:t=>({free:false,trees:t%2<.006?1:0})}).log,[],'not on an errand');
+ // Speed alone, 200 km/h on a straight that never ends.
+ const p=police(),me={x:0,z:0,dir:0,speed:55,kind:'t5'};for(let i=0;i<9000;i++)assert.equal(p.step(.01,me,{free:true}),'');assert.equal(p.heat,0,'speed');
+ // Two trees are forgotten; the third soon after them is one too many, and that call is not taken back.
+ const fell=()=>p.step(.01,me,{free:true,trees:1}),wait=s=>{for(let i=0;i<s*100;i++)p.step(.01,me,{free:true})};
+ fell();wait(5);fell();assert.ok(p.heat>80&&p.heat<100);wait(100);assert.equal(p.heat,0,'forgotten');
+ fell();wait(10);fell();wait(10);fell();assert.ok(p.heat>=100);wait(60);assert.ok(p.heat>=100,'still coming');
+});
+test('A felled tree is told apart from other things',()=>{
+ restoreObjects();addObstacle({kind:'lamp',x:5000,z:5000,height:8});const hit=kind=>{const o=obstacles.find(o=>o.kind===kind&&!o.down);strike({kind:'t5',x:o.x,z:o.z+1,dir:0,slip:0,speed:40},o.x,o.z+1);assert.ok(o.down,kind)};
+ hit('lamp');assert.ok(damageCount()>0);const before=treesDown();hit('tree');assert.ok(treesDown()>before);restoreObjects();assert.equal(treesDown(),0);
 });
 test('Nothing happens without a night race; at most two cars; the chase outlives the race',()=>{
  const p=police(),me={x:0,z:0,dir:0,speed:0,kind:'bmw'};

@@ -11,10 +11,11 @@ import {bmw} from './spec-bmw.js';
 // The prize of a race is paid at its finish. A chase that is still on goes on after it,
 // and being caught then costs the fine but not the win.
 //
-// Driving freely, speeding in town also brings heat. Every step of LEVELS is one more
+// Driving freely, only felled trees bring heat: neither speed nor signs and fences do. Three trees
+// in a short while are enough for a call. Every step of LEVELS is one more
 // level: more cars, and drivers who dare more. A chase in a race stays at two cars.
 const G=9.81,STEP=2,TRAIL=420;
-export const LEVELS=[100,220,340,460,600],LIMIT=27; // heat for each level; m/s that nobody minds
+export const LEVELS=[100,220,340,460,600],TREE=45; // heat for each level; heat for one felled tree in the free drive
 const CARS=3,REST=25; // at most, and seconds of peace after a chase
 export const FAR=120,LOST=6,HELD=3,CLOSE=9; // metres out of reach, seconds to escape, seconds to be caught, metres
 const NEAR=45,TIRE=1.5; // a long chase wears them out: the distance needed shrinks to NEAR, by so many metres a second
@@ -109,10 +110,10 @@ export function police({snow=winter,bump=()=>0}={}){
   others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',kind:'e91',color:'#f4f6f7',plate:'POLICIJA',police:true,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
    steer:c.car.steer,slip:c.car.slip,braking:c.car.braking,hand:c.car.locked,spin:c.car.spin,gas:c.car.gas,engine:c.car.engine,spec:c.car.spec,tune:{turbo:false,sprauslas:false,ecu:0}})),
   /**
-   * `struck` is what the player hit in this step, `felled` whether something fell by it.
-   * `free`: driving about where the police mind it, `town`: on a street where speed counts.
+   * `struck` is what the player hit in this step, `felled` whether something fell by it,
+   * `trees` how many trees did. `free`: driving about where the police mind it.
    */
-  step(dt,player,{struck=0,felled=false,near=[],free=false,town=false}={}){
+  step(dt,player,{struck=0,felled=false,trees=0,near=[],free=false}={}){
    p.hit=0;rest=Math.max(0,rest-dt);
    if(!p.race&&!cars.length&&!free){p.heat=0;if(trail.length)trail.length=0;return ''}
    mark(player);since+=dt;
@@ -121,9 +122,9 @@ export function police({snow=winter,bump=()=>0}={}){
     if(p.race.time>p.race.limit)p.heat+=dt*5;else p.heat=Math.max(0,p.heat-dt*.35);
     if(struck>1.4&&since>1.2){since=0;p.heat+=Math.min(34,8+struck*2)+(felled?14:0)}
    }else if(free&&!rest){
-    const fast=town?Math.max(0,Math.abs(player.speed)-LIMIT):0;
-    p.heat=Math.max(0,p.heat+dt*(fast?3+Math.min(5,fast*.8):cars.length?0:-1.5));
-    if(struck>1.4&&since>1.2){since=0;p.heat+=Math.min(34,8+struck*2)+(felled?14:0)}
+    // Forgotten in time, unless somebody has already called: then a patrol will come.
+    if(!cars.length&&p.heat<LEVELS[0])p.heat=Math.max(0,p.heat-dt);
+    p.heat+=trees*TREE;
    }
    // A chase alone does not bring the next car, only more trouble does.
    if((p.race||free)&&calls<Math.min(p.race?2:CARS,LEVELS.filter(h=>p.heat>=h).length)&&join(player,near))return 'call';
