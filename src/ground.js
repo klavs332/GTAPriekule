@@ -5,7 +5,7 @@ import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
 import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
-import {paintLigo} from './ligo-surface.js';
+import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
@@ -134,7 +134,7 @@ index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
 const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#b3ad90',parking:'#8c8a83',farmland:'#cdbc6a'};
-const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()}};
+const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
@@ -163,6 +163,7 @@ const SUMMER=`
     // left by tyres. Filter both in world space even at a grazing angle.
     float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
     float granules=0.,chips=0.,relief=0.;
+    vec2 tilt=vec2(0.);
     color=paint+grain*.21+mottling*.30+patina*.13;
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
@@ -188,10 +189,14 @@ const SUMMER=`
         vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
         vec3 dust=vec3(.58,.54,.48)+(gravel.g-.345)*.95+mottling*.42+grain*.45;
         dust+=.78*(paint.r-.72)+chips*.19;
-        // The warmer racing clay preserves the tyre marks in the paint.
+        // The Līgo track is painted redder than any other gravel.
         float track=smoothstep(.167,.202,paint.r-paint.g);
-        vec3 clay=paint*vec3(.94,.96,1.)+(gravel.g-.345)*.46+chips*.21+patina*.27+grain*.25+mottling*.35;
-        color=mix(color,mix(mix(dust,gravel*vec3(1.22,1.44,1.64),.25),clay,track),sand);
+        dust=mix(dust,gravel*vec3(1.22,1.44,1.64),.25);
+        if(track>.004){
+          ${gravelColour(W)}
+          dust=mix(dust,clay,track);
+        }
+        color=mix(color,dust,sand);
       }
     }
     // Between the asphalt and the lawn lie loose chips, sand and dust. The
@@ -313,7 +318,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
@@ -346,6 +351,7 @@ function surfaceShader(shader){
     #ifdef USE_FOG
       reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);
     #endif
+    ${gravelLight}
     ${GLANCE}
     `}
  `);
