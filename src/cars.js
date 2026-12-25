@@ -5,6 +5,7 @@ import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} fr
 
 import {light} from './device.js';
 import {golfWheel,golfRubber} from './golf-wheels.js';
+import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
 import {golfFinish,golfTrim} from './golf-body.js';
@@ -162,6 +163,7 @@ const shared=new Map();
 // `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 function build(kind,remote=false,{color,plate:number}={}){
  const touring=kind==='e91',estate=kind==='e46t';if(estate)kind='bmw';
+ const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
  const spec={...touring?e91:kind==='bmw'?bmw:golf,drive:kind==='golf'?'front':'rear',revs:6000};
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
@@ -200,9 +202,9 @@ function build(kind,remote=false,{color,plate:number}={}){
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
   chrome:noSnow(lacquer(0xcfd5da)),emblem:kind==='bmw'?roundel(spec.badge):vw(),
-  seat:noSnow(enamel(kind==='bmw'?0x655247:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
+  seat:noSnow(enamel(e46?0x28272a:touring?0x655247:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
-  bolster:noSnow(enamel(kind==='bmw'?0x443630:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
+  bolster:noSnow(enamel(e46?0x212123:touring?0x443630:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
   floor:plain(0x070809),orange:plain(0xe08a20),...(touring||estate)&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
  };
  if(kind==='golf'){golfFinish(mats,street,lights);golfRubber(mats)}
@@ -285,8 +287,18 @@ function build(kind,remote=false,{color,plate:number}={}){
  inside.box(mats.trim,model?[0,.81,-.47]:[0,.86,-.52],[1.42,.2,.42],.07);inside.box(mats.trim,[0,.55,.2],[.22,.3,1.2],.04);
  for(const s of [-1,1])inside.box(mats.trim,[s*(model?.69:.775),model?.68:.70,.25],[.04,model?.40:.46,1.9],.015);
  inside.box(mats.trim,[0,.965,1.44],[1.3,.02,.36],.008);
- inside.add(new T.TorusGeometry(.178,.015,10,40),mats.trim,[-.355,.95,-.2],[-.35,0,0]);
- inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
+ if(e46){
+  // Low-detail counterparts of the driver's controls seen through the glass.
+  inside.add(new T.TorusGeometry(.185,.019,8,36),mats.trim,[-.355,.842,-.05],[-.23,0,0]);
+  inside.box(mats.trim,[-.355,.842,-.05],[.347,.054,.03],.012,[-.23,0,0]);
+  inside.box(mats.trim,[-.355,.755,-.029],[.045,.173,.024],.01,[-.23,0,0]);
+  inside.rod(mats.bolster,[-.355,.83,-.095],[-.355,.85,-.016],.068,20);
+  inside.box(mats.trim,[.074,.744,-.245],[.282,.14,.08],.012);
+  inside.box(mats.seat,[.074,.744,-.203],[.176,.099,.009]);
+ }else{
+  inside.add(new T.TorusGeometry(.178,.015,10,40),mats.trim,[-.355,.95,-.2],[-.35,0,0]);
+  inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
+ }
  inside.box(mats.trim,model?[0,1.2,-.1]:[0,1.265,-.2],[.22,.06,.02],.008);
  if(touring){
   for(const [x,z,X,Z] of [[-.46,-.97,.18,-.90],[.2,-.985,.76,-.84]])inside.line(mats.dark,[[x,.985,z],[(x+X)/2,1.018,(z+Z)/2],[X,1.0,Z]],.008,6);
@@ -297,7 +309,8 @@ function build(kind,remote=false,{color,plate:number}={}){
  const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
  if(kind==='golf')scuttle.position.set(0,.69,-.57);
  else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
+ const dash=e46?e46Interior(chassis,spec,mats.emblem,medal):
+  buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
  return complete(dash);
  function complete(dash){
  const lod=detail.grid<1?1:0;
@@ -355,7 +368,8 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearV
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,lean:leaner(chassis),update,cockpit,connectMirrors:dash?.connectMirrors,rearView,
+ return {group,chassis,paint,street,lean:leaner(chassis),update,rearView,
+  cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 

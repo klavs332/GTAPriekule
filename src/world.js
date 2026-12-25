@@ -90,6 +90,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene);
+ const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
  const asphaltHeight=roadHeight();
@@ -175,6 +176,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   orbit=inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
   lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
  };
+ // A tap on the navigation screen changes pages. Dragging still looks around.
+ canvas.onpointerup=e=>{
+  if(!cockpit()||!auto.monitor||drag?.id!==e.pointerId||e.button!==0||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)return;
+  const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+  ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
+  if(ray.intersectObject(auto.monitor.screen,false).length)auto.monitor.toggle();
+ };
  canvas.onlostpointercapture=()=>drag=null;
  canvas.onwheel=e=>{
   if(!inspecting||e.ctrlKey)return;
@@ -254,11 +262,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.lookAt(x,y+centre,z);
     camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
   }else if(cockpit()){
+    auto.instruments?.(dt,car,sky,radar);
     camera.fov=camera.aspect<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
     camera.position.copy(auto.cockpit).applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateY(-orbit);camera.rotateX(-.07-lift);
+    camera.rotateY(-orbit);camera.rotateX(-(auto.tilt??.07)-lift);
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass.
     mirrorTime+=dt;

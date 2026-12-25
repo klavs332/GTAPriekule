@@ -73,7 +73,7 @@ export function spray(scene){
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   while(owed>=1){
    owed--;if(live.length>=limit)live.shift();
-   const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<.8?1:0];
+   const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0]; // with four-wheel drive all four throw it
    const x=car.x-fx*z-fz*s*shape.track,Z=car.z-fz*z+fx*s*shape.track;
    live.push({x,y:H(x,Z)+.12,z:Z,vx:tx*.42-fx*(car.spin||0)*.35+(Math.random()-.5)*2.2,vz:tz*.42-fz*(car.spin||0)*.35+(Math.random()-.5)*2.2,
     vy:.5+Math.random()*(1+energy*2.3),age:0,life:.55+Math.random()*.75,size:.26+Math.random()*.42});
