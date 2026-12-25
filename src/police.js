@@ -24,7 +24,7 @@ const E=bmw.engine;
 // A loaded estate car: it pulls less than either car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,bora:.65,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
+const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
 // The same object for the same car and level, so that the engine does not start anew.
 const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
 const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level

@@ -4,8 +4,11 @@ import {specs} from './specs.js';
 import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
-export const FIRST='t5'; // the car everyone starts with
-export const FREE='bora'; // stands in everyone's garage as well, no boss drives it
+export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
+// No boss drives these two. They come with the first boss beaten; whoever played before the
+// story was there (`veteran`) keeps them from the start.
+export const BUS='t5',FREE='bora',LATER=[BUS,FREE];
+export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
@@ -53,15 +56,19 @@ export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
 /** Number on the blacklist, 1 for the last boss. */
 export const rank=e=>ladder.length-ladder.indexOf(e);
 /** Who has to be beaten for this car, or undefined for the first one. */
-export const keeper=kind=>ladder.find(e=>e.wins===kind);
-const garageOf=beaten=>[FIRST,FREE,...ladder.slice(0,beaten).map(e=>e.wins)];
+export const keeper=kind=>LATER.includes(kind)?ladder[0]:ladder.find(e=>e.wins===kind);
+const garageOf=(beaten,veteran)=>[FIRST,...(beaten||veteran?LATER:[]),...ladder.slice(0,beaten).map(e=>e.wins)];
 // The first two bosses were added later. A save from before, without a version, has them
 // behind it as soon as it has beaten anyone.
 const VERSION=2,ADDED=2;
 const reached=old=>{const n=number(old.beaten,0,ladder.length,0);return Math.min(ladder.length,Math.floor(old.version===VERSION||!n?n:n+ADDED))};
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
 /** The cars a stored career may drive, for the moment before the career itself is there. */
-export const carsIn=saved=>garageOf(reached(parse(saved)));
+export const carsIn=saved=>{const old=parse(saved);return garageOf(reached(old),isVeteran(old))};
+/** A career from before the story: it has something in it but does not know how far the story was. */
+const isVeteran=old=>old.veteran===true||Object.keys(old).length>0&&!('story' in old);
+/** How far the story of the beginning has been told in a stored career. */
+export const storyIn=saved=>{const old=parse(saved);return Number.isInteger(old.story)?clamp(old.story,0,TOLD):Object.keys(old).length?TOLD:0};
 const number=(v,low,high,other)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,low,high):other;
 
 const whole=(v,high)=>Number.isInteger(v)&&v>=0&&v<=high;
@@ -88,7 +95,7 @@ export function fresh(from=0){
 /** `saved` is the text from storage, `save` stores a new one, `random` is for the tests. */
 export function career({saved=null,save=()=>{},random=Math.random}={}){
  const old=parse(saved),earlier=old.version!==VERSION;
- const s={version:VERSION,
+ const s={version:VERSION,story:storyIn(saved),veteran:isVeteran(old),
   money:Math.round(number(old.money,0,1e7,START)),beaten:reached(old),
   // Towards the next boss, and the boss whose two closed prizes still wait.
   races:Math.floor(number(old.races,0,1e6,0)),points:Math.floor(number(old.points,0,1e7,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
@@ -123,8 +130,10 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
   /** May this car be driven? */
-  has:kind=>garageOf(s.beaten).includes(kind),
-  get cars(){return garageOf(s.beaten)},
+  has:kind=>garageOf(s.beaten,s.veteran).includes(kind),
+  get cars(){return garageOf(s.beaten,s.veteran)},
+  /** The story has come this far. It never goes back. */
+  tell(n){s.story=Math.max(s.story,n);c.store()},
   open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
   /** The race against this boss that still has to be won, the first one when none is left. */
   round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
@@ -149,6 +158,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    let unlocked=[],car=null,left=null;
    const record=won&&(!s.best[id]||(e.type==='drifts'?time>s.best[id]:time<s.best[id]));
    if(won){
+    s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));
     s.wins[id]++;if(record)s.best[id]=time;
     if(!boss)s.races++;

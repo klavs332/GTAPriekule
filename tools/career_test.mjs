@@ -37,13 +37,13 @@ test('Bosses open one after another, each wants races and an escape first, and o
  assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
-test('It starts with the T5 and every boss gives his own car',()=>{
- const c=career();assert.deepEqual(c.cars,['t5','bora']);assert.ok(c.has('bora')&&keeper('bora')===undefined);assert.ok(c.has('t5')&&!c.has('bmw')&&!c.has('classic')&&keeper('t5')===undefined);
+test('It starts with the Golf 3 and every boss gives his own car',()=>{
+ const c=career();assert.deepEqual(c.cars,['golf3']);assert.ok(c.has('golf3')&&keeper('golf3')===undefined);for(const id of ['t5','bora'])assert.ok(!c.has(id)&&keeper(id)===ladder[0],id+' comes with the first boss');
  for(const e of ladder){
   const mine=rivals(e.id).map(r=>r.kind);assert.ok(mine.includes(e.wins),e.id+' drives what he loses');assert.equal(keeper(e.wins),e);
   prove(c);assert.ok(!c.has(e.wins));beat(c,e.id);assert.ok(c.has(e.wins));
  }
- assert.deepEqual(c.cars,['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
+ assert.deepEqual(c.cars,['golf3','t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500']);assert.deepEqual([rank(ladder[0]),rank(ladder.at(-1))],[7,1]);
  const g=c.car('golf');assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'the Golf comes as Gatis drove it');
 });
 test('Two closed prizes: one holds money, the other a part that fits, and only one is given',()=>{
@@ -77,11 +77,11 @@ test('Every boss has two races: a BMW drifts, the others run a drag, and the ord
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
   const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});
-  cars.splice(1,0,'bora');
+  cars.splice(1,0,'bora');cars.unshift('golf3');
   assert.deepEqual(c.cars,cars);assert.deepEqual(carsIn(saved),cars);assert.ok(c.state.money===777&&c.car('bmw').turbo&&c.car('bmw').ecu===9);
   assert.equal(c.car('golf').ecu,beaten===4?15:4);c.store();assert.deepEqual(career({saved:text}).cars,cars,'only moved once');assert.deepEqual(carsIn(text),cars);
  }
- for(const bad of [null,'','x','[]','{"beaten":-1}'])assert.deepEqual(carsIn(bad),['t5','bora']);
+ for(const bad of [null,'','x','[]'])assert.deepEqual(carsIn(bad),['golf3']);assert.deepEqual(carsIn('{"beaten":-1}'),['golf3','t5','bora']);
 });
 test('Parts go only where they fit, and petrol is not diesel',()=>{
  const c=rich();for(const id of Object.keys(tanks))for(const part of ['turbo','sprauslas'])assert.equal(c.buy(id,part),id==='cls500'?'none':'ok',id+part);
@@ -199,7 +199,7 @@ test('The bigger parts take the place of the smaller ones, wake later and stay w
  assert.equal(c.buy('cls500','hibrids'),'none');assert.equal(c.buy('classic','hibrids'),'none');assert.equal(c.buy('classic','lielsprauslas'),'none');
  const back=career({saved:text});for(const id of Object.keys(tanks))assert.ok(back.car(id).hibrids===(id==='golf')&&back.car(id).lielsprauslas===(id==='golf'),id);
  assert.ok(!career({saved:'{"cars":{"cls500":{"hibrids":true},"bmw":{"hibrids":1,"lielsprauslas":"x"}}}'}).car('cls500').hibrids&&missing('bmw',career({saved:'{"cars":{"bmw":{"hibrids":1,"lielsprauslas":"x"}}}'}).car('bmw')).length===2);
- for(const id in specs)if(id!=='cls500'){
+ for(const id in specs)if(id!=='cls500'&&id in tanks){
   const small=tuned(specs[id],{...stock(),turbo:true}),large=tuned(specs[id],{...stock(),hibrids:true}),at=(s,n)=>s.engine.torque.find(q=>q[0]===n)[1];
   assert.ok(peak(large).ps>peak(small).ps&&at(large,1300)<at(small,1300)&&large.engine.spool[1][1]>small.engine.spool[1][1],id);
   assert.ok(sprint(tuned(specs[id],{...stock(),hibrids:true,lielsprauslas:true}))<sprint(specs[id])-.1,id+' is quicker');
@@ -257,7 +257,7 @@ test('Gatis rolls 4 to 15 per cent, replaces the old map and is sometimes busy',
  assert.deepEqual([4,7,8,11,12,14,15].map(n=>gatis.remap(n).slice(0,12)),['Šodien kaut ','Šodien kaut ','Nu tagad jau','Nu tagad jau','Šodien man l','Šodien man l','Bļāviens, ši']);
 });
 test('Fuel is burnt by driving, faster with a keen remap, and can always be had',()=>{
- for(const id in specs){
+ for(const id in tanks){
   const minute=t=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},spec=tuned(specs[id],t);let l=0;for(let i=0;i<6000;i++){move(c,.01,keys,0,0,spec);l+=burn(.01,c.engine,spec,t)}return l};
   const plain=minute(stock()),keen=minute({turbo:true,sprauslas:true,ecu:15});
   assert.ok(keen>plain*1.2&&tanks[id]/plain>8&&tanks[id]/keen>6,id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');

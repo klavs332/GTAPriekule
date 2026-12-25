@@ -39,11 +39,11 @@ test('Without storage, or with rubbish in it, the game goes on',()=>{
  for(const v of ['0','4','x','1.5'])assert.equal(saves(memory({'priekule.vieta':v})).active,1);
 });
 test('A new career begins at the beginning, or for testing right before any boss',()=>{
- const start=career({saved:fresh()});assert.ok(start.state.money===250&&start.state.beaten===0&&!start.ready);assert.deepEqual(start.cars,['t5','bora']);
+ const start=career({saved:fresh()});assert.ok(start.state.money===250&&start.state.beaten===0&&!start.ready&&start.state.story===0);assert.deepEqual(start.cars,['golf3']);
  ladder.forEach((e,i)=>{
   const c=career({saved:fresh(i+1)});assert.ok(c.state.beaten===i&&c.ready&&c.next()===e&&c.state.money===100000,e.id);
   assert.ok(rounds(e).every(r=>c.open(r.id)&&!c.state.wins[r.id]));assert.ok(ladder.slice(0,i).every(b=>c.has(b.wins)&&rounds(b).every(r=>c.state.wins[r.id]===1)));
   c.finish(e.id,true,90);assert.equal(c.finish(e.id+'2',true,90).car,e.wins);
  });
- const all=career({saved:fresh(ladder.length+1)});assert.ok(all.done&&all.cars.length===9&&all.car('golf').turbo&&all.car('golf').ecu===15);
+ const all=career({saved:fresh(ladder.length+1)});assert.ok(all.done&&all.cars.length===10&&all.car('golf').turbo&&all.car('golf').ecu===15);
 });

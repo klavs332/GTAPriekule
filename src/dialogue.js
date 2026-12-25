@@ -7,7 +7,7 @@ export function pick(list,random=Math.random){
 }
 export const bosses={
  arvids:{
-  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu busu.','Ar kravas busu pret mani? Paletes vismaz piesēji?'],
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Golf 3? Tādam es pirms gadiem mainīju bremžu klučus. Viņš vēl ir dzīvs?'],
   win:['Nu bļāviens, mani apdzina kravas kaste. Še atslēgas, rūsu neskaiti.','Ņem Sarkano. Trešais pārnesums jālūdz, nevis jāliek.'],
   lose:['Sarkanais vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{

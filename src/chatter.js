@@ -4,13 +4,21 @@
 //  crash   the player hit something      side     door to door for a while
 //  last    the last stretch              ahead    they lead by far     behind  the player does
 export const lines={
+ Spainis:{
+  passed:['Ei! Pastkastītes tik ātri nebrauc!','Labi, labi, es tikai vērtēju skatu!'],
+  passing:['Čau, dzeltenais!','Spaiņi nāk garām!'],
+  crash:['Uzmanīgi, tas viss vēl jāatdod atpakaļ!','Getzam buferis bija pirms tam, ja?'],
+  side:['Neskrāpē, krāsa pa spaiņiem maksā!','Paej malā, te mans līkums!'],
+  last:['Tūlīt būs grants, turies!','Grants! Te es esmu mājās!'],
+  ahead:['Pīrādziņi atdziest!','Getzs vai gājējs?'],
+  behind:['Kas tam Getzam zem pārsega?!','Pagaidi, man grants acīs!']},
  Arvīds:{
-  passed:['Uzmanīgi, tā ir vēsture!','Ei, buss! Pietura bija tur atpakaļ!'],
+  passed:['Uzmanīgi, tā ir vēsture!','Ei, pagaidi, man vēl sūcējs izvilkts!'],
   passing:['Vecs vilks nāk garām!','Redzi? Karburators nemelo!'],
   crash:['To detaļu vairs neražo!','Uzmanīgi, tur vēl ķīlis tur!'],
-  side:['Neelpo virsū, krāsa nolobīsies!','Logu tev gan ērti augstu.'],
+  side:['Neelpo virsū, krāsa nolobīsies!','Logs vaļā? Tad dzirdi, kā skan īsts motors!'],
   last:['Finišs! Tikai neapdziesti, vecīt!','Vēl gabaliņš, turies, rūsa!'],
-  ahead:['Kur tu ar tām paletēm paliki?','Es jau radio kasetei otru pusi uzliku.'],
+  ahead:['Kur tu paliki? Es jau iesildījos.','Es jau radio kasetei otru pusi uzliku.'],
   behind:['Pagaidi, man dzinējs jāiesilda!','Man tikai viens cilindrs gulēja!']},
  Velta:{
   passed:['Ei, jaunskungs, kur steiga?','Man frizūra, nevar tik strauji!'],

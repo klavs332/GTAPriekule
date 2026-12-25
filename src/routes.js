@@ -26,11 +26,11 @@ export const plans=[
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
-/** Junctions and bends of every paved street a race may use. */
-function graph(){
+/** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too. */
+function graph(gravel){
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
-  if(r.w<4.7||r.dirt||r.k==='raceway')continue;
+  if(r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
   for(let i=1;i<r.p.length;i++){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
@@ -99,3 +99,5 @@ function make(plan,nodes){
 }
 const nodes=graph();
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
+/** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
+export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

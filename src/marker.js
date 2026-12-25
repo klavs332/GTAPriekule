@@ -53,11 +53,11 @@ export function markers(scene){
   fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.86,.88,.87)*mix(1.,.35,nightState[0].x),a*smoothstep(1.,.1,d));}'}));
  cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);
  let owed=0;
- /** `i` is the current errand or -1, `act` the icon of what is going on at it. */
+ /** `i` is the current errand, another place {x,z} or -1, `act` the icon of what is going on at it. */
  function update(dt,i,act,car,height){
   clock+=dt;
   if(i!==shown){
-   shown=i;const m=missions[i];group.visible=!!m;gatis.group.visible=!!m&&i===missions.length-1;
+   shown=i;const m=typeof i==='object'?i:missions[i];group.visible=!!m;gatis.group.visible=!!m&&i===missions.length-1;
    if(m){
     for(let k=0;k<=steps;k++)for(const [j,r] of [[0,NEAR-.7],[1,NEAR]]){
      const a=k/steps*Math.PI*2,x=m.x+Math.sin(a)*r,z=m.z-Math.cos(a)*r;

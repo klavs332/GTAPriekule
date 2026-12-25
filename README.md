@@ -124,7 +124,9 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 
 ### Karjera
 
-`O` vai kausa poga atver karjeru. Tā sākas ar VW T5 Doka. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz uzvarēts boss, kuram tas pieder.
+`O` vai kausa poga atver karjeru. Pirmais auto ir zaļais VW Golf 3. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz uzvarēts boss, kuram tas pieder. VW T5 Doka un Bora nāk līdzi pirmajam bosam. Kas spēlēja jau agrāk, tam tie paliek.
+
+- **Sākums:** jauna spēle sākas dzeltenā Hyundai Getz, sacīkstē pret Spaini (Golf 4 spaiņu krāsā) no Gaismas caur apli un gar skolu. Pie grāvja Getzs izmet kūleni un paliek tur uz visu spēli. Tad ar T5 no apļa jāaizved krava uz Gaismu Aizputes ielā, un samaksā dod Golf 3. Kārtība un dialogi ir `src/story.js`, ekrāns `src/story-mode.js`, kūlenis `src/tumble.js`. Sākumu var izlaist. Vēlreiz to izbrauc no pauzes, **Saglabātās spēles**, vai ar saiti `#sakums`.
 
 - **Melnais saraksts:** 7. Arvīds (Sarkanais), 6. Velta (Volvo XC60), 5. Eduards (BMW E91), 4. Ēriks un Tomass (Tomasa BMW E46 Touring, jāpārspēj abi), 3. Klāvs (BMW E46), 2. Gatis (Golf 4 ar turbīnu, sprauslām un čipu), 1. Barons (Mercedes CLS 500). Katram bosam ir divas gonkas, un jāuzvar abas, secība nav svarīga: Eduardam, Ērikam ar Tomasu un Klāvam aplis un drifts, pārējiem aplis un drags. Tad iegūsti tieši bosa auto un vienu no divām slēgtām balvām: naudu vai detaļu.
 - **Lai izaicinātu bosu,** jāuzvar parastās sacīkstēs un jāsakrāj punkti par aizmukšanu no policijas. Prasības, balvas un secība ir `src/career.js`.
