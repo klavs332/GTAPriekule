@@ -3,7 +3,7 @@
 // nothing reaches a road, a race, a yard entrance or another object. Deterministic: every player
 // in a room sees the same town.
 import {town,blocked,onAirfield,places,route} from './town.js';
-import {near,foot,cornerAt} from './corners.js';
+import {near,cornerAt} from './corners.js';
 import {pavedAt} from './paving.js';
 import {lotAt} from './places.js';
 import {island} from './roundabout.js';
@@ -45,10 +45,15 @@ function houses(){
 }
 function within(x,z,p){
  let yes=false;
- for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[u,v]=p[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes}
+ for(let i=0,j=p.length-1;i<p.length;j=i++){const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)&&x<(p[j][0]-p[i][0])*(z-b)/(v-b)+p[i][0])yes=!yes}
  return yes;
 }
-const off=(x,z,p)=>{let d=Infinity;for(let i=0;i<p.length;i++){const [u,v]=foot(x,z,p.at(i-1),p[i]);d=Math.min(d,Math.hypot(u-x,v-z))}return d};
+/** Is the piece a-b closer than `k`? Without arrays and roots: all this runs some hundred thousand times. */
+const reaches=(x,z,a,b,k)=>{
+ const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.min(1,Math.max(0,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))),u=a[0]+dx*t-x,v=a[1]+dz*t-z;
+ return u*u+v*v<k*k;
+};
+const touches=(x,z,p,k)=>{for(let i=0,j=p.length-1;i<p.length;j=i++)if(reaches(x,z,p[j],p[i],k))return true;return false};
 /**
  * May something round of radius `r` stand here? `allow` names what it may touch all the same:
  * 'path' (its own garden path), 'walk' (furniture on a pavement), 'hard' (a paved square), 'fence', 'hedge', 'claim'.
@@ -61,14 +66,14 @@ export function free(x,z,r=.3,allow=''){
  if(!allow.includes('start')&&start.some(([u,v])=>(u-x)**2+(v-z)**2<(11+r)**2))return false;
  for(const {a,b,half,kind} of lines.at(x,z)){
   if(kind!=='road'&&allow.includes(kind))continue;
-  const [u,v]=foot(x,z,a,b);if((u-x)**2+(v-z)**2<(half+r)**2)return false;
+  if(reaches(x,z,a,b,half+r))return false;
  }
  for(const {p,kind,pad,box:[a,b,c,d]} of areas.at(x,z)){
   const k=r+pad;
   if(allow.includes(kind)||x<a-k||x>c+k||z<b-k||z>d+k)continue;
-  if(within(x,z,p)||off(x,z,p)<k)return false;
+  if(within(x,z,p)||touches(x,z,p,k))return false;
  }
- if(!allow.includes('claim'))for(const c of claimed.at(x,z)){const [u,v]=foot(x,z,c.a,c.b);if((u-x)**2+(v-z)**2<(c.r+r)**2)return false}
+ if(!allow.includes('claim'))for(const c of claimed.at(x,z)){if(reaches(x,z,c.a,c.b,c.r+r))return false}
  return !nearAirfield(x,z,r)&&!blocked(x,z,r);
 }
 const nearAirfield=(x,z,r)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>onAirfield(x+u*(4+r),z+v*(4+r)));
