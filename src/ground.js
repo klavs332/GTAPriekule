@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
+import {obstacles} from './impacts.js';
 import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {paintAirfield} from './airfield-surface.js';
@@ -158,7 +159,7 @@ const SUMMER=`
     // Stone chips in the binder are much smaller than the broad bands
     // left by tyres. Filter both in world space even at a grazing angle.
     float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
-    float granules=0.,chips=0.;
+    float granules=0.,chips=0.,relief=0.;
     color=paint+grain*.21+mottling*.30+patina*.13;
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
@@ -168,11 +169,17 @@ const SUMMER=`
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
       color+=vec3(.011,.005,-.004)*smoothstep(.38,.57,paint.r+patina*.45);
+      // Each stretch was laid in another year: cooler and darker, or bleached.
+      float batch=(texture2D(clumps,world*.0093).g-.5)*.11+(texture2D(clumps,world.yx*.0217).r-.5)*.07;
+      float tone=dot(color,vec3(.34,.5,.16));
+      color=mix(color,vec3(tone)*vec3(1.004,1.,.988),.62*road)*(1.+batch*road);
+      relief=granules*2.1+chips*.8;
       if(stone>.004){
         vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
         float clay=smoothstep(.148,.185,paint.r-paint.b);
         blocks*=mix(vec3(1.48,1.56,1.61),vec3(1.46,1.12,1.09),clay);
         color=mix(color,blocks+mottling*.31+granules*.51,stone);
+        relief=mix(relief,blocks.g*1.6,stone);
       }
       if(sand>.004){
         vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
@@ -181,10 +188,17 @@ const SUMMER=`
         color=mix(color,mix(dust,gravel*vec3(1.22,1.44,1.64),.25),sand);
       }
     }
-    // At a grass/gravel boundary, filtering the two colour codes can
-    // produce a narrow yellow line. Expose worn earth in that transition.
-    float bank=smoothstep(.145,.213,paint.g-paint.b)*(1.-smoothstep(.032,.132,abs(paint.g-paint.r)));
-    color=mix(color,vec3(.54,.50,.414)+patina*.82+grain*.7,bank*(1.-field));
+    // Between the asphalt and the lawn lie loose chips, sand and dust. The
+    // tufts and the broken asphalt both end where the noise lets them.
+    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r)); // the joint with paving stays clean
+    float bank=(1.-pale)*smoothstep(.052,.088,chroma+ragged*.05)*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
+    if(bank>.004){
+      vec3 loose=texture2DGradEXT(dirt,world*.37,gx*.37,gy*.37).rgb;
+      vec3 bed=mix(vec3(.455,.435,.40),vec3(.555,.52,.445),smoothstep(-.2,.24,ragged+patina));
+      bed+=(loose.g-.345)*1.05+chips*.26+granules*.3+mottling*.2;
+      color=mix(color,bed,bank);
+      road*=1.-bank;
+    }
     if(grass>.004||field>.004){
      // LĢIA sixth flight cycle. Preserve mapped surfaces and the close-up
      // grass blades while taking the variation between plots from the air.
@@ -223,6 +237,70 @@ const SUMMER=`
       color=mix(color,water,wet);
     }
 `;
+// The painted edges are as straight as the map. Look a hand's width aside for
+// dust and grass and let them creep over the asphalt, never the other way, so
+// that kerbs, gutters and painted lines keep their shape.
+const RAGGED=`
+    vec4 tufts=texture2D(clumps,world*.137),fine=texture2D(clumps,world.yx*.71);
+    vec2 aside=(tufts.rg-.5)*.95+(fine.gr-.5)*.55;
+    aside*=min(1.,.27/max(length(aside),1e-4)); // less than a gutter
+    vec3 beside=texture2DGradEXT(map,vMapUv+aside/${W}.,dFdx(vMapUv),dFdy(vMapUv)).rgb;
+    paint=mix(paint,beside,smoothstep(.06,.10,beside.g-beside.b)*(1.-smoothstep(.022,.045,paint.g-paint.b))
+      *(1.-smoothstep(.57,.62,beside.r)*(1.-smoothstep(0.,.03,beside.g-beside.r)))*(1.-smoothstep(.09,.12,beside.r-beside.g)));
+    float chroma=paint.g-paint.b,ragged=(tufts.g-.5)*.55+(fine.r-.5)*.75;
+    float grass=smoothstep(.022,.050,paint.g-paint.r+ragged*.085*smoothstep(.04,.12,chroma)
+      *(1.-smoothstep(.66,.70,paint.r)*step(paint.g,paint.r)));
+`;
+// Asphalt is not equally matt everywhere. Binder shines through in the wheel
+// tracks and in fresh repairs, both of which are painted darker. Low light from
+// the far side glances off it, and so do headlights and street lamps.
+const GLANCE=`
+    float glossy=road*(1.-bank)*clamp(.42+(.545-paint.r)*5.+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.);
+    float pavers=stone*.30;
+    #if NUM_DIR_LIGHTS > 0
+    if(glossy+pavers>.02){
+      float polish=glossy+pavers,sharp=mix(9.,34.,polish);
+      vec3 sun=directionalLights[0].direction,midway=normalize(sun+geometryViewDir),rough=geometryNormal;
+      ${light?'':`// The stones stand a little proud of the binder. Mipmaps flatten them with distance.
+      vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
+      vec2 rise=vec2(dFdx(relief),dFdy(relief));
+      vec3 u=cross(py,geometryNormal),v=cross(geometryNormal,px);float area=dot(px,u);
+      rough=normalize(abs(area)*geometryNormal-sign(area)*(rise.x*u+rise.y*v)*.011*smoothstep(30.,6.,length(vViewPosition)));
+      float level=max(.05,dot(geometryNormal,sun));
+      reflectedLight.directDiffuse*=clamp(1.+(dot(rough,sun)-dot(geometryNormal,sun))/level*.55,.62,1.38);`}
+      // How much of the sun reached this point is read back from the light it left.
+      vec3 full=directionalLights[0].color*max(0.,dot(geometryNormal,sun))*BRDF_Lambert(material.diffuseColor);
+      float lit=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(full,vec3(1.))),0.,1.);
+      float graze=pow(1.-max(0.,dot(geometryViewDir,midway)),5.);
+      reflectedLight.directDiffuse+=directionalLights[0].color*lit*polish*(.04+.96*graze)
+        *(sharp+8.)*.04*pow(max(0.,dot(rough,midway)),sharp)*max(0.,dot(geometryNormal,sun));
+      if(nightState[0].x>0.){
+        vec3 spot=vec3(world.x,(cameraPosition-vViewPosition*mat3(viewMatrix)).y,world.y),from=normalize(cameraPosition-spot);
+        float flat_=pow(1.-clamp(from.y,0.,1.),4.);
+        // The lamp map brightens towards the nearest lamp: seen against it the road gleams.
+        float here=lampsAt(spot);
+        if(here>.002){
+          vec2 way=vec2(lampsAt(spot+vec3(1.6,0.,0.)),lampsAt(spot+vec3(0.,0.,1.6)))-here;
+          float against=max(0.,-dot(normalize(from.xz),way/max(length(way),1e-4)));
+          reflectedLight.directDiffuse+=vec3(1.,.64,.32)*here*polish*flat_*against*against*1.1;
+        }
+        // Oncoming headlights draw a streak towards the eye.
+        int cars=int(nightState[0].y);
+        for(int i=1;i<${pick(2,2,3)};i++){
+          if(i>=cars)break;
+          float e=headlight(spot,i);
+          if(e>.002){
+            vec3 h=normalize(normalize(nightState[3+i*2].xyz-spot)+from);
+            reflectedLight.directDiffuse+=vec3(1.,.94,.82)*e*polish*(.05+flat_)*2.4*pow(max(0.,h.y),60.);
+          }
+        }
+      }
+    }
+    #endif
+    #ifdef USE_FOG
+      reflectedLight.indirectDiffuse+=fogColor*cover*(glossy+pavers)*sheen*angle*.17;
+    #endif
+`;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
  const detail=!!this.defines.AT_GATE;
@@ -232,7 +310,7 @@ function surfaceShader(shader){
  shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
-    float grass=smoothstep(.008,.064,paint.g-paint.r);
+    ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
     float sand=smoothstep(.094,.119,paint.r-paint.g);
     // Warm light paving and neutral parking/forecourt asphalt have
     // similar luminance. Separate them by chroma before tiling pavers.
@@ -260,6 +338,7 @@ function surfaceShader(shader){
     #ifdef USE_FOG
       reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);
     #endif
+    ${GLANCE}
     `}
  `);
 }
@@ -271,6 +350,22 @@ function makeShade(){
  g.addColorStop(0,'#000');g.addColorStop(.52,'#0008');g.addColorStop(1,'#0000');
  c.fillStyle=g;c.fillRect(0,0,128,128);
  return stamp;
+}
+// Small things on the ground, by tile. The town adds them after the first call for the lawns.
+const standings=new Map();
+let sorted=0;
+function standingIn(X,Z){
+ for(;sorted<obstacles.length;sorted++){
+   const o=obstacles[sorted],{x,z,x2=x,z2=z}=o;
+   if(!['hedge','fence','rail','lamp','sign'].includes(o.kind))continue;
+   for(let i=Math.floor((Math.min(x,x2)-2)/W);i<=Math.floor((Math.max(x,x2)+2)/W);i++)
+     for(let j=Math.floor((Math.min(z,z2)-2)/W);j<=Math.floor((Math.max(z,z2)+2)/W);j++){
+       const id=key(i,j);
+       if(!standings.has(id))standings.set(id,[]);
+       standings.get(id).push(o);
+     }
+ }
+ return standings.get(key(X,Z))||[];
 }
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
@@ -570,6 +665,14 @@ function surface(X,Z,high,stamp){
    c.globalAlpha=1;
  }
  for(const p of fences)shade(p,.38);
+ // Whatever stands on the ground by itself: hedges, railings, signs and lamps.
+ const standing=standingIn(X,Z);
+ for(const [kind,width,color] of [['hedge',1.7,'#0002'],['hedge',1.05,'#0005'],['fence',.5,'#0002'],['fence',.2,'#0003'],['rail',.42,'#0002'],['rail',.18,'#0003']]){
+   if(!high&&kind!=='hedge')break;
+   c.beginPath();
+   for(const o of standing)if(o.kind===kind&&o.x2!==undefined){c.moveTo(o.x,o.z);c.lineTo(o.x2,o.z2)}
+   stroke(color,width);
+ }
  for(const {p} of walks)shade(p,.25,true);
  // Contact shade below the long seats and rear walls of the shelters.
  // Projected tree shadows still move across the paved boarding areas.
@@ -588,8 +691,9 @@ function surface(X,Z,high,stamp){
  for(const tree of trees){
     const [u,v,h]=tree,r=tree.crown?tree.crown[0]*.78:h*.52;
     shadow(u,v,r,.58);
-    if(high)shadow(u,v,Math.min(1.45,h*.13),.83);
+    if(high)shadow(u,v,Math.min(1.7,h*.15),.88);
  }
+ if(high)for(const o of standing)if((o.kind==='lamp'||o.kind==='sign')&&o.x2===undefined)shadow(o.x,o.z,(o.radius||.1)+.34,.72);
  for(const [u,v,,radius] of shrubs)shadow(u,v,radius*1.61,.84);
  if(hasDitch(x,z)){
    c.save();c.translate(getz.x,getz.z);c.rotate(getz.dir);
