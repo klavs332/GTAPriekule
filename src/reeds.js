@@ -2,7 +2,8 @@ import * as T from 'three';
 import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {winter} from './season.js';
-import {pick,calm} from './device.js';
+import {pick} from './device.js';
+import {gusts,windTime,blow} from './wind.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
 const jet={x:-150,z:-529};
@@ -132,14 +133,14 @@ export function reeds(scene){
      next-=len;
    }
  }
- const geo=tuft(),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),time={value:0};
+ const geo=tuft(),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  // They bend to the same gusts as the trees and the grass.
  mat.onBeforeCompile=shader=>{
-   shader.uniforms.time=time;
-   shader.vertexShader='uniform float time;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   shader.uniforms.time=windTime;
+   shader.vertexShader='uniform float time;\n'+gusts+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
      vec2 from=instanceMatrix[3].xz;
-     float up=max(0.,position.y),gust=.55+.45*sin(time*.37-dot(from,vec2(.031,.022)));
+     float up=max(0.,position.y),gust=.2+1.1*gusts(from,time);
      vec2 lean=vec2(.8,.6)*up*up*length(instanceMatrix[1].xyz)*gust*(.06+.09*sin(time*2.1+dot(from,vec2(.7,1.1))));
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
@@ -157,7 +158,7 @@ export function reeds(scene){
  }
  const spray=fountain(scene,ground),reach=pick(32,54,78);
  return (x,z)=>{
-   if(!calm)time.value=performance.now()/1000%6283;
+   blow();
    spray.visible=(x-jet.x)**2+(z-jet.z)**2<128**2;
    for(const mesh of meshes){
      const {center,radius}=mesh.boundingSphere;

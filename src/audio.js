@@ -1,4 +1,5 @@
 import {specs} from './specs.js';
+import {rainy} from './season.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
@@ -200,6 +201,7 @@ export class Sound {
         this.stones = loop(ctx, pebbles(ctx), bus, 2300, .5);
         this.wind = loop(ctx, noise, bus, 850, .55, .81);
         this.squeal = loop(ctx, noise, bus, 1200, 22, .97);
+        if (rainy) this.rain = loop(ctx, noise, bus, 2700, .45, 1.09);
         this.noise = noise;
         this.bus = bus;
         this.ctx = ctx;
@@ -263,6 +265,8 @@ export class Sound {
     smooth(this.stones.gain, dirt === 1 ? Math.sqrt(roll) * .20 + plough * .26 : 0);
     smooth(this.stones.rate, .75 + roll * .7);
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind]?.sound.wind ?? 1));
+    // The rain itself, and the tyres that hiss through the water.
+    if (rainy) smooth(this.rain.gain, .035 + (dirt ? .02 : .10) * roll);
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
     smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
     if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {

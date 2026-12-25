@@ -24,6 +24,7 @@ import {seatTray} from './egg-tray.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
+import {rainfall} from './rain.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
@@ -136,7 +137,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,dents;
- const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
@@ -402,7 +403,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
-  lawn(camera,x,z);
+  rain(dt,camera,renderer.domElement.height,car,others);lawn(camera,x,z);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
@@ -419,7 +420,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);lawn(camera,x,z);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);lawn(camera,x,z);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

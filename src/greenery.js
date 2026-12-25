@@ -10,7 +10,8 @@ import {fit} from './in-view.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile} from './plant-atlas.js';
 import {winter} from './season.js';
-import {light,medium,calm,pick} from './device.js';
+import {light,medium,pick} from './device.js';
+import {gusts,windTime,blow} from './wind.js';
 
 const BUSH=24,KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82),NEAR=pick(0,22,36),HOUSE=16;
 const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
@@ -70,7 +71,7 @@ function plantMaterial(time){
  material.defines={NO_SNOW:1};
  material.onBeforeCompile=shader=>{
   shader.uniforms.time=time;
-  shader.vertexShader='uniform float time;\n'+shader.vertexShader
+  shader.vertexShader='uniform float time;\n'+gusts+shader.vertexShader
    .replace('#include <uv_vertex>',`#include <uv_vertex>
     float kind=0.;
     #ifdef USE_INSTANCING_COLOR
@@ -89,7 +90,7 @@ function plantMaterial(time){
      // Weeds come up out of the ground at the end of their reach instead of appearing.
      if(bush<.5)transformed*=1.-smoothstep(${(REACH*.74).toFixed(1)},${(REACH*.97).toFixed(1)},distance(cameraPosition.xz,from));
      // The gusts of the trees, a fast nod of each plant and, in a bush, of each spray.
-     float gust=.55+.45*sin(time*.37-dot(from,vec2(.031,.022))),own=dot(from,vec2(.9,1.3));
+     float gust=.2+1.1*gusts(from,time),own=dot(from,vec2(.9,1.3));
      float nod=sin(time*mix(2.3,1.5,bush)+own+bush*dot(position,vec3(3.,1.7,-2.6)));
      vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.006+.016*nod,bush);
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
@@ -347,14 +348,14 @@ function meadow(scene,town,material){
 }
 
 export function greenery(scene,town){
- const time={value:0},material=plantMaterial(time),tone=new T.Color(),reach=pick(80,130,190);
+ const material=plantMaterial(windTime),tone=new T.Color(),reach=pick(80,130,190);
  const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,80),i*.6,41+i),far:light?null:far[i],material,lod:pick(80,30,45),reach,shadow:pick(0,30,45)}));
  plantBushes(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm),
   // As wide as its leaves are thick; the tips of the sprays brush past.
   solid:{kind:'hedge',radius:r*.78,height:h}}));
  const soft=light?()=>{}:meadow(scene,town,material);
  return (x,z)=>{
-  if(!calm)time.value=performance.now()/1000%6283;
+  blow();
   for(const k of kinds)k.update(x,z);
   soft(x,z);
  };

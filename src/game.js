@@ -7,8 +7,9 @@ import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
+import {frameMeter} from './fps.js';
 import {garage,bmwPaints} from './cars.js';
-import {winter,december,seasonLink} from './season.js';
+import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level} from './device.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -133,6 +134,14 @@ async function run(){
    notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
+ // The frame rate and the graphics level beside the clock, off until somebody wants to know.
+ let fps=null;
+ function showRate(on){
+   fps=on?frameMeter(level,text=>{$('fps').textContent=text}):null;
+   $('fps').textContent='';$('fps').hidden=!on;$('fpsState').textContent=on?'Rāda':'Nerāda';$('showFps').setAttribute('aria-pressed',String(on));
+ }
+ const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
+ showRate(read('fps')==='ja');$('showFps').onclick=switchRate;
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -445,18 +454,19 @@ async function run(){
    panel('');if(!quiet)notify((quit?'Sacīkste pārtraukta · ':'')+garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
- function season(snow,morning=false){
-   if(snow===winter&&morning===december)return panel('');
+ function season(snow,morning=false,rain=false){
+   if(snow===winter&&morning===december&&rain===rainy)return panel('');
    if(net.room&&snow!==winter){
-     if(morning)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
+     if(morning||rain)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
      return;
    }
-   reload(snow,net.available?invited:'',morning);
+   if(!snow&&!morning)rememberRain(rain);
+   reload(snow,net.available?invited:'',morning,rain);
  }
- function reload(snow,room,morning=false){
+ function reload(snow,room,morning=false,rain=false){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
-   const url=new URL(seasonLink(snow,'',morning),location.href);
+   const url=new URL(seasonLink(snow,'',morning,rain),location.href);
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
@@ -533,8 +543,8 @@ async function run(){
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
      b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
-   $('summer').setAttribute('aria-pressed',String(!winter&&!december));$('winter').setAttribute('aria-pressed',String(winter));
-   $('december').setAttribute('aria-pressed',String(december));
+   $('summer').setAttribute('aria-pressed',String(!winter&&!december&&!rainy));$('winter').setAttribute('aria-pressed',String(winter));
+   $('december').setAttribute('aria-pressed',String(december));$('rain').setAttribute('aria-pressed',String(rainy));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
  for(const {id,name,detail} of [...garage].sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
@@ -553,7 +563,7 @@ async function run(){
  function toggleUpdates(){panel(paused==='updates'?'':'updates')}
  $('goUpdates').onclick=toggleUpdates;
  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
- $('december').onclick=()=>season(false,true);
+ $('december').onclick=()=>season(false,true);$('rain').onclick=()=>season(false,false,true);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -619,7 +629,7 @@ async function run(){
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
-   if(k==='F2')e.preventDefault();
+   if(k==='F2'||k==='F3')e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
@@ -632,6 +642,7 @@ async function run(){
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='F2')return reportPlace();
+   if(k==='F3')return switchRate();
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
    if(k==='KeyL')return toggleLobby();
@@ -675,10 +686,10 @@ async function run(){
  function frame(now){
    readPad(now);
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}fps?.rest();requestAnimationFrame(frame);return}
    screen.rest();
-   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
-   lastPaint=now;
+   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
+   lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
@@ -767,7 +778,7 @@ async function run(){
    }else if(known&&onPond(at[0],at[1])){ // the ice has melted: carry on from the nearest road
      spawn({x:at[0],z:at[1]},at[2]);world.reset(false);
    }else world.reset(true);
-   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':december?'Decembra rīts · vasaras saķere':'Vasara',4200)}
+   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':december?'Decembra rīts · vasaras saķere':rainy?'Vasaras lietus':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
