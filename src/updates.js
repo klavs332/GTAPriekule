@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.118',date:'25.12.2026.',title:'Audi S4: īstie priekšējie lukturi un buferis',changes:[
+  ['Audi S4',
+   'Priekšējie lukturi kā īstajam S4 B5: gaiši, ar ksenona lēcu vidū',
+   'Jauns priekšējais buferis ar lielākām ieplūdēm un miglas lukturiem malās',
+   'Restei ir stāvas ribas, nevis rūtiņas']
+ ]},
  {version:'1.117',date:'25.12.2026.',title:'Neons dienā vājāks, naktī spilgtāks',changes:[
   ['Neons dienā un naktī',
    'Dienā neons zem auto ir tikai viegls atspīdums',
