@@ -15,6 +15,7 @@ import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
+import {paintYards} from './liepajas-ground.js';
 import {strip,WALK} from './soil.js';
 import {squares,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
@@ -584,6 +585,7 @@ export function surface(X,Z,high,stamp){
  paintWear(c,wear,path,stroke,false,high);
  if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
  pave(pavedOver);
+ paintYards(c,x,z,W,high,winter);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);

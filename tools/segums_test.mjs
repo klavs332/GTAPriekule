@@ -5,8 +5,8 @@ import {load,furnish,paint,read,NAMES,N,K,W} from './segums.mjs';
 const G=await load("export {kindOf,soilAt} from './soil.js';export {squares} from './forecourts.js';export {groundPatches} from './clear.js';");
 furnish(G);
 test('What is painted is what the wheels feel',t=>{
- // The centre, the school, the station, workshops, houses with drives, the race track, the airfield.
- for(const [X,Z] of [[-2,-6],[-2,-5],[-3,0],[-3,-3],[2,-3],[-1,1],[0,-4],[4,-6],[5,-3],[13,-9],[12,-2]]){
+ // The yards on Liepājas iela, the centre, the school, the station, workshops, houses with drives, the race track, the airfield.
+ for(const [X,Z] of [[-2,-6],[-2,-5],[-3,-6],[-3,-5],[-4,-7],[-3,0],[-3,-3],[2,-3],[-1,1],[0,-4],[4,-6],[5,-3],[13,-9],[12,-2]]){
   const pixels=paint(G,X,Z),wrong={};let bad=0,all=0;
   for(let v=0;v<N;v++)for(let u=0;u<N;u++){
    const k=(v*N+u)*3,{type,sure}=read(pixels[k],pixels[k+1],pixels[k+2]);if(!sure||type===4)continue;

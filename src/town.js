@@ -39,9 +39,10 @@ import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
+import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {soilAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
 import './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
@@ -307,9 +308,10 @@ town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
 town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
 // Nothing grows through the owner's paving.
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
-town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
+ &&!yardFirm((x+u)/2,(z+v)/2,.3));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
@@ -520,6 +522,7 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
+ const over=overAt(c.x,c.z);if(over>=0)return {q,r,type:over,look:over}; // painted over the roads as well
  const off=!r||q.d>(r.bed||r.w)/2+.24,bend=off?cornerAt(c.x,c.z,.24):null;
  let type=bend?+bend.roads.some(s=>looseAt(s,c.z)):off?winter&&onPond(c.x,c.z)?ICE:soilAt(c.x,c.z):+looseAt(r,c.z),look=type;
  if(type&&pavedAt(c.x,c.z))type=look=0;
