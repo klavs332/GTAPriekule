@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light} from './device.js';
 import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
@@ -84,6 +84,27 @@ const SUMMER=`
     }
     color=mix(color,paint+grain*.28+mottling*.21,wet);
 `;
+// Cool grazing highlights on the damp asphalt. Each broken streak of
+// colour points back to its shop entrance as the camera moves.
+const DAMP=`
+    float pavement=(1.-grass)*(1.-field)*(1.-sand)*(1.-wet)*(1.-stone*.87);
+    color=mix(color,mix(color,vec3(dot(color,vec3(.31,.52,.17))),.38)*vec3(.91,.78,.70),grass+field);
+    float gloss=smoothstep(-.17,.23,patina+mottling*.87+grain*.58);
+    vec2 sight=cameraPosition.xz-world;
+    float along=length(sight);
+    vec2 ray=sight/max(.01,along);
+    vec3 shine=vec3(.59,.65,.73)*smoothstep(0.,14.,along);
+    color=mix(color,color*.77+shine*(.09+.25*gloss),pavement);
+    if(pavement>.02&&along<52.){
+      for(int i=0;i<3;i++){
+        vec2 d=world-(i==0?vec2(-148.7,-878.7):i==1?vec2(-174.8,-821.7):vec2(90.,-625.));
+        float u=dot(d,ray);
+        float off=dot(d,vec2(-ray.y,ray.x))+grain*2.7;
+        float streak=(1.-smoothstep(.0,max(.1,1.4+.047*u),abs(off)))*smoothstep(.0,2.,u)*(1.-smoothstep(7.,23.,u));
+        color+=pavement*streak*(.03+.16*gloss)*vec3(1.,i==0?.58:.095,.06);
+      }
+    }
+`;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -101,6 +122,7 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
+    ${december?DAMP:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
 }
@@ -169,7 +191,19 @@ function surface(X,Z,high,stamp){
  forecourt([[-71,-507],[-62,-522],[-49,-539],[-38,-534],[-19,-520],[-27,-500],[-56,-490],[-73,-489],[-67,-501]],'#9c9993');
  forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
  forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
- forecourt([[-183,-855],[-153,-853],[-148,-823],[-166,-825],[-169,-840],[-182,-844]],'#b0aca5');
+ // Galvenā / Aizputes: the lawn continues behind the crossing to the parcel locker.
+ forecourt([[-180.6,-854],[-153,-853],[-153,-849.3],[-176,-849.3],[-178.4,-847],
+   [-179,-823],[-180.9,-823]],'#b0aca5');
+ forecourt([[-168,-850],[-164,-850],[-164,-823],[-169,-824]],'#b0aca5');
+ forecourt([[-181,-826.8],[-165.5,-828],[-159,-822],[-159,-811],[-181,-809]],'#b0aca5');
+ forecourt([[-162,-863],[-128,-860],[-122,-874],[-160,-877]],winter?'#c9ced3':'#908e89');
+ // Separate the side yard, the brick footway and the gravel pull-off on the rail side.
+ forecourt([[0,-672],[8,-680],[31,-669],[44,-657],[48,-646],[53,-642],[46,-638],[-3,-665]],winter?'#c9ced3':'#898580');
+ forecourt([[58,-631.6],[61,-643],[80,-640],[121,-624],[130,-616],[129,-612.7],
+   [101,-619.6],[76,-625.1],[62,-628.1]],winter?'#c2c6c8':'#a39888');
+ forecourt([[86.5,-625.9],[93.7,-623.9],[92.7,-621.2],[85.3,-622.98]],winter?'#bdbec1':'#97695a');
+ forecourt([[52,-621],[65,-620.1],[91,-614],[127,-605],[150,-595],[142,-589],
+   [109,-597],[78,-608],[62,-613]],winter?'#b7babc':'#a89784');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
  // Local yard access between the shop, warehouse and the main carriageway.
@@ -256,7 +290,7 @@ function surface(X,Z,high,stamp){
  if(!winter)for(const r of roads)if((r.w>=6&&['primary','secondary','tertiary'].includes(r.k)||r.name==='Galvenā iela')&&!r.dirt&&!r.circle){
     path(r.p);c.lineCap='butt';c.setLineDash([2.8,5.5]);stroke('#eeeadd',.145);c.setLineDash([]);
  }
- if(!winter)for(const [u,v,ang,w] of [[-298.9,104,0,7],[-265,86.5,.4+Math.PI/2,7],[-319,68,Math.PI/2,6.6],[-298,41,.16,4.3],[-290,41,.1,4.3],[-174,-856.65,1.65,5.6]]){
+ if(!winter)for(const [u,v,ang,w] of [[-298.9,104,0,7],[-265,86.5,.4+Math.PI/2,7],[-319,68,Math.PI/2,6.6],[-298,41,.16,4.3],[-290,41,.1,4.3],[-166.7,-856.03,1.65,5.6],[-184.55,-845.04,.04,7.4]]){
     c.save();c.translate(u,v);c.rotate(ang);c.fillStyle='#efece3';
     for(let i=-w/2+.24;i<w/2-.4;i+=.92)c.fillRect(i,-1.7,.48,3.4);c.restore();
  }

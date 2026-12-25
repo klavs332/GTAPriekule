@@ -1,8 +1,9 @@
-// The Aizputes / Galvenā corner. The street elevations were drawn from the
-// local newspaper's 2024 photos. Hidden elevations are estimates. No image
-// files are needed for lettering, window displays or surface finishes.
+// The Aizputes / Galvenā corner. The street elevations combine the 2024
+// newspaper photos and the owner's 25 Dec 2026 clip (09.08.22, 1–2 s,
+// 9–13 s and 14–17 s). Hidden elevations and fine print are estimates.
 import * as T from 'three';
 import {H} from './height.js';
+import {festive} from './season.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
 
@@ -81,6 +82,9 @@ function finishes(){
   maps[5].polygonOffset=true;
   maps[5].polygonOffsetFactor=-1;
   maps[5].polygonOffsetUnits=-1;
+  // Keep the lettering and backlit glass readable in the shadow of the
+  // awnings. Reuse the atlas without adding point lights to the town.
+  maps.push(new T.MeshBasicMaterial({map:maps[5].map,side:T.DoubleSide,alphaTest:.32}));
   const labels=new Map();
   function art(name,bg,fg,draw){
     if(labels.has(name))return labels.get(name);
@@ -119,7 +123,7 @@ function building({maps,art,rng},origin,angle,ground){
     fn();frame=old;
   }
   function put(g,x,y,z,color,mat=0,rx=0,rz=0){
-    const slot=Array.isArray(mat)?5:mat, batch=batches[slot];
+    const slot=Array.isArray(mat)?mat[4]??5:mat, batch=batches[slot];
     const {position:p,normal:n,uv}=g.attributes,base=batch.p.length/3;
     const tint=new T.Color(color);
     const v=new T.Vector3(),m=frame.clone().multiply(
@@ -127,7 +131,7 @@ function building({maps,art,rng},origin,angle,ground){
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i);
       const a=v.x,b=v.y,d=v.z;
-      if(slot===5)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
+      if(slot>=5)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
       else{
         const scale=[3.5,2.4,2.2,2.7,1.9][slot];
         const u=Math.abs(n.getX(i))>.85?d+z:a+x;
@@ -148,6 +152,9 @@ function building({maps,art,rng},origin,angle,ground){
   const ball=(x,y,z,r,c,h=r)=>put(new T.IcosahedronGeometry(r,0).scale(1,h/r,1),x,y,z,c);
   function label(x,y,z,w,h,name,bg='#fff',fg='#212025',draw){
     put(new T.PlaneGeometry(w,h),x,y,z,0xffffff,art(name,bg,fg,draw));
+  }
+  function lit(x,y,z,w,h,name,bg,fg,draw){
+    put(new T.PlaneGeometry(w,h),x,y,z,white,[...art(name,bg,fg,draw),6]);
   }
   function window(x,y,z,w,h,panes=2,frameColor=wood){
     const mid=y+h/2;
@@ -218,19 +225,24 @@ function building({maps,art,rng},origin,angle,ground){
     mesh.receiveShadow=true;
     return mesh;
   }
-  return {local,put,box,tube,ball,wall,gable,window,label,pipe,pave,finish,level,rng,art};
+  return {local,put,box,tube,ball,wall,gable,window,label,lit,pipe,pave,finish,level,rng,art};
 }
 
 // 16 Aizputes iela. The steep timber gable faces Galvenā iela. A narrow
 // brick lean-to continues the roof on the yard side of the main building.
 function florist(k,b){
-  const {box,wall,gable,local,window,pipe,label,pave,tube,ball,rng,level}=k;
+  const {box,wall,gable,local,window,pipe,label,lit,pave,tube,ball,rng,level}=k;
   const h=b.measure?.eaves??3.2,top=b.measure?.height??6.5;
-  const e=8.24,L=b.l;
-  wall(L/2,-e/2,L,e,h,0xf6f5eb);
-  gable(L/2,-e/2,L,e,h,top-h,0x735f4b,2,0x7e8184);
-  wall(L/2,-10.25,L,4.01,h-.68,0xd7b897,1);
-  box(L/2,h-.31,-10.27,L+.45,.15,4.59,0x5c6268,3,-.17);
+  // The tall roof ends at the notch, above the fourth window. Only the
+  // lower annex continues to the end of the parcel-locker shelter.
+  const e=8.24,L=Math.hypot(b.p[1][0]-b.p[0][0],b.p[1][1]-b.p[0][1]);
+  wall(L/2,-e/2,L,e,h,0xffffff);
+  box(L/2,.046,.039,L,.33,.041,0x48515b);
+  gable(L/2,-e/2,L,e,h,top-h,0x735f4b,2,0x494e56);
+  wall(b.l/2,-10.25,b.l,4.01,h-.68,0xd7b897,1);
+  box(b.l/2,h-.31,-10.27,b.l+.45,.15,4.59,0x5c6268,3,-.17);
+  wall((L+b.l)/2,-e/2,b.l-L,e,2.52,0xc99c74,1);
+  box((L+b.l)/2,2.54,-e/2,b.l-L+.18,.16,e+.1,iron);
   pipe(.19,.126,h);
   pipe(11.57,.14,h);
   pipe(20.12,.14,h);
@@ -273,13 +285,14 @@ function florist(k,b){
     for(let i=-5;i<=5;i++)
       box(-10.22+i*.147,2.4-.006*i*i,.09,.144,.158,.092,0x9e5947,1,0,-.074*i);
   });
-  label(.71,h-.48,.033,.69,.156,'Aizputes iela');
-  label(.71,h-.76,.031,.31,.199,'16');
+  label(.81,h-.62,.033,.54,.127,'Aizputes iela');
+  label(.81,h-.86,.031,.248,.16,'16','#fff','#272629',(c,text)=>{
+    c.scale(2.6,1);text('16',98,72,93);
+  });
   for(const x of [2.83,6.61,12.88,17.21]) {
-    window(x,1.01,0,1.29,1.34);
+    window(x,1.01,0,1.2,1.34,2,0x28272a);
     for(const s of both){
-      const drawBlind=x!==2.83||s===1;
-      if(drawBlind)label(x+s*.321,1.77,.154,.534,1.061,'blind','#bebeb4',null,c=>{
+      label(x+s*.299,1.685,.154,.492,1.196,'blind','#cacbc1',null,c=>{
         c.fillStyle='#d9dacf';
         for(let i=0;i<128;i+=4)c.fillRect(0,i,512,1);
       });
@@ -289,7 +302,7 @@ function florist(k,b){
   box(door,.014,.49,2.02,.459,1.31,0xb0a99b);
   box(door,1.36,.066,1.61,2.39,.133,0x8c7c70);
   box(door,1.365,.135,1.446,2.319,.072,0x201c1c);
-  box(door,1.367,.179,1.358,2.213,.085,0x3e2926);
+  box(door,1.367,.179,1.358,2.213,.085,0x37212a);
   for(const s of both){
     box(door+s*.277,1.732,.234,.365,1.184,.062,black);
     box(door+s*.277,1.732,.27,.29,1.116,.028,glass);
@@ -315,63 +328,28 @@ function florist(k,b){
     text('✂',256,48,97,'400','"Segoe UI Symbol"');
     text('FRIZĒTAVA',256,103,30);
   });
-  const ink='#242528';
-  box(13.069,2.703,.078,2.42,.578,.117,white);
-  label(13.069,2.703,.145,2.402,.552,'LAKSTU','#fff',ink,(_,text)=>text('LAKSTU',256,69,117,'400'));
-  box(14.029,1.502,.052,.551,1.817,.087,white);
-  for(const [i,t] of [...'BODE'].entries()){
-    label(14.029,2.18-.449*i,.105,.538,.449,'shop'+t,'#fff',ink,(c,text)=>{
-      c.scale(4,1);text(t,64,69,116,'400');
-    });
-  }
-  label(19.09,2.31,.048,1.87,.528,'Kebabs','#b2292c','#ffd583',(_,text)=>text('Kebabs',256,68,95,'bold','Georgia'));
-  // Potted flowers on rough wooden pallets.
-  for(let i=0;i<3;i++){
-    const x=12.206+1.232*i;
-    for(const j of [-1,0,1])box(x+j*.486,.13,.718,.131,.29,.88,0x8e7257,2);
-    for(let j=0;j<5;j++)box(x,.294,.335+j*.198,1.209,.067,.157,0xc3ac91,2);
-    for(let j=0;j<4;j++){
-      const px=x-.442+j*.296,pz=.457+rng()*.52;
-      const r=.103+rng()*.053,c=[0x944c39,0xd6ac60,0x93bd32,0xc77657,0x5c5b62][(j+2*i)%5];
-      tube(px,.472,pz,r*.63,.307,c,r);
-      tube(px,.59,pz,r*1.12,.056,c);
-      tube(px,.634,pz,r*.925,.028,0x473326);
-      for(let f=0;f<6;f++){
-        const tx=px+rng()*.26-.13,tz=pz+rng()*.26-.13,ty=.71+rng()*.28;
-        ball(tx,ty,tz,.074+rng()*.029,f%2?0x467339:0x33572a,.182);
-        if(j%2)ball(tx,ty+.143,tz,.069,[0xff7796,0xdf234f,white][i]);
-      }
-      if(i===1||j===3){
-        // Taller flowering stems and the small white cards above the pots.
-        tube(px-.054,.934,pz,.013,.686,0x567138,.009,0,.146);
-        for(let l=0;l<4;l++){
-          ball(px-.06+(l%2?-.11:.04),.947+l*.075,pz,.064,0x42603a,.119);
-          ball(px-.11+Math.cos(l*1.6)*.091,1.288,pz+Math.sin(l*1.6)*.084,.078,
-            j%2?0xe87097:0xe9e5e3,.07);
-        }
-        box(px,.7,pz+r,.086,.102,.017,white,0,-.16);
-      }
-    }
-  }
-  local(8.81,3.32,-.37,()=>{
-    const y=level(8.81,3.32);
-    for(const s of both)box(0,y+.61,s*.208,.773,1.184,.049,iron,0,-s*.34);
-    label(0,y+.702,.43,.729,.77,'sandwich board','#fdfbf4','#293037',(_,text)=>{
-      text('LAKSTU',256,32,49);text('BODE',256,87,54);
-    });
-  });
-  // Low covered service counter and the blue parcel lockers.
+  // The white elevation is now clear of the former flower and food
+  // signs. A small pale pink panel remains between the last two windows.
+  box(14.98,1.73,.038,.82,.92,.063,0xecc7c8);
+  // Blue lockers under the low return, with an inset terminal and a
+  // continuous cold-white strip beneath the leading edge of the casing.
   wall(22.728,.55,4.69,1.28,2.5,0xc99c74,1);
   box(22.728,2.55,1.32,4.95,.136,3.22,iron,0,.123);
   for(const x of [20.39,25.08])box(x,1.04,2.81,.113,2.752,.113,wood);
-  box(22.74,1.14,1.54,3.4,2.08,.646,0x144c98);
-  for(let i=0;i<9;i++)for(let j=0;j<5;j++)
-    box(21.272+i*.366,.463+j*.339,1.88,.346,.323,.063,0x2454a8);
-  label(22.68,2.039,1.923,1.11,.221,'PAKOMĀTS','#174687','#fff');
+  box(22.74,1.14,1.54,4.21,2.15,.646,0x114378);
+  for(let i=0;i<10;i++)for(let j=0;j<5;j++)
+    box(20.875+i*.413,.36+j*.36,1.88,.397,.345,.063,0x2373ae);
+  box(22.737,2.044,1.895,4.19,.216,.072,0x25639b);
+  lit(22.737,2.146,1.943,4.16,.058,'locker LED','#b4edff','#fff',()=>{});
+  box(21.287,1.286,1.938,.399,.696,.08,0x103347);
+  box(21.287,1.394,1.984,.285,.239,.032,0x73aec6);
+  box(21.287,1.131,1.986,.17,.037,.023,metal);
+  label(22.68,2.023,1.943,1.1,.163,'PAKOMĀTS','#25639b','#fff');
   for(const i of [3.06,6.61,10.33,15.38,19.51])
     local(i,-12.256,pi,()=>window(0,1.03,0,1.32,1.249));
 
-  // White bicycle planters on the grass between the florist and the crossing.
+  // The winter decorations take the place of the summer bicycle planters.
+  if(festive)return;
   for(const [x,z] of [[4.31,9.21],[10.61,9.18]])local(x,z,.14,()=>{
     const y=level(x,z);
     for(const s of both){
@@ -396,10 +374,10 @@ function florist(k,b){
 
 // 14A Aizputes iela. The former post office opposite the pedestrian crossing.
 function corner(k,b){
-  const {box,wall,gable,local,window,pipe,label,pave,tube}=k;
+  const {box,wall,gable,local,window,pipe,label,lit,pave,tube,put}=k;
   const fit=roofs[b.i],dormer=dormers[b.i]?.find(d=>d.kind==='gable');
   const h=fit?.eaves??b.measure?.eaves??8.2,top=fit?.ridge??b.measure?.height??10.8;
-  const c=0xf2e5cf;
+  const c=0xfff7f1;
   wall(10.61,-7.23,14.44,14.46,h,c,1);
   wall(1.69,-3.97,3.407,7.92,h-.016,c,1);
   // The scanned dormer faces Aizputes iela. Project its centre onto
@@ -433,9 +411,13 @@ function corner(k,b){
   box(5.17,10.01,-1.69,.82,2.22,.72,0x937765,1);
   box(5.17,11.06,-1.69,.94,.13,.85,0x726760);
   box(5.17,11.14,-1.69,.73,.04,.62,iron);
-  pave(12.55,1.58,10.48,3.28);
-  pave(19.45,-6.49,3.41,16.78);
-  for(const x of [3.8,7.07,10.61])window(x,1.45,0,2.17,2.35);
+  pave(13.71,1.99,13.3,4.14);
+  pave(20.3,-6.41,5.08,16.69);
+  for(const x of [3.8,7.07,10.08]){
+    window(x,1.45,0,2.17,2.35);
+    box(x,3.24,.151,2.24,.084,.084,wood);
+    box(x,3.54,.196,.1,.435,.017,glass);
+  }
   window(3.21,4.73,0,1.36,1.95,1);
   window(6.89,4.73,0,2.26,1.95);
   window(8.92,8.18,0,2.38,1.82);
@@ -462,46 +444,107 @@ function corner(k,b){
   box(15.47,2.62,.266,1.112,1.233,.053,glass);
   box(15.47,1.217,.264,1.097,.989,.068,0x563732,2);
   box(15.96,1.735,.347,.216,.042,.092,metal);
-  // The postal branch closed in 2025. The tenant is listed at
-  // alko-lats.ltweb.lv/kontakti. The small door decal is an estimate.
-  label(15.47,2.291,.301,.782,.225,'ALKO LATS','#76252c','#f8f6e8',
-    (_,text)=>text('ALKO LATS',256,68,85));
+  // The shop name lights up on both faces just above the eave.
+  function fascia(x){
+    for(let i=-1;i<=1;i++)box(x+i*1.52,4.869,.082,.043,.389,.166,iron);
+    box(x,4.851,.132,3.84,.056,.065,iron);
+    label(x,4.917,.171,4.18,.74,'letters back','transparent','#71291c',
+      (_,text)=>text('ALKO LATS',256,72,89,'900'));
+    lit(x,4.947,.24,4.18,.74,'ALKO LATS','transparent','#ff2d0c',
+      (_,text)=>text('ALKO LATS',256,72,89,'900'));
+  }
+  fascia(15.14);
+  // Red-on-green campaign poster by the door. Its copy is illegible.
+  label(12.484,2.42,.053,2.342,2.26,'corner poster','#22673b','#fff',(ctx)=>{
+    ctx.scale(4,1);
+    const g=ctx.createLinearGradient(0,0,0,128);
+    g.addColorStop(0,'#1b582c');g.addColorStop(.75,'#dfba78');g.addColorStop(1,'#674520');
+    ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+    ctx.fillStyle='#bd1b2b';ctx.beginPath();ctx.arc(57,53,46,0,pi*2);ctx.fill();
+    ctx.fillStyle='#efe6d3';
+    for(let i=0;i<3;i++)ctx.fillRect(28+i*7,35+i*8,57-i*14,3);
+    for(let i=0;i<7;i++){
+      const x=6+17*i,y=77+13*Math.cos(i*1.13);
+      ctx.fillStyle=['#492822','#234246','#703623'][i%3];
+      ctx.fillRect(x+4,y,6,20);ctx.fillRect(x,y+17,14,40);
+      ctx.fillStyle='#c1a473';ctx.fillRect(x,y+24,14,12);
+    }
+  });
   box(15.47,.656,.686,1.56,.024,.809,0x46433c);
   for(let i=0;i<4;i++){
     box(15.42,.164-.136*i,1.34+.316*i,4.88,.97,2.536,sill);
     box(15.42,.619-.136*i,2.59+.316*i,4.892,.059,.095,0xc4bfb5);
   }
-  // Shallow, dark green hip over the steps turns around the street corner.
-  box(15.23,3.982,.866,5.34,.173,2.538,0x36554d,3,.294);
-  box(15.23,3.646,1.022,5.34,.148,2.21,0x534c42);
-  box(18.47,3.995,-.821,1.824,.158,5.88,0x36554d,3,0,-.418);
-  box(18.47,3.646,-.819,1.842,.148,5.856,0x534c42);
-  box(15.976,3.659,2.111,6.839,.144,.097,0x354039);
-  box(19.356,3.659,-.845,.087,.144,5.926,0x354039);
+  // The entrance roof turns the corner and shades both street windows.
+  // Both slopes share one hip instead of intersecting rectangular eaves.
+  function sheet(a,b,c,d,colour){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...d],3));
+    g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+    put(g,0,0,0,colour);
+  }
+  const apex=[17.83,4.35,0],toe=[19.4,3.73,2.11];
+  sheet([12.05,4.35,0],[12.05,3.73,2.11],toe,apex,0x69524d);
+  sheet(apex,toe,[19.4,3.73,-13.04],[17.83,4.35,-13.04],0x526160);
+  box(14.98,3.646,1.022,5.86,.148,2.21,0x534c42);
+  box(18.65,3.646,-5.478,1.49,.148,15.14,0x534c42);
+  box(12.05,4.03,1.055,.084,.127,2.216,iron,0,.286);
+  box(18.615,4.03,-13.04,1.694,.127,.084,iron,0,0,-.376);
+  box(15.73,3.659,2.111,7.36,.144,.097,0x354039);
+  box(19.356,3.659,-5.478,.087,.144,15.16,0x354039);
   for(const x of [13.721,16.757])box(x,3.553,1.008,.525,.057,.186,white);
-  for(const x of [13,17.42])box(x,3.391,.651,.093,.092,1.667,iron,0,-.425);
-  label(16.811,2.48,.04,.662,.453,'14A');
-  for(const x of [11.77,12.73]){
+  for(const x of [13.916,17.42])box(x,3.391,.651,.093,.092,1.667,iron,0,-.425);
+  label(16.811,2.48,.04,.42,.252,'14A','#fff','#272629',(ctx,text)=>{
+    ctx.scale(2.5,1);text('14A',102,69,87);
+  });
+  for(const x of [6.11,7.07]){
     box(x,.624,.614,.728,1.117,.79,0x384e3c);
     box(x,1.216,.633,.776,.117,.86,0x25372f);
     box(x,1.225,1.093,.393,.056,.073,iron);
     for(const s of both)tube(x+s*.311,.128,.26,.115,.083,black,.115,0,pi/2);
   }
-  for(const s of both)local(s===1?17.83:0,0,s*pi/2,()=>{
-    const step=s===1?4:2;
-    for(let i=0;i<step;i++)for(const y of [1.46,4.82])
-      window((1.98+i*3.48)*s,y,0,1.764,1.893);
-    pipe(.313*s,.134,h);
-    pipe((s===1?14.12:7.69)*s,.134,h);
+  local(17.83,0,pi/2,()=>{
+    fascia(2.42);
+    for(const x of [5.67,9.92])window(x,4.84,0,2.22,1.94);
+    // Two tall displays have lit lower panes and a dark transom.
+    for(const x of [3.04,7.47]){
+      window(x,1.34,0,2.48,2.25);
+      for(const s of both)lit(x+s*.612,2.206,.151,1.102,1.566,
+        s===1?'amber display':'gold display','#725a32','#fff',(ctx)=>{
+          const g=ctx.createLinearGradient(0,0,0,128);
+          g.addColorStop(0,'#555848');g.addColorStop(.5,'#c2af70');
+          g.addColorStop(1,s===1?'#ffe593':'#fff6b0');
+          ctx.fillStyle=g;ctx.fillRect(0,0,512,128);
+          for(let i=0;i<6;i++){
+            const x=i*82,y=74+18*Math.cos(3.1*i);
+            ctx.fillStyle=i%2?'#724f194d':'#3e471b57';
+            ctx.fillRect(x+19,y,17,14);ctx.fillRect(x,y+14,58,102-y);
+          }
+        });
+      box(x,3.023,.166,2.45,.09,.067,wood);
+      for(const s of both)box(x+s*.612,3.308,.155,1.102,.444,.034,0x7d8964);
+    }
+    for(const x of [4.464,12.974])pipe(x,.134,h);
+    // The inclined side access runs along Aizputes iela from the landing.
+    const rise=.57,run=7.24;
+    box(run/2-1.08,-.012,1.13,Math.hypot(run,rise),.746,1.45,0xa9a59e,0,0,-Math.atan2(rise,run));
+    box(-1.819,.196,1.13,1.581,.896,1.45,0xa9a59e);
+    box(11.45,1.61,.137,2.26,3.24,.27,0x373337);
+    for(let i=0;i<3;i++)box(11.45,.12-.126*i,.66+i*.28,2.64,.6,1.39,sill);
+    pipe(13.14,1.522,3.79);
+  });
+  local(0,0,-pi/2,()=>{
+    for(let i=0;i<2;i++)for(const y of [1.46,4.82])window(-1.98-i*3.48,y,0,1.764,1.893);
+    pipe(-.313,.134,h);pipe(-7.69,.134,h);
   });
   local(10.61,-14.472,pi,()=>{
     for(const x of [-4.6,-1.7,1.7,4.6])for(const y of [1.46,4.82])window(x,y,0,1.843,1.892);
   });
 }
 
-function poster(label,x,y,h,i,rng){
+function poster(label,x,y,w,h,i,rng){
   const tones=['#cd6e38','#edc555','#bb7473','#edb030','#bb242b','#659424','#e77826','#f9e3b4'];
-  label(x,y,.104,1.176,h-.149,'produce'+i,'#faf5d8','#fff',(c,txt)=>{
+  label(x,y,.104,w-.104,h-.12,'produce'+i,'#faf5d8','#fff',(c,txt)=>{
     // Simplified still life of produce, drawn in the window's aspect ratio.
     c.scale(6.9,1);
     c.fillStyle=['#a69252','#966451','#d7c579','#56882f'][i%4];
@@ -515,7 +558,11 @@ function poster(label,x,y,h,i,rng){
       c.fillStyle=j%2?'#80a32b':'#315922';
       c.beginPath();c.ellipse(x,y-.8*r,.55*r,.195*r,-.68,0,pi*2);c.fill();
     }
-    c.fillStyle='#bc142a';c.fillRect(0,98,76,30);
+    const veil=c.createLinearGradient(0,0,0,116);
+    veil.addColorStop(0,'#2c233147');veil.addColorStop(.54,'#471c2824');
+    veil.addColorStop(1,'#34172bee');
+    c.fillStyle=veil;c.fillRect(0,0,76,128);
+    c.fillStyle='#761d2c';c.fillRect(0,98,76,30);
     c.beginPath();c.arc(37,103,23,0,pi*2);c.fill();
     txt('Viss, kas',37,94,8,'600','Arial',35);
     txt('garšo',37,104,10,'600','Arial',33);
@@ -523,24 +570,26 @@ function poster(label,x,y,h,i,rng){
   });
 }
 
-// 1 Galvenā iela. Use the four windows to the left of the relocated entry
-// visible in the September gallery, and the curved pharmacy corner on OSM.
+// 1 Galvenā iela. Four windows at left, a longer row to the right,
+// then parcel lockers and the final three bays beside the pharmacy.
 function grocery(k,b){
-  const {wall,box,tube,window,local,label,pave,pipe,rng,put,art}=k;
-  const h=b.measure?.height??4.1,L=b.l,c=0xffefcb;
+  const {wall,box,tube,window,local,label,lit,pave,pipe,rng,put,art}=k;
+  const h=b.measure?.height??4.1,L=b.l,c=0xfff9e8;
   wall(L/2,-6.806,L,13.61,h,c);
   box(L/2,h-.065,-6.806,L+.29,.204,13.98,0x454749);
   box(L/2,h+.039,-6.806,L-.03,.073,13.48,0x777e81);
   box(.13,h+.131,-6.806,.276,.47,13.83,c);
   box(.13,h+.379,-6.806,.344,.068,13.89,0x594d42);
-  for(const x of [.719,16.198,26.98,32.21])pipe(x,.114,h);
+  for(const x of [.719,15.46,25.09,30.23])pipe(x,.114,h);
   pave(16.36,1.452,33,3.28);
-  for(const s of both)for(let i=0;i<4;i++){
-    const x=11.56+s*(3.91+i*2.073);
-    const bottom=s<0?1.023:.81, height=s<0?2.031:2.746;
-    box(x,bottom+height/2,.016,1.327,height,.115,wood);
-    box(x,bottom-.042,.117,1.366,.089,.294,wood);
-    poster(label,x,bottom+height/2,height,(s===1?4:0)+i,rng);
+  for(const [first,count,pitch,w,offset] of [[1.94,4,1.99,1.31,0],[14.77,9,1.38,1.11,4],[30.855,3,1.202,1.061,2]]){
+    const bottom=offset ? .948 : 1.021,height=offset?2.743:2.082;
+    for(let i=0;i<count;i++){
+      const x=first+i*pitch;
+      box(x,bottom+height/2,.016,w,height,.115,wood);
+      box(x,bottom-.042,.117,w+.037,.089,.294,wood);
+      poster(label,x,bottom+height/2,w,height,(offset+i)%8,rng);
+    }
   }
   const canopy=(x,z,w,h,d)=>{
     const y=h-.257;
@@ -555,9 +604,16 @@ function grocery(k,b){
     box(x,y-.092,z+d*.52,w*.48,.065,.137,white);
   };
   canopy(11.56,0,4.86,3.286,2.269);
+  // Warm pools on the jambs under the entry light.
+  for(const s of both)lit(11.56+s*1.915,1.552,.01,.916,2.797,
+    'canopy light','#efddb1','#fff',ctx=>{
+      const g=ctx.createRadialGradient(256,32,1,256,32,270);
+      g.addColorStop(0,festive?'#ffe9a8':'#e5d7b4');g.addColorStop(.48,festive?'#f0c77e':'#c6bda8');
+      g.addColorStop(1,'#aa9c84');ctx.fillStyle=g;ctx.fillRect(0,0,512,128);
+    });
   box(11.56,1.489,.083,2.874,2.918,.128,iron);
   for(const s of both){
-    box(11.56+s*.674,1.55,.188,1.272,2.68,.145,glass);
+    box(11.56+s*.674,1.55,.188,1.272,2.68,.145,0x684e40);
     box(11.56+s*.674,1.481,.27,1.281,.248,.041,0xc82736);
     box(11.56+s*.674,.276,.26,1.281,.115,.049,metal);
     box(11.56+s*1.401,1.49,.195,.112,2.888,.172,0x302728);
@@ -571,9 +627,9 @@ function grocery(k,b){
     box(x,1.494,.321,.071,.11,.028,white);
     box(x,1.494,.337,.034,.052,.016,0xbc2426);
   }
-  label(11.56,3.416,2.424,3.112,1.474,'storefront','rgba(0,0,0,0)','#fff',(c,txt)=>{
+  lit(11.56,3.471,2.424,3.112,1.474,'storefront','transparent','#fff',(c,txt)=>{
     c.scale(1.92,1);
-    c.lineWidth=7;c.fillStyle='#bf1530';c.strokeStyle='#fff';
+    c.lineWidth=7;c.fillStyle='#e42921';c.strokeStyle='#fff';
     for(const [x,y,r] of [[74,61,51],[132,62,47],[181,55,37]]){
       c.beginPath();c.arc(x,y,r,0,2*pi);c.stroke();c.fill();
     }
@@ -599,8 +655,7 @@ function grocery(k,b){
       box(x,.964,z+.23,.676,.063,.071,0xbc2426);
     }
   }
-  // Parcel-locker banks beside the supermarket.
-  for(const [x,width,col,name] of [[25.37,4.95,0xff7926,'omniva'],[28.59,1.157,0xf1f1ef,'Venipak'],[30.938,3.021,0xb7bdc1,'dpd']]){
+  function locker(x,width,col,name){
     box(x,1.08,.676,width,2.154,.756,0x685e56);
     if(name==='omniva'){
       box(x,2.438,.758,width-.21,.085,1.236,iron);
@@ -611,11 +666,12 @@ function grocery(k,b){
       box(x+((j+.5)/num-.5)*width,.352+row*.337,1.085,width/num-.026,.316,.072,col);
     box(x,1.986,1.081,width-.015,.326,.091,col);
     if(name==='omniva')label(x+.876,1.981,1.142,1.221,.238,name,'#f97828','#fff');
+    lit(x,2.162,1.211,width-.07,.043,'locker LED','#b4edff','#fff',()=>{});
     if(name==='Venipak') {
       put(new T.PlaneGeometry(1.686,.336),x+.37,1.107,1.165,white,art(name,'#f4f4f4','#372757'),0,pi/2);
     }
     if(name==='dpd'){
-      for(const s of both)box(x-.631+s*.277,1.537,1.146,.494,.802,.06,0xbd2843,0,0,s*.199);
+      for(const s of both)box(x-.547+s*.248,1.537,1.146,.449,.771,.06,0xbd2843,0,0,s*.199);
       label(x-.894,.33,1.146,.691,.235,name,'#ccccca','#333333');
     }
     box(x,.987,1.162,.395,.633,.112,iron);
@@ -623,6 +679,11 @@ function grocery(k,b){
     box(x,.838,1.23,.145,.05,.058,black);
     box(x+.132,.841,1.235,.048,.046,.032,0x9bd59c);
   }
+  // The orange lockers face Aizputes iela. Grey then white lockers sit
+  // along Galvenā iela, with clear wall between them and the pharmacy.
+  local(0,-7.12,-pi/2,()=>locker(0,4.95,0xff7926,'omniva'));
+  locker(27.655,2.284,0xb7bdc1,'dpd');
+  locker(29.499,1.157,0xf1f1ef,'Venipak');
   // Rounded pharmacy, with its sign following the bend in the façade.
   const centre=L-4.264;
   put(new T.CylinderGeometry(4.264,4.264,h+.8,46),centre,(h-.8)/2,0,c);
@@ -632,9 +693,10 @@ function grocery(k,b){
     for(const s of both)box(.383*s,1.387,4.372,.69,2.32,.055,glass);
     canopy(0,4.115,2.724,2.931,1.336);
   });
-  for(const a of [-.202,.184])local(centre,0,a,()=>{
-    box(0,2.542,4.246,.994,1.193,.114,wood);
-    box(0,2.542,4.319,.849,1.044,.049,0xbec5be);
+  for(const a of [-.16,.144])local(centre,0,a,()=>{
+    box(0,2.166,4.246,.787,2.042,.114,wood);
+    box(0,2.166,4.319,.633,1.907,.049,0xbec5be);
+    box(0,2.52,4.354,.717,.065,.044,wood);
   });
   const band=new T.PlaneGeometry(6.212,.589,32);
   const p=band.attributes.position;

@@ -15,7 +15,7 @@ const [entry,folder,...queries]=process.argv.slice(2);
 // processes, including the browser, inherit the lowered priority on Windows.
 if(!process.env.SHOT_NORMAL)os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
 const limit=Number(process.env.SHOT_LIMIT||60)*1000;
-const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=light/.test(q))&&'viegls'].filter(Boolean).join('&');
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=light/.test(q))&&'viegls'].filter(Boolean).join('&');
 const chrome=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`

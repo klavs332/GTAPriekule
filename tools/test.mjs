@@ -81,7 +81,8 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,32);
   assert.equal(generated.filter(b=>b.survey?.outline).length,249);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
-  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,249);
+  // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
+  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,248);
   const entrance=addresses.get('Aizputes iela 6');
   assert.equal(entrance.frontWall,0);
   assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
@@ -122,9 +123,9 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(raised.length,17);
   assert.equal(raised.flatMap(b=>b.dormers).length,22);
   const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
-  assert.equal(list.length,22);
+  assert.equal(list.length,23);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
-  assert.equal(outside.length,6);
+  assert.equal(outside.length,7);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -266,7 +267,11 @@ test('Cars are inside mapped parking areas with solid sides',t=>{
 });
 
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,30);
+  assert.equal(excluded.size,31);
+  assert.ok(sites[663360213]);
+  assert.equal(addresses.get('Raiņa iela 3/5').i,663360213);
+  assert.ok(blocked(69.54,-635.14,.1),'Raiņa iela external stair');
+  assert.equal(town.trees.filter(tree=>tree.pollard).length,6);
   for(const id of excluded)assert.ok(town.buildings.some(b=>b.i===id),String(id));
   assert.ok(yards.length>100);
   const streets=new Set(yards.map(y=>town.buildings.find(b=>b.i===y.seed).address.split(' iela ')[0]));
