@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.166',date:'26.12.2026.',title:'Dzīvā cīņa, un Izteiksmīgākas Gata, Tomasa un skatītāju sejas',changes:[
+  ['Dzīvā cīņa sacīkstēs',
+   'Pretinieki pielāgojas tam, kā tu brauc: atpalikuši viņi spiež stiprāk un mazāk kļūdās',
+   'Ja atpaliec tu, viņi mazliet pagaida, bet režīmā Grūti negaida neviens',
+   'Kad esat blakus, palīdzības nav, un finišs jāizcīna pašam'],
+  ['Gata un Tomasa sejas tuvplānā',
+   'Gata acīs atspīd auto logs, un smaidot viens mutes kaktiņš paceļas augstāk',
+   'Gata un Tomasa sejās labāk redzamas vaigu, uzacu un acu kustības',
+   'Skatītājiem ceļmalā ir dažādas sejas, frizūras, ūsas un saulesbrilles. Arī vieglajā grafikas režīmā viņiem tagad redzamas acis un mute']
+ ],numbers:[['Vidējā starpība finišā','7,2 s','3,8 s'],['Finišs ar starpību zem 5 s','36 %','73 %']],
+ tip:'iestatījumos izvēlies grūtību, no tās atkarīgs, cik stipri viņi spiež.'},
  {version:'1.165',date:'26.12.2026.',title:'Kas tagad spēlē: saraksts ar vārdiem',changes:[
   ['Kas tagad spēlē',
    'Redzi, cik spēlētāju ir tiešsaistē, kā viņus sauc un ar ko viņi brauc, arī tad, ja neesat vienā istabā',
