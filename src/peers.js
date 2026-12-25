@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {clamp} from './height.js';
 import {stance} from './cushion.js';
+import {hop} from './jump.js';
 import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
@@ -91,17 +92,20 @@ export function peers(scene,prepare=()=>()=>true){
      if(built)continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,v:o.speed,dir:o.dir,roll:0,pitch:0,...model,tag:label(o.name)};
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,tag:label(o.name)};
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
+   // Nor does the network tell heights: over the roundabout they follow from the way it goes.
+   Object.assign(p.fly,{x,z,dir,speed:o.speed});hop(p.fly,Math.min(dt,.1));
+   const up=p.fly.air?.y||0;
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
    // Drawn before its shaders are finished, it would stop the whole picture until they are.
    if(p.ready?.())p.ready=null;
    body.visible=away<300&&!p.ready;p.tag.visible=away<220&&away>5;
    if(away>=300)continue;
-   body.position.set(x,y+.027,z);
-   body.rotation.set(pitch,-dir,bank,'YXZ');
+   body.position.set(x,y+.027+up,z);
+   body.rotation.set(pitch+(p.fly.air?.pitch||0),-dir,bank,'YXZ');
    if(dt>0){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
@@ -111,7 +115,7 @@ export function peers(scene,prepare=()=>()=>true){
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
    const top=dimensions[o.kind]?.height??1.7;
-   p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
+   p.tag.position.set(x,y+up+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
  return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */

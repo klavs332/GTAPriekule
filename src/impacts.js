@@ -79,7 +79,7 @@ export function strike(car,x,z){
  const ux=Math.sin(car.dir),uz=-Math.cos(car.dir),heavy=Math.sqrt(1500/massOf(car));
  let peak=0;
  for(const o of list){
-   if(o.down)continue;
+   if(o.down||car.air?.y>o.height)continue; // or it flies over
    const radius=(size?.half??.89)+o.radius,reach=(size?Math.max(size.front,size.rear):2.2)+o.radius;
    if(Math.abs(x-o.x)>reach+Math.abs(o.vx)||Math.abs(z-o.z)>reach+Math.abs(o.vz))continue;
    for(let j=0;j<offsets.length;j++){
