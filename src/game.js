@@ -100,7 +100,7 @@ async function run(){
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
  // The links above only show a car. Otherwise it must have been won, see career.js.
- const mine=read('car'),wanted=preview?'bmw':model?.id??(carsIn(read('karjera')).includes(mine)?mine:FIRST);
+ const mine=read('car'),wanted=preview?'bmw':model?.id??carsIn(read('karjera'),mine).find((k,i,all)=>k===mine||!all.includes(mine))??FIRST;
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  // A new game begins with its story, see story.js. A link to a place, a car or a room goes straight there.
  // #sakums tells it again to someone who has heard it.
@@ -236,6 +236,7 @@ async function run(){
    showPad(pad.active);
    if(mode.scene&&!paused)return menus.step(now,'win',pad,pressed); // the prize of a beaten boss
    if(story.talking&&!paused&&!hit('menu'))return menus.step(now,'talk',pad,pressed);
+   if(mode.choosing&&!paused&&!hit('menu')){menus.step(now,'',pad,pressed);return mode.garagePad(now,pad.way,hit)}
    if(hit('menu'))panel(paused?'':'menu');
    else if(story.held&&!paused);
    else if(hit('view'))toggleMap();
@@ -456,6 +457,7 @@ async function run(){
  // The world is built for one season. Reload and carry on from the same spot.
  function season(snow,morning=false,rain=false){
    if(snow===winter&&morning===december&&rain===rainy)return panel('');
+   mode.leaveGarages();
    if(net.room&&snow!==winter){
      if(morning||rain)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
@@ -472,7 +474,7 @@ async function run(){
  }
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
@@ -539,18 +541,40 @@ async function run(){
  };
  function showGarage(){
    for(const b of $('cars').children){
-     const {car:id}=b.dataset,open=mode.life.has(id);
-     b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
-     b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
+     const {car:id}=b.dataset,open=mode.life.owns(id),back=mode.life.backFor(id);
+     b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open&&!(back!==null&&mode.life.state.money>=back);b.classList.toggle('locked',!open);
+     b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'Gaida vietu garāžā · ')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
    $('summer').setAttribute('aria-pressed',String(!winter&&!december&&!rainy));$('winter').setAttribute('aria-pressed',String(winter));
    $('december').setAttribute('aria-pressed',String(december));$('rain').setAttribute('aria-pressed',String(rainy));
  }
- function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
+ /** To the garages and back. During a race and the like only the list of cars and seasons opens. */
+ function toggleGarage(){
+   if(mode.choosing){const over=paused&&paused!=='garage';panel('');return over?undefined:mode.leaveGarages()}
+   if(paused==='garage')return panel('');
+   if(story.active||race||mode.racing||mode.testing||mode.chasing){showGarage();return panel('garage')}
+   visitGarages();
+ }
+ function visitGarages(kind){
+   panel('');endSlide(false);mode.garages({kind});
+ }
+ /** A car on the list: its garage, or a sold one bought back. */
+ function pickCar(id){
+   const back=mode.life.backFor(id);
+   if(back!==null){
+     const done=mode.life.buyBack(id);if(done==='full')return notify('Garāžas ir pilnas. Vispirms pārdod kādu auto',3600);
+     if(done!=='ok')return;
+     sound.cash();notify('Atpirkts: '+garage.find(g=>g.id===id).name,3600);
+   }
+   if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
+   if(mode.testing)mode.cancel();
+   const quit=mode.quit()||race;stopRace();if(quit)notify('Sacīkste pārtraukta');
+   visitGarages(id);
+ }
  for(const {id,name,detail} of [...garage].sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
    b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
-   b.onclick=()=>chooseCar(id);$('cars').append(b);
+   b.onclick=()=>pickCar(id);$('cars').append(b);
  }
  missions.forEach((m,i)=>{
    const b=document.createElement('button');
@@ -630,6 +654,8 @@ async function run(){
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    if(k==='F2'||k==='F3')e.preventDefault();
+   // In the garages the arrows go from car to car. A button reached with Tab answers for itself.
+   if(mode.choosing&&!paused&&!(['Enter','NumpadEnter','Space'].includes(k)&&document.activeElement?.closest('#stalls'))&&mode.garageKey(k,e.repeat)){e.preventDefault();wake();sound.unlock();return}
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
@@ -638,6 +664,7 @@ async function run(){
      return;
    }
    if(k==='KeyF')return fullscreen();
+   if(mode.choosing&&!paused&&k!=='KeyN'&&k!=='F3')return;
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
@@ -702,7 +729,7 @@ async function run(){
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
-     s=surface();timing(t);errandStep(t,s.type);advanceImpacts(t);
+     s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
      const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
@@ -786,6 +813,7 @@ async function run(){
  await world.warm();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  if(waiting.length)notify(...waiting.shift());
+ if(!story.active&&mode.life.waiting.length)tell('Garāžas tagad ir četras. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', ko pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
  newsPending=hasNews(read,save);
  if(invited&&net.available){

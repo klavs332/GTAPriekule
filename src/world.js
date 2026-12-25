@@ -213,7 +213,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  resize();
  /** A fresh start: the car is whole again and the camera behind it. */
- function reset(start=false){straighten();recentre(start)}
+ function reset(start=false){straighten();recentre(start);room=0}
  function straighten(){dents.repair();if(car.blows)car.blows.length=0}
  function recentre(start=false){
   accident.stop();
