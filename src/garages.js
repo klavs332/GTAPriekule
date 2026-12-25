@@ -7,16 +7,18 @@ import {H} from './height.js';
 import {garage,makeCar} from './cars.js';
 import * as K from './surfaces.js';
 import {row as richRow} from './workshop-parts.js';
-// The six garages by the turbo workshop: the building, its glazed doors and the cars behind them.
+// The four garages by the turbo workshop: the building, its glazed doors and the cars behind them.
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
-const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door;
+const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
 const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes
 const SEEN=130; // metres from which the cars inside are built
 const nameOf=kind=>garage.find(g=>g.id===kind)?.name||'';
+/** Where a car without a garage waits: right of the row, level with those inside. */
+export const YARD=-end-2.4;
 /** How far in the middle of a parked car stands: as much air before it as behind. */
 export function seat(kind,nose){const s=dimensions[kind],off=s?(s.front-s.rear)/2:0;return (door+back)/2+(nose?-off:off)}
 /** Height of the opening above the lowest point of the lot; the floor follows the ground. */
-const headroom=ground=>Math.max(...[-10.8,0,10.8].flatMap(u=>[ground(u,door),ground(u,back)]))+OPEN;
+const headroom=ground=>Math.max(...[-end,0,end].flatMap(u=>[ground(u,door),ground(u,back)]))+OPEN;
 
 /** What never moves: walls, roof, floor and a shelf in every garage. */
 export function rowLot(b,shop,look){
@@ -67,8 +69,8 @@ function plates(group,b){
    const y=i*h,k=h/128,name=o?nameOf(o.kind):'BRĪVA';
    g.fillStyle='#12211d';g.fillRect(0,y,W,h);g.fillStyle='#2c6a5a';g.fillRect(0,y,h,h);
    g.textAlign='center';g.fillStyle='#eafff6';g.font='800 '+Math.round(92*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';g.fillText(String(i+1),h/2,y+h*.53);
-   g.textAlign='left';g.fillStyle=o&&!o.away?'#fff':'#8fb8aa';g.font='700 '+Math.round(68*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';
-   g.fillText(o?.away?name+' · izbraucis':name,h*1.25,y+h*.53,W-h*1.5);
+   g.textAlign='left';g.fillStyle=o&&(!o.away||o.here)?'#fff':'#8fb8aa';g.font='700 '+Math.round(68*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';
+   g.fillText(o?.away&&!o.here?name+' · izbraucis':name,h*1.25,y+h*.53,W-h*1.5);
   });
   map.needsUpdate=true;
  };
@@ -76,7 +78,8 @@ function plates(group,b){
 
 /**
  * set(list): for each garage null or {kind,nose,away,color,rust}; `away` while its car is out driving.
- * now(i) builds the car of garage `i` at once. `hold` is an array of doors wanted open (1) or shut (0),
+ * `here` belongs to an `away` car that stands inside after all: the player's own, while he looks round.
+ * now(i) builds the car of garage `i` at once. wait(o) puts one more car beside the row, null takes it away. `hold` is an array of doors wanted open (1) or shut (0),
  * without it they open for a car in front of them. `shot` is what a film shows, see view().
  */
 export function garageRow(group,b,shop){
@@ -104,13 +107,17 @@ export function garageRow(group,b,shop){
   for(const m of [frames,panes,solid])m.instanceMatrix.needsUpdate=true;
  }
  for(let i=0;i<count;i++)pose(i);
+ let extra=null,extraKey='';
  function clear(i){if(cars[i]){group.remove(cars[i].group);cars[i].dispose();cars[i]=null}}
  function build(i){
   const o=list[i];if(!o||o.away||cars[i])return;
-  const auto=cars[i]=makeCar(o.kind,{remote:true,color:o.color,rust:o.rust}),v=seat(o.kind,o.nose),u=middle(i),f=o.nose?1:-1;
+  cars[i]=stand(o,middle(i));
+ }
+ function stand(o,u){
+  const auto=makeCar(o.kind,{remote:true,color:o.color,rust:o.rust}),v=seat(o.kind,o.nose),f=o.nose?1:-1;
   auto.group.position.set(u,b.ground(u,v)+.045,-v);
   auto.group.rotation.set(Math.atan2(b.ground(u,v+f*1.3)-b.ground(u,v-f*1.3),2.6),o.nose?0:pi,0,'YXZ');
-  auto.group.traverse(x=>{x.castShadow=x.userData.moves=false});group.add(auto.group);
+  auto.group.traverse(x=>{x.castShadow=x.userData.moves=false});group.add(auto.group);return auto;
  }
  const place=([u,y,v],to)=>{const [x,z]=spot(shop,u,v);return to.set(x,H(x,z)+y,z)},from=new T.Vector3(),to=new T.Vector3();
  const api={
@@ -118,9 +125,13 @@ export function garageRow(group,b,shop){
   get filming(){return !!api.shot},
   set(next){
    next.forEach((o,i)=>{const key=o&&!o.away?[o.kind,o.nose,o.color,o.rust].join():'';list[i]=o;if(key!==keys[i]){keys[i]=key;clear(i)}});
-   const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away]));if(text!==drawn){drawn=text;write(next)}
+   const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]));if(text!==drawn){drawn=text;write(next)}
   },
   now(i){build(i)},
+  wait(o){
+   const key=o?[o.kind,o.color,o.rust].join():'';if(key===extraKey)return;
+   extraKey=key;if(extra){group.remove(extra.group);extra.dispose()}extra=o&&stand(o,YARD);
+  },
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
@@ -136,6 +147,8 @@ export function garageRow(group,b,shop){
   },
   /** Where the camera stands to look into a garage: in front of its door, a little to the middle of the lot. */
   frame:(u,v)=>({from:[u-Math.sign(u)*(2.2+(8-v)*.32),2.05,Math.min(-4.6,v-10.4)],to:[u,.75,v]}),
+  /** The same from close by, to look at the cars one after another. */
+  near(u,v,kind){const far=4.7+(dimensions[kind]?dimensions[kind].front+dimensions[kind].rear:4.4)/2;return {from:[u-(Math.sign(u)||1)*far*.29,1.55,v-far],to:[u,.34,v-.6]}},
   /** {from,to} for the camera, or null while the car is not in a garage and no film runs. */
   view(car){
    const p=api.shot?null:atRow(car.x,car.z),out=Math.cos(car.dir-shop.dir)<0;

@@ -2023,7 +2023,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   }
   yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
 });
-test('The six garages let every car in and stop one that is taken',()=>{
+test('The four garages let every car in and stop one that is taken',()=>{
   const s=services.find(s=>s.id==='garazas');
   assert.ok(gates.length===row.count&&gates.every(g=>g.open));
   for(let i=0;i<row.count;i++)for(const {id} of garage){
@@ -2036,12 +2036,12 @@ test('The six garages let every car in and stop one that is taken',()=>{
     assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
   }
   const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v)=>{for(let k=0;k<n;k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
-  boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,null,null,{kind:'bora',nose:true,rust:0}]);
-  run(20,-14);assert.ok(look(0)&&look(5)&&![1,2,3,4].some(look)&&boxes.amount.every(a=>a===0));
-  for(const [i,kind,nose] of [[0,'golf',false],[5,'bora',true]])assert.ok(Math.abs(-look(i).position.z-seat(kind,nose))<1e-6&&Math.abs(look(i).position.x-row.middle(i))<1e-6);
-  run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0,0,0],'the door ahead opens');
-  boxes.hold=[1,0,0,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0,0,0]);boxes.hold=null;
-  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null,null,null]);assert.ok(!look(0)&&!look(5));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
+  boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,{kind:'bora',nose:true,rust:0}]);
+  run(20,-14);assert.ok(look(0)&&look(3)&&![1,2].some(look)&&boxes.amount.every(a=>a===0));
+  for(const [i,kind,nose] of [[0,'golf',false],[3,'bora',true]])assert.ok(Math.abs(-look(i).position.z-seat(kind,nose))<1e-6&&Math.abs(look(i).position.x-row.middle(i))<1e-6);
+  run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0],'the door ahead opens');
+  boxes.hold=[1,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0]);boxes.hold=null;
+  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
   run(1,400);assert.ok(!look(0),'nothing is kept far away');
 });
 for(const [kind,model,name,[width,height,length],base] of [
