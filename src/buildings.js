@@ -9,6 +9,13 @@ import {addressDetails} from './facade-details.js';
 import {dormers} from './dormers.js';
 import {finish,extensions,elevation,corridorFit} from './corridor.js';
 import {houseStyle} from './neighbourhoods.js';
+import {houseSkins} from './house-skins.js';
+import {houseFinish} from './house-finish.js';
+import {trims} from './house-trims.js';
+import {light,medium,ultra} from './device.js';
+
+/** Computers get surfaces and windows worked out in the shader, with finer joinery. Phones keep the atlas. */
+const rich=!light&&!medium;
 
 function random(seed) {
   let state=(seed^0x5bad5eed)>>>0;
@@ -18,6 +25,8 @@ function random(seed) {
 // Each 256px tile has a gutter for the mip chain. The first seven are
 // seamless materials, the remaining ones are complete doors and windows.
 function surfaces(){
+  const skins=houseSkins();
+  if(skins)return houseFinish(skins);
   const c=document.createElement('canvas'),r=random(913);
   c.width=1024;c.height=2048;
   const g=c.getContext('2d',{alpha:false});
@@ -227,22 +236,62 @@ function surfaces(){
 }
 
 const colors=new Map();
-function layer(){
-  const xyz=[],tex=[],rgb=[],tile=[],index=[];
+// Vertices go straight into typed arrays that double when they are full: there are over a million of them.
+function layer(used=true){
+  let room=2048,n=0,m=0;
+  const out={xyz:new Float32Array(room*3),tex:new Float32Array(room*2),rgb:new Uint8Array(room*3),tile:new Uint8Array(room),
+    about:rich?new Uint8Array(room*4):null,normal:new Int8Array(room*3),index:new Uint32Array(room*2)};
+  // The house being built: height of the ground floor, the eaves, its number and the depth of its reveals.
+  const site={foot:0,top:0,seed:0,reveal:9,stain:0};
+  const byte=v=>v>0?v<255?Math.round(v):255:0;
+  function grow(key,need){
+    let size=out[key].length;if(need<=size)return;
+    while(size<need)size*=2;
+    const old=out[key];out[key]=new old.constructor(size);out[key].set(old);
+  }
   // Convex polygon points carry metres and UV. Winding follows outside.
   function face(p,id,color,tint=1){
-    if(p.length<3)return;
+    const k=p.length;
+    if(k<3||!used)return;
     let c=colors.get(color);
     if(!c){c=new T.Color(color);colors.set(color,c)}
-    let base=tile.length;
-    for(const [x,y,z,u=.5,v=.5,shade=1] of p){
-      xyz.push(x,y,z);tex.push(u,v);tile.push(id);
-      let light=shade*255*tint;
-      rgb.push(Math.round(c.r*light),Math.round(c.g*light),Math.round(c.b*light));
+    if(n+k>room){
+      while(n+k>room)room*=2;
+      grow('xyz',room*3);grow('tex',room*2);grow('rgb',room*3);grow('tile',room);grow('normal',room*3);if(rich)grow('about',room*4);
     }
-    for(let i=2;i<p.length;i++)index.push(base+i-1,base+i,base);
+    grow('index',m+(k-2)*3);
+    // An opening knows its size, everything else how high above the ground and below the eaves it is.
+    const opening=id>6&&id<16||id>19;
+    let w=0,h=0;
+    if(rich&&opening){
+      w=byte(Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2])*40);
+      h=byte(Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1],p[2][2]-p[1][2])*40);
+    }
+    let X=0,Y=0,Z=0;
+    for(let i=2;i<k;i++){
+      const a=p[i-1],b=p[i],o=p[0],ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=o[0]-a[0],by=o[1]-a[1],bz=o[2]-a[2];
+      X+=ay*bz-az*by;Y+=az*bx-ax*bz;Z+=ax*by-ay*bx;
+    }
+    const long=127/(Math.sqrt(X*X+Y*Y+Z*Z)||1);
+    X=Math.round(X*long);Y=Math.round(Y*long);Z=Math.round(Z*long);
+    const {xyz,tex,rgb,tile,about,normal,index}=out,base=n;
+    for(let i=0;i<k;i++,n++){
+      const q=p[i],shade=(q[5]??1)*255*tint;
+      xyz[n*3]=q[0];xyz[n*3+1]=q[1];xyz[n*3+2]=q[2];
+      tex[n*2]=q[3]??.5;tex[n*2+1]=q[4]??.5;tile[n]=id;
+      normal[n*3]=X;normal[n*3+1]=Y;normal[n*3+2]=Z;
+      rgb[n*3]=Math.round(c.r*shade);rgb[n*3+1]=Math.round(c.g*shade);rgb[n*3+2]=Math.round(c.b*shade);
+      if(rich){
+        const o=n*4;
+        if(opening){about[o]=w;about[o+1]=h;about[o+2]=site.seed;about[o+3]=site.reveal}
+        else {about[o]=byte((q[1]-site.foot)*10+5.5);about[o+1]=byte((site.top-q[1])*10);about[o+2]=site.seed;about[o+3]=site.stain}
+      }
+    }
+    for(let i=2;i<k;i++){index[m++]=base+i-1;index[m++]=base+i;index[m++]=base}
   }
-  return {xyz,tex,rgb,tile,index,face};
+  /** The used part of one of the arrays. */
+  const part=(key,size)=>out[key].subarray(0,size*n);
+  return {part,face,site,get count(){return n},get indices(){return out.index.subarray(0,m)}};
 }
 
 const white=0xffffff,cream=0xfff6df,metal=0x5d6060;
@@ -281,13 +330,13 @@ function frame(a,b){
     batch.face([pt(x-w/2,y,d,.004,.996),pt(x+w/2,y,d,.996,.996),
       pt(x+w/2,y+h,d,.996,.004),pt(x-w/2,y+h,d,.004,.004)],id,col);
   }
-  function box(batch,x,y,d,w,h,depth,col,closed=false){
+  function box(batch,x,y,d,w,h,depth,col,closed=false,id=0){
     const l=x-w*.5,r=x+w*.5,e=d+depth;
     const p=pt(l,y,d),q=pt(r,y,d),s=pt(l,y,e),t=pt(r,y,e);
     const P=pt(l,y+h,d),Q=pt(r,y+h,d),S=pt(l,y+h,e),U=pt(r,y+h,e);
-    batch.face([s,t,U,S],0,col);batch.face([p,s,S,P],0,col);
-    batch.face([t,q,Q,U],0,col);batch.face([S,U,Q,P],0,col);
-    if(closed){batch.face([q,p,P,Q],0,col);batch.face([p,q,t,s],0,col,.7)}
+    batch.face([s,t,U,S],id,col);batch.face([p,s,S,P],id,col);
+    batch.face([t,q,Q,U],id,col);batch.face([S,U,Q,P],0,col);
+    if(closed){batch.face([q,p,P,Q],id,col);batch.face([p,q,t,s],0,col,.7)}
   }
   return {length,pt,panel,box,tx,tz};
 }
@@ -680,10 +729,12 @@ function streetElevation({b,ground:g,top,facade,near,trim,windowStyle},{pt,panel
   return false;
 }
 
-function house(b,roads,[shell,facade,near]){
+function house(b,roads,[shell,facade,near,tiny]){
   // The mapped "shed" at the school is the transparent Skola bus shelter.
   // Keep the measured footprint in the collision grid, draw it in props.
   if(b.i===1308149117){b.appliedStacks=0;return}
+  const y0=H(b.x,b.z);
+  for(const {site} of [shell,facade,near,tiny])Object.assign(site,{foot:y0,top:y0+4,seed:Math.abs(b.i*31+7)%251+2,reveal:9});
   let p=b.p.slice();
   // The L-shaped warehouse has a tall road-facing hall and a lower
   // courtyard range. One 41 m wide roof put its ridge over an empty yard.
@@ -692,7 +743,7 @@ function house(b,roads,[shell,facade,near]){
       const x=points.reduce((s,v)=>s+v[0],0)/points.length,z=points.reduce((s,v)=>s+v[1],0)/points.length;
       const block={...b,x,z,p:points,range:kind,w:width,a:angle,
         fit:{angle,shape:'gable',pitch:(ridge-eave)*2/width,ridge,eaves:eave,offset:0,halfWidth:width/2}};
-      house(block,roads,[shell,facade,near]);
+      house(block,roads,[shell,facade,near,tiny]);
       if(kind==='hall')b.plaque=block.plaque;
     };
     range([p[0],p[1],p[2],p[8]],1.599,8.24,3.54,5.63,'yard');
@@ -773,6 +824,7 @@ function house(b,roads,[shell,facade,near]){
   const heights=p.map(([x,z])=>H(x,z)),high=Math.max(...heights),low=Math.min(...heights);
   const ground=high-Math.min(.56,(high-low)*.44)+(shed?.15:.43);
   const top=ground+(wallHeight??(shed?(wide?4.7:2.58):level*storey));
+  for(const {site} of [shell,facade,near,tiny])Object.assign(site,{foot:ground-.4,top,reveal:wood?4:shed?6:11});
   const flat=b.i===663984069||(fit?fit.shape==='flat':measured?measured.roof==='flat'||rise<.32:(flats&&r()<.71)||b.w>26);
   const slope=!fixed&&survey.mainEave?2*(measured.height-roofBase)/b.w:fit?fit.pitch:flat?0:measured?2*rise/Math.max(1,b.w):Math.min((shed||flats||wide?.22:.51+r()*.32),7.8/b.w);
   const roofSlot=ref.roofSlot??(flat||cad.roof==='bitumen'?1:roofTile?4:cad.roof==='slate'?16:5);
@@ -798,6 +850,7 @@ function house(b,roads,[shell,facade,near]){
   const outline=simple?overhang(p,edges,flat?.1:.29):p;
   // Earcut's positive winding points downward when its second coordinate
   // is world Z. Flip it so the shadow bias lifts away from the roof.
+  const ridges=[];
   const sections=simple?[outline]:T.ShapeUtils.triangulateShape(outline.map(([x,z])=>new T.Vector2(x,z)),[]).map(t=>t.reverse().map(i=>outline[i]));
   for(let i=0;i<planes.length;i++){
     const f=planes[i];
@@ -811,6 +864,11 @@ function house(b,roads,[shell,facade,near]){
         section=clip(section,f);
       }
       if(section.length<3)continue;
+      // Where this plane meets the next one there is a ridge.
+      if(rich&&!flat)for(let j=i+1;j<planes.length;j++)section.forEach((q,k)=>{
+        const u=section[(k+1)%section.length],g=planes[j];
+        if(Math.abs(f(q)-g(q))<.004&&Math.abs(f(u)-g(u))<.004&&Math.hypot(u[0]-q[0],u[1]-q[1])>.3)ridges.push([q,u]);
+      });
       shell.face(section.map(q=>[q[0],top+.145+slope*f(q),q[1],
         (i<2?X(q):Z(q))/(roofTile?3.7:4.5),-f(q)*Math.hypot(slope,1)/4]),
         roofSlot,roofTint);
@@ -871,6 +929,9 @@ function house(b,roads,[shell,facade,near]){
   const balconyCol=pick([0x668483,0x9d6450,0xaba8a0,0xd7d8ce]);
   const width=ref.width??(shop?2.45:civic?1.67:plant?2.12:flats?1.69:1.16+r()*.4),wh=ref.wh??(shop?1.98:civic?1.81:flats?1.59:1.46+r()*.22);
   b.frontWall=originalIndex(front);b.doorPoint=null;b.entryMatched=access?.i===front;
+  const extras=rich?trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,storey,slope,flat,simple,shed,dwelling,flats,wood,brick,home,
+    wallTint,roofTint,roofSlot,baseStone,trim,sash,prewar,garage,plant,edges,p,outline,inside,axis:[ca,sa],random}):null;
+  extras?.roof();
   const parts={b,fit,frame,shell,facade,near,ground,top,height,wall,wallTint,roofSlot,roofTint,trim,windowStyle,level,storey,baseStone};
   if(b.dormers)dormers(parts);
   if(b.projections)extensions(parts);
@@ -920,6 +981,7 @@ function house(b,roads,[shell,facade,near]){
       continue;
     }
     if(L<1.6||blank(i))continue;
+    extras?.wall(i,e,i===front);
     if(stepped&&originalIndex(i)===0)continue;
     if(home&&L>4){
       // Sheet-metal flashings, external downpipes and painted corner
@@ -1091,6 +1153,7 @@ function house(b,roads,[shell,facade,near]){
             box(near,s,threshold+dh+.04,0,w+.6,.116,.84,b.i===627762234?0xffbe27:metal,true);
             if(b.i===658319950)for(let k=0;k<4;k++)box(near,s,threshold-.1-k*.105,.61+k*.3,4.52,.113,.36,baseStone);
             for(let side of [-1,1])box(near,s+side*(w*.5+.13),threshold+1.89,0,.066,.36,.25,trim);
+            extras?.door(e,s,threshold,w,dh,n===accessBay);
           }
           continue;
         }
@@ -1116,7 +1179,8 @@ function house(b,roads,[shell,facade,near]){
         const shade=pick([0xf0f0eb,0xe3e6ee,0xffffff,0xfff3dc,0xf9fcff]);
         const light=room();
         panel(facade,s,sill,.045,w,h,glass+(light<.38?0:light<.81?10:16),shade);
-        if(home&&pitch>w+.44){
+        if(rich&&!shed)extras.window(e,s,sill,w,h,{material,tint:yardSide?0xd4cabc:wallTint,pitch,band:!!ref.sash,base,flowers:home&&!f&&!flats&&w>1&&Math.abs(b.i+17*n+31*i)%5===0});
+        else if(home&&pitch>w+.44){
           for(const side of [-1,1])box(near,s+side*(w*.5+.039),sill-.026,.006,.076,h+.11,.109,sash);
           box(near,s,sill+h,.017,w+.216,.096,.112,sash);
           // A few window boxes on the older low houses. Keep these out
@@ -1142,7 +1206,7 @@ function house(b,roads,[shell,facade,near]){
           for(let n=-3;n<=3;n++)box(near,s+n*w*.15,sill+h+.11-.011*n*n,0,w*.136,.13,.115,0xa55739);
         }
         if(b.i===653822984&&n%3===0)panel(facade,s,sill,.054,w,h*.8,3,0x916e59);
-        if(!shed){
+        if(!shed&&!rich){
           // Projecting sill and lintel catch directional shadows close up.
           box(near,s,sill-.067,0,w+.17,.077,.155,trim);
           if(wood){
@@ -1166,20 +1230,21 @@ function house(b,roads,[shell,facade,near]){
       b.appliedStacks++;
       const axis=frame([x-ca*.5,z-sa*.5],[x+ca*.5,z+sa*.5]);
       const peak=height([x,z])+.145+rise;
-      axis.box(shell,.5,peak-rise-.92,-.235,.61,rise+.9,.47,prewar?0x984f35:0x9d7760,true);
-      axis.box(facade,.5,peak-.03,-.302,.744,.096,.604,metal,true);
+      axis.box(shell,.5,peak-rise-.92,-.235,.61,rise+.9,.47,prewar?0x984f35:0x9d7760,true,rich?3:0);
+      if(rich)extras.stack(axis,peak-.03,.61,.47,prewar?0x984f35:0x9d7760);
+      else axis.box(facade,.5,peak-.03,-.302,.744,.096,.604,metal,true);
     }
   }else if(b.i===-64150060021005){
     // Two capped flues flanking the porch and a wider stack by the garage.
     for(const [u,v,w,rise] of [[4.83,-2.16,.47,1.71],[-.46,-2.16,.47,1.71],[-3.97,-.72,1.06,.87]]){
       const axis=frame(point(u-.5,v),point(u+.5,v)),y=height(point(u,v));
-      axis.box(shell,.5,y-.93,-.24,w,rise+.93,.48,0xb96c4b,true);
+      axis.box(shell,.5,y-.93,-.24,w,rise+.93,.48,0xb96c4b,true,rich?3:0);
       axis.box(facade,.5,y+rise,-.31,w+.13,.116,.62,0x563832,true);
       if(w<.5)axis.box(near,.5,y+rise+.112,-.22,.37,.14,.44,0x383335,true);
     }
   }else if(warehouse){
     const axis=frame(point(4.5,-4.2),point(5.5,-4.2));
-    axis.box(shell,.5,top-.28,-.19,.41,5.51,.38,0x625e51,true);
+    axis.box(shell,.5,top-.28,-.19,.41,5.51,.38,0x625e51,true,rich?3:0);
     axis.box(near,.5,top+5.23,-.24,.5,.136,.48,0x403f39,true);
   }else if((simple||home&&p.length>4)&&!shed&&!plant){
     const count=b.i===627762250||b.i===659613555?2:flats?Math.ceil(b.l/22):1;
@@ -1189,8 +1254,9 @@ function house(b,roads,[shell,facade,near]){
       if(!simple&&!inside(...point(u,v),p))continue;
       const bottom=height(point(u,v))-.75,brickTint=pick([0x9b523a,0xd0b398,0x835540]);
       const axis=frame(point(u-.5,v),point(u+.5,v));
-      axis.box(shell,.5,bottom,-.27,.64,1.88,.54,brickTint,true);
-      axis.box(facade,.5,bottom+1.88,-.34,.78,.104,.68,metal,true);
+      axis.box(shell,.5,bottom,-.27,.64,1.88,.54,brickTint,true,rich?3:0);
+      if(rich)extras.stack(axis,bottom+1.88,.64,.54,brickTint);
+      else axis.box(facade,.5,bottom+1.88,-.34,.78,.104,.68,metal,true);
       if(!flat&&r()<.34){
         axis.box(near,.5,bottom+1.98,-.032,.046,1.26,.046,metal,true);
         axis.box(near,.5,bottom+3.1,-.032,.89,.032,.032,metal,true);
@@ -1202,34 +1268,33 @@ function house(b,roads,[shell,facade,near]){
 // One opaque draw per cell. Order the indices by detail so a smaller
 // draw range drops close-up trim first, then the windows in heavy fog.
 export function meshCell(list,roads,material){
-  const parts=[layer(),layer(),layer()];
+  // The smallest things are only made for strong computers.
+  const parts=[layer(),layer(),layer(),layer(ultra)];
   for(const b of list)house(b,roads,parts);
   const geo=new T.BufferGeometry();
-  const nv=parts.reduce((s,p)=>s+p.tile.length,0);
+  const nv=parts.reduce((s,p)=>s+p.count,0);
   function attribute(key,name,size,Type,normalized=false){
     const array=new Type(nv*size);
     let start=0;
-    for(const p of parts){array.set(p[key],start);start+=p[key].length}
+    for(const p of parts){const a=p.part(key,size);array.set(a,start);start+=a.length}
     geo.setAttribute(name,new T.BufferAttribute(array,size,normalized));
   }
   attribute('xyz','position',3,Float32Array);
   attribute('tex','uv',2,Float32Array);
   attribute('rgb','color',3,Uint8Array,true);
+  attribute('normal','normal',3,Int8Array,true);
   attribute('tile','tile',1,Uint8Array);
-  const ni=parts.reduce((s,p)=>s+p.index.length,0);
+  if(rich)attribute('about','about',4,Uint8Array);
+  const ni=parts.reduce((s,p)=>s+p.indices.length,0);
   const indices=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const counts=[];
   let base=0,k=0;
   for(const p of parts){
-    for(const i of p.index)indices[k++]=i+base;
-    base+=p.tile.length;
+    for(const i of p.indices)indices[k++]=i+base;
+    base+=p.count;
     counts.push(k);
   }
   geo.setIndex(new T.BufferAttribute(indices,1));
-  geo.computeVertexNormals();
-  const norm=geo.attributes.normal.array,compact=new Int8Array(norm.length);
-  for(let i=0;i<norm.length;i++)compact[i]=Math.round(norm[i]*127);
-  geo.setAttribute('normal',new T.BufferAttribute(compact,3,true));
   geo.computeBoundingSphere();
   const mesh=new T.Mesh(geo,material);
   mesh.name='Priekule · ēkas';
@@ -1267,7 +1332,7 @@ export function architecture(scene,town,excluded=new Set()){
       mesh.visible=d<425;
       if(!mesh.visible)continue;
       mesh.castShadow=d<110;
-      mesh.geometry.setDrawRange(0,counts[d<90?2:d<282?1:0]);
+      mesh.geometry.setDrawRange(0,counts[d<22?3:d<90?2:d<282?1:0]);
     }
   };
 }
