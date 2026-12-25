@@ -28,7 +28,7 @@ import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
-import {carsIn,FIRST,FREE,ladder} from './career.js';
+import {carsIn,FIRST,collection} from './career.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {setHour} from './night.js';
@@ -454,13 +454,12 @@ async function run(){
    for(const b of $('cars').children){
      const {car:id}=b.dataset,open=mode.life.has(id);
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
-     b.querySelector('span').textContent=open?mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail:'Uzvari: '+mode.keeper(id).name;b.querySelector('svg').style.display=open?'none':'';
+     b.querySelector('span').textContent=open?mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail:mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
- const order=[FIRST,...FREE,...ladder.map(e=>e.wins)];
- for(const {id,name,detail} of [...garage].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))){
+ for(const {id,name,detail} of [...garage].sort((a,b)=>collection.indexOf(a.id)-collection.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
    b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
    b.onclick=()=>chooseCar(id);$('cars').append(b);

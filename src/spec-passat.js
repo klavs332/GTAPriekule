@@ -14,12 +14,12 @@ export const passat={
   // One small turbo at little more than half a bar.
   boost:[[1000,.08],[1500,.4],[1750,.6],[4600,.6],[5700,.5],[6700,.4]],
   spool:[[1000,.9],[1500,.5],[1900,.28],[3000,.15],[5000,.11]],breathe:.62,coast:1.4,
-  friction:[16,11],inertia:.15,governor:80,clutch:330,pullAway:205,launch:[2200,3500]
+  friction:[16,11],inertia:.15,governor:80,clutch:330,pullAway:205,launch:[1900,2800]
  },
  gearbox:{ratios:[3.778,2.176,1.429,1.029,.838],reverse:3.444,final:3.7,efficiency:.93,
   time:.18,bite:.06,early:2300,lug:1200,kick:4200,open:.42},
  drive:'front',
- mass:{kg:1410,length:2.703,a:1.10,b:1.603,height:.53,track:1.515,yaw:2450},
+ mass:{kg:1385,length:2.703,a:1.10,b:1.603,height:.53,track:1.515,yaw:2410},
  wheel:{radius:.316,inertia:1.05},
  tyre:{grip:1.02,balance:[.97,1.0],front:.150,rear:.130,along:.055,slide:.83,loss:.125,relax:.35},
  // Four links on each front wheel: the engine hardly tugs at the steering.
@@ -28,7 +28,7 @@ export const passat={
  brakes:{force:17400,front:.69,hand:5600},
  // Comfortable springs: it leans and dives more than the lowered Bora.
  suspension:{roll:.0094,pitch:.0054,hz:1.5,damp:.36,delay:.09,frontRoll:.53},
- // Cd 0.28 on 2.13 square metres.
+ // Cd 0.28 on 2.2 square metres.
  aero:{area:.615,roll:.0115,soil:.055},
  // A small petrol four behind a turbo: quiet and even, a dry rasp higher up and a soft whistle.
  sound:{
