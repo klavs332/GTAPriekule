@@ -6,7 +6,9 @@ import {gatis,pick} from './dialogue.js';
 import {paintOf} from './paints.js';
 import {plans} from './lots.js';
 // The career without any drawing: money, races won, and the state of each car.
-export const FIRST='t5'; // the car everyone starts with
+export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
+export const BUS='t5'; // the van of that errand comes along with the first boss beaten
+export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESPRAY=300,DERUST=6; // euros for a new colour; for each per cent of rust
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
@@ -62,25 +64,30 @@ export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wi
 /** The lot this boss opens, and the one that sells this car. */
 export const lotOf=boss=>lots.find(l=>l.boss===boss.id),lotWith=kind=>lots.find(l=>l.cars.some(c=>c.kind===kind));
 /** Who has to be beaten for this car, to win it or to buy it. Undefined for the first one. */
-export const keeper=kind=>ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
+export const keeper=kind=>kind===BUS?ladder[0]:ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
 /** Every car in the order it can be had. */
-export const collection=[...new Set([FIRST,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
-const garageOf=(beaten,owned)=>collection.filter(k=>k===FIRST||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k));
+export const collection=[...new Set([FIRST,BUS,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
+const garageOf=(beaten,owned)=>collection.filter(k=>k===FIRST||k===BUS&&beaten>0||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k));
 // Before version 3 every boss gave his car, Klāvs came before Gatis and the Bora was free. Before
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
 const VERSION=3,BEFORE=['classic','xc60','e91','e46t','bmw','golf','cls500'];
 /** {beaten,owned,klavs,golf} of a stored career; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
+ const van=isVeteran(old)?[BUS]:[];
  const n=Math.floor(number(old.beaten,0,ladder.length,0));
- if(old.version===VERSION||!Object.keys(old).length)return {beaten:n,owned:Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)):[]};
+ if(old.version===VERSION||!Object.keys(old).length)return {beaten:n,owned:[...van,...Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)&&!van.includes(k)):[]]};
  const all=Math.min(ladder.length,old.version===2||!n?n:n+2);
- return {beaten:all===5?4:all,owned:['bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
+ return {beaten:all===5?4:all,owned:[...van,'bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
 }
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
 /** How a car of a stored career looks, for the same moment. */
 export const lookIn=(saved,kind)=>career({saved}).look(kind);
 /** The cars a stored career may drive, for the moment before the career itself is there. */
 export const carsIn=saved=>{const {beaten,owned}=reached(parse(saved));return garageOf(beaten,owned)};
+/** A career from before the story: it has something in it but does not know how far the story was. The van was everyone's then. */
+const isVeteran=old=>Object.keys(old).length>0&&!('story' in old);
+/** How far the story of the beginning has been told in a stored career. */
+export const storyIn=saved=>{const old=parse(saved);return Number.isInteger(old.story)?clamp(old.story,0,TOLD):Object.keys(old).length?TOLD:0};
 const number=(v,low,high,other)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,low,high):other;
 
 const whole=(v,high)=>Number.isInteger(v)&&v>=0&&v<=high;
@@ -106,7 +113,7 @@ export function fresh(from=0){
 /** `saved` is the text from storage, `save` stores a new one, `random` is for the tests. */
 export function career({saved=null,save=()=>{},random=Math.random}={}){
  const old=parse(saved),{beaten,owned,klavs,golf}=reached(old);
- const s={version:VERSION,
+ const s={version:VERSION,story:storyIn(saved),
   money:Math.round(number(old.money,0,1e7,START)),beaten,owned,
   // Towards the next boss, and the boss whose two closed prizes still wait.
   races:Math.floor(number(old.races,0,1e6,0)),points:Math.floor(number(old.points,0,1e7,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
@@ -170,6 +177,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** May this car be driven? */
   has:kind=>c.cars.includes(kind),
   get cars(){return garageOf(s.beaten,s.owned)},
+  /** The story has come this far. It never goes back. */
+  tell(n){s.story=Math.max(s.story,n);c.store()},
   /** Has the boss who keeps this lot shut been beaten? */
   lotOpen:lot=>ladder.findIndex(e=>e.id===lot.boss)<s.beaten,
   /** Buys a car off a lot: 'ok', 'have', 'closed' or 'money'. */
@@ -201,6 +210,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    let unlocked=[],car=null,lot=null,left=null,beat=false;
    const record=won&&(!s.best[id]||(e.type==='drifts'?time>s.best[id]:time<s.best[id]));
    if(won){
+    s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));
     s.wins[id]++;if(record)s.best[id]=time;
     if(!boss)s.races++;

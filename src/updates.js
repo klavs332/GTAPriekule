@@ -5,6 +5,39 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.52',date:'25.12.2026.',title:'Līgo riepas atsit, un quattro vairāk met pakaļu',changes:[
+  ['Līgo trase',
+   'Riepu sienas tagad atsit. Agrāk tā bija cieta siena, un auto gandrīz apstājās',
+   'Uz zemes vaļņiem var uzbraukt līdz pusei. Auto kāpj, sasveras un zaudē ātrumu, bet pāri virsai netiek',
+   'Uz grants un zālē auto kratās mazāk un vairs nelēkā'],
+  ['Audi S4 un TT',
+   'Quattro ar gāzi ātrāk un vairāk met pakaļu ārā. Atlaid stūri, un auto iztaisnojas',
+   'Drifta mērķi un pretinieki abiem Audi ir pārrēķināti']
+ ],numbers:[['Audi S4 uz grants, lielākais slīdes leņķis, grādi','23','37'],['Audi S4 uz asfalta, grādi','11','22']]},
+ {version:'1.51',date:'25.12.2026.',title:'Audi TT un BMW 540i, un Priekule kļūst apdzīvota',changes:[
+  ['Audi TT 1.9T',
+   'Sudrabaina kupeja ar 1,9 litru benzīna turbomotoru, 230 ZS, sešiem pārnesumiem un pilnpiedziņu. Līdz 100 km/h tā tiek 6,9 sekundēs',
+   'Salonā ir apaļās gaisa restes, un mērītāji un karte ekrānā strādā',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 7600 €. Var pārkrāsot un uzlabot līdz Stage 2'],
+  ['BMW 540i E39',
+   'Tumši zaļš sedans ar 4,4 litru V8, 286 ZS, sešiem pārnesumiem un aizmugures piedziņu. Līdz 100 km/h tas tiek 6,3 sekundēs',
+   'Arī to pārdod “Ziemeļu vārtos”, par 8900 €. Turbo darbnīcā tam var ielikt kompresoru'],
+  ['Apdzīvota Priekule',
+   'Pilsētā ir pagalmi, garāžas, stabi ar vadiem, soliņi, puķes un krūmi. Ceļiem ir plaisas, ielāpi un nodiluši marķējumi, bet saķere nemainās',
+   'Brīvajā braukšanā ļoti reti pabrauc kāds auto vai paiet gājējs. Sacīkstēs un kopīgajās istabās to nav'],
+  ['Eduarda drifta trase',
+   'Trase pārzīmēta: trīs lieli līkumi, aplis ap angāra laukumu, posms pa ceļu un finišs vecajā strēlē ceļa otrā pusē. Laika ir 100 sekundes',
+   'Punkti skaitās arī uz ceļa, uz zāles ne. Eduarda punkti ir pārrēķināti visiem auto'],
+  ['Līdz 140 kadriem sekundē',
+   'Ja ekrāns ir 120 vai 144 Hz, iestatījumos pie “Kadri sekundē” vari izvēlēties “Līdz 140”. Telefonos šīs pogas nav',
+   'Auto uz ātra ekrāna kustas vienmērīgi, bez raustīšanās'],
+  ['Koki un krāsas',
+   'Koki vairs neiznirst pēdējā brīdī, tie parādās pamazām',
+   'Zāle, koki, debesis, jumti un auto ir košāki, un auto lakā atspoguļojas tās pašas debesis, kas māju logos'],
+  ['Darbnīcas un plači',
+   'Pēc pārcelšanās ar karti darbnīcas, uzpilde, krāsotava un auto plači apkalpo uzreiz, vispirms nekur nav jābrauc']
+ ],numbers:[['Pirms darbnīca apkalpo, jānobrauc','250 m','0 m'],['Eduarda drifta trase','578 m','648 m']],
+ tip:'karjerā abus jaunos auto meklē placī “Ziemeļu vārti”.'},
  {version:'1.50',date:'25.12.2026.',title:'Eduardam jauna drifta trase, un Audi S4 blow-off “stu-tu-tu”',changes:[
   ['Eduarda līkloči',
    'Eduardam ir jauna drifta trase, zīmēta ar roku. Tā nav aplis: starts ir skrejceļa galā, un finišs ar karogiem pie angāra vārtiem',

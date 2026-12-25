@@ -92,10 +92,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
+ // An `eager` car does not wait for the slide, and is calm again at once when he lets go before it has begun.
  // With a real wheel he countersteers himself, so there the angle tells, and it is over as soon as he is straight.
  if(play){
-  const asks=pedal>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<-.03);
-  p.hold+=clamp(asks*(play.power?clamp((punch(spec)-play.power[0])/(play.power[1]-play.power[0]),0,1):1)-p.hold,-dt/(own?.25:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
+  const asks=pedal>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<(play.eager?Math.abs(turn)*play.eager:-.03)&&turn);
+  p.hold+=clamp(asks*(play.power?clamp((punch(spec)-play.power[0])/(play.power[1]-play.power[0]),0,1):1)-p.hold,-dt/(own?.25:play.eager&&!turn&&Math.abs(slipping)<.25?.2:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
  }else p.hold=0;
  p.peak=peakF; // for the force in a real wheel
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);

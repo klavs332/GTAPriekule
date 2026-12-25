@@ -22,7 +22,11 @@ const rubber=[0,0x191b1e],gap=[0,0x090b0e],trim=[0,0x282b30],dark=[0,0x3f454b];
 const lens=[4,0x838991],red=[4,0xac0b11],clear=[4,0xb5b8b8],amber=[4,0xe28b30];
 const plate=[5,0xffffff],reflector=[6,0xb1b5b4];
 
-export function parkedBody(type,far){
+/**
+ * `part` 'body' leaves the wheels out, 1 and -1 give just one wheel of that side, round and
+ * centred on its axle, for a car that is driven (src/getz.js).
+ */
+export function parkedBody(type,far,part=''){
  const [L,H,rear,frontAxle,back,top,nose,base]=profiles[type],saloon=type===1,wagon=type===2;
  const getz=type===GETZ;
  const pos=[],colour=[],surface=[],index=[],tint=new T.Color();
@@ -369,7 +373,7 @@ export function parkedBody(type,far){
  ends(1);ends(-1);
  function wheel(s,z){
   const loop=steps(far?12:26,0,2*pi);
-  const rim=(a,r,x)=>[s*x,Math.max(0,.307+r*Math.cos(a)),z+r*Math.sin(a)];
+  const rim=(a,r,x)=>[s*x,part?.307+r*Math.cos(a):Math.max(0,.307+r*Math.cos(a)),z+r*Math.sin(a)];
   const tire=far?[[.206,.842],[.302,.827],[.308,.649]]:[
    [.2,.836],[.232,.842],[.282,.842],[.304,.82],[.312,.79],[.312,.675],[.303,.65],[.219,.642]
   ];
@@ -397,7 +401,7 @@ export function parkedBody(type,far){
    }
   }
  }
- for(const s of sides)for(const z of [rear,frontAxle])wheel(s,z);
+ if(!part)for(const s of sides)for(const z of [rear,frontAxle])wheel(s,z);
  // The overturned hatch shows its floor pan. Keep the exhaust, fuel tank,
  // stamped ribs and suspension in the same indexed mesh as the body.
  if(getz){
@@ -436,12 +440,14 @@ export function parkedBody(type,far){
    strip(gap,steps(10,0,2*pi),(a,k)=>[-.314+.021*k*Math.sin(a),.117+.021*k*Math.cos(a),-1.881]);
   }
  }
+ if(Number(part)){for(const list of [pos,colour,surface,index])list.length=0;wheel(part,0)}
  const geometry=new T.BufferGeometry();
  geometry.setIndex(index);
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(colour,3));
  geometry.setAttribute('surface',new T.Float32BufferAttribute(surface,3));
  if(getz)geometry.scale(.962,1,1);
+ if(Number(part))geometry.translate(0,-.307,0);
  geometry.computeVertexNormals();
  return geometry;
 }

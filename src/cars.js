@@ -12,6 +12,8 @@ import {finish} from './car-finish.js';
 import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
+import {buildGolf3} from './golf3.js';
+import {buildGetz} from './getz.js';
 import {buildTT} from './tt.js';
 import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
@@ -29,6 +31,7 @@ const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
+ {id:'golf3',name:'VW Golf 3',detail:'Zaļš hečbeks · 1.9 TDI',color:'#154429',plate:'GOLF 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
@@ -418,7 +421,9 @@ function disposeCar(group){
 }
 
 // Cars made whole by their own file.
-const whole={bora:buildBora,tt:buildTT,e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
+const whole={bora:buildBora,tt:buildTT,
+ golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
+ e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
@@ -438,6 +443,7 @@ export function makeCar(kind,options={}){
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
  if(models[kind])return finishCar(fitVehicle(kind,remote,phone,color));
+ if(kind==='getz')return finishCar(buildGetz(remote,phone,color)); // only in the story, never in the garage
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
