@@ -227,6 +227,7 @@ export function passatWheel(wheel,side,mats){
  const cap=new T.CircleGeometry(.030,low?12:32),uv=cap.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)/2);
  wheel.add(cap,mats.emblem,[side*.0966,0,0],[0,side*pi/2,0]);
 }
+passatWheel.whole=.313; // brings its own tyre: the height of the hub
 
 /** Raised parts: mirrors, handles, mouldings, plates, badges, aerial, wipers, exhaust. */
 export function passatTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,medal,over}){

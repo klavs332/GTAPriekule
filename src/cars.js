@@ -21,10 +21,11 @@ import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {passatInterior,s4Interior} from './audi-interior.js';
+import {passatInterior,s4Interior,superbInterior} from './audi-interior.js';
 import {vwDash} from './dash-vw.js';
 import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
+import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {rusty} from './rust.js';
@@ -41,6 +42,7 @@ export const garage=[
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
+ {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
@@ -159,8 +161,8 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
  if(kind==='golf'){
   pivot.position.y=.313;
   golfWheel(wheel,side,z,mats);
- }else if(own===passatWheel){
-  pivot.position.y=.313;own(wheel,side,mats);
+ }else if(own?.whole){
+  pivot.position.y=own.whole;own(wheel,side,mats);
  }else{
   // The E91 keeps its own casting, with matching 18-inch tyres on both axles.
   pivot.position.y=.313;
@@ -194,7 +196,9 @@ const drawn={
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  passat:{name:'VW Passat',spec:passatBody,wall:passatWall,deck:passatDeck,side:passatSide,roof:passatRoof,trim:passatTrim,seat:0x3b3e43,bolster:0x26282c,
-  cabin:passatInterior,emblem:()=>vw('PASSAT','1.8T'),wheel:passatWheel}
+  cabin:passatInterior,emblem:()=>vw('PASSAT','1.8T'),wheel:passatWheel},
+ superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
+  cabin:superbInterior,emblem:()=>superbEmblem(paintedLabel),wheel:superbWheel}
 };
 // Painted panels are shared by all remote cars of a kind.
 const shared=new Map();
@@ -309,7 +313,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  }
  box(mats.floor,[0,.225,0],[1.5,.06,2*spec.axles[1]-.72]);
  box(mats.floor,[0,.3,spec.axles[0]-.1],[.82,.2,1.1]);box(mats.floor,[0,.32,spec.axles[1]+.05],[.82,.22,1.1]);
- touring.trim({T,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roofGrid(body).edge,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over});
+ touring.trim({T,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roofGrid(body).edge,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over,label:paintedLabel});
  parts.finish();over.finish();
  }else if(kind==='golf'){
   golfTrim({outside,cabin,mats,lights,number:spec.plate});

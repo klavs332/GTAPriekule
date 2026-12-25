@@ -25,7 +25,7 @@ const SNOW={gatis2:1.04,barons2:1.03,darjus2:1.03}; // upgrades help little on s
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.1],velta:['golf3',{...one,ecu:12},1.04],eduards:['bora',{...one,ecu:10},1.08],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: SLOW for a boss, whose strong car makes up for his corners
-const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','e39'];
+const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','superb','e39'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL||a in AIM);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
