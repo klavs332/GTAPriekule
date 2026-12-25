@@ -263,6 +263,7 @@ export const ultraSurface=ultra?{
 /** Add the part's baked ambient visibility and its surface response. Meshes
  * added by hand can use the same material with the default zero cavity. */
 export function finish(m,role,street){
+ if(role==='glass')m.userData.glass=true;
  if(role==='plastic'&&!ultra)role='hardware'; // the dust on it is only drawn with ultra graphics
  const layer=coating[role],before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defaultAttributeValues={cavity:[0]};

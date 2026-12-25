@@ -39,13 +39,36 @@ function filter(ctx, type, hz, q = .7) {
   return f;
 }
 
-// Stones that knock against each other and the wheel arches: short clicks at random moments.
-function pebbles(ctx) {
-  const rate = 24000, buf = ctx.createBuffer(1, rate * 3, rate), wave = buf.getChannelData(0);
-  for (let i = 0; i < 1500; i++) {
-    const start = Math.floor(rand(0, wave.length)), level = rand(.25, 1) ** 2.5, hz = rand(900, 5200), length = rand(30, 170);
-    for (let j = 0; j < length; j++) wave[(start + j) % wave.length] += level * Math.sin(j / rate * hz * Math.PI * 2) * Math.exp(-j / length * 5);
+// Stones thrown up by the tyres hit the plastic liners of the wheel arches: a hard tick, then the sheet
+// answers with a few hollow tones that die within milliseconds. Some stones bounce and hit again.
+// `rate` hits a second; the larger the stone (`size`, 0..1), the lower and longer it knocks.
+export function knocks(sr, seconds, rate, size) {
+  const wave = new Float32Array(Math.round(sr * seconds));
+  const hit = (at, big, level) => {
+    const base = 1250 - 700 * big + rand(-140, 140), ring = .0028 + .0042 * big, hard = rand(3200, 5600);
+    const tones = [[base, 1, ring], [base * rand(1.6, 1.85), .75, ring * .7], [base * rand(2.5, 2.95), .5, ring * .45], [hard, .4, .0006]];
+    const start = Math.floor(at * sr), length = Math.ceil(ring * 7 * sr);
+    for (let j = 0; j < length; j++) {
+      const t = j / sr;
+      let x = 0;
+      for (const [hz, part, fade] of tones) x += part * Math.sin(t * hz * Math.PI * 2) * Math.exp(-t / fade);
+      wave[(start + j) % wave.length] += level * x;
+    }
+  };
+  for (let i = 0; i < rate * seconds; i++) {
+    const big = clamp(size + rand(-.3, .3));
+    let at = rand(0, seconds), level = rand(.3, 1) ** 2;
+    hit(at, big, level);
+    while (Math.random() < .3) hit(at += rand(.012, .045), big, level *= rand(.35, .65));
   }
+  // Two hits at once must not jump out over the engine.
+  for (let i = 0; i < wave.length; i++) wave[i] = Math.tanh(wave[i]);
+  return wave;
+}
+
+function stones(ctx, ...how) {
+  const rate = 24000, wave = knocks(rate, ...how), buf = ctx.createBuffer(1, wave.length, rate);
+  buf.getChannelData(0).set(wave);
   return buf;
 }
 
@@ -96,7 +119,7 @@ function burst(ctx, dest, noise, time, length, level, f) {
   src.stop(time + length);
 }
 
-// Sheet metal folding: a dull knock, then uneven crumples. Broken glass only after a hard hit.
+// Sheet metal folding: a dull knock, then uneven crumples.
 function crunch(ctx, dest, noise, t, hit, span) {
   burst(ctx, dest, noise, t, .16, hit * .62, filter(ctx, 'lowpass', 430));
   tone(ctx, dest, t, .2, hit * .27, [112, 47, 31]);
@@ -106,8 +129,11 @@ function crunch(ctx, dest, noise, t, hit, span) {
     const start = t + (i ? (i + rand(-.4, .4)) / folds * span * .85 : 0);
     burst(ctx, dest, noise, start, rand(.05, .13), hit * rand(.4, .75) / (1 + i * .22), filter(ctx, 'bandpass', rand(420, 1650), 1.2));
   }
-  if (hit <= .55) return;
+}
+
+function breakingGlass(ctx, dest, noise, t, hit, span) {
   burst(ctx, dest, noise, t + .05, .16, hit * .1, filter(ctx, 'highpass', 4200));
+  if (!span) return; // the windscreen stays in one piece
   for (let i = 0; i < 9 * hit; i++) {
     const hz = rand(2900, 6400);
     tone(ctx, dest, t + .07 + rand(0, span * .9), rand(.04, .12), hit * rand(.012, .034), [hz, hz * .99]);
@@ -199,7 +225,9 @@ export class Sound {
         this.engine = loop(ctx, exhaust(ctx), this.classic, 240, .7, .47, 'lowpass');
         this.intake = loop(ctx, noise, this.classic, 650, 2, .92);
         this.road = loop(ctx, noise, bus, 320, .78);
-        this.stones = loop(ctx, pebbles(ctx), bus, 2300, .5);
+        // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
+        this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), bus, 420, .5, 1, 'highpass');
+        this.stones = loop(ctx, stones(ctx, 7.3, 9, .75), bus, 260, .5, 1, 'highpass');
         this.wind = loop(ctx, noise, bus, 850, .55, .81);
         this.squeal = loop(ctx, noise, bus, 1200, 22, .97);
         if (rainy) this.rain = loop(ctx, noise, bus, 2700, .45, 1.09);
@@ -266,12 +294,15 @@ export class Sound {
     if (!e) this.original(dt, car.speed + (car.gas ? car.spin * .45 : 0), clamp(car.gas), v, t, smooth);
     const roll = clamp(v / 29);
     const drift = clamp(slip) * clamp(v / 6);
-    // Gravel crunches and rattles, a lawn swishes and rumbles dully. Tyres that slide through either one plough.
-    const grass = dirt === 2, plough = grass || dirt === 1 ? clamp(slip) * clamp(v / 4) : 0;
-    smooth(this.road.hz, (grass ? 210 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + (grass ? 130 : 240) * plough);
-    smooth(this.road.gain, Math.sqrt(roll) * (grass ? .27 : dirt ? .32 : .18) + plough * (grass ? .20 : .16));
-    smooth(this.stones.gain, dirt === 1 ? Math.sqrt(roll) * .20 + plough * .26 : 0);
-    smooth(this.stones.rate, .75 + roll * .7);
+    // On gravel stones knock on the wheel arches over a faint crunch, a lawn swishes and rumbles dully.
+    // Tyres that slide through either one plough.
+    const grass = dirt === 2, gravel = dirt === 1, plough = grass || gravel ? clamp(slip) * clamp(v / 4) : 0;
+    smooth(this.road.hz, (grass ? 210 : gravel ? 1150 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + (grass ? 130 : 240) * plough);
+    smooth(this.road.gain, Math.sqrt(roll) * (grass ? .27 : gravel ? .07 : dirt ? .32 : .18) + plough * (grass ? .20 : .05));
+    smooth(this.grit.gain, gravel ? roll * .20 + plough * .12 : 0);
+    smooth(this.stones.gain, gravel ? Math.sqrt(roll) * .22 + plough * .12 : 0);
+    smooth(this.grit.rate, .85 + roll * .3);
+    smooth(this.stones.rate, .85 + roll * .3);
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind]?.sound.wind ?? 1));
     // The rain itself, and the tyres that hiss through the water.
     if (rainy) smooth(this.rain.gain, .035 + (dirt ? .02 : .10) * roll);
@@ -351,9 +382,16 @@ export class Sound {
     } else {
       const hard = stage === 2;
       crunch(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
+      breakingGlass(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
       tone(ctx, this.bus, t, hard ? .67 : .5, hit * .27, [81, 39, 27]);
       burst(ctx, this.bus, this.noise, t + .04, .72, .19, filter(ctx, 'bandpass', hard ? 860 : 1360, 2));
     }
+  }
+
+  glass(speed, windscreen) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    breakingGlass(ctx, this.bus, this.noise, ctx.currentTime, clamp(speed / 18), windscreen ? 0 : .58);
   }
 
   bump(strength,kind) {
@@ -465,15 +503,15 @@ export class Sound {
     }
   }
 
-  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */
-  say(bytes) {
+  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. `always` is heard with a panel open too. */
+  say(bytes, always = false) {
     this.speech?.stop();
     this.speech = null;
     const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
     if (!bytes || !ctx) return;
     ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
       if (turn !== this.turn) return; // the next one has begun already
-      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, this.bus);
+      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.ui : this.bus);
       gain.gain.value = 1.5;
       src.buffer = buffer;
       src.connect(gain);

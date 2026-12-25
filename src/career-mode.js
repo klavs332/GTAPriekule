@@ -251,10 +251,10 @@ export function careerMode(host){
  const rubber={sporta:'Sporta riepas',trases:'Trases riepas'};
  const fitted=t=>[[t.turbo,'turbīna'],[t.hibrids,'hibrīdturbīna'],[t.sprauslas,'sprauslas'],[t.lielsprauslas,'lielās sprauslas'],[t.ecu,'čips +'+t.ecu+' %'],[t.stage2,'Stage 2 +'+t.stage2+' %'],[t.pilnpiedzina,'pilnpiedziņa'],[t.torque>1,'slepenā programma'],[t.load,'bagāžnieks pilns ar kartupeļiem'],[t.riepas,rubber[t.riepas]?.toLowerCase()],[t.radzes,'radžotās ziemas riepas']].filter(([on])=>on).map(([,name])=>name).join(', ');
  boxes=garageMode({life,host,sound,world,euro,nameOf,fitted});boxes.sync();
- /** Marks a shop on the map and shows the way. */
- function lead(p){
+ /** Marks a shop on the map and shows the way. `told`: somebody says it already. */
+ function lead(p,told=false){
   host.quietGoal();
-  map.mark({x:p.x,z:p.z,address:p.name,p:Array.from({length:20},(_,i)=>[p.x+p.r*Math.sin(i*.31416),p.z-p.r*Math.cos(i*.31416)])});notify('Zilganais punkts kartē: '+p.name,3600);
+  map.mark({x:p.x,z:p.z,address:p.name,p:Array.from({length:20},(_,i)=>[p.x+p.r*Math.sin(i*.31416),p.z-p.r*Math.cos(i*.31416)])});if(!told)notify('Zilganais punkts kartē: '+p.name,3600);
  }
  /** The paint shop: rust out, a new colour on. Then the car is shown from all sides. */
  function bodyShop(box,rows){
@@ -490,6 +490,8 @@ export function careerMode(host){
   /** The new car is being shown: nothing else goes on. */
   get scene(){return !!scene},
   get chasing(){return patrol.chasing},
+  /** The way to the shop with this id, for the guide of tour-mode.js. */
+  lead(id){lead(shops.find(p=>p.id===id),true)},
   rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,

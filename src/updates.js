@@ -5,6 +5,26 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.100',date:'25.12.2026.',title:'Grants skan pēc akmeņiem pret plastmasu un ir klusāka',changes:[
+  ['Grants skan pēc akmeņiem',
+   'Uz grants dzird akmeņus, kas sitas pret auto plastmasu, nevis dubļu šļakstus',
+   'Grants ir klusāka, tāpēc motoru caur to dzird labāk']
+ ],numbers:[['Grants skaļums pie 60 km/h, dB','-31','-36'],['Grants skaļums slīdot, dB','-25','-30']],
+ tip:'izbrauc uz grants un klausies, kā akmeņi sitas pa spārniem.'},
+ {version:'1.99',date:'25.12.2026.',title:'Pamācība jaunam spēlētājam',changes:[
+  ['Pamācība ar Martu',
+   'Navigatore Marta latviešu balsī parāda, kas jādara un kur kas atrodas',
+   'Karte pati aizlido pie garāžām, darbnīcām, uzpildes un auto plačiem',
+   'Marta parāda karjeru un aizved līdz tuvākajai darbnīcai',
+   'Vajadzīgā poga iedegas, un katru soli var izlaist',
+   'Arī sākuma sacīkstē un ar alus kravu Marta pasaka, ko spiest un kur braukt']
+ ],tip:'pauzē nospied “Pamācība ar Martu”, to var iziet jebkurā brīdī.'},
+ {version:'1.98',date:'25.12.2026.',title:'Stiprās sadursmēs plīst auto stikli un atdalās bamperi',changes:[
+  ['Plīstoši stikli un krītoši bamperi',
+   'Stiprā sadursmē vējstikls saplaisā. No izsista sānu vai aizmugures loga izbirst lauskas',
+   'Ļoti spēcīgs trieciens var noraut priekšējo vai aizmugurējo bamperi. Tas nokrīt uz ceļa ar visām buktēm',
+   'Pēc remonta stikli atkal ir veseli un bamperi savā vietā']
+ ],tip:'brīvajā braucienā ar R vari atjaunot auto un nolikt to atpakaļ uz ceļa.'},
  {version:'1.97',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
