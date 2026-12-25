@@ -5,6 +5,36 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.122',date:'25.12.2026.',title:'Regulējama gaisa piekare, Lēciens pār apli un vēl 4 jaunumi',changes:[
+  ['Regulējama gaisa piekare',
+   'Servisā “Ašās riepas” savam auto var ielikt gaisa piekari par 800 €',
+   'Pēc tam auto augstumu maini pats: no pašas zemes līdz 18 cm augstāk',
+   'Servisā to dara ar slīdni, braucot ar taustiņiem PgUp un PgDn',
+   'Virsbūve ceļā neieiet, arī kad auto sasveras',
+   'Tavu augstumu redz arī draugi istabā'],
+  ['Līderu tabula Līgo trasei',
+   'Sākumā ieraksti savu vārdu, lai citi tevi atpazītu',
+   'Tavs labākais Līgo laiks nonāk kopīgā tabulā kopā ar auto, ar kuru to izbrauci',
+   'Pamataplim un Džokeram, vasarai un ziemai ir atsevišķas tabulas',
+   'Pēc jauna rekorda uzreiz redzi savu vietu'],
+  ['Lēciens pār apli palēnināti',
+   'Lēcienu pār apli tagad redzi no malas un palēnināti',
+   'Gaisā auto šūpojas līdzi pedāļiem kā rallijā: gāze ceļ priekšu, bremze to nolaiž'],
+  ['Līgo trases boss Zīvijs',
+   'Pirms gonkas redzams viņa motors: 2.2 turbo, pieci cilindri, 430 ZS',
+   'Zīvijam ir jauna replika par savu motoru'],
+  ['Radaru skrējiens',
+   '300 metrus pirms radara sāk pīkstēt radaru detektors, un jo tuvāk radaram, jo biežāk',
+   'Kad radars nofiksē ātrumu, skan foto kameras klikšķis',
+   'Punktu tabula tagad ir augšā pa labi, arī telefonā',
+   'Ātruma kartīte pie radara ir daudz mazāka un neaizsedz ceļu'],
+  ['Tūneriem tagad ir kategorijas',
+   'Turbo darbnīcā, sprauslu servisā un pie Gata augšā ir cilnes: Motors, Svars un Piekare',
+   'Svars: tukšs salons, kausa sēdekļi, plastmasas stikli un karbona pārsegs, kopā 120 kg mazāk',
+   'Piekare: sporta atsperes, sporta piekare un resnāki stabilizatori',
+   '4Motion Golfam un Borai tagad ir cilnē Piedziņa']
+ ],numbers:[['Kartīte telefonā','264×66','128×48'],['Kartīte datorā','360×97','267×67'],['0-100 km/h bez liekā svara','8,7 s','8,4 s'],['Sasvere līkumā ar piekari un stabilizatoriem','5,2°','2,6°'],['Bremzēšana no 100 km/h ar piekari un stabilizatoriem','39,7 m','38,1 m']],
+ tip:'nolaid auto līdz zemei un ieslēdz neonu. pauzē atver “Līderi” un spied “Braukt”. brauc pāri aplim vismaz ar 60 km/h un gaisā turi gāzi. kad detektors sāk pīkstēt, spied gāzi līdz galam. aizbrauc pie jebkura tūnera un atver cilni Svars.'},
  {version:'1.121',date:'25.12.2026.',title:'Radaru skrējiens, un Zīvijs jau pēc otrā bosa un vēl ātrāks',changes:[
   ['Radaru skrējiens',
    'Jauna sacīkste karjerā: 5,5 km cauri visai pilsētai un 9 radari',
