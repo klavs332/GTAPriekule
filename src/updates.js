@@ -5,6 +5,29 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.127',date:'25.12.2026.',title:'Regulējamās koilas turbo darbnīcā un vēl 3 jaunumi',changes:[
+  ['Regulējamās koilas gaisa piekares vietā',
+   'Turbo darbnīcā “Svilpe”, cilnē Piekare, savam auto vari nopirkt koilas par 800 €',
+   'Auto augstumu maini tikai tur, ar slīdni: no pašas zemes līdz 18 cm augstāk',
+   'Braucot augstums vairs nemainās, un PgUp un PgDn to vairs nedara',
+   'Ja gaisa piekare jau bija nopirkta, koilas tev ir uzreiz un bez maksas'],
+  ['BMW E91 Touring',
+   'BMW 320d ir precīzāka universāļa virsbūve, šaurāki spoguļi un diski ar pieciem dubultspieķiem',
+   'Priekšā pārveidotas restes, lukturu gredzeni un buferis',
+   'Aizmugurē ir divas sarkanas gaismas joslas katrā lukturī. Braucot atpakaļ, iedegas baltās gaismas'],
+  ['Radaru skaņas ir daudz skaļākas',
+   'Radaru detektora pīkstienus tagad skaidri dzird arī pilnā gāzē',
+   'Foto klikšķis pie radara ir spēcīgs un skan pāri motoram',
+   'Abu skaņu brīdī motors uz mirkli pieklust'],
+  ['Mūzika fonā',
+   'Braucot, sacīkstēs un izvēlnēs visu laiku skan mūzika',
+   'Četras pašu dziesmas: smagas ģitāras, breakbeat un tumšs hiphops',
+   'Iestatījumos ir atsevišķs mūzikas skaļums']
+ ],tip:'aizbrauc uz “Svilpi” un atver cilni Piekare. apskati E91 auto placī vai sacīkstē pret Eduardu. ja gribi dzirdēt tikai motoru, iestatījumos noliec mūzikas skaļumu uz nulli.'},
+ {version:'1.126',date:'25.12.2026.',title:'Pēc atjauninājuma spēle ielādējas daudz ātrāk',changes:[
+  ['Pēc atjauninājuma spēle ielādējas daudz ātrāk',
+   'Pēc atjauninājuma spēle ielādējas daudz ātrāk']
+ ]},
  {version:'1.125',date:'25.12.2026.',title:'Zaļais neons zem auto ir košs',changes:[
   ['Zaļais neons',
    'Zaļais neons zem auto naktī ir košs, nevis pelēcīgs']

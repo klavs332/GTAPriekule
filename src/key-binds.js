@@ -7,8 +7,7 @@ export const groups=[
   ['left','Stūre pa kreisi','KeyA','ArrowLeft'],['right','Stūre pa labi','KeyD','ArrowRight'],
   ['hand','Rokasbremze','Space'],['up','Pārnesums augstāk','KeyQ'],['down','Pārnesums zemāk','KeyZ'],
   ['gears','Automātiskā vai manuālā kārba','KeyY'],['enter','Darbnīca vai uzpilde','KeyE'],
-  ['camera','Kamera','KeyC'],['reset','Atpakaļ uz ceļa','KeyR'],['look','Apskatīt stāvošu auto','KeyX'],
-  ['higher','Gaisa piekare: augstāk','PageUp'],['lower','Gaisa piekare: zemāk','PageDown']]],
+  ['camera','Kamera','KeyC'],['reset','Atpakaļ uz ceļa','KeyR'],['look','Apskatīt stāvošu auto','KeyX']]],
  ['Izvēlnes',[
   ['pause','Pauze (arī Esc)','KeyP'],['map','Karte un vietas','KeyM'],['career','Karjera un sacīkstes','KeyO'],
   ['missions','Misijas','KeyU'],['garage','Garāžas un gadalaiks','KeyK'],['lobby','Spēlēt kopā','KeyL'],

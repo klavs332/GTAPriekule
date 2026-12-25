@@ -940,6 +940,32 @@ test('The turquoise Golf 3 has the factory size, its own lamps and the running g
     car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
   }
 });
+test('BMW E91 keeps its overhangs, roof and mirrors and separates the reverse lights from the brakes',()=>{
+  for(const cars of [fleet,remote]){
+    const model=cars.find(([id])=>id==='e91')[1];
+    model.update(0,0,0,false);
+    let front=0,rear=0,roof=0,half=0,mirrors=0,lamp;
+    model.chassis.traverseVisible(o=>{
+      if(!o.geometry)return;
+      if(o.material.name==='E91 optics')lamp=o.material;
+      if(!o.userData.hull&&o.material.userData.body!=='paint')return;
+      o.geometry.computeBoundingBox();
+      const {min,max}=o.geometry.boundingBox;
+      mirrors=Math.max(mirrors,-min.x,max.x);
+      if(!o.userData.hull)return;
+      front=Math.min(front,min.z);rear=Math.max(rear,max.z);
+      half=Math.max(half,-min.x,max.x);roof=Math.max(roof,max.y);
+    });
+    assert.ok(Math.abs(model.axles[0]-front-.757)<.01&&Math.abs(rear-model.axles[1]-1.010)<.01);
+    assert.ok(Math.abs(roof-1.418)<.01&&Math.abs(2*half-1.817)<.01&&Math.abs(2*mirrors-1.989)<.01);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+    lamp.onBeforeCompile(shader);
+    const lights=shader.uniforms.touringLights.value;
+    model.update(.01,-1,0,false,false,0,1);assert.deepEqual(lights.toArray(),[.22,1,1]);
+    model.update(.01,0,0,true);assert.deepEqual(lights.toArray(),[1.15,.1,0]);
+    model.update(.01,0,0,false);assert.deepEqual(lights.toArray(),[.22,.1,0]);
+  }
+});
 test('BMW 540i E39 has the factory size, lamps that work and wheels that turn while the calipers only steer',()=>{
   for(const [car,remoteCar] of [[fleet.find(([id])=>id==='e39')[1],false],[remote.find(([id])=>id==='e39')[1],true]]){
     const lo=[9,9,9],hi=[-9,-9,-9],lamps=new Map(),rims=[];
@@ -2105,7 +2131,7 @@ test('The four garages let every car in and stop one that is taken',()=>{
   run(1,400);assert.ok(!look(0),'nothing is kept far away');
 });
 for(const [kind,model,name,[width,height,length],base] of [
-  ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
+  ['e91',touring,'BMW E91',[1.817,1.418,4.527],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725],
   ['s4',avant,'Audi S4 Avant',[1.733,1.396,4.488],2.607],
   ['audi80',eighty,'Audi 80 quattro',[1.695,1.408,4.482],2.597],

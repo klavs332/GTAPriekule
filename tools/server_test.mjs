@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,createServer} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,createServer,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -79,6 +79,24 @@ test('Packed files are served, stale ones are not',async()=>{
   await run(async get=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
+});
+test('A page with data comes apart: a new version changes only the code',async()=>{
+  const id='abcdefghij_-ABCDEF12',bytes=Buffer.from('ā'.repeat(3000)),make=code=>'<!DOCTYPE html><title>Ķ</title><script>let a</script>\n<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script>\n<script>/*spele*/'+code+'</script>\n</body></html>';
+  const file=path.join(dir,'apart.html'),whole=make('start("ē")');fs.writeFileSync(file,whole);
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
+  try{
+    const small=await (await get('/')).text(),code=/loadGame\("([^"]+)"\)/.exec(small)[1];
+    assert.ok(!small.includes('start(')&&!small.includes(bytes.toString('base64').slice(0,50))&&small.includes('<title>Ķ</title>')&&small.endsWith('</body></html>'));
+    const js=await get(code),data=await get('/d/'+id);
+    assert.equal(await js.text(),'/*spele*/start("ē")');assert.match(js.headers.get('content-type'),/javascript/);
+    assert.deepEqual(Buffer.from(await data.arrayBuffer()),bytes);assert.match(data.headers.get('cache-control'),/immutable/);
+    assert.equal(await (await get('/','gzip')).text(),whole,'the release script compares the whole page');
+    assert.equal((await get('/d/'+id.replace('a','b'))).status,404);
+    const next=split(Buffer.from(make('start(2)')));
+    assert.ok(next.files.has('/d/'+id)&&!next.files.has(code));
+  }finally{await s.stop()}
+  assert.equal(split(Buffer.from('<!DOCTYPE html><script>1</script>')),null);
 });
 test('The leaderboard keeps the best of everyone, also after a restart',async()=>{
   const data=fs.mkdtempSync(path.join(dir,'dati-')),file=path.join(data,'tabula.json');

@@ -62,7 +62,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function about(kind){
   const t=life.car(kind),list=[];
   if(t)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t)))+' ZS',fitted(t),t.kompresors&&'kompresors',t.pilnpiedzina&&(t.blokets?'4Motion 50/50':'4Motion'));
-  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.gaiss&&'gaisa piekare',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l');
+  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.gaiss&&'koilas',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l');
   return list.filter(Boolean).join(' · ');
  }
 

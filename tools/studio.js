@@ -1,6 +1,6 @@
 // One car on a plain floor for tools/shot.mjs: "car=bmw&angle=35&height=1.2&distance=6".
 // More: steer, brake, speed (m/s, for the blur of the spokes), spin (-speed: handbrake), lamps (headlight glow), roll, pitch, heave, cockpit, rpm, dark (night),
-// color=8a1a20, rust=0..1, neon=1f4bff, height10=-10..10 (air suspension), plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
+// color=8a1a20, rust=0..1, neon=1f4bff, height10=-10..10 (coilovers), plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';

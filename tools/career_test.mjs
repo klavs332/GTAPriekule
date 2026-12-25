@@ -665,7 +665,7 @@ test('Neon is bought once for a car, then its colour changes free of charge',()=
  const bad=career({saved:'{"cars":{"t5":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('t5').neons&&bad.car('t5').neonkrasa===null&&bad.car('golf').neonkrasa===null);
 });
 
-test('The air suspension is bought once and stays within its limits',()=>{
+test('The coilovers are bought once and stay within its limits',()=>{
  let text='';const c=career({saved:'{"money":1000}',save:t=>text=t});
  assert.equal(c.raise('t5',5),null);assert.equal(c.look('t5').height,undefined);
  assert.equal(c.fitAir('t5'),'ok');assert.equal(c.state.money,200);assert.equal(c.fitAir('t5'),'have');assert.equal(c.fitAir('golf'),'money');
