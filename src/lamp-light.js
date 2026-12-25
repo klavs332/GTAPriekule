@@ -146,6 +146,11 @@ vec3 lampRay(float id,vec3 p,out vec3 way){
  float down=way.y,fresh=step(.5,b.y)*step(b.y,2.5);
  float aim=mix(smoothstep(-.42,.42,down),smoothstep(.03,.30,down)*mix(1.5,1.,smoothstep(.55,.98,down)),fresh);
  vec3 tint=b.y<.5?vec3(${lampColours[0]}):b.y<1.5?vec3(${lampColours[1]}):b.y<2.5?vec3(${lampColours[2]}):vec3(${lampColours[3]});
- return tint*aim*min(4.,b.z/(d*d+.3))*(1.-smoothstep(${(reach*.6).toFixed(1)},${reach.toFixed(1)},d))*nightState[0].z;
+ // The ground lies at least the height of the lamp away and never gets more than 1. A wall right beside the lamp would
+ // get many times that and burn out to white: it stays the brightest spot, but keeps its colour and its plaster.
+ float full=b.z/(d*d+.3),e=aim*full;
+ if(e>.95)e=.95+.15*(1.-exp((.95-e)/.15));
+ e*=1.-.30*smoothstep(1.05,2.6,full);
+ return tint*e*(1.-smoothstep(${(reach*.6).toFixed(1)},${reach.toFixed(1)},d))*nightState[0].z;
 }
 `;
