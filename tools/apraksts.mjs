@@ -13,6 +13,8 @@ const TITLE=70,LINE=180,LINES=4,PLAIN='Sīki uzlabojumi un labojumi';
 // No šādas rindas apraksts vairs nav par to, ko redz spēlētājs.
 const TECH=/^(?:nav |ne|kā )?(?:pārbaudīt|pārbaudes?(?!\p{L})|test(?:i|s|u|ēts)(?!\p{L})|tehnisk|mērījum|izmērīt|mērīt|drošība(?!\p{L}))/iu;
 const CREDIT=/^[^\p{L}]*(?:generated (?:with|by)|co-authored-by)(?!\p{L})/iu;
+// Rindā ir tikai saite, piemēram, uz sesiju, kas taisīja PR. Spēlētājam tā neko nesaka.
+const LINK=/^<?https?:\/\/\S+$/i;
 const TIP=/^(?:padoms|pamēģini)\s*:\s*/i,NONE=/^(?:nav|nav nekā|nekas)$/i;
 
 export const nextVersion=version=>String(version).trim().replace(/\d+$/,n=>+n+1);
@@ -49,7 +51,7 @@ function parts(body){
     else{
       m=/^(\s*)(?:[-*+•]|\d+[.)](?=\s+\p{Lu}))\s+(?:\[[ xX]\]\s+)?(.*)$/u.exec(row);
       const words=m?m[2]:row.trim(),plain=clean(words);
-      if(CREDIT.test(plain)){open=null;continue}
+      if(CREDIT.test(plain)||LINK.test(words.trim())){open=null;continue}
       if(!m&&open&&!TECH.test(plain)&&!TIP.test(plain))open.text+=' '+words;
       else out.push(open=m?{is:'li',deep:m[1].replace(/\t/g,'    ').length>1,text:words}:{is:'p',text:words});
     }
