@@ -3,6 +3,7 @@
 // it while the next is being taken, and every point of the paint corrects the direction for the way
 // driven since then, so that houses, trees and the sky glide over the panels without a jump.
 import * as T from 'three';
+import {sky} from './night.js';
 
 // What it may cost. SIZE: pixels across one side. THINGS and REACH: how many things may be in the
 // mirror and how far away, in metres. EVERY: the least time between two sides, in seconds.
@@ -53,7 +54,7 @@ export function streetMirror(renderer,scene){
   t.isXRRenderTarget=true;t.texture.internalFormat='RGBA8';
   return t;
  };
- let [now,was,next]=[cube(),cube(),cube()],side=0,wait=0,older=0;
+ let [now,was,next]=[cube(),cube(),cube()],side=0,wait=0,older=0,hour=-1;
  const eye=new T.CubeCamera(.35,640,next),from=new T.Vector4(),{streetFrom}=streetUniforms;
  eye.layers.set(LAYER);eye.coordinateSystem=renderer.coordinateSystem;eye.updateCoordinateSystem();
  eye.children[3].layers=new T.Layers();eye.children[3].layers.set(FLOOR); // looking down there is only the road
@@ -109,8 +110,9 @@ export function streetMirror(renderer,scene){
  }
  return (body,dt=0)=>{
   const {position:p}=body,known=streetFrom.value[0];
-  if(!streetUniforms.streetOn.value||Math.hypot(p.x-known.x,p.z-known.z)>25){
-   // Just set down here: all six at once.
+  if(!streetUniforms.streetOn.value||Math.hypot(p.x-known.x,p.z-known.z)>25||Math.abs(sky.hour-hour)>.4){
+   // Just set down here, or at another time of day: all six at once.
+   hour=sky.hour;
    start(body);for(let k=0;k<6;k++)shoot(k);
    swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
   }
@@ -119,7 +121,7 @@ export function streetMirror(renderer,scene){
   wait=0;
   shoot(side++);
   older=Math.max(0,older-1/6);
-  if(side===6){swap();older=1;start(body)}
+  if(side===6){swap();older=1;hour=sky.hour;start(body)}
   streetUniforms.streetOlder.value=older;
  };
 }
