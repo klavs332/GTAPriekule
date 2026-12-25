@@ -5,6 +5,37 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
+  ['Radaru skrējiens',
+   'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
+   'Pirms pirmā radara vairs nepīkst visu ceļu no starta',
+   'Dzeltenās kameras zīmes ir apmēram uz pusi mazākas'],
+  ['Skaņu pults',
+   'Pie skaļruņa ikonas atsevišķi regulē mūziku, motoru, riepas, efektus, policiju un balsis',
+   'Motoru un pārējās skaņas var pagriezt arī skaļāk nekā parasti, līdz 150 %',
+   'Tā pati pults ir iestatījumos, arī telefonā'],
+  ['Vairāk mūzikas',
+   'Sešas jaunas dziesmas, kopā desmit',
+   'Izvēlies stilu: roks, hiphops vai elektro',
+   'Poga “Nākamā dziesma”, ja šī nepatīk'],
+  ['Ultra grafika no salona',
+   'Ar Ultra grafiku skats no vadītāja vietas ir par trešdaļu vieglāks datoram, un izskats nav mainījies']
+ ],tip:'uzspied uz skaļruņa ikonas augšā un uztaisi savu skaņu. iestatījumos ieslēdz Ultra un ar C pārslēdzies uz salonu.'},
+ {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
+  ['BMW 540i E39 skaņa',
+   'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
+   'Zem gāzes tas kliedz, īpaši ar taisno cauruli']
+ ],tip:'iedod BMW 540i pilnu gāzi līdz sarkanajam.'},
+ {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
+  ['BMW E91 320d Touring',
+   'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
+   'Aiz logiem redzams detalizētāks salons. Priekšā ir tumša reste un dubultie gaismas gredzeni, aizmugurē ir sarkanās gaismas joslas un ovāls 320d izpūtējs',
+   'Ar atjaunoto E91 brauc arī Eduards un Ēriks'],
+  ['Auto var noslīcināt dīķī',
+   'Vasarā var iebraukt dīķī: auto ar šļakatām nogrimst',
+   'Pēc brīža tas atkal stāv uz ceļa, bet tev ir par 100 € mazāk',
+   'Policija ūdenī pakaļ nebrauc']
+ ],tip:'ieskrienies un brauc lielajā dīķī pie Aizputes ielas.'},
  {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
   ['Liepājas iela 7A kā dzīvē',
    'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']

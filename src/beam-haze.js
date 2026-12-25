@@ -19,7 +19,7 @@ export function beamHaze(scene){
    // It ends at the first solid thing, or at least at the road.
    if(softLens.x>0.){
     float d=texelFetch(softMap,ivec2(gl_FragCoord.xy),0).r,z=softLens.x*softLens.y/(softLens.y-d*(softLens.y-softLens.x));
-    end=min(end,z/max(.05,-(viewMatrix*vec4(way,0.)).z));
+    if(z>softLens.z)end=min(end,z/max(.05,-(viewMatrix*vec4(way,0.)).z));
    }else if(dot(way,road.xyz)<0.)end=min(end,(road.w-dot(cameraPosition,road.xyz))/dot(way,road.xyz));
    vec3 lamp=nightState[3].xyz,ahead=nightState[4].xyz;
    // Nothing is lit behind the lamps.

@@ -8,6 +8,8 @@ import {sky} from './night.js';
 // What it may cost. SIZE: pixels across one side. THINGS and REACH: how many things may be in the
 // mirror and how far away, in metres. EVERY: the least time between two sides, in seconds.
 const SIZE=512,THINGS=34,REACH=100,EVERY=1/75;
+// The driver sees only the bonnet and a few edges shine.
+const SEATED=1/32;
 const LAYER=7,FLOOR=8,EYE=1.05;
 
 /** Shared by everything that shines. `streetOn` is 0 until the first pictures are there. */
@@ -46,7 +48,7 @@ export const streetShader=`
 
 /**
  * Call the result once a frame, after the picture is drawn: the shadows are then ready and are not drawn again.
- * `body` is the player's car.
+ * `body` is the player's car, `inside` whether he looks out of it.
  */
 export function streetMirror(renderer,scene){
  const cube=()=>{
@@ -109,7 +111,7 @@ export function streetMirror(renderer,scene){
   streetFrom.value[1].copy(streetFrom.value[0]);streetFrom.value[0].copy(from);
   streetUniforms.streetNow.value=now.texture;streetUniforms.streetWas.value=was.texture;
  }
- return (body,dt=0)=>{
+ return (body,dt=0,inside=false)=>{
   const {position:p}=body,known=streetFrom.value[0];
   if(!streetUniforms.streetOn.value||Math.hypot(p.x-known.x,p.z-known.z)>25||Math.abs(sky.hour-hour)>.4){
    // Just set down here, or at another time of day: all six at once.
@@ -118,7 +120,7 @@ export function streetMirror(renderer,scene){
    swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
   }
   // A parked car sees hardly anything change.
-  wait+=dt;if(wait<(Math.hypot(p.x-known.x,p.z-known.z)<.02?.12:EVERY))return;
+  wait+=dt;if(wait<(Math.hypot(p.x-known.x,p.z-known.z)<.02?.12:inside?SEATED:EVERY))return;
   wait=0;
   shoot(side++);
   older=Math.max(0,older-1/6);

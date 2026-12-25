@@ -4,6 +4,7 @@ import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {Music} from './music.js';
+import {mixer} from './mixer.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
@@ -259,11 +260,10 @@ async function run(){
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
- const music=new Music(),songLevel=$('musicVolume');
+ const music=new Music();
  function wakeSound(){sound.unlock();music.unlock(sound.ctx,sound.master)}
- songLevel.oninput=()=>{const v=songLevel.valueAsNumber;music.setLevel(v/100);$('musicVolumeValue').value=v+'%'};
- songLevel.onchange=()=>save('muzika',songLevel.value);
- songLevel.value=read('muzika')??60;songLevel.oninput();
+ // The levels of the music, the engine, the road and the rest, and the style of the music: mixer.js.
+ mixer({sound,music,read,save,quiet:()=>!!paused});
  // A phone counts the end of a touch as a click, not its beginning, and only a click may start music.
  window.addEventListener('click',wakeSound,{capture:true});
  // The volume: one slider in the settings, one under the loudspeaker. Zero is silence, and then
@@ -284,8 +284,8 @@ async function run(){
    s.oninput=()=>setVolume(s.valueAsNumber);
    s.onchange=()=>{keepVolume(s.valueAsNumber);if(paused)sound.sample()};
  }
- // The keys go on driving after the slider on the road has been touched.
- $('volumeQuick').onpointerup=()=>$('volumeQuick').blur();
+ // The keys go on driving after a slider or a button on the road has been touched.
+ $('volumeBox').onpointerup=$('volumeBox').onclick=()=>{if($('volumeBox').contains(document.activeElement))document.activeElement.blur()};
  function volumeBox(open){$('volumeBox').hidden=!open;$('speaker').setAttribute('aria-expanded',String(open))}
  function mute(){const value=sound.muted?loud:0;setVolume(value);keepVolume(value);notify(value?'Skaņa ieslēgta':'Skaņa izslēgta')}
  // Which key does what: key-binds.js. The list in the settings where the player changes it: key-setup.js.
@@ -807,7 +807,7 @@ async function run(){
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':'');
    if(open&&menus.key(e,open)){e.preventDefault();wake();wakeSound();return}
-   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&e.target!==$('volumeQuick')&&!([blur,$('volume'),songLevel].includes(e.target)&&binds.action(e.code)==='pause'))return;
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!e.target.closest('#volumeBox')&&!((e.target===blur||e.target.closest('#volumeSetting,#mixMore'))&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
    // Such keys would scroll the page, search it or open the browser's help.
    if(act||!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();

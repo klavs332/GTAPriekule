@@ -6,7 +6,8 @@
 import {Frustum,InstancedBufferAttribute,DynamicDrawUsage,Matrix4,Sphere,Vector3} from 'three';
 const MOVE=.6,TURN=.045; // metres and radians the camera may move before the list is made again
 const ROOM=2.6;          // metres of blades around the picture, so that nothing is missing until then, not even one the wind bends
-/** Returns a function to call with the camera and the middle of the grass before every picture of `scene`; without a camera all blades are there. */
+/** `hide(true)` on the result leaves the blades out of a small picture, `hide(false)` brings them back.
+ * Returns a function to call with the camera and the middle of the grass before every picture of `scene`; without a camera all blades are there. */
 export function bladeView(scene){
  const layers=[],frustum=new Frustum(),matrix=new Matrix4(),way=new Vector3(),eye=new Vector3();
  scene.traverse(o=>{
@@ -39,7 +40,13 @@ export function bladeView(scene){
   l.count=n/4;
   if(n){l.part.clearUpdateRanges();l.part.addUpdateRange(0,n);l.part.needsUpdate=true}
  }
- return (camera,x,z)=>{
+ const hidden=[];
+ function hide(on){
+  if(on)for(const {mesh} of layers){if(mesh.visible){mesh.visible=false;hidden.push(mesh)}}
+  else while(hidden.length)hidden.pop().visible=true;
+ }
+ return Object.assign(look,{hide});
+ function look(camera,x,z){
   if(!layers.length)return;
   if(camera){
    camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);camera.getWorldDirection(way);
@@ -53,7 +60,7 @@ export function bladeView(scene){
    }
    show(layer,l);
   }
- };
+ }
 }
 const low=new Vector3(),high=new Vector3();
 /**

@@ -12,6 +12,7 @@ import {routes,storyRoute,ligoRoute} from './routes.js';
 import {raceCourse,racePath} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
+import {CHIRP} from './audio.js';
 import {LATE,warning,race as newRace,rivals,brings,racingLine,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
@@ -132,7 +133,8 @@ export function careerMode(host){
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
  // --- the radars: nothing stands by the road, only the screen flashes and shows the speed for a while
- const TRAP=5;let caughtBy=null,shownFor=0,beepIn=0; // seconds
+ const TRAP=5;let caughtBy=null,shownFor=0,beepIn=0,heard=0; // seconds, and the radar the detector has begun for
+ const EVERY=[0,.9,.5,5*CHIRP]; // seconds between two bursts of the detector
  function paintTraps(dt){
   const f=race.flash,box=$('trap');
   if(f&&f!==caughtBy){
@@ -141,9 +143,10 @@ export function careerMode(host){
    box.hidden=true;void box.offsetWidth; // starts the flash again
    box.hidden=false;
   }else if(!box.hidden&&(shownFor-=dt)<=0)box.hidden=true;
-  // The radar detector: quicker and quicker, and quiet in a standing car.
-  const every=race.state==='run'&&Math.abs(car.speed)>2&&race.radar?warning(race.radar.left):0;
-  if(!every)beepIn=0;else if((beepIn=Math.min(beepIn,every)-dt)<=0){beepIn=every;sound.detector()}
+  // The radar detector: denser bursts as the radar comes near, at last one long warble. Quiet in a standing car.
+  const ahead=race.state==='run'&&Math.abs(car.speed)>2?race.radar:null,near=ahead?warning(ahead.left,Math.abs(car.speed),ahead.no===heard):0;
+  if(ahead)heard=near?ahead.no:0;
+  if(!near)beepIn=0;else if((beepIn=Math.min(beepIn,EVERY[near])-dt)<=0){beepIn=EVERY[near];sound.detector(near+2)}
   const me=race.table.find(o=>o.me);$('raceGap').textContent=me.late?'−'+me.late+' sods':'';$('raceGap').classList.remove('good');
   const next=race.radar;return race.state==='home'?'Gaidām pārējos':next?'Radars '+next.no+' no '+next.of+' pēc '+host.metres(next.left):'Līdz finišam '+host.metres(race.left);
  }
