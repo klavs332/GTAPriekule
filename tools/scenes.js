@@ -110,9 +110,22 @@ export async function render(q){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
     for(let i=0;i<2;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
     const {triangles,calls}=renderer.info.render;
-    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/2).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
+    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/2).toFixed(0)} ms, ${triangles} triangles, ${calls} calls, ${weight(world.debug.scene)}`});
     world.draw(0,surface().type,0,0,0,others,task,[],course,null,about);
   }
   return canvas;
+}
+/** Megabytes of the shapes and of the pictures the whole town keeps, for phones with little memory. */
+function weight(scene){
+  const arrays=new Set(),pictures=new Set();
+  scene.traverse(o=>{
+    for(const g of [o.geometry])if(g)for(const a of [g.index,...Object.values(g.attributes)])if(a)arrays.add((a.data??a).array);
+    if(o.instanceMatrix)arrays.add(o.instanceMatrix.array);
+    for(const m of [o.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture&&v.image)pictures.add(v.source);
+  });
+  const mb=n=>(n/2**20).toFixed(0)+' MB';let shapes=0,seen=0;
+  for(const a of arrays)shapes+=a?.byteLength||0;
+  for(const {data:i} of pictures)seen+=(i.width||0)*(i.height||0)*(i.depth||1)*4*4/3;
+  return `${mb(shapes)} of shapes, ${mb(seen)} of pictures, heap ${mb(performance.memory?.usedJSHeapSize||0)}`;
 }
 export {car};
