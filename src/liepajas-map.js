@@ -186,7 +186,8 @@ export function yardRims(){
    const t=a.p[(i+1)%a.p.length],l=Math.hypot(t[0]-q[0],t[1]-q[1])||1,nx=(t[1]-q[1])/l*Math.sign(area),nz=(q[0]-t[0])/l*Math.sign(area);
    for(;left<l;left+=.55){
     const x=q[0]+(t[0]-q[0])*left/l,z=q[1]+(t[1]-q[1])*left/l,o=yardAt(x+nx*.7,z+nz*.7);
-    if(!o||o.kind==='zale')rims.out.push([x,z,nx,nz,a.kind]);
+    const close=yardAt(x+nx*.2,z+nz*.2); // the edge of a drive inside another is no edge
+    if(!o||o.kind==='zale'){if(!close||close===a||close.kind==='zale')rims.out.push([x,z,nx,nz,a.kind])}
     else if(a.type===1&&o.type===0&&yardAt(x-nx*.4,z-nz*.4)===a)rims.joints.push([x,z,nx,nz]);
    }
    left-=l;

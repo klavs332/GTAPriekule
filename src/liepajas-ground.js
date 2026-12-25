@@ -97,7 +97,7 @@ function draft(){
  for(const [x,z,nx,nz,kind] of rims){
   const q=r();
   if(kind==='asfalts'||kind==='betons'){
-   if(q<.34)spot(x-nx*span(.0,.18),z-nz*span(0,.18),span(.12,.4),r()<.5?'#b2977a':MUD+'d0');
+   if(q<.34)spot(x-nx*span(.0,.18),z-nz*span(0,.18),span(.12,.4),r()<.5?'#967c62':'#93785fd0');
    if(q>.45)spot(x+nx*span(-.02,.22),z+nz*span(-.02,.22),span(.1,.26),GRASS,{flat:.6});
    if(r()<.3)spot(x-nx*span(.2,.8),z-nz*span(.2,.8),span(.2,.6),'#b49a7b48',{flat:.6});
   }else for(let k=0;k<3;k++)if(r()<.6)spot(x+nx*span(-.45,.25)-nz*span(-.3,.3),z+nz*span(-.45,.25)+nx*span(-.3,.3),span(.06,.2),r()<.75?GRASS:EARTH,{flat:.6});

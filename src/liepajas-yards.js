@@ -111,11 +111,11 @@ export function liepajasYards(scene){
 
  // ---- kerbs between the drives and the lawns in front of the doors ---- sunk, tipped, some gone; the slabs run through
  const walks=yardWalks(),near=(x,z)=>walks.some(({p})=>{const [a,b]=p[0],[c,d]=p.at(-1),t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(a+(c-a)*t-x,b+(d-b)*t-z)<1.15});
- let last=null;
+ const last=[];
  for(const [x,z,nx,nz,kind] of yardRims().out){
-  if(kind!=='asfalts'||last&&(last[0]-x)**2+(last[1]-z)**2<.98)continue;
+  if(kind!=='asfalts'||last.some(([a,b])=>(a-x)**2+(b-z)**2<.98))continue;
   if(!yardDoors().some(({b})=>{const c=Math.cos(b.a),s=Math.sin(b.a),u=(x-b.x)*c+(z-b.z)*s,w=-(x-b.x)*s+(z-b.z)*c;return Math.abs(u)<b.l/2+2&&Math.abs(w)<b.w/2+6.5&&(-s*nx+c*nz)*-Math.sign(w)>.8}))continue;
-  last=[x,z];if(near(x,z)||r()<.07)continue;
+  last.push([x,z]);if(near(x,z)||r()<.07)continue;
   put('kerb',thing.kerb,x+nx*.03,z+nz*.03,Math.atan2(nx,nz)+span(-.03,.03),{y:H(x,z)-span(0,.045),roll:span(-.035,.035),pitch:span(-.09,.05)});
  }
 
