@@ -23,6 +23,7 @@
  <symbol id="car-icon" viewBox="0 0 24 24"><path d="M3 17v-4l2-1 2.4-5h9.2l2.4 5 2 1v4zM5 12h14M5 17v2m14-2v2M6.5 14.5h2m7 0h2"/></symbol>
  <symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
  <symbol id="cam-icon" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="spot-icon" viewBox="0 0 24 24"><path d="M12 22c-4-5-7-8-7-12a7 7 0 0 1 14 0c0 4-3 7-7 12zM12 6v4.5m0 3v.1"/></symbol>
  <symbol id="sound-icon" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
  <symbol id="mute-icon" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
  <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
@@ -80,6 +81,7 @@
   <p id="dynoSay"></p>
   <div class="actions"><button id="dynoClose">Beigt</button></div>
  </div>
+ <button id="spotButton" title="Ziņot par vietu (F2)" aria-label="Ziņot par vietu"><svg><use href="#spot-icon"/></svg></button>
  <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong></div>
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
@@ -149,7 +151,7 @@
      <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
      <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
-     <span>Pauze</span><b>Esc / P</b>
+     <span>Ziņot par vietu</span><b>F2</b><span>Pauze</span><b>Esc / P</b>
     </div>
    </details>
    <details id="padHelp"><summary>Spēļu pults</summary>
@@ -270,6 +272,18 @@
    <div id="cars" class="choice"></div>
    <div class="choice pairs"><button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button><button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button></div>
    <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Atstarpe (rokasbremze) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
+ </div>
+ <div id="spot" hidden class="card" role="dialog" aria-labelledby="spotHead">
+   <div class="head"><div><div class="city">Priekule</div><h1 id="spotHead">Ziņot par vietu</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="spotView"><p>Pieskaries vietai, kas nav labi.</p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas></div>
+   <div class="spotSide">
+    <b id="spotTitle"></b>
+    <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">
+    <div class="actions"><button id="spotSave" class="gold">Saglabāt bildi</button><button id="spotCopy">Kopēt datus</button><button id="spotCopyImage">Kopēt bildi</button></div>
+    <div id="spotSay" role="status"></div>
+    <details id="spotData"><summary>Dati</summary><pre id="spotText"></pre></details>
+    <small>Nekas netiek nosūtīts. Bildi un datus iedod tam, kas labo spēli.</small>
+   </div>
  </div>
  <div id="compare" class="card" hidden>
   <div class="head"><div><div class="city">Priekule</div><h1>Salīdzini skatus</h1></div>
