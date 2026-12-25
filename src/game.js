@@ -10,6 +10,7 @@ import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
+import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {setupInstall} from './install.js';
 import {gamepad,labels} from './gamepad.js';
@@ -92,6 +93,7 @@ async function run(){
  blur.oninput=()=>{applyBlur();save('motionBlur',blur.value)};
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock();
+ let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  const bestKey=winter?'best.ziema':'best';
  let best=Number(read(bestKey))||0;
@@ -182,6 +184,7 @@ async function run(){
    keys.clear();pad.release();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
  function panel(name){
+   if(!name&&newsPending)name='updates';
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();idleSince=0;
    $('overlay').hidden=!name;
@@ -196,6 +199,10 @@ async function run(){
    }
    if(name)sound.update(0,car,0,false,true);
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+   if(name==='updates'){
+     showNews();
+     if(newsPending){save('versija',updates[0].version);newsPending=false}
+   }
    if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
  function stopRace(){
@@ -439,38 +446,9 @@ async function run(){
  $('allMissions').onclick=()=>startErrand(0,true);
  $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
  $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
-  // What is new. Someone who has played an earlier version is told once.
-  for(const u of updates){
-    // The newest one is open, the older ones are a tap away.
-    const box=document.createElement('details'),head=document.createElement('summary');
-    const put=(tag,text,to=box)=>{const e=document.createElement(tag);e.textContent=text;to.append(e);return e};
-    box.open=u===updates[0];box.append(head);put('b',u.title,head);put('small',u.version+(u.date?' · '+u.date:''),head);
-    for(const [group,...lines] of u.changes){
-      put('h3',group);const list=put('ul','');
-      for(const line of lines)put('li',line,list);
-    }
-    if(u.numbers){
-      const table=put('table',''),row=(cells,tag='td')=>{const r=put('tr','',table);for(const c of cells)put(tag,c,r)};
-      row(['','Bija','Ir'],'th');for(const r of u.numbers)row(r);
-    }
-    if(u.tip)put('p','Pamēģini: '+u.tip);
-    $('updateList').append(box);
-  }
-  let unread=false;
-  function toggleUpdates(){
-    if(unread){unread=false;save('versija',updates[0].version);$('pause').classList.remove('news')}
-    panel(paused==='updates'?'':'updates');$('updates').scrollTop=0;
-  }
-  function announce(){
-    const seen=read('versija');if(seen===updates[0].version)return;
-    let played=!!seen;
-    try{played||=Object.keys(localStorage).some(k=>k.startsWith('priekule.'))}catch{}
-    if(!played)return save('versija',updates[0].version);
-    unread=true;$('pause').classList.add('news');
-    tell('Spēle atjaunināta! Kas jauns: '+(touch?'pauzes izvēlnē':'taustiņš I'),4200);
-  }
-  $('goUpdates').onclick=toggleUpdates;
-  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+ function toggleUpdates(){panel(paused==='updates'?'':'updates')}
+ $('goUpdates').onclick=toggleUpdates;
+ $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -645,15 +623,25 @@ async function run(){
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
- announce();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
  await world.warm();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  if(waiting.length)notify(...waiting.shift());
- if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
- // Once, and never in the way of an invitation.
- else if(installable&&read('ekrans')===null){save('ekrans','redzets');setTimeout(()=>{if(!paused)panel('install')},200)}
+ // First draw the street. An invitation comes before the news, the installation can wait.
+ newsPending=hasNews(read,save);
+ if(invited&&net.available){
+   if(read('name'))enter(invited);else panel('lobby');
+ }else if(newsPending)panel('updates');
+ else if(installable&&read('ekrans')===null){
+   setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
+ }
+ watchRelease(()=>{
+   $('pause').classList.add('news');
+   $('refreshGame').hidden=false;
+   $('refreshGame').onclick=()=>location.reload();
+   tell('Pieejama jauna versija! Atjaunini spēli pauzes izvēlnē.',6500);
+ });
 }
 function fail(error){
  document.body.classList.add('failed');

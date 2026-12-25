@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'.head button',install:'.head button',map:'#destinations button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -87,7 +87,10 @@ export function padMenu(host){
    const to=pad.way;
    if(to!==way){way=to;again=now+400;if(to)move(to)}
    else if(to&&now>=again){again=now+(list?90:130);move(to)}
-   if(pad.scroll)card().scrollTop+=pad.scroll*dt*1100;
+   if(pad.scroll){
+    const scroller=panel==='updates'?document.getElementById('updateList'):card();
+    scroller.scrollTop+=pad.scroll*dt*1100;
+   }
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
    if(pressed.has('a'))choose();

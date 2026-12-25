@@ -100,6 +100,7 @@
     <div><div class="city">Priekule</div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
+   <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
    <div class="menuGrid">
     <button id="goCareer"><svg><use href="#cup-icon"/></svg>Karjera<kbd>O</kbd></button>
@@ -245,9 +246,13 @@
    <dl id="resultsFacts"></dl>
    <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Karjera</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
  </div>
- <div id="updates" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Kas jauns</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div id="updateList"></div>
+ <div id="updates" hidden class="card" role="dialog" aria-labelledby="updateTitle">
+   <div class="head">
+    <h1 id="updateTitle">Kas jauns</h1><span id="updateVersion"></span><small id="updateDate"></small>
+    <button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
+   </div>
+   <div id="updateList" tabindex="0" role="region" aria-label="Versiju apraksti"></div>
+   <button id="updateGo" data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt</button>
  </div>
  <div id="garage" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
