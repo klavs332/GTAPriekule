@@ -100,7 +100,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const updates=[from('light',lights(scene,renderer)),land,from('ligo-scene',ligoScene(scene))];
  let bays;
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     // Each books its room before the next one looks for some, so the order matters.
     [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
