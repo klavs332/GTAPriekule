@@ -12,7 +12,7 @@ const RADIUS=.305,TRACK=.752,AXLES=[-1.279,1.279];
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 
 /** Adds to a finished material: `code` may change outgoingLight and reads boraLights (brake, beam, reverse). */
-function lit(m,name,lights,code,id='bora'){
+export function lit(m,name,lights,code,id='bora'){
  const before=m.onBeforeCompile;
  m.name=name;m.customProgramCacheKey=()=>id+'-'+name;
  m.onBeforeCompile=(sh,r)=>{

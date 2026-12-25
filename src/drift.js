@@ -2,7 +2,7 @@
 // a wall the more they are worth. The opponent has already been and stands outside. No drawing here. race() in rivals.js has the same shape,
 // so career-mode.js runs both the same way.
 import {runwayPoint} from './airfield.js';
-import {onAirfield} from './town.js';
+import {surface} from './town.js';
 import {trackOf,clearance,scrape} from './drift-tracks.js';
 import {rivals,rivalSpec,body,bump} from './rivals.js';
 import {winter} from './season.js';
@@ -77,7 +77,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
    s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
    if(Math.max(hit,struck)>KNOCK)run=chain();
    // Along the wall and touching it the drift lives on, but earns nothing.
-   else if(slip(run,dt,car,fresh<1.2&&onAirfield(car.x,car.z)?rear(car):0,SLOW,touch?0:s.worth))bank();
+   else if(slip(run,dt,car,fresh<1.2&&surface(car).type===0?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);
    if(open)s.left=track.length-marks[wrap(at)];
    if(s.time>=track.time-1e-6||open&&at>=n-3){

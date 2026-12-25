@@ -3,11 +3,13 @@
 //   node tools/car_model.mjs .work/golf/custom.glb golf && node tools/car_ao.mjs golf
 //   node tools/car_model.mjs .work/bora/bora.glb bora && node tools/car_ao.mjs bora
 //   node tools/car_model.mjs .work/tt/tt.glb tt && node tools/car_ao.mjs tt
+//   node tools/car_model.mjs .work/e39/e39.glb e39 && node tools/car_ao.mjs e39
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
 import {golf,golfRole,golfFit} from './golf.mjs';
 import {bora,boraRole} from './bora.mjs';
 import {tt,ttRole} from './tt.mjs';
+import {e39,e39Role} from './e39.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
@@ -15,7 +17,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,
+ golf,bora,tt,e39,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -33,7 +35,7 @@ const accessor=i=>{
  return out;
 };
 // Cars whose parts are sorted by name, each in its own file.
-const partRole={bora:boraRole,tt:ttRole}[kind];
+const partRole={bora:boraRole,tt:ttRole,e39:e39Role}[kind];
 const pieces=[];
 (function walk(i,parent,above){
  const n=j.nodes[i],m=new T.Matrix4();
@@ -45,7 +47,7 @@ const pieces=[];
   g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
   g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
   g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
-  pieces.push({name:partRole?above:n.name||'',material:j.materials[p.material].name,g});
+  pieces.push({name:partRole&&kind!=='e39'?above:n.name||'',material:j.materials[p.material].name,g});
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
@@ -54,8 +56,8 @@ const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
 const isGolf=kind==='golf',byPart=!!partRole;
 const roleOf=isGolf?golfRole:byPart?p=>partRole(p)?.role??null:p=>recipe.role[p.material];
 if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
-if(byPart)for(const p of pieces)p.g.rotateY(Math.PI);
-const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+if(byPart&&kind!=='e39')for(const p of pieces)p.g.rotateY(Math.PI);
+const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':kind==='e39'?recipe.hub.test(p.name):byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
 if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
 const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.scale?recipe.scale[2]:recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
 const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
@@ -162,7 +164,7 @@ for(const [key,o] of bins){
  parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');
 }
 const pictures={};for(const [role,i] of Object.entries(recipe.pictures)){const im=j.images[i],v=j.bufferViews[im.bufferView];pictures[role]=[push(new Uint8Array(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))),v.byteLength,im.mimeType]}
-const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:isGolf?.75:track,radius:isGolf?.317:recipe.radius??R,axles:isGolf?[-recipe.base/2,recipe.base/2]:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
+const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:isGolf?.75:recipe.track??track,radius:isGolf?.317:recipe.radius??R,axles:isGolf?[-recipe.base/2,recipe.base/2]:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
 const pad=Buffer.alloc((4-(head.length+4)%4)%4,32),len=Buffer.alloc(4);len.writeUInt32LE(head.length+pad.length);
 fs.writeFileSync('data/cars/'+kind+'.bin',Buffer.concat([len,head,pad,...chunks]));
 console.log('triangles',total.map(Math.round).join(' / '),'file',(fs.statSync('data/cars/'+kind+'.bin').size/1e6).toFixed(2)+' MB');

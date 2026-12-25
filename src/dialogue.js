@@ -75,9 +75,10 @@ export const gatis={
   :gain>=.4?['Stends grib algas pielikumu.','Es šito neesmu taisījis. Ja kāds prasa, tu mani nepazīsti.','Man rullīši kūp, tev riepas kūp, viss pēc plāna.']
   :['Bļāviens, iet zvērā!','Tev turbīna drīz aizies pa gaisu.','Kas tas par sprāgoni?','Šito es laikam pa daudz sačipoju.']
 };
-/** The lines that suit this engine: no diesel or smoke for a petrol car, nothing about eight cylinders for a six. */
-export function suits(list,{fuel,cylinders}={}){
- const good=list.filter(l=>!(fuel==='petrol'&&/dīze|dūm/i.test(l))&&!(cylinders!==8&&/^astotniek/i.test(l)));
+/** The lines that suit this engine: no diesel or smoke for a petrol car, nothing about eight cylinders for a six,
+ *  and what is said of the Mercedes only to the Mercedes. */
+export function suits(list,{fuel,cylinders,displacement}={}){
+ const good=list.filter(l=>!(fuel==='petrol'&&/dīze|dūm/i.test(l))&&!(cylinders!==8&&/^astotniek/i.test(l))&&!(displacement!==4.966&&/mersedes|štutgart|rūpnīcas kompresors/i.test(l)));
  return good.length?good:list;
 }
 export const shops={
@@ -88,8 +89,8 @@ export const shops={
  hibrids:{sold:['Hibrīds iekšā! Kamēr viņš iegriežas, paspēj apēst bulciņu, bet tad turies.','Šitas gliemezis ir lielāks par manu galvu. Tagad brauc pie Gata.']},
  lielsprauslas:{hello:['Astotniekam ar benzīnu? Ir man viens komplekts, lej kā ugunsdzēsēji.','Parastās jau ir? Tad paliek lielās. Lej kā ugunsdzēsēji.'],have:['Lielās jau stāv. Lielākas ir tikai Priekules ūdenstornim.'],
   sold:['Lielās sprauslas iekšā. Bākas rādītāju labāk aizlīmē.','Šitās lej tā, ka degvielas uzpildē tev uzklās sarkano paklāju.']},
- kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.'],
-  sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.']},
+ kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.','Astotnieks bez turbīnas? Tad liekam kompresoru uz siksnas.'],
+  sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.','Kompresors jau gaudo. Otru zem motora pārsega vairs nevar iespiest.']},
  izputejs:{hello:['Turbīnas tev nav, bet trubu gan varu iztaisnot.'],sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},

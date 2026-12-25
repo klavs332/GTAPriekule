@@ -3,7 +3,7 @@ import {H} from './height.js';
 import {light,pick} from './device.js';
 // Diesel smoke of every car near the camera in one point cloud. Where a car's
 // tailpipe ends: sideways, height, back from the middle.
-const pipes={bmw:[-.43,.25,2.34],golf:[-.444,.221,1.826],bora:[-.35,.19,2.2],e91:[-.48,.25,2.34],s4:[-.40,.232,2.28],passat:[-.46,.21,2.36],tt:[-.32,.285,1.95],e46t:[-.43,.25,2.30],xc60:[-.55,.27,2.42],t5:[-.55,.30,3.05]};
+const pipes={bmw:[-.43,.25,2.34],golf:[-.444,.221,1.826],bora:[-.35,.19,2.2],e91:[-.48,.25,2.34],s4:[-.40,.232,2.28],passat:[-.46,.21,2.36],tt:[-.32,.285,1.95],e39:[-.465,.262,2.45],e46t:[-.43,.25,2.30],xc60:[-.55,.27,2.42],t5:[-.55,.30,3.05]};
 const NEAR=140;
 export function exhaust(scene){
  const limit=pick(110,180,300),live=[],owed=new Map();
