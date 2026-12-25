@@ -279,9 +279,19 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 test('Each car is offered only what goes on it',()=>{
  const every=['amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
- for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
+});
+test('The open air filter gives every car five horsepower and is kept',()=>{
+ for(const id of Object.keys(tanks)){
+  let text=null;const c=rich({save:s=>text=s}),own=peak(specs[id]).ps;
+  assert.equal(c.buy(id,'konuss'),'ok');assert.equal(c.buy(id,'konuss'),'have');
+  assert.ok(Math.abs(peak(c.spec(id)).ps-own-parts.konuss.ps)<.05,id+' '+own+' '+peak(c.spec(id)).ps);
+  assert.ok(Math.abs(own*(1+gain(c.car(id),specs[id]))-own-parts.konuss.ps)<1e-6,'the menus say the same');
+  assert.deepEqual(Object.keys(tanks).filter(k=>career({saved:text}).car(k)?.konuss),[id]);
+ }
+ assert.ok(!career({saved:'{"cars":{"golf":{"konuss":1}}}'}).car('golf').konuss,'only a real yes counts');
 });
 test('The supercharger is for the two V8s only: power at once from low revs, a little weight, and it is kept',t=>{
  let text=null;const c=career({save:s=>text=s}),{price,gain:more}=parts.kompresors,plain=specs.cls500;c.state.money=price-1;

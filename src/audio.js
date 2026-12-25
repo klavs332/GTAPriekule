@@ -162,6 +162,7 @@ export class Sound {
     this.loud = 1;
     this.open = false;
     this.blown = false;
+    this.cone = false;
     this.power = 1;
     this.voice = null;
     this.counted = null;
@@ -287,9 +288,9 @@ export class Sound {
     if (!this.ctx || this.paused || this.ctx.state !== 'running' || !e) return;
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
-    // The straight pipe and the supercharger make voices of their own, when they are first heard.
-    const parts = [this.open && 'straight', this.blown && 'kompresors'].filter(p => p && specs[kind].sound[p]);
-    const voice = kind + parts.map(p => p === 'straight' ? '+' : 'k').join('');
+    // The straight pipe, the supercharger and the open filter make voices of their own, when they are first heard.
+    const parts = [this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
+    const voice = kind + parts.map(p => ({straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
       this.voices[voice].loud(this.loud);
@@ -529,11 +530,12 @@ export class Sound {
 
   /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder,
    *  a hybrid turbo with Stage 2 up to 6 dB.
-   *  The straight pipe and the supercharger change the voice at the next update. `gain` is the
+   *  The straight pipe, the supercharger and the open air filter change the voice at the next update. `gain` is the
    *  added power as a share: remap, injectors and turbo make the engine pull louder. */
   tune(t, gain = 0) {
     this.open = piped(t);
     this.blown = !!t?.kompresors;
+    this.cone = !!t?.konuss;
     this.power = 1 + .6 * clamp(gain, .7);
     this.loud = 1 + (t?.hibrids ? .5 : t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15) + (t?.stage2 ? .3 + (t.stage2 - 30) / 75 : 0);
     this.voices[this.voice]?.loud(this.loud);

@@ -41,6 +41,9 @@ export const passat={
   clatter:{...bmw.sound.clatter,level:0,mech:0},
   turbo:{full:.6,hz:[1300,3900],level:.07,air:.55,tone:.2,width:.07},
   samples:null,
+  // The open air filter: how loud the engine breathes in, the notes of the pipe to it [Hz, Q, level], the
+  // hiss of the air [Hz, level], and how many times louder what else sits on the inlet side gets.
+  konuss:{cone:{level:.23,light:.07,top:6000,rise:.9,gulp:[62,20],modes:[[195,1.6,1],[390,2.2,1.1],[800,2.6,.6],[1600,3,.25]],hiss:[2800,1.2]},louder:{turbo:2,release:2}},
   // The straight pipe: a hard metallic four with the whistle on top.
   straight:{
    level:.37,exhaust:1,even:.16,idleFuel:.18,dark:5600,drive:[1.05,2.2],rasp:.46,release:.4,

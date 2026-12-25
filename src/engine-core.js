@@ -24,19 +24,21 @@ export function engineCore(rate,spec){
  const size=1<<Math.ceil(Math.log2(rate*(2*P.length/P.speed+.02))),pipe=new Float32Array(size),back=new Float32Array(size),mask=size-1;
  const trip=P.length/P.speed*rate,fuelIn=new Float64Array(N),late=new Float64Array(N);
  // Per-sample state. Kept in locals while rendering: closures would box every number.
- const keep=new Float64Array(37);let head=0;
+ const keep=new Float64Array(45);let head=0;
  let rpm=E.idle,load=0,boost=0,gate=1,flow=0,air=0,shaft=.1,whistle=0,sigh=0,lastBoost=0,wander=0,drift=0;
  let k1=0,k2=0,knock=0,rough=0,mech=0,gain=0;
  const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1},W=S.whine,V=S.valve;
  // The blow-off valve: how long the throttle has been shut, how much air it let go and how much is left.
  let armed=0,shut0=0,puffed=0,vent=0,ventHz=0,open=0,beat=0,gust=0,jitter=0;
  // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
+ // `cone`: an open air filter, through which the engine is heard breathing in. See plan().
+ const Q=S.cone,horn=bank(Q?Q.modes:[]);let draw=0,q1=0,q2=0;
  const loudness=S.exhaust??1;let screw=0,scream=0;
  const wt=new Float64Array(W?W.tones.map(t=>t[0]):0),wl=new Float64Array(W?W.tones.map(t=>t[1]):0),rotor=W?TAU*W.lobes:TAU;
  for(let i=0;i<N;i++)late[i]=(S.uneven.time[i%S.uneven.time.length]||0);
 
  /** Where the crank is, 0..1 over two turns. The loop renderer starts at 0. */
- core.reset=()=>{keep.fill(0,0,5);rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
+ core.reset=()=>{keep.fill(0,0,5);keep[37]=0;rpm=want.rpm;load=want.load;boost=lastBoost=want.boost;gate=want.fuel};
  // What changes slowly is worked out once per block.
  function plan(){
   const rs=slow(9);rpm+=(want.rpm-rpm)*rs;load+=(want.load-load)*slow(18);boost+=(want.boost-boost)*slow(25);
@@ -52,6 +54,12 @@ export function engineCore(rate,spec){
   mech=C.mech*(.35+r*.8)*(.55+.45*gate*Math.min(1,flow*3));
   rough=S.rasp*(.4+.6*load*gate)*Math.min(1.4,.3+r*.3);
   air+=((S.intake*(.10+.9*Math.min(1,boost/T.full))*(.2+r*.24))-air)*slow(40);
+  // Every inlet valve that opens pulls a gulp of air, and the pipe to the cone rings with it. A shut
+  // throttle keeps that in: `light` is what is left of it. It grows with the revs up to `top`.
+  if(Q){
+   draw+=(Q.level*(Q.light+(1-Q.light)*Math.pow(Math.min(1.25,Math.max(0,load)),.8))*Math.pow(Math.min(1.1,rpm/Q.top),Q.rise)-draw)*slow(28);
+   q1=Math.exp(-crank/Q.gulp[0]);q2=Math.exp(-crank/Q.gulp[1]);
+  }
   gain=S.level*(1-S.even*Math.min(1,Math.max(0,(r-.8)/3.9)));
   // Turbo. The shaft follows boost and gas flow; what you hear is its imbalance
   // tone, never steady, inside a band of rushing air.
@@ -94,18 +102,18 @@ export function engineCore(rate,spec){
 
  /** Writes n samples at `at`. Nothing is allocated here. */
  core.render=(out,at,n)=>{
-  const tn=tone.n,ta=tone.a,tb=tone.b,tg=tone.g,ty=tone.y,tz=tone.z,bn=block.n,ba=block.a,bb=block.b,bg=block.g,by=block.y,bz=block.z;
-  let [phase,fired,opened,lateFire,lateOpen,main,kick,who,e1,e2,tip,shut,wide,smooth,hiss,hiss2,dc,burst,tail,snap,ringing,turn,ia,ib,wa,wb,sa,sb,va,vb,turn2,vc,vd,vh1,ra,rb,mild]=keep,rnd=seed,pos=head;
-  const aR=low(P.dull),aT=low(P.turbo),aL=low(S.dark),aH=low(P.lowcut),aN=low(3200),aN2=low(420),aB=near(C.ring),aK=near(C.edge),aS=near(9),on=core.engine,blow=core.turbo;
+  const tn=tone.n,ta=tone.a,tb=tone.b,tg=tone.g,ty=tone.y,tz=tone.z,bn=block.n,ba=block.a,bb=block.b,bg=block.g,by=block.y,bz=block.z,hn=horn.n,ha=horn.a,hb=horn.b,hg=horn.g,hy=horn.y,hz2=horn.z;
+  let [phase,fired,opened,lateFire,lateOpen,main,kick,who,e1,e2,tip,shut,wide,smooth,hiss,hiss2,dc,burst,tail,snap,ringing,turn,ia,ib,wa,wb,sa,sb,va,vb,turn2,vc,vd,vh1,ra,rb,mild,sucked,g1,g2,rest,ca,cb,same,cross]=keep,rnd=seed,pos=head;
+  const aR=low(P.dull),aT=low(P.turbo),aL=low(S.dark),aH=low(P.lowcut),aN=low(3200),aN2=low(420),aB=near(C.ring),aK=near(C.edge),aS=near(9),aW=near(60),on=core.engine,blow=core.turbo;
   for(let end=at+n;at<end;){
    const stop=Math.min(end,at+BLOCK);seed=rnd;plan();rnd=seed;
-   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),vent1=vent,fv=V?svf(V.hz[0]*ventHz):0,fv2=V?svf(V.hz[1]*ventHz):0,rush=T.rush||0,fr=svf(hz*.42),sway=1+wander*.02+jitter*.07,sway2=.996-wander*.014+jitter*.05,aV=low(700),aM=low(3400),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
+   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,draw1=draw,qa=q1,qb=q2,fq=Q?svf(Q.hiss[0]):0,hush=Q?Q.hiss[1]:0,aQ=low(60),turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),vent1=vent,fv=V?svf(V.hz[0]*ventHz):0,fv2=V?svf(V.hz[1]*ventHz):0,rush=T.rush||0,fr=svf(hz*.42),sway=1+wander*.02+jitter*.07,sway2=.996-wander*.014+jitter*.05,aV=low(700),aM=low(3400),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
    const bend=P.steepen*rate*.001,drive=S.drive[0]+(S.drive[1]-S.drive[0])*load*gate;
    for(;at<stop;at++){
     rnd=Math.imul(rnd,1664525)+1013904223|0;const w=rnd*4.6566e-10;
     let y=0;
     if(on){
-     phase+=step;if(phase>=1){phase-=1;fired-=N;opened-=N}
+     phase+=step;if(phase>=1){phase-=1;fired-=N;opened-=N;sucked-=N}
      // Combustion of the next cylinder. Fuel is decided here, once per stroke.
      if(phase*N>=fired+lateFire){
       const c=((fired%N)+N)%N;who=c*block.n;fired++;
@@ -148,7 +156,22 @@ export function engineCore(rate,spec){
      // Air rushing into the filter box, breathing with the strokes.
      ia+=fi*ib;const ih=w-ia-.9*ib;ib+=fi*ih;
      ringing+=(ex*loudness-ringing)*aL;
-     y=(y+ringing+ib*air1*(.75+puff*.5))*gain1;
+     const pipeOut=ringing*gain1;y=(y+ringing+ib*air1*(.75+puff*.5))*gain1;
+     if(hn){
+      // The inlet stroke begins one turn after the cylinder fired.
+      if(phase*N-.54*N>=sucked){const c=((sucked%N)+N)%N;sucked++;const a=(.5+.5*S.uneven.force[c%S.uneven.force.length])*(1+.10*w);g1+=a;g2+=a}
+      g1*=qa;g2*=qb;const gulp=g1-g2;rest+=(gulp-rest)*aQ;
+      // Air is not smooth where it rushes: its hiss swells with every gulp.
+      ca+=fq*cb;const ch=w-ca-1.2*cb;cb+=fq*ch;
+      const pull=8*(gulp-rest)*(1+.5*hiss);let h=0;
+      for(let m=0;m<hn;m++){const v=ha[m]*hy[m]+hb[m]*hz2[m]+hg[m]*pull;hz2[m]=hy[m];hy[m]=v;h+=v}
+      // Hollow and a little rough: the crests are pressed flat.
+      h=draw1*h/(1+.35*Math.abs(h));
+      // Both ends of the engine sing the same notes. In the car they come from two places and never
+      // cancel; here they would at some revs, so the part of one that opposes the other is turned round.
+      same+=(pipeOut*pipeOut-same)*aW;cross+=(pipeOut*h-cross)*aW;
+      y+=h+draw1*hush*cb*(.25+gulp)+(cross<0?Math.min(3,-2*cross/(same+1e-7))*pipeOut:0);
+     }
     }
     if(blow){
      turn+=dt*turnBy;if(turn>TAU)turn-=TAU;
@@ -179,7 +202,7 @@ export function engineCore(rate,spec){
     const y2=y*y;out[at]=y/Math.sqrt(Math.sqrt(1+y2*y2));
    }
   }
-  keep[0]=phase;keep[1]=fired;keep[2]=opened;keep[3]=lateFire;keep[4]=lateOpen;keep[5]=main;keep[6]=kick;keep[7]=who;keep[8]=e1;keep[9]=e2;keep[10]=tip;keep[11]=shut;keep[12]=wide;keep[13]=smooth;keep[14]=hiss;keep[15]=hiss2;keep[16]=dc;keep[17]=burst;keep[18]=tail;keep[19]=snap;keep[20]=ringing;keep[21]=turn;keep[22]=ia;keep[23]=ib;keep[24]=wa;keep[25]=wb;keep[26]=sa;keep[27]=sb;keep[28]=va;keep[29]=vb;keep[30]=turn2;keep[31]=vc;keep[32]=vd;keep[33]=vh1;keep[34]=ra;keep[35]=rb;keep[36]=mild;seed=rnd;head=pos;
+  keep[0]=phase;keep[1]=fired;keep[2]=opened;keep[3]=lateFire;keep[4]=lateOpen;keep[5]=main;keep[6]=kick;keep[7]=who;keep[8]=e1;keep[9]=e2;keep[10]=tip;keep[11]=shut;keep[12]=wide;keep[13]=smooth;keep[14]=hiss;keep[15]=hiss2;keep[16]=dc;keep[17]=burst;keep[18]=tail;keep[19]=snap;keep[20]=ringing;keep[21]=turn;keep[22]=ia;keep[23]=ib;keep[24]=wa;keep[25]=wb;keep[26]=sa;keep[27]=sb;keep[28]=va;keep[29]=vb;keep[30]=turn2;keep[31]=vc;keep[32]=vd;keep[33]=vh1;keep[34]=ra;keep[35]=rb;keep[36]=mild;keep[37]=sucked;keep[38]=g1;keep[39]=g2;keep[40]=rest;keep[41]=ca;keep[42]=cb;keep[43]=same;keep[44]=cross;seed=rnd;head=pos;
  };
  return core;
 }

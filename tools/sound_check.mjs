@@ -214,6 +214,15 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
  }
+ // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
+ console.log('\nThe open air filter on petrol cars');
+ for(const [kind,spec] of Object.entries(cars))if(spec.sound.konuss)for(const base of [[],['straight']]){
+  const a=base.length?straight(spec):spec,b=voiced(spec,...base,'konuss'),{idle,limiter}=spec.engine,full=a.sound.turbo.full;
+  const more=(sec,at)=>{const [x,y]=[a,b].map(s=>frames(run(s,sec,at),500).map(dB));return y.map((v,i)=>v-x[i])};
+  const calm=more(2,{rpm:idle,load:0}),pull=more(8,t=>({rpm:1500+(limiter.cut-1500)*t/8,load:1,boost:full})),off=more(2,{rpm:4000,load:0}),top=Math.max(...pull);
+  check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
+  const loud=run(b,3,t=>({rpm:2500+(limiter.cut-2500)*t/3,load:1,boost:full}));steady(loud,kind+' cone');if(!quick)wav(`${dir}/${kind}-konuss${base.length?'-izputejs':''}.wav`,run(b,8,t=>({rpm:1500+(limiter.cut-1500)*Math.min(1,t/6),load:t<6?1:0,boost:t<6?full:full*Math.exp((6-t)*4)})));
+ }
  { // Stones on gravel are single knocks on plastic, not a wash of noise like mud.
   const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));
   check(stones>25&&grit>12&&punch(noise)<4,`knocks stand ${f1(stones)} dB out of the quiet between them, grit ${f1(grit)} dB, plain noise ${f1(punch(noise))} dB`);
