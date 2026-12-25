@@ -4,6 +4,7 @@ import {getz} from './spec-getz.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
+import {superb} from './spec-superb.js';
 
 // The same kind of engine in another car: its own pipe length, block and body, and with
 // the straight pipe the same differences again. [stock, straight] go over the donor's sound.
@@ -179,7 +180,7 @@ const golf3={
 const golf3t={...golf3,id:'golf3t'};
 
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39,golf3,golf3t,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,superb,e39,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

@@ -353,6 +353,13 @@ export const badges={
   c.fillStyle='#cfd4d8';c.beginPath();c.ellipse(0,0,100,62,0,0,2*pi);c.fill();c.fillStyle='#15171a';c.beginPath();c.ellipse(0,0,86,48,0,0,2*pi);c.fill();
   c.strokeStyle='#e0e4e7';c.lineWidth=15;c.beginPath();c.moveTo(-42,38);c.bezierCurveTo(-34,8,-24,-10,-16,-40);c.moveTo(42,-38);c.bezierCurveTo(34,-8,24,10,16,40);c.moveTo(-40,8);c.bezierCurveTo(-10,-12,14,12,40,-8);c.stroke();
  },
+ // A winged arrow to the right: three feathers and an eye.
+ skoda(c){
+  c.fillStyle='#d9dde0';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#17191b';c.beginPath();c.arc(0,0,89,0,2*pi);c.fill();c.fillStyle='#e4e8ea';
+  c.beginPath();c.moveTo(-64,17);c.lineTo(17,17);c.lineTo(17,2);c.lineTo(66,26);c.lineTo(17,50);c.lineTo(17,35);c.lineTo(-58,35);c.closePath();c.fill();
+  for(const [x,h] of [[-46,59],[-22,69],[2,77]]){c.beginPath();c.moveTo(x-17,11);c.quadraticCurveTo(x-12,12-h*.72,x+28,12-h);c.quadraticCurveTo(x+9,12-h*.45,x+3,11);c.closePath();c.fill()}
+  c.fillStyle='#17191b';c.beginPath();c.arc(2,-31,4.5,0,2*pi);c.fill();
+ },
  priekule(c){
   c.fillStyle='#cfd4d8';c.beginPath();c.arc(0,0,100,0,2*pi);c.fill();c.fillStyle='#1a1b1e';c.beginPath();c.arc(0,0,86,0,2*pi);c.fill();
   c.strokeStyle='#e4e8ea';c.lineWidth=14;c.beginPath();c.moveTo(-44,-22);c.lineTo(0,24);c.lineTo(44,-22);c.stroke();

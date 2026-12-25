@@ -1,6 +1,6 @@
 // Driver's place of the Audi S4 B5 with the red display between its dials and brushed aluminium. The Passat
 // B5.5 has the same dash with its own wheel, trim, gear knob and blue lighting, the TT round vents in solid
-// metal rings. Same units and axes as the E46 cabin in bmw-interior.js.
+// metal rings, the Škoda white lighting and its own wheel. Same units and axes as the E46 cabin in bmw-interior.js.
 import * as T from 'three';
 import {assembly} from './car.js';
 import {cabinShell} from './cabin-shell.js';
@@ -10,12 +10,14 @@ import {complete,padTo} from './dash-vw.js';
 import {navigation} from './bmw-instruments.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
+import {superb} from './spec-superb.js';
 import {tt} from './spec-tt.js';
 
 const pi=Math.PI,white='#f6f5f0',red='#ff3522';
 const looks={
  s4:{name:'S4',engine:s4.engine,glow:[1,.10,.05],dials:[1,.13,.06],well:[.09,.02,.012],tints:{charcoal:0x26272a,cloth:0x2d2e31,pillar:0x8f9194,headliner:0xa9aaab}},
- passat:{name:'Passat',engine:passat.engine,glow:[1,.11,.05],dials:[.30,.48,1],well:[.05,.065,.13],tints:{charcoal:0x2b2c2f,cloth:0x4a4742,pillar:0xa49f94,headliner:0xb6b1a5}},
+ passat:{name:'Passat',maker:'vw',engine:passat.engine,glow:[1,.11,.05],dials:[.30,.48,1],well:[.05,.065,.13],tints:{charcoal:0x2b2c2f,cloth:0x4a4742,pillar:0xa49f94,headliner:0xb6b1a5}},
+ superb:{name:'Superb',maker:'skoda',engine:superb.engine,glow:[.80,.92,1],dials:[.85,.95,1],well:[.06,.07,.08],tints:{charcoal:0x242527,cloth:0x323437,pillar:0x9a9b9b,headliner:0xaeafae}},
  tt:{name:'TT',engine:tt.engine,glow:[1,.10,.05],dials:[1,.13,.06],well:[.09,.02,.012],round:true,tints:{charcoal:0x232427,cloth:0x2a2a2c,pillar:0x36373a,headliner:0x3f4043}}
 };
 function slab(c,x,y,w,h,r,...colors){
@@ -83,11 +85,12 @@ function rings(part,mat,r,y,z){for(let i=0;i<4;i++)part.add(new T.TorusGeometry(
 
 export const s4Interior=(parent,spec,options)=>interior(parent,spec,'s4',options);
 export const ttInterior=(parent,spec,options)=>interior(parent,spec,'tt',options);
+export const superbInterior=(parent,spec,options)=>interior(parent,spec,'superb',options);
 export const passatInterior=(parent,spec,options)=>interior(parent,spec,'passat',options);
 function interior(parent,spec,kind,{paint}={}){
- const l=looks[kind],vw=kind==='passat',cabin=cabinShell(parent,kind,{paint,seat:vw?'cloth':'hide',seatSide:vw?'cloth':'hide',cloth:vw?'cloth':'leather',glow:l.well,tints:l.tints,dashTop:.912,dashFront:-.335});
- const {dash,m,look}=cabin,sheet=printSheet(look),word=vw?null:sheet.cell(192,72,1,badge(l.name));
- const metal=vw?look.material(0x4e3020,{layer:4,tiles:3.2,relief:.07,tone:.95,rough:.11}):look.material(0x9a9ea2,{layer:3,tiles:12,relief:.26,tone:.18,rough:.28,metal:.85});
+ const l=looks[kind],family=!!l.maker,cabin=cabinShell(parent,kind,{paint,seat:family?'cloth':'hide',seatSide:family?'cloth':'hide',cloth:family?'cloth':'leather',glow:l.well,tints:l.tints,dashTop:.912,dashFront:-.335});
+ const {dash,m,look}=cabin,sheet=printSheet(look),word=family?null:sheet.cell(192,72,1,badge(l.name));
+ const metal=kind==='passat'?look.material(0x4e3020,{layer:4,tiles:3.2,relief:.07,tone:.95,rough:.11}):look.material(0x9a9ea2,{layer:3,tiles:12,relief:.26,tone:.18,rough:.28,metal:.85});
  const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.64,.912],[-.50,.916],[-.41,.914],[-.352,.906],[-.326,.893],[-.316,.876],[-.322,.864]),
   bow:x=>-.10*Math.max(0,Math.abs(x)-.33)**2+.02*x,at:[-.272,.27,.70],band:[.866,.806],strip:[.780,.034,metal,.0050],low:[.759,.56],lowMat:m.leather,gap:[-.066,.172],airbag:[.56,.834,-.302],sheet});
  for(const s of [-1,1])if(l.round)roundVent(dash,m,[s*.690,.830,front(s*.690,.830)+.002],.032,{turn:s*.12,ring:metal,width:.20,bolts:8});
@@ -101,10 +104,10 @@ function interior(parent,spec,kind,{paint}={}){
  deck.lay(plate(.198,.300,.020,.006,.002),metal,0,-.030,.0015);deck.lay(plate(.126,.184,.020,.006,.002),m.black,0,-.055,.0040);
  deck.cup(-.040,.090,.033);deck.lay(plate(.066,.050,.006,.006,.002),m.trim,.045,.090,.0042);deck.rest(.26,.62,.160,.608);
  if(l.round)for(const s of [-1,1])for(const z of [-.155,.095])deck.lay(new T.CylinderGeometry(.0045,.0045,.002,6).rotateX(pi/2),m.trim,s*.088,z,.004); // bolts in the metal
- const shift=gearLever(dash.group,m,sheet,{at:deck.on(0,-.055,.006),gears:gearsOf(kind),left:!vw,shape:'pear',ring:metal,emblem:word&&((part,lift)=>part.add(sheet.plane(.020,.0075,word),sheet.material,[0,lift+.050,.0302]))});
+ const shift=gearLever(dash.group,m,sheet,{at:deck.on(0,-.055,.006),gears:gearsOf(kind),left:!family,shape:'pear',ring:metal,emblem:word&&((part,lift)=>part.add(sheet.plane(.020,.0075,word),sheet.material,[0,lift+.050,.0302]))});
  const pull=handbrake(dash.group,m,deck.on(-.050,.262,.014),{length:.18});
  lightSwitch(dash,m,sheet,onFace([-.688,.706,front(-.688,.706)+.006],[-.25,.06,0]),[-.25,.06,0],l.glow,.029);
- column(dash,m,{sheet});pedals(dash,m,{metal:!vw});
+ column(dash,m,{sheet});pedals(dash,m,{metal:!family});
  const panel=instrumentPanel(dash.group,look,m,sheet,{name:l.name,at:[driver,.873,-.324],limits:{revs:spec.revs,dial:spec.dial,red:l.engine.limiter.cut},glow:l.dials,rings:l.round?m.chrome:m.satin,ringWidth:l.round?.0032:.0015,
   gauges:[['rpm',-.081,.002,.055],['speed',.081,.002,.055],['temp',-.166,-.034,.0255],['fuel',.166,-.034,.0255]],style:{size:1.02,face:['#17181b','#0b0c0d']},
   back:part=>part.add(plate(.440,.158,.040,.01),m.black,[0,-.004,0]),
@@ -113,12 +116,12 @@ function interior(parent,spec,kind,{paint}={}){
    c.fillStyle='#1c0403';c.fillRect(0,0,w,h);const k=w/168;c.scale(k,k);text(c,l.name,84,34,34,red,140);c.fillStyle='#a11d13';c.fillRect(14,60,140,3);
    text(c,gear,84,133,112,red);c.fillRect(14,196,140,3);if(abs)text(c,'ABS',84,248,52,'#ff7a4a');else{text(c,trip,84,230,42,red,144);text(c,'km',84,270,30,red)}
   },4100],telltales:[0,-.062]});
- const arms=vw?[[-60,46],[60,46],[118,36],[172,24],[172,-14],[126,-22],[98,-46],[112,-90],[132,-122],[108,-142],[84,-112],[50,-68],[-50,-68],[-84,-112],[-108,-142],[-132,-122],[-112,-90],[-98,-46],[-126,-22],[-172,-14],[-172,24],[-118,36]]
+ const arms=family?[[-60,46],[60,46],[118,36],[172,24],[172,-14],[126,-22],[98,-46],[112,-90],[132,-122],[108,-142],[84,-112],[50,-68],[-50,-68],[-84,-112],[-108,-142],[-132,-122],[-112,-90],[-98,-46],[-126,-22],[-172,-14],[-172,24],[-118,36]]
   :[[-60,50],[60,50],[112,32],[172,18],[172,-26],[122,-28],[86,-44],[52,-82],[29,-122],[25,-172],[-25,-172],[-29,-122],[-52,-82],[-86,-44],[-122,-28],[-172,-26],[-172,18],[-112,32]];
- const pad=vw?[[-60,46],[0,55],[60,46],[78,28],[78,-6],[60,-46],[0,-72],[-60,-46],[-78,-6],[-78,28]]:Array.from({length:16},(_,i)=>[(l.round?64:80)*Math.sin(i*pi/8),-5+(l.round?64:76)*Math.cos(i*pi/8)]);
- const wheel=steeringWheel(dash.group,look,m,sheet,{name:l.name+' wheel',radius:l.round?.182:.184,thick:[.0165,.0200],rests:[[.47,.013],[pi-.47,.013]],spokes:arms,cast:l.round?metal:m.trim,pad,badge:vw?'vw':null,badgeSize:.0255,badgeY:0,horn:-.050,
+ const pad=family?[[-60,46],[0,55],[60,46],[78,28],[78,-6],[60,-46],[0,-72],[-60,-46],[-78,-6],[-78,28]]:Array.from({length:16},(_,i)=>[(l.round?64:80)*Math.sin(i*pi/8),-5+(l.round?64:76)*Math.cos(i*pi/8)]);
+ const wheel=steeringWheel(dash.group,look,m,sheet,{name:l.name+' wheel',radius:l.round?.182:.184,thick:[.0165,.0200],rests:[[.47,.013],[pi-.47,.013]],spokes:arms,cast:l.round?metal:m.trim,pad,badge:l.maker,badgeSize:.0255,badgeY:0,horn:-.050,
   extra(w,z){
-   if(!vw){rings(w,m.chrome,.0135,.002,z+.0012);if(!l.round){w.box(m.black,[0,-.132,.0140],[.034,.0155,.004],.001);w.add(sheet.plane(.031,.0116,word),sheet.material,[0,-.132,.0163])}}
+   if(!family){rings(w,m.chrome,.0135,.002,z+.0012);if(!l.round){w.box(m.black,[0,-.132,.0140],[.034,.0155,.004],.001);w.add(sheet.plane(.031,.0116,word),sheet.material,[0,-.132,.0163])}}
   }});
  return complete(cabin,{name:l.name,wheel,panel,shift,brake:pull,monitor:unit.monitor,extra:[(dt,car,sky,radar)=>unit.update(dt,car,sky,radar)]});
 }
