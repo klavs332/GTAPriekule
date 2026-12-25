@@ -5,6 +5,7 @@ import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} fr
 
 import {light,ultra} from './device.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
+import {castWheels,resurface} from './cast-wheels.js';
 import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
@@ -26,7 +27,6 @@ import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passat
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {rusty} from './rust.js';
-import {blurWheels} from './wheel-blur.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -126,7 +126,7 @@ function spokes(kind,wheel,side,mats){
     wheel.add(new T.CircleGeometry(.011,7),dark,[side*.099,.055*Math.cos(a),.055*Math.sin(a)],[0,side*pi/2,0]);
     continue;
    }
-   wheel.add(new T.CylinderGeometry(.0125,.0125,.012,12),dark,[side*.099,.056*Math.cos(a),.056*Math.sin(a)],[0,0,pi/2]);
+   wheel.add(new T.CylinderGeometry(.0125,.0125,.012,12),dark,[side*.0925,.056*Math.cos(a),.056*Math.sin(a)],[0,0,pi/2]);
    wheel.add(new T.CylinderGeometry(.008,.008,.014,6),chrome,[side*.1,.056*Math.cos(a),.056*Math.sin(a)],[0,0,pi/2]);
    arm(b,.03,.02,b,.076,.014,.03,.09,.087);
   }
@@ -180,6 +180,7 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
   caliper.box(mats.barrel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
  }
  const rolling=wheel.finish();
+ if(kind!=='golf')for(const o of rolling.children)if(o.material===mats.alloy)resurface(o.geometry);
  for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
  return {pivot,rolling,front:z<0};
 }
@@ -214,7 +215,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:model||touring.cabin?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
- const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
+ const opaque=(tex,arches)=>coachwork(tex,{shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
  const chassis=new T.Group();group.add(chassis);
  const outside=new T.Group();chassis.add(outside);
@@ -232,7 +233,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   const pane=add(g,coachwork(tex,{glass:true,lights}),cabin,false);pane.renderOrder=3;
  }}
  const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
- const paint=noSnow(kind==='golf'?enamel(spec.color,410,0x303030):lacquer(new T.Color(spec.color).getHex(),false,spec));
+ const paint=noSnow(kind==='golf'?enamel(spec.color,410,0x303030):finish(enamel(spec.color,460,0x303030),'paint'));
  paint.userData.body='paint';
  const mats={paint,
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
@@ -250,7 +251,7 @@ function build(kind,remote=false,{color,plate:number}={}){
    m.color.set(0x484b4e);finish(m,'rubber');finishRubber(m,role,1);
   }
   finish(mats.alloy,'alloy');finish(mats.disc,'rotor');
-  if(ultra)finish(mats.mirror,'mirror');
+  if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Passat do it themselves
  }
  if(touring){
  const {surf,sz,length:L}=body;
@@ -353,7 +354,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  if(estate)estateBody({outside,cabin,mats:finished.mats,extra:mats,lights,fine:detail.grid===1});
  const wheels=finished?.wheels??[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats,touring?.wheel)));
  const extent=kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
- contactShadow(group,extent,.87,finished?.model??spec);
+ contactShadow(group,extent,.87,finished?.model||spec);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.
  const tyres=new Set(wheels.flatMap(w=>{
@@ -362,31 +363,35 @@ function build(kind,remote=false,{color,plate:number}={}){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
- return finishCar({group,chassis,cabin,dash,wheels,lights,spec,rearView:touring||estate?2.45:kind==='bmw'?2.42:2.09,paint:finished?.mats?.paint.color,street:finished?.street??street});
+ return finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:touring||estate?2.45:kind==='bmw'?2.42:2.09,paint:finished?.mats?.paint.color,street:finished?.street??street});
  }
 }
 
-const low=new T.Vector3();
+const tipped=new T.Vector3();
 /** Rolls, pitches and heaves the sprung body about a point just above the road. */
 function leaner(chassis,centre=.26){
  return (roll=0,pitch=0,heave=0)=>{
   chassis.rotation.set(pitch,0,-roll);
-  low.set(0,centre,0).applyEuler(chassis.rotation);
-  chassis.position.set(-low.x,centre-low.y+heave,-low.z);
+  tipped.set(0,centre,0).applyEuler(chassis.rotation);
+  chassis.position.set(-tipped.x,centre-tipped.y+heave,-tipped.z);
  };
 }
 
-function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
+function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
+ const smear=castWheels(wheels,kind,spec.radius,low);
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
+  let ahead=0,behind=0;
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
    if(wheel.front)wheel.pivot.rotation.y=-steering;
    // Opposite signs mean the handbrake is holding the rear wheels.
    const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
-   const v=wheel.v=speed+(turned?wheelspin:otherSpin);
+   const v=speed+(turned?wheelspin:otherSpin);
+   if(wheel.front)ahead=v;else behind=v;
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
+  smear(ahead,behind,cockpitMode);
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
   // The finished model has running lights of its own that follow the headlights.
   if(illuminate)illuminate(braking,headlights,speed<-.08);
@@ -428,7 +433,7 @@ function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
- return finishCar(car);
+ return finishCar({...car,kind,low:detail.grid<1});
 }
 
 /**
@@ -439,17 +444,19 @@ function finishWhole(kind,remote,phone,color,number){
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
- return ultra?blurWheels(car,kind):car;
+ return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
- if(models[kind])return finishCar(fitVehicle(kind,remote,phone,color));
- if(kind==='getz')return finishCar(buildGetz(remote,phone,color)); // only in the story, never in the garage
+ if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color),kind,low:remote||phone});
+ if(kind==='getz')return finishCar({...buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
   // The wheels stand beside the centre line, and the working dashboard is out of sight for now.
   const fixed=car.group.children.filter(o=>!o.visible||o.isGroup&&o.position.x);
-  return {...car,chassis:car.group,fixed,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
+  const wheels=fixed.filter(o=>o.position.x).map(pivot=>({pivot,rolling:pivot.children[0],front:pivot.position.z<0})),smear=castWheels(wheels,kind,.33,remote||phone);
+  const update=(dt,speed,steering,braking,inside,wheelspin=0,...rest)=>{car.update(dt,speed,steering,braking,inside,wheelspin,...rest);smear(speed,speed+wheelspin,inside)};
+  return {...car,update,chassis:car.group,fixed,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
  }
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}

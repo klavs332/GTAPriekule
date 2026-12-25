@@ -135,22 +135,22 @@ function pressed(map) {
   return m;
 }
 
-/** Darkness under the car: black between the sills and round the tyres, soft and gone half a metre outside them. */
-export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9,model) {
-  const edge=.52,w=2*(half+edge),l=rear-front+2*edge,m=128,n=m*2,data=new Uint8Array(m*n*4),step=T.MathUtils.smoothstep;
+/** Darkness under the car: black between the sills and where the tyres stand, gone a hand's width
+ * outside the body. `model` tells where the wheels are: {axles:[z,z],track}. */
+export function contactShadow(parent,[front,rear],half,{axles,track}) {
+  const edge=.34,w=2*(half+edge),l=rear-front+2*edge,m=128,n=m*2,data=new Uint8Array(m*n*4),smooth=T.MathUtils.smoothstep;
   for(let j=0;j<n;j++)for(let i=0;i<m;i++){
     // The plane's V axis points towards the nose once it lies on the road.
     const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
-    // Metres outside the outline seen from above, with rounded corners. Negative below the car.
-    const out=Math.hypot(Math.max(0,u-half+.34),Math.max(0,.34-Math.min(v-front,rear-v)))-.34;
-    const body=out<0?.60+.31*(1-step(out,-.30,0)):.60*Math.exp(-out/.15)*(1-step(out,.26,edge));
-    let light=1-body;
-    if(model){
-      const dz=Math.min(Math.abs(v-model.axles[0]),Math.abs(v-model.axles[1]));
-      const tyre=Math.hypot(Math.max(0,Math.abs(u-model.track)-.085),Math.max(0,dz-.07));
-      light*=(1-.5*(1-step(tyre,0,.27)))*(1-.96*(1-step(tyre,0,.085)));
-    }
-    data.set([4,5,8,Math.round(255*(1-light))],(j*m+i)*4);
+    // Distance from the outline of the body, which is rounded at the corners. The bumpers stand
+    // higher over the road than the sills and let more light in below them.
+    const x=u-half+.42,z=Math.max(front-v,v-rear)+.47;
+    const out=Math.hypot(Math.max(0,x),Math.max(0,z))+Math.min(0,Math.max(x,z))-.42;
+    const body=.62*(1-smooth(out,-.27,.29))+.27*(1-smooth(out,-.62,-.02));
+    // A tyre closes in on the road slowly ahead and behind, but its side wall is upright.
+    const dx=Math.abs(u-track),dz=Math.min(Math.abs(v-axles[0]),Math.abs(v-axles[1]));
+    const patch=1-smooth(Math.hypot(dx,dz*.72),.085,.165),tyre=1-smooth(Math.hypot(dx,dz*.66),.06,.29);
+    data.set([4,5,8,Math.round(255*(1-(1-body)*(1-.52*tyre)*(1-.94*patch)))],(j*m+i)*4);
   }
   const map=new T.DataTexture(data,m,n);
   map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
@@ -206,7 +206,7 @@ export function makeClassic({remote=false,phone=false,color,plate}={}) {
     for(const wheel of wheels) {
       const front=wheel.z===axles[0];
       if (front) wheel.pivot.rotation.y=-steering;
-      const v=wheel.v=front?speed:speed+wheelspin;
+      const v=front?speed:speed+wheelspin;
       wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/radius)%(pi*2);
     }
     roof.visible=!cockpitMode;
