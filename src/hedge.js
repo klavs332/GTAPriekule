@@ -5,7 +5,6 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
-import {winter} from './season.js';
 import {pick,calm} from './device.js';
 export {HORNBEAM,SPRUCE,LILAC};
 

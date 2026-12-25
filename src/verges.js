@@ -3,7 +3,7 @@ import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
 import {surveyedYards,ironwork} from './survey-yards.js';
@@ -282,7 +282,7 @@ function plant(roll,bush,r,paint){
   const wild=bush?Math.min(1,Math.max(0,(bush-1.45)/1.1))*Math.min(1,Math.max(0,((r||.4)-.45)/.3)):0;
   const kind=wild>.3?(roll<.5?LILAC:HORNBEAM):roll<.52?HORNBEAM:roll<.86?SPRUCE:LILAC;
   // The surveyed colour of a hedge, as a shade of the leaves.
-  const colour=paint&&!winter?new T.Color(paint).multiply(new T.Color(4.6,2.9,8.2)):new T.Color().setScalar(1);
+  const colour=paint&&!festive?new T.Color(paint).multiply(new T.Color(4.6,2.9,8.2)):new T.Color().setScalar(1);
   const tone=.88+.24*(roll*7.3%1),most=Math.max(colour.r,colour.g,colour.b);
   colour.multiplyScalar(1/most).lerp(new T.Color(1,1,1),.55).multiplyScalar(tone);
   return {kind,wild,colour:colour.getHex()};
@@ -482,7 +482,7 @@ function shoulders(scene,town,material){
         const offset=.68+rand()*.84;
         for(let j=0;j<14;j++){
           const a=rand()*.42,b=offset+rand()*.18;
-          color.setHex(rand()<.45?winter?0xb3a88a:0xb7af65:winter?0x9d937b:0x899846);
+          color.setHex(rand()<.45?festive?0xb3a88a:0xb7af65:festive?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
           vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1);
         }

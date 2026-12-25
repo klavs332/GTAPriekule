@@ -2,7 +2,7 @@
 // branches cut out around their leaves. All of them are layers of one texture, so that one
 // material draws every kind of hedge.
 import * as T from 'three';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick} from './device.js';
 
 /** Metres that one repeat of a wall covers. */
@@ -82,15 +82,15 @@ export function foliage(){
  const green=(depth,light,h=88,s=33)=>[h+r(-9,8)-6*depth*light,s+r(-6,6),(8+20*depth+7*depth*light)*r(.84,1.16)];
  const dry=(depth,light)=>[27+r(-7,8),r(24,38),(9+22*depth+7*depth*light)*r(.8,1.15)];
  const paint=[
-  // Hornbeam, hawthorn, currant: small leaves. Hornbeam keeps its dry leaves all winter.
-  ()=>wall(1150*few,24,winter?hsl(26,14,11):hsl(78,24,6),(x,y,d,p)=>{
-   if(winter&&R()<.35){const a=r(-1,1);twig([x,y,x+r(-6,6),y-12,x+Math.sin(a)*24,y-24],1.4,hsl(26,12,r(18,40)));return}
-   const l=r(15,23);leaf(x,y,l,l*r(.27,.36),r(-2.5,2.5),winter?dry(d,p):R()<.012?[46,40,38]:green(d,p));
+  // Hornbeam, hawthorn, currant: small leaves. Hornbeam keeps its dry leaves all festive.
+  ()=>wall(1150*few,24,festive?hsl(26,14,11):hsl(78,24,6),(x,y,d,p)=>{
+   if(festive&&R()<.35){const a=r(-1,1);twig([x,y,x+r(-6,6),y-12,x+Math.sin(a)*24,y-24],1.4,hsl(26,12,r(18,40)));return}
+   const l=r(15,23);leaf(x,y,l,l*r(.27,.36),r(-2.5,2.5),festive?dry(d,p):R()<.012?[46,40,38]:green(d,p));
   }),
   ()=>wall(520*few,46,hsl(110,20,5),(x,y,d,p)=>needles(x,y,r(26,46),r(-1.5,1.5),r(104,128),r(17,25),(7+17*d+5*d*p)*r(.85,1.15),1.35,r(7,10))),
   // Lilac: hearts as long as a finger.
-  ()=>wall(winter?700*few:430*few,40,winter?hsl(26,12,13):hsl(84,24,6),(x,y,d,p)=>{
-   if(winter){const a=r(-.8,.8),l=r(26,46);twig([x,y,x+r(-6,6),y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],r(1.2,2.6),hsl(28,11,r(20,30)+16*d));return}
+  ()=>wall(festive?700*few:430*few,40,festive?hsl(26,12,13):hsl(84,24,6),(x,y,d,p)=>{
+   if(festive){const a=r(-.8,.8),l=r(26,46);twig([x,y,x+r(-6,6),y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],r(1.2,2.6),hsl(28,11,r(20,30)+16*d));return}
    const l=r(27,39);leaf(x,y,l,l*r(.40,.48),r(-2.8,2.8),green(d,p,98,30),1);
   }),
   ()=>{
@@ -98,12 +98,12 @@ export function foliage(){
    for(let i=0;i<130*few;i++){const x=R()*S,w=r(3,10),l=r(9,25);for(const dx of [0,-S,S])twig([x+dx,S+10,x+dx+r(-9,9),256,x+dx+r(-14,14),-10],w,hsl(30,r(10,18),l))}
   },
   ()=>tip((x,y,a,f,d)=>{
-   if(winter){if(f<.45)leaf(x,y,r(48,66),r(15,20),Math.PI+r(-.9,.9),dry(.7,f));return}
+   if(festive){if(f<.45)leaf(x,y,r(48,66),r(15,20),Math.PI+r(-.9,.9),dry(.7,f));return}
    const l=r(58,84)*(1.1-.3*d);for(const side of f<.45?[-1,1]:[1])leaf(x,y,l,l*r(.28,.35),a+side*r(.3,1.1),green(.55+.45*f,r(.2,1)));
-  },bark,winter?11:9,winter?30:36),
+  },bark,festive?11:9,festive?30:36),
   ()=>tip((x,y,a,f,d)=>needles(x,y,r(72,120)*(1.15-.4*d),a+r(-.75,.75),r(104,126),r(18,26),(15+11*f)*r(.88,1.14),4,r(21,29)),bark,10,30),
   ()=>tip((x,y,a,f,d)=>{
-   if(winter){const l=r(40,80);twig([x,y,x,y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],3,bark());return}
+   if(festive){const l=r(40,80);twig([x,y,x,y-l*.5,x+Math.sin(a)*l,y-Math.cos(a)*l],3,bark());return}
    const l=r(84,118)*(1.1-.25*d);if(f<.3||R()<.75)leaf(x,y,l,l*r(.40,.47),a+r(-1,1),green(.55+.45*f,r(.2,1),98,30),1);
   },bark,9,56)
  ];

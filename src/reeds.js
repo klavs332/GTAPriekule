@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {pick,calm} from './device.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
@@ -166,7 +166,7 @@ export function reeds(scene){
      list.forEach(([x,y,z,h,a,w,r],i)=>{
        if(shape===heads){h=h*1.12+.08;w=1;a+=1.1}else w*=.55+.5*h;
        mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,y,z));
-       mesh.setColorAt(i,shape===heads?tint.setHex(0x8f8f62):tint.setHex(0x66743f).lerp(straw,r*r*.42).multiplyScalar(.86+.28*(r*9.7%1)));
+       mesh.setColorAt(i,shape===heads?tint.setHex(0x8f8f62):tint.setHex(0x66743f).lerp(straw,december?.72+.28*r:r*r*.42).multiplyScalar(.86+.28*(r*9.7%1)));
      });
      mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
      mesh.name='Priekule · dīķmalas zāle';scene.add(mesh);meshes.push(mesh);

@@ -10,7 +10,7 @@ import {island} from './roundabout.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {light,medium,calm,pick} from './device.js';
 
 const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);
@@ -126,7 +126,7 @@ function wilderness(town){
 
 // ---- Bushes ----
 
-const kindsOfBush=winter?{cerini:'kaili zari',piladzis:'kaili zari',pluskoks:'kaili zari',mezroze:'kaili zari',grimonis:'sarkani zari'}:null;
+const kindsOfBush=festive?{cerini:'kaili zari',piladzis:'kaili zari',pluskoks:'kaili zari',mezroze:'kaili zari',grimonis:'sarkani zari'}:null;
 /** [height from, to, radius as a share of the height, upright, brightness, warmth] */
 const bushes={cerini:[1.9,3.1,.50,1,1.0,0],piladzis:[2.4,3.7,.40,1,1.12,.03],pluskoks:[1.7,2.9,.56,0,1.12,.02],grimonis:[1.3,2.1,.62,0,1.12,.0],mezroze:[1.0,1.6,.70,0,1.05,0]};
 /** Where a driver has to see who is coming: every junction with the metres to keep open. */
@@ -212,11 +212,11 @@ const weeds={pienene:[.20,.34,1.35,1.05],celmallapa:[.18,.32,1.25,1],abolins:[.1
  skabene:[.55,.95,.75,1],vibotne:[.7,1.2,.8,1],pelaskis:[.35,.6,1,1],'sausa zale':[.35,.8,1,1],'sausi cemuri':[.6,1.1,.9,1]};
 const low=['pienene','celmallapa','abolins','pienene','celmallapa'];
 // Plants that like the same ground stand together, always in grass.
-const company=winter?[['sausa zale','sausi cemuri'],['sausi cemuri','sausa zale']]:[
+const company=festive?[['sausa zale','sausi cemuri'],['sausi cemuri','sausa zale']]:[
  ['biskresins','pelaskis','vibotne'],['cigorins','margrietina','pelaskis'],['burkskis','natre','dadzis'],['usne','skabene','margrietina'],
  ['margrietina','abolins','pelaskis'],['ugunspuke','vibotne','biskresins'],['skabene','pelaskis','cigorins']];
-const grasses=winter?['sausa zale']:['gara zale','skarene','gara zale','skarene','sausa zale'];
-const damp=winter?company[0]:['natre','burkskis','sausa zale','ugunspuke','natre'],nook=winter?company[1]:['natre','dadzis','burkskis'];
+const grasses=festive?['sausa zale']:['gara zale','skarene','gara zale','skarene','sausa zale'];
+const damp=festive?company[0]:['natre','burkskis','sausa zale','ugunspuke','natre'],nook=festive?company[1]:['natre','dadzis','burkskis'];
 
 function meadow(scene,town,material){
  const open=wilderness(town),yard=zone(town,'industrial'),kept=zone(town,...KEPT),ground=roadHeight(),pieces=new Map(),trees=new Map(),cells=new Map(),queue=[];
@@ -263,13 +263,13 @@ function meadow(scene,town,material){
     const set=tight?nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
     const flower=set[Math.floor(Math.min(.999,Math.max(0,(drift-.2)/.6+(c-.5)*.35))*set.length)],grass=grasses[Math.floor(c*grasses.length)];
     // Old factory yards are drawn as worn paving. A little comes up between the stones.
-    if(yard(x,z)){if(!winter&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
+    if(yard(x,z)){if(!festive&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
     if(kind==='road'||kind==='lane'){
      const edge=o-p.off<.9;
-     if((edge||w<.4)&&!winter&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
+     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
      // On a mown street lawn only the forgotten corners grow tall.
      // By the houses it is mown every other week: hardly anything but grass gets tall there.
-     if(lawn||patch<.70-.38*w||winter&&b>.42)continue;
+     if(lawn||patch<.70-.38*w||festive&&b>.42)continue;
      const flowers=w<.3?e>.90:e>=.42+.5*cloud(x,z,4)*w;
      sow(x,z,flowers?flower:grass,R,(edge?.50:.60)+.45*w+.1*e);
      if(w<.3)continue;
@@ -427,7 +427,7 @@ function surveyedShrubs(town,put){
   if(cornerAt(x,z,.9))continue;
   const q=closest(x,z),most=q.s?Math.max(.4,(q.d-q.s.r.w/2-.1)/1.6):9;
   const tall=['cerini','pluskoks','jasmins','cerini','grimonis'],low=['spireja','hortenzija','grimonis','jasmins','spireja'],name=(h>1.7?tall:low)[Math.floor(R()*5)];
-  put({x,z,yaw:R()*6.283,r:Math.min(most,r*(.92+.2*R())),h:h*(.9+.18*R()),up:h>1.7?1:0,kind:tile[winter?name==='grimonis'?'sarkani zari':'kaili zari':name],tone:.88+.22*R(),warm:(R()-.5)*.05});
+  put({x,z,yaw:R()*6.283,r:Math.min(most,r*(.92+.2*R())),h:h*(.9+.18*R()),up:h>1.7?1:0,kind:tile[festive?name==='grimonis'?'sarkani zari':'kaili zari':name],tone:.88+.22*R(),warm:(R()-.5)*.05});
  }
 }
 
@@ -438,7 +438,7 @@ export function greenery(scene,town){
   // As wide as its leaves are thick; the tips of the sprays brush past.
   solid:{kind:'hedge',radius:r*.78,height:h}}));
  surveyedShrubs(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)}));
- if(!light&&!winter){
+ if(!light&&!festive){
   const garden=instances(scene,{name:'puķes dobēs',near:crown(pick(1,14,26,34),.5,57),far:crown(9,.5,58),material,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
   const put=({x,z,yaw,r,h,kind,tone:t,warm,lift=-.03})=>garden.put({x,z,y:H(x,z)+lift,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)});
   plantBeds(town,put);plantIsland(put);

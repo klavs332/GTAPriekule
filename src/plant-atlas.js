@@ -1,6 +1,6 @@
 // Every weed, flower, fallen leaf and spray of a bush, drawn in code into one picture of 8 by 6 tiles.
 import * as T from 'three';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick} from './device.js';
 
 const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskresins','usne',
@@ -53,7 +53,7 @@ export function plantAtlas(){
  function umbel(x,y,w,color,centre){
   for(let i=0;i<11;i++){
    const u=(i/10-.5)*2,X=x+u*w,Y=y-(1-u*u)*w*.42+r(-2,2);
-   line([x,y+w*.75,X,Y],1.1,winter?hsl(32,14,44):hsl(82,26,34));
+   line([x,y+w*.75,X,Y],1.1,festive?hsl(32,14,44):hsl(82,26,34));
    for(let k=0;k<11;k++)dot(X+r(-7,7),Y+r(-4,3.5),r(1.5,2.9),k%4?color():centre);if(winter)dot(X,Y-4,4.5,'#dfe5ea',.5);
   }
  }
@@ -225,14 +225,14 @@ export function plantAtlas(){
  });
  function bare(color){
   (function grow(x,y,a,l,k){
-   const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line([x,y,X,Y],1.6+k*1.3,color());line([x-1,y-1.2,X-1,Y-1.2],.9+k*.3,'#d9e0e6');
+   const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line([x,y,X,Y],1.6+k*1.3,color());if(winter)line([x-1,y-1.2,X-1,Y-1.2],.9+k*.3,'#d9e0e6');
    if(k>0)for(let i=0;i<3;i++)grow(X,Y,a+(i-1)*r(.35,.7)+r(-.2,.2),l*r(.64,.86),k-1);
   })(128,252,0,64,4);
  }
  const draw={...paint,...dress,'kaili zari':()=>bare(()=>hsl(26,12,r(28,42))),'sarkani zari':()=>bare(()=>hsl(4,42,r(30,42)))};
  const cold=new Set(['sausa zale','sausi cemuri','kaili zari','sarkani zari']);
  for(const [name,k] of Object.entries(tile)){
-  if(winter!==cold.has(name)&&name!=='sausa zale')continue; // last year's stalks stand in the ditches all summer
+  if(festive!==cold.has(name)&&name!=='sausa zale'&&!(festive&&!winter&&name.endsWith('lapas')))continue; // last year's stalks stand in the ditches all summer
   weed=k<BUSH||k>=GARDEN;g.save();g.translate(k%8*S,Math.floor(k/8)*S);g.beginPath();g.rect(2,2,S-4,S-3);g.clip();draw[name]();g.restore();
  }
  const map=new T.CanvasTexture(c);
