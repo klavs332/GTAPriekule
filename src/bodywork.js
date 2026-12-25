@@ -56,7 +56,7 @@ export function shell(spec){
   inset+=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
   if(nx>.7)for(const axle of spec.axles){
    const r=Math.hypot(pz-axle,y-spec.radius);
-   inset-=.019*Math.exp(-(((r-arch)/.055)**2))*clamp((y-.2)*8,0,1);
+   inset-=(spec.flare??.019)*Math.exp(-(((r-arch)/.055)**2))*clamp((y-.2)*8,0,1);
   }
   return [px-nx*(inset-off),y,pz-nz*(inset-off),nx,nz];
  }
