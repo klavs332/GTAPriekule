@@ -16,6 +16,7 @@ import {hazeEnd} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
@@ -212,8 +213,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
   made.ready=()=>{made.ready=prepare(made.auto.group)}; // the shaders in the next frame, not all at once
  }
- /** The glass that can break is part of the shaders, so it comes with the car. */
- function build(kind){const auto=later(()=>makeCar(kind,dressed(kind)));return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */
+ function finished(kind){
+  if(spare?.key!==keyOf(kind))return true;
+  if(spare.ready?.())spare.ready=null;
+  return !spare.ready;
+ }
+ /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
+ function build(kind){const auto=later(()=>makeCar(kind,dressed(kind)));scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  function setCar(kind){
   accident.stop();tray.off();
   if(body){scene.remove(body);damage.dispose();auto.dispose()}
@@ -655,5 +662,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

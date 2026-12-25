@@ -106,6 +106,7 @@ function frame(data,opcode=1){
   return Buffer.concat([head,body]);
 }
 
+const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
 /** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page. */
 export function split(page){
   const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
@@ -120,9 +121,15 @@ export function split(page){
   }
   const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
   if(!files.size||game<at||to<0)return null;
-  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+createHash('sha256').update(code).digest('base64url').slice(0,20)+'.js';
+  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+assetId(code)+'.js';
   pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
-  return {shell:Buffer.concat(pieces),files:new Map([[url,code],...files])};
+  // The offline page carries both covers. Online, <picture> fetches just the one that fits and keeps it across releases.
+  const shell=Buffer.concat(pieces).toString().replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(_,text)=>{
+    const image=Buffer.from(text,'base64'),path='/d/'+assetId(image)+'.webp';
+    files.set(path,image);
+    return path;
+  });
+  return {shell:Buffer.from(shell),files:new Map([[url,code],...files])};
 }
 const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:data.length}},(e,b)=>e?no(e):ok(b)));
 /** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
@@ -147,7 +154,7 @@ function load(game){
   };
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
-  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
+  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),
     // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
     files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:gz()||zlib.gzipSync(page,{level:9})};
 }
@@ -204,7 +211,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
-      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');
+      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':url.endsWith('.webp')?'image/webp':'application/octet-stream');
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
       file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
     }
