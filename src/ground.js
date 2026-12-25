@@ -13,6 +13,8 @@ import {kerbed,roadWear,paintWear} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
+import {groundPatches} from './clear.js';
+import {hardGround} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
 import {reeds} from './reeds.js';
@@ -391,7 +393,7 @@ function surface(X,Z,high,stamp){
    if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
- forecourt([[432,-468],[444,-493],[484,-474],[464,-437],[455,-434],[424,-450]],'#98948d');
+ forecourt(hardGround[0],'#98948d');
  // Short furrows and the grass strip around a kitchen garden beside the
  // Smilšu iela stop. Paint both sides of the tile boundary in world metres.
  if(!winter&&x<1298&&x+W>1279&&z< -270&&z+W> -302){
@@ -409,22 +411,18 @@ function surface(X,Z,high,stamp){
  for(const p of centrePads)forecourt(p,'#afa89b');
  for(const p of gravelPads)forecourt(p,'#bc9d7e');
  // The widened approach on Raiņa meets the two Aizputes branches.
- forecourt([[-186,-721],[-177,-717.4],[-151.3,-715.6],[-142.2,-712.5],
-   [-146.4,-705.4],[-165.5,-706.8],[-181.95,-704.2],[-185,-701.1]],'#9b9691');
- forecourt([[-189.51,-785.1],[-189.97,-751.8],[-193.11,-757.6],
-   [-192.78,-778.5]],'#9a9691');
- forecourt([[-234.1,-310.6],[-220.7,-309],[-219.4,-302.5],
-   [-222.4,-301.3],[-224.2,-303],[-235.4,-303.6]],'#a59f94');
- forecourt([[-197,-526.84],[-204,-526.83],[-204,-524.78],[-197,-524.68]],'#948f87');
+ forecourt(hardGround[1],'#9b9691');
+ forecourt(hardGround[2],'#9a9691');
+ forecourt(hardGround[3],'#a59f94');
+ forecourt(hardGround[4],'#948f87');
  // The car park at Aizputes 7 leaves a small planted island at the charger.
- forecourt([[-191.3,-401],[-167,-398],[-166,-384],[-180,-381],[-194,-385],
-   [-195,-389.7],[-191.6,-391.2]],'#a69d91');
- forecourt([[-71,-507],[-62,-522],[-49,-539],[-38,-534],[-19,-520],[-27,-500],[-56,-490],[-73,-489],[-67,-501]],'#9c9993');
- forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
- forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
+ forecourt(hardGround[5],'#a69d91');
+ forecourt(hardGround[6],'#9c9993');
+ forecourt(hardGround[7],'#bb936d');
+ forecourt(hardGround[8],'#9c9b95');
  // The apron in front of the former post office broadens at the parcel
  // locker. Leave a tapering lawn between the two paths by the florist.
- forecourt([[-183,-855],[-153,-853],[-148,-823],[-163,-823],[-165,-804],[-181,-805]],'#a59f96');
+ forecourt(hardGround[9],'#a59f96');
  forecourt([[-180,-848],[-170,-847.6],[-170.3,-838.6],[-171.3,-836.6],
    [-173,-833.8],[-175,-832.1],[-177.6,-830.8],[-180,-830.2]],'#9bb260');
  // School car park beside the stadium, from the LĢIA orthophoto.
@@ -434,16 +432,13 @@ function surface(X,Z,high,stamp){
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
  if(junction){
    const paving=winter?'#c9ced3':'#c3b9a2';
-   forecourt([[-333,68],[-320,68],[-314,71],[-304,85],[-302,96],
-     [-303,106],[-312,106],[-314,93],[-325,91],[-334,82]],paving);
-   forecourt([[-348,73.6],[-343,75],[-312,80.8],[-311,86.2],[-344,79.8]],paving);
-   forecourt([[-303,95],[-294,92],[-286,88],[-279,86.5],[-261,94],[-261,90],
-     [-273,84],[-288,78],[-301,84]],paving);
-   forecourt([[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],
-     [-299,43],[-303,57],[-309,63],[-323,64]],paving);
+   forecourt(hardGround[10],paving);
+   forecourt(hardGround[11],paving);
+   forecourt(hardGround[12],paving);
+   forecourt(hardGround[13],paving);
  }
  // Local yard access between the shop, warehouse and the main carriageway.
- forecourt([[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],'#95928a');
+ forecourt(hardGround[14],'#95928a');
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
    c.save();c.translate(bay.x,bay.z);c.rotate(Math.atan2(bay.s,bay.c));
@@ -495,6 +490,10 @@ function surface(X,Z,high,stamp){
      stroke(i%2?'#92918a':'#ab8968',w);
      stroke('#c0b6925e',w*.45);
    }else stroke('#bab29d',w);
+ }
+ // Driveways and flower beds of yards.js, found after the town is built.
+ for(const {p,box,fill,rim} of groundPatches)if(overlaps(box,x-1,z-1,x+W+1,z+W+1)){
+   path(p);c.closePath();if(rim&&!winter)stroke(rim,.22);c.fillStyle=winter?'#c9ced3':fill;c.fill();
  }
  c.lineCap='round';
  for(const b of town.buildings)if(b.path&&!b.approach){

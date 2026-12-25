@@ -31,6 +31,9 @@ import {exhaust} from './smoke.js';
 import {tyreSmoke} from './tyre-smoke.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
+import {yards as gardens} from './yards.js';
+import {streetLife} from './street-life.js';
+import {greenery} from './greenery.js';
 import {effectSwitch,pictureQuality,pictureSettings} from './quality.js';
 import {postEffects} from './post.js';
 import {driftWalls} from './drift-walls.js';
@@ -92,7 +95,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const updates=[from('light',lights(scene,renderer)),land];
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
-    [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))]]){
+    [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    // Each books its room before the next one looks for some, so the order matters.
+    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene);
