@@ -3,7 +3,7 @@ import {H,clamp,roadHeight} from './height.js';
 import {aloft,mound} from './jump.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {car,town,wheelSurfaces,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
@@ -286,9 +286,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
-  // A tremble, not a hop: the springs swallow most of the gravel.
-  const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
-  const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
+  // The same patch of rough ground moves the suspension on each pass.
+  const contacts=wheelSurfaces(car,'look');
+  const rough=winter?[.004,.008,.016,.002]:[.002,.009,.014];
+  const spring=air?.flying?0:contacts.reduce((sum,t)=>sum+rough[t],0)*.25*Math.min(1,v/8);
+  const bump=spring*(Math.sin(x*1.27+z*.91)*.68+Math.cos(z*2.3-x*1.74)*.42+Math.sin(bob*2.7)*.4)+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);
   const shade=body.children.find(o=>o.userData.contactShadow);
   if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
@@ -303,9 +305,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!fall||fall.upright)settleShadow();
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
   if(air)marks.reset();
-  else if(!fall)marks.add(car,auto,type,dt);
-  else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  else if(!fall)marks.add(car,auto,winter?contacts:type,dt);
+  else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,winter?contacts:type,dt);
+  powder(dt,car,auto,renderer.domElement.height,air?.flying?null:contacts);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){

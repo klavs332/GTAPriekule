@@ -158,7 +158,7 @@ export const gravelColour=tileSize=>`
         clay*=.80+.20*smoothstep(0.,.35,pebble.b+(1.-loose)*.25); // dark gaps between loose stones
         const float NEAR=.17;
         vec2 rut=vec2(texture2D(map,vMapUv+vec2(NEAR/${tileSize}.,0.)).r,texture2D(map,vMapUv-vec2(0.,NEAR/${tileSize}.)).r)-paint.r;
-        tilt=(clamp(rut/NEAR*.34,-.4,.4)+lean*(.35+.95*shown))*track*sand;
+        tilt=(clamp(rut/NEAR*.34,-.4,.4)*track+lean*(.35+.95*shown)*mix(.63,1.,track))*sand;
 `;
 /** Sunlight on that slope. */
 export const gravelLight=`

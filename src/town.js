@@ -29,7 +29,7 @@ import {atGetz} from './ditch.js';
 import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
-import {slide,drives} from './slide.js';
+import {slide,drives,meanOn} from './slide.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
@@ -40,7 +40,7 @@ import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
 import {cornerAt} from './corners.js';
-import {streetStyle} from './neighbourhoods.js';
+import {extraPaths,roadParts} from './road-surface.js';
 import {soilAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
 import './forecourts.js';
 export {town,H,specs};
@@ -193,17 +193,7 @@ addLigo(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
-// The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
-// along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip.
 const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919]);
-for(const r of roads){
- if(!r.name||r.outside||r.k==='raceway')continue;
- const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
- if(r.w<3.4&&!style.track)continue;
- r.loose=north!==undefined&&r.p.some(p=>p[1]<=north)?[-1e9,north]:south!==undefined&&r.p.some(p=>p[1]>=south)?[south,1e9]:(style.dirt??r.dirt)?[-1e9,1e9]:[0,-1];
- if(style.track)r.bed=3.2; // two wheel ruts and their trodden edges, however wide the street is on the map
- r.raced=RACED.has(r.i);
-}
 for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
 // The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
 for(const [p,w] of streams)if(!w&&!p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5))strip(p,2.1,1,SQUARE);
@@ -453,9 +443,9 @@ export function addressStart(name){
      const t=clamp(mid+offset*Math.sqrt(s.inv),0,1);
      const x=s.a[0]+s.dx*t,z=s.a[1]+s.dz*t;
      if(closest(x,z).s?.r!==s.r||blocked(x,z,2))continue;
-     const dir=s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
+     const dir=s.dir,side=laneOffset(s.r);
      const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
-     if(carBlocked(u,v,dir,car.kind))continue;
+     if(groundType(u,v)===2||carBlocked(u,v,dir,car.kind))continue;
      return {x,z,dir,name};
    }
  }
@@ -471,7 +461,8 @@ export function streetStart(name){
  }
  return null;
 }
-const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'?r.w*.21:0;
+// The mapped road can narrow to a single pair of ruts.
+const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'&&!roadLayers.get(r)?.[0]?.track?r.w*.21:0;
 export function spawn(place,head){
  const [u,v]=place.start||[place.x,place.z];
  let q=closest(u,v,true,place===places[6]?r=>r.k==='raceway':null);
@@ -494,7 +485,7 @@ export function lineUp(count){
    const dir=wrap(back?way+Math.PI:way),side=laneOffset(q.s.r);
    const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
    if(Math.hypot(u-last[0],v-last[1])<6.4||line.some(p=>Math.hypot(u-p[0],v-p[1])<5))continue;
-   if(carBlocked(u,v,dir,car.kind))continue;
+   if(groundType(u,v)===2||carBlocked(u,v,dir,car.kind))continue;
    last=[u,v,dir];line.push(last);
   }
  }
@@ -506,12 +497,48 @@ export const airfieldBox=aabb(airfieldPads.flat());
 export function onAirfield(x,z){
  return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
 }
+// Index the actual strokes in reverse paint order. The widest street covers
+// the mouth of a side road. A narrow cart track lies below both of them.
+for(const r of extraPaths)r.box=aabb(r.p);
+export const roadLayers=new Map([...roads,...extraPaths].map(r=>[r,[roadParts(r,aabb)].flat()]));
+for(const o of town.corners){
+ o.layers=o.roads.map(r=>{
+   const parts=roadLayers.get(r);
+   return parts.find(q=>q.p.some(([x,z])=>x===o.node[0]&&z===o.node[1]))||parts[0];
+ });
+}
+const strokes=new Grid;
+const order=r=>r.track&&!winter?0:r.w;
+for(const r of [...roadLayers.values()].flat().sort((a,b)=>order(a)-order(b)).reverse()){
+ if(r.w<2)continue;
+ for(let i=1;i<r.p.length;i++){
+   const s=segment(r.p[i-1],r.p[i],r);
+   strokes.add([s.a,s.b],s,r.w/2);
+ }
+}
 /** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
 export const ICE=3;
-const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
-/** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
-const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
-/** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */
+// Reuse the pairs at every contact. Surveyed gravel on the established
+// race routes keeps the grip the races were balanced on, but throws dust.
+const contacts=[0,1,2,ICE].map(type=>({type,look:type})),racedGravel={type:0,look:1};
+function groundAt(x,z){
+ if(onAirfield(x,z))return contacts[0];
+ const here=strokes.at(x,z);
+ for(const s of here){
+   if(dist2(x,z,s)>(s.r.w/2)**2)continue;
+   if(!s.r.dirt||pavedAt(x,z))return contacts[0];
+   // A wider gravel side street may cover the race line at a junction.
+   return here.some(t=>RACED.has(t.r.i)&&dist2(x,z,t)<=(t.r.w/2)**2)?racedGravel:contacts[1];
+ }
+ if(pavedAt(x,z))return contacts[0];
+ const bend=cornerAt(x,z);
+ if(bend&&bend.layers.every(Boolean)){
+   if(!bend.layers.some(r=>r.dirt))return contacts[0];
+   return bend.layers.some(r=>RACED.has(r.i))?racedGravel:contacts[1];
+ }
+ return contacts[winter&&onPond(x,z)?ICE:soilAt(x,z)];
+}
+const groundType=(x,z)=>groundAt(x,z).type;
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
@@ -520,19 +547,25 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
- const off=!r||q.d>(r.bed||r.w)/2+.24,bend=off?cornerAt(c.x,c.z,.24):null;
- let type=bend?+bend.roads.some(s=>looseAt(s,c.z)):off?winter&&onPond(c.x,c.z)?ICE:soilAt(c.x,c.z):+looseAt(r,c.z),look=type;
- if(type&&pavedAt(c.x,c.z))type=look=0;
- if(type===1&&!(bend?bend.dirt:off||r.dirt)){
-  const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(c.x,c.z)?.r;
-  if(hard){type=0;if(!looseAt(hard,c.z))look=0}
- }
- return {q,r,type,look};
+ return {q,r,...groundAt(c.x,c.z)};
 }
-/** Winter physics can be requested explicitly, which is how the tests run it. */
+// The model origin is midway between the axles, even when the centre
+// of mass is further forward. Front left, front right, rear left, rear right.
+export function wheelSurfaces(c=car,key='type'){
+ const mass=(c.spec||specs[c.kind])?.mass;
+ const half=(mass?.length??2.66)/2,side=(mass?.track??1.56)/2;
+ const f=Math.sin(c.dir),g=Math.cos(c.dir);
+ const at=(d,w)=>groundAt(c.x+d*f+w*g,c.z-d*g+w*f)[key];
+ return [at(half,-side),at(half,side),at(-half,-side),at(-half,side)];
+}
+// With no explicit surface, every car samples its wheels at each physics step.
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
 export function drive(dt,input,type,snow=winter,c=car){
- if(!aloft(c)?.flying){const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit}
+ if(!aloft(c)?.flying){
+   type??=wheelSurfaces(c);
+   if(Array.isArray(type)&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
+   const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit;
+ }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
  const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
  if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
@@ -558,11 +591,11 @@ function roll(dt,input,type,snow,c){
   const slope=type===ICE?0:incline(c);
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=meanOn(type,[0,0,1]);
  const forward=input.forward,back=input.back,hand=input.hand;
  c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
  c.gas=c.braking?0:forward||back?1:0;
- const grip=[1,.78,.665][type];
+ const grip=meanOn(type,[1,.78,.665]);
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
  const slope=incline(c);
@@ -571,7 +604,7 @@ function roll(dt,input,type,snow,c){
  if(c.braking)force=0;
  // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
  c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
- const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*meanOn(type,[.0053,.009,.011])+grass*abs*.041;
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

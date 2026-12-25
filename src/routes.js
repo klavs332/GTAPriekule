@@ -1,7 +1,7 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
-import {town,blocked} from './town.js';
+import {town,blocked,roadLayers} from './town.js';
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
 /** via: points the race passes, in order. length ends a race
  * before the last point, skip starts it that many metres after the first. */
@@ -34,13 +34,14 @@ const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
 /** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too. */
 function graph(gravel){
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
- for(const r of town.roads){
-  if(r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
-  for(let i=1;i<r.p.length;i++){
-   const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
+ // The racing line and arrows must fit the painted road even where it narrows mid-block.
+ for(const r of town.roads)for(const {p,w} of roadLayers.get(r)){
+  if(w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
+  for(let i=1;i<p.length;i++){
+   const a=at(p[i-1]),b=at(p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
-   const cost=d*(r.w<5.5?1.6:1);
-   a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
+   const cost=d*(w<5.5?1.6:1);
+   a.to.push([b,cost,w]);if(!r.one)b.to.push([a,cost,w]);
   }
  }
  return [...nodes.values()];

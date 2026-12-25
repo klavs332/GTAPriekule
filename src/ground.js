@@ -3,19 +3,18 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
+import {town,roadLayers,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges} from './circle-surface.js';
-import {kerbed,roadWear,paintWear} from './road-wear.js';
-import {streetStyle} from './neighbourhoods.js';
+import {kerbed,roadWear,snowWear,paintWear} from './road-wear.js';
+import {extraPaths} from './road-surface.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
-import {strip,WALK} from './soil.js';
 import {squares,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
@@ -51,90 +50,24 @@ function index(kind,items,bounds,padding){
 const above=k=>k==='water'?2:+(k==='parking'); // a car park on the lawn of a housing estate stays in sight
 index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>above(a.k)-above(b.k)),a=>aabb(a.p),1);
 index('streams',town.streams.map(([p,w])=>({p,w})),r=>aabb(r.p),6);
-// Surface observations apply only to the paint layer. Retain the original
-// road network for driving, including the out-of-town namesakes.
-// The address register also has axes without a drivable OSM way. Pļavu
-// has a pair of wheel ruts visible from both ends. At Kanālu only the
-// entrance is visible, bending around the trees on Brīvības iela.
-const paths=[
- [-100364068,'Pļavu iela',[[673.25,-1067.28],[670.63,-1069.05],[642.68,-1091.63],
-   [617.8,-1111.5],[601.94,-1123.3],[590.8,-1129.4],[574.55,-1144.05]]],
- [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
-].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
-for(const {p,w} of paths)strip(p,w,1,WALK);
-// Dambja iela has a grey block-paved entrance and a red walk on its
-// north side. Beyond no. 1 only the red pedestrian path continues.
-function damPath(r){
- const p=r.p.slice(0,12);
- const walk=p.map(([x,z],i)=>{
-   const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(i+1,p.length-1)];
-   const k=3.1/Math.hypot(u-a,v-b);
-   return [x+(v-b)*k,z-(u-a)*k];
- });
- // A small R/G difference selects block paving. The blue channel
- // separates the red and grey blocks without a second texture.
- const paved={...r,dirt:false,edge:'grass',paving:true};
- return [{...paved,p,shade:'#bdb59c'},
-   {...paved,p:walk,w:1.55,shade:'#b6ae7e'},
-   {...paved,p:[walk.at(-1),...r.p.slice(12)],w:2.08,shade:'#b6ae7e'}];
-}
-function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
- let shade=dirt?gravel:road;
- if(dirt&&shade){
-   // The ground shader identifies gravel by the red-green difference.
-   // Keep pale grey gravel in that range even below the tyre marks.
-   const red=parseInt(shade.slice(1,3),16),green=parseInt(shade.slice(3,5),16);
-   shade=shade.slice(0,3)+Math.min(green,red-34).toString(16).padStart(2,'0')+shade.slice(5);
- }
- return {...r,dirt,edge,shade,track,real:!dirt&&roadWidth||r.real,
-   w:track?2.55:!dirt&&roadWidth?roadWidth+r.w-(r.real||r.w):r.w};
-}
-const dressed=new Map();
-const paintedRoads=visualRoads.concat(paths).flatMap(r=>{const out=[dress(r)].flat();dressed.set(r,out);return out});
-function dress(r){
- // Both station lanes share one continuous paved surface.
- if(kings.drives.includes(r.i))return [];
- if(!r.name||r.outside||r.w<3.4&&!r.track)return r;
- const street=streetStyle(r.name),section=street.sections?.[r.i];
- const style=section?{...street,...section}:street;
- // Its blocks and walk are laid along the whole line, also when the road comes in pieces.
- if(r.i===170649656&&style.paving)return !r.whole?damPath(r):r.p[0]===r.whole[0]?damPath({...r,p:r.whole,w:r.real,box:aabb(r.whole)}):[];
- // These northbound ways change material between mapped junctions.
- // Share the interpolated endpoint so the halves meet at every zoom.
- const {gravelNorth,gravelSouth}=style,z=gravelNorth??gravelSouth;
- if(z!==undefined){
-   const j=r.p.findIndex(q=>q[1]<=z);
-   if(j>0){
-     const [a,b]=r.p[j-1],[u,v]=r.p[j],cut=[a+(u-a)*(z-b)/(v-b),z];
-     const south=[...r.p.slice(0,j),cut],north=[cut,...r.p.slice(v===z?j+1:j)];
-     if(north.length>1)return [roadPaint({...r,p:south},style,z===gravelSouth),
-       roadPaint({...r,p:north},style,z===gravelNorth)];
-   }
-   // A piece wholly on one side of the change.
-   if(r.whole?.findIndex(q=>q[1]<=z)>0){
-     const above=(r.p[0][1]+r.p.at(-1)[1])/2<=z;
-     return roadPaint(r,style,above?z===gravelNorth:z===gravelSouth);
-   }
- }
- return roadPaint(r,style,style.dirt??r.dirt);
-}
+const paintedRoads=visualRoads.concat(extraPaths).flatMap(r=>roadLayers.get(r)??r);
 // A rounded corner takes the look of the smaller of its two streets, or of the gravel one.
 const corners=town.corners.flatMap(o=>{
- const [r,s]=o.roads.map(r=>{const parts=dressed.get(r)||[];return parts.find(q=>q.p.some(p=>p[0]===o.node[0]&&p[1]===o.node[1]))||parts[0]});
- if(!r||!s||r.track||s.track)return [];
+ const [r,s]=o.layers;
+ if(!r||!s)return [];
  return {...o,look:r.dirt!==s.dirt?r.dirt?r:s:r.real<s.real||r.real===s.real&&!kerbed(r)?r:s,kerb:!r.dirt&&!s.dirt&&(kerbed(r)||kerbed(s))};
 });
 index('corners',corners,o=>o.box,1);
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
 index('walks',walks,a=>a.box,1);
-const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
+const {marks,seams}=winter?snowWear(paintedRoads):roadWear(paintedRoads);
 index('wear',marks,m=>aabb(m.p),1);
 index('fences',town.fences.concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
 const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#a2b266',parking:'#8c8a83',farmland:'#cdbc6a'};
-const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
+const uniforms=winter?{clumps:{value:clumps()}}:{grit:{value:aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
@@ -144,14 +77,23 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
 // The low-frequency paint layer locates the road and verge. Sample the high
 // frequency material in metres so it stays sharp even in the driver's view.
 const SNOW=`
-    float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
-    vec3 fresh=vec3(.845,.875,.915)+crust*.16+drift*.34;
-    // Ploughed roads keep a polished, greyer lane; grit shows through the ruts.
-    float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
-    vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
-    vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));
-    color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
-    // Dead grass tips where the cover is thin.
+    // Wind rolls the fresh cover into low ridges. Break up both the plough
+    // line and the pressed tracks, leaving the edge of the ice in place.
+    vec2 wind=texture2D(clumps,mat2(.042,.014,-.02,.108)*world).rg-.5;
+    vec2 fleck=texture2D(clumps,world*.43).rg-.5;
+    vec2 shift=wind*.33+fleck*.13;
+    paint=texture2DGradEXT(map,vMapUv+shift/${W}.,dFdx(vMapUv),dFdy(vMapUv)).rgb;
+    float crust=texture2D(dirt,world*.11).g-.345,drift=wind.g*.09+mottling*.38;
+    vec3 fresh=vec3(.852,.881,.918)+crust*.24+drift+fleck.r*.037;
+    float verge=smoothstep(.04,.18,paint.g-paint.b);
+    float lane=(1.-verge)*(1.-field)*(1.-wet)*(1.-stone);
+    float pressed=(1.-smoothstep(.53,.79,paint.g))*lane;
+    float thaw=smoothstep(-.24,.32,wind.r+fleck.g*.64+grain*1.6);
+    vec3 compact=paint+crust*.48+grain*.36+mottling*.31+wind.r*.056;
+    compact-=pressed*(1.-thaw)*vec3(.15,.14,.12);
+    compact=mix(compact,fresh,.32*thaw*thaw);
+    vec3 ice=mix(vec3(.48,.59,.68),fresh,.22+.6*smoothstep(-.045,.074,drift+crust*.5));
+    color=mix(mix(fresh,compact,lane),ice,wet);
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));
 `;
 // Every layer is read only where it is visible. Explicit gradients keep the
@@ -177,7 +119,12 @@ const SUMMER=`
       float batch=(texture2D(clumps,world*.0093).g-.5)*.15+(texture2D(clumps,world.yx*.0217).r-.5)*.10;
       float tone=dot(color,vec3(.34,.5,.16));
       color=mix(color,vec3(tone)*vec3(1.004,1.,.988),.62*road)*(1.+batch*road);
-      relief=granules*2.1+chips*.8;
+      // A film of binder between exposed aggregate. The speckles fade
+      // with the filtered detail so the distance stays steady in motion.
+      float exposed=smoothstep(.37,.60,paint.g+mottling+batch*.6);
+      float pits=smoothstep(.06,.19,-chips-granules*.55);
+      color+=road*((chips*.12+granules*.24)*exposed-.052*pits);
+      relief=granules*2.1+chips*.8-pits*.14;
       if(stone>.004){
         vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
         float clay=smoothstep(.148,.185,paint.r-paint.b);
@@ -192,10 +139,11 @@ const SUMMER=`
         // The Līgo track is painted redder than any other gravel.
         float track=smoothstep(.167,.202,paint.r-paint.g);
         dust=mix(dust,gravel*vec3(1.22,1.44,1.64),.25);
-        if(track>.004){
-          ${gravelColour(W)}
-          dust=mix(dust,clay,track);
-        }
+        ${gravelColour(W)}
+        // On local roads the packed wheel paths are paler and smoother.
+        float scatter=.26+.55*(1.-smoothstep(.69,.85,paint.r+grain+patina*.5));
+        dust=mix(dust,stone1,scatter*shown);
+        dust=mix(dust,clay,track);
         color=mix(color,dust,sand);
       }
     }
@@ -226,7 +174,11 @@ const SUMMER=`
       float height=dot(sward,vec3(.3,.6,.1))-1.;
       vec3 meadow=lawnColour(world,aerial)+.30*(paint-vec3(.62,.72,.36));
       meadow*=mix(vec3(1.),sward,.9);
-      meadow+=grain*.10;
+      // Warm, dry tips catch the light between dark clumps and short turf.
+      float straw=smoothstep(.16,.54,height+tufts.g*.44+ragged-.23);
+      meadow*=.94+tufts.r*.12+ragged*.14;
+      meadow=mix(meadow,vec3(.62,.56,.31),straw*.31);
+      meadow+=grain*.14;
       // Earth shows between the tufts first: where it is worn thin, seen from
       // the air, and along hard edges, so the lawn ends in tufts, not in a blur.
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
@@ -339,7 +291,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'uniform sampler2D clumps;':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
@@ -366,7 +318,10 @@ function surfaceShader(shader){
     float cover=terrain.a;
     reflectedLight.indirectDiffuse*=mix(vec3(.21,.24,.31),vec3(1.),cover);
     reflectedLight.directDiffuse*=mix(.72,1.,cover);
-    ${winter?'':`
+    ${winter?`
+    float frost=pow(1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),3.);
+    reflectedLight.indirectDiffuse+=cover*frost*(pressed*.11+wet*.24)*vec3(.66,.80,1.)*nightState[0].w;
+    `:`
     float angle=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);
     float sheen=angle*angle*angle;
     reflectedLight.indirectDiffuse*=1.+sheen*road*vec3(.14,.20,.27);
@@ -555,7 +510,7 @@ export function surface(X,Z,high,stamp){
    }
  }
  paintWear(c,wear,path,stroke,true,high);
- const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
+ const asphalt=r=>winter?(r.dirt?'#d3d4d3':'#c6cdd4'):r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
    r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
  const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};
  // The owner's paving meets the asphalt without a kerb, so it covers the edges drawn above.
@@ -564,21 +519,12 @@ export function surface(X,Z,high,stamp){
    c.fillStyle=winter?'#c9ced3':'#898782';c.fill('evenodd');
  }};
  let rounded=false;
- for(const [n,r] of roads.entries()){
+ for(const r of roads){
    // Over the footpaths, under the roads.
    if(!rounded&&r.w>=2){pave(paved);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
-   const real=r.real||r.w;
-   if(winter&&real>=3.4){
-     // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.
-     if(r.whole){if(roads[n+1]?.whole===r.whole)continue;path(r.whole)}
-     const lane=real>=5?real/4:0;
-     if(lane){stroke('#8f969dcc',2*lane+1.95);stroke('#c3c9ceff',2*lane+1.05);stroke('#8f969dcc',2*lane-1.05);stroke('#cfd4d8',Math.max(.5,2*lane-1.95))}
-     else{stroke('#8f969dcc',2.0);stroke('#cfd4d8',1.1)}
-     continue;
-   }
  }
  if(!rounded)pave(paved);
  paintWear(c,wear,path,stroke,false,high);
