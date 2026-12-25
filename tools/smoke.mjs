@@ -556,7 +556,7 @@ function test(){
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
      press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Radaru skrējiens')).click();
      check(['5 taisnēs, 4 pēc līkumiem','×1,25','−5 punkti'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the radars');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/3')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===3&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the radars are off');
    }
    finish('PASSED');
