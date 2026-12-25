@@ -1,7 +1,7 @@
 // Behind the end of the haze everything has the colour of the haze. A house or a tower still stands out
 // a little against the sky, the taller the farther away. Signs, lamps and front gardens do not.
 import {Box3,Sphere,Vector3} from 'three';
-// These set `visible` anew in every frame, so it is enough to clear it afterwards. Metres of distance for each metre of height.
+// Metres of distance for each metre of height.
 const SOURCES={landmarks:10,shops:10,flats:10,buildings:10,props:0,verges:0,schoolyard:0};
 export const reachOf=(end,height,slope)=>end+12+height*slope;
 export function hazeEnd(scene){
@@ -14,7 +14,15 @@ export function hazeEnd(scene){
    if(!g.boundingSphere)g.computeBoundingSphere();whole.union(ball.copy(g.boundingSphere).applyMatrix4(m.matrixWorld));
    if(slope){if(!g.boundingBox)g.computeBoundingBox();height=Math.max(height,box.copy(g.boundingBox).applyMatrix4(m.matrixWorld).getSize(size).y)}
   });
-  if(!whole.isEmpty())list.push({o,x:whole.center.x,z:whole.center.z,near:whole.radius+reachOf(0,height,slope)});
+  if(!whole.isEmpty())list.push({o,x:whole.center.x,z:whole.center.z,near:whole.radius+reachOf(0,height,slope),mine:false});
  }
- return (x,z)=>{const end=scene.fog.far;for(let i=0;i<list.length;i++){const {o,x:a,z:b,near}=list[i];if(o.visible&&Math.hypot(a-x,b-z)>end+near)o.visible=false}};
+ // Most modules set `visible` anew in every frame, some never do: what was hidden here is shown again here.
+ return (x,z)=>{
+  const end=scene.fog.far;
+  for(let i=0;i<list.length;i++){
+   const k=list[i],{o}=k;
+   if(Math.hypot(k.x-x,k.z-z)>end+k.near){if(o.visible){o.visible=false;k.mine=true}}
+   else if(k.mine){k.mine=false;o.visible=true}
+  }
+ };
 }

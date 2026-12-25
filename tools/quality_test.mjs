@@ -126,7 +126,10 @@ test('behind the haze low things go first and houses the later the taller they a
  const scene=new T.Scene();scene.fog=new T.Fog(0,40,235);
  const put=(source,x,height)=>{const m=new T.Mesh(new T.BoxGeometry(4,height,4));m.position.x=x;m.userData.source='src/'+source+'.js';scene.add(m);return m};
  const near=put('props',200,3),sign=put('props',270,3),house=put('shops',270,8),far=put('shops',400,8),tower=put('landmarks',400,30),other=put('light',900,3);
- hazeEnd(scene)(0,0);assert.deepEqual([near,sign,house,far,tower,other].map(m=>m.visible),[true,false,true,false,true,true])});
+ const thin=hazeEnd(scene);thin(0,0);assert.deepEqual([near,sign,house,far,tower,other].map(m=>m.visible),[true,false,true,false,true,true]);
+ // Back again: nothing stays away, but what its own module has hidden is left alone.
+ near.visible=false;thin(250,0);assert.deepEqual([near,sign,house,far].map(m=>m.visible),[false,true,true,true]);
+ thin(-900,0);thin(250,0);assert.deepEqual([near,sign,house,far,tower].map(m=>m.visible),[false,true,true,true,true])});
 test('instances know where they are, so another map can leave them out',()=>{
  const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),3);
  for(const [i,x] of [0,10,20].entries())mesh.setMatrixAt(i,new T.Matrix4().makeScale(2,2,2).setPosition(x,0,5));
