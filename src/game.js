@@ -51,6 +51,7 @@ import {tourMode} from './tour-mode.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {leaderPanel} from './leaders.js';
+import {watchPlayers} from './live.js';
 import {setHour,sky} from './night.js';
 import {life} from './life.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
@@ -1039,6 +1040,7 @@ async function run(){
    }
  }
  if(nameless)askName(opening);else opening();
+ watchPlayers(n=>{for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}});
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;
