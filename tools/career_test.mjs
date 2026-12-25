@@ -114,6 +114,21 @@ test('A save from before keeps every boss, car, part and euro',()=>{
   assert.deepEqual(c.cars,cars);assert.deepEqual(carsIn(saved),cars);assert.ok(c.state.money===777&&c.car('bmw').turbo&&c.car('bmw').ecu===9);
   assert.equal(c.car('golf').ecu,beaten===4?15:4);c.store();assert.deepEqual(career({saved:text}).cars,cars,'only moved once');assert.deepEqual(carsIn(text),cars);
  }
+ { // Six garages: each keeps its car, and the car keeps everything about itself.
+  let text=null;const c=career({saved:'{"version":3,"owned":["bmw","golf","bora"],"cars":{"golf":{"krasa":"laims","turbo":true,"fuel":12}}}',save:t=>text=t});
+  assert.deepEqual(c.state.boxes,Array(6).fill(null));assert.equal(c.house('t5'),0,'the first free one');
+  assert.ok(c.park('golf',3,true)&&!c.park('bora',3)&&!c.park('cls500',1)&&!c.park('bora',6));
+  assert.ok(c.park('golf',5)&&c.state.boxes[3]===null,'one car, one garage');assert.equal(c.house('golf',0),5,'it goes back to its own');
+  const again=career({saved:text});assert.deepEqual(again.state.boxes,c.state.boxes);
+  assert.ok(again.car('golf').turbo&&again.car('golf').krasa==='laims'&&again.car('golf').fuel===12);
+  for(const kind of ['bmw','bora'])assert.ok(c.house(kind)>0);
+  // All six taken: the car takes over the garage that is being emptied.
+  const full=career({saved:JSON.stringify({version:3,owned:collection,boxes:['bmw','golf','bora','e91','s4','tt'].map(kind=>({kind}))})});
+  assert.equal(full.house('t5'),-1);assert.equal(full.house('t5',2),2);assert.equal(full.boxOf('bora'),-1);
+  for(const boxes of [5,'x',{},[5,{kind:'nav'},{kind:'cls500'},{kind:'t5'},{kind:'t5'}]]){
+   const s=career({saved:JSON.stringify({version:3,boxes})}).state.boxes;assert.ok(s.length===6&&s.filter(Boolean).length===(boxes.length===5?1:0));
+  }
+ }
  for(const bad of [null,'','x','[]'])assert.deepEqual(carsIn(bad),['t5']);assert.deepEqual(carsIn('{"beaten":-1}'),['t5','bora']);
  for(const bad of [5,'bmw',[1,null,'nav'],{}])assert.deepEqual(carsIn(JSON.stringify({version:3,owned:bad})),['t5']);
 });

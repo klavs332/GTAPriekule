@@ -159,7 +159,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
  const quality=pictureQuality(lowest,known,rate),effects=effectSwitch();
  post.enable(effects(quality.value));
- const cockpit=()=>mode===1;
+ // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
+ let room=0;const stand=new T.Vector3(),aim=new T.Vector3(),middle=new T.Vector3();
+ const cockpit=()=>mode===1&&!services.boxes.filming;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
  let fixed=null;
@@ -312,7 +314,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    aim.set(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    const view=services.boxes.view(car);
+    room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
+    if(view)stand.copy(view.from);
+    if(room>0){
+      const k=room*room*(3-2*room);
+      camera.position.lerp(stand,k);aim.lerp(view?view.to:middle.set(x,y+.8,z),k);camera.fov+=((camera.aspect<1?68:47)-camera.fov)*k;
+    }
+    camera.lookAt(aim);
   }
   if(!reducedMotion&&!inspecting)camera.fov+=envelope.fov;
   if(task.mood){

@@ -47,7 +47,7 @@ const bundle=await build({
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
-    export {shops as services,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
+    export {seat} from './garages.js';export {shops as services,row,inRow,atRow,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
     export {inside} from './town.js';
     export {workshops} from './workshops.js';
     export {move} from './dynamics.js';
@@ -69,7 +69,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
@@ -1866,7 +1866,7 @@ test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>
   }
 });
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
-  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava']);
+  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava','garazas']);
   for(const [i,s] of services.entries()){
     assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
     assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
@@ -1885,7 +1885,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
       for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
     }
     for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
-    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id.startsWith('p')&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
+    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id==='garazas'||s.id.startsWith('p')&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
   }
   const drive=town.roads.find(r=>r.i===-1).p;
@@ -1914,6 +1914,27 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
   yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
+});
+test('The six garages let every car in and stop one that is taken',()=>{
+  const s=services.find(s=>s.id==='garazas');
+  assert.ok(gates.length===row.count&&gates.every(g=>g.open));
+  for(let i=0;i<row.count;i++)for(const {id} of garage){
+    const u=row.middle(i),fits=(v,dir)=>!carBlocked(...spot(s,u,v),dir,id);
+    for(const nose of [true,false]){
+      const dir=s.dir+(nose?0:Math.PI),end=seat(id,nose);
+      for(let v=-6;v<=end;v+=.25)assert.ok(fits(v,dir),id+' garage '+(i+1)+' at '+v);
+      const g=gates[i];g.open=false;assert.ok(fits(end,dir)&&!fits(row.door,dir),id+' behind a shut door');g.open=true;
+    }
+    assert.deepEqual([atRow(...spot(s,u,8)).i,inRow(...spot(s,u,8)),inRow(...spot(s,u,2))],[i,true,false]);
+  }
+  const {boxes}=yard,look=i=>boxes.cars[i]?.group,run=(n,v)=>{for(let k=0;k<n;k++)yard.update(.1,...spot(s,row.middle(2),v),0,'')};
+  boxes.set([{kind:'golf',color:'#6da31c',rust:0},{kind:'t5',away:true},null,null,null,{kind:'bora',nose:true,rust:0}]);
+  run(20,-14);assert.ok(look(0)&&look(5)&&![1,2,3,4].some(look)&&boxes.amount.every(a=>a===0));
+  for(const [i,kind,nose] of [[0,'golf',false],[5,'bora',true]])assert.ok(Math.abs(-look(i).position.z-seat(kind,nose))<1e-6&&Math.abs(look(i).position.x-row.middle(i))<1e-6);
+  run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0,0,0],'the door ahead opens');
+  boxes.hold=[1,0,0,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0,0,0]);boxes.hold=null;
+  const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null,null,null]);assert.ok(!look(0)&&!look(5));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
+  run(1,400);assert.ok(!look(0),'nothing is kept far away');
 });
 for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.525],2.76],
