@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.86',date:'25.12.2026.',title:'Priekšpiedziņas rokasbremze: īss rāviens ir slīde, nevis apmešanās otrādi',changes:[
+  ['Rokasbremze priekšpiedziņas auto',
+   'Pieskaroties rokasbremzei, auto vairs uzreiz neapmetas otrādi',
+   'Īss rāviens ir neliela slīde, garāks lielāka, un tikai ilgi turēta rokasbremze apgriež auto',
+   'Pēc atlaišanas auto vieglāk noķert un izlīdzināt',
+   'Raujot taisni, bez stūres, auto paliek taisni']
+ ],numbers:[['Golf, 60 km/h, 0,5 s rāviens','50°','31°'],['Golf, 60 km/h, 0,8 s rāviens','101°','49°'],['Golf, 60 km/h, 1,2 s rāviens','179°','70°'],['Golf, 80 km/h, taisni 2 s','127°','16°']],
+ tip:'ieej līkumā ar Golfu, īsi parauj rokasbremzi un dod gāzi.'},
  {version:'1.85',date:'25.12.2026.',title:'Pieci drifta eventi ar svešiniekiem un trīs jaunas trases',changes:[
   ['Pieci jauni drifti karjerā',
    'Pie parastajām sacīkstēm lidlaukā gaida drifteri no Grobiņas, Aizputes, Nīcas, Saldus, Ventspils, Talsiem un Kuldīgas',
