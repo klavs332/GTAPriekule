@@ -12,6 +12,7 @@ import {loadingYard} from './baznicas.js';
 import {woodenBay} from './fence-parts.js';
 import {hedges,HORNBEAM,SPRUCE,LILAC} from './hedge.js';
 import {soilAt} from './soil.js';
+import {turningYard} from './forecourts.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -493,7 +494,7 @@ function shoulders(scene,town,material){
       for(let d=2;d<len-2;d+=.64+rand()*1.7){
         const side=rand()<.5?-1:1,edge=r.w/2;
         const X=x+d*dx+side*dz*edge,Z=z+d*dz-side*dx*edge;
-        if(baznicas&&inside(X,Z,loadingYard))continue;
+        if(baznicas&&(inside(X,Z,loadingYard)||inside(X,Z,turningYard)))continue;
         if(!baznicas&&Z<255||closest(X,Z).s?.r!==r||cornerAt(X,Z,.6))continue;
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
         if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
