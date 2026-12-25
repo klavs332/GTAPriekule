@@ -1,7 +1,11 @@
 # Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
+# Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
 name: Testi
 on:
   push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,3 +44,23 @@ jobs:
           CHROME: /usr/bin/google-chrome
           SMOKE_FAST: 1
           SMOKE_LIMIT: 900
+  savieno:
+    name: savieno ar main
+    needs: [node, parluks]
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # Tikai tieši to komitu, kas pārbaudīts.
+      - run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
+      # Šāda savienošana pati testus nepalaiž, tāpēc kopīgo main pārbauda atsevišķi.
+      - run: gh workflow run testi.yml --ref main

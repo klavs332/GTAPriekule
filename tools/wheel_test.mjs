@@ -191,11 +191,11 @@ test('Without a known direction, a wheel or a suitable device there is no force'
  assert.deepEqual(await run({signed:false}),['unsupported',false]);
  const f=ffb({hid:undefined});assert.equal(f.state,'none');await f.connect();f.push(1,1);f.rest();
 });
-test('A wheel let go comes to rest in every car at every speed',()=>{
- for(const kind in specs)for(const kmh of [30,60,100,150,200])for(const hands of [0,.06]){
+test('A wheel let go comes to rest in every car at every speed, also when its push is 60 ms late',()=>{
+ for(const kind in specs)for(const kmh of [30,60,100,150,200])for(const hands of [0,.06])for(const lag of [4,6]){
   const c=fresh(),hand=feel(),late=[];let at=.12*Math.min(1,(70/kmh)**2),om=0,most=0;
   for(let t=0;t<8;t+=.01){
-   c.speed=kmh/3.6;move(c,.01,{wheel:at,forward:.3,gear:kmh>90?5:kmh>50?3:2},0,0,specs[kind]);late.push(hand.step(.01,c,at)*MOST);const f=late.length>4?late.shift():0;
+   c.speed=kmh/3.6;move(c,.01,{wheel:at,forward:.3,gear:kmh>90?5:kmh>50?3:2},0,0,specs[kind]);late.push(hand.step(.01,c,at)*MOST);const f=late.length>lag?late.shift():0;
    // A 3.9 Nm base with 450 degrees to each side.
    for(let k=0;k<10;k++){om+=(f*3.9-om*(.02+hands))/.013*.001;const rub=.006;om=Math.abs(om)<rub?0:om-Math.sign(om)*rub;at=Math.max(-1,Math.min(1,at+om*.001/7.85))}
    if(t>6)most=Math.max(most,Math.abs(at));
@@ -209,4 +209,10 @@ test('The wheel pulls straight in a bend, goes light past the grip and shakes on
  const shake=type=>{const h=feel(),c={speed:20,turn:0,engine:{},phys:{peak:.12,af:0}};let m=0;for(let i=0;i<300;i++){const f=h.step(.01,c,0,type);if(i>100)m=Math.max(m,Math.abs(f))}return m};
  assert.ok(shake(1)>4*shake(0)&&shake(0)<.02);
  const h=feel(),c={speed:0,turn:0};for(let i=0;i<100;i++)h.step(.01,c,0);assert.ok(Math.abs(h.step(.01,c,0,0,9))>.4,'a knock');
+});
+test('In a long drift, caught from side to side, the force does not fade away',()=>{
+ // Hands turn the wheel over twice a second (there and back), for twenty seconds. The push of the tyres stays the same.
+ const h=feel(),c={speed:18,slip:.4,turn:0,engine:{},phys:{peak:.12,af:0}},most=[];
+ for(let t=0;t<20;t+=.01){const at=.6*Math.sin(t*2*Math.PI);c.slip=.4*Math.sin(t*2*Math.PI);c.phys.af=.2*Math.sin(t*2*Math.PI);const n=Math.floor(t/2);most[n]=Math.max(most[n]||0,Math.abs(h.step(.01,c,at)))}
+ assert.ok(Math.min(...most.slice(1))>.8,most.map(v=>v.toFixed(2)).join(' '));
 });

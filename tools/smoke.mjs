@@ -208,6 +208,7 @@ function test(){
       press('Escape');if(!el('overlay').hidden)press('Escape');check(el('overlay').hidden,'drives');
       const roll=async n=>{for(let i=0;i<n;i++){run(1);await 0;await 0;await 0;await 0;await 0;await 0}};
       base.axes[2]=1;await roll(60);base.axes[0]=.2;await roll(8);check(Number(text('speed'))>10&&w.running&&w.level>.02,'pulls back in a right bend, way -1: '+[text('speed'),w.level,w.running]);
+      key('Space');let held=true,pull=0;for(let i=0;i<12;i++){await roll(1);held&&=w.running;pull=Math.max(pull,Math.abs(w.level))}check(held&&pull>.02,'the space bar is a handbrake, the force stays: '+[pull,held]);release('Space');await roll(2);
       press('Escape');run(1);await later(20);check(w.level===0&&!w.running,'no force in the pause');
       const n=w.sent;run(20);await later(20);check(w.sent===n,'silent in the pause');
       finish('PASSED');

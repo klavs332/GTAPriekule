@@ -1,19 +1,20 @@
 // What the steering wheel does in the hands: the torque of the front tyres, the road and knocks.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function feel(){
- let was=null,rate=0,knock=0,side=1,gone=0,pulse=0,ease=0,swing=0,way=0;
+ let was=null,rate=0,knock=0,side=1,gone=0,pulse=0,ease=0,swing=0,way=0,since=9;
  return {
   /** After a pause the force comes back slowly. */
-  rest(){was=null;rate=knock=ease=swing=way=0},
+  rest(){was=null;rate=knock=ease=swing=way=0;since=9},
   /** Force -1 to 1, positive to the right. `wheel` is where the wheel is, `hit` a bump of this frame, `type` the ground. */
   step(dt,car,wheel,type=0,hit=0){
    if(!(dt>0))dt=1/60;
    if(was===null)was=wheel;
    rate+=((wheel-was)/dt-rate)*(1-Math.exp(-dt/.02));was=wheel;
    ease=Math.min(1,ease+dt/.8);
-   // Should the wheel ever start to swing by itself, the force gives way until it is quiet.
-   swing=Math.max(0,swing-dt*.6);
-   if(Math.abs(rate)>.9&&Math.sign(rate)!==way){if(way)swing=Math.min(4,swing+1);way=Math.sign(rate)}
+   // Should the wheel ever start to swing by itself, the force gives way until it is quiet. By itself it turns
+   // round every quarter of a second. Hands catching a drift are slower and must keep their force.
+   swing=Math.max(0,swing-dt);since+=dt;
+   if(Math.abs(rate)>.9&&Math.sign(rate)!==way){if(way&&since<.36&&Math.abs(car.slip||0)<.17)swing=Math.min(3,swing+1);way=Math.sign(rate);since=0}
    const v=Math.abs(car.speed),p=car.phys;let f;
    if(p?.peak&&car.speed>.5&&car.engine){
     // Tyres turn the wheel to where the car goes. Past their grip the wheel goes light, which is the warning.
@@ -33,7 +34,7 @@ export function feel(){
    if(hit>1.4){side=-side;knock=clamp(hit/14,.12,.55)*side}
    f+=knock;knock*=Math.exp(-dt/.07);
    // Few frames a second make the push late as well.
-   return clamp(f,-1,1)*ease*clamp(2-dt/.025,.3,1)/(1+Math.max(0,swing-1.4)*4);
+   return clamp(f,-1,1)*ease*clamp(2-dt/.025,.3,1)*(1-.5*clamp(swing-1.2,0,1));
   }
  };
 }

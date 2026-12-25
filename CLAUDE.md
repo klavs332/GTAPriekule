@@ -8,39 +8,45 @@ Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris
 - Dzīvā spēle ir `/opt/priekule` (systemd `priekule`, ports 3090 aiz nginx). Ar roku to nemaina.
 
 ## Darba gaita
-1. Jauns zars no `main`, viena lieta vienā zarā. `main` ir tas, ko redz spēlētāji.
+Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
+
+1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR.
 2. Labojums, tad pārbaudes pēc lieluma:
-   - teksts, skaitlis, skaļums: `npm test`
+   - vienmēr: `npm test`
    - fizika, vadība: arī `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`
    - skaņa: arī `node tools/sound_check.mjs`
    - ātrdarbība: `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju (ap 56 FPS testā ir pilns ātrums)
-   - grafika, izvēlnes, liela versija: arī pārlūka tests (`tools/smoke.mjs`, `tools/smoke_run.mjs`). Serverī nav video kartes, tas ir lēns.
-3. Ja izmaiņu jūt spēlētāji, ieraksts `src/updates.js` augšā ar jaunu versijas numuru. Raksti, ko spēlētājs redz, dzird vai jūt, ar izmērītiem skaitļiem "bija, ir", un tikai to, kas šajā versijā tiešām ir.
-4. Komits ar repozitorija esošo autoru.
-5. Izlaišana: `node tools/izlaist.mjs`. Atgriešana: `node tools/izlaist.mjs atpakal`.
+   - grafika, izvēlnes: apskati attēlu savā datorā
+3. Komits, `git push -u <GitHub remote> <zars>` un PR uz `main` (ar GitHub rīku, `gh pr create` vai saiti, ko parāda `git push`). PR aprakstā raksti, ko spēlētājs redzēs, dzirdēs vai jutīs, ar izmērītiem skaitļiem "bija, ir". No tā izlaižot top "Kas jauns".
+4. Mākonis palaiž visus testus, ap pusotru minūti. Ja tie ir zaļi, PR pats savienojas ar `main`. Ja sarkani, labo tajā pašā zarā un sūti vēlreiz.
+5. Ja PR ir konflikts, testi nesākas. Tad savā zarā ievieno jaunāko GitHub `main`, atrisini un sūti vēlreiz. To dara tā pati sesija, kas taisīja PR.
+6. Ja vēl nevajag savienot (nepabeigts vai lietotājs grib pats apskatīt), taisi melnrakstu (draft). To testē, bet nesavieno, kamēr neatzīmē "Ready for review".
 
-## Divi rīki paralēli (Klava dators)
-Claude Code un Codex strādā reizē, serveris tikai izlaiž. Šī pati kārtība ir AGENTS.md; ja maini vienu, maini abus.
+- Savā zarā neaiztiec versijas numuru, `src/updates.js` un `Priekule.html` (`git restore Priekule.html`). Tos maina tikai izlaižot, citādi visi PR konfliktētu.
+- PR, kas maina `.github/workflows`, pats nesavienojas. To savieno Klavs ar roku.
+- Pirms darba paskaties atvērtos PR. Ja cits jau maina to pašu failu, pasaki lietotājam.
+- Tieši uz `main` sūta tikai izlaišanas komitu. Ja `main` testi ir sarkani, vispirms salabo to.
+- Pārlūka testus datorā nelaiž: tie visām sesijām iet pa vienam rindā. Izņēmums ir kritiena meklēšana, kam vajag videokarti, un tad tikai vienu testu (`node tools/build.mjs`, `node tools/smoke.mjs`, `node tools/smoke_run.mjs "#karjera"`).
 
-| Mape | Zars | Kas tur strādā |
-|---|---|---|
-| `priekule` | `main` | neviens, tikai savienošana un izlaišana |
-| `priekule-claude` | `claude` | Claude Code |
-| `priekule-codex` | `codex` | Codex |
+## Klava dators
+GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) neviens nestrādā, tā ir tikai izlaišanai.
+- Jauns darbs, mapē `priekule`: `git fetch github`, tad `git worktree add --no-track -b <zars> ../priekule-<zars> github/main` un tur `npm ci`. Kad PR savienots, mapi noņem ar `git worktree remove`.
+- `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Cita rīka vai sesijas mapi nemaini.
 
-- Strādā tikai savā mapē un zarā. Otra rīka mapi un zaru nemaini. Šajā datorā jaunu zaru katrai lietai netaisa.
-- Mazi gabali: viena lieta, pārbaudes, komits. Pirms katra jauna gabala un pirms savienošanas savā mapē `git merge main`.
-- Vienu failu abi reizē nemaina. Pirms darba paskaties, ko otrs jau mainījis: `git diff --name-only main...codex` vai `main...claude`, un neiekomitēto ar `git -C ../priekule-codex status --short` vai `../priekule-claude`. Ja fails sakrīt, pajautā lietotājam.
-- Vairākas sesijas reizē: katra palaiž `npm test` un tikai tos pārlūka testus, uz kuriem attiecas labojums (`node tools/smoke_run.mjs "#karjera"`), un iekomitē. Pilno pārbaudi un izlaišanu vienreiz visiem kopā dara viena sesija. Pārlūka testi paši gaida rindā (`tools/rinda.mjs`).
-- Versijas numuru un ierakstu `src/updates.js` pievieno tikai pie savienošanas ar `main`. Līdz tam jaunumus apraksti komita ziņā.
-- `Priekule.html` ir būves rezultāts. Savā zarā to nekomitē (`git restore Priekule.html`), to uzbūvē un iekomitē tikai pie savienošanas ar `main`.
-- Ar `main` savieno tikai tad, kad lietotājs piekrīt: mapē `priekule` `git merge claude` vai `git merge codex`, tad versija, `node tools/build.mjs`, pārbaudes un komits.
-- Izlaišana no šī datora, mapē `priekule`: `node tools/uz_serveri.mjs`. Testi te un būve serverī iet reizē, un komitu, kuram testi jau izgājuši, otrreiz netestē. Ar `--sagatavo` viss tiek sagatavots un pamatīgi saspiests, bet nav izlaists; palaid to uzreiz pēc versijas komita, tad pati izlaišana aizņem dažas sekundes. Tikmēr nelaid pārlūka testus, tie viens otru bremzē. Uz to attiecas tie paši izlaišanas noteikumi, kas zemāk.
+## Cits dators (Gatis)
+`git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks. Izlaist no turienes nevar, to dara Klavs.
+
+## Izlaišana (tikai Klava dators, mape `priekule`)
+1. `git pull --no-rebase github main`. Ja kaut kas izlaists no Draudzības lapas, arī `git pull --no-rebase origin main`.
+2. Jauns ieraksts `src/updates.js` augšā no savienoto PR aprakstiem, tikai tas, kas šajā versijā tiešām ir. Tad `node tools/build.mjs`, komits un `git push github main`.
+3. `node tools/uz_serveri.mjs --sagatavo` uzreiz pēc versijas komita, tad `node tools/uz_serveri.mjs` izlaiž dažās sekundēs. Testi te un būve serverī iet reizē, un komitu, kuram testi jau izgājuši, otrreiz netestē.
+4. Pašā serverī: `node tools/izlaist.mjs`. Atgriešana: `node tools/izlaist.mjs atpakal`.
 
 ## Noteikumi
 - Izlaid tikai tad, ja lietotājs par šo izmaiņu ir teicis "izlaid". Citādi `node tools/izlaist.mjs --sagatavo` un pajautā.
-- Testi mākonī: `git push github <zars>` palaiž `npm test` un visus pārlūka testus reizē (`.github/workflows/testi.yml`), rezultāts ir github.com/klavs332/GTAPriekule/actions. Darba zarus tam sūtīt drīkst, bet repozitorijs ir publisks. FPS mēra tikai šajā datorā.
-- `main` uz GitHub sūti tikai tad, ja lietotājs to prasa.
+- Testi mākonī ir `.github/workflows/testi.yml`, rezultāts ir pie PR vai github.com/klavs332/GTAPriekule/actions. Bez `gh` to lasa no `https://api.github.com/repos/klavs332/GTAPriekule/actions/runs?branch=<zars>`. Mākonī nav videokartes, tāpēc izskatu un FPS tur nepārbauda.
+- Repozitorijs ir publisks: nekādu paroļu, atslēgu, privātu adrešu un īpašnieku auto bilžu.
+- PR drīkst taisīt pats, bez jautāšanas. Izlaišanu PR nedod.
 - Izlaišana restartē serveri, un spēlētājiem uz brīdi pārtrūkst savienojums.
 - Ātrumus un laikus nekad neieraksta tieši. Tie izriet no griezes momenta, pārnesumiem, pretestības un saķeres.
 - Atskaitē raksti izmērītos skaitļus un to, ko nevarēji pārbaudīt.

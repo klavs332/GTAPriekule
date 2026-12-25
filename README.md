@@ -6,6 +6,7 @@ Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Vi
 
 - **Spēlēt no GitHub:** spied **Code → Download ZIP**, izpako un atver `Priekule.html`. Instalēt neko nevajag.
 - **Pārbūvēt un pārbaudīt:** vajag Node.js 22. Projekta mapē palaid `npm ci`, `npm run build` un `npm test`. PowerShell vidē raksti `npm.cmd`.
+- **Piedalīties:** taisi savu zaru un PR uz `main`. Kad testi ir zaļi, uzaicināto līdzstrādnieku PR savienojas pats. Kārtība ir [CLAUDE.md](CLAUDE.md).
 - **Spēlēt kopā:** `npm start` palaiž serveri adresē `http://localhost:8080`. Uzstādīšana uz Linux servera ir aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md).
 
 ## Brauciens
