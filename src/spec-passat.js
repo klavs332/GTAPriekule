@@ -1,4 +1,5 @@
 import {bmw} from './spec-bmw.js';
+import {golf} from './spec-golf.js';
 
 // VW Passat B5.5 saloon, 1.8 T 20V (AWT): 150 PS, five-speed manual, front-wheel drive, as it left
 // the factory. Read by src/dynamics.js and src/engine-sound.js like the other specs, SI units.
@@ -24,7 +25,7 @@ export const passat={
  tyre:{grip:1.02,balance:[.97,1.0],front:.150,rear:.130,along:.055,slide:.83,loss:.125,relax:.35},
  // Four links on each front wheel: the engine hardly tugs at the steering.
  steering:{quick:8.8,past:1.3,castor:.68,castorHeld:.38,torqueSteer:.008,steady:.32},
- driver:{ease:.8,spin:.2,slide:1.8,fling:9},
+ driver:{ease:.8,spin:.2,slide:1.8,fling:9,swing:golf.driver.swing},
  brakes:{force:17400,front:.69,hand:5600},
  // Comfortable springs: it leans and dives more than the lowered Bora.
  suspension:{roll:.0094,pitch:.0054,hz:1.5,damp:.36,delay:.09,frontRoll:.53},
