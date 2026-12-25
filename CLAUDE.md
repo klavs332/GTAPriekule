@@ -1,4 +1,4 @@
-# Priekule pie stūres
+# NFS Priekule
 
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
