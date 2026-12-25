@@ -49,7 +49,7 @@ export function tintAir(haze){
  const at=c=>mix(air[8+c],air[12+c],.38);
  return haze.setRGB(at(0),at(1),at(2));
 }
-/** Moves the clouds and their shadows. Seconds. */
+/** Moves the clouds in the sky. Seconds. */
 export const drift=calm?()=>{}:now=>{air[3]=now};
 
 // --- the air ----------------------------------------------------------------
@@ -89,13 +89,6 @@ vec3 throughAir(vec3 colour,vec3 p,float shut){
  // Far trees end up between the blue and the clouds behind them, or they would stand there as blue shapes.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
-}
-/** Shadows of the clouds, wide and soft: 1 in the sun. */
-float cloudShadow(vec2 p){
- p=p*.0052+vec2(.026,.011)*skyAir[0].w;
- vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
- vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*4375.85);
- return 1.-smoothstep(.52,.86,mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y));
 }
 #endif
 `;
