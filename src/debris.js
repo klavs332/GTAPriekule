@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {H} from './height.js';
+import {flecks} from './flecks.js';
 
 const paints=[0xb4b9bd,0x8e2a24,0x2f4a6b,0xe4e3dc,0x3c4a40];
 // One reusable draw call for short-lived splinters, leaves and hot flecks.
 export function fragments(scene){
- const limit=160,live=[],matrix=new T.Object3D(),colour=new T.Color();
+ const hot=flecks(scene),limit=160,live=[],matrix=new T.Object3D(),colour=new T.Color();
  const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),limit);
  batch.frustumCulled=false;batch.visible=false;batch.count=0;
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -30,9 +31,11 @@ export function fragments(scene){
  }
  function emit(hit){
    const {kind,x,z,dx,dz,speed}=hit;
+   if(kind==='car')hot.sparks(Math.min(30,Math.round(speed*1.1)),x,H(x,z)+.5,z,dx*speed*.5,dz*speed*.5);
    if(kind==='car'||kind==='wall')return crash(hit);
    const metal=['sign','lamp','rail'].includes(kind),grass=kind==='hedge'||kind==='tree';
    const n=Math.min(32,Math.round(9+speed*1.1)),floor=H(x,z);
+   if(metal)hot.sparks(Math.min(46,Math.round(speed*2.6)),x,floor+.5,z,dx*speed*.5,dz*speed*.5);
    for(let i=0;i<n;i++){
      if(live.length>=limit)live.shift();
      const side=(Math.random()-.5)*(metal?12:8),forward=(Math.random()-.13)*Math.min(10,speed*.7);

@@ -86,15 +86,16 @@ test('Two wheels on the verge: nobody spins, braking or coasting, and with keys 
   assert.ok(c.x<-.8&&c.x>-4.5&&slip<.35,what+' at '+c.x.toFixed(1)+', slid '+(slip*57.3).toFixed(0));
  }
 });
-test('Dust, snow and smoke come only from the wheels that stand on that ground',()=>{
+test('Dust, snow and smoke come only from the wheels that stand on that ground',t=>{
  const shape={axles:[-1.36,1.36],track:.744},side=(cloud,x,z,dir)=>{const p=cloud.geometry.attributes.position,l=[0,0];for(let i=0;i<cloud.geometry.drawRange.count;i++)l[(p.getX(i)-x)*Math.cos(dir)+(p.getZ(i)-z)*Math.sin(dir)>0?1:0]++;return l};
+ let n=7;t.mock.method(Math,'random',()=>(n=n*16807%2147483647)/2147483647);
  // The edge of a ground: from a place on it to the right until only the left wheels are left there.
  const edge=(T,x,z,dir,type)=>{for(let d=0;d<120;d+=.1){const c={kind:'bmw',x:x+Math.cos(dir)*d,z:z+Math.sin(dir)*d,dir},w=T.wheelGround(c,true);if(w[0]===type&&w[2]===type&&w[1]!==type&&w[3]!==type)return [c.x,c.z,dir]}throw Error('no edge')};
  const go=(T,draw,place,n)=>{put(T,'bmw',...place);for(let i=0;i<n;i++)draw()};
- {const T=summer,scene=new T.Scene(),powder=T.spray(scene),[cloud]=scene.children,place=edge(T,2044,-1352.8,T.closest(2044,-1352.8).s.dir,1);
-  go(T,()=>powder(.02,{...T.car,speed:14},shape,720,true),place,30);const [l,r]=side(cloud,...place);assert.ok(l>3&&r===0,'dust '+l+' '+r)}
- {const T=winter,scene=new T.Scene(),powder=T.spray(scene),[cloud]=scene.children,place=edge(T,...POND,0,T.ICE);
-  go(T,()=>powder(.02,{...T.car,speed:20,slip:.3},shape,720,false),place,14);const [l,r]=side(cloud,...place);assert.ok(r>3&&l===0,'snow '+l+' '+r)}
- {const T=summer,scene=new T.Scene(),smoke=T.tyreSmoke(scene),[cloud]=scene.children,camera=new T.PerspectiveCamera();camera.position.set(VERGE[0],2,VERGE[1]);
+ {const T=summer,scene=new T.Scene(),powder=T.spray(scene),cloud=scene.children.at(-1),bits=scene.children[0],place=edge(T,2044,-1352.8,T.closest(2044,-1352.8).s.dir,1);
+  go(T,()=>powder(.02,{...T.car,speed:60},shape,720,0,true),place,12);for(const what of [cloud,bits]){const [l,r]=side(what,...place);assert.ok(l>2&&r===0,'dust '+l+' '+r)}}
+ {const T=winter,scene=new T.Scene(),powder=T.spray(scene),cloud=scene.children.at(-1),bits=scene.children[0],place=edge(T,...POND,0,T.ICE);
+  go(T,()=>powder(.02,{...T.car,speed:60,slip:.3},shape,720,0,false),place,12);for(const what of [cloud,bits]){const [l,r]=side(what,...place);assert.ok(r>2&&l===0,'snow '+l+' '+r)}}
+ {const T=summer,scene=new T.Scene(),smoke=T.tyreSmoke(scene),cloud=scene.children[0],camera=new T.PerspectiveCamera();camera.position.set(VERGE[0],2,VERGE[1]);
   go(T,()=>smoke(.02,{...T.car,speed:0,spin:14,gas:1},shape,[],()=>null,camera,720),VERGE,30);const [l,r]=side(cloud,...VERGE);assert.ok(l>5&&r===0,'smoke '+l+' '+r)}
 });

@@ -3,7 +3,8 @@
 // for its room. The shapes are in street-models.js.
 import * as T from 'three';
 import {H} from './height.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
+import {cutWire,hangWire,wireList,wireMesh} from './wires.js';
 import {pick} from './device.js';
 import {free,freeLine,claim,dice} from './clear.js';
 import {near,foot} from './corners.js';
@@ -49,7 +50,9 @@ export function streetLife(scene,town){
   kiosk:kind('transformatoru būdas',{near:model.kiosk(),reach:220,shadow:shade}),
   flag:kind('karogi',{near:model.flag()}),
   shed:kind('pieturu nojumes',{near:model.shed(),reach:220,shadow:shade}),
-  paddock:kind('aploku žogi',{near:model.paddock(),reach:160})
+  paddock:kind('aploku žogi',{near:model.paddock(),reach:160}),
+  board:kind('stendi pie veikaliem',{near:model.sandwichBoard(),reach:80}),
+  tub:kind('puķu podi',{near:model.flowerTub(),reach:90})
  };
  const lamps=near(16),walls=near(32),tall=near(16),roads=near(32),homes=near(48);
  const stops=obstacles.filter(o=>o.stopCode);
@@ -107,12 +110,10 @@ export function streetLife(scene,town){
   }
   return true;
  }
- function hang(a,b,sag,ends){
+ function hang(a,b,sag,ends,look){
   const id=Math.floor((a[0]+b[0])/2/WIDE)*512+Math.floor((a[2]+b[2])/2/WIDE);
-  if(!wire.has(id))wire.set(id,{p:[],x:(Math.floor((a[0]+b[0])/2/WIDE)+.5)*WIDE,z:(Math.floor((a[2]+b[2])/2/WIDE)+.5)*WIDE});
-  const area=wire.get(id),start=area.p.length,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),a[2]+(b[2]-a[2])*t];
-  for(let k=0;k<8;k++)area.p.push(...at(k/8),...at((k+1)/8));
-  const s={area,start,count:area.p.length-start,ends};for(const e of ends)e.spans.push(s);
+  if(!wire.has(id))wire.set(id,{list:wireList(),x:(Math.floor((a[0]+b[0])/2/WIDE)+.5)*WIDE,z:(Math.floor((a[2]+b[2])/2/WIDE)+.5)*WIDE});
+  const area=wire.get(id),s={area,...hangWire(area.list,a,b,sag,look),ends};for(const e of ends)e.spans.push(s);
  }
  // The pieces of one street, joined where they meet.
  function chains(list){
@@ -182,7 +183,8 @@ export function streetLife(scene,town){
     n.style=style;standing.push(n);
     if(before)for(const o of model.lines[style].keys()){
      const q=top(nodes[i-1],style,o),r=top(n,style,o);
-     hang(q,r,(style==='wood'?.013:.02)*Math.hypot(r[0]-q[0],r[2]-q[2]),[nodes[i-1],n]);
+     // Four bare wires of aluminium, or one thick black bundle.
+     hang(q,r,(style==='wood'?.013:.02)*Math.hypot(r[0]-q[0],r[2]-q[2]),[nodes[i-1],n],style==='wood'?{radius:.0055,tone:.8}:{radius:.019,tone:0});
     }
    });
    // From the pole to the eaves of the houses beside it.
@@ -197,25 +199,17 @@ export function streetLife(scene,town){
     for(const {b,x,z,d} of houses.sort((a,b)=>a.d-b.d).slice(0,2)){
      const from=top(n,style,style==='wood'?3:0),to=[x,H(b.x,b.z)+Math.min(b.measure?.eaves??3,6)-.2,z];
      if(!hangs(from,to,d*.02,.94))continue;
-     served.add(b);hang(from,to,d*.02,[n]);
+     served.add(b);hang(from,to,d*.02,[n],{radius:.009,tone:0});
     }
    }
   }
  }
- const cables=[],cable=new T.LineBasicMaterial({color:winter?0x59636b:0x2c3133});
- for(const area of wire.values()){
-  area.rest=new Float32Array(area.p);area.p=null;
-  const g=new T.BufferGeometry();area.attr=new T.BufferAttribute(area.rest.slice(),3);g.setAttribute('position',area.attr);g.computeBoundingSphere();
-  const mesh=new T.LineSegments(g,cable);mesh.name='Priekule · vadi';mesh.matrixAutoUpdate=false;scene.add(mesh);cables.push({mesh,area});
- }
+ const cables=[];
+ for(const area of wire.values()){Object.assign(area,wireMesh(area.list));area.list=null;scene.add(area.mesh);cables.push(area)}
  // A felled pole takes its cables down until the street is restored.
  function cut(node,down){
   if(node.down===down)return;node.down=down;
-  for(const {area,start,count,ends} of node.spans){
-   const gone=ends.some(e=>e.down),{array}=area.attr;
-   for(let i=0;i<count;i++)array[start+i]=area.rest[gone?start+i%3:start+i];
-   area.attr.addUpdateRange(start,count);area.attr.needsUpdate=true;
-  }
+  for(const s of node.spans)cutWire(s.area,s,s.ends.some(e=>e.down));
  }
 
  // ---- blocks of flats ----
@@ -285,13 +279,13 @@ export function streetLife(scene,town){
    const p=b.p.at(i-1),l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<o.long+1)return;
    for(let d=o.long/2+.5;d<l-o.long/2;d+=1.1){const [x,z,nx,nz]=outward(b,p[0]+(q[0]-p[0])*d/l,p[1]+(q[1]-p[1])*d/l);list.push([x,z,nx,nz,tx===undefined?street(x+nx*3,z+nz*3)[2]:Math.hypot(x-tx,z-tz)])}
   });
-  for(const [x,z,nx,nz] of list.sort((a,b)=>a[4]-b[4]))if(stand(name,x+nx*out,z+nz*out,facing(nx,nz),{allow:'walk,hard',...o}))return true;
+  for(const [x,z,nx,nz,d] of list.sort((a,b)=>a[4]-b[4]))if(d>=(o.clear||0)&&d<(o.within||1e9)&&stand(name,x+nx*out,z+nz*out,facing(nx,nz),{allow:'walk,hard',...o}))return true;
   return false;
  }
  const RACK={long:2.2,deep:1.2,height:.95};
  for(const [id,used,x,z] of [[627441601,1,-150,-864],[627441602,1,-182,-800],[627441594,0,-182,-845],[627441591,1],[627441600,0],[627441605,1],[627441529,0],[1557309772,0],[198035673,0]]){
   const b=byId.get(id);if(!b)continue;
-  wallSpot(b,used&&!winter?'rackUsed':'rack',.95,RACK,x?[x,z]:b.doorPoint||[]);
+  wallSpot(b,used&&!festive?'rackUsed':'rack',.95,RACK,x?[x,z]:b.doorPoint||[]);
  }
  for(const [id,x,z] of [[627441600,72,-970],[627441605,-60,-500],[198035673,438,-430],[-64150080012001,-262,-252]]){
   const b=byId.get(id),p=b?.doorPoint||[x,z];if(!b)continue;
@@ -354,8 +348,16 @@ export function streetLife(scene,town){
   stand('paddock',x+dz*side*off,z-dx*side*off,facing(-dz*side,dx*side),{long:3,deep:.16,kind:'fence',height:1.15});
  }
 
+ // A board and two tubs of flowers at the doors of the shops, tubs at the public buildings. Last, so that all the rest keeps its place.
+ // The shops have fronts of their own (shops.js, corridor.js, local-buildings.js, landmarks.js), so their doors are given here; `clear` is the way in.
+ for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[627441602,-173.8,-797.6,2,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-419.5,32.5,4.4]]){
+  const b=byId.get(id);if(!b)continue;const spot=[x,z];
+  for(let i=0;i<2;i++)wallSpot(b,'tub',.75,{long:.9,deep:.9,height:.7,kind:'fence',clear,within:9},spot);
+  if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);
+ }
+
  return (x,z)=>{
   for(const k of kinds)k.update(x,z);
-  for(const {mesh,area} of cables)mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2;
+  for(const area of cables)area.mesh.visible=span2(area.x,area.z,x,z)<(far+WIDE*.6)**2;
  };
 }

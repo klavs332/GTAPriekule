@@ -5,6 +5,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {festive} from './season.js';
 import {addObstacle} from './impacts.js';
+import {addLamp} from './night.js';
+import {ultra} from './device.js';
 
 const tau=2*Math.PI,gold=0xffc246,red=0xff3514;
 const needles=[0x213f30,0x354b30,0x203729,0x335439,0x142f26];
@@ -90,10 +92,12 @@ function installation(scene,bulbs,x,z,name,radius,height,draw){
   const y=H(x,z);
   group.position.set(x,y,z);scene.add(group);
   const axis=new T.Vector3();
-  addObstacle({kind:'hedge',x,z,radius,height,pose(angle,dx,dz,shift,lift){
+  const stands=addObstacle({kind:'hedge',x,z,radius,height,pose(angle,dx,dz,shift,lift){
     group.quaternion.setFromAxisAngle(axis.set(dz,0,-dx),angle);
     group.position.set(x+dx*shift,y+lift,z+dz*shift);
   }});
+  // After dark all its bulbs together throw a warm light on the walls and the ground around.
+  if(ultra)addLamp(x,y+height*.6,z,stands);
   return group;
 }
 

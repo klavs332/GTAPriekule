@@ -45,8 +45,11 @@ export async function render(q){
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
-    for(let i=0;i<2;i++) // the lawns grow once the ground is painted
+    // The lawns grow once the ground is painted. That first time nobody looks, so it is tiny: the processor draws slowly.
+    for(const small of [true,false]){
+     shot.width=small?96:n('w',1200);shot.height=small?40:n('h',750);
      world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13),q.has('life')?passing(q,x,z,n('head',0)*Math.PI/180):null,n('up',2.45)); // up=90&pitch=-1.55 looks down from the air
+    }
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
@@ -70,9 +73,12 @@ export async function render(q){
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
   if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
   world.setMotionBlur(n('blur',100)/100);
+  // The screen and the seat of the settings: field=80 (per cent), up=3, back=-4 (cm), curve=1500 (radius of the screen).
+  world.setFit({field:n('field',100),up:n('up',0),back:n('back',0),curve:n('curve',0)});
   if(q.has('inspect'))world.inspect(); // the parked car from the side, with the street mirrored in it
   const keys={forward:false,back:false,left:false,right:false,hand:false};
-  let t=0;if(q.get('drive'))world.resize(64,40,1); // on the way nobody looks at the pictures
+  let t=0;
+  const tiny=()=>world.resize(120,50,1),whole=()=>world.resize(n('w',1200),n('h',750),1);tiny(); // frames that nobody sees
   for(const step of (q.get('drive')||'').split(',').filter(Boolean)){ // e.g. w3,wd1.5
     const [,names,seconds]=/^([a-z]*)([\d.]+)$/.exec(step);
     const input={...keys,forward:names.includes('w'),back:names.includes('s'),left:names.includes('a'),right:names.includes('d'),hand:names.includes('h')};
@@ -82,16 +88,16 @@ export async function render(q){
     }
   }
   if(t){localStorage.clear();world.aim(0)} // this computer was too slow for the sharp picture
-  world.resize(n('w',1200),n('h',750),1);
   // errand=0..2 shows its marker, at=0..2 parks at it, act=cig|beer|egg what happens there; pickup=1 is where it is
   // loaded and cargo=22 the eggs that are whole on the seat.
-  // ahead=12,3 puts an oncoming car there; behind the camera nothing changes.
-  const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking}});
+  // ahead=12,3 puts an oncoming car there; behind the camera nothing changes. With police=1 it has its blue lights on.
+  const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking,police:q.has('police')}});
   const task={i:q.has('errand')?stop:-1,cargo:q.has('cargo')?{left:n('cargo'),load:0,lean:0,push:0}:null,act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
   world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
+  whole();
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,null,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
   if(q.has('eye')){
@@ -102,11 +108,24 @@ export async function render(q){
   // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
   if(q.has('info')){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
-    for(let i=0;i<10;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+    for(let i=0;i<2;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
     const {triangles,calls}=renderer.info.render;
-    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/10).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
+    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/2).toFixed(0)} ms, ${triangles} triangles, ${calls} calls, ${weight(world.debug.scene)}`});
     world.draw(0,surface().type,0,0,0,others,task,[],course,null,about);
   }
   return canvas;
+}
+/** Megabytes of the shapes and of the pictures the whole town keeps, for phones with little memory. */
+function weight(scene){
+  const arrays=new Set(),pictures=new Set();
+  scene.traverse(o=>{
+    for(const g of [o.geometry])if(g)for(const a of [g.index,...Object.values(g.attributes)])if(a)arrays.add((a.data??a).array);
+    if(o.instanceMatrix)arrays.add(o.instanceMatrix.array);
+    for(const m of [o.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture&&v.image)pictures.add(v.source);
+  });
+  const mb=n=>(n/2**20).toFixed(0)+' MB';let shapes=0,seen=0;
+  for(const a of arrays)shapes+=a?.byteLength||0;
+  for(const {data:i} of pictures)seen+=(i.width||0)*(i.height||0)*(i.depth||1)*4*4/3;
+  return `${mb(shapes)} of shapes, ${mb(seen)} of pictures, heap ${mb(performance.memory?.usedJSHeapSize||0)}`;
 }
 export {car,world};

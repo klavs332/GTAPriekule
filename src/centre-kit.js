@@ -4,7 +4,7 @@
 // as H() gives it. Nothing here is a photograph.
 import * as T from 'three';
 import {H} from './height.js';
-import {geometry,flatFinish} from './flats.js';
+import {blockGeometry as geometry,flatFinish} from './flats.js';
 import {registerFences} from './town.js';
 
 /** The finishes in the canvas of flats.js. Every one is multiplied by a colour. */

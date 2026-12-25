@@ -155,13 +155,31 @@
     <button id="gearMode">Kārba <b id="gearState"></b></button><button id="goWheel">Stūre, pedāļi un kulise</button>
     <button id="menuSound">Skaņa <b id="soundState"></b></button><button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
+    <button id="graphics">Grafika <b id="graphicsState"></b></button>
     <button id="showFps" aria-pressed="false" title="F3">FPS un grafikas līmenis <b id="fpsState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
+   <p id="graphicsNote">Ultra: attēls ekrāna pilnajā asumā, smalkākas virsmas un ēnas. Vajag jaudīgu videokarti.</p>
+   <button id="graphicsNow" class="gold" hidden>Ieslēgt tagad (spēle ielādēsies no jauna)</button>
    <div class="blur-setting">
     <label for="motionBlur">Kustības izplūdums</label><output id="motionBlurValue" for="motionBlur">100%</output>
     <input id="motionBlur" type="range" min="0" max="100" step="5" value="100">
    </div>
+   <details id="seat"><summary>Vadītāja vieta un ekrāns</summary>
+    <div class="blur-setting">
+     <label for="seatField">Redzeslauks</label><output id="seatFieldValue" for="seatField"></output>
+     <input id="seatField" type="range">
+     <label for="seatUp">Sēdekļa augstums</label><output id="seatUpValue" for="seatUp"></output>
+     <input id="seatUp" type="range">
+     <label for="seatBack">Attālums līdz stūrei</label><output id="seatBackValue" for="seatBack"></output>
+     <input id="seatBack" type="range">
+    </div>
+    <div class="settingsGrid">
+     <button id="curve" aria-pressed="false">Liekts ekrāns <b id="curveState"></b></button>
+     <button id="seatReset">Parastais skats</button>
+    </div>
+    <small>Liektam ekrānam izvēlies to pašu skaitli, kas ir ekrāna aprakstā, piemēram, 1500R. Tad malās nekas nav izstiepts.</small>
+   </details>
    <details id="keyHelp"><summary>Tastatūra un pele</summary>
     <div class="keys">
      <span>Gāze</span><b>W ↑</b><span>Bremzes un atpakaļgaita</span><b>S ↓</b>
