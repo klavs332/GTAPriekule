@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),args=process.argv.slice(2),only=args.filter(a=>!a.startsWith('--'));
 // Garākie pirmie, lai beigās viens nav jāgaida.
-const all=['test','izlaid_test','town_test','getz_test','police_test','guide_test','crash_test','gamepad_test','career_sound_test','life_test','ligo_boss_test','career_test','stasts_test','place_test','saves_test','ghost_test','wheel_test','quality_test','view_test','device_test','ultra_test','news_test','makonis_test','apraksts_test','ice_test','jump_test','sound_check','tyre_smoke_test','segums_test','marks_test','wind_test','fps_test','rain_test','olas_test','backfire_test','tour_test','keys_test','music_test','tornitis_test'];
+const all=['test','izlaid_test','town_test','getz_test','police_test','guide_test','crash_test','gamepad_test','career_sound_test','life_test','ligo_boss_test','career_test','stasts_test','place_test','saves_test','ghost_test','wheel_test','quality_test','view_test','device_test','ultra_test','news_test','makonis_test','apraksts_test','ice_test','jump_test','sound_check','tyre_smoke_test','segums_test','marks_test','wind_test','fps_test','rain_test','olas_test','backfire_test','tour_test','keys_test','music_test','tornitis_test','caps_test'];
 // Lēnāko testu sekundes mākonī. Tikai lai daļas būtu līdzīgas: katrs tests vienmēr ir tieši vienā daļā.
 const slow={test:101,ultra_test:65,sound_check:31,town_test:27,police_test:26,olas_test:20,segums_test:19,rain_test:14,career_test:13,wheel_test:11,life_test:11,ligo_boss_test:11,career_sound_test:10,getz_test:9,ice_test:9};
 const cost=t=>slow[t]||3;

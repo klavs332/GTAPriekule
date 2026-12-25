@@ -109,3 +109,33 @@ export function makeCap({halo=true}={}){
  let shine=null;if(halo){shine=glow();shine.position.y=1.05;group.add(shine)}
  return {group,cap,turn(t){cap.rotation.y=t*1.9;cap.position.y=1.05+.09*Math.sin(t*2.3);if(shine){shine.position.y=cap.position.y;shine.material.opacity=.45+.12*Math.sin(t*2.3)}}};
 }
+/** The cap from the front as a picture for the panels: the same print, with the teeth around it. */
+export function capPicture(canvas){
+ const n=canvas.width=canvas.height=320,g=canvas.getContext('2d'),edge=k=>{g.beginPath();for(let i=0;i<=420;i++){const a=i/420*2*pi,w=Math.cos(a*TEETH),r=k*(.475+.021*(w>0?Math.sqrt(w):w))*n;g.lineTo(r*Math.sin(a),-r*Math.cos(a))}g.closePath()};
+ g.translate(n/2,n/2);const tin=g.createLinearGradient(-n/3,-n/2,n/3,n/2);tin.addColorStop(0,'#f0505c');tin.addColorStop(.45,RED);tin.addColorStop(1,'#7d0812');edge(1);g.fillStyle=tin;g.fill();
+ const face=capFace(512);g.save();g.beginPath();g.arc(0,0,.385*n,0,2*pi);g.clip();g.drawImage(face.image,-n/2,-n/2,n,n);g.restore();face.dispose();
+}
+const FAR=190,GONE=.55; // metres from which a cap is seen; seconds in which a collected one flies off
+/** Those that still lie in the town. `height(x,z)` is the ground. */
+export function capField(scene,places,height){
+ const list=places.map(([x,z])=>{const one=makeCap();one.group.position.set(x,height(x,z),z);one.group.visible=false;scene.add(one.group);return {...one,x,z,left:0}});
+ let had=null,time=0;
+ return {
+  /** `collected` are the numbers of those he has, null while none is to be seen. */
+  show(collected){had=collected},
+  take(i){list[i].left=GONE},
+  /** Is one near enough to be seen turning? */
+  near:(x,z)=>!!had&&list.some((c,i)=>!had.includes(i)&&Math.hypot(c.x-x,c.z-z)<45),
+  update(dt,x,z){
+   time+=dt;
+   for(const [i,c] of list.entries()){
+    const going=c.left>0;if(going)c.left-=dt;
+    const seen=c.group.visible=!!had&&(c.left>0||!had.includes(i))&&Math.hypot(c.x-x,c.z-z)<FAR;
+    if(!seen)continue;
+    c.turn(time+i);
+    const k=going?1-c.left/GONE:0;c.group.scale.setScalar(Math.max(.01,1+.5*Math.sin(k*pi)-k*k));
+    if(going){c.cap.position.y+=1.6*k;c.cap.rotation.y+=k*9}
+   }
+  }
+ };
+}

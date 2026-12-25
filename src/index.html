@@ -109,6 +109,7 @@
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
  <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
+ <div id="capGot" hidden role="status"><canvas id="capIcon"></canvas><strong id="capCount"></strong><b id="capPay"></b></div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
@@ -340,6 +341,12 @@
    <dl id="shopFacts"></dl>
    <div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div>
    <div id="offers" class="choice"></div>
+ </div>
+ <div id="caps" hidden class="card" role="dialog" aria-labelledby="capsTitle">
+   <div class="head"><div><div class="city">Mežpils korķi</div><h1 id="capsTitle"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="capsTop"><canvas id="capsPicture"></canvas><div><p id="capsSay"></p><div class="capsNow"><strong id="capsCount"></strong><b id="capsPrize"></b></div></div></div>
+   <ul id="capsHow"><li><b id="capsEach"></b> par katru korķi</li><li>Daži ir ceļa malā, citi paslēpti <b>pagalmos un aiz mājām</b></li><li>Kartē to nav, un <b>sacīkstēs tie pazūd</b>. Meklē brīvajā braukšanā</li></ul>
+   <div class="actions"><button id="capsGo" data-close class="gold"></button></div>
  </div>
  <div id="results" hidden class="card">
    <div class="head"><div><div class="city" id="resultsEvent"></div><h1 id="resultsTitle"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
