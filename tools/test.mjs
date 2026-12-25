@@ -59,7 +59,7 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes} from './routes.js';
-    export {race,races,rivals,bump} from './rivals.js';
+    export {race,races,rivals,bump,warning} from './rivals.js';
     export {contest,score,nearness} from './drift.js';
     export {fansOf} from './drift-fans.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
@@ -75,7 +75,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,warning,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2205,6 +2205,7 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
   assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,1);
+  assert.deepEqual([warning(301),warning(300)>.7,warning(150)>.4&&warning(150)<.5,warning(0)>.1&&warning(0)<.12],[0,true,true,true],'the detector beeps quicker and quicker');
   // `lead`: how long before the player the others are home; null: they stay away until he is.
   const go=(speed,lead,off=-1)=>{
     const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
