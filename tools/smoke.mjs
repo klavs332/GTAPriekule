@@ -505,6 +505,10 @@ function test(){
      check(el('volumeValue').value==='40%'&&el('volumeQuick').value==='40'&&localStorage.getItem('priekule.skalums')==='40','volume in settings');
      to(0);check(icon()==='#mute-icon'&&localStorage.getItem('priekule.mute')==='yes'&&localStorage.getItem('priekule.skalums')==='40','zero is silence');to(40);check(icon()==='#sound-icon','and back');
    }
+   {
+     const m=el('musicVolume');check(m.value==='60','music in the background at first');m.value=25;m.dispatchEvent(new Event('input'));m.dispatchEvent(new Event('change'));
+     check(el('musicVolumeValue').value==='25%'&&localStorage.getItem('priekule.muzika')==='25'&&el('volume').value==='40','the music has a volume of its own');
+   }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
    el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===16&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
