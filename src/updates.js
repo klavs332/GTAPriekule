@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.83',date:'25.12.2026.',title:'Čips: Gatis pajautā, liesmas vai hardcut',changes:[
+  ['Hardcut vai liesmas',
+   'Pēc čipa Gatis pajautā, ko gribi: benzīna auto liesmas vai hardcut, dīzelim hardcut vai gludu griešanos',
+   'Katram auto viņš prasa tikai vienreiz, un izvēle paliek arī pēc nākamajiem čipiem un Stage 2',
+   'Ja pārdomā, pie Gata to var pārslēgt bez maksas',
+   'Arī benzīna auto hardcut tagad ir tikai ar čipu'],
+  ['Liesmas',
+   'Popkorna vietā izpūtējs šauj dziļi un ar dārdoņu, ar taisno izpūtēju vēl skaļāk',
+   'Pirmais šāviens ir lielākais, un liesmas ir garākas']
+ ],tip:'aizbrauc pie Gata ar čipotu auto un izvēlies.'},
  {version:'1.82',date:'25.12.2026.',title:'Stiprāki pretinieki: īsta jauda, kļūdas dragos un agresīvāka cīņa trasē',changes:[
   ['Pretinieki vairs nav vāji',
    '90 ZS auto vairs tik viegli neapdzen 150 ZS auto: pretinieks brauc gandrīz ar visu sava auto īsto jaudu',
