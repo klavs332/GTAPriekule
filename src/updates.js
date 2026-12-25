@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.70',date:'25.12.2026.',title:'Jauna misija: Olas Veltai no Kiwi Market',changes:[
+  ['Jauna misija: Olas Veltai',
+   'Velta cep torti, bet nav nevienas olas. Paņem Kiwi Market 30 olas un aizved uz pagalmu Liepājas ielā, kamēr nav beidzies laiks',
+   'Olas plīst no asas bremzēšanas, straujiem līkumiem, sitieniem un braukšanas pa zāli. Ekrānā redzi, cik vēl veselas',
+   'No 26 olām sanāk torte, no 13 pankūkas, no pārējām omlete. Par pirmo torti Velta maksā 200 €',
+   'Labākais rezultāts saglabājas, vasarā un ziemā atsevišķi']
+ ],tip:'misiju izvēlnē (U) izvēlies “Olas Veltai” un bremzē laikus.'},
  {version:'1.69',date:'25.12.2026.',title:'Zem riteņiem ir tas pats segums, ko rāda attēls',changes:[
   ['Zeme zem riteņiem ir īsta',
    'Stāvlaukumi, piebrauktuves, ietves un bruģēti pagalmi tur kā asfalts, nevis kā zāle',
