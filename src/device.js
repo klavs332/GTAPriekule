@@ -4,6 +4,8 @@
 // ?viegls, ?videjs and ?pilns force a level on any device.
 const query=typeof location==='undefined'?'':location.search;
 export const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+/** The visitor asked their system for less motion: nothing sways in the wind. */
+export const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Not "priekule.…": those keys tell game.js that somebody has played here before.
 const KEY='priekule-grafika',WEEK=7*864e5;
 /** Which level suits the device: 'light', 'medium' or 'full'. */

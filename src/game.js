@@ -1,4 +1,4 @@
-import {town,car,lineUp,places,drive,surface,blocked,carBlocked,spawn,points,route,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,ICE,onPond,blocked,carBlocked,spawn,points,route,closest,addresses,addressStart,wrap} from './town.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
@@ -70,8 +70,8 @@ function dial(kind){
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
- const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
- const ref=s.type!==2&&s.r?.ref;
+ const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
+ const ref=s.type<2&&s.r?.ref;
  $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
  $('speed').textContent=Math.round(speed);$('gear').textContent=car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
  $('abs').classList.toggle('on',!!car.abs);
@@ -330,7 +330,7 @@ async function run(){
    const count=restoreObjects();world.clearFragments();
    if(paused)panel('');
    if(count&&(dimensions[car.kind]?carBlocked(car.x,car.z,car.dir,car.kind):
-    [-1.23,0,1.23].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.9))))reset();
+    [-1.23,0,1.23].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir),.9,false,true,winter))))reset();
    notify(count?'Atjaunoti ceļmalas objekti · '+count:'Visi ceļmalas objekti jau ir vietā');
  }
  function zeroTrip(){
@@ -603,7 +603,7 @@ async function run(){
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
+   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0&&s.type!==ICE,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||next;
    map.radar(target,others);
@@ -634,9 +634,11 @@ async function run(){
    spawn(places[0]);
    let at=null;
    try{at=JSON.parse(read('resume'))}catch{}
-   if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&!blocked(at[0],at[1],1.1)
-      &&(!dimensions[car.kind]||!carBlocked(...at,car.kind))){
+   const known=Array.isArray(at)&&at.length===3&&at.every(Number.isFinite);
+   if(known&&!blocked(at[0],at[1],1.1,false,true,winter)&&(!dimensions[car.kind]||!carBlocked(...at,car.kind))){
      [car.x,car.z,car.dir]=at;world.reset(false);
+   }else if(known&&onPond(at[0],at[1])){ // the ice has melted: carry on from the nearest road
+     spawn({x:at[0],z:at[1]},at[2]);world.reset(false);
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }

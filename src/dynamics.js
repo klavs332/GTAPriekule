@@ -5,11 +5,11 @@ import {clamp} from './height.js';
 // rate; positive steering and yaw turn right.
 const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5;
 // Tyre grip, how much more slip the peak needs, and rolling resistance on
-// asphalt, gravel and grass, dry and under snow.
+// asphalt, gravel and grass, dry and under snow, and on the ice of a pond.
 const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
-const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1}];
+const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1},{mu:.24,soft:1.3,roll:1.3,slide:1.1}];
 
-/** Tyre grip of the ground: asphalt, gravel, grass. */
+/** Tyre grip of the ground: asphalt, gravel, grass, and in winter ice. */
 export const gripOf=(type,snow)=>(snow?snowy:dry)[type].mu;
 
 /** Linear interpolation in a table of [x,y] rows. */

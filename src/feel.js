@@ -27,7 +27,7 @@ export function feel(){
    // Damping: a heavy wheel when parking, a little of it always.
    f-=clamp(rate*(.2+.16*clamp(1-v/3,0,1)),-.5,.5);
    gone+=car.speed*dt;
-   const rough=[.010,.045,.08][type]??.010;
+   const rough=[.010,.045,.08,.014][type]??.010;
    f+=rough*clamp(v/9,0,1)*(Math.sin(gone*2.9)+Math.sin(gone*7.3+1)+Math.sin(gone*1.1+2))*.6;
    // ABS at work is a quick light tremble in the rim.
    if(car.abs){pulse+=dt;f+=.05*Math.sin(pulse*88)}
