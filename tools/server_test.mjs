@@ -55,9 +55,9 @@ test('Counts everyone who has the game open',async()=>{
   assert.equal((await here('id=aaaaaaaaaaaa',{origin:'http://cits.lv'})).status,403);
   assert.equal((await here('id=aaaaaaaaaaaa',{},'GET')).status,405);
   const tell=async(id,m)=>(await (await fetch(at+'/api/klat?id='+id,{method:'POST',headers:{origin:at},body:typeof m==='string'?m:JSON.stringify(m)})).json()).who;
-  assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf'}),[['Jānis b','golf',1]]);
-  assert.deepEqual(await tell('bbbbbbbbbbbb',{name:'',kind:'tanks'}),[['Viesis',null,1],['Jānis b','golf']],'whoever asks comes first, nobody sees an id');
-  assert.deepEqual(await tell('bbbbbbbbbbbb','{'),[['Viesis',null,1],['Jānis b','golf']]);
+  assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf'}),[['Jānisb','golf',1]]);
+  assert.deepEqual(await tell('bbbbbbbbbbbb',{name:'',kind:'tanks'}),[['Viesis',null,1],['Jānisb','golf']],'whoever asks comes first, nobody sees an id');
+  assert.deepEqual(await tell('bbbbbbbbbbbb','{'),[['Viesis',null,1],['Jānisb','golf']]);
   assert.equal((await fetch(at+'/api/klat?id=cccccccccccc',{method:'POST',headers:{origin:at},body:'x'.repeat(5000)})).status,413);
   assert.equal(await n('id=aaaaaaaaaaaa&prom'),1);assert.equal(await n('id=bbbbbbbbbbbb&prom'),0);
   let now=0;const p=presence({clock:()=>now,perAddress:2});
