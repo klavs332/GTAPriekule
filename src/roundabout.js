@@ -3,6 +3,7 @@
 // illustrative. Keep the apron traversable for long vehicles.
 import {Color,IcosahedronGeometry} from 'three';
 import {roadHeight} from './height.js';
+import {mound} from './jump.js';
 import {winter} from './season.js';
 import {light,ultra} from './device.js';
 
@@ -14,7 +15,7 @@ export function islandGarden({p,c},box){
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function polar(a,r,h){
    const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;
-   return [x,ground(x,z)+h,z];
+   return [x,ground(x,z)+mound(x,z)+h,z];
  }
  function vertex(q,k=1){p.push(...q);c.push(tint.r*k,tint.g*k,tint.b*k)}
  function quad(a,b,d,e,k=1){
@@ -49,10 +50,12 @@ export function islandGarden({p,c},box){
  for(let i=0;i<80;i++){
    const a=tau*i/80,[x,y,z]=polar(a,kerb,.059);
    box(x,y,z,.449,.209,.198,i%3?0xb5b0a7:0x9c948b,a);
-   if(!winter){
-     const u=tau*(i-.5)/80,v=tau*(i+.5)/80;
-     tint.setHex(0x463826);
-     quad(polar(u,.04,.113),polar(u,kerb-.075,.114),polar(v,kerb-.075,.114),polar(v,.04,.113));
+   // Soil, or snow, over the mound that cars jump from.
+   const u=tau*(i-.5)/80,v=tau*(i+.5)/80,rings=7;
+   tint.setHex(winter?0xe3e9ee:0x463826);
+   for(let j=0;j<rings;j++){
+     const r=.04+(kerb-.115)*j/rings,R=.04+(kerb-.115)*(j+1)/rings;
+     quad(polar(u,r,.113),polar(u,R,.114),polar(v,R,.114),polar(v,r,.113));
    }
  }
  // Clustered low shrubs. Vary the profile of each crown, keep the low

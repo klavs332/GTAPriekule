@@ -3,7 +3,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
-import {winter} from './season.js';
+import {rainaShop} from './raina-shop.js';
+import {winter,december} from './season.js';
 import {townFinish} from './facade-light.js';
 import {light,medium,ultra} from './device.js';
 import {litWindow} from './night.js';
@@ -21,6 +22,7 @@ const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
 
 export const sites = {
   ...localSites,
+  663360213: ['Raiņa iela 3/5 · Kiwi Market',96.93,-633.32,-.28055,rainaShop],
   1557309772: ['Priekules depo',15.25,-805.21,-.19868,fireStation],
   627762242: ['Zviedru vārti', -320.17, 81.97, pi / 2 - .20, gate],
   659613528: ['Priekules luterāņu baznīca', -188, -284.41, -.08, church],
@@ -118,7 +120,7 @@ function materials() {
 function kit() {
   const parts = [[],[],[],[],[],[],[]];
   const signs=[],walls=[];
-  let base = new T.Matrix4(),age=.3,asleep=false,serial=1;
+  let base = new T.Matrix4(),age=.14,asleep=false,serial=1;
   const random=()=>((serial=serial*16807%2147483647)/2147483647);
   /** How weathered the render is that follows, 0 fresh to 1 with the bricks showing. */
   const weathered=v=>{age=v};
@@ -555,7 +557,7 @@ function kit() {
     mesh.castShadow=mesh.receiveShadow=true;
     return mesh;
   }
-  return {local,put,box,drum,ball,limb,shape,arch,window,roof,seams,block,wall,cut,ring,surround,ashlarBlock,weathered,unlit,flag,label,finish};
+  return {local,put,box,drum,ball,limb,shape,arch,window,roof,seams,block,wall,cut,ring,surround,ashlarBlock,weathered,unlit,flag,label,finish,add:mesh=>signs.push(mesh)};
 }
 
 // Galvenā 6. The L-shaped footprint comes from the current survey map.
@@ -696,8 +698,9 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     box(x,y,z,.91,.142,.248,0x684135);
     for(let j=0;j<13;j++){
       const u=x+(j-6)*.071;
-      ball(u,y+.064*Math.sin(j*4),z+.122,.12,j%3?0x2e4926:0x586032);
-      ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,.055,j%4?0xbb304c:0xed7893);
+      ball(u,y+.064*Math.sin(j*4),z+.122,.12,j%3?0x2e4926:december?0x3b4a30:0x586032);
+      // In December the boxes hold fir twigs with a few red berries.
+      if(!december||j%4===1)ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,december?.032:.055,december||j%4?0xbb304c:0xed7893);
     }
   }
   sash(0,5.53,.2,1.17,1.48,4);
@@ -1380,7 +1383,7 @@ function cultureHouse({local,put,box,shape,roof,drum,wall,cut,surround,ring,weat
       for(let j=0;j<13;j++){
         const px=x-.569+j*.092;
         put(new T.IcosahedronGeometry(.15,0),j%2?0x47612e:0x26432a,px,y+.116,1.867);
-        put(new T.IcosahedronGeometry(.083,0),j%3===0?0xf88196:0xd12653,px,y+.19+Math.sin(j)*.048,1.981);
+        if(!winter&&(!december||j%4===1))put(new T.IcosahedronGeometry(december?.045:.083,0),j%3===0&&!december?0xf88196:0xd12653,px,y+.19+Math.sin(j)*.048,1.981);
       }
     }
   });
