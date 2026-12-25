@@ -99,9 +99,9 @@ function gates(scene){
  return target=>{
   group.visible=!!target;
   if(!target)return;
-  if(sign.visible=!!target.radar){ // from afar it is larger, so that it is seen in time
-   const s=Math.min(2.6,Math.max(1,Math.hypot(car.x-target.at[0],car.z-target.at[1])/32));
-   sign.scale.set(s,s,1);sign.position.y=3.1+1.6*s;
+  if(sign.visible=!!target.radar){ // about as large on the screen from afar as from near, and near it also gives way
+   const far=Math.hypot(car.x-target.at[0],car.z-target.at[1]),s=Math.min(1.9,Math.max(.42,far/62));
+   sign.scale.set(s,s,1);sign.position.y=3.3+1.6*s;film.opacity=.85*Math.min(1,.45+far/45);
   }
   if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
   const [x,z]=points[target],i=route.indexOf(points[target]);

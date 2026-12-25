@@ -144,6 +144,8 @@ function street(ctx) {
   return echo;
 }
 
+export const CHIRP = .042; // seconds from one chirp of the radar detector to the next
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -607,22 +609,25 @@ export class Sound {
     tone(this.ctx, out, t + .2, .6, .09, [2100, 5200]);
   }
 
-  /** One beep of the radar detector: at full strength to its end, in the range that small speakers and ears do best. */
-  detector() {
+  /** The radar detector: a buzzing burst of two notes in quick turns, `chirps` of them, in the range that small speakers and ears do best. */
+  detector(chirps = 3) {
     const t = this.ready();
     if (!t) return;
-    this.hush(t, .55, .08);
-    for (const [hz, level] of [[2700, .46], [5400, .1]]) {
-      const osc = this.ctx.createOscillator(), gain = volume(this.ctx, this.alarm);
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(level, t + .004);
-      gain.gain.setValueAtTime(level, t + .07);
-      gain.gain.linearRampToValueAtTime(0, t + .08);
-      osc.connect(gain);
-      osc.start(t);
-      osc.stop(t + .08);
+    const span = chirps * CHIRP, osc = this.ctx.createOscillator(), gain = volume(this.ctx, this.alarm);
+    this.hush(t, .55, span);
+    osc.type = 'square';
+    gain.gain.setValueAtTime(0, t);
+    for (let i = 0; i < chirps; i++) {
+      const at = t + i * CHIRP;
+      osc.frequency.setValueAtTime(i % 2 ? 2950 : 2350, at);
+      gain.gain.linearRampToValueAtTime(.4, at + .003);
+      gain.gain.setValueAtTime(.4, at + CHIRP * .68);
+      gain.gain.linearRampToValueAtTime(0, at + CHIRP * .78);
+      gain.gain.setValueAtTime(0, at + CHIRP);
     }
+    osc.connect(gain);
+    osc.start(t);
+    osc.stop(t + span);
   }
 
   /** The till: drawer and bell. */

@@ -336,8 +336,10 @@ function follow(car,road,driver,options){
 }
 // The radars: whoever comes home after the first one loses this many points a second, after a moment of grace.
 export const LATE={points:5,grace:1,wait:60}; // wait: seconds the others are given once the player is home
-/** The radar detector: seconds between two beeps with `left` metres to the radar, 0 for silence. */
-export const warning=left=>left>300?0:.11+.69*Math.max(0,left)/300;
+/** The radar detector, like the real ones in steps: 0 for silence, then 1 to 3 as the radar comes near. It wakes three and
+ * a half seconds before the radar and 300 m at most, so that one near the start does not make it scream all the way there.
+ * `on`: it has already begun for this radar, and does not stop when he brakes. */
+export const warning=(left,speed,on=false)=>left>300||!on&&left>speed*3.5?0:left<Math.max(35,speed)?3:left<Math.max(80,speed*2.1)?2:1;
 /** One driver's radars. `hits` are his speeds in km/h, null where he has not been or has missed it. */
 function catcher(road,car){
  const list=road.radars,along=(r,c)=>(c.x-r.x)*Math.sin(r.dir)-(c.z-r.z)*Math.cos(r.dir),was=list.map(r=>along(r,car));

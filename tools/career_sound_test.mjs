@@ -1,7 +1,7 @@
 // Career sounds against a fake AudioContext that checks every call the way a browser does.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Sound} from '../src/audio.js';
+import {Sound,CHIRP} from '../src/audio.js';
 import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
@@ -44,13 +44,14 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
 });
 test('The radar and its detector go past the limiter of the engine, the rest steps back for a moment, and both obey the mute button',()=>{
- for(const play of [s=>s.shutter(),s=>s.detector()]){
+ for(const play of [s=>s.shutter(),s=>s.detector(),s=>s.detector(5)]){
   const s=fresh();play(s);assert.ok(live.length);
   for(const n of live)assert.ok(reaches(n,s.alarm)&&!reaches(n,s.rest)&&reaches(n,s.master)&&n.end<s.ctx.currentTime+1);
   assert.ok(reaches(s.diesel,s.rest)&&reaches(s.ui,s.rest));
   const steps=s.rest.gain.calls;assert.ok(steps[0][1]<.6&&steps.at(-1)[1]===1&&steps.at(-1)[2]<s.ctx.currentTime+.5,'and comes back');
   s.setMuted(true);assert.equal(s.alarm.gain.goal,0);const n=live.length;play(s);assert.equal(live.length,n);new Sound().shutter();new Sound().detector();
  }
+ const s=fresh();s.detector(5);const [n]=live;assert.equal(live.length,1);assert.equal(new Set(n.frequency.calls.map(c=>c[1])).size,2,'two notes in turns');assert.ok(Math.abs(n.end-n.from-5*CHIRP)<1e-9);
 });
 test('The volume slider turns everything down, also when it was set before the first sound',()=>{
  const s=new Sound();s.setLevel(.5);s.unlock();assert.equal(s.master.gain.value,.25);
