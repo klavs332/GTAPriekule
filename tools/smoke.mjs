@@ -22,6 +22,19 @@ function test(){
   try{
    const mode=location.hash.slice(1);
    check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(mode==='december'){
+     press('KeyK');
+     for(const id of ['summer','december','winter'])
+       check(el(id).getAttribute('aria-pressed')===String(id==='december'),'December view '+id);
+     press('KeyK');
+     for(const [name,street] of [['Raiņa 3/5','Raiņa iela'],['Galvenā 1','Galvenā iela'],['Aizputes 14A','Aizputes iela']]){
+       press('KeyM');el('address').value=name;el('find').requestSubmit();captured(1);
+       check(el('overlay').hidden&&el('street').textContent===street,'December address '+name);
+     }
+     key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');
+     check(+el('speed').textContent>0&&el('drift').hidden,'drive in December');
+     finish('PASSED');return;
+   }
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){

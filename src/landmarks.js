@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
+import {rainaShop} from './raina-shop.js';
 import {winter} from './season.js';
 
 const pi = Math.PI, side = [-1, 1];
@@ -16,6 +17,7 @@ const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
 
 export const sites = {
   ...localSites,
+  663360213: ['Raiņa iela 3/5 · Kiwi Market',96.93,-633.32,-.28055,rainaShop],
   1557309772: ['Priekules depo',15.25,-805.21,-.19868,fireStation],
   627762242: ['Zviedru vārti', -320.17, 81.97, pi / 2 - .20, gate],
   659613528: ['Priekules luterāņu baznīca', -188, -284.41, -.08, church],
@@ -275,7 +277,7 @@ function kit() {
     mesh.castShadow=mesh.receiveShadow=true;
     return mesh;
   }
-  return {local,put,box,drum,ball,shape,arch,window,roof,block,label,finish};
+  return {local,put,box,drum,ball,shape,arch,window,roof,block,label,finish,add:mesh=>signs.push(mesh)};
 }
 
 // Galvenā 6. The L-shaped footprint comes from the current survey map.

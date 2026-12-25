@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light} from './device.js';
 
 /**
@@ -36,7 +36,8 @@ export function grass(scene,lawn,uniforms){
    transformed.xz*=.8+.9*fract(spot.w*3.7);transformed*=step(.02,tall);
    transformed+=spot.xyz;
    vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-   blade=pow(mix(vec3(.30,.37,.17),local,.45)*(.86+.28*position.y+.20*fract(spot.w*13.7)),vec3(2.2));`);
+   blade=pow(mix(vec3(.30,.37,.17),local,.45)*(.86+.28*position.y+.20*fract(spot.w*13.7)),vec3(2.2));
+   ${december?'blade=mix(blade,vec3(.078,.062,.025),.64);':''}`);
   shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
  };

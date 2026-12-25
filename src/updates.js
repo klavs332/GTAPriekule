@@ -1,6 +1,12 @@
 // Kas jauns: jaunākā versija augšā. Spēlētāji šo sarakstu redz spēlē, tāpēc viss
 // ir latviski un vienkāršiem vārdiem. Pirms katras izlaišanas pievieno jaunu ierakstu.
 export const updates=[
+ {version:'1.3',date:'25.12.2026.',changes:[
+  'Auto izvēlnē ar K vari izvēlēties decembra rītu bez sniega. Auto saglabā vasaras saķeri.',
+  'Aizputes un Galvenās ielas krustojumā atjaunotas veikalu fasādes un abas gājēju pārejas.',
+  'Raiņa ielā 3/5 redzēsi ieejas kolonnas, ārējās kāpnes un apzāģēto koku rindu.',
+  'Decembra rītā un ziemā meklē izgaismoto vainagu, briežus un egli pie kāpnēm.'
+ ]},
  {version:'1.2',date:'23.12.2026.',changes:[
   'Spēle rit daudz raitāk: vairāk kadru sekundē un ātrāka pielāgošanās vājākiem datoriem',
   'Zāle ap auto aug īstos stiebros',

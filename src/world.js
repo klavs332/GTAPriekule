@@ -12,6 +12,7 @@ import {peers} from './peers.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
+import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
@@ -67,7 +68,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=ground(scene);
  const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
