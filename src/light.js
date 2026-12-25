@@ -395,7 +395,8 @@ export function lights(scene,renderer){
    const y=H(x,z),fallen=inMotion()?-1:damageCount(),strays=Math.hypot(X-x,Z-z),stirs=fallen<0||fallen!==stirred;
    stirred=fallen; // something falls, settles or is put back
    near.target.position.set(x,y,z);near.position.copy(near.target.position).addScaledVector(way,143);
-   if(strays>(ultra?9:7)){
+   // A map that is still being drawn is finished first, or a slow computer would never get to see one.
+   if(strays>(ultra?9:7)&&!(next?.part>=0&&strays<40&&!stirs)){
      X=x;Z=z;snap(x,y,z,texel);
      if(next&&strays<40&&!stirs)next.place(spot,143);
      else{
@@ -409,7 +410,7 @@ export function lights(scene,renderer){
    }
    // Rarely, and not in the same frame as the town map unless the view has jumped.
    const strayed=Math.hypot(farX-x,farZ-z);
-   if(FAR&&strayed>30&&(strayed>60||!sun.shadow.needsUpdate)){
+   if(FAR&&strayed>30&&(strayed>60||distant.part<0&&!sun.shadow.needsUpdate)){
      farX=x;farZ=z;distant.place(snap(x,y,z,farTexel),550);
      distant.whole=!ultra||strayed>60;
    }

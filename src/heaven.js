@@ -27,7 +27,7 @@ const hours=[ // by the height of the sun in degrees
  [-1.5,look([.022,.050,.165],[.092,.115,.235],[.15,.155,.25],[.80,.30,.11],[.72,.285,.17],[.080,.082,.135],[.55,.18,.05])],
  [-5.6,look([.0085,.019,.066],[.030,.043,.105],[.044,.056,.112],[.29,.115,.060],[.15,.066,.060],[.020,.024,.045],[.10,.03,.01])]
 ];
-const dark=winter?look([.030,.036,.054],[.044,.052,.072],[.060,.068,.088],[.060,.068,.088],[.075,.082,.104],[.044,.051,.070],[0,0,0])
+const dark=winter?look([.021,.032,.062],[.031,.045,.080],[.044,.060,.096],[.044,.060,.096],[.052,.066,.104],[.030,.041,.070],[0,0,0])
                  :look([.0040,.0064,.0165],[.0075,.0115,.0255],[.014,.021,.042],[.014,.021,.042],[.018,.023,.036],[.0075,.0100,.0185],[0,0,0]);
 /** One block for every material: colours above, and the drift of the clouds as the last number of the first. */
 const air=new Float32Array(names.length*4);
@@ -79,7 +79,8 @@ vec3 throughAir(vec3 colour,vec3 p,float shut){
  float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':'.0011'});
  if(veil<.004)return colour;
  vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${winter?'vec3(.82,.88,.94)':'vec3(.745,.785,.805)'};
- if(shut>.75)haze=mix(haze,woods(clearSky(v),v),smoothstep(.75,.995,shut));
+ // Far trees end up between the blue and the clouds behind them, or they would stand there as blue shapes.
+ if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
 }
 /** Shadows of the clouds, wide and soft: 1 in the sun. */
