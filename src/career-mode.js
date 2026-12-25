@@ -261,7 +261,7 @@ export function careerMode(host){
   const t=mine(),cost=life.rustCost(car.kind);let tone=t.krasa;
   rows.push(['Rūsa',Math.round(t.rusa)+' %'],['Krāsa',paintOf(t.krasa)?.name||'rūpnīcas']);
   const done=lines=>{sound.spray();const say=pick(lines);host.repainted();notify(say,5200)};
-  choice(box,{title:'Salabot virsbūvi no rūsas',text:cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd pavisam, ātrums nemainās':'Rūsas nav. Ziemā sāls to atkal atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
+  choice(box,{title:'Salabot virsbūvi no rūsas',text:cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
    act(){if(life.derust(car.kind)==='ok')done(talk.krasotava.rust)}});
   const row=document.createElement('div');row.className='swatches';
   for(const p of [{id:null,name:'Rūpnīcas krāsa'},...paints]){

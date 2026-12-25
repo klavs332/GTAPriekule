@@ -9,6 +9,9 @@ const seams={
  e91:[2.14,2.385,.522,.576],cls500:[2.49,2.46,.46,.58],t5:[2.64,2.95,.68,.635],getz:[1.94,1.94,.507,.53]
 };
 
+/** Where the bumpers of this car are: from the wheel arches, front and rear, outwards, and below the seams, front and rear. */
+export const bumperEnds=(kind,axles)=>[...axles.map(z=>Math.abs(z)+.30),...(seams[kind]||seams.classic).slice(2)];
+
 // Split triangles at the seam for a clean edge along the boot lid.
 // Both pieces get the same UVs, shading and bent positions along the new edge.
 function split(g,rest,distance){
