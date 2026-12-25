@@ -23,11 +23,6 @@ body:not(.pad) .onpad,body.pad .onkey{display:none!important}
 body.pad #dynoClose{grid-auto-flow:column;justify-content:center;gap:8px}
 body.pad #dynoClose::after{content:"("attr(data-hint)")"}
 body.pad #touch{display:none}
-#padHelp{margin-bottom:14px;border-radius:8px;background:#ffffff0a;padding:0 12px}
-#padHelp summary{padding:11px 0;font-weight:600;font-size:15px;cursor:pointer;color:var(--gold);border-radius:6px}
-#padHelp i{font-style:normal}
-.gearRow{margin:0 0 14px!important}
-.gearRow button{justify-items:center;text-align:center;font-size:14px;font-weight:600}
 #wheel{width:min(92vw,520px)}
 #wheel p{margin:0 0 14px;color:#d4dde2}
 #wheel small{display:block;margin-top:14px;line-height:1.5;color:#c3d3db}
@@ -51,7 +46,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #street{display:block;margin-top:2px;font:600 19px/1.1 Bahnschrift,"Segoe UI",sans-serif}
 #road{margin-left:7px;border-radius:4px;padding:2px 6px;font-weight:650;font-size:13px;border:1px solid #acdbf6;background:#125688}
 nav{right:var(--pad);padding:4px}
-nav button,.head button{width:44px;height:44px;background:transparent}
+nav button,.head button{width:44px;height:44px}
+nav button{background:transparent}
 #radar{position:absolute;left:var(--pad);bottom:calc(var(--pad) + 10px);width:clamp(155px,15vw,260px);aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #f4faffac,0 6px 25px #04101955;background:#13212a;opacity:.94}
 #mini,#full{display:block;width:100%;height:100%}
 .credits{position:absolute;bottom:7px;left:var(--pad);font-size:11px;text-shadow:0 1px 3px #000;white-space:nowrap}
@@ -94,10 +90,89 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .failed #loadBar{display:none}
 #overlay{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0b161db5;backdrop-filter:blur(7px)}
 .card{background:#12232dee;padding:26px;border-radius:20px;border:1px solid #ffffff25;box-shadow:0 8px 64px #01081160;max-height:93vh;overflow:auto;touch-action:pan-y}
-#menu{width:min(92vw,460px)}
-.blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-bottom:6px}
+/* Pauzes izvēlne. Visas brauciena pogas ir sasniedzamas bez ritināšanas. */
+#overlay:has(:is(#menu,#settings,#updates):not([hidden])){background:#0b0b0eb3}
+#menu,#settings,#updates{
+ --gold:#ff6570;color:#fff;
+ width:min(640px,92vw,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+ max-height:min(93dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px));
+ background:linear-gradient(125deg,#2c2d31fa,#191a1dfc 72%)
+}
+#menu .head,#settings .head{align-items:center;gap:14px}
+#menu .city{color:#fff}
+:is(#menu,#updates) .gold{color:#fff;background:#d81f35;box-shadow:inset 0 1px 0 #ffffff35}
+:is(#menu,#updates) .gold:hover{background:#e3253b}
+:is(#menu,#updates) .gold:focus-visible{outline-color:#fff}
+:is(#menu,#updates) .gold.aim{box-shadow:0 0 0 7px #ffffff30}
+:is(#menu,#settings,#updates) .aim:not(.gold){background:#ff344323;box-shadow:0 0 0 7px #ff34431f}
+#menu .head{margin-bottom:24px}
+#menu .logo{width:50px;height:50px;stroke-width:1.55}
+#menu .gold{width:auto;height:48px;display:flex;gap:9px;margin-left:auto;padding:0 18px;font-weight:700}
+#menu .gold svg{width:17px}
+#menu .gold kbd{background:#6600104d;box-shadow:none;margin:0}
+.menuGrid,.settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menuGrid button,.settingsGrid button{display:flex;gap:12px;padding:12px 16px;text-align:left;border:1px solid #ffffff1a;border-radius:12px;font-weight:600;line-height:1.25}
+.menuGrid button{min-height:68px;font-size:17px}
+.menuGrid button:hover,.menuGrid button:focus-visible{border-color:#ff65708c}
+.menuGrid svg{width:25px;height:25px;flex:none;color:var(--gold)}
+.menuGrid kbd,.settingsGrid kbd{margin:0 0 0 auto;min-width:24px;text-align:center;background:#08080a52;color:#e5e5e6;box-shadow:inset 0 0 0 1px #ffffff30}
+.menuMore{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff26}
+.menuMore button{font-size:15px;min-height:48px;border-color:transparent;background-color:transparent}
+.menuMore button:hover,.menuMore button:focus-visible{background:#ffffff12}
+.menuMore svg{width:22px;height:22px;color:#dddde1}
+#menuVersion,#updateVersion{font-size:12px;color:#ff8790;background:#ff35451c;border-radius:5px;padding:3px 6px}
+#settings .head button{flex:none}
+#settingsTitle{font-size:clamp(18px,4.7vw,25px);margin:0 auto 0 0}
+.blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-top:14px}
 .blur-setting output{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 #motionBlur{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#settings details{margin:12px 0;border-radius:10px;background:#ffffff0a;padding:0 14px}
+#settings summary{padding:14px 0;font-weight:600;font-size:15px;cursor:pointer;color:#fff;border-radius:6px}
+#settings summary::marker{color:var(--gold)}
+#settings summary:focus-visible{outline:2px solid var(--gold)}
+#padHelp i{font-style:normal}
+.settingsGrid button{min-height:54px;font-size:15px}
+.settingsGrid b{font-size:14px;color:var(--gold);margin-left:auto}
+#goInstall{grid-column:1/-1}
+body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
+@media(pointer:coarse),(max-width:570px){
+ #menu .onkey,.menuGrid kbd,.settingsGrid kbd{display:none}
+}
+@media(max-width:570px),(max-height:460px){
+ #menu .head,#settings .head{margin-bottom:12px;gap:9px}
+ #menu .logo{width:35px;height:35px}
+ #menuTitle{font-size:24px}
+ #menu .gold{height:44px;font-size:15px;padding:0 13px;gap:6px}
+ .menuGrid,.settingsGrid{gap:7px}
+ .menuGrid button,.settingsGrid button{gap:9px;font-size:15px;padding:8px 11px;min-height:48px}
+ .menuGrid svg{width:21px;height:21px}
+ .menuMore{margin-top:12px;padding-top:10px}
+}
+@media(max-width:500px){
+ .menuGrid:not(.menuMore) button{flex-direction:column;justify-content:center;text-align:center;min-height:83px}
+ .menuGrid:not(.menuMore) svg{width:25px;height:25px}
+ .menuMore,.settingsGrid{grid-template-columns:1fr}
+ #menuVersion{margin-left:auto}
+}
+@media(max-width:350px){
+ #menu .logo{display:none}
+ .menuGrid button{font-size:14px}
+}
+@media(max-height:530px) and (max-width:500px){
+ .menuGrid:not(.menuMore) button{min-height:64px;gap:5px;padding:5px}
+ .menuGrid:not(.menuMore) svg{width:20px;height:20px}
+}
+@media(max-height:360px) and (min-width:501px){
+ #menu{padding:10px 14px}
+ #menu .head{margin-bottom:8px}
+ .menuGrid button{min-height:44px}
+ .menuMore{margin-top:7px;padding-top:6px}
+}
+@media(max-height:300px) and (min-width:501px){
+ #menu{padding-block:6px}
+ .menuGrid{row-gap:4px}
+ .menuMore{margin-top:4px;padding-top:4px}
+}
 #install{width:min(92vw,440px)}
 #install p{margin:0 0 4px;line-height:1.5;color:#d4dde2}
 #install ol{list-style:none;margin:12px 0 0;padding:0;counter-reset:step;font-size:16px;line-height:1.45}
@@ -123,25 +198,49 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #lobbyButton{position:relative}
 #lobbyButton.live{color:var(--gold)}
 #people{position:absolute;right:3px;top:3px;font:700 11px "Segoe UI",sans-serif}
-#garage,#missions,#updates{width:min(92vw,560px)}
+#garage,#missions{width:min(92vw,560px)}
 #cars{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
-#updateList details{border-top:1px solid #ffffff1f;padding:12px 0}
-#updateList details:first-child{border-top:0;padding-top:0}
-#updateList summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;cursor:pointer;list-style:none;min-height:28px}
-#updateList summary::-webkit-details-marker{display:none}
-#updateList summary b{font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
-#updateList small{font-size:13px;color:#c3d3db;white-space:nowrap}
-#updateList h3{font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:#fff;margin:14px 0 4px}
-#updateList ul{margin:0;padding-left:20px;font-size:15px;line-height:1.5;color:#d4dde2}
-#updateList li{margin:4px 0}
-#updateList table{width:100%;border-collapse:collapse;margin:14px 0 4px;font-size:14px;color:#d4dde2;font-variant-numeric:tabular-nums}
-#updateList th{font-weight:400;color:#c3d3db}
+/* Jaunākā versija un poga paliek redzamas, kamēr ritina aprakstu. */
+#updates{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#updates .head{margin:0;padding:16px 22px;gap:12px;align-items:center;border-bottom:1px solid #ffffff20}
+#updates .head button{flex:none;margin-left:auto}
+#updateTitle{font-size:26px;margin:0}
+#updateVersion{font-size:14px;padding:4px 8px}
+#updateDate,#updateList small{font-size:13px;color:#c3c4ca}
+#updateList{padding:20px 26px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#606066 transparent;border-bottom:1px solid #ffffff20}
+#updateList:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#updateList h2{margin:0;font:700 22px/1.3 Bahnschrift,"Segoe UI",sans-serif}
+#updateList h3{margin:18px 0 6px;font-size:16px;color:#ff8790}
+#updateList ul{margin:0;padding-left:19px;font-size:15px;line-height:1.5;color:#e5e5e8}
+#updateList li{margin:5px 0}
+#updateList li::marker{color:var(--gold)}
+#updateList table{width:100%;border-collapse:collapse;margin:14px 0 4px;font-size:14px;color:#e5e5e8;font-variant-numeric:tabular-nums}
+#updateList th{font-weight:400;color:#c3c4ca}
 #updateList th,#updateList td{padding:5px 0 5px 12px;text-align:right;border-bottom:1px solid #ffffff1f}
 #updateList th:first-child,#updateList td:first-child{text-align:left;padding-left:0}
 #updateList td:last-child{color:#fff;font-weight:600}
-#updateList p{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--gold)}
+#updateList p{margin:16px 0 0;padding:10px 14px;border-left:3px solid #ff4658;background:#ffffff0b;font-size:15px;line-height:1.5}
+#updateList .history{margin:24px 0 10px;font-size:16px;color:#c3c4ca}
+#updateList details{border-top:1px solid #ffffff1f;padding:12px 0}
+#updateList summary{cursor:pointer;line-height:1.4;border-radius:4px}
+#updateList summary::marker{color:var(--gold)}
+#updateList small{display:block;margin:4px 0 0 18px}
+#updateGo{display:flex;gap:10px;justify-content:center;flex:none;margin:16px 26px 22px;min-height:48px;font-weight:700}
+#updateGo svg{width:17px}
+@media(max-width:570px),(max-height:460px){
+ #updates .head{padding:8px 14px;gap:8px}
+ #updateTitle{font-size:21px}
+ #updateList{padding:14px 16px}
+ #updateList h2{font-size:18px}
+ #updateList h3{margin-top:14px}
+ #updateGo{margin:10px 16px 14px;min-height:44px}
+}
+@media(max-width:385px){#updateDate{display:none}}
+#refreshGame{width:100%;margin-bottom:14px;padding:12px;gap:4px;background:#ff354517;border:1px solid var(--gold)}
+#refreshGame b{color:#ff8790}
+#refreshGame span{font-size:14px}
 #pause{position:relative}
-#pause.news::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+#pause.news::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff4658}
 #missions .actions button{min-height:48px}
 #roundBest{display:block;margin-top:12px;text-align:center;color:#c3d3db}
 #missions .choice button{grid-template-columns:34px 1fr auto;align-items:center;width:100%}
@@ -226,17 +325,16 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#c3d3db}
 #resultsOrder .me{color:#fff;font-weight:600}
 .head{display:flex;justify-content:space-between;margin-bottom:16px}
-.head button{background:#ffffff0d;align-self:center}
+.head button:not(.gold){background:#ffffff0d;align-self:center}
 h1{font:600 32px Bahnschrift,"Segoe UI",sans-serif;margin:3px 0 0}
-.keys{display:grid;grid-template-columns:1fr auto;font-size:14px}
-.keys>*{padding:8px 0;border-top:1px solid #ffffff14}
-.keys b{color:#f5d094;text-align:right;font-size:14px}
-.keys button{background:none;text-align:left;justify-items:start;border-radius:0;font:inherit;color:#fff;min-height:0}
-.keys button:hover,.keys button:focus-visible{color:#f5d094;text-decoration:underline}
+.keys{display:grid;grid-template-columns:1fr auto;font-size:14px;line-height:1.35}
+.keys span{padding-right:10px}
+.keys>*{padding-block:8px;border-top:1px solid #ffffff14}
+.keys b{color:#ff939b;text-align:right;font-size:14px}
 .actions{margin-top:24px;display:flex;gap:8px}
 .actions button,.stops button,.zoom button{font-weight:600;font-size:14px;min-height:42px}
 .actions button{flex:1}
-.gold,.gold:hover{color:var(--ink);background:var(--gold)}
+.gold,.gold:hover,.gold:focus-visible{color:var(--ink);background:var(--gold)}
 .gold:hover{background:#ffcf80}
 #map{width:min(94vw,1150px)}
 .layout{display:grid;grid-template-columns:1fr 250px;gap:20px}

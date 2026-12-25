@@ -10,6 +10,7 @@ import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
+import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
 import {setupInstall} from './install.js';
 import {gamepad,labels} from './gamepad.js';
@@ -92,6 +93,7 @@ async function run(){
  blur.oninput=()=>{applyBlur();save('motionBlur',blur.value)};
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock();
+ let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  const bestKey=winter?'best.ziema':'best';
  let best=Number(read(bestKey))||0;
@@ -101,6 +103,8 @@ async function run(){
  let mood=0,sipAt=0;
  function silence(value){
    sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
+   $('soundState').textContent=value?'Izslēgta':'Ieslēgta';
+   $('menuSound').setAttribute('aria-pressed',String(!value));
    $('speaker').querySelector('use').setAttribute('href',value?'#mute-icon':'#sound-icon');
  }
  silence(read('mute')==='yes');
@@ -115,7 +119,10 @@ async function run(){
  addEventListener('pagehide',()=>force.rest());force.resume();
  function letGo(){hands.rest();force.rest()}
  let shift=0;
- function showBox(){$('gearMode').textContent='Pārnesumkārba: '+(box.manual?'manuālā':'automātiskā');document.body.classList.toggle('manual',box.manual)}
+ function showBox(){
+   $('gearState').textContent=box.manual?'Manuālā':'Automātiskā';
+   document.body.classList.toggle('manual',box.manual);
+ }
  function shifting(){box.set(!box.manual);showBox();notify(box.manual?'Manuālā pārnesumkārba: Q augstāk, Z zemāk':'Automātiskā pārnesumkārba')}
  showBox();$('gearMode').onclick=shifting;$('goWheel').onclick=()=>panel('wheel');
  function readRig(now){
@@ -177,11 +184,12 @@ async function run(){
    keys.clear();pad.release();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
  function panel(name){
+   if(!name&&newsPending)name='updates';
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();idleSince=0;
-   $('overlay').hidden=!name;$('menu').hidden=name!=='menu';$('map').hidden=name!=='map';
-   $('compare').hidden=name!=='compare';$('garage').hidden=name!=='garage';$('missions').hidden=name!=='missions';$('lobby').hidden=name!=='lobby';$('updates').hidden=name!=='updates';$('install').hidden=name!=='install';
-   for(const id of ['career','intro','shop','results','wheel'])$(id).hidden=name!==id;
+   $('overlay').hidden=!name;
+   for(const card of $('overlay').children)card.hidden=card.id!==name;
+   if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
    if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
@@ -191,6 +199,11 @@ async function run(){
    }
    if(name)sound.update(0,car,0,false,true);
    if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+   if(name==='updates'){
+     showNews();
+     if(newsPending){save('versija',updates[0].version);newsPending=false}
+   }
+   if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
@@ -433,38 +446,9 @@ async function run(){
  $('allMissions').onclick=()=>startErrand(0,true);
  $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
  $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
-  // What is new. Someone who has played an earlier version is told once.
-  for(const u of updates){
-    // The newest one is open, the older ones are a tap away.
-    const box=document.createElement('details'),head=document.createElement('summary');
-    const put=(tag,text,to=box)=>{const e=document.createElement(tag);e.textContent=text;to.append(e);return e};
-    box.open=u===updates[0];box.append(head);put('b',u.title,head);put('small',u.version+(u.date?' · '+u.date:''),head);
-    for(const [group,...lines] of u.changes){
-      put('h3',group);const list=put('ul','');
-      for(const line of lines)put('li',line,list);
-    }
-    if(u.numbers){
-      const table=put('table',''),row=(cells,tag='td')=>{const r=put('tr','',table);for(const c of cells)put(tag,c,r)};
-      row(['','Bija','Ir'],'th');for(const r of u.numbers)row(r);
-    }
-    if(u.tip)put('p','Pamēģini: '+u.tip);
-    $('updateList').append(box);
-  }
-  let unread=false;
-  function toggleUpdates(){
-    if(unread){unread=false;save('versija',updates[0].version);$('pause').classList.remove('news')}
-    panel(paused==='updates'?'':'updates');$('updates').scrollTop=0;
-  }
-  function announce(){
-    const seen=read('versija');if(seen===updates[0].version)return;
-    let played=!!seen;
-    try{played||=Object.keys(localStorage).some(k=>k.startsWith('priekule.'))}catch{}
-    if(!played)return save('versija',updates[0].version);
-    unread=true;$('pause').classList.add('news');
-    tell('Spēle atjaunināta! Kas jauns: '+(touch?'pauzes izvēlnē':'taustiņš I'),4200);
-  }
-  $('goUpdates').onclick=toggleUpdates;
-  $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+ function toggleUpdates(){panel(paused==='updates'?'':'updates')}
+ $('goUpdates').onclick=toggleUpdates;
+ $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -498,7 +482,12 @@ async function run(){
    action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
  }
  $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
- $('pause').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
+ $('menuVersion').textContent='v'+updates[0].version;
+ $('goSettings').onclick=()=>panel('settings');
+ $('menuSound').onclick=mute;
+ $('menuFull').hidden=!document.fullscreenEnabled;
+ $('menuFull').onclick=fullscreen;
+ $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
  $('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
@@ -516,12 +505,13 @@ async function run(){
    pad.rest();
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
-   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
+   if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
    if(k==='KeyF')return fullscreen();
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
+   if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
@@ -534,13 +524,15 @@ async function run(){
    if(k==='KeyN')return mute();
    if(k==='KeyT')return start();
    if(k==='KeyR')return reset();
-   if(k==='KeyB'&&(!paused||paused==='menu'))return rebuild();
-   if(k==='KeyJ'&&(!paused||paused==='menu'))return zeroTrip();
+   if(!paused||paused==='menu'||paused==='settings'){
+     if(k==='KeyB')return rebuild();
+     if(k==='KeyJ')return zeroTrip();
+     if(k==='KeyY')return shifting();
+   }
    if(k==='KeyE'&&paused==='shop')return panel('');
    if(paused)return;
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
-   if(k==='KeyY')return shifting();
    if(box.manual&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
    if(k==='KeyX')return notify(world.inspect());
    if(k==='KeyH')return $('hud').classList.toggle('clean');
@@ -631,15 +623,25 @@ async function run(){
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
  if(preview||model)world.inspect();
- announce();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
  await world.warm();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  if(waiting.length)notify(...waiting.shift());
- if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
- // Once, and never in the way of an invitation.
- else if(installable&&read('ekrans')===null){save('ekrans','redzets');setTimeout(()=>{if(!paused)panel('install')},200)}
+ // First draw the street. An invitation comes before the news, the installation can wait.
+ newsPending=hasNews(read,save);
+ if(invited&&net.available){
+   if(read('name'))enter(invited);else panel('lobby');
+ }else if(newsPending)panel('updates');
+ else if(installable&&read('ekrans')===null){
+   setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
+ }
+ watchRelease(()=>{
+   $('pause').classList.add('news');
+   $('refreshGame').hidden=false;
+   $('refreshGame').onclick=()=>location.reload();
+   tell('Pieejama jauna versija! Atjaunini spēli pauzes izvēlnē.',6500);
+ });
 }
 function fail(error){
  document.body.classList.add('failed');
