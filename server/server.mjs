@@ -180,11 +180,13 @@ function muzika(game){
   scan();
   return {
     list(){if(Date.now()-at>60000)scan();return list},
-    /** Serve a file by name. Returns false when it is not there. */
-    serve(name,req,res){
-      if(!/^[\w. -]+\.mp3$/i.test(name))return false;
+    /** Serve a song by the address in the list. Returns false when it is not there. Whatever a stranger asks for must not throw: that would stop the server for everybody. */
+    serve(address,req,res){
+      let name;try{name=decodeURIComponent(address)}catch{return false}
+      if(!this.list().some(s=>s.file===name))return false;
       const full=path.join(dir,name);let stat;
       try{stat=fs.statSync(full)}catch{return false}
+      if(!stat.isFile())return false;
       const size=stat.size,range=req.headers.range;
       res.setHeader('Content-Type','audio/mpeg');
       res.setHeader('Accept-Ranges','bytes');
@@ -192,8 +194,8 @@ function muzika(game){
       if(range){
         const m=range.match(/bytes=(\d+)-(\d*)/);
         if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
-        const start=parseInt(m[1]),end=m[2]?parseInt(m[2]):size-1;
-        if(start>=size||end>=size){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+        const start=parseInt(m[1]),end=m[2]?Math.min(parseInt(m[2]),size-1):size-1;
+        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
         res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
         if(req.method==='HEAD')return res.end(),true;
         pipeline(fs.createReadStream(full,{start,end}),res,()=>{});
@@ -262,7 +264,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
       file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
     }
-    if(url.startsWith('/muzika/')&&music.serve(decodeURIComponent(url.slice(8)),req,res))return;
+    if(url.startsWith('/muzika/')&&music.serve(url.slice(8),req,res))return;
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
     const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');

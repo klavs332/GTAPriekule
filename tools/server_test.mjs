@@ -1,6 +1,7 @@
 // Starts the game server on a free local port and plays with real connections.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -94,6 +95,25 @@ test('Packed files are served, stale ones are not',async()=>{
   await run(async get=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
+});
+test('Songs from the folder are streamed, and no address or range stops the server',async()=>{
+  const folder=fs.mkdtempSync(path.join(dir,'songs-')),file=path.join(folder,'game.html');
+  fs.writeFileSync(file,'<title>Priekule</title>');fs.mkdirSync(path.join(folder,'muzika','mape.mp3'),{recursive:true});
+  fs.writeFileSync(path.join(folder,'muzika','Zaļā dziesma (1).mp3'),'0123456789');fs.writeFileSync(path.join(folder,'secret.mp3'),'no');
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  // Sent as it is: fetch would tidy up the address first.
+  const get=(url,range)=>new Promise((ok,no)=>http.get({host:'127.0.0.1',port:s.address().port,path:url,headers:range?{range}:{}},r=>{let text='';r.on('data',d=>text+=d);r.on('end',()=>ok([r.statusCode,text]))}).on('error',no));
+  try{
+    const song='/muzika/'+encodeURIComponent('Zaļā dziesma (1).mp3');
+    assert.ok(JSON.parse((await get('/api/muzika'))[1]).some(x=>x.file==='Zaļā dziesma (1).mp3'));
+    assert.deepEqual(await get(song),[200,'0123456789']);
+    assert.deepEqual(await get(song,'bytes=2-4'),[206,'234']);
+    assert.deepEqual(await get(song,'bytes=7-'),[206,'789']);
+    assert.deepEqual(await get(song,'bytes=7-999'),[206,'789']);
+    for(const range of ['bytes=5-2','bytes=10-','bytes=99999999999999999999-','bytes=-','x'])assert.equal((await get(song,range))[0],416,range);
+    for(const url of ['/muzika/%','/muzika/%E0%A4%A','/muzika/%00.mp3','/muzika/','/muzika/nav.mp3','/muzika/mape.mp3','/muzika/..%2Fsecret.mp3','/muzika/../secret.mp3'])assert.equal((await get(url))[0],404,url);
+    assert.equal((await get('/'))[0],200);
+  }finally{await s.stop()}
 });
 test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
   const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
