@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
+  ['BMW E91 320d Touring',
+   'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
+   'Aiz logiem redzams detalizētāks salons. Priekšā ir tumša reste un dubultie gaismas gredzeni, aizmugurē ir sarkanās gaismas joslas un ovāls 320d izpūtējs',
+   'Ar atjaunoto E91 brauc arī Eduards un Ēriks'],
+  ['Auto var noslīcināt dīķī',
+   'Vasarā var iebraukt dīķī: auto ar šļakatām nogrimst',
+   'Pēc brīža tas atkal stāv uz ceļa, bet tev ir par 100 € mazāk',
+   'Policija ūdenī pakaļ nebrauc']
+ ],tip:'ieskrienies un brauc lielajā dīķī pie Aizputes ielas.'},
  {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
   ['Liepājas iela 7A kā dzīvē',
    'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
