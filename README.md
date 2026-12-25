@@ -58,7 +58,8 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
 | J | Atiestatīt brauciena skaitītāju |
-| T | Laika brauciens trasē “Līgo” |
+| T | Līgo pamatbrauciens (930 m) |
+| Shift + T | Līgo ar Džokera loku (1020 m) |
 | N | Ieslēgt vai izslēgt skaņu |
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
@@ -109,7 +110,13 @@ Spēku saņem stūres ar USB standarta spēku (PID), piemēram, MOZA, un Logitec
 
 **Manuālā pārnesumkārba** strādā arī ar taustiņiem un pulti. To ieslēdz ar **Y** vai pauzes izvēlnē: **Q** vai RB (R1) ir augstāk, **Z** vai LB (L1) zemāk, zem pirmā ir N un R. Bremze tad tikai bremzē. Sajūga pedālis nav obligāts, bez tā sajūgu spēle spiež pati, un motors nenoslāpst. Ja pārnesums ātrumam neder, sajūgs paliek vaļā. Sarkanajam auto ir tikai automātiskā.
 
-Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
+### Autotrase “Līgo”
+
+Spied **T** vai atver [pamatbraucienu](Priekule.html#ligo). Ar **Shift + T** var sākt [braucienu pa Džokera loku](Priekule.html#dzokers). Abi starti pieejami arī kartē ar **M**. Laiks sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Seko bultām un dzeltenajiem karogiem. Pie sadalījuma pamataplis ved pa kreisi, Džokers turpinās pa ārējo loku. Spied **R**, lai atsāktu izvēlēto braucienu. Katram maršrutam, gadalaikam un saglabātajai spēlei ir savs rekords.
+
+Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass spēlē ir 871 m, no starta vietas līdz rūtotajai līnijai ir 930 m. Ar ārējo loku kopējā distance pieaug par 90 m. Iepriekš spēlē atzīmētais grants aplis tālāk uz ziemeļiem paliek brīvi izbraucams.
+
+Trases kontūras un dīķi pārzīmēti pēc © LĢIA 8. cikla ortofoto (LVM GEO, EPSG:3059). Izmantots [Extempas drona video](https://youtu.be/UH4EWXmnoBU) un [LAF trases apraksts ar 2021. gada shēmu](https://www.laflicences.lv/track/5274). Reljefs balstās uz spēles augstuma datiem. Abu tramplīnu augstumi, vaļņi, riepas, tiesnešu posteņi, finiša vārti un sacensību iekārtojums ir aptuveni modelēti. Video kadri spēlē nav iekļauti.
 
 ### Misijas
 
