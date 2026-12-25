@@ -57,6 +57,9 @@ export const letGo=(c,how)=>{const p=c.phys;if(!p)return;p.start={how,left:LAUNC
 // Rear-wheel drive held sideways: he changes down when the engine would drop below `lugs` of its fuel cut, if the lower gear
 // stays under `tops` of it. Unless he burns rubber, which has its own figures, he keeps `foot` more of the throttle's leeway, until the car is `far` radians round.
 const SLIDE={lugs:.47,tops:.87,foot:.3,far:1.15};
+// Tapping the throttle in a slide he feathers it: off it the foot comes up over `off` seconds instead of a tenth, so the driven
+// wheels spin on until the next tap. The brake, the handbrake or an open clutch cuts it at once.
+const FEATHER={off:.45};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -148,7 +151,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const revving=input.rev!=null;
  if(revving)p.start=null;
  const pedal=revving?input.rev:manual?(e.gear<0&&u<-7?0:+input.forward||0):poised?asked:wants?(input.back&&u<-7?0:asked):0;
- p.throttle+=clamp(pedal-p.throttle,-dt/.10,dt/.10);
+ const lets=p.drift>.4&&!input.racing&&!input.patrol&&!c.braking&&!input.hand&&!input.back&&!revving&&!p.free;
+ p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
+ const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
  const foot=c.braking&&asked&&!poised?asked:!wants&&!input.hand&&speed<.6?.35:0;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
  // How hard the driver has been asking lately decides when to change gear.
@@ -165,11 +170,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // The Torsen then sends the torque to the rear axle, `aft`, and only `front` Nm of it help the nose round.
  const spins=play?.burn;
  if(spins){
-  const asks=pedal>.8&&!c.braking&&!input.racing&&punch(spec)>spins.power&&(p.aft?(Math.abs(turn)>.35||own&&Math.abs(slipping)>.3)&&speed<spins.leave:Math.abs(turn)>.8&&speed<spins.enter);
+  const asks=felt>.8&&!c.braking&&!input.racing&&punch(spec)>spins.power&&(p.aft?(Math.abs(turn)>.35||own&&Math.abs(slipping)>.3)&&speed<spins.leave:Math.abs(turn)>.8&&speed<spins.enter);
   p.ring=clamp(p.ring+(asks?dt/spins.rise:-dt/.25),0,1);
  }else p.ring=0;
  const aft=p.ring>(p.aft?0:.5);if(aft!==p.aft){p.aft=aft;p.lock=false} // the engine meets the other axle through the clutch
- const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&pedal>.3&&!c.braking&&spec.driver.burn||null;
+ const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&felt>.3&&!c.braking&&spec.driver.burn||null;
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
  const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
  // Rear- or four-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
@@ -183,7 +188,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // An `eager` car does not wait for the slide, and is calm again at once when he lets go before it has begun.
  // With a real wheel he countersteers himself, so there the angle tells, and it is over as soon as he is straight.
  if(play){
-  const asks=pedal>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<(play.eager?Math.abs(turn)*play.eager:-.03)&&turn);
+  const asks=felt>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<(play.eager?Math.abs(turn)*play.eager:-.03)&&turn);
   p.hold+=clamp(asks*(play.power?clamp((punch(spec)-play.power[0])/(play.power[1]-play.power[0]),0,1):1)-p.hold,-dt/(own?.25:play.eager&&!turn&&Math.abs(slipping)<.25?.2:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
  }else p.hold=0;
  p.peak=peakF; // for the force in a real wheel
