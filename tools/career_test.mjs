@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {typeName,byPoints,byDay,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -167,7 +167,7 @@ test('The knock-out counts as an ordinary race with three opponents, and the sho
  assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
 });
 test('The final of the festival opens after its other three races',()=>{
- const list=events.filter(e=>e.fest),last=list.at(-1),c=career();assert.equal(list.length,4);assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
+ const list=events.filter(e=>e.fest),last=list.at(-1),c=career();assert.equal(list.length,4);assert.ok(list.every(e=>e.day&&!e.night&&byDay(e,8)&&byDay(e,13.9)&&!byDay(e,14)&&!byDay(e,23)&&!byDay(e,3)));assert.ok(byDay(events.find(e=>e.id==='diena1'),23));assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
  for(const e of list.slice(0,3)){assert.ok(c.open(e.id)&&!c.open(last.id));c.finish(e.id,false,100);assert.ok(!c.open(last.id));var told=c.finish(e.id,true,100)}
  assert.ok(c.open(last.id)&&told.unlocked.includes(last));
 });

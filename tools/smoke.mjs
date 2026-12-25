@@ -591,6 +591,7 @@ function test(){
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      press('KeyO');check(el('festival').children.length===4&&[...el('festival').children].map(b=>b.disabled).join()==='false,false,false,true','the festival');[...el('festival').children][0].click();
      check(!el('intro').hidden&&el('introFacts').textContent.includes('riepu barjer'),'the card of the festival');
+     if(!el('introWait').hidden){check(text('introWait').includes('rītam')&&el('introGo').hidden,'the festival is by day');el('introWait').click()}check(!el('introGo').hidden&&text('time')>='08:00'&&text('time')<'14:00','the festival in the morning '+text('time'));
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/2'&&el('raceOrder').children.length===4,'the festival race '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the festival is off');
    }

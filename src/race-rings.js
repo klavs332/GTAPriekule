@@ -124,8 +124,8 @@ export function raceRings(scene){
     if(d>=SEEN){if(o){o.light.visible=false;if(o.paint)o.paint.visible=false}continue}
     if(!o)shown.set(s.id,o=make(s));
     const far=Math.min(1,(SEEN-d)/40),here=s.id===active;
-    // A night race sleeps by day. One that is still shut has no light, and on snow only a trace of its sign.
-    const awake=s.shut?0:s.night?.3+.7*night:1;
+    // A night race sleeps by day, and one of the festival by night. One that is still shut has no light, and on snow only a trace of its sign.
+    const awake=s.shut?0:s.night?.3+.7*night:s.event.day?1-.7*night:1;
     colour.set(s.shut?SHUT.line:kinds[s.kind].line);o.beam.color.copy(colour);
     o.level.value=far*(calm||here?1:.93+.07*Math.sin(clock*2))*(here?1.25:1)*(s.shut?.3:awake)*(1-.5*night);
     o.night.value=night;o.ring.value=s.shut?0:1;o.sign.value=o.paint?0:.62;
