@@ -53,6 +53,7 @@ radiance.flipY=true;
 radiance.wrapS=T.RepeatWrapping;
 radiance.magFilter=radiance.minFilter=T.LinearFilter;
 radiance.needsUpdate=true;
+const moonWay=[-60,64,-82],moon=moonWay.map(n=>n/Math.hypot(...moonWay));
 export const skyShader=`
  uniform sampler2D clouds;
  vec3 outdoors(vec3 v) {
@@ -65,6 +66,12 @@ export const skyShader=`
    `:winter?`   // An even, bright overcast with only a trace of cloud structure.
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
+   `:night?`   // Broken rain clouds with the moon behind them. The town warms the haze a little.
+   float cloud=smoothstep(.25,.95,dot(mapped,vec3(.33))),up=smoothstep(.0,.30,v.y);
+   float moon=max(0.,dot(v,vec3(${moon.map(n=>n.toFixed(4))})));
+   vec3 deep=mix(vec3(.007,.019,.064),vec3(.036,.056,.112),cloud);
+   deep+=vec3(.20,.25,.33)*(pow(moon,26.)*.42+pow(moon,900.)*1.5)*(1.1-.7*cloud);
+   return mix(vec3(.022,.040,.092)+vec3(.012,.004,.0)*exp(-abs(v.y)*16.),deep,up);
    `:'return mix(vec3(.64,.74,.815),mapped,smoothstep(.002,.19,v.y));'}
  }`;
 // Colours of each look: haze, sky and ground fill, sun, and where the sun stands.
@@ -72,7 +79,7 @@ const day={air:0xd2dfe9,fill:[0xd3e4ff,0xc9bda6,1.75],sun:[0xffeccb,2.85],way:[7
 const LOOK=december?{...day,air:0xa3b0bd,fill:[0xcedbf4,0xb6adb2,1.83],sun:[0xdfe7ee,.49],fog:[20,280]}:
  winter?{...day,air:0xe4eaf0,fill:[0xe3ecfa,0xb9c3cf,2.25],sun:[0xffefdc,1.2],fog:[40,345]}:
  evening?{...day}:
- night?{...day}:day;
+ night?{air:0x2b3a57,fill:[0x7d9be0,0x363f58,.85],sun:[0x9fbcf2,.62],way:moonWay,fog:[26,360]}:day;
 /** Unit vector towards the sun (the moon at night). */
 export const sunWay=new T.Vector3(...LOOK.way).normalize();
 export function lights(scene,renderer){

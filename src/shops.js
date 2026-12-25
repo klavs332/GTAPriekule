@@ -3,7 +3,8 @@
 // 9–13 s and 14–17 s). Hidden elevations and fine print are estimates.
 import * as T from 'three';
 import {H} from './height.js';
-import {festive} from './season.js';
+import {festive,night} from './season.js';
+import {seed,glazed} from './night.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
 
@@ -25,6 +26,7 @@ function finishes(){
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=4;
     maps.push(new T.MeshLambertMaterial({vertexColors:true,map,side:T.DoubleSide}));
+    if(night)glazed(maps.at(-1));
     return ctx;
   }
   // Stucco, buff brick, split timber, fibre cement, street pavers.
@@ -85,6 +87,8 @@ function finishes(){
   // Keep the lettering and backlit glass readable in the shadow of the
   // awnings. Reuse the atlas without adding point lights to the town.
   maps.push(new T.MeshBasicMaterial({map:maps[5].map,side:T.DoubleSide,alphaTest:.32}));
+  // The shop posters and blinds glow a little from the room behind them at night.
+  if(night)Object.assign(maps[5],{emissiveMap:maps[5].map,emissive:new T.Color(0x8a6a48)});
   const labels=new Map();
   function art(name,bg,fg,draw){
     if(labels.has(name))return labels.get(name);
@@ -126,6 +130,7 @@ function building({maps,art,rng},origin,angle,ground){
     const slot=Array.isArray(mat)?mat[4]??5:mat, batch=batches[slot];
     const {position:p,normal:n,uv}=g.attributes,base=batch.p.length/3;
     const tint=new T.Color(color);
+    const lit=night&&color===glass&&seed()<.72?2+2*Math.floor(seed()*3):0;
     const v=new T.Vector3(),m=frame.clone().multiply(
       new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,0,rz)).setPosition(x,y,z));
     for(let i=0;i<p.count;i++){
@@ -142,7 +147,7 @@ function building({maps,art,rng},origin,angle,ground){
       batch.p.push(v.x,v.y,v.z);
       const shade=color===glass?Math.min(1.48,Math.max(.18,.79+b*.84+a*.21)):
         slot===5?1:Math.min(1.02,.58+Math.max(0,v.y)*.65);
-      batch.rgb.push(tint.r*shade,tint.g*shade,tint.b*shade);
+      batch.rgb.push(tint.r*shade+lit,tint.g*shade,tint.b*shade);
     }
     if(g.index)for(const j of g.index.array)batch.idx.push(j+base);
     else for(let j=0;j<p.count;j++)batch.idx.push(j+base);

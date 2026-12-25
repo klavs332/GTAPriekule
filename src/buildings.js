@@ -4,6 +4,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {inside} from './town.js';
 import {dormers} from './dormers.js';
+import {night} from './season.js';
+import {WINDOW,LIT,seed,isLit,pane} from './night.js';
 import {finish,extensions,elevation} from './corridor.js';
 
 function random(seed) {
@@ -159,13 +161,24 @@ function surfaces(){
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   mat.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float cell;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\ncell=tile;');
-    s.fragmentShader='varying float cell;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.fragmentShader='varying float cell;\n'+(night?WINDOW:'')+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 q = vMapUv * vec2(1.,-1.);
       vec2 stepUV = q * vec2(240./1024.,240./2048.);
-      float slot = floor(cell+.5);
+      float slot = floor(cell+${night?'.01':'.5'});
       vec2 origin = vec2(mod(slot,4.),7.-floor(slot/4.));
       vec2 uvTile = (origin*256.+8.+240.*fract(q))/vec2(1024.,2048.);
-      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));`);
+      diffuseColor *= textureGrad(map, uvTile, clamp(dFdx(stepUV),-.007,.007), clamp(dFdy(stepUV),-.007,.007));
+      ${night?`float chance=(cell-slot-.02)/.88;
+      if(slot>9.5&&(slot<15.5||slot>19.5)&&chance<${LIT}){
+       // Glass between the painted glazing bars. The tile index carries the lot of each window.
+       float kind=slot<19.5?slot:10.+mod(slot-20.,6.);
+       vec2 at=fract(q)*240.,soft=min(fwidth(q)*240.,vec2(60.))+1.;
+       vec2 rim=smoothstep(vec2(18.)-soft,vec2(18.)+soft,at)*smoothstep(vec2(222.)+soft,vec2(222.)-soft,at);
+       vec2 bar=kind>13.5?vec2(min(abs(at.x-84.),abs(at.x-156.)),6.5):vec2(abs(at.x-120.),6.5);
+       float open=rim.x*rim.y*mix(1.,smoothstep(bar.y-soft.x,bar.y+soft.x,bar.x),min(1.,14./soft.x));
+       if(mod(kind,2.)<.5)open*=smoothstep(6.-soft.y,6.+soft.y,abs(at.y-82.));
+       totalEmissiveRadiance+=roomGlow(chance/${LIT},textureGrad(map,uvTile,dFdx(stepUV),dFdy(stepUV)).rgb,open);
+      }`:''}`);
   };
   return mat;
 }
@@ -179,6 +192,14 @@ function layer(){
     let c=colors.get(color);
     if(!c){c=new T.Color(color);colors.set(color,c)}
     let base=tile.length;
+    if(night){
+      const lot=seed(),[a,b,,d]=p;
+      if((id>9&&id<16||id>19)&&isLit(lot)&&d){
+        const l=Math.hypot(b[0]-a[0],b[2]-a[2])||1;
+        pane((a[0]+b[0])/2,(a[1]+d[1])/2,(a[2]+b[2])/2,-(b[2]-a[2])/l,(b[0]-a[0])/l,lot);
+      }
+      id+=lot;
+    }
     for(const [x,y,z,u=.5,v=.5,shade=1] of p){
       xyz.push(x,y,z);tex.push(u,v);tile.push(id);
       let light=shade*255*tint;
@@ -857,7 +878,7 @@ export function meshCell(list,roads,material){
   attribute('xyz','position',3,Float32Array);
   attribute('tex','uv',2,Float32Array);
   attribute('rgb','color',3,Uint8Array,true);
-  attribute('tile','tile',1,Uint8Array);
+  attribute('tile','tile',1,night?Float32Array:Uint8Array);
   const ni=parts.reduce((s,p)=>s+p.index.length,0);
   const indices=nv<65536?new Uint16Array(ni):new Uint32Array(ni);
   const counts=[];

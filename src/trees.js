@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H } from './height.js';
-import { winter, festive, december } from './season.js';
+import { winter, festive, december, night } from './season.js';
 import { light } from './device.js';
 const REACH = light ? [36,85,250] : [75,153,454];
 
@@ -270,7 +270,7 @@ export function vegetation(scene, trees, trunks) {
       diffuseColor.rgb*=illumination;
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(festive?'':`
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(festive||night?'':`
       #if NUM_DIR_LIGHTS > 0
       // Sunlight through the leaves when looking towards the sun.
       float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));

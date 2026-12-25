@@ -4,6 +4,7 @@ import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel
 import {detail,artwork,coachwork,deckGeometry,deckHeight,deckZ,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 
 import {light} from './device.js';
+import {night} from './season.js';
 
 const pi=Math.PI;
 // Round parts of the simplified model need far fewer sides.
@@ -467,7 +468,7 @@ function build(kind,remote=false){
  inside.finish();
  if(remote)return complete(null);
  // Closes the engine bay in the driver's view, just ahead of the dashboard.
- const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
+ const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(night?0x090a0d:0x25262a));
  scuttle.position.set(0,body.deck(spec.cowl)-.262,spec.cowl+.03);group.add(scuttle);
  const dash=buildDash(group,{shadow:plain(0x101114),red:paint});
  return complete(dash);

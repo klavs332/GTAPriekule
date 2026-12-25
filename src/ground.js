@@ -2,8 +2,9 @@ import * as T from 'three';
 import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
-import {winter,december} from './season.js';
+import {winter,december,night} from './season.js';
 import {light} from './device.js';
+import {SOAK,MIRROR,MIRROR_PARS} from './night.js';
 import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/grass_ground.jpg';
@@ -122,9 +123,10 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
-    ${december?DAMP:''}
+    ${december?DAMP:night?SOAK:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
+ if(night)shader.fragmentShader=MIRROR_PARS+shader.fragmentShader.replace('#include <opaque_fragment>',MIRROR+'#include <opaque_fragment>');
 }
 function makeShade(){
  const stamp=document.createElement('canvas');

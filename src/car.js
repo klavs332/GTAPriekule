@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {radiance,skyShader} from './light.js';
+import {night} from './season.js';
 
 const pi = Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
@@ -20,8 +21,9 @@ export function lacquer(color, glass = false) {
       float f = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
       float ridge = .055 + .022*sin(r.x*18.) + .037*sin(r.z*35.) + .015*sin(r.x*83.);
       vec3 sky = outdoors(r);
-      vec3 env = mix(vec3(.037,.045,.052),sky,smoothstep(ridge-.045,ridge+.05,r.y));
-      float streak = smoothstep(.88,.99, dot(r, normalize(vec3(-.25,.4,.7))));
+      vec3 env = mix(vec3(.037,.045,.052)${night?'*.25':''},sky,smoothstep(ridge-.045,ridge+.05,r.y));
+      ${night?'env*=vec3(.8);env+=nightShine(cameraPosition-vViewPosition*mat3(viewMatrix),r)*1.6;':''}
+      float streak = ${night?'0.*':''}smoothstep(.88,.99, dot(r, normalize(vec3(-.25,.4,.7))));
       outgoingLight = ${glass
         ? 'outgoingLight*.38 + env*(.22+.42*f) + .08*streak'
         : 'outgoingLight*(.86+.25*r.y) + env*(.085+.43*f) + .1*streak'};
@@ -356,7 +358,7 @@ function cabinMaterials() {
         float sky=smoothstep(.02,.85,r.y);
         float horizon=mix(.035,.78,smoothstep(.06,.12,r.y))*smoothstep(-.82,-.12,-r.y);
         vec3 spec=vec3(.78,.89,1.)*(.25*rim+.17*sky+.34*high+.48*horizon);
-        outgoingLight=(outgoingLight*soft+spec*surface.y)*max(.48,1.+surface.x*(p+.17*worn));
+        outgoingLight=(outgoingLight*soft+spec*surface.y)*max(.48,1.+surface.x*(p+.17*worn))${night?'*vec3(.13,.15,.20)':''};
         #include <opaque_fragment>
       `);
     };

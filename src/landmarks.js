@@ -4,7 +4,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {rainaShop} from './raina-shop.js';
-import {winter} from './season.js';
+import {winter,night} from './season.js';
+import {seed,glazed} from './night.js';
 
 const pi = Math.PI, side = [-1, 1];
 const lime = 0xfff6df, plaster = 0xf6efde, chalk = 0xfffdf1, slate = 0x394252;
@@ -92,6 +93,7 @@ function materials() {
     map.needsUpdate=true;
     return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map});
   });
+  if(night)glazed(finishes[4]);
   return finishes;
 }
 
@@ -132,6 +134,7 @@ function kit() {
     const tint = new T.Color(color);
     const scale=[6,4,2.4,1.8,1,6.86][finish];
     if(color===glass)g.computeBoundingBox();
+    const lit=night&&color===glass&&seed()<.45?2+2*Math.floor(seed()*3):0;
     const projection=new T.Vector3();
     for (let i=0;i<p.count;i++) {
       const px=p.getX(i), py=p.getY(i), pz=p.getZ(i);
@@ -163,7 +166,7 @@ function kit() {
         uv[i*2]=(px-min.x)/(max.x-min.x)*.59+.1+Math.cos(x+z)*.15;
         uv[i*2+1]=.025+.94*(py-min.y)/(max.y-min.y);
         const level=.76+.13*Math.cos(x*13+z*2)+px*.13;
-        colors[i*3]=level*.19;
+        colors[i*3]=level*.19+lit;
         colors[i*3+1]=level*.295;
         colors[i*3+2]=level*.37;
       } else {

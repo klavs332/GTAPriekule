@@ -5,8 +5,9 @@ import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
-import {winter} from './season.js';
+import {winter,night} from './season.js';
 import {clock} from './clock.js';
+import {nightfall} from './night.js';
 import {light} from './device.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {peers} from './peers.js';
@@ -69,10 +70,10 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=ground(scene);
  const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene)];
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene),nightfall(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
- const reflected=new T.WebGLRenderTarget(576,144);
+ const reflected=new T.WebGLRenderTarget(576,144,night?{type:T.HalfFloatType}:{});
  const speedFx=speedView(scene),envelope=speedEnvelope();
  let auto,body;
  const company=peers(scene),errand=markers(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
@@ -153,7 +154,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
   body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter?1:.1);
+  auto.update(dt,speed,steer,braking,cockpit(),car.spin,winter||night?1:.1);
   marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
   if(!drag){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
