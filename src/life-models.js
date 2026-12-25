@@ -106,14 +106,25 @@ function sculptor(){
    if(closed)for(const [j,turn] of [[0,1],[rings.length-1,0]]){const c=pos.length/3,[x,y,z,,,a]=rings[j],o=first+j*sides;pos.push(x,y,z);rgb.push(tint.r,tint.g,tint.b);bone.push(a,a,0,0);weight.push(1,0,0,0);for(let i=0;i<sides;i++){const p=o+i,q=o+(i+1)%sides;index.push(...turn?[c,q,p]:[c,p,q])}}
    return s;
   },
-  ball(x,y,z,rx,ry,rz,color,b,sides=9,from=-1,to=1){
-   const n=6,rings=[];for(let i=0;i<=n;i++){const t=from+(to-from)*i/n,r=Math.sqrt(Math.max(.002,1-t*t));rings.push([x,y+ry*t,z,rx*r,rz*r,b])}
+  ball(x,y,z,rx,ry,rz,color,b,sides=9,from=-1,to=1,n=6){
+   const rings=[];for(let i=0;i<=n;i++){const t=from+(to-from)*i/n,r=Math.sqrt(Math.max(.002,1-t*t));rings.push([x,y+ry*t,z,rx*r,rz*r,b])}
    return s.skin(rings,color,sides);
   },
   box(x,y,z,w,h,d,color,b){
    const g=new T.BoxGeometry(w,h,d),first=pos.length/3,p=g.attributes.position;tint.set(color);
    for(let i=0;i<p.count;i++){pos.push(x+p.getX(i),y+p.getY(i),z+p.getZ(i));rgb.push(tint.r,tint.g,tint.b);bone.push(b,b,0,0);weight.push(1,0,0,0)}
    for(const i of g.index.array)index.push(first+i);g.dispose();return s;
+  },
+  // A small oval on the curved front of a head. The outer ends of the brows
+  // and lids recede towards the temples, including when seen in profile.
+  feature(width,x,y,z,rx,ry,rise,color,arch=0){
+   const first=pos.length/3;tint.set(color);
+   for(let i=0;i<=10;i++){
+    const t=i*TAU/10,u=i?Math.cos(t):0,a=x+rx*u;
+    pos.push(a,y+ry*Math.sin(t)-arch*u*u,z-.092*(1-Math.sqrt(1-(a/width)**2))+(i?0:rise));
+    rgb.push(tint.r,tint.g,tint.b);bone.push(HEAD,0,0,0);weight.push(1,0,0,0);
+    if(i)index.push(first,first+i,first+1+i%10);
+   }
   },
   done(){
    const g=new T.BufferGeometry();g.setIndex(index);
@@ -126,8 +137,56 @@ function sculptor(){
 }
 const COATS=['#4a4f58','#6b4a3a','#39495a','#5b5f4c','#7a3b3a','#8a8478','#2f3338'],JACKETS=['#4a5866','#545c4e','#7e4a42','#2e3540','#6a6d70','#94835a','#4a5653'],TROUSERS=['#2b3444','#33353a','#4b4a45','#3a3f4c','#574d42'],SCARVES=['#a84a44','#51698a','#b59a62','#6f8a63'],HAIR=['#3b2a1e','#6a4a2c','#211c1a','#a58a5c','#8f8a84'],SKIN=['#d9ab8c','#cf9d7e','#e0b497'];
 const dim=(color,k)=>new T.Color(color).multiplyScalar(k);
+/** The spectators sometimes stand just behind a speaking actor. Keep the features
+ * on the same mesh as the coat, even at the lighter settings. */
+function spectatorHead(s,seed,face){
+ const hair=HAIR[Math.floor(seed/5)%HAIR.length],beard=seed%4===2,shades=seed%4===0,long=seed%2===1;
+ const width=.073+(seed%3)*.004,jaw=long?.054:beard?.067:.06,chin=beard?.42:1;
+ const ring=(y,z,w,d,k=1)=>[0,y,z,w,d,HEAD,HEAD,0,k];
+ const oval=(x,y,z,w,h,d,color,sides,from)=>s.ball(x,y,z,w,h,d,color,HEAD,sides,from,1,full?6:4);
+ s.skin([ring(1.50,.042,.024,.036,.55*chin),ring(1.515,.025,jaw*.78,.066,.83*chin),
+  ring(1.55,.015,jaw,.083,chin),ring(1.587,.011,width*.96,.09),ring(1.61,.009,width,.092),
+  ring(1.624,.007,width,.09,.75),ring(1.644,.006,width,.097),ring(1.69,0,.071,.089,.9),
+  ring(1.723,-.004,.047,.061,.76),ring(1.736,-.006,.018,.021,.7)],face,12);
+ // Nose, lower lip and the crease of the mouth.
+ s.skin([ring(1.578,.097,.01,.007,.5),ring(1.587,.104,.015,.014,.85),ring(1.598,.105,.011,.014),ring(1.64,.098,.007,.006)],face,6);
+ const lip=long?'#ac5251':'#a35e52',brow=dim(hair,.58);
+ const mouth=long?.024:.022,smile=seed%3===0?0:-.004;
+ s.feature(jaw,0,1.549,.099,mouth,.006,.005,lip,smile);
+ s.feature(jaw,0,1.55,.101,mouth,.002,.004,'#4e2d28',smile);
+ if(beard)s.feature(jaw,0,1.563,.102,.027,.006,.005,hair,.008);
+ for(const u of [-1,1]){
+  oval(u*width,1.609,.001,.012,.026,.016,dim(face,.84),6);
+  const x=u*.031;
+  s.feature(width,x,1.646,.105,.021,long?.0035:.005,.003,brow,.006);
+  if(shades){
+   oval(x*1.1,1.621,.097,.03,.021,.01,'#222833',6);
+   s.box(u*.066,1.63,.097,.022,.006,.007,'#262424',HEAD).box(u*.076,1.63,.046,.006,.007,.105,'#262424',HEAD);
+  }else{
+   s.feature(width,x,1.623,.1,.015,.006,.004,'#d7c6b7');
+   s.feature(width,x,1.624,.104,.006,.006,.001,'#352c27');
+   s.feature(width,x,1.629,.104,.016,.002,.002,brow,.004);
+  }
+ }
+ if(shades)s.box(0,1.629,.103,.02,.006,.008,'#262424',HEAD);
+ oval(0,1.649,-.019,width+.009,.098,.104,hair,10,-.51);
+ if(long)s.skin([ring(1.46,-.064,.066,.032),ring(1.57,-.047,.091,.065),ring(1.67,-.026,.088,.087)],hair,9);
+ if(festive||seed%3===0){
+  const cap=['#30343c','#7c3432','#56605a','#a7a296'][Math.floor(seed/5)%4];
+  oval(0,1.66,-.003,.094,.108,.11,cap,10,0);
+  s.skin([ring(1.655,-.003,.096,.112),ring(1.685,-.003,.095,.111)],dim(cap,.8),12,false);
+ }else if(hair!==HAIR[4]){
+  const part=seed%3===1?1:-1;
+  oval(0,1.67,-.003,width+.011,.081,.099,hair,10,0);
+  if(long||shades)oval(part*.024,1.692,.066,.049,.03,.033,hair,8);
+  if(long)for(const u of [-1,1]){
+   s.skin([[u*.081,seed%3===2?1.456:1.518,.005,.012,.024,HEAD],[u*.079,1.596,.021,.019,.049,HEAD],
+    [u*.074,1.673,.025,.02,.043,HEAD],[u*.056,1.714,.015,.015,.035,HEAD]],hair,7);
+  }
+ }
+}
 /** `wear` dresses somebody who has a name: {top,legs,apron,hair,scarf}, everything a colour. */
-export function personShape({kind,seed,wear={}}){
+export function personShape({kind,seed,wear={},spectator=false}){
  const s=sculptor(),of=(list,n)=>list[Math.floor(seed/n)%list.length],granny=kind==='granny',long=granny||kind==='coat',top=wear.top||of(long?COATS:JACKETS,1),legs=wear.legs||(granny?'#4a4240':of(TROUSERS,7)),face=of(SKIN,11),shoe=of(['#1f1d1c','#3a2c22','#26282c','#d8d6d0'],17),puff=(festive?1.10:1)*(granny?1.09:1);
  for(const i of [0,1]){
   const x=i?-.092:.092,[L,S,A,F,T0]=[LEG[i],SHIN[i],ARM[i],FORE[i],FOOT[i]];
@@ -161,6 +220,7 @@ export function personShape({kind,seed,wear={}}){
   s.skin([[0,1.448,-.004,.108,.090,CHEST],[0,1.476,-.008,.078,.076,CHEST],[0,1.503,-.016,.071,.072,CHEST]],dim(top,.88),12,false,.02);
  }
  s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||festive?of(SCARVES,3):face,9);
+ if(spectator){spectatorHead(s,seed,face);return s.done()}
  // The skull narrows to the jaw and the chin.
  if(full){
   s.skin([[0,1.497,.030,.026,.030,HEAD],[0,1.512,.028,.044,.055,HEAD],[0,1.545,.018,.060,.076,HEAD],[0,1.59,.012,.071,.088,HEAD],[0,1.64,.008,.077,.093,HEAD],[0,1.69,.002,.070,.085,HEAD],[0,1.725,-.004,.045,.056,HEAD],[0,1.737,-.006,.012,.016,HEAD]],face,12);
