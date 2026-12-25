@@ -58,6 +58,7 @@ function roads(c,x,z,w,h,scale,all){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
    stroke(c,r.p,r.dirt?'#ab8669':['#819299','#becbd0','#f0f3f5'][i],line);
  }
+ if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?'#f0f3f5':r.real>=4.5?'#becbd0':'#819299')}
  stroke(c,route,amber,Math.max(4/scale,10));
 }
 function player(c,x,z,ang){

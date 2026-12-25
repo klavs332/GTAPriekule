@@ -4,6 +4,9 @@ export const kerbed=r=>!r.dirt&&(r.edge?r.edge==='kerb':r.real>=6||r.one&&r.k===
 const pondStart=-680,pondEnd=-382;
 export const byPond=(road,z)=>road.name==='Aizputes iela'&&z>=pondStart&&z<=pondEnd;
 
+/** Is [x,z] on the side of the road that has the gravel shoulder instead of a kerb? */
+export const shouldered=(r,x,z,[u,v])=>byPond(r,z)?x>u:r.name==='Galvenā iela'&&x>=-125&&x<=55&&z>v;
+
 // The pond side of Aizputes and the south side of Galvenā have worn
 // gravel shoulders. Cut each affected run in map coordinates, keeping the
 // opposite gutter. The location and shape of individual repairs are inferred.

@@ -6,6 +6,7 @@ import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
+import { cornerAt } from './corners.js';
 import { aizputes } from './aizputes.js';
 import { baznicas } from './baznicas.js';
 import { streetSite } from './street-site.js';
@@ -92,7 +93,7 @@ function clearance(town) {
     }
   }
   return (x,z,margin=.5,ignore=null)=>{
-    if(lotAt(x,z,margin))return false;
+    if(lotAt(x,z,margin)||cornerAt(x,z,margin))return false;
     for(const s of cells.get(key(cell(x),cell(z)))||[]){
       if(s.road===ignore)continue;
       const t=Math.max(0,Math.min(1,((x-s.x)*s.dx+(z-s.z)*s.dz)/s.len));
