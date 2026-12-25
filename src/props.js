@@ -11,6 +11,7 @@ import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
 import { aizputes } from './aizputes.js';
 import { baznicas } from './baznicas.js';
+import {flagRow,flutter} from './karogi.js';
 import { streetSite } from './street-site.js';
 import { busPainter, busSigns } from './bus-stops.js';
 import { centreStops } from './stops-centre.js';
@@ -512,13 +513,11 @@ export function props(scene,town) {
       }
     });
   }
+  const cloths=flagRow();
   function banner(x,y,z,angle){
     const cs=Math.cos(angle),sn=Math.sin(angle);
     for(const y0 of [3.38,5.48])box(x+.57*cs,y+y0,z-.57*sn,1.23,.035,.038,0x758087,angle);
-    for(let i=0;i<5;i++){
-      const d=.598+(i-2)*.201;
-      box(x+d*cs,y+4.43,z-d*sn,.201,2.073,.028,i===2?0xf9f7ed:0x9e2f40,angle);
-    }
+    return cloths.add({x:x+.095*cs,y:y+5.465,z:z-.095*sn,yaw:angle,w:1.005,h:2.073,banner:true});
   }
   // The straight-road spacing skips the short links around the island.
   // Use the slim curved heads seen on the footways at this junction. The
@@ -532,7 +531,8 @@ export function props(scene,town) {
     const y=H(x,z),h=8.36,yaw=Math.atan2(dx,dz);
     const at=(d,t)=>vec(x+d*dx,y+t,z+d*dz),end=at(1.69,h);
     const steel=0x758087;
-    obstacle({kind:'lamp',x,z,radius:.1,height:h+.06,head:[end.x,end.y-.067,end.z]},vec(x,y,z),()=>{
+    const lamp={kind:'lamp',x,z,radius:.1,height:h+.06,head:[end.x,end.y-.067,end.z]};
+    obstacle(lamp,vec(x,y,z),()=>{
       beam(at(0,-.074),at(0,h-.68),.076,.076,steel,true);
       beam(at(0,-.065),at(0,.39),.104,.104,0x596268,true);
       for(let j=0;j<7;j++){
@@ -542,7 +542,7 @@ export function props(scene,town) {
       beam(at(.68,h),at(1.7,h),.043,.043,steel,true);
       box(end.x,end.y,end.z,.26,.115,.61,dark,yaw);
       box(end.x,end.y-.064,end.z,.212,.04,.55,white,yaw);
-      if(flag)banner(x,y,z,yaw+.91);
+      if(flag)lamp.cloth=banner(x,y,z,yaw+.91);
     },end.x-x,end.z-z);
   }
   // The incoming carriageway flares out here, leaving the automatic pair
@@ -677,13 +677,14 @@ export function props(scene,town) {
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
       const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
-      obstacle({kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]},vec(X,y,Z),()=>{
+      const lamp={kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]};
+      obstacle(lamp,vec(X,y,Z),()=>{
         beam(vec(X,y-.09,Z),vec(X,y+h-.62,Z),.086,.086,gray,true);
         beam(vec(X,y+h-.69,Z),vec(endX,y+h,endZ),.043,.043,gray,true);
         box(X,y+.292,Z,.226,.66,.226,dark,yaw);
         box(endX,y+h,endZ,.884,.164,.337,dark,yaw);
         box(endX,y+h-.083,endZ,.791,.077,.288,white,yaw);
-        if(road.name==='Aizputes iela'&&Z> -824&&Z< -265&&X>x)banner(X,y,Z,.14);
+        if(road.name==='Aizputes iela'&&Z> -824&&Z< -265&&X>x)lamp.cloth=banner(X,y,Z,.14);
       },endX-X,endZ-Z);
     });
   }
@@ -703,6 +704,7 @@ export function props(scene,town) {
     });
   }
 
+  cloths.finish(scene);
   for(const cell of cells.values()) {
     const group=new THREE.Group();
     let solid,printed;
@@ -755,7 +757,8 @@ export function props(scene,town) {
       ];
       if(qCount)spans.push({attr:printed.position,start:q,count:qCount});
       if(gCount)spans.push({attr:panes,start:g,count:gCount});
-      const pose=makePose(pivot,spans,ax,az),{node,head,...rest}=spec;
+      if(spec.cloth)spans.push(...spec.cloth.spans());
+      const pose=makePose(pivot,spans,ax,az),{node,head,cloth,...rest}=spec;
       const o=addObstacle({...rest,pose:node?(...a)=>{pose(...a);wires.cut(node,a[0]>0)}:pose});
       if(head)addLamp(...head,o);
     }
@@ -764,6 +767,7 @@ export function props(scene,town) {
   }
   cells.clear();
   return (x,z)=>{
+    flutter();
     for(const [group,a,b] of visible)group.visible=dist2(x,z,a,b)<620**2;
   };
 }
