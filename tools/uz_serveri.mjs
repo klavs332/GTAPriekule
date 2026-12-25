@@ -35,6 +35,13 @@ const commit=git('rev-parse','HEAD');
 if(!run('git',['fetch','--quiet','origin','main']))stop('Neizdevās sasniegt serveri. Nekas nav nosūtīts.');
 if(!run('git',['merge-base','--is-ancestor','FETCH_HEAD',commit]))stop('Servera main ir komiti, kuru te nav. Vispirms: git pull origin main');
 
+// Kopīgais main ir GitHub. Ja tur ir kas jaunāks, tas šajā izlaidē nebūs: pasaka, bet neaptur.
+try{
+  execFileSync('git',['fetch','--quiet','github','main'],{cwd:root,stdio:'ignore',timeout:20000,env:{...process.env,GIT_TERMINAL_PROMPT:'0'}});
+  const newer=git('rev-list','--count','--no-merges',commit+'..FETCH_HEAD');
+  if(+newer)console.log('Uzmanību: GitHub main ir vēl '+newer+' komiti, kuru šajā izlaidē nebūs (git pull github main).');
+}catch{console.log('Uzmanību: GitHub main nevarēja pārbaudīt.')}
+
 // Testi te un būve serverī notiek reizē. Izlaiž tikai tad, ja abi izdevušies.
 const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0).padStart(4)+' s  ';
 const quote=s=>"'"+s.replaceAll("'","'\\''")+"'";
