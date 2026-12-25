@@ -54,6 +54,11 @@ for(const level of ['light','medium']){
   const q=phone(.75);assert.equal(q.value,.75);play(q,pixels(.018),120);assert.equal(q.value,1);
  });
 }
+test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
+ const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
+ const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
+ for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
+ assert.equal(low,.6)});
 test('contact shadows go before the picture gets coarse and return only once',()=>{
  const on=effectSwitch();
  assert.equal(on(1),true);assert.equal(on(.94),true);

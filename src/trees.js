@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {pick,light} from './device.js';
+import {pick,light,poor} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=pick([36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
+const REACH=pick(poor?[24,58,200]:[36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides

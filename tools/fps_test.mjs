@@ -13,4 +13,4 @@ test('pauses are not counted as slow frames',()=>{
  for(let i=0;i<40;i++){m.rest();m.frame(t+=120)} // a car at rest is drawn eight times a second
  for(let i=0;i<100;i++)m.frame(t+=20);
  assert.deepEqual(said,['50 FPS · viegla grafika'])});
-test('every graphics level has a Latvian name',()=>{for(const l of ['light','medium','full'])assert.ok(levelName[l])});
+test('every graphics level has a Latvian name',()=>{for(const l of ['poor','light','medium','full','ultra'])assert.ok(levelName[l])});

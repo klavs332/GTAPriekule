@@ -4,7 +4,7 @@ import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december,rainy} from './season.js';
-import {light,pick,ultra,calm} from './device.js';
+import {light,pick,poor,ultra,calm} from './device.js';
 import {SUN,air,nightDeclare,nightUniforms,sky as time} from './night.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
 
@@ -24,7 +24,10 @@ const rotation=winter?'.742':(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Mat
 
 // Half the width of the town map in metres and its texels. A gap of one metre between a thing and its shadow
 // blurs the edge by about a centimetre. SOFT is that in texels, for the whole depth of the shadow camera.
-const REACH=pick(36,46,56,72),SIZE=pick(1024,2048,2048,4096),DEEP=299.5,SOFT=(DEEP*.0052/(2*REACH/SIZE)).toFixed(2);
+const REACH=pick(poor?30:36,46,56,72),SIZE=pick(poor?768:1024,2048,2048,4096),DEEP=299.5,SOFT=(DEEP*.0052/(2*REACH/SIZE)).toFixed(2);
+
+// Metres between a surface and its own shadow. Four looks at larger texels show stripes sooner than nine.
+const AWAY=poor?.07:.026;
 
 // The town throws its shadow into one large map that is redrawn only after some
 // metres of driving. Cars have a small, sharp map of their own in every frame.
@@ -62,10 +65,12 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
   if(edge>.497||p.z>1.)return beyond;
   vec2 t=p.xy*size-.5,i=floor(t),f=t-i,one=1./size;i=(i+.5)*one;
-  vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
   #define TAP(X,Y) texture2DCompare(map,i+vec2(X,Y)*one,p.z)
+  ${poor?`// Four looks instead of nine.
+  float s=mix(mix(TAP(0.,0.),TAP(1.,0.),f.x),mix(TAP(0.,1.),TAP(1.,1.),f.x),f.y);
+  return mix(s,beyond,smoothstep(.44,.497,edge));`:`vec3 wx=vec3(1.-f.x,1.,f.x),wy=vec3(1.-f.y,1.,f.y);
   float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
-  return mix(s*.25,beyond,smoothstep(.44,.497,edge));
+  return mix(s*.25,beyond,smoothstep(.44,.497,edge));`}
  }
  ${ultra?`// The sun is a disc, so a shadow grows softer the farther away the thing is that throws it. One look at the
  // 8 x 8 texels round the spot tells how far that is and the light behind a narrow, a middling and a wide window.
@@ -93,7 +98,7 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
 // On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
 // at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
 // They follow the slope of the light, so that a wall and the street before it darken together.
-const CLOUDS=winter||december||rainy?'':`
+const CLOUDS=winter||december||rainy||poor?'':`
  {
   vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),high=nightState[${SUN}].xyz;
   vec2 c=at.xz-at.y*high.xz/max(high.y,.3)-vec2(.86,.5)*nightState[2].w;
@@ -257,7 +262,7 @@ export const skyShader=nightDeclare+`
  }`;
 export function lights(scene,renderer){
  const haze=december?0xa3b0bd:winter?0xe4eaf0:rainy?0xaeb7be:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:rainy?24:light?42:rich?winter?130:180:winter?46:88,december?pick(235,260,280):winter?pick(235,300,345,400):rainy?pick(215,280,330,360):pick(235,340,424));
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:rainy?24:poor?34:light?42:rich?winter?130:180:winter?46:88,poor?180:december?pick(235,260,280):winter?pick(235,300,345,400):rainy?pick(215,280,330,360):pick(235,340,424));
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
    winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):rainy?new T.HemisphereLight(0xdde5ec,0xa3a5a4,1.92):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
  const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:rainy?0xe3e9ee:0xffebd0,december?.49:winter?1.95:rainy?.42:3.55),near=new T.DirectionalLight(0,1);
@@ -267,7 +272,7 @@ export function lights(scene,renderer){
  for(const [lamp,r] of [[sun,REACH],[near,pick(11,16,19)]]){
    Object.assign(lamp.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.5,far:300});
    lamp.shadow.camera.updateProjectionMatrix();
-   lamp.shadow.bias=ultra&&lamp===sun?-.00007:-.00015;lamp.shadow.normalBias=.026;
+   lamp.shadow.bias=ultra&&lamp===sun?-.00007:-.00015;lamp.shadow.normalBias=AWAY;
    lamp.shadow._frustum=new Casters(lamp===near);
  }
  sun.shadow.autoUpdate=false;
@@ -317,7 +322,7 @@ export function lights(scene,renderer){
    if(aim.distanceToSquared(way)>1e-9){
     way.copy(aim);turn();X=farX=Infinity;
     // Grazing light needs more room between a surface and its own shadow.
-    sun.shadow.normalBias=.026+.09*(1-Math.min(1,way.y/sunlight.y));
+    sun.shadow.normalBias=AWAY+.09*(1-Math.min(1,way.y/sunlight.y));
    }
    for(const [lamp,color,level] of day){
      lamp.color.copy(color);

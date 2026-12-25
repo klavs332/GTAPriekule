@@ -1,6 +1,6 @@
 // Frames per second and the graphics level beside the clock, for those who switch it on.
 const EVERY=500;
-export const levelName={light:'viegla',medium:'vidēja',full:'pilna',ultra:'Ultra'};
+export const levelName={poor:'ātra',light:'viegla',medium:'vidēja',full:'pilna',ultra:'Ultra'};
 /** `show` gets the text about twice a second and only when it has changed. Between that a frame costs one addition. */
 export function frameMeter(level,show){
  const tail=' FPS · '+(levelName[level]||level)+' grafika';
