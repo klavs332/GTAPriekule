@@ -279,10 +279,11 @@
    <div class="spotSide">
     <b id="spotTitle"></b>
     <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">
-    <div class="actions"><button id="spotSave" class="gold">Saglabāt bildi</button><button id="spotCopy">Kopēt datus</button><button id="spotCopyImage">Kopēt bildi</button></div>
+    <button id="spotSend" class="gold">Nosūtīt</button>
     <div id="spotSay" role="status"></div>
+    <div class="actions"><button id="spotSave">Saglabāt bildi</button><button id="spotCopy">Kopēt datus</button><button id="spotCopyImage">Kopēt bildi</button></div>
     <details id="spotData"><summary>Dati</summary><pre id="spotText"></pre></details>
-    <small>Nekas netiek nosūtīts. Bildi un datus iedod tam, kas labo spēli.</small>
+    <small id="spotTold"></small>
    </div>
  </div>
  <div id="compare" class="card" hidden>
