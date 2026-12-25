@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.115',date:'25.12.2026.',title:'Anda ar Audi 80 quattro un Līgo trases boss',changes:[
+  ['Anda, Audi 80 quattro un Līgo trases boss',
+   'Melnajā sarakstā 5. vietā ir Anda ar ķiršsarkanu Audi 80 quattro. Uzvari viņu aplī un dragā, un auto ir tavs',
+   'Audi 80 ir 2,3 litru benzīna motors un quattro pilnpiedziņa. No rūpnīcas tam ir 133 ZS, bet Andas auto ir Stage 2',
+   'Autotrasē “Līgo” tevi gaida Ziedonis Grantnieks ar baltdzeltenu rallijkrosa Audi 80 un 21. numuru: trīs apļi pa granti',
+   'Viņš startē pirmais, brauc ļoti ātri un garām nelaiž. Par uzvaru 3000 €',
+   'Ja Eduards tev jau bija uzvarēts un biji ticis tālāk, Anda skaitās uzvarēta un viņas Audi ir tavs']
+ ],tip:'Līgo trases boss atveras pēc sestā uzvarētā bosa. Atbrauc ar ātrāko auto, kāds tev ir.'},
  {version:'1.114',date:'25.12.2026.',title:'Neons zem auto un Audi S4: taisnāks jumts',changes:[
   ['Neons zem auto',
    'Gata krāsotavā “Pulveris” zem jebkura sava auto var uzlikt neonu par 400 €',
