@@ -148,7 +148,7 @@ export function bed(full){
 }
 // Currants and gooseberries. In winter only the canes are left.
 export function currant(far){
- const r=dice(59),k=kit(),s=skin(k);
+ const r=dice(59),k=kit().as(PLAIN),s=skin(k).as(PLAIN);
  for(let i=0;i<(winter&&!far?16:5);i++){const a=i*2.4,q=.35+.3*r();k.rod(.012,[Math.cos(a)*.08,-.05,Math.sin(a)*.08],[Math.cos(a)*q,.65+.35*r(),Math.sin(a)*q],0x5d4a3a,3)}
  if(!winter){
   const core=new T.IcosahedronGeometry(.44,1);core.scale(1,.9,1);k.add(core,0x35502a,[0,.48,0],[0,0,0],.45);

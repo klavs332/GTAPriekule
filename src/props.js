@@ -287,7 +287,7 @@ export function props(scene,town) {
   /** Sheet metal with a folded edge, two rails and the clamps that hold it to the post. */
   function plate(x,y,z,w,h,yaw,side,outline,posts=[0]){
     const c=Math.cos(yaw),s=Math.sin(yaw),at=([a,b],off)=>vec(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
-    const cell=batch(x,z),metal=0x969da0,back=outline.map(p=>at(p,.052)),fold=outline.map(p=>at([p[0]*.985,p[1]*.985],.040)),rim=outline.map(p=>at(p,.0585));
+    const cell=batch(x,z),metal=0x969da0,back=outline.map(p=>at(p,.0465)),fold=outline.map(p=>at([p[0]*.985,p[1]*.985],.037)),rim=outline.map(p=>at(p,.0525));
     level0(cell);color.setHex(metal);
     const put=(list,uvs)=>{for(const [i,p] of list.entries()){cell.p.push(p.x,p.y,p.z);cell.c.push(color.r,color.g,color.b);cell.n.push(0,0,0);if(grained)cell.s.push(uvs[i][0]*w*.9+x,uvs[i][1]*h*.9+z,ZINC)}};
     const n=outline.length;
@@ -297,7 +297,7 @@ export function props(scene,town) {
     // A triangle is narrow at one end, so its rails follow the outline.
     for(const b of [.52,-.42]){
       let a=1;for(let i=0;i<n;i++){const [p,q]=[outline[i],outline[(i+1)%n]];if((p[1]-b)*(q[1]-b)<=0&&p[1]!==q[1])a=Math.min(a,Math.abs(p[0]+(q[0]-p[0])*(b-p[1])/(q[1]-p[1])))}
-      const p=at([0,b],.041);box(p.x,p.y,p.z,w*a*.86,.034,.021,0x8a9194,yaw,ZINC);
+      const p=at([0,b],.0365);box(p.x,p.y,p.z,w*a*.86,.034,.021,0x8a9194,yaw,ZINC);
       for(const d of posts){const q=at([d*2/w,b],.012);box(q.x,q.y,q.z,.088,.03,.076,0x737a7e,yaw,ZINC)}
     }
   }
@@ -326,7 +326,7 @@ export function props(scene,town) {
     const only=name==='chevrons'?1:name==='yield'||name==='round'?-1:0;
     for(const side of only?[only]:[-1,1]){
       if(!flat)plate(x,y,z,w,h,yaw,side,outline,posts);
-      print(x,y,z,w,h,yaw,name,side,flat?.052:.0592,outline);
+      print(x,y,z,w,h,yaw,name,side,flat?.052:.0532,outline);
     }
   }
   /** A flat box of aluminium on top of its post, with the name of the street on both sides. */
