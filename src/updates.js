@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.126',date:'25.12.2026.',title:'Pēc atjauninājuma spēle ielādējas daudz ātrāk',changes:[
+  ['Pēc atjauninājuma spēle ielādējas daudz ātrāk',
+   'Pēc atjauninājuma spēle ielādējas daudz ātrāk']
+ ]},
  {version:'1.125',date:'25.12.2026.',title:'Zaļais neons zem auto ir košs',changes:[
   ['Zaļais neons',
    'Zaļais neons zem auto naktī ir košs, nevis pelēcīgs']
