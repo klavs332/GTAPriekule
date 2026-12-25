@@ -6,7 +6,10 @@ import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
-import {lights} from './light.js';
+import {lights,radiance} from './light.js';
+import {packNormals,packSky,standStill} from './memory.js';
+import {hazeEnd} from './haze.js';
+import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {bodyDents} from './dents.js';
@@ -83,7 +86,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
- await ready;
+ await ready;packSky(radiance);
  await step(.40);
  attachPhotos(town);
  /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
@@ -126,6 +129,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
   updates.push(make());await step(part);
  }
+ packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
@@ -169,7 +173,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const wasUpdating=renderer.shadowMap.autoUpdate;
   try{
    body.visible=false;
-   renderer.shadowMap.autoUpdate=false;
+   renderer.shadowMap.autoUpdate=false;lawn(null,car.x,car.z);
    neighbourhood.update(renderer,scene);
    street.townView.value=neighbourhood.renderTarget.texture;
    street.useTownView.value=true;
@@ -280,6 +284,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+  thin(x,z);
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
@@ -359,6 +364,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
       rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
       body.visible=false;
       renderer.shadowMap.autoUpdate=false;
+      lawn(rear,x,z);
       renderer.setRenderTarget(reflected);
       renderer.render(scene,rear);
       renderer.setRenderTarget(null);
@@ -397,7 +403,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
-  rain(dt,camera,renderer.domElement.height,car,others);
+  rain(dt,camera,renderer.domElement.height,car,others);lawn(camera,x,z);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
@@ -409,11 +415,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    resize(w,h,Math.min(1.5,devicePixelRatio));
    land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+   thin(x,z);
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);lawn(camera,x,z);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

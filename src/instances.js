@@ -4,6 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle} from './impacts.js';
+import {fit} from './in-view.js';
 
 const CELL=48,MOVED=8; // metres between two refills
 /** Collects boxes, rods and other shapes with a colour each and joins them into one geometry. */
@@ -66,7 +67,7 @@ export function instances(scene,{name,near,far=null,material=plainMaterial(),lod
   const tinted=items.some(o=>o.color);
   const layer=(g,from,to,cast,suffix)=>{
    const mesh=new T.InstancedMesh(g,material,most(to+MOVED));
-   mesh.name='Priekule · '+name+suffix;mesh.frustumCulled=false;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
+   mesh.name='Priekule · '+name+suffix;mesh.castShadow=cast;mesh.receiveShadow=true;mesh.count=0;mesh.matrixAutoUpdate=false;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    if(tinted)mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(T.DynamicDrawUsage);
    scene.add(mesh);layers.push({mesh,from,to});
@@ -98,6 +99,7 @@ export function instances(scene,{name,near,far=null,material=plainMaterial(),lod
    }
   for(const {mesh,n} of layers){
    mesh.count=n;mesh.visible=n>0;if(!n)continue;
+   fit(mesh);
    for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
   }
  }
