@@ -2263,6 +2263,29 @@ test('Revs at the lights: green pulls away best, red spins the wheels, and four 
     assert.ok(Math.abs(c.engine.rpm-spec.engine.limiter.cut)<250);for(let i=0;i<300;i++)move(c,.01,{...held,rev:0},0,0,spec,false);assert.ok(c.engine.rpm<spec.engine.idle+60);
   }
 });
+test('In a drag the opponents miss the start and gears by chance, the better ones seldom, and it costs them time',()=>{
+  const go=(id,seed)=>{const r=race({id,snow:false,seed,player:far(),against:'golf3'}),p=far(),c=r.cars[0],log=c.gears.log;let revs=0;
+    while(r.state==='countdown'){r.step(.01,p);revs=Math.max(revs,c.car.engine.rpm);assert.ok(Math.abs(c.car.speed)<.05,id+' waits for green')}
+    assert.ok(revs>c.car.spec.engine.idle+150,id+' revs at the lights '+revs.toFixed(0));
+    while(c.track.time===null&&r.time<40)r.step(.01,p);
+    return [(log.start!=='green')+log.late+log.soon,c.track.time];
+  };
+  const many=id=>Array.from({length:14},(_,i)=>go(id,i*31+3)),sum=l=>l.reduce((a,b)=>a+b,0);
+  const first=many('arvids2'),last=many('barons2'),wrong=l=>sum(l.map(r=>r[0]))/l.length;
+  assert.ok(wrong(first)>.8&&wrong(last)<.6,wrong(first)+' '+wrong(last));
+  const mean=l=>sum(l)/l.length,clean=first.filter(r=>r[0]<2).map(r=>r[1]),poor=first.filter(r=>r[0]>2).map(r=>r[1]);
+  assert.ok(clean.length&&poor.length,'both kinds of luck');
+  assert.ok(mean(poor)>mean(clean)+.6,mean(clean).toFixed(2)+' '+mean(poor).toFixed(2));
+  // Up the list everyone is surer of his hands and fights harder for a place.
+  const list=ids=>ids.flatMap(id=>rivals(id));
+  for(const l of [list(['arvids2','velta2','gatis2','barons2']),list(['drags1','drags2','drags3','drags4','drags5'])])for(let i=1;i<l.length;i++)assert.ok(l[i].miss<l[i-1].miss&&l[i].bold>=l[i-1].bold,l[i].name);
+});
+test('Nobody hides his engine: against a weak car the opponents keep most of what theirs really has',()=>{
+  for(const {id} of races)for(const kind of ['golf3','bora']){
+    const r=race({id,snow:false,seed:1,player:far(),against:kind});
+    for(const c of r.cars){const own=Math.max(...(specs[c.kind]||specs.bmw).engine.torque.map(q=>q[1]))*(c.kind==='classic'?.72:1),has=Math.max(...c.car.spec.engine.torque.map(q=>q[1]));assert.ok(has>own*.65,id+' '+c.name+' '+(has/own).toFixed(2))}
+  }
+});
 test('Cars in a race push each other apart, share momentum and stay out of houses',()=>{
   const at=(x,z,dir,speed)=>({...far(),x,z,dir,speed,slip:0,turn:0});
   const {x,z,dir}=routes.eduards.start,f=Math.sin(dir),g=-Math.cos(dir);
