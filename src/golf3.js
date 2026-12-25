@@ -237,7 +237,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
   return shared.get(key);
  };
  const add=(geometry,material,parent=outside,hull=true)=>{const mesh=new T.Mesh(geometry,material);mesh.userData.hull=hull;parent.add(mesh);return mesh};
- const opaque=(maps,arches)=>coachwork(maps,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
+ const opaque=(maps,arches)=>coachwork(maps,{shine:spec.shine,arches,lights});
  add(wallGeometry(body),opaque(art('wall',()=>wallArt(body)),[...AXLES,RADIUS+.006,spec.arch])).name='Golf 3 body';
  const lids=opaque(art('deck',()=>deckArt(body)));
  add(deckGeometry(body,-3,spec.cowl),lids);add(deckGeometry(body,spec.boot,3),lids);
@@ -247,7 +247,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
  }
  const std=(c,shine,spec)=>noSnow(enamel(c,shine,spec));
  const mats={
-  paint:noSnow(lacquer(new T.Color(spec.color).getHex(),false,spec)),black:std(0x15171a,18,0x2a2a2a),dark:std(0x0b0c0d,6,0x080808),slat:std(0x2b2e31,50,0x4a4a4a),lip:std(spec.color,14,0x181818),floor:plain(0x070809),
+  paint:noSnow(finish(enamel(spec.color,460,0x303030),'paint')),black:std(0x15171a,18,0x2a2a2a),dark:std(0x0b0c0d,6,0x080808),slat:std(0x2b2e31,50,0x4a4a4a),lip:std(spec.color,14,0x181818),floor:plain(0x070809),
   chrome:noSnow(lacquer(0xcfd5da)),emblem,mirror:std(0x46525a,70,0x808080),steel:std(0x5c6063,30,0x555555),
   seat:std(0x31353a,8,0x141414),bolster:std(0x202327,8,0x111111),trim:std(0x191b1e,8,0x131313),cover:finish(std(0xb4b9bd,60,0x888888),'alloy'),lens:optics(lights),amber:std(0xd9781c,90,0x777777)
  };
