@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.153',date:'26.12.2026.',title:'Pirmais pārnesums ieiet arī, kamēr auto ripo atpakaļ un vēl 2 jaunumi',changes:[
+  ['Pirmais pārnesums pēc atpakaļgaitas',
+   'Ar manuālo kārbu pirmais tagad ieiet uzreiz arī tad, ja auto vēl ripo atpakaļ',
+   'Iedod gāzi, un auto pats piebremzē un aizbrauc uz priekšu'],
+  ['Trīs BMW E46 Baznīcas ielā 16',
+   'Pagalms ir pilns: iebrauktuvē stāv melns sedans, zils sedans un universālis spaiņa krāsā'],
+  ['BMW E90 335d turbīnas skan kā lidmašīnai',
+   'Ar gāzi grīdā abas turbīnas iegriežas ar skaļu gaudošanu un rūkoņu',
+   'Atlaižot gāzi, tās vēl brīdi gaudo un lēnām noskrien']
+ ],tip:'brauc atpakaļ, ieliec pirmo un spied gāzi. piebrauc pie Baznīcas ielas 16 un apskati visus trīs. ar BMW E90 335d iespied gāzi līdz galam un tad atlaid.'},
+ {version:'1.152',date:'26.12.2026.',title:'Aina “Pie Getza loga”: Gatis un Tomass spēlē',changes:[
+  ['Pie Getza loga',
+   'Jauna spēle sākas ar ainu: Gatis pienāk pie tava Getza un piedraud',
+   'Gatis un Tomass tagad ir īsti tēli ar balsi, mīmiku un kustībām',
+   'Ainu var izlaist, un subtitrus var izslēgt iestatījumos']
+ ],tip:'ainu vēlreiz var noskatīties pauzē pie “Saglabātās spēles”.'},
+ {version:'1.151',date:'26.12.2026.',title:'Pilsētā mazliet vairāk mašīnu',changes:[
+  ['Mazliet vairāk mašīnu uz ielām',
+   'Braucot pa pilsētu, pretī un garām biežāk pabrauc kāda mašīna',
+   'Naktī ielas joprojām ir klusākas nekā dienā']
+ ],numbers:[['Dienā mašīna pabrauc garām','ik pēc 2,9 min','ik pēc 2,2 min']]},
  {version:'1.150',date:'26.12.2026.',title:'Mežpils korķi un sacīkstes brīvajā braukšanā',changes:[
   ['Mežpils korķi',
    'Priekulē tagad ir 24 Mežpils korķi, nevis 25',

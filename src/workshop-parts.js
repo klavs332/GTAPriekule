@@ -200,7 +200,7 @@ export function stains(group,shop,base,list){
 }
 
 // ---- whole lots ----
-/** The hall of the turbo, injector and paint shops. `look` holds its colours and `neon` the colour of the tubes. */
+/** The hall of the turbo and paint shops. `look` holds its colours and `neon` the colour of the tubes. */
 export function garage(b,shop,look){
  const paint=shop.id==='krasotava',turbo=shop.id==='turbo',half=turbo?-3.1:1.0,openness=turbo?.58:.52,F=5.3;
  const doors=[-3.1,1.0].map(u=>({u,w:3.4,h:2.86,open:u===half}));

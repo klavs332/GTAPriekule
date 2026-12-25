@@ -7,11 +7,11 @@ import {storyRoute} from './routes.js';
 import {tanks} from './tuning.js';
 // The beginning of the game on the screen. What happens when is in story.js, the race itself is
 // one of career-mode.js. game.js calls step() while driving, paint() with every frame.
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id),FILM='getza-logs'; // acted instead of the talk at the start, see film/scene02.js
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
 
-/** `host`: {mode, world, map, sound, notify, metres, place, spawn, panel, chosen, tip, ended}. `ended` tells whether the guide goes on from here. */
+/** `host`: {mode, world, map, sound, film, notify, metres, place, spawn, panel, chosen, tip, ended}. `ended` tells whether the guide goes on from here. */
 export function storyMode(host){
  const {mode,world,map,sound}=host;let s=null,shown=null,van=false;
  // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
@@ -26,13 +26,23 @@ export function storyMode(host){
   else $('action').hidden=true;
  }
  function scene(act){
-  world.wreck(act>0);
+  world.wreck(act>0);world.sit(false);
   if(act===0){swap(ACTS[0]);mode.tale()}
   else if(act===1){swap(ACTS[1]);host.spawn();goal(true)}
   else{goal(false);swap(home());host.chosen(home());host.place(car);world.show(true)}
  }
+ const filming=()=>!!host.film?.active;
+ /** The scene at the window. Whether he saw all of it or not, the race is next. */
+ function show(){
+  if(s.act!==0||!host.film?.ready(FILM))return;
+  host.film.play(FILM,{done(skipped){
+   if(!s)return;
+   while(s.line)s.next();
+   if(!skipped)world.sit(true);mode.life.saw(FILM);
+  }});
+ }
  function next(){
-  if(!s?.line)return;
+  if(!s?.line||filming())return;
   if(unsaid&&sound.ctx)return speak();
   s.next();
  }
@@ -47,8 +57,10 @@ export function storyMode(host){
  return {
   /** From the act a stored career had reached. */
   begin(act){s=tale(act);van=false;$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
+  /** When the loading screen goes: the film begins, or they talk. */
+  open(){if(s)show()},
   get active(){return !!s},
-  get talking(){return !!s?.line},
+  get talking(){return !!s?.line&&!filming()},
   /** The car stands on its brakes. */
   get held(){return !!s&&s.scene!=='drive'},
   /** The Getz is on its way into the ditch, or lies there: nobody drives it and the others drive on. */
@@ -71,7 +83,7 @@ export function storyMode(host){
   paint(){
    if(!s)return;
    $('curtain').style.opacity=s.black.toFixed(2);
-   const line=s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
+   const line=filming()?null:s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
    if(unsaid&&sound.ctx)speak();
    if(line!==shown){
     shown=line;$('talk').hidden=!line;
