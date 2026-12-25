@@ -150,6 +150,12 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    const [four,six]=[cars.e91,cars.bmw].map(x=>beat(pipe?straight(x):x,rpm));
    check(four>10&&six<-10,`BMW 320d at ${rpm}${pipe?', straight pipe':''}: two firings a turn over three ${four.toFixed(1)} dB, the 330d ${six.toFixed(1)} dB`);
   }
+  // And not the Golf's: a common-rail engine knocks far less over its exhaust than pump injectors do.
+  const knock=(spec,at)=>{const [a,b]=[spec,{...spec,sound:{...spec.sound,clatter:{...spec.sound.clatter,level:0}}}].map(x=>rms(run(x,3,at)));return dB(Math.sqrt(Math.abs(a*a-b*b))/a)};
+  for(const at of [{rpm:800,load:0},{rpm:1800,load:.4},{rpm:2500,load:1,boost:1.2}]){
+   const [bmw,vw]=[cars.e91,cars.golf].map(x=>knock(x,at));
+   check(bmw<vw-5,`BMW 320d at ${at.rpm}: knock ${bmw.toFixed(1)} dB of the whole, the 1.9 TDI ${vw.toFixed(1)} dB`);
+  }
  }
  // --- the V8: bass and the beat of its banks instead of air noise
  console.log('\nMERCEDES V8');
