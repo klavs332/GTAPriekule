@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.103',date:'25.12.2026.',title:'Kartē darbnīcām īstas ikonas burtu vietā',changes:[
+  ['Ikonas kartē',
+   'Darbnīcām kartē burtu vietā ir īstas ikonas: “Svilpei” turbīna, “Smidzinātājam” injektors, “Ašajām riepām” riepa, Gatim Čipotājam dators',
+   'Savas ikonas ir arī degvielai, krāsotavai, garāžām un auto plačiem',
+   'Ikonas ir lielākas un lielajā kartē vairs neaizsedz cita citu']
+ ]},
+ {version:'1.102',date:'25.12.2026.',title:'Ātra grafika vājiem Android telefoniem',changes:[
+  ['Spēle vājākiem telefoniem',
+   'Lētiem un vecākiem Android telefoniem ir jauna, ātra grafika, lai arī tajos var paspēlēt',
+   'Spēle pati atpazīst vāju telefonu un ieslēdz to',
+   'Ja spēle telefonā bremzē, tā to pasaka un nākamreiz sākas ar vieglāku grafiku',
+   'Telefonā iestatījumos var pats izvēlēties grafiku: Auto, Ātra, Viegla vai Vidēja (iPhone bez vidējās)']
+ ],numbers:[['Zīmēšanas darbs vājā telefonā','100 %','37 %']],
+ tip:'ja telefonā raustās, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
  {version:'1.101',date:'25.12.2026.',title:'Garāžas vairs neiesalst: auto un šeideri paliek gatavi',changes:[
   ['Garāžas vairs neiesalst',
    'K uzreiz aizved uz garāžām, bez apstāšanās',

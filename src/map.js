@@ -76,13 +76,27 @@ export function cartography(go){
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a'],placis:['A','#d9a8ff'],krasotava:['K','#ff9fcb'],garazas:['P','#8fe3c4'],riepas:['R','#f4f1e6']};
+ const signs={turbo:'#8fd3ff',sprauslas:'#ffd98a',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
+ // The same pictures as in the menus: one filled path in the symbols of index.html, 24 units wide.
+ const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
  function shopPin(c,x,z,r,kind,turn=0){
-   const [letter,colour]=signs[kind];
-   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=colour;c.strokeStyle='#101e2a';c.lineWidth=r*.22;
+   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=signs[kind];c.strokeStyle='#101e2a';c.lineWidth=r*.16;
    c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
-   c.fillStyle='#10212d';c.font='bold '+Math.round(r*1.45)+'px Segoe UI';c.textAlign='center';c.fillText(letter,0,r*.52);c.restore();
+   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';c.fill(picture(kind),'evenodd');c.restore();
+ }
+ /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
+ function apart(gap){
+   const at=pins.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
+   for(let n=0,moved=true;moved&&n<60;n++){
+     moved=false;
+     for(let i=1;i<at.length;i++)for(let j=0;j<i;j++){
+       const a=at[i],b=at[j],u=a[0]-b[0],v=a[1]-b[1],d=Math.hypot(u,v)||1;
+       if(d>=gap-.1)continue;
+       const k=(gap-d)/2/d;a[0]+=u*k;a[1]+=v*k;b[0]-=u*k;b[1]-=v*k;moved=true;
+     }
+   }
+   return at;
  }
  const line=(c,scale)=>{if(course){stroke(c,course,'#0c1926',Math.max(9/scale,8));stroke(c,course,'#ff7a4d',Math.max(5/scale,5))}};
  function mark(b){
@@ -111,7 +125,7 @@ export function cartography(go){
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
-    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,13,p.type,dir);
+    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir);
    }
    if(goal&&!next){
     const dx=(goal.x-x)*scale,dz=(goal.z-z)*scale;
@@ -148,6 +162,7 @@ export function cartography(go){
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
+   const size=zoom<1.6?12:15,stand=apart(size*2.2);taken.push(...stand);
    if(zoom>1.3){
      const named=new Set();
      c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
@@ -163,9 +178,16 @@ export function cartography(go){
      c.fillStyle=amber;c.strokeStyle='#101e2a';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
-   for(const p of pins){
-     const u=(p.x-x)*scale,v=(p.z-z)*scale;shopPin(c,u,v,zoom<1.6?9:12,p.type);
-     if(zoom>1.5&&!followed){c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';c.strokeText(p.name,u,v+26);c.fillText(p.name,u,v+26)}
+   pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type));
+   if(zoom>1.5&&!followed){
+     c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
+     // A name that would run over another name or a pin waits until the map is nearer.
+     const written=[];
+     pins.forEach((p,i)=>{
+       const [u,v]=[stand[i][0],stand[i][1]+size+15],name=zoom<4?p.short:p.name,half=c.measureText(name).width/2;
+       if(written.some(([a,b,w])=>Math.abs(a-u)<w+half+6&&Math.abs(b-v)<15)||taken.some(([a,b],j)=>j!==places.length+i&&j<places.length+pins.length&&Math.abs(a-u)<half+size&&Math.abs(b-v+4)<size+7))return;
+       c.strokeText(name,u,v);c.fillText(name,u,v);written.push([u,v,half]);
+     });
    }
    if(goal){
      const u=(goal.x-x)*scale,v=(goal.z-z)*scale;
