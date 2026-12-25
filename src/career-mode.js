@@ -409,7 +409,8 @@ export function careerMode(host){
    $('money').textContent=euro(s.money);
    $('time').textContent=String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0');
    const t=own();$('fuel').hidden=!t;
-   if(t){const share=t.fuel/tanks[car.kind];$('fuel').classList.toggle('low',share<.15);$('fuelBar').style.transform='scaleX('+share.toFixed(3)+')';$('fuelText').textContent=litres(t.fuel)}
+   const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;
+   if(t){$('fuel').classList.toggle('low',share<.15);$('fuelBar').style.transform='scaleX('+share.toFixed(3)+')';$('fuelText').textContent=litres(t.fuel)}
   },
   /** Cars that smoke: the player's and the opponents'. */
   smoke(others){

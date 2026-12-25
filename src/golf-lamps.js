@@ -5,10 +5,10 @@ import {finish} from './car-finish.js';
 // the same horizontal ribs around the side of the car.
 const rear=`
  float u=lampUV.x,v=lampUV.y;
- vec2 grid=lampUV*vec2(71.,58.);
+ vec2 grid=lampUV*vec2(65.,66.);
  vec2 cuts=cos(grid*6.283185)*(1.-smoothstep(vec2(.15),vec2(.55),fwidth(grid)));
  float rib=cos(v*125.664)*(1.-smoothstep(.2,.6,fwidth(v)*20.));
- float prism=1.+.17*cuts.x+.12*cuts.y+.14*cuts.x*cuts.y+.16*rib;
+ float prism=1.+.19*cuts.x+.12*cuts.y+.13*cuts.x*cuts.y+.09*rib;
  float day=clamp(irradiance.g*.53,.036,1.);
  float brake=smoothstep(.35,1.,golfLights.x);
  float beam=.19*golfLights.y;
@@ -21,23 +21,26 @@ const rear=`
  vec2 q=vec2((u-.41)*6.,(v-.193)*7.);
  float running=exp(-dot(q,q));
  float returnLight=smoothstep(.49,.69,u);
- float rim=smoothstep(.0,.075,min(min(u,1.-u),min(v,1.-v)));
+ float edge=min(min(u,1.-u),min(v,1.-v));
+ float rim=smoothstep(.0,.075,edge);
  float transmission=(.56+.44*rim)*(.89+.26*returnLight-.35*seam);
- vec3 red=vec3(.39,.009,.018)*day*(.94+.28*upper+.62*stop+.64*running);
+ vec3 red=vec3(.31,.006,.014)*day*(.94+.28*upper+.62*stop+.64*running);
  red+=vec3(1.,.017,.003)*(beam*(.59+running)+brake*upper*(.42+1.6*stop));
  red+=vec3(.21,.14,.054)*stop*stop*brake;
- vec3 amber=vec3(.84,.158,.008)*day*(.71+.27*returnLight+.28*exp(-abs(u-.36)*8.));
+ vec3 amber=vec3(.66,.112,.006)*day*(.71+.27*returnLight+.28*exp(-abs(u-.36)*8.));
  // The reversing lamp has a small clear inset at the inner bottom corner.
- vec2 box=abs(lampUV-vec2(.128,.165))-vec2(.096,.119);
+ vec2 box=abs(lampUV-vec2(.123,.153))-vec2(.096,.108);
  float border=max(box.x,box.y);
  float white=1.-smoothstep(-.006,.004,border);
- vec2 cell=(lampUV-vec2(.128,.165))*vec2(13.,10.);
+ vec2 cell=(lampUV-vec2(.123,.153))*vec2(13.,10.);
  float hot=exp(-dot(cell,cell));
- vec3 clearLens=vec3(.41,.405,.38)*day*(.72+.57*hot+.2*cuts.x);
+ vec3 clearLens=vec3(.41,.405,.38)*day*(.63+.45*hot+.31*cuts.x+.12*cuts.y);
  clearLens+=vec3(1.,.93,.79)*golfLights.z*(.6+hot);
  vec3 lens=mix(mix(red,amber,strip),clearLens,white);
  lens*=.69+.31*smoothstep(.0,.016,abs(border));
- outgoingLight=.78*outgoingLight+lens*prism*transmission;
+ // Thin gasket around the lens, continuous with the hatch shut line.
+ float seal=smoothstep(.003,.012,edge);
+ outgoingLight=(.78*outgoingLight+lens*prism*transmission)*(.12+.88*seal);
 `;
 
 const highStop=`

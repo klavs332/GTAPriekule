@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
-import {PerspectiveCamera,Vector2,Vector4} from 'three';
+import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
 import {GETZ,parkedBody} from '../src/parked-body.js';
 import {getz,atGetz,ditchDepth} from '../src/ditch.js';
@@ -33,7 +33,7 @@ const bundle=await build({
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
-    export {Scene} from 'three';
+    export {Scene,PerspectiveCamera,Raycaster} from 'three';
     export {meshCell,roadVectors} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
@@ -62,7 +62,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -820,6 +820,21 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
     const {position,tailUV}=tail.geometry.attributes;
     assert.equal(position.count,tailUV.count);
     assert.ok(tailUV.array.every(v=>v>=0&&v<=1));
+    // Both ends of the sloping wing seam must meet the lens on each side.
+    for(const side of [-1,1]){
+      const corner=(u,v)=>{
+        for(let i=0;i<position.count;i++){
+          if(Math.sign(position.getX(i))===side&&tailUV.getX(i)===u&&tailUV.getY(i)===v)
+            return [Math.abs(position.getX(i)),position.getY(i),position.getZ(i)];
+        }
+        assert.fail('missing Golf lens corner');
+      };
+      for(const [v,x,y,z] of [[0,.806,.704,1.56],[1,.73,.952,1.69]]){
+        const [px,py,pz]=corner(1,v);
+        assert.ok(Math.hypot(px-x,py-y,pz-z)<.01,'lamp reaches wing seam');
+      }
+      assert.ok(corner(0,1)[0]>corner(0,0)[0]+.04,'hatch widens towards the glass');
+    }
     car.update(0,0,0,false,true);
     assert.ok(!roof.parent.visible&&body.parent.visible);
     car.update(0,0,0,false,false);
@@ -914,6 +929,51 @@ test('The facelift has independent paint, baked shading and working lamps on bot
     assert.deepEqual(lights.toArray(),[.22,.1,0]);
   }
   phone.dispose();
+});
+test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor only for the driver',()=>{
+  for(const [id,model] of fleet){
+    const e46=id==='bmw'||id==='e46t';
+    assert.equal(!!model.monitor,e46,id);
+    if(!e46)continue;
+    const dash=model.group.getObjectByName('E46'),part=name=>dash.getObjectByName('E46 '+name);
+    const {screen,toggle}=model.monitor,texture=screen.material.map;
+    screen.geometry.computeBoundingBox();
+    const size=screen.geometry.boundingBox.getSize(model.cockpit.clone());
+    assert.ok(Math.abs(size.x/size.y-16/9)<1e-5);
+    const state={engine:{gear:2,manual:true,rpm:3000},speed:20,fuelFraction:.5,km:1.2,dir:0};
+    const day={hour:12.5,night:0},radar={width:424};
+    model.update(.05,state.speed,.13,false,true,0,.1,state.engine.rpm);
+    model.instruments(.05,state,day,radar);
+    assert.ok(dash.visible);
+    assert.equal(part('M').rotation.z,-.13*4.4);
+    // The screen must stay in the driver's view and clear of trim and knobs.
+    const camera=new PerspectiveCamera(66,16/9,.05,705),ray=new Raycaster();
+    model.group.updateMatrixWorld(true);
+    camera.position.copy(model.cockpit).applyMatrix4(model.chassis.matrixWorld);
+    camera.quaternion.setFromRotationMatrix(model.chassis.matrixWorld);
+    camera.rotateX(-model.tilt);camera.updateMatrixWorld();
+    for(const x of [-.47,0,.47])for(const y of [-.47,0,.47]){
+      const target=screen.geometry.boundingBox.getCenter(size.clone());
+      target.x+=x*size.x;target.y+=y*size.y;
+      target.applyMatrix4(screen.matrixWorld).project(camera);
+      assert.ok(Math.abs(target.x)<1&&Math.abs(target.y)<1);
+      ray.setFromCamera(target,camera);
+      assert.ok(ray.intersectObject(dash)[0]?.object===screen,id+' monitor obstruction');
+    }
+    assert.equal(part('rpm').rotation.z,0);
+    assert.equal(part('fuel').rotation.z,0);
+    assert.ok(Math.abs(part('speed').rotation.z-(2.34-4.68*72/260))<1e-6);
+    const version=texture.version;
+    model.instruments(.01,state,day,radar);
+    assert.equal(texture.version,version);
+    toggle();state.fuelFraction=.1;
+    model.instruments(0,state,{hour:23,night:1},radar);
+    assert.ok(texture.version>version&&screen.material.color.r<1);
+    assert.ok(part('fuel').rotation.z>0);
+    toggle();model.update(0,0,0,false,false);
+    assert.ok(!dash.visible);
+  }
+  for(const [,model] of remote)assert.ok(!model.monitor);
 });
 test('BMW wheel sizes, brake clearances and movement agree on both detail levels',()=>{
   const phone=makeCar('bmw',{phone:true});

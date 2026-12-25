@@ -9,7 +9,7 @@ const pi = Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
 export const plain = color => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
 /** Stays bright at night, see night.js. */
-const glowing = m => { m.defines={...m.defines,GLOW:1}; return m };
+export const glowing = m => { m.defines={...m.defines,GLOW:1}; return m };
 export const enamel = (color, shine = 18, specular = 0x262626) =>
   new T.MeshPhongMaterial({ color, shininess: shine, specular, side: T.DoubleSide });
 
@@ -110,7 +110,7 @@ export function plate(number='PR-1905') {
 
 // A broad light from the windscreen and two side windows. Using the local
 // coordinates of each moving part keeps the grain fixed as the wheel turns.
-function cabinMaterials() {
+function cabinMaterials(finishStyle) {
   const grain=new Uint8Array(128*128);
   let state=3295;
   for(let i=0;i<grain.length;i++){
@@ -123,10 +123,10 @@ function cabinMaterials() {
   map.generateMipmaps=true; map.needsUpdate=true;
   function finish(color,grainStrength,polish){
     const material=plain(color);
-    material.customProgramCacheKey=()=> 'priekule-interior';
+    material.customProgramCacheKey=()=>finishStyle?.name??'priekule-interior';
     material.onBeforeCompile=shader=>{
       shader.uniforms.pores={value:map};
-      shader.uniforms.surface={value:new T.Vector2(grainStrength,polish)};
+      shader.uniforms.surface={value:new T.Vector2(grainStrength*(finishStyle?.grain??1),material.userData.polish??polish)};
       const vary='varying vec3 cabNormal, cabEye, cabLocal;\n';
       shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
@@ -140,14 +140,16 @@ function cabinMaterials() {
         vec2 st=(cabLocal.xy+vec2(.41,.78)*cabLocal.z);
         float p=texture2D(pores,st*4.6).r-.5;
         float worn=texture2D(pores,st*.28).r-.5;
-        float soft=.43+.42*max(0.,n.z)+.79*max(0.,n.y)+.24*abs(n.x);
         vec3 r=reflect(-e,n);
         float rim=pow(1.-clamp(dot(e,n),0.,1.),3.);
+        ${finishStyle?.lighting??`
+        float soft=.43+.42*max(0.,n.z)+.79*max(0.,n.y)+.24*abs(n.x);
         float high=pow(max(0.,dot(r,normalize(vec3(-.69,.55,.44)))),10.);
         float sky=smoothstep(.02,.85,r.y);
         float horizon=mix(.035,.78,smoothstep(.06,.12,r.y))*smoothstep(-.82,-.12,-r.y);
         vec3 spec=vec3(.78,.89,1.)*(.25*rim+.17*sky+.34*high+.48*horizon);
         outgoingLight=(outgoingLight*soft+spec*surface.y*nightState[0].w)*max(.48,1.+surface.x*(p+.17*worn));
+        `}
         #include <opaque_fragment>
       `);
     };
@@ -157,6 +159,7 @@ function cabinMaterials() {
     charcoal:finish(0x3a3b3d,.85,.042),black:finish(0x16171a,.48,.012),
     trim:finish(0x222629,.53,.019),leather:finish(0x252326,1.02,.054),
     edge:finish(0x606465,.28,.16),chrome:finish(0x92979c,.05,.97),
+    satin:finish(0x747a80,.56,.235),
     pillar:finish(0x504f4c,.89,.018),thread:finish(0x967862,.15,.035)
   };
 }
@@ -246,23 +249,12 @@ function dial(maximum, caption, step, red=maximum*.86) {
   });
 }
 
-/** `revs` and `speed` are the ends of the two dials. */
-export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=false}={}) {
-  const {shadow,red} = mats;
-  const dash=assembly(parent), {box,rod,add,line}=dash;
-  const {charcoal,black,leather,edge,chrome,pillar,trim,thread}=cabinMaterials();
-  const mirror=glowing(mirrorLabel()); // it shows a picture that is dark already
-  box(black,[0,.633,-.563],[1.789,.352,.62],.044);
-  add(new RoundedBoxGeometry(1.69,.122,.583,4,.059),charcoal,[0,.823,-.592]);
-  box(trim,[0,.82,-.327],[1.687,.105,.038],.017);
-  box(edge,[0,.799,-.29],[1.735,.014,.025],.006);
-  box(chrome,[0,.798,-.275],[1.682,.002,.003]);
-  box(leather,[0,.716,-.281],[1.7,.141,.032],.01);
-  for(let i=0;i<228;i++){
-    const x=-.821+i*.0072;
-    if(x>-.168&&x<.197)continue;
-    box(thread,[x,.772,-.2645],[.004,.00085,.0005]);
-  }
+/** Door tops, pillars, wipers and mirror glass can frame different dashboards.
+ * All the mirrors sample the same rear camera, including the optional centre one. */
+export function cabinFrame(parent,{mirrorArms=false,centreMirror=false,finishStyle}={}){
+  const dash=assembly(parent),{group,box,rod,line,add}=dash;
+  const materials=cabinMaterials(finishStyle),{charcoal,black,leather,edge,pillar,trim}=materials;
+  const mirror=glowing(mirrorLabel());
   for (const s of [-1,1]) {
     box(trim,[s*.85,.645,-.32],[.119,.454,1.4],.032);
     box(charcoal,[s*.804,.831,-.25],[.096,.092,1.01],.035);
@@ -280,6 +272,48 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=
     add(mirrorGeometry(s),mirror,[s*.986,.982,-.508],tilt);
     line(black,[[.045+s*.363,.891,-.839],[-.248+s*.356,.912,-.863],[-.504+s*.276,.898,-.837]],.007);
     rod(trim,[.159+s*.37,.881,-.824],[-.238+s*.31,.91,-.861],.007);
+  }
+  if(centreMirror){
+    const tilt=[.115,-.24,0];
+    rod(black,[0,1.381,-.16],[0,1.29,-.198],.014,12);
+    box(black,[0,1.291,-.18],[.246,.077,.034],.016,tilt);
+    add(mirrorGeometry(-1).scale(1.28,.76,1),mirror,[-.00435,1.288,-.162],tilt);
+    box(black,[0,1.25,-.172],[.033,.013,.024],.005,tilt);
+  }
+  function connectMirrors(texture){
+    const lens=group.children.find(mesh=>mesh.material===mirror);
+    if(!lens)return;
+    const {position,uv}=lens.geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      const x=position.getX(i),left=x<0;
+      if(Math.abs(x)<.2){uv.setX(i,.96-.92*uv.getX(i));continue}
+      const u=left?uv.getX(i):1-uv.getX(i);
+      uv.setX(i,(left?1:.56)-u*.56);
+    }
+    uv.needsUpdate=true;
+    mirror.map?.dispose();
+    mirror.map=texture;
+    mirror.color.setHex(0xe4f0ff);
+    mirror.needsUpdate=true;
+  }
+  return {dash,materials,connectMirrors};
+}
+
+/** `revs` and `speed` are the ends of the two dials. */
+export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=false}={}) {
+  const {shadow,red} = mats;
+  const {dash,materials,connectMirrors}=cabinFrame(parent,{mirrorArms});
+  const {box,rod,add}=dash,{charcoal,black,leather,edge,chrome,trim,thread}=materials;
+  box(black,[0,.633,-.563],[1.789,.352,.62],.044);
+  add(new RoundedBoxGeometry(1.69,.122,.583,4,.059),charcoal,[0,.823,-.592]);
+  box(trim,[0,.82,-.327],[1.687,.105,.038],.017);
+  box(edge,[0,.799,-.29],[1.735,.014,.025],.006);
+  box(chrome,[0,.798,-.275],[1.682,.002,.003]);
+  box(leather,[0,.716,-.281],[1.7,.141,.032],.01);
+  for(let i=0;i<228;i++){
+    const x=-.821+i*.0072;
+    if(x>-.168&&x<.197)continue;
+    box(thread,[x,.772,-.2645],[.004,.00085,.0005]);
   }
   for(const x of [-.716,-.074,.108,.703]) {
     add(new RoundedBoxGeometry(.153,.081,.027,3,.011),edge,[x,.832,-.302]);
@@ -375,21 +409,6 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=
   wheel.rod(black,[0,0,.039],[0,0,.042],.02,36);
   for(const s of [-1,1])wheel.rod(chrome,[0,-.006,.043],[s*.013,.005,.043],.002,10);
   const group=dash.finish();
-  function connectMirrors(texture){
-    const lens=group.children.find(mesh=>mesh.material===mirror);
-    if(!lens)return;
-    const {position,uv}=lens.geometry.attributes;
-    for(let i=0;i<position.count;i++){
-      const left=position.getX(i)<0;
-      const u=left?uv.getX(i):1-uv.getX(i);
-      uv.setX(i,(left?1:.56)-u*.56);
-    }
-    uv.needsUpdate=true;
-    mirror.map?.dispose();
-    mirror.map=texture;
-    mirror.color.setHex(0xe4f0ff);
-    mirror.needsUpdate=true;
-  }
   return {wheel:wheel.finish(),needles,group,connectMirrors};
 }
 
