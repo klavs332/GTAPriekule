@@ -32,15 +32,43 @@ function frame(data,opcode=1){
   return Buffer.concat([head,body]);
 }
 
+/** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page. */
+export function split(page){
+  const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
+  let at=0;
+  for(;;){
+    const from=page.indexOf(open,at);if(from<0)break;
+    const text=page.indexOf('>',from)+1,to=page.indexOf(end,text);
+    const id=page.toString('latin1',from+open.length,page.indexOf('"',from+open.length));
+    if(!text||to<0||!/^[\w-]{20}$/.test(id))return null;
+    files.set('/d/'+id,Buffer.from(page.toString('latin1',text,to),'base64'));
+    pieces.push(page.subarray(at,text));at=to;
+  }
+  const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
+  if(!files.size||game<at||to<0)return null;
+  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+createHash('sha256').update(code).digest('base64url').slice(0,20)+'.js';
+  pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
+  return {shell:Buffer.concat(pieces),files:new Map([[url,code],...files])};
+}
+const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:data.length}},(e,b)=>e?no(e):ok(b)));
+/** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
+function compress(files){
+  const packed=new Map();
+  for(const [url,data] of files)packed.set(url,brotli(data,5));
+  Promise.all(packed.values()).then(async()=>{for(const [url,data] of files){const best=await brotli(data,11);packed.set(url,Promise.resolve(best));files.delete(url)}}).catch(e=>console.error(e));
+  return packed;
+}
+
 /** The page as it is sent. Only the compressed copies stay in memory. */
 function load(game){
-  const page=fs.readFileSync(game);
+  const page=fs.readFileSync(game),apart=split(page);
   // Files packed from another build, or damaged ones, are ignored.
   const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
   return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
-    br:packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
+    // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
+    files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
@@ -62,6 +90,13 @@ export function createServer({game,trustProxy=false,tick=66}){
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
+    const file=page.files?.get(url);
+    if(file){
+      if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
+      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');
+      res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
+      file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
+    }
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
     const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');
