@@ -9,11 +9,14 @@ import {dimensions} from './vehicle-dimensions.js';
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
 const BEAMS=pick(2,2,3);
-/** hour 0..24, night 0..1, warm: the orange of dawn and dusk, ambient: brightness of unlit things. */
-export const sky={hour:13,night:0,warm:0,ambient:1,version:0};
+/** hour 0..24, night 0..1, warm: the orange of dawn and dusk, ambient: brightness of unlit things,
+ * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
+export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
 // [2] warm, share of lit windows, stars, -    then for each beam: x,y,z,level and dx,dy,dz,-
-const SLOTS=3+BEAMS*2,state=new Float32Array(SLOTS*4);
+// [SUN] direction of the sun and how low it is, written by light.js
+export const SUN=3+BEAMS*2;
+const SLOTS=SUN+1,state=new Float32Array(SLOTS*4);
 state[3]=1;state[6]=state[7]=1;
 
 /** Every material shares this very texture instead of a copy. */
@@ -32,6 +35,9 @@ export function setHour(h){
  h=(h%24+24)%24;
  const night=1-smooth(5.5,7.5,h)*(1-smooth(19,21,h));
  sky.hour=h;sky.night=night;sky.warm=4*night*(1-night);sky.ambient=mix(1,winter?.21:.13,night);sky.version++;
+ // The morning is the evening backwards.
+ const evening=h<12?26.5-h:h;
+ sky.sunset=Math.min(1.15,Math.max(0,(evening-17.5)/3));sky.moonrise=smooth(20.95,21.4,h<12?h+24:h)*(h<12?1-smooth(4.8,5.3,h):1);
  state[0]=night;state[2]=smooth(.45,.7,night);state[3]=sky.ambient;
  state[8]=sky.warm;state[10]=winter?0:smooth(.6,1,night);
  // Most people are at home in the evening and asleep after midnight.

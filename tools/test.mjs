@@ -55,7 +55,8 @@ const bundle=await build({
     export {platform} from './install.js';
     export {routes} from './routes.js';
     export {race,races,rivals,bump} from './rivals.js';
-    export {contest,strip,score,TIME} from './drift.js';
+    export {contest,score,TIME,nearness} from './drift.js';
+    export {trackOf,gapAt,clearance,scrape} from './drift-tracks.js';
     export {tree,zone,grade,PACE,LIGHTS} from './drag.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}, platform:'node', format:'esm', write:false
 });
@@ -68,7 +69,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,strip,score,TIME,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,TIME,nearness,trackOf,gapAt,clearance,scrape,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
@@ -1953,28 +1954,56 @@ test('In a drag everyone keeps to his own lane, against every car of the player'
     assert.ok(r.cars[0].track.time<40,id+' '+kind);
   }
 });
-test('A drift contest counts slides on the runway for a minute, and most points win',()=>{
-  const go=(id,snow,each)=>{
-    const r=contest({id,snow,player:far(),against:'bmw'}),p={...far(),...r.grid};let n=0;
+test('The drift tracks stand on the asphalt, clear of everything, and use both fields',()=>{
+  const seen=[];
+  for(const id of ['eduards2','dubults2','klavs2']){
+    const t=trackOf(id),n=t.track.length;let strip=0,apron=0;
+    for(const [i,[x,z]] of t.track.entries()){
+      assert.ok(onAirfield(x,z)&&!blocked(x,z,1.5),id+' way');assert.ok(gapAt(t.walls,x,z)>2,id+' room '+gapAt(t.walls,x,z).toFixed(1));
+      assert.ok(Math.abs(wrap(t.heading((i+3)%n)-t.heading(i)))<.55,id+' too tight');
+      const [a,b]=runwayPoint(0),[c,d]=runwayPoint(1),across=-(x-a)*(d-b)+(z-b)*(c-a);if(Math.abs(across)<15)strip++;if(Math.abs(across)>69)apron++;
+    }
+    for(const w of t.walls)assert.ok(onAirfield(w.x,w.z)&&!blocked(w.x,w.z,.3),id+' wall');
+    assert.ok(t.walls.length<=420,'room for all barriers');seen.push([strip>50,apron>50]);
+    const r=contest({id,snow:false,player:far()});assert.equal(r.route,t);
+    for(const o of r.others())assert.ok(!onAirfield(o.x,o.z)&&!blocked(o.x,o.z,1.2)&&gapAt(t.walls,o.x,o.z)>3,id+' '+o.name);
+  }
+  assert.deepEqual(seen,[[true,false],[false,true],[true,true]]);
+});
+test('A drift contest pays for sliding along the track, more beside a wall, and most points win',()=>{
+  // On rails along the way, `aside` metres to the right of it, sliding or not.
+  const go=(id,{snow=false,slip=.6,speed=12,aside=0,stay=false,backwards=false,seconds=99,hit=()=>0}={})=>{
+    const r=contest({id,snow,player:far(),against:'bmw'}),p={...far(),...r.grid,turn:0},{track,heading,marks,length}=r.route;let far_=0,k=0,t=0;
     for(let i=0;i<300;i++)r.step(.01,p);assert.equal(r.state,'run');
-    while(r.state!=='done'&&n<7000)each(p,n++*.01,r),r.step(.01,p);
-    assert.ok(Math.abs(r.time-TIME)<.02);return r;
+    while(r.state!=='done'&&t<seconds){
+      t+=.01;if(!stay||t<3)far_=(far_+speed*.01*(backwards?-1:1)+length)%length;k=0;while(marks[k+1]<far_)k++;
+      const h=heading(k)+(backwards?Math.PI:0),part=(far_-marks[k])/(marks[k+1]-marks[k]),[x,z]=track[k],[u,v]=track[(k+1)%track.length];
+      Object.assign(p,{x:x+(u-x)*part+Math.cos(h)*aside,z:z+(v-z)*part+Math.sin(h)*aside,dir:h-(slip||0),slip,speed,turn:0});r.step(.01,p,hit(t));
+    }
+    return r;
   };
-  // Straight on: nothing.
-  let r=go('klavs2',false,p=>{p.speed=15});assert.deepEqual([r.result.won,r.result.time,r.result.place],[false,0,2]);
-  // Long slides beat him, the same ones beside the strip do not count.
-  const slide=(p,t)=>{p.speed=12;p.slip=t%8<7?.6:0};
-  r=go('klavs2',false,slide);assert.ok(r.result.won&&r.result.time>score('klavs','bmw',false)&&r.result.order[0].me);
-  r=go('klavs2',false,(p,t)=>{slide(p,t);p.x=-1400;p.z=-2400});assert.equal(r.result.time,0);
-  // A knock costs the drift that is going on, and what is safe stays.
-  r=contest({id:'eduards2',snow:false,player:far()});const p={...far(),...r.grid,speed:12};
-  for(let i=0;i<300;i++)r.step(.01,p);p.slip=.6;for(let i=0;i<200;i++)r.step(.01,p);p.slip=0;for(let i=0;i<130;i++)r.step(.01,p);
-  const safe=r.points;assert.ok(safe>100);p.slip=.6;for(let i=0;i<200;i++)r.step(.01,p);assert.ok(r.run.points>100);r.step(.01,p,5);assert.equal(r.run.points,0);assert.equal(r.points,safe);
-  // Two opponents: both have to be beaten. They stand clear of the strip.
+  let r=go('klavs2',{slip:0});assert.deepEqual([r.result.won,r.result.time,r.result.place],[false,0,2]);assert.ok(Math.abs(r.time-TIME)<.02);
+  r=go('klavs2',{});assert.ok(r.result.won&&r.result.time>score('klavs','bmw',false)&&r.result.order[0].me,r.result.time+' of '+score('klavs','bmw',false));
+  // Nobody earns anything on the spot or the wrong way round.
+  const once=go('eduards2',{seconds:4}),spot=go('eduards2',{stay:true});assert.ok(spot.result.time<(once.points+once.run.points)*1.6,'on the spot '+spot.result.time);
+  r=go('eduards2',{backwards:true});assert.ok(r.result.time<60&&r.wrong,'the wrong way '+r.result.time);
+  // The closer the wall, the more.
+  const middle=go('dubults2',{seconds:5}),close=go('dubults2',{seconds:5,aside:2.2});assert.ok(close.run.points>middle.run.points*1.15,[middle.run.points,close.run.points].join(' '));
+  assert.deepEqual([9,5,0].map(nearness),[1,1,4]);assert.ok(nearness(1)>2.5&&nearness(1)>nearness(2)&&nearness(2)>nearness(3));
+  // A knock costs the drift that is going on, and a light touch does not.
+  r=go('eduards2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('eduards2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
-  for(const o of r.others())assert.ok(!onAirfield(o.x,o.z)&&!blocked(o.x,o.z,1.2));
-  const [x,z]=r.back({x:strip.p[0][0],z:strip.p[0][1]});assert.ok(onAirfield(x,z));
-  for(const k of ['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])assert.ok(score('eduards',k,snow)>=100&&score('klavs',k,snow)>score('eduards',k,snow),k);
+  const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
+  for(const k of ['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+});
+test('Cars slide along the barriers and never get through them',()=>{
+  const {walls,track,heading}=trackOf('eduards2');
+  for(const kind of ['t5','bmw','golf'])for(const speed of [6,15,30])for(const angle of [.2,.8,1.5]){
+    const c={...far(),kind,x:track[20][0],z:track[20][1],dir:heading(20)+angle,speed,slip:0,turn:0};let hit=0;
+    for(let i=0;i<300;i++){c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;c.dir+=c.turn*.01;c.turn*=.97;hit=Math.max(hit,scrape(walls,c));
+      assert.ok(gapAt(walls,c.x,c.z)>.6,[kind,speed,angle,gapAt(walls,c.x,c.z).toFixed(2)].join(' '))}
+    assert.ok(hit>0&&Math.abs(c.speed)<speed);if(angle<.3)assert.ok(Math.abs(c.speed)>speed*.5,'it goes on '+c.speed);
+  }
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
   for(const kind of ['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
