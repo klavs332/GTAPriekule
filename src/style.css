@@ -402,8 +402,8 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 :is(#career,#howto) h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
 #careerCar,#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
 #quitRace{width:100%;min-height:44px;margin-bottom:12px;font-weight:600}
-#events button,#blacklist button,#shopList button,#howCars button{grid-template-columns:30px 1fr auto;align-items:center;width:100%;padding:9px 14px}
-#events svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
+#events button,#blacklist button,#shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
+#events .sign{width:34px;height:34px}#blacklist svg,#shopList svg,#howCars svg{justify-self:center}#events svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
 #events span,#blacklist span,#shopList span,#howCars span{grid-column:2}
 #events em,#blacklist em,#shopList em,#howCars em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
 #events .won svg,#blacklist .won svg,#howCars .won svg{color:var(--gold)}
@@ -463,8 +463,19 @@ kbd:empty{display:none}
 #find input{flex:1;min-width:0;background:#1f3542;color:white;border:1px solid #ffffff36;border-radius:8px;padding:6px 9px;font:14px 'Segoe UI',sans-serif;user-select:text;color-scheme:dark}
 #find input::placeholder{color:#d5e0e6}
 #find button{min-height:39px;min-width:40px;padding:0 6px;font-size:21px}
-#streets,#sections{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+#streets,#sections,#races{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
 #sections{color:var(--gold)}
+#races[hidden]{display:none}
+/* The card of a race on the map, see choose() in map.js. */
+#racePop{position:absolute;left:0;top:0;width:254px;padding:14px;background:#12232dfa;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 10px 36px #000a;cursor:default}
+#racePop[hidden]{display:none}
+#racePop.low{top:auto;bottom:0;width:100%;padding:10px 12px;border-radius:14px 14px 0 0}
+.raceHead{display:flex;gap:11px;align-items:center}.raceHead .sign{width:46px;height:46px;flex:none}
+.raceHead b{display:block;font:600 17px/1.2 Bahnschrift,"Segoe UI",sans-serif}.raceHead small{color:#c3d3db;font-size:13px;line-height:1.3;display:block;margin-top:2px}
+#racePop dl{display:grid;grid-template-columns:auto auto;margin:10px 0 2px;font-size:14px;row-gap:4px;font-variant-numeric:tabular-nums}#racePop dt{color:#c3d3db}#racePop dd{margin:0;text-align:right;font-weight:600}
+#racePop button{width:100%;min-height:42px;margin-top:8px;font-weight:600;font-size:14px;justify-content:center}
+#racePop p{margin:10px 0 0;font-size:14px;line-height:1.4;color:#c3d3db}
+#racePop.low dl{display:flex;gap:2px 6px;flex-wrap:wrap;margin:7px 0 0}#racePop.low dd{margin-right:10px}#racePop.low:not([hidden]){display:flex;flex-wrap:wrap;gap:0 8px}#racePop.low .raceHead,#racePop.low dl,#racePop.low p{flex:1 0 100%}#racePop.low button{flex:1 1 0;width:auto;padding:4px 6px;font-size:13px}
 .stops p{font-size:14px;color:#d4dde2;line-height:1.45;margin:0}
 #destinations button{display:flex;gap:12px;width:100%;padding:6px 10px;background:none;border-top:1px solid #ffffff19;border-radius:0;text-align:left}
 #destinations button:hover{background:#ffffff12}

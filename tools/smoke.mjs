@@ -162,6 +162,13 @@ function test(){
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      press('KeyO');check([...el('events').children].find(b=>b.textContent.startsWith('Pusnakts pa centru')).disabled,'night races come later');press('KeyO');
+     // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
+     const pickRace=id=>{press('KeyM');run(1);el('races').value=id;el('races').dispatchEvent(new Event('change'))},pop=()=>[...el('racePop').querySelectorAll('button')];
+     pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
+     pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Maizes brauciens'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
+     pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Maizes brauciens'&&el('race').hidden,'in the ring: '+text('promptText'));
+     press('KeyE');check(!el('intro').hidden&&text('introName')==='Maizes brauciens','E opens the race');el('introBack').click();run(1);check(el('overlay').hidden,'back to the street, not to the menu');
+     press('KeyM');run(1);press('KeyM');
      press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
      const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
      finish('PASSED');return;

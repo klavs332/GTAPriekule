@@ -27,6 +27,8 @@ import {chatter,lines} from './chatter.js';
 import {garageMode} from './garage-mode.js';
 import {levelOf} from './difficulty.js';
 import {nextStep,waysTo} from './car-guide.js';
+import {signSVG,kindOf} from './race-kinds.js';
+import {raceSpots,nearRace,RING} from './race-spots.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
 const $=id=>document.getElementById(id),nameOf=kind=>garage.find(g=>g.id===kind).name;
@@ -53,6 +55,28 @@ export function careerMode(host){
  let popped=-1e9;const lit=new Set(); // when the own exhaust last went off, and who else's is alight
  const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;
  map.pins(shops.map(p=>({...p,type:type(p)})));
+
+ // --- the ordinary races also wait where they start, on the map and as a ring on the road
+ const spots=raceSpots();let ring=null,aimed=null,known='',street=false; // the ring he stands in, {id,goal} of the one marked on the map, and whether the card was opened from a ring
+ const waits=e=>'pēc '+(e.after-s.beaten)+(e.after-s.beaten===1?' uzvarēta bosa':' uzvarētiem bosiem');
+ const free=()=>host.told()&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
+ function openRaces(){
+  const now=free()?s.beaten+':'+spots.filter(p=>s.wins[p.id]).length:'';if(now===known)return;
+  known=now;for(const p of spots){p.shut=!life.open(p.id);p.won=s.wins[p.id]>0}
+  map.races(now?spots:[],tellRace);
+ }
+ /** The card of a race on the map. */
+ function tellRace(p,box){
+  const e=p.event,r=route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
+  head.className='raceHead';head.innerHTML=signSVG(p.kind,{shut:p.shut,chosen:!p.shut,night:p.night,won:p.won});
+  b.textContent=e.name;small.textContent=typeName(e)+' · '+r.name;words.append(b,small);head.append(words);
+  for(const [k,v] of [e.type==='drifts'?['Laiks',r.time+' s']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',euro(p.won?e.again:e.prize)],...(p.night?[['Kad','tikai naktī']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
+  box.replaceChildren(head,dl);
+  if(p.shut){const t=document.createElement('p');t.textContent='Atvērsies '+waits(e)+'.';box.append(t);return}
+  const button=(text,act,gold)=>{const x=document.createElement('button');x.textContent=text;x.classList.toggle('gold',!!gold);x.onclick=act;box.append(x)};
+  button('Atzīmēt kā mērķi',()=>{panel('');lead({x:p.x,z:p.z,r:RING,name:e.name});aimed={id:p.id,goal:map.goal}},true);
+  button('Teleportēties uz turieni',()=>host.teleport(p));
+ }
 
  // --- the police: in night races, and in the free drive when someone fells trees
  const patrol=police({snow:winter,bump});let fallen=0,timber=0,look=0,track=false;
@@ -233,8 +257,9 @@ export function careerMode(host){
  function facts(id,rows){
   $(id).replaceChildren(...rows.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return [t,d]}));
  }
- function choice(box,{icon,title,text,side='',disabled=false,won=false,act}){
+ function choice(box,{icon,sign,title,text,side='',disabled=false,won=false,act}){
   const b=document.createElement('button');
+  if(sign)b.innerHTML=sign;
   if(icon){b.innerHTML='<svg viewBox="0 0 24 24"><use href="#'+icon+'"/></svg>'}
   for(const [tag,value] of [['b',title],['span',text],['em',side]]){const x=document.createElement(tag);x.textContent=value;b.append(x)}
   b.disabled=disabled;b.classList.toggle('won',won);b.onclick=act;box.append(b);
@@ -253,6 +278,11 @@ export function careerMode(host){
  function enter(){
   if(race?.state==='home')return race.skip();
   if(boxes.moving)return boxes.skip();
+  if(ring&&!shop){
+   if(ring.shut)return notify('Atvērsies '+waits(ring.event),3200);
+   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
+   show(ring.event);street=true;return;
+  }
   if(!shop||race||test)return;
   if(patrol.chasing)return notify('Ne tagad, policija pakaļ!');
   if(Math.abs(car.speed)>=.6)return notify('Vispirms apstājies');
@@ -515,6 +545,7 @@ export function careerMode(host){
 
  // --- menus
  function toggle(){
+  street=false;
   if(host.paused()==='career')return panel('');
   const t=own();
   $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
@@ -528,7 +559,7 @@ export function careerMode(host){
   }
   for(const e of events.filter(e=>!e.boss).sort((a,b)=>a.after-b.after)){
    const open=life.open(e.id),wins=s.wins[e.id];
-   choice($('events'),{icon:open?e.night?'moon-icon':'flag-icon':'lock-icon',title:e.name,text:open?e.level:'Atvērsies pēc '+(e.after-s.beaten)+(e.after-s.beaten===1?' uzvarēta bosa':' uzvarētiem bosiem'),
+   choice($('events'),{sign:signSVG(kindOf(e),{shut:!open,night:!!e.night,won:wins>0}),title:e.name,text:open?e.level:'Atvērsies '+waits(e),
     side:wins?s.best[e.id]?'✓ '+result(e,s.best[e.id]):'✓':open?euro(e.prize):'',disabled:!open||!!race,won:wins>0,act:()=>show(e)});
   }
   for(const p of shops){
@@ -547,6 +578,7 @@ export function careerMode(host){
  }
  /** How to get every car: the next step on top, then all of them with the way there. */
  function guide(){
+  street=false;
   const free=!race&&!test&&host.told()&&!patrol.chasing,{title,text,go}=nextStep(life,nameOf);
   $('howTitle').textContent=title;$('howText').textContent=text;
   $('howGo').hidden=!go||!free;$('howGo').textContent=go==='boss'?'Uz sacīksti':'Izvēlēties sacīksti';
@@ -562,7 +594,7 @@ export function careerMode(host){
  $('goHowto').onclick=$('settingsHowto').onclick=guide;
  $('careerButton').onclick=$('goCareer').onclick=toggle;
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
- $('introBack').onclick=()=>{panel('');toggle()};
+ $('introBack').onclick=()=>{panel('');if(!street)toggle()};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
  $('introGo').onclick=()=>start(asked);
  $('introWait').onclick=()=>{s.hour=22.5;host.hour(s.hour);life.store();show(asked)};
@@ -601,6 +633,11 @@ export function careerMode(host){
   get away(){return !!event&&bossOf(event)?.id==='gatis'},
   /** The workshop at the car, whose ring is lit. */
   get shop(){return shop?.id||''},
+  /** The races that wait on the road: {list, active: at the car, goal: marked on the map}. Null while something else goes on. */
+  get races(){
+   if(aimed&&map.goal!==aimed.goal)aimed=null;
+   return known?{list:spots,active:ring?.id||'',goal:aimed?.id||''}:null;
+  },
   get gate(){return race?.gate||null},
   /** The arrows on the road, until the finish. */
   get course(){return race?.drift?race.course:race?.drag?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
@@ -673,9 +710,11 @@ export function careerMode(host){
    const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    shop=busy?null:box?.shop||nearShop(car.x,car.z)||null;
    const ok=ready();
-   const waits=race?.state==='home';$('prompt').hidden=!waits&&(!shop||!!test);
-   if(waits){$('prompt').classList.remove('far');$('promptText').textContent='Negaidīt pārējos'}
+   openRaces();ring=known&&!shop?nearRace(car.x,car.z)||null:null;
+   const home=race?.state==='home';$('prompt').hidden=!home&&!ring&&(!shop||!!test);
+   if(home){$('prompt').classList.remove('far');$('promptText').textContent='Negaidīt pārējos'}
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=(ok?'':'Apstājies · ')+(box?.text||shop.name)}
+   if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);$('promptText').textContent=shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+e.name}
    $('money').textContent=euro(s.money);
    $('time').textContent=String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0');
    const t=own();$('fuel').hidden=!t;$('fuelLamp').hidden=!t||!isLow();

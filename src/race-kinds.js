@@ -1,0 +1,65 @@
+// The signs of the races: every kind has a shape, a colour and a picture of its own. The same drawing stands on the map,
+// in the career menu and as paint on the road. Units: 108 across, the middle at 0,0, up is the way the race goes.
+const dot=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`;
+const block=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}z`;
+const carTop='M-10-13q0-8 10-8t10 8v26q0 6-6 6h-8q-6 0-6-6zM-7-8h14l-2 7H-5zM-5.5 9h11l1.5 5H-7z';
+const wreath=()=>{let p='';for(let i=0;i<96;i++){const a=i/96*Math.PI*2,r=43+4.5*Math.cos(a*9);p+=(i?'L':'M')+(Math.sin(a)*r).toFixed(1)+' '+(-Math.cos(a)*r).toFixed(1)}return p+'Z'};
+/** `glyph`: [path, {w: width of a line instead of a filled shape, at: [x,y,scale,degrees], cut: drawn in the colour of the ground}]. */
+export const kinds={
+ aplis:{name:'Aplis',line:'#e9a06c',fill:'#8a4a1c',shape:'M0-46 40-23V23L0 46-40 23V-23Z',glyph:[
+  [block(-19,-25,5,50)+block(-12,-23,10,9)+block(8,-23,10,9)+block(-2,-14,10,9)+block(-12,-5,10,9)+block(8,-5,10,9),{at:[0,3,1.08,0]}],['M-12-23h31v27h-31z',{w:2.6,at:[0,3,1.08,0]}]]},
+ drags:{name:'Drags',line:'#e58a90',fill:'#83262f',shape:'M0-46 38-20V42H-38V-20Z',glyph:[
+  [block(-2.5,-25,5,60)+[-12,5,22].map(y=>dot(-15,y,7.6)+dot(15,y,7.6)).join('')]]},
+ drifts:{name:'Drifts',line:'#c79add',fill:'#68307c',shape:'M-20-38H46L20 38H-46Z',glyph:[
+  ['M-29 28C-16 27-9 20-6 9M-17 31C-3 29 5 20 8 9',{w:5}],[carTop,{at:[5,-10,1,52]}]]},
+ radars:{name:'Radari',line:'#86b4e6',fill:'#1f4f86',shape:'M0-48 48 0 0 48-48 0Z',glyph:[
+  ['M-25-15h27q4 0 4 4V7q0 4-4 4h-9v17h-9V11h-9q-4 0-4-4v-18q0-4 4-4z'+dot(-10.5,-2,8)+dot(-10.5,-2,3.6)],['M13-10q6 8 0 16M21-15q10 13 0 26',{w:4.5}]]},
+ ligo:{name:'Līgo',line:'#86c79a',fill:'#1f6238',shape:wreath(),glyph:[
+  ...[[0,-20,9],[-10,-10,8],[10,-10,8],[-13,4,8],[13,4,8],[-7,15,7],[7,15,7]].map(d=>[dot(...d),{at:[0,0,1,28]}]),
+  [block(-10,-14,20,30),{at:[0,0,1,28]}],[block(-2,18,4,15),{at:[0,0,1,28]}],['M0 20V-19M0-4l-10-6M0-4l10-6M0 9l-11-5M0 9l11-5',{w:2.8,cut:true,at:[0,0,1,28]}]]},
+ // Two cars go on, the last one is out.
+ izkrisana:{name:'Izkrišana',line:'#d8c479',fill:'#6b5a1c',shape:'M-38-42H38V20L0 46-38 20Z',glyph:[
+  [carTop,{at:[-15,-15,.86,0]}],[carTop,{at:[15,-15,.86,0]}],['M-10 12 10 32M10 12-10 32',{w:6.5}]]}
+};
+export const SHUT={line:'#8b9aa3',fill:'#33444f'},CHOSEN='#fff1e8';
+/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo' or 'izkrisana'. */
+export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
+/** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
+const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#a9b6be',3]};
+/** How strong the ground, the line and the picture are: like tinted glass, and solid when chosen. */
+const look=(kind,{shut=false,chosen=false}={})=>{
+ const k=kinds[kind],a=shut?.6:1,[f,l,g]=chosen?[.88,1,1]:[.58,.75,.9];
+ return {line:chosen?CHOSEN:shut?SHUT.line:k.line,fill:shut?SHUT.fill:k.fill,ground:f*a+.12,edge:l*a,picture:g*a};
+};
+const marksOf=o=>[o.night&&badges.night,o.won&&!o.shut&&badges.won,o.shut&&badges.shut].filter(Boolean);
+/** The sign as SVG, for menus. `o`: {shut, chosen, night, won}. */
+export function signSVG(kind,o={}){
+ const c=look(kind,o),k=kinds[kind];
+ return `<svg class="sign" viewBox="-54 -54 108 108" aria-hidden="true"><path d="${k.shape}" fill="${c.fill}" fill-opacity="${c.ground.toFixed(2)}" stroke="${c.line}" stroke-opacity="${c.edge.toFixed(2)}" stroke-width="4.5" stroke-linejoin="round"/><g opacity="${c.picture.toFixed(2)}">`+
+  k.glyph.map(([d,{w=0,at,cut}={}])=>{const ink=cut?c.fill:c.line;return `<path d="${d}"${at?` transform="translate(${at[0]} ${at[1]}) scale(${at[2]}) rotate(${at[3]})"`:''} fill-rule="evenodd" ${w?`fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round"`:`fill="${ink}" stroke="none"`}/>`}).join('')+'</g>'+
+  marksOf(o).map(([x,y,d,ink,w])=>`<g transform="translate(${x} ${y})"><circle r="15" fill="#172a36" fill-opacity=".9" stroke="${c.line}" stroke-opacity=".7" stroke-width="2.5"/><path d="${d}" ${w?`fill="none" stroke="${ink}" stroke-width="${w}"`:`fill="${ink}" stroke="none"`}/></g>`).join('')+'</svg>';
+}
+const paths=new Map(),pathOf=d=>{if(!paths.has(d))paths.set(d,new Path2D(d));return paths.get(d)};
+/** Only the picture of a kind, at the units above. */
+export function drawGlyph(c,kind,ink,cut){
+ for(const [d,{w=0,at,cut:hole}={}] of kinds[kind].glyph){
+  c.save();if(at){c.translate(at[0],at[1]);c.scale(at[2],at[2]);c.rotate(at[3]*Math.PI/180)}
+  c.fillStyle=c.strokeStyle=hole?cut:ink;
+  if(w){c.lineWidth=w;c.lineCap='round';c.stroke(pathOf(d))}else c.fill(pathOf(d),'evenodd');
+  c.restore();
+ }
+}
+export const drawShape=(c,kind,ink,width)=>{c.strokeStyle=ink;c.lineWidth=width;c.lineJoin='round';c.stroke(pathOf(kinds[kind].shape))};
+/** The sign on a canvas, `r` is half its width, `turn` the way that is up. */
+export function drawSign(c,x,z,r,kind,o={},turn=0){
+ const k=look(kind,o);
+ c.save();c.translate(x,z);c.rotate(turn);c.scale(r/54,r/54);
+ c.globalAlpha=k.ground;c.fillStyle=k.fill;c.fill(pathOf(kinds[kind].shape));
+ c.globalAlpha=k.edge;drawShape(c,kind,k.line,4.5);
+ c.globalAlpha=k.picture;drawGlyph(c,kind,k.line,k.fill);
+ for(const [u,v,d,ink,w] of marksOf(o)){
+  c.save();c.translate(u,v);c.beginPath();c.arc(0,0,15,0,7);c.globalAlpha=.9;c.fillStyle='#172a36';c.fill();c.globalAlpha=.7;c.strokeStyle=k.line;c.lineWidth=2.5;c.stroke();
+  c.globalAlpha=1;c.fillStyle=c.strokeStyle=ink;if(w){c.lineWidth=w;c.stroke(pathOf(d))}else c.fill(pathOf(d));c.restore();
+ }
+ c.restore();
+}

@@ -398,9 +398,10 @@
  </div>
  <div id="map" class="card" hidden>
   <div class="head"><div><div class="city">Priekule</div><h1>Karte</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
-  <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu.</p>
+  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div id="racePop" hidden></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
+  <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu. Krāsainās zīmes ir sacīkstes.</p>
    <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
+   <select id="races" aria-label="Izvēlies sacīksti" hidden></select>
    <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>
    <form id="find">
     <input id="address" type="search" list="houses" autocomplete="off" placeholder="Iela un mājas numurs" aria-label="Adrese Priekulē" required>
