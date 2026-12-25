@@ -87,10 +87,22 @@ function gates(scene){
    band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
   }
  }
+ // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
+ const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
+ {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffffffa8';g.strokeStyle='#0d1215';
+  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
+  g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const film=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
+ const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);group.add(sign);
  scene.add(group);
  return target=>{
   group.visible=!!target;
   if(!target)return;
+  if(sign.visible=!!target.radar){ // from afar it is larger, so that it is seen in time
+   const s=Math.min(2.6,Math.max(1,Math.hypot(car.x-target.at[0],car.z-target.at[1])/32));
+   sign.scale.set(s,s,1);sign.position.y=3.1+1.6*s;
+  }
   if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
   const [x,z]=points[target],i=route.indexOf(points[target]);
   const a=route[i-1],b=route[i+1]||route[1];
