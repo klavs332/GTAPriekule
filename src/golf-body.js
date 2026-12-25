@@ -9,6 +9,7 @@ import {golfBumper} from './golf-bumper.js';
 import {golfWiper} from './golf-wiper.js';
 
 export function golfFinish(mats,street,lights){
+ mats.paint.defines.GOLF_METALLIC=1;
  for(const [role,surface] of Object.entries({paint:'paint',mirror:'mirror',alloy:'alloy',steel:'hardware',disc:'rotor',black:'black'})){
   finish(mats[role],surface,role==='paint'||role==='mirror'?street:null);
  }
