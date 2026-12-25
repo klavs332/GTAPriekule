@@ -1,4 +1,4 @@
-import {town,car,lineUp,places,drive,surface,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
@@ -698,7 +698,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      smooth.before([car],passing.cars,mode.others());
-     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input,s.type);
+     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
@@ -708,8 +708,10 @@ async function run(){
      world.fragments(t,hits);
    });
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
-   if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
-   if(!calm&&!winter&&!mode.held&&!mode.parked&&!story.held)pad.road(s.type,car.speed,rub);
+   // The rim shakes by the rougher ground of the two front wheels, the gamepad by that of all four.
+   const [fl,fr,rl,rr]=wheelGround(car,true);
+   if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,Math.max(fl,fr),material?Math.max(hit,5):hit));
+   if(!calm&&!winter&&!mode.held&&!mode.parked&&!story.held)pad.road(Math.max(fl,fr,rl,rr),car.speed,rub);
    if(hit>1.4||material){
      const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
@@ -729,7 +731,7 @@ async function run(){
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,rub*(winter?.16:1),winter?s.type!==0&&s.type!==ICE:s.type,false);
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
    // The accident moves the car while it is drawn, so there the car must not be put back.

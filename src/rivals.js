@@ -1,7 +1,7 @@
 // Opponents of the career and of the night races: who they are, how they drive,
 // and the race itself. No drawing here. They sit in real cars: every one moves by
 // drive() from town.js with the same tyres, gearbox and turbo as the player.
-import {blocked,surface,drive,wrap} from './town.js';
+import {blocked,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {specs} from './specs.js';
 import {balance} from './balance.js';
@@ -375,8 +375,7 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    if(c.gears&&!home)input=!off?c.gears.hold(true):Object.assign(input,c.gears.step(dt),input.back&&car.speed<1?{gear:null}:null);
    else if(c.gears)input.gear=null; // past the finish the gearbox may slow him down by itself
    if(Math.abs(car.speed)<.01&&input.hand&&!input.forward&&input.rev==null)continue; // parked after the race
-   c.type=(c.tick=(c.tick||0)+1)%5===1?surface(car).type:c.type||0;
-   drive(dt,input,c.type,snow,car);
+   drive(dt,input,undefined,snow,car);
    if(!home&&track.over)track.time=s.time;
   }
   for(let i=0;i<cars.length;i++){

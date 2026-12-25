@@ -2,6 +2,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {footing} from './tread.js';
+import {ICE} from './town.js';
 import {nightDeclare,nightUniforms} from './night.js';
 
 /** Snow pressed by the four wheels in winter. The marks of summer are in marks.js. */
@@ -20,15 +22,16 @@ export function tracks(scene){
  let head=0,last=null;
  function reset(){last=null}
  function clear(){alpha.fill(0);A.needsUpdate=true;last=null}
- function add(car,shape,type){
+ function add(car,shape){
   const f=[Math.sin(car.dir),-Math.cos(car.dir)],g=[-f[1],f[0]],slip=Math.abs(car.slip);
-  const mark=(type===2?.5:.30)+Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03);
+  const more=Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03);let mark=0;
   const width=.1+Math.min(.12,slip*.16);
   // Rear wheels retrace the front ones unless the car turns or slides.
   const wide=slip>.035||Math.abs(car.steer)>.07,now=[],hard=[];
   for(const z of shape.axles)for(const s of [-1,1]){
    const x=car.x-f[0]*z+g[0]*s*shape.track,Z=car.z-f[1]*z+g[1]*s*shape.track;
-   hard.push(z<0&&!wide?0:mark);
+   const deep=(footing(x,Z)===2?.5:.30)+more;mark=Math.max(mark,deep);
+   hard.push(z<0&&!wide?0:deep);
    now.push([x-g[0]*width,Z-g[1]*width,x+g[0]*width,Z+g[1]*width]);
   }
   if(!last){last={now,hard,mark};return}
@@ -73,9 +76,11 @@ export function spray(scene){
   owed=Math.min(14,owed+dt*amount*150);
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   while(owed>=1){
-   owed--;if(live.length>=limit)live.shift();
+   owed--;
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0]; // with four-wheel drive all four throw it
-   const x=car.x-fx*z-fz*s*shape.track,Z=car.z-fz*z+fx*s*shape.track;
+   const x=car.x-fx*z-fz*s*shape.track,Z=car.z-fz*z+fx*s*shape.track,ground=footing(x,Z);
+   if(winter?ground===ICE:ground<1||ground>=2)continue; // only a wheel that stands on it throws it up
+   if(live.length>=limit)live.shift();
    live.push({x,y:H(x,Z)+.12,z:Z,vx:tx*.42-fx*(car.spin||0)*.35+(Math.random()-.5)*2.2,vz:tz*.42-fz*(car.spin||0)*.35+(Math.random()-.5)*2.2,
     vy:.5+Math.random()*(1+energy*2.3),age:0,life:.55+Math.random()*.75,size:.26+Math.random()*.42});
   }
