@@ -24,7 +24,7 @@ export function tyreSmoke(scene){
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
   const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
   let rub=far?[0,0]:rubbing(c,drive);
-  if((rub[0]||rub[1])&&surface(c).type!==0)rub=[0,0];
+  if((rub[0]||rub[1])&&surface(c).look!==0)rub=[0,0];
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
   for(const i of [0,1]){
    // Rubber has to get hot first, and smokes a moment longer.

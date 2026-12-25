@@ -5,8 +5,6 @@ import {light,pick,ultra} from './device.js';
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
 import {surface} from './town.js';
-import {gravelAt} from './neighbourhoods.js';
-import {pavedAt} from './paving.js';
 import {nightDeclare,nightUniforms} from './night.js';
 
 /** Snow pressed by the four wheels in winter. The marks of summer are in marks.js. */
@@ -67,16 +65,8 @@ export function tracks(scene){
  return {add,reset,clear};
 }
 
-/**
- * Is there loose gravel at this place, as it is painted? Many small streets are unpaved on the pictures of the town, although
- * they are driven like asphalt, and a few the other way round. See dress() in ground.js.
- */
-export function gravelly(x,z){
- const {q,r,type}=surface({x,z});
- if(type>1||!r)return false;
- if(q.d>r.w/2+.24||!r.name||r.outside||r.w<3.4&&!r.track)return type===1;
- return gravelAt(r,z)&&(type===1||!pavedAt(x,z));
-}
+/** Is there loose gravel at this place, as it is painted? Many small streets look unpaved although they are driven like asphalt. */
+export const gravelly=(x,z)=>surface({x,z}).look===1;
 /**
  * What the wheels throw up: snow in winter, dust and small stones on gravel, more of it on the dry clay of the Līgo
  * track, and in summer the leaves and petals along the road that whirl up behind a passing car.
