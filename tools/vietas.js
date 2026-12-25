@@ -2,7 +2,7 @@
 import {town,addresses,inside,aabb} from '../src/town.js';
 import {shops,isFuel,LOT,kings,apron,spot,local} from '../src/places.js';
 const $=id=>document.getElementById(id),canvas=$('map'),c=canvas.getContext('2d');
-const colours=['#46c7ff','#c08bff','#24dcc9','#ff785f','#ff9f3f'];
+const colours=['#46c7ff','#c08bff','#24dcc9','#ff785f','#ff9f3f','#ff6fb5','#b6e04a','#f4ec5a'];
 const items=shops.map((s,i)=>({id:s.id,name:s.name,short:s.short,fuel:isFuel(s),x:s.x,z:s.z,dir:s.dir,from:{x:s.x,z:s.z,dir:s.dir,fuel:isFuel(s)},note:'',colour:colours[i]}));
 let chosen=items.find(i=>i.id==='gatis'),view={x:0,z:-350,k:.55},drag=null,dirty=false;
 const photo=new Image();photo.onload=draw;photo.src='/foto.jpg';
