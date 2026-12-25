@@ -174,7 +174,7 @@ async function run(){
    if(adjusting)still();
  }
  /** One picture behind the open settings, where nothing moves. */
- function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,net.others().concat(mode.others()),undefined,[],mode.course,mode.walls)})}
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,net.others().concat(mode.others()),undefined,[],mode.course,mode.driftTrack)})}
  function adjust(on){
    if(on===adjusting)return;
    adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
@@ -859,7 +859,7 @@ async function run(){
    try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);

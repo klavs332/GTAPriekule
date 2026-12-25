@@ -61,6 +61,7 @@ const bundle=await build({
     export {routes} from './routes.js';
     export {race,races,rivals,bump} from './rivals.js';
     export {contest,score,nearness} from './drift.js';
+    export {fansOf} from './drift-fans.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
     export {tree,zone,grade,PACE,LIGHTS,startZone,startGrade} from './drag.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}, platform:'node', format:'esm', write:false
@@ -74,7 +75,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2200,7 +2201,14 @@ test('The drift tracks stand on the asphalt, clear of everything, and use both f
     for(const w of t.walls)assert.ok(onAirfield(w.x,w.z)&&!blocked(w.x,w.z,.3),id+' wall');
     assert.ok(t.walls.filter(w=>!w.tyres).length<=760&&stacks(t.walls).length<=900,'room for all barriers and tyres');assert.ok(t.length>{drifts1:400,drifts2:170}[id]||t.length>550,'a long way');seen.push([strip>50,apron>50]);
     const r=contest({id,snow:false,player:far()});assert.equal(r.route,t);
-    for(const o of r.others())assert.ok(!onAirfield(o.x,o.z)&&!blocked(o.x,o.z,1.2)&&gapAt(t.walls,o.x,o.z)>3,id+' '+o.name);
+    // The opponents have left. Whoever watches stands on the grass behind a wall, away from the way.
+    assert.deepEqual(r.others(),[]);const fans=fansOf(t);assert.ok(fans.length>=30&&fans.length<=200,id+' spectators '+fans.length);
+    for(const o of fans){
+      assert.ok(!onAirfield(o.x,o.z)&&surface(o).type&&!blocked(o.x,o.z,.5)&&gapAt(t.walls,o.x,o.z)>=1,id+' spectator');
+      const near=t.track.reduce((m,p)=>Math.hypot(p[0]-o.x,p[1]-o.z)<Math.hypot(m[0]-o.x,m[1]-o.z)?p:m),far=Math.hypot(near[0]-o.x,near[1]-o.z);
+      let least=9;for(let k=0;k<=far*5;k++)least=Math.min(least,gapAt(t.walls,o.x+(near[0]-o.x)*k/far/5,o.z+(near[1]-o.z)*k/far/5));
+      assert.ok(far>5&&(far>16||least<0),id+' a wall before him '+far.toFixed(1));
+    }
   }
   // Everything there is, but the loop for beginners keeps to the runway and the small eight to the apron.
   assert.deepEqual(seen,[[true,true],[true,true],[true,true],[true,false],[false,true],[true,true],[true,true],[true,true]]);
