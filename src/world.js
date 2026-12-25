@@ -56,6 +56,8 @@ import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 
+// How far the springs tremble on asphalt, gravel, grass and ice, in metres.
+const SHAKE=[.003,.006,.015,.003];
 function gates(scene){
  const group=new T.Group();
  const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
@@ -83,8 +85,6 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-// How far the springs tremble on asphalt, gravel, grass and ice, in metres.
-const SHAKE=[.003,.006,.015,.003];
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({})}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
