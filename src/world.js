@@ -61,6 +61,7 @@ import {effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
+import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
@@ -164,7 +165,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
- const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),ultra?{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{});
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
+ // As in post.js: every material keeps the very program it has on the screen. Otherwise the whole town is
+ // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
+ reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
  const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size,damage;
@@ -174,7 +178,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let shape=1,tall=0;
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
  let spare=null;
  const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
@@ -356,7 +360,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   body.visible=true;
   for(const s of dots)s.value/=smaller;
  }
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null,life=null){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
@@ -371,7 +375,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   thin(x,z);
-  checkpoint(next);arrows.update(course,car);barriers(walls,car);
+  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
@@ -504,7 +508,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
-   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
+   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
@@ -539,6 +543,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   return copy;
  }
  const look=looker(scene,camera,()=>body,aimed);
+ /** Draws the driver's place and its mirrors once behind the loading screen: the graphics card needs seconds for the first time. */
+ async function sitInside(){
+  const before=[mode,inspecting],gl=renderer.getContext();
+  [mode,inspecting]=[1,false];mirrorTime=Infinity;
+  try{draw(0,0,0,0,0)}finally{[mode,inspecting]=before;mirrorTime=Infinity}
+  // The card works on by itself. The bar stays until it is done, but never for long.
+  const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),from=performance.now();gl.flush();
+  do await step(.98);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
+  gl.deleteSync(done);
+ }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);
@@ -560,6 +574,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
   for(let i=0;i<200&&!services.boxes.finish();i++);
+  await sitInside();
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);
  }

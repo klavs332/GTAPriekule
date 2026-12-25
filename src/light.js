@@ -147,8 +147,8 @@ T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 // The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
-// colours become livelier and those that are strong already hardly change. Mirrors and
-// reflections are drawn in linear light first and get it only once, on the screen.
+// colours become livelier and those that are strong already hardly change. Pictures
+// in linear light get it only once, on the screen. Those with the colours of the screen, like the mirrors, have it already.
 T.ShaderChunk.colorspace_pars_fragment+=`
 vec3 townGrade(vec3 c){
  c=clamp(c,0.,1.);

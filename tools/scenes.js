@@ -7,6 +7,7 @@ import {missions} from '../src/missions.js';
 import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
+import {trackOf} from '../src/drift-tracks.js';
 import {racePath,trialCourse} from '../src/guide.js';
 import {life,line,walkOn,streets,footways,stretches} from '../src/life.js';
 let world,canvas;
@@ -66,9 +67,12 @@ export async function render(q){
     const i=course.path.findIndex(p=>p[2]>=m),[x,z]=course.path[i],[u,v]=course.path[i+3];
     Object.assign(car,{x,z,dir:Math.atan2(u-x,z-v),speed:n("kmh",0)/3.6}); // kmh=90 shows the colours at that speed
   }
+  // drift=klavs2&m=100 stands between the walls of that contest, with its spectators.
+  const field=q.has('drift')?trackOf(q.get('drift')):null;
+  if(field){const i=Math.max(0,field.marks.findIndex(d=>d>=n('m',0))),[x,z]=field.track[i];Object.assign(car,{x,z,dir:field.heading(i)})}
   // side=5&on=2 moves the car that many metres to the right and ahead, for example onto the lawn.
   {const {x,z,dir}=car,a=n('side',0),b=n('on',0);car.x=x+Math.cos(dir)*a+Math.sin(dir)*b;car.z=z+Math.sin(dir)*a-Math.cos(dir)*b}
-  world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!n('place',0));
+  world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!field&&!n('place',0));
   while(world.view().mode!==n('mode',0))world.cycle();
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
   if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
@@ -94,12 +98,12 @@ export async function render(q){
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:q.has('police')?'superb':i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking,police:q.has('police')}});
   const task={i:q.has('errand')?stop:-1,cargo:q.has('cargo')?{left:n('cargo'),load:0,lean:0,push:0}:null,act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
-  for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
-  for(let i=0;i<40&&others.length;i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course)} // a car is shown once its shaders are there
-  world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
-  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
+  for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course,field);
+  for(let i=0;i<40&&others.length;i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
+  world.draw(0,surface().type,0,0,0,others,task,[],course,field); // the lawns grow once the ground is painted
+  if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course,field);
   whole();
-  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,null,about);
+  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
   if(q.has('eye')){
     const {camera,post}=world.debug,f=Math.sin(car.dir),g=-Math.cos(car.dir),at=(s,d)=>[car.x-g*s+f*d,car.z+f*s+g*d];
@@ -109,10 +113,10 @@ export async function render(q){
   // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
   if(q.has('info')){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
-    for(let i=0;i<2;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+    for(let i=0;i<2;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,field,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
     const {triangles,calls}=renderer.info.render;
     await fetch('/log',{method:'POST',body:`${((performance.now()-start)/2).toFixed(0)} ms, ${triangles} triangles, ${calls} calls, ${weight(world.debug.scene)}`});
-    world.draw(0,surface().type,0,0,0,others,task,[],course,null,about);
+    world.draw(0,surface().type,0,0,0,others,task,[],course,field,about);
   }
   return canvas;
 }

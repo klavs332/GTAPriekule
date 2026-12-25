@@ -1,7 +1,8 @@
 // A gamepad with the standard layout (Xbox, PlayStation and pads that pose as them).
 // Reads it once a frame: an unplugged or sleeping pad is simply missing from the list, so
 // neither the throttle nor the steering can stay on. Menus are in pad-menu.js.
-export const buttons={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,view:8,menu:9,up:12,down:13,left:14,right:15};
+import {padActions} from './pad-binds.js';
+export const buttons={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,view:8,menu:9,ls:10,rs:11,up:12,down:13,left:14,right:15};
 const names=Object.keys(buttons),STICK=.13,TRIGGER=.05;
 // Below this share of the pedal the clutch does not bite and the car would stand still.
 const BITE=.32;
@@ -28,15 +29,18 @@ export function pedals(gas,brake,speed,manual){
 export const travel=pedal=>Math.max(0,(+pedal-BITE)/(1-BITE))||0;
 /** What is written on the buttons of this pad. */
 export function labels(id=''){
- const xbox={a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',view:'View',menu:'Menu'};
+ const cross={up:'Krusts ↑',down:'Krusts ↓',left:'Krusts ←',right:'Krusts →'},xbox={a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',ls:'LS',rs:'RS',view:'View',menu:'Menu',...cross};
  if(!/054c|playstation|dualshock|dualsense/i.test(id))return xbox;
- return {a:'✕',b:'○',x:'□',y:'△',lb:'L1',rb:'R1',lt:'L2',rt:'R2',view:/0ce6|0df2|dualsense/i.test(id)?'Create':'Share',menu:'Options'};
+ return {a:'✕',b:'○',x:'□',y:'△',lb:'L1',rb:'R1',lt:'L2',rt:'R2',ls:'L3',rs:'R3',...cross,view:/0ce6|0df2|dualsense/i.test(id)?'Create':'Share',menu:'Options'};
 }
 
-/** `list` returns what navigator.getGamepads() does. */
-export function gamepad(list=()=>navigator.getGamepads?.()||[]){
+const usual=new Map(padActions.map(a=>[a.id,a.keys]));
+/** `list` returns what navigator.getGamepads() does, `keys` the buttons of an action, see pad-binds.js. */
+export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.get(id)){
  let index=-1,pad=null,down=new Set(),muted=new Set(),active=false,strange=false,met='',shaken=0,beat=0;
  const held=p=>new Set(names.filter(n=>{const b=p.buttons[buttons[n]];return b&&(b.pressed||b.value>.5)}));
+ /** How far the buttons of an action are pressed. A trigger held since a panel goes on, any other button waits. */
+ const press=id=>Math.max(0,...keys(id).filter(n=>n&&(n==='lt'||n==='rt'||!muted.has(n))).map(n=>trigger(pad.buttons[buttons[n]])));
  const moved=p=>held(p).size>0||p.axes.slice(0,4).some(x=>Math.abs(x)>.4)||trigger(p.buttons[6])>.1||trigger(p.buttons[7])>.1;
  return {
   /** The pad was the last thing the player touched. */
@@ -81,12 +85,12 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[]){
   },
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
-  drive(keys,speed=0,manual=false){
-   if(!pad||keys.forward||keys.back||keys.left||keys.right||keys.hand)return keys;
-   const gas=trigger(pad.buttons[7]),brake=trigger(pad.buttons[6]),turn=steering(pad.axes[0]||0);
+  drive(typed,speed=0,manual=false){
+   if(!pad||typed.forward||typed.back||typed.left||typed.right||typed.hand)return typed;
+   const gas=press('gas'),brake=press('brake'),gears=manual?[...keys('up'),...keys('down')]:[],turn=steering(pad.axes[0]||0);
    return {
     ...pedals(gas,brake,speed,manual),
-    left:turn<0?-turn:0,right:turn>0?turn:0,hand:(manual?['a']:['a','rb']).some(n=>down.has(n)&&!muted.has(n))
+    left:turn<0?-turn:0,right:turn>0?turn:0,hand:keys('hand').some(n=>down.has(n)&&!muted.has(n)&&!gears.includes(n))
    };
   },
   /** The ground in the hands, once a frame: gravel tingles, grass thumps slowly, and both get rougher when the tyres

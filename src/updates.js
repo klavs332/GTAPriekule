@@ -5,6 +5,23 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.107',date:'25.12.2026.',title:'Skaļumam slīdnis ieslēgšanas un izslēgšanas vietā un vēl 2 jaunumi',changes:[
+  ['Skaņas skaļums',
+   'Skaļumu tagad regulē ar slīdni no 0 līdz 100 %',
+   'Slīdnis ir iestatījumos un ekrānā zem skaļruņa ikonas',
+   'Spēle atceras izvēlēto skaļumu'],
+  ['Salona skats bez iesalšanas',
+   'Pārslēdzot uz vadītāja vietu, spēle vairs neiesalst uz vairākām sekundēm',
+   'Salons un spoguļi tiek sagatavoti jau ielādes laikā'],
+  ['Drifts ar skatītājiem',
+   'Drifta sacensībās aiz sienām tagad stāv skatītāji',
+   'Pretinieku mašīnas malā vairs nestāv, tāpēc sākumā nekas neraustās',
+   'Pretinieku punkti, kas jāpārspēj, ir tie paši']
+ ],tip:'ar taustiņu N skaņu ātri izslēdz un atkal ieslēdz tādā pašā skaļumā. karjerā atver jebkuru driftu un paskaties aiz barjerām.'},
+ {version:'1.106',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.105',date:'25.12.2026.',title:'Čipots quattro griež nulli uz sausa asfalta un vēl 1 jaunums',changes:[
   ['Čipots quattro griež nulli',
    'Audi S4 no 291 ZS un Audi TT no 260 ZS uz sausa asfalta griež ciešu nulli uz vietas',

@@ -15,6 +15,7 @@ import {letGo} from './dynamics.js';
 import {race as newRace,rivals,brings,racingLine,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
+import {fansOf} from './drift-fans.js';
 import {specs} from './specs.js';
 import {paints,paintOf} from './paints.js';
 import {garage} from './cars.js';
@@ -57,7 +58,7 @@ export function careerMode(host){
  function chased(dt,struck){
   const now=damageCount(),felled=now>fallen,down=treesDown(),trees=Math.max(0,down-timber);fallen=now;timber=down;
   if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
-  const what=patrol.step(dt,car,{struck,felled,trees,near:race?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
+  const what=patrol.step(dt,car,{struck,felled,trees,near:race&&!race.drift?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
   if(what==='caught')caught();
   else if(what)notify(pick(radio[what]),3600);
   return patrol.hit;
@@ -94,11 +95,11 @@ export function careerMode(host){
  }
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  function getReady(e){
-  const drift=e.type==='drifts',list=rivals(e.id).map(({kind,color,plate})=>({kind,color,plate}));
+  const drift=e.type==='drifts',list=drift?[]:rivals(e.id).map(({kind,color,plate})=>({kind,color,plate}));
   if(e.night&&!drift)list.push(patrolCar);
   if(!drift&&ghost.on&&own()&&ghost.has(e.id,car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
   world.expect(list);
-  if(!drift)setTimeout(()=>e.type==='drags'?racingLine(route(e)):racePath(route(e)),30);
+  setTimeout(()=>drift?fansOf(route(e)):e.type==='drags'?racingLine(route(e)):racePath(route(e)),30);
  }
  function show(e){
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts',first=life.before(e.id);
@@ -138,7 +139,7 @@ export function careerMode(host){
   $('lights').hidden=!on||l.launched&&race.time>1.4;
   if(!on){$('shifts').hidden=true;return}
   $('lights').dataset.on=l.light;$('lights').dataset.start=l.launched&&how||'';
-  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?'A':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!';
+  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?host.button('hand')||'?':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!';
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
   $('shifts').hidden=!car.spec||!e;$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){
@@ -515,8 +516,8 @@ export function careerMode(host){
   get course(){return race?.drift?race.course:race?.drag?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
   /** The drift of a contest that is going on, and whether there is a contest at all. */
   get slide(){return race?.drift?race.run:null},
-  /** The walls round a contest, and {gap,worth} at the car. */
-  get walls(){return race?.drift?race.route.walls:null},
+  /** The track of a contest with its walls, and {gap,worth} at the car. */
+  get driftTrack(){return race?.drift?race.route:null},
   get beside(){return race?.drift?race:null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;

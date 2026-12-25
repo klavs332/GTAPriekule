@@ -9,7 +9,7 @@ import {instances,kit,plainMaterial} from './instances.js';
 import {town} from './town.js';
 import {near,foot} from './corners.js';
 import {tread,tyre} from './tyres.js';
-import {personShape} from './life-models.js';
+import {COLOURS,POSES,onlookers,plainFigure,standing} from './onlookers.js';
 import {groundMaps} from './ground.js';
 import {cloud} from './water-bed.js';
 import {ultra,pick} from './device.js';
@@ -65,27 +65,6 @@ function mesh(){
 }
 
 // --- shapes ----------------------------------------------------------------
-/** A person who stands: shape of the town's walkers with the arms bent, and another colour for the jacket. */
-function standing(kind,seed,[lift,bend,spread=.1],[lift2,bend2,spread2=.1],top){
- const g=personShape({kind,seed}),{position:p,skinIndex:s,skinWeight:w,color:c}=g.attributes,v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),euler=new T.Euler(),X=new T.Vector3(1,0,0);
- const JACKETS=['#4a5866','#545c4e','#7e4a42','#2e3540','#6a6d70','#94835a','#4a5653'].map(q=>new T.Color(q)),mine=JACKETS[seed%7],paint=top&&new T.Color(top);
- const arm=(o,side,up,fold,wide)=>{ // the forearm first, then all of it from the shoulder
-  if(o){v.set(side*.225,1.11,0);a.sub(v).applyAxisAngle(X,-fold).add(v)}
-  v.set(side*.205,1.385,0);a.sub(v).applyEuler(euler.set(-up,0,side*wide)).add(v);
- };
- for(let i=0;i<p.count;i++){
-  b.set(0,0,0);
-  for(const k of [0,1,2,3]){
-   const share=w.getComponent(i,k);if(!share)continue;const o=s.getComponent(i,k);a.fromBufferAttribute(p,i);
-   if(o===7||o===8)arm(o===8,1,lift,bend,spread);if(o===9||o===10)arm(o===10,-1,lift2,bend2,spread2);
-   b.addScaledVector(a,share);
-  }
-  p.setXYZ(i,b.x,b.y,b.z);
-  // The jacket is every shade of its colour.
-  if(paint){const s=c.getY(i)/mine.g;if(Math.abs(c.getX(i)-mine.r*s)+Math.abs(c.getZ(i)-mine.b*s)<.006&&s>.4&&s<1.4)c.setXYZ(i,paint.r*s,paint.g*s,paint.b*s)}
- }
- g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeVertexNormals();return g;
-}
 /** A lattice of tubes between two points, as stage builders use. */
 function truss(k,[a,b,c],[d,e,f],size,color){
  const from=new T.Vector3(a,b,c),to=new T.Vector3(d,e,f),way=to.clone().sub(from),len=way.length();way.normalize();
@@ -182,17 +161,6 @@ function trailer(){
  }
  for(const z of [-2.15,-1.1,0,1.1,2.15])k.box(1.8,.09,.08,0x7f8685,[0,.50,z]);
  k.box(1.98,.12,.04,0x31383a,[0,.42,2.26]).box(.5,.11,.015,0xe9e5d5,[0,.42,2.285]).rod(.03,[.22,.03,-3.0],[.22,.85,-3.0],steel,7).add(new T.CylinderGeometry(.09,.09,.06,10).rotateZ(Math.PI/2),dark,[.22,.09,-3.0]).box(.22,.26,.28,0x3c4446,[0,.72,-2.35]);
- return k.done();
-}
-/** What a person looks like from far away. */
-function plainFigure(top,[left,right]){
- const k=kit(),skin=0xc99476;
- for(const s of [-1,1])k.add(new T.CylinderGeometry(.082,.052,.86,6),0x33383f,[s*.095,.47,0]).box(.09,.07,.24,0x1f1d1c,[s*.1,.035,.04]);
- k.add(new T.CylinderGeometry(.165,.172,.58,8).scale(1,1,.70),top,[0,1.15,0],[0,0,0],.85).add(new T.SphereGeometry(.115,7,5).scale(.8,1.15,.95),skin,[0,1.60,.01]).add(new T.SphereGeometry(.108,7,4,0,TAU,0,1.6),0x3b2f27,[0,1.64,-.012]);
- for(const [s,[lift,bend]] of [[1,left],[-1,right]]){
-  const a=new T.Vector3(0,-.275,0).applyAxisAngle(new T.Vector3(1,0,0),-lift),b=new T.Vector3(0,-.28,0).applyAxisAngle(new T.Vector3(1,0,0),-lift-bend),p=[s*.205,1.385,0],q=[s*.225,1.385+a.y,a.z];
-  k.rod(.055,p,q,top,6).rod(.045,q,[s*.19,q[1]+b.y,q[2]+b.z],top,6).add(new T.SphereGeometry(.045,5,4),skin,[s*.185,q[1]+b.y*1.13,q[2]+b.z*1.13]);
- }
  return k.done();
 }
 /** A tall flag on a bent pole, blown to one side. */
@@ -355,9 +323,7 @@ export function ligoDetails(group){
  print(fork,0,2.33,-.082,3.72,.72,'←   APLIS');print(fork,0,1.59,-.082,3.72,.72,'DŽOKERS  ↑');
  // People: near by with faces and hands, further away in plain shapes.
  const toTrack=(x,z)=>{let best=null,least=1e9;for(const {p} of tracks)for(const [u,v] of p){const d=(u-x)**2+(v-z)**2;if(d<least){least=d;best=[u,v]}}return Math.atan2(best[0]-x,best[1]-z)};
- const POSES=[[[.06,.12],[.06,.10]],[[.55,1.75,-.28],[.50,1.70,-.30]],[[.1,.15],[1.05,1.55,-.05]],[[.42,1.95,-.12],[.42,1.9,-.12]],[[2.65,.35,.18],[.08,.12]],[[.62,1.35,-.35],[.66,1.4,-.32]],[[.08,.2],[.75,1.9,-.1]],[[2.5,.5,.1],[2.55,.45,.12]]];
- const COLOURS=[0xb93321,0x27323a,0xd5d1ba,0x475782,0x638445,0xc0ad40,0x607590,0x3a3f44];
- const folk=COLOURS.map((c,i)=>many('skatītāji '+i,standing(i%3===1?'coat':'jacket',i*5+2,...POSES[i],c),{far:plainFigure(c,POSES[i]),lod:pick(0,12,16,30),reach:pick(60,90,130,190),shadow:pick(0,0,30,60)}));
+ const folk=onlookers().map(({near,far},i)=>many('skatītāji '+i,near,{far,lod:pick(0,12,16,30),reach:pick(60,90,130,190),shadow:pick(0,0,30,60)}));
  const marshal=many('tiesneši',standing('jacket',3,[.3,1.5,-.1],[.06,.15],0xf07a24),{far:plainFigure(0xf07a24,POSES[6]),lod:pick(0,12,16,30),reach:pick(60,90,130,190),shadow:pick(0,0,30,60)});
  const lone=(who,F,u,b,v,turn=0)=>{const [x,z]=F.at(u,v);who.put({x,z,y:b===null?y(x,z):F.h+b,yaw:toTrack(x,z)+turn,scale:.94+random()*.11})};
 
