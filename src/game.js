@@ -396,6 +396,7 @@ async function run(){
    if(e.repeat)return;
    wake();sound.unlock();
    if(k==='KeyF')return fullscreen();
+   if(k==='KeyE')return toggleStats();
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
@@ -427,10 +428,30 @@ async function run(){
  // The phone keyboard can leave the page scrolled.
  document.addEventListener('focusout',()=>window.scrollTo(0,0));
  const down=(a,b)=>keys.has(a)||keys.has(b);
+ // Which look and quality is drawn right now, and how fast. A parked car is
+ // painted only a few times a second to save power, which is no real frame rate.
+ const lookName=winter?'Ziema':{decembris:'Decembra rīts',vakars:'Vakars',nakts:'Slapja nakts'}[look]||'Vasara';
+ let painted=0,since=0,rested=false;
+ function stats(now){
+   if(!since){since=now;painted=0;rested=false;return}
+   painted++;if(idleSince&&now-idleSince>1900)rested=true;
+   if(now-since<500)return;
+   const fps=Math.round(painted*1000/(now-since)),{light,sharpness,width,height}=world.graphics();
+   $('fps').textContent=rested?'Atpūta':fps+' FPS';
+   $('fps').className=rested?'rest':fps<28?'low':fps<48?'mid':'';
+   $('graphics').textContent=lookName+' · '+(light?'Vieglā':'Pilnā')+' grafika · asums '+Math.round(sharpness*100)+'% · '+width+'×'+height;
+   since=now;painted=0;rested=false;
+ }
+ function toggleStats(){
+   const hidden=!$('stats').hidden;
+   $('stats').hidden=hidden;save('stats',hidden?'0':'1');notify(hidden?'Grafikas rādītājs izslēgts':'Grafikas rādītājs ieslēgts');
+ }
+ $('stats').hidden=read('stats')==='0';
+ $('toggleStats').onclick=()=>{toggleStats();panel('')};
  function frame(now){
-   if(paused){requestAnimationFrame(frame);return}
+   if(paused){since=0;requestAnimationFrame(frame);return}
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
-   lastPaint=now;
+   stats(now);lastPaint=now;
    if(refit){refit=false;world.resize()}
    const input={forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')};

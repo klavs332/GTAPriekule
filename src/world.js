@@ -229,5 +229,6 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;
  }
- return {resize,reset,cycle,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
+ const graphics=()=>({light,sharpness:quality,width:canvas.width,height:canvas.height});
+ return {graphics,resize,reset,cycle,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,fragments:debris.update,clearFragments:debris.reset,lookDirection:()=>car.dir+orbit,debug:{renderer,scene,camera}};
 }

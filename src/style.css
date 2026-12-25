@@ -33,6 +33,9 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #toast{bottom:23%;border-radius:8px;font-size:15px;opacity:0;padding:10px 19px}
 #toast{width:max-content;max-width:calc(100vw - 24px);white-space:normal;text-align:center;justify-content:center}
 #toast.visible{opacity:1}
+#stats{position:absolute;right:var(--pad);top:calc(var(--pad) + 60px);display:flex;gap:9px;align-items:baseline;padding:5px 11px;border-radius:8px;background:var(--glass);font-size:12px;color:#c3d3db;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stats b{font:600 14px Bahnschrift,"Segoe UI",sans-serif;color:#7be08f}
+#stats b.mid{color:var(--gold)}#stats b.low{color:#ff8372}#stats b.rest{color:#c3d3db}
 #clock{left:50%;transform:translateX(-50%);gap:15px;padding:9px 16px;font:600 16px Bahnschrift,"Segoe UI",sans-serif}
 #clock strong{font-size:22px;font-variant-numeric:tabular-nums}
 #lap{color:var(--gold)}
@@ -210,3 +213,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 @media(max-width:1060px){#clock,#mission{top:74px}}
 @media(max-width:380px){#street{max-width:22vw}}
 @media(pointer:coarse) and (max-height:590px){#toast{bottom:28%}}
+@media(max-width:1060px){#stats{top:calc(var(--pad) + 56px)}}
+@media(max-width:850px),(max-height:590px){#stats{top:calc(var(--pad) + 48px);font-size:10px;padding:3px 8px;gap:6px}#stats b{font-size:12px}}
+@media(max-width:1060px){#stats:not([hidden])~:is(#clock,#mission){top:102px}}
+@media(max-width:850px),(max-height:590px){#stats:not([hidden])~:is(#clock,#mission){top:94px}#stats:not([hidden])~#action{top:156px}}
