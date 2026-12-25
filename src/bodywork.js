@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {radiance,skyShader} from './light.js';
+import {surface} from './car-finish.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
 // silhouette, all in metres. Lamps, shut lines and trim are painted in surface
@@ -264,16 +264,16 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 }
 
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
-export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glass=false,lights}){
+export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
  m.defines={NO_SNOW:1};m.userData.finish=mask;if(!glass)m.userData.body='art';
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{clouds:{value:radiance},finish:{value:mask},flake:{value:flake},coat:{value:coat},lamps:lights,
+  Object.assign(shader.uniforms,{roadside:{value:surface.map},finish:{value:mask},lamps:lights,
    axles:{value:new T.Vector4(...(arches||[0,0,0,0]))}});
   shader.vertexShader='varying vec3 body;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n body=position;');
-  shader.fragmentShader=skyShader+`uniform sampler2D finish;uniform float flake;uniform float coat;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
-  `+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader=`uniform sampler2D finish;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
+  `+shader.fragmentShader.replace('void main() {',surface.shader+'\nvoid main() {').replace('#include <map_fragment>',`
    vec3 trim=texture2D(finish,vMapUv).rgb;
    ${arches?'if(min(length(body.zy-axles.xz),length(body.zy-axles.yz))<axles.w)discard;':''}
    ${glass?'if(trim.r<.86)discard;':'if(trim.r>=.86&&trim.g+trim.b<.02)discard;'}
@@ -281,19 +281,18 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    ${glass?'':'float seal=smoothstep(.515,.56,trim.r)*(1.-step(.008,trim.g+trim.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.004,.005),seal);trim.r=mix(trim.r,.27,seal);'}
   `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',`
    vec3 eye=normalize(vViewPosition);
-   vec3 r=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-   float f=pow(1.-clamp(dot(eye,normal),0.,1.),4.);
-   float land=.12+.02*sin(r.x*5.)+.012*sin(r.z*7.);
-   vec3 ground=mix(vec3(.10,.105,.10),vec3(.045,.06,.04),smoothstep(-.5,.02,r.y));
-   vec3 env=mix(ground,outdoors(r),smoothstep(land-.06,land+.07,r.y));
-   float gloss=trim.r*2.;
    ${glass?`
-    outgoingLight=vec3(.012,.018,.02)+env*(.16+.75*f);
-    diffuseColor.a=clamp(.46+.6*f+.25*dot(env,vec3(.33))*step(0.,r.y),0.,.97);
+    vec4 pane=windowGlass(reflectedLight.directSpecular,normal,eye);
+    outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
    `:`
-    float metal=flake*(.35+.65*pow(clamp(dot(eye,normal),0.,1.),1.6));
-    outgoingLight=outgoingLight*mix(1.,.62+.55*metal,flake)+env*gloss*(coat+.05*flake+.62*f);
+    // The artwork tells paint from trim and lamps by the gloss.
+    float gloss=trim.r*2.,painted=smoothstep(.88,.98,gloss)*(1.-step(.02,trim.g+trim.b));
+    float away=1.-clamp(dot(eye,normal),0.,1.);
+    vec3 coated=paintwork(diffuseColor.rgb,reflectedLight.indirectDiffuse,reflectedLight.directDiffuse,reflectedLight.directSpecular*.45,0.,normal,eye,body);
+    vec3 plain=outgoingLight+mirrored*gloss*(.05+.6*away*away*away*away);
+    outgoingLight=mix(plain,coated,painted);
     outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
+    outgoingLight=rollOff(max(vec3(0.),outgoingLight));
    `}
    #include <opaque_fragment>
   `);

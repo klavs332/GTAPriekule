@@ -128,6 +128,22 @@ function valve(hardware,rear){
  }
 }
 
+// Black seal round the cap, and the small enamel insert between the cap and a bolt.
+const insert={key:'m-wheel',code:`{
+  float r=length(carPoint.yz),day=nightState[0].w;
+  float seal=1.-smoothstep(.0003,.0013,abs(r-.0369));
+  outgoingLight=mix(outgoingLight,vec3(.022)*day,.86*seal);
+  vec2 p=vec2(-carPoint.y,carPoint.z-.043)*1000.;
+  float aa=max(.12,fwidth(p.y)),tile=1.-smoothstep(-aa,aa,max(abs(p.x)-8.,abs(p.y)-3.85));
+  float u=p.x-.33*p.y;
+  if(tile>0.){
+   vec3 label=vec3(.009);
+   if(u> -7.&&u<-.5)label=u< -4.8?vec3(.08,.44,.74):u< -2.6?vec3(.035,.081,.39):vec3(.72,.02,.036);
+   float letter=min(abs(abs(u-3.2)-3.),abs(p.y-1.6*abs(u-3.2)+1.4));
+   label=mix(label,vec3(.94),step(-.18,u)*(1.-smoothstep(.55,1.1,letter)));
+   outgoingLight=mix(outgoingLight,label*day,tile);
+  }
+ }`};
 export function bmwRims(rear,lod){
  const alloy=wheelMesh(),hardware=wheelMesh();
  const lip=rear?118:112,back=-lip,neck=rear?77:75;
@@ -150,5 +166,6 @@ export function bmwRims(rear,lod){
   blend.fromBufferAttribute(normal,i).lerp(dir,.94*w).normalize();
   normal.setXYZ(i,blend.x,blend.y,blend.z);
  }
+ wheel.userData.cast=insert;
  return {wheel,hardware:hardware.geometry()};
 }

@@ -39,21 +39,7 @@ function sidewall(){
 }
 
 export function golfWheelFinish(mats){
- mats.rim=rimFinish(mats);
- const disc=mats.disc,coat=disc.onBeforeCompile;
- disc.customProgramCacheKey=()=>'golf-rotor';
- disc.onBeforeCompile=(sh,r)=>{
-  coat.call(disc,sh,r);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
-   // Only the annulus swept by the pads is bright machined steel.
-   float radius=length(carPoint.yz);
-   vec2 axis=carPoint.yz/max(radius,.001);
-   float gleam=pow(abs(dot(axis,vec2(.83,.558))),6.);
-   float hub=smoothstep(.071,.077,radius);
-   outgoingLight*=mix(.32,.54+.78*gleam,hub);
-   #include <opaque_fragment>
-  `);
- };
+ mats.rim=mats.alloy.clone();mats.rim.name='Golf rim';mats.rim.userData.cast=cap;
  for(const [m,map] of [[mats.rubber,sidewall()],[mats.tread,rubberMap('tread')]]){
   m.map=map;m.color.set(0x48494a);
   if(detail.grid===1){m.bumpMap=map;m.bumpScale=1.35}
@@ -77,53 +63,22 @@ export function golfWheelFinish(mats){
  }
 }
 
-// The outer flange is bright turned metal, the spokes are cast silver.
-// Keep the finish in axle space so the fine cuts rotate with the rim.
-function rimFinish(mats){
- const m=finish(mats.alloy.clone(),'alloy'),before=m.onBeforeCompile;
- m.defines={...mats.alloy.defines};
- m.shininess=135;m.name='Golf rim';
- m.customProgramCacheKey=()=>'golf-split-rim';
- m.onBeforeCompile=(sh,r)=>{
-  before.call(m,sh,r);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
-   float radius=length(carPoint.yz),outward=abs(carPoint.x);
-   float aa=clamp(.65*fwidth(radius),.00024,.0018);
-   float lip=smoothstep(.219,.224,radius);
-   float day=nightState[0].w;
-   float lathe=cos(6300.*radius)*(1.-smoothstep(.00035,.0016,fwidth(radius)));
-   vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
-   vec3 silver=outgoingLight*(1.12-.13*lip);
-   silver+=day*(1.-occluded)*vec3(.045,.047,.05)*smoothstep(.057,.085,outward);
-   silver+=lip*(.56*incident(ray,1.3)+day*(.097+.028*lathe));
-   // Shadow catches under the raised flange and between the mounting
-   // bolts. Folding the polar angle keeps all five bores identical.
-   float a=atan(sign(carPoint.x)*carPoint.z,carPoint.y+.0000001);
-   float u=mod(a-.10,1.256637)-.6283185;
-   float hole=length(radius*vec2(cos(u),sin(u))-vec2(.050,0.));
-   silver*=.9+.1*smoothstep(.0004,.002,abs(radius-.219));
-   silver*=.13+.87*smoothstep(.007-aa,.009+aa,hole);
-   silver+=day*.17*(1.-smoothstep(.0,.001+aa,abs(hole-.009)));
-   silver*=1.-.58*smoothstep(.52,.89,occluded);
-   // Cut the sky reflection on the inboard edge under the chassis.
-   silver*=1.-.985*smoothstep(.197,.206,radius)*smoothstep(.59,.80,occluded);
-   // Black enamel cap with a raised bright ring.
-   float trim=1.-smoothstep(.0004,.0016,abs(radius-.029));
-   vec3 cap=vec3(.007,.009,.012)*day+.08*outgoingLight;
-   cap+=day*(.27*trim+.34*exp(-abs(radius-.024)*1650.));
-   // A narrow silver crest rotates with the black centre cap.
-   vec2 face=vec2(carPoint.z*sign(carPoint.x),carPoint.y);
-   vec2 p=mat2(.866,.5,-.5,.866)*face;
-   float badge=abs(p.y-.008+abs(abs(p.x)-.009)*1.58);
-   float band=abs(p.y+.006);
-   float ink=min(badge,max(band,abs(p.x)-.014));
-   cap+=vec3(.69,.72,.74)*day*(1.-smoothstep(.00085,.0014+aa,ink))*(1.-smoothstep(.018,.021,radius));
-   outgoingLight=rollOff(mix(cap,silver,smoothstep(.029,.031,radius)));
-   #include <opaque_fragment>
-  `);
- };
- return m;
-}
+// Shadow catches in the bores between the mounting bolts. Folding the polar angle keeps all five
+// identical. The cap is black enamel with a raised bright ring and a narrow silver crest.
+const cap={key:'golf-rim',spun:'outgoingLight*=mix(.16,1.,smoothstep(.026,.033,length(carPoint.yz)));',code:`{
+  float radius=length(carPoint.yz),day=nightState[0].w,aa=clamp(.65*fwidth(radius),.00024,.0018);
+  float a=atan(carPoint.z,carPoint.y+.0000001),u=mod(a-.10,1.256637)-.6283185;
+  float hole=length(radius*vec2(cos(u),sin(u))-vec2(.050,0.));
+  vec3 silver=outgoingLight*(.13+.87*smoothstep(.007-aa,.009+aa,hole));
+  silver+=day*.12*(1.-smoothstep(.0,.001+aa,abs(hole-.009)));
+  float trim=1.-smoothstep(.0004,.0016,abs(radius-.029));
+  vec3 enamel=vec3(.007,.009,.012)*day+.08*outgoingLight;
+  enamel+=day*(.27*trim+.34*exp(-abs(radius-.024)*1650.));
+  vec2 p=mat2(.866,.5,-.5,.866)*carPoint.zy;
+  float badge=abs(p.y-.008+abs(abs(p.x)-.009)*1.58),band=abs(p.y+.006),ink=min(badge,max(band,abs(p.x)-.014));
+  enamel+=vec3(.69,.72,.74)*day*(1.-smoothstep(.00085,.0014+aa,ink))*(1.-smoothstep(.018,.021,radius));
+  outgoingLight=rollOff(mix(enamel,silver,smoothstep(.029,.031,radius)));
+ }`};
 
 // A shallow central dish sweeps into eight Y spokes. Each fork opens at
 // 103 mm and fans out to a narrow foot on the recessed bolt shelf.
