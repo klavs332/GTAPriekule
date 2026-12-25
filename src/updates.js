@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.99',date:'25.12.2026.',title:'Pamācība jaunam spēlētājam',changes:[
+  ['Pamācība ar Martu',
+   'Navigatore Marta latviešu balsī parāda, kas jādara un kur kas atrodas',
+   'Karte pati aizlido pie garāžām, darbnīcām, uzpildes un auto plačiem',
+   'Marta parāda karjeru un aizved līdz tuvākajai darbnīcai',
+   'Vajadzīgā poga iedegas, un katru soli var izlaist',
+   'Arī sākuma sacīkstē un ar alus kravu Marta pasaka, ko spiest un kur braukt']
+ ],tip:'pauzē nospied “Pamācība ar Martu”, to var iziet jebkurā brīdī.'},
  {version:'1.98',date:'25.12.2026.',title:'Stiprās sadursmēs plīst auto stikli un atdalās bamperi',changes:[
   ['Plīstoši stikli un krītoši bamperi',
    'Stiprā sadursmē vējstikls saplaisā. No izsista sānu vai aizmugures loga izbirst lauskas',
