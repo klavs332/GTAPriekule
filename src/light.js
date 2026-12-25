@@ -95,6 +95,20 @@ T.ShaderChunk.colorspace_fragment=`
   gl_FragColor.rgb=mix(vec3(dot(tone,vec3(.3,.59,.11))),tone,${winter?'1.04':'.93'});
  }
 `;
+// A thin veil of summer air long before the haze closes the view: denser near the ground than among
+// the crowns and a little warmer towards the sun. It fades with the daylight, evenings stay as they are.
+if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+#ifdef RE_Direct
+ {
+  vec3 ahead=-vViewPosition*mat3(viewMatrix);float away=length(ahead);
+  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':'.0021'}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
+  float glow=max(0.,dot(ahead/max(away,.001),nightState[${SUN}].xyz));
+  vec3 air=fogColor*mix(vec3(1.),vec3(1.05,1.005,.94),glow*glow*(1.-fogFactor));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-(1.-fogFactor)*(1.-veil));
+ }
+#else
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`);
 /** Shadow casters are either the moving ones or everything else. */
 class Casters extends T.Frustum{
  constructor(moving){super();this.moving=moving}
