@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.148',date:'26.12.2026.',title:'Jauns auto: BMW E90 335d',changes:[
+  ['BMW E90 335d',
+   'Trīslitru dīzelis ar divām turbīnām: 377 ZS, 760 Nm un aizmugures piedziņa',
+   '0–100 km/h 5,6 s, maksimālais ātrums 298 km/h',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 14 900 €']
+ ],tip:'garāžā apskati BMW E90 335d.'},
  {version:'1.147',date:'26.12.2026.',title:'Mežpils korķi: 25 korķi, ko savākt brīvajā braukšanā',changes:[
   ['Mežpils korķi',
    'Priekulē ir izmētāti 25 sarkani Mežpils korķi. Brauc tiem cauri un savāc',
