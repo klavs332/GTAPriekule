@@ -12,6 +12,7 @@ import {peers} from './peers.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
+import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
@@ -65,9 +66,9 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
  const businesses=shops(scene,town,excluded),apartments=flats(scene,town,excluded);
  const yards=verges(scene,town,excluded);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
- const land=ground(scene);
+ const land=ground(scene,renderer);
  const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town,renderer),props(scene,town),schoolyard(scene),decorations(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
@@ -120,24 +121,44 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
+ // Shaders and buffers otherwise reach the GPU when a thing first comes into
+ // view, which is a stall in the middle of a fast drive. Send all of it into one
+ // pixel behind the loading screen. Phones only prepare the shaders, to save memory.
+ let cold=true;
+ function warmUp(){
+  for(const f of updates)f(car.x,car.z);
+  if(light)return renderer.compile(scene,camera);
+  const changed=[];
+  scene.traverse(o=>{
+   if(o.isLight||o.visible&&!o.frustumCulled)return;
+   changed.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;
+  });
+  renderer.setScissorTest(true);renderer.setScissor(0,0,1,1);
+  renderer.render(scene,camera);
+  renderer.setScissorTest(false);
+  for(const [o,visible,culled] of changed){o.visible=visible;o.frustumCulled=culled}
+  // Everything cast a shadow into that picture, so draw the large map again.
+  scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
+ }
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0}){
   const {x,z,dir,steer,speed,braking}=car;
+  if(cold){cold=false;warmUp()}
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(dt>0&&Math.abs(speed)>1){
-    frames++;totalFrameTime+=dt;
+    frames++;totalFrameTime+=Math.min(dt,.06); // one long stall says nothing about the resolution
     if(frames>=60){
       const mean=totalFrameTime/frames;
       // Aim for a smooth picture first. After stepping down wait a while before
       // trying the sharper one again, or the size would swing back and forth.
       held-=totalFrameTime;
       let target=quality;
-      if(mean>.0245){target=Math.max(light?.5:.62,quality-(mean>.036?.14:.08));if(target<quality)held=25}
+      if(mean>.0245){target=Math.max(.5,quality-(mean>.036?.14:.08));if(target<quality)held=25}
       else if(mean<.0182&&held<=0)target=Math.min(1,quality+.06);
       if(Math.abs(target-quality)>.001){quality=target;resize();land.grass(quality>.75)}
       frames=totalFrameTime=0;
     }
   }
-  for(const f of updates)f(x,z);
+  for(const f of updates)f(x,z,speed,dir);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   checkpoint(next);
   const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
@@ -208,7 +229,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);
-  speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch);
+  speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch,quality>.9);
  }
  function picture(target,x,z,dir,pitch=0,zoom=1){
    // A second view of our own geometry. The Google iframe stays completely separate.

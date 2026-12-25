@@ -14,7 +14,7 @@ export function cropAspect(image,wall){
   const u=Math.min(1,wall/image),v=Math.min(1,image/wall);
   return [(1-u)*.5,(1-v)*.5,u,v];
 }
-export function photoWalls(scene,town){
+export function photoWalls(scene,town,renderer){
   const loader=new T.TextureLoader(),walls=[];
   for(const b of town.buildings)for(const item of b.photos||[]){
     const original=b.original||b.p;
@@ -27,7 +27,7 @@ export function photoWalls(scene,town){
     const [x,z]=panel.a,[u,v]=panel.d;
     const w=Math.hypot(u-x,v-z),h=panel.top-panel.base;
     if(w<.5||h<.5)continue;
-    const tex=loader.load(item.url);
+    const tex=loader.load(item.url,t=>renderer?.initTexture(t)); // not when the wall first comes into view
     const [ou,ov,ru,rv]=cropAspect(item.aspect,w/h);
     tex.repeat.set(ru,rv);tex.offset.set(ou,ov);
     tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { H } from './height.js';
-import { winter } from './season.js';
+import { winter, festive, december } from './season.js';
 import { light } from './device.js';
 const REACH = light ? [36,85,250] : [75,153,454];
 
 // Fixed seeds keep the branches in the same places when detail changes.
 const TAU = Math.PI * 2;
 const widthFactors=[1.01,1.17,.87,1.08,.72,.81,.78,.62];
-const variants = 12; // Eight standard trees plus four low-branched yard trees.
+const variants = 13; // Eight standard, four low-branched and one pollarded tree.
 function seeded(state = 918273) {
   return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
@@ -62,14 +62,15 @@ function foliageAtlas() {
           l*(.60+random()*.27),depth-1);
       }
     }
-    for (let i=-2; i<=2; ++i) twig(256,437,lean+i*.58,82+random()*38,4);
+    for (let i=december?-1:-2; i<=(december?1:2); ++i) twig(256,437,lean+i*.58,82+random()*38,december?3:4);
     for(const [x,y,a,r] of shoots.sort((a,b) => a[3] - b[3])) {
       const light = 42 + (445-y)*.15 + r*94;
-      if(winter){ // bare terminal twigs with hoar frost
-        if(r<.3)continue;
+      if(festive){ // bare terminal twigs, with hoar frost only in the snow
+        if(r<(december?.64:.3))continue;
         for(let j=0;j<3;j++){
           const b=a+random()*2-1,l=14+random()*26,X=x+Math.sin(b)*l,Y=y-Math.cos(b)*l;
-          line(x,y,X,Y,2.3,'#857d76');line(x-.6,y-1,X-.6,Y-1,1.4,'#e6ebef');
+          line(x,y,X,Y,2.3,'#857d76');
+          if(winter)line(x-.6,y-1,X-.6,Y-1,1.4,'#e6ebef');
         }
         continue;
       }
@@ -124,12 +125,14 @@ function foliageAtlas() {
 }
 
 function treeGeometry(type, lod) {
+  const pollard=type===12;
+  if(pollard)type=0;
   const low=type>=8;
   if(low)type-=8;
   const birch = type === 4 || type === 5, pine = type >= 6;
   const p = [], n = [], colors = [], uv = [], indices = [];
   const bark = new THREE.Color(birch ? 0xeee9da : 0x765d4a);
-  const leaf = new THREE.Color((winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
+  const leaf = new THREE.Color(december&&!pine?0x645c57:(winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
     [0x5f8646,0x6f8942,0x58803f,0x748f49,0x86a552,0x7a9c4b,0x3c664a,0x46694c])[type]);
   const random = seeded(7340 + type*618);
   const detail = seeded(6767+type);
@@ -172,6 +175,28 @@ function treeGeometry(type, lod) {
   const girth = birch ? .013 : pine ? .018 : .022;
   if (lod===2) {
     for(let j=0;j<3;j++)spray(0,.485,0,.79*w,1.1,j*TAU/6,0,1.2,pine?2:birch?1:0,true);
+  } else if(pollard){
+    // The trees at the Raiņa iela kerb have an exposed stem and many
+    // upright shoots growing from the same knuckle above head height.
+    const fork=[.037,.42,-.014];
+    stick([0,-.045,0],[.008,.13,.01],.041,.029,7);
+    stick([.008,.13,.01],fork,.029,.022,7);
+    for(let i=0;i<(lod?9:19);i++){
+      const a=i*2.4,r=.04+random()*.19,y=.98-r*.9-random()*.095;
+      const elbow=[fork[0]+Math.sin(a)*r*.44,.54+random()*.09,Math.cos(a)*r*.52];
+      const tip=[fork[0]+Math.sin(a)*r,y,Math.cos(a)*r];
+      stick(fork,elbow,.012,.006);
+      stick(elbow,tip,.006,.001);
+      if(festive&&!lod){
+        for(let j=0;j<4;j++){
+          const q=.23+.15*j,u=elbow.map((v,k)=>v*(1-q)+q*tip[k]);
+          const b=a+2.4*j,l=.035+random()*.048;
+          const t=[u[0]+Math.cos(b)*l,u[1]+.09+random()*.117,u[2]+Math.sin(b)*l];
+          stick(u,t,.0031,.00085);
+          stick(t,[t[0]+l*.45,t[1]+.035,t[2]-l*.24],.00095,.0004);
+        }
+      }else for(let j=0;j<(lod?1:3);j++)spray(tip[0],y-.026,tip[2],.247,.331,a+1.05*j,.25,1.08,(i+j)%3);
+    }
   } else if (pine) {
     stick([0,-.04,0],[0,.94,0],girth,.003,lod ? 3 : 7);
     for(let i=0;i<(lod ? 3 : 7);i++) {
@@ -206,7 +231,7 @@ function treeGeometry(type, lod) {
         stick(start,bend,girth*.57,girth*.32);
         stick(bend,end,girth*.33,.0023);
         // Diverging terminal branches break the outline in all three axes.
-        for(let j=0;j<3;j++) {
+        for(let j=0;j<(december?1:3);j++) {
           const b=a+(j-1)*1.95;
           const tilt=.17+detail()*.41;
           const X=x+Math.sin(b)*width*.123, Z=z+Math.cos(b)*width*.123;
@@ -245,7 +270,7 @@ export function vegetation(scene, trees, trunks) {
       diffuseColor.rgb*=illumination;
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?'':`
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(festive?'':`
       #if NUM_DIR_LIGHTS > 0
       // Sunlight through the leaves when looking towards the sun.
       float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
@@ -290,8 +315,10 @@ export function vegetation(scene, trees, trunks) {
         diameter<.62*height&&sample>.66?4+Math.floor((sample-.66)*5.8):
         (bottom<height*.19?8:0)+Math.floor(sample*4);
     }
+    if(treePoint.pollard)type=12;
+    if(treePoint.spruce)type=6;
     counts[type]++;
-    const fallback=(.77 + .38*random()) * height*(columnar?.49:1);
+    const fallback=(.77 + .38*random()) * height*(columnar?.49:treePoint.pollard?.82:1);
     const width=measured?THREE.MathUtils.clamp(measured[0]/(.75*widthFactors[type%8]),height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
@@ -323,8 +350,9 @@ export function vegetation(scene, trees, trunks) {
     batches.push(mesh);
   }
   let px = Infinity, pz = Infinity,generation=0;
-  return (x,z) => {
-    if ((px-x)**2 + (pz-z)**2 < 9) {
+  return (x,z,speed=0) => {
+    // Refilling the lists every few metres is enough, and at speed even less often.
+    if ((px-x)**2 + (pz-z)**2 < (3+Math.min(5,Math.abs(speed)*.15))**2) {
       for(const tree of dirty)if(tree.generation===generation){
         const mesh=tree.mesh;
         mesh.setMatrixAt(tree.index,tree.matrix);

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {town,aabb,schoolLot} from './town.js';
 import {parking} from './parking.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light} from './device.js';
 import {grass as blades} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
@@ -14,10 +14,11 @@ const W=160;
 const key=(x,z)=>1000*x+z;
 // Bucket static vector work once. Include adjacent tiles when a stroke or
 // shadow reaches beyond its source geometry so edges agree on both tiles.
-const paintCells=new Map();
+const paintCells=new Map(),extent=new Map();
 function index(kind,items,bounds,padding){
  for(const item of items){
    const [x,z,X,Z]=bounds(item);
+   extent.set(item,[x-padding,z-padding,X+padding,Z+padding]);
    for(let i=Math.floor((x-padding)/W);i<=Math.floor((X+padding)/W);i++)
      for(let j=Math.floor((z-padding)/W);j<=Math.floor((Z+padding)/W);j++){
        const id=key(i,j);
@@ -84,6 +85,27 @@ const SUMMER=`
     }
     color=mix(color,paint+grain*.28+mottling*.21,wet);
 `;
+// Cool grazing highlights on the damp asphalt. Each broken streak of
+// colour points back to its shop entrance as the camera moves.
+const DAMP=`
+    float pavement=(1.-grass)*(1.-field)*(1.-sand)*(1.-wet)*(1.-stone*.87);
+    color=mix(color,mix(color,vec3(dot(color,vec3(.31,.52,.17))),.31)*vec3(.91,.89,.73),grass+field);
+    float gloss=smoothstep(-.17,.23,patina+mottling*.87+grain*.58);
+    vec2 sight=cameraPosition.xz-world;
+    float along=length(sight);
+    vec2 ray=sight/max(.01,along);
+    vec3 shine=vec3(.59,.65,.73)*smoothstep(0.,14.,along);
+    color=mix(color,(.48*color+.37*paint)+shine*(.14+.15*gloss),pavement);
+    if(pavement>.02&&along<52.){
+      for(int i=0;i<3;i++){
+        vec2 d=world-(i==0?vec2(-148.7,-878.7):i==1?vec2(-174.8,-821.7):vec2(90.,-625.));
+        float u=dot(d,ray);
+        float off=dot(d,vec2(-ray.y,ray.x))+grain*2.7;
+        float streak=(1.-smoothstep(.0,max(.1,1.4+.047*u),abs(off)))*smoothstep(.0,2.,u)*(1.-smoothstep(7.,23.,u));
+        color+=pavement*streak*(.054+.255*gloss)*vec3(1.,i==0?.58:.095,.06);
+      }
+    }
+`;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -101,6 +123,7 @@ function surfaceShader(shader){
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
+    ${december?DAMP:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
 }
@@ -148,34 +171,57 @@ for(const r of town.roads){
 for(const mark of wear)mark.box=aabb(mark.p);
 // Soil and kerb margins that lie under the snow.
 const margins=new Set(['#878479','#a5a298','#89887e','#c7c3b9','#494947','#8a867c88','#928b7fda','#605f53','#837d70','#847f6a','#aa9982']);
-const MASK=320;
-function surface(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?light?768:1536:light?192:320,canvas=document.createElement('canvas');
- canvas.width=canvas.height=res;
- const c=canvas.getContext('2d',{alpha:false});
- c.scale(res/W,res/W);c.translate(-x,-z);
- const {areas,streams,roads,buildings,trees,shrubs}=paintCells.get(key(X,Z))||empty;
+// A detailed tile is painted in square parts, one in a frame. All of it at once
+// took several frames' worth of time each time a fast car came to a new tile.
+const MASK=320,PART=384,DETAIL=light?768:1536,PARTS=DETAIL/PART;
+// These canvases stay in main memory, where they can be read without waiting for the GPU.
+function sheet(res){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=res;
+ return canvas.getContext('2d',{alpha:false,willReadFrequently:true});
+}
+/** Paints the square of S metres from x,z inside the tile X,Z over the whole canvas. */
+function surface(c,X,Z,x,z,S,stamp){
+ const res=c.canvas.width;
+ c.setTransform(res/S,0,0,res/S,-x*res/S,-z*res/S);
+ const cell=paintCells.get(key(X,Z))||empty;
+ const [areas,streams,roads,buildings,trees,shrubs]=['areas','streams','roads','buildings','trees','shrubs'].map(kind=>S===W?cell[kind]:
+   cell[kind].filter(item=>{const b=extent.get(item);return b[0]<=x+S&&b[2]>=x&&b[1]<=z+S&&b[3]>=z}));
  const path=p=>{c.beginPath();for(const [u,v] of p)c.lineTo(u,v)};
  const stroke=(color,width)=>{if(winter&&margins.has(color))return;c.lineWidth=width;c.strokeStyle=color;c.stroke()};
- c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
+ c.fillStyle='#a5ba64';c.fillRect(x,z,S,S);c.lineJoin=c.lineCap='round';
  for(const a of areas){path(a.p);c.fillStyle=grass[a.k]||'#98ae5d';c.fill()}
  // Worn paved squares on the open aerial map. Keep the centre island
  // between the two Peldu iela accesses and the lawn by the station.
  function forecourt(p,fill){
-   if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
+   if(p.every(([a,b])=>a<x-95||a>x+S+95||b<z-95||b>z+S+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
  forecourt([[432,-468],[444,-493],[484,-474],[464,-437],[455,-434],[424,-450]],'#93928e');
  forecourt([[-71,-507],[-62,-522],[-49,-539],[-38,-534],[-19,-520],[-27,-500],[-56,-490],[-73,-489],[-67,-501]],'#9c9993');
  forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
  forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
- forecourt([[-183,-855],[-153,-853],[-148,-823],[-166,-825],[-169,-840],[-182,-844]],'#b0aca5');
+ // Galvenā / Aizputes: the lawn continues behind the crossing to the parcel locker.
+ forecourt([[-180.6,-854],[-153,-853],[-153,-849.3],[-176,-849.3],[-178.4,-847],
+   [-179,-823],[-180.9,-823]],'#b0aca5');
+ forecourt([[-168,-850],[-164,-850],[-164,-823],[-169,-824]],'#b0aca5');
+ forecourt([[-181,-826.8],[-165.5,-828],[-159,-822],[-159,-811],[-181,-809]],'#b0aca5');
+ forecourt([[-162,-863],[-128,-860],[-122,-874],[-160,-877]],winter?'#c9ced3':'#908e89');
+ forecourt([[-179,-862.4],[-165,-861.3],[-159,-861],[-158,-858.4],[-178,-859.8]],'#aeaa99');
+ forecourt([[-191.4,-872.6],[-201.2,-879.9],[-201.2,-886.1],[-189,-884],[-189,-872.6]],winter?'#c9ced3':'#87827b');
+ // Separate the side yard, the brick footway and the gravel pull-off on the rail side.
+ forecourt([[0,-672],[8,-680],[31,-669],[44,-657],[48,-646],[53,-642],[46,-638],[-3,-665]],winter?'#c9ced3':'#898580');
+ forecourt([[6,-640],[20,-649],[34,-642],[40,-638],[39,-634],[25,-633]],'#9ba55e');
+ forecourt([[58,-631.6],[61,-643],[80,-640],[121,-624],[130,-616],[129,-612.7],
+   [101,-619.6],[76,-625.1],[62,-628.1]],winter?'#c2c6c8':'#a39888');
+ forecourt([[86.5,-625.9],[93.7,-623.9],[92.7,-621.2],[85.3,-622.98]],winter?'#bdbec1':'#97695a');
+ forecourt([[52,-621],[65,-620.1],[91,-614],[127,-605],[150,-595],[142,-589],
+   [109,-597],[78,-608],[62,-613]],winter?'#b7babc':'#a89784');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
  // Local yard access between the shop, warehouse and the main carriageway.
  forecourt([[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],'#95928a');
  for(const bay of parking){
-   if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
+   if(bay.x<x-4||bay.x>x+S+4||bay.z<z-4||bay.z>z+S+4)continue;
    c.save();c.translate(bay.x,bay.z);c.rotate(Math.atan2(bay.s,bay.c));
    c.fillStyle='#ded9c8';for(const s of [-1,1])c.fillRect(1.325*s-.056,-2.36,.112,4.72);
    if(bay.used){
@@ -190,7 +236,7 @@ function surface(X,Z,high,stamp){
  }
  for(const {p,w,kind,i} of town.frontPaths){
    const [[a,d]]=p;
-   if(a<x-42||a>x+W+42||d<z-42||d>z+W+42)continue;
+   if(a<x-42||a>x+S+42||d<z-42||d>z+S+42)continue;
    c.lineCap='butt';path(p);stroke('#837d70',w+.19);
    if(kind==='drive'){
      stroke(i%2?'#92918a':'#ab8968',w);
@@ -200,7 +246,7 @@ function surface(X,Z,high,stamp){
  c.lineCap='round';
  for(const b of town.buildings)if(b.path&&!b.approach){
    const [[a,d]]=b.path;
-   if(a<x-42||a>x+W+42||d<z-42||d>z+W+42)continue;
+   if(a<x-42||a>x+S+42||d<z-42||d>z+S+42)continue;
    path(b.path);stroke('#847f6a',1.31);
    stroke(b.i%3?'#b4ab96':'#d7cdb5',1.15);
    path(b.path.slice(0,2));stroke('#aa9982',2.94);
@@ -220,7 +266,7 @@ function surface(X,Z,high,stamp){
  function weather(edge){
    for(const mark of wear){
      const [a,b,u,v]=mark.box;
-     if(!!mark.edge!==edge||a>x+W||b>z+W||u<x||v<z)continue;
+     if(!!mark.edge!==edge||a>x+S||b>z+S||u<x||v<z)continue;
      path(mark.p);
      if(mark.line)stroke(mark.color,.072);
      else{c.closePath();c.fillStyle=mark.color;c.fill()}
@@ -242,7 +288,7 @@ function surface(X,Z,high,stamp){
    }
  }
  if(!winter)weather(false);
- if(x<=56&&x+W>=-10&&z<=-766&&z+W>=-830){
+ if(x<=56&&x+S>=-10&&z<=-766&&z+S>=-830){
    c.save();c.translate(15.25,-805.21);c.rotate(.19868);
    c.fillStyle='#b2b1ab';c.fillRect(8.9,-8,18.55,19.5);c.fillRect(13,-20.4,9,13);
    c.strokeStyle='#6d6f70';c.lineWidth=.11;c.beginPath();
@@ -250,13 +296,13 @@ function surface(X,Z,high,stamp){
    for(const a of [12,16,20,24]){c.moveTo(a,-8);c.lineTo(a,11)}
    c.stroke();c.restore();
  }
- if(!winter)for(let i=0;i<7;i++)for(const p of [[[-478.4+2.6*i,33.2],[-477+2.6*i,38.1]],[[-498+2.6*i,48.2-.3*i],[-498.3+2.6*i,53-.3*i]]])if(p[0][0]>x-2&&p[0][0]<x+W+2){
+ if(!winter)for(let i=0;i<7;i++)for(const p of [[[-478.4+2.6*i,33.2],[-477+2.6*i,38.1]],[[-498+2.6*i,48.2-.3*i],[-498.3+2.6*i,53-.3*i]]])if(p[0][0]>x-2&&p[0][0]<x+S+2){
     path(p);c.lineCap='butt';stroke('#e8e6de',.12);
  }
  if(!winter)for(const r of roads)if((r.w>=6&&['primary','secondary','tertiary'].includes(r.k)||r.name==='Galvenā iela')&&!r.dirt&&!r.circle){
     path(r.p);c.lineCap='butt';c.setLineDash([2.8,5.5]);stroke('#eeeadd',.145);c.setLineDash([]);
  }
- if(!winter)for(const [u,v,ang,w] of [[-298.9,104,0,7],[-265,86.5,.4+Math.PI/2,7],[-319,68,Math.PI/2,6.6],[-298,41,.16,4.3],[-290,41,.1,4.3],[-174,-856.65,1.65,5.6]]){
+ if(!winter)for(const [u,v,ang,w] of [[-298.9,104,0,7],[-265,86.5,.4+Math.PI/2,7],[-319,68,Math.PI/2,6.6],[-298,41,.16,4.3],[-290,41,.1,4.3],[-166.7,-856.03,1.65,5.6],[-184.55,-845.04,.04,7.4]]){
     c.save();c.translate(u,v);c.rotate(ang);c.fillStyle='#efece3';
     for(let i=-w/2+.24;i<w/2-.4;i+=.92)c.fillRect(i,-1.7,.48,3.4);c.restore();
  }
@@ -271,16 +317,43 @@ function surface(X,Z,high,stamp){
     const r=radius*1.61;
     c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=light?2:6;
- if(high&&!light&&!winter){
-   // Half a metre is enough to know where the lawns are.
-   const small=document.createElement('canvas');small.width=small.height=MASK;
-   const k=small.getContext('2d',{willReadFrequently:true});
-   if(k){k.imageSmoothingQuality='medium';k.drawImage(canvas,0,0,MASK,MASK);tex.userData.lawn=k.getImageData(0,0,MASK,MASK).data}
- }
- return tex;
 }
-function tile(X,Z,high,tex){
+function overview(X,Z,stamp){
+ const c=sheet(light?192:320);surface(c,X,Z,X*W,Z*W,W,stamp);
+ const tex=new T.CanvasTexture(c.canvas);tex.anisotropy=light?2:6;return tex;
+}
+/** Paints detailed tiles part by part into textures that are used again and again. */
+function detailer(renderer,stamp){
+ const c=sheet(PART),part=new T.CanvasTexture(c.canvas),at=new T.Vector2(),spare=[],side=MASK/PARTS;
+ const small=!light&&!winter&&sheet(side);
+ if(small)small.imageSmoothingQuality='medium';
+ function blank(){
+   const tex=new T.DataTexture(null,DETAIL,DETAIL);
+   tex.flipY=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.anisotropy=light?2:6;
+   tex.generateMipmaps=true;tex.source.dataReady=false;tex.needsUpdate=true;
+   renderer.initTexture(tex);return tex;
+ }
+ return {
+   begin:(i,j,id)=>({i,j,id,n:0,tex:spare.pop()||blank(),lawn:small?new Uint8ClampedArray(MASK*MASK*4):null}),
+   release(tex){spare.push(tex)},
+   forget(){spare.length=0},
+   /** Paints one more part. True once the tile is complete. */
+   step(job){
+     const u=job.n%PARTS,v=Math.floor(job.n/PARTS),S=W/PARTS,last=++job.n===PARTS*PARTS;
+     surface(c,job.i,job.j,job.i*W+u*S,job.j*W+v*S,S,stamp);
+     job.tex.generateMipmaps=last;
+     renderer.copyTextureToTexture(part,job.tex,null,at.set(u*PART,DETAIL-(v+1)*PART));
+     if(small){
+       // Half a metre is enough to know where the lawns are.
+       small.drawImage(c.canvas,0,0,side,side);
+       const {data}=small.getImageData(0,0,side,side);
+       for(let r=0;r<side;r++)job.lawn.set(data.subarray(r*side*4,(r+1)*side*4),((v*side+r)*MASK+u*side)*4);
+     }
+     return last;
+   }
+ };
+}
+function tile(X,Z,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
  const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
@@ -294,15 +367,15 @@ function tile(X,Z,high,tex){
    normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
  }
  geo.normalizeNormals();
- const m=new T.Mesh(geo,mat);m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
+ const m=new T.Mesh(geo,mat);m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=false;return m
 }
-export function ground(scene){
- const tiles=new Map(),stamp=makeShade(),queue=[];
- let centerX,centerZ,px=Infinity,pz=Infinity;
+export function ground(scene,renderer){
+ const tiles=new Map(),stamp=makeShade(),queue=[],detail=detailer(renderer,stamp);
+ let job=null,centerX,centerZ,px=Infinity,pz=Infinity;
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
    queue.length=0;
-   const needed=new Set();
+   const needed=new Set();let wanted=false;
    for(let i=a-3;i<=a+3;i++)for(let j=b-3;j<=b+3;j++){
      const d=(i-a)**2+(j-b)**2;
      if(d>13)continue;
@@ -310,23 +383,48 @@ export function ground(scene){
      needed.add(id);
      const existing=tiles.get(id);
      if(existing?.userData.high===high)continue;
+     if(existing&&!high&&existing.userData.low){coarse(existing,existing.userData.low);continue}
+     if(high&&job?.id===id){wanted=true;continue}
      const dx=Math.max(0,Math.abs((i+.5)*W-x)-W*.5);
      const dz=Math.max(0,Math.abs((j+.5)*W-z)-W*.5);
      // Keep previous resolution visible until the replacement is ready.
-     // Aim upgrades at the closest ground, and leave all downgrades for last.
-     const priority=existing&&!high?2e6:dx*dx+dz*dz;
+     // Gaps come first, then upgrades of the closest ground, and downgrades last.
+     const priority=existing&&!high?2e6:dx*dx+dz*dz-(existing?0:1e7);
      queue.push({i,j,id,high,priority});
    }
    queue.sort((a,b)=>b.priority-a.priority);
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
-     m.material.map.dispose();m.material.dispose();m.geometry.dispose();
+     if(m.userData.high)detail.release(m.material.map);
+     m.userData.low?.dispose();m.material.dispose();m.geometry.dispose();
      tiles.delete(id);
    }
+   if(job&&!wanted){detail.release(job.tex);job=null}
+ }
+ function coarse(m,tex){
+   if(m.userData.high)detail.release(m.material.map);
+   m.material.map=m.userData.low=tex;m.userData.high=false;m.userData.lawn=null;
+ }
+ // The coarse picture stays in memory below the detailed one, so going back to it is free.
+ function place(i,j,id){
+   const tex=overview(i,j,stamp),old=tiles.get(id);
+   if(old)return coarse(old,tex);
+   const m=tile(i,j,tex);m.userData.low=tex;tiles.set(id,m);scene.add(m);
+ }
+ function work(){
+   if(!job){
+     const {i,j,id,high}=queue.pop();
+     if(!high||!tiles.has(id))place(i,j,id);
+     if(high)job=detail.begin(i,j,id);
+     return;
+   }
+   if(!detail.step(job))return;
+   const {tex,lawn,id}=job,m=tiles.get(id);job=null;
+   m.material.map=tex;m.userData.lawn=lawn;m.userData.high=true;
  }
  /** Lawn at a point, or null while the detailed tile is not there yet. */
  function lawnAt(x,z){
-   const i=Math.floor(x/W),j=Math.floor(z/W),data=tiles.get(key(i,j))?.material.map.userData.lawn;
+   const i=Math.floor(x/W),j=Math.floor(z/W),data=tiles.get(key(i,j))?.userData.lawn;
    if(!data)return null;
    // The neighbours count too, which keeps the blades off kerbs and paving.
    const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
@@ -338,6 +436,13 @@ export function ground(scene){
  }
  const field=blades(scene,lawnAt,uniforms);
  update.grass=field.show;
+ // A GPU reset empties the detailed tiles. Show the coarse ones and paint again.
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+   job=null;detail.forget();centerX=undefined;
+   for(const m of tiles.values())if(m.userData.high){
+     m.material.map=m.userData.low;m.userData.high=false;m.userData.lawn=null;
+   }
+ });
  return update;
  function update(x,z){
    field.update(x,z);
@@ -345,22 +450,6 @@ export function ground(scene){
    const jump=(px-x)**2+(pz-z)**2>40**2;
    px=x;pz=z;
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
-   let budget=jump?Infinity:2;
-   while(queue.length && budget>0){
-     const {i,j,id,high}=queue.pop();
-     const tex=surface(i,j,high,stamp);
-     const mesh=tiles.get(id);
-     if(mesh){
-       const old=mesh.material.map;
-       mesh.material.map=tex;
-       mesh.userData.high=high;
-       old.dispose();
-     }else{
-       const m=tile(i,j,high,tex);
-       tiles.set(id,m);
-       scene.add(m);
-     }
-     budget-=high?2:1;
-   }
+   do{if(job||queue.length)work()}while(jump&&(job||queue.length));
  }
 }

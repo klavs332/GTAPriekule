@@ -297,7 +297,7 @@ export function props(scene,town) {
   const railPosts=new Set(),sections=new Set();
   function rails(points,offset,bridge,kind){
     const rail=bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:.87, tint=rail?0xa2a9ae:0x736658;
+    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:.87, tint=rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -312,6 +312,13 @@ export function props(scene,town) {
       const pivot=a.clone().lerp(b,.5);
       obstacle({kind:rail?'rail':'fence',x:a.x,z:a.z,x2:b.x,z2:b.z,
           radius:rail?.097:.054,height:h},pivot,()=>{
+        if(kind==='panels'){
+          const yaw=Math.atan2(a.z-b.z,b.x-a.x),width=a.distanceTo(b);
+          box(pivot.x,pivot.y+.86,pivot.z,width+.015,1.97,.103,0x292d36,yaw);
+          box(pivot.x,pivot.y+1.86,pivot.z,width+.03,.053,.141,0x535356,yaw);
+          box(a.x,a.y+.92,a.z,.099,2.045,.159,0x72787d,yaw);
+          return;
+        }
         if(kind==='wall'){
           const angle=Math.atan2(a.z-b.z,b.x-a.x);
           box(pivot.x,pivot.y+.36,pivot.z,a.distanceTo(b),1.04,.26,0x928d82,angle);
@@ -379,6 +386,29 @@ export function props(scene,town) {
       });
     }
   }
+  // Both striped crossings at Galvenā / Aizputes. The yellow border is
+  // visible on the Aizputes approach. The sign should fall with its post.
+  for(const [X,Z,yaw,border] of [[-168.96,-852.18,1.49,false],[-164.34,-859.62,1.49,false],
+      [-179.98,-842.99,-.04,true],[-189.13,-847.22,-.04,true]]){
+    reserve(X,Z);
+    signpost(X,Z,2.83,2.96,y=>{
+      box(X,y+2.52,Z,border?.92:.82,border?.92:.82,.079,border?0xe8c631:0x384c65,yaw);
+      sign(X,y+2.52,Z,.777,.777,yaw,'crossing');
+    });
+  }
+  // The concrete lip curves around the corner, dropping at both crossings.
+  const kerb=[[-180.31,-810],[-180.96,-842.92],[-180.85,-847.26],[-180.75,-849.6],
+    [-180.33,-850.73],[-179.64,-851.68],[-178.26,-852.52],[-176.92,-852.68],
+    [-168.91,-853.04],[-164.76,-852.84],[-147,-851.36]];
+  for(let i=1;i<kerb.length;i++){
+    const [x,z]=kerb[i-1],[X,Z]=kerb[i],n=Math.ceil(Math.hypot(X-x,Z-z)/1.2);
+    const pt=t=>{
+      const u=x+t*(X-x),v=z+t*(Z-z),low=i===2||i===9;
+      return vec(u,H(u,v)+(low?-.057:.027),v);
+    };
+    for(let j=0;j<n;j++)
+      beam(pt(j/n+.007/n),pt((j+1)/n),.148,.161,j%3?0x989893:0x888884);
+  }
   for(const [x,z] of town.stops){
     if (!free(x,z,.1)||!reserve(x,z))continue;
     signpost(x,z,2.68,2.754,y=>sign(x,y+2.4,z,.586,.708,x<-350?1.95:0,'bus'));
@@ -444,6 +474,32 @@ export function props(scene,town) {
       }
       last=node;
     });
+  }
+  // Braced utility pole and the single sagging cable across the yard.
+  const support=[];
+  // Trunk beside the brace, pollarded right down to short old limbs.
+  const stump=vec(36.98,H(36.98,-637.67),-637.67);
+  obstacle({kind:'tree',x:stump.x,z:stump.z,radius:.26,height:2.55},stump,()=>{
+    const end=stump.clone().add(vec(.19,1.76,.04));
+    beam(stump,end,.271,.271,0x413734,true);
+    for(let i=0;i<6;i++)beam(end,end.clone().add(vec(.29*Math.cos(i),.48+.067*i,.33*Math.sin(i))),.115,.115,0x493930,true);
+  });
+  for(const [x,z,dx,dz] of [[36.55,-637.64,-1.34,.4],[59.35,-670.51,0,0]]){
+    const y=H(x,z),node={x:x+dx,z:z+dz,y:y+7.86,down:false,spans:[]};
+    support.push(node);
+    obstacle({kind:'lamp',x,z,radius:.125,height:7.96,node},vec(x,y,z),()=>{
+      const top=vec(node.x,node.y+.2,node.z);
+      beam(vec(x,y-.11,z),top,.132,.132,0x493834,true);
+      if(dx)beam(vec(x-3.72,y-.18,z+.92),top,.12,.12,0x403734,true);
+      box(node.x,node.y,node.z,.24,.14,.23,0x212b34);
+    },1,0);
+  }
+  {
+    const [a,b]=support,start=wire.length;
+    const pt=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-3.12*t*(1-t),a.z+(b.z-a.z)*t];
+    for(let k=0;k<12;k++)wire.push(...pt(k/12),...pt((k+1)/12));
+    const span={start,count:wire.length-start,ends:support};
+    for(const node of support)node.spans.push(span);
   }
   if(wire.length){
     const geo=new THREE.BufferGeometry(),attr=new THREE.Float32BufferAttribute(wire,3);

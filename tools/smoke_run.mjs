@@ -1,5 +1,5 @@
 // Runs .work/smoke.html in headless Chrome, one page at a time and at low priority.
-// node tools/smoke_run.mjs            summer (#test), winter (?ziema#snow) and errands (#misija)
+// node tools/smoke_run.mjs            summer, winter, December morning and errands
 // node tools/smoke_run.mjs "#test"    only one of them; SMOKE_LIMIT sets the seconds allowed
 import fs from 'node:fs';
 import http from 'node:http';
@@ -19,7 +19,7 @@ async function run(query){
       else if(req.url.startsWith('/page')){res.setHeader('content-type','text/html; charset=utf-8');res.end(page)}
       else{res.statusCode=404;res.end()}
     }).listen(0,'127.0.0.1',()=>{
-      child=spawn(chrome,['--headless=new','--no-first-run','--use-angle=d3d11','--ignore-gpu-blocklist','--window-size=1280,760','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/page${query}`],{stdio:'ignore'});
+      child=spawn(chrome,['--headless=new','--no-first-run',...process.platform==='win32'?['--use-angle=d3d11']:['--no-sandbox'],'--ignore-gpu-blocklist','--window-size=1280,760','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/page${query}`],{stdio:'ignore'});
       try{os.setPriority(child.pid,os.constants.priority.PRIORITY_BELOW_NORMAL)}catch{}
       child.on('error',e=>resolve(String(e)));
     });
@@ -32,5 +32,5 @@ async function run(query){
   return report==='PASSED';
 }
 let ok=true;
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija'])ok=await run(q)&&ok;
+for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','?decembris#december','#misija'])ok=await run(q)&&ok;
 process.exit(ok?0:1);
