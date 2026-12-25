@@ -1,6 +1,8 @@
 import {car,surface,spawn} from './town.js';
 import {career,RESPRAY,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program} from './tuning.js';
+import {backfire} from './backfire.js';
+import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
 import {police,patrolCar,LEVELS} from './police.js';
@@ -44,6 +46,7 @@ export function careerMode(host){
   sound.tune(mine(),own()?gain(own()):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;low=own()?isLow():null;boxes?.sync();
  }
  fit();
+ let popped=-1e9;const lit=new Set(); // when the own exhaust last went off, and who else's is alight
  const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;
  map.pins(shops.map(p=>({...p,type:type(p)})));
 
@@ -316,7 +319,7 @@ export function careerMode(host){
    tyreShop(box,rows);
   }else if(k==='gatis'){
    rows.push(['Programma',program(t)?(t.stage2?'Stage 2 · +':'+')+program(t)+' %':'rūpnīcas'],['Auto stāvoklis',Math.round(t.shape)+' %'],['Gatis',gatis.moods[Math.min(2,Math.floor(s.mood*3))].replace('Garīgais: ','')]);
-   choice(box,{title:'Čipot',text:'Gatis pats izlemj, cik: +4 līdz +15 %. '+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:s.money<remap.price,act(){
+   choice(box,{title:'Čipot',text:'Gatis pats izlemj, cik: +4 līdz +15 %. '+(program(t)?'':specs[car.kind].engine.fuel==='petrol'?'Klāt nāk liesmas, kad atlaid gāzi. ':'Klāt nāk hardcut. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:s.money<remap.price,act(){
     const r=life.remap(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Programma: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
@@ -389,7 +392,7 @@ export function careerMode(host){
    if(old){$('dynoChange').hidden=false;$('dynoDiff').textContent=by(Math.round(test.ps)-old.ps)+' ZS · '+by(Math.round(test.nm)-old.nm)+' Nm'}
    life.measured(car.kind,test);
   }
-  $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
+  $('dynoState').textContent={start:'Uzsilda',sweep:'Mēra',cut:life.spec(car.kind).engine.limiter.soft?'Ierobežotājs':'Hardcut!',coast:'Rezultāts',done:'Rezultāts'}[phase];
   $('dynoPower').textContent=over?Math.round(test.kw)+' kW / '+Math.round(test.ps)+' ZS pie '+Math.round(test.rpm/10)*10:Math.round(now.kw)+' kW / '+Math.round(now.kw*1.35962)+' ZS';
   $('dynoTorque').textContent=over?Math.round(test.nm)+' Nm pie '+Math.round(test.at/10)*10:Math.round(now.nm)+' Nm';
   $('dynoRpm').parentElement.hidden=over;$('dynoRpm').textContent=String(Math.round(engine.rpm/10)*10);
@@ -541,11 +544,19 @@ export function careerMode(host){
    const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;
    if(t){$('fuel').classList.toggle('low',isLow());$('fuelLamp').classList.toggle('empty',t.fuel<=0);$('fuelLampText').textContent=t.fuel>0?'Maz degvielas':'Bāka tukša';$('fuelBar').style.transform='scaleX('+share.toFixed(3)+')';$('fuelText').textContent=litres(t.fuel)}
   },
-  /** Cars that smoke: the player's and the opponents'. */
+  /** Whether the exhaust has just gone off, for the other players. */
+  get popping(){return performance.now()-popped<120},
+  /** Cars that smoke or spit fire: the player's, the opponents' and the other players'. */
   smoke(others){
    const t=own(),list=[];
-   if(t)list.push({id:'me',kind:car.kind,x:car.x,z:car.z,dir:car.dir,speed:car.speed,soot:soot(car.engine,life.spec(car.kind),t)});
-   for(const o of others)if(o.engine)list.push({...o,soot:soot(o.engine,o.spec,o.tune||{sprauslas:true,ecu:8})});
+   if(t){
+    const spec=life.spec(car.kind),bang=backfire(car.engine,spec,t);if(bang){popped=performance.now();sound.pop(bang,piped(t))}
+    list.push({id:'me',kind:car.kind,x:car.x,z:car.z,dir:car.dir,speed:car.speed,soot:soot(car.engine,spec,t),bang,up:aloft(car)?.y});
+   }
+   for(const o of others){
+    if(o.engine){const tune=o.tune||{sprauslas:true,ecu:8};list.push({...o,soot:soot(o.engine,o.spec,tune),bang:backfire(o.engine,o.spec,tune)})}
+    else{if(o.popping||lit.has(o.id))list.push({...o,bang:o.popping&&!lit.has(o.id)?.8:0});o.popping?lit.add(o.id):lit.delete(o.id)}
+   }
    return list;
   }
  };
