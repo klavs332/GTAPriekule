@@ -356,7 +356,8 @@ async function run(){
  function driftMeter(){
    const s=mode.slide||slideRun;if(s.points<25){if(mode.slide)$('drift').hidden=true;return}
    $('drift').hidden=false;$('driftPoints').textContent=Math.round(s.points);
-   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(!mode.slide&&s.best?' · rekords '+s.best:'');
+   const wall=mode.beside;$('drift').classList.toggle('near',!!wall&&wall.worth>=2);
+   $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(wall&&wall.gap<5?' · siena '+wall.gap.toFixed(1).replace('.',',')+' m ×'+wall.worth.toFixed(1).replace('.',','):'')+(!mode.slide&&s.best?' · rekords '+s.best:'');
  }
  function chooseCar(id,quiet=false){
    if(!mode.life.has(id))return;
@@ -607,7 +608,7 @@ async function run(){
    const target=mode.gate||next;
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null));
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null),mode.walls);
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
