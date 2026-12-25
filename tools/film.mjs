@@ -39,7 +39,7 @@ async function open(){
  await page.evaluate(()=>{document.getElementById('load').hidden=true;window.filmDraw(0)});
  return page;
 }
-async function shoot(page,t,file){await page.evaluate(t=>window.filmDraw(t),t);await page.screenshot({path:file+'.tmp',type:'png'});fs.renameSync(file+'.tmp',file)}
+async function shoot(page,t,file){await page.evaluate(t=>window.filmDraw(t),t);await page.screenshot({path:file+'.tmp',type:'png',timeout:240000});fs.renameSync(file+'.tmp',file)}
 const jobs=stills?stills.map(t=>[t,path.join(frames,name+'-'+t.toFixed(2)+'.png')]):Array.from({length:Math.round((to-from)*FPS)},(_,i)=>{const n=Math.round(from*FPS)+i;return [n/FPS+1e-4,path.join(frames,String(n).padStart(5,'0')+'.png')]}).filter(([,f])=>!fs.existsSync(f));
 const all=jobs.length,count=Math.max(1,Math.min(Number(opt.lapas||(stills?Math.min(3,all):3)),all||1));let sound=null,blips=[],ready=0;
 await Promise.all(Array.from({length:count},async(_,k)=>{
