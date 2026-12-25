@@ -39,9 +39,17 @@ export const covered=(t,part)=>!!t[part]||Object.keys(parts).some(p=>parts[p].in
 export const program=t=>t.stage2||t.ecu||0;
 // How much richer than the factory a program is, 1 = the keenest Stage 1.
 const keen=t=>t.stage2?1+(t.stage2-stage2.low)/60:(t.ecu||0)/remap.high;
-/** Only Gatis' program cuts the fuel of a diesel hard at the red line. The factory's governor eases it off. */
-const limiter=(E,t)=>E.fuel==='petrol'||program(t)?E.limiter:{...E.limiter,soft:true};
-export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,
+/**
+ * What Gatis writes into the program besides power, the first one when nobody has chosen: flames after lifting off
+ * (`liesmas`) or the fuel cut hard at the red line (`hardcut`) in a petrol car, the hard cut or the
+ * factory's even limiter (`gluds`) in a diesel. The choice stays with the car, in `raksturs`.
+ */
+export const characters=spec=>spec?.engine.fuel==='petrol'?['liesmas','hardcut']:['hardcut','gluds'];
+/** What this car has of it, null without a program. */
+export const characterOf=(spec,t)=>!spec||!t||!program(t)?null:characters(spec).includes(t.raksturs)?t.raksturs:characters(spec)[0];
+// Without the hard cut the fuel is eased off evenly. With it a petrol car's driver holds the beats as long as a diesel's.
+const limiter=(spec,t)=>characterOf(spec,t)==='hardcut'?{...spec.engine.limiter,hold:Math.max(.15,spec.engine.limiter.hold)}:{...spec.engine.limiter,soft:true};
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
@@ -58,7 +66,7 @@ function fourWheels(spec){
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t)].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -66,7 +74,7 @@ export function tuned(spec,t,empty=false){
  const wake=t.hibrids?[1400,1000]:[1200,900];
  const at=rpm=>1+all-turbo*(1-clamp((rpm-wake[0])/wake[1],t.hibrids?0:.35,1))-(K?parts.kompresors.gain*(1-clamp((rpm-300)/1700,.2,1)):0);
  const weak=empty?.26:1; // an empty tank: the last drops, enough to crawl to a pump
- const result={...spec,engine:{...E,limiter:limiter(E,t),
+ const result={...spec,engine:{...E,limiter:limiter(spec,t),
   torque:E.torque.map(([n,v])=>[n,v*at(n)*weak]),
   boost:E.boost.map(([n,v])=>[n,v*(1+turbo+.6*program(t)/100)*(empty?.5:1)]),
   // The bigger wheel takes longer to spin up.

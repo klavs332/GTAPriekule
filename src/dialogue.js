@@ -75,6 +75,11 @@ export const gatis={
  still:['Es taču teicu, vēlāk!','Vēl neesmu ticis. Uzpīpē.','Golfs joprojām izjaukts.'],
  hello:['Nu, ko darīsim ar šito?','Liec uz stenda, paskatīsimies, vai vispār velk.','Eļļu kad mainīji? Nesaki, negribu zināt.'],
  moods:['Garīgais: slikts. Labāk nejokot.','Garīgais: tā, vidēji. Kafija bija vāja.','Garīgais: labs. Golfs no rīta aizgāja ar pirmo reizi.'],
+ /** Once for each car, after its first program: what should happen at the red line. */
+ asks:{petrol:'Vēl viens jautājums, un prasu tikai vienreiz: gribi hardcut vai liesmas?',diesel:'Vēl viens jautājums, un prasu tikai vienreiz: hardcut gribi vai lai griežas gludi?'},
+ decided:{liesmas:['Būs liesmas! Pie benzīntanka gāzi labāk neatlaid.','Liesmas ierakstītas. Aizmugurējam buferim pasaki paldies jau tagad.'],
+  hardcut:['Hardcut iekšā! Pie sarkanās zonas skanēs kā ložmetējs.','Ierakstīts. Kaimiņi domās, ka atkal šauj salūtu.'],
+  gluds:['Gludi, tātad gludi. Kā taksometrs, tikai ātrāks.','Labi, bez trokšņa. Vecmāmiņa priecāsies.']},
  worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
  /** What he says to a remap of `n` per cent. */
  remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',

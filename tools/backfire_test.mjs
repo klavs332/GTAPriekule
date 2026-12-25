@@ -1,10 +1,10 @@
-// What a chip changes besides power: flames from a petrol car when it lifts off, the hard cut of a diesel.
+// What a chip changes besides power, as the player chose: flames or the hard cut in a petrol car, the hard cut or none in a diesel.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export {specs} from './specs.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
  export {flames} from './flames.js';export {Scene,PerspectiveCamera} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
-const {backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','passat','tt','e39','cls500'],diesel=['golf','bora','golf3','bmw','e91','e46t','xc60','t5'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -53,7 +53,34 @@ test('A diesel cuts hard only with a chip, and is as quick without the hard cut'
   assert.ok(b.cuts===0&&c.cuts>0,id);for(const v of [50,100,150])if(a.at[v])assert.ok(Math.abs(b.at[v]/a.at[v]-1)<.015,id+' '+v);
   assert.ok(Math.abs(b.top/a.top-1)<.01);
  }
- for(const id of petrol)assert.ok(!tuned(specs[id],stock()).engine.limiter.soft,id+' has its own limiter');
+});
+test('A petrol car has either the flames or the hard cut, and is as quick with both',t=>{
+ for(const id of petrol)for(const tune of [chip,two]){
+  const hard={...tune,raksturs:'hardcut'},a=sprint(tuned(specs[id],tune)),b=sprint(tuned(specs[id],hard)),own=sprint({...tuned(specs[id],tune),engine:{...tuned(specs[id],tune).engine,limiter:specs[id].engine.limiter}});
+  if(tune===chip)t.diagnostic(id+' 0-100 flames '+a.at[100]+', hard cut '+b.at[100]+', before '+own.at[100]+' s; 0-150 '+a.at[150]+', '+b.at[150]+', '+own.at[150]+'; cuts '+a.cuts+', '+b.cuts+', '+own.cuts);
+  assert.ok(a.cuts===0&&b.cuts>0&&!spits(specs[id],hard),id);assert.equal(drive(id,hard,[[true,6],[false,4]]).length,0,id);
+  for(const v of [50,100,150])assert.ok(Math.abs(a.at[v]/b.at[v]-1)<.03,id+' '+v+' '+a.at[v]+' '+b.at[v]);
+ }
+ for(const id of petrol)assert.equal(sprint(tuned(specs[id],stock())).cuts,0,id+' has no hard cut from the factory');
+});
+test('Gatis asks once for each car, and the answer outlives saving and every new program',()=>{
+ let text=null;const load=()=>career({saved:text,save:s=>text=s,random:()=>.9});let c=load();
+ for(const id of ['s4','golf']){
+  const [first,second]=characters(specs[id]);assert.ok(!c.undecided(id)&&!c.decide(id,second)&&characterOf(specs[id],c.car(id))===null,'nothing to ask without a program');
+  c.state.money=1e5;c.state.busy=0;assert.equal(c.remap(id).result,'ok');assert.ok(c.undecided(id)&&characterOf(specs[id],c.car(id))===first);
+  assert.ok(!c.decide(id,'cits')&&c.undecided(id));const money=c.state.money;assert.ok(c.decide(id,second)&&!c.undecided(id)&&c.state.money===money,'free of charge');
+  c=load();assert.ok(!c.undecided(id)&&characterOf(specs[id],c.car(id))===second,'kept');
+  c.state.busy=0;assert.equal(c.remap(id).result,'ok');assert.ok(!c.undecided(id)&&characterOf(specs[id],c.car(id))===second,'not asked again');
+  assert.equal(!!c.spec(id).engine.limiter.soft,second!=='hardcut');assert.ok(c.decide(id,first)&&c.spec(id).engine.limiter.soft===(first==='hardcut'?undefined:true),'a change of mind');c.decide(id,second);
+ }
+ text=JSON.stringify({...JSON.parse(text),cars:{s4:{ecu:9,raksturs:'gluds'},golf:{ecu:9,raksturs:'liesmas'}}});c=load();assert.ok(c.undecided('s4')&&c.undecided('golf'),'only what suits the engine');
+});
+test('The shot is a deep boom with a tail, not the dry click of popcorn',t=>{
+ const rate=24000,low=(d,hz)=>{let y=0;const k=1-Math.exp(-2*Math.PI*hz/rate);return d.map(x=>y+=(x-y)*k)},power=(d,a=0,b=d.length)=>{let s=0;for(let i=a;i<b;i++)s+=d[i]*d[i];return s};
+ for(let i=0;i<6;i++){
+  const d=bang(rate,random),all=power(d),deep=power(low(low(d,200),200))/all,late=power(d,rate*.06)/all;if(!i)t.diagnostic('below 200 Hz '+(deep*100).toFixed(0)+' %, after 60 ms '+(late*100).toFixed(0)+' %');
+  assert.ok(d.every(Number.isFinite)&&Math.max(...d.map(Math.abs))<=1+1e-6);assert.ok(deep>.25&&late>.2,deep+' '+late);assert.ok(Math.abs(d.at(-1))<.02);
+ }
 });
 test('Held at the lights, the soft limiter keeps the revs still',()=>{
  const hold=spec=>{const c=fresh(),rpm=[];for(let n=0;n<400;n++){move(c,.01,{...keys,hand:true,rev:1},0,0,spec);if(n>250)rpm.push(c.engine.rpm)}return [Math.min(...rpm),Math.max(...rpm)]};
