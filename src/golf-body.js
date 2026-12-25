@@ -31,49 +31,72 @@ function panel(rows,uv=false){
  g.setIndex(index);g.computeVertexNormals();return g;
 }
 
+// The lens follows the hatch on the inside and the wing seam on the
+// outside. Each station gives x,z at the bottom, waist and top.
+const tailSections=[
+ [.555,1.878, .581,1.862, .602,1.838],
+ [.582,1.872, .606,1.856, .624,1.831],
+ [.610,1.865, .630,1.848, .646,1.822],
+ [.645,1.855, .654,1.840, .665,1.813],
+ [.680,1.843, .678,1.829, .682,1.801],
+ [.709,1.827, .700,1.815, .697,1.788],
+ [.734,1.802, .719,1.798, .709,1.773],
+ [.752,1.769, .736,1.775, .718,1.757],
+ [.766,1.731, .747,1.748, .725,1.740],
+ [.781,1.681, .757,1.717, .730,1.722],
+ [.798,1.614, .767,1.683, .733,1.706],
+ [.806,1.561, .771,1.647, .734,1.692],
+];
+
 function tail(parts,mats,s){
- // The outer end wraps further round the wing at the bottom of the lens.
- const bottom=[[.475,1.899],[.53,1.889],[.585,1.875],[.64,1.861],[.688,1.84],[.728,1.807],[.756,1.763],[.776,1.704],[.797,1.632],[.812,1.568]];
- const top=[[.521,1.858],[.566,1.846],[.608,1.836],[.648,1.816],[.679,1.793],[.706,1.766],[.726,1.731],[.741,1.696],[.747,1.675],[.752,1.645]];
- // The smaller lens sits inside the original opening. Continue the painted
- // wing around it, following the same curve as the glass.
- function row(v,glass=false){
-  const bow=4*v*(1-v);
-  return bottom.map((_,i)=>{
-   // Resample the curved wing between the hatch and the wheel arch.
-   const t=glass?1.25+6.7*i/9:i,u=t/9,k=Math.min(8,Math.floor(t));
-   const at=(path,axis)=>T.MathUtils.lerp(path[k][axis],path[k+1][axis],t-k);
-   const fit=axis=>T.MathUtils.lerp(at(bottom,axis),at(top,axis),v);
-   const x=fit(0)+.011*bow*u;
-   // Glass bulges outward. The metal below it stays nearly vertical.
-   const z=fit(1)+(glass?(.019+.013*u)*bow:(.004+.005*u)*bow-.003);
-   return [s*(glass?x:x*.99),.69+.264*v+.008*u,z];
-  });
+ const low=detail.grid<1,cols=low?11:22,rows=low?8:16;
+ function point(u,v){
+  // Round the corner next to the badge, leaving the bottom corner square.
+  const a=Math.max(0,1-u/.18),b=Math.max(0,1-(1-v)/.19);
+  u+=.18*a*(1-Math.sqrt(1-.5*b*b));
+  v-=.19*b*(1-Math.sqrt(1-.5*a*a));
+  const t=u*(tailSections.length-1),k=Math.min(tailSections.length-2,Math.floor(t));
+  const at=i=>T.MathUtils.lerp(tailSections[k][i],tailSections[k+1][i],t-k);
+  function curve(i){
+   const bottom=at(i),middle=at(i+2),top=at(i+4);
+   return T.MathUtils.lerp(bottom,top,v)+4*v*(1-v)*(middle-(bottom+top)/2);
+  }
+  const bottomY=.685+.019*u**5,topY=.906+.045*u*u*(2-u);
+  return [s*curve(0),T.MathUtils.lerp(bottomY,topY,v),curve(1)];
  }
- const lens=Array.from({length:9},(_,j)=>row(.19+.62*j/8,true));
- const wing=[-.05,.11,.19,.5,.81,.91,1].map(v=>row(v));
- parts.add(panel(wing),mats.paint);
+ const lens=Array.from({length:rows+1},(_,j)=>Array.from({length:cols+1},(_,i)=>point(i/cols,j/rows)));
  parts.add(panel(lens,true),mats.tail);
  const edge=[...lens[0],...lens.slice(1).map(row=>row.at(-1)),...lens.at(-1).slice(0,-1).reverse(),...lens.slice(1,-1).reverse().map(row=>row[0])];
  edge.push(edge[0]);
- parts.add(panel([edge,edge.map(([x,y,z])=>[x*.984,y,z-.024])]),mats.dark);
- parts.line(mats.black,[lens.at(-1)[0],[s*.57,.949,1.851],[s*.541,1.02,1.82]],.0035,5);
- parts.line(mats.dark,[lens[0][0],[s*.514,.677,1.898],[s*.445,.649,1.921],[s*.39,.638,1.932],[s*.30,.636,1.938],[0,.636,1.945]],.003,5);
+ parts.add(panel([edge,edge.map(([x,y,z])=>[x*.98,y,z-.024])]),mats.dark);
+
+ // The lower lip runs just above the bumper and turns up into the lens.
+ const lip=[[.549,.661,1.887],[.538,.646,1.898],[.521,.638,1.909],
+  [.495,.634,1.916],[.428,.632,1.925],[.29,.629,1.938],[.15,.628,1.943],[0,.628,1.944]];
+ const path=new T.CatmullRomCurve3([new T.Vector3(...lens[0][0]),...lip.map(([x,y,z])=>new T.Vector3(s*x,y,z))]);
+ parts.add(new T.TubeGeometry(path,low?12:24,.0026,5),mats.dark);
  const label=new T.PlaneGeometry(s<0?.146:.104,.047),uv=label.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),(s<0?.52:.04)+.46*uv.getY(i));
- parts.add(label,mats.emblem,[s*.379,.899,1.893],[-.26,s*.13,0,'YXZ']);
+ parts.add(label,mats.emblem,[s*(s<0?.482:.501),.878,s<0?1.882:1.877],[-.21,s*.28,0,'YXZ']);
 }
 
 // The lower valance, rubbing strip and plate recess follow the same curve.
 function bumper(parts,mats,s){
- const path=[[0,1.98],[.25,1.979],[.336,1.974],[.366,1.974],[.465,1.968],[.59,1.951],[.67,1.923],[.715,1.895],[.744,1.846],[.764,1.777],[.79,1.693],[.813,1.61],[.819,1.596]];
+ const path=[[0,1.98],[.25,1.979],[.336,1.974],[.421,1.971],[.465,1.968],[.59,1.951],[.67,1.923],[.715,1.895],[.744,1.846],[.764,1.777],[.79,1.693],[.813,1.61],[.819,1.596]];
  const row=(y,d,start=0)=>path.slice(start).map(([x,z])=>{
   const a=Math.max(0,Math.min(1,(x-.64)*6));
   return [s*(x+a*d),y,z+d*Math.sqrt(1-a*a)];
  });
  parts.add(panel([row(.324,-.016),row(.36,-.005),row(.396,0),row(.409,0),row(.417,-.012)]),mats.paint);
  parts.add(panel([row(.2,-.114),row(.215,-.066),row(.244,-.044),row(.31,-.02),row(.324,-.014),row(.333,-.027)]),mats.black);
- parts.add(panel([row(.498,-.008,3),row(.503,.009,3),row(.528,.013,3),row(.562,.011,3),row(.57,-.009,3)]),mats.black);
+ // Roll the inboard ends of the black mouldings into the bumper.
+ const trim=[[.498,-.008,.019],[.503,.009,.006],[.516,.012,0],[.551,.012,0],[.564,.009,.006],[.57,-.009,.019]];
+ parts.add(panel(trim.map(([y,d,inset])=>{
+  const strip=row(y,d,3);
+  strip[0][0]+=s*inset;
+  strip.unshift([strip[0][0]-s*.005,y,1.959]);
+  return strip;
+ })),mats.black);
 }
 
 // Dark radiator behind the body-colour slats. The lower intakes sit a
@@ -93,6 +116,27 @@ function grille(parts,mats,s){
   lip.map(([x,z])=>[s*x,y,z+d]))),mats.black);
 }
 
+// Stamp the grip recess into the painted surround, leaving a flat shelf
+// to the right for the key cylinder.
+function hatchHandle(parts,mats){
+ function outline(x,w,h,r){
+  const shape=new T.Shape();
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2;
+   shape.absarc(x+(i===0||i===3?w:-w),i<2?h:-h,r,a,a+Math.PI/2);
+  }
+  shape.closePath();
+  return shape;
+ }
+ const bezel=outline(0,.088,.015,.017),grip=outline(-.028,.058,.009,.01);
+ bezel.holes.push(grip);
+ parts.add(new T.ShapeGeometry(outline(0,.088,.015,.021),3),mats.black,[0,.717,1.917]);
+ parts.add(new T.ExtrudeGeometry(bezel,{depth:.002,bevelSize:.002,bevelThickness:.002,bevelSegments:1,curveSegments:3}),mats.paint,[0,.717,1.918]);
+ parts.box(mats.steel,[-.028,.728,1.922],[.13,.013,.01],.004,[-.32,0,0]);
+ parts.add(new T.CircleGeometry(.011,14),mats.steel,[.072,.717,1.923]);
+ parts.box(mats.dark,[.072,.717,1.925],[.009,.002,.001]);
+}
+
 export function golfTrim({outside,cabin,mats,lights,number}){
  const parts=assembly(outside),top=assembly(cabin),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.476,-2.163,Math.PI,-.09],[.51,1.958,0,-.14]]){
@@ -101,9 +145,7 @@ export function golfTrim({outside,cabin,mats,lights,number}){
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.010],rot);
  }
  parts.box(mats.floor,[0,.212,0],[1.47,.05,1.78]);
- parts.box(mats.black,[0,.774,1.923],[.18,.06,.02],.009);
- parts.box(mats.floor,[0,.77,1.934],[.137,.029,.006],.003);
- parts.box(mats.steel,[0,.786,1.938],[.135,.005,.006]);
+ hatchHandle(parts,mats);
  for(const s of [-1,1]){
   tail(parts,mats,s);bumper(parts,mats,s);grille(parts,mats,s);
   parts.add(new T.SphereGeometry(1,12,6).scale(.011,.016,.034),mats.alloy,[s*.817,.755,-.854]);
@@ -126,8 +168,9 @@ export function golfTrim({outside,cabin,mats,lights,number}){
  }
  top.rod(mats.dark,[0,1.426,1.27],[0,1.718,1.61],.0045,6);
  top.box(mats.dark,[0,1.43,1.27],[.045,.032,.07],.012);
- top.rod(mats.dark,[.02,1.077,1.86],[.28,1.072,1.85],.011,7);
- top.rod(mats.dark,[.128,1.075,1.86],[.505,1.07,1.80],.006,6);
+ top.add(new T.SphereGeometry(1,12,8).scale(.02,.019,.027),mats.dark,[0,1.059,1.817]);
+ top.box(mats.dark,[.119,1.057,1.829],[.24,.022,.021],.008,[0,.04,-.017]);
+ top.line(mats.dark,[[.104,1.063,1.821],[.27,1.061,1.814],[.45,1.057,1.799]],.005,6);
  golfReflectors(parts,lights,detail.grid<1);
  parts.finish();top.finish();
 }

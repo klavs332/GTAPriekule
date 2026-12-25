@@ -820,6 +820,21 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
     const {position,tailUV}=tail.geometry.attributes;
     assert.equal(position.count,tailUV.count);
     assert.ok(tailUV.array.every(v=>v>=0&&v<=1));
+    // Both ends of the sloping wing seam must meet the lens on each side.
+    for(const side of [-1,1]){
+      const corner=(u,v)=>{
+        for(let i=0;i<position.count;i++){
+          if(Math.sign(position.getX(i))===side&&tailUV.getX(i)===u&&tailUV.getY(i)===v)
+            return [Math.abs(position.getX(i)),position.getY(i),position.getZ(i)];
+        }
+        assert.fail('missing Golf lens corner');
+      };
+      for(const [v,x,y,z] of [[0,.806,.704,1.56],[1,.73,.952,1.69]]){
+        const [px,py,pz]=corner(1,v);
+        assert.ok(Math.hypot(px-x,py-y,pz-z)<.01,'lamp reaches wing seam');
+      }
+      assert.ok(corner(0,1)[0]>corner(0,0)[0]+.04,'hatch widens towards the glass');
+    }
     car.update(0,0,0,false,true);
     assert.ok(!roof.parent.visible&&body.parent.visible);
     car.update(0,0,0,false,false);
