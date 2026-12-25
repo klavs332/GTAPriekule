@@ -168,7 +168,7 @@ function sureButton(label, sure, work, cls = 'quiet') {
 }
 
 // Claude darbs, redzams tikai saimniekam
-const JOB = {rinda: 'Gaida rindā', strada: 'Claude strādā', gaida: 'Gaida tevi', kluda: 'Neizdevās', izlaiz: 'Izlaiž spēlē', izlaists: 'Izlaists'}
+const JOB = {rinda: 'Gaida rindā', strada: 'Strādā mākonī', gaida: 'Gaida tevi', kluda: 'Neizdevās', izlaiz: 'Izlaiž spēlē', izlaists: 'Izlaists'}
 function jobBadge(i) {
   const s = S.darbi?.[i.id]?.state
   return s && s !== 'izlaists' ? el('span', {className: 'jobBadge ' + s}, JOB[s]) : null
@@ -201,6 +201,8 @@ function jobTools(i, j) {
   const url = `ieteikumi/${i.id}/darbs`, busy = ['rinda', 'strada', 'izlaiz'].includes(j?.state), out = []
   out.push(el('h3', {}, 'Claude', j ? el('span', {className: 'jobBadge ' + j.state}, JOB[j.state]) : null))
   if (!S.darbinieks) out.push(el('p', {className: 'nope'}, 'Izpildītājs serverī nav pieejams. Prompts gaidīs rindā, līdz tas atsāksies.'))
+  const link = (href, text) => el('a', {href, target: '_blank', rel: 'noopener'}, text)
+  if (j?.url && j.state !== 'izlaists') out.push(el('p', {className: 'meta'}, link(j.url, 'Atvērt Claude sesiju'), j.pr ? ', ' : null, j.pr ? link('https://github.com/klavs332/GTAPriekule/pull/' + j.pr, 'PR ' + j.pr) : null))
   if (j?.answer && !busy) out.push(el('p', {className: 'text answer'}, j.answer))
   if (j?.log.length) {
     const log = el('ol', {className: 'jobLog', tabIndex: 0, 'aria-label': 'Darba gaita'})
@@ -210,9 +212,10 @@ function jobTools(i, j) {
   if (j?.state === 'gaida' && j.commit) {
     const diff = el('pre', {tabIndex: 0}, 'Ielādēju…')
     out.push(
-      el('a', {className: 'blue wide try', href: `/api/${url}/spele`, target: '_blank', rel: 'noopener'}, 'Izmēģināt spēli'),
+      el('p', {className: 'meta'}, {zali: 'GitHub testi ir zaļi.', sarkani: 'GitHub testi ir sarkani, izlaist nevar.'}[j.testi] || 'GitHub vēl testē. Izlaist vari jau tagad: ja testi kritīs, spēle nemainīsies.'),
+      j.buve && el('a', {className: 'blue wide try', href: `/api/${url}/spele`, target: '_blank', rel: 'noopener'}, 'Izmēģināt spēli'),
       el('details', {ontoggle: e => { if (e.target.open) call('GET', url + '/izmainas').then(v => { diff.textContent = v.diff }, x => { diff.textContent = x.message }) }}, el('summary', {}, 'Kas mainīts kodā'), el('pre', {}, j.stat), diff),
-      sureButton(`Izlaist${j.version ? ' versiju ' + j.version : ''}`, 'Visi spēlētāji to saņems. Izlaist?', async () => { await call('POST', url + '/izlaist', {commit: j.commit}); await refresh() }, 'yellow wide'))
+      j.testi !== 'sarkani' && sureButton('Izlaist', 'Visi spēlētāji to saņems. Izlaist?', async () => { await call('POST', url + '/izlaist', {commit: j.commit}); await refresh() }, 'yellow wide'))
   }
   if (!busy) {
     const begun = j?.started, area = el('textarea', {rows: begun ? 3 : 7, maxLength: 12000, value: begun ? '' : draft(i), required: true}), err = el('p', {className: 'error', role: 'alert'})
@@ -220,7 +223,7 @@ function jobTools(i, j) {
       el('label', {}, begun ? 'Ko vēl izdarīt vai mainīt?' : 'Prompts', area), i.images.length && !begun ? el('p', {className: 'meta'}, i.vieta ? 'Bildi un vietas datus Claude saņems līdzi.' : 'Bildes Claude saņems līdzi.') : null, err,
       el('button', {className: begun ? 'blue' : 'yellow wide'}, begun ? 'Nosūtīt Claude' : i.vieta ? 'Salabot ar Claude' : 'Palaist Claude')))
   }
-  return out
+  return out.filter(Boolean)
 }
 
 function showItem(id) {
