@@ -140,9 +140,10 @@ async function run(){
  }
  /** Keys, gamepad or wheel, whichever is in use, and the gear the player has chosen. */
  function controls(keys){
-   if(pad.active||keys.forward||keys.back||keys.left||keys.right||keys.hand)rig.rest();
+   // The space bar beside a wheel is only its handbrake: the wheel keeps steering and its force.
+   if(pad.active||keys.forward||keys.back||keys.left||keys.right)rig.rest();
    const spec=specs[car.kind]||null,manual=box.manual&&!!spec;
-   const input=rig.drive(car.speed,manual)||pad.drive(keys,car.speed,manual),{gear,refused}=box.want(car,spec,shift,rig.lever);
+   const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=box.want(car,spec,shift,rig.lever);
    shift=0;if(refused)notify('Šim ātrumam pārnesums neder',1200);
    return gear===null?input:{...input,gear};
  }
