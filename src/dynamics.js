@@ -38,7 +38,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,thrown:false,flung:false,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,thrown:false,flung:false,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -83,6 +83,22 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // and drag the nose out, also when the car already slides backwards.
  const pulls=spec.driver.fling&&!spec.coupling;
  p.flung=!!pulls&&!input.back&&(p.flung?Math.hypot(u,w)>1&&Math.abs(Math.atan2(w,u))>.12:!!input.hand&&Math.abs(c.slip)>.12&&u>4);
+ // He does not yank the lever and wait to see what happens: he looks `feel` seconds ahead at how far the tail will
+ // be out and lets the rear wheels roll again before it is farther than he wants. That is `far`: `first` radians
+ // at the pull and `more` for every second he keeps holding, so a short pull is a slide and only a long one turns
+ // the car round. When the tail is to go nowhere, pulled straight, he keeps it behind the car.
+ const swing=pulls&&spec.driver.swing,sliding=Math.hypot(u,w)>2?Math.atan2(w,u):0,out=Math.abs(sliding);
+ if(swing){
+  const steered=input.wheel!=null?Math.abs(input.wheel)>.1:!!(+input.right- +input.left);
+  if(!input.hand)p.lever=p.far=0;
+  else{
+   p.far=p.far?p.far+(steered?swing.more*dt:0):Math.min(out,1)+swing.first;
+   const ahead=out+swing.feel*Math.sign(sliding)*clamp(p.ay/Math.max(4,Math.hypot(u,w))-r,-3,3);
+   const want=p.far>swing.over?1:clamp(1-(ahead-p.far)/swing.soft,0,1);
+   p.lever+=clamp(want-p.lever,-dt/swing.time,dt/swing.time);
+  }
+ }
+ p.alert=p.flung||swing&&input.hand&&out>.035&&u>4?1:Math.max(0,p.alert-dt/1.5); // and a moment longer, or the tail swings over to the other side
  // Four-wheel drive has another driver and another clutch on each surface. Thrown sideways on gravel is like snow.
  const play=spec.coupling&&(snow||p.thrown?spec.coupling.snow:type?spec.coupling.gravel:spec.coupling.dry);
  const ground=(snow?snowy:dry)[type],speed=Math.hypot(u,w);
@@ -128,10 +144,11 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
- const care=play&&!(play.power&&c.braking);
- const going=slipping+(burn?burn.feel*sings*clamp(p.ay/Math.max(4,speed)-r,-1,1)*clamp((Math.abs(slipping)-angle)/.2,0,1):0)+(care&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
+ // The same once the handbrake has thrown a front-driven car round.
+ const care=play?!(play.power&&c.braking)&&play:p.alert&&swing;
+ const going=slipping+(burn?burn.feel*sings*clamp(p.ay/Math.max(4,speed)-r,-1,1)*clamp((Math.abs(slipping)-angle)/.2,0,1):0)+(care&&speed>4&&u>0?care.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
  const loose=Math.sign(slipping)*Math.max(0,going*Math.sign(slipping)-.055);
- const caught=clamp(loose*(turn?spec.steering.castorHeld+(care?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
+ const caught=clamp(loose*(turn?spec.steering.castorHeld+(care?care.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // Past that angle he unwinds the wheel and meets the tail before it comes round.
  const over=burn&&turn*slipping<0?sings*clamp((going*Math.sign(slipping)-angle)/burn.save,0,1):0;
  // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
@@ -283,7 +300,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.absOn=Math.max(0,p.absOn-s);
   const press=p.brake*K.force*W.radius;
   p.wf=spinUp('wf',f,spec.drive==='front',press*K.front*abs('absF',p.wf,p.af,peakF));
-  p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius:press*(1-K.front)*abs('absR',p.wr,p.ar,peakR));
+  p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front)*abs('absR',p.wr,p.ar,peakR));
   // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
   // handbrake, and carries torque from the faster axle to the slower one. Solved implicitly as well.
   if(spec.coupling){
@@ -348,7 +365,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.speed=p.v=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;c.turn=r;
  // For the wheels, tyre marks and squeal: surface speed of the driven wheels, or
  // minus the car's own speed while the handbrake holds the rear ones.
- c.spin=input.hand?-c.speed:wants&&Math.abs(spinning)>.35?spinning:0;
+ c.spin=input.hand?-c.speed*(swing?1-clamp(p.wr*W.radius/(u||1),0,1):1):wants&&Math.abs(spinning)>.35?spinning:0;
  const rear=spec.coupling&&c.spin&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
  // How far past the peak the tyres work, which is what squeals.
  c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);

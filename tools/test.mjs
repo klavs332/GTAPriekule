@@ -1201,6 +1201,21 @@ test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls
     r.run('w',2.5);assert.ok(c.speed>3&&Math.abs(c.slip)<.15&&!c.phys.flung,kind+' '+pull+' is straight again');
   }
 });
+test('The handbrake of a front-driven car: a short pull is a slide, only a long one turns it round',t=>{
+  const angle=c=>Math.abs(Math.atan2(Math.sin(c.slip)*c.speed,Math.cos(c.slip)*c.speed))*57.3;
+  for(const kind of ['golf','bora','passat','getz','golf3','xc60'])for(const speed of [60,80]){
+    const pull=(keys,time,steer=.2)=>{
+      const r=rig(kind);let most=0;r.run('w',c=>kmh(c)>speed);if(steer)r.run('wd',steer);
+      r.run(keys,time,c=>most=Math.max(most,angle(c)));r.run('w',3,c=>{if(c.speed>1.5||c.speed<-1.5)most=Math.max(most,angle(c))});
+      return [most,r.c];
+    };
+    const [tap]=pull('dh',.3),[half,after]=pull('dh',.5),[deep]=pull('dh',.8),[round]=pull('dh',2),[straight]=pull('h',1.2,0);
+    t.diagnostic(`${kind} ${speed}: ${[tap,half,deep,round,straight].map(v=>v.toFixed(0)).join(' ')} degrees`);
+    assert.ok(tap<35&&half>20&&half<42&&deep>half+5&&deep<62,kind+' the longer the pull, the farther the tail');
+    assert.ok(round>95,kind+' still turns round');assert.ok(angle(after)<8&&after.speed>8,kind+' drives on');
+    assert.ok(straight<12,kind+' stays straight without steering');
+  }
+});
 test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse',()=>{
   assert.equal(specs.cls500.engine.fuel,'petrol');
   assert.equal(specs.cls500.engine.cylinders,8);
