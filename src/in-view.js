@@ -13,7 +13,7 @@ export function bladeView(scene){
   const g=o.geometry,all=g?.attributes.spot;if(!all||!g.isInstancedBufferGeometry)return;
   const part=new InstancedBufferAttribute(new Float32Array(all.array.length),4).setUsage(DynamicDrawUsage);
   g.setAttribute('spot',part);g.instanceCount=0;
-  layers.push({mesh:o,geometry:g,all,part,version:-1,camera:null,eye:new Vector3(),way:new Vector3(),fov:0});
+  layers.push({mesh:o,geometry:g,all,part,version:-1,camera:null,eye:new Vector3(),way:new Vector3(),fov:0,wide:0});
  });
  function fill(l,camera,X,Z){
   const from=l.all.array,to=l.part.array,{planes}=frustum;let n=0;
@@ -42,8 +42,8 @@ export function bladeView(scene){
   }
   for(const l of layers){
    if(!l.mesh.visible)continue;
-   if(l.camera===camera&&l.version===l.all.version&&(!camera||Math.abs(l.fov-camera.projectionMatrix.elements[5])<.01&&l.eye.distanceToSquared(eye)<MOVE**2&&l.way.distanceToSquared(way)<TURN**2))continue;
-   fill(l,camera,x,z);l.version=l.all.version;l.camera=camera;l.eye.copy(eye);l.way.copy(way);if(camera)l.fov=camera.projectionMatrix.elements[5];
+   if(l.camera===camera&&l.version===l.all.version&&(!camera||Math.abs(l.fov-camera.projectionMatrix.elements[5])<.01&&Math.abs(l.wide-camera.projectionMatrix.elements[0])<.01&&l.eye.distanceToSquared(eye)<MOVE**2&&l.way.distanceToSquared(way)<TURN**2))continue;
+   fill(l,camera,x,z);l.version=l.all.version;l.camera=camera;l.eye.copy(eye);l.way.copy(way);if(camera){l.fov=camera.projectionMatrix.elements[5];l.wide=camera.projectionMatrix.elements[0]}
   }
  };
 }

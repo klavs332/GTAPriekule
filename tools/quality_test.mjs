@@ -110,6 +110,17 @@ test('every blade of grass in the picture is there, the others are not drawn',()
   if(w<0)assert.ok(!shown.has(x+','+z));
   else if(Math.hypot(x,z)<N*STEP/2*.98&&frustum.containsPoint(new T.Vector3(x,y,z)))assert.ok(shown.has(x+','+z),x+' '+z)}
  const before=geo.attributes.spot.version;view(camera,0,0);assert.equal(geo.attributes.spot.version,before,'nothing new, nothing sent');
+ // Just before the list is made anew: turned and moved as far as it lets the camera go.
+ for(const turn of [-.044,.044])for(const [dx,dz] of [[.41,.41],[-.41,.41],[.41,-.41],[-.41,-.41]]){
+  camera.position.set(0,2,4);camera.lookAt(0,0,-6);camera.updateMatrixWorld();all.needsUpdate=true;view(camera,0,0);
+  const kept=geo.attributes.spot.version;camera.position.x+=dx;camera.position.z+=dz;camera.rotateOnWorldAxis(new T.Vector3(0,1,0),turn);camera.updateMatrixWorld();
+  view(camera,0,0);assert.equal(geo.attributes.spot.version,kept,'the same list');
+  shown=listed();frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(let i=0;i<N*N;i++){const [x,y,z,w]=at.subarray(i*4,i*4+4);
+   if(w>0&&Math.hypot(x,z)<N*STEP/2*.94&&frustum.containsPoint(new T.Vector3(x,y,z)))assert.ok(shown.has(x+','+z),'missing at the edge '+x+' '+z)}
+ }
+ // A phone turned on its side.
+ view(camera,0,0);const narrow=geo.instanceCount;camera.aspect=2.6;camera.updateProjectionMatrix();view(camera,0,0);assert.ok(geo.instanceCount>narrow);
  at.fill(-1);all.needsUpdate=true;view(camera,0,0);assert.equal(geo.instanceCount,0)});
 test('behind the haze low things go first and houses the later the taller they are',()=>{
  const scene=new T.Scene();scene.fog=new T.Fog(0,40,235);
