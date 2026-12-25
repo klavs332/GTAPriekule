@@ -7,7 +7,9 @@ import {simulationClock} from './timing.js';
 import {garage} from './cars.js';
 import {winter,seasonLink} from './season.js';
 import {touch} from './device.js';
-import {missions,errands,from} from './missions.js';
+import {missions,errands,from,STARTER} from './missions.js';
+import {story,rivals,parts,level,PAY,PRICES,LEVELS} from './story.js';
+import {duel,grid,course} from './duel.js';
 import {updates} from './updates.js';
 import {network,newRoom,roomCode} from './net.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
@@ -54,8 +56,8 @@ function meters(s,sound){
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
 }
 async function run(){
- const wanted=read('car');
- if(garage.some(g=>g.id===wanted))car.kind=wanted;
+ const tale=story(read('stasts')),wanted=read('car');
+ car.kind=tale.has(wanted)?wanted:'bus';car.tune=tale.tune[car.kind];
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const sound=new Sound(),world=await makeWorld($('scene'),{reducedMotion:calm});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
@@ -75,6 +77,9 @@ async function run(){
  const slideRun={points:0,time:0,rest:0,best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
  const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
+ const fight=duel(),euro=n=>n.toLocaleString('lv')+' €';
+ /** Save the story and show the money. Call after every change. */
+ function bank(){save('stasts',tale.text());$('money').textContent=euro(tale.money)}
  let mood=0,sipAt=0;
  function silence(value){
    sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
@@ -103,8 +108,8 @@ async function run(){
    race=running=false;next=0;$('clock').hidden=true;
  }
  function go(place,head,keep=false){
-   const lost=!keep&&errand.i>=0;
-   if(!keep)stopErrand();
+   const lost=!keep&&(errand.i>=0||fight.k>=0);
+   if(!keep){stopFight();stopErrand()}
    stopRace();endSlide(false);spawn(place,head);
    // A selected road can end inside a mapped building or at the playing boundary.
    if([-1.12,0,1.12].some(d=>blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir)))){
@@ -113,9 +118,9 @@ async function run(){
    }
    world.reset(place===places[0]);panel('');
    const goal=addresses.get(place.name);
-   if(errand.i<0)map.mark(goal);
+   if(errand.i<0&&fight.k<0)map.mark(goal);
    if(goal)notify(place.name+' · '+Math.round(Math.hypot(car.x-goal.x,car.z-goal.z))+' m līdz mājai',4000);
-   else if(place.name||lost)notify([place.name,lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
+   else if(place.name||lost)notify([place.name,lost?'Brauciens pārtraukts':''].filter(Boolean).join(' · '));
  }
  function start(){
    go(places[6]);race=true;running=false;next=1;lap=0;
@@ -129,7 +134,7 @@ async function run(){
  // Errands. The rules are in missions.js, this part only shows them.
  const metres=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
  function showErrand(){
-   const m=missions[errand.i];
+   const m=errand.goal();
    $('mission').hidden=!m;$('action').hidden=true;
    if(!m)return map.mark(null);
    $('missionIcon').setAttribute('href','#'+m.icon);$('actionIcon').setAttribute('href','#'+m.icon);
@@ -153,16 +158,58 @@ async function run(){
  function errandStep(t){
    const event=errand.step(t,car);
    if(event==='stop')sipAt=0;
+   if(event==='next'){sound.win();showErrand()}
    if(event!=='done')return;
    const {i,time,round,total}=errand,m=missions[i],fresh=record(errandKey(m.key),time);
    sound.win();net.errand(i,time);mood=m.mood;
+   if(i===STARTER){
+     errand.stop();showErrand();
+     const first=!tale.delivered,pay=tale.deliver();bank();
+     notify(m.done+' '+clock(time)+(fresh&&!first?' · rekords':'')+' · +'+euro(pay),5200);
+     // The first pay is the first choice: the Golf or a better van.
+     if(first){showGarage();panel('garage')}
+     return;
+   }
+   tale.money+=PAY.evening;bank();
    if(errand.next()){showErrand();notify(m.done+' '+clock(time)+(fresh?' · rekords':'')+'. Tālāk: '+missions[errand.i].name,5200);return}
    const whole=round&&record(errandKey('abas'),total);
    errand.stop();showErrand();
    notify(m.done+' '+(round?'· abas kopā '+clock(total)+(whole?' · rekords':''):clock(time)+(fresh?' · rekords':''))+'. Auto paliek pie Gata',7000);
  }
+ // Races against the story's rivals. The rules are in story.js and duel.js.
+ function stopFight(){
+   if(fight.k<0)return;
+   fight.stop();$('mission').hidden=true;map.mark(null);
+ }
+ function startFight(k){
+   const why=tale.refusal(k,car.kind);if(why)return notifyAbove(why);
+   const r=rivals[k],{line}=course(k),[x,z]=line.at(-1),at=grid(k);
+   go(at,undefined);Object.assign(car,at);world.reset(false);
+   fight.start(k);
+   map.mark({x,z,address:'Finišs',p:Array.from({length:20},(_,i)=>[x+10*Math.sin(i*.31416),z-10*Math.cos(i*.31416)])});
+   $('mission').hidden=false;$('action').hidden=true;$('missionIcon').setAttribute('href','#flag-icon');
+   $('missionName').textContent=(r.boss?'Boss: ':'')+r.name;notify(r.place+' · gatavojies!',2600);
+ }
+ const finishes=rivals.map(()=>null),finishOf=k=>{const [x,z]=course(k).line.at(-1);return finishes[k]??={x,z}};
+ function fightStep(t){
+   const event=fight.step(t,car),k=fight.k;
+   if(event==='go')return notify('Aiziet!',1200);
+   if(event!=='win'&&event!=='lose')return;
+   const time=fight.time,r=rivals[k];stopFight();
+   if(event==='lose')return notify(r.name+' bija ātrāks. '+(r.boss?'Uztūnē Golfu un mēģini vēlreiz':'Mēģini vēlreiz: taustiņš U'),6000);
+   const {pay,first}=tale.win(k);bank();sound.win();
+   notify('Uzvara! '+clock(time)+' · +'+euro(pay)+(first&&r.car?' · BMW E46 tagad ir tavs!':'')+(first?' '+tale.chapter():''),8000);
+ }
+ function fightPaint(){
+   if(fight.k<0)return;
+   const left=fight.remaining();
+   $('missionInfo').textContent=fight.count>0?'Starts pēc '+Math.ceil(fight.count):fight.away>14?'Atgriezies uz ceļa':(fight.leading()?'Tu esi pirmais':'Tu esi otrais')+' · '+metres(left);
+   $('missionTime').textContent=clock(fight.time);
+ }
+ /** The toast belongs to the driving view, so close the card first. */
+ function notifyAbove(s){panel('');notify(s,3600)}
  function errandPaint(dt){
-   const m=missions[errand.i];
+   const m=errand.goal();
    mood=Math.max(0,mood-dt);
    $('haze').hidden=!mood;if(mood)$('haze').style.opacity=Math.min(1,mood/5).toFixed(2);
    if(!m)return;
@@ -170,19 +217,27 @@ async function run(){
    $('action').hidden=!busy;
    if(busy){
      $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/m.seconds).toFixed(3)+')';
-     if(errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
+     if(errand.hold>=sipAt){sipAt=errand.hold+(m.icon==='sack'?m.seconds/6:1.9);sound.sip(m.icon)}
    }
    $('missionInfo').textContent=errand.away<10?busy?m.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'';
    $('missionTime').textContent=clock(errand.time);
  }
  function listErrands(){
-   for(const [i,b] of [...$('errands').children].entries()){
-     const best=Number(read(errandKey(missions[i].key)));
+   $('chapter').textContent=tale.chapter();
+   for(const b of $('story').children){
+     const k=Number(b.dataset.rival);if(!Number.isInteger(k)||b.dataset.rival===undefined)continue;
+     const r=rivals[k],why=tale.refusal(k,car.kind);
+     b.setAttribute('aria-disabled',String(!!why));b.setAttribute('aria-pressed',String(fight.k===k));
+     b.querySelector('span').textContent=why||r.place;
+     b.querySelector('em').textContent=k<tale.wins?'✓ '+euro(r.again):r.car&&!why?'BMW':euro(r.prize);
+   }
+   for(const b of document.querySelectorAll('[data-errand]')){
+     const i=Number(b.dataset.errand),best=Number(read(errandKey(missions[i].key)));
      b.setAttribute('aria-pressed',String(errand.i===i));b.querySelector('em').textContent=best?clock(best):'';
    }
    const whole=Number(read(errandKey('abas')));
-   $('roundBest').textContent=whole?'Labākais laiks abām kopā '+clock(whole):'';
-   $('stopMission').hidden=errand.i<0;
+   $('roundBest').textContent=whole?'Labākais laiks abām vakara misijām kopā '+clock(whole):'';
+   $('stopMission').hidden=errand.i<0&&fight.k<0;
  }
  function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
  // Friends who start at the same place line up along the road instead of standing in one spot.
@@ -196,7 +251,7 @@ async function run(){
  // The positions of the others arrive a moment after joining.
  function makeRoom(){
    const {x,z}=car;
-   setTimeout(()=>{if(slot>0&&car.x===x&&car.z===z&&errand.i<0&&!race&&taken([x,z]))queue()},1300);
+   setTimeout(()=>{if(slot>0&&car.x===x&&car.z===z&&(errand.i<0||errand.i===STARTER&&!errand.running)&&!race&&taken([x,z]))queue()},1300);
  }
  function rebuild(){
    const count=restoreObjects();world.clearFragments();
@@ -233,6 +288,12 @@ async function run(){
    $('driftInfo').textContent=Math.round(Math.abs(car.slip)*180/Math.PI)+'° · ×'+s.factor+(s.best?' · rekords '+s.best:'');
  }
  function chooseCar(id){
+   if(fight.k>=0)return notifyAbove('Vispirms pabeidz sacīksti');
+   if(!tale.has(id)){
+     if(!tale.buy(id))return notifyAbove(id==='bmw'?'BMW dabūsi, kad uzvarēsi bosu Bembis':'Pietrūkst naudas: vajag '+euro(PRICES[id])+', tev ir '+euro(tale.money));
+     bank();sound.win();
+   }
+   car.tune=tale.tune[id];
    save('car',id);net.car(id);endSlide(false);world.setCar(id);showGarage();
    panel('');notify(garage.find(g=>g.id===id).name);
  }
@@ -299,22 +360,46 @@ async function run(){
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
  function showGarage(){
-   for(const b of $('cars').children)b.setAttribute('aria-pressed',String(b.dataset.car===car.kind));
+   for(const b of $('cars').children){
+     const id=b.dataset.car,mine=tale.has(id);
+     b.setAttribute('aria-pressed',String(id===car.kind));b.setAttribute('aria-disabled',String(!mine&&!(tale.money>=PRICES[id])));
+     b.querySelector('em').textContent=mine?level(tale.tune[id])?'Tūnings '+level(tale.tune[id]):'':PRICES[id]?euro(PRICES[id]):'Boss';
+   }
+   $('wallet').textContent='Tev ir '+euro(tale.money)+'. '+tale.chapter();
+   $('tuneTitle').textContent='Tūnings · '+garage.find(g=>g.id===car.kind).name;
+   for(const b of $('tuning').children){
+     const p=parts.find(p=>p.id===b.dataset.part),n=car.tune[p.id],cost=tale.price(car.kind,p.id);
+     b.querySelector('b').textContent=p.name+' · '+n+'/'+LEVELS.length;
+     b.querySelector('em').textContent=cost?euro(cost):'Labākais';b.setAttribute('aria-disabled',String(!cost||tale.money<cost));
+   }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
  for(const {id,name,detail} of garage){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
-   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.append(title,text);
+   b.dataset.car=id;title.textContent=name;text.textContent=detail;b.append(title,text,document.createElement('em'));
    b.onclick=()=>chooseCar(id);$('cars').append(b);
  }
- missions.forEach((m,i)=>{
-   const b=document.createElement('button');
-   b.innerHTML='<svg><use href="#'+m.icon+'"/></svg><b>'+(i+1)+' · '+m.name+'</b><span>'+m.task+'</span><em></em>';
-   b.onclick=()=>startErrand(i);$('errands').append(b);
+ for(const p of parts){
+   const b=document.createElement('button');b.dataset.part=p.id;b.innerHTML='<b></b><span>'+p.detail+'</span><em></em>';
+   b.onclick=()=>{
+     if(fight.k>=0)return notifyAbove('Vispirms pabeidz sacīksti');
+     if(tale.upgrade(car.kind,p.id)){bank();sound.win();showGarage()}
+   };
+   $('tuning').append(b);
+ }
+ [STARTER,...missions.keys()].filter((i,n)=>!n||i!==STARTER).forEach((i,n)=>{
+   const m=missions[i],b=document.createElement('button');b.dataset.errand=i;
+   b.innerHTML='<svg><use href="#'+m.icon+'"/></svg><b>'+(n||1)+' · '+m.name+'</b><span>'+m.task+'</span><em></em>';
+   b.onclick=()=>startErrand(i);(i===STARTER?$('story'):$('errands')).append(b);
+ });
+ rivals.forEach((r,k)=>{
+   const b=document.createElement('button');b.dataset.rival=k;
+   b.innerHTML='<svg><use href="#flag-icon"/></svg><b>'+(k+2)+' · '+(r.boss?'Boss: ':'Sacīkste: ')+r.name+'</b><span></span><em></em>';
+   b.onclick=()=>startFight(k);$('story').append(b);
  });
  $('allMissions').onclick=()=>startErrand(0,true);
- $('stopMission').onclick=()=>{stopErrand();panel('');notify('Brīvais brauciens')};
+ $('stopMission').onclick=()=>{stopFight();stopErrand();panel('');notify('Brīvais brauciens')};
  $('missionButton').onclick=$('goMissions').onclick=toggleErrands;
   // What is new. Someone who has played an earlier version is told once.
   for(const u of updates){
@@ -430,13 +515,14 @@ async function run(){
    if(refit){refit=false;world.resize()}
    const input={forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')};
+   if(fight.count>0)Object.assign(input,{forward:false,back:false,hand:true});
    const v=car.speed;
    let s=surface(),hit=0;
    let material;
    const dt=simulation.tick(now,t=>{
      const struck=drive(t,input,s.type);
      hit=Math.max(hit,struck);sliding(t,struck);
-     s=surface();timing(t);errandStep(t);advanceImpacts(t);
+     s=surface();timing(t);errandStep(t);fightStep(t);advanceImpacts(t);
      const hits=takeHits();
      material??=hits[0]?.kind;
      world.fragments(t,hits);
@@ -444,12 +530,12 @@ async function run(){
    if(hit>1.4||material)sound.bump(Math.max(hit/18,material?.38:0),material);
    if(!keys.size&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
-   const others=net.others();
+   const others=net.others(),rival=fight.rival();if(rival)others.push(rival);
    if(others.length||mood||errand.hold)idleSince=0;
-   errandPaint(dt);
+   errandPaint(dt);fightPaint();
    sound.update(dt,car.speed+(car.gas?car.spin*.45:0),car.gas,(Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
    world.draw(dt,s.type,next,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5)});
+     {i:errand.i,leg:errand.leg,finish:fight.k<0?null:finishOf(fight.k),part:errand.hold?errand.hold/errand.goal().seconds:0,act:errand.hold?errand.goal().icon:'',mood:calm?0:Math.min(1,mood/5)});
    map.radar(next,others);meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
@@ -471,6 +557,7 @@ async function run(){
  if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
  else if(startView&&views[+startView[1]])go(...viewpoint(+startView[1]));
  else if(addresses.has(selected))go(addressStart(selected));
+ else if(!tale.delivered){save('resume','null');startErrand(STARTER)}
  else {
    spawn(places[0]);
    let at=null;
@@ -480,7 +567,7 @@ async function run(){
    }else world.reset(true);
    if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
  }
- announce();
+ bank();announce();
  frame(0);simulation.reset();
  if(invited&&net.available){if(read('name'))enter(invited);else setTimeout(()=>panel('lobby'),200)}
 }

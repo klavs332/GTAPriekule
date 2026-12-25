@@ -24,11 +24,12 @@
  <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
  <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
  <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
+ <symbol id="sack" viewBox="0 0 24 24"><path d="M9 7C5 10 3 14 4 18c.5 2.500 2 3 4 3h8c2 0 3.500-.5 4-3 1-4-1-8-5-11M8 3h8l-2 4h-4zM9 7h6"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
 <main id="hud">
- <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
+ <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span><strong id="money" title="Tava nauda"></strong></div>
  <nav>
   <button id="compareButton" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
   <button id="lobbyButton" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.5-4 3-6 6.5-6s6 2 6.5 6M16 5a3 3 0 0 1 0 6m2 2.5c2 .8 3.2 2.7 3.5 5.5"/></svg><i id="people"></i></button>
@@ -99,9 +100,12 @@
  </div>
  <div id="missions" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
+   <p id="chapter"></p>
+  <div id="story" class="choice"></div>
+  <h2>Vakara misijas</h2>
+  <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
    <div id="errands" class="choice"></div>
-   <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
+   <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas vakara misijas</button></div>
    <small id="roundBest"></small>
  </div>
  <div id="updates" hidden class="card">
@@ -109,8 +113,12 @@
    <div id="updateList"></div>
  </div>
  <div id="garage" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div id="cars" class="choice"></div>
+   <div class="head"><div><div class="city">Priekule</div><h1>Garāža</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="wallet"></p>
+  <div id="cars" class="choice"></div>
+  <h2 id="tuneTitle"></h2>
+  <div id="tuning" class="choice"></div>
+  <h2>Gadalaiks</h2>
    <div class="choice pairs"><button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button><button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button></div>
    <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Atstarpe (rokasbremze) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
  </div>

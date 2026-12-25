@@ -17,7 +17,8 @@ export async function render(q){
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
-  if(q.has('at'))spawn(from(n('at')+1));
+  if(q.has('px'))spawn({x:n('px'),z:n('pz')});
+  else if(q.has('at'))spawn(from(n('at')+1));
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();
@@ -34,8 +35,8 @@ export async function render(q){
       if(i%4===3)world.draw(.04,surface().type,0,0,0);
     }
   }
-  // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
-  const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0)};
+  // errand=0..2 shows its marker (leg and part: how far the sacks are), at=0..1 parks at it, act=cig|beer what happens there.
+  const task={i:n('errand',-1),leg:n('leg',0),part:n('part',0),act:q.get('act')||'',mood:n('mood',0)};
   world.draw(0,surface().type,0,0,0,[],task); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,[],task);
   world.draw(t?.001:0,surface().type,0,0,0,[],task);

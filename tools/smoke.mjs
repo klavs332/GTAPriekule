@@ -3,6 +3,9 @@ import fs from 'node:fs';
 const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
 let captured;
+// All but the story test start with everything bought and tuned to nothing.
+if(location.hash!=='#stasts')localStorage.setItem('priekule.stasts',JSON.stringify({money:0,delivered:true,cars:['bus','golf','classic','bmw'],tune:{},wins:4}));
+if(location.hash==='#snow')localStorage.setItem('priekule.car','bmw');
 // The scripted crash was recorded with the original red car.
 if(location.hash==='#test'){
   localStorage.setItem('priekule.car','classic');
@@ -12,7 +15,7 @@ window.requestAnimationFrame=f=>{captured=f;return 1};
 const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
 const release=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
 const press=code=>{key(code);release(code)};
-const el=id=>document.getElementById(id);
+const el=id=>document.getElementById(id),pick=id=>document.querySelector('[data-car='+id+']');
 function check(ok,id){if(!ok)throw new Error('test failed: '+id)}
 function test(){
   if(!captured||!el('load').hidden){
@@ -31,7 +34,7 @@ function test(){
    }
    if(mode==='snow'){
      // Winter build of the world: accelerate, throw the car sideways, score.
-     press('KeyK');check(el('cars').children[0].getAttribute('aria-pressed')==='true','BMW is the default');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
+     press('KeyK');check(pick('bmw').getAttribute('aria-pressed')==='true','saved BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(20);
      check(Number(el('speed').textContent)>5,'moving on snow');
@@ -54,6 +57,28 @@ function test(){
      press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      finish('PASSED');return;
    }
+   if(mode==='stasts'){
+     // A new game: load and deliver the sacks (both stops moved to the start), buy the Golf, meet the rivals.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent,tale=()=>JSON.parse(localStorage.getItem('priekule.stasts'));
+     const race=k=>document.querySelector('[data-rival="'+k+'"]'),part=p=>document.querySelector('[data-part='+p+']');
+     run(1);check(!el('mission').hidden&&el('missionName').textContent==='Maisi pie apļa','a new game starts with the sacks');
+     check(el('money').textContent.startsWith('0'),'no money yet');
+     press('KeyK');check(pick('bus').getAttribute('aria-pressed')==='true'&&pick('golf').getAttribute('aria-disabled')==='true','start in the van');
+     pick('golf').click();run(1);check(tale().cars.length===1&&el('toast').textContent.includes('Pietrūkst'),'the Golf costs money');
+     press('KeyU');race(0).click();run(1);check(el('missionName').textContent==='Maisi pie apļa','no race before the first job');
+     key('KeyW');for(let i=0;i<160&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
+     key('Space');run(60);check(el('actionText').textContent==='Iekrauj maisus','loading');
+     for(let i=0;i<120&&el('missionName').textContent!=='Maisi uz centru';i++)run(1);check(el('missionName').textContent==='Maisi uz centru','loaded');
+     for(let i=0;i<200&&el('garage').hidden;i++)run(1);release('Space');
+     check(!el('garage').hidden&&tale().money===1500&&tale().delivered,'paid, and the garage opens');
+     part('engine').click();check(tale().money===1100&&tale().tune.bus.engine===1,'tune the van');
+     pick('golf').click();check(!tale().cars.includes('golf'),'not enough left for the Golf');
+     press('KeyU');race(1).click();run(1);check(el('mission').hidden&&el('toast').textContent.includes('Vispirms uzvari'),'bosses come later');
+     press('KeyU');race(0).click();run(1);check(!el('mission').hidden&&info().startsWith('Starts pēc'),'countdown');
+     key('KeyW');run(40);check(el('speed').textContent==='0','held at the start');run(60);check(Number(el('speed').textContent)>5&&info().startsWith('Tu esi'),'racing');release('KeyW');
+     run(760);check(el('mission').hidden&&el('toast').textContent.includes('bija ātrāks')&&tale().wins===0,'lost race');
+     finish('PASSED');return;
+   }
    if(mode!=='test')return;
    check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
    press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');
@@ -66,12 +91,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   press('KeyK');check(!el('garage').hidden&&el('cars').children.length===3,'garage');
-   check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [1,2,0]){
+   press('KeyK');check(!el('garage').hidden&&el('cars').children.length===4,'garage');
+   check(pick('classic').getAttribute('aria-pressed')==='true','saved car is used');
+   for(const [i,id] of ['golf','bus','classic','bmw'].entries()){
      if(el('garage').hidden)press('KeyK');
-     el('cars').children[i].click();captured(2310+i);
-     check(el('overlay').hidden&&localStorage.getItem('priekule.car')===['bmw','golf','classic'][i],'choose car '+i);
+     pick(id).click();captured(2310+i);
+     check(el('overlay').hidden&&localStorage.getItem('priekule.car')===id,'choose car '+id);
    }
    press('KeyM');el('destinations').children[0].click();captured(2401);
    let link='',pano='';
@@ -148,4 +173,6 @@ fs.writeFileSync('.work/smoke.html',page);
 let moved=0;
 const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-301,z:87'});
 if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
-fs.writeFileSync('.work/smoke-misija.html',near);
+const stops=near.replace(/x:-296\.4,z:44|x:-142\.3,z:-854/g,()=>{moved++;return 'x:-301,z:87'});
+if(moved!==4)throw Error('Sack stops changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-misija.html',stops);

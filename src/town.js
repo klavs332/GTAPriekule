@@ -25,7 +25,7 @@ import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {addObstacle,occupied,strike} from './impacts.js';
 import {winter} from './season.js';
-import {slide,drives} from './slide.js';
+import {slide,drives,tuned} from './slide.js';
 export {town,H};
 export const streetLengths=streets.metres;
 town.lowPlants=lowPlants;
@@ -223,7 +223,7 @@ export const places=[
  {name:'Vidusskola',x:-416,z:19,start:[-442.30,61.13],dir:.757},
  {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])}
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,locked:false,kind:'bmw'};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,locked:false,kind:'bmw',tune:null};
 export const addresses=new Map();
 for(const b of buildings)if(b.address&&(!addresses.has(b.address)||addresses.get(b.address).l<b.l))addresses.set(b.address,b);
 // Start on the addressed road if possible. Some blocks sit well behind it,
@@ -304,16 +304,16 @@ export function drive(dt,input,type,snow=winter){
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
- const forward=input.forward,back=input.back,hand=input.hand;
+ const forward=input.forward,back=input.back,hand=input.hand,kit=tuned(c.tune);
  c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
  c.gas=c.braking?0:forward||back?1:0;
  const grip=[1,.78,.665][type];
- let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
+ let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055/kit.tyres),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
- let force=forward?7.2*drives[c.kind].boost*grip:back?-4.6*grip:0;
+ let force=forward?7.2*drives[c.kind].boost*kit.engine*grip:back?-4.6*grip:0;
  if(c.braking)force=0;
- const drag=(hand?12:c.braking?14*grip:c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ const drag=(hand?12:c.braking?14*kit.brakes*grip:c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

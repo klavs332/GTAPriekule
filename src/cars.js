@@ -4,14 +4,16 @@ import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel
 import {detail,artwork,coachwork,deckGeometry,deckHeight,deckZ,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 
 import {light} from './device.js';
+import {makeVan} from './van.js';
 
 const pi=Math.PI;
 // Round parts of the simplified model need far fewer sides.
 const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
+ {id:'bus',name:'Busiņš',detail:'Darba auto, ar ko viss sākas'},
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
- {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
- {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'}
+ {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa · ar to uzvar bosus'},
+ {id:'classic',name:'Sarkanais',detail:'Aizmugures piedziņa · lēnāks par Golfu'}
 ];
 
 // Dimensions follow the factory length, width, height and wheelbase:
@@ -518,6 +520,11 @@ function finishCar({group,cabin,dash,wheels,lights,spec,rearView}){
 
 /** `remote` builds the light model used for other players. Phones use it for everyone. */
 export function makeCar(kind='bmw',{remote=false}={}){
+ if(kind==='bus'){
+  const car=makeVan({remote:remote||light});
+  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
+  return {...car,dispose(){car.group.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[])){if(m.map?.isCanvasTexture)m.map.dispose();m.dispose()}})}};
+ }
  if(kind==='classic'){
   const car=makeClassic();
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});

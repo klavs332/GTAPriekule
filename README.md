@@ -45,8 +45,8 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | A un D vai ← un → | Stūrēšana |
 | Atstarpe | Rokasbremze |
 | C | Skats aiz auto, salonā vai no augšas |
-| K | Auto (BMW E46, VW Golf 4, sarkanais) un gadalaiks (vasara vai ziema) |
-| U | Misijas |
+| K | Garāža: auto, tūnings un gadalaiks (vasara vai ziema) |
+| U | Stāsts un misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
 | M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un septiņām apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
@@ -61,9 +61,20 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 
 Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
 
-### Misijas
+### Stāsts
 
-Spied **U** un izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
+Jauna spēle sākas ar busiņu pie apļa.
+
+1. **Maisi.** Iekrauj maisus pie apļa un aizved tos uz centru pie veikala top!. Par pirmo reizi dabū 1500 €, vēlāk 300 €.
+2. **Izvēle.** Garāžā (**K**) nopērc VW Golf 4 vai tūnē busiņu. Dzinējam, riepām un bremzēm ir trīs līmeņi.
+3. **Sacīkstes un bosi.** Misiju sarakstā (**U**) uzvari “Sarkanais no apļa” un tad trīs bosus. Bosam vajag Golfu ar 2, 5 vai 8 tūninga līmeņiem.
+4. **BMW E46** nav pērkams. To dabū, uzvarot pēdējo bosu.
+
+Stāsts saglabājas pārlūkā. Cenas, balvas un pretinieku laiki ir `src/story.js`, sacīkstes `src/duel.js`, busiņš `src/van.js`. Pēc izmaiņām palaid `npm test`: tests izbrauc katru sacīksti ar stock un ar uztūnētu Golfu.
+
+### Vakara misijas
+
+Spied **U** un izvēlies misiju vai **Abas vakara misijas**. Par katru dabū 200 €. Brauc uz zilgano staru, apstājies aplī un pagaidi.
 
 1. **Brāļu kapi.** Aizbrauc uzpīpēt.
 2. **Pie Gata.** Aizbrauc uz aliem.

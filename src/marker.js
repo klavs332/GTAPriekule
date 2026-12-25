@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 import {blocked,closest} from './town.js';
 import {label} from './peers.js';
-import {missions,NEAR} from './missions.js';
+import {missions,GATIS,NEAR,STARTER} from './missions.js';
 
 /** Gatis with a glass, waiting beside the road at the last errand. */
 function friend(){
@@ -24,6 +24,33 @@ function friend(){
  return {group:g,arm};
 }
 
+/** A free spot beside the road at an errand. */
+function beside(m,near=5){
+ for(let r=near;r<10;r+=1)for(let a=0;a<12;a++){
+  const x=m.x+Math.sin(a*.524)*r,z=m.z-Math.cos(a*.524)*r,q=closest(x,z);
+  if(!blocked(x,z,.8)&&!(q.s&&q.d<q.s.r.w/2+.8))return [x,z];
+ }
+ return null;
+}
+export const SACKS=6;
+/** Tied burlap sacks: a heap on the ground, or a load on the roof of a car. */
+function sacks(places){
+ const group=new T.Group();
+ const outline=[[0,0],[.2,.01],[.27,.1],[.28,.25],[.24,.4],[.13,.5],[.055,.54],[.1,.62],[.07,.64],[0,.6]].map(p=>new T.Vector2(...p));
+ const shape=new T.LatheGeometry(outline,12),tie=new T.TorusGeometry(.06,.016,5,12);
+ const cord=new T.MeshStandardMaterial({color:0x5b3c20,roughness:1});
+ places.forEach(([x,y,z,turn,lying],i)=>{
+  const sack=new T.Group(),cloth=new T.MeshStandardMaterial({color:[0xb8925a,0xa98350,0xc4a06a][i%3],roughness:1});
+  const knot=new T.Mesh(tie,cord);knot.position.y=.54;knot.rotation.x=Math.PI/2;
+  sack.add(new T.Mesh(shape,cloth),knot);
+  sack.position.set(x,y,z);sack.rotation.set(lying?Math.PI/2:0,turn,0,'YXZ');
+  if(lying)sack.scale.z=.72;
+  sack.traverse(o=>{if(o.isMesh){o.castShadow=o.userData.moves=true;o.renderOrder=3}});
+  group.add(sack);
+ });
+ return {group,show(from,to){group.children.forEach((s,i)=>s.visible=i>=from&&i<to)}};
+}
+
 /** Ring and light column at the errand, Gatis, and smoke from the driver's window. */
 export function markers(scene){
  const glow=(opacity,side=T.DoubleSide)=>new T.MeshBasicMaterial({color:0x24dcc9,transparent:true,opacity,depthWrite:false,side,fog:false});
@@ -35,14 +62,34 @@ export function markers(scene){
  const gatis=friend(),group=new T.Group();
  group.add(ring,column);group.visible=gatis.group.visible=false;scene.add(group,gatis.group);
  {
-  const m=missions.at(-1);
-  search:for(let r=5;r<10;r+=1)for(let a=0;a<12;a++){
-   const x=m.x+Math.sin(a*.524)*r,z=m.z-Math.cos(a*.524)*r,q=closest(x,z);
-   if(blocked(x,z,.8)||q.s&&q.d<q.s.r.w/2+.8)continue;
-   gatis.group.position.set(x,H(x,z),z);gatis.group.rotation.y=Math.atan2(x-m.x,z-m.z)+Math.PI;break search;
-  }
+  const m=missions[GATIS],at=beside(m);
+  if(at){const [x,z]=at;gatis.group.position.set(x,H(x,z),z);gatis.group.rotation.y=Math.atan2(x-m.x,z-m.z)+Math.PI}
  }
- let shown=-1,clock=0;
+ // One heap waits at each stop of the first job, and one rides on the roof.
+ const heaps=missions[STARTER].stops.map(m=>{
+  const heap=sacks([[-.55,0,0,.3],[0,0,.1,1.2],[.55,0,-.05,2],[-.25,0,.6,.7],[.3,0,.62,2.6],[.05,.42,.32,.4,true]]),[x,z]=beside(m)||[m.x,m.z];
+  heap.group.position.set(x,H(x,z),z);heap.show(0,0);scene.add(heap.group);return heap;
+ });
+ const load=sacks([[-.3,.2,-.2,0,true],[.3,.2,-.15,.1,true],[-.3,.2,.45,-.1,true],[.3,.2,.5,.05,true],[-.1,.55,-.02,.5,true],[.15,.55,.4,-.4,true]]);
+ load.show(0,0);
+ let bearer=null,moved=0;
+ function haul(i,leg,part,body,inside){
+  if(i===STARTER)moved=Math.min(SACKS,Math.floor(part*SACKS+.001));
+  else{
+   // The delivered heap stays in the centre until another errand starts.
+   load.show(0,0);heaps[0].show(0,0);if(i>=0||moved<SACKS-1)heaps[1].show(0,0);else heaps[1].show(0,SACKS);
+   return;
+  }
+  heaps[0].show(leg?SACKS:moved,SACKS);heaps[1].show(0,leg?moved:0);
+  load.show(0,leg?SACKS-moved:moved);load.group.visible=!inside;
+  if(!body||body===bearer)return;
+  // Cars differ in height, so look for the roof from above.
+  load.group.removeFromParent();body.updateMatrixWorld(true);
+  const down=new T.Vector3(0,-1,0).transformDirection(body.matrixWorld);
+  const hit=new T.Raycaster(new T.Vector3(0,4,.35).applyMatrix4(body.matrixWorld),down).intersectObject(body,true)[0];
+  load.group.position.set(0,hit?4-hit.distance:1.42,.2);body.add(load.group);bearer=body;
+ }
+ let shown=null,clock=0;
  const limit=36,puffs=[],at=new Float32Array(limit*3),data=new Float32Array(limit*2),geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(at,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
@@ -51,11 +98,13 @@ export function markers(scene){
   fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.86,.88,.87,a*smoothstep(1.,.1,d));}'}));
  cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);
  let owed=0;
- /** `i` is the current errand or -1, `act` the icon of what is going on at it. */
- function update(dt,i,act,car,height){
+ /** `i` is the current errand or -1, `leg` its stop, `act` the icon of what is going on there and `part` how far it is. */
+ function update(dt,i,act,car,height,{leg=0,part=0,finish=null,body=null,inside=false}={}){
   clock+=dt;
-  if(i!==shown){
-   shown=i;const m=missions[i];group.visible=!!m;gatis.group.visible=!!m&&i===missions.length-1;
+  haul(i,leg,part,body,inside);
+  const goal=missions[i]?.stops?.[leg]??missions[i]??finish;
+  if(goal!==shown){
+   shown=goal;const m=goal;group.visible=!!m;gatis.group.visible=i===GATIS;
    if(m){
     for(let k=0;k<=steps;k++)for(const [j,r] of [[0,NEAR-.7],[1,NEAR]]){
      const a=k/steps*Math.PI*2,x=m.x+Math.sin(a)*r,z=m.z-Math.cos(a)*r;
@@ -86,5 +135,5 @@ export function markers(scene){
   puffs.length=n;geo.setDrawRange(0,n);cloud.visible=n>0;cloud.material.uniforms.scale.value=height*1.1;
   geo.attributes.position.needsUpdate=geo.attributes.puff.needsUpdate=true;
  }
- return {update,hide(){group.visible=gatis.group.visible=cloud.visible=false;shown=-2}};
+ return {update,hide(){group.visible=gatis.group.visible=cloud.visible=false;shown=undefined}};
 }

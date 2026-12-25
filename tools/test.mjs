@@ -26,8 +26,10 @@ const bundle=await build({
     export {garage,makeCar} from './cars.js';
     export {winter} from './season.js';
     export {between,roomCode} from './net.js';
-    export {missions,errands,from,NEAR} from './missions.js';
+    export {missions,errands,from,NEAR,STARTER} from './missions.js';
     export {markers} from './marker.js';
+    export * from './story.js';
+    export {duel,course,grid} from './duel.js';
     export {updates} from './updates.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary'}, platform:'node', format:'esm', write:false
 });
@@ -37,6 +39,7 @@ const {
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,addresses,addressStart,
   streetLengths,props,verges,vegetation,trunks,Scene,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
+  story,rivals,parts,PRICES,PAY,LEVELS,level,duel,course,grid,STARTER,
   between,roomCode,lineUp,missions,errands,from,NEAR,markers,updates,closest,garage,makeCar,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
@@ -55,7 +58,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 // Text on canvas needs a width before the label can be sized.
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
-const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
+const remote=['bmw','golf','bus'].map(id=>[id,makeCar(id,{remote:true})]);
 // The driving tests below were measured with the original red car.
 car.kind='classic';
 delete globalThis.document;
@@ -370,7 +373,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic']);
+  assert.deepEqual(garage.map(g=>g.id),['bus','bmw','golf','classic']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -811,6 +814,63 @@ test('Errands start, count, forgive a short stop and finish in order',()=>{
   assert.ok(e.next());assert.equal(e.i,1);assert.ok(finish());assert.equal(e.next(),false);
   assert.equal(e.total,time);e.stop();assert.equal(e.step(1,at(missions[0])),'');
 });
+test('Sacks are loaded at the roundabout and unloaded in the centre',()=>{
+  const e=errands(),[load,unload]=missions[STARTER].stops,at=m=>({x:m.x,z:m.z,speed:0});
+  const hold=m=>{for(let i=0;i<200;i++){const r=e.step(.1,at(m));if(r==='next'||r==='done')return r}return ''};
+  e.start(STARTER);assert.equal(e.goal(),load);
+  assert.equal(hold(unload),'','an empty van earns nothing');
+  e.start(STARTER);assert.equal(hold(load),'next');assert.equal(e.goal(),unload);
+  showErrand(.1,STARTER,'sack',car,700,{leg:0,part:.5});showErrand(.1,STARTER,'sack',car,700,{leg:1,part:.9});showErrand(.1,-1,'',car,700);
+  assert.equal(hold(unload),'done');assert.equal(e.next(),false,'the evening errands are a separate round');
+  const q=closest(load.x,load.z);assert.ok(q.d<2&&!blocked(load.x,load.z,2),'loading place is on the road');
+  assert.ok(Math.hypot(load.x+298.6,load.z-73)<40&&Math.hypot(unload.x+184,unload.z+846)<60);
+});
+test('The story pays, sells, tunes and survives saving',()=>{
+  let s=story(null);
+  assert.deepEqual([s.money,s.cars,s.wins],[0,['bus'],0]);
+  assert.ok(s.refusal(0,'bus'));assert.equal(s.deliver(),PAY.first);assert.equal(s.refusal(0,'bus'),'');
+  assert.ok(s.money>=PRICES.golf&&s.money>=LEVELS[0],'the first pay is a real choice');
+  assert.equal(s.buy('bmw'),false);assert.ok(s.buy('golf'));assert.equal(s.buy('golf'),false);assert.equal(s.upgrade('golf','engine'),false);
+  assert.equal(s.deliver(),PAY.again);
+  for(const [k,r] of rivals.entries()){
+    if(r.boss){
+      assert.ok(s.refusal(k,'golf'),'a boss needs a tuned Golf');
+      while(level(s.tune.golf)<r.need){const p=parts.find(p=>s.tune.golf[p.id]<Math.ceil(r.need/3));s.money+=s.price('golf',p.id);assert.ok(s.upgrade('golf',p.id))}
+      assert.ok(s.refusal(k,'bus'));
+    }
+    if(rivals[k+1])assert.ok(s.refusal(k+1,'golf'));
+    assert.equal(s.refusal(k,'golf'),'');assert.deepEqual(s.win(k),{pay:r.prize,first:true});assert.deepEqual(s.win(k),{pay:r.again,first:false});
+    s=story(s.text());assert.equal(s.wins,k+1);
+  }
+  assert.ok(s.has('bmw')&&s.chapter());
+  for(const bad of ['x','null','[]','{"money":-5,"cars":7,"tune":{"bus":{"engine":99}},"wins":50}'])assert.ok(story(bad).money===0&&story(bad).has('bus')&&story(bad).tune.bus.engine<=3);
+});
+test('A tuned Golf beats every boss, the same driver in a stock one does not',t=>{
+  const save={...car},kit=(engine,tyres,brakes)=>({engine,tyres,brakes});
+  const race=(k,kind,tune)=>{
+    const c=course(k),d=duel(),last=c.line.length-1;d.start(k);
+    Object.assign(car,{speed:0,steer:0,slip:0,turn:0,spin:0,kind,tune},grid(k));
+    const bend=c.dirs.map((_,i)=>{const a=Math.max(0,i-3),b=Math.min(last,i+3);return 8/Math.max(1e-4,Math.abs(wrap(c.dirs[b]-c.dirs[a]))/((b-a)*2))});
+    for(let n=0;n<12000;n++){
+      const go=d.count<=0,[u,v]=c.line[Math.min(last,d.at+3+Math.round(Math.abs(car.speed)*.22))],a=wrap(Math.atan2(u-car.x,car.z-v)-car.dir);
+      let limit=99;for(let q=0;q<60;q++)limit=Math.min(limit,Math.sqrt(bend[Math.min(last,d.at+q)]+36*q));
+      assert.equal(drive(.01,{forward:go&&car.speed<limit,back:go&&car.speed>limit+1.5,hand:!go,left:a<-.02,right:a>.02},surface().type),0,'hit in race '+k);
+      const rival=d.rival();assert.ok([rival.x,rival.z,rival.dir,rival.speed].every(Number.isFinite));
+      const end=d.step(.01,car);if(end==='win'||end==='lose')return [end,d.time.toFixed(1),c.total.toFixed(1)];
+    }
+    assert.fail('race '+k+' was not finished');
+  };
+  try{
+    const need=[kit(0,0,0),kit(1,1,0),kit(2,2,1),kit(3,3,2)];
+    for(const [k,r] of rivals.entries()){
+      assert.equal(level(need[k]),r.need||0);
+      const good=race(k,'golf',need[k]),plain=race(k,r.boss?'golf':'bus',kit(0,0,0));
+      t.diagnostic(r.name+' '+good[2]+' s, tuned '+good[1]+' s, stock '+plain[1]+' s');
+      assert.equal(good[0],'win',r.name);assert.equal(plain[0],'lose',r.name);
+    }
+    assert.equal(race(0,'bus',kit(3,3,3))[0],'win','a tuned van can win the first race');
+  }finally{Object.assign(car,save)}
+});
 test('The list of updates is complete and newest first',()=>{
   const order=updates.map(u=>u.version.split('.').reduce((a,b)=>a*1000+ +b,0));
   assert.deepEqual(order,[...new Set(order)].sort((a,b)=>b-a));
@@ -833,7 +893,7 @@ test('Errand places are on open road and can be reached by car',()=>{
     assert.ok(q.d<2&&!blocked(m.x,m.z,2),m.name);
     spawn(from(i,start));
     assert.ok([-1.12,0,1.12].every(d=>!blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir))),'start '+i);
-    if(i)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
+    if(i&&i!==STARTER)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
     showErrand(.1,i,missions[i].icon,car,700);
   }
   showErrand(.1,-1,'',car,700);

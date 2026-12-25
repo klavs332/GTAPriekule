@@ -163,7 +163,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height,{leg:task.leg,part:task.part,finish:task.finish,body,inside:cockpit()});
   envelope.update(dt,speed,cockpit());
   if(cockpit()){
     camera.fov=camera.aspect<1?79:66;

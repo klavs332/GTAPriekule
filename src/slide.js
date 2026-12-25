@@ -6,8 +6,11 @@ import {clamp} from './height.js';
 export const drives={
  bmw:{rear:1,power:9,push:1.35,boost:1.5,a:1.36,b:1.36},
  golf:{rear:0,power:7,push:1.25,boost:1.35,a:1.02,b:1.49},
+ bus:{rear:0,power:4.8,push:1,boost:.8,a:1.28,b:1.64},
  classic:{rear:1,power:5.6,push:1,boost:1,a:1.30,b:1.36}
 };
+/** What the workshop changes: how much a part's level (0 to 3) is worth. */
+export const tuned=t=>({engine:1+.13*(t?.engine||0),tyres:1+.12*(t?.tyres||0),brakes:1+.18*(t?.brakes||0)});
 const G=9.81,grips=[.50,.44,.36]; // packed snow on asphalt, gravel road, deep snow
 /** Lateral tyre force per unit load. Falls off gently past its peak. */
 const bite=slip=>Math.sin(1.55*Math.atan(6.2*slip));
@@ -18,7 +21,7 @@ const bite=slip=>Math.sin(1.55*Math.atan(6.2*slip));
  */
 export function slide(c,dt,input,type,slope,spec=drives.bmw){
  let u=c.speed*Math.cos(c.slip),w=c.speed*Math.sin(c.slip),r=c.turn||0;
- const mu=grips[type],{a,b}=spec,wheelbase=a+b;
+ const kit=tuned(c.tune),mu=grips[type]*(1+(kit.tyres-1)*.5),{a,b}=spec,wheelbase=a+b;
  const v=Math.hypot(u,w),way=u<-.3?-1:1;
  c.braking=input.hand||(input.forward&&u<-.4)||(input.back&&u>.4);
  c.gas=c.braking?0:input.forward||input.back?1:0;
@@ -31,7 +34,7 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
  const front=Math.atan2(w+a*r,Math.max(1.4,Math.abs(u)))-c.steer*way;
  const back=Math.atan2(w-b*r,Math.max(1.4,Math.abs(u)));
  const nf=G*b/wheelbase,nr=G*a/wheelbase; // axle loads per kilogram
- let drive=c.braking?0:input.forward?spec.power:input.back?-3.2:0;
+ let drive=c.braking?0:input.forward?spec.power*kit.engine:input.back?-3.2:0;
  if(u<-7&&drive<0)drive=0;
  let capF=1,capR=1,fx=0;
  if(drive){
@@ -47,7 +50,7 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
   const lockForce=mu*nr*.92*Math.min(1,v/1.2);
   fx-=lockForce*u*roll*.7;w-=dt*lockForce*w*roll*.2;capR=.05;c.spin=-u;
  }else if(c.braking){
-  fx-=mu*G*.80*Math.sign(u)*Math.min(1,Math.abs(u)/.5);capF*=.72;capR*=.8;
+  fx-=mu*G*.80*Math.min(1.2,kit.brakes)*Math.sign(u)*Math.min(1,Math.abs(u)/.5);capF*=.72;capR*=.8;
  }
  const Ff=-mu*nf*capF*bite(front),Fr=-mu*nr*capR*bite(back);
  const drag=(.22+(type===2?.55:0))*Math.min(1,v)+v*v*[.0042,.006,.009][type]+(type===2?v*.045:0);

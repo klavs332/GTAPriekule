@@ -1,6 +1,12 @@
 // Kas jauns: jaunākā versija augšā. Spēlētāji šo sarakstu redz spēlē, tāpēc viss
 // ir latviski un vienkāršiem vārdiem. Pirms katras izlaišanas pievieno jaunu ierakstu.
 export const updates=[
+ {version:'1.3',date:'25.12.2026.',changes:[
+  'Galvenais stāsts: sāc ar busiņu, aizved maisus no apļa uz centru un nopelni pirmo naudu',
+  'Par naudu nopērc VW Golf 4 vai tūnē busiņu: dzinējs, riepas un bremzes',
+  'Ielas sacīkstes un trīs bosi, kurus izaicini ar uztūnētu Golfu',
+  'BMW E46 vairs nav pieejams uzreiz. To atdod pēdējais boss, kad viņu uzvari'
+ ]},
  {version:'1.2',date:'23.12.2026.',changes:[
   'Spēle rit daudz raitāk: vairāk kadru sekundē un ātrāka pielāgošanās vājākiem datoriem',
   'Zāle ap auto aug īstos stiebros',

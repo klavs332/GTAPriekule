@@ -217,6 +217,7 @@ export class Sound {
       for (let i = 0; i < 3; i++) tone(ctx, this.bus, t + i * .24, .13, .16, [210 - i * 12, 120, 185 - i * 10]);
       return;
     }
+    if (kind === 'sack') return tone(ctx, this.bus, t, .16, .3, [120, 62, 48]);
     const src = ctx.createBufferSource(), gain = volume(ctx, this.bus);
     src.buffer = this.noise;
     gain.gain.setValueAtTime(0, t);
