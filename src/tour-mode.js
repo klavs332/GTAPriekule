@@ -38,7 +38,7 @@ export function tourMode(host){
    for(const s of signs)if(s){const k=document.createElement('kbd');k.textContent=s;e.append(k)}
    return e;
   };
-  $('tourKeys').replaceChildren(...keys.flatMap(([what,key,button,finger])=>[
+  $('tourKeys').replaceChildren(...keys.map(k=>k[3]==='‹ ›'?[...k.slice(0,3),host.steer?.()||k[3]]:k).flatMap(([what,key,button,finger])=>[
    ...((touch?finger:key)?[chip(what,touch?finger.split(' '):key.split(' ').map(host.key),'onkey')]:[]),...(button?[chip(what,[host.button(button)],'onpad')]:[])]));
   $('tourKeys').hidden=!keys.length;
  }
@@ -94,6 +94,7 @@ export function tourMode(host){
   enter(){if(!t||!shown||tabbed&&document.activeElement?.matches('button'))return false;next();return true},
   step(at){
    const dt=clamp((at-last)/1000,0,.1),now=host.now();last=at;
+   $('tour').classList.toggle('mute',!!(sound.muted||sound.failed)); // style.css writes her words only then
    if(unsaid&&(sound.ctx||sound.muted||sound.failed))speak();
    if(tip)tipStep(dt,now);
    else if(t){

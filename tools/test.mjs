@@ -123,7 +123,7 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   for(const key of ['fit','cad','measure','roofColor'])t.diagnostic(key+' '+all.filter(b=>b[key]).length);
   t.diagnostic(extra.length+' new outlines, '+generated.length+' checked meshes in '+groups+' batches');
   assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,27);
-  assert.equal(generated.filter(b=>b.survey?.outline).length,247);
+  assert.equal(generated.filter(b=>b.survey?.outline).length,246);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
   // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
   assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,240);

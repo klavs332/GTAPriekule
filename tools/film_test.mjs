@@ -4,10 +4,10 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as scene from './film/scene02.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
+ export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
  export {career,fresh,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
-const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T}=M;
+const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch}=M;
 
 test('Words and noises follow each other inside the scene',()=>{
  assert.equal(scene.length,29);let last=0;
@@ -28,6 +28,18 @@ test('The view moves without jumps and ends as the view of the driver',()=>{
 test('A foot on the ground stands still',()=>{
  for(const s of [1,-1])for(let t=.5;t<27;t+=.02){const a=scene.feet(s,t),b=scene.feet(s,t+.02);if(!a.lift&&!b.lift)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.02,'slides at '+t.toFixed(2))}
 });
+for(const [s,cuts] of [[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
+ test('“'+s.title+'” keeps its times, and nobody slides or jumps',()=>{
+  let last=0;for(const l of s.speech){assert.ok(l.t>=last&&l.end>l.t&&l.end<=s.length&&s.clips[l.clip]&&l.text,l.clip);last=l.end}
+  last=0;for(const c of s.cues){assert.ok(c.t>=last&&c.t<s.length&&s.clips[c.clip]?.length>200&&(!c.at||c.at in s.where),c.clip);last=c.t}
+  let a=s.view(0);for(let t=1/60;t<=s.length;t+=1/60){const b=s.view(t);
+   if(a.eye&&b.eye&&!cuts.some(c=>Math.abs(c-t)<.02)){for(const k of ['eye','at'])assert.ok(Math.hypot(...a[k].map((v,i)=>v-b[k][i]))<.5,k+' jumps at '+t.toFixed(2));assert.ok(Math.abs(a.fov-b.fov)<2&&Math.abs(a.roll-b.roll)<.1,'jump at '+t.toFixed(2))}a=b}
+  for(const side of [1,-1])for(let t=.5;t<s.length;t+=.02){const p=s.feet(side,t),q=s.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2))}
+  for(const {who} of s.speech)if(s.mouth)assert.ok(s.mouth(who,s.length-.01));
+  assert.deepEqual(s.view(7.3),s.view(7.3));
+ });
+}
+test('The ditch ends in black under the title',()=>{assert.equal(ditch.view(ditch.sign.from).veil,1);assert.equal(ditch.view(ditch.length).veil,1);assert.ok(ditch.sign.text&&ditch.sign.to<=ditch.length)});
 /** A skeleton with the names of actors.js. */
 function bones(){
  const J={Hips:[null,0,1,0],Spine:['Hips',0,1.1,0],Spine1:['Spine',0,1.22,0],Spine2:['Spine1',0,1.34,0],Neck:['Spine2',0,1.52,0],Head:['Neck',0,1.62,0]};
@@ -43,6 +55,22 @@ test('Hands and feet get where they are sent, however the body leans',()=>{
  near(at('LeftHand'),left.at,'left hand');near(at('RightHand'),right.at,'right hand');near(at('LeftFoot'),[.15,.09,.1],'left foot');near(at('RightFoot'),[-.15,.14,-.1],'right foot');
  const e=[.05,1.5,.4];rig.pose({chest:M.turned(0,.6),head:M.turned(0,0),at:{x:0,y:.9,z:0},held:1,eyes:{x:e[0],y:e[1],z:e[2]},feet:[{x:.15,z:0,yaw:0,lift:0},{x:-.15,z:0,yaw:0,lift:0}],left,right});
  const eye=rig.eyes();assert.ok(eye.distanceTo(new T.Vector3(...e))<.01,'the eyes '+eye.toArray());
+});
+
+test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{
+ const group=()=>new T.Group(),person=()=>{
+  const actor={...bones(),face(){},look(){}};
+  return {actor,rig:M.puppet(actor)};
+ };
+ const men={gatis:person(),tomass:person()},stage={men,door(){},floor:()=>0,fans:[],legs:group(),mobile:group(),
+  beer:{group:group(),cap:group()},loose:group(),fire:{group:group()},shades:[group(),group(),group()]};
+ let last;
+ for(let frame=0;frame<24*scene.length;frame++){
+  const t=frame/24;scene.pose(t,stage);
+  const {rig:g}=men.gatis,rotations=[g.skull(),men.tomass.rig.skull(),g.turn('Left'),g.turn('Right')];
+  if(last)rotations.forEach((q,i)=>assert.ok(q.angleTo(last[i])<(i<2?.36:.7),'joint '+i+' at '+t.toFixed(2)));
+  last=rotations;
+ }
 });
 
 /** As much of a page and of the world as the player of films touches. */

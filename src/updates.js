@@ -5,6 +5,46 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.164',date:'26.12.2026.',title:'VW Passat B5.5 ar īstu virsbūvi un vēl 3 jaunumi',changes:[
+  ['VW Passat B5.5 beidzot izskatās pēc Passat',
+   'Jauna virsbūve ar īsto resti, lukturiem un aizmuguri',
+   'Tāds pats tagad ir arī Vilnim no Vaiņodes un Ivo no Skrundas'],
+  ['Divas jaunas ainas karjeras sākumā',
+   '“Pie veikala Gaisma”: Tomass no tava Getza nozog alus kasti',
+   '“Grāvis”: pēc kūleņa tu karājies otrādi, un Gatis pietupstas pie loga',
+   'Pirmo sitienu grāvī tagad redzi no salona',
+   'Telefonā jaunās ainas var noskatīties pauzes izvēlnē'],
+  ['Gatis pie Getza loga',
+   'Gatis pieiet pie auto vienmērīgāk, skatās tev acīs un pamāj ar galvu, kad jautā “Sarunāts?”',
+   'Tuvplānā labāk redzēsi sejas izteiksmes un to, kā Gatis ar tavām šķiltavām atver pudeli',
+   'Kamera seko pudeles nodošanai, un Tomass ar skatienu pavada Gata roku'],
+  ['Gatis runā savā balsī',
+   'Ainā “Pie Getza loga” Gatis tagad runā savā īstajā balsī']
+ ],tip:'placī “Starp servisiem” apskati VW Passat B5.5. ainas var noskatīties pauzes izvēlnē, “Saglabātās spēles”. pauzes izvēlnē atver “Saglabātās spēles” un vēlreiz noskaties ainu “Pie Getza loga”.'},
+ {version:'1.163',date:'26.12.2026.',title:'Martas runātais teksts vairs nav rakstīts uz ekrāna',changes:[
+  ['Marta tikai runā',
+   'Pamācībā Martas teiktais vairs nav rakstīts uz ekrāna, viņu var tikai dzirdēt',
+   'Kartīte ir mazāka un mazāk aizsedz ceļu, taustiņi tajā paliek',
+   'Ja skaņa ir izslēgta, teksts parādās']
+ ]},
+ {version:'1.162',date:'26.12.2026.',title:'Telefonā sākuma aina un auto plači aizņem mazāk atmiņas',changes:[
+  ['Telefonā spēlei vajag mazāk atmiņas',
+   'Sākuma aina ar Gati un auto plači telefonā aizņem mazāk atmiņas, lai spēle retāk nokristu',
+   'Ja spēle telefonā nokrīt sākuma ainas laikā, nākamreiz tā sākas ar parasto sarunu']
+ ],numbers:[['Atmiņa telefonā pēc sākuma ainas','815 MB','683 MB']]},
+ {version:'1.161',date:'26.12.2026.',title:'Garāža Dambja ielā 4 kā dabā',changes:[
+  ['Garāža Dambja ielā 4 kā dabā',
+   'Pelēkā garāža ar diviem vārtiem un balto ķieģeļu tornīti izskatās kā īstā',
+   'Pagalmā ir betona laukums, metāla šķūnītis, auto piekabe un trīs sudraba auto',
+   'Naktī virs vārtiem deg prožektori']
+ ],tip:'aizbrauc uz Dambja ielu 4 un apskati garāžu naktī.'},
+ {version:'1.160',date:'26.12.2026.',title:'Telefonā izvēlies, kā stūrēt: pogas, stūre ekrānā vai svēršana',changes:[
+  ['Izvēlies, kā stūrēt telefonā',
+   'Pirms pirmā brauciena izvēlies vienu no trim: divas pogas, stūre ekrānā vai pats telefons kā stūre',
+   'Stūri ekrānā satver ar īkšķi un griez tieši tik, cik vajag',
+   'Sverot telefonu, īkšķi paliek gāzei un bremzei. Vidu nostāda ar pogu “Vidus”']
+ ],numbers:[['Stūrēšanas veidi telefonā','1','3']],
+ tip:'stūrēšanu var mainīt pauzē pie “Vadība un iestatījumi”.'},
  {version:'1.159',date:'26.12.2026.',title:'Ainas balsis un trokšņi ir dzirdami spēlē',changes:[
   ['Ainā beidzot dzird balsis',
    'Sākuma ainā “Pie Getza loga” tagad dzird Gati, Tomasu un visus trokšņus',

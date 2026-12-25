@@ -8,20 +8,22 @@ import {LENS} from '../view-fit.js';
 import {receipt} from './stamp.js';
 import {decode,schedule} from './mix.js';
 import {skyTime} from '../light.js';
+import * as scene01 from './scene01.js';
 import * as scene02 from './scene02.js';
+import * as scene03 from './scene03.js';
 
-const all={[scene02.id]:scene02};
+const all=Object.fromEntries([scene01,scene02,scene03].map(s=>[s.id,s]));
 export {all as scenes};
 export const FPS=24,WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 
-/** The colours of 2005: dirty amber lights, cold green shadows, a burnt sky, grain, and a lens that is sharp in one place. */
+/** The colours of 2005: warm light, cool shadows, fine grain, and a lens that is sharp in one place. */
 const GRADE=LENS+`
  #define FILM
  uniform float lensGrade,lensTime,lensStop;uniform vec4 lensFocus,lensSight;uniform highp sampler2D lensDepth;uniform sampler2D lensCut; // lensFocus: metres, how shallow, height of the picture 0..1, width
  float filmDice(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  float filmFar(vec2 at){return lensSight.x*lensSight.y/(lensSight.y-texture2D(lensDepth,at).r*(lensSight.y-lensSight.x));}
- float filmSoft(float z){return clamp(abs(1./max(z,.12)-1./lensFocus.x)*.0085*lensFocus.y*lensFocus.z,0.,.017);}
+ float filmSoft(float z){return clamp((abs(1./max(z,.12)-1./lensFocus.x)-.055)*.012*lensFocus.y*lensFocus.z,0.,.019);}
  float filmCut(vec2 at,float wide){ // the figure, cut out with blunt scissors
   float m=0.;vec2 h=vec2(textureSize(image,0));h=vec2(h.y/h.x,1.);
   vec2 cell=floor(at/h*34.);at+=(vec2(filmDice(cell),filmDice(cell+7.))-.5)*.010*h;
@@ -41,12 +43,12 @@ const GRADE=LENS+`
    }
    c=mix(c,sum/weight,min(1.,lensGrade*4.));
   }
-  float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.74);
-  g*=mix(vec3(.74,1.,.84),vec3(1.13,1.01,.74),smoothstep(.10,.68,l));
-  g=max(vec3(0.),(g-.030)*1.16);g=mix(g,g*g*(3.-2.*g),.42);
-  g+=vec3(1.,.95,.80)*smoothstep(.60,.96,l)*.30;
-  vec2 q=at*2.-1.;g*=1.-.20*dot(q,q)*.5;
-  float n=filmDice(floor(gl_FragCoord.xy*(720./whole.y))+floor(lensTime*24.)*vec2(17.3,9.1))-.5;g+=n*(.085-.055*smoothstep(.2,.9,l));
+  float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.90);
+  g*=mix(vec3(.85,.96,1.03),vec3(1.055,1.01,.92),smoothstep(.08,.70,l));
+  // Keep the detail on the lit cheek and in the dark folds of the overalls.
+  g=clamp(g,0.,1.);g=mix(g,g*g*(3.-2.*g),.26)+vec3(.016,.022,.024)*(1.-g);
+  vec2 q=(at*2.-1.)/lensFocus.wz;g*=1.-.17*smoothstep(.34,1.85,dot(q,q));
+  float n=filmDice(floor(gl_FragCoord.xy*(720./whole.y))+floor(lensTime*24.)*vec2(17.3,9.1))-.5;g+=n*(.040-.022*smoothstep(.2,.9,l));
   c=mix(c,g,lensGrade);
   if(lensStop>0.){
    float ink=dot(c,vec3(.3,.59,.11)),in0=filmCut(at,.0045),rim=filmCut(at,.019);
@@ -68,7 +70,8 @@ export function films(host){
  const {world,sound,$}=host,{renderer,scene,camera,post}=world.debug;
  const uniforms={lensGrade:{value:0},lensTime:{value:0},lensStop:{value:0},lensFocus:{value:new T.Vector4(5,0,1,1)},lensSight:{value:new T.Vector4()},lensDepth:{value:null},lensCut:{value:null},lensBend:{value:world.bend}};
  const lens={uniforms,glsl:GRADE};
- let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,left=null,at0=null;
+ const stages=new Map(),gone=[];
+ let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,at0=null,cover='',away=false;
  let words=host.read('subtitri')!=='ne';
  let waited=0;const PATIENCE=6; // seconds
  // --- the sound
@@ -106,6 +109,10 @@ export function films(host){
  function print(v){
   const {clientWidth:W,clientHeight:H}=$('scene'),high=Math.min(H,W/WIDE),wide=Math.min(W,H*WIDE),y=(H-high)/2*v.bars,x=(W-wide)/2*v.bars,css=[y,x].map(n=>n.toFixed(1)).join();
   if(css!==shown){shown=css;const s=$('film').style;s.setProperty('--bar',y.toFixed(1)+'px');s.setProperty('--side',x.toFixed(1)+'px');s.setProperty('--high',high.toFixed(0)+'px')}
+  // `veil` 0..1 is black, `phone` the frame of a phone held upright round the picture, `title` the name of what follows.
+  const m=now.sign,cloth=[v.veil||0,v.phone?1:0,m&&t>=m.from&&t<m.to?1:0].join();
+  if(cloth!==cover){cover=cloth;$('filmVeil').style.opacity=(v.veil||0).toFixed(3);$('filmPhone').hidden=!v.phone;$('filmTitle').hidden=!cloth.endsWith('1');if(cloth.endsWith('1'))$('filmTitle').textContent=m.text}
+  if(v.phone){const {clock,still,part}=v.phone;$('filmClock').textContent=clock;$('filmPlay').hidden=!still;$('filmPart').style.width=(part*100).toFixed(1)+'%'}
   const s=now.stamp,on=!!s&&t>=s.from&&t<s.to;
   if(on){
    if(stampFor!==now){stampFor=now;$('filmStamp').replaceChildren(receipt(s))}
@@ -116,7 +123,7 @@ export function films(host){
   const line=words?now.speech.find(l=>t>=l.t&&t<l.end+.15)?.text||'':'';if($('filmText').textContent!==line)$('filmText').textContent=line;
   $('filmSkip').classList.toggle('quiet',running&&performance.now()-seen>3200);
   $('filmStart').hidden=running||!locked();
-  if(!post.bends)$('scene').style.filter=v.grade>.01?`contrast(${mix(1,1.16,v.grade)}) saturate(${mix(1,.72,v.grade)}) sepia(${mix(0,.24,v.grade)})${on?' grayscale(.8) contrast(1.5)':''}`:'';
+  if(!post.bends)$('scene').style.filter=v.grade>.01?`contrast(${mix(1,1.10,v.grade)}) saturate(${mix(1,.90,v.grade)}) sepia(${mix(0,.09,v.grade)})${on?' grayscale(.8) contrast(1.5)':''}`:'';
  }
  /** The browser lets nobody hear anything before the first key or tap: the scene waits for it. */
  // A gamepad or the start of a touch does not count for it: the sound is there but stands still. It gets a few seconds to begin.
@@ -125,8 +132,8 @@ export function films(host){
   if(!now)return;
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
   skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
-  $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=true;$('scene').style.filter='';document.body.classList.remove('filming');shown='';
-  stage.leave();left={stage,at:at0};stage=null;
+  $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmPhone').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
+  stage.leave();stages.delete(was.id);gone.push({stage,at:at0});stage=null;
   tell?.(skipped,was.id);
  }
  const film={lens,FPS,
@@ -136,19 +143,23 @@ export function films(host){
   get subtitles(){return words},
   set subtitles(on){words=!!on;host.save('subtitri',on?'ja':'ne')},
   /** The scene is built and ready to be shown. */
-  ready:name=>stage?.name===name,
+  ready:name=>stages.has(name),
+  /** The scene in the picture is seen from outside the car of the player: it is not drawn, the scene has cars of its own. */
+  get away(){return !!now&&away},
   /** Builds it. The caller adds nothing: the figures hang in the world from now on. */
   async prepare(name){
    const s=scenes[name];if(!s||!host.fits)return false;
    try{
-    stage?.dispose();stage=null;const made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat()});made.name=name;scene.add(made.set);stage=made;
+    stages.get(name)?.dispose();stages.delete(name);const made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),renderer,scene});made.name=name;scene.add(made.set);
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
-    stage.fix(world.seat().group.matrixWorld);return true;
-   }catch(e){console.warn('Aina '+name+' nav pieejama: '+e.message);stage=null;return false}
+    made.fix(world.seat().group.matrixWorld);if(s.waits)made.set.visible=false;stages.set(name,made);return true;
+   }catch(e){console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
+  /** Those that will not be shown any more. */
+  drop(){for(const [name,s] of stages)if(s!==stage){s.dispose();stages.delete(name)}},
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
-   now=scenes[name];t=0;waited=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
+   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
    world.film(film);$('film').hidden=false;document.body.classList.add('filming');load();return true;
   },
   skip(){if(now)end(true)},
@@ -182,10 +193,15 @@ export function films(host){
    // 24 pictures a second, until the last moments, which must flow into the game.
    const s=t>now.length-1.3?t:Math.floor(t*FPS+.001)/FPS,v=now.view(s),m=seat.group.matrixWorld;
    if(!at0||m.elements.some((e,i)=>Math.abs(e-at0.elements[i])>1e-4)){at0=m.clone();stage.fix(m)}
-   now.pose(s,stage);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
+   now.pose(s,stage,v);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
    const k=v.steady,free=1-k;
+   away=!!v.away;
+   if(v.eye){ // a camera of its own, in the metres of the scene
+    const set=stage.set.matrixWorld;cam.position.set(...v.eye).applyMatrix4(set);cam.up.set(0,1,0).transformDirection(set);cam.lookAt(aim.set(...v.at).applyMatrix4(set));cam.up.set(0,1,0);cam.rotateZ(v.roll||0);if(v.shake){cam.rotateX(v.shake[0]);cam.rotateY(v.shake[1])}
+   }else{
    cam.position.set(seat.home.x+v.x*free+seat.move.x*k,seat.home.y+v.y*free+seat.move.y*k,seat.home.z+v.z*free+seat.move.z*k).applyMatrix4(seat.matrix);
    cam.quaternion.setFromRotationMatrix(seat.matrix);cam.rotateY(v.left*free);cam.rotateX(-mix(v.down,seat.down,k));cam.rotateZ(v.roll*free);
+   }
    const tall=Math.tan(v.fov*Math.PI/360)*Math.max(1,WIDE/shape),halt=now.stamp&&s>=now.stamp.from&&s<now.stamp.to;
    const high=Math.min(1,shape/WIDE);
    uniforms.lensGrade.value=v.grade;uniforms.lensTime.value=s%60;uniforms.lensFocus.value.set(v.focus,v.open*v.grade,high,Math.min(1,WIDE/shape));
@@ -195,9 +211,9 @@ export function films(host){
   /** After the camera is set, before the picture is drawn. */
   frozen(){if(film.halt&&!uniforms.lensStop.value&&post.bends){cam0();cut();uniforms.lensStop.value=1}},
   /** What stays at the roadside after a scene goes once the player is far away. */
-  tidy(x,z){if(left&&(!left.at||Math.hypot(left.at.elements[12]-x,left.at.elements[14]-z)>110)){left.stage.dispose();left=null}},
+  tidy(x,z){for(let i=gone.length;i--;){const {stage,at}=gone[i];if(!at||Math.hypot(at.elements[12]-x,at.elements[14]-z)>110){stage.dispose();gone.splice(i,1)}}},
   get stage(){return stage},get scene(){return now}
  };
- const cam0=()=>{camera.updateMatrixWorld(true);scene.updateMatrixWorld(true)};
+ const aim=new T.Vector3(),cam0=()=>{camera.updateMatrixWorld(true);scene.updateMatrixWorld(true)};
  return film;
 }

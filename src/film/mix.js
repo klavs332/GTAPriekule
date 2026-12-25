@@ -23,10 +23,11 @@ export function schedule(ctx,dest,buffers,scene,from,at){
    // The bed follows its own curve.
    const span=buffer.duration-skip,n=Math.max(2,Math.ceil(span*12));for(let i=0;i<n;i++){const s=i/(n-1)*span,v=gain*scene.crowd(t+skip+s);i?amp.gain.linearRampToValueAtTime(v,at+late+s):amp.gain.setValueAtTime(v,at+late)}
   }else amp.gain.value=gain;
-  if(ctx.createStereoPanner&&WHERE[where]){const pan=ctx.createStereoPanner(),left=(scene.view?.(t+.1).left||0)*180/Math.PI;pan.pan.value=-Math.sin((WHERE[where]-left)*Math.PI/180)*.8;amp.connect(pan);last=pan}
+  const side=scene.where?scene.where[where]:WHERE[where]; // a scene with cameras of its own tells how far to the left each thing is heard
+  if(ctx.createStereoPanner&&side){const pan=ctx.createStereoPanner(),left=(scene.view?.(t+.1).left||0)*180/Math.PI;pan.pan.value=-Math.sin((side-left)*Math.PI/180)*.8;amp.connect(pan);last=pan}
   src.connect(amp);last.connect(to);src.start(at+late,skip);on.push(src);
  };
  for(const c of scene.cues)put(dest.cues||dest,c.clip,c.t,c.gain??1,c.at);
- for(const s of scene.speech)put(dest.speech||dest,s.clip,s.t,1.5,s.who);
+ for(const s of scene.speech)put(dest.speech||dest,s.clip,s.t,s.gain??1.5,s.who);
  return ()=>{for(const s of on)try{s.stop()}catch{}};
 }

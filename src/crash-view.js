@@ -46,10 +46,11 @@ function impacts(run){
 /** The accident on screen. `begin` with the pose and speed of the car; `step` moves it on and returns the pose. */
 export function crashView(scene,{reducedMotion=false}={}){
  const cloud=dust(scene),bits=fragments(scene),ground=roadHeight(),aim=new T.Vector3(),look=new T.Vector3();
- let run=null,points=null,t,next,owed,shake,end,age,elapsed,clock,road,bank,eye,damage,stage,shown,steam;
+ let run=null,points=null,t,next,owed,shake,end,age,elapsed,clock,road,bank,eye,damage,stage,shown,steam,first=0;
  const vapour=puffCloud(scene,{name:'Priekule · tvaiks',limit:42,tint:[.83,.88,.95],dark:[.18,.21,.24],
   solid:.35,calm:.8,wind:[.54,.18],lift:.25,floor:H});
  const hits=[];
+ const shell=body=>{if(stage!==shown){damage??=wreckShell(body);damage(stage);shown=stage}};
  // Open spots around the wreck, [along the road, across it], best first.
  function stand(spots,early){
   const c=Math.cos(end.dir),s=Math.sin(end.dir),from=run.at(0);
@@ -66,10 +67,14 @@ export function crashView(scene,{reducedMotion=false}={}){
  return {
   runUp,stop,
   get progress(){return run?Math.min(1,t/run.time):null},
+  /** The first blow is felt from the driver's seat, the rest is seen from outside. */
+  get within(){return !!run&&!reducedMotion&&t<first},
+  /** It lies there already: for a scene that is shown again. */
+  rest(start,body){this.begin(start);this.step(60);hits.length=0;shell(body)},
   begin(start){
    stop();
    points??=hullPoints(getzBody(true,''));end=strandedPose();
-   run=tumble(start,end,ground,points);clock=impacts(run);
+   run=tumble(start,end,ground,points);clock=impacts(run);first=(run.hits.find(h=>Math.abs(run.at(h.t).roll)>.5)?.t??run.trip)+.16;
    t=next=owed=shake=age=stage=shown=steam=elapsed=0;eye=null;
    road=stand([[-8.5,-6.6],[-8,7.5],[-10,-9],[-9,10],[7,-9],[3,-11]],.45);
    road.y=Math.max(road.y,end.y+.35);
@@ -107,9 +112,7 @@ export function crashView(scene,{reducedMotion=false}={}){
   },
   /** After the suspension and ordinary collision dents have been applied. */
   film(dt,camera,height,body){
-   if(stage!==shown){
-    damage??=wreckShell(body);damage(stage);shown=stage;
-   }
+   shell(body);
    if(stage===3){
     look.set(-.58,.42,-1.69).applyMatrix4(body.matrixWorld);
     steam+=elapsed*pick(8,12,16);

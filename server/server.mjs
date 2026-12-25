@@ -164,8 +164,53 @@ const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.spli
 const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
+/** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
+function muzika(game){
+  const dir=path.join(path.dirname(game),'muzika');
+  let list=[],at=0;
+  function scan(){
+    at=Date.now();
+    try{
+      list=fs.readdirSync(dir).filter(f=>/\.mp3$/i.test(f)).sort().map(f=>{
+        const full=path.join(dir,f),stat=fs.statSync(full);
+        return {file:f,name:f.replace(/\.mp3$/i,'').replace(/[_-]+/g,' '),size:stat.size};
+      });
+    }catch{list=[]}
+  }
+  scan();
+  return {
+    list(){if(Date.now()-at>60000)scan();return list},
+    /** Serve a song by the address in the list. Returns false when it is not there. Whatever a stranger asks for must not throw: that would stop the server for everybody. */
+    serve(address,req,res){
+      let name;try{name=decodeURIComponent(address)}catch{return false}
+      if(!this.list().some(s=>s.file===name))return false;
+      const full=path.join(dir,name);let stat;
+      try{stat=fs.statSync(full)}catch{return false}
+      if(!stat.isFile())return false;
+      const size=stat.size,range=req.headers.range;
+      res.setHeader('Content-Type','audio/mpeg');
+      res.setHeader('Accept-Ranges','bytes');
+      res.setHeader('Cache-Control','public, max-age=86400');
+      if(range){
+        const m=range.match(/bytes=(\d+)-(\d*)/);
+        if(!m){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+        const start=parseInt(m[1]),end=m[2]?Math.min(parseInt(m[2]),size-1):size-1;
+        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+size}).end();return true}
+        res.writeHead(206,{'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1});
+        if(req.method==='HEAD')return res.end(),true;
+        pipeline(fs.createReadStream(full,{start,end}),res,()=>{});
+      }else{
+        res.writeHead(200,{'Content-Length':size});
+        if(req.method==='HEAD')return res.end(),true;
+        pipeline(fs.createReadStream(full),res,()=>{});
+      }
+      return true;
+    }
+  };
+}
+
 export function createServer({game,data='',trustProxy=false,tick=66}){
-  const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map();
+  const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1;
 
@@ -204,6 +249,10 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       if(ask.has('prom'))live.gone(id);else live.here(id,addressOf(req));
       return answer(200,{n:live.count()});
     }
+    if(url==='/api/muzika'){
+      res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
+      res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
+    }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count()}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
@@ -215,6 +264,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
       file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
     }
+    if(url.startsWith('/muzika/')&&music.serve(url.slice(8),req,res))return;
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
     const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');

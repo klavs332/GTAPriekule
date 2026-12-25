@@ -13,13 +13,14 @@ import {CALM,FAST,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall,sceneWatch} from './device.js';
 import {frameMeter} from './fps.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
+import {touchSteer,cards,ways} from './touch-steer.js';
 import {setupInstall} from './install.js';
 import {gamepad,labels,travel} from './gamepad.js';
 import {wheel} from './wheel.js';
@@ -47,6 +48,7 @@ import {storyMode} from './story-mode.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
+import {getz} from './ditch.js';
 import {REWARD,touched} from './caps.js';
 import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
@@ -258,6 +260,43 @@ async function run(){
    const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
    if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
  };
+ // How to steer on a phone: asked before anything else in the very first game. Who tilts it shows every time how he holds it. See touch-steer.js.
+ const steer=touchSteer({rim:$('rim'),saved:read('sturesana'),save:id=>save('sturesana',id)});
+ let unsteered=false,steered=null,silent=false,asks=false;
+ function showSteer(){
+   const way=steer.way||'pogas';
+   document.body.dataset.steer=way;
+   $('steers').innerHTML=ways.map(w=>`<button data-way="${w.id}" aria-pressed="${w.id===way}">${w.name}</button>`).join('');
+   for(const b of $('steers').children)b.onclick=()=>pickSteer(b.dataset.way);
+ }
+ function askSteer(then,note=''){
+   steered=then;$('steerSay').textContent=note||'Vēlāk to var mainīt iestatījumos.';$('steerSay').classList.toggle('lost',!!note);
+   $('steerCards').innerHTML=cards(steer.way,silent);for(const b of $('steerCards').children)b.onclick=()=>pickSteer(b.dataset.way);
+   panel('steerPick');
+ }
+ function holdSteer(then){
+   steered=then;steer.listen();panel('steerHold');
+   const paint=()=>{if(paused!=='steerHold')return;$('holdPhone').style.transform='rotate('+Math.max(-60,Math.min(60,steer.tilt)).toFixed(1)+'deg)';requestAnimationFrame(paint)};paint();
+ }
+ function steerDone(id){
+   const then=steered;steered=null;steer.choose(id);unsteered=false;showSteer();then?.();
+   if(paused==='steerPick'||paused==='steerHold'||paused==='settings')panel('');
+ }
+ async function pickSteer(id){
+   if(paused!=='steerPick')steered=null; // from the settings
+   if(id!=='svere')steerDone(id);else if(await tilts())holdSteer(steered);
+ }
+ async function tilts(){
+   if(asks)return false;
+   asks=true;const from=paused,ok=await steer.allow();asks=false;silent=!ok;
+   if(paused!==from)return false; // he has gone elsewhere meanwhile
+   if(!ok)askSteer(steered,'Telefons nedod sensora datus. Izvēlies citu veidu.');
+   return ok;
+ }
+ $('holdGo').onclick=async()=>{if(await tilts()){steer.level();steerDone('svere')}};
+ $('holdBack').onclick=()=>askSteer(steered);
+ $('steerLevel').onclick=()=>{steer.level();notify('Vidus nostādīts',1400)};
+ $('steerSetting').hidden=!touch;showSteer();
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const slideRun={...chain(),best:Number(read('drift'))||0};
@@ -269,12 +308,15 @@ async function run(){
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
  const music=new Music();
+ // Server-streamed songs from the muzika/ folder: fetch the list and add them.
+ fetch('/api/muzika').then(r=>r.ok?r.json():[]).then(list=>{if(list.length)music.addServerSongs(list)}).catch(()=>{});
  function wakeSound(){sound.unlock();music.unlock(sound.ctx,sound.master)}
  // The levels of the music, the engine, the road and the rest, and the style of the music: mixer.js.
  mixer({sound,music,read,save,quiet:()=>!!paused});
  // A phone counts the end of a touch as a click, not its beginning, and only a click may start music.
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
+ const filmed=sceneWatch(storage,document);
  const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis')});
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
  titles();$('subtitles').hidden=poor;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
@@ -400,10 +442,11 @@ async function run(){
    menus.step(now,paused,pad,new Set());
  }
  function release(){
-   keys.clear();pad.release();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
+   keys.clear();pad.release();steer.rest();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
  function panel(name){
-   if(nameless&&name!=='named')return $('nameInput').focus();
+   if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
+   else if(nameless&&name!=='named')return $('nameInput').focus();
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(paused==='compare'&&name!=='compare')pair.close();
@@ -428,7 +471,7 @@ async function run(){
    }
    if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -669,7 +712,7 @@ async function run(){
    tip:id=>guide.tip(id),ended:()=>guide.first()});
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
- const guide=tourMode({map,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),
+ const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
     busy:loading||story.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
@@ -681,8 +724,8 @@ async function run(){
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
- $('replayFilm').onclick=()=>{save('resume',JSON.stringify([car.x,car.z,car.dir]));location.hash='aina=getza-logs';location.reload()};
- $('goSaves').onclick=()=>{$('replayFilm').hidden=poor||story.active||!mode.life.seen('getza-logs')&&mode.life.state.story<TOLD;showSaves();panel('saves')};
+ const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>{save('resume',JSON.stringify([car.x,car.z,car.dir]));location.hash='aina='+id;location.reload()};$('replayFilms').append(b);return [id,b]});
+ $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&mode.life.state.story<TOLD;showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
@@ -928,7 +971,8 @@ async function run(){
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
-   const input=controls({forward:down('gas'),back:down('brake'),left:down('left'),right:down('right'),hand:down('hand')});
+   const turned=!touch||pad.active||rig.on?0:steer.turn(now);
+   const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
    let s=surface(),hit=0;let gone=false,tin=-1;
@@ -979,7 +1023,7 @@ async function run(){
    const rivals=mode.others(),others=net.others().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car))idleSince=0;
-   if(film.active)film.step(dt);else film.tidy(car.x,car.z);
+   if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
    music.setActed(film.active);setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
@@ -1027,6 +1071,7 @@ async function run(){
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
  else if(act<TOLD)story.begin(act);
+ else if(reel==='gravis'){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
  else if(reel)mode.tale();
  else {
    spawn(places[0]);
@@ -1043,10 +1088,12 @@ async function run(){
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
- nameless=!read('name')&&await leaders.ready;
+ nameless=!read('name')&&await leaders.ready;unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   await film.prepare('getza-logs');
+   // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
+   const reels=reel?[reel]:!touch?['pie-gaismas','getza-logs','gravis']:filmed.begin()?['getza-logs']:[];
+   for(const name of reels)await film.prepare(name);
  }
  await world.warm();
  const home=()=>{location.hash='';location.reload()};
@@ -1067,7 +1114,8 @@ async function run(){
      setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
    }
  }
- if(nameless)askName(opening);else opening();
+ const meet=()=>{if(nameless)askName(opening);else opening()};
+ if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
  watchPlayers(n=>{for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}});
  watchRelease(()=>{
    $('pause').classList.add('news');

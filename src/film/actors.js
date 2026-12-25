@@ -7,6 +7,7 @@
 //   +Y twists around the bone, +Z leans sideways. On the right side Y and Z are not mirrored; pose() below mirrors them.
 // So: bone.quaternion.copy(bone.userData.rest).multiply(new T.Quaternion().setFromEuler(new T.Euler(bend,twist,side))).
 import * as T from 'three';
+import {light} from '../device.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin')};
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','press','sneer','browDown','browUp','browInner','squint','blink'];
@@ -63,7 +64,7 @@ function geometry(row,read,names){
   g.userData.shapes=names.filter(n=>moves[n]);
   for(const name of g.userData.shapes){
    const d=moves[name];pos.push(new T.BufferAttribute(wide(d,3),3));
-   if(own)continue;
+   if(own||light)continue; // a weak phone lights a moving face as if it were at rest, for half the memory
    for(let i=0;i<p.length;i++)moved[i]=p[i]+d[i];pointNormals(moved,tris,pair,bent);for(let i=0;i<p.length;i++)bent[i]-=normal[i];
    nor.push(new T.BufferAttribute(wide(bent,3),3));
   }
@@ -102,7 +103,8 @@ function materials(pic,info){
   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));'));
  };
  return {
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,bumpMap:pic.detail,bumpScale:4.5,roughnessMap:pic.detail,roughness:1,specularIntensity:.75,envMapIntensity:.9}),'skin',neckShade(info.headAt)),
+  // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
@@ -119,7 +121,7 @@ function glint(strength){
  return own(new T.MeshPhysicalMaterial({color:0,roughness:.04,specularIntensity:strength,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,envMapIntensity:strength}),'glint'+strength,s=>{
   // a small bright sky in the wet, so that eyes live in the shade too
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec3 sky=reflect(-normalize(vViewPosition),normal),up=normalize(vec3(-.30,.44,.85));
-  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.976,.988,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.25);
+  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.968,.996,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.52);
   #include <opaque_fragment>`);
  });
 }
@@ -128,7 +130,7 @@ function pictureOf(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpa
 function irisPicture([r,g,b]){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),rgb=(k,a=1)=>`rgba(${[r,g,b].map(v=>Math.round(clamp(v*k)*255))},${a})`;
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- x.fillStyle='#c9beb5';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
+ x.fillStyle='#ded4ca';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
  for(let i=0;i<70;i++){let a=rnd()*512,y=256;x.strokeStyle=`rgba(190,70,60,${.05+rnd()*.13})`;x.lineWidth=.5+rnd();x.beginPath();x.moveTo(a,y);while(y>125+rnd()*70){y-=9;a+=(rnd()-.5)*12;x.lineTo(a,y)}x.stroke()}
  const pink=x.createLinearGradient(0,256,0,110);pink.addColorStop(0,'rgba(214,130,115,.75)');pink.addColorStop(.5,'rgba(224,165,150,.22)');pink.addColorStop(1,'rgba(230,220,215,0)');x.fillStyle=pink;x.fillRect(0,100,512,156);
  const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(1.12));h.addColorStop(.8,rgb(.85));h.addColorStop(.93,rgb(.38));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
@@ -139,7 +141,7 @@ function irisPicture([r,g,b]){
 function eyeball(r,map,shade){
  const lathe=(rows,seg=40)=>{const p=[],uv=[],ix=[];rows.forEach(([a,z,v])=>{for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2;p.push(Math.cos(t)*a*r,Math.sin(t)*a*r,z*r);uv.push(i/seg,v)}});
   for(let j=0;j<rows.length-1;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;ix.push(a,b,a+1,b,b+1,a+1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g};
- const lim=.49,ball=[[.0001,.845,1],[.17,.842,1-34/256],[.2,.842,1-40/256],[.42,.852,1-86/256],[lim,Math.sqrt(1-lim*lim),1-100/256]],wet=[];
+ const lim=.43,ball=[[.0001,.875,1],[.145,.875,1-34/256],[.176,.875,1-40/256],[.37,.885,1-86/256],[lim,Math.sqrt(1-lim*lim),1-100/256]],wet=[];
  for(let i=1;i<=14;i++){const t=Math.asin(lim)+(2.1-Math.asin(lim))*i/14;ball.push([Math.sin(t),Math.cos(t),1-(100+156*i/14)/256])}
  for(let i=0;i<=20;i++){const t=i/20*1.5,a=Math.sin(t);wet.push([Math.max(1e-4,a)*1.004,Math.cos(t)*1.004+.085*Math.pow(clamp(1-(a/.56)**2),1.35),0])}
  const eye=new T.Group(),lid={value:new T.Vector2()};
@@ -160,10 +162,19 @@ export const POSES={
 };
 
 const cast={};
-/** Builds an actor. Nothing is unpacked before the first call; the pictures and shapes are shared by later ones. */
+/** Gives the pictures and shapes back with the last actor that uses them: together they are heavier than ten cars. */
+function release(id,{parts,pic}){
+ if(--cast[id].users)return;
+ delete cast[id];
+ for(const {geometry} of parts)geometry.dispose();
+ for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}
+}
+/** Builds an actor. Nothing is unpacked before the first call; the pictures and shapes are shared with the others alive. */
 export async function castActor(id){
  if(!load[id])throw Error('Nezināms aktieris: '+id);
- const {info,parts,pic}=await (cast[id]??=unpack(id));
+ const one=cast[id]??={users:0,made:unpack(id)};one.users++;
+ let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
+ const {info,parts,pic}=made;let gone=false;
  info.headAt={value:1.6};const look3=materials(pic,info),group=new T.Group(),bones={},list=[];group.name=id;
  for(const [name,parent,x,y,z,...q] of info.bones){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
@@ -194,9 +205,13 @@ export async function castActor(id){
  }
  function face(weights={}){for(const n of FACE)now[n]=clamp(+weights[n]||0);paint()}
  /** Eye direction in radians: + is the actor's left and up. */
- function look(x=0,y=0){
+ function look(x=0,y=0,distance=2.7){
   x=clamp(x,-.7,.7);y=clamp(y,-.5,.45);gaze=y;
-  eyes.forEach((e,i)=>{e.rotation.set(-y,x+(i?.012:-.012),0);e.userData.turn.value.set(x,y)});paint();
+  // Each pupil aims at the same spot. At the window the driver is only half a metre away.
+  eyes.forEach(e=>{
+   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
+   e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);
+  });paint();
  }
  const turn=new T.Quaternion(),angle=new T.Euler();
  /** Bends joints away from the rest pose: {LeftForeArm:[bend,twist,side]}. A name from POSES also works; `fresh` first returns to rest. */
@@ -223,15 +238,17 @@ export async function castActor(id){
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
  group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;face();look();
- return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
+ return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
 async function unpack(id){
  const file=(await load[id]()).default,bytes=file instanceof Uint8Array?file:new Uint8Array(file),size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true);
  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)));let at=4+size;
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
- const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(img=>{
-  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t})});
+ const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
+  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
+  if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
+ })});
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info.morphs)}));
  await Promise.all(jobs);return {info,parts,pic};
 }

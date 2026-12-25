@@ -33,14 +33,20 @@ export class Music{
   if(!this.queue.length)this.queue=shuffled(this.list.filter(s=>this.style==='visi'||s.style===this.style),this.now);
   return this.queue[0];
  }
- /** The address of a song in the memory. A string when it is there already, else a promise. */
+ /** The address of a song in the memory. A string when it is there already, else a promise. A server song has a `url` and needs no blob. */
  fetch(song){
+  if(song.url)return song.url;
   const known=this.urls.get(song);if(known)return known;
   const keep=bytes=>{const url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));this.urls.set(song,url);return url};
   if(typeof song.file!=='function')return keep(song.file);
   const coming=song.file().then(keep);this.urls.set(song,coming);
   coming.catch(()=>this.urls.delete(song));
   return coming;
+ }
+ /** Add songs from the server. Called once when the game starts. */
+ addServerSongs(list){
+  for(const s of list)this.list.push({name:s.name,style:'vokals',url:'/muzika/'+encodeURIComponent(s.file)});
+  this.queue=[];
  }
  /** Fetch the next song early, unless the music is off. A failure is met again when its turn comes. */
  prepare(){if(this.level>0&&!this.muted&&this.coming)Promise.resolve(this.fetch(this.coming)).catch(()=>{})}

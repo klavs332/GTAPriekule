@@ -113,6 +113,21 @@ function watchCrash(){
  see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
  addEventListener('pagehide',rest);addEventListener('pageshow',see);document.addEventListener('visibilitychange',see);
 }
+/**
+ * The acted scene at the start is the heaviest moment of the game on a phone. If the page dies in it, the next start
+ * must not go the same way again. `begin()` leaves a mark and tells whether the last time went well, `end()` takes it away.
+ * A page that is hidden or closed has not crashed.
+ */
+export function sceneWatch(store,page){
+ const KEY='priekule-aina-iet';let on=false;
+ const put=()=>{try{store.setItem(KEY,'1')}catch{}},rest=()=>{try{store.removeItem(KEY)}catch{}};
+ page?.addEventListener('visibilitychange',()=>{if(on)page.hidden?rest():put()});
+ globalThis.addEventListener?.('pagehide',()=>{if(on)rest()});
+ return {
+  begin(){let fell=false;try{fell=store.getItem(KEY)==='1'}catch{}if(fell)return false;on=true;if(!page?.hidden)put();return true},
+  end(){if(on){on=false;rest()}}
+ };
+}
 // Only in the game itself, not in the tools. Phones close pages on their own, so there a mark would say nothing.
 if(!touch&&typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;

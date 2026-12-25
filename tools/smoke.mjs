@@ -111,10 +111,11 @@ function test(){
      const acted=()=>document.body.classList.contains('filming');
      run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
      press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden,'the scene can be paused');press('Escape');run(20);press('Enter');run(2);
-     check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
+     check(acted()&&saved().films.join()==='pie-gaismas','the next scene follows');run(20);press('Enter');run(2);
+     check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='pie-gaismas,getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
      press('Escape');el('goGarage').click();check(el('garage').hidden&&el('stalls').hidden,'no other car during the story');
-     key('KeyW');until(()=>!el('talk').hidden,900,'ends in the ditch');release('KeyW');check(saved().story===1,'kept after the crash');
-     press('KeyC');press('KeyR');run(1);hear();until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');
+     key('KeyW');until(acted,900,'ends in the ditch');release('KeyW');check(saved().story===1&&el('talk').hidden,'kept after the crash');
+     press('KeyC');press('KeyR');run(20);check(acted(),'he hangs in his belt');press('Enter');run(1);check(!acted()&&saved().films.length===3&&Number(el('curtain').style.opacity)>.98,'black after the ditch '+el('curtain').style.opacity);until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');
      key('Space');until(()=>!el('talk').hidden,200,'unloaded');release('Space');check(text('talkName').includes('Vija'),'the shop');hear();
      until(()=>!el('talk').hidden,90,'the Golf 3');hear();run(3);check(el('talk').hidden&&el('mission').hidden&&saved().story===2&&localStorage.getItem('priekule.car')==='golf3','the own car');
      garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3','only the Golf 3 '+open);press('KeyK');
