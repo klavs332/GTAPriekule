@@ -29,7 +29,6 @@ import {atGetz} from './ditch.js';
 import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
-import {slide,drives,meanOn} from './slide.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
@@ -605,9 +604,9 @@ export function drive(dt,input,type,snow=winter,c=car){
  }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
  const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
- if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
+ c.locked=input.hand;move(c,dt,input,ICE,0,spec,true);
  c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
- c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;if(c.phys)c.phys.v=c.speed;
+ c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;c.phys.v=c.speed;
  const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt);return hit;
 }
 /** Slope of the ground under the car, along it. */
@@ -615,42 +614,9 @@ function incline(c){
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
  return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
 }
-// The red car on asphalt, gravel and grass: grip, drag of the ground and what the lawn adds.
-const HOLDS=[1,.78,.665],THICK=[.0053,.009,.011],LAWN=[0,0,1];
 function roll(dt,input,type,snow,c){
- const spec=c.spec||specs[c.kind];c.locked=input.hand;
- if(spec){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
-  const slope=type===ICE?0:incline(c);
-  return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
- }
- c.engine=c.body=null;
- if(snow){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
-  const slope=type===ICE?0:incline(c);
-  return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
- }
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=meanOn(type,LAWN);
- const forward=input.forward,back=input.back,hand=input.hand;
- c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
- c.gas=c.braking?0:forward||back?1:0;
- const grip=meanOn(type,HOLDS);
- let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
- c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
- const slope=incline(c);
- // Keys are true or false, the triggers of a gamepad anything up to 1.
- let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
- if(c.braking)force=0;
- // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
- c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
- const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*meanOn(type,THICK)+grass*abs*.041;
- let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
- speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
- c.speed=clamp(speed,-9,48);
- const yaw=clamp(c.speed*Math.tan(c.steer)/2.64,-1.7,1.7);
- const angle=-(hand?.52:1-grip)*yaw*clamp(abs/13,0,1);
- c.slip+=(angle-c.slip)*(1-Math.exp(-dt*(hand?4:7)));
- return advance(c,dt,dt*yaw*(hand?1.32:1),abs,sign);
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE?0:incline(c);c.locked=input.hand;
+ return advance(c,dt,move(c,dt,input,type,slope,c.spec||specs[c.kind],snow),abs,sign);
 }
 // Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){
@@ -677,7 +643,6 @@ function advance(c,dt,turn,abs,sign){
    if(x===px&&z===pz&&dir===before&&hit<.5)c.speed*=.5;
  }
  const impact=strike(c,x,z);
- if(c.dir!==dir&&!standsAt(x,z,c.dir))c.dir=dir; // the red car is turned by the blow itself
  if(impact<0){
    // Beside what stands there it slides on. Without room it stays where it was.
    for(const way of [dir,before]){

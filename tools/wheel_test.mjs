@@ -58,7 +58,7 @@ test('Paddles go one gear at a time, the H lever stands in a gear or between the
  push(lever,4,0);wait(50);assert.equal(box.want(car,spec,0,w.lever).gear,0);push(lever,0);wait(50);assert.equal(box.want(car,spec,0,w.lever).gear,-1);
  const fast={speed:40,phys:car.phys},seq=gearbox({manual:true});seq.want(fast,spec);for(let i=0;i<4;i++)seq.want(fast,spec,1);
  const down=seq.want(fast,spec,-1),again=seq.want(fast,spec,-1),third=seq.want(fast,spec,-1);assert.ok([down,again,third].some(x=>x.refused),'no gear that would break the engine');
- assert.equal(gearbox().want(car,spec,1).gear,null);assert.equal(gearbox({manual:true}).want(car,null,1).gear,null,'the red car has no such gearbox');
+ assert.equal(gearbox().want(car,spec,1).gear,null);
 });
 const none={forward:0,back:0,left:0,right:0,hand:false};
 const fresh=()=>({speed:0,slip:0,steer:0,turn:0,spin:0,dir:0});

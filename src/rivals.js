@@ -27,8 +27,7 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
    clutch:E.clutch*Math.max(1,torque),pullAway:E.pullAway*Math.max(1,torque**.5)},
   tyre:{...base.tyre,grip:base.tyre.grip*grip}};
 }
-// The red coupe has no figures of its own, so its owner drives a light, weaker E46.
-const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...specs.bmw.mass,kg:1250,yaw:2100}}),audi80r}; // and the rallycross Audi belongs to one man alone
+const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 
 // `pace` is the share of the tyres' grip a driver dares to use, `slip` how often and
 // how badly he misjudges a corner. `bold`, 0 to 1, is how he fights for a place: how close he follows, how late
@@ -37,7 +36,7 @@ const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...spec
 // His pace against every car of the player's is in balance.js, made by tools/balance.mjs, and so is the engine of a
 // stranger. A boss of the career has `real`: his `tune` are the parts of boss-cars.js and the engine is what they make of it.
 export const bosses={
- arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
+ arvids:{name:'Arvīds',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
  velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',real:true,tune:built.barons},
  maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},

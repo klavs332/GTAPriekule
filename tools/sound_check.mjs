@@ -47,7 +47,7 @@ function drive(kind,...legs){
 /** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
 function play({log,edges,kind},fps=60,spec=cars[kind]){
  const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,spec),line=engineTimeline(core),cuts=[];
- Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,grit:stub,stones:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,grit:stub,stones:stub,wind:stub,squeal:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
  const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
  const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
  for(let i=0;i<out.length;i+=128){

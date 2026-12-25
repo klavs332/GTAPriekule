@@ -13,7 +13,7 @@ const out=await build({stdin:{resolveDir:SRC,contents:`export {town,car,drive,ca
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,scrape,addObstacle,takeHits,breakSpeed,onlyFresh}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},deg=a=>a*180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:kind==='classic'?undefined:specs[kind],blows:[]});
+const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:specs[kind],blows:[]});
 const energy=c=>{const M=specs[c.kind]?.mass||{kg:1500,yaw:2400};return M.kg*c.speed**2/2+M.yaw*c.turn**2/2};
 /** Straight house walls with room in front of them: the middle, the way along and the way out. */
 function walls(room=26){
@@ -73,7 +73,7 @@ if(numbers){
 
 test('A glancing blow scrapes along the wall, a head-on one stops the car',()=>{
  const list=walls();assert.ok(list.length>=3);
- for(const w of list)for(const kind of ['bmw','golf','t5','classic'])for(const mirror of [1,-1]){
+ for(const w of list)for(const kind of ['bmw','golf','t5'])for(const mirror of [1,-1]){
   const side={...w,ax:w.ax*mirror,az:w.az*mirror};
   const glance=intoWall(side,kind,14,15),square=intoWall(side,kind,14,90);
   assert.ok(glance.along>8,`${kind} keeps ${glance.along}`);assert.ok(glance.out>-2);
@@ -99,7 +99,7 @@ test('A tree beside the middle spins the car towards it, a thick one stops it',(
 });
 test('A glancing touch slides on along a rail, a fence or a trunk, never frozen with its speed kept',()=>{
  const [x,z]=open;
- for(const what of ['rail','fence','tree'])for(const kind of ['bmw','golf','t5','classic'])for(const kmh of [20,50,90])for(const angle of [5,15,30]){
+ for(const what of ['rail','fence','tree'])for(const kind of ['bmw','golf','t5'])for(const kmh of [20,50,90])for(const angle of [5,15,30]){
   const a=angle*Math.PI/180,long=what!=='tree';
   const o=addObstacle(long?{kind:what,x:x-40,z,x2:x+40,z2:z,height:1}:{kind:what,x,z,height:26,radius:.35});
   const c=long?make(kind,x-14-Math.cos(a)*2,z+1.6+Math.sin(a)*2,Math.PI/2-a,kmh/3.6):make(kind,x-Math.sin(a)*4+Math.cos(a)*.85,z+Math.cos(a)*4+Math.sin(a)*.85,a,kmh/3.6);
@@ -224,7 +224,7 @@ test('Each bumper can come off once, repair restores both, and changing cars cle
  dents.dispose();assert.equal(bumpers().length,0);assert.equal(glass.disposed,true);
 });
 test('Full throttle against a wall for a while never sticks inside, and it can back out',()=>{
- for(const w of walls().slice(0,3))for(const kind of ['bmw','t5','classic']){
+ for(const w of walls().slice(0,3))for(const kind of ['bmw','t5']){
   const {c}=intoWall(w,kind,12,70,.1);
   for(let t=0;t<4;t+=.01){drive(.01,{...idle,forward:true,right:Math.sin(t*3)>0?1:0,left:Math.sin(t*3)<0?1:0},0,false,c);assert.ok(!carBlocked(c.x,c.z,c.dir,kind,false,false))}
   const {x,z}=c;let far=0;for(let t=0;t<3.5;t+=.01){drive(.01,{...idle,back:true},0,false,c);far=Math.max(far,Math.hypot(c.x-x,c.z-z))}
