@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.161',date:'26.12.2026.',title:'Garāža Dambja ielā 4 kā dabā',changes:[
+  ['Garāža Dambja ielā 4 kā dabā',
+   'Pelēkā garāža ar diviem vārtiem un balto ķieģeļu tornīti izskatās kā īstā',
+   'Pagalmā ir betona laukums, metāla šķūnītis, auto piekabe un trīs sudraba auto',
+   'Naktī virs vārtiem deg prožektori']
+ ],tip:'aizbrauc uz Dambja ielu 4 un apskati garāžu naktī.'},
  {version:'1.160',date:'26.12.2026.',title:'Telefonā izvēlies, kā stūrēt: pogas, stūre ekrānā vai svēršana',changes:[
   ['Izvēlies, kā stūrēt telefonā',
    'Pirms pirmā brauciena izvēlies vienu no trim: divas pogas, stūre ekrānā vai pats telefons kā stūre',
