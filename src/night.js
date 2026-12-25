@@ -217,6 +217,7 @@ const points=(limit,scene)=>{
 /** Halos of the street lamps and of the lamps on cars. */
 export function glows(scene){
  const town=points(Math.max(1,lampHeads.length),scene),cars=points(6*4,scene);
+ const bulb=new T.Vector3();
  let drawn=-1;
  return (camera,height,list)=>{
   town.mesh.visible=state[2]>0;
@@ -236,10 +237,17 @@ export function glows(scene){
    const front=Math.max(0,facing)**2,back=Math.max(0,-facing);
    if(front<=.02&&back<=.05)continue;
    const size=dimensions[c.kind],oncoming=front>.02;
+   // Golf IV: the stop bulb is above the smoked band, the tail bulb below it.
+   const hatch=!oncoming&&c.kind==='golf'&&c.chassis;
    const [width,h,d]=oncoming?size?.head??[.62,.66,2.12]:size?.tail??[.62,.80,2.2];
    const off=oncoming?d:-d;
    for(const s of [-width,width]){
-    cars.pos.set([c.x+f*off-g*s,c.y+h+Math.sin(c.pitch)*off,c.z+g*off+f*s],n*3);
+    if(hatch){
+     // Use the sprung body for both the player and remote cars so the
+     // glow stays on the lens even while braking or crossing a camber.
+     bulb.set(Math.sign(s)*(c.braking?.619:.659),c.braking?.878:.757,c.braking?1.843:1.858);
+     hatch.localToWorld(bulb).toArray(cars.pos,n*3);
+    }else cars.pos.set([c.x+f*off-g*s,c.y+h+Math.sin(c.pitch)*off,c.z+g*off+f*s],n*3);
     if(oncoming)cars.look.set([front,front*.95,front*.84,2.6],n*4);
     else {const k=back*(c.braking?.85:.3);cars.look.set([k,k*.05,k*.03,c.braking?.75:.5],n*4)}
     n++;
@@ -250,7 +258,7 @@ export function glows(scene){
  };
 }
 /** The part of world.draw that belongs to the night. The nearest `others` light the road, a ghost replay does not. */
-export function nightDrive(scene,ground){
+export function nightDrive(scene,ground,chassisOf){
  const halo=glows(scene);
  /** Without a `car` only the lamps and halos of the town are tended. */
  return (camera,height,car,pitch=0,others=[])=>{
@@ -259,7 +267,8 @@ export function nightDrive(scene,ground){
   if(!car){state[1]=0;halo(camera,height,[]);return}
   const near=others.filter(o=>!o.ghost).map(o=>[Math.hypot(o.x-car.x,o.z-car.z),o]).filter(a=>a[0]<160).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   const lift=(x,z,dir)=>Math.atan((ground(x+Math.sin(dir)*1.35,z-Math.cos(dir)*1.35)-ground(x-Math.sin(dir)*1.35,z+Math.cos(dir)*1.35))/2.7);
-  const pose=(o,pitch)=>({kind:o.kind,x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch,braking:o.braking});
+  const pose=(o,pitch)=>({kind:o.kind,x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch,braking:o.braking,
+   chassis:o.kind==='golf'?chassisOf?.(o):null});
   const list=[pose(car,pitch),...near.slice(0,5).map(o=>pose(o,lift(o.x,o.z,o.dir)))];
   beams(sky.night>.25?list.slice(0,BEAMS):[]);halo(camera,height,list);
  };

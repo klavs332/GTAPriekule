@@ -22,7 +22,7 @@ export function golfRole({name,material}){
 
 // Remove the deep custom skirts and diffuser before adding the stock trim.
 // The rear cut follows the bottom of the number plate recess.
-export function golfFit(g,material){
+export function golfFit(g){
  const p=g.attributes.position,indices=g.index.array,kept=[];
  for(let i=0;i<indices.length;i+=3){
   const tri=indices.subarray(i,i+3);
@@ -32,22 +32,6 @@ export function golfFit(g,material){
  g.setIndex(kept);
  for(let i=0;i<p.count;i++){
   const y=p.getY(i),z=p.getZ(i);
-  // The custom car has rectangular light pockets. Extend the original sheet
-  // metal into them, leaving room for the tapered edges of the stock hatch.
-  if(material==='CarPaint_golf_2__Untitled'&&z>1.75&&y>.63&&y<.946){
-   const x=Math.abs(p.getX(i)),s=Math.sign(p.getX(i)),n=g.attributes.normal;
-   const clamp=t=>Math.max(0,Math.min(1,t));
-   const width=clamp((x-.499)/.018)*clamp((.729-x)/.212);
-   const height=clamp((y-.63)/.062)*clamp((.946-y)/.066);
-   const dx=(.085+(y-.69)*.248)*width*height;
-   if(dx>0){
-    p.setX(i,s*(x+dx));
-    p.setZ(i,z-dx*(.197+1.42*(x+dx*.5-.48)+.22*(y-.74)));
-    const nx=n.getX(i)+s*dx*1.42*n.getZ(i),ny=n.getY(i),nz=n.getZ(i);
-    const len=Math.hypot(nx,ny,nz);
-    n.setXYZ(i,nx/len,ny/len,nz/len);
-   }
-  }
   if(z>1.53&&y<.406)p.setY(i,.406);
   else if(z< -1.5&&y<.26){
    p.setY(i,.26-(.26-y)*.44);

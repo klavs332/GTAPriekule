@@ -75,7 +75,7 @@ for(const p of pieces){
  const role=roleOf(p);if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
  if(isGolf){
   if(role==='tyre')continue;
-  golfFit(p.g,p.material);
+  golfFit(p.g);
   if(p.name.startsWith('Mirror_holder')||p.name.startsWith('Wiper_')){
    put('cabin',role,p,zero);continue;
   }

@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.28',date:'25.12.2026.',title:'BMW E46 salons, Golfa aizmugure un 4Motion sānslīde sniegā',changes:[
+  ['BMW E46 salons',
+   'Sedanam un Touring ir jauns panelis, M stūre un rādītāji',
+   'Vidū ir navigācijas ekrāns. Pieskaries tam, un mainās lapa'],
+  ['Golf IV aizmugure',
+   'Lielāki lukturi, kas pieguļ spārniem. Vidējā joslā zem tonēta stikla ir baltais atpakaļgaitas lukturis un oranžā pagrieziena spuldze',
+   'Bagāžniekam ir rokturis ar slēdzeni, reljefi GOLF un TDI uzraksti un tīrītājs, un bamperis ir jauns'],
+  ['Golfs ar 4Motion sniegā',
+   'Līkumā ar gāzi tas iet sānslīdē, un to var noturēt ar gāzi. Uz sausa ceļa nekas nemainās']
+ ],numbers:[['4Motion sniegā, līkumā ar gāzi no 50 km/h, leņķis grādos','7','19'],['4Motion sniegā, atlaižot gāzi pie 60 km/h, leņķis grādos','8','26'],['Golfa aizmugurējā luktura augstums, cm','16,4','21,7']],
+ tip:'iesēdies BMW, ar C pārslēdz skatu uz salonu un uzklikšķini uz navigācijas ekrāna.'},
  {version:'1.27',date:'25.12.2026.',title:'Mercedes kompresors un Stage 2 pie Gata',changes:[
   ['Mercedes V8',
    'Dziļāka skaņa: vairāk basa un īsts V8 ritms, bez šņākoņas lielos apgriezienos',

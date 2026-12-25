@@ -820,20 +820,17 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
     const {position,tailUV}=tail.geometry.attributes;
     assert.equal(position.count,tailUV.count);
     assert.ok(tailUV.array.every(v=>v>=0&&v<=1));
-    // Both ends of the sloping wing seam must meet the lens on each side.
-    for(const side of [-1,1]){
-      const corner=(u,v)=>{
-        for(let i=0;i<position.count;i++){
-          if(Math.sign(position.getX(i))===side&&tailUV.getX(i)===u&&tailUV.getY(i)===v)
-            return [Math.abs(position.getX(i)),position.getY(i),position.getZ(i)];
-        }
-        assert.fail('missing Golf lens corner');
-      };
-      for(const [v,x,y,z] of [[0,.806,.704,1.56],[1,.73,.952,1.69]]){
-        const [px,py,pz]=corner(1,v);
-        assert.ok(Math.hypot(px-x,py-y,pz-z)<.01,'lamp reaches wing seam');
-      }
-      assert.ok(corner(0,1)[0]>corner(0,0)[0]+.04,'hatch widens towards the glass');
+    // Both lamp shells reach the wing seam. Their lower outside corners
+    // wrap further around the body than the upper ones.
+    for(const sign of [-1,1]){
+      const points=Array.from({length:position.count},(_,i)=>i).filter(i=>sign*position.getX(i)>0);
+      assert.equal(points.length,position.count/2);
+      const edge=points.filter(i=>tailUV.getX(i)===1);
+      const bottom=edge.find(i=>tailUV.getY(i)===0),top=edge.find(i=>tailUV.getY(i)===1);
+      assert.ok(position.getZ(bottom)<1.58&&position.getZ(top)>1.68);
+      assert.ok(sign*position.getX(bottom)>.80);
+      const y=points.map(i=>position.getY(i));
+      assert.ok(Math.abs(Math.max(...y)-Math.min(...y)-.217)<.002);
     }
     car.update(0,0,0,false,true);
     assert.ok(!roof.parent.visible&&body.parent.visible);
@@ -1688,6 +1685,24 @@ test('Street lamps light the road, and a felled one goes out',()=>{
   lone.o.down=true;assert.equal(tendLamps(),true);assert.ok(lampLight(lone.x,lone.z)<before*.3);
   lone.o.down=false;assert.equal(tendLamps(),true);assert.equal(lampLight(lone.x,lone.z),before);
   setHour(13);assert.equal(sky.night,0);
+});
+
+test('Golf tail and brake halos follow the tilted chassis and the active bulb',()=>{
+  const {setHour,nightDrive}=nightSky,scene=new Scene(),chassis=new Scene();
+  const draw=nightDrive(scene,()=>0,()=>chassis),camera={position:{x:0,z:9}};
+  const me={kind:'golf',x:0,z:0,dir:0,braking:false};
+  const pos=scene.children.at(-1).geometry.attributes.position;
+  chassis.position.y=.2;
+  chassis.rotation.z=.08;
+  setHour(23);
+  try{
+    draw(camera,700,me,0,[]);
+    const y=pos.getY(0);
+    assert.ok(y>.88&&y<.93&&pos.getY(1)>y+.09);
+    me.braking=true;
+    draw(camera,700,me,0,[]);
+    assert.ok(pos.getY(0)>y+.10&&pos.getY(0)<y+.14);
+  }finally{setHour(13)}
 });
 
 test('A ghost replay carries no headlights',()=>{
