@@ -130,7 +130,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #graphicsNote{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
 #settings .gold{color:#fff;background:#d81f35}#settings .gold:hover{background:#e3253b}
-#seat .blur-setting{margin-top:0}
+#seat .blur-setting{margin-top:7px}
 #seat .settingsGrid{margin-top:6px}
 #seat[open]{padding-bottom:14px}
 #seat small{display:block;margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
