@@ -14,7 +14,9 @@ export const shops=[
  {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
  {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:38,z:18.4,r:6.5,dir:0,icon:'sprausla'},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
- kings
+ kings,
+ // Next door to the turbo workshop, on the same drive.
+ {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:369.02,z:-23.46,r:6.5,dir:1.2469,icon:'krasotava'}
 ];
 export const isFuel=s=>s.id.startsWith('degviela');
 export const LOT=12;

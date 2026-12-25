@@ -23,12 +23,13 @@ import {grade,PACE} from './drag.js';
 import {specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
+import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
-import {carsIn,FIRST,FREE,ladder} from './career.js';
+import {carsIn,lookIn,FIRST,FREE,ladder} from './career.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {setHour} from './night.js';
@@ -93,7 +94,9 @@ async function run(){
  const mine=read('car'),wanted=preview?'bmw':model?.id??(carsIn(read('karjera')).includes(mine)?mine:FIRST);
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm});
+ // How the player's car is painted and how rusty it is, first from the save.
+ let looks=kind=>lookIn(read('karjera'),kind);
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind)});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
  if(Number.isFinite(savedBlur))blur.value=savedBlur;
  else if(calm)blur.value=0;
@@ -369,7 +372,7 @@ async function run(){
    if(mode.chasing){panel('');return notify('Ne tagad, policija pakaļ!')}
    if(mode.testing)mode.cancel();
    const quit=id!==car.kind&&mode.quit();
-   save('car',id);net.car(id);endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
+   save('car',id);net.car(id,shownLook(id));endSlide(false);world.setCar(id);car.phys=null;mode.fit();showGarage();
    // A longer car can reach a wall behind the previous parking spot.
    if(dimensions[id]&&carBlocked(car.x,car.z,car.dir,id,false)){
      spawn({x:car.x,z:car.z},car.dir);world.reset();
@@ -394,9 +397,12 @@ async function run(){
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),busy:()=>race||errand.i>=0||!!net.room,
+   repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
+ looks=kind=>mode.life.look(kind);
+ const shownLook=kind=>[mode.life.fitted(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS)];
  setHour(mode.life.state.hour);
  // The saved games. Opening the game once with #testi adds starts further on in the career.
  if(params.has('testi'))save('testi','ja');
@@ -432,7 +438,7 @@ async function run(){
    const name=$('playerName').value.trim();
    if(!name){$('playerName').focus();return notify('Ieraksti savu vārdu')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
-   save('name',name);net.join(code,name,car.kind,winter);panel('');
+   save('name',name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
  }
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;

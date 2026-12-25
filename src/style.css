@@ -344,6 +344,9 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers button{grid-template-columns:1fr auto;align-items:center;width:100%}
 #offers span{grid-column:1}#offers em{grid-area:1/2/3/3;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #offers button:disabled{opacity:.5;cursor:default}
+#offers .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:4px 0}
+#offers .swatches button{display:block;text-align:center;min-height:44px;padding:0;border:2px solid #ffffff30;border-radius:10px;font:600 11px "Segoe UI",sans-serif}
+#offers .swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
 #resultsOrder li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #ffffff14;color:#c3d3db}
 #resultsOrder .me{color:#fff;font-weight:600}

@@ -72,7 +72,7 @@ export function cartography(go){
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a']};
+ const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a'],krasotava:['K','#d9a8ff']};
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
  function shopPin(c,x,z,r,kind,turn=0){
    const [letter,colour]=signs[kind];
