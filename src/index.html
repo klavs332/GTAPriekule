@@ -33,6 +33,7 @@
  <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path d="M9 2h6v5H9zm1 5v7l2 3 2-3V7M12 19v3m-4-4-2 3m10-3 2 3"/></symbol>
  <symbol id="gatis-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V2m6 4V2M9 22v-4m6 4v-4M6 9H2m4 6H2m20-6h-4m4 6h-4M10 10h4v4h-4z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
+ <symbol id="krasotava-icon" viewBox="0 0 24 24"><path d="M3 5h12v5H3zM15 7h4M6 10l-1 5h4l1-5M8 15v6m13-16h.01M21 9h.01M22 7h.01"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
@@ -97,6 +98,7 @@
  <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Auto un ziema</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
+  <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
   <div id="speed">0</div>
   <div class="line"><strong id="gear">N</strong> KM/H <b id="abs">ABS</b></div>
   <div id="distance" title="Atiestatīt ar J">0 m</div>
@@ -155,11 +157,12 @@
      <span>Apskatīt stāvošu auto</span><b>X</b><span>Darbnīca vai uzpilde</span><b>E</b>
      <span>Spēlēt kopā</span><b>L</b><span>Karjera un sacīkstes</span><b>O</b>
      <span>Misijas</span><b>U</b><span>Auto un gadalaiks</span><b>K</b>
-     <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
+     <span>Karte un vietas</span><b>M</b><span>Līgo / Džokers</span><b>T / Shift+T</b>
      <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
      <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
      <span>Ziņot par vietu</span><b>F2</b><span>Pauze</span><b>Esc / P</b>
+     <span>Izvēlnē: pārvietoties</span><b>← ↑ ↓ →</b><span>Izvēlnē: izvēlēties, atpakaļ</span><b>Enter / Backspace</b>
     </div>
    </details>
    <details id="padHelp"><summary>Spēļu pults</summary>
@@ -323,12 +326,15 @@
    <button id="mapCompare">Salīdzināt ar Street View · V</button>
    <button id="mapCurrent">Auto vieta Google Maps ↗</button>
    <div id="destinations"></div>
-   <button id="start" class="gold">Sākt apli trasē “Līgo”</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="start" class="gold">Līgo · 930 m · T</button>
+   <button id="joker">Ar Džokeru · 1020 m · Shift+T</button><button id="exitRace" hidden>Beigt laika braucienu</button>
    <small id="best"></small></div>
   </div>
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Golf 4 virsbūve pielāgota no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-golf-4-custom-fff6e25cc4f44fb9bfce09568cfd3d64">Volkswagen Golf 4 Custom</a> © Tahminayeasminmony (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Bora virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e">Volkswagen Bora/Jetta MK4 2005</a> © Merc_TV (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · Audi TT virsbūve un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8">3D AUDI TT 2001</a> © ngmodels (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW 540i E39 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d">BMW E39 Free</a> © Black Snow (BlackSnow02) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>

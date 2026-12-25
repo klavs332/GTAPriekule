@@ -3,12 +3,16 @@ import {fuelPrice,petrolPrice} from './places.js';
 import {specs} from './specs.js';
 import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
+import {paintOf} from './paints.js';
 import {plans} from './lots.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand comes along with the first boss beaten
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
+export const RESPRAY=300,DERUST=6; // euros for a new colour; for each per cent of rust
+// Per cent of rust for a kilometre, and what each car already has when the player gets it.
+const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,e91:20,e46t:15,bora:10,xc60:5,bmw:5,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
@@ -76,6 +80,8 @@ function reached(old){
  return {beaten:all===5?4:all,owned:[...van,'bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
 }
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
+/** How a car of a stored career looks, for the same moment. */
+export const lookIn=(saved,kind)=>career({saved}).look(kind);
 /** The cars a stored career may drive, for the moment before the career itself is there. */
 export const carsIn=saved=>{const {beaten,owned}=reached(parse(saved));return garageOf(beaten,owned)};
 /** A career from before the story: it has something in it but does not know how far the story was. The van was everyone's then. */
@@ -129,8 +135,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   // A Stage 2 counts only with its parts, and there is never a Stage 1 beside it.
   const t=s.cars[id];if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
  }
- // The red coupe has no tank and no wear, only its exhaust.
+ // The red coupe has no tank and no wear, only its exhaust and its body.
  s.classic={izputejs:old.classic?.izputejs===true,klusais:old.classic?.klusais===true};
+ // `krasa` is an id from paints.js, null for the factory colour.
+ for(const id of ['classic',...Object.keys(tanks)]){
+  const t=s.cars[id]||s[id],o=(s.cars[id]?old.cars?.[id]:old[id])||{};
+  t.krasa=paintOf(o.krasa)?o.krasa:null;t.rusa=number(o.rusa,0,100,RUST.first[id]||0);
+ }
  /** A new car comes with everything that was put into it. */
  const deliver=(kind,parts)=>{
   const t=s.cars[kind];
@@ -148,6 +159,21 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** What is fitted to this car, the red coupe included. */
   fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
+  /** Colour and rust of this car, as makeCar takes them: no `color` for the factory one. */
+  look(kind){const t=c.fitted(kind),p=paintOf(t?.krasa);return {...(p?{color:p.color}:{}),rust:(t?.rusa||0)/100}},
+  /** Metres on the road. Salt eats three times as fast. */
+  corrode(kind,metres,salt){const t=c.fitted(kind);if(t)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
+  rustCost:kind=>Math.ceil((c.fitted(kind)?.rusa||0)-.5)*DERUST||0,
+  derust(kind){
+   const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
+   s.money-=cost;c.fitted(kind).rusa=0;c.store();return 'ok';
+  },
+  /** A new colour by its id, or null for the factory one. */
+  respray(kind,id){
+   const t=c.fitted(kind);if(!t||id!==null&&!paintOf(id))return 'none';
+   if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
+   s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
+  },
   /** May this car be driven? */
   has:kind=>c.cars.includes(kind),
   get cars(){return garageOf(s.beaten,s.owned)},

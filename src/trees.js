@@ -3,7 +3,10 @@ import { H } from './height.js';
 import { winter } from './season.js';
 import { pick, calm, light } from './device.js';
 import {parkCrown} from './park-tree.js';
-const REACH = pick([36,85,250],[52,115,345],[75,153,454]);
+// Where the detailed tree, the simpler one and the far picture of it end, in metres. The last lies
+// beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
+const REACH = pick([36,88,258],[52,120,366],[76,165,468]), BLEND = pick(10,14,20);
+const STEP = 3, SPARE = STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 
 // Fixed seeds keep the branches in the same places when detail changes.
 const TAU = Math.PI * 2;
@@ -371,7 +374,7 @@ export function vegetation(scene, trees, trunks) {
   });
   // Treat both sides of each leafy spray as outward-facing foliage.
   if(winter)mat.defines={NO_SNOW:1};
-  const time={value:0},relief=light?null:{value:barkRelief()};
+  const time={value:0},eye={value:new THREE.Vector2()},relief=light?null:{value:barkRelief()};
   // Furrows up close, lichen and moss near the ground. Phones get only the colours.
   const barkShade=`
       ${relief?'vec3 along=trunk.xyz*vec3(1.25,.625,1.25),alongX=dFdx(along),alongY=dFdy(along);':''}
@@ -396,10 +399,14 @@ export function vegetation(scene, trees, trunks) {
     // Gusts travel over the town from the south-west. The crown leans with them, more
     // towards the top, its boughs rock and the leaves tremble. All of it follows from the
     // place in the tree, so every level of detail moves alike. The roots stay put.
-    shader.uniforms.time=time;
+    shader.uniforms.time=time;shader.uniforms.eye=eye;
     if(relief)shader.uniforms.relief=relief;
-    shader.vertexShader='uniform float time;varying vec4 trunk;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
-      trunk=vec4(0.);
+    shader.vertexShader='uniform float time;uniform vec2 eye;attribute vec4 span;varying vec4 trunk;varying vec2 shown;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+      trunk=vec4(0.);shown=vec2(1.,0.);
+      #ifdef USE_INSTANCING
+      float away=distance(instanceMatrix[3].xz,eye);
+      shown=vec2(smoothstep(span.x,span.y,away),smoothstep(span.z,span.w,away));
+      #endif
       #ifdef USE_INSTANCING
       if(uv.x>.6&&uv.x<.8&&uv.y<.5){
         // The leaves' tint would paint the bark red or green. Each stem has a grey or a brown of its own.
@@ -421,10 +428,14 @@ export function vegetation(scene, trees, trunks) {
       }
       transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
       transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
+      if(shown.x<=0.||shown.y>=1.)transformed=vec3(0.); // nothing left of it
       #endif`);
-    shader.fragmentShader='varying vec4 trunk;\n'+(relief?'uniform sampler2D relief;\n':'')+shader.fragmentShader;
+    shader.fragmentShader='varying vec4 trunk;varying vec2 shown;\n'+(relief?'uniform sampler2D relief;\n':'')+shader.fragmentShader;
     // Unmultiply the dark mipmap fringes of the transparent leaf cards.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
+      // The next level of detail fills in first and only then the previous one dissolves, so the sky never shows through.
+      float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      if(grain>=shown.x||grain<shown.y)discard;
       vec4 leaves=texture2D(map,vMapUv,${winter?'-.35':'-.84'});
       float illumination=clamp(1.0+1.9*(leaves.g/max(.15,leaves.a)-.65),.24,1.53);
       diffuseColor.rgb*=illumination*clamp(leaves.rgb/max(leaves.g,.02),.55,1.45);
@@ -518,8 +529,14 @@ export function vegetation(scene, trees, trunks) {
     if(trunks){trunks[index].tree=tree;trunks[index].pose=pose}
   }
   const batches = [];
+  // The broad park crowns keep their full detail a little longer. The last level is gone at its reach.
+  const limits=type=>[type>=12?pick(53,70,92):REACH[0],REACH[1],REACH[2]-BLEND/2-SPARE];
   for (let lod = 0; lod < 3; lod++) for (let type = 0; type < variants; type++) {
-    const mesh = new THREE.InstancedMesh(treeGeometry(type,lod),mat,counts[type]);
+    const geometry=treeGeometry(type,lod),ends=limits(type),span=new Float32Array(geometry.attributes.position.count*4);
+    const from=lod?ends[lod-1]:-2*BLEND,to=ends[lod];
+    for(let i=0;i<span.length;i+=4)span.set([from-BLEND/2,from,to,to+BLEND/2],i);
+    geometry.setAttribute('span',new THREE.BufferAttribute(span,4));
+    const mesh = new THREE.InstancedMesh(geometry,mat,counts[type]);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(counts[type]*3),3);
     mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -535,12 +552,14 @@ export function vegetation(scene, trees, trunks) {
   let px = Infinity, pz = Infinity,generation=0;
   return (x,z) => {
     if (!calm) time.value = performance.now()/1000%6283;
-    if ((px-x)**2 + (pz-z)**2 < 9) {
+    eye.value.set(x,z);
+    if ((px-x)**2 + (pz-z)**2 < STEP**2) {
       for(const tree of dirty)if(tree.generation===generation){
-        const mesh=tree.mesh;
-        mesh.setMatrixAt(tree.index,tree.matrix);
-        mesh.instanceMatrix.addUpdateRange(tree.index*16,16);
-        mesh.instanceMatrix.needsUpdate=true;
+        for(const [mesh,index] of tree.drawn){
+          mesh.setMatrixAt(index,tree.matrix);
+          mesh.instanceMatrix.addUpdateRange(index*16,16);
+          mesh.instanceMatrix.needsUpdate=true;
+        }
       }
       dirty.clear();return;
     }
@@ -554,11 +573,15 @@ export function vegetation(scene, trees, trunks) {
       for (const tree of cell) {
         const d = (tree.x-x)**2 + (tree.z-z)**2;
         if (d > REACH[2]**2) continue;
-        const close=tree.type>=12?pick(53,70,92):REACH[0];
-        const mesh = batches[tree.type + variants * (d < close**2 ? 0 : d < REACH[1]**2 ? 1 : 2)];
-        tree.generation=generation;tree.mesh=mesh;tree.index=mesh.count;
-        mesh.setMatrixAt(mesh.count,tree.matrix);
-        mesh.setColorAt(mesh.count++,tree.tint);
+        const away=Math.sqrt(d),ends=tree.ends??=limits(tree.type),room=BLEND/2+SPARE;
+        tree.generation=generation;tree.drawn=[];
+        for(let lod=0;lod<3;lod++) {
+          if(lod&&away<ends[lod-1]-room||away>ends[lod]+room)continue;
+          const mesh=batches[tree.type+variants*lod];
+          tree.drawn.push([mesh,mesh.count]);
+          mesh.setMatrixAt(mesh.count,tree.matrix);
+          mesh.setColorAt(mesh.count++,tree.tint);
+        }
       }
     }
     for (const mesh of batches) {

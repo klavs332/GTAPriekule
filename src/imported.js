@@ -14,9 +14,13 @@ import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
 import bora from '../data/cars/bora.bin';
 import boraVisibility from '../data/cars/bora.ao.bin';
+import e39 from '../data/cars/e39.bin';
+import e39Visibility from '../data/cars/e39.ao.bin';
+import tt from '../data/cars/tt.bin';
+import ttVisibility from '../data/cars/tt.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility}},open=new Map(),pi=Math.PI;
+const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -88,9 +92,15 @@ export function golfPanels(options){
  panels(d,options);
  return d;
 }
-/** The Bora with one wheel rim, which its own file puts on all four hubs. */
-export function boraPanels(options){
- const d=read('bora');
+/** The E39 without wheels, which src/bmw-e39.js adds. */
+export function e39Panels(options){
+ const d=read('e39');
+ panels(d,options);
+ return d;
+}
+/** The Bora or the TT with one wheel rim, which its own file puts on all four hubs. */
+export function boraPanels(options,kind='bora'){
+ const d=read(kind);
  panels(d,options);
  return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
 }
@@ -111,6 +121,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   rotor:enamel(0x44484c,60,0x474849),alloy:enamel(0x9a9da0,98,0x656565),
   badge:enamel(0xffffff,60,0x444444),blinker:enamel(0xffffff,70,0x464646),caliper:enamel(0x383c40,20,0x333333)
  };
+ mats.paint.userData.body='paint';
  for(const [role,m] of Object.entries(mats)){
   m.name=role;
   const rubber=role==='tyre'||role==='rearTyre'||role==='tread';

@@ -23,7 +23,7 @@ function reversingLamps(material){
  };
 }
 
-export function fitVehicle(kind,remote,phone){
+export function fitVehicle(kind,remote,phone,color){
  const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=threeVehicle(T,index,remote?2:phone?1:0);
  const chassis=new T.Group(),cabin=new T.Group();
@@ -36,6 +36,8 @@ export function fitVehicle(kind,remote,phone){
  for(const [name,role] of Object.entries({paint:'paint',windscreen:'glass',tinted:'glass',glass:'glass',chrome:'alloy',alloy:'alloy',clear:'clear'})){
   if(materials[name])finish(materials[name],role,street);
  }
+ if(color!=null)materials.paint.color.set(color);
+ materials.paint.userData.body='paint';
  reversingLamps(materials.facet);
  group.traverse(o=>{
   if(!o.isMesh)return;

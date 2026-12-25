@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','classic','xc60','e91','e46t','cls500','t5','s4']);
+const KINDS=new Set(['bmw','golf','bora','golf3','classic','xc60','e91','e46t','cls500','t5','s4','passat','tt','e39']);
 const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 const round=(v,n)=>Math.round(v*n)/n;
 
@@ -20,6 +20,8 @@ export function cleanPose(p){
   return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&3];
 }
 export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
+/** Colour id and tenths of rust. The page knows the colours; an unknown one is the factory colour there. */
+export const cleanLook=l=>Array.isArray(l)?[typeof l[0]==='string'&&/^[a-z]{1,12}$/.test(l[0])?l[0]:null,Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 function frame(data,opcode=1){
@@ -99,13 +101,16 @@ export function createServer({game,trustProxy=false,tick=66}){
         rooms.set(code,room={code,snow:m.snow===true,players:new Map(),empty:Date.now()});
       }
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
-      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';
+      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind])});
-      all(room,{t:'+',p:[c.id,c.name,c.kind]},c);
+      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look])});
+      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
     }
-    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)&&m.kind!==c.kind){c.kind=m.kind;all(c.room,{t:'k',id:c.id,kind:c.kind})}
+    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
+      const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
+      c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
+    }
     else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=1&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);

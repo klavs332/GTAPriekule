@@ -7,10 +7,12 @@ let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
+if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","tt","e39"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
-window.requestAnimationFrame=f=>{captured=f;return 1};
+// Nobody unexpected in the way.
+ localStorage.setItem('priekule.satiksme','ne');
+ window.requestAnimationFrame=f=>{captured=f;return 1};
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){
@@ -34,7 +36,7 @@ function test(){
   }
   try{
    const mode=opened.slice(1);
-   if(!['karjera','izputejs','kompresors','stage2','pults','boss','placis','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
@@ -47,9 +49,13 @@ function test(){
      // Winter build of the world: accelerate, throw the car sideways, score.
      press('KeyK');check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
+     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
      check(Number(el('speed').textContent)>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
+     // The new start straight is lined with tyres. Hold the same slide
+     // through impact and make sure it costs both points and speed.
+     run(19);
+     check(el('drift').hidden&&Number(el('speed').textContent)<10,'Līgo tyre wall stops the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
      press('KeyM');el('destinations').children[7].click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');
@@ -91,14 +97,14 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
      const offer=(name)=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
-     check(!el('fuel').hidden&&text('fuelText').endsWith(' l'),'fuel gauge');
+     check(!el('fuel').hidden&&text('fuelText').endsWith(' l')&&el('fuelLamp').hidden,'fuel gauge');
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
      for(let i=0;i<3&&!saved().cars?.t5.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.t5.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyK');const cars=[...el('cars').children];check(cars.length===11&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===14&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
@@ -151,7 +157,7 @@ function test(){
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');press('Escape');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
-     press('KeyO');const list=[...el('shopList').children];check(list.length===7&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
+     press('KeyO');const list=[...el('shopList').children];check(list.length===8&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
      finish('PASSED');return;
    }
    if(mode==='izputejs'){
@@ -181,19 +187,28 @@ function test(){
      press('KeyO');check(el('careerCar').textContent.includes('Stage 2 +'+n)&&el('careerCar').textContent.includes('hibrīdturbīna ✓'),'in the career menu');press('KeyO');
      finish('PASSED');return;
    }
+   if(mode==='krasotava'){
+     // The rusty T5 at the paint shop.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
+     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopFacts').textContent.includes('30 %'),'the paint shop opens');
+     const card=name=>el('offers').querySelector('[aria-label="'+name+'"]');check(offer('Pārkrāsot').disabled&&card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
+     offer('Salabot virsbūvi').click();run(2);check(saved().money===4820&&saved().cars.t5.rusa<.1&&el('shop').hidden,'rust repaired '+saved().money);
+     press('KeyE');check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');
+     offer('Pārkrāsot').click();run(2);check(saved().money===4520&&saved().cars.t5.krasa==='laims'&&!saved().cars.golf.krasa&&el('shop').hidden,'painted');
+     let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
+     finish('PASSED');return;
+   }
    if(mode==='kompresors'){
-     // The Mercedes at the turbo workshop. Here half a metre has to be driven first, see below.
+     // The Mercedes at the turbo workshop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|'),last=()=>[...el('offers').children].at(-1);
-     const nudge=()=>{key('KeyW');run(12);release('KeyW');key('Space');run(40);release('Space');run(2)};
-     press('KeyN');run(2);nudge();press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes: '+el('toast').textContent);
+     press('KeyN');run(2);press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes without a drive: '+el('toast').textContent);
      check(names()==='Rūpnīcas kompresors|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
      press('Escape');press('KeyO');check(el('careerCar').textContent.includes('kompresors ✓')&&!el('careerCar').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
-     // Another car from the garage has not been driven here.
+     // Another car from the garage is served at once as well.
      press('KeyK');[...el('cars').children].find(b=>b.dataset.car==='classic').click();if(!el('garage').hidden)press('KeyK');run(2);
-     press('KeyE');check(el('shop').hidden&&el('toast').textContent.includes('jāatbrauc'),'a swapped car is not served');
-     nudge();press('KeyE');check(!el('shop').hidden&&names()==='Taisnais izpūtējs','only the pipe fits the red one: '+names()+el('toast').textContent);
+     press('KeyE');check(!el('shop').hidden&&names()==='Taisnais izpūtējs','only the pipe fits the red one: '+names()+el('toast').textContent);
      last().click();check(saved().money===3000&&saved().classic.izputejs===true,'pipe for the red one');
      press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
      finish('PASSED');return;
@@ -233,6 +248,20 @@ function test(){
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      plugged=true;set('rt',0);pad.axes[0]=0;run(1);hit('y');check(document.body.classList.contains('pad'),'plugged in again');
      key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
+     // The same panels with the keys alone.
+     const keysTo=(...l)=>{for(const k of l){press(k);run(1)}};
+     keysTo('Escape');check(aim()?.matches('#menu [data-close]'),'the keyboard marks resume');
+     keysTo('ArrowDown','ArrowRight');check(aim()===el('goGarage'),'arrows move the mark');
+     keysTo('Enter');check(!el('garage').hidden&&aim()?.dataset.car==='t5','Enter opens the garage');
+     keysTo('Backspace');check(!el('menu').hidden,'Backspace goes one step back');
+     el('goSettings').click();run(1);for(let i=0;i<9&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider');keysTo('ArrowRight');
+     keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
+     keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
+     keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
+     keysTo('Escape');check(el('streets').selectedIndex===0&&!el('map').hidden,'Escape gives the list up');keysTo('KeyM');
+     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
+     window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',repeat:true}));run(1);check(kept&&aim()===kept,'a key held since the drive does nothing');keysTo('KeyO');
      finish('PASSED');return;
    }
    if(mode==='sture'){
@@ -288,14 +317,14 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','t5','classic','bora','xc60','golf','e91','e46t','s4','bmw','cls500'];
+   const ids=['golf3','t5','classic','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,7,8,10,9]){
+   for(const i of [0,1,2,3,4,5,6,7,8,9,11,12,13,10]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![2,5,9].includes(i)){
+     if(![2,5,10].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -350,8 +379,12 @@ function test(){
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
-   key('KeyW');captured(899);release('KeyW');
-   check(el('timer').textContent!=='0:00,00','timer');
+   check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
+   key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
+   check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   press('KeyM');el('joker').click();captured(1450);
+   check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
+   press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
    press('KeyN');check(el('load').hidden,'webgl');
@@ -413,10 +446,8 @@ if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);
 // The career page starts at Gatis', without the drive there.
 const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
-let waived=0;
-const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'+name+'=30'})
- .replace("localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');",'').replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','t5');localStorage.setItem('priekule.karjera','{"version":3,"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
-if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
+const career=page.replace("localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');",'').replace('let captured;',()=>`let captured;localStorage.setItem('priekule.car','t5');localStorage.setItem('priekule.karjera','{"version":3,"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
+if(!place)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
 // The first boss has just been beaten and the second one is ready to race.
 fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","races":1,"points":200,"wins":{"arvids":1}}'));
@@ -429,8 +460,11 @@ const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
 const turboPage=(page,car,save)=>page.replace("localStorage.setItem('priekule.car','t5')","localStorage.setItem('priekule.car','"+car+"')").replace('{"version":3,"money":5000}',save)
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`);
+const painter=/id:"krasotava"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
+if(!painter)throw Error('Workshop data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-krasotava.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${painter.slice(1).map(Number).join()}]'`));
 fs.writeFileSync('.work/smoke-izputejs.html',turboPage(career,'golf','{"version":2,"beaten":6,"money":3500}'));
-fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career.replace(/=0,([\w$]+)=30\b/,'=.5,$1=30'),'cls500','{"version":2,"beaten":7,"money":8500}'));
+fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career,'cls500','{"version":2,"beaten":7,"money":8500}'));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
 let cut=0;const short=career.replace(/id:"diena1",name:"Maizes loks"/g,s=>{cut++;return s+',length:60'});
 if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');

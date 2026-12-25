@@ -1,7 +1,9 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 import {getz} from './spec-getz.js';
+import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
+import {tt} from './spec-tt.js';
 
 // The same kind of engine in another car: its own pipe length, block and body, and with
 // the straight pipe the same differences again. [stock, straight] go over the donor's sound.
@@ -81,6 +83,35 @@ const cls500={
  kompresors:{boost:[[600,.08],[1200,.28],[2000,.48],[3000,.55],[6500,.55]],spool:[[600,.12],[2000,.07],[6500,.05]],breathe:.72,coast:.12,kg:42,front:.012,yaw:70}
 };
 
+// E39 540i with the M62TU V8, 4398 cm³, 286 PS at 5400 rpm and 440 Nm at 3600, six-speed manual,
+// final drive 2.81. Weight and drag are close to the factory's; grip, springs and brakes are estimates.
+const e39={
+ ...bmw,id:'e39',
+ engine:{cylinders:8,layout:'V8',fuel:'petrol',displacement:4.398,idle:650,
+  limiter:{cut:6100,off:.038,on:.032,hold:.08},
+  torque:[[600,205],[1000,305],[1500,362],[2000,394],[2500,414],[3000,431],[3600,440],[4200,428],[4800,404],[5400,372],[5800,338],[6100,300],[6500,190]],
+  boost:[[0,0]],breathe:1,
+  friction:[25,14],inertia:.24,governor:110,clutch:600,pullAway:345,launch:[1600,2600]},
+ gearbox:{ratios:[4.23,2.51,1.67,1.23,1,.83],reverse:3.75,final:2.81,efficiency:.92,
+  time:.19,bite:.07,early:2100,lug:1150,kick:4500,open:.18},
+ mass:{kg:1660,length:2.83,a:1.36,b:1.47,height:.52,track:1.514,yaw:3180},
+ wheel:{radius:.323,inertia:1.4},
+ tyre:{...bmw.tyre,grip:1.06,front:.133,rear:.122},
+ steering:{...bmw.steering,quick:8.7,steady:.65},
+ brakes:{force:22600,front:.64,hand:7000},
+ suspension:{roll:.0064,pitch:.0040,hz:1.68,damp:.44,delay:.078,frontRoll:.57},
+ aero:{area:.67,roll:.0118,soil:.055},
+ // Firing 1-5-4-8-6-3-7-2 the banks answer L R L R R L R L: the same cross-plane burble as the
+ // Mercedes with its beat elsewhere, from a freer pipe, so a little brighter.
+ sound:voice(cls500.sound,
+  {exhaust:.68,dark:1900,rasp:.13,uneven:{force:[1,.68,.96,.65,.61,1,.70,.94],time:[0,.05,0,.05,.06,0,.05,.01]},pipe:{length:4.9,dull:560},
+   formants:[[62,1.2,1.2],[108,1.4,1.7],[185,1.5,1.4],[345,1.7,.85],[700,2,.32]]},
+  {dark:4100,rasp:.17,uneven:{force:[1,.60,.95,.57,.53,1,.62,.92]},pipe:{length:4.9,dull:1250},
+   formants:[[60,1.2,1.7],[108,1.4,2.1],[185,1.5,1.8],[345,1.7,1.35],[700,1.9,1],[1300,2.2,.45]]}),
+ // A belt-driven kit from the tuners: BMW never sold one. The same boost as the Mercedes has.
+ kompresors:{...cls500.kompresors,kg:40}
+};
+
 // T5 2.0 TDI, 103 kW. The load puts more weight on the rear axle, high up.
 const t5={
  ...golf,id:'t5',
@@ -145,7 +176,7 @@ const golf3={
 };
 
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,golf3,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39,golf3,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

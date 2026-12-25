@@ -2,12 +2,21 @@ import * as T from 'three';
 import {assembly,cabinFrame,glowing,paintedLabel,plain} from './car.js';
 import {currentGear,navigation} from './bmw-instruments.js';
 import {sweep,upholstery} from './bmw-interior.js';
+import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
+import {tt} from './spec-tt.js';
 
 // Driver's place of the Audi S4 B5: upright dash, twin dials with the red display between them,
-// brushed aluminium, a round sport wheel. Same units and axes as the E46 cabin in bmw-interior.js.
+// brushed aluminium, a round sport wheel. The Passat B5.5 has the same dash with its own wheel, trim,
+// gear knob and blue lighting, the TT round vents. Same units and axes as the E46 cabin in bmw-interior.js.
 const pi=Math.PI,driver=-.355,smooth=T.MathUtils.smoothstep;
 const white='#f6f5f0',red='#ff3522';
+// `night` is how much green and blue is left of the white dials after dark, and how much red.
+const looks={
+ s4:{name:'S4',engine:s4.engine,gears:6,metal:['#4d5256','#9da2a5','#8e9396','#777c80','#474c50'],night:[1,.16,.12],cloth:0x5b5f64,seam:0x2d3033},
+ passat:{name:'Passat',engine:passat.engine,gears:5,metal:['#24272a','#4a4e52','#42464a','#383b3f','#202326'],night:[.34,.52,1],cloth:0x4a4d53,seam:0x33363b}
+};
+looks.tt={...looks.s4,name:'TT',engine:tt.engine,round:true};
 
 const finishStyle={
  name:'s4-cabin',grain:.52,
@@ -55,23 +64,23 @@ function plate(c,x,y,w,h,r,...colors){
  c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
 }
 /** Brushed along the car's width, lit from the windscreen. */
-const aluminium=()=>paintedLabel(512,256,c=>{
- plate(c,0,0,512,256,0,'#4d5256','#9da2a5','#8e9396','#777c80','#474c50');
+const brushed=metal=>paintedLabel(512,256,c=>{
+ plate(c,0,0,512,256,0,...metal);
  for(let i=0;i<2600;i++){
   c.fillStyle=i%2?'#ffffff12':'#14181c12';
   c.fillRect((i*197)%620-110,(i*149)%256,70+(i*53)%160,1);
  }
 });
 /** The red slanted block and the letters, on the wheel and the gear knob. */
-const badge=()=>paintedLabel(192,72,c=>{
+const badge=letters=>paintedLabel(192,72,c=>{
  c.fillStyle='#0b0c0e';c.fillRect(0,0,192,72);
  c.transform(1,0,-.3,1,20,0);
  plate(c,12,10,46,52,2,'#ef2a2a','#a30d16');
- c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText('S4',68,38,96);
+ c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText(letters,68,38,96);
 });
 
 const angleOf=(i,count,sweepBy)=>(2*i/count-1)*sweepBy;
-function face(kind,spec){
+function face(kind,spec,engine){
  const small=kind==='fuel'||kind==='temp',rpm=kind==='rpm';
  const count=small?8:rpm?spec.revs/200:spec.dial/10,step=small?4:rpm?5:2,by=small?1.05:2.34;
  return glowing(paintedLabel(384,384,c=>{
@@ -82,7 +91,7 @@ function face(kind,spec){
   const arc=(from,to,color,r,w)=>{
    c.beginPath();c.arc(0,0,r,angleOf(from,count,by)-pi/2,angleOf(to,count,by)-pi/2);c.strokeStyle=color;c.lineWidth=w;c.stroke();
   };
-  if(rpm)arc(s4.engine.limiter.cut/200,count,'#e02a1c',170,17);
+  if(rpm)arc(engine.limiter.cut/200,count,'#e02a1c',170,17);
   if(kind==='temp')arc(6.9,8,'#e02a1c',160,20);
   if(kind==='fuel')arc(0,1,'#e02a1c',160,20);
   for(let i=0;i<=count;i++){
@@ -104,7 +113,7 @@ function face(kind,spec){
 }
 
 // Both needles keep the zero and the sweep shared by the garage, see finishCar in cars.js.
-function instruments(parent,m,spec){
+function instruments(parent,m,spec,look){
  const cluster=assembly(parent),{group,add,box,rod}=cluster;
  group.position.set(driver,.873,-.324);group.rotation.x=-.205;
  const {black,satin,trim}=m,needle=glowing(plain(0xf23a24)),faces=[];
@@ -113,11 +122,11 @@ function instruments(parent,m,spec){
  back.bezierCurveTo(.15,.079,.216,.058,.221,-.02);back.lineTo(.221,-.084);back.closePath();
  add(new T.ShapeGeometry(back,24),plain(0x070809),[0,0,.0001]);
  function gauge(kind,x,y,r){
-  const small=r<.04,dial=face(kind,spec);faces.push(dial);
+  const small=r<.04,dial=face(kind,spec,look.engine);faces.push(dial);
   add(new T.CircleGeometry(r,56),dial,[x,y,.0022]);
   add(new T.TorusGeometry(r+.001,.0014,7,small?36:56),satin,[x,y,.003]);
   const pointer=assembly(group);
-  pointer.group.position.set(x,y,0);pointer.group.name='S4 '+kind;
+  pointer.group.position.set(x,y,0);pointer.group.name=look.name+' '+kind;
   const w=small?.0012:.0017;
   pointer.strip(needle,[[-w,-r*.1,.006],[-.0006,r*.9,.006]],[[w,-r*.1,.006],[.0006,r*.9,.006]]);
   pointer.rod(black,[0,0,.004],[0,0,.0095],r*.14,20);pointer.rod(trim,[0,0,.0095],[0,0,.0102],r*.115,20);
@@ -133,8 +142,8 @@ function instruments(parent,m,spec){
  cluster.finish();
  let last='';
  function update(car,night){
-  // White by day; at night Audi lights everything red.
-  for(const f of faces)f.color.setRGB(1,1-.84*night,1-.88*night);
+  // White by day; at night Audi lights everything red and VW blue.
+  for(const f of faces)f.color.setRGB(...look.night.map(v=>1-(1-v)*night));
   fuel.rotation.z=1.05-2.1*T.MathUtils.clamp(car.fuelFraction??1,0,1);
   const n=currentGear(car),gear=n===0?'N':n<0?'R':String(n);
   const trip=(car.km??0).toFixed(1).replace('.',','),key=trip+gear+!!car.abs;
@@ -142,7 +151,7 @@ function instruments(parent,m,spec){
   last=key;
   const c=lcd.map.image.getContext('2d');
   c.fillStyle='#1c0403';c.fillRect(0,0,168,300);
-  text(c,'S4',84,34,34,red);c.fillStyle='#a11d13';c.fillRect(14,60,140,3);
+  text(c,look.name,84,34,34,red,140);c.fillStyle='#a11d13';c.fillRect(14,60,140,3);
   text(c,gear,84,133,112,red);
   c.fillRect(14,196,140,3);
   if(car.abs)text(c,'ABS',84,248,52,'#ff7a4a');
@@ -184,7 +193,7 @@ function fascia(c){
  plate(c,9,213,188,20,2,'#26282a','#1b1d1f','#101113');plate(c,82,220,42,5,2,'#050506','#303234');
 }
 
-function centreStack(parent,m,silver){
+function centreStack(parent,m,silver,look){
  const {black,trim,edge}=m,frame=assembly(parent),{box,add,rod,group}=frame,mm=.001;
  group.position.set(.052,.688,-.258);group.rotation.set(-.26,-.1,0,'YXZ');
  const W=stack.w*mm,H=stack.h*mm;
@@ -207,7 +216,7 @@ function centreStack(parent,m,silver){
  for(const y of [28,142,149,207])box(black,at(103,y,.0005),[.188,.0016,.003]);
  frame.finish();
  return {update(dt,car,sky,radar){
-  panel.color.setRGB(1,1-.62*sky.night,1-.7*sky.night);update(dt,car,sky,radar);
+  panel.color.setRGB(...look.night.map(v=>1-(1-v)*.75*sky.night));update(dt,car,sky,radar);
  },monitor:{screen:group.children.find(o=>o.material===display),toggle}};
 }
 
@@ -227,7 +236,17 @@ function vent(dash,m,[x,y,z],w,h,turn){
 // Shape shared by everything along the dash: it falls back towards the doors.
 const bow=x=>-.10*Math.max(0,Math.abs(x)-.33)**2+.02*x;
 const front=(x,y)=>-.272-.27*(y-.70)+bow(x);
-function dashboard(dash,m,silver){
+/** The TT's sign: a round vent in a ring of solid aluminium with a cross of slats. */
+function roundVent(dash,m,[x,y,z],r,turn){
+ const {black,trim,edge,chrome}=m,rot=[-.24,turn,0,'YXZ'],e=new T.Euler(...rot);
+ const place=(u,v,d)=>{const p=new T.Vector3(u,v,d).applyEuler(e);return [x+p.x,y+p.y,z+p.z]};
+ dash.add(new T.CylinderGeometry(r*.98,r*.98,.02,36).rotateX(pi/2),black,place(0,0,-.006),rot);
+ for(let i=-2;i<=2;i++){const w=2*Math.sqrt(Math.max(0,.72*r*r-(i*r*.32)**2));dash.box(trim,place(0,i*r*.32,.006),[w,.0034,.007],0,rot);dash.box(edge,place(0,i*r*.32+.0015,.0096),[w,.0009,.001],0,rot)}
+ dash.add(new T.TorusGeometry(r,r*.17,12,44),chrome,place(0,0,.006),rot);
+ dash.add(new T.CylinderGeometry(r*.2,r*.2,.006,20).rotateX(pi/2),chrome,place(0,0,.0095),rot);
+ for(let i=0;i<8;i++){const a=(i+.5)*pi/4;dash.box(trim,place(r*Math.cos(a),r*Math.sin(a),.006+r*.165),[.0035,.0035,.0012],0,rot)}
+}
+function dashboard(dash,m,silver,round){
  const {add,box,rod,line}=dash,{black,leather,edge,chrome,charcoal,trim,satin}=m;
  // Soft top: from the windscreen over a rounded brow, then a recessed band with the vents.
  const pad=[[-.88,.878],[-.80,.897],[-.64,.912],[-.50,.916],[-.40,.914],[-.350,.906],[-.326,.894],[-.316,.878],[-.318,.866],[-.332,.858]];
@@ -249,8 +268,13 @@ function dashboard(dash,m,silver){
  for(const [a,b] of [[-.79,-.064],[.17,.79]])sweep(dash,leather,a,b,24,x=>[
   band(x,.762,-.006),band(x,.757,.001),band(x,.73,.004),band(x,.69,.001),band(x,.668,-.014),band(x,.648,-.045),band(x,.62,-.11),band(x,.58,-.2)
  ]);
- for(const x of [-.69,.69])vent(dash,m,[x,.822,front(x,.822)-.004],.13,.046,Math.sign(x)*.12);
- for(const x of [-.0045,.1085])vent(dash,m,[x,.838,-.292+.1*(x-.052)],.098,.044,-.1);
+ if(round){
+  for(const x of [-.69,.69])roundVent(dash,m,[x,.822,front(x,.822)],.031,Math.sign(x)*.12);
+  for(const x of [-.012,.052,.116])roundVent(dash,m,[x,.838,-.284+.1*(x-.052)],.0245,-.1);
+ }else{
+  for(const x of [-.69,.69])vent(dash,m,[x,.822,front(x,.822)-.004],.13,.046,Math.sign(x)*.12);
+  for(const x of [-.0045,.1085])vent(dash,m,[x,.838,-.292+.1*(x-.052)],.098,.044,-.1);
+ }
  // Passenger side: airbag seam and lettering, glove box.
  line(trim,[[.24,.9075,-.40],[.24,.9135,-.50],[.67,.9075,-.50],[.67,.9015,-.41]],.0014);
  const label=paintedLabel(220,40,c=>{c.clearRect(0,0,220,40);text(c,'AIRBAG',110,21,34,'#4a4c4f')});label.transparent=true;
@@ -286,10 +310,10 @@ function rings(part,mat,r,y,z,tilt=0){
  for(let i=0;i<4;i++)part.add(new T.TorusGeometry(r,r*.13,7,32),mat,[(i-1.5)*r*1.52,y,z+(i%2)*r*.06],[tilt,0,0]);
 }
 
-function steering(parent,m,word){
+function steering(parent,m,word,look,emblem,medal){
  const {black,trim,leather,chrome}=m,axis=new T.Group();parent.add(axis);
  axis.position.set(driver,.842,-.05);axis.rotation.x=-.23;
- const wheel=assembly(axis),{add,box}=wheel;wheel.group.name='S4 wheel';
+ const wheel=assembly(axis),{add,box}=wheel;wheel.group.name=look.name+' wheel';
  // Thick rim with thumb rests at ten to two.
  function rim(a,b,over=0){
   const u=Math.asin(Math.sin(a)),rest=.012*Math.exp(-(((u-.47)*8)**2)),tube=.0172+over,r=.182+tube*Math.cos(b)-rest*(1-Math.cos(b))*.5;
@@ -302,12 +326,20 @@ function steering(parent,m,word){
   const seam=Array.from({length:21},(_,j)=>rim(angle,j*pi/10,.0005));
   wheel.strip(black,seam,seam.map(([x,y,z])=>[x-.008*y,y+.008*x,z]));
  }
- // One casting: two broad arms at a quarter to three and one down to the badge.
+ // One casting: two broad arms at a quarter to three and one down to the badge. VW has two below.
  const yoke=new T.Shape();
+ if(!word){
+  yoke.moveTo(0,-88);
+  for(const s of [1,-1]){
+   const a=[[50,-88],[78,-120],[98,-150],[126,-128],[104,-92],[92,-52],[120,-34],[171,-26],[171,12],[120,18],[92,40],[60,52]];
+   for(const [x,y] of s>0?a:a.reverse())yoke.lineTo(s*x,y);
+  }
+ }else{
  yoke.moveTo(-24,-168);yoke.lineTo(24,-168);yoke.bezierCurveTo(26,-128,27,-108,56,-72);
  yoke.bezierCurveTo(88,-34,110,-26,170,-28);yoke.lineTo(171,16);
  yoke.bezierCurveTo(120,20,92,40,60,52);yoke.lineTo(-60,52);yoke.bezierCurveTo(-92,40,-120,20,-171,16);
  yoke.lineTo(-170,-28);yoke.bezierCurveTo(-110,-26,-88,-34,-56,-72);yoke.bezierCurveTo(-27,-108,-26,-128,-24,-168);
+ }
  const cast=new T.ExtrudeGeometry(yoke,{depth:15,bevelSegments:3,bevelSize:6,bevelThickness:7,curveSegments:9});
  add(cast.scale(.001,.001,.001),trim,[0,0,-.013]);
  // The big round airbag, domed, with a seam around it.
@@ -315,15 +347,14 @@ function steering(parent,m,word){
  const dome=[[.087,.010],[.087,.018],[.085,.024],[.080,.029],[.070,.033],[.052,.0365],[.030,.0385],[0,.0392]];
  add(new T.LatheGeometry(dome.map(([r,d])=>new T.Vector2(r,d)),60),leather,[0,-.005,0],[pi/2,0,0]);
  add(new T.TorusGeometry(.0872,.0013,6,60),black,[0,-.005,.0165]);
- rings(wheel,chrome,.0135,.002,.0402);
+ if(word)rings(wheel,chrome,.0135,.002,.0402);else add(medal(.024,40),emblem,[0,-.002,.0400]);
  const airbag=paintedLabel(240,40,c=>{c.clearRect(0,0,240,40);text(c,'AIRBAG',120,21,32,'#58595c')});airbag.transparent=true;
  add(new T.PlaneGeometry(.036,.006),airbag,[0,-.055,.0372],[.17,0,0]);
- box(black,[0,-.130,.0095],[.034,.0165,.002],.0008);
- add(new T.PlaneGeometry(.032,.0120),word,[0,-.130,.0108]);
+ if(word){box(black,[0,-.130,.0095],[.034,.0165,.002],.0008);add(new T.PlaneGeometry(.032,.0120),word,[0,-.130,.0108])}
  return wheel.finish();
 }
 
-function transmission(dash,m,silver,word){
+function transmission(dash,m,silver,word,look){
  const {box,add,line}=dash,{black,trim,leather,edge,chrome,satin}=m;
  box(black,[0,.447,.116],[.291,.214,.885],.032);
  // Slope from the ashtray down to the lever.
@@ -351,21 +382,24 @@ function transmission(dash,m,silver,word){
  lever.add(new T.SphereGeometry(.031,24,16).scale(1,1.2,1.08),leather,[0,.134,0]);
  const pattern=paintedLabel(192,192,c=>{
   c.fillStyle='#0d0e10';c.fillRect(0,0,192,192);c.fillStyle='#e6e8e8';c.fillRect(27,94,138,5);
-  ['R','1','3','5'].forEach((g,i)=>{const x=27+46*i;c.fillRect(x-2.5,72,5,i?50:24);text(c,g,x,54,30);if(i)text(c,i*2,x,141,30)});
+  // Reverse is on the left with six gears, beside the fifth with five.
+  const odd=look.gears>5?['R','1','3','5']:['1','3','5'];
+  odd.forEach((g,i)=>{const x=odd.length>3?27+46*i:35+61*i,below=odd.length>3?i*2:['2','4','R'][i];c.fillRect(x-2.5,72,5,below?50:24);text(c,g,x,54,30);if(below)text(c,below,x,141,30)});
  });
  lever.add(new T.CircleGeometry(.0235,32),pattern,[0,.1695,.0105],[-1.2,0,0]);
- lever.add(new T.PlaneGeometry(.021,.0079),word,[0,.129,.0342],[-.05,0,0]);
+ if(word)lever.add(new T.PlaneGeometry(.021,.0079),word,[0,.129,.0342],[-.05,0,0]);
  lever.finish();
  return car=>{
   const gear=car.engine?.shift?0:currentGear(car);
-  // Three planes for the forward gears, reverse beyond the first.
-  lever.group.rotation.set(!gear?0:gear===-1||gear%2?-.11:.11,0,gear===-1?.2:!gear?0:gear<3?.1:gear>4?-.1:0);
+  // Three planes for the forward gears, reverse beyond the first or, with five gears, behind the fifth.
+  const five=look.gears===5&&gear===-1;
+  lever.group.rotation.set(!gear?0:!five&&(gear===-1||gear%2)?-.11:.11,0,five?-.1:gear===-1?.2:!gear?0:gear<3?.1:gear>4?-.1:0);
  };
 }
 
-/** Grey centre panels on the Recaro next to the driver, and aluminium in the doors. */
-function trimmings(dash,silver){
- const {box,add}=dash,cloth=plain(0x5b5f64),seam=plain(0x2d3033);
+/** Grey centre panels on the seat next to the driver, and the trim in the doors. */
+function trimmings(dash,silver,look){
+ const {box,add}=dash,cloth=plain(look.cloth),seam=plain(look.seam);
  box(cloth,[.381,.628,.350],[.30,.016,.36],.007);
  for(let i=-2;i<=2;i++)box(seam,[.381,.6365,.350+i*.062],[.298,.002,.004]);
  const lean=.204,at=(v,d)=>[.388,.879+v*Math.cos(lean)-d*Math.sin(lean),.648+v*Math.sin(lean)+d*Math.cos(lean)];
@@ -374,16 +408,19 @@ function trimmings(dash,silver){
  for(const s of [-1,1])add(new T.PlaneGeometry(1.02,.024).rotateY(-s*pi/2),silver,[s*.7008,.805,.254]);
 }
 
-/** Same contract as e46Interior. The rings on the wheel are solid metal, so the shared badge picture is not needed. */
-export function s4Interior(parent,spec){
+/** Same contract as e46Interior. The rings on the Audi wheel are solid metal; VW wears the shared badge picture. */
+export const s4Interior=(parent,spec)=>interior(parent,spec,looks.s4,badge('S4'));
+export const ttInterior=(parent,spec)=>interior(parent,spec,looks.tt,badge('TT'));
+export const passatInterior=(parent,spec,emblem,medal)=>interior(parent,spec,looks.passat,null,emblem,medal);
+function interior(parent,spec,look,word,emblem,medal){
  const {dash,materials,connectMirrors}=cabinFrame(parent,{finishStyle,centreMirror:true});
  for(const [name,value] of Object.entries(finishStyle.polish))materials[name].userData.polish=value;
- const silver=aluminium(),word=badge();
- dashboard(dash,materials,silver);upholstery(dash,materials);trimmings(dash,silver);
- const shift=transmission(dash,materials,silver,word);
- const cluster=instruments(dash.group,materials,spec),stackUnit=centreStack(dash.group,materials,silver);
- const wheel=steering(dash.group,materials,word);
- const group=dash.finish();group.name='S4';
+ const silver=brushed(look.metal);
+ dashboard(dash,materials,silver,look.round);upholstery(dash,materials);trimmings(dash,silver,look);
+ const shift=transmission(dash,materials,silver,word,look);
+ const cluster=instruments(dash.group,materials,spec,look),stackUnit=centreStack(dash.group,materials,silver,look);
+ const wheel=steering(dash.group,materials,word,look,emblem,medal);
+ const group=dash.finish();group.name=look.name;
  return {group,wheel,monitor:stackUnit.monitor,needles:cluster.needles,connectMirrors,eye:new T.Vector3(driver,1.15,.526),tilt:.193,
   instruments(dt,car,sky,radar){shift(car);cluster.update(car,sky.night);stackUnit.update(dt,car,sky,radar)}};
 }

@@ -5,6 +5,7 @@ import {parking} from './parking.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {directionUV,probe} from './car-finish.js';
+import {townAir} from './facade-light.js';
 import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
@@ -38,6 +39,9 @@ function registrations(){
  return t;
 }
 
+// `seed` HOME is the one material of all the cars in the yards: every instance brings its own
+// colour, and its place in the world picks the plate.
+const HOME='home';
 function finish(seed){
  if(!finishes.has(seed))finishes.set(seed,coat(seed));
  return finishes.get(seed);
@@ -45,11 +49,12 @@ function finish(seed){
 /** The Getz that is driven: `lamps` (brake, headlights, reverse) and `into`, the way from the world into its body. */
 export const getzFinish=car=>coat(yellow,car);
 function coat(seed,car){
+ const home=seed===HOME;
  atlas??=registrations();
- const m=new T.MeshPhongMaterial({color:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
- m.customProgramCacheKey=()=> car?'parked car':'parked';
+ const m=new T.MeshPhongMaterial({color:home?0xffffff:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
+ m.customProgramCacheKey=()=>car?'parked car':home?'parked at home':'parked';
  m.onBeforeCompile=shader=>{
-  const index=seeds.indexOf(seed),row=index<0?seed%seeds.length:index;
+  const index=seeds.indexOf(seed),row=home?0:index<0?seed%seeds.length:index;
   const plateRow=new T.Vector2(1-(row+.97)/seeds.length,.94/seeds.length);
   Object.assign(shader.uniforms,{roadside:{value:probe},plates:{value:atlas},plateRow:{value:plateRow}});
   let pass='varying vec3 vSurface; varying float vHeight;\n',vertex='vHeight=position.y;';
@@ -60,13 +65,22 @@ function coat(seed,car){
   }
   shader.vertexShader=pass+'attribute vec3 surface;\n'+(car?'uniform mat4 into;\n':'')+shader.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\n vSurface=surface; '+vertex);
-  shader.fragmentShader=pass+directionUV+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
+  if(home)shader.vertexShader='varying float vPlate;\n'+shader.vertexShader
+   .replace('#include <color_vertex>','vColor=color;\n#ifdef USE_INSTANCING_COLOR\nif(abs(surface.x-1.)<.4)vColor*=instanceColor;\n#endif')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    #ifdef USE_INSTANCING
+     vPlate=mod(floor(abs(instanceMatrix[3].x)*3.+abs(instanceMatrix[3].z)*5.),${(seeds.length-1).toFixed(1)});
+    #else
+     vPlate=0.;
+    #endif`);
+  shader.fragmentShader=pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
     #include <color_fragment>
-    if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x+plateRow.y*vSurface.z)).rgb;
+    if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x${home?`-floor(vPlate+.5)/${seeds.length}.`:''}+plateRow.y*vSurface.z)).rgb;
    `)
+   .replace('void main() {',townAir+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
     float rim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
@@ -76,6 +90,8 @@ function coat(seed,car){
     ${winter?'env=mix(env,vec3(.61,.67,.73),smoothstep(.0,.32,-ray.y));':''}
     float day=nightState[0].w;
     env*=day;
+    // The sky and the trees as in the windows of the houses and the paint of the player's car.
+    env=mix(env,townSky(ray,.05*blur)*1.12,mix(.45,.86,smoothstep(-.12,.22,ray.y)));
     vec3 lit=reflectedLight.indirectDiffuse+reflectedLight.directDiffuse;
     vec3 flash=reflectedLight.directSpecular;
     if(role<.5)outgoingLight=lit+.048*flash+.002*env;
@@ -130,6 +146,10 @@ export function parkedCar(seed,far=false){
  obj.name='Novietots auto';obj.receiveShadow=true;obj.castShadow=!far;
  return obj;
 }
+
+/** Shape and paint of the cars in the yards, for instancing. `type` 0 to 2, see parked-body.js. */
+export const homeCar=(type,far)=>shape(type,far);
+export const homeFinish=()=>finish(HOME);
 
 let resting;
 /** Where and how the overturned Getz lies, for its mesh: {x,y,z} and the YXZ angles {pitch,turn,roll}. */

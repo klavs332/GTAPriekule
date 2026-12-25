@@ -1,5 +1,6 @@
 import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
+import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
 const $=id=>document.getElementById(id);
 const amber='#ffc05b';
@@ -60,6 +61,8 @@ function roads(c,x,z,w,h,scale,all){
  }
  if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?'#f0f3f5':r.real>=4.5?'#becbd0':'#819299')}
  stroke(c,route,amber,Math.max(4/scale,10));
+ stroke(c,grid,amber,Math.max(4/scale,14));
+ stroke(c,joker,'#65dbec',Math.max(3/scale,9));
 }
 function player(c,x,z,ang){
  c.save();c.translate(x,z);c.rotate(ang);
@@ -72,7 +75,7 @@ export function cartography(go){
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a'],placis:['A','#d9a8ff']};
+ const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a'],placis:['A','#d9a8ff'],krasotava:['K','#ff9fcb']};
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
  function shopPin(c,x,z,r,kind,turn=0){
    const [letter,colour]=signs[kind];

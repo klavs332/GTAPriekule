@@ -84,17 +84,46 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
 T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter?'.74,.80,.89':'.62,.69,.76'}),vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
+// The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
+// colours become livelier and those that are strong already hardly change. Mirrors and
+// reflections are drawn in linear light first and get it only once, on the screen.
+T.ShaderChunk.colorspace_pars_fragment+=`
+vec3 townGrade(vec3 c){
+ c=clamp(c,0.,1.);
+ c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.16'});
+ float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
+ float vivid=1.+${winter?'.22':'.34'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue));
+ return clamp(mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid),0.,1.);
+}
+`;
 T.ShaderChunk.colorspace_fragment=`
 #ifdef RE_Direct
  {vec3 over=max(gl_FragColor.rgb-.48,0.);gl_FragColor.rgb=min(gl_FragColor.rgb,.48)+.50*(1.-exp(-over/.50));}
 #endif
 `+T.ShaderChunk.colorspace_fragment+`
- {
-  vec3 tone=clamp(gl_FragColor.rgb,0.,1.);
-  tone=mix(tone,tone*tone*(3.-2.*tone),${winter?'.14':'.13'});
-  gl_FragColor.rgb=mix(vec3(dot(tone,vec3(.3,.59,.11))),tone,${winter?'1.04':'.93'});
- }
+ if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
 `;
+// Haze by the distance itself. three.js takes the depth into the picture, and then things at the
+// sides of it stand out of the haze while they are still being added or left out.
+T.ShaderChunk.fog_pars_vertex=T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
+T.ShaderChunk.fog_vertex=T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;','vFogSpot=mvPosition.xyz;');
+T.ShaderChunk.fog_pars_fragment=T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
+T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG','#ifdef USE_FOG\n float vFogDepth=length(vFogSpot);');
+
+// A thin veil of summer air long before the haze closes the view: denser near the ground than among
+// the crowns and a little warmer towards the sun. It fades with the daylight, evenings stay as they are.
+if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+#ifdef RE_Direct
+ {
+  vec3 ahead=vFogSpot*mat3(viewMatrix);float away=length(ahead);
+  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':'.0021'}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
+  float glow=max(0.,dot(ahead/max(away,.001),nightState[${SUN}].xyz));
+  vec3 air=fogColor*mix(vec3(1.),vec3(1.05,1.005,.94),glow*glow*(1.-fogFactor));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-(1.-fogFactor)*(1.-veil));
+ }
+#else
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`);
 /** Shadow casters are either the moving ones or everything else. */
 class Casters extends T.Frustum{
  constructor(moving){super();this.moving=moving}
@@ -147,7 +176,7 @@ export const skyShader=nightDeclare+`
  }`;
 export function lights(scene,renderer){
  const haze=winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?35:winter?40:68,winter?pick(235,300,345):pick(235,340,424));
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?42:winter?46:88,winter?pick(235,300,345):pick(235,340,424));
  const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
  const sun=new T.DirectionalLight(winter?0xffe9d0:0xffebd0,winter?1.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
@@ -181,6 +210,7 @@ export function lights(scene,renderer){
     col+=vec3(.10,.13,.19)*exp(-moon*9.)*nightState[2].z;
    }
    gl_FragColor=linearToOutputTexel(vec4(col,1.));
+   if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
