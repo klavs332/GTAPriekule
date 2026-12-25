@@ -1,4 +1,5 @@
-import {town,car,lineUp,places,drive,surface,ICE,onPond,blocked,carBlocked,spawn,points,route,closest,addresses,addressStart,wrap} from './town.js';
+import {town,car,lineUp,places,drive,surface,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
+import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
 import {cartography} from './map.js';
@@ -110,8 +111,9 @@ async function run(){
  const simulation=simulationClock();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
- const bestKey=winter?'best.ziema':'best';
- let best=Number(read(bestKey))||0;
+ let trial=trials[0];
+ const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
+ const personal=t=>Number(read(bestKey(t)))||0;
  const slideRun={...chain(),best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
  const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
@@ -222,7 +224,7 @@ async function run(){
    if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
-     $('best').textContent=best?'Labākais aplis '+clock(best):'';
+     $('best').textContent=trials.filter(personal).map(t=>t.name+' '+clock(personal(t))).join(' · ');
      $('exitRace').hidden=!race;map.open();
    }
    if(name)sound.update(0,car,0,false,true);
@@ -251,13 +253,16 @@ async function run(){
    if(goal)notify(place.name+' · '+Math.round(Math.hypot(car.x-goal.x,car.z-goal.z))+' m līdz mājai',4000);
    else if(place.name||lost||quit)notify([place.name,quit?'Sacīkste pārtraukta':lost?'Misija pārtraukta':''].filter(Boolean).join(' · '));
  }
- function start(){
-   go(places[6]);race=true;running=false;next=1;lap=0;
-   $('clock').hidden=false;$('record').textContent=best?'Rekords '+clock(best):'';
-   notify('Spied gāzi un izbrauc caur dzeltenajiem vārtiem',3400);
+ function start(t){
+   trial=t;
+   go(ligoStart);race=true;running=false;next=1;lap=0;
+   const best=personal(trial);
+   $('timer').textContent=clock(0);$('lap').textContent='1 / '+(trial.gates.length-1);
+   $('clock').hidden=false;$('record').textContent=trial.name+(best?' · '+clock(best):'');
+   notify('Spied gāzi un seko bultām līdz finišam',3400);
  }
  function reset(){
-   if(race)return start();
+   if(race)return start(trial);
    if(mode.testing)return mode.cancel();
    if(mode.racing){if(paused)panel('');return mode.rescue()}
    go({x:car.x,z:car.z},car.dir,true);notify('Auto novietots uz ceļa');
@@ -486,18 +491,18 @@ async function run(){
    if(!race)return;
    if(!running&&Math.abs(car.speed)>.01)running=true;
    if(running)lap+=dt;
-   const [u,v]=points[next],d=Math.hypot(u-car.x,v-car.z);
-   if(d<11&&running){
-     if(next===points.length-1){
-       const [a,b]=points[next-1];
-       if((car.x-u)*(u-a)+(car.z-v)*(v-b)>=0){
-         const record=!best||lap<best;
-         if(record){best=lap;save(bestKey,best)}
-         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+' · T vēlreiz',6000);return;
+   const {at:[u,v],dir}=trial.gates[next],d=Math.hypot(u-car.x,v-car.z);
+   if(d<8&&running){
+     if(next===trial.gates.length-1){
+       if((car.x-u)*Math.sin(dir)-(car.z-v)*Math.cos(dir)>=0){
+         const best=personal(trial),record=!best||lap<best;
+         if(record)save(bestKey(trial),lap);
+         const key=trial===trials[1]?'Shift+T':'T';
+         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+' · '+key+' vēlreiz',6000);return;
        }
      }else next++;
    }
-   $('lap').textContent=next+' / '+(points.length-1);
+   $('lap').textContent=next+' / '+(trial.gates.length-1);
    $('timer').textContent=clock(lap);
  }
  function toggleMap(){panel(paused==='map'?'':'map')}
@@ -523,7 +528,8 @@ async function run(){
  $('menuSound').onclick=mute;
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
- $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
+ $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=()=>start(trials[0]);
+ $('joker').onclick=()=>start(trials[1]);
  $('shiftUp').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
@@ -533,12 +539,15 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
- window.addEventListener('pointerdown',()=>{wake();pad.rest();sound.unlock()},{capture:true});
+ window.addEventListener('pointerdown',()=>{wake();pad.rest();menus.typed(false);sound.unlock()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
-   pad.rest();
+   pad.rest();showPad(pad.active);menus.typed(true);
+   // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
+   const open=paused||(mode.scene?'win':'');
+   if(open&&menus.key(e,open)){e.preventDefault();wake();sound.unlock();return}
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
@@ -560,7 +569,7 @@ async function run(){
    if(k==='KeyV')return togglePair();
    if(k==='KeyG')return actualPlace();
    if(k==='KeyN')return mute();
-   if(k==='KeyT')return start();
+   if(k==='KeyT')return start(trials[e.shiftKey?1:0]);
    if(k==='KeyR')return reset();
    if(!paused||paused==='menu'||paused==='settings'){
      if(k==='KeyB')return rebuild();
@@ -626,10 +635,10 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0&&s.type!==ICE,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
-   const target=mode.gate||next;
+   const target=mode.gate||(next&&trial.gates[next]);
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null),mode.walls);
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls);
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
@@ -648,7 +657,8 @@ async function run(){
  const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const startView=/^#vieta=(\d+)$/.exec(location.hash);
  const selected=params.get('adrese'),reported=parsePlace(location.hash);
- if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
+ if(location.hash==='#ligo'||location.hash==='#dzokers')start(trials[location.hash==='#dzokers'?1:0]);
+ else if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
  else if(startView&&views[+startView[1]])go(...viewpoint(+startView[1]));
  else if(addresses.has(selected))go(addressStart(selected));
  else if(reported){

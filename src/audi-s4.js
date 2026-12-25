@@ -28,7 +28,7 @@ export const s4Body={
 };
 
 /** Outline distances: `X(x)` across the nose (or the tail) and `Z(z)` along the flank. */
-function ruler(body){
+export function ruler(body){
  const {plan,length:L,sz}=body;
  const across=rear=>x=>{
   let a=0,b=1.2;
@@ -147,40 +147,15 @@ export const picture={rings:[0,.32,.5,.68],s4:[.52,.56,.99,.98],quattro:[.53,.09
 
 // One material for the reflectors, the lamp floors and the tail lenses. The third coordinate
 // says what a surface is: 0 low beam, 1 high beam, 2 lamp floor, 3 tail lens.
-function optics(lights){
- const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:110}),'alloy');
- m.defines={NO_SNOW:1};
- const before=m.onBeforeCompile;
- m.customProgramCacheKey=()=>'s4-optics';
- m.onBeforeCompile=(sh,r)=>{
-  before.call(m,sh,r);
-  sh.uniforms.s4Lights=lights;
-  sh.vertexShader='attribute vec3 optic;varying vec3 lens;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlens=optic;');
-  sh.fragmentShader='varying vec3 lens;uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
-   float k=lens.z;vec2 p=lens.xy;
-   float beam=smoothstep(.13,.96,s4Lights.y),brake=smoothstep(.25,1.,s4Lights.x);
-   float day=clamp(irradiance.g*.64,.025,1.);
-   vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
-   vec3 scene=incident(ray,2.4);
-   vec3 silver=vec3(.94,.97,1.)*day*(.05+.36*smoothstep(-.19,.25,ray.y))+.35*scene;
-   if(k<1.5){
-    float d=length(p);
-    vec3 surface=silver*(.75+.3*smoothstep(.2,.9,d));
-    if(k<.5){
-     // Projector: a dark glass ball in a bright ring.
-     vec3 ball=vec3(.022,.034,.052)*day+.2*scene+day*.8*exp(-130.*dot(p-vec2(.16,.22),p-vec2(.16,.22)));
-     surface=mix(ball,surface,smoothstep(.60,.66,d));
-    }else surface+=day*.45*exp(-60.*dot(p,p));
-    surface+=vec3(1.,.96,.88)*beam*(k<.5?3.2:.7)*exp(-d*d*(k<.5?5.:3.));
-    outgoingLight=surface*(1.-.35*smoothstep(.93,1.,d));
-   }else if(k<2.5){
+// `look` is what differs between two cars: the shading of the lamp floor and of the tail lens.
+const s4Look={key:'s4-optics',floor:`
     // Ribbed indicator at the outer end, a plain dark floor for the rest.
     float outer=smoothstep(.735,.745,p.x);
     float cut=.5+.5*cos(p.x*700.)*(1.-smoothstep(.002,.007,fwidth(p.x)));
     vec2 bulb=(p-vec2(.83,.668))*30.;
     vec3 corner=mix(silver*1.1+day*.16,vec3(.95,.42,.08)*day,.75*exp(-dot(bulb,bulb)));
     outgoingLight=mix(.95*silver+.05*day,corner*(.66+.45*cut),outer);
-   }else{
+`,tail:`
     // All red but for two windows at the inner end: a clear reversing lamp and a smoky indicator
     // over it. p.x runs from the inner edge outwards in metres, p.y is the height.
     float fw=max(.0008,max(fwidth(p.y),fwidth(p.x)));
@@ -204,15 +179,43 @@ function optics(lights){
     vec3 clear=vec3(.80,.82,.84)*day*(.50+.34*flute+.45*exp(-dot(w,w)))+.25*silver+vec3(1.,.98,.93)*s4Lights.z*1.9;
     outgoingLight=mix(mix(ruby,dusk,smoky),clear,clearLamp)*(1.-.42*min(1.,rim)-.28*min(1.,seam)*(1.-smoky)*(1.-clearLamp));
     outgoingLight+=.12*scene+.55*scene*pow(1.-abs(dot(normal,normalize(geometryViewDir))),3.);
-   }
+`};
+export function optics(lights,look=s4Look){
+ const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:110}),'alloy');
+ m.defines={NO_SNOW:1};
+ const before=m.onBeforeCompile;
+ m.customProgramCacheKey=()=>look.key;
+ m.onBeforeCompile=(sh,r)=>{
+  before.call(m,sh,r);
+  sh.uniforms.s4Lights=lights;
+  sh.vertexShader='attribute vec3 optic;varying vec3 lens;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlens=optic;');
+  sh.fragmentShader='varying vec3 lens;uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+   float k=lens.z;vec2 p=lens.xy;
+   float beam=smoothstep(.13,.96,s4Lights.y),brake=smoothstep(.25,1.,s4Lights.x);
+   float day=clamp(irradiance.g*.64,.025,1.);
+   vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+   vec3 scene=incident(ray,2.4);
+   vec3 silver=vec3(.94,.97,1.)*day*(.05+.36*smoothstep(-.19,.25,ray.y))+.35*scene;
+   if(k<1.5){
+    float d=length(p);
+    vec3 surface=silver*(.75+.3*smoothstep(.2,.9,d));
+    if(k<.5){
+     // Projector: a dark glass ball in a bright ring.
+     vec3 ball=vec3(.022,.034,.052)*day+.2*scene+day*.8*exp(-130.*dot(p-vec2(.16,.22),p-vec2(.16,.22)));
+     surface=mix(ball,surface,smoothstep(.60,.66,d));
+    }else surface+=day*.45*exp(-60.*dot(p,p));
+    surface+=vec3(1.,.96,.88)*beam*(k<.5?3.2:.7)*exp(-d*d*(k<.5?5.:3.));
+    outgoingLight=surface*(1.-.35*smoothstep(.93,1.,d));
+   }else if(k<2.5){${look.floor}}else{${look.tail}}
    #include <opaque_fragment>
   `);
  };
  return m;
 }
 
-function s4Lamps(parts,mats,body,lights){
- const low=detail.grid<1,{paint,dark,frame,black}=mats,open=openings(body),lens=optics(lights),{F}=ruler(body);
+/** Tools for everything set into an opening of the body: frames, bars, reflectors, lenses. */
+export function lampKit(parts,body){
+ const low=detail.grid<1;
  const clear=finish(new T.MeshPhongMaterial({color:0x82919c,side:T.DoubleSide,transparent:true,opacity:.17,depthWrite:false,shininess:220}),'clear');
  clear.defines={NO_SNOW:1};clear.forceSinglePass=true;
  // Distances left of the middle are negative.
@@ -230,6 +233,41 @@ function s4Lamps(parts,mats,body,lights){
  const row=(from,to,y,d,h=0)=>Array.from({length:low?9:17},(_,i)=>at(from+(to-from)*i/(low?8:16),y+h,d));
  /** A flat bar across an opening: face, and a top that runs back into it. */
  const bar=(m,from,to,y,t,d,deep)=>{parts.strip(m,row(from,to,y,d,t),row(from,to,y,d,-t));parts.strip(m,row(from,to,y,d-deep,t),row(from,to,y,d,t));parts.strip(m,row(from,to,y,d,-t),row(from,to,y,d-deep,-t))};
+ /** A round reflector at distance s and height y. */
+ function bowl(lens,sign,id,s,y,rx,ry){
+  const section=low?[[0,10],[.6,14],[.66,4],[1,18],[1,48]]:[[0,14],[.25,16],[.5,12],[.62,7],[.66,3],[.8,6],[.92,13],[1,20],[1,52]],n=low?18:32;
+  parts.add(loft(section.map(([r,d])=>Array.from({length:n},(_,i)=>{
+   const a=2*pi*i/n,u=r*Math.cos(a),v=r*Math.sin(a),p=at(sign*(s+rx*u),y+ry*v,-.004);
+   p[2]+=(id&&r<.7?20-8*r:d)*.001;return [...p,u,v];
+  })),id),lens);
+ }
+ /**
+  * The lens of a tail lamp. It turns the corner of the car, so it is a grid that follows the body closely.
+  * It bulges by `out` within `edge` of its rim. With `inner` the picture is measured from its inner edge.
+  */
+ function cover(lens,loop,sign,{out=.0085,edge:soft=.014,inner=false}={}){
+  const edge=new T.CatmullRomCurve3(loop.map(([s,y])=>new T.Vector3(s,y,0)),true,'centripetal').getPoints(120),u0=Math.min(...edge.map(p=>p.x))+.0006,u1=Math.max(...edge.map(p=>p.x))-.0006;
+  const cols=low?14:34,rows=low?6:12,mesh=[];
+  for(let i=0;i<=cols;i++){
+   const t=i/cols,s=u0+(u1-u0)*(t*t*(3-2*t)*.6+t*.4),cut=[];
+   for(let j=1;j<edge.length;j++){const a=edge[j-1],b=edge[j];if((a.x<s)!==(b.x<s))cut.push(a.y+(b.y-a.y)*(s-a.x)/(b.x-a.x))}
+   const y0=Math.min(...cut),y1=Math.max(...cut);
+   mesh.push(Array.from({length:rows+1},(_,j)=>{
+    const v=j/rows,e=v*v*(3-2*v)*.5+v*.5,y=y0+(y1-y0)*e,rim=Math.min(s-u0,u1-s,y-y0,y1-y);
+    return [...at(sign*s,y,.001+out*Math.sqrt(1-(1-Math.min(1,rim/soft))**2),true),inner?s-u0:s,y];
+   }));
+  }
+  const pos=[],coords=[],index=[],n=rows+1;
+  for(const column of mesh)for(const q of column){pos.push(q[0],q[1],q[2]);coords.push(q[3],q[4],3)}
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=i*n+j;index.push(...(sign>0?[a,a+n,a+1,a+1,a+n,a+n+1]:[a,a+1,a+n,a+1,a+n+1,a+n]))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('optic',new T.Float32BufferAttribute(coords,3));
+  g.setIndex(index);g.computeVertexNormals();parts.add(g,lens);
+ }
+ return {low,clear,at,form,bar,bowl,cover};
+}
+
+function s4Lamps(parts,mats,body,lights){
+ const {paint,dark,frame,black}=mats,open=openings(body),lens=optics(lights),{F}=ruler(body),{low,clear,at,form,bar,bowl,cover}=lampKit(parts,body);
  const grille=form(open.grille,1);
  grille([[-.012,-5],[-.010,7],[-.002,13],[.006,12],[.010,4],[.011,-9]],frame);
  grille([[.010,-4],[.014,-32],[1,-34]],dark);
@@ -265,32 +303,10 @@ function s4Lamps(parts,mats,body,lights){
   bar(paint,sign*F(.402),sign*F(.708),.290,.010,.001,.03);
   for(const y of [.250,.268,.314,.334])bar(black,sign*F(.408),sign*F(.69),y,.0022,-.012,.012);
   const bowls=[[0,F(.580),.654,.053,.054],[1,F(.440),.650,.072,.056],[1,F(.655),.318,.030,.021]];
-  for(const [id,s,y,rx,ry] of bowls){
-   const section=low?[[0,10],[.6,14],[.66,4],[1,18],[1,48]]:[[0,14],[.25,16],[.5,12],[.62,7],[.66,3],[.8,6],[.92,13],[1,20],[1,52]],n=low?18:32;
-   parts.add(loft(section.map(([r,d])=>Array.from({length:n},(_,i)=>{
-    const a=2*pi*i/n,u=r*Math.cos(a),v=r*Math.sin(a),p=at(sign*(s+rx*u),y+ry*v,-.004);
-    p[2]+=(id&&r<.7?20-8*r:d)*.001;return [...p,u,v];
-   })),id),lens);
-  }
+  for(const b of bowls)bowl(lens,sign,...b);
   const tail=form(open.tail,sign,true);
   tail([[-.004,-8],[-.002,2],[.002,3],[.005,-8]],dark);
-  // The lens turns the corner of the car, so it is a grid that follows the body closely.
-  const edge=new T.CatmullRomCurve3(open.tail.map(([s,y])=>new T.Vector3(s,y,0)),true,'centripetal').getPoints(120),u0=Math.min(...edge.map(p=>p.x))+.0006,u1=Math.max(...edge.map(p=>p.x))-.0006;
-  const cols=low?14:34,rows=low?6:12,mesh=[];
-  for(let i=0;i<=cols;i++){
-   const t=i/cols,s=u0+(u1-u0)*(t*t*(3-2*t)*.6+t*.4),cut=[];
-   for(let j=1;j<edge.length;j++){const a=edge[j-1],b=edge[j];if((a.x<s)!==(b.x<s))cut.push(a.y+(b.y-a.y)*(s-a.x)/(b.x-a.x))}
-   const y0=Math.min(...cut),y1=Math.max(...cut);
-   mesh.push(Array.from({length:rows+1},(_,j)=>{
-    const v=j/rows,e=v*v*(3-2*v)*.5+v*.5,y=y0+(y1-y0)*e,rim=Math.min(s-u0,u1-s,y-y0,y1-y);
-    return [...at(sign*s,y,.001+.011*Math.sqrt(1-(1-Math.min(1,rim/.020))**2),true),s-u0,y];
-   }));
-  }
-  const pos=[],coords=[],index=[],n=rows+1;
-  for(const column of mesh)for(const q of column){pos.push(q[0],q[1],q[2]);coords.push(q[3],q[4],3)}
-  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=i*n+j;index.push(...(sign>0?[a,a+n,a+1,a+1,a+n,a+n+1]:[a,a+1,a+n,a+1,a+n+1,a+n]))}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('optic',new T.Float32BufferAttribute(coords,3));
-  g.setIndex(index);g.computeVertexNormals();parts.add(g,lens);
+  cover(lens,open.tail,sign,{out:.011,edge:.020,inner:true});
  }
 }
 

@@ -3,7 +3,7 @@
 export const SLOTS=3;
 const ROOT='priekule.',ACTIVE='vieta';
 /** What belongs to one saved game: the career, the chosen car, records and ghosts. */
-export const progress=key=>/^(karjera|car|drift|best(\.ziema)?|(misija|spoks)\..+)$/.test(key);
+export const progress=key=>/^(karjera|car|drift|best(\.ziema)?|(misija|spoks|ligo)\..+)$/.test(key);
 const fallback={getItem(){return null},setItem(){throw Error('no storage')}};
 
 /** `storage` is localStorage; it may be missing, full or forbidden. */
