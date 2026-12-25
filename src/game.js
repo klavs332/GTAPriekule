@@ -297,6 +297,7 @@ async function run(){
    if(story.held)return paused&&panel('');
    if(race)return start(trial);
    if(mode.testing)return mode.cancel();
+   if(mode.parked)return; // a car is rolling out of its garage
    if(mode.racing){if(paused)panel('');return mode.rescue()}
    go({x:car.x,z:car.z},car.dir,true);notify('Auto novietots uz ceļa');
  }
@@ -503,7 +504,7 @@ async function run(){
    for(const b of $('cars').children){
      const {car:id}=b.dataset,open=mode.life.has(id);
      b.setAttribute('aria-pressed',String(id===car.kind));b.disabled=!open;b.classList.toggle('locked',!open);
-     b.querySelector('span').textContent=open?mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail:mode.source(id);b.querySelector('svg').style.display=open?'none':'';
+     b.querySelector('span').textContent=open?(mode.life.boxOf(id)>=0?mode.life.boxOf(id)+1+'. garāža · ':'')+(mode.life.car(id)?.pilnpiedzina?'Pilnpiedziņa 4Motion':garage.find(g=>g.id===id).detail):mode.source(id);b.querySelector('svg').style.display=open?'none':'';
    }
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
@@ -674,7 +675,7 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=net.others().concat(rivals);
-   if(others.length||passing.lively(car)||mood||errand.hold||mode.testing||mode.scene||story.held)idleSince=0;
+   if(others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held)idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
