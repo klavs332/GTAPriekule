@@ -61,6 +61,7 @@ export async function render(q){
   const errand=missions[n('errand',n('at',-1))],stop=q.has('pickup')?errand.pickup:errand;if(q.has('at'))spawn({x:stop.x,z:stop.z});
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   // shop=gatis parks in the zone, back=8 that many metres before it.
+  if(q.has('stand')){const [x,z,dir=0]=q.get('stand').split(',').map(Number);Object.assign(car,{x,z,dir})} // stand=x,z,dir puts the car just there
   const shop=shops.find(s=>s.id===q.get('shop'));
   if(shop){const [x,z]=spot(shop,0,-n('back',0));Object.assign(car,{x,z,dir:shop.dir})}
   // race=klavs&m=400 stands on that course, so many metres after its start, with the arrows on the road; race=ligo is the time trial.
