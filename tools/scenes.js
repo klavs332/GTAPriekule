@@ -24,7 +24,8 @@ export async function render(q){
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
-    world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13));
+    for(let i=0;i<2;i++) // the lawns grow once the ground is painted
+     world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13));
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
@@ -41,6 +42,8 @@ export async function render(q){
     const i=course.path.findIndex(p=>p[2]>=m),[x,z]=course.path[i],[u,v]=course.path[i+3];
     Object.assign(car,{x,z,dir:Math.atan2(u-x,z-v),speed:n("kmh",0)/3.6}); // kmh=90 shows the colours at that speed
   }
+  // side=5&on=2 moves the car that many metres to the right and ahead, for example onto the lawn.
+  {const {x,z,dir}=car,a=n('side',0),b=n('on',0);car.x=x+Math.cos(dir)*a+Math.sin(dir)*b;car.z=z+Math.sin(dir)*a-Math.cos(dir)*b}
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!n('place',0));
   for(let i=0;i<n('mode',0);i++)world.cycle();
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
@@ -64,6 +67,14 @@ export async function render(q){
   world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course);
+  // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
+  if(q.has('info')){
+    const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
+    for(let i=0;i<10;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+    const {triangles,calls}=renderer.info.render;
+    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/10).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
+    world.draw(0,surface().type,0,0,0,others,task,[],course);
+  }
   return canvas;
 }
 export {car};

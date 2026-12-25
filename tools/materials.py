@@ -2,7 +2,7 @@
 import requests, hashlib, pathlib
 root=pathlib.Path('data/materials')
 root.mkdir(exist_ok=True)
-for name in ['asphalt_01','grass_ground','concrete_pavers','gravel_road','kloofendal_38d_partly_cloudy_puresky']:
+for name in ['asphalt_01','concrete_pavers','gravel_road','kloofendal_38d_partly_cloudy_puresky']:
     hdr='puresky' in name
     http=requests.Session()
     http.headers['User-Agent']='Priekule local driving game/0.1'

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
+import {town,car} from './town.js';
 import {winter} from './season.js';
 import {light,medium} from './device.js';
 
@@ -33,55 +34,145 @@ export function ditchGrass(){
 }
 
 /**
- * Blades of grass on the lawns around the camera. The field is a square grid
- * that wraps around, so driving on only fills the row that comes into reach.
+ * Colour of the lawn at a point, shared by the ground and the blades so that
+ * the blades grow out of it: the aerial photograph for each plot, and patches
+ * of lush, faded and dry grass that no photograph is sharp enough to show.
+ */
+export const lawnColour=`
+ uniform sampler2D clumps;
+ vec3 lawnColour(vec2 p,vec3 aerial){
+  // Around zero, one part in tens of metres and one in single metres.
+  float broad=texture2D(clumps,p*.0051).r-.5,patches=texture2D(clumps,p.yx*.027).g-.5;
+  vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
+  vec3 tone=mix(vec3(.360,.418,.205),local*vec3(.93,.92,.84),.45);
+  // Old straw between the green, and deeper green where the soil stays damp.
+  tone=mix(tone,vec3(.545,.505,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
+  tone=mix(tone,vec3(.262,.345,.165),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
+  return tone*(1.+broad*.12+patches*.24);
+ }
+`;
+/** Two independent, seamless clouds of noise for the patches, in red and green. */
+export function clumps(){
+ const S=128,data=new Uint8Array(S*S*4),smooth=t=>t*t*(3-2*t);
+ for(let c=0;c<2;c++){
+  const sum=new Float32Array(S*S);
+  for(let n=4,share=1;n<=64;n*=2,share*=.62)for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+   const u=x*n/S,v=y*n/S,i=Math.floor(u),j=Math.floor(v),a=smooth(u-i),b=smooth(v-j),k=c*977+n*131;
+   const at=(i,j)=>hash(i%n+k,j%n+k);
+   sum[y*S+x]+=share*((at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b-.5);
+  }
+  const spread=Math.sqrt(sum.reduce((a,b)=>a+b*b,0)/sum.length);
+  sum.forEach((q,i)=>data[i*4+c]=Math.max(0,Math.min(255,127.5+q/spread*55)));
+ }
+ const t=new T.DataTexture(data,S,S);
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+ return t;
+}
+/** Worn earth and gravel seen from the air, 0 to 1. */
+export const lawnBare=`
+ float lawnBare(vec3 aerial){
+  return (1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,dot(aerial,vec3(.3,.5,.2)));
+ }
+`;
+
+// People mow around their houses. Further out the meadow stands tall. Metres
+// to the nearest house on a coarse grid, 0 mown to 1 wild between its points.
+const CELL=16;
+function wilderness(){
+ const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/CELL)+1,h=Math.ceil((z1-z0)/CELL)+1,far=new Float32Array(w*h).fill(99);
+ for(const {box:[a,b,c,d]} of town.buildings)
+  for(let j=Math.max(0,Math.floor((b-z0)/CELL)-4);j<=Math.min(h-1,Math.ceil((d-z0)/CELL)+4);j++)
+   for(let i=Math.max(0,Math.floor((a-x0)/CELL)-4);i<=Math.min(w-1,Math.ceil((c-x0)/CELL)+4);i++){
+    const x=x0+i*CELL,z=z0+j*CELL,k=j*w+i;
+    far[k]=Math.min(far[k],Math.hypot(Math.max(a-x,0,x-c),Math.max(b-z,0,z-d)));
+   }
+ return (x,z)=>{
+  const u=Math.min(w-1.001,Math.max(0,(x-x0)/CELL)),v=Math.min(h-1.001,Math.max(0,(z-z0)/CELL)),i=Math.floor(u),j=Math.floor(v),k=j*w+i,s=u-i,t=v-j;
+  const d=(far[k]*(1-s)+far[k+1]*s)*(1-t)+(far[k+w]*(1-s)+far[k+w+1]*s)*t;
+  return Math.min(1,Math.max(0,(d-24)/34));
+ };
+}
+
+/** Bent blades of a tuft, `parts` pieces each: x,z are metres, y is a share of the height. */
+function tuft(blades,spread,width,lean,parts){
+ const pos=[],index=[];
+ for(let k=0;k<blades;k++){
+  const a=k*2.4+.4,c=Math.cos(a),s=Math.sin(a),r=spread*Math.sqrt((k+.4)/blades),turn=a+1.3+k*.7;
+  const x=c*r,z=s*r,fx=Math.cos(turn),fz=Math.sin(turn),high=1-.45*(k*.618%1),reach=lean*(.5+k*.37%1),n=pos.length/3;
+  for(let p=0;p<parts;p++){
+   const t=p/parts,w=width*(1-.35*t);
+   for(const side of [-1,1])pos.push(x+fx*reach*t*t-fz*w*side,high*t,z+fz*reach*t*t+fx*w*side);
+   if(p)index.push(n+p*2-2,n+p*2-1,n+p*2, n+p*2-1,n+p*2+1,n+p*2);
+  }
+  pos.push(x+fx*reach,high*.94,z+fz*reach);
+  index.push(n+parts*2-2,n+parts*2-1,n+parts*2);
+ }
+ return {pos,index};
+}
+/** Three stems with a head each. `head` is 0 on the stem, 1 on the head, plus the number of the plant. */
+function flowers(){
+ const pos=[],index=[],head=[];
+ for(let k=0;k<3;k++){
+  const x=Math.cos(k*2.3)*.13*(k+.6),z=Math.sin(k*2.3)*.13*(k+.6),n=pos.length/3;
+  pos.push(x-.0035,0,z, x+.0035,0,z, x,1,z);index.push(n,n+1,n+2);
+  for(const [a,b,c] of [[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]])pos.push(x+a,1+b,z+c);
+  for(let i=0;i<4;i++){const u=n+4+i,v=n+4+(i+1)%4;index.push(n+3,v,u,n+8,u,v)}
+  for(let i=0;i<9;i++)head.push(k*2+(i>2?1:0),x,z);
+ }
+ return {pos,index,head};
+}
+
+const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
+
+/**
+ * Grass on the lawns around the car: fine blades up close, coarser tufts
+ * behind them and flowers in between. Each layer is a square grid that wraps
+ * around, so driving on only fills the row that comes into reach.
+ * `lawn(x,z)` is null where the ground is not painted yet, false off the
+ * lawn, 1 on lawns the map says are kept short and 2 elsewhere.
  */
 export function grass(scene,lawn,uniforms){
  if(winter||light||medium)return {update(){},show(){}};
- const N=104,STEP=.25,HALF=N*STEP/2,at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
- const geo=new T.InstancedBufferGeometry(),pos=[],index=[];
- // Four leaning blades to a tuft, narrow at the top.
- for(let k=0;k<4;k++){
-  const a=k*1.7+.4,c=Math.cos(a),s=Math.sin(a),x=c*.055,z=s*.055;
-  pos.push(x-s*.017,0,z+c*.017, x+s*.017,0,z-c*.017, x*2.3,1-.17*k,z*2.3);
-  index.push(k*3,k*3+1,k*3+2);
- }
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
- geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
- geo.setIndex(index);
- const spots=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage);
- geo.setAttribute('spot',spots);geo.instanceCount=N*N;
- const middle={value:new T.Vector2()};
- const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
- material.onBeforeCompile=shader=>{
-  shader.uniforms.photo=uniforms.photo;shader.uniforms.middle=middle;
-  shader.vertexShader='attribute vec4 spot;uniform sampler2D photo;uniform vec2 middle;varying vec3 blade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   // The same aerial tint as the lawn below, so the blades grow out of it.
-   vec3 aerial=texture2D(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.)).rgb;
-   float bare=(1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,dot(aerial,vec3(.3,.5,.2)));
-   float reach=1.-smoothstep(${(HALF*.62).toFixed(1)},${(HALF*.97).toFixed(1)},distance(spot.xz,middle));
-   float tall=(.07+.10*fract(spot.w*7.31))*reach*(1.-bare)*step(0.,spot.w),turn=spot.w*6.283;
-   vec3 transformed=vec3(position.x*cos(turn)-position.z*sin(turn),position.y*tall,position.x*sin(turn)+position.z*cos(turn));
-   transformed.xz*=.8+.9*fract(spot.w*3.7);transformed*=step(.02,tall);
-   transformed+=spot.xyz;
-   vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-   // The roots sit in the shade. Only some blades within a tuft have
-   // bleached tips, most often where the aerial colour is already dry.
-   vec3 green=mix(vec3(.34,.40,.20),local,.34);
-   float dry=smoothstep(.70,1.,fract(spot.w*17.9+position.y*1.7));
-   dry*=.28+.43*(1.-smoothstep(.0,.13,local.g-local.r));
-   vec3 stem=mix(green,vec3(.62,.54,.31),dry*position.y);
-   blade=pow(stem*(.74+.45*position.y+.20*fract(spot.w*13.7)),vec3(2.2));`);
-  shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
- };
- const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
- let ci=1e9,cj=1e9,retry=0;
- return {
-  show(value){mesh.visible=value},
-  update(x,z){
-   if(!mesh.visible)return;
-   middle.value.set(x,z);
+ const wild=wilderness(),middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
+ function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
+  const HALF=N*STEP/2,at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
+  const geo=new T.InstancedBufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
+  if(head)geo.setAttribute('head',new T.Float32BufferAttribute(head,3));
+  geo.setIndex(index);
+  const spots=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('spot',spots);geo.instanceCount=N*N;
+  const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
+  material.customProgramCacheKey=()=>body+HALF+near;
+  material.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,time,carAt:auto});
+   shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
+    float far=distance(spot.xz,middle);
+    float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.98).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
+    vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
+    if(reach>.02){
+     // The whole part tells how wild the place is, the fraction is random.
+     float meadow=floor(spot.w)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
+     vec3 aerial=textureLod(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.),0.).rgb;
+     float bare=lawnBare(aerial),tall=0.,y=position.y;
+     vec3 tone=lawnColour(spot.xz,aerial);
+     ${body}
+     // Pressed flat under the car, so nothing comes through its floor.
+     vec2 off=transformed.xz-carAt.xy;
+     off=abs(vec2(off.x*carAt.w+off.y*carAt.z,off.x*carAt.z-off.y*carAt.w));
+     tall*=1.-.8*(1.-smoothstep(.9,1.15,off.x))*(1.-smoothstep(2.25,2.6,off.y));
+     float up=y*tall,gust=sin(time*.9+dot(spot.xz,vec2(.21,.13)))*.5+.7;
+     transformed.xz+=vec2(.8,.6)*y*up*gust*(.10*sin(time*2.3+dot(spot.xz,vec2(.9,1.3))+r*4.)+.07);
+     transformed.y+=spot.y+up;
+    }`);
+   shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
+    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+  };
+  const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
+  let ci=1e9,cj=1e9,retry=false;
+  return {mesh,update(x,z){
    const i0=Math.floor(x/STEP),j0=Math.floor(z/STEP);
    if(i0===ci&&j0===cj&&!retry)return;
    ci=i0;cj=j0;
@@ -89,16 +180,58 @@ export function grass(scene,lawn,uniforms){
    for(let j=j0-N/2;j<j0+N/2;j++)for(let i=i0-N/2;i<i0+N/2;i++){
     const slot=((j%N+N)%N)*N+(i%N+N)%N;
     if(cells[slot*2]===i&&cells[slot*2+1]===j)continue;
-    let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);r=((r^r>>>16)>>>0)/4294967296;
-    const u=(i+.15+.7*r)*STEP,v=(j+.15+.7*(r*17.3%1))*STEP,green=lawn(u,v);
+    const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP,green=lawn(u,v);
     changed=true;
     if(green===null){waiting=true;at[slot*4+3]=-1;cells[slot*2]=1<<30;continue} // tile not painted yet
     cells[slot*2]=i;cells[slot*2+1]=j;
-    at[slot*4]=u;at[slot*4+2]=v;at[slot*4+3]=green?r:-1;
-    if(green)at[slot*4+1]=H(u,v)-.012;
+    const free=green===2?wild(u,v):0,grows=green&&(!keep||keep(u,v,r,free));
+    at[slot*4]=u;at[slot*4+2]=v;at[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
+    if(grows)at[slot*4+1]=H(u,v)-.012;
    }
    retry=waiting;
    if(changed)spots.needsUpdate=true;
+  }};
+ }
+ const stand=(wide,corners)=>`
+     // Height varies in clumps as well as from tuft to tuft.
+     float clump=texture2D(clumps,spot.xz*.11).r-.5;
+     tall=mix(.06+.06*r,.15+.19*r,meadow)*(1.+1.1*clump)*reach*step(bare,.25+.6*r);
+     transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
+     transformed.xz*=(${wide}+.5*meadow)*step(.012,tall);transformed.xz+=spot.xz;
+     float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);
+     // Long blades hang over, each its own way.
+     transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*(.25+.45*meadow);
+     // The roots sit in the shade. Some blades are bleached at the tip.
+     float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
+     vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
+     blade=pow(stem*(.72+.56*position.y),vec3(2.2));`;
+ const fine=layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
+ const coarse=layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
+ // Dandelions and white clover in mown lawns, ox-eye daisies and seed heads in the meadow. They keep to patches.
+ const bloom=layer(46,.9,flowers(),`
+     float kind=fract(r*7.13+floor(head.x*.5)*.21),one=mod(head.x,2.),wide,flat_;
+     vec3 petal;
+     if(kind<mix(.52,.10,meadow)){petal=vec3(.90,.72,.08);tall=.09;wide=.021;flat_=.007;}
+     else if(kind<mix(1.,.24,meadow)){petal=vec3(.84,.82,.74);tall=.085;wide=.011;flat_=.011;}
+     else if(kind<.40){petal=vec3(.92,.92,.88);tall=.36;wide=.022;flat_=.006;}
+     else{petal=vec3(.62,.54,.34);tall=.40;wide=.009;flat_=.055;}
+     tall*=(.75+.5*fract(r*31.7+head.x*.13))*reach*step(bare,.4);
+     vec2 root=head.yz,rim=(position.xz-head.yz)*mix(1.,wide,one);
+     transformed=vec3(root.x*cs-root.y*sn+rim.x,one*(y-1.)*flat_,root.x*sn+root.y*cs+rim.y);
+     transformed.xz=transformed.xz*step(.01,tall)+spot.xz;transformed.y*=step(.01,tall);
+     y=mix(y,1.,one); // the head sits on top of the stem whatever its height
+     blade=pow(mix(tone*.8,petal*(position.y>1.01?1.05:.86),one),vec3(2.2));`,0,
+  (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.25*free);
+ const all=[fine,coarse,bloom];
+ let shown=true;
+ return {
+  /** `quality` is the share of the full picture size this computer keeps up with. A slow one loses the fine blades first. */
+  show(quality){shown=quality>.75;for(const l of all)l.mesh.visible=shown&&(l===coarse||quality>.87)},
+  update(x,z){
+   if(!shown)return;
+   middle.value.set(x,z);auto.value.set(car.x,car.z,Math.sin(car.dir),Math.cos(car.dir));
+   if(!calm)time.value=performance.now()/1000%6283;
+   for(const l of all)if(l.mesh.visible)l.update(x,z);
   }
  };
 }

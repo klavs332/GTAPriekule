@@ -208,7 +208,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
-   resize();land.grass(quality.value>.75);
+   resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
@@ -328,7 +328,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
-  land.grass(quality.value>.75);
+  land.grass(quality.value);
   scene.updateMatrixWorld(true);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);
