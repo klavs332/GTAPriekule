@@ -40,14 +40,14 @@ export function busSigns({box,signpost,sign,reserve}){
     signpost(x,z,2.7,2.83,y=>{
       // Join the two printed faces. Otherwise the far face is visible
       // through the near one when approaching the sign from the side.
-      box(x,y+(short?2.47:2.41),z,.595,short?.604:.842,.097,0x848d90,yaw);
-      sign(x,y+2.47,z,.59,short?.60:.72,yaw,'bus');
-      if(!short)sign(x,y+2.053,z,.59,.117,yaw,'bus:'+name);
+      box(x,y+(short?2.47:2.41),z,.602,short?.612:.85,.092,0x8f979a,yaw);
+      sign(x,y+2.47,z,.59,short?.60:.72,yaw,'bus',{flat:true});
+      if(!short)sign(x,y+2.053,z,.59,.117,yaw,'bus:'+name,{flat:true});
       if(timetable){
         box(x,y+1.57,z,.215,.66,.097,0x73797b,yaw);
-        sign(x,y+1.57,z,.21,.65,yaw,'schedule');
+        sign(x,y+1.57,z,.21,.65,yaw,'schedule',{flat:true});
       }
-      for(const h of [.48,1.08])box(x,y+h,z,.069,.069,.069,0xe1b971,yaw);
+      for(const h of [.48,1.08])box(x,y+h,z,.066,.069,.066,0xe1b971,yaw);
     },code);
   };
 }

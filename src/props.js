@@ -3,13 +3,18 @@ import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
 import {mound} from './jump.js';
-import { winter } from './season.js';
+import { level, ultra } from './device.js';
+import { signArt } from './sign-art.js';
+import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
+import { cutWire, hangWire, wireList, wireMesh } from './wires.js';
+import { netMaterial } from './fence-parts.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
 import { cornerAt } from './corners.js';
 import { pavedAt } from './paving.js';
 import { aizputes } from './aizputes.js';
 import { baznicas } from './baznicas.js';
+import {flagRow,flutter} from './karogi.js';
 import { streetSite } from './street-site.js';
 import { busPainter, busSigns } from './bus-stops.js';
 import { centreStops } from './stops-centre.js';
@@ -17,7 +22,7 @@ import { gateStops } from './stops-gates.js';
 import { gravelStops } from './stops-gravel.js';
 import { airfieldProps } from './airfield-props.js';
 
-const pi = Math.PI;
+const pi = Math.PI, phone = level!=='full';
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
 const dist2=(x,z,a,b)=>(x-a)**2+(z-b)**2;
 
@@ -74,6 +79,7 @@ function makePose(pivot,spans,ax,az) {
 const fallRotation=new THREE.Quaternion(),fallAxis=new THREE.Vector3();
 const twist=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
 const vertex=new THREE.Vector3(),translation=new THREE.Vector3();
+const settle=new THREE.Quaternion(),slant=new THREE.Euler();
 
 // Keep objects off the entire road network, including roads that intersect the
 // segment currently being decorated. Work in a small neighbourhood per check.
@@ -116,10 +122,10 @@ function behindPaving(x,z,dx,dz,side,offset){
 
 // A single texture atlas contains all of the street and traffic signs.
 function signPainter(){
-  const canvas=document.createElement('canvas');
-  canvas.width=2048; canvas.height=2048;
-  const ctx=canvas.getContext('2d');
-  const uv=new Map(), blue='#145eaa',paper='#fafaf4', red='#d52f34', ink='#101720';
+  const canvas=document.createElement('canvas'),K=ultra?2:1;
+  canvas.width=canvas.height=2048*K;
+  const ctx=canvas.getContext('2d');ctx.scale(K,K);
+  const uv=new Map(),paper='#fafaf4';
   let slot=0;
   function region(name,x,y,w,h,paint){
     ctx.save();ctx.translate(x,y);
@@ -127,86 +133,17 @@ function signPainter(){
     ctx.restore();
     uv.set(name,[(x+1)/2048,1-(y+h-1)/2048,(x+w-1)/2048,1-(y+1)/2048]);
   }
-  function line(color,width,points,fill=false){
-    ctx.beginPath();
-    for(const p of points) ctx.lineTo(...p);
-    if(fill){ctx.fillStyle=color;ctx.fill()}
-    else {ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
-  }
-  function circle(x,y,r,color) {
-    ctx.beginPath();ctx.arc(x,y,r,0,2*pi);ctx.fillStyle=color;ctx.fill();
-  }
-  region('crossing',0,0,248,248,()=>{
-    ctx.fillStyle=blue;ctx.fillRect(0,0,248,248);
-    line(paper,0,[[124,19],[235,216],[13,216]],true);
-    for (let i=0;i<5;i++)line(ink,0,[[35+39*i,208],[45+34*i,194],[62+34*i,194],[56+39*i,208]],true);
-    circle(129,89,13,ink);
-    ctx.lineJoin='round';ctx.lineCap='round';
-    line(ink,16,[[124,111],[114,143],[139,157],[145,184]]);
-    line(ink,13,[[116,140],[101,165],[84,181]]);
-    line(ink,11,[[84,136],[105,128],[123,110],[149,124],[151,141]]);
-  });
-  region('yield',256,0,248,248,()=>{
-    line(red,0,[[1,8],[247,8],[124,233]],true);
-    line(paper,0,[[40,32],[208,32],[124,186]],true);
-  });
-  region('round',512,0,248,248,()=>{
-    circle(124,124,122,paper);circle(124,124,115,blue);
-    ctx.translate(124,124);
-    for(let j=0;j<3;j++){
-      ctx.rotate(2*pi/3);
-      ctx.beginPath();ctx.arc(0,0,73,-.84,-2.16,true);
-      ctx.strokeStyle=paper;ctx.lineWidth=19;ctx.stroke();
-      line(paper,0,[[-34,-85],[-71,-42],[-21,-42]],true);
-    }
-  });
-  region('bus',768,0,200,248,()=>{
-    ctx.fillStyle=paper;ctx.fillRect(0,0,200,248);
-    ctx.fillStyle='#153e95';ctx.fillRect(3,3,194,245);
-    ctx.fillStyle=paper;ctx.fillRect(18,18,164,169);
-    ctx.fillStyle=ink;ctx.fillRect(32,77,136,68);
-    ctx.fillStyle=paper;
-    for(let j=0;j<5;j++)ctx.fillRect(38+j*25,84,20,29);
-    circle(59,145,13,ink);circle(143,145,13,ink);
-  });
+  signArt(region,ctx);
   busPainter(region,ctx,paper);
-  region('parking',1454,168,76,80,()=>{
-    ctx.fillStyle=blue;ctx.fillRect(0,0,76,80);
-    ctx.strokeStyle=paper;ctx.lineWidth=2;ctx.strokeRect(3,3,70,74);
-    ctx.fillStyle=paper;ctx.font='bold 66px Arial,sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('P',38,38);
-  });
-  region('chevrons',1024,0,506,160,()=>{
-    ctx.fillStyle='#dededb';ctx.fillRect(0,0,506,160);
-    for(let j=0;j<3;j++){
-      const x=j*169;
-      line('#af2630',0,[[x+5,0],[x+82,0],[x+159,80],[x+82,160],[x+5,160],[x+82,80]],true);
-    }
-  });
-  // The unprinted side faces into the junction on the approach signs.
-  // The blank strip below the arrows fits all three galvanized backs.
-  for(const [i,name] of ['yield','round','chevrons'].entries()){
-    const w=i===2?246:80;
-    region(name+'Back',1024+i*88,168,w,80,()=>{
-      if(i===0)line('#82878b',0,[[0,2],[80,2],[40,76]],true);
-      else if(i===1)circle(40,40,39,'#80868a');
-      else{ctx.fillStyle='#737c80';ctx.fillRect(0,0,w,80)}
-      ctx.globalCompositeOperation='source-atop';
-      for(const f of [.28,.72]){
-        ctx.fillStyle='#545f65';ctx.fillRect(w*.08,79*f,w*.84,6);
-        ctx.fillStyle='#9ea6a7';ctx.fillRect(w*.08,79*f,w*.84,2);
-      }
-    });
-  }
   function street(name){
     // Leave room under the twelfth row for bus and house-number plates.
     if(!uv.has(name)&&slot<60) {
       region(name,409*(slot%5),256+Math.floor(slot/5)*102,404,98,()=>{
         ctx.scale(404/506,98/122);
-        ctx.fillStyle='#135387';ctx.fillRect(0,0,506,122);
-        ctx.lineWidth=4;ctx.strokeStyle=paper;ctx.strokeRect(8,8,490,106);
+        ctx.fillStyle='#154b83';ctx.fillRect(0,0,506,122);
+        ctx.lineWidth=3.4;ctx.strokeStyle=paper;ctx.beginPath();ctx.roundRect(7,7,492,108,9);ctx.stroke();
         ctx.fillStyle=paper;ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.font='600 64px "Segoe UI",sans-serif';ctx.fillText(name,253,57,465);
+        ctx.font='600 66px "Segoe UI","Open Sans",Arial,sans-serif';ctx.fillText(name,253,62,455);
       });
       slot++;
     }
@@ -236,7 +173,7 @@ function signPainter(){
   }
   const texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;
-  texture.anisotropy=4;
+  texture.anisotropy=ultra?16:4;
   return {street,number,texture,shop:name=>uv.get(name)};
 }
 
@@ -245,100 +182,178 @@ function signPainter(){
 export function props(scene,town) {
   const free = clearance(town);
   const atlas=signPainter();
-  const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  const signs=new THREE.MeshBasicMaterial({map:atlas.texture,side:THREE.DoubleSide,alphaTest:.5});
-  const glass=new THREE.MeshBasicMaterial({color:0x93afba,side:THREE.DoubleSide,
-    transparent:true,opacity:.18,depthWrite:false,forceSinglePass:true});
+  const material=weathered(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  // On computers the signs stand in the same sun and shade as everything else.
+  const shaded=level==='full';
+  const signs=new THREE[shaded?'MeshLambertMaterial':'MeshBasicMaterial']({map:atlas.texture,side:THREE.DoubleSide});
+  const glass=clearPane(new THREE[shaded?'MeshLambertMaterial':'MeshBasicMaterial']({color:0x93afba,side:THREE.DoubleSide,
+    transparent:true,opacity:.18,depthWrite:false,forceSinglePass:true}));
   reflective(signs);lampHeads.length=0;
   const cells=new Map(),visible=[];
   const unit=new THREE.Vector3(0,1,0), vec=(x,y,z)=>new THREE.Vector3(x,y,z);
   const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3();
   const color=new THREE.Color(),point=new THREE.Vector3(),matrix=new THREE.Matrix4();
-  const cube=new THREE.BoxGeometry(),pole=new THREE.CylinderGeometry(.76,1,1,7);
+  const cube=new THREE.BoxGeometry(),sides=ultra?14:phone?6:8,pole=new THREE.CylinderGeometry(.76,1,1,ultra?14:7);
+  const pipe=new THREE.CylinderGeometry(1,1,1,sides),thin=new THREE.CylinderGeometry(1,1,1,phone?4:ultra?8:5);
+  let stuff=null; // what the next parts are made of, or null to go by their colour
   const cellsz=248;
   let activeCell=null;
   function batch(x,z){
     if(activeCell)return activeCell;
     const i=Math.floor(x/cellsz),j=Math.floor(z/cellsz),idx=i*512+j;
-    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],q:[],u:[],g:[],objects:[]});
+    if(!cells.has(idx))cells.set(idx,{x:(i+.5)*cellsz,z:(j+.5)*cellsz,p:[],c:[],n:[],s:[],q:[],qn:[],u:[],g:[],gn:[],w:[],wn:[],wu:[],objects:[]});
     return cells.get(idx);
   }
-  function obstacle(spec,pivot,draw,ax,az){
+  let across=null;
+  function obstacle(spec,pivot,draw,ax,az,lean=0){
     // Nothing is left standing on the owner's paving.
     const {x,z,x2=x,z2=z}=spec;
     if([0,.5,1].some(t=>pavedAt(x+(x2-x)*t,z+(z2-z)*t,.15)))return;
     // Keep an overhanging lamp head or a two-post board in its base's cell
     // even if some of its geometry would belong to a neighbouring batch.
     const cell=batch(pivot.x,pivot.z);
-    const p=cell.p.length,q=cell.q.length,g=cell.g.length;
-    activeCell=cell;
+    const p=cell.p.length,q=cell.q.length,g=cell.g.length,w=cell.w.length;
+    activeCell=cell;across=null;
     draw();
-    activeCell=null;
+    activeCell=null;stuff=null;
+    if(lean){
+      // Hardly a post in a town still stands quite straight.
+      settle.setFromEuler(slant.set(lean*Math.sin(pivot.x*7.3+pivot.z),0,lean*Math.cos(pivot.z*5.1-pivot.x)));
+      for(const [list,from,normal] of [[cell.p,p],[cell.n,p,true],[cell.q,q],[cell.qn,q,true],[cell.g,g],[cell.gn,g,true]])for(let i=from;i<list.length;i+=3){
+        vertex.fromArray(list,i);if(!normal)vertex.sub(pivot);vertex.applyQuaternion(settle);if(!normal)vertex.add(pivot);vertex.toArray(list,i);
+      }
+    }
     // Find the natural long edge of a segment, signboard or light fitting.
-    if(cell.q.length>q){
-      ax=cell.q[q+3]-cell.q[q];
-      az=cell.q[q+5]-cell.q[q+2];
-    }else if(spec.x2!=null){
+    if(across)[ax,az]=across;
+    else if(spec.x2!=null){
       ax=spec.x2-spec.x;az=spec.z2-spec.z;
     }
-    cell.objects.push({spec,pivot,ax,az,p,q,g,pCount:cell.p.length-p,qCount:cell.q.length-q,gCount:cell.g.length-g});
+    cell.objects.push({spec,pivot,ax,az,p,q,g,w,pCount:cell.p.length-p,qCount:cell.q.length-q,gCount:cell.g.length-g,wCount:cell.w.length-w});
   }
-  function add(shape,tint){
-    const cell=batch(pos.x,pos.z);
+  /** What was put into the batch without its own normals and grain gets zeros there. */
+  function level0(cell){while(cell.n.length<cell.p.length)cell.n.push(0);if(grained)while(cell.s.length<cell.p.length)cell.s.push(0)}
+  function add(shape,tint,round=false,kind=stuff){
+    const cell=batch(pos.x,pos.z);level0(cell);
     matrix.compose(pos,rot,scale); color.setHex(tint);
-    const vertices=shape.attributes.position;
+    kind??=surfaceOf(tint);
+    const vertices=shape.attributes.position,normals=shape.attributes.normal,grain=grained?grainOf(shape,round&&kind===BOARD?LOG:kind,scale.toArray()):null;
     for(let i=0;i<(shape.index?.count??vertices.count);i++){
-      point.fromBufferAttribute(vertices,shape.index?shape.index.getX(i):i).applyMatrix4(matrix);
+      const k=shape.index?shape.index.getX(i):i;
+      point.fromBufferAttribute(vertices,k).applyMatrix4(matrix);
       cell.p.push(point.x,point.y,point.z);
       cell.c.push(color.r,color.g,color.b);
+      if(round){point.fromBufferAttribute(normals,k).divide(scale).normalize().applyQuaternion(rot);cell.n.push(point.x,point.y,point.z)}else cell.n.push(0,0,0);
+      if(grain)cell.s.push(grain[k*3],grain[k*3+1],grain[k*3+2]);
     }
   }
-  function box(x,y,z,w,h,d,tint,yaw=0) {
-    pos.set(x,y,z);rot.setFromAxisAngle(unit,yaw);scale.set(w,h,d);add(cube,tint);
+  function box(x,y,z,w,h,d,tint,yaw=0,kind) {
+    pos.set(x,y,z);rot.setFromAxisAngle(unit,yaw);scale.set(w,h,d);add(cube,tint,false,kind);
   }
-  function beam(a,b,w,d,tint,round=false) {
+  function beam(a,b,w,d,tint,round=false,kind) {
     point.subVectors(b,a);
     const len=point.length();
     if (len<.001)return;
     pos.lerpVectors(a,b,.5);rot.setFromUnitVectors(unit,point.normalize());scale.set(w,len,d);
-    add(round?pole:cube,tint);
+    add(round===true?pole:round||cube,tint,!!round,kind);
+  }
+  /** A round tube of the same thickness all the way. */
+  const tube=(a,b,r,tint,kind)=>beam(a,b,r,r,tint,r<.02?thin:pipe,kind);
+  /** A skin over rings with the same number of corners each, smooth along and around. */
+  function loft(rings,tint,kind=stuff??surfaceOf(tint),close=true){
+    const cell=batch(rings[0][0].x,rings[0][0].z);level0(cell);color.setHex(tint);
+    const n=rings[0].length,a=new THREE.Vector3(),b=new THREE.Vector3(),normal=[];
+    const at=(j,i)=>rings[Math.min(rings.length-1,Math.max(0,j))][(i+n)%n];
+    for(let j=0;j<rings.length;j++)for(let i=0;i<n;i++)normal.push(a.subVectors(at(j,i+1),at(j,i-1)).cross(b.subVectors(at(j+1,i),at(j-1,i))).normalize().clone());
+    const corner=(j,i,m)=>{i=(i+n)%n;const p=rings[j][i],q=m||normal[j*n+i];cell.p.push(p.x,p.y,p.z);cell.c.push(color.r,color.g,color.b);cell.n.push(q.x,q.y,q.z);if(grained)cell.s.push(i/n*.6,j*.3,kind)};
+    for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++)for(const [v,u] of [[j-1,i],[j-1,i+1],[j,i+1],[j-1,i],[j,i+1],[j,i]])corner(v,u);
+    if(close)for(const j of [0,rings.length-1]){a.subVectors(at(j,1),at(j,0)).cross(b.subVectors(at(j,2),at(j,0))).normalize();for(let i=2;i<n;i++)for(const u of [0,i-1,i])corner(j,u,a)}
   }
   function pane(x,y,z,w,h,yaw){
-    const {g}=batch(x,z),dx=Math.cos(yaw)*w/2,dz=-Math.sin(yaw)*w/2;
+    const {g,gn}=batch(x,z),dx=Math.cos(yaw)*w/2,dz=-Math.sin(yaw)*w/2;
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-      g.push(x+a*dx,y+b*h/2,z+a*dz);
+      g.push(x+a*dx,y+b*h/2,z+a*dz);if(shaded)gn.push(Math.sin(yaw),0,Math.cos(yaw));
     }
   }
-  function sign(x,y,z,w,h,yaw,name) {
-    const uv=atlas.street(name);
-    if (!uv) return;
-    const cell=batch(x,z);
-    const c=Math.cos(yaw),s=Math.sin(yaw);
-    for(const side of [-1,1]){
-      const reverse=name==='chevrons'?side<0:(name==='yield'||name==='round')&&side>0;
-      const [u0,v0,u1,v1]=reverse?atlas.street(name+'Back'):uv;
-      for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
-        // Clear the square post's diagonal even at oblique headings.
-        cell.q.push(x+side*(c*w*a/2+s*.052),y+b*h/2,z+side*(-s*w*a/2+c*.052));
-        cell.u.push(a<0?u0:u1,b<0?v0:v1);
-      }
+  /** Prints an outline [[-1..1,-1..1],...] of a sign `off` metres in front of (1) or behind (-1) its middle. */
+  function print(x,y,z,w,h,yaw,name,side,off,outline){
+    const uv=atlas.street(name);if(!uv)return;
+    const cell=batch(x,z),c=Math.cos(yaw),s=Math.sin(yaw),[u0,v0,u1,v1]=uv;
+    across=[side*c*w,-side*s*w];
+    for(let i=2;i<outline.length;i++)for(const [a,b] of [outline[0],outline[i-1],outline[i]]){
+      cell.q.push(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
+      cell.u.push(u0+(u1-u0)*(a+1)/2,v0+(v1-v0)*(b+1)/2);
+      if(shaded)cell.qn.push(side*s,0,side*c);
     }
+  }
+  /** Sheet metal with a folded edge, two rails and the clamps that hold it to the post. */
+  function plate(x,y,z,w,h,yaw,side,outline,posts=[0]){
+    const c=Math.cos(yaw),s=Math.sin(yaw),at=([a,b],off)=>vec(x+side*(c*w*a/2+s*off),y+b*h/2,z+side*(-s*w*a/2+c*off));
+    const cell=batch(x,z),metal=0x969da0,back=outline.map(p=>at(p,.0465)),fold=outline.map(p=>at([p[0]*.985,p[1]*.985],.037)),rim=outline.map(p=>at(p,.0525));
+    level0(cell);color.setHex(metal);
+    const put=(list,uvs)=>{for(const [i,p] of list.entries()){cell.p.push(p.x,p.y,p.z);cell.c.push(color.r,color.g,color.b);cell.n.push(0,0,0);if(grained)cell.s.push(uvs[i][0]*w*.9+x,uvs[i][1]*h*.9+z,ZINC)}};
+    const n=outline.length;
+    for(let i=2;i<n;i++)put(side>0?[back[0],back[i],back[i-1]]:[back[0],back[i],back[i-1]],[outline[0],outline[i],outline[i-1]]);
+    for(let i=0;i<n;i++){const j=(i+1)%n,u=[outline[i],outline[j],outline[j],outline[i],outline[j],outline[i]];put([rim[i],rim[j],fold[j],rim[i],fold[j],fold[i]],u)}
+    if(phone)return;
+    // A triangle is narrow at one end, so its rails follow the outline.
+    for(const b of [.52,-.42]){
+      let a=1;for(let i=0;i<n;i++){const [p,q]=[outline[i],outline[(i+1)%n]];if((p[1]-b)*(q[1]-b)<=0&&p[1]!==q[1])a=Math.min(a,Math.abs(p[0]+(q[0]-p[0])*(b-p[1])/(q[1]-p[1])))}
+      const p=at([0,b],.0365);box(p.x,p.y,p.z,w*a*.86,.034,.021,0x8a9194,yaw,ZINC);
+      for(const d of posts){const q=at([d*2/w,b],.012);box(q.x,q.y,q.z,.088,.03,.076,0x737a7e,yaw,ZINC)}
+    }
+  }
+  const round=(n,r=1)=>Array.from({length:n},(_,i)=>[Math.sin(i/n*2*pi)*r,Math.cos(i/n*2*pi)*r]);
+  /** A polygon with its corners rounded by `r` metres, on a plate of w by h. */
+  function rounded(points,r,w,h){
+    const out=[],n=points.length,steps=phone?1:ultra?5:3;
+    points.forEach(([x,z],i)=>{
+      const [a,b]=points.at(i-1),[u,v]=points[(i+1)%n],p=[(a-x)*w/2,(b-z)*h/2],q=[(u-x)*w/2,(v-z)*h/2],l=Math.hypot(...p),m=Math.hypot(...q);
+      const turn=Math.acos((p[0]*q[0]+p[1]*q[1])/l/m),d=Math.min(l*.45,m*.45,r/Math.tan(turn/2));
+      const A=[x+p[0]/l*d*2/w,z+p[1]/l*d*2/h],B=[x+q[0]/m*d*2/w,z+q[1]/m*d*2/h];
+      for(let k=0;k<=steps;k++){const t=k/steps,s=1-t;out.push([s*s*A[0]+2*s*t*x+t*t*B[0],s*s*A[1]+2*s*t*z+t*t*B[1]])}
+    });
+    return out;
+  }
+  const square=[[-1,1],[1,1],[1,-1],[-1,-1]],outlines=new Map();
+  function outlineOf(name,w,h){
+    const key=name==='yield'||name==='round'?name:w+'/'+h;
+    if(!outlines.has(key))outlines.set(key,name==='round'?round(phone?16:ultra?48:28):name==='yield'?rounded([[-1,1],[1,1],[0,-1]],.055,w,h):rounded(square,Math.min(.05,h*.12),w,h));
+    return outlines.get(key);
+  }
+  function sign(x,y,z,w,h,yaw,name,{flat=false,posts}={}) {
+    if(!atlas.street(name))return;
+    const outline=outlineOf(name,w,h);
+    // Signs for one direction are grey behind.
+    const only=name==='chevrons'?1:name==='yield'||name==='round'?-1:0;
+    for(const side of only?[only]:[-1,1]){
+      if(!flat)plate(x,y,z,w,h,yaw,side,outline,posts);
+      print(x,y,z,w,h,yaw,name,side,flat?.052:.0532,outline);
+    }
+  }
+  /** A flat box of aluminium on top of its post, with the name of the street on both sides. */
+  function nameplate(x,y,z,w,h,yaw,name){
+    if(!atlas.street(name))return;
+    box(x,y,z,w+.014,h+.014,.052,0xa3a9ab,yaw,ZINC);
+    for(const side of [-1,1])print(x,y,z,w,h,yaw,name,side,.0275,square);
+    if(!phone)for(const s of [-1,1])box(x+Math.cos(yaw)*s*.06,y-h/2-.03,z-Math.sin(yaw)*s*.06,.045,.075,.034,0x7c8386,yaw,ZINC);
   }
   const occupied=[];
   function reserve(x,z,dist=2){
     if (occupied.some(([a,b])=>dist2(x,z,a,b)<dist*dist))return false;
     occupied.push([x,z]);return true;
   }
+  /** A zinc tube with a plastic cap, set in a collar of concrete. */
   function post(x,z,h){
     const y=H(x,z)+mound(x,z);
-    box(x,y+h/2-.025,z,.065,h+.05,.065,gray);
-    box(x,y+.084,z,.127,.22,.127,dark);
+    tube(vec(x,y-.06,z),vec(x,y+h,z),.0303,0x8f979a,ZINC);
+    tube(vec(x,y+h-.012,z),vec(x,y+h+.014,z),.0345,0x2b2f31,PLAIN);
+    beam(vec(x,y-.1,z),vec(x,y+.035,z),.135,.128,0x9c988d,true,CONCRETE);
     return y;
   }
   function signpost(x,z,h,height,draw,stopCode){
     obstacle({kind:'sign',x,z,radius:.064,height,stopCode},vec(x,H(x,z),z),()=>{
       draw(post(x,z,h));
-    });
+    },undefined,undefined,phone?0:.011);
   }
 
   // Sample a road by distance, keeping a continuous interval through curves.
@@ -352,6 +367,12 @@ export function props(scene,town) {
       d-=len;
     }
   }
+  /** Diamond wire between two posts, with a taut wire above and below. */
+  function netting(a,b,low,high){
+    const {w,wn,wu}=batch(a.x,a.z),L=Math.hypot(b.x-a.x,b.z-a.z),nx=(b.z-a.z)/L,nz=-(b.x-a.x)/L,slip=(a.x*3.1+a.z)%1;
+    for(const [e,h] of [[0,low],[1,low],[1,high],[0,low],[1,high],[0,high]]){const p=e?b:a;w.push(p.x,p.y+h,p.z);wn.push(nx,0,nz);wu.push((e*L+slip)/.22,h/.22)}
+    for(const h of [low+.02,(low+high)/2,high])tube(vec(a.x,a.y+h,a.z),vec(b.x,b.y+h,b.z),.0032,0x7d8385,ZINC);
+  }
   const railPosts=new Set(),sections=new Set();
   function rails(points,offset,bridge,kind){
     const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
@@ -361,7 +382,18 @@ export function props(scene,town) {
     function upright(p,id){
       if(railPosts.has(id))return;
       railPosts.add(id);
-      box(p.x,p.y+h/2-.02,p.z,rail?.065:.098,h+.09,rail?.065:.098,tint);
+      if(atGate){
+        // A steel tube on a bolted foot, with a pressed cap.
+        tube(vec(p.x,p.y-.05,p.z),vec(p.x,p.y+h+.012,p.z),.0302,tint,ZINC);
+        if(phone)return;
+        tube(vec(p.x,p.y+h,p.z),vec(p.x,p.y+h+.022,p.z),.0325,0x5f686b,ZINC);
+        box(p.x,p.y+.006,p.z,.17,.022,.17,0x7a8386,0,ZINC);
+        if(ultra)for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])tube(vec(p.x+i*.062,p.y+.01,p.z+j*.062),vec(p.x+i*.062,p.y+.034,p.z+j*.062),.0105,0x5a5f60,ZINC);
+      }else if(rail)box(p.x,p.y+h/2-.02,p.z,.065,h+.09,.065,tint,0,bridge?PAINT:ZINC);
+      else if(kind==='fence'&&!phone){
+        // Concrete posts with a chamfered head carry the wire netting.
+        box(p.x,p.y+.78,p.z,.105,1.68,.105,0x9f9b90,0,CONCRETE);beam(vec(p.x,p.y+1.615,p.z),vec(p.x,p.y+1.665,p.z),.074,.074,0xa7a398,false,CONCRETE);
+      }else box(p.x,p.y+h/2-.02,p.z,.098,h+.09,.098,tint,0,BOARD);
     }
     function section(a,b){
       const left=key(a),right=key(b);
@@ -373,26 +405,36 @@ export function props(scene,town) {
           radius:rail?.097:.054,height:h},pivot,()=>{
         if(kind==='panels'){
           const yaw=Math.atan2(a.z-b.z,b.x-a.x),width=a.distanceTo(b);
-          box(pivot.x,pivot.y+.86,pivot.z,width+.015,1.97,.103,0x292d36,yaw);
-          box(pivot.x,pivot.y+1.86,pivot.z,width+.03,.053,.141,0x535356,yaw);
-          box(a.x,a.y+.92,a.z,.099,2.045,.159,0x72787d,yaw);
+          box(pivot.x,pivot.y+.86,pivot.z,width+.015,1.97,.103,0x292d36,yaw,PLAIN);
+          box(pivot.x,pivot.y+1.86,pivot.z,width+.03,.053,.141,0x535356,yaw,PLAIN);
+          box(a.x,a.y+.92,a.z,.099,2.045,.159,0x72787d,yaw,ZINC);
           return;
         }
         if(kind==='wall'){
           const angle=Math.atan2(a.z-b.z,b.x-a.x);
-          box(pivot.x,pivot.y+.36,pivot.z,a.distanceTo(b),1.04,.26,0x928d82,angle);
-          box(pivot.x,pivot.y+.89,pivot.z,a.distanceTo(b),.087,.34,0xbfb8ab,angle);
+          box(pivot.x,pivot.y+.36,pivot.z,a.distanceTo(b),1.04,.26,0x928d82,angle,CONCRETE);
+          box(pivot.x,pivot.y+.89,pivot.z,a.distanceTo(b),.087,.34,0xbfb8ab,angle,CONCRETE);
           return;
         }
         // A shared upright belongs to the first panel only. A second copy
         // at a polyline joint would stay upright after the first one fell.
         upright(a,left);
         upright(b,right);
+        if(atGate){
+          // The tubes run into short sleeves on either side of the post.
+          for(const dh of [.415,.943]){
+            const p=vec(a.x,a.y+dh,a.z),q=vec(b.x,b.y+dh,b.z);
+            tube(p,q,dh>.6?.0265:.022,tint,ZINC);
+            if(!phone)for(const t of [.028,.972])tube(p.clone().lerp(q,t-.016),p.clone().lerp(q,t+.016),dh>.6?.031:.0265,0x747e81,ZINC);
+          }
+          return;
+        }
+        if(kind==='fence'&&!phone){netting(a,b,.06,1.5);return}
         for(const dh of bridge?[.31,.71,1.08]:atGate?[.415,.943]:rail?[.22,.93]:[.34,.73]){
           const thickness=rail&&!bridge?.052:.075;
-          beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint);
+          beam(vec(b.x,b.y+dh,b.z),vec(a.x,a.y+dh,a.z),thickness,thickness,tint,false,bridge?PAINT:rail?ZINC:BOARD);
         }
-        if(bridge)beam(vec(b.x,b.y+.076,b.z),vec(a.x,a.y+.076,a.z),.194,.194,0xc0bcb2);
+        if(bridge)beam(vec(b.x,b.y+.076,b.z),vec(a.x,a.y+.076,a.z),.194,.194,0xc0bcb2,false,CONCRETE);
       });
     }
     for(let i=1;i<points.length;i++){
@@ -472,7 +514,7 @@ export function props(scene,town) {
   ]){
     if(!free(x,z,1)||!reserve(x,z))continue;
     signpost(x,z,2.83,2.96,y=>{
-      box(x,y+2.52,z,bright?.92:.82,bright?.92:.82,.079,bright?0xe8c631:0x384c65,yaw);
+      box(x,y+2.52,z,bright?.92:.82,bright?.92:.82,.079,bright?0xe8c631:0x384c65,yaw,PLAIN);
       sign(x,y+2.52,z,.777,.777,yaw,'crossing');
     });
   }
@@ -511,13 +553,72 @@ export function props(scene,town) {
       }
     });
   }
+  const cloths=flagRow();
+  /** The bolted foot of a steel pole with the hatch to its fuses, `dx,dz` towards the road. */
+  function lampFoot(x,y,z,r,dx,dz){
+    const yaw=Math.atan2(dx,dz);
+    beam(vec(x,y-.12,z),vec(x,y+.05,z),.21,.2,0x98948a,true,CONCRETE);
+    if(phone)return;
+    box(x,y+.062,z,.29,.02,.29,0x7b8487,yaw,ZINC);
+    if(ultra)for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      const px=x+(i*Math.cos(yaw)+j*Math.sin(yaw))*.112,pz=z+(j*Math.cos(yaw)-i*Math.sin(yaw))*.112;
+      tube(vec(px,y+.06,pz),vec(px,y+.105,pz),.0135,0x5d6466,ZINC);
+    }
+    const out=r*.93,sx=dz,sz=-dx;
+    box(x+sx*out,y+.92,z+sz*out,.015,.42,.095,0x6f787b,yaw,PAINT);
+    box(x+sx*(out+.007),y+1.05,z+sz*(out+.007),.012,.022,.022,0x23282a,yaw,PLAIN);
+  }
+  /** A street lantern hanging from its arm: a tapered housing over a bowl of glass. `p` is the middle of the glass. */
+  function lantern(p,dx,dz,k=1){
+    if(phone){const yaw=Math.atan2(dx,dz);box(p.x,p.y,p.z,.3*k,.13,.74*k,dark,yaw);box(p.x,p.y-.07,p.z,.25*k,.06,.6*k,white,yaw);return}
+    const n=ultra?14:8,at=(u,v,h)=>vec(p.x+dx*u*k+dz*v*k,p.y+h*k,p.z+dz*u*k-dx*v*k);
+    // Along the arm: distance, half width, height of the crown, height of the edge.
+    const ring=(u,w,top,edge)=>Array.from({length:n},(_,i)=>{const a=i/n*2*pi,s=Math.sin(a),c=Math.cos(a);return at(u,s*w,c>0?edge+(top-edge)*c**.7:edge+c*.018)});
+    const shell=[[-.52,.036,.035,-.03],[-.36,.055,.052,-.035],[-.22,.115,.075,-.03],[-.02,.165,.092,-.03],[.2,.165,.085,-.03],[.34,.125,.062,-.03],[.4,.05,.012,-.03]].map(q=>ring(...q));
+    loft(shell,0x6d777b,PAINT);
+    const bowl=ultra?6:3,glass=[];
+    for(let j=0;j<=bowl;j++){const t=-1+2*j/bowl,r=Math.sqrt(Math.max(.03,1-t*t));glass.push(Array.from({length:n},(_,i)=>{const a=i/n*2*pi,c=Math.cos(a);return at(.09+t*.235,Math.sin(a)*.132*r,-.045-Math.max(0,-c)*.085*r)}))}
+    loft(glass,0xe9e6da,PLAIN);
+  }
+  /** The ordinary lamp of the streets: a tapering zinc pole, a bent arm and a lantern 1.53 m from it. */
+  function steelLamp(x,y,z,h,dx,dz){
+    const at=(d,t)=>vec(x+d*dx,y+t,z+d*dz),steel=0x8b9396;stuff=ZINC;
+    beam(at(0,-.09),at(0,h-.62),.084,.084,steel,true);
+    lampFoot(x,y,z,.084,dx,dz);
+    if(!phone)tube(at(0,h-.70),at(0,h-.60),.07,0x7c8588);
+    const bend=phone?2:ultra?7:4,arm=t=>at(1.1*(t*.55+t*t*.45),h-.62+.6*Math.sin(t*pi/2)**.9);
+    for(let j=0;j<bend;j++)tube(arm(j/bend),arm((j+1)/bend),.0265,steel);
+    lantern(at(1.53,h-.03),dx,dz);
+  }
+  /** A tarred wooden pole on a concrete stub, with a crossarm, glass insulators and its lamp on an iron bracket. */
+  function oldPole(x,y,z,h,dx,dz,side,yaw){
+    const at=(u,t,v=0)=>vec(x-dz*side*u+dx*v,y+t,z+dx*side*u+dz*v),iron=0x4b4f4e;
+    beam(at(0,phone?-.12:.34),at(0,h),.135,.135,0x857d70,true,LOG);
+    if(!phone){
+      box(x+dz*side*.19,y+.78,z-dx*side*.19,.19,1.84,.17,0xa19d92,yaw+pi/2,CONCRETE);
+      for(const t of [.62,1.42])box(x+dz*side*.08,y+t,z-dx*side*.08,.44,.035,.3,iron,yaw+pi/2+(side>0?0:0),PAINT);
+      // The cap of tin over the cut end, the number and the earth wire.
+      beam(at(0,h-.01),at(0,h+.035),.118,.118,0x8d9395,true,ZINC);
+      box(x-dz*side*.122,y+2.35,z+dx*side*.122,.11,.16,.012,0xe4e1d3,Math.atan2(-dz*side,dx*side),PLAIN);
+      tube(at(-.09,.05,.09),at(-.075,h-.4,.075),.005,0x777b79,ZINC);
+    }
+    box(x,y+h-.24,z,1.36,.085,.085,0x6f6a60,yaw,phone?null:LOG);
+    if(!phone)for(const s of [-1,1])beam(vec(x,y+h-.72,z),vec(x+dz*s*.42,y+h-.28,z-dx*s*.42),.022,.008,iron,false,PAINT);
+    for(const o of [-.6,0,.6]){
+      const X=x+dz*o,Z=z-dx*o,b=y+h+(o?-.2:-.03),glass=0xdfe4dc;
+      if(phone){box(X,b+.08,Z,.055,.14,.055,0x3f4a4c,yaw);continue}
+      tube(vec(X,b,Z),vec(X,b+.09,Z),.009,iron,PAINT);
+      for(const [r,a,c] of [[.045,.05,.082],[.034,.08,.108],[.026,.106,.13]])beam(vec(X,b+a,Z),vec(X,b+c,Z),r,r,glass,true,PLAIN);
+    }
+    const arm=t=>at(.1+t*.72,6.3+.42*Math.sin(t*pi/2));
+    for(let j=0;j<(phone?1:5);j++)tube(arm(j/(phone?1:5)),arm((j+1)/(phone?1:5)),.02,iron,PAINT);
+    if(!phone)tube(at(.1,5.95),at(.5,6.6),.011,iron,PAINT);
+    lantern(at(1.22,6.66),-dz*side,dx*side,.82);
+  }
   function banner(x,y,z,angle){
     const cs=Math.cos(angle),sn=Math.sin(angle);
     for(const y0 of [3.38,5.48])box(x+.57*cs,y+y0,z-.57*sn,1.23,.035,.038,0x758087,angle);
-    for(let i=0;i<5;i++){
-      const d=.598+(i-2)*.201;
-      box(x+d*cs,y+4.43,z-d*sn,.201,2.073,.028,i===2?0xf9f7ed:0x9e2f40,angle);
-    }
+    return cloths.add({x:x+.095*cs,y:y+5.465,z:z-.095*sn,yaw:angle,w:1.005,h:2.073,banner:true});
   }
   // The straight-road spacing skips the short links around the island.
   // Use the slim curved heads seen on the footways at this junction. The
@@ -531,17 +632,18 @@ export function props(scene,town) {
     const y=H(x,z),h=8.36,yaw=Math.atan2(dx,dz);
     const at=(d,t)=>vec(x+d*dx,y+t,z+d*dz),end=at(1.69,h);
     const steel=0x758087;
-    obstacle({kind:'lamp',x,z,radius:.1,height:h+.06,head:[end.x,end.y-.067,end.z]},vec(x,y,z),()=>{
-      beam(at(0,-.074),at(0,h-.68),.076,.076,steel,true);
-      beam(at(0,-.065),at(0,.39),.104,.104,0x596268,true);
+    const lamp={kind:'lamp',x,z,radius:.1,height:h+.06,head:[end.x,end.y-.067,end.z]};
+    obstacle(lamp,vec(x,y,z),()=>{
+      stuff=ZINC;
+      beam(at(0,-.074),at(0,h-.68),.078,.078,steel,true);
+      lampFoot(x,y,z,.078,dx,dz);
       for(let j=0;j<7;j++){
         const corner=t=>at(.68*(1-Math.cos(t*pi/14)),h-.68+.68*Math.sin(t*pi/14));
-        beam(corner(j),corner(j+1),.043,.043,steel,true);
+        tube(corner(j),corner(j+1),.034,steel);
       }
-      beam(at(.68,h),at(1.7,h),.043,.043,steel,true);
-      box(end.x,end.y,end.z,.26,.115,.61,dark,yaw);
-      box(end.x,end.y-.064,end.z,.212,.04,.55,white,yaw);
-      if(flag)banner(x,y,z,yaw+.91);
+      tube(at(.68,h),at(1.5,h),.034,steel);
+      lantern(vec(end.x,end.y,end.z),dx,dz,.9);
+      if(flag)lamp.cloth=banner(x,y,z,yaw+.91);
     },end.x-x,end.z-z);
   }
   // The incoming carriageway flares out here, leaving the automatic pair
@@ -552,9 +654,10 @@ export function props(scene,town) {
       sign(-282.67,y+2.07,70.78,.74,.74,-2.14,'round');
     });
   }
+  const flat=(cell,yaw,n=6)=>{if(shaded)for(let i=0;i<n;i++)cell.qn.push(Math.sin(yaw),0,Math.cos(yaw))};
   for(const b of town.buildings)if(b.plaque){
     const [x,y,z,yaw,text]=b.plaque;
-    const [u0,v0,u1,v1]=atlas.number(text),cell=batch(x,z);
+    const [u0,v0,u1,v1]=atlas.number(text),cell=batch(x,z);flat(cell,yaw);
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
       cell.q.push(x+a*.216*Math.cos(yaw),y+b*.105,z-a*.216*Math.sin(yaw));
       cell.u.push(a<0?u0:u1,b<0?v0:v1);
@@ -562,7 +665,7 @@ export function props(scene,town) {
   }
   for(const b of town.buildings)if(b.shopPlate){
     const [x,y,z,yaw,text,w,h]=b.shopPlate;
-    const [u0,v0,u1,v1]=atlas.shop(text),cell=batch(x,z);
+    const [u0,v0,u1,v1]=atlas.shop(text),cell=batch(x,z);flat(cell,yaw);
     for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){
       cell.q.push(x+u*w*.5*Math.cos(yaw),y+v*h*.5,z-u*w*.5*Math.sin(yaw));
       cell.u.push(u<0?u0:u1,v<0?v0:v1);
@@ -585,13 +688,13 @@ export function props(scene,town) {
         const {X,Z}=spot;
         if(!free(X,Z,1.16)||!reserve(X,Z,4))continue;
         if(!atlas.street(road.name))return;
-        signpost(X,Z,2.43,2.54,y=>sign(X,y+2.32,Z,1.82,.44,Math.atan2(dx,dz),road.name));
+        signpost(X,Z,phone?2.43:2.16,2.54,y=>nameplate(X,y+2.32,Z,1.62,.39,Math.atan2(dx,dz),road.name));
         list.push([X,Z]);break;
       }
     });
   }
   // Older streets carry their lamps and overhead wires on tall weathered poles.
-  const wired=/^(Baznīcas|Liepājas|Smilšu|Brīvības) iela$/,wires={cut(){}},wire=[];
+  const wired=/^(Baznīcas|Liepājas|Smilšu|Brīvības) iela$/,wires={cut(){}},wire=wireList();
   for (const road of town.roads) {
     if(!wired.test(road.name)||road.circle||road.dirt||road.bridge||road.w<3.8)continue;
     const side=/^[BS]/.test(road.name)?1:-1;
@@ -600,21 +703,13 @@ export function props(scene,town) {
       if(road.name==='Baznīcas iela'&&x>-117)return;
       const X=x+dz*side*(road.w*.5+1.55),Z=z-dx*side*(road.w*.5+1.55);
       if(!free(X,Z,.9)||!reserve(X,Z,9)||town.buildings.some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
-      const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.18,dx,dz,down:false,spans:[]};
+      const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.09,dx,dz,down:false,spans:[]};
       const endX=X-dz*side*1.25,endZ=Z+dx*side*1.25;
-      obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node,head:[endX,y+6.6,endZ]},vec(X,y,Z),()=>{
-        beam(vec(X,y-.12,Z),vec(X,y+h,Z),.135,.135,0x8f897d,true);
-        box(X,y+h-.24,Z,1.36,.1,.1,0x7d7568,yaw);
-        for(const o of [-.6,0,.6])box(X+dz*o,y+h-(o?.13:-.06),Z-dx*o,.055,.14,.055,0x3f4a4c,yaw);
-        beam(vec(X,y+6.3,Z),vec(endX,y+6.72,endZ),.035,.035,gray,true);
-        box(endX,y+6.7,endZ,.62,.13,.26,dark,yaw);
-        box(endX,y+6.625,endZ,.5,.05,.2,white,yaw);
-      },endX-X,endZ-Z);
+      obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node,head:[endX,y+6.6,endZ]},vec(X,y,Z),()=>oldPole(X,y,Z,h,dx,dz,side,yaw),endX-X,endZ-Z);
       if(last&&dist2(last.x,last.z,X,Z)<85**2)for(const o of [-.6,0,.6]){
-        const a=[last.x+last.dz*o,last.y,last.z-last.dx*o],b=[X+dz*o,node.y,Z-dx*o],start=wire.length,sag=.012*Math.hypot(b[0]-a[0],b[2]-a[2]);
-        const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),a[2]+(b[2]-a[2])*t];
-        for(let k=0;k<8;k++)wire.push(...at(k/8),...at((k+1)/8));
-        const span={start,count:wire.length-start,ends:[last,node]};
+        // The middle wire runs over the head of the pole, the others over the crossarm.
+        const lift=o?0:.17,a=[last.x+last.dz*o,last.y+lift,last.z-last.dx*o],b=[X+dz*o,node.y+lift,Z-dx*o];
+        const span={...hangWire(wire,a,b,.012*Math.hypot(b[0]-a[0],b[2]-a[2]),{radius:.0055,tone:.8}),ends:[last,node]};
         last.spans.push(span);node.spans.push(span);
       }
       last=node;
@@ -626,39 +721,30 @@ export function props(scene,town) {
   const stump=vec(36.98,H(36.98,-637.67),-637.67);
   obstacle({kind:'tree',x:stump.x,z:stump.z,radius:.26,height:2.55},stump,()=>{
     const end=stump.clone().add(vec(.19,1.76,.04));
-    beam(stump,end,.271,.271,0x413734,true);
-    for(let i=0;i<6;i++)beam(end,end.clone().add(vec(.29*Math.cos(i),.48+.067*i,.33*Math.sin(i))),.115,.115,0x493930,true);
+    beam(stump,end,.271,.271,0x413734,true,LOG);
+    for(let i=0;i<6;i++)beam(end,end.clone().add(vec(.29*Math.cos(i),.48+.067*i,.33*Math.sin(i))),.115,.115,0x493930,true,LOG);
   });
   for(const [x,z,dx,dz] of poles){
     const y=H(x,z),node={x:x+dx,z:z+dz,y:y+7.86,down:false,spans:[]};
     support.push(node);
     obstacle({kind:'lamp',x,z,radius:.125,height:7.96,node},vec(x,y,z),()=>{
       const top=vec(node.x,node.y+.2,node.z);
-      beam(vec(x,y-.11,z),top,.132,.132,0x493834,true);
-      if(dx)beam(vec(x-3.72,y-.18,z+.92),top,.12,.12,0x403734,true);
-      box(node.x,node.y,node.z,.24,.14,.23,0x212b34);
+      beam(vec(x,y-.11,z),top,.132,.132,0x5b4b43,true,LOG);
+      if(dx)beam(vec(x-3.72,y-.18,z+.92),top,.12,.12,0x524740,true,LOG);
+      box(node.x,node.y,node.z,.24,.14,.23,0x212b34,0,PLAIN);
     },1,0);
   }
   {
-    const [a,b]=support,start=wire.length;
-    const pt=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-3.12*t*(1-t),a.z+(b.z-a.z)*t];
-    for(let k=0;k<12;k++)wire.push(...pt(k/12),...pt((k+1)/12));
-    const span={start,count:wire.length-start,ends:support};
+    const [a,b]=support,span={...hangWire(wire,[a.x,a.y,a.z],[b.x,b.y,b.z],.78,{radius:.014,tone:0}),ends:support};
     for(const node of support)node.spans.push(span);
   }
-  if(wire.length){
-    const geo=new THREE.BufferGeometry(),attr=new THREE.Float32BufferAttribute(wire,3);
-    geo.setAttribute('position',attr);geo.computeBoundingSphere();
-    scene.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:winter?0x59636b:0x2c3133})));
+  if(wire.p.length){
+    const hung=wireMesh(wire);scene.add(hung.mesh);
     // A felled pole takes its wires down until the street is restored.
     wires.cut=(node,down)=>{
       if(node.down===down)return;
       node.down=down;
-      for(const {start,count,ends} of node.spans){
-        const gone=ends.some(e=>e.down);
-        for(let i=0;i<count;i++)attr.array[start+i]=wire[gone?start+i%3:start+i];
-      }
-      attr.needsUpdate=true;
+      for(const span of node.spans)cutWire(hung,span,span.ends.some(e=>e.down));
     };
   }
   for (const road of town.roads) {
@@ -676,13 +762,10 @@ export function props(scene,town) {
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
       const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
-      obstacle({kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]},vec(X,y,Z),()=>{
-        beam(vec(X,y-.09,Z),vec(X,y+h-.62,Z),.086,.086,gray,true);
-        beam(vec(X,y+h-.69,Z),vec(endX,y+h,endZ),.043,.043,gray,true);
-        box(X,y+.292,Z,.226,.66,.226,dark,yaw);
-        box(endX,y+h,endZ,.884,.164,.337,dark,yaw);
-        box(endX,y+h-.083,endZ,.791,.077,.288,white,yaw);
-        if(road.name==='Aizputes iela'&&Z> -824&&Z< -265&&X>x)banner(X,y,Z,.14);
+      const lamp={kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,head:[endX,y+h-.13,endZ]};
+      obstacle(lamp,vec(X,y,Z),()=>{
+        steelLamp(X,y,Z,h,(endX-X)/1.53,(endZ-Z)/1.53);
+        if(road.name==='Aizputes iela'&&Z> -824&&Z< -265&&X>x)lamp.cloth=banner(X,y,Z,.14);
       },endX-X,endZ-Z);
     });
   }
@@ -696,11 +779,12 @@ export function props(scene,town) {
     const a=X-dz*.555,b=Z+dx*.555,u=X+dz*.555,v=Z-dx*.555;
     const y=H(X,Z)+mound(X,Z);
     obstacle({kind:'sign',x:a,z:b,x2:u,z2:v,radius:.064,height:1.203},vec(X,y,Z),()=>{
-      post(a,b,.86);post(u,v,.86);
-      sign(X,y+.92,Z,1.82,.565,yaw,'chevrons');
+      post(a,b,1.14);post(u,v,1.14);
+      sign(X,y+.92,Z,1.82,.565,yaw,'chevrons',{posts:[-.555,.555]});
     });
   }
 
+  cloths.finish(scene);
   for(const cell of cells.values()) {
     const group=new THREE.Group();
     let solid,printed;
@@ -711,9 +795,15 @@ export function props(scene,town) {
       geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
       if(print){
         geo.setAttribute('uv',new THREE.Float32BufferAttribute(cell.u,2));
+        if(shaded)geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.qn,3));
         printed=geo.attributes;
       }else{
         geo.setAttribute('color',new THREE.Float32BufferAttribute(cell.c,3));geo.computeVertexNormals();
+        // Round things bring their own normals.
+        level0(cell);
+        const {array}=geo.attributes.normal,own=cell.n;
+        for(let i=0;i<own.length;i+=3)if(own[i]||own[i+1]||own[i+2]){array[i]=own[i];array[i+1]=own[i+1];array[i+2]=own[i+2]}
+        if(grained)geo.setAttribute('grain',new THREE.Float32BufferAttribute(cell.s,3));
         if(cell.foliage)geo.attributes.normal.array.set(cell.foliage.normals,cell.foliage.offset);
         solid=geo.attributes;
       }
@@ -730,7 +820,7 @@ export function props(scene,town) {
         const uv=new Float32Array(positions.length/3*2);
         uv.set(cell.covering.uv);
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-        finish=material.clone();finish.map=cell.covering.map;
+        finish=weathered(material.clone(),'covered');finish.map=cell.covering.map;
       }
       const mesh=new THREE.Mesh(geo,finish);
       mesh.castShadow=mesh.receiveShadow=!print;
@@ -738,22 +828,34 @@ export function props(scene,town) {
     }
     // Glass has its own depth policy. Keep it in the shelter's spatial
     // group and the same impact pose as its frame so it cannot float.
-    let panes;
+    let panes,mesh;
+    if(cell.w.length){
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(cell.w,3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.wn,3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(cell.wu,2));
+      geo.computeBoundingSphere();geo.boundingSphere.radius+=5;
+      const net=new THREE.Mesh(geo,netMaterial());net.receiveShadow=true;group.add(net);mesh=geo.attributes;
+    }
     if(cell.g.length){
       const geo=new THREE.BufferGeometry();
       panes=new THREE.Float32BufferAttribute(cell.g,3).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('position',panes);
+      if(shaded)geo.setAttribute('normal',new THREE.Float32BufferAttribute(cell.gn,3));
       geo.computeBoundingSphere();geo.boundingSphere.radius+=5;
       group.add(new THREE.Mesh(geo,glass));
     }
-    for(const {spec,pivot,ax,az,p,q,g,pCount,qCount,gCount} of cell.objects){
+    for(const {spec,pivot,ax,az,p,q,g,w,pCount,qCount,gCount,wCount} of cell.objects){
       const spans=[
         {attr:solid.position,start:p,count:pCount},
         {attr:solid.normal,start:p,count:pCount,normal:true}
       ];
       if(qCount)spans.push({attr:printed.position,start:q,count:qCount});
+      if(qCount&&shaded)spans.push({attr:printed.normal,start:q,count:qCount,normal:true});
+      if(wCount)spans.push({attr:mesh.position,start:w,count:wCount},{attr:mesh.normal,start:w,count:wCount,normal:true});
       if(gCount)spans.push({attr:panes,start:g,count:gCount});
-      const pose=makePose(pivot,spans,ax,az),{node,head,...rest}=spec;
+      if(spec.cloth)spans.push(...spec.cloth.spans());
+      const pose=makePose(pivot,spans,ax,az),{node,head,cloth,...rest}=spec;
       const o=addObstacle({...rest,pose:node?(...a)=>{pose(...a);wires.cut(node,a[0]>0)}:pose});
       if(head)addLamp(...head,o);
     }
@@ -762,6 +864,7 @@ export function props(scene,town) {
   }
   cells.clear();
   return (x,z)=>{
+    flutter();
     for(const [group,a,b] of visible)group.visible=dist2(x,z,a,b)<620**2;
   };
 }
