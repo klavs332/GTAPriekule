@@ -4,21 +4,23 @@
 // from the time alone, so any moment can be drawn by itself (tools/film.mjs). The words and noises are in scene02-sound.js.
 import * as T from 'three';
 import {castActor} from './actors.js';
-import {clips,cues,speech,mouth,crowd} from './scene02-sound.js';
+import * as sound from './scene02-sound.js';
 import {bottle,carDoor,crown,lighter,phone,shade} from './props.js';
 import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
 import {onlookers} from '../onlookers.js';
 import {plainMaterial} from '../instances.js';
 import {enamel} from '../car.js';
 
-export {clips,cues,speech,crowd};
-export const id='getza-logs',length=28,title='Pie Getza loga';
+export const id='getza-logs',length=29,title='Pie Getza loga';
 /** The sky at which the sun is on his face, see skyTime in light.js. */
 export const clouds=4;
-/** The picture stops for half a second under the receipt, then catches up. */
-export const FREEZE=[5.6,6.1,6.7];
-export const shown=t=>{const [a,b,c]=FREEZE;return t<=a||t>=c?t:t<=b?a:a+(t-b)*(c-a)/(c-b)};
-export const stamp={from:FREEZE[0],to:FREEZE[1],name:'GATIS',trade:'ČIPOTĀJS'};
+/** The picture stops under the receipt long enough to read it, then catches up: [stops, goes on, has caught up]. */
+export const FREEZE=[5.6,7.1,7.7];
+/** The stop makes the scene this much longer. All tables here and in scene02-sound.js are in the time without it: `told(t)`. */
+const EXTRA=length-28,told=t=>t<=FREEZE[0]?t:Math.max(FREEZE[0],t-EXTRA),late=c=>c.at!=='crowd'&&c.t>FREEZE[0]+.1?{...c,t:c.t+EXTRA,...c.end&&{end:c.end+EXTRA}}:c;
+export const shown=t=>{const [a,b,c]=FREEZE;return t<=a?t:t<=b?a:t>=c?t-EXTRA:a+(t-b)*(c-EXTRA-a)/(c-b)};
+export const stamp={from:FREEZE[0],to:FREEZE[1],name:'GATIS',trade:'ČIPOTĀJS',deed:'IZDZERS TAVU ALU!'};
+export const {clips}=sound,cues=sound.cues.map(late),speech=sound.speech.map(late),crowd=t=>sound.crowd(told(t)),mouth=(who,t)=>sound.mouth(who,told(t));
 
 // --- the places
 const PI=Math.PI,v=(x,y,z)=>new T.Vector3(x,y,z);
@@ -144,12 +146,12 @@ export function view(t){
  const s=shown(t),[left0,down,x,y,z,fov,focus,open]=looks(s),still=mix(1,.28,during(s,16,16.5,21.8,22.2)),hand=(1-rise(s,25.6,27.2))*still,breath=Math.sin(s*1.55)*.0022;
  // The slap on the door is felt.
  const knock=s>22.4?Math.exp(-(s-22.4)*9)*Math.sin((s-22.4)*62)*.010:0;
- return {left:left0*deg+hand*.0085*drift(s*1.25,1),down:down*deg+hand*.0065*drift(s*1.4,2)+knock,roll:hand*.006*drift(s*.9,3),x:x+hand*.003*drift(s,4),y:y+hand*breath+knock*.3,z,fov,focus:focus*(1+.02*hand*drift(s*2.2,5)),open,steady:rise(t,27.2,27.98),
+ return {left:left0*deg+hand*.0085*drift(s*1.25,1),down:down*deg+hand*.0065*drift(s*1.4,2)+knock,roll:hand*.006*drift(s*.9,3),x:x+hand*.003*drift(s,4),y:y+hand*breath+knock*.3,z,fov,focus:focus*(1+.02*hand*drift(s*2.2,5)),open,steady:rise(told(t),27.2,27.98),
   // The colours of 2005 let go of the picture while the lights of the start come on.
-  grade:1-rise(t,27.0,27.98),bars:1-rise(t,27.3,27.95)};
+  grade:1-rise(told(t),27.0,27.98),bars:1-rise(told(t),27.3,27.95)};
 }
 /** The foot of the player on the gas, once, as an answer. */
-export const pedal=t=>.62*during(t,15.42,15.50,15.74,15.86);
+export const pedal=t=>.62*during(told(t),15.42,15.50,15.74,15.86);
 
 // ---------------------------------------------------------------------------------------------------------
 /** The hand and the sleeve behind a phone that is held out: what is seen of the one who films. */

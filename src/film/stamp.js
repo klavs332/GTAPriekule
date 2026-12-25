@@ -1,7 +1,7 @@
 // The name of a rival, stamped on an oily receipt of a Latvian garage. Drawn once, shown over the frozen picture.
 const dice=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 /** A canvas of 900 x 560 with a see-through surround. */
-export function receipt({name,trade,number='0003',firm='AUTOSERVISS “SVILPE”',lines=[['Čips “uz aci”','60,00'],['Diagnostika (paskatījos)','15,00'],['Alus','2 gab.']],seed=7}){
+export function receipt({name,trade,deed='',number='0003',firm='AUTOSERVISS “SVILPE”',lines=[['Čips “uz aci”','60,00'],['Diagnostika (paskatījos)','15,00'],['Alus','2 gab.']],seed=7}){
  const c=document.createElement('canvas');c.width=900;c.height=560;
  const g=c.getContext('2d'),r=dice(seed),x0=60,y0=36,w=780,h=486;
  // Torn at the bottom, a little crooked everywhere else.
@@ -27,14 +27,14 @@ export function receipt({name,trade,number='0003',firm='AUTOSERVISS “SVILPE”
  for(let k=0;k<2;k++){const px=165+k*50,py=430-k*20;for(let i=1;i<9;i++){g.strokeStyle='#22160a59';g.lineWidth=2.4;g.beginPath();g.ellipse(px,py,i*4,i*5.6,.4,r(),5+r());g.stroke()}}
  g.restore();
  // The stamp itself: red, worn, pressed harder on one side.
- const s=document.createElement('canvas');s.width=760;s.height=300;const q=s.getContext('2d');
- q.fillStyle=q.strokeStyle='#b3150e';q.textAlign='center';q.lineWidth=13;q.strokeRect(16,16,728,268);q.lineWidth=4;q.strokeRect(33,33,694,234);
+ const s=document.createElement('canvas');const tall=deed?376:300;s.width=760;s.height=tall;const q=s.getContext('2d');
+ q.fillStyle=q.strokeStyle='#b3150e';q.textAlign='center';q.lineWidth=13;q.strokeRect(16,16,728,tall-32);q.lineWidth=4;q.strokeRect(33,33,694,tall-66);
  const fit=(text,size,y,wide)=>{q.font=`900 ${size}px Impact,"Arial Narrow",Arial,sans-serif`;const m=q.measureText(text).width;q.save();q.translate(380,y);q.scale(Math.min(1.25,wide/m),1);q.fillText(text,0,0);q.restore()};
- fit(name,162,176,610);fit(trade,66,248,520);
+ fit(name,162,176,610);fit(trade,66,248,520);if(deed){q.fillRect(74,266,612,5);fit(deed,58,327,620)}
  q.globalCompositeOperation='destination-out';
- for(let i=0;i<900;i++){q.globalAlpha=.25+.75*r();q.beginPath();q.arc(r()*760,r()*300,.6+2.6*r()**3,0,7);q.fill()}
- for(let i=0;i<16;i++){q.globalAlpha=.16+.3*r();q.lineWidth=1+4*r();q.beginPath();const x=r()*760;q.moveTo(x,0);q.lineTo(x+60*r()-30,300);q.stroke()}
- const worn=q.createLinearGradient(0,0,760,300);worn.addColorStop(0,'#0000');worn.addColorStop(.7,'#0000');worn.addColorStop(1,'#000');q.globalAlpha=.45;q.fillStyle=worn;q.fillRect(0,0,760,300);
- g.save();g.globalCompositeOperation='multiply';g.translate(456,330);g.rotate(-.075);g.drawImage(s,-380,-150);g.restore();
+ for(let i=0;i<900;i++){q.globalAlpha=.25+.75*r();q.beginPath();q.arc(r()*760,r()*tall,.6+2.6*r()**3,0,7);q.fill()}
+ for(let i=0;i<16;i++){q.globalAlpha=.16+.3*r();q.lineWidth=1+4*r();q.beginPath();const x=r()*760;q.moveTo(x,0);q.lineTo(x+60*r()-30,tall);q.stroke()}
+ const worn=q.createLinearGradient(0,0,760,tall);worn.addColorStop(0,'#0000');worn.addColorStop(.7,'#0000');worn.addColorStop(1,'#000');q.globalAlpha=.45;q.fillStyle=worn;q.fillRect(0,0,760,tall);
+ g.save();g.globalCompositeOperation='multiply';g.translate(456,deed?318:330);g.rotate(-.075);g.drawImage(s,-380,-tall/2);g.restore();
  return c;
 }
