@@ -533,12 +533,15 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
- window.addEventListener('pointerdown',()=>{wake();pad.rest();sound.unlock()},{capture:true});
+ window.addEventListener('pointerdown',()=>{wake();pad.rest();menus.typed(false);sound.unlock()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
-   pad.rest();
+   pad.rest();showPad(pad.active);menus.typed(true);
+   // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
+   const open=paused||(mode.scene?'win':'');
+   if(open&&menus.key(e,open)){e.preventDefault();wake();sound.unlock();return}
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
