@@ -414,7 +414,7 @@ test('The dyno measures what the engine has',()=>{
   const spec=tuned(specs[id],t),p=peak(spec),run=dyno(spec),events=[];let n=0;
   while(run.step(.01)&&n++<3000)events.push(...run.engine.events.splice(0));
   assert.ok(n<2000&&Math.abs(run.ps/p.ps-1)<.01&&Math.abs(run.nm/p.nm-1)<.01,id+' '+run.ps+' '+p.ps);
-  assert.ok(run.points.length>100&&run.points.every((q,i)=>q.every(Number.isFinite)&&(!i||q[0]>run.points[i-1][0]))&&events.length>8,'graph and fuel cut');
+  assert.ok(run.points.length>100&&run.points.every((q,i)=>q.every(Number.isFinite)&&(!i||q[0]>run.points[i-1][0]))&&(spec.engine.limiter.soft?!events.length:events.length>8),'graph and fuel cut');
  }
  for(const g of [0,.08,.15,.27])assert.ok(gatis.dyno(g).length>1);
 });

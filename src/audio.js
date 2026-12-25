@@ -371,6 +371,17 @@ export class Sound {
     (kind === 'car' ? crunch : thump)(ctx, this.bus, this.noise, t, hit, span);
   }
 
+  /** Petrol going off in the exhaust of the player's car: a dull thud with a dry crack on top.
+   *  Through the factory silencer it is only a muffled bump. */
+  pop(strength, open) {
+    const t = this.ready(), hit = clamp(strength);
+    if (!t || this.paused || !hit) return;
+    const end = .06 + .07 * hit, hz = rand(.85, 1.2);
+    this.rush(this.diesel, t, 'bandpass', (open ? 420 : 210) * hz, .8, [[.002, hit * (open ? 1.5 : 1.0)], [end * .35, hit * (open ? .5 : .35)], [end, 0]]);
+    if (open) this.rush(this.diesel, t, 'highpass', 1500 * hz, .5, [[.001, hit * .42], [.012, hit * .16], [.05, 0]]);
+    tone(this.ctx, this.diesel, t, end + .04, hit * (open ? .5 : .32), [150 * hz, 52]);
+  }
+
   /** One drag on a cigarette, or a swallow of beer. */
   sip(kind) {
     const ctx = this.ctx;

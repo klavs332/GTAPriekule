@@ -42,6 +42,10 @@ const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
+/** The share of the fuel a soft limiter leaves: a little under what the pulses of a hard one let through, as the
+ *  turbo has no gaps to recover from, so both cars are equally quick. 0 for a hard one. */
+export const governed=limiter=>limiter.soft?limiter.on/(limiter.on+limiter.off)*.8:0;
+
 /** Can gear `n` (-1 reverse, 0 neutral, 1, 2, …) be put in at speed u without breaking anything? */
 export function fits(spec,u,n){
  const {gearbox:B,wheel:W,engine:E}=spec;
@@ -131,7 +135,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
   else{p.next=to;e.shift=B.time*(input.pace||1)} // in a drag it depends on the moment, see drag.js
  }
- const s=dt/SUB,driven=spec.drive==='front'?'wf':'wr',turned0=r;
+ const soft=governed(E.limiter),s=dt/SUB,driven=spec.drive==='front'?'wf':'wr',turned0=r;
  let heading=0,spinning=p[driven]*W.radius-u;
  for(let step=0;step<SUB;step++){
   e.time+=s;
@@ -166,10 +170,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
   }
-  // --- fuel: hard cut in pulses at the limiter
+  // --- fuel: hard cut in pulses at the limiter. The factory's diesel governor is `soft`: it holds the revs with
+  // the same fuel on average, but evenly, so there is nothing to hear in beats. See tuning.js.
   p.since+=s;
-  if(p.fuel){if(p.since>=E.limiter.off-1e-9){p.fuel=0;p.since=0;e.events.push([e.time,0])}}
-  else if(e.rpm>=E.limiter.cut&&p.throttle>.5&&!e.shift&&p.since>=E.limiter.on-1e-9){p.fuel=1;p.since=0;p.cuts++;e.events.push([e.time,1])}
+  if(p.fuel){if(p.since>=E.limiter.off-1e-9){p.fuel=0;p.since=0;if(!soft)e.events.push([e.time,0])}}
+  else if(e.rpm>=E.limiter.cut&&p.throttle>.5&&!e.shift&&p.since>=E.limiter.on-1e-9){p.fuel=1;p.since=0;p.cuts++;if(!soft)e.events.push([e.time,1])}
+  const held=soft&&(p.fuel||p.cuts&&p.since<E.limiter.on),cut=soft?held:p.fuel;
   e.limiting=p.fuel===1||(p.since<E.limiter.on*2.5&&e.rpm>E.limiter.cut-120&&p.throttle>.5&&!e.shift);
   p.limit=e.limiting?p.limit+s:Math.max(0,p.limit-.25*s);if(!p.limit)p.cuts=p.fuel;
   // With the wheels spinning up he eases off. Steering into it means he wants the
@@ -183,13 +189,13 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
   const apart=revving?1:manual?p.free?1:clamp(((input.clutch||0)-.25)/.5,0,1):0;
   const launching=!wild&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
-  const rise=e.rpm<E.idle+(E.limiter.cut+60-E.idle)*p.throttle;
-  const pull=p.fuel||e.shift?0:revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1);
+  const rise=e.rpm<E.idle+(E.limiter.cut+(soft?0:60)-E.idle)*p.throttle;
+  const pull=p.fuel&&!soft||e.shift?0:revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(held?soft:1)*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1);
   // --- turbo: exhaust flow spins it up, slowly at low engine speed
   let air=1;
   if(E.spool){
    const fullBoost=curve(E.boost,e.rpm),goal=pull*fullBoost;
-   const lag=goal>e.boost?curve(E.spool,e.rpm)*(e.boost>.35?.7:1):p.fuel||e.shift?E.coast:.24;
+   const lag=goal>e.boost?curve(E.spool,e.rpm)*(e.boost>.35?.7:1):cut||e.shift?E.coast:.24;
    e.boost+=(goal-e.boost)*(1-Math.exp(-s/lag));
    // Smoke limit: without boost there is air for only part of the torque.
    air=E.breathe+(1-E.breathe)*Math.min(1,e.boost/Math.max(.05,fullBoost));
@@ -290,7 +296,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(revving){
    // Without a load an engine is too quick for a finger on a key, so he feeds it in gently.
    const span=(E.limiter.cut-E.idle)/RPM;
-   if(!p.fuel&&rise)we+=span*s/LAUNCH.up;else we=Math.max(E.idle/RPM,we-span*s/LAUNCH.down);
+   if((soft||!p.fuel)&&rise)we+=span*s/LAUNCH.up;else we=Math.max(E.idle/RPM,we-span*s/LAUNCH.down);
   }else if(!p.lock&&!(e.shift>0)){
    const before=we-line;we+=s*(net-joint)/E.inertia;
    if(cap>=1&&(we-line)*before<=0){we=line;p.lock=true}
@@ -331,7 +337,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // How far past the peak the tyres work, which is what squeals.
  c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
  c.abs=p.absOn>0&&total>1.5;
- e.throttle=p.throttle;e.cutting=!!p.fuel;
+ e.throttle=p.throttle;e.cutting=!!p.fuel&&!soft;
  if(e.events.length>64)e.events.splice(0,e.events.length-64);
  return heading;
 }

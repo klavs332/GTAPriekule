@@ -39,6 +39,8 @@ export const covered=(t,part)=>!!t[part]||Object.keys(parts).some(p=>parts[p].in
 export const program=t=>t.stage2||t.ecu||0;
 // How much richer than the factory a program is, 1 = the keenest Stage 1.
 const keen=t=>t.stage2?1+(t.stage2-stage2.low)/60:(t.ecu||0)/remap.high;
+/** Only Gatis' program cuts the fuel of a diesel hard at the red line. The factory's governor eases it off. */
+const limiter=(E,t)=>E.fuel==='petrol'||program(t)?E.limiter:{...E.limiter,soft:true};
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 export {piped} from './engine-sound.js';
@@ -64,7 +66,7 @@ export function tuned(spec,t,empty=false){
  const wake=t.hibrids?[1400,1000]:[1200,900];
  const at=rpm=>1+all-turbo*(1-clamp((rpm-wake[0])/wake[1],t.hibrids?0:.35,1))-(K?parts.kompresors.gain*(1-clamp((rpm-300)/1700,.2,1)):0);
  const weak=empty?.26:1; // an empty tank: the last drops, enough to crawl to a pump
- const result={...spec,engine:{...E,
+ const result={...spec,engine:{...E,limiter:limiter(E,t),
   torque:E.torque.map(([n,v])=>[n,v*at(n)*weak]),
   boost:E.boost.map(([n,v])=>[n,v*(1+turbo+.6*program(t)/100)*(empty?.5:1)]),
   // The bigger wheel takes longer to spin up.
@@ -92,7 +94,7 @@ export function soot(e,spec,t){
  const full=curve(spec.engine.boost,e.rpm),short=clamp(1-e.boost/Math.max(.05,full),0,1);
  const rich=.24+(t.hibrids?.12:t.turbo?.10:0)+(t.lielsprauslas?.28:t.sprauslas?.24:0)+keen(t)*.42;
  const pull=Math.max(e.load,e.throttle*.8);
- return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting?.55:0):0),0,1);
+ return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting&&!spec.engine.limiter.soft?.55:0):0),0,1);
 }
 
 export const tanks={bmw:63,golf:55,bora:55,golf3:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,passat:62,tt:62,e39:70};
