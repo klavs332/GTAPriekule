@@ -22,7 +22,10 @@ const zones=`
  const mat3 rustTurn=mat3(.717,.489,-.497,-.255,.850,.462,.648,-.204,.734); // or the grid of the noise shows on flat panels
  float rustArch(vec3 p){return min(length(p.zy-vec2(rustAxles.x,.32)),length(p.zy-vec2(rustAxles.y,.32)));}
  float rustZone(vec3 p){
-  float side=smoothstep(.40,.80,abs(p.x)),ahead=-p.z-rustEnds.x,behind=p.z-rustEnds.y,over=p.y-rustEnds.w-.012*side,lip=p.y-rustEnds.z-.035*side;
+  float side=smoothstep(.40,.80,abs(p.x)),ahead=-p.z-rustEnds.x,behind=p.z-rustEnds.y,
+   // Both bumpers of the Passat reach higher at the corners; the front one climbs from the foot of the wing to the lamp.
+   over=p.y-rustEnds.w-.105*side,
+   lip=p.y-rustEnds.z-.035*side+.15*(1.-smoothstep(.13,.23,ahead));
   float low=1.-smoothstep(.24,.78,p.y),arch=1.-smoothstep(.36,.60,rustArch(p)),sill=1.-smoothstep(.20,.36,p.y);
   float boot=smoothstep(.18,.34,behind)*(1.-smoothstep(.10,.42,over));
   float nose=smoothstep(.16,.42,ahead)*(1.-smoothstep(.10,.36,lip));
