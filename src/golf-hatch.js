@@ -47,7 +47,7 @@ export function fitGolfHatch(g,role,group){
   // the original pressing, leaving a rolled lip behind the lamp seal.
   const taper=smoothstep(y,.665,.726)*(1-smoothstep(y,.861,.936));
   const across=smoothstep(x,.38,.515)*(1-smoothstep(x,.515,.73));
-  const dx=(.049+.072*smoothstep(y,.695,.882))*across*taper;
+  const dx=(.012+.031*smoothstep(y,.695,.882))*across*taper;
   if(dx===0)continue;
   const slope=.19+1.48*(x+dx*.5-.50)+.3*(y-.76);
   p.setXYZ(i,s*(x+dx),y,z-slope*dx);

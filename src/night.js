@@ -245,7 +245,7 @@ export function glows(scene){
     if(hatch){
      // Use the sprung body for both the player and remote cars so the
      // glow stays on the lens even while braking or crossing a camber.
-     bulb.set(Math.sign(s)*(c.braking?.670:.677),c.braking?.878:.749,c.braking?1.834:1.854);
+     bulb.set(Math.sign(s)*(c.braking?.614:.631),c.braking?.878:.749,c.braking?1.859:1.871);
      hatch.localToWorld(bulb).toArray(cars.pos,n*3);
     }else cars.pos.set([c.x+f*off-g*s,c.y+h+Math.sin(c.pitch)*off,c.z+g*off+f*s],n*3);
     if(oncoming)cars.look.set([front,front*.95,front*.84,2.6],n*4);

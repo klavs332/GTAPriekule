@@ -832,9 +832,10 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
       assert.ok(Math.abs(position.getZ(bottom)-1.592)<.005&&Math.abs(position.getZ(top)-1.695)<.005);
       const inner=points.filter(i=>tailUV.getX(i)===0);
       const sill=inner.find(i=>tailUV.getY(i)===0),shoulder=inner.find(i=>tailUV.getY(i)===1);
-      assert.ok(Math.abs(sign*position.getX(sill)-.565)<.005);
-      assert.ok(Math.abs(sign*position.getX(shoulder)-.626)<.005);
-      assert.ok(sign*position.getX(bottom)>.80);
+      assert.ok(Math.abs(sign*position.getX(sill)-.505)<.005);
+      assert.ok(Math.abs(sign*position.getX(shoulder)-.545)<.005);
+      assert.ok(Math.abs(sign*position.getX(bottom)-.802)<.005);
+      assert.ok(Math.abs(sign*position.getX(top)-.746)<.005);
       const y=points.map(i=>position.getY(i));
       assert.ok(Math.abs(Math.max(...y)-Math.min(...y)-.217)<.002);
     }
@@ -1745,9 +1746,12 @@ test('Golf tail and brake halos follow the tilted chassis and the active bulb',(
     draw(camera,700,me,0,[]);
     const y=pos.getY(0);
     assert.ok(y>.88&&y<.93&&pos.getY(1)>y+.09);
+    const spacing=()=>(pos.getX(1)-pos.getX(0))/Math.cos(chassis.rotation.z);
+    assert.ok(Math.abs(spacing()-1.262)<.005);
     me.braking=true;
     draw(camera,700,me,0,[]);
     assert.ok(pos.getY(0)>y+.10&&pos.getY(0)<y+.14);
+    assert.ok(Math.abs(spacing()-1.228)<.005);
   }finally{setHour(13)}
 });
 
