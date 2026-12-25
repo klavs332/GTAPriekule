@@ -7,6 +7,7 @@ import {closest,inside,aabb,trunks} from './town.js';
 import {free,claim,patch,dice} from './clear.js';
 import {near,cornerAt} from './corners.js';
 import {island} from './roundabout.js';
+import {lotAt} from './places.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
@@ -40,6 +41,8 @@ function shape(p,n,uv,c,index){
  for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',uv,2],['color',c,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
  g.setIndex(index);g.normalizeNormals();return g;
 }
+/** A garden plant one metre high: cards through its middle that lean apart, so that no two show the same outline. */
+const clump=n=>cards(Array.from({length:n},(_,i)=>[i*2.05+.3,.46,.54,(i%3-1)*.12,(i%3-1)*.30+(i%2?-.08:.08),0,1-.09*(i%4)]),.62);
 /** A bush one metre high and in radius: a few stems of their own height, each with sprays growing outwards, dark inside. */
 function crown(n,upright,seed){
  const p=[],nn=[],uv=[],c=[],index=[],R=dice(seed);R();
@@ -207,7 +210,7 @@ function plantBushes(town,put){
 // ---- Weeds, flowers and leaves ----
 
 /** Height from and to in metres, width as a share of the height, brightness. */
-const weeds={pienene:[.20,.34,1.35,1.05],celmallapa:[.18,.32,1.25,1],abolins:[.17,.28,1.6,1],dadzis:[.7,1.35,1.05,1],natre:[.6,1.15,.85,1],burkskis:[.6,1.1,.95,1],
+const weeds={pienene:[.12,.21,1.25,1],celmallapa:[.13,.24,1.25,1],abolins:[.12,.20,1.6,1],dadzis:[.7,1.35,1.05,1],natre:[.6,1.15,.85,1],burkskis:[.6,1.1,.95,1],
  biskresins:[.6,1.0,.8,1],usne:[.6,1.15,.75,1],'gara zale':[.45,.95,.95,1],skarene:[.5,.95,1,1],margrietina:[.35,.6,1.05,1],cigorins:[.5,.9,.95,1],ugunspuke:[.8,1.4,.75,1],
  skabene:[.55,.95,.75,1],vibotne:[.7,1.2,.8,1],pelaskis:[.35,.6,1,1],'sausa zale':[.35,.8,1,1],'sausi cemuri':[.6,1.1,.9,1]};
 const low=['pienene','celmallapa','abolins','pienene','celmallapa'];
@@ -266,7 +269,12 @@ function meadow(scene,town,material){
     if(yard(x,z)){if(!festive&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
     if(kind==='road'||kind==='lane'){
      const edge=o-p.off<.9;
-     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
+     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){
+      // Rosettes come up in small families, never one alone.
+      const name=low[Math.floor(c*low.length)];sow(x,z,name,R);
+      for(let i=0,n=1+Math.floor(e*3.4);i<n;i++){const q=R()*6.283,l=.22+.5*R();sow(x+Math.cos(q)*l,z+Math.sin(q)*l,name,R,.7+.4*R())}
+      continue;
+     }
      // On a mown street lawn only the forgotten corners grow tall.
      // By the houses it is mown every other week: hardly anything but grass gets tall there.
      if(lawn||patch<.70-.38*w||festive&&b>.42)continue;
@@ -358,8 +366,8 @@ function meadow(scene,town,material){
 // ---- Gardens ----
 
 const beds=[['peonija','lupina','samtene'],['floksis','rudbekija','samtene'],['hosta','astilbe','floksis'],['rudbekija','klingerite','floksis'],['rozu krums','klingerite','samtene'],['lupina','peonija','hosta'],['peonija','floksis','hosta']];
-/** Metres high from and to, radius as a share of the height, metres between two of them. */
-const flowers={peonija:[.62,.85,.62,.62],floksis:[.62,.88,.46,.44],samtene:[.24,.32,.85,.30],hosta:[.36,.48,.95,.62],'rozu krums':[.62,.95,.55,.66],lupina:[.70,.98,.45,.50],rudbekija:[.50,.70,.60,.46],klingerite:[.36,.50,.70,.40],astilbe:[.50,.72,.60,.48],salvija:[.30,.40,.55,.3],begonija:[.22,.28,.72,.3]};
+/** Metres that a tile is high, from and to (low plants fill only half of theirs), its width as a share of that, metres between two plants. */
+const flowers={peonija:[.68,.90,1,.62],floksis:[.70,.95,.72,.40],samtene:[.44,.56,1,.32],hosta:[.42,.55,1.2,.58],'rozu krums':[.66,.95,.95,.66],lupina:[.74,1.02,.72,.46],rudbekija:[.56,.76,.9,.42],klingerite:[.46,.60,1,.38],astilbe:[.55,.76,.85,.44],salvija:[.36,.46,.95,.3],begonija:[.40,.48,.95,.3]};
 /**
  * Flower beds as people here have them: along the wall of the house that looks to the street and inside
  * the front hedge. Earth, groups of one kind, tall ones at the back and an edging of low ones in front.
@@ -425,7 +433,9 @@ function surveyedShrubs(town,put){
   const R=dice(Math.round(x*417+z*633));R();
   // The scan sees the crown of a shrub, not where the asphalt begins below it.
   if(cornerAt(x,z,.9))continue;
-  const q=closest(x,z),most=q.s?Math.max(.4,(q.d-q.s.r.w/2-.1)/1.6):9;
+  const q=closest(x,z);let most=q.s?Math.max(.4,(q.d-q.s.r.w/2-.1)/1.6):9;
+  if(lotAt(x,z,r*1.6+.6))most=Math.min(most,.55); // beside a paved lot
+  if(lotAt(x,z,1.5))continue;
   const tall=['cerini','pluskoks','jasmins','cerini','grimonis'],low=['spireja','hortenzija','grimonis','jasmins','spireja'],name=(h>1.7?tall:low)[Math.floor(R()*5)];
   put({x,z,yaw:R()*6.283,r:Math.min(most,r*(.92+.2*R())),h:h*(.9+.18*R()),up:h>1.7?1:0,kind:tile[festive?name==='grimonis'?'sarkani zari':'kaili zari':name],tone:.88+.22*R(),warm:(R()-.5)*.05});
  }
@@ -439,7 +449,7 @@ export function greenery(scene,town){
   solid:{kind:'hedge',radius:r*.78,height:h}}));
  surveyedShrubs(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)}));
  if(!light&&!festive){
-  const garden=instances(scene,{name:'puķes dobēs',near:crown(pick(1,14,26,34),.5,57),far:crown(9,.5,58),material,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
+  const garden=instances(scene,{name:'puķes dobēs',near:clump(pick(3,3,4,6)),far:clump(2),material,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
   const put=({x,z,yaw,r,h,kind,tone:t,warm,lift=-.03})=>garden.put({x,z,y:H(x,z)+lift,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)});
   plantBeds(town,put);plantIsland(put);
   kinds.push(garden);

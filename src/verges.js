@@ -260,6 +260,17 @@ export function plantRows(town){
     const p=town.fences[id];
     for(let i=1;i<p.length;i++)row(...p[i-1],...p[i],h,.41,town.lowPlants.barriers[id]==='retaining_wall');
   }
+  // Rows that touch are one hedge round a bend: the same plant from end to end.
+  const ends=new Map(),key=(x,z)=>x*8192+z,root=g=>{while(g.like!==g)g=g.like;return g};
+  for(const g of groups){
+    g.like=g;
+    for(const s of g.wings[0]){
+      const [x,z]=g.pt(s),a=Math.round(x),b=Math.round(z);
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [o,u,v] of ends.get(key(a+i,b+j))||[])if(Math.hypot(u-x,v-z)<.9)root(g).like=root(o);
+      const k=key(a,b);if(!ends.has(k))ends.set(k,[]);ends.get(k).push([g,x,z]);
+    }
+  }
+  for(const g of groups)g.like=root(g);
   return groups;
 }
 function streetGardens({streetYards}){
@@ -278,9 +289,10 @@ function streetGardens({streetYards}){
 }
 // What a hedge is made of. The low clipped ones are mostly hornbeam, hawthorn and spruce. The tall
 // rows from the terrain scan are lilac and hawthorn that nobody cuts any more.
-function plant(roll,bush,r,paint){
-  const wild=bush?Math.min(1,Math.max(0,(bush-1.45)/1.1))*Math.min(1,Math.max(0,((r||.4)-.45)/.3)):0;
-  const kind=wild>.3?(roll<.5?LILAC:HORNBEAM):roll<.52?HORNBEAM:roll<.86?SPRUCE:LILAC;
+function plant(roll,bush,r,paint,like){
+  const free=(bush,r)=>bush?Math.min(1,Math.max(0,(bush-1.45)/1.1))*Math.min(1,Math.max(0,((r||.4)-.45)/.3)):0,wild=free(bush,r);
+  if(like)roll=random(like.seed^91)();
+  const kind=(like?free(like.bush,like.r):wild)>.3?(roll<.5?LILAC:HORNBEAM):roll<.52?HORNBEAM:roll<.86?SPRUCE:LILAC;
   // The surveyed colour of a hedge, as a shade of the leaves.
   const colour=paint&&!festive?new T.Color(paint).multiply(new T.Color(4.6,2.9,8.2)):new T.Color().setScalar(1);
   const tone=.88+.24*(roll*7.3%1),most=Math.max(colour.r,colour.g,colour.b);
@@ -298,7 +310,7 @@ function build(list,material,green){
     const fence=styles[finish.fence]??fallback;
     const style=yard.vertical?7:leaf&&fence===2?6:fence,hedge=style===2,mesh=style===6;
     const wood=pick([0x98846f,0xaaa799,0x897260,0x72594c,0x856353,0x668178,0xb79b80]);
-    const growth=hedge?plant(rand(),bush,r,finish.paint):null;
+    const growth=hedge?plant(rand(),bush,r,finish.paint,yard.like):null;
     const paint=leaf&&finish.gate||finish.paint;
     const tint=paint&&!hedge?hex(paint):hedge?0x9b9686:mesh?0x586862:wood;
     const height=bush||finish.height||(fence===2?1.05+rand()*.43:.91+rand()*.31);

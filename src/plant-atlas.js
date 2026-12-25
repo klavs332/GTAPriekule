@@ -69,7 +69,7 @@ export function plantAtlas(){
    heads(5,190,46,140,(x,y,f,i)=>{
     stem(f,x,y,3.4,hsl(76,32,47));
     if(i%3===2){for(let k=0;k<60;k++){const a=r(0,TAU),d=r(6,19);dot(x+Math.cos(a)*d,y+Math.sin(a)*d,1.2,'#e6e6dd')}}
-    else{for(let k=0;k<26;k++){const a=k/26*TAU;leaf(x,y,r(15,20),2.6,a,48+r(-3,3),92,r(48,57))}dot(x,y,7,hsl(43,95,49))}
+    else{for(let k=0;k<26;k++){const a=k/26*TAU;leaf(x,y,r(12,16),2.4,a,52+r(-3,3),82,r(50,58))}dot(x,y,5.5,hsl(47,86,47))}
    });
   },
   celmallapa(){

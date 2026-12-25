@@ -158,7 +158,7 @@ export function hedges(scene){
    mine.push(piece([x,A.floor[1],z],[p-x,B.floor[1]-A.floor[1],q-z],[e-x,0,f-z],[A.h,B.h,A.w,B.w],foot+gap*.6,kind,wild,dark,hash(seed+Math.round(A.s*91))));
   }
   // The ends: closed like the sides, with a narrow piece of tips across them.
-  for(const [c,here,way] of [[cuts[0],first||foot,-sign],[cuts[n],last||foot,sign]]){
+  for(const [c,here,way] of [[cuts[0],first,-sign],[cuts[n],last,sign]]){
    const half=outline.length/2,[x,z]=pt(c.s),[p,q]=pt(c.s+.1*way),out=[(p-x)*10,.1,(q-z)*10];
    for(let k=0;k<half-1;k++){
     for(const j of [k,outline.length-1-k,outline.length-2-k,k+1])push(c.P[j].p,out,c.P[j].light*.9,(c.P[j].p[0]+c.P[j].p[2])/WALL,c.P[j].p[1]/WALL,kind);
