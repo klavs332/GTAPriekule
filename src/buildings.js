@@ -2,6 +2,7 @@
 // The decorative treatment of unobserved facades is an approximation.
 import * as T from 'three';
 import {litWindow,paneNumber} from './night.js';
+import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {inside} from './town.js';
 import {addressDetails} from './facade-details.js';
@@ -218,7 +219,11 @@ function surfaces(){
         &&abs(glass.x-(sash>13.5?.15:0.))>.024
         &&(mod(sash,2.)>0.5||abs(fract(q.y)-.333)>.02);`).replace('#include <emissivemap_fragment>',litWindow('pane','window?(slot>25.5?.36:1.):0.'));
   };
-  return mat;
+  // Folded and corrugated sheet shine a little. Doors keep their painted panels.
+  return townFinish(mat,{key:'houses',uv:'q',
+    tap:p=>`textureGrad(map,(origin*256.+8.+240.*fract(${p}))/vec2(1024.,2048.),clamp(gx*vec2(240./1024.,240./2048.),-.007,.007),clamp(gy*vec2(240./1024.,240./2048.),-.007,.007))`,
+    depth:'slot<.5||slot>9.5&&slot<15.5||slot>19.5?0.:slot<1.5?.010:slot<3.5?.014:slot<4.5?.030:slot<5.5?.022:slot<10.?.012:slot<16.5?.026:.012',
+    glass:'(window?1.:0.)*(slot>25.5?.75:1.)',tilt:'pane',metal:'slot>4.5&&slot<5.5||slot>15.5&&slot<16.5?1.:0.',grime:'slot<3.5||slot>18.5&&slot<19.5?.24:0.'});
 }
 
 const colors=new Map();
