@@ -96,6 +96,8 @@ export function freeLine([a,b],[c,d],half=.3,allow=''){
  for(let i=0;i<=n;i++)if(!free(a+(c-a)*i/n,b+(d-b)*i/n,half,allow))return false;
  return true;
 }
+/** Paving laid by hand, see block-yard.js. Only what may stand on a paved square may stand there. */
+export const keep=(p,pad=.25)=>area(p,'hard',pad);
 /** Books the room, so that nothing later overlaps it. */
 export function claim(x,z,r=.3,u=x,v=z){claimed.add([x,z],[u,v],r+PAD,{a:[x,z],b:[u,v===z&&u===x?v+1e-4:v],r})}
 /** Areas ground.js paints under yards: {p:[[x,z],…],fill:'#rrggbb',rim?}. Add them with `patch` before the first frame.
