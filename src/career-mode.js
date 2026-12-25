@@ -12,7 +12,7 @@ import {routes,storyRoute,ligoRoute} from './routes.js';
 import {raceCourse,racePath} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
-import {LATE,race as newRace,rivals,brings,racingLine,bump} from './rivals.js';
+import {LATE,warning,race as newRace,rivals,brings,racingLine,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
 import {fansOf} from './drift-fans.js';
@@ -91,7 +91,7 @@ export function careerMode(host){
   patrol.finish();ghost.stop();talkers=null;$('chat').hidden=true;
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
-  how=null;race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
+  how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);return true;
  }
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  function getReady(e){
@@ -128,11 +128,11 @@ export function careerMode(host){
   if(!race.drift){ghost.begin(e.id,car.kind,snow,r.length);talkers=chatter(e.story?{speaks:()=>lines['Sākums']}:{})}
   hardest=bubble=0;$('raceGap').textContent='';
   patrol.end();fallen=damageCount();if(e.night&&!race.drift)patrol.start(r.length); // nobody lives by the airfield
-  host.place(race.grid);map.course(r.p);$('race').hidden=false;panel('');
+  host.place(race.grid);map.course(r.p);$('race').hidden=false;$('board').hidden=!race.table;panel('');
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
  // --- the radars: nothing stands by the road, only the screen flashes and shows the speed for a while
- const TRAP=5;let caughtBy=null,shownFor=0; // seconds
+ const TRAP=5;let caughtBy=null,shownFor=0,beepIn=0; // seconds
  function paintTraps(dt){
   const f=race.flash,box=$('trap');
   if(f&&f!==caughtBy){
@@ -141,6 +141,9 @@ export function careerMode(host){
    box.hidden=true;void box.offsetWidth; // starts the flash again
    box.hidden=false;
   }else if(!box.hidden&&(shownFor-=dt)<=0)box.hidden=true;
+  // The radar detector: quicker and quicker, and quiet in a standing car.
+  const every=race.state==='run'&&Math.abs(car.speed)>2&&race.radar?warning(race.radar.left):0;
+  if(!every)beepIn=0;else if((beepIn=Math.min(beepIn,every)-dt)<=0){beepIn=every;sound.detector()}
   const me=race.table.find(o=>o.me);$('raceGap').textContent=me.late?'−'+me.late+' sods':'';$('raceGap').classList.remove('good');
   const next=race.radar;return race.state==='home'?'Gaidām pārējos':next?'Radars '+next.no+' no '+next.of+' pēc '+host.metres(next.left):'Līdz finišam '+host.metres(race.left);
  }
@@ -628,7 +631,8 @@ export function careerMode(host){
     const said=state==='run'&&talkers?talkers.step(dt,{field:race.field,cars:race.others(),player:car,bump:hardest,left:race.left}):null;hardest=0;
     if(said){bubble=talkers.shown;$('chatName').textContent=said.name;$('chatText').textContent=said.text;$('chat').hidden=false}
     const list=race.table||race.field,order=list.map(o=>(o.me?'*':'')+o.name+(race.table?o.points:'')).join('|');
-    if(order!==shown){shown=order;$('raceOrder').replaceChildren(...list.map((o,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+(o.me?'Tu':race.table?o.name.split(' ')[0]:o.name)+(race.table?' · '+o.points:'');if(o.me)li.className='me';return li}))}
+    if(order!==shown){shown=order;const rows=list.map((o,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'. '+(o.me?'Tu':race.table?o.name.split(' ')[0]:o.name);if(race.table){const b=document.createElement('b');b.textContent=o.points;li.append(' ',b)}if(o.me)li.className='me';return li});
+     $('raceOrder').replaceChildren(...race.table?[]:rows);$('board').replaceChildren(...race.table?rows:[])}
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
