@@ -6,6 +6,7 @@ import {winter} from './season.js';
 import {light,pick,ultra} from './device.js';
 import {directionUV,probe} from './car-finish.js';
 import {townAir} from './facade-light.js';
+import {crushGetz,wreckMarks,wreckFinish} from './getz-wreck.js';
 import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
@@ -77,10 +78,11 @@ function finish(seed){
 /** The Getz that is driven: `lamps` (brake, headlights, reverse) and `into`, the way from the world into its body. */
 export const getzFinish=car=>coat(yellow,car);
 function coat(seed,car){
- const home=seed===HOME;
+ const home=seed===HOME,getz=seed===yellow;
  atlas??=registrations();
  const m=new T.MeshPhongMaterial({color:home?0xffffff:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
- m.customProgramCacheKey=()=>car?'parked car':home?'parked at home':'parked';
+ if(getz)m.userData.wear={value:car?0:3};
+ m.customProgramCacheKey=()=>car?'parked car':getz?'wreck':home?'parked at home':'parked';
  m.onBeforeCompile=shader=>{
   const index=seeds.indexOf(seed),row=home?0:index<0?seed%seeds.length:index;
   const plateRow=new T.Vector2(1-(row+.97)/seeds.length,.94/seeds.length);
@@ -90,6 +92,11 @@ function coat(seed,car){
   if(car){
    Object.assign(shader.uniforms,{lamps:car.lamps,into:car.into});
    pass+='varying float vRear;\n';vertex='vec3 fitted=(into*modelMatrix*vec4(position,1.)).xyz;vHeight=fitted.y;vRear=fitted.z;';
+  }
+  if(getz){
+   Object.assign(shader.uniforms,{wear:m.userData.wear,scars:{value:wreckMarks()}});
+   pass+='varying vec3 panel;\n';
+   vertex+=car?'panel=vec3(-fitted.x,fitted.y,-fitted.z);':'panel=position;';
   }
   shader.vertexShader=pass+'attribute vec3 surface;\n'+(car?'uniform mat4 into;\n':'')+shader.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\n vSurface=surface; '+vertex);
@@ -109,7 +116,7 @@ function coat(seed,car){
     mat4 stand=modelMatrix;
    #endif
    vInto=((stand*vec4(position,1.)).xyz-cameraPosition)*mat3(stand);`);
-  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
+  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+(getz?'uniform float wear;uniform sampler2D scars;\n':'')+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
@@ -215,6 +222,7 @@ function coat(seed,car){
       else if(diffuseColor.r>diffuseColor.g*3.)outgoingLight+=vec3(1.,.05,.03)*lamps.x*core;
     }
     `:''}
+    ${getz?wreckFinish:''}
     #include <opaque_fragment>`);
  };
  return m;
@@ -222,7 +230,10 @@ function coat(seed,car){
 
 function shape(type,far){
  const key=type*2+Number(far);
- if(!shapes.has(key))shapes.set(key,parkedBody(type,far));
+ if(!shapes.has(key)){
+  const body=parkedBody(type,far);
+  shapes.set(key,type===GETZ?crushGetz(body,3):body);
+ }
  return shapes.get(key);
 }
 

@@ -61,7 +61,7 @@ export function storyMode(host){
    if(!s)return;
    const what=s.step(dt,{left:mode.left-ditch,slip:world.crashRunUp(Math.abs(car.speed)),away:Math.hypot(car.x-getz.x,car.z-getz.z),crash:world.crashing,goal:Math.hypot(car.x-drop.x,car.z-drop.z),speed:car.speed});
    if(what==='race')host.notify(steps.race,3400);
-   else if(what==='slip'){world.crash();sound.bump(.35)}
+   else if(what==='slip')world.crash();
    else if(what==='crashed')mode.life.tell(1);
    else if(what==='unloaded'){sound.win();goal(false)}
    else if(what==='swap'){mode.quit();scene(s.act)}
@@ -69,7 +69,6 @@ export function storyMode(host){
   },
   paint(){
    if(!s)return;
-   for(const hit of world.crashHits())sound.bump(Math.max(.2,hit),'metal');
    $('curtain').style.opacity=s.black.toFixed(2);
    const line=s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
    if(unsaid&&sound.ctx)speak();

@@ -228,7 +228,7 @@ export class Sound {
 
   /** All cars except the red coupe supply their engine state from dynamics.js.
    *  `dirt` is 1 on gravel, 2 on grass, true on snow and false on asphalt and ice. */
-  update(dt, car, slip, dirt, paused) {
+  update(dt, car, slip, dirt, paused, rolling = false) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
       this.fade();
@@ -254,7 +254,14 @@ export class Sound {
       if (this.kind && kind === 'classic') this.gear = 0;
       this.kind = kind;
     }
-    if (e) this.diesels(dt, e, edges, t);
+    // During the tumble the driving model stops at its last rpm. Cut the
+    // motor under the slide, and bring it back when the next car takes over.
+    if (rolling !== !!this.rolling) {
+      this.rolling = rolling;
+      smooth(this.diesel.gain, rolling ? 0 : .8, rolling ? .32 : .05);
+    }
+    if (rolling) slip = 1;
+    else if (e) this.diesels(dt, e, edges, t);
     const v = Math.abs(e ? car.speed : car.speed + (car.gas ? car.spin * .45 : 0));
     if (!e) this.original(dt, car.speed + (car.gas ? car.spin * .45 : 0), clamp(car.gas), v, t, smooth);
     const roll = clamp(v / 29);
@@ -270,7 +277,7 @@ export class Sound {
     if (rainy) smooth(this.rain.gain, .035 + (dirt ? .02 : .10) * roll);
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
     smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
-    if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
+    if (!rolling && !this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
       this.birds = rand(8, 21);
       const f = rand(1700, 2550);
       for (let i = 0; i < 3; i++) {
@@ -324,6 +331,29 @@ export class Sound {
     for (const edge of edges) edge[0] = this.clock.at(edge[0]);
     // A tuned engine burns more than the factory's full load, and is heard to.
     this.voices[this.voice].update(this.clock.at(e.time), e.rpm, this.held * this.power, e.boost, edges);
+  }
+
+  // The Getz hits gravel, metal and finally the roof in quick succession.
+  // Each contact is already distinct, so do not throttle it like a long scrape.
+  rollover({strength,stage}) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    const t = ctx.currentTime, hit = clamp(strength);
+    if (!stage) {
+      thump(ctx, this.bus, this.noise, t, hit, .24);
+      return;
+    }
+    if (stage === 3) {
+      thump(ctx, this.bus, this.noise, t, .24 + hit * .52, .45);
+      // A last metallic rattle and steam escaping from under the bonnet.
+      tone(ctx, this.bus, t + .12, .48, .045, [354, 289]);
+      burst(ctx, this.bus, this.noise, t + .2, 2.4, .11, filter(ctx, 'highpass', 4700));
+    } else {
+      const hard = stage === 2;
+      crunch(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
+      tone(ctx, this.bus, t, hard ? .67 : .5, hit * .27, [81, 39, 27]);
+      burst(ctx, this.bus, this.noise, t + .04, .72, .19, filter(ctx, 'bandpass', hard ? 860 : 1360, 2));
+    }
   }
 
   bump(strength,kind) {
