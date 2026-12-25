@@ -1,5 +1,5 @@
 import {car,surface,spawn} from './town.js';
-import {career,RESPRAY,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName} from './career.js';
+import {career,RESPRAY,NEON,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
@@ -17,7 +17,7 @@ import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
 import {fansOf} from './drift-fans.js';
 import {specs} from './specs.js';
-import {paints,paintOf} from './paints.js';
+import {paints,paintOf,neons,neonOf} from './paints.js';
 import {garage} from './cars.js';
 import {winter} from './season.js';
 import {sky} from './night.js';
@@ -276,7 +276,26 @@ export function careerMode(host){
    const same=tone===t.krasa;buy.disabled=same||s.money<RESPRAY;
    buy.children[1].textContent=same?'Izvēlies krāsu. Tagad ir: '+(paintOf(tone)?.name||'rūpnīcas krāsa'):(paintOf(tone)?.name||'Rūpnīcas krāsa')+(t.rusa>=1?'. Rūsa paliek, to labo atsevišķi':'');
   };
-  offer();
+  offer();neonShop(box,rows);
+ }
+ /** Neon under the car, in the paint shop too: the tubes are bought once, then their colour changes free of charge. */
+ function neonShop(box,rows){
+  const t=mine(),now=neonOf(t.neonkrasa);let tone=t.neonkrasa;
+  rows.push(['Neons',now?.name||(t.neons?'izslēgts':'nav')]);
+  const row=document.createElement('div');row.className='swatches';
+  for(const n of [...(t.neons?[{id:null}]:[]),...neons]){
+   const b=document.createElement('button');b.title=n.id?'Neons: '+n.name:'Neons izslēgts';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(n.id===tone));
+   if(n.id){b.style.background=n.color;b.style.boxShadow='0 0 12px '+n.color}else b.textContent='Izsl.';
+   b.onclick=()=>{tone=n.id;for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));offer()};row.append(b);
+  }
+  choice(box,{title:t.neons?'Mainīt neonu':'Uzlikt neonu',text:'',side:euro(t.neons?0:NEON),act(){
+   if(life.light(car.kind,tone)!=='ok')return;
+   sound.wrench();const say=tone?pick(talk.krasotava.neon):'Neons izslēgts';host.lit();notify(say,5200)}});
+  const buy=box.lastChild,offer=()=>{
+   const same=tone===t.neonkrasa;buy.disabled=same||!t.neons&&s.money<NEON;
+   buy.children[1].textContent=same?(t.neons?'Izvēlies krāsu, maiņa neko nemaksā. Tagad: '+(now?.name||'izslēgts'):'Gaisma zem auto, naktī redzama pa gabalu. Izvēlies krāsu'):tone?'Krāsa: '+neonOf(tone).name:'Izslēgt gaismu zem auto';
+  };
+  box.insertBefore(row,buy);offer();
  }
  /** The tyre workshop: three sets to buy. The summer ones can be changed for one another later, free of charge. */
  function tyreShop(box,rows){

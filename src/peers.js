@@ -30,7 +30,7 @@ export function haunt(group){
   }
  });
 }
-const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost].join('|');
+const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon].join('|');
 // Finished models kept for the next race. A weak phone has no memory to spare.
 const KEEP=pick(0,3,6);
 /**
@@ -41,7 +41,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(); // spare: looks -> [model]
  let expected=[],timer=0;
  function make(o){
-  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust});
+  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};
@@ -85,14 +85,14 @@ export function peers(scene,prepare=()=>()=>true){
   let built=false;
   for(const o of list){
    let p=shown.get(o.id);
-   if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust)){drop(o.id);p=null}
+   if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon)){drop(o.id);p=null}
    if(!p){
     const key=looks(o);let model=take(key);
     if(!model){
      if(built)continue; // one new model a frame keeps the game smooth
      built=true;model=make(o);
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,tag:label(o.name)};
+    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,tag:label(o.name)};
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
