@@ -29,6 +29,9 @@ function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
+let made;
+/** The material of all blocks of flats: one canvas with sixteen finishes, see block-kit.js for their numbers. */
+export const flatFinish=()=>made??=finishes();
 // Original procedural materials. The canvas is shared by all the estates.
 function finishes(){
   const c=document.createElement('canvas'),r=random(1994);
@@ -162,7 +165,7 @@ function finishes(){
 
 const chalk=0xefe9dc,cement=0xb2aba1,iron=0x505456,black=0x343b3c;
 const colours=new Map();
-function geometry(){
+export function geometry(){
   const pos=[],uv=[],rgb=[],tile=[],index=[];
   function face(p,col,id=0,gain=1){
     const k=tile.length;
@@ -456,7 +459,7 @@ function model(b,spec,material,plaque){
 }
 
 export function flats(scene,town,excluded=new Set()){
-  const material=finishes(),set=[];
+  const material=flatFinish(),set=[];
   const data=new Map(town.buildings.map(b=>[b.i,b]));
   let slot=-1;
   for(const [id,spec] of blocks){

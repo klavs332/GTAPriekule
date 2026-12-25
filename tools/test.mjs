@@ -44,6 +44,7 @@ const bundle=await build({
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
+    export {designs} from './centre-blocks.js';
     export {garage,makeCar,bmwPaints} from './cars.js';
     export {terrainShadow} from './car.js';
     export {winter} from './season.js';
@@ -67,7 +68,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
@@ -75,7 +76,7 @@ const {
   nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
-const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
+const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
 const yards=frontages(town,excluded);
 const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
 // Exercise the exact same geometry/obstacle registration as the WebGL build.

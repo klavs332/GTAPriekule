@@ -11,6 +11,7 @@ import {instances} from './instances.js';
 import {obstacles} from './impacts.js';
 import {closest,inside,registerFences} from './town.js';
 import {blocks} from './flats.js';
+import {designs} from './centre-blocks.js';
 import * as model from './street-models.js';
 
 const span2=(a,b,c,d)=>(a-c)**2+(b-d)**2;
@@ -236,7 +237,7 @@ export function streetLife(scene,town){
   if(inside(best.x+nx*.2,best.z+nz*.2,b.p)){nx=-nx;nz=-nz}
   return [best.x,best.z,nx,nz,b];
  }
- for(const b of town.buildings)if(b.kind==='apartments'&&!blocks.has(b.i)&&b.doorPoint)doors.push(outward(b,...b.doorPoint));
+ for(const b of town.buildings)if(b.kind==='apartments'&&!blocks.has(b.i)&&!designs.has(b.i)&&b.doorPoint)doors.push(outward(b,...b.doorPoint));
  /** Along the wall beside a door: `u` metres to the side and `out` metres from the wall. */
  function byDoor(door,name,us,out,o){
   const [x,z,nx,nz]=door;

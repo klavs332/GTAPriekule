@@ -82,6 +82,10 @@ for(const [x,z,n,dx,dz,h] of [
 ]){
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
+{ // The lawns beside Dambja iela 4 belonged to the industrial zone and were drawn as one paved yard.
+ const zone=town.zones.find(([k,p])=>k==='industrial'&&p.some(([x,z])=>x===-63.26&&z===124.54))[1];
+ zone.splice(9,5,[61,53],[36,56],[24,67],[10,74],[-7,78.6],[-20.7,88.6],[-27,103],[-32,129],[47,145],[46,126],[41,101],[51,91],[87,97],[107,109],[98,145],[165.46,170.29]);
+}
 const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 // Split the line at the door of Baznīcas 2 for the footpath.
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
@@ -121,6 +125,10 @@ town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medical
 town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[6.5,3],[9.5,17],[16,23.5],[26,24]]});
 // The drive past the turbo workshop goes on to the paint shop next to it.
 town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
+{ // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
+ const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
+ town.roads.push({...r,i:-3,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);r.dirt=true;
+}
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
@@ -133,6 +141,8 @@ for(const b of town.buildings){
  b.approach=approaches.get(b.i);
  b.original=b.p;
  if(b.survey.outline)b.p=b.survey.outline;
+ // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
+ if(b.i===659613518)b.p=[[-107.19,-155.46],[-121.69,-144.14],[-128.77,-153.21],[-114.27,-164.52]];
  // The OSM street walls of 12 and 14 stop about halfway up the measured
  // north slope. Extend that edge to its drip line within the VZD outline.
  if(b.i===659613554||b.i===659613551){
@@ -252,6 +262,9 @@ for(const [x,z,u,v] of [
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
 }
+// Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
+const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5]];
+town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
 clearRoads(town);
 // Nothing grows through the owner's paving.
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));

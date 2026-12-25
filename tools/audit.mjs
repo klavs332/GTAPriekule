@@ -6,10 +6,10 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
  export {roadVectors,meshCell} from './src/buildings.js';
  export {sites} from './src/landmarks.js';
  export {sites as shops} from './src/shops.js';
- export {blocks} from './src/flats.js';
+ export {blocks} from './src/flats.js';export {designs} from './src/centre-blocks.js';
  export {frontages} from './src/verges.js';`},bundle:true,loader:{'.bin':'binary'},format:'esm',platform:'node',write:false});
-const {town,sites,shops,blocks,frontages,roadVectors,meshCell}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const special=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys()]);
+const {town,sites,shops,blocks,designs,frontages,roadVectors,meshCell}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const special=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys()]);
 const yards=frontages(town,special);
 const roads=roadVectors(town),regular=town.buildings.filter(b=>!special.has(b.i));
 for(let i=0;i<regular.length;i+=40)meshCell(regular.slice(i,i+40),roads).mesh.geometry.dispose();
