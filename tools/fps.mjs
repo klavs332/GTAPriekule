@@ -23,7 +23,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pilot=`;{const route=pilotRoute;let from=0;const legs=[];let all=0;for(let i=1;i<route.length;i++){const [a,b]=route[i-1],[c,d]=route[i],n=Math.hypot(c-a,d-b);legs.push([all,n,a,b,c,d]);all+=n}
  window.__pilot=now=>{if(!window.__go)return;from||=now;const at=(now-from)/1000*14%all,[s,n,a,b,c,d]=legs.findLast(l=>l[0]<=at),k=(at-s)/n;
   car.x=a+(c-a)*k;car.z=b+(d-b)*k;car.dir=Math.atan2(c-a,b-d);car.speed=14}}`;
-const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
+const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2022',write:false,
   plugins:[{name:'pilot',setup:b=>b.onLoad({filter:/[\\/]src[\\/]game\.js$/},a=>{
     const s=fs.readFileSync(a.path,'utf8'),mark='let s=surface(),hit=0;';if(!s.includes(mark))throw Error('fps.mjs: '+mark+' is gone from game.js');
     return {contents:"import {route as pilotRoute} from './town.js';"+s.replace(mark,'window.__pilot(now);'+mark)+pilot,loader:'js'}})}]});

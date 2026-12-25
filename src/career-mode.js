@@ -18,7 +18,7 @@ import {garage} from './cars.js';
 import {winter} from './season.js';
 import {sky} from './night.js';
 import {ghosts,gapText} from './ghost.js';
-import {chatter} from './chatter.js';
+import {chatter,lines} from './chatter.js';
 import {garageMode} from './garage-mode.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
@@ -112,7 +112,7 @@ export function careerMode(host){
   event=e;finished=0;
   const r=route(e),snow=winter;
   race=e.type==='drifts'?contest({id:e.id,snow,player:car}):newRace({id:e.id,route:r,snow,player:car});
-  if(!race.drift){ghost.begin(e.id,car.kind,snow,r.length);talkers=chatter()}
+  if(!race.drift){ghost.begin(e.id,car.kind,snow,r.length);talkers=chatter(e.story?{speaks:()=>lines['Sākums']}:{})}
   hardest=bubble=0;$('raceGap').textContent='';
   patrol.end();fallen=damageCount();if(e.night)patrol.start(r.length);
   host.place(race.grid);map.course(r.p);$('race').hidden=false;panel('');

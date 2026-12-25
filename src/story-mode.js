@@ -1,6 +1,7 @@
 import {car} from './town.js';
 import {TOLD} from './career.js';
 import {ACTS,OUR,drop,steps,tale} from './story.js';
+import {spoken} from './voices.js';
 import {getz} from './ditch.js';
 import {storyRoute} from './routes.js';
 import {tanks} from './tuning.js';
@@ -13,6 +14,9 @@ const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>
 /** `host`: {mode, world, map, sound, notify, metres, place, spawn, panel, chosen}. */
 export function storyMode(host){
  const {mode,world,map,sound}=host;let s=null,shown=null;
+ // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
+ let unsaid=false,began=-1e9;
+ function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
  function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
  function goal(on){
   map.mark(on?ring:null);$('mission').hidden=!on;$('missionTime').textContent='';
@@ -27,16 +31,17 @@ export function storyMode(host){
  }
  function next(){
   if(!s?.line)return;
+  if(unsaid&&sound.ctx)return speak();
   s.next();
  }
  function end(told){
-  const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
+  const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
   else{mode.quit();if(act<2){swap(OUR);host.chosen(OUR);host.spawn()}else world.show(false)}
   host.notify(steps.end,6500);
  }
- $('talkNext').onclick=next;$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
+ $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
  return {
   /** From the act a stored career had reached. */
   begin(act){s=tale(act);$('hud').classList.add('tale');$('skipStory').hidden=false;scene(act)},
@@ -65,9 +70,13 @@ export function storyMode(host){
    for(const hit of world.crashHits())sound.bump(Math.max(.2,hit),'metal');
    $('curtain').style.opacity=s.black.toFixed(2);
    const line=s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
+   if(unsaid&&sound.ctx)speak();
    if(line!==shown){
     shown=line;$('talk').hidden=!line;
     if(line){const [i,n]=s.count;$('talkName').textContent=line[0];$('talkName').hidden=!line[0];$('talkText').textContent=line[1];$('talkText').classList.toggle('thought',!line[0]);$('talkCount').textContent=i+' / '+n}
+    sound.say(null);unsaid=!!line&&!sound.ctx&&!sound.failed&&!sound.muted;
+    if(line&&!unsaid)sound.say(spoken.get(line));
+    $('talkNext').firstChild.data=unsaid?'Klausīties':'Tālāk';
    }
    if(s.act===1&&s.scene==='drive'){
     $('missionInfo').textContent=s.away<drop.r?steps.stop:Number.isFinite(s.away)?host.metres(s.away):'';

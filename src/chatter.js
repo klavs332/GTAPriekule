@@ -4,7 +4,8 @@
 //  crash   the player hit something      side     door to door for a while
 //  last    the last stretch              ahead    they lead by far     behind  the player does
 export const lines={
- Spainis:{
+ // Gatis in the race that begins the game, against the yellow Getz.
+ Sākums:{
   passed:['Ei! Pastkastītes tik ātri nebrauc!','Labi, labi, es tikai vērtēju skatu!'],
   passing:['Čau, dzeltenais!','Spaiņi nāk garām!'],
   crash:['Uzmanīgi, tas viss vēl jāatdod atpakaļ!','Getzam buferis bija pirms tam, ja?'],
@@ -90,12 +91,12 @@ export const voice=name=>lines[String(name).trim().split(/\s+/)[0]]||locals;
 const QUIET=7,SHOWN=3.4;
 
 /** step() gets what happened since the last call and returns {name,text} when someone speaks. */
-export function chatter({random=Math.random}={}){
+export function chatter({random=Math.random,speaks=voice}={}){
  let quiet=4,clock=0,pending=null,ended=false,seen=null;
  const told=new Map(),rivals=new Map();
  const state=name=>{if(!rivals.has(name))rivals.set(name,{ahead:null,turned:0,side:0,far:0,calm:0});return rivals.get(name)};
  function say(name,moment){
-  const list=voice(name)[moment],key=name+moment,used=told.get(key)||[];
+  const list=speaks(name)[moment],key=name+moment,used=told.get(key)||[];
   let left=list.filter(l=>!used.includes(l));
   if(!left.length){left=list.filter(l=>l!==used.at(-1));used.length=0}
   const text=left[Math.min(left.length-1,Math.floor(random()*left.length))];

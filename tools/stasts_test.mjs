@@ -1,5 +1,6 @@
 // Tests of the story the game begins with: its order, its race and the way to the shop.
 //   node tools/stasts_test.mjs show    how the race goes for an average and a good driver
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -35,7 +36,7 @@ if(process.argv[2]==='show'){
 const at={left:500,away:500,crash:null,goal:500,speed:0};
 test('The race, the ditch, the van and the Golf 3 come in this order and wait for the player',()=>{
  const s=tale(0),seen=[];let now={...at};const step=(n=1)=>{for(let i=0;i<n;i++){const e=s.step(.05,now);if(e)seen.push(e)}},hear=()=>{let n=0;while(s.line&&n++<20)s.next();return n};
- step(200);assert.deepEqual(seen,[]);assert.equal(s.line[0],'Spainis');assert.equal(hear(),talk.start.length);
+ step(200);assert.deepEqual(seen,[]);assert.equal(s.line[0],'Gatis');assert.equal(hear(),talk.start.length);
  step(100);assert.deepEqual(seen,['race']);
  now={...at,left:SLIP-1,away:SLIP,speed:1};step();assert.equal(s.scene,'drive','does not tumble at walking pace');
  now.speed=25;step();assert.equal(s.scene,'crash');now={...now,crash:.5};step(100);assert.equal(s.scene,'crash');now.crash=1;step(40);assert.equal(s.line,talk.ditch[0]);
@@ -64,4 +65,9 @@ test('Whoever drives, the Getz reaches the ditch at speed with the Golf close by
 test('The van can stop at the shop, and there the Golf 3 has room',()=>{
  for(const kind of ['t5','golf3'])for(const dir of [-3.12,.02])assert.ok(!T.carBlocked(drop.x,drop.z,dir,kind),kind);
  const q=T.closest(drop.x,drop.z);assert.equal(q.s.r.name,'Aizputes iela');assert.ok(q.d<drop.r-3,'the ring reaches the road');
+});
+test('Every line of the story has a recording, and there is none too many',()=>{
+ const want=Object.entries(talk).flatMap(([scene,list])=>list.map((_,i)=>scene+(i+1)+'.mp3')).sort(),code=fs.readFileSync('src/voices.js','utf8');
+ assert.deepEqual(fs.readdirSync('src/voices').sort(),want);
+ for(const f of want)assert.ok(code.includes("'./voices/"+f+"'")&&fs.statSync('src/voices/'+f).size>5000,f);
 });
