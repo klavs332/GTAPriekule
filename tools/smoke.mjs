@@ -372,7 +372,7 @@ function test(){
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='t5','the list of cars');
      keysTo('Backspace');check(el('garage').hidden&&!el('stalls').hidden,'Backspace goes one step back');keysTo('Backspace');check(el('stalls').hidden,'and out');keysTo('Escape');
-     el('goSettings').click();run(1);for(let i=0;i<9&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     el('goSettings').click();run(1);for(let i=0;i<10&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider');keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
      keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
@@ -505,6 +505,10 @@ function test(){
      check(volume.value==='100','full volume at first');to(40);
      check(el('volumeValue').value==='40%'&&el('volumeQuick').value==='40'&&localStorage.getItem('priekule.skalums')==='40','volume in settings');
      to(0);check(icon()==='#mute-icon'&&localStorage.getItem('priekule.mute')==='yes'&&localStorage.getItem('priekule.skalums')==='40','zero is silence');to(40);check(icon()==='#sound-icon','and back');
+   }
+   {
+     const m=el('musicVolume');check(m.value==='60','music in the background at first');m.value=25;m.dispatchEvent(new Event('input'));m.dispatchEvent(new Event('change'));
+     check(el('musicVolumeValue').value==='25%'&&localStorage.getItem('priekule.muzika')==='25'&&el('volume').value==='40','the music has a volume of its own');
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
