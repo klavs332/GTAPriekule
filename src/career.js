@@ -18,21 +18,21 @@ export const DAY=1440; // seconds of driving in one day of the game
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
- * who has beaten the one before and since then done what `need` says: ordinary races won
- * and points for shaking off the police. Beating him wins a car, `wins`, with what he had done
+ * who has beaten the one before and since then won as many ordinary races as `need` says.
+ * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
  * in the dark. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
- {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',need:{races:1,points:100},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
- {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1,points:150},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
- {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2,points:200},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
- {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2,points:300},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
- {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3,points:400},car:'Golf 4 1.9 TDI',level:'Grūts',talk:'gatis',prize:1500,again:500,lost:120},
- {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3,points:500},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
- {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',need:{races:3,points:700},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
+ {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',need:{races:1},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
+ {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
+ {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
+ {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
+ {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūts',talk:'gatis',prize:1500,again:500,lost:120},
+ {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
+ {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
  {id:'diena1',name:'Maizes brauciens',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'diena2',name:'Pa apli un ārā',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
@@ -106,7 +106,7 @@ function sheet(r){
 export function fresh(from=0){
  if(!from)return JSON.stringify(career().state);
  const beaten=clamp(from-1,0,ladder.length),won=ladder.slice(0,beaten),next=ladder[beaten]?.need;
- return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,points:next?.points,
+ return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,
   wins:Object.fromEntries(won.flatMap(rounds).map(e=>[e.id,1]))})}).state);
 }
 
@@ -116,7 +116,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  const s={version:VERSION,story:storyIn(saved),
   money:Math.round(number(old.money,0,1e7,START)),beaten,owned,
   // Towards the next boss, and the boss whose two closed prizes still wait.
-  races:Math.floor(number(old.races,0,1e6,0)),points:Math.floor(number(old.points,0,1e7,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
+  races:Math.floor(number(old.races,0,1e6,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
@@ -214,7 +214,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** The race against this boss that still has to be won, the first one when none is left. */
   round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
   /** Has the next boss heard enough of the player? */
-  get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races&&s.points>=n.points},
+  get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races},
   get done(){return s.beaten===ladder.length},
   next:()=>ladder[s.beaten]||null,
   /** Time, fuel and wear while driving. */
@@ -244,18 +244,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
      if(!left){
       // The next one may have been beaten already, when the order was another.
       do s.beaten++;while(ladder[s.beaten]&&rounds(ladder[s.beaten]).every(r=>s.wins[r.id]));
-      beat=true;s.races=s.points=0;s.prize=boss.id;lot=lotOf(boss)||null;
+      beat=true;s.races=0;s.prize=boss.id;lot=lotOf(boss)||null;
       if(boss.wins){car=boss.wins;own(car);deliver(car,boss.tuned)}
      }
     }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
    }
    s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&c.done};
-  },
-  /** Got away from the police: points, more for a higher level and a longer chase. */
-  escaped({level=1,time=0}={}){
-   const before=c.ready,points=Math.round(clamp(level,1,5)*80+clamp(time,0,95)*.6);
-   s.points+=points;c.store();return {points,opened:!before&&c.ready?c.next():null};
   },
   /**
    * One of the two closed prizes of the last boss: money in one, a part in the other. Which

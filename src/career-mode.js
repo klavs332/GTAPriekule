@@ -53,10 +53,6 @@ export function careerMode(host){
   if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
   const what=patrol.step(dt,car,{struck,felled,trees,near:race?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
   if(what==='caught')caught();
-  else if(what==='escaped'){
-   const {points,opened}=life.escaped(patrol.last);
-   notify(pick(radio.escaped)+' +'+points+' punkti'+(opened?'. '+opened.name+' tevi gaida!':''),5200);
-  }
   else if(what)notify(pick(radio[what]),3600);
   return patrol.hit;
  }
@@ -392,10 +388,8 @@ export function careerMode(host){
  function paintNext(){
   const e=life.next();$('nextBoss').hidden=!e;if(!e)return;
   $('nextTitle').textContent=life.ready?e.name+' tevi gaida!':'Lai izaicinātu: '+e.name;
-  for(const [id,have,need] of [['Races',s.races,e.need.races],['Points',s.points,e.need.points]]){
-   $('next'+id).textContent=Math.min(have,need)+' / '+need;$('bar'+id).style.transform='scaleX('+Math.min(1,have/need).toFixed(3)+')';
-  }
-  $('nextHow').hidden=s.points>=e.need.points;$('nextHow').textContent='Punktus dod aizmukšana no policijas. Tā atbrauc, ja īsā laikā notriec trīs kokus.';
+  const have=s.races,need=e.need.races;
+  $('nextRaces').textContent=Math.min(have,need)+' / '+need;$('barRaces').style.transform='scaleX('+Math.min(1,have/need).toFixed(3)+')';
  }
  $('careerButton').onclick=$('goCareer').onclick=toggle;
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
