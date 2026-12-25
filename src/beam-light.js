@@ -49,9 +49,7 @@ vec3 carGlow(vec3 p,vec3 face){
    sum+=vec3(1.,.035,.012)*t.w*smoothstep(-.05,.75,back)/(1.+d2*.55)*(1.-smoothstep(60.,150.,d2));
   }
  }
- int blue=int(nightState[2].w);
  for(int i=0;i<2;i++){
-  if(i>=blue)break;
   vec4 b=nightState[${police}+i*2],turn=nightState[${police+1}+i*2];
   if(b.w<=0.)continue;
   vec3 r=p-b.xyz;float d2=dot(r,r);

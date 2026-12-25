@@ -17,7 +17,7 @@ const BEAMS=pick(2,2,3);
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
 export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
-// [2] warm, share of lit windows, stars, blue lights    then for each beam: x,y,z,level and dx,dy,dz,half the track
+// [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,half the track
 // [SUN] direction of the sun and how low it is, written by light.js
 // [LOOK] colour of each beam 0..1 and whether the first one throws shadows   [LISTS] see lamp-light.js
 // on computers also [TAILS] x,y,z,level of the red lamps of each car and [POLICE] x,y,z,level and way of two blue ones
@@ -55,8 +55,8 @@ export function setHour(h){
 /** Blue lights of the police that flash right now: [{x,y,z,dx,dz,level}]. */
 export function blueLights(list){
  if(!RICH)return;
- const n=Math.min(2,list.length);state[11]=n;
- for(let i=0;i<n;i++){
+ state[POLICE*4+3]=state[POLICE*4+11]=0; // no level, no light
+ for(let i=0;i<Math.min(2,list.length);i++){
   const {x,y,z,dx,dz,level}=list[i],at=(POLICE+i*2)*4;
   state[at]=x;state[at+1]=y;state[at+2]=z;state[at+3]=level;state[at+4]=dx;state[at+5]=dz;
  }

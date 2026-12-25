@@ -1,7 +1,7 @@
 // Audi TT 8N quattro. The body and the rims are adapted from 3D AUDI TT 2001 by ngmodels, CC BY 4.0,
 // converted by tools/tt.mjs. That model is an empty shell: lamps, seats, brakes and tyres are drawn here.
 import * as T from 'three';
-import {assembly,contactShadow,enamel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,plate} from './car.js';
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
 import {golfCaliper} from './golf-brakes.js';
@@ -134,8 +134,7 @@ export function buildTT({remote,phone,low,color,number,tucked}){
  parts.finish();furnish(cabin,m,low);
  let dash=null;
  if(!remote){
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.26,.5),plain(0x25262a));scuttle.position.set(0,.66,-.88);chassis.add(scuttle);
-  dash=ttInterior(chassis,spec);
+  dash=ttInterior(chassis,spec,{paint:m.paint});
  }
  contactShadow(group,[-2.08,1.94],.87,model);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.05,paint:m.paint.color,street};

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {radiance,skyShader} from './light.js';
+import {ultraSurface} from './car-finish.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
 // silhouette, all in metres. Lamps, shut lines and trim are painted in surface
@@ -240,14 +241,39 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
   Object.assign(shader.uniforms,{clouds:{value:radiance},finish:{value:mask},flake:{value:flake},coat:{value:coat},lamps:lights,
    axles:{value:new T.Vector4(...(arches||[0,0,0,0]))}});
   shader.vertexShader='varying vec3 body;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n body=position;');
-  shader.fragmentShader=skyShader+`uniform sampler2D finish;uniform float flake;uniform float coat;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
+  if(ultraSurface){
+   Object.assign(shader.uniforms,ultraSurface.uniforms);
+   shader.fragmentShader=ultraSurface.withSun(shader.fragmentShader,false).replace('void main() {',ultraSurface.declare+'\nvoid main() {');
+  }
+  shader.fragmentShader=(ultraSurface?'':skyShader)+`uniform sampler2D finish;uniform float flake;uniform float coat;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
   `+shader.fragmentShader.replace('#include <map_fragment>',`
    vec3 trim=texture2D(finish,vMapUv).rgb;
    ${arches?'if(min(length(body.zy-axles.xz),length(body.zy-axles.yz))<axles.w)discard;':''}
    ${glass?'if(trim.r<.86)discard;':'if(trim.r>=.86&&trim.g+trim.b<.02)discard;'}
    #include <map_fragment>
    ${glass?'':'float seal=smoothstep(.515,.56,trim.r)*(1.-step(.008,trim.g+trim.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.004,.005),seal);trim.r=mix(trim.r,.27,seal);'}
-  `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',`
+  `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',ultraSurface?`{
+   ${ultraSurface.begin}
+   ${glass?`
+    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+    outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
+   `:`
+    // The artwork tells paint from trim, lamps and seals by their gloss.
+    float gloss=min(1.,trim.r*2.),glow=trim.g+trim.b;
+    vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+    float painted=smoothstep(.90,.985,gloss)*(1.-step(.02,glow));
+    float fresnel=.045+.955*pow(1.-clamp(dot(face,eye),0.,1.),5.);
+    vec3 plain=lit*(1.-fresnel*gloss)+incident(reflect(-eye,face),mix(4.5,.6,gloss*gloss))*fresnel*(.25+.75*gloss);
+    float dust=roadDust(body);
+    plain=mix(plain,DUST*daylightHere(face),dust*.8);
+    // The shading painted into the artwork is there for the simpler light of the other levels.
+    outgoingLight=mix(plain,paintwork(diffuseColor.rgb*1.2,lit*1.2,body,face,eye,0.),painted);
+    outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
+    outgoingLight=rollOff(outgoingLight);
+   `}
+   }
+   #include <opaque_fragment>
+  `:`
    vec3 eye=normalize(vViewPosition);
    vec3 r=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
    float f=pow(1.-clamp(dot(eye,normal),0.,1.),4.);

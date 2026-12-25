@@ -60,25 +60,25 @@ export const groundSnow=`
     ${RICH?`
     float away=length(vViewPosition),near=smoothstep(34.,10.,away);
     // Wind has laid the fresh snow in long low waves, with soft lumps where grass and stones lie under it.
-    float waves=frostNoise(world*vec2(.55,.21)+frostNoise(world*.13)*3.),lumps=frostNoise(world*2.7),bits=frostNoise(world*11.);
-    vec3 fresh=vec3(.845,.880,.925)+crust*.10+drift*.30+(waves-.5)*.045+(lumps-.5)*.03;
+    float ripple=frostNoise(world*vec2(.55,.21)+frostNoise(world*.13)*3.),clods=frostNoise(world*2.7),bits=frostNoise(world*11.);
+    vec3 fresh=vec3(.845,.880,.925)+crust*.10+drift*.30+(ripple-.5)*.045+(clods-.5)*.03;
     // Along walls, fences and hedges the sky is half hidden (alpha of the map): there the snow lies deeper and bluer.
     fresh+=(1.-terrain.a)*vec3(-.02,.0,.03);
     // Ploughed streets: pressed to grey ice in the wheel tracks, brown slush at their rims, loose snow in between.
     float rut=smoothstep(.75,.60,paint.g)*lane,rim=lane*smoothstep(.0,.35,rut)*smoothstep(1.,.65,rut);
-    vec3 packed=paint+crust*.42+grain*.24+mottling*.24+(lumps-.5)*.05;
+    vec3 packed=paint+crust*.42+grain*.24+mottling*.24+(clods-.5)*.05;
     vec3 slush=vec3(.66,.64,.605)+crust*.7+grain*.35+(bits-.5)*.12;
     packed=mix(packed,slush,clamp(rim*.45+lane*smoothstep(.45,.85,frostNoise(world*vec2(.35,.9)+7.))*.34,0.,.75));
     vec3 bare=vec3(.42,.435,.455)+grain*.5+crust*.4;
     packed=mix(packed,bare,rut*smoothstep(.42,.80,frostNoise(world*.62+3.)*.65+bits*.35)*.62);
-    snowIce=clamp(rut*(.45+.55*waves)+wet*.8,0.,1.);
+    snowIce=clamp(rut*(.45+.55*ripple)+wet*.8,0.,1.);
     vec3 ice=mix(vec3(.56,.66,.73),fresh,.30+.6*smoothstep(-.05,.1,drift+crust*.5));
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.12,.28,crust+grain*.6-drift*.6)*(.4+.6*bits));
     ${ultra?'':`if(near>0.){
      vec2 e=vec2(.05,0.);
-     float slope=mix(.95,.55,lane);
-     vec2 tilt=vec2(frostNoise((world+e)*2.7)-lumps,frostNoise((world+e.yx)*2.7)-lumps)*slope+vec2(frostNoise((world+e*.3)*11.)-bits,frostNoise((world+e.yx*.3)*11.)-bits)*slope*.5;
+     float steep=mix(.95,.55,lane);
+     vec2 tilt=vec2(frostNoise((world+e)*2.7)-clods,frostNoise((world+e.yx)*2.7)-clods)*steep+vec2(frostNoise((world+e*.3)*11.)-bits,frostNoise((world+e.yx*.3)*11.)-bits)*steep*.5;
      snowTilt=vec3(tilt.x,0.,tilt.y)*near;
     }`}
     snowGlint=(1.-lane*.8)*(1.-wet)*crystals(world,normalize(vViewPosition)*mat3(viewMatrix),away);`:`

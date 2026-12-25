@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
-import {light} from './device.js';
+import {light,ultra} from './device.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
@@ -20,10 +20,13 @@ import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {passatInterior,s4Interior} from './audi-interior.js';
+import {vwDash} from './dash-vw.js';
+import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {rusty} from './rust.js';
+import {blurWheels} from './wheel-blur.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -216,7 +219,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const chassis=new T.Group();group.add(chassis);
  const outside=new T.Group();chassis.add(outside);
  const add=(geometry,material,parent=outside,shadow=true)=>{
-  const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=false;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
+  const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=ultra;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
  };
  if(!model)add(wallGeometry(body),opaque(art('wall',()=>touring.wall(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
  if(!model){const deckMat=opaque(art('deck',()=>touring.deck(body,kind)));add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat)}
@@ -247,6 +250,7 @@ function build(kind,remote=false,{color,plate:number}={}){
    m.color.set(0x484b4e);finish(m,'rubber');finishRubber(m,role,1);
   }
   finish(mats.alloy,'alloy');finish(mats.disc,'rotor');
+  if(ultra)finish(mats.mirror,'mirror');
  }
  if(touring){
  const {surf,sz,length:L}=body;
@@ -339,12 +343,8 @@ function build(kind,remote=false,{color,plate:number}={}){
  }
  inside.finish();
  if(remote)return complete(null);
- // Closes the engine bay in the driver's view, just ahead of the dashboard.
- const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
- if(kind==='golf')scuttle.position.set(0,.69,-.57);
- else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=touring?.cabin?touring.cabin(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
-  buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
+ const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
+  kind==='golf'?vwDash(chassis,spec,{paint}):e91Dash(chassis,spec,{paint});
  return complete(dash);
  function complete(dash){
  const lod=detail.grid<1?1:0;
@@ -353,7 +353,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  if(estate)estateBody({outside,cabin,mats:finished.mats,extra:mats,lights,fine:detail.grid===1});
  const wheels=finished?.wheels??[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats,touring?.wheel)));
  const extent=kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
- contactShadow(group,extent,.87,finished?.model);
+ contactShadow(group,extent,.87,finished?.model??spec);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats
  // saves some forty draw calls a frame on integrated graphics.
  const tyres=new Set(wheels.flatMap(w=>{
@@ -384,7 +384,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearV
    if(wheel.front)wheel.pivot.rotation.y=-steering;
    // Opposite signs mean the handbrake is holding the rear wheels.
    const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
-   const v=speed+(turned?wheelspin:otherSpin);
+   const v=wheel.v=speed+(turned?wheelspin:otherSpin);
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
@@ -402,7 +402,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearV
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
+ return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
@@ -439,7 +439,7 @@ function finishWhole(kind,remote,phone,color,number){
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
- return car;
+ return ultra?blurWheels(car,kind):car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
  if(models[kind])return finishCar(fitVehicle(kind,remote,phone,color));
