@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.149',date:'26.12.2026.',title:'Garāžas var izbūvēt par naudu',changes:[
+  ['Garāžas var izbūvēt',
+   'Par naudu garāžās var izbūvēt vietu vēl auto, pavisam līdz 20',
+   'Piektā garāža maksā 1000 €, katra nākamā par 250 € vairāk',
+   'Jaunās vietas ir pazemē, auto augšā paceļ lifts',
+   'Ja garāžas ir pilnas, vecais auto vairs nav jāpārdod']
+ ],numbers:[['Vietas auto','4','līdz 20']],
+ tip:'atver garāžas un ej pa kreisi no pirmā auto.'},
  {version:'1.148',date:'26.12.2026.',title:'Jauns auto: BMW E90 335d',changes:[
   ['BMW E90 335d',
    'Trīslitru dīzelis ar divām turbīnām: 377 ZS, 760 Nm un aizmugures piedziņa',
