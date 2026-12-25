@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {kit} from './instances.js';
 import {dice} from './clear.js';
-import {winter} from './season.js';
+import {festive,winter} from './season.js';
 import {level,ultra} from './device.js';
 import {BOARD,CONCRETE,CUT,LOG,PAINT,PLAIN,ZINC} from './street-surface.js';
 
@@ -143,7 +143,7 @@ export const TYRE=.75;
 export function flowerTyre(){
  const k=kit().as(PLAIN),r=dice(61);
  k.add(new T.TorusGeometry(.27,.105,full?8:5,full?22:12).rotateX(Math.PI/2),0xd9d8d0,[0,.09,0]).add(new T.CircleGeometry(.25,12).rotateX(-Math.PI/2),0x3f3327,[0,.13,0]);
- if(!winter)for(let i=0;i<(full?46:16);i++){
+ if(!festive)for(let i=0;i<(full?46:16);i++){
   const a=i*2.4,d=.25*Math.sqrt(r()),h=.24+r()*.2,x=Math.cos(a)*d,z=Math.sin(a)*d,q=.05+.03*r();
   k.box(q,.004,q*1.7,[0x4a6a2f,0x5b7d38,0x3f5c2a][i%3],[x*1.15,h*.75,z*1.15],[r()-.5,a,r()-.5]);
   if(i%2){const g=new T.CircleGeometry(q*.75,6).rotateX(-Math.PI/2);k.add(g,[0xc43c4a,0xe0a02e,0xe6dfd2,0xa65a92][i%4===1?0:(i>>2)%4],[x,h+.03,z],[(r()-.5)*.7,a,(r()-.5)*.7])}

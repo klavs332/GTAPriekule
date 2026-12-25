@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
+import {mound} from './jump.js';
 import {kerbStones} from './circle-surface.js';
 import { level, ultra } from './device.js';
 import { signArt } from './sign-art.js';
@@ -343,7 +344,7 @@ export function props(scene,town) {
   }
   /** A zinc tube with a plastic cap, set in a collar of concrete. */
   function post(x,z,h){
-    const y=H(x,z);
+    const y=H(x,z)+mound(x,z);
     tube(vec(x,y-.06,z),vec(x,y+h,z),.0303,0x8f979a,ZINC);
     tube(vec(x,y+h-.012,z),vec(x,y+h+.014,z),.0345,0x2b2f31,PLAIN);
     beam(vec(x,y-.1,z),vec(x,y+.035,z),.135,.128,0x9c988d,true,CONCRETE);
@@ -376,7 +377,7 @@ export function props(scene,town) {
   function rails(points,offset,bridge,kind){
     const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
     const rail=atGate||bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
+    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -402,6 +403,13 @@ export function props(scene,town) {
       const pivot=a.clone().lerp(b,.5);
       obstacle({kind:rail?'rail':'fence',x:a.x,z:a.z,x2:b.x,z2:b.z,
           radius:rail?.097:.054,height:h},pivot,()=>{
+        if(kind==='panels'){
+          const yaw=Math.atan2(a.z-b.z,b.x-a.x),width=a.distanceTo(b);
+          box(pivot.x,pivot.y+.86,pivot.z,width+.015,1.97,.103,0x292d36,yaw,PLAIN);
+          box(pivot.x,pivot.y+1.86,pivot.z,width+.03,.053,.141,0x535356,yaw,PLAIN);
+          box(a.x,a.y+.92,a.z,.099,2.045,.159,0x72787d,yaw,ZINC);
+          return;
+        }
         if(kind==='wall'){
           const angle=Math.atan2(a.z-b.z,b.x-a.x);
           box(pivot.x,pivot.y+.36,pivot.z,a.distanceTo(b),1.04,.26,0x928d82,angle,CONCRETE);
@@ -498,17 +506,28 @@ export function props(scene,town) {
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
   airfieldProps({batch,vec,obstacle});
-  // The crossing in front of the florist has yellow backing boards.
-  // The signs around the corner on Galvenā have just the blue face.
+  // Both crossings at Galvenā / Aizputes. The backing boards stand
+  // beyond the paved apron so a falling post takes both faces with it.
   for(const [x,z,yaw,bright] of [
-    [-188.83,-843.11,-.04,true],[-180.18,-847.17,-.04,true],
-    [-172.1,-860.3,1.49,false],[-176.15,-853.1,1.49,false]
+    [-193.86,-843.48,-.04,true],[-179.55,-846.86,-.04,true],
+    [-171,-862.77,1.49,false],[-176.2,-849.31,1.49,false]
   ]){
-    if(!free(x,z,.24)||!reserve(x,z))continue;
-    signpost(x,z,2.77,3.01,y=>{
-      if(bright)box(x,y+2.55,z,.92,.92,.09,0xd7e347,yaw,PLAIN);
-      sign(x,y+2.55,z,.76,.76,yaw,'crossing');
+    if(!free(x,z,1)||!reserve(x,z))continue;
+    signpost(x,z,2.83,2.96,y=>{
+      box(x,y+2.52,z,bright?.92:.82,bright?.92:.82,.079,bright?0xe8c631:0x384c65,yaw,PLAIN);
+      sign(x,y+2.52,z,.777,.777,yaw,'crossing');
     });
+  }
+  // The straight kerbs are part of the walks in sidewalks.js. Fill the
+  // missing turn on the forecourt, lowering it at the two crossings.
+  const turn=town.corners.find(c=>c.node[0]===-184.18&&c.node[1]===-857.48&&c.c[1]>-857.48);
+  if(turn){
+    const edge=turn.arc(turn.R-.08);
+    const lip=([x,z])=>{
+      const low=Math.abs(x+174)<1.86||Math.abs(z+845.04)<1.86;
+      return vec(x,H(x,z)+(low?-.057:.027),z);
+    };
+    for(let i=1;i<edge.length;i++)beam(lip(edge[i-1]),lip(edge[i]),.148,.161,i%3?0x989893:0x888884);
   }
   // Bench and notice column on the lawn opposite the old post office.
   {
@@ -653,6 +672,9 @@ export function props(scene,town) {
       cell.u.push(u<0?u0:u1,v<0?v0:v1);
     }
   }
+  // Keep the new braced support and the spans clear of generated lamps.
+  const poles=[[36.55,-637.64,-1.34,.4],[59.35,-670.51,0,0]];
+  for(const [x,z] of poles)reserve(x,z);
   const posted=new Map();
   for (const road of town.roads) {
     if(!road.name.endsWith(' iela')||road.bridge||road.circle||road.w<3.8)continue;
@@ -694,6 +716,29 @@ export function props(scene,town) {
       last=node;
     });
   }
+  // Braced utility pole and the single sagging cable across the yard.
+  const support=[];
+  // Trunk beside the brace, pollarded right down to short old limbs.
+  const stump=vec(36.98,H(36.98,-637.67),-637.67);
+  obstacle({kind:'tree',x:stump.x,z:stump.z,radius:.26,height:2.55},stump,()=>{
+    const end=stump.clone().add(vec(.19,1.76,.04));
+    beam(stump,end,.271,.271,0x413734,true,LOG);
+    for(let i=0;i<6;i++)beam(end,end.clone().add(vec(.29*Math.cos(i),.48+.067*i,.33*Math.sin(i))),.115,.115,0x493930,true,LOG);
+  });
+  for(const [x,z,dx,dz] of poles){
+    const y=H(x,z),node={x:x+dx,z:z+dz,y:y+7.86,down:false,spans:[]};
+    support.push(node);
+    obstacle({kind:'lamp',x,z,radius:.125,height:7.96,node},vec(x,y,z),()=>{
+      const top=vec(node.x,node.y+.2,node.z);
+      beam(vec(x,y-.11,z),top,.132,.132,0x5b4b43,true,LOG);
+      if(dx)beam(vec(x-3.72,y-.18,z+.92),top,.12,.12,0x524740,true,LOG);
+      box(node.x,node.y,node.z,.24,.14,.23,0x212b34,0,PLAIN);
+    },1,0);
+  }
+  {
+    const [a,b]=support,span={...hangWire(wire,[a.x,a.y,a.z],[b.x,b.y,b.z],.78,{radius:.014,tone:0}),ends:support};
+    for(const node of support)node.spans.push(span);
+  }
   if(wire.p.length){
     const hung=wireMesh(wire);scene.add(hung.mesh);
     // A felled pole takes its wires down until the street is restored.
@@ -733,7 +778,7 @@ export function props(scene,town) {
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);
     const X=cx+dx*4.86,Z=cz+dz*4.86;
     const a=X-dz*.555,b=Z+dx*.555,u=X+dz*.555,v=Z-dx*.555;
-    const y=H(X,Z);
+    const y=H(X,Z)+mound(X,Z);
     obstacle({kind:'sign',x:a,z:b,x2:u,z2:v,radius:.064,height:1.203},vec(X,y,Z),()=>{
       post(a,b,1.14);post(u,v,1.14);
       sign(X,y+.92,Z,1.82,.565,yaw,'chevrons',{posts:[-.555,.555]});

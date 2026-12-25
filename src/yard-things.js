@@ -4,7 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {kit} from './instances.js';
 import {dice} from './clear.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {ultra} from './device.js';
 import {splitLog} from './yard-more.js';
 import {BOARD,BRICK,CONCRETE,CUT,FILM,LOG,PAINT,PLAIN,ZINC,grained,surfaceOf,tileOf} from './street-surface.js';
@@ -112,7 +112,7 @@ export const TUNNEL=[2.8,5.2];
 export function tunnel(){
  const [w,d]=TUNNEL,k=kit(),s=skin(k).as(FILM),n=ultra?16:8,q=n/8,R=w/2,H=2.05,film=0xc3cbc4;
  const at=(i,z,m=1)=>{const a=Math.PI*i/n;return [-Math.cos(a)*R*m,Math.pow(Math.sin(a),.8)*H*m,z]};
- const tone=i=>!winter&&(i<q||i>=n-q)?0x9fae90:i<2*q||i>=n-2*q?0xb4c0ac:film;
+ const tone=i=>!festive&&(i<q||i>=n-q)?0x9fae90:i<2*q||i>=n-2*q?0xb4c0ac:film;
  for(let j=0;j<4;j++)for(let i=0;i<n;i++){
   const a=-d/2+d*j/4,b=a+d/4,m=Math.PI*(i+.5)/n;
   s.quad(at(i,a),at(i+1,a),at(i+1,b),at(i,b),dark(tone(i),j%2?.96:1),[-Math.cos(m),Math.sin(m),0]);
@@ -136,7 +136,7 @@ export function bed(full){
   s.quad([x,y,b],[u,v,b],[u,v,a],[x,y,a],dark(soil,.86+.3*r()));
  }
  for(const q of [-1,1])s.quad([-.65,-.1,q*d/2],[.65,-.1,q*d/2],[.42,.13,q*d/2],[-.42,.13,q*d/2],dark(soil,.8));
- if(!winter)for(const x of [-.33,.33])for(let z=-d/2+.2;z<d/2-.1;z+=full?.3:.22){
+ if(!festive)for(const x of [-.33,.33])for(let z=-d/2+.2;z<d/2-.1;z+=full?.3:.22){
   if(!full&&r()<.12)continue;
   const kind=full?0:x<0?1:2,n=full?9:kind===1?5:6;
   for(let i=0;i<n;i++){
@@ -149,8 +149,8 @@ export function bed(full){
 // Currants and gooseberries. In winter only the canes are left.
 export function currant(far){
  const r=dice(59),k=kit().as(PLAIN),s=skin(k).as(PLAIN);
- for(let i=0;i<(winter&&!far?16:5);i++){const a=i*2.4,q=.35+.3*r();k.rod(.012,[Math.cos(a)*.08,-.05,Math.sin(a)*.08],[Math.cos(a)*q,.65+.35*r(),Math.sin(a)*q],0x5d4a3a,3)}
- if(!winter){
+ for(let i=0;i<(festive&&!far?16:5);i++){const a=i*2.4,q=.35+.3*r();k.rod(.012,[Math.cos(a)*.08,-.05,Math.sin(a)*.08],[Math.cos(a)*q,.65+.35*r(),Math.sin(a)*q],0x5d4a3a,3)}
+ if(!festive){
   const core=new T.IcosahedronGeometry(.44,1);core.scale(1,.9,1);k.add(core,0x35502a,[0,.48,0],[0,0,0],.45);
   for(let i=0;i<(far?46:150);i++){
    const y=1-1.75*(i+.5)/(far?46:150),a=i*2.39996,q=Math.sqrt(1-y*y),m=.5+.1*r(),x=Math.cos(a)*q,z=Math.sin(a)*q,w=far?.2:.12;
@@ -205,7 +205,7 @@ export function compost(){
  const k=kit(),r=dice(31);
  for(const x of [-.5,.5])for(const z of [-.5,.5])k.box(.07,1.1,.07,0x5f4d3b,[x,.45,z]);
  for(let i=0;i<4;i++)for(let j=0;j<5;j++){const a=i*Math.PI/2;k.box(1.02,.11,.025,dark(0x7d6952,.85+.3*r()),[Math.sin(a)*.5,.12+j*.19,Math.cos(a)*.5],[0,a,0])}
- k.box(.93,.75,.93,0x40352a,[0,.33,0]);k.add(new T.ConeGeometry(.6,.25,7),winter?0x4b3e30:0x56603a,[0,.8,0]);
+ k.box(.93,.75,.93,0x40352a,[0,.33,0]);k.add(new T.ConeGeometry(.6,.25,7),festive?0x4b3e30:0x56603a,[0,.8,0]);
  return k.done();
 }
 // Split birch and alder against a wall, sheets of old slate on top.

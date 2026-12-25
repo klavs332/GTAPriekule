@@ -121,7 +121,8 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,32);
   assert.equal(generated.filter(b=>b.survey?.outline).length,249);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
-  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,249);
+  // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
+  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,248);
   const entrance=addresses.get('Aizputes iela 6');
   assert.equal(entrance.frontWall,0);
   assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
@@ -167,9 +168,9 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(raised.length,17);
   assert.equal(raised.flatMap(b=>b.dormers).length,22);
   const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
-  assert.equal(list.length,22);
+  assert.equal(list.length,23);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
-  assert.equal(outside.length,6);
+  assert.equal(outside.length,7);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -205,10 +206,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.ok(railing>20);
   mesh.geometry.dispose();
 });
-test('Hospital wings, chapel, bakery and hangar are complete 3D meshes',()=>{
+test('Hospital wings, chapel, bakery, Raiņa shop and hangar are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -310,8 +311,24 @@ test('Cars are inside mapped parking areas with solid sides',t=>{
   }
 });
 
+test('Video locations have a clear approach and street furniture stays off the road',()=>{
+  const signs=obstacles.filter(o=>o.kind==='sign'&&Math.hypot(o.x+182,o.z+852)<16&&o.height===2.96);
+  assert.equal(signs.length,4);
+  for(const item of signs){
+    const q=closest(item.x,item.z);
+    assert.ok(q.d>=q.s.r.w/2+1);
+  }
+  for(const name of ['Raiņa iela 3/5','Raiņa iela 1','Aizputes iela 14A','Aizputes iela 16','Galvenā iela 1']){
+    const a=addressStart(name);
+    assert.ok(a&&!blocked(a.x,a.z,1.8),name);
+  }
+});
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,32);
+  assert.equal(excluded.size,33);
+  assert.ok(sites[663360213]);
+  assert.equal(addresses.get('Raiņa iela 3/5').i,663360213);
+  assert.ok(blocked(69.54,-635.14,.1),'Raiņa iela external stair');
+  assert.equal(town.trees.filter(tree=>tree.pollard).length,6);
   for(const id of excluded)assert.ok(town.buildings.some(b=>b.i===id),String(id));
   assert.ok(yards.length>100);
   const streets=new Set(yards.map(y=>town.buildings.find(b=>b.i===y.seed).address.split(' iela ')[0]));
@@ -1549,7 +1566,8 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
     const hit=drive(dt,keys,surface().type);
     assertClear();
     if(hit>0){
-      assert.deepEqual([car.x,car.z],previous);
+      // It ends up against the wall, at most one step of the drive farther.
+      assert.ok(Math.hypot(car.x-previous[0],car.z-previous[1])<.05);
       assert.ok(hit>2 && car.speed<0);
       assert.ok(distance([x,z])<2.3);
       return;
@@ -1907,7 +1925,7 @@ test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>
   }
 });
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
-  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava','garazas']);
+  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava','garazas','riepas']);
   for(const [i,s] of services.entries()){
     assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
     assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
@@ -1918,6 +1936,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     assert.ok(road.d-road.s.r.w/2>s.r,s.name+' is off the road');
     Object.assign(car,{x:s.x,z:s.z});assert.equal(surface().type,0,s.name+' is paved');
     for(const [x,z] of s.walls.flat())assert.ok(blocked(x,z,.3)&&lotAt(x,z),s.name+' wall');
+    assert.ok(!s.instead||!town.buildings.some(b=>b.i===s.instead),s.name+' takes the place of the mapped garage');
     assert.ok(town.trees.every(([x,z])=>!lotAt(x,z)),s.name+' trees');
     // Neighbours may stand close, but nothing reaches into the lot.
     for(const b of town.buildings){
@@ -1926,7 +1945,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
       for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
     }
     for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
-    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id==='garazas'||s.id.startsWith('p')&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
+    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id==='garazas'||(s.id==='riepas'||s.id.startsWith('p'))&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
   }
   const drive=town.roads.find(r=>r.i===-1).p;

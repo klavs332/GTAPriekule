@@ -72,6 +72,46 @@ function tone(ctx, dest, time, length, level, notes) {
   osc.stop(time + length);
 }
 
+// A piece of the noise through a filter `f`: a sharp start, then it dies away.
+function burst(ctx, dest, noise, time, length, level, f) {
+  const src = ctx.createBufferSource(), gain = volume(ctx, dest);
+  src.buffer = noise;
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(level, time + Math.min(.006, length * .1));
+  gain.gain.exponentialRampToValueAtTime(.0001, time + length);
+  src.connect(f).connect(gain);
+  src.start(time, rand(0, 2));
+  src.stop(time + length);
+}
+
+// Sheet metal folding: a dull knock, then uneven crumples. Broken glass only after a hard hit.
+function crunch(ctx, dest, noise, t, hit, span) {
+  burst(ctx, dest, noise, t, .16, hit * .62, filter(ctx, 'lowpass', 430));
+  tone(ctx, dest, t, .2, hit * .27, [112, 47, 31]);
+  burst(ctx, dest, noise, t, span, hit * .3, filter(ctx, 'bandpass', 640, .8));
+  const folds = 3 + Math.round(hit * 5);
+  for (let i = 0; i < folds; i++) {
+    const start = t + (i ? (i + rand(-.4, .4)) / folds * span * .85 : 0);
+    burst(ctx, dest, noise, start, rand(.05, .13), hit * rand(.4, .75) / (1 + i * .22), filter(ctx, 'bandpass', rand(420, 1650), 1.2));
+  }
+  if (hit <= .55) return;
+  burst(ctx, dest, noise, t + .05, .16, hit * .1, filter(ctx, 'highpass', 4200));
+  for (let i = 0; i < 9 * hit; i++) {
+    const hz = rand(2900, 6400);
+    tone(ctx, dest, t + .07 + rand(0, span * .9), rand(.04, .12), hit * rand(.012, .034), [hz, hz * .99]);
+  }
+}
+
+// Brick and concrete give nothing back: a low thud and the body dragging along it.
+function thump(ctx, dest, noise, t, hit, span) {
+  burst(ctx, dest, noise, t, .15 + span * .4, hit * .74, filter(ctx, 'lowpass', 300));
+  tone(ctx, dest, t, .24 + span * .2, hit * .32, [88, 38, 27]);
+  const drags = 1 + Math.round(hit * 4);
+  for (let i = 0; i < drags; i++) {
+    burst(ctx, dest, noise, t + .045 + i / drags * span * .8, span / drags + .1, hit * .42 / (1 + i * .15), filter(ctx, 'bandpass', 1150 - i * 130, .9));
+  }
+}
+
 // The road, walls and ground around the car: a few early echoes and a short tail.
 function street(ctx) {
   const rate = ctx.sampleRate, buf = ctx.createBuffer(2, Math.round(rate * .24), rate);
@@ -268,6 +308,7 @@ export class Sound {
   bump(strength,kind) {
     const ctx = this.ctx;
     if (!ctx || this.muted || this.paused || ctx.currentTime - this.lastHit < .19) return;
+    if (kind === 'car' || kind === 'wall') return this.crash(clamp(strength), kind);
     const t = this.lastHit = ctx.currentTime;
     const hit = clamp(strength)*(kind==='hedge'?.45:1);
     const metal=['rail','lamp','sign'].includes(kind);
@@ -297,6 +338,17 @@ export class Sound {
       snap.start(start,rand(0,2));snap.stop(start+.09);
     }
     tone(ctx, this.bus, t + .087, .13, hit * .11, [119, 65]);
+  }
+
+  /** Bodywork against a car or a house. Cars in contact report hits all the time: until one
+   *  crash has died away, only a clearly harder one is heard over it. */
+  crash(hit, kind) {
+    const ctx = this.ctx, t = ctx.currentTime, last = this.crashed;
+    if (!hit || last && t < last.end && hit < last.hit * 1.3) return;
+    const span = .14 + .62 * hit * hit;
+    this.lastHit = t;
+    this.crashed = {hit, end: t + span};
+    (kind === 'car' ? crunch : thump)(ctx, this.bus, this.noise, t, hit, span);
   }
 
   /** One drag on a cigarette, or a swallow of beer. */

@@ -2,7 +2,7 @@
 // A pole carries its wires at the heights in `lines`: [to the side, height].
 import * as T from 'three';
 import {kit} from './instances.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {splitLog} from './yard-more.js';
 import {level,ultra} from './device.js';
 import {BOARD,CONCRETE,LOG,PAINT,PLAIN,ZINC} from './street-surface.js';
@@ -229,7 +229,7 @@ export function nest(){
  k.add(round(.78,.5,.42,12),0x5f5040,[0,8.58,0],[0,0,0],.7).add(round(.62,.7,.1,12),0x86744f,[0,8.83,0]);
  let n=5;const r=()=>(n=(n*16807)%2147483647)/2147483647;
  for(let i=0;i<34;i++){const a=r()*TAU,h=8.45+r()*.36,R=.62+r()*.16,t=a+.9+r()*.7;k.rod(.012,[Math.cos(a)*R,h,Math.sin(a)*R],[Math.cos(t)*(R+.08),h+r()*.1,Math.sin(t)*(R+.08)],i%3?0x55473a:0x74644f,3)}
- if(!winter)for(const [x,z,turn] of [[-.2,.1,.5],[.28,-.12,-1.2]]){
+ if(!festive)for(const [x,z,turn] of [[-.2,.1,.5],[.28,-.12,-1.2]]){
   const c=Math.cos(turn),s=Math.sin(turn),at=(f,y,o=0)=>[x+s*f+c*o,8.87+y,z+c*f-s*o];
   const body=new T.IcosahedronGeometry(.17,1).scale(.85,.8,1.75);
   k.add(body,0xf4f2ea,at(0,.62),[0,turn,0]).add(new T.IcosahedronGeometry(.12,1).scale(1.35,.7,2.1),0x1f2124,at(-.17,.61),[0,turn,0]);
@@ -299,9 +299,9 @@ export function sandwichBoard(){
 }
 /** A round concrete tub with what the town plants in it. */
 export function flowerTub(){
- const n=phone?9:ultra?26:14,k=kit().as(CONCRETE).add(new T.CylinderGeometry(.42,.31,.46,n,1),0xa5a197,[0,.23,0],[0,0,0],.75).add(new T.TorusGeometry(.41,.035,phone?4:7,n).rotateX(Math.PI/2),0xb1ada2,[0,.455,0]).as(PLAIN).add(new T.CircleGeometry(.39,n).rotateX(-Math.PI/2),winter?0x6f655a:0x3a2e23,[0,.44,0]);
+ const n=phone?9:ultra?26:14,k=kit().as(CONCRETE).add(new T.CylinderGeometry(.42,.31,.46,n,1),0xa5a197,[0,.23,0],[0,0,0],.75).add(new T.TorusGeometry(.41,.035,phone?4:7,n).rotateX(Math.PI/2),0xb1ada2,[0,.455,0]).as(PLAIN).add(new T.CircleGeometry(.39,n).rotateX(-Math.PI/2),festive?0x6f655a:0x3a2e23,[0,.44,0]);
  if(!phone)for(let i=0;i<12;i++){const a=i/12*TAU;k.as(CONCRETE).box(.055,.3,.02,0x979388,[Math.sin(a)*.362,.23,Math.cos(a)*.362],[.235,a,0])}
- const spruce=winter,leaves=phone?14:ultra?120:46;k.as(PLAIN);
+ const spruce=festive,leaves=phone?14:ultra?120:46;k.as(PLAIN);
  for(let i=0;i<leaves;i++){
   const a=i*2.39996,t=(i+.5)/leaves,d=.4*Math.sqrt(t),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.46+(.24-.16*t)*(.75+.5*(i*.618%1));
   if(spruce)k.box(.012,.26,.03,[0x31452f,0x3c5236,0x2b3d2c][i%3],[x*.8,h-.04,z*.8],[z*1.4,a,-x*1.4]);

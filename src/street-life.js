@@ -3,7 +3,7 @@
 // for its room. The shapes are in street-models.js.
 import * as T from 'three';
 import {H} from './height.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {cutWire,hangWire,wireList,wireMesh} from './wires.js';
 import {pick} from './device.js';
 import {free,freeLine,claim,dice} from './clear.js';
@@ -284,7 +284,7 @@ export function streetLife(scene,town){
  const RACK={long:2.2,deep:1.2,height:.95};
  for(const [id,used,x,z] of [[627441601,1,-150,-864],[627441602,1,-182,-800],[627441594,0,-182,-845],[627441591,1],[627441600,0],[627441605,1],[627441529,0],[1557309772,0],[198035673,0]]){
   const b=byId.get(id);if(!b)continue;
-  wallSpot(b,used&&!winter?'rackUsed':'rack',.95,RACK,x?[x,z]:b.doorPoint||[]);
+  wallSpot(b,used&&!festive?'rackUsed':'rack',.95,RACK,x?[x,z]:b.doorPoint||[]);
  }
  for(const [id,x,z] of [[627441600,72,-970],[627441605,-60,-500],[198035673,438,-430],[-64150080012001,-262,-252]]){
   const b=byId.get(id),p=b?.doorPoint||[x,z];if(!b)continue;

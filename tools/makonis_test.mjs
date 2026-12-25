@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marked,onlyVersion,verdict} from './makonis.mjs';
+import {next} from './serveris.mjs';
 const run=(conclusion,event='push')=>({event,conclusion,status:conclusion?'completed':'in_progress'});
 const green=run('success'),red=run('failure'),stopped=run('cancelled'),busy=run(null);
 
@@ -24,4 +25,17 @@ test('A release needs green tests of this commit, or of the one before a version
  assert.equal(verdict([]),'nav');
  assert.equal(verdict([],[red]),'sarkani');
  assert.equal(verdict([run('success','pull_request')],[run('success','pull_request')]),'nav','a branch is not main');
+});
+test('The server takes only a green version commit that continues what is live',()=>{
+ const look=({files='src/updates.js\nPriekule.html',base='live',state='success',found='v'}={})=>next((...a)=>{
+  if(a[0]==='log')return a.includes('--format=%s')?'Versija 1.60: x':found;
+  if(a[0]==='merge-base')return base;if(a[0]==='diff')return files;if(a[0]==='rev-parse')return 'before';throw Error(a.join(' '));
+ },what=>what.startsWith('actions/')?{workflow_runs:state==='busy'?[{head_sha:'before',event:'push',status:'in_progress',conclusion:null}]:state==='failure'?[{head_sha:'before',event:'push',status:'completed',conclusion:'failure'}]:[]}
+  :what==='commits/before/statuses'&&state==='success'?[{context:'testi-pr',state:'success'}]:[],'live','main');
+ assert.deepEqual(look(),{commit:'v',name:'Versija 1.60'});
+ assert.match(look({found:''}).wait,/nav/);
+ assert.match(look({base:'old'}).wait,/neturpina/,'work released from elsewhere would be lost');
+ assert.match(look({files:'src/updates.js\nPriekule.html\nserver/server.mjs'}).wait,/ne tikai/,'code hidden in a version commit');
+ assert.match(look({state:'failure'}).wait,/sarkani/);assert.equal(look({state:'failure'}).again,false);
+ assert.equal(look({state:'busy'}).again,true);
 });

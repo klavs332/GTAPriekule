@@ -6,6 +6,7 @@
 import {town,closest,blocked,wrap,onAirfield} from './town.js';
 import {clamp} from './height.js';
 import {bump} from './rivals.js';
+import {world,setWorld} from './contact.js';
 import {lotAt} from './places.js';
 import {cornerAt} from './corners.js';
 import {walks,visualRoads} from './sidewalks.js';
@@ -335,7 +336,8 @@ export function life({random=Math.random,snow=winter}={}){
   const v=Math.abs(c.speed),d=c.dir+c.slip,x=c.x+Math.sin(d)*c.speed*dt,z=c.z-Math.cos(d)*c.speed*dt;
   if(v>.02){
    if([-1.12,0,1.12].every(o=>!blocked(x+o*Math.sin(c.dir),z-o*Math.cos(c.dir),.88))){c.x=x;c.z=z}else c.speed*=.2;
-   c.dir=wrap(c.dir+(c.turn||0)*dt);c.turn*=Math.exp(-3*dt);c.speed=Math.sign(c.speed)*Math.max(0,Math.abs(c.speed)-6.5*dt);c.rest=Math.max(c.rest,4);return;
+   // It spins on while it slides the way it was sent.
+   const [vx,vz]=world(c);c.dir=wrap(c.dir+(c.turn||0)*dt);setWorld(c,vx,vz);c.turn*=Math.exp(-2.2*dt);c.speed=Math.sign(c.speed)*Math.max(0,Math.abs(c.speed)-6.5*dt);c.rest=Math.max(c.rest,4);return;
   }
   c.speed=c.slip=c.turn=c.v=0;
   if((c.rest-=dt)>0||c.lost)return;
