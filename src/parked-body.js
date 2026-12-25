@@ -114,11 +114,11 @@ export function parkedBody(type,far,part=''){
  const edge=L-.267;
  // Leave genuine openings in the sill. The lip follows the wheel centre,
  // with the inside folded back to a shadowed liner behind the tyre.
- const stations=[[-edge,.158]],arcs=[];
+ const stations=[[-edge,.158]],arcs=[],doorPosts=[-.5,.064,.56];
  for(const z of [rear,frontAxle]){
   const arc=[[z-.369,.158],...steps(far?9:20,-pi/2,pi/2).map(a=>[z+.35*Math.sin(a),.31+.35*Math.cos(a)]),[z+.369,.158]];
   arcs.push(arc);stations.push(...arc);
-  if(z===rear)stations.push([-.5,.158],[.064,.158],[.56,.158]);
+  if(z===rear)for(const post of doorPosts)stations.push([post,.158]);
  }
  stations.push([edge,.158]);stations.sort((a,b)=>a[0]-b[0]);
  // At the corners the rows of the flank run into those of the bumpers without a crack.
@@ -219,7 +219,7 @@ export function parkedBody(type,far,part=''){
  function doors(s,pillar){
   const outer=(z,y,d)=>[s*(skin(y,z)+d),y,z];
   // The Getz door mouldings have to fold with the dented panels in the ditch.
-  const molding=steps(getz?12:1,rear+.372,frontAxle-.374);
+  const molding=[rear+.372,...(getz?doorPosts:[]),frontAxle-.374];
   if(!far){
    for(const z of [rear+.255,pillar,frontAxle-.452]){
     const bottom=z<-.8?.614:.194;
