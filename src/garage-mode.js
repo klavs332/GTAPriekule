@@ -156,7 +156,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   // Whoever sells the car he drives gets into another one. That one is made while he thinks it over.
   const mine=kind===car.kind,heir=mine?next||life.waiting[0]||life.cars.find(k=>k!==kind):null;
   if(show.sure!==which){show.sure=which;show.left=SURE;write();if(heir)show.heir=heir;return}
-  if(heir&&!(show.made===heir&&world.ready(heir))){show.heir=heir;show.due=which;return write()}
+  if(heir&&!(show.made===heir&&world.finished(heir))){show.heir=heir;show.due=which;return write()}
   const paid=life.sell(kind,next);if(!paid)return;
   sound.cash();
   // Out of the car that is gone and into the one that took its garage, or the first there is.
@@ -243,7 +243,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(!show)return;
   const {heir,due}=show;
   if(heir){show.heir=null;if(show.made!==heir){show.made=heir;world.ahead(heir)}}
-  else if(due&&world.ready(show.made)){show.due=null;sell(due)}
+  else if(due&&world.finished(show.made)){show.due=null;sell(due)}
  }
  /** One step of the picture; false when the player drives himself. */
  function step(dt){

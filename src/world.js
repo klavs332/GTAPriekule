@@ -213,7 +213,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   made.ready=()=>{made.ready=prepare(made.auto.group)}; // the shaders in the next frame, not all at once
  }
  /** Is the car asked for with ahead() finished? Works on it for a few milliseconds. Also true when there is nothing to wait for. */
- function ready(kind){
+ function finished(kind){
   if(spare?.key!==keyOf(kind))return true;
   if(spare.ready?.())spare.ready=null;
   return !spare.ready;
@@ -645,5 +645,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,ready,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

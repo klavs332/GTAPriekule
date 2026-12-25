@@ -316,16 +316,16 @@ export function careerMode(host){
  function bought(lot,c,instead,first){
   for(const b of $('offers').querySelectorAll('button'))b.disabled=true;
   $('shopSay').textContent='Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…';
-  order={kind:c.kind,made:false,act(){if(!first||first())handOver(lot,c,instead)}};
+  order={kind:c.kind,made:false,act(){if(!first||first())pay(lot,c,instead)}};
  }
  /** Every frame, also behind an open panel. */
  function prepare(){
   if(!order)return host.paused()?undefined:boxes.prepare();
   if(host.paused()!=='shop'){order=null;return world.ahead(null)}
   if(!order.made){order.made=true;return world.ahead(order.kind)}
-  if(world.ready(order.kind)){const {act}=order;order=null;act()}
+  if(world.finished(order.kind)){const {act}=order;order=null;act()}
  }
- function handOver(lot,c,instead){
+ function pay(lot,c,instead){
   const paid=instead&&life.resale(instead);if(life.buyCar(lot,c,instead)!=='ok')return;
   host.choose(c.kind);sound.cash();notify('Nopirkts: '+nameOf(c.kind)+(instead?', pārdots: '+nameOf(instead)+' par '+euro(paid):'')+'. '+pick(talk.placis.sold),5200);
  }
