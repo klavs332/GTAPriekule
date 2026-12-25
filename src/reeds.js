@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {pick,calm} from './device.js';
 import {hollow,waterAt} from './water-bed.js';
 
@@ -151,7 +151,7 @@ export function reeds(scene){
    const mesh=new T.InstancedMesh(geo,mat,clumps.length);
    clumps.forEach(([x,y,z,h,a,w,r],i)=>{
      mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,y,z));
-     mesh.setColorAt(i,tint.setHex(0x687d43).lerp(straw,r*r*.78));
+     mesh.setColorAt(i,tint.setHex(december?0x8f8354:0x687d43).lerp(straw,r*r*.78));
    });
    mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
    mesh.name='Priekule · dīķmalas zāle';scene.add(mesh);meshes.push(mesh);
@@ -159,7 +159,7 @@ export function reeds(scene){
  const spray=fountain(scene,ground),reach=pick(32,54,78);
  return (x,z)=>{
    if(!calm)time.value=performance.now()/1000%6283;
-   spray.visible=(x-jet.x)**2+(z-jet.z)**2<128**2;
+   spray.visible=!december&&(x-jet.x)**2+(z-jet.z)**2<128**2;
    for(const mesh of meshes){
      const {center,radius}=mesh.boundingSphere;
      mesh.visible=(x-center.x)**2+(z-center.z)**2<(reach+radius)**2;

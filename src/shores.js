@@ -7,6 +7,7 @@ import {roadHeight} from './height.js';
 import {instances,kit} from './instances.js';
 import {bedAt,waterAt,ponds,streams,hollow,bridged,cloud} from './water-bed.js';
 import {calm,pick,ultra} from './device.js';
+import {december} from './season.js';
 
 const TAU=Math.PI*2;
 const dice=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -170,7 +171,7 @@ export function shores(scene){
     rock(X,Z,size);
    }
   }
-  if(!town_)continue;
+  if(!town_||december)continue; // the leaves of the lilies die back in autumn
   for(const [x,z,nx,nz] of bank(p,2.4,random)){
    if(cloud(x+40,z-17,15)<.60)continue;
    const o=2.6+random()*4.2,X=x+nx*o,Z=z+nz*o,w=waterAt(X,Z);
@@ -218,7 +219,7 @@ export function shores(scene){
  }
  // The float and the nozzles of the fountain at Aizputes iela.
  {const k=kit();k.add(new T.TorusGeometry(.62,.085,7,22).rotateX(Math.PI/2),0x23292a,[0,.02,0]);for(let i=0;i<3;i++){const a=i*TAU/3;k.rod(.022,[0,.04,0],[Math.cos(a)*.6,.03,Math.sin(a)*.6],0x3a4243,5)}k.add(new T.CylinderGeometry(.10,.15,.20,10),0x353d3e,[0,.06,0]);for(let i=0;i<9;i++){const a=i*TAU/9;k.rod(.012,[Math.cos(a)*.07,.14,Math.sin(a)*.07],[Math.cos(a)*.10,.21,Math.sin(a)*.10],0xa38a54,4)}
-  const level=waterAt(-150,-529);if(level!==null){const f=instances(scene,{name:'strūklakas pludiņš',near:k.done(),reach:pick(0,0,70,110)});f.put({x:-150,z:-529,y:level});updates.push(f.update)}}
+  const level=waterAt(-150,-529);if(level!==null&&!december){const f=instances(scene,{name:'strūklakas pludiņš',near:k.done(),reach:pick(0,0,70,110)});f.put({x:-150,z:-529,y:level});updates.push(f.update)}}
  updates.push(...rocks.map(r=>r.update),...pads.map(r=>r.update),pipe.update,...[...spans.values()].map(r=>r.update),swimmers(scene));
  shores.count={stones:rocks.reduce((s,r)=>s+r.count,0),pads:pads.reduce((s,r)=>s+r.count,0),pipes:pipe.count,bridges:[...spans].map(([k,v])=>k+':'+v.count).join(' ')};
  return (x,z)=>{for(const f of updates)f(x,z)};

@@ -21,7 +21,7 @@ for(let turns=Number(process.env.SHOT_TURNS||0),k=0;turns;k=(k+1)%turns){
   if(free){slot.unref();break}
   await new Promise(r=>setTimeout(r,300+Math.random()*400));
 }
-const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=light/.test(q))&&'viegls',queries.some(q=>/season=medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=december/.test(q))&&'decembris',queries.some(q=>/season=light/.test(q))&&'viegls',queries.some(q=>/season=medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/opt/pw-browsers/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`

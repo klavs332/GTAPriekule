@@ -27,18 +27,19 @@ export function betweenSteps(){
    /** After a jump or a pause there is nothing to blend with. */
    clear(){was.clear()},
    /** Call before every step with everything that moves in it. */
-   before(...lists){was.clear();for(const list of lists)for(const o of list)was.set(key(o),[o.x,o.z,o.dir])},
+   before(...lists){was.clear();for(const list of lists)for(const o of list)was.set(key(o),[o.x,o.z,o.dir,o.air?.y])},
    /** Moves the objects to where they are drawn. Returns a function that puts them back. */
    show(share,...lists){
      const back=[];
      for(const list of lists)for(const o of list){
        const from=was.get(key(o));if(!from)continue;
-       const {x,z,dir}=o,[a,b,d]=from;
+       const {x,z,dir,air}=o,[a,b,d,h]=from,y=air?.y;
        if(Math.hypot(x-a,z-b)>2)continue; // put somewhere else
-       back.push([o,x,z,dir]);
+       back.push([o,x,z,dir,air,y]);
+       if(air&&h!=null)air.y=h+(y-h)*share;
        o.x=a+(x-a)*share;o.z=b+(z-b)*share;o.dir=dir-Math.atan2(Math.sin(dir-d),Math.cos(dir-d))*(1-share);
      }
-     return ()=>{for(const [o,x,z,dir] of back)Object.assign(o,{x,z,dir})};
+     return ()=>{for(const [o,x,z,dir,air,y] of back){Object.assign(o,{x,z,dir});if(air)air.y=y}};
    }
  };
 }

@@ -8,10 +8,11 @@ import {H} from './height.js';
 import {skyShader,radiance} from './light.js';
 import {SUN} from './night.js';
 import {ultra,calm,pick} from './device.js';
+import {december} from './season.js';
 
 const uniforms={waves:{value:null},clouds:{value:radiance},time:{value:0},mirror:{value:null},mirrorAt:{value:new T.Matrix4()},
  // level of the mirrored pond and how much of the mirror shows; where the fountain falls
- mirrored:{value:new T.Vector2(-1e4,0)},jet:{value:new T.Vector3(-150,-529,3.6)}};
+ mirrored:{value:new T.Vector2(-1e4,0)},jet:{value:new T.Vector3(december?-1e6:-150,-529,3.6)}};
 /** Tiling ripples: slope in red and green, height in blue and slow clouds of wind in alpha. */
 function ripples(){
  const S=256,data=new Uint8Array(S*S*4),slope=new Float32Array(S*S*2),height=new Float32Array(S*S),wind=new Float32Array(S*S);
@@ -78,13 +79,13 @@ function surface(){
    mud*=.72+.56*texture2D(waves,at*.53).b;
    vec3 clear=exp(-max(0.,depth)*mix(6.5,1.,pond)*vec3(2.6,2.3,3.4));
    vec3 water=mix(vec3(.020,.0245,.0135),mud,clear);
-   // Duckweed gathers in still corners, in mats that thin out into single leaves.
+   ${december?'float weed=0.; // it has sunk to the bottom for the winter':`// Duckweed gathers in still corners, in mats that thin out into single leaves.
    float mat_=pond*(smoothstep(.55,.80,texture2D(waves,at*.0137+.21).a+.42*(1.-smoothstep(.25,1.15,depth))+(silt.a-.5)*.5-.10));
    float leaves=texture2D(waves,at*1.31).b*.55+texture2D(waves,at.yx*3.7).b*.45,weed=smoothstep(.0,.16,mat_-1.06+leaves*1.02)*smoothstep(60.,18.,away)+mat_*.42*smoothstep(18.,60.,away);
    weed*=smoothstep(-.02,.05,depth)*(1.-smoothstep(6.,0.,length(at-jet.xy)-jet.z));
    // Single leaves of a few millimetres, seen from close by: pale ones on top, dark gaps between them.
    float dots=mix(.5,texture2D(waves,at*8.3).b*.6+texture2D(waves,at.yx*19.).b*.4,smoothstep(16.,3.,away));
-   water=mix(water,mix(vec3(.040,.062,.018),vec3(.150,.192,.056),smoothstep(.22,.62,dots*.7+leaves*.42))*(.70+.55*silt.a),weed*mix(1.,smoothstep(.26,.42,dots+weed*.2),smoothstep(12.,3.,away)));
+   water=mix(water,mix(vec3(.040,.062,.018),vec3(.150,.192,.056),smoothstep(.22,.62,dots*.7+leaves*.42))*(.70+.55*silt.a),weed*mix(1.,smoothstep(.26,.42,dots+weed*.2),smoothstep(12.,3.,away)));`}
    slope*=1.-.85*weed;
    diffuseColor.rgb*=water;
   `).replace('#include <opaque_fragment>',`
@@ -133,7 +134,7 @@ function surface(){
     #if NUM_DIR_LIGHTS > 0
      // Glitter: the sun on the few ripples that lean the right way.
      float glint=pow(max(0.,dot(normalize(bounce),nightState[${SUN}].xyz)),420.);
-     both+=vec3(1.,.93,.78)*glint*sunlit*share*2.6*(1.-weed);
+     both+=vec3(1.,.93,.78)*glint*sunlit*share*${december?'0.':'2.6'}*(1.-weed);
     #endif
     if(screen)both=pow(min(both,1.),vec3(1./2.2));
     gl_FragColor.rgb=both;
