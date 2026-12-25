@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {below,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
+import {below,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
  assert.equal(levelFor(android),'medium');assert.equal(levelFor({...android,memory:4}),'medium');
@@ -53,3 +53,10 @@ test('a mark left behind is a crash, but not that of another window still open',
  assert(crashedFrom(mark('a',1000),'a',now),'the same tab');assert(crashedFrom(mark('b',60000),'a',now),'the computer went down');
  assert(!crashedFrom(mark('b',3000),'a',now),'a second window');for(const odd of [null,undefined,'','{}','[1]'])assert(!crashedFrom(odd,'a',now),String(odd));
  assert.equal(below('ultra'),'pilna');assert.equal(below('pilna'),'videja');assert.equal(below('viegla'),'atra');assert.equal(below('atra'),'')});
+test('a phone that has died in the acted scene does not get it again, one that was only closed does',()=>{
+ const kept=new Map(),store={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v),removeItem:k=>kept.delete(k)};
+ const page=()=>{const p={hidden:false,addEventListener(_,f){p.turn=on=>{p.hidden=on;f()}}};return p};
+ const seen=sceneWatch(store,page());assert(seen.begin());seen.end();assert(sceneWatch(store,page()).begin(),'seen to the end');
+ assert(!sceneWatch(store,page()).begin(),'died in the middle');kept.clear();
+ const p=page(),away=sceneWatch(store,p);assert(away.begin());p.turn(true);assert(sceneWatch(store,page()).begin(),'closed in the background');
+ assert(sceneWatch({getItem(){throw Error('no')}},page()).begin(),'without storage it is simply shown')});

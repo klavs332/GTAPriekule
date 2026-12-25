@@ -10,7 +10,7 @@ import {registerFences} from './town.js';
 /** The finishes in the canvas of flats.js. Every one is multiplied by a colour. */
 export const TILE={plain:0,brick:1,plaster:2,sheet:3,win:4,winTwo:5,winBlind:6,winSide:7,winTwoBlind:8,winWood:9,winDark:10,slats:11,doorGreen:12,doorBrown:13,stain:15};
 const UNIT={brick:2.13,plaster:3.15,sheet:3,slats:2.4,stain:3,plain:3}; // metres of wall in one tile
-const tileOf=t=>typeof t==='number'?t:TILE[t]??0;
+const tileOf=t=>typeof t==='number'||Array.isArray(t)?t:TILE[t]??0; // four numbers are a pane, see paneCell() in surfaces.js
 const IRON=0x505456,CEMENT=0xb2aba1,BLACK=0x2b2f30;
 
 /**

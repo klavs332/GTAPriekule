@@ -7,6 +7,7 @@
 //   +Y twists around the bone, +Z leans sideways. On the right side Y and Z are not mirrored; pose() below mirrors them.
 // So: bone.quaternion.copy(bone.userData.rest).multiply(new T.Quaternion().setFromEuler(new T.Euler(bend,twist,side))).
 import * as T from 'three';
+import {light} from '../device.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin')};
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','press','sneer','browDown','browUp','browInner','squint','blink'];
@@ -63,7 +64,7 @@ function geometry(row,read,names){
   g.userData.shapes=names.filter(n=>moves[n]);
   for(const name of g.userData.shapes){
    const d=moves[name];pos.push(new T.BufferAttribute(wide(d,3),3));
-   if(own)continue;
+   if(own||light)continue; // a weak phone lights a moving face as if it were at rest, for half the memory
    for(let i=0;i<p.length;i++)moved[i]=p[i]+d[i];pointNormals(moved,tris,pair,bent);for(let i=0;i<p.length;i++)bent[i]-=normal[i];
    nor.push(new T.BufferAttribute(wide(bent,3),3));
   }
@@ -160,10 +161,19 @@ export const POSES={
 };
 
 const cast={};
-/** Builds an actor. Nothing is unpacked before the first call; the pictures and shapes are shared by later ones. */
+/** Gives the pictures and shapes back with the last actor that uses them: together they are heavier than ten cars. */
+function release(id,{parts,pic}){
+ if(--cast[id].users)return;
+ delete cast[id];
+ for(const {geometry} of parts)geometry.dispose();
+ for(const t of Object.values(pic)){t.dispose();t.image?.close?.()}
+}
+/** Builds an actor. Nothing is unpacked before the first call; the pictures and shapes are shared with the others alive. */
 export async function castActor(id){
  if(!load[id])throw Error('Nezināms aktieris: '+id);
- const {info,parts,pic}=await (cast[id]??=unpack(id));
+ const one=cast[id]??={users:0,made:unpack(id)};one.users++;
+ let made;try{made=await one.made}catch(e){if(cast[id]===one)delete cast[id];throw e}
+ const {info,parts,pic}=made;let gone=false;
  info.headAt={value:1.6};const look3=materials(pic,info),group=new T.Group(),bones={},list=[];group.name=id;
  for(const [name,parent,x,y,z,...q] of info.bones){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
@@ -223,15 +233,17 @@ export async function castActor(id){
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
  group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;face();look();
- return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
+ return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
 async function unpack(id){
  const file=(await load[id]()).default,bytes=file instanceof Uint8Array?file:new Uint8Array(file),size=new DataView(bytes.buffer,bytes.byteOffset).getUint32(0,true);
  const info=JSON.parse(new TextDecoder().decode(bytes.subarray(4,4+size)));let at=4+size;
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
- const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}).then(img=>{
-  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t})});
+ const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
+  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
+  if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
+ })});
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info.morphs)}));
  await Promise.all(jobs);return {info,parts,pic};
 }

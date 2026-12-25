@@ -39,6 +39,8 @@ try{
     const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
     const c=(m,p)=>call(m,p,sessionId);
     await c('Runtime.enable');await c('Page.enable');
+    // How to steer is asked before anything else on a phone, see touch-steer.js.
+    if(phone)await c('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('priekule.sturesana','pogas')}catch{}"});
     const page={c,
       async size(w,h){await c('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:phone?2.5:1,mobile:!!phone});if(phone)await c('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});},
       async js(expression){const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value},

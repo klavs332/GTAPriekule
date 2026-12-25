@@ -101,8 +101,9 @@ export const keep=(p,pad=.25)=>area(p,'hard',pad);
 /** Books the room, so that nothing later overlaps it. */
 export function claim(x,z,r=.3,u=x,v=z){claimed.add([x,z],[u,v],r+PAD,{a:[x,z],b:[u,v===z&&u===x?v+1e-4:v],r})}
 /** Areas ground.js paints under yards: {p:[[x,z],…],fill:'#rrggbb',rim?}. Add them with `patch` before the first frame.
- *  The wheels take the ground from the colour, unless `type` says better: dug earth is as soft as grass. */
+ *  The wheels take the ground from the colour, unless `type` says better: dug earth is as soft as grass.
+ *  `over` paints on top of the paving from paving.js as well, which keeps its grip. */
 export const groundPatches=[];
-export const patch=(p,fill,rim,type=kindOf(fill))=>{groundPatches.push({p,fill,rim,box:box(p)});lay(p,type,PATCH)};
+export const patch=(p,fill,rim,type=kindOf(fill),over=false)=>{groundPatches.push({p,fill,rim,over,box:box(p)});lay(p,type,PATCH)};
 /** Repeatable random numbers between 0 and 1. */
 export const dice=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);

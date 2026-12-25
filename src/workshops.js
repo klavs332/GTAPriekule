@@ -366,11 +366,11 @@ export function workshops(scene,prepare=()=>()=>true){
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // The cars for sale are built one by one when someone comes near: at the start nobody sees them.
-  const wait=isLot(shop)?lots.find(l=>l.id===shop.id).cars.slice(0,bays.length).map((c,i)=>[c.kind,...bays[i],0,c.paint]):[];
+  const sale=isLot(shop)?lots.find(l=>l.id===shop.id).cars.slice(0,bays.length).map((c,i)=>[c.kind,...bays[i],0,c.paint]):[],wait=[...sale];
   if(shop.id==='riepas')wait.push(['golf3',-5.3,8.7,LIFT]); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
-  sites.push({shop,group,ring,ground:b.ground,wait,cars:[]});
+  sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[]});
  }
  let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
  return {
@@ -387,13 +387,19 @@ export function workshops(scene,prepare=()=>()=>true){
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
    if(coming?.ready()){coming.group.add(coming.body);coming.cars.push(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
-   for(const {shop,group,ring,ground,wait,cars} of sites){
+   for(const {shop,group,ring,ground,wait,sale,cars,autos} of sites){
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170;
     for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
+    // A weak phone has no room for the cars of all three lots at once: Safari closes heavy pages.
+    if(light&&sale.length&&autos.length&&!group.visible&&coming?.cars!==cars){
+     for(const a of autos){group.remove(a.group);a.dispose()}
+     autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
+    }
     // Not while he looks round in his garages: the picture must not stop there.
     if(wait.length&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
-     next=.4;const [kind,u,v,up=0,paint]=wait.shift(),{group:body,chassis}=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
+     next=.4;const [kind,u,v,up=0,paint]=wait.shift(),auto=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
+     const {group:body,chassis}=auto;autos.push(auto);
      if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
      body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
      park(body);coming={body,group,cars,ready:prepare(body)};
