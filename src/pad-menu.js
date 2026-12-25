@@ -79,7 +79,7 @@ export function padMenu(host){
    if(name!==panel){
     const from=panel;point(null);
     const known=trail.indexOf(name);
-    if(known>=0)trail.length=known;else if(['menu','career','map'].includes(from))trail.push(from);
+    if(known>=0)trail.length=known;else if(['menu','settings','career','map'].includes(from))trail.push(from);
     panel=name;at=null;way=pad.way;again=now+400;
    }
    if(!pad.active)return;

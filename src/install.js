@@ -20,10 +20,10 @@ const paint=()=>{$('installNow').hidden=!offer;$('installSteps').hidden=!!offer}
 /** `close` hides the panel. Returns whether the panel makes sense here at all. */
 export function setupInstall(close){
  if(!touch||installed()||!/^https?:/.test(location.protocol))return false;
- $('goInstall').hidden=$('goInstallKey').hidden=false;
+ $('goInstall').hidden=false;
  $('installSteps').innerHTML=steps[platform()].map(s=>'<li><span>'+s+'</span></li>').join('');
  paint();
- window.addEventListener('appinstalled',()=>{offer=null;$('goInstall').hidden=$('goInstallKey').hidden=true;paint();close()});
+ window.addEventListener('appinstalled',()=>{offer=null;$('goInstall').hidden=true;paint();close()});
  $('installNow').onclick=async()=>{const o=offer;offer=null;try{o.prompt();if((await o.userChoice).outcome==='accepted')return close()}catch{}paint()};
  return true;
 }

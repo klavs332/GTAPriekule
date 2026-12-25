@@ -141,8 +141,10 @@ function test(){
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race');
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
-     hit('menu');check(!el('menu').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pause with the buttons listed');
-     for(let i=0;i<30&&aim()!==el('goGarage');i++)hit('down');check(aim()===el('goGarage'),'down the pause menu');
+     hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
+     hit('down','down','down','down','left');check(aim()===el('goSettings'),'settings with the pad');
+     hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
+     hit('b','down');check(aim()===el('goGarage'),'back to the pause menu and down');
      hit('a');check(!el('garage').hidden&&aim().dataset.car==='t5','garage starts at the own car');hit('b');check(!el('menu').hidden,'back to the pause menu');hit('menu');check(el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
      for(let i=0;i<9&&aim()!==el('streets');i++)hit('up');check(aim()===el('streets'),'list of streets');
@@ -161,24 +163,24 @@ function test(){
      const base={id:'MOZA R3 Base (Vendor: 346e Product: 0005)',index:0,connected:true,mapping:'',axes:[0,0,-1,0,0,-1],buttons:Array.from({length:32},()=>({pressed:false,value:0}))};
      navigator.getGamepads=()=>[plugged?base:null];
      const push=(i,v)=>{base.buttons[i]={pressed:!!v,value:v}},axis=(i,v)=>{base.axes[i]=v;run(16)};
-     run(2);press('Escape');el('goWheel').click();run(1);check(!el('wheel').hidden&&text('wheelFound').includes('MOZA R3 Base'),'wheel found');
+     run(2);press('Escape');el('goSettings').click();el('goWheel').click();run(1);check(!el('wheel').hidden&&text('wheelFound').includes('MOZA R3 Base'),'wheel found');
      el('wheelStart').click();run(16);check(text('teachName')==='Stūre','asks for the wheel');
      axis(0,1);check(text('teachSay').includes('taisni'),'asks to straighten');axis(0,0);check(text('teachName')==='Gāze','asks for the throttle');
      axis(2,1);axis(2,-1);axis(5,1);axis(5,-1);check(text('teachName')==='Sajūgs','asks for the clutch');el('teachSkip').click();run(2);
      push(12,1);run(2);push(12,0);run(2);push(13,1);run(2);push(13,0);run(2);
      check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
-     check(!el('wheelList').hidden&&text('gearMode').includes('manuālā')&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
+     check(!el('wheelList').hidden&&text('gearState')==='Manuālā'&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
      base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
      check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
      push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
      push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
      press('Escape');press('KeyR');run(3);press('KeyZ');run(1);press('KeyZ');key('KeyW');run(50);release('KeyW');check(text('gear')==='R'&&Number(text('speed'))>1,'reverse with the keys '+text('gear')+text('speed'));
-     press('KeyY');run(2);key('KeyW');run(50);release('KeyW');check(text('gear')!=='R'&&text('gearMode').includes('automātiskā'),'automatic again');
+     press('KeyY');run(2);key('KeyW');run(50);release('KeyW');check(text('gear')!=='R'&&text('gearState')==='Automātiskā','automatic again');
      // The force: found out by a small push, there in a bend and gone in the pause.
      (async()=>{
       const later=ms=>new Promise(r=>setTimeout(r,ms)),w=ffbWheel;plugged=true;base.axes=[0,0,-1,0,0,-1];run(3);press('KeyR');run(3);
-      press('Escape');el('goWheel').click();axis(0,.02);axis(0,0);w.turn=v=>base.axes[0]-=v*.2;el('forceGo').click();
+      press('Escape');el('goSettings').click();el('goWheel').click();axis(0,.02);axis(0,0);w.turn=v=>base.axes[0]-=v*.2;el('forceGo').click();
       for(let i=0;i<100&&text('forceGo')!=='Izslēgt';i++)await later(50);
       check(text('forceSay')==='Ieslēgts.'&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
       check(w.level===0&&!w.running,'quiet in the panel');w.turn=null;base.axes[0]=0;
@@ -255,7 +257,12 @@ function test(){
    press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
-   press('Escape');check(!el('menu').hidden,'pause');el('rebuild').click();check(el('overlay').hidden,'resume');
+   press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
+   el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
+   el('menuSound').click();check(el('speaker').getAttribute('aria-pressed')==='false','mute in settings');el('menuSound').click();
+   el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
+   el('backToMenu').click();check(!el('menu').hidden,'back from settings');
+   el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');

@@ -34,7 +34,7 @@ Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās
 
 ### Vadība
 
-Sāc Vaiņodes ielā pie Zviedru vārtiem. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 | Taustiņš | Darbība |
 | --- | --- |
@@ -86,7 +86,7 @@ Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērt
 Der MOZA R3 un citas USB stūres, pedāļi, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
 
 1. Pievieno stūri un nospied uz tās jebkuru pogu.
-2. Atver pauzi (**Esc**) → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
+2. Atver pauzi (**Esc**) → **Vadība un iestatījumi** → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
 3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
 
 Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi iestati ražotāja programmā (MOZA Pit House), der 900°. Izvēlnēs lieto peli, taustiņus vai pulti.
