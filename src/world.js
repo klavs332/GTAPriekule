@@ -40,6 +40,7 @@ import {fragments} from './debris.js';
 import {crashView} from './crash-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
+import {flames} from './flames.js';
 import {tyreSmoke} from './tyre-smoke.js';
 import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
@@ -139,7 +140,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let auto,body,settleShadow,size,dents;
  const company=peers(scene,prepare),errand=markers(scene),seat=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
- const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   accident.stop();seat.off();
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
@@ -328,7 +329,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height,task.cargo);seat.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);fire(dt,smoking,camera,renderer.domElement.height,sky.night);
   marks.others?.(dt,others,company.shape,camera,renderer.domElement.height);
   burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
   envelope.update(dt,speed,inside);

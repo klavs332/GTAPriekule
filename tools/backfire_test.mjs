@@ -1,0 +1,76 @@
+// What a chip changes besides power: flames from a petrol car when it lifts off, the hard cut of a diesel.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {build} from 'esbuild';
+const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export {specs} from './specs.js';
+ export {flames} from './flames.js';export {Scene,PerspectiveCamera} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
+const {backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','passat','tt','e39','cls500'],diesel=['golf','bora','golf3','bmw','e91','e46t','xc60','t5'];
+const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
+let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
+/** Drives legs of [forward, seconds] and lists the pops as [seconds, strength]. */
+function drive(id,t,legs,fps=60){
+ const c=fresh(),spec=tuned(specs[id],t),pops=[],every=Math.round(100/fps)||1;let n=0;
+ for(const [forward,seconds] of legs)for(let end=n+seconds*100;n<end;n++){move(c,.01,{...keys,forward},0,0,spec);if(n%every===0){const p=backfire(c.engine,spec,t,random);if(p)pops.push([n/100,p])}}
+ return pops;
+}
+test('A chipped petrol car pops a few times after lifting off, and only then',t=>{
+ for(const id of petrol)for(const tune of [chip,two]){
+  const pops=drive(id,tune,[[true,6],[false,4]]);
+  assert.ok(pops.length>=1&&pops.length<=4,id+' '+pops.length);
+  assert.ok(pops.every(([at,p])=>at>=6&&at<8.2&&p>.1&&p<=1)&&pops[0][0]<6.35,id+' '+JSON.stringify(pops));
+  t.diagnostic(id+' '+pops.map(([at,p])=>(at-6).toFixed(2)+' s '+p.toFixed(2)).join(', '));
+ }
+});
+test('The higher the revs, the more often it pops and the longer it lasts',t=>{
+ for(const id of petrol)for(const tune of [chip,two]){
+  const spec=tuned(specs[id],tune),cut=spec.engine.limiter.cut;
+  /** Two seconds of full throttle ending at this engine speed, then the revs fall. */
+  const lift=rpm=>{const e={time:0,throttle:1,rpm},at=[];for(let n=0;n<600;n++){e.time=n/100;if(n>200){e.throttle=Math.max(0,1-(n-200)/10);e.rpm=Math.max(900,rpm-1100*(n-200)/100)}if(backfire(e,spec,tune,random))at.push(n/100)}return at};
+  const list=[1,.87,.735,.6,.48].map(k=>lift(cut*k));assert.deepEqual(list.map(l=>l.length),[4,3,2,1,0],id);
+  const span=k=>{let s=0;for(let i=0;i<40;i++){const l=lift(cut*k);s+=l.at(-1)-l[0]}return s/40};const [long,short]=[span(1),span(.735)];assert.ok(long>short*2);
+  if(id==='s4'&&tune===chip)t.diagnostic('s4 '+[6800,6000,5000,4000].map(r=>r+' rpm: '+lift(r).length).join(', ')+'; '+long.toFixed(2)+' and '+short.toFixed(2)+' s');
+ }
+});
+test('None without a chip, in a diesel, after a short stab or in gentle driving',()=>{
+ for(const id of petrol)assert.equal(drive(id,{...stock(),turbo:true,lielsprauslas:true,izputejs:true},[[true,6],[false,4]]).length,0,id);
+ for(const id of diesel){assert.ok(!spits(specs[id],two));assert.equal(drive(id,two,[[true,6],[false,4]]).length,0,id)}
+ assert.equal(drive('s4',two,Array.from({length:30},(_,i)=>[i%2===0,.25])).length,0,'stabs');
+ assert.equal(drive('s4',two,[[.4,8],[false,3]]).length,0,'gentle');
+ assert.equal(backfire(null,null,null),0);assert.ok(!spits(undefined,chip)&&!spits(specs.s4,null));
+});
+test('The frame rate does not matter',()=>{for(const fps of [20,50,100])assert.ok(drive('tt',chip,[[true,6],[false,4]],fps).length>=1,fps+' fps')});
+/** Flat out for `seconds`: when 50, 100 and 150 km/h came, the fuel cuts, and how often the revs dropped. */
+function sprint(spec,seconds=30){
+ const c=fresh(),at={},edges=[];for(let n=0;n<seconds*100;n++){move(c,.01,{...keys,forward:true},0,0,spec);edges.push(...c.engine.events.splice(0));for(const v of [50,100,150])if(!at[v]&&c.speed*3.6>=v)at[v]=n/100}
+ return {at,top:c.speed*3.6,cuts:edges.filter(e=>e[1]).length};
+}
+test('A diesel cuts hard only with a chip, and is as quick without the hard cut',t=>{
+ for(const id of diesel){
+  const plain=tuned(specs[id],stock()),a=sprint(specs[id]),b=sprint(plain),c=sprint(tuned(specs[id],chip));
+  t.diagnostic(id+' 0-100 '+a.at[100]+' and '+b.at[100]+' s, top '+a.top.toFixed(1)+' and '+b.top.toFixed(1)+', cuts '+a.cuts+' '+b.cuts+' '+c.cuts);
+  assert.ok(plain.engine.limiter.soft&&!tuned(specs[id],chip).engine.limiter.soft&&!tuned(specs[id],two).engine.limiter.soft&&!specs[id].engine.limiter.soft);
+  assert.ok(b.cuts===0&&c.cuts>0,id);for(const v of [50,100,150])if(a.at[v])assert.ok(Math.abs(b.at[v]/a.at[v]-1)<.015,id+' '+v);
+  assert.ok(Math.abs(b.top/a.top-1)<.01);
+ }
+ for(const id of petrol)assert.ok(!tuned(specs[id],stock()).engine.limiter.soft,id+' has its own limiter');
+});
+test('Held at the lights, the soft limiter keeps the revs still',()=>{
+ const hold=spec=>{const c=fresh(),rpm=[];for(let n=0;n<400;n++){move(c,.01,{...keys,hand:true,rev:1},0,0,spec);if(n>250)rpm.push(c.engine.rpm)}return [Math.min(...rpm),Math.max(...rpm)]};
+ const cut=specs.golf.engine.limiter.cut,[a,b]=hold(tuned(specs.golf,stock())),[x,y]=hold(tuned(specs.golf,chip));
+ assert.ok(b-a<15&&Math.abs(b-cut)<15,a+' '+b);assert.ok(y-x>60,x+' '+y);
+});
+test('The rolling road: beats and flames only after the chip',()=>{
+ const run=(id,t)=>{const spec=tuned(specs[id],t),r=dyno(spec),edges=[];let pops=0,black=0;while(r.step(.01)){edges.push(...r.engine.events.splice(0));if(backfire(r.engine,spec,t,random))pops++;if(r.phase==='cut')black=Math.max(black,soot(r.engine,spec,t))}return {edges:edges.length,pops,black}};
+ assert.equal(run('golf',stock()).edges,0);const g=run('golf',chip);assert.ok(g.edges>8&&!g.pops&&g.black>.3);assert.ok(run('golf',stock()).black<.2);
+ assert.equal(run('s4',stock()).pops,0);assert.ok(run('s4',chip).pops>=2);
+});
+test('The flame is drawn behind the car for a moment, moves with it and goes out',()=>{
+ const scene=new Scene(),draw=flames(scene),cloud=scene.children[0],camera=new PerspectiveCamera(),c={id:'me',kind:'s4',x:camera.position.x+5,z:camera.position.z,dir:0,bang:1},count=()=>cloud.visible?cloud.geometry.drawRange.count:0;
+ const at=()=>Array.from(cloud.geometry.attributes.position.array.slice(0,3));
+ draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);
+ draw(1/60,[c],camera,750);assert.ok(count()>5);const [x,y,z]=at();assert.ok(z>c.z+2.1&&z<c.z+2.5&&x<c.x-.3&&x>c.x-.5&&Number.isFinite(y));
+ draw(1/60,[{...c,bang:0,z:c.z-3}],camera,750);assert.ok(Math.abs(at()[2]-z+3)<.05,'stays on the pipe');
+ for(let i=0;i<20;i++)draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);
+ draw(1/60,[{...c,kind:'golf'}],camera,750);draw(1/60,[{...c,x:900}],camera,750);assert.equal(count(),0,'no diesels, nothing far away');
+});
