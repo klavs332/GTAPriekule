@@ -77,7 +77,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><small id="live" class="live" title="Tik cilvēku tagad spēlē" hidden></small></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -141,7 +141,7 @@
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city"><span>NFS Priekule</span> <span id="menuLive" class="live" hidden></span></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,createServer,split} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -42,6 +42,21 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   for(const p of ['/server.mjs','/../package.json','/%2e%2e/package.json'])assert.equal((await fetch('http://'+host+p)).status,404);
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
+});
+test('Counts everyone who has the game open',async()=>{
+  const at='http://'+host,here=(q,headers={origin:at},method='POST')=>fetch(at+'/api/klat?'+q,{method,headers}),n=async q=>(await (await here(q)).json()).n;
+  assert.equal(await n('id=aaaaaaaaaaaa'),1);
+  assert.equal(await n('id=bbbbbbbbbbbb'),2);
+  assert.equal(await n('id=aaaaaaaaaaaa'),2,'the same page again');
+  assert.equal((await (await fetch(at+'/health')).json()).live,2);
+  assert.equal(await n('id=bbbbbbbbbbbb&prom'),1);
+  assert.equal(await n('id=aaaaaaaaaaaa&prom'),0);
+  assert.equal((await here('id=x')).status,400);
+  assert.equal((await here('id=aaaaaaaaaaaa',{origin:'http://cits.lv'})).status,403);
+  assert.equal((await here('id=aaaaaaaaaaaa',{},'GET')).status,405);
+  let now=0;const p=presence({clock:()=>now,perAddress:2});
+  p.here('a','1');p.here('b','1');p.here('c','1');assert.equal(p.count(),2,'one address cannot fill the count');
+  now=40000;p.here('a','1');now=60000;assert.equal(p.count(),1,'a silent page is forgotten');
 });
 test('Icon and manifest for the home screen come out of the page',async()=>{
   const file=path.join(dir,'icon.html'),png=Buffer.from('89504e470d0a1a0a00','hex');
