@@ -8,6 +8,8 @@ import {balance} from './balance.js';
 import {routes} from './routes.js';
 import {winter} from './season.js';
 import {tree,LIGHTS} from './drag.js';
+import {world,massOf,overlap,trade} from './contact.js';
+import {report} from './impacts.js';
 const G=9.81,STEP=2,TICK=.01;
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
@@ -207,39 +209,19 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
   }};
 }
 
-const world=c=>{const d=c.dir+c.slip;return [Math.sin(d)*c.speed,-Math.cos(d)*c.speed]};
-function setWorld(c,vx,vz){
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),u=vx*f+vz*g,w=-vx*g+vz*f,total=Math.hypot(u,w),sign=u<0?-1:1;
- c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
-}
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88));
-const HALF=1.3,WIDE=.86;
-/** Two cars touching: they part, trade momentum along the contact and lose a little. */
+/** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
- const dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>(2*(HALF+WIDE))**2)return 0;
- const fa=[Math.sin(a.dir),-Math.cos(a.dir)],fb=[Math.sin(b.dir),-Math.cos(b.dir)];
- // Closest points of the two centre lines.
- const m=fa[0]*fb[0]+fa[1]*fb[1],p=dx*fa[0]+dz*fa[1],q=dx*fb[0]+dz*fb[1],den=1-m*m;
- let s=den>1e-4?clamp((p-m*q)/den,-HALF,HALF):clamp(p/2,-HALF,HALF),t=clamp(s*m-q,-HALF,HALF);s=clamp(p+t*m,-HALF,HALF);
- let nx=dx+fb[0]*t-fa[0]*s,nz=dz+fb[1]*t-fa[1]*s,d=Math.hypot(nx,nz);
- if(d>=2*WIDE)return 0;
- if(d<1e-3){nx=fa[1]*-1;nz=fa[0];d=1}
- nx/=d;nz/=d;
- const over=Math.min(.12,2*WIDE-d),ma=a.spec?.mass.kg||1500,mb=b.spec?.mass.kg||1500,share=mb/(ma+mb);
+ const o=overlap(a,b);if(!o)return 0;
+ const {nx,nz}=o,over=Math.min(.12,o.over),ma=massOf(a),mb=massOf(b),share=mb/(ma+mb),turned=[a.dir,b.dir];
  // Nobody is pushed into a wall: what one cannot give, the other does.
  const ax=a.x-nx*over*share,az=a.z-nz*over*share,bx=b.x+nx*over*(1-share),bz=b.z+nz*over*(1-share);
  if(free(a,ax,az)){a.x=ax;a.z=az}
  if(free(b,bx,bz)){b.x=bx;b.z=bz}
- const [ux,uz]=world(a),[wx,wz]=world(b),closing=(ux-wx)*nx+(uz-wz)*nz;
- if(closing<=0)return 0;
- const j=1.15*closing*ma*mb/(ma+mb),rub=.06*j;
- // Rubbing sides also slow the faster one.
- const tx=-nz,tz=nx,sliding=Math.sign((ux-wx)*tx+(uz-wz)*tz);
- setWorld(a,ux-(j*nx+rub*sliding*tx)/ma,uz-(j*nz+rub*sliding*tz)/ma);
- setWorld(b,wx+(j*nx+rub*sliding*tx)/mb,wz+(j*nz+rub*sliding*tz)/mb);
- a.turn=clamp((a.turn||0)-(fa[0]*nz-fa[1]*nx)*s*j/ma*.10,-1.6,1.6);
- b.turn=clamp((b.turn||0)+(fb[0]*nz-fb[1]*nx)*t*j/mb*.10,-1.6,1.6);
- return closing;
+ const mine=a.blows?a:b.blows?b:null,way=mine&&mine.dir+(mine.slip||0)+(mine.speed<0?Math.PI:0),hit=trade(a,b,o);
+ [a,b].forEach((c,i)=>{if(c.dir!==turned[i]&&!free(c,c.x,c.z))c.dir=turned[i]});
+ if(mine&&hit>1.8)report({kind:'car',x:o.x,z:o.z,dx:Math.sin(way),dz:-Math.cos(way),speed:hit});
+ return hit;
 }
 
 /** Position of one car along the route. Checkpoints count only in their order. */

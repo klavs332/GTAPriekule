@@ -669,7 +669,7 @@ async function run(){
    });
    if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
    if(hit>1.4||material){
-     const hard=Math.max(hit/18,material?.38:0);
+     const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;

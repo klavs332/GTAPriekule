@@ -8,6 +8,7 @@ import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {bodyDents} from './dents.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {winter} from './season.js';
@@ -111,14 +112,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const reflected=new T.WebGLRenderTarget(576,144);
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size;
+ let auto,body,settleShadow,size,dents;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   accident.stop();
-  if(body){scene.remove(body);auto.dispose()}
+  if(body){scene.remove(body);dents.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
+  dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
   settleShadow=terrainShadow(body,asphaltHeight);
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
@@ -183,7 +185,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   camera.aspect=width/height;camera.updateProjectionMatrix();
  }
  resize();
- function reset(start=false){
+ /** A fresh start: the car is whole again and the camera behind it. */
+ function reset(start=false){dents.repair();if(car.blows)car.blows.length=0;recentre(start)}
+ function recentre(start=false){
   accident.stop();
   envelope.reset(car.speed);
   inspecting=showing=false;
@@ -218,15 +222,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function inspect(){
   if(Math.abs(car.speed)>.15||accident.progress!==null)return 'Vispirms apstājies';
   const enter=!inspecting;
-  mode=0;reset();
+  mode=0;recentre();
   if(!enter)return 'Skats aiz auto';
   inspecting=true;orbit=-.8;zoom=1;
   return 'Velc, lai apskatītu auto. Tuvini ar peles ritenīti.';
  }
  /** Shows a new car from all sides, slowly turning, or goes back behind it. */
- function show(on){mode=0;reset();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
+ function show(on){mode=0;recentre();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
  function cycle(){
-  mode=(mode+1)%3;if(accident.progress===null)reset(); // the accident goes on
+  mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
  /**
@@ -244,6 +248,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
+  dents.hit(dt,car.blows);
   const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
@@ -279,7 +284,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!fall)marks.add(car,auto,type);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
   powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
-  if(inspecting&&v>.15)reset();
+  if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
