@@ -23,6 +23,13 @@ export function curve(table,x){
 /** Share of peak grip at combined slip s, where 1 is the peak. Smooth on both sides. */
 export const hold=(s,slide)=>s<1?s*(1.5-.5*s*s):slide+(1-slide)/(1+(.55*(s-1))**2);
 
+// Standing at the lights: seconds from idle to the fuel cut and back. After that how long a start is felt,
+// and what is left of the grip under wheels that were spun up until the rubber smokes
+// Four driven wheels hold too well to spin on asphalt, so there it is the clutch that is `burnt`. `slip` is where the tyres pull best, `touch` how finely he feels for it.
+const LAUNCH={up:1.5,down:2,green:4,red:1.3,smoking:.72,burnt:.36,slip:1.1,touch:.8};
+/** The handbrake is let go at the lights: `how` well the revs were chosen, see drag.js. */
+export const letGo=(c,how)=>{const p=c.phys;if(!p)return;p.start={how,left:LAUNCH[how]||0};if(how==='early')p.throttle=0}; // from few revs he feeds in the throttle, not to stall
+
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -79,7 +86,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Feet are not switches: the pedals travel, the brake pressure builds up.
  // A key asks for the whole pedal, the trigger of a gamepad for a part of it.
  const asked=+(manual?input.back:input.forward||input.back)||0;
- const pedal=manual?(e.gear<0&&u<-7?0:+input.forward||0):wants?(input.back&&u<-7?0:asked):0;
+ // Held at the lights of a drag, `input.rev` is the pedal: the clutch is open and it only turns the engine.
+ const revving=input.rev!=null;
+ if(revving)p.start=null;
+ const pedal=revving?input.rev:manual?(e.gear<0&&u<-7?0:+input.forward||0):wants?(input.back&&u<-7?0:asked):0;
  p.throttle+=clamp(pedal-p.throttle,-dt/.10,dt/.10);
  const foot=c.braking&&asked?asked:!wants&&!input.hand&&speed<.6?.35:0;
  p.brake+=clamp(foot-p.brake,-dt/.08,dt/.12);
@@ -165,12 +175,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
   const D=play||spec.driver,free=((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12,1);
-  const ease=1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
+  // After revving far too high at the lights he has no feel for the wheels until they grip.
+  const start=p.start,wild=start?.how==='red';
+  const ease=wild?1:1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
-  const apart=manual?p.free?1:clamp(((input.clutch||0)-.25)/.5,0,1):0;
-  const launching=apart<1&&e.gear<1&&line<E.launch[0];
-  const pull=p.fuel||e.shift?0:p.throttle*p.ease*(launching?clamp((E.launch[1]+450-e.rpm)/400,.3,1):1);
+  const apart=revving?1:manual?p.free?1:clamp(((input.clutch||0)-.25)/.5,0,1):0;
+  const launching=!wild&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
+  const rise=e.rpm<E.idle+(E.limiter.cut+60-E.idle)*p.throttle;
+  const pull=p.fuel||e.shift?0:revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1);
   // --- turbo: exhaust flow spins it up, slowly at low engine speed
   let air=1;
   if(E.spool){
@@ -185,7 +198,14 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // Idle governor, also what keeps the engine alive while the clutch bites.
   const governor=clamp((E.idle-e.rpm)*.9,0,E.governor)*(p.fuel?0:1);
   // --- clutch and driven axle
-  const cap=(e.gear<1?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&spec.drive==='rear'?0:p.close)*(1-apart)*clamp(Math.max((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
+  const bite=()=>{
+   const share=spec.coupling?1:(spec.drive==='front'?b*G-p.ax*h:a*G+p.ax*h)/L/G,best=Math.max(V0,Math.abs(u))*T.along*ground.soft*LAUNCH.slip*(spec.coupling?2.5:1);
+   return mu0*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
+  };
+  // Good revs: he lets in just as much clutch as keeps the driven tyres at the peak of their grip.
+  // Too many: all of it at once. Either way he does not let the engine die.
+  const dumped=start&&start.how!=='early'&&p.throttle>.5&&!e.shift&&e.gear===0;
+  const cap=dumped?(wild?spec.coupling?Math.min(E.clutch,T.grip*m*G*W.radius/(ratio*B.efficiency)*LAUNCH.burnt):E.clutch:Math.min(E.clutch,bite()))*clamp((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),0,1)*(input.hand?0:1)*(1-apart):(e.gear<1?E.pullAway+(E.clutch-E.pullAway)*clamp((line-E.launch[0])/800,0,1):E.clutch)*(input.hand&&spec.drive==='rear'?0:p.close)*(1-apart)*clamp(Math.max((e.rpm-E.launch[0])/(E.launch[1]-E.launch[0]),p.throttle>.5?(line-E.launch[0])/300:(line-E.idle*.95)/(E.idle*.35)),0,1);
   let we=e.rpm/RPM;
   const net=made+governor-loss,passes=t=>t*ratio*(t*ratio*p[driven]>=0?B.efficiency:1/B.efficiency);
   if(e.shift>0&&e.rpm>E.idle){ // rev match for the coming gear
@@ -203,6 +223,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // The laden outer tyre gains less grip than the unladen inner one loses.
   const grip=(N,share,own)=>{const d=Math.min(N/2,side*share);return {d,mu:mu0*own*(1+T.loss-T.loss*(N*N/2+2*d*d)/(N*corner))}};
   const F=grip(Nf,S.frontRoll,T.balance[0]),R=grip(Nr,1-S.frontRoll,T.balance[1]);
+  if(wild){if(spec.drive==='front'||spec.coupling)F.mu*=LAUNCH.smoking;if(spec.drive==='rear'||spec.coupling)R.mu*=LAUNCH.smoking}
   // --- slip of both axles; the angle builds up over a short rolling distance
   const way=u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G):0;
@@ -264,7 +285,12 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    // More than the clutch can hold, as after a sudden wheel lock: it slips again.
    if(Math.abs(net-E.inertia*(line-we)/s)>cap*1.02)p.lock=false;else we=line;
   }
-  if(!p.lock&&!(e.shift>0)){
+  if(start&&((start.left-=s)<=0||!wild&&(p.lock||e.gear!==0||e.shift)))p.start=null;
+  if(revving){
+   // Without a load an engine is too quick for a finger on a key, so he feeds it in gently.
+   const span=(E.limiter.cut-E.idle)/RPM;
+   if(!p.fuel&&rise)we+=span*s/LAUNCH.up;else we=Math.max(E.idle/RPM,we-span*s/LAUNCH.down);
+  }else if(!p.lock&&!(e.shift>0)){
    const before=we-line;we+=s*(net-joint)/E.inertia;
    if(cap>=1&&(we-line)*before<=0){we=line;p.lock=true}
   }

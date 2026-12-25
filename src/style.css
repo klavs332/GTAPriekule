@@ -304,6 +304,8 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #shifts b{grid-column:1;font-size:16px}#shifts .bar{grid-column:1;position:relative;height:18px;border-radius:9px;overflow:hidden;background:#ffffff1f}
 #shifts .bar i{position:absolute;top:0;bottom:0}#shiftGreen{background:#2fb45c}#shiftRed{right:0;background:#d23a2b}#shiftNow{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff}
 #shifts button{grid-area:1/2/3/3;min-width:92px;min-height:56px;justify-content:center}#shifts[data-zone=green] button{background:#2fb45c;color:#fff}#shifts[data-zone=last] .bar,#shifts[data-zone=last] button{visibility:hidden}
+#shifts[data-start] button{display:none}#shifts[data-start] b,#shifts[data-start] .bar{grid-column:1/3}
+#lights[data-start=green] b{color:#7ff0a4}#lights[data-start=red] b{color:#ff9a86}
 #shifts[data-mark=green] b{color:#7ff0a4}#shifts[data-mark=red] b,#shifts[data-mark=early] b{color:#ff9a86}
 #count{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 clamp(80px,15vw,190px)/1 Bahnschrift,"Segoe UI",sans-serif;color:#fff;text-shadow:0 5px 40px #000a}
 #count.go{color:var(--gold);font-size:clamp(44px,8vw,110px)}

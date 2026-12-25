@@ -27,6 +27,16 @@ export function tree(random=Math.random){
  return s;
 }
 
+// The green part of the revs at the lights, as shares of the way from idle to the fuel cut. Four driven
+// wheels take almost anything, two begin to spin.
+const START={middle:.53,four:.36,rear:.20,front:.17};
+/** Engine speeds for the start: {idle,low,high,cut}. Below green the start is only ordinary, above it the wheels spin. */
+export function startZone(spec){
+ const {idle,limiter:{cut}}=spec.engine,span=cut-idle,wide=START[spec.coupling?'four':spec.drive]/2;
+ return {idle,low:idle+span*(START.middle-wide),high:idle+span*(START.middle+wide),cut};
+}
+export const startGrade=(spec,rpm)=>{const z=startZone(spec);return rpm>z.high?'red':rpm>=z.low?'green':'early'};
+
 /** How long the clutch stays open, as a share of what the gearbox needs in normal driving. */
 export const PACE={green:.55,early:2,red:4.5};
 const zones=new WeakMap();

@@ -8,7 +8,8 @@ import {damageCount,treesDown} from './impacts.js';
 import {shops,nearShop} from './places.js';
 import {routes,storyRoute} from './routes.js';
 import {raceCourse} from './guide.js';
-import {zone,grade} from './drag.js';
+import {zone,grade,startZone,startGrade} from './drag.js';
+import {letGo} from './dynamics.js';
 import {race as newRace,rivals,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
@@ -84,7 +85,7 @@ export function careerMode(host){
   patrol.finish();ghost.stop();talkers=null;$('chat').hidden=true;
   if(race.drift)$('drift').hidden=true;
   $('lights').hidden=$('shifts').hidden=true;mark=null;
-  race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
+  how=null;race=event=null;$('race').hidden=$('count').hidden=true;map.course(null);return true;
  }
  function show(e){
   const lines=bosses[e.talk],dark=!e.night||sky.night>=DARK,r=route(e),again=s.wins[e.id],boss=bossOf(e),drift=e.type==='drifts';
@@ -94,7 +95,7 @@ export function careerMode(host){
   }));
   $('introCar').textContent=(boss?e.car:rivals(e.id).map(x=>x.name+(e.type==='drags'?', '+x.car:'')).join(', '))+' · '+r.name;
   $('introSay').textContent=pick(suits(lines.intro,specs[car.kind]?.engine));
-  facts('introFacts',[...(drift?[['Laiks',r.time+' sekundes'],['Trase',Math.round(r.length)+' m'+(r.closed?', aplis':' līdz finišam')],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind))))]]:[['Garums',e.type==='drags'?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km']]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(e.type==='drags'?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']].filter(([k])=>k!=='Pārnesumi'||car.kind!=='classic'):[]),...(boss&&boss===life.next()?[boss.wins?['Uzvari abās un iegūsti',nameOf(boss.wins)]:['Uzvari abās un atver',placeOf(lotOf(boss)).name]]:[]),['Par piedalīšanos',euro(e.lost)],
+  facts('introFacts',[...(drift?[['Laiks',r.time+' sekundes'],['Trase',Math.round(r.length)+' m'+(r.closed?', aplis':' līdz finišam')],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind))))]]:[['Garums',e.type==='drags'?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km']]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(e.type==='drags'?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']].filter(([k])=>!['Pārnesumi','Apgriezieni'].includes(k)||car.kind!=='classic'):[]),...(boss&&boss===life.next()?[boss.wins?['Uzvari abās un iegūsti',nameOf(boss.wins)]:['Uzvari abās un atver',placeOf(lotOf(boss)).name]]:[]),['Par piedalīšanos',euro(e.lost)],
    ...(s.best[e.id]?[[drift?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),['Tavs auto',player()+(own()?' · '+percent(gain(own())):'')]]);
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!own()||!ghost.has(e.id,car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
@@ -115,16 +116,23 @@ export function careerMode(host){
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
  // --- the lights and the gears of a drag
- let mark=null;
+ let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
   $('lights').hidden=!on||l.launched&&race.time>1.4;
   if(!on){$('shifts').hidden=true;return}
-  $('lights').dataset.on=l.light;
-  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?'A':coarse?'P':'Atstarpe')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s':'Atlaid!';
+  $('lights').dataset.on=l.light;$('lights').dataset.start=l.launched&&how||'';
+  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?'A':coarse?'P':'Atstarpe')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!';
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
-  $('shifts').hidden=!l.launched||!car.spec;if($('shifts').hidden)return;
+  $('shifts').hidden=!car.spec||!e;$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
+  if(!l.launched){
+   // Still at the lights: the same bar, from idle to the fuel cut, shows the revs for the start.
+   const q=startZone(car.spec),now=startGrade(car.spec,e.rpm),at=n=>(Math.max(0,Math.min(1,(n-q.idle)/(q.cut-q.idle)))*100).toFixed(1);
+   $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
+   $('shiftGreen').style.left=at(q.low)+'%';$('shiftGreen').style.right=(100-at(q.high)).toFixed(1)+'%';$('shiftRed').style.left=at(q.high)+'%';$('shiftNow').style.left=at(e.rpm)+'%';
+   $('shiftText').textContent={early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now];return;
+  }
   if(mark&&(mark.time-=dt)<=0)mark=null;
   // The bar starts at 40 per cent of the fuel cut.
   const at=n=>(Math.max(0,Math.min(1,(n/(z?.cut||1)-.4)/.6))*100).toFixed(1)+'%',now=z?grade(car.spec,e.gear,e.rpm):'last';
@@ -461,7 +469,11 @@ export function careerMode(host){
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=race?.state==='countdown'?0:chased(dt,struck);
    if(!race||busted||host.waiting())return push;
-   contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);life.hit(car.kind,contact);
+   const armed=race.armed;
+   contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);
+   // The handbrake is off: the revs of this moment make the start.
+   if(armed&&race.lights.launched&&car.spec&&car.engine){how=startGrade(car.spec,car.engine.rpm);letGo(car,how)}
+   life.hit(car.kind,contact);
    if(race.state==='run'){ghost.step(race.time,race.left,car);hardest=Math.max(hardest,struck,contact)}
    if(race.state==='done')finished+=dt;
    return contact;

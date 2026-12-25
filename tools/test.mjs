@@ -53,14 +53,14 @@ const bundle=await build({
     export {seat} from './garages.js';export {shops as services,row,inRow,atRow,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
     export {inside} from './town.js';
     export {workshops} from './workshops.js';
-    export {move} from './dynamics.js';
+    export {move,letGo} from './dynamics.js';export {tuned,stock} from './tuning.js';
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes} from './routes.js';
     export {race,races,rivals,bump} from './rivals.js';
     export {contest,score,nearness} from './drift.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
-    export {tree,zone,grade,PACE,LIGHTS} from './drag.js';`},
+    export {tree,zone,grade,PACE,LIGHTS,startZone,startGrade} from './drag.js';`},
   bundle:true, loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}, platform:'node', format:'esm', write:false
 });
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
@@ -72,7 +72,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
@@ -2208,6 +2208,28 @@ test('Changing up in the green is quickest, in the red or too soon it is slow',(
     assert.equal(zone(specs[kind],specs[kind].gearbox.ratios.length-1),null);
     const green=run(kind,q=>(q.low+q.high)/2),red=run(kind,q=>q.high+15),early=run(kind,q=>q.low*.8);
     assert.ok(red>green+.5&&early>green+.3,[kind,green.toFixed(2),red.toFixed(2),early.toFixed(2)].join(' '));
+  }
+});
+test('Revs at the lights: green pulls away best, red spins the wheels, and four driven wheels have the widest green',()=>{
+  const held={forward:false,back:false,left:0,right:0,hand:true},wide=s=>{const z=startZone(s);return (z.high-z.low)/(z.cut-z.idle)};
+  const four=tuned(specs.golf,{...stock(),pilnpiedzina:true}),cars={...specs,four};
+  const away=(spec,share,snow)=>{
+    const c={...far(),speed:0,slip:0,turn:0,steer:0,spec,phys:null},E=spec.engine,rpm=E.idle+(E.limiter.cut-E.idle)*share;let t=0,gone=0,spin=0;
+    move(c,.01,held,0,0,spec,snow);for(let i=0;i<300&&c.engine.rpm<rpm;i++)move(c,.01,{...held,rev:1},0,0,spec,snow);
+    assert.ok(c.engine.rpm>=rpm&&c.speed===0,spec.id+' revs and stands still');letGo(c,startGrade(spec,c.engine.rpm));
+    while(gone<20&&t<20){move(c,.01,{...held,hand:false,forward:true,gear:1,pace:1},0,0,spec,snow);gone+=c.speed*.01;t+=.01}
+    return t;
+  };
+  for(const [kind,spec] of Object.entries(cars)){
+    if(spec.coupling)assert.ok(wide(spec)>.3,kind);else assert.ok(wide(spec)<.22,kind);
+    for(const snow of [false,true]){
+      const [early,green,red]=[.2,.53,.95].map(s=>away(spec,s,snow));
+      assert.ok(green<early-.05&&red>early+.03&&red>green+.2,[kind,snow,early.toFixed(2),green.toFixed(2),red.toFixed(2)].join(' '));
+    }
+  }
+  { // Without the throttle the revs fall again, and at the fuel cut they only bounce.
+    const c={...far(),speed:0,slip:0,turn:0,steer:0,phys:null},spec=specs.golf;for(let i=0;i<300;i++)move(c,.01,{...held,rev:1},0,0,spec,false);
+    assert.ok(Math.abs(c.engine.rpm-spec.engine.limiter.cut)<250);for(let i=0;i<300;i++)move(c,.01,{...held,rev:0},0,0,spec,false);assert.ok(c.engine.rpm<spec.engine.idle+60);
   }
 });
 test('Cars in a race push each other apart, share momentum and stay out of houses',()=>{

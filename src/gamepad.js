@@ -24,6 +24,8 @@ export function pedals(gas,brake,speed,manual){
  return manual?{forward:pedal(gas),back:brake}
   :{forward:brake?0:speed<-.4?gas:pedal(gas),back:speed>.4?brake:pedal(brake)};
 }
+/** Such a pedal back as the share it is pressed, for an engine that turns without a load. */
+export const travel=pedal=>Math.max(0,(+pedal-BITE)/(1-BITE))||0;
 /** What is written on the buttons of this pad. */
 export function labels(id=''){
  const xbox={a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',view:'View',menu:'Menu'};
