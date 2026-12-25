@@ -66,7 +66,7 @@
   <button id="camera" data-tip="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
   <button id="speaker" data-tip="mute" title="Skaļums, izslēgt skaņu (N)" aria-label="Skaņas skaļums" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg></button>
   <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
-  <div id="volumeBox" hidden><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1" aria-label="Skaņas skaļums"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
+  <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
@@ -189,6 +189,7 @@
     <label for="musicVolume">Mūzikas skaļums</label><output id="musicVolumeValue" for="musicVolume">60%</output>
     <input id="musicVolume" type="range" min="0" max="100" step="5" value="60">
    </div>
+   <details id="mixMore"><summary>Skaņu pults: motors, efekti, balsis, mūzikas stils</summary><div id="mixAll" class="blur-setting"></div></details>
    <div id="graphicsSetting"><b id="graphicsTitle">Grafika</b> <span id="graphicsState"></span>
     <div id="graphics" role="group" aria-labelledby="graphicsTitle"></div>
     <p id="graphicsNote" role="status"></p>
@@ -461,11 +462,20 @@
   const text=()=>new TextDecoder().decode(bytes);
   return /json$/.test(name)?JSON.parse(text()):/txt$/.test(name)?text():/jpg$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
  };
+ // The songs come one by one while the game is on, see music.js. In a page from the disk they are inside.
+ const isSong=part=>part.dataset.files.startsWith('src/music/');
+ window.song=async name=>{
+  const part=[...document.querySelectorAll('.dati')].find(p=>list(p).some(f=>f[0]===name));
+  if(part.textContent)return decode(part.textContent);
+  const answer=await fetch('/d/'+part.dataset.id);
+  if(!answer.ok)throw Error('HTTP '+answer.status);
+  return new Uint8Array(await answer.arrayBuffer());
+ };
  // It can come before the game has loaded, see install.js.
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installOffer=e});
  // Called by the page that server.mjs makes. The files never change, so the browser asks for each only once.
  window.loadGame=async code=>{
-  const parts=[...document.querySelectorAll('.dati')],sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
+  const parts=[...document.querySelectorAll('.dati')].filter(p=>!isSong(p)),sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
   let have=0;
   const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
   async function get(part,size){

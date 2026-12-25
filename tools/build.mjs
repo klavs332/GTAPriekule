@@ -17,6 +17,8 @@ const data={name:'dati',setup(b){
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
   // The same bytes on Windows and Linux: Git changes the line endings of JSON.
   files.set(name,name.endsWith('.json')?Buffer.from(JSON.stringify(JSON.parse(read(path)))):fs.readFileSync(path));
+  // A song is asked for when its turn comes, so that nobody waits for the music before driving.
+  if(name.startsWith('src/music/'))return {contents:'export default ()=>window.song('+JSON.stringify(name)+')'};
   return {contents:'export default window.dati('+JSON.stringify(name)+')'};
 })}};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
