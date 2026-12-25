@@ -67,6 +67,7 @@ test('Siren and rollers are one lasting voice each, follow their input and stop'
 test('The whistle grows with the tune in both engine players and not for a stock car',async()=>{
  const s=fresh();s.tune({turbo:false,sprauslas:true,ecu:0});assert.equal(s.loud,1);s.tune(null);assert.equal(s.loud,1);
  s.tune({turbo:true,ecu:0});const part=s.loud;s.tune({turbo:true,ecu:15});assert.ok(part>1&&s.loud>part&&20*Math.log10(s.loud)<4.2);
+ const one=s.loud;s.tune({hibrids:true,stage2:30},.51);const two=s.loud;s.tune({hibrids:true,stage2:45},.66);assert.ok(two>one&&s.loud>two&&20*Math.log10(s.loud)<6.1);
  // Loops: the gain of the whistle.
  const whistle=loud=>{const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,4000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1})));
   const p=new LayerPlayer(ctx,new Node(ctx,'Gain'),bmw,{layers});if(loud)p.loud=loud;for(let i=0;i<40;i++)p.update(1+i*.05,3500,1,1.2);return p.whistle.gain.goal};

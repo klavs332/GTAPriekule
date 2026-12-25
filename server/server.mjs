@@ -16,7 +16,7 @@ const round=(v,n)=>Math.round(v*n)/n;
 export function cleanPose(p){
   if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite))return null;
   const [x,z,dir,speed,steer,slip,flags]=p;
-  if(Math.abs(x)>6000||Math.abs(z)>6000||Math.abs(speed)>80||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
+  if(Math.abs(x)>6000||Math.abs(z)>6000||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
   return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&3];
 }
 export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';

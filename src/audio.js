@@ -333,14 +333,15 @@ export class Sound {
     });
   }
 
-  /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder.
+  /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder,
+   *  a hybrid turbo with Stage 2 up to 6 dB.
    *  The straight pipe and the supercharger change the voice at the next update. `gain` is the
    *  added power as a share: remap, injectors and turbo make the engine pull louder. */
   tune(t, gain = 0) {
     this.open = piped(t);
     this.blown = !!t?.kompresors;
-    this.power = 1 + .6 * clamp(gain, .5);
-    this.loud = 1 + (t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15);
+    this.power = 1 + .6 * clamp(gain, .7);
+    this.loud = 1 + (t?.hibrids ? .5 : t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15) + (t?.stage2 ? .3 + (t.stage2 - 30) / 75 : 0);
     this.voices[this.voice]?.loud(this.loud);
   }
 
