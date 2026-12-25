@@ -134,8 +134,7 @@ export function buildTT({remote,phone,low,color,number,tucked}){
  parts.finish();furnish(cabin,m,low);
  let dash=null;
  if(!remote){
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.26,.5),plain(0x25262a));scuttle.position.set(0,.66,-.88);chassis.add(scuttle);
-  dash=ttInterior(chassis,spec);
+  dash=ttInterior(chassis,spec,{paint:m.paint});
  }
  contactShadow(group,[-2.08,1.94],.87,model);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.05,paint:m.paint.color,street};

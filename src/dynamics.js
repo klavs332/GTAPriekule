@@ -99,7 +99,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
  const mu0=T.grip*ground.mu,peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
- const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
+ const own=p.own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
  // An `eager` car does not wait for the slide, and is calm again at once when he lets go before it has begun.
