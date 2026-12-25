@@ -3,14 +3,14 @@ import {H,roadHeight} from './height.js';
 import {getz,atGetz} from './ditch.js';
 import {parking} from './parking.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,pick,ultra} from './device.js';
 import {directionUV,probe} from './car-finish.js';
 import {townAir} from './facade-light.js';
 import {GETZ,parkedBody} from './parked-body.js';
 
 // One indexed mesh per car. All bays reuse three shapes at two distances.
 // Body colour and registration vary by material, not by geometry.
-const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e];
+const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e,...ultra?[0x9aa1a6,0x1c1e21,0x5b2028,0x2f4a3a,0xa59c86,0x4d5a66,0x8f2a26,0xc9ccce]:[]];
 const shapes=new Map(),finishes=new Map();
 const seeds=parking.filter(b=>b.used).map(b=>b.seed);
 const yellow='GT-2008';
@@ -39,6 +39,24 @@ function registrations(){
  return t;
 }
 
+// What is seen through a window: seats, headrests, the wheel and the dashboard as flat cards inside
+// the body, and through the windows of the other side whatever lies behind (alpha).
+const cabin=`
+vec4 cabin(vec3 p,vec3 d){
+ d+=vec3(1e-4);float best=1e3;vec3 c=vec3(.016,.017,.018);
+ // The way out of the passenger room.
+ vec3 far=(mix(vec3(-.66,.3,-1.62),vec3(.66,1.37,1.02),step(0.,d))-p)/d;float out_=min(far.x,min(far.y,far.z));
+ vec3 e=p+d*max(out_,0.);float open=step(.95,e.y)*step(e.y,1.33);
+ for(int i=0;i<3;i++){
+  float z=i==0?-.22:i==1?-1.12:.62,t=(z-p.z)/d.z;if(t<0.||t>best||t>out_)continue;
+  vec3 q=p+d*t;vec2 a=vec2(abs(q.x)-.36,q.y);bool hit=false;
+  if(i<2){float w=.235-.10*smoothstep(.84,1.02,a.y);hit=(a.y<1.02&&abs(a.x)<(i==1?.30:w))||(a.y>1.05&&a.y<1.21&&abs(a.x)<.125)||(a.y>=1.02&&a.y<=1.05&&abs(abs(a.x)-.05)<.008);}
+  else{float r=length(vec2(q.x-.36,(q.y-.93)*1.1));hit=a.y<.94-.05*q.x*q.x||abs(r-.17)<.016;}
+  if(hit){best=t;open=0.;c=vec3(.034,.036,.039)*(.55+.9*smoothstep(.55,1.2,q.y))*(i==2?.6:1.);}
+ }
+ return vec4(c,open);
+}
+`;
 // `seed` HOME is the one material of all the cars in the yards: every instance brings its own
 // colour, and its place in the world picks the plate.
 const HOME='home';
@@ -73,14 +91,22 @@ function coat(seed,car){
     #else
      vPlate=0.;
     #endif`);
-  shader.fragmentShader=pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
+  if(ultra)shader.vertexShader='varying vec3 vBody,vInto;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   vBody=position;
+   #ifdef USE_INSTANCING
+    mat4 stand=modelMatrix*instanceMatrix;
+   #else
+    mat4 stand=modelMatrix;
+   #endif
+   vInto=((stand*vec4(position,1.)).xyz-cameraPosition)*mat3(stand);`);
+  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
     #include <color_fragment>
     if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x${home?`-floor(vPlate+.5)/${seeds.length}.`:''}+plateRow.y*vSurface.z)).rgb;
    `)
-   .replace('void main() {',townAir+'\nvoid main() {')
+   .replace('void main() {',townAir+(ultra?cabin:'')+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
     float rim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
@@ -98,10 +124,19 @@ function coat(seed,car){
     else if(role<1.5){
       float up=inverseTransformDirection(normal,viewMatrix).y;
       float shoulder=mix(.47,1.05,smoothstep(-.22,.21,up));
-      outgoingLight=lit*.78*shoulder+env*(.068+.48*rim)+.58*flash+diffuseColor.rgb*env*.22;
+      ${ultra?`// Flakes of metal under a hard, clear coat that mirrors the sky at a low angle.
+      float coat=.045+.955*pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),5.);
+      vec3 clean=townSky(ray,.02);
+      outgoingLight=lit*.74*shoulder*(1.-coat)+clean*coat*.92+.58*flash+diffuseColor.rgb*mix(env,clean,.5)*.42;`
+      :'outgoingLight=lit*.78*shoulder+env*(.068+.48*rim)+.58*flash+diffuseColor.rgb*env*.22;'}
     }else if(role<2.5){
       vec3 tint=mix(vec3(.005,.009,.012),vec3(.024,.038,.045),smoothstep(.88,1.33,vHeight));
-      outgoingLight=tint*day+lit*.23+env*vec3(.094,.115,.129)*(1.+rim*4.5)+flash*.25;
+      ${ultra?`float coat=.05+.95*pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),5.);
+      vec3 onward=inverseTransformDirection(-geometryViewDir,viewMatrix);
+      vec4 inside=cabin(vBody,normalize(vInto));
+      vec3 back=mix(inside.rgb*(day*.9+.02)+tint*day*.4,townSky(onward,.05)*vec3(.40,.47,.44),inside.a);
+      outgoingLight=back*(1.-coat)+townSky(ray,.012)*coat*.95+flash*.4;`
+      :'outgoingLight=tint*day+lit*.23+env*vec3(.094,.115,.129)*(1.+rim*4.5)+flash*.25;'}
     }else if(role<3.5)outgoingLight=lit*.63+env*(.33+rim*.38)+.54*flash;
     else if(role<4.5){
       float ribs=.05*sin(vSurface.y*185.)*(1.-smoothstep(.005,.022,fwidth(vSurface.y)));
@@ -199,7 +234,7 @@ export function parked(scene){
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;
      obj.visible=d<260**2&&(lying||obj!==getzCar);obj.castShadow=d<85**2;
-     if(obj.visible)obj.geometry=shape(obj.userData.type,d>(light?24:48)**2);
+     if(obj.visible)obj.geometry=shape(obj.userData.type,d>pick(24,48,48,62)**2);
    }
  };
  /** Before its accident the Getz does not lie in the ditch yet. */

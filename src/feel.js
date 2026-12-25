@@ -1,7 +1,11 @@
 // What the steering wheel does in the hands: the torque of the front tyres, the road and knocks.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// How the ground shakes the wheel: how hard, and its three waves in radians per metre. Asphalt hums, gravel chatters finely
+// and grass heaves the car over its lumps. The picture sends the force 60 times a second, so no wave is faster than QUICK.
+const ROAD=[[.010,2.9,7.3,1.1],[.045,6.1,9.7,3.3],[.08,.9,2.3,4.1],[.014,2.9,7.3,1.1]],QUICK=125;
 export function feel(){
- let was=null,rate=0,knock=0,side=1,gone=0,pulse=0,ease=0,swing=0,way=0,since=9;
+ const phase=[0,1,2];
+ let was=null,rate=0,knock=0,side=1,pulse=0,ease=0,swing=0,way=0,since=9;
  return {
   /** After a pause the force comes back slowly. */
   rest(){was=null;rate=knock=ease=swing=way=0;since=9},
@@ -26,9 +30,11 @@ export function feel(){
    }else f=-clamp(wheel*3,-1,1)*.45*clamp(v/9,0,1);
    // Damping: a heavy wheel when parking, a little of it always.
    f-=clamp(rate*(.2+.16*clamp(1-v/3,0,1)),-.5,.5);
-   gone+=car.speed*dt;
-   const rough=[.010,.045,.08,.014][type]??.010;
-   f+=rough*clamp(v/9,0,1)*(Math.sin(gone*2.9)+Math.sin(gone*7.3+1)+Math.sin(gone*1.1+2))*.6;
+   const road=ROAD[Math.floor(type)]||ROAD[0];let shake=0;
+   for(let i=0;i<3;i++){phase[i]=(phase[i]+Math.min(QUICK,road[i+1]*v)*dt)%(2*Math.PI);shake+=Math.sin(phase[i])}
+   // Tyres that plough through loose ground sideways grind on top of that.
+   const plough=type===1||type===2?1+.35*clamp(Math.abs(car.slip||0)*3,0,1):1;
+   f+=road[0]*plough*clamp(v/9,0,1)*shake*.6;
    // ABS at work is a quick light tremble in the rim.
    if(car.abs){pulse+=dt;f+=.05*Math.sin(pulse*88)}
    if(hit>1.4){side=-side;knock=clamp(hit/14,.12,.55)*side}

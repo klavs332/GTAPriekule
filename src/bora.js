@@ -1,7 +1,8 @@
 // VW Bora Mk4, black and slightly lowered. Adapted from Volkswagen Bora/Jetta MK4 2005
 // by szymonpasterczyk (Merc_TV), CC BY 4.0. The conversion is in tools/bora.mjs.
 import * as T from 'three';
-import {assembly,buildDash,contactShadow,enamel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,plain,plate} from './car.js';
+import {vwDash} from './dash-vw.js';
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
 import {golfCaliper} from './golf-brakes.js';
@@ -80,6 +81,21 @@ function tyre(low){
  return [wall.geometry(),tread.geometry()];
 }
 
+/** What is left of the body's mirror feet is torn along the glass. It goes to the parts that only show from outside. */
+function mirrorFoot(chassis,cabin){
+ for(const mesh of chassis.children.filter(o=>o.name==='body black'||o.name==='body paint')){
+  const {attributes,index}=mesh.geometry,p=attributes.position,keep=[],away=[];
+  for(let i=0;i<index.count;i+=3){
+   const t=[0,1,2].map(k=>index.getX(i+k));
+   (t.some(v=>p.getY(v)>.905)&&t.every(v=>Math.abs(p.getX(v))>.66&&p.getY(v)>.84&&p.getZ(v)>-.85&&p.getZ(v)< -.50)?away:keep).push(...t);
+  }
+  if(!away.length)continue;
+  const g=new T.BufferGeometry(),part=new T.Mesh(g,mesh.material);
+  for(const [name,a] of Object.entries(attributes))g.setAttribute(name,a);
+  g.setIndex(away);mesh.geometry.setIndex(keep);
+  part.name=mesh.name;part.receiveShadow=true;part.userData={...mesh.userData};cabin.add(part);
+ }
+}
 /** Everything cars.js needs to finish the car. `tucked` hides the part of a steered tyre that would cut the wing. */
 export function buildBora({remote,phone,low,color,number,tucked}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
@@ -122,8 +138,8 @@ export function buildBora({remote,phone,low,color,number,tucked}){
  parts.finish();
  let dash=null;
  if(!remote){
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));scuttle.position.set(0,.69,-.57);chassis.add(scuttle);
-  dash=buildDash(chassis,{shadow:plain(0x101114),red:mats.paint},{revs:6000,redline:4800,speed:spec.dial});
+  mirrorFoot(chassis,cabin);
+  dash=vwDash(chassis,spec,{kind:'bora',paint:mats.paint});
  }
  contactShadow(group,[-2.15,2.23],.87,model);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.32,paint:mats.paint.color,street};

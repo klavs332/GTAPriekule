@@ -1,3 +1,4 @@
+import {CONCRETE} from './street-surface.js';
 // The concrete apron of the Smilšu iela shelter continues in short rows
 // of paving slabs to the gravel shoulder. Jūrnieki has grass on both sides.
 export const gravelPads=[
@@ -18,19 +19,19 @@ export function gravelStops({site,stop,beam}){
    part(0,-.055,0,4.14,.33,2.43,0x999485);
    // The back wall is sheltered from the sky. The concrete beneath the
    // seat stays darker than the worn front lip of the same slab.
-   part(0,1.18,-1.06,3.64,2.16,.19,lime);
+   part(0,1.18,-1.06,3.64,2.16,.19,lime,CONCRETE);
    const back=[0x716c5f,0x858278,0x93918a,0x999891,0x999892,0x93928d,0x868783,0x727470];
    const inner=[0x777973,0x888a84,0x999b94,0xa6a7a0,0xb0b1aa,0xbabbb3,0xc2c3ba,0xc9c9bf];
    const floor=[0x605e55,0x6e6c63,0x7d7a70,0x8c877a,0x979182,0x9f9889];
-   for(let j=0;j<8;j++)part(0,.245+j*.27,-.96,3.64,.27,.018,back[j]);
-   for(let j=0;j<6;j++)part(0,.106,-.775+j*.36,3.59,.024,.36,floor[j]);
+   for(let j=0;j<8;j++)part(0,.245+j*.27,-.96,3.64,.27,.018,back[j],CONCRETE);
+   for(let j=0;j<6;j++)part(0,.106,-.775+j*.36,3.59,.024,.36,floor[j],CONCRETE);
    // Weathered plinth and staggered mortar courses on the white brick.
    for(const s of [-1,1]){
      part(s*1.927,.079,0,.27,.17,2.39,0x797364);
      part(s*1.927,.198,0,.27,.068,2.39,0x928c7b);
      part(s*1.927,.267,0,.27,.07,2.39,0xaaa593);
-     part(s*1.927,1.275,0,.225,1.99,2.31,lime);
-     for(let j=0;j<8;j++)part(s*1.814,1.285,-.8325+j*.265,.022,1.964,.265,inner[j]);
+     part(s*1.927,1.275,0,.225,1.99,2.31,lime,CONCRETE);
+     for(let j=0;j<8;j++)part(s*1.814,1.285,-.8325+j*.265,.022,1.964,.265,inner[j],CONCRETE);
      for(let j=0;j<21;j++){
        const h=.347+j*.091;
        part(s*1.927,h,0,.23,.009,2.318,mortar);
@@ -48,7 +49,7 @@ export function gravelStops({site,stop,beam}){
    // timber lintel and a thin folded metal drip edge.
    for(let j=0;j<15;j++){
      const d=(j-7)*.183,h=2.382+d*.116;
-     part(0,h,d,4.36,.096,.192,j<5?0x2d2c2b:j<10?0x34322f:0x403b35);
+     part(0,h,d,4.36,.096,.192,j<5?0x2d2c2b:j<10?0x34322f:0x403b35,CONCRETE);
      if(Math.abs(d)<1.17&&h>2.31)
        for(const s of [-1,1])part(1.927*s,(h+2.204)/2,d,.221,h-2.30,.184,lime);
    }
@@ -66,7 +67,7 @@ export function gravelStops({site,stop,beam}){
      if(j===4&&i===1)continue;
      const n=3*j+i+1;
      part(i*.49-.32+.018*Math.sin(n*2),.037-j*.009+.008*Math.cos(n),
-       1.45+j*.498+.015*Math.cos(n*4),.45+.018*Math.cos(n),.104,.46,slabs[n%7]);
+       1.45+j*.498+.015*Math.cos(n*4),.45+.018*Math.cos(n),.104,.46,slabs[n%7],CONCRETE);
    }
  });
 }

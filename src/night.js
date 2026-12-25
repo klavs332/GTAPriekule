@@ -1,7 +1,11 @@
 import * as T from 'three';
-import {light,pick} from './device.js';
+import {light,medium,pick,ultra} from './device.js';
 import {winter,december} from './season.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {town} from './town.js';
+import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,indoors,writeLists} from './lamp-light.js';
+import {frostCode} from './frost.js';
+import {beamCode,beamTint,glowCode,headlightShadow} from './beam-light.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
 // headlights are computed in the shader, so no material is ever recompiled and
@@ -13,15 +17,18 @@ const BEAMS=pick(2,2,3);
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
 export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
-// [2] warm, share of lit windows, stars, -    then for each beam: x,y,z,level and dx,dy,dz,-
+// [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,half the track
 // [SUN] direction of the sun and how low it is, written by light.js
-export const SUN=3+BEAMS*2;
-const SLOTS=SUN+1,state=new Float32Array(SLOTS*4);
+// [LOOK] colour of each beam 0..1 and whether the first one throws shadows   [LISTS] see lamp-light.js
+// on computers also [TAILS] x,y,z,level of the red lamps of each car and [POLICE] x,y,z,level and way of two blue ones
+export const SUN=3+BEAMS*2,LOOK=SUN+1,LISTS=SUN+2;
+const RICH=!light&&!medium,TAILS=SUN+3,POLICE=TAILS+BEAMS;
+const SLOTS=RICH?POLICE+4:LISTS+1,state=new Float32Array(SLOTS*4);
 state[3]=1;state[6]=state[7]=1;
 
 /** Every material shares this very texture instead of a copy. */
 class Shared extends T.DataTexture{clone(){return this}}
-const lampMap=new Shared(new Uint16Array(2),1,1,T.RGFormat,T.HalfFloatType);
+const lampMap=new Shared(new Uint16Array(ultra?4:2),1,1,ultra?T.RGBAFormat:T.RGFormat,T.HalfFloatType);
 lampMap.magFilter=lampMap.minFilter=T.LinearFilter;
 export const nightUniforms={nightState:{value:state},lampMap:{value:lampMap}};
 
@@ -45,6 +52,16 @@ export function setHour(h){
  state[9]=state[2]*(late<22?.42:mix(.42,.10,smooth(22,25,late))+.12*smooth(29,30,late));
 }
 
+/** Blue lights of the police that flash right now: [{x,y,z,dx,dz,level}]. */
+export function blueLights(list){
+ if(!RICH)return;
+ state[POLICE*4+3]=state[POLICE*4+11]=0; // no level, no light
+ for(let i=0;i<Math.min(2,list.length);i++){
+  const {x,y,z,dx,dz,level}=list[i],at=(POLICE+i*2)*4;
+  state[at]=x;state[at+1]=y;state[at+2]=z;state[at+3]=level;state[at+4]=dx;state[at+5]=dz;
+ }
+}
+
 /** Dipped headlights of up to three cars, the player first: [{x,y,z,dir,pitch,on}], y is the road. */
 export function beams(list){
  let n=0;
@@ -52,7 +69,13 @@ export function beams(list){
   if(b.on===false)continue;if(n===BEAMS)break;
   const at=(3+n*2)*4,f=Math.sin(b.dir),g=-Math.cos(b.dir),p=b.pitch||0;
   const [width,h,d]=dimensions[b.kind]?.head??[.6,.66,2.15];
-  state.set([b.x+f*d,b.y+h+Math.sin(p)*d,b.z+g*d,smooth(.2,.6,sky.night)*(typeof b.on==='number'?b.on:1),f*Math.cos(p),Math.sin(p),g*Math.cos(p),width],at);n++;
+  state.set([b.x+f*d,b.y+h+Math.sin(p)*d,b.z+g*d,smooth(.2,.6,sky.night)*(typeof b.on==='number'?b.on:1),f*Math.cos(p),Math.sin(p),g*Math.cos(p),width],at);
+  state[LOOK*4+n]=beamTint[b.kind]??.3;
+  if(RICH){
+   const [,th,td]=dimensions[b.kind]?.tail??[.62,.80,2.2];
+   state.set([b.x-f*td,b.y+th-Math.sin(p)*td,b.z-g*td,smooth(.2,.6,sky.night)*(b.braking?1:.22)],(TAILS+n)*4);
+  }
+  n++;
  }
  state[1]=n;
 }
@@ -61,32 +84,57 @@ export function beams(list){
 /** Heads of all street lamps, filled by props.js: {x,y,z,o}. A felled obstacle `o` switches its lamp off. */
 export const lampHeads=[];
 export const addLamp=(x,y,z,o)=>lampHeads.push({x,y,z,o});
-const REACH=26,TEXEL=light?3:1.6;
-let grid=null,burning=-1;
+const REACH=ultra?32:26,TEXEL=light?3:1.6,DEEP=ultra?4:2;
+let grid=null,burning=0,shades=null,lit=null; // burning counts the changes, lit is what burned at the last one
 /** Light on the ground and height of the nearest lamp head, [light, height] per texel. */
-export function bakeLamps(){
+export function bakeLamps(around=null){
  if(!lampHeads.length)return null;
  if(!grid){
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
   for(const {x,z} of lampHeads){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}
   a-=REACH+4;b-=REACH+4;c+=REACH+4;d+=REACH+4;
   const w=Math.min(2048,Math.ceil((c-a)/TEXEL)),h=Math.min(2048,Math.ceil((d-b)/TEXEL));
-  grid={x:a,z:b,w,h,sx:(c-a)/w,sz:(d-b)/h,data:new Uint16Array(w*h*2),glow:new Float32Array(w*h),best:new Float32Array(w*h)};
-  lampMap.image={data:grid.data,width:w,height:h};
-  state.set([a,b,1/(c-a),1/(d-b)],4);
+  grid={x:a,z:b,w,h,sx:(c-a)/w,sz:(d-b)/h,rows:h,glow:new Float32Array(w*h),best:new Float32Array(w*h)};
+  if(ultra){
+   lampLists(grid,lampHeads.length);grid.whole=new Float32Array(w*h);
+   state.set([grid.across,grid.cellsAt,grid.lampsAt,h/grid.rows],LISTS*4);
+   shades=lampShade(lampHeads,grid,town.buildings,REACH);grid.homes=windowGlow(grid,town.buildings);grid.rims=indoors(grid,town.buildings);
+  }
+  grid.data=new Uint16Array(w*grid.rows*DEEP);
+  lampMap.image={data:grid.data,width:w,height:grid.rows};
+  state.set([a,b,1/(c-a),1/(grid.sz*grid.rows)],4);
  }
- const {x:X,z:Z,w,h,sx,sz,data,glow,best}=grid,half=T.DataUtils.toHalfFloat;
- data.fill(0);glow.fill(0);best.fill(0);
- for(const l of lampHeads){
+ const {x:X,z:Z,w,h,sx,sz,data,glow,best,whole}=grid,half=T.DataUtils.toHalfFloat;
+ // Around one lamp only, or the whole town.
+ const from=around?[around.x-REACH,around.z-REACH]:[-Infinity,-Infinity],to=around?[around.x+REACH,around.z+REACH]:[Infinity,Infinity];
+ const I0=Math.max(0,Math.floor((from[0]-X)/sx)),J0=Math.max(0,Math.floor((from[1]-Z)/sz)),I1=Math.min(w-1,Math.floor((to[0]-X)/sx)),J1=Math.min(h-1,Math.floor((to[1]-Z)/sz));
+ for(let j=J0;j<=J1;j++){
+  const a=j*w+I0,b=j*w+I1+1;data.fill(0,a*DEEP,b*DEEP);glow.fill(0,a,b);best.fill(0,a,b);whole?.fill(0,a,b);
+ }
+ for(let n=0;n<lampHeads.length;n++){
+  const l=lampHeads[n],shade=shades?.[n];
   if(l.o?.down)continue;
   const tall=Math.max(3,l.o?.height||6),top=half(l.y);
-  for(let j=Math.max(0,Math.floor((l.z-REACH-Z)/sz));j<=Math.min(h-1,(l.z+REACH-Z)/sz);j++)
-   for(let i=Math.max(0,Math.floor((l.x-REACH-X)/sx));i<=Math.min(w-1,(l.x+REACH-X)/sx);i++){
+  for(let j=Math.max(J0,Math.floor((l.z-REACH-Z)/sz));j<=Math.min(J1,(l.z+REACH-Z)/sz);j++)
+   for(let i=Math.max(I0,Math.floor((l.x-REACH-X)/sx));i<=Math.min(I1,(l.x+REACH-X)/sx);i++){
     const d=Math.hypot(X+(i+.5)*sx-l.x,Z+(j+.5)*sz-l.z);if(d>=REACH)continue;
     const k=j*w+i,q=d/tall,e=(1-smooth(REACH*.55,REACH-2,d))/(1+q*q*1.05)**2+1e-4;
-    glow[k]+=e;if(e>best[k]){best[k]=e;data[k*2+1]=top}
-    data[k*2]=half(glow[k]);
+    if(shade){
+     whole[k]+=e;
+     if(!shade.open[(j-shade.j0)*shade.w+i-shade.i0])continue; // in the shade of a house
+    }
+    glow[k]+=e;if(e>best[k]){best[k]=e;data[k*DEEP+1]=top}
+    data[k*DEEP]=half(glow[k]);
    }
+ }
+ if(ultra){
+  const {homes}=grid;
+  for(let j=J0;j<=J1;j++)for(let k=j*w+I0;k<=j*w+I1;k++){if(whole[k])data[k*4+2]=half(glow[k]/whole[k]);if(homes[k])data[k*4+3]=half(homes[k])}
+  for(const [k,...near] of grid.rims){
+   let sum=0,lamp=0,n=0;for(const m of near){lamp+=homes[m];if(whole[m]){sum+=glow[m]/whole[m];n++}}
+   if(n)data[k*4+2]=half(sum/n);data[k*4+3]=half(lamp/near.length);
+  }
+  writeLists(grid,lampHeads,REACH);
  }
  return grid;
 }
@@ -95,23 +143,54 @@ export function lampLight(x,z){
  const i=Math.floor((x-grid.x)/grid.sx),j=Math.floor((z-grid.z)/grid.sz);
  return i<0||j<0||i>=grid.w||j>=grid.h?0:grid.glow[j*grid.w+i];
 }
-/** Call once a frame. Nothing happens by day or while no lamp changes. */
-export function tendLamps(){
- if(!sky.night)return false;
- let sum=0;for(let i=0;i<lampHeads.length;i++)if(!lampHeads[i].o?.down)sum+=i+1;
- if(sum===burning)return false;
- burning=sum;
- if(bakeLamps())lampMap.needsUpdate=true;
+/** Call once a frame. Nothing happens by day or while no lamp changes. `early` works it out ahead of the night. */
+export function tendLamps(early=false){
+ if(!sky.night&&!early)return false;
+ const n=lampHeads.length;let changed=0,one=null;
+ if(lit?.length!==n)lit=new Uint8Array(n).fill(2);
+ for(let i=0;i<n;i++){const on=lampHeads[i].o?.down?0:1;if(lit[i]!==on){lit[i]=on;changed++;one=lampHeads[i]}}
+ if(!changed)return false;
+ burning++;
+ if(bakeLamps(ultra&&changed===1?one:null))lampMap.needsUpdate=true;
  return true;
 }
 
 // --- shaders ------------------------------------------------------------
+/**
+ * What a smooth road gives back of the lamps, the oncoming headlights and the red ones ahead.
+ * `from` is the way to the eye, `up` the surface in the world and `polish` 0 matt to 1 worn smooth or icy.
+ */
+const GLOSS=ultra?`
+vec3 nightGloss(vec3 p,vec3 from,vec3 up,float polish){
+ float flat_=pow(1.-clamp(dot(from,up),0.,1.),5.),sharp=mix(26.,190.,polish);vec3 sum=vec3(0.),way;vec2 q;vec4 ids;
+ if(lampSquare(p,q,ids)){
+  float open=textureLod(lampMap,q,0.).b;
+  for(int k=0;k<${KEEP};k++){
+   if(ids[k]<0.)break;
+   vec3 e=lampRay(ids[k],p,way);
+   if(e.r>.002){vec3 h=normalize(way+from);sum+=e*open*(.04+.96*flat_)*pow(max(0.,dot(h,up)),sharp)*sharp*.035;}
+  }
+ }
+ int cars=int(nightState[0].y);
+ for(int i=0;i<${BEAMS};i++){
+  if(i>=cars)break;
+  if(i>0){
+   float e=headlight(p,i);
+   if(e>.002){vec3 h=normalize(normalize(nightState[3+i*2].xyz-p)+from);sum+=beamColour(i)*e*(.05+flat_)*2.2*pow(max(0.,dot(h,up)),sharp*.6);}
+  }
+  vec4 t=nightState[${TAILS}+i];vec3 r=t.xyz-p;float d2=dot(r,r);
+  if(d2<900.){vec3 h=normalize(normalize(r)+from);sum+=vec3(1.,.035,.012)*t.w*(.04+flat_)*pow(max(0.,dot(h,up)),sharp)*8./(1.+d2*.05);}
+ }
+ return sum*polish;
+}
+`:'';
 export const nightDeclare=`
 #ifndef NIGHT_STATE
 #define NIGHT_STATE
 uniform vec4 nightState[${SLOTS}];
 uniform sampler2D lampMap;
-// Two dipped headlights: a wide carpet, a hot spot and a sharp upper edge that
+${beamCode({look:LOOK,first:3,fine:ultra})}
+${ultra?'':`// Two dipped headlights: a wide carpet, a hot spot and a sharp upper edge that
 // rises to the right. Returns the light at p, before the angle of the surface.
 float headlight(vec3 p,int i){
  vec4 a=nightState[3+i*2];vec3 d=nightState[4+i*2].xyz,r=p-a.xyz;
@@ -128,44 +207,82 @@ float headlight(vec3 p,int i){
   sum+=(carpet*.62+spot*1.75)*cut+.012*exp(-u*u*3.);
  }
  return a.w*sum/(1.+f*f*.0021)*(1.-smoothstep(58.,92.,f));
-}
+}`}
 float headlights(vec3 p){
  float sum=0.;int n=int(nightState[0].y);
  for(int i=0;i<${BEAMS};i++){if(i>=n)break;sum+=headlight(p,i);}
  return sum;
 }
+float signBeam(vec3 p){
+ vec3 d=nightState[4].xyz,r=p-nightState[3].xyz;float f=dot(r,d);
+ if(nightState[0].y<.5||f<1.||f>190.)return 0.;
+ float u=(r.z*d.x-r.x*d.z)/f,v=(r.y-d.y*f)/f;
+ return nightState[3].w*exp(-u*u*3.4-max(0.,v)*2.2)*(1.-smoothstep(60.,190.,f))*(.3+.7*smoothstep(2.,16.,f));
+}
 float lampsAt(vec3 p){
  vec2 q=(p.xz-nightState[1].xy)*nightState[1].zw;
- if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.)return 0.;
+ if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=${ultra?`nightState[${LISTS}].w`:'1.'})return 0.;
  vec2 l=textureLod(lampMap,q,0.).rg;
  return l.r*nightState[0].z*(1.-smoothstep(-1.2,.5,p.y-l.g));
 }
+${ultra?lampCode({lists:LISTS,reach:REACH}):''}
+${RICH?glowCode({tails:TAILS,police:POLICE,count:BEAMS}):''}
+${GLOSS}
 #endif
 `;
-const LAMP='vec3(1.,.64,.32)',BEAM=winter?'vec3(1.,.95,.86)':'vec3(1.,.94,.82)';
-T.ShaderChunk.lights_pars_begin+=nightDeclare;
+const LAMP='vec3(1.,.64,.32)';
+T.ShaderChunk.lights_pars_begin+=nightDeclare+(winter?frostCode:'');
 T.ShaderChunk.lights_fragment_begin+=`
 #ifdef RE_Direct
  if(nightState[0].x>0.){
   vec3 spotted=cameraPosition-vViewPosition*mat3(viewMatrix);
+  ${ultra?`
+  vec2 lampAt;vec4 lampIds;
+  vec3 facing=geometryNormal*mat3(viewMatrix);
+  float homes=nightState[2].y*lampHere(spotted+facing*.6).a;
+  if(homes>.002)reflectedLight.directDiffuse+=homes*vec3(1.,.60,.27)*${winter?'1.5':'3.4'}*(.22+.78*max(0.,facing.y))*BRDF_Lambert(material.diffuseColor);
+  if(lampSquare(spotted,lampAt,lampIds)){
+   // How much of the lamps the houses leave over, a step in front of a wall.
+   float open=textureLod(lampMap,lampAt+facing.xz*1.3*nightState[1].zw,0.).b;
+   if(open>.01)for(int k=0;k<${KEEP};k++){
+    if(lampIds[k]<0.)break;
+    vec3 way,e=lampRay(lampIds[k],spotted,way)*open*${winter?'2.3':'4.2'};
+    if(e.r>.004){
+     directLight.direction=normalize((viewMatrix*vec4(way,0.)).xyz);
+     directLight.color=e;directLight.visible=true;
+     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+     // What the ground and the leaves around pass on.
+     reflectedLight.directDiffuse+=e*.10*BRDF_Lambert(material.diffuseColor);
+    }
+   }
+  }`:`
   float lamps=lampsAt(spotted);
   if(lamps>0.){
    float over=dot(geometryNormal,viewMatrix[1].xyz);
    reflectedLight.directDiffuse+=lamps*(.42+.58*max(0.,over))*3.7*${LAMP}*BRDF_Lambert(material.diffuseColor);
-  }
+  }`}
   int cars=int(nightState[0].y);
   for(int i=0;i<${BEAMS};i++){
    if(i>=cars)break;
    float e=headlight(spotted,i);
+   ${ultra?`float rim=beamRim;
+   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS == 2
+    if(i==0&&e>.002&&nightState[${LOOK}].w>.5&&receiveShadow)
+     e*=sunShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,vDirectionalShadowCoord[1],1.);
+   #endif`:''}
    if(e>.002){
     // The road is seen at a grazing angle and throws much of the light back.
-    vec3 to=nightState[3+i*2].xyz-spotted;to=normalize(to)+vec3(0.,.42,0.);
+    vec3 to=normalize(nightState[3+i*2].xyz-spotted);
+    ${ultra?`// Small stones and dents still turn towards the lamp or away from it.
+    e*=1.+clamp(dot(normal-nonPerturbedNormal,(viewMatrix*vec4(to,0.)).xyz)*4.,-.7,1.);`:''}
+    to+=vec3(0.,.42,0.);
     directLight.direction=normalize((viewMatrix*vec4(to,0.)).xyz);
-    directLight.color=e*5.2*${BEAM};
+    directLight.color=e*${ultra?(winter?'2.4':'5.6')+'*mix(beamColour(i),vec3(.62,.82,1.3),min(.55,rim*.35)*nightState['+LOOK+'][i])':(winter?'3.6':'5.2')+'*beamColour(i)'};
     directLight.visible=true;
     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }
+  ${RICH?`reflectedLight.directDiffuse+=carGlow(spotted,geometryNormal*mat3(viewMatrix))*${winter?'1.3':'2.8'}*BRDF_Lambert(material.diffuseColor);`:''}
  }
 #endif
 `;
@@ -176,13 +293,13 @@ T.ShaderLib.basic.fragmentShader=nightDeclare+T.ShaderLib.basic.fragmentShader.r
  #if defined( USE_FOG ) && ! defined( GLOW )
   outgoingLight*=nightState[0].w;
  #endif`);
-/** Traffic signs throw the headlights straight back. */
+/** Traffic signs throw the headlights straight back, so they shine from afar for whoever sits behind the lamps. */
 export function reflective(material){
  material.customProgramCacheKey=()=>'reflective';
  material.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 board;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n board=(modelMatrix*vec4(position,1.)).xyz;');
   s.fragmentShader='varying vec3 board;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-   if(nightState[0].x>0.)outgoingLight=mix(outgoingLight,diffuseColor.rgb,clamp(headlights(board)*1.5+lampsAt(board)*.35,0.,1.));
+   if(nightState[0].x>0.)outgoingLight=mix(outgoingLight,diffuseColor.rgb,clamp(headlights(board)*1.5+signBeam(board)*.72+lampsAt(board)*.35,0.,1.));
    #include <opaque_fragment>`);
  };
  return material;
@@ -220,6 +337,8 @@ const points=(limit,scene)=>{
  const mesh=new T.Points(geo,material);mesh.frustumCulled=false;mesh.renderOrder=4;mesh.visible=false;scene.add(mesh);
  return {mesh,geo,pos,look,material};
 };
+/** The colour of the lamp itself, paler than its light, and the width of the halo. Christmas lights draw their own. */
+const haloOf=l=>{const kind=lampKind(l.o),[r,g,b]=lampColours[kind];return kind===3?[0,0,0,0]:[.25+.75*r,.25+.75*g,.25+.75*b,1.9]};
 /** Halos of the street lamps and of the lamps on cars. */
 export function glows(scene){
  const town=points(Math.max(1,lampHeads.length),scene),cars=points(6*4,scene);
@@ -230,7 +349,7 @@ export function glows(scene){
   if(town.mesh.visible){
    if(drawn!==burning){
     drawn=burning;let n=0;
-    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set([1,.72,.42,2.1],n*4);n++}
+    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set(ultra?haloOf(l):[1,.72,.42,2.1],n*4);n++}
     town.geo.setDrawRange(0,n);town.geo.attributes.position.needsUpdate=town.geo.attributes.look.needsUpdate=true;
    }
    town.material.uniforms.level.value=state[2];town.material.uniforms.scale.value=height*1.05;
@@ -263,20 +382,24 @@ export function glows(scene){
   cars.material.uniforms.level.value=smooth(.2,.6,sky.night);cars.material.uniforms.scale.value=height*1.05;
  };
 }
-/** The part of world.draw that belongs to the night. The nearest `others` light the road, a ghost replay does not. */
-export function nightDrive(scene,ground,chassisOf){
- const halo=glows(scene);
+/** The part of world.draw that belongs to the night. The nearest `others` light the road, a ghost replay does not.
+ * `haze` draws the headlights in the air (beam-haze.js). */
+export function nightDrive(scene,ground,chassisOf,haze=null){
+ const halo=glows(scene),shadow=ultra?headlightShadow(scene):null,eye=new T.Vector3(),ahead=new T.Vector3();
+ if(ultra)tendLamps(true); // takes a moment, so not at dusk
  /** Without a `car` only the lamps and halos of the town are tended. */
  return (camera,height,car,pitch=0,others=[])=>{
-  if(!sky.night){state[1]=0;halo(camera,height,[]);return}
+  if(!sky.night||!car){if(sky.night)tendLamps();state[1]=state[LOOK*4+3]=0;shadow?.aim(null);haze?.(null);halo(camera,height,[]);return}
   tendLamps();
-  if(!car){state[1]=0;halo(camera,height,[]);return}
   const near=others.filter(o=>!o.ghost).map(o=>[Math.hypot(o.x-car.x,o.z-car.z),o]).filter(a=>a[0]<160).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
   const lift=(x,z,dir)=>Math.atan((ground(x+Math.sin(dir)*1.35,z-Math.cos(dir)*1.35)-ground(x-Math.sin(dir)*1.35,z+Math.cos(dir)*1.35))/2.7);
   const pose=(o,pitch)=>({kind:o.kind,x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch,braking:o.braking,
    chassis:o.kind==='golf'?chassisOf?.(o):null});
   const list=[pose(car,pitch),...near.slice(0,5).map(o=>pose(o,lift(o.x,o.z,o.dir)))];
-  beams(sky.night>.25?list.slice(0,BEAMS):[]);halo(camera,height,list);
+  beams(sky.night>.25?list.slice(0,BEAMS):[]);
+  if(shadow)state[LOOK*4+3]=shadow.aim(state[1]?eye.fromArray(state,12):null,ahead.fromArray(state,16))?1:0;
+  haze?.(state[1]?state:null,list[0].y,sky.night);
+  halo(camera,height,list);
  };
 }
 /** Brightness of the lamp glass for auto.update. */

@@ -24,6 +24,21 @@ function hospitalWindows(kit,length,count,levels,spacing,doors=[]){
    for(let f=0;f<levels;f++){
      if(!f&&doors.some(d=>Math.abs(d-x)<1.9))continue;
      const y=2.1+spacing*f,w=Math.min(1.37,step*.59);
+     const seat=kit.cut(x,y-.9,0,w+.04,1.8);
+     if(seat){
+       // Set back in the wall, white plastic frame of two unequal leaves and a sheet sill.
+       const {face,back}=seat,run=face-back+.08,white=0xeeece5;
+       box(x,y,back+.012,w+.04,1.8,.02,glass);
+       for(const s of both){
+         box(x+s*(w/2-.015),y,back+.045,.07,1.8,.07,white);
+         box(x,y+s*.865,back+.045,w-.06,.07,.07,white);
+       }
+       box(x+.22,y,back+.05,.10,1.68,.07,white);
+       box(x+.085-w/4,y+.46,back+.047,w/2+.13,.06,.064,white);
+       box(x,y-.888,back+run/2,w+.12,.018,run,zinc,0,.10);
+       box(x,y-.925,face+.08,w+.12,.055,.012,zinc);
+       continue;
+     }
      box(x,y,.035,w+.22,1.97,.11,0xa69a84);
      box(x,y,.093,w+.12,1.87,.045,0xeee9df);
      box(x,y,.127,w,1.73,.024,glass);
@@ -118,6 +133,7 @@ function hospitalRamp({shape,box,drum}){
 }
 function medical({local,box,block,roof,label,...rest}){
  const tint=0xeadbc0,kit={box,local,...rest};
+ kit.weathered(.10);
  local(19.3,-2,pi/2,()=>{
    block(0,0,36,14.9,11.46,tint,3.8);
    roof(0,11.46,0,36.64,15.54,2.52,0x863e3a,3.8);
@@ -149,6 +165,7 @@ function medical({local,box,block,roof,label,...rest}){
 }
 function south(kit){
  const {local,block,roof,box}=kit;
+ kit.weathered(.12);
  const elevation=(length,count)=>{
    hospitalWindows(kit,length,count,3,4.04);
    // The older wing has a deep cornice and a heavier plinth.
@@ -169,7 +186,8 @@ function south(kit){
  for(const s of both)local(1.56,23.9+s*6.11,s<0?pi:0,()=>elevation(21.5,8));
  for(const y of [4.23,8.48])box(1.56,y,30.14,23.5,.19,.3,pale);
 }
-function baptist({block,local,box,shape,arch,roof,window}){
+function baptist({block,local,box,shape,arch,roof,window,unlit,weathered}){
+ unlit();weathered(.08);
  const sage=0xc4cfc0,trim=0xf5f2e7;
  block(0,0,12,8.41,3.81,sage);
  roof(0,3.81,0,12.54,9.05,3.44,0x76777a);
@@ -278,6 +296,7 @@ function bakeryEntrance({box,local,drum}){
 }
 function bakery(kit){
  const {local,block,box,roof,shape,window,drum}=kit;
+ kit.weathered(.14);
  block(0,0,40.18,21.98,3.75,0xe3d7c5);
  roof(0,3.75,0,40.74,22.6,4.31,0x594746);
  for(const s of both){

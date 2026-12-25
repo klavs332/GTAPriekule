@@ -3,7 +3,8 @@ import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
 import {winter,december} from './season.js';
-import {light,medium,calm} from './device.js';
+import {light,medium,ultra,calm} from './device.js';
+import {obstacles} from './impacts.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
 // the wheel tracks clear and use the same positions in both seasons.
@@ -44,10 +45,12 @@ export const lawnColour=`
   // Around zero, one part in tens of metres and one in single metres.
   float broad=texture2D(clumps,p*.0051).r-.5,patches=texture2D(clumps,p.yx*.027).g-.5;
   vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-  vec3 tone=mix(vec3(.360,.418,.205),local*vec3(.93,.92,.84),.45);
+  vec3 tone=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
   // Old straw between the green, and deeper green where the soil stays damp.
-  tone=mix(tone,vec3(.545,.505,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
-  tone=mix(tone,vec3(.262,.345,.165),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
+  tone=mix(tone,vec3(.545,.505,.345),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
+  tone=mix(tone,vec3(.272,.338,.188),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
+  ${december?'':`// White clover closes in here and there, a little bluer than the grass.
+  tone=mix(tone,vec3(.292,.360,.222),smoothstep(.60,.76,texture2D(clumps,p*.047+.37).g)*.55);`}
   ${december?'tone=mix(tone,vec3(.31,.28,.19),.54);':''}
   return tone*(.87+broad*.12+patches*.22);
  }
@@ -94,26 +97,29 @@ function wilderness(){
  };
 }
 
-// Where the mower does not reach: along roads, ditches and fences. Cells of two metres.
-const EDGE=2;
+// Where the mower does not reach: along roads, ditches, fences and walls, and around posts and trunks.
+// A bit for each cell, one metre wide or two.
+const EDGE=ultra?1:2;
 function edges(){
- const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/EDGE)+1,h=Math.ceil((z1-z0)/EDGE)+1,near=new Uint8Array(w*h);
+ const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/EDGE)+1,h=Math.ceil((z1-z0)/EDGE)+1,near=new Uint8Array(Math.ceil(w*h/8));
+ const spot=(x,z)=>{const u=Math.round((x-x0)/EDGE),v=Math.round((z-z0)/EDGE);if(u>=0&&v>=0&&u<w&&v<h){const k=v*w+u;near[k>>3]|=1<<(k&7)}};
  const mark=(p,sides)=>{
   for(let i=1;i<p.length;i++){
    const [a,b]=p[i-1],[c,d]=p[i],len=Math.hypot(c-a,d-b);
    if(len<.01)continue;
    const dx=(c-a)/len,dz=(d-b)/len;
-   for(let m=0;m<=len;m+=1.4)for(const s of sides){
-    const u=Math.round((a+dx*m-dz*s-x0)/EDGE),v=Math.round((b+dz*m+dx*s-z0)/EDGE);
-    if(u>=0&&v>=0&&u<w&&v<h)near[v*w+u]=1;
-   }
+   for(let m=0;m<=len;m+=EDGE*.7)for(const s of sides)spot(a+dx*m-dz*s,b+dz*m+dx*s);
   }
  };
- for(const r of town.roads)if(r.w>=2.4){const s=r.w/2+1.1;mark(r.p,[-s,s])}
+ for(const r of town.roads)if(r.w>=2.4){const s=r.w/2+(ultra?.75:1.1);mark(r.p,[-s,s])}
  for(const [p,width] of town.streams){const s=width/2+.8;mark(p,[-s-1.6,-s,s,s+1.6])}
- for(const p of town.fences)mark(p,[-.7,.7]);
- for(const [,p] of town.streetYards.fences)mark(p,[-.7,.7]);
- return (x,z)=>{const u=Math.round((x-x0)/EDGE),v=Math.round((z-z0)/EDGE);return u>=0&&v>=0&&u<w&&v<h&&near[v*w+u]===1};
+ for(const p of town.fences)mark(p,ultra?[-.4,.4]:[-.7,.7]);
+ for(const [,p] of town.streetYards.fences)mark(p,ultra?[-.4,.4]:[-.7,.7]);
+ if(ultra){
+  for(const b of town.buildings)mark([...b.p,b.p[0]],[-.4,.4]);
+  for(const o of obstacles)mark([[o.x,o.z],[o.x2+.02,o.z2]],[-o.radius-.15,0,o.radius+.15]);
+ }
+ return (x,z)=>{const u=Math.round((x-x0)/EDGE),v=Math.round((z-z0)/EDGE),k=v*w+u;return u>=0&&v>=0&&u<w&&v<h&&(near[k>>3]>>(k&7)&1)===1};
 }
 /** Smooth noise between 0 and 1 with patches of about `size` metres. */
 function cloud(x,z,size){
@@ -137,15 +143,17 @@ function tuft(blades,spread,width,lean,parts){
  }
  return {pos,index};
 }
-/** Three stems with a head each. `head` is 0 on the stem, 1 on the head, plus the number of the plant. */
+/** Three stems with a head each: a low dome with ten points. `head` is 0 on the stem, 1 in the middle and 2 at the rim, plus three for each plant. */
 function flowers(){
  const pos=[],index=[],head=[];
  for(let k=0;k<3;k++){
   const x=Math.cos(k*2.3)*.13*(k+.6),z=Math.sin(k*2.3)*.13*(k+.6),n=pos.length/3;
-  pos.push(x-.0035,0,z, x+.0035,0,z, x,1,z);index.push(n,n+1,n+2);
-  for(const [a,b,c] of [[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]])pos.push(x+a,1+b,z+c);
-  for(let i=0;i<4;i++){const u=n+4+i,v=n+4+(i+1)%4;index.push(n+3,v,u,n+8,u,v)}
-  for(let i=0;i<9;i++)head.push(k*2+(i>2?1:0),x,z);
+  pos.push(x-.0028,0,z, x+.0028,0,z, x,1,z, x,2,z);index.push(n,n+1,n+2);
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5+k,r=i%2?.80:1.08;
+   pos.push(x+Math.cos(a)*r,1,z+Math.sin(a)*r);index.push(n+3,n+4+(i+1)%10,n+4+i);
+  }
+  for(let i=0;i<14;i++)head.push(k*3+(i<3?0:i===3?1:2),x,z);
  }
  return {pos,index,head};
 }
@@ -161,34 +169,35 @@ const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.im
  */
 export function grass(scene,lawn,uniforms){
  if(winter||light||medium)return {update(){},show(){}};
- const open=wilderness(),edge=edges();
+ const open=wilderness();let edge=null; // once everything stands
  // Uneven patches of long grass: most along the edges, few on open ground, none on lawns kept short.
  const wild=(x,z,kept)=>{
+  edge??=edges();
   const patch=.62*cloud(x,z,6.3)+.38*cloud(x+91,z-37,1.9),byEdge=edge(x,z);
   const start=byEdge?(kept?.58:.42):kept?2:.63;
   return Math.max(kept?0:open(x,z)*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
  };
  const middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
-  const HALF=N*STEP/2,at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
+  const HALF=N*STEP/2,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
   if(head)geo.setAttribute('head',new T.Float32BufferAttribute(head,3));
   geo.setIndex(index);
   const spots=new T.InstancedBufferAttribute(at,4).setUsage(T.DynamicDrawUsage);
-  geo.setAttribute('spot',spots);geo.instanceCount=N*N;
+  geo.setAttribute('spot',spots);geo.instanceCount=0;
   const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
   material.customProgramCacheKey=()=>body+HALF+near;
   material.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,time,carAt:auto});
    shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
-    float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.98).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
+    float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
     vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
     if(reach>.02){
      // The whole part tells how wild the place is, the fraction is random.
-     float meadow=floor(spot.w)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
+     float bent=step(16.,spot.w),meadow=(floor(spot.w)-16.*bent)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
      vec3 aerial=textureLod(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.),0.).rgb;
      float bare=lawnBare(aerial),tall=0.,y=position.y;
      vec3 tone=lawnColour(spot.xz,aerial);
@@ -196,34 +205,65 @@ export function grass(scene,lawn,uniforms){
      // Pressed flat under the car, so nothing comes through its floor.
      vec2 off=transformed.xz-carAt.xy;
      off=abs(vec2(off.x*carAt.w+off.y*carAt.z,off.x*carAt.z-off.y*carAt.w));
+     tall*=1.-.74*bent; // a wheel went over it
      tall*=1.-.8*(1.-smoothstep(.9,1.15,off.x))*(1.-smoothstep(2.25,2.6,off.y));
      float up=y*tall,gust=sin(time*.9+dot(spot.xz,vec2(.21,.13)))*.5+.7;
      transformed.xz+=vec2(.8,.6)*y*up*gust*(.10*sin(time*2.3+dot(spot.xz,vec2(.9,1.3))+r*4.)+.07);
      transformed.y+=spot.y+up;
     }`);
-   shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
-    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+   shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;','uniform vec4 carAt;varying float tip;')
+    .replace('#include <project_vertex>','tip=position.y;\n#include <project_vertex>');
+   shader.fragmentShader='varying vec3 blade;varying float tip;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
+    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+    // Against the sun the light comes through the upper half of the blades.
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+     #if NUM_DIR_LIGHTS > 0
+     {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(1.1,1.2,.40)*against*against*min(1.,tip*tip);}
+     #endif`);
   };
   const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
-  let ci=1e9,cj=1e9,retry=false;
-  return {mesh,update(x,z){
-   const i0=Math.floor(x/STEP),j0=Math.floor(z/STEP);
-   if(i0===ci&&j0===cj&&!retry)return;
-   ci=i0;cj=j0;
-   let changed=false,waiting=false;
-   for(let j=j0-N/2;j<j0+N/2;j++)for(let i=i0-N/2;i<i0+N/2;i++){
-    const slot=((j%N+N)%N)*N+(i%N+N)%N;
-    if(cells[slot*2]===i&&cells[slot*2+1]===j)continue;
-    const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP,green=lawn(u,v);
-    changed=true;
-    if(green===null){waiting=true;at[slot*4+3]=-1;cells[slot*2]=1<<30;continue} // tile not painted yet
-    cells[slot*2]=i;cells[slot*2+1]=j;
-    const free=green?Math.min(1,wild(u,v,green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
-    at[slot*4]=u;at[slot*4+2]=v;at[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
-    if(grows)at[slot*4+1]=H(u,v)-.012;
+  let ci=1e9,cj=1e9,retry=0,changed=false,waiting=false,trodden=false;
+  // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
+  const down=new Map(),cell=(i,j)=>i*65536+j;
+  function fill(i,j){
+   const slot=((j%N+N)%N)*N+(i%N+N)%N;
+   if(cells[slot*2]===i&&cells[slot*2+1]===j)return;
+   const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP,green=lawn(u,v);
+   changed=true;
+   if(green===null){waiting=true;all[slot*4+3]=-1;cells[slot*2]=1<<30;return} // tile not painted yet
+   cells[slot*2]=i;cells[slot*2+1]=j;
+   const free=green?Math.min(1,wild(u,v,green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
+   all[slot*4]=u;all[slot*4+2]=v;all[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
+   if(grows){all[slot*4+1]=H(u,v)-.012;const how=down.get(cell(i,j));if(how)all[slot*4+3]=how===2?-1:all[slot*4+3]+16}
+  }
+  // Only what grows goes to the graphics card, not the streets and houses between.
+  function send(){
+   let n=0;trodden=false;
+   for(let k=0;k<all.length;k+=4)if(all[k+3]>=0){at[n]=all[k];at[n+1]=all[k+1];at[n+2]=all[k+2];at[n+3]=all[k+3];n+=4}
+   geo.instanceCount=n/4;spots.clearUpdateRanges();spots.addUpdateRange(0,n);spots.needsUpdate=true;
+  }
+  return {mesh,press(a,b,u,v,half,how){
+   const dx=u-a,dz=v-b,l=dx*dx+dz*dz||1e-6;
+   for(let j=Math.floor((Math.min(b,v)-half)/STEP);j<=Math.floor((Math.max(b,v)+half)/STEP);j++)for(let i=Math.floor((Math.min(a,u)-half)/STEP);i<=Math.floor((Math.max(a,u)+half)/STEP);i++){
+    const r=hash(i,j),x=(i+.1+.8*r)*STEP-a,z=(j+.1+.8*(r*17.3%1))*STEP-b,t=Math.min(1,Math.max(0,(x*dx+z*dz)/l)),k=cell(i,j);
+    if((x-dx*t)**2+(z-dz*t)**2>half*half||(down.get(k)||0)>=how)continue;
+    down.set(k,how);if(down.size>40000)down.delete(down.keys().next().value);
+    const slot=((j%N+N)%N)*N+(i%N+N)%N,w=all[slot*4+3];
+    if(cells[slot*2]===i&&cells[slot*2+1]===j&&w>=0){all[slot*4+3]=how===2?-1:w%16+16;trodden=true}
    }
-   retry=waiting;
-   if(changed)spots.needsUpdate=true;
+  },update(x,z){
+   const i0=Math.floor(x/STEP/BLOCK)*BLOCK,j0=Math.floor(z/STEP/BLOCK)*BLOCK,di=i0-ci,dj=j0-cj;
+   // Lawns that wait for their tile are asked for again in the next frame and then a few times a second.
+   if(!di&&!dj&&(!waiting||--retry>0)){if(trodden)send();return}
+   const again=waiting,all_=again||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
+   ci=i0;cj=j0;changed=waiting=false;
+   // Only the rows and columns that have come into reach.
+   for(let j=b;j<b+N;j++){
+    const whole=all_||(dj>0?j>=b+N-dj:j<b-dj);
+    for(let i=whole||di<=0?a:a+N-di,end=whole||di>=0?a+N:a-di;i<end;i++)fill(i,j);
+   }
+   retry=again?6:1;
+   if(changed||trodden)send();
   }};
  }
  const stand=(wide,corners)=>`
@@ -241,33 +281,37 @@ export function grass(scene,lawn,uniforms){
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
      vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
      blade=pow(stem*(.72+.56*position.y),vec3(2.2));`;
- const fine=layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
- const coarse=layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
+ const fine=ultra?layer(132,.172,tuft(11,.13,.0040,.05,2),stand('.95',5)):layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
+ const coarse=ultra?layer(148,.56,tuft(9,.38,.011,.11,1),stand('1.',3),11.35):layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
  // Dandelions, white clover and daisies in mown lawns. Ox-eye daisies, buttercups, red clover, cornflowers
  // and seed heads in the meadow. Each kind has its own drifts, with a few strangers in them.
- const bloom=december?null:layer(46,.9,flowers(),`
-     float kind=fract(r*7.13+floor(head.x*.5)*.21),one=mod(head.x,2.),wide,flat_;
+ const bloom=december?null:layer(ultra?72:46,ultra?.68:.9,flowers(),`
+     float kind=fract(r*7.13+floor(head.x/3.)*.21),part=mod(head.x,3.),one=step(.5,part),rim_=step(1.5,part),wide,flat_;
      kind=clamp((texture2D(clumps,spot.xz*.013).g-.26)*2.1+(kind-.5)*.5,0.,.999);
-     vec3 petal;
+     vec3 petal,heart=vec3(0.);
      if(meadow<.34){
-      if(kind<.46){petal=vec3(.90,.72,.08);tall=.10;wide=.021;flat_=.007;}
-      else if(kind<.78){petal=vec3(.84,.82,.74);tall=.09;wide=.011;flat_=.011;}
-      else{petal=vec3(.93,.90,.89);tall=.085;wide=.012;flat_=.004;}
-     }else if(kind<.26){petal=vec3(.92,.92,.88);tall=.38;wide=.022;flat_=.006;}
-     else if(kind<.44){petal=vec3(.93,.78,.10);tall=.36;wide=.012;flat_=.008;}
-     else if(kind<.58){petal=vec3(.70,.36,.55);tall=.30;wide=.014;flat_=.014;}
-     else if(kind<.68){petal=vec3(.36,.45,.80);tall=.42;wide=.016;flat_=.008;}
-     else{petal=vec3(.62,.54,.34);tall=.44;wide=.009;flat_=.055;}
-     tall*=(.75+.5*fract(r*31.7+head.x*.13))*reach*step(bare,.4);
+      if(kind<.46){petal=vec3(.90,.72,.08);heart=vec3(.88,.62,.05);tall=.10;wide=.019;flat_=.006;}
+      else if(kind<.78){petal=vec3(.72,.70,.60);heart=vec3(.86,.84,.78);tall=.09;wide=.010;flat_=.012;}
+      else{petal=vec3(.93,.90,.89);heart=vec3(.88,.72,.14);tall=.075;wide=.012;flat_=.003;}
+     }else if(kind<.26){petal=vec3(.92,.92,.88);heart=vec3(.86,.68,.12);tall=.38;wide=.021;flat_=.006;}
+     else if(kind<.44){petal=vec3(.90,.74,.10);heart=vec3(.80,.62,.08);tall=.36;wide=.012;flat_=.007;}
+     else if(kind<.58){petal=vec3(.62,.32,.47);heart=vec3(.70,.42,.56);tall=.30;wide=.013;flat_=.020;}
+     else if(kind<.68){petal=vec3(.36,.45,.78);heart=vec3(.27,.30,.62);tall=.42;wide=.017;flat_=.007;}
+     else{petal=vec3(.58,.51,.33);heart=vec3(.66,.58,.38);tall=.46;wide=.007;flat_=.085;}
+     tall*=(.75+.5*fract(r*31.7+floor(head.x/3.)*.39))*reach*step(bare,.4);
      vec2 root=head.yz,rim=(position.xz-head.yz)*mix(1.,wide,one);
-     transformed=vec3(root.x*cs-root.y*sn+rim.x,one*(y-1.)*flat_,root.x*sn+root.y*cs+rim.y);
+     // Each head leans its own way.
+     vec2 tilt=vec2(cos(r*91.+head.y*50.),sin(r*91.+head.y*50.))*.45*step(flat_,.03);
+     transformed=vec3(root.x*cs-root.y*sn+rim.x,one*((y-1.)*flat_+dot(rim,tilt)),root.x*sn+root.y*cs+rim.y);
      transformed.xz=transformed.xz*step(.01,tall)+spot.xz;transformed.y*=step(.01,tall);
      y=mix(y,1.,one); // the head sits on top of the stem whatever its height
-     blade=pow(mix(tone*.8,petal*(position.y>1.01?1.05:.86),one),vec3(2.2));`,0,
+     blade=pow(mix(tone*.8,mix(heart,petal,rim_),one),vec3(2.2));`,0,
   (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.38*free);
  const all=bloom?[fine,coarse,bloom]:[fine,coarse];
  let shown=true;
  return {
+  /** A wheel of `half` a width went from [a,b] to [u,v]: the blades lie down, or are gone when `how` is 2. */
+  press(a,b,u,v,half,how){for(const l of all)l.press(a,b,u,v,half+(l===fine?.03:.10),how)},
   /** `quality` is the share of the full picture size this computer keeps up with. A slow one loses the fine blades first. */
   show(quality){shown=quality>.75;for(const l of all)l.mesh.visible=shown&&(l===coarse||quality>.87)},
   update(x,z){

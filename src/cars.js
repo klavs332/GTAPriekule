@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light,ultra} from './device.js';
@@ -20,6 +20,8 @@ import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {passatInterior,s4Interior} from './audi-interior.js';
+import {vwDash} from './dash-vw.js';
+import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
@@ -341,12 +343,8 @@ function build(kind,remote=false,{color,plate:number}={}){
  }
  inside.finish();
  if(remote)return complete(null);
- // Closes the engine bay in the driver's view, just ahead of the dashboard.
- const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
- if(kind==='golf')scuttle.position.set(0,.69,-.57);
- else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=touring?.cabin?touring.cabin(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
-  buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
+ const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
+  kind==='golf'?vwDash(chassis,spec,{paint}):e91Dash(chassis,spec,{paint});
  return complete(dash);
  function complete(dash){
  const lod=detail.grid<1?1:0;
