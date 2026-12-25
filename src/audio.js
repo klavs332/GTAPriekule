@@ -96,7 +96,7 @@ function burst(ctx, dest, noise, time, length, level, f) {
   src.stop(time + length);
 }
 
-// Sheet metal folding: a dull knock, then uneven crumples. Broken glass only after a hard hit.
+// Sheet metal folding: a dull knock, then uneven crumples.
 function crunch(ctx, dest, noise, t, hit, span) {
   burst(ctx, dest, noise, t, .16, hit * .62, filter(ctx, 'lowpass', 430));
   tone(ctx, dest, t, .2, hit * .27, [112, 47, 31]);
@@ -106,8 +106,11 @@ function crunch(ctx, dest, noise, t, hit, span) {
     const start = t + (i ? (i + rand(-.4, .4)) / folds * span * .85 : 0);
     burst(ctx, dest, noise, start, rand(.05, .13), hit * rand(.4, .75) / (1 + i * .22), filter(ctx, 'bandpass', rand(420, 1650), 1.2));
   }
-  if (hit <= .55) return;
+}
+
+function breakingGlass(ctx, dest, noise, t, hit, span) {
   burst(ctx, dest, noise, t + .05, .16, hit * .1, filter(ctx, 'highpass', 4200));
+  if (!span) return; // the windscreen stays in one piece
   for (let i = 0; i < 9 * hit; i++) {
     const hz = rand(2900, 6400);
     tone(ctx, dest, t + .07 + rand(0, span * .9), rand(.04, .12), hit * rand(.012, .034), [hz, hz * .99]);
@@ -351,9 +354,16 @@ export class Sound {
     } else {
       const hard = stage === 2;
       crunch(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
+      breakingGlass(ctx, this.bus, this.noise, t, .56 + hit * .36, hard ? .48 : .76);
       tone(ctx, this.bus, t, hard ? .67 : .5, hit * .27, [81, 39, 27]);
       burst(ctx, this.bus, this.noise, t + .04, .72, .19, filter(ctx, 'bandpass', hard ? 860 : 1360, 2));
     }
+  }
+
+  glass(speed, windscreen) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    breakingGlass(ctx, this.bus, this.noise, ctx.currentTime, clamp(speed / 18), windscreen ? 0 : .58);
   }
 
   bump(strength,kind) {

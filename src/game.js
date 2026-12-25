@@ -117,7 +117,8 @@ async function run(){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),onHeavy:tooHeavy});
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
+   onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound.glass(speed,windscreen)});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
  if(Number.isFinite(savedBlur))blur.value=savedBlur;
  else if(calm)blur.value=0;
