@@ -7,8 +7,8 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {caps,REWARD,known,touched,career,START,blocked,onPond,town,inside,places,shops,missions,specs}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 
-test('Twenty-five caps, each on firm open ground and apart from the others',()=>{
- assert.equal(caps.length,25);assert.equal(REWARD,150);
+test('Twenty-four caps, each on firm open ground and apart from the others',()=>{
+ assert.equal(caps.length,24);assert.equal(REWARD,150);
  for(const [i,[x,z]] of caps.entries()){
   assert(!blocked(x,z,1.5),'cap '+(i+1)+' stands free');assert(!onPond(x,z),'cap '+(i+1)+' is dry');
   assert(caps.every(([u,v],k)=>k===i||Math.hypot(u-x,v-z)>50),'cap '+(i+1)+' stands alone');
@@ -28,14 +28,14 @@ test('Every car takes a cap with any side, but not from the next lane',()=>{
 });
 test('Each pays once, the first and the last are told apart, and a saved game keeps them',()=>{
  let text=null;const save=t=>{text=t},c=career({save});
- assert.deepEqual(c.collect(7),{n:1,of:25,money:150,first:true,all:false});assert.equal(c.state.money,START+150);
- assert.equal(c.collect(7),null);assert.equal(c.collect(25),null);assert.equal(c.collect(-1),null);assert.equal(c.state.money,START+150);
+ assert.deepEqual(c.collect(7),{n:1,of:24,money:150,first:true,all:false});assert.equal(c.state.money,START+150);
+ assert.equal(c.collect(7),null);assert.equal(c.collect(24),null);assert.equal(c.collect(-1),null);assert.equal(c.state.money,START+150);
  const d=career({saved:text,save});assert.deepEqual(d.state.korki,[7]);assert.equal(d.collect(7),null);
- let last;for(let i=0;i<25;i++)last=d.collect(i)||last;
- assert.deepEqual(last,{n:25,of:25,money:150,first:false,all:true});assert.equal(d.state.money,START+25*150);
- assert.equal(career({saved:text}).state.korki.length,25);
+ let last;for(let i=0;i<24;i++)last=d.collect(i)||last;
+ assert.deepEqual(last,{n:24,of:24,money:150,first:false,all:true});assert.equal(d.state.money,START+24*150);
+ assert.equal(career({saved:text}).state.korki.length,24);
 });
 test('A career from before the caps, or a broken one, has none',()=>{
  assert.deepEqual(career({saved:'{"version":4,"money":777,"story":2}'}).state.korki,[]);
- assert.deepEqual(known([3,3,'4',-1,25,1.5,null,0]),[3,0]);assert.deepEqual(known('123'),[]);assert.deepEqual(known(undefined),[]);
+ assert.deepEqual(known([3,3,'4',-1,24,1.5,null,0]),[3,0]);assert.deepEqual(known('123'),[]);assert.deepEqual(known(undefined),[]);
 });

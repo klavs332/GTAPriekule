@@ -367,7 +367,7 @@ function test(){
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      // On that drive from Zviedru vārti lies the first cap: its card stops the game, and the golden button goes on.
-     check(!el('caps').hidden&&text('capsTitle')==='Pirmais korķis!'&&text('capsCount')==='1 / 25'&&JSON.parse(localStorage.getItem('priekule.karjera')).korki.join()==='0','the first cap '+text('capsTitle')+localStorage.getItem('priekule.karjera').slice(0,200));
+     check(!el('caps').hidden&&text('capsTitle')==='Pirmais korķis!'&&text('capsCount')==='1 / 24'&&JSON.parse(localStorage.getItem('priekule.karjera')).korki.join()==='0','the first cap '+text('capsTitle')+localStorage.getItem('priekule.karjera').slice(0,200));
      plugged=true;set('rt',0);pad.axes[0]=0;run(1);check(aim()===el('capsGo'),'the pad is at the button '+aim()?.id);hit('a');check(el('caps').hidden&&el('overlay').hidden,'on the road again');hit('y');check(document.body.classList.contains('pad'),'plugged in again');
      key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
      // The same panels with the keys alone.
