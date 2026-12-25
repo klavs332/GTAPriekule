@@ -416,7 +416,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','cls500','superb'];
+   const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','superb','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
