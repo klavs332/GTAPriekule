@@ -122,7 +122,7 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
   // Handle in its recess, lock pin, switches or a winder.
   const hz=-.075,hy=belt-.118;
   add(plate(.128,.052,.022,.010),m.black,[X(.0665),hy,hz],[0,-s*pi/2,0]);
-  tube(dash,m.chrome,[[X(.074),hy-.004,hz+.050],[X(.088),hy+.004,hz+.032],[X(.093),hy+.005,hz-.010],[X(.088),hy+.003,hz-.044]],.0062,8,10);
+  tube(dash,m.satin,[[X(.074),hy-.004,hz+.050],[X(.088),hy+.004,hz+.032],[X(.093),hy+.005,hz-.010],[X(.088),hy+.003,hz-.044]],.0085,10,12);
   rod(m.black,[X(.040),belt+.004,end-.06],[X(.040),belt+.030,end-.06],.0055,segments(12,6));
   if(crank){
    const c=[X(.080),belt-.225,.02];rod(m.black,[X(.066),c[1],c[2]],[X(.092),c[1],c[2]],.021,segments(20,10));
@@ -184,8 +184,8 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
  // Reading lights between the visors.
  {const at=[0,crown(z1+.145)-.013,z1+.145],rot=[-.16,0,0],on=onFace(at,rot);box(lining,at,[.170,.024,.105],.010,rot);
   for(const s of [-1,1]){add(plate(.052,.040,.008,.004).rotateX(pi/2),m.edge,on(s*.046,-.0135,.018),rot);box(m.black,on(s*.030,-.0135,-.030),[.022,.005,.013],.002,rot)}}
- // The mirror hangs from its foot on the glass.
- {const y=y1-.052,foot=[0,...onScreen(y,-.010)],at=[-.004,y-.044,foot[2]+.062],tilt=[.115,-.235,0],on=onFace(at,tilt);
+ // The mirror hangs from its foot on the glass, in a tall car lower down, where the driver still sees all of it.
+ {const y=Math.min(y1-.052,1.345),foot=[0,...onScreen(y,-.010)],at=[-.004,y-.044,foot[2]+.062],tilt=[.115,-.235,0],on=onFace(at,tilt);
   add(new T.CylinderGeometry(.021,.024,.010,segments(24,12)).rotateX(pi/2),m.black,foot,[-Math.atan2(z1-z0,y1-y0)*.9,0,0]);
   tube(dash,m.black,[foot,[0,foot[1]-.012,foot[2]+.026],on(0,.012,-.018)],.0105,10,6);
   add(housing(.246,.068,.026,.036,.7),m.black,on(0,0,-.002),tilt);
