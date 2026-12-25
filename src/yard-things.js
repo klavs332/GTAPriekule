@@ -110,7 +110,7 @@ export function shed(){
 // Film over steel hoops, a little green behind it.
 export const TUNNEL=[2.8,5.2];
 export function tunnel(){
- const [w,d]=TUNNEL,k=kit(),s=skin(k).as(FILM),n=ultra?16:8,q=n/8,R=w/2,H=2.05,film=0xc3cbc4;
+ const [w,d]=TUNNEL,k=kit(),s=skin(k).as(FILM),n=ultra?16:8,q=n/8,R=w/2,H=2.05,film=0xd4d8d0;
  const at=(i,z,m=1)=>{const a=Math.PI*i/n;return [-Math.cos(a)*R*m,Math.pow(Math.sin(a),.8)*H*m,z]};
  const tone=i=>!festive&&(i<q||i>=n-q)?0x9fae90:i<2*q||i>=n-2*q?0xb4c0ac:film;
  for(let j=0;j<4;j++)for(let i=0;i<n;i++){

@@ -11,7 +11,7 @@ export const PLAIN=0,BOARD=1,LOG=2,ZINC=3,PAINT=4,CONCRETE=5,BRICK=6,CUT=7,FILM=
 const TILE=[[1,1],[.62,2.3],[.5,1.9],[.55,.55],[.8,.8],[1.1,1.1],[1.02,1.056],[.24,.24],[1.3,1.3]];
 export const tileOf=kind=>TILE[kind];
 // Relief, change of tone, reflection straight on, blur of the reflection.
-const LOOK=[[.0,.10,.02,.5],[.75,.62,.012,.6],[1.25,.85,.006,.7],[.16,.34,.20,.30],[.30,.34,.055,.12],[.85,.52,.008,.7],[1.0,.6,.006,.7],[.6,.75,.01,.7],[.22,.2,.035,.4]];
+const LOOK=[[.0,.10,.02,.5],[.75,.62,.012,.6],[1.25,.85,.006,.7],[.16,.34,.20,.30],[.30,.34,.055,.12],[.85,.52,.008,.7],[1.0,.6,.006,.7],[.6,.75,.01,.7],[.22,.2,.024,.45]];
 const SIZE=512;
 
 /** The material a colour suggests: browns are wood, warm greys concrete, cold greys zinc, the rest is painted. */
