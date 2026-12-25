@@ -156,8 +156,8 @@ export function careerMode(host){
   const {last,grace,just,left}=race.knock,gap=$('raceGap');
   if(just!==dropped&&(dropped=just)&&!just.me&&race.state==='run')notify('Izkrita '+just.name+'! '+(race.field.length===2?'Paliekat divi, šis aplis izšķir visu':'Vēl '+race.field.length+' trasē'),3600);
   // Everybody else over the line: this lap is lost, and the seconds are only what he has left to get there.
-  const warned=last&&race.time>=4;gap.classList.remove('good');gap.textContent=!warned?'':grace===null?'Tu esi pēdējais!':'Izkrīti! Līdz līnijai '+Math.ceil(grace)+' s';
-  $('race').classList.toggle('last',warned);$('race').classList.toggle('near',warned&&(left<200||grace!==null));
+  gap.classList.remove('good');gap.textContent=!last?'':grace===null?'Tu esi pēdējais!':'Izkrīti! Līdz līnijai '+Math.ceil(grace)+' s';
+  $('race').classList.toggle('last',last);$('race').classList.toggle('near',last&&(left<200||grace!==null));
   return 'Līdz līnijai '+host.metres(Math.max(0,left));
  }
  // --- the lights and the gears of a drag
