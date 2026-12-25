@@ -2280,20 +2280,20 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   for(const k of [1,2,3])assert.ok(road.gates.some(g=>g.i===road.first+k*N),'flags at the line');
   // The player is moved along the road at this speed, or stays on the grid.
   const go=speed=>{
-    restoreObjects();const r=race({id:'izkrit1',snow:false,seed:3,player:far()}),p={...far(),...r.grid},drops=[];let far_=0,left=Infinity;
+    restoreObjects();const r=race({id:'izkrit1',snow:false,seed:3,player:far()}),p={...far(),...r.grid},drops=[];let far_=0,warned=null;
     for(let i=0;i<301;i++)r.step(.01,p);assert.equal(r.others().length,3);
     for(let n=0;n<40000&&r.state!=='done';n++){
       if(speed){far_+=speed*.01;const at=road.first+far_/2,i=Math.min(road.track.length-2,Math.floor(at)),[a,b]=[road.track[i],road.track[i+1]],f=at-i;Object.assign(p,{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,dir:road.heading(i),speed});}
-      r.step(.01,p);const {just,list}=r.knock;if(just&&just.name!==drops.at(-1)?.[0]){drops.push([just.name,just.out]);assert.equal(list.length,4);assert.equal(r.field.length,4-drops.length)}
+      r.step(.01,p);const {just,list,last,left}=r.knock;if(last)warned??=left;if(just&&just.name!==drops.at(-1)?.[0]){drops.push([just.name,just.out]);assert.equal(list.length,4);assert.equal(r.field.length,4-drops.length)}
     }
-    takeHits();return [r,drops];
+    takeHits();return [r,drops,warned];
   };
   // First every time: one goes after every lap, and the last lap ends as he crosses the line.
   let [r,drops]=go(23);assert.deepEqual(drops.map(d=>d[1]),[1,2,3]);assert.ok(r.result.won&&r.result.place===1&&r.result.out===null&&Math.abs(r.result.time-2856/23)<1,JSON.stringify(r.result));assert.equal(new Set(drops.map(d=>d[0])).size,3);
   // Those who are out are soon gone from the road.
   assert.ok(r.others().length<=1);
   // Crawling along he is last in the first lap: out when his time is up.
-  [r,drops]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
+  let warned;[r,drops,warned]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
   // Left standing on the grid he has not done a lap.
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });
