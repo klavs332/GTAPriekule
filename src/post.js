@@ -24,13 +24,13 @@ export function postEffects(renderer,scene,supported=true){
  const gl=renderer.getContext(),size=new T.Vector2(),stage=new T.Scene(),still=new T.Camera();
  stage.matrixAutoUpdate=false;
  const quad=new T.Mesh(triangle);quad.frustumCulled=false;stage.add(quad);
- const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()};
+ const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()},shift={value:new T.Vector2()};
  // Half size. Each point looks around within about two metres and counts what rises above its own surface.
- const look=shader({depth,lens:view},`
-  uniform highp sampler2D depth;${lens}
+ const look=shader({depth,lens:view,shift},`
+  uniform highp sampler2D depth;uniform vec2 shift;${lens} // shift: a part of the view is off its middle
   ivec2 edge;
   float z(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),edge),0).r);}
-  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.,-1.)*vec3(lens.zw,1.)*d;}
+  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   void main(){
    edge=textureSize(depth,0)-1;
    ivec2 p=min(ivec2(gl_FragCoord.xy)*2,edge);
@@ -169,7 +169,7 @@ export function postEffects(renderer,scene,supported=true){
  pass.onBeforeRender=(_,__,camera)=>{
   settle(gl.DEPTH_BUFFER_BIT|(api.keep?gl.COLOR_BUFFER_BIT:0));
   const e=camera.projectionMatrix.elements;
-  view.value.set(camera.near,camera.far,1/e[0],1/e[5]);
+  view.value.set(camera.near,camera.far,1/e[0],1/e[5]);shift.value.set(e[8],e[9]);
   paint(look,half[0]);
   shade.value=half[0].texture;direction.value.set(1,0);paint(smooth,half[1]);
   shade.value=half[1].texture;direction.value.set(0,1);paint(smooth,half[0]);

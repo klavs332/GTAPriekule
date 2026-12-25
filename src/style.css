@@ -527,9 +527,12 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #spotButton:hover{background:#17303cee}
 #dyno:not([hidden])~#spotButton{right:calc(var(--pad) + min(46vw,540px) + 10px)}
 #spot{width:min(94vw,1000px)}
+.spotTools{display:flex;align-items:center;gap:8px;margin-top:10px}.spotTools button{min-width:44px;height:44px;padding:0 14px;font-size:15px;font-weight:600}.spotTools button:disabled{opacity:.4}
+#spotOut,#spotIn{padding:0;font-size:24px;line-height:1}#spotMarks[hidden]~#spotOut{margin-left:auto}#spotScale{min-width:40px;text-align:center;font:600 15px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#spotMarks{display:flex;gap:10px;margin-right:auto;padding:4px}#spotMarks button{flex:none;min-width:36px;width:36px;height:36px;padding:0;border-radius:50%;background:var(--mark);color:#0b1b26;font-weight:700}#spotMarks button[aria-current=true]{box-shadow:0 0 0 2px #12232d,0 0 0 4px #fff}
 #spot .head{margin-bottom:8px}
 #spot p{margin:0 0 10px;color:#d4dde2}
-#spotPicture{display:block;max-width:100%;max-height:48vh;max-height:48dvh;margin:0 auto;border-radius:8px;cursor:crosshair}
+#spotPicture{display:block;max-width:100%;max-height:48vh;max-height:48dvh;margin:0 auto;border-radius:8px;cursor:crosshair;touch-action:none}
 #spotTitle{display:block;margin:12px 0 8px;font:600 16px/1.35 Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #spotNote{width:100%;height:46px;padding:0 12px;font:16px "Segoe UI",sans-serif;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px}
 #spotSend{display:block;width:100%;min-height:50px;margin-top:10px;font-size:17px}#spotSend:disabled{opacity:.6}#spotSend[hidden]{display:none}
@@ -539,8 +542,12 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #spotText{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#ffffff0b;font:13px/1.5 "Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 #spot small{color:#c3d3db}
 @media(max-width:850px),(max-height:590px){#spotButton{top:calc(var(--pad) + 48px)}#dyno:not([hidden])~#spotButton{right:calc(var(--pad) + min(56vw,460px) + 8px)}#spot h1{font-size:23px}}
-@media(max-width:660px){#dyno,#drift{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
+@media(max-width:660px){.spotTools{flex-wrap:wrap}#spotMarks{order:9;width:100%}#spotOut{margin-left:auto}#spotPicture{max-height:44dvh}.spotTools button{white-space:nowrap}#dyno,#drift{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
 @media(max-height:590px) and (min-width:560px){
  #spot:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,34%);gap:0 16px;width:96vw}
- #spot .head{grid-column:1/-1}#spotTitle{margin-top:0}#spotPicture{max-height:62vh;max-height:calc(93dvh - 128px)}#spot .actions button{min-height:42px}
+ #spot .head{grid-column:1/-1}#spotTitle{margin-top:0}#spotPicture{max-height:62vh;max-height:calc(93dvh - 176px)}#spot .actions button{min-height:42px}
+}
+@media(min-width:900px) and (min-height:591px){
+ #spot:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 20px;width:min(96vw,1500px)}
+ #spot .head{grid-column:1/-1}#spotTitle{margin-top:32px}#spotPicture{max-height:calc(93vh - 212px)}
 }

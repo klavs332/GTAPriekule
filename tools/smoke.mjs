@@ -195,8 +195,12 @@ function test(){
      // Reporting a place: the picture, the tapped spot, the data, and driving goes on.
      press('Escape');run(1);press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
      check(!el('spot').hidden&&el('hud').hidden&&el('spotPicture').width>300,'the picture of the place');const before=el('spotText').textContent,pic=el('spotPicture').getBoundingClientRect();
-     el('spotPicture').dispatchEvent(new MouseEvent('click',{clientX:pic.left+pic.width*.5,clientY:pic.top+pic.height*.85}));el('spotNote').value='Te ir caurums';for(const type of ['input','change'])el('spotNote').dispatchEvent(new Event(type));
+     const draw=(...line)=>line.forEach(([u,v],i)=>{for(const type of [i?'pointermove':'pointerdown',...i===line.length-1?['pointerup']:[]])el('spotPicture').dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'mouse',clientX:pic.left+pic.width*u,clientY:pic.top+pic.height*v}))});
+     draw([.5,.85]);el('spotNote').value='Te ir caurums';for(const type of ['input','change'])el('spotNote').dispatchEvent(new Event(type));
      const told=el('spotText').textContent;check(told!==before&&told.includes('Te ir caurums')&&/-?\\d+[.,]\\d+/.test(told)&&/#skats=-?[\\d.]+,-?[\\d.]+,-?[\\d.]+/.test(told),'the data of the place '+told);
+     draw([.2,.7],[.4,.7],[.4,.9],[.2,.9],[.2,.71]);const two=el('spotText').textContent;check(two.includes('2. ATZĪME')&&two.includes('laukums')&&two.includes('Apvilktā mala')&&el('spotNote').value===''&&el('spotMarks').children.length===2,'an outline '+two);
+     el('spotUndo').click();check(el('spotMarks').children.length===1&&el('spotNote').value==='Te ir caurums'&&!el('spotText').textContent.includes('2. ATZĪME'),'the outline is taken back');
+     el('spotIn').click();check(el('spotScale').textContent==='1,6×','closer '+el('spotScale').textContent);
      press('Escape');check(el('overlay').hidden&&!el('hud').hidden,'the panel closes');
      key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
      press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerCar').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
