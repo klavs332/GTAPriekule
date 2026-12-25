@@ -991,6 +991,9 @@ function watchtower({local,box,drum,ball,window,arch,flag,unlit}) {
   flag(.075,19.52,0,0,{w:3,h:1.5,wind:.62,seed:4});
 }
 
+// Three storeys as in the LSM report of 22 July 2026: short windows of
+// the half-sunken ground storey, then two full storeys. String courses between.
+const schoolRows=[[.82,1.35],[3.05,2.1],[6.9,1.95]],schoolCourses=[2.56,5.85];
 function school({local,put,box,window,roof,block,arch,drum,weathered}) {
   weathered(.10);
   const facade=0xb6b8b2, copper=0x5b7972;
@@ -999,9 +1002,9 @@ function school({local,put,box,window,roof,block,arch,drum,weathered}) {
   for(const s of side) local(-2.39,0,s===1?pi:0,()=>{
     for(let i=-7;i<=7;i++) {
       if(Math.abs(i)<2)continue;
-      for(const y of [2.67,6.76]) window(i*3.23,y,11.16,1.39,2.24);
+      for(const [y,h] of schoolRows) window(i*3.23,y,11.16,1.39,h);
     }
-    box(0,5.8,11.18,47.87,.22,.33,chalk);
+    for(const y of schoolCourses) box(-s*1.59,y,11.18,51.8,.22,.33,chalk); // the whole wall, whose middle is off the entrance axis
     block(0,12.81,10.4,4.78,11.5,facade,3.8);
     roof(0,11.6,11.17,11.42,9.21,3.2,copper,4.6);
     for(const x of [-4.78,-2.55,2.55,4.78]) {
@@ -1044,8 +1047,8 @@ function school({local,put,box,window,roof,block,arch,drum,weathered}) {
     }
   });
   for(const s of side)local(-.8,0,s*pi/2,()=>{
-    for(let i=-2;i<=2;i++)for(const y of [2.67,6.76])window(i*3.82,y,25.92,1.53,2.24);
-    box(0,5.8,25.96,22.34,.22,.33,chalk);
+    for(let i=-2;i<=2;i++)for(const [y,h] of schoolRows)window(i*3.82,y,25.92,1.53,h);
+    for(const y of schoolCourses)box(0,y,25.96,22.34,.22,.33,chalk);
     box(0,10.06,25.96,22.59,.23,.41,lime);
     for(const x of [-10.54,10.54]){
       box(x,5.61,25.96,.68,8.9,.26,chalk);

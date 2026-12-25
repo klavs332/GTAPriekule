@@ -39,7 +39,7 @@ const bundle=await build({
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
-    export {Scene,PerspectiveCamera,Raycaster} from 'three';
+    export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
     export {meshCell,roadVectors} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
@@ -73,7 +73,7 @@ const {
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,warning,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -223,6 +223,22 @@ test('Hospital wings, chapel, bakery, Raiņa shop and hangar are complete 3D mes
       assert.ok(max.y-min.y>=6&&max.y<24);
       geo.dispose();
     }
+  }finally{delete globalThis.document}
+});
+test('The school has three storeys of windows on all four sides, clear of the string courses',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    const geo=landmark(627441591,town.buildings.find(b=>b.i===627441591).measure).children[0].geometry;
+    const ray=new Raycaster(),mesh=new Mesh(geo,new MeshBasicMaterial({side:DoubleSide}));
+    // Glass stands back from the wall, so a ray at a window goes deeper than one beside it.
+    const deep=(x,y,z,dx,dz)=>{ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
+    const column=(x,z,dx,dz)=>{let rows=0,inside=false;for(let y=.7;y<9.9;y+=.05){const hit=deep(x,y,z,dx,dz)>40.03;if(hit&&!inside)rows++;inside=hit}return rows};
+    for(const i of [-7,-4,-2,2,4,7])for(const s of [-1,1])assert.equal(column(-2.39+s*(i*3.23+.3),s*51.15,0,-s),3,'long side '+s+', bay '+i);
+    for(const i of [-2,0,2])for(const s of [-1,1])assert.equal(column(-.8+s*65.9,-s*(i*3.82+.3),-s,0),3,'end '+s+', bay '+i);
+    // The string courses end at the corners instead of sticking out into the air.
+    geo.computeBoundingBox();const {min,max}=geo.boundingBox;
+    assert.ok(min.x>-27.5&&max.x<25.9,'nothing beyond the eaves: '+min.x+' '+max.x);
+    geo.dispose();
   }finally{delete globalThis.document}
 });
 test('Own photo remains centred and on the correct wall after footprint reversal and refinement',()=>{
