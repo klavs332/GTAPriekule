@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4c9c">
+<title>Draudzība</title>
+<link rel="icon" href="ikona.svg">
+<link rel="preload" href="overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stils.css">
+</head>
+<body>
+<noscript>Šai lapai vajag JavaScript.</noscript>
+
+<main id="login" hidden>
+  <form id="loginForm" class="sign">
+    <h1>Draudzība</h1>
+    <p id="loginText"></p>
+    <label id="codeField">Uzaicinājuma saite<input name="kods" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label id="nameField">Tavs vārds<input name="vards" maxlength="24" autocomplete="given-name" required></label>
+    <p class="error" role="alert"></p>
+    <button class="yellow">Ieiet</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <div class="sign top">
+      <div><h1>Draudzība</h1><p>Ieteikumi spēlei <a href="https://priekule.autobums.lv" target="_blank" rel="noopener">Priekule pie stūres</a></p></div>
+      <button id="meButton" aria-haspopup="dialog"></button>
+    </div>
+  </header>
+  <section class="ask" aria-labelledby="askTitle">
+    <h2 id="askTitle">Par ko ir tavs ieteikums?</h2>
+    <div id="kinds"></div>
+  </section>
+  <section aria-labelledby="roadTitle">
+    <div class="bar">
+      <h2 id="roadTitle">Kas ir ceļā</h2>
+      <div class="filters">
+        <button id="mineOnly" aria-pressed="false">Tikai mani</button>
+        <select id="kindFilter" aria-label="Tēma"></select>
+      </div>
+    </div>
+    <div id="road">
+      <div class="stages" aria-hidden="true"><span></span><ol id="stageNames"></ol></div>
+      <ul id="lanes"></ul>
+      <p id="empty" hidden></p>
+    </div>
+  </section>
+  <section id="doneSection" hidden><h2>Jau spēlē</h2><ul id="done" class="plain"></ul></section>
+  <details id="noSection" hidden><summary>Nebūs</summary><ul id="no" class="plain"></ul></details>
+</div>
+
+<dialog id="newDialog" aria-labelledby="newTitle">
+  <form id="newForm">
+    <div class="dhead"><h2 id="newTitle">Jauns ieteikums</h2><button type="button" class="close" aria-label="Aizvērt"></button></div>
+    <fieldset id="newKinds"><legend>Tēma</legend></fieldset>
+    <label>Ko tu gribi?<input name="title" maxlength="90" minlength="3" required autocomplete="off"></label>
+    <div id="similar" hidden></div>
+    <label>Pastāsti vairāk, ja vajag<textarea name="text" rows="4" maxlength="3000"></textarea></label>
+    <div id="photos"></div>
+    <label class="photo">Pievienot bildi<input type="file" accept="image/*" multiple></label>
+    <p class="error" role="alert"></p>
+    <button class="yellow wide">Iesniegt</button>
+  </form>
+</dialog>
+
+<dialog id="itemDialog" aria-labelledby="itemTitle">
+  <div class="dhead"><h2 id="itemTitle"></h2><button type="button" class="close" aria-label="Aizvērt"></button></div>
+  <div id="itemBody"></div>
+  <div id="itemJob"></div>
+  <div id="itemAdmin"></div>
+  <h3>Saruna</h3>
+  <ul id="comments"></ul>
+  <form id="commentForm"><label>Tavs komentārs<textarea name="text" rows="2" maxlength="1000" required></textarea></label><p class="error" role="alert"></p><button class="blue">Pievienot komentāru</button></form>
+  <div id="itemDelete"></div>
+</dialog>
+
+<dialog id="meDialog" aria-labelledby="meTitle">
+  <div class="dhead"><h2 id="meTitle"></h2><button type="button" class="close" aria-label="Aizvērt"></button></div>
+  <div id="meBody"></div>
+</dialog>
+
+<dialog id="photoDialog" aria-label="Bilde"><button type="button" class="close" aria-label="Aizvērt"></button><img alt="Pievienotā bilde"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="lapa.js"></script>
+</body>
+</html>
