@@ -65,7 +65,7 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 
 #### Ziņot par vietu
 
-Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa labi. Spēle apstājas un parāda bildi. Pieskaries vajadzīgajai vietai, ja gribi, uzraksti, kas nav labi, un spied **Saglabāt bildi** vai **Kopēt datus**. Bildē un datos ir koordinātas un saite `#skats=x,z,virziens`, kas noliek auto tajā pašā vietā. Tos iedod tam, kas labo spēli. Pati spēle neko nesūta.
+Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa labi. Spēle apstājas un parāda bildi. Pieskaries vajadzīgajai vietai, ja gribi, uzraksti, kas nav labi, un spied **Nosūtīt**. Ziņojums ar bildi un datiem nonāk Draudzības lapā (`draudziba/`), kur saimnieks to ar pogu “Salabot” nodod Claude. Datos ir koordinātas un saite `#skats=x,z,virziens`, kas noliek auto tajā pašā vietā. Bildi un datus var arī saglabāt vai nokopēt. Kamēr nav nospiests **Nosūtīt**, spēle neko nesūta, un no datora faila atvērtai spēlei šīs pogas nav.
 
 #### Spēļu pults
 
