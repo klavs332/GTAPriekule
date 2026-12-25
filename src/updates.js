@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.87',date:'25.12.2026.',title:'Aplis bez grimšanas, decembris bez puķēm un zila ceļa',changes:[
+  ['Aplis un decembris',
+   'Uzbraucot uz apļa, auto vairs negrimst krūmos, tie zem tā pieplok',
+   'Decembrī vairs nezied puķes, krūmi un dzīvžogi ir kaili',
+   'Decembra asfalts ir pelēks, nevis zils']
+ ],tip:'ieslēdz decembra rītu un izbrauc cauri centram.'},
  {version:'1.86',date:'25.12.2026.',title:'Priekšpiedziņas rokasbremze: īss rāviens ir slīde, nevis apmešanās otrādi',changes:[
   ['Rokasbremze priekšpiedziņas auto',
    'Pieskaroties rokasbremzei, auto vairs uzreiz neapmetas otrādi',
