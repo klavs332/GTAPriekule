@@ -230,7 +230,7 @@ function soil(){
    vec2 at=clod.xz+vec2(clod.y*.62,clod.y*.48);
    vec3 near_=texture2D(dirt,at*.41).rgb,far_=texture2D(dirt,at*.093+.4).rgb;
    float grain=near_.g-.345,rise=grain*1.6+(far_.g-.345)*1.5;
-   vec3 earth=mix(vec3(.43,.345,.255),vec3(.62,.525,.41),smoothstep(-.35,.45,rise))+grain*.55;
+   vec3 earth=mix(vec3(.385,.325,.255),vec3(.575,.505,.415),smoothstep(-.35,.45,rise))+grain*.95;
    vec3 turf=texture2D(lawn,at*.43).rgb/vec3(.36,.42,.20)*mix(vec3(${december?'.37,.35,.22':'.36,.40,.19'}),vec3(.47,.45,.27),smoothstep(-.2,.3,far_.g-.345));
    vec3 paint=mix(earth,turf,smoothstep(.36,.64,vSod+rise*.5));
    diffuseColor.rgb*=pow(max(paint,vec3(.02)),vec3(2.2));
