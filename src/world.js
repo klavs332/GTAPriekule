@@ -4,6 +4,7 @@ import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
+import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
@@ -43,6 +44,7 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {water} from './water.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -103,7 +105,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
+    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))]]){
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
@@ -367,6 +369,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
@@ -381,7 +384,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.position.set(x,H(x,z)+2.45,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
 import {edges,grid,route,ligoStart,beside,tracks,closeTo} from './ligo.js';
-import {light,pick} from './device.js';
+import {light,medium,pick} from './device.js';
+import {ligoDetails} from './ligo-details.js';
 
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
@@ -200,10 +201,11 @@ function build(group){
  }
 }
 export function ligoScene(scene){
- const group=new T.Group();group.name='Līgo';scene.add(group);
+ const group=new T.Group();group.name='Līgo';scene.add(group);let details=null;
  return (x,z)=>{
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
   if(!group.visible)return;
+  if(!light&&!medium){(details??=ligoDetails(group))(x,z);return}
   if(!group.children.length)build(group);
   for(const m of group.children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;

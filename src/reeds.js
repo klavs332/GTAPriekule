@@ -3,17 +3,18 @@ import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {winter} from './season.js';
 import {pick,calm} from './device.js';
+import {hollow,waterAt} from './water-bed.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
 const jet={x:-150,z:-529};
 function fountain(scene,ground){
- const geo=new T.BufferGeometry(),xyz=[],flight=[],base=ground(jet.x,jet.z);
+ const geo=new T.BufferGeometry(),xyz=[],flight=[],level=hollow?waterAt(jet.x,jet.z):null,base=level??ground(jet.x,jet.z);
  let seed=6713;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  for(let i=0;i<pick(1150,1950,2850);i++){
    const a=rand()*6.283,r=2.3+rand()*1.5,x=r*Math.cos(a),z=r*Math.sin(a);
    xyz.push(x,.8+.37*rand(),z);
-   flight.push(rand(),ground(jet.x+x,jet.z+z)-base);
+   flight.push(rand(),level===null?ground(jet.x+x,jet.z+z)-base:0);
  }
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  geo.setAttribute('flight',new T.Float32BufferAttribute(flight,2));
