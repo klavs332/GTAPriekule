@@ -221,7 +221,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+v);
-  const spring=(type===0?.003:type===1?.018:.032)*Math.min(1,v/8);
+  const spring=(type===0||type===3?.003:type===1?.018:.032)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
   if(car.body){

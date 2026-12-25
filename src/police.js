@@ -35,7 +35,7 @@ function sees(a,b){
  for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.1,true,false))return false;
  return true;
 }
-const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z-d*Math.cos(dir),r));
+const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z-d*Math.cos(dir),r,false,true,winter));
 
 /** Drives a car along `trail`, a growing list of points two metres apart. */
 export function follower(car,trail,{snow=winter,at=0}={}){
