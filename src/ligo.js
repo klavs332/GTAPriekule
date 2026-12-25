@@ -85,7 +85,7 @@ export function beside(p,i,side){
  const r=side/Math.hypot(u-a,v-b);
  return [x-(v-b)*r,z+(u-a)*r];
 }
-function closeTo([x,z],path,r){
+export function closeTo([x,z],path,r){
  for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],[u,v]=path[i],dx=u-a,dz=v-b;
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
@@ -121,6 +121,8 @@ for(const {p,w} of tracks)for(const side of [-1,1]){
   a=b;
  }
 }
+// Height of the banks at each point of their line, for the picture and for the wheels.
+for(const e of edges)e.tops=e.line.map(([x,z],i)=>.89+.23*Math.abs(Math.sin(x*12.9+z*78.2))+.21*Math.sin(i*.48));
 // Positions of the two humps from the club diagram. Heights and gradients
 // are approximate. These broad crests affect suspension, shadows and grip.
 export function ligoRise(x,z){

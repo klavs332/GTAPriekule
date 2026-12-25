@@ -43,18 +43,28 @@ function registrations(){
 // colour, and its place in the world picks the plate.
 const HOME='home';
 function finish(seed){
- if(finishes.has(seed))return finishes.get(seed);
+ if(!finishes.has(seed))finishes.set(seed,coat(seed));
+ return finishes.get(seed);
+}
+/** The Getz that is driven: `lamps` (brake, headlights, reverse) and `into`, the way from the world into its body. */
+export const getzFinish=car=>coat(yellow,car);
+function coat(seed,car){
  const home=seed===HOME;
  atlas??=registrations();
  const m=new T.MeshPhongMaterial({color:home?0xffffff:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
- m.customProgramCacheKey=()=>home?'parked at home':'parked';
+ m.customProgramCacheKey=()=>car?'parked car':home?'parked at home':'parked';
  m.onBeforeCompile=shader=>{
   const index=seeds.indexOf(seed),row=home?0:index<0?seed%seeds.length:index;
   const plateRow=new T.Vector2(1-(row+.97)/seeds.length,.94/seeds.length);
   Object.assign(shader.uniforms,{roadside:{value:probe},plates:{value:atlas},plateRow:{value:plateRow}});
-  const pass='varying vec3 vSurface; varying float vHeight;\n';
-  shader.vertexShader=pass+'attribute vec3 surface;\n'+shader.vertexShader
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n vSurface=surface; vHeight=position.y;');
+  let pass='varying vec3 vSurface; varying float vHeight;\n',vertex='vHeight=position.y;';
+  // The wheels turn, so the shade by height follows the body and not the wheel.
+  if(car){
+   Object.assign(shader.uniforms,{lamps:car.lamps,into:car.into});
+   pass+='varying float vRear;\n';vertex='vec3 fitted=(into*modelMatrix*vec4(position,1.)).xyz;vHeight=fitted.y;vRear=fitted.z;';
+  }
+  shader.vertexShader=pass+'attribute vec3 surface;\n'+(car?'uniform mat4 into;\n':'')+shader.vertexShader
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n vSurface=surface; '+vertex);
   if(home)shader.vertexShader='varying float vPlate;\n'+shader.vertexShader
    .replace('#include <color_vertex>','vColor=color;\n#ifdef USE_INSTANCING_COLOR\nif(abs(surface.x-1.)<.4)vColor*=instanceColor;\n#endif')
    .replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -63,7 +73,7 @@ function finish(seed){
     #else
      vPlate=0.;
     #endif`);
-  shader.fragmentShader=pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+shader.fragmentShader
+  shader.fragmentShader=pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
@@ -110,9 +120,15 @@ function finish(seed){
     outgoingLight*=mix(.45,1.,smoothstep(.06,.68,vHeight));
     float peak=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
     if(peak>.63)outgoingLight*=(1.-.37/(1.+(peak-.63)/.37))/peak;
+    ${car?`
+    if(role>3.5&&role<4.5&&vRear>1.5){
+      bool stop=diffuseColor.r>diffuseColor.g*3.;
+      if(stop)outgoingLight+=vec3(1.,.03,.02)*lamps.x*(vHeight>.5?.75:.3);
+      else if(vHeight>.7)outgoingLight+=vec3(1.,.97,.9)*lamps.z*.8*step(.5,1.-abs(diffuseColor.r-diffuseColor.b)*3.);
+    }else if(role>5.5&&vHeight>.45)outgoingLight+=vec3(1.,.95,.84)*lamps.y*(.25+.9*exp(-6.*dot(vSurface.yz,vSurface.yz)));
+    `:''}
     #include <opaque_fragment>`);
  };
- finishes.set(seed,m);
  return m;
 }
 
@@ -135,24 +151,35 @@ export function parkedCar(seed,far=false){
 export const homeCar=(type,far)=>shape(type,far);
 export const homeFinish=()=>finish(HOME);
 
-function strandedGetz(){
- const obj=new T.Mesh(shape(GETZ,true),finish(yellow));
- obj.name='Hyundai Getz 2008';obj.userData.type=GETZ;obj.receiveShadow=true;
+let resting;
+/** Where and how the overturned Getz lies, for its mesh: {x,y,z} and the YXZ angles {pitch,turn,roll}. */
+function restingGetz(){
+ if(resting)return resting;
+ const obj=new T.Object3D(),p=shape(GETZ,true).attributes.position;
  // Roll around the centre of the body so the saved pin and heading stay put.
  const ground=roadHeight(),y=(u,v)=>ground(...atGetz(u,v));
- const pitch=Math.atan2(y(0,-.3)-y(0,.3),.6);
- const roll=Math.atan2(y(-.7,0)-y(.7,0),1.4);
- obj.rotation.set(pitch,Math.PI-getz.dir,Math.PI+roll,'YXZ');
+ const pitch=Math.atan2(y(0,-.3)-y(0,.3),.6),turn=Math.PI-getz.dir;
+ const roll=Math.PI+Math.atan2(y(-.7,0)-y(.7,0),1.4);
+ obj.rotation.set(pitch,turn,roll,'YXZ');
  const point=new T.Vector3(0,.75,0).applyQuaternion(obj.quaternion);
  obj.position.set(getz.x-point.x,0,getz.z-point.z);
  // Let the curved roof settle three centimetres into the soft bank.
- const p=obj.geometry.attributes.position;
  let lift=-Infinity;
  for(let i=0;i<p.count;i++)if(p.getY(i)>1.3){
    point.fromBufferAttribute(p,i).applyQuaternion(obj.quaternion).add(obj.position);
    lift=Math.max(lift,ground(point.x,point.z)-point.y);
  }
- obj.position.y=lift-.03;
+ return resting={x:obj.position.x,y:lift-.03,z:obj.position.z,pitch,turn,roll};
+}
+/** The same place for a car that is driven, which faces -Z: body.rotation.set(pitch,-dir,roll,'YXZ'). */
+export function strandedPose(){
+ const {x,y,z,pitch,roll}=restingGetz();
+ return {x,y,z,dir:getz.dir,pitch:-pitch,roll:-roll};
+}
+function strandedGetz(){
+ const obj=new T.Mesh(shape(GETZ,true),finish(yellow)),{x,y,z,pitch,turn,roll}=restingGetz();
+ obj.name='Hyundai Getz 2008';obj.userData.type=GETZ;obj.receiveShadow=true;
+ obj.rotation.set(pitch,turn,roll,'YXZ');obj.position.set(x,y,z);
  return obj;
 }
 
@@ -167,11 +194,15 @@ export function parked(scene){
  }
  const getzCar=strandedGetz();
  scene.add(getzCar);items.push(getzCar);
- return (x,z)=>{
+ let lying=true;
+ const update=(x,z)=>{
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;
-     obj.visible=d<260**2;obj.castShadow=d<85**2;
+     obj.visible=d<260**2&&(lying||obj!==getzCar);obj.castShadow=d<85**2;
      if(obj.visible)obj.geometry=shape(obj.userData.type,d>(light?24:48)**2);
    }
  };
+ /** Before its accident the Getz does not lie in the ditch yet. */
+ update.wreck=on=>{lying=getzCar.visible=on};
+ return update;
 }

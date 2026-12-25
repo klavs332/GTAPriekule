@@ -34,11 +34,13 @@
  <symbol id="gatis-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V2m6 4V2M9 22v-4m6 4v-4M6 9H2m4 6H2m20-6h-4m4 6h-4M10 10h4v4h-4z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
  <symbol id="krasotava-icon" viewBox="0 0 24 24"><path d="M3 5h12v5H3zM15 7h4M6 10l-1 5h4l1-5M8 15v6m13-16h.01M21 9h.01M22 7h.01"/></symbol>
+ <symbol id="garazas-icon" viewBox="0 0 24 24"><path d="M3 21V9l9-5 9 5v12M7 21V12h10v9M7 15h10M7 18h10"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
  <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
  <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
+ <symbol id="box-icon" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4"/></symbol>
  <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
  <symbol id="return-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/><path d="m9 16 1.5-8m3 0 1.5 8"/></symbol>
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
@@ -47,6 +49,7 @@
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
+<div id="curtain"></div>
 <main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
@@ -66,6 +69,10 @@
  <div id="race" hidden><strong id="racePlace"></strong><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
+ <div id="talk" hidden role="dialog" aria-live="polite">
+  <b id="talkName"></b><p id="talkText"></p>
+  <div class="talkFoot"><button id="talkSkip">Izlaist sākumu</button><small id="talkCount"></small><button id="talkNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
+ </div>
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
  <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey">Q</kbd><kbd class="onpad" data-pad="rb">RB</kbd></button></div>
  <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i></div>
@@ -117,6 +124,7 @@
     <button id="goLobby"><svg><use href="#people-icon"/></svg>Spēlēt kopā<kbd>L</kbd></button>
     <button id="reset"><svg><use href="#return-icon"/></svg>Atpakaļ uz ceļa<kbd>R</kbd></button>
    </div>
+   <button id="skipStory" hidden>Izlaist sākumu un braukt ar savu auto</button>
    <div class="menuGrid menuMore">
     <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
     <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd>I</kbd></button>
@@ -128,6 +136,7 @@
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
+   <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">
    <div class="head"><button id="backToMenu" aria-label="Atpakaļ uz izvēlni"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><h1 id="settingsTitle">Vadība un iestatījumi</h1><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

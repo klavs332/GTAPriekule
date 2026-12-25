@@ -1,21 +1,22 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {edges,grid,route,ligoStart,beside} from './ligo.js';
-import {light} from './device.js';
+import {edges,grid,route,ligoStart,beside,tracks,closeTo} from './ligo.js';
+import {light,pick} from './device.js';
 
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
 function build(group){
  const y=roadHeight(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,8);
  const rubber=new T.LatheGeometry([[.20,-.12],[.36,-.12],[.42,-.082],[.42,.082],[.36,.12],[.20,.12],[.20,-.12]].map(p=>new T.Vector2(...p)),light?8:14);
- const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial();
+ const pebble=new T.IcosahedronGeometry(.5,0);
+ const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
  const obj=new T.Object3D(),color=new T.Color();
  let seed=2506;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function place(geo,x,h,z,w,height,d,angle,paint,tilt=0,roll=0){
   obj.position.set(x,h,z);obj.rotation.set(tilt,-angle,roll,'YXZ');obj.scale.set(w,height,d);
   obj.updateMatrix();
-  const id=geo===rubber?'t'+Math.floor(x/65)+','+Math.floor(z/65):geo.uuid;
+  const cell=geo===rubber?65:geo===pebble?28:0,id=cell?cell+':'+Math.floor(x/cell)+','+Math.floor(z/cell):geo.uuid;
   if(!batches.has(id))batches.set(id,{geo,rows:[]});
   batches.get(id).rows.push([obj.matrix.clone(),paint]);
  }
@@ -25,22 +26,22 @@ function build(group){
   color.setHex(shade).multiplyScalar(.78+rand()*.32);
   for(let i=0;i<3;i++)tones.push(color.r,color.g,color.b);
  }
- function earth(line,side){
+ function earth(line,side,tops){
   let last;
   for(let i=0;i<line.length;i++){
-   const [x,z]=line[i],height=.89+rand()*.23+.21*Math.sin(i*.48);
+   const [x,z]=line[i],height=tops[i];
    const cross=[[-.69,-.12],[.26,height],[1.3,height-.12],[3.3,-.17]].map(([u,h])=>{
     const [a,b]=beside(line,i,side*(u+rand()*.21));return [a,y(a,b)+h,b];
    });
    if(last)for(let k=0;k<3;k++){
-    const c=[0x9b6c48,0xb28458,0x889047][k];
+    const c=[0x877663,0xa39079,0x889047][k];
     triangle(last[k],cross[k],cross[k+1],c);triangle(last[k],cross[k+1],last[k+1],c);
    }
    last=cross;
   }
  }
- for(const {line,bank} of edges){
-  if(bank){earth(line,1);continue}
+ for(const {line,bank,tops} of edges){
+  if(bank){earth(line,1,tops);continue}
   let along=.39;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz);
@@ -54,6 +55,16 @@ function build(group){
     }
    }
    along-=len;
+  }
+ }
+ // Stones thrown out of the lane lie along both sides of it.
+ for(const {p,w} of tracks)for(const side of [-1,1])for(let i=1;i<p.length;i++){
+  const len=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+  for(let n=Math.floor(len*pick(0,1.5,4)+rand());n>0;n--){
+   const u=side*(w/2+.35-1.9*rand()**1.6),t=rand(),a=beside(p,i-1,u),b=beside(p,i,u);
+   const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,size=.035+.085*rand()**2.2;
+   if(tracks.some(o=>o.p!==p&&closeTo([x,z],o.p,o.w/2-1.6)))continue;
+   place(pebble,x,y(x,z)+size*.28,z,size*(1+rand()*.6),size*(.55+rand()*.4),size,rand()*6,[0xccc5bb,0xe6dac8,0xb0aaa3,0xf6ecdb,0xd8c4ab][Math.floor(rand()*5)],rand()*.7,rand()*.7);
   }
  }
  const bank=new T.BufferGeometry();
@@ -178,11 +189,13 @@ function build(group){
   box(0,2.84,0,1,.85,1,col,new T.CylinderGeometry(.37,3.09,1,4).rotateY(Math.PI/4));
  }
  for(const {geo,rows} of batches.values()){
-  const mesh=new T.InstancedMesh(geo,material,rows.length);
+  const mesh=new T.InstancedMesh(geo,geo===pebble?stony:material,rows.length);
   for(const [i,[matrix,paint]] of rows.entries()){
    mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color.setHex(paint));
   }
-  mesh.computeBoundingSphere();mesh.receiveShadow=mesh.castShadow=true;
+  mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.castShadow=geo!==pebble;
+  // Up to this distance, on a phone and on a computer.
+  mesh.userData.seen=geo===pebble?pick(0,22,34):geo===rubber?light?57:126:0;
   group.add(mesh);
  }
 }
@@ -192,9 +205,9 @@ export function ligoScene(scene){
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
   if(!group.visible)return;
   if(!group.children.length)build(group);
-  for(const m of group.children)if(m.isInstancedMesh&&m.geometry.type==='LatheGeometry'){
+  for(const m of group.children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
-   m.visible=Math.hypot(center.x-x,center.z-z)<radius+(light?57:126);
+   m.visible=Math.hypot(center.x-x,center.z-z)<radius+m.userData.seen;
   }
  };
 }

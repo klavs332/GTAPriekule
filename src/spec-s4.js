@@ -23,7 +23,12 @@ export const s4={
  // workshop; here a Torsen centre differential sits in the gearbox. It has no clutch to wait for,
  // so it answers three times faster and can send more torque to the axle that grips.
  drive:'front',
- coupling:{...golf.haldex,gain:1500,most:3200,time:.04,calm:1.5},
+ // It is keener than the Golf to throw the tail out. `eager`: on the throttle the rear axle takes over as soon
+ // as the player steers, not only once the car slides (radians of the other way it puts up with).
+ coupling:{...golf.haldex,gain:1500,most:3200,time:.04,calm:1.5,
+  snow:{...golf.haldex.snow,eager:.06,rise:.25},
+  gravel:{...golf.haldex.gravel,eager:.08,rise:.25,calm:2.2,deep:4.5,lead:.4,far:.6,castor:.22,feel:.3,slide:4,rev:6},
+  dry:{...golf.haldex.dry,eager:.08,rise:.3,deep:3.5,lead:.3,far:.42,castor:.4,slide:2.5,rev:4}},
  mass:{kg:1645,length:2.607,a:1.095,b:1.512,height:.52,track:1.494,yaw:2950},
  wheel:{radius:.317,inertia:1.3},
  tyre:{grip:1.06,balance:[.97,1.02],front:.142,rear:.126,along:.055,slide:.85,loss:.115,relax:.35},

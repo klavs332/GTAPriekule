@@ -323,6 +323,22 @@ export class Sound {
     src.stop(t + 1.7);
   }
 
+  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */
+  say(bytes) {
+    this.speech?.stop();
+    this.speech = null;
+    const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
+    if (!bytes || !ctx) return;
+    ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
+      if (turn !== this.turn) return; // the next one has begun already
+      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, this.bus);
+      gain.gain.value = 1.5;
+      src.buffer = buffer;
+      src.connect(gain);
+      src.start();
+    }, () => {});
+  }
+
   win() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
@@ -378,6 +394,16 @@ export class Sound {
       this.rush(this.ui, t + from, 'bandpass', 2300, .9, hammer);
       tone(this.ctx, this.ui, t + from, length + .12, .085, [150, 390, 410, 120]);
     }
+  }
+
+  /** A garage door rolling along its rails: a motor, the joints of the panels and a thud at the end. */
+  door(opening) {
+    const t = this.ready();
+    if (!t) return;
+    this.rush(this.ui, t, 'bandpass', 420, .8, [[.08, .15], [.95, .13], [1.1, 0]]);
+    tone(this.ctx, this.ui, t, 1.1, .035, opening ? [86, 104, 108] : [108, 96, 84]);
+    for (let i = 0; i < 5; i++) this.rush(this.ui, t + .12 + i * .19, 'bandpass', 1500, 2.5, [[.004, .12], [.05, 0]]);
+    this.rush(this.ui, t + 1.08, 'lowpass', 210, .9, [[.006, opening ? .16 : .4], [.17, 0]]);
   }
 
   /** The pump runs longer for more litres, 2.5 s at most, and clicks off. */

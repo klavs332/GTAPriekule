@@ -5,12 +5,13 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,isLot,bays,spot,lampsOf} from './places.js';
+import {shops,isFuel,isLot,isRow,bays,spot,lampsOf} from './places.js';
 import {lots} from './career.js';
 import {makeCar} from './cars.js';
 import {paints} from './paints.js';
 import {friend} from './marker.js';
 import {kingsLot,kingsSigns} from './kings.js';
+import {garageRow,rowLot} from './garages.js';
 
 // The workshops and filling stations from places.js. One lot is one vertex-coloured mesh,
 // one printed mesh for its signs and one for its lamps. Lengths are in lot axes:
@@ -49,6 +50,7 @@ const looks={
  turbo:{wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
  sprauslas:{wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
  krasotava:{wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
+ garazas:{wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['6','garāžas','tikai tavējie','svilpes dzird bez maksas'],strip:'GARĀŽAS'},
  gatis:{wall:0x6f7b72,trim:0x2a332d,back:'#17211b',ink:'#8dff9a',slogan:'ČIPOJU VISU, IZŅEMOT KARTUPEĻUS',poster:['JAUDAS','STENDS','ZS un Nm','garantija līdz vārtiem'],strip:'ČIPOŠANA · JAUDAS STENDS · ALI'},
  placis1:{wall:0xb7b09c,trim:0x365531,back:'#29482a',ink:'#fbf6e2',slogan:'LĒTI, BET BRAUC',poster:['LĒTI','no '+Math.min(...lots[0].cars.map(c=>c.price))+' €','pirmais auto','rūsa par brīvu'],strip:'PĒRKU · PĀRDODU · IEMAINU'},
  placis2:{wall:0xa3adb3,trim:0x1f4e86,back:'#1b3f70',ink:'#f4f9ff',slogan:'NO SERVISA PA TAISNO UZ PLACI',poster:['AUTO','pārbaudīti','abos servisos','gandrīz bez skrāpējumiem'],strip:'PĀRBAUDĪTI AUTO · GARANTIJA LĪDZ APLIM'},
@@ -73,7 +75,7 @@ function garageSigns(g,shop){
  text(look.slogan,512,kind?212:200,'600 36px '+face,look.ink,930);
  board(0,256,512,512);
  text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
- text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
+ text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'6 GARĀŽAS':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
  text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
  g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
  g.fillStyle='#f1ecdc';g.fillRect(512,256,512,512);g.fillStyle=look.back;g.fillRect(512,256,512,150);
@@ -218,21 +220,22 @@ export function workshops(scene){
  for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
  const paint=townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff}),{defines:{GLOW:1}});
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
- let rollers=null,gatis=null,arm=null;
+ let rollers=null,gatis=null,arm=null,boxes=null;
  for(const shop of shops){
   const b=builder(shop),look=looks[shop.id],group=new T.Group();
-  (isFuel(shop)?kingsLot:isLot(shop)?carLot:shop.id==='gatis'?gatisLot:garageLot)(b,shop,look);
+  (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:garageLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
   join(b.solid,paint,true);join(b.lamp,bulb,false);
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});prints.push(board);join(b.print,board,false);
   // Ring on the ground around the zone, in the map's own axes.
-  const n=64,pos=[],index=[],r=shop.id==='gatis'?3.25:shop.r;
+  const n=64,pos=[],index=[],r=shop.id==='gatis'?3.25:isRow(shop)?3.8:shop.r;
   for(let i=0;i<=n;i++)for(const q of [r-.28,r]){const a=i/n*pi*2,x=shop.x+Math.sin(a)*q,z=shop.z-Math.cos(a)*q;pos.push(x,H(x,z)+.06,z)}
   for(let i=0;i<n;i++)index.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeBoundingSphere();
-  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,fog:false}));
+  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,fog:false}));
   ring.renderOrder=2;scene.add(ring);
+  if(isRow(shop))boxes=garageRow(group,b,shop);
   if(shop.id==='gatis'){
    const steelRoll=new T.MeshPhongMaterial({color:0x8d969a,shininess:50,specular:0x666666});
    rollers=[];
@@ -261,6 +264,8 @@ export function workshops(scene){
  let clock=0,next=0,spin=0,wanted=0,away=false,lastNight=-1;
  return {
   sites,
+  /** The six garages of the player: doors, cars and name plates. */
+  boxes,
   update(dt,x,z,night=0,active=''){
    clock+=dt;
    if(night!==lastNight){
@@ -268,6 +273,7 @@ export function workshops(scene){
     // Printed boards are lit from inside after dark; by day they are as bright as a wall in the sun.
     for(const m of prints)m.color.setScalar(.9+.1*night);
    }
+   boxes.update(dt,x,z,night);
    for(const {shop,group,ring,ground,wait} of sites){
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170;

@@ -1,5 +1,6 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {getz} from './spec-getz.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
@@ -150,8 +151,32 @@ const bora={
  aero:{...golf.aero,area:.63}
 };
 
+// Golf 3 1.9 TDI from the factory, 66 kW and 202 Nm: a small turbo that wakes late, a light body
+// with the driver aboard, soft tired springs and narrow 185/60 R14 tyres.
+const golf3={
+ ...golf,id:'golf3',
+ engine:{...golf.engine,idle:880,limiter:{...golf.engine.limiter,cut:4700},
+  torque:[[700,68],[1000,96],[1300,134],[1600,176],[1900,202],[2400,202],[2900,193],[3400,179],[4000,158],[4200,148],[4500,126],[4700,108],[5000,52],[5300,20]],
+  boost:[[800,.04],[1300,.24],[1700,.62],[2000,.85],[3500,.86],[4300,.7],[5000,.5]],
+  spool:[[900,1.4],[1500,.7],[2000,.34],[3000,.18],[4500,.15]],breathe:.58,
+  friction:[17,13],clutch:300,pullAway:128,launch:[1500,2200]},
+ gearbox:{...golf.gearbox,ratios:[3.78,2.12,1.36,.97,.76],reverse:3.6,final:3.24,time:.24,open:.45},
+ mass:{kg:1190,length:2.475,a:.955,b:1.52,height:.54,track:1.464,yaw:1640},
+ wheel:{radius:.289,inertia:.78},
+ tyre:{...golf.tyre,grip:.93,front:.165,rear:.142,relax:.38},
+ steering:{...golf.steering,quick:8.4,torqueSteer:.010,steady:.30},
+ brakes:{force:12700,front:.72,hand:4500},
+ suspension:{roll:.0122,pitch:.0064,hz:1.42,damp:.30,delay:.105,frontRoll:.53},
+ aero:{area:.72,roll:.0125,soil:.055},
+ // The older pump-injected engine, one spring in the nozzle: a harder knock, more of the valve gear and less turbo.
+ // Less wrapping round it, and a small, thin-walled silencer.
+ sound:voice(golf.sound,{level:.49,exhaust:.66,even:.30,body:.86,pipe:{length:3.5,dull:820},uneven:{force:[1,.82,.93,.76],cycle:.12},
+  clatter:{level:3.4,pilot:.18,mech:1.2,light:.92,idle:1.35,edge:.10},turbo:{full:.86,hz:[800,2900],level:.05}},
+  {pipe:{length:3.5},clatter:{level:4,pilot:.18,mech:1.35},turbo:{level:.1}})
+};
+
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39,golf3,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

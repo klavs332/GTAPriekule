@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {H,clamp} from './height.js';
+import {clamp} from './height.js';
+import {stance} from './cushion.js';
 import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
@@ -48,12 +49,12 @@ export function peers(scene){
     if(o.ghost)haunt(p.auto.group);
     p.auto.group.rotation.order='YXZ';scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
-   const {x,z,dir}=o,y=H(x,z),f=Math.sin(dir),g=-Math.cos(dir),body=p.auto.group;
+   const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    const away=Math.hypot(x-camera.position.x,z-camera.position.z);
    body.visible=away<300;p.tag.visible=away<220&&away>5;
    if(!body.visible)continue;
    body.position.set(x,y+.027,z);
-   body.rotation.set(Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7),-dir,Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68));
+   body.rotation.set(pitch,-dir,bank,'YXZ');
    if(dt>0){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
@@ -66,5 +67,7 @@ export function peers(scene){
    p.tag.position.set(x,y+top+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }
  }
- return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
+ return {update,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
+  film(eye){for(const p of shown.values()){p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
+  hide(value){for(const p of shown.values()){p.auto.group.visible=p.tag.visible=!value}}};
 }
