@@ -944,6 +944,15 @@ test('BMW E91 keeps its overhangs, roof and mirrors and separates the reverse li
   for(const cars of [fleet,remote]){
     const model=cars.find(([id])=>id==='e91')[1];
     model.update(0,0,0,false);
+    const part=name=>model.chassis.getObjectByName(name);
+    for(const name of ['body paint','cabin paint','cabin fittings','body handle']){
+      const mesh=part(name);
+      assert.equal(mesh.material.color,model.paint,name+' takes the garage paint');
+      assert.equal(mesh.geometry.attributes.cavity.count,mesh.geometry.attributes.position.count);
+    }
+    assert.ok(part('cabin glass').material.userData.glass,'side windows can break');
+    assert.equal(part('body tail').material,part('cabin tail').material,'brake strip follows the tail lamps');
+    assert.equal(part('body reflector').material.name,'E91 projectors');
     let front=0,rear=0,roof=0,half=0,mirrors=0,lamp;
     model.chassis.traverseVisible(o=>{
       if(!o.geometry)return;
