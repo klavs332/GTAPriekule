@@ -39,7 +39,7 @@ export function leafAtlas(){
   * Without leaves: a twig that forks and forks again, finer to its ends. In the snow hoar frost lies along its upper side.
   * How a species branches: twigs in pairs or by turns, the angle to the stem, how many, how crooked, how thick.
   */
- const habits=[[0,.80,9,.22,1],[1,.62,7,.08,1.15],[0,.95,8,.42,1.2],[1,.70,5,.10,1.5],[0,.58,10,.16,.72],null,null,[0,1.0,9,.34,1.2]];
+ const habits=[[0,.80,9,.22,1],[1,.62,6,.08,1.1],[0,.95,8,.42,1.2],[1,.70,5,.10,1.35],[0,.58,10,.16,.72],null,null,[0,1.0,9,.34,1.2]];
  function bare(kind,x,y,a,long,w,depth){
   const [pair,angle,many,crooked,thick]=habits[kind],n=max(2,Math.round(many*(depth>1?1:depth?.62:0)))||2,steps=depth?n:3,bend=(R()-.5)*.35;
   let X=x,Y=y,b=a;
@@ -165,7 +165,7 @@ export function leafAtlas(){
   tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
   if(kind===4)tile(4,true,strands);
   // A whole bunch of shoots from farther away.
-  else tile(kind,true,festive?()=>{for(let i=0;i<5;i++){const a=(i-2)*.27+(R()-.5)*.12;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.86-.10*Math.abs(i-2)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
+  else tile(kind,true,festive?()=>{for(let i=0;i<3;i++){const a=(i-1)*.42+(R()-.5)*.14;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.88-.12*Math.abs(i-1)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
  }
  const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
  return map;

@@ -126,7 +126,7 @@ function grow(kind,seed){
     for(let c=0;c<n;c++){
      const t=.30+.62*(c+.6*R())/n,from=mixed(o,tip,t),way=unit(add(add(dir,sway,(c%2?1:-1)*(.75+.35*R())),[0,1,0],kind.strands?-.05:.22*R())),l=size*(.62-.32*t)*(.8+.5*R()),mid=add(from,way,l*.5),to=add(add(from,way,l),[0,1,0],kind.strands?-l*.14:l*.10);
      wood.push({p:[from,mid,to],r:[thick*.15,thick*.10,thick*.045],side:true,twig:true});
-     if(c%2===s%2||twigs.cards>1)spray(mixed(from,to,.45+.4*R()),unit(add(to,mid,-1)),big*.80,own);
+     if(c%2===s%2)spray(mixed(from,to,.45+.4*R()),unit(add(to,mid,-1)),big*.80,own);
     }
     for(let c=0;c<twigs.cards;c++)spray(mixed(o,tip,c?.55:.92),unit(add(dir,sway,c?(s%2?.8:-.8):0)),big,own);
    }else for(let c=0;c<near.cards;c++){

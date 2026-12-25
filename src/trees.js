@@ -91,7 +91,7 @@ const alphaRule=(soft,layer='0.',blend=false)=>`
   ${festive?`if(vColor.r>vColor.g){
    // Twigs thinner than a point cover just a part of it, so the sky stays in between. In the far pictures
    // grain fills the steps between four samples.
-   a=small<0.?clamp((a-.5)*exp2(-small)+.5,0.,1.):a*(1.12+.12*min(small,3.));
+   a=small<0.?clamp((a-.5)*exp2(-small)+.5,0.,1.):a*(.78+.08*min(small,3.));
    float level=fract(grain+${layer});
    ${soft?'diffuseColor.a=clamp((a-.06)*1.1+(level-.5)*.18,0.,1.);if(diffuseColor.a<.07)discard;':blend?'if(a<.02)discard;diffuseColor.a=min(a,1.);':'if(a<.10+.80*level)discard;'}
   }else`:''}{
@@ -243,7 +243,7 @@ function portraits(renderer,shapes,leaves,bark){
    vec4 t=texture(map,at,-.5),skin=texture(bark,vBark);
    if(vLook.x<1.5){
     vec2 q=at*vec2(textureSize(map,0)),X=dFdx(q),Y=dFdy(q);
-    ${festive?'bool bare=vLook.x<.5;if(bare&&t.a*1.2<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+vLook.w*.618))discard;\n    if(!bare)':''}if(t.a*(1.+.12*max(0.,.5*log2(max(dot(X,X),dot(Y,Y)))))<.42)discard;
+    ${festive?'bool bare=vLook.x<.5;if(bare&&t.a*1.02<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+vLook.w*.618))discard;\n    if(!bare)':''}if(t.a*(1.+.12*max(0.,.5*log2(max(dot(X,X),dot(Y,Y)))))<.42)discard;
     t.rgb/=max(t.a,.06);t.r*=vLook.y;
     ${winter?'':'if(t.g<.8)t.g=clamp(t.g+vLook.z*.5,0.,.8);'}
     one=vec4(min(1.,t.r*.8),t.g,vGlow.w,1.);two=vec4(vGlow.xyz*.4+.5,vLook.x);
