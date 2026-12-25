@@ -356,7 +356,9 @@ function surfaceShader(shader){
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
     ${detail?asphaltDetail:''}
-    ${december?DAMP:''}
+    ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
+    float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
+    color*=1.-vec3(.105,.078,.050)*binder;`}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
