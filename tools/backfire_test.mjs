@@ -32,6 +32,14 @@ test('The higher the revs, the more often it pops and the longer it lasts',t=>{
   if(id==='s4'&&tune===chip)t.diagnostic('s4 '+[6800,6000,5000,4000].map(r=>r+' rpm: '+lift(r).length).join(', ')+'; '+long.toFixed(2)+' and '+short.toFixed(2)+' s');
  }
 });
+test('The shots come slower and slower as the revs fall',t=>{
+ for(const id of petrol){
+  const spec=tuned(specs[id],chip),cut=spec.engine.limiter.cut,mean=[0,0,0];let n=0;
+  for(let k=0;k<30;k++){const e={time:0,throttle:1,rpm:cut},at=[];for(let i=0;i<400;i++){e.time=i/100;if(i>200){e.throttle=0;e.rpm=Math.max(900,cut-1500*(i-200)/100)}if(backfire(e,spec,chip,random))at.push(i/100)}
+   const gaps=at.slice(1).map((x,i)=>x-at[i]);assert.ok(gaps.length===3&&gaps.every((g,i)=>!i||g>gaps[i-1]),id+' '+gaps);gaps.forEach((g,i)=>mean[i]+=g);n++}
+  if(id==='s4')t.diagnostic('s4 '+mean.map(g=>(g/n).toFixed(2)).join(', ')+' s between them');
+ }
+});
 test('None without a chip, in a diesel, after a short stab or in gentle driving',()=>{
  for(const id of petrol)assert.equal(drive(id,{...stock(),turbo:true,lielsprauslas:true,izputejs:true},[[true,6],[false,4]]).length,0,id);
  for(const id of diesel){assert.ok(!spits(specs[id],two));assert.equal(drive(id,two,[[true,6],[false,4]]).length,0,id)}
@@ -75,11 +83,11 @@ test('Gatis asks once for each car, and the answer outlives saving and every new
  }
  text=JSON.stringify({...JSON.parse(text),cars:{s4:{ecu:9,raksturs:'gluds'},golf:{ecu:9,raksturs:'liesmas'}}});c=load();assert.ok(c.undecided('s4')&&c.undecided('golf'),'only what suits the engine');
 });
-test('The shot is a deep boom with a tail, not the dry click of popcorn',t=>{
+test('The shot is a crack with a body: no boom, no hum, and longer than a click of popcorn',t=>{
  const rate=24000,low=(d,hz)=>{let y=0;const k=1-Math.exp(-2*Math.PI*hz/rate);return d.map(x=>y+=(x-y)*k)},power=(d,a=0,b=d.length)=>{let s=0;for(let i=a;i<b;i++)s+=d[i]*d[i];return s};
  for(let i=0;i<6;i++){
-  const d=bang(rate,random),all=power(d),deep=power(low(low(d,200),200))/all,late=power(d,rate*.06)/all;if(!i)t.diagnostic('below 200 Hz '+(deep*100).toFixed(0)+' %, after 60 ms '+(late*100).toFixed(0)+' %');
-  assert.ok(d.every(Number.isFinite)&&Math.max(...d.map(Math.abs))<=1+1e-6);assert.ok(deep>.25&&late>.2,deep+' '+late);assert.ok(Math.abs(d.at(-1))<.02);
+  const d=bang(rate,random),all=power(d),deep=power(low(low(d,130),130))/all,sharp=1-power(low(d,3000))/all,late=power(d,rate*.04)/all,end=power(d,rate*.2)/all;if(!i)t.diagnostic('below 130 Hz '+(deep*100).toFixed(0)+' %, after 40 ms '+(late*100).toFixed(0)+' %');
+  assert.ok(d.every(Number.isFinite)&&Math.max(...d.map(Math.abs))<=1+1e-6);assert.ok(deep<.16&&sharp<.5&&late>.15&&end<.05,[deep,sharp,late,end].join());assert.ok(Math.abs(d.at(-1))<.02);
  }
 });
 test('Held at the lights, the soft limiter keeps the revs still',()=>{
