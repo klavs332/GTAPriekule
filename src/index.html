@@ -59,6 +59,10 @@
 <section id="overlay" hidden>
  <div id="menu" hidden class="card">
    <div class="head"><div><div class="city">Priekule</div><h1>Pauze</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="blur-setting">
+    <label for="motionBlur">Kustības izplūdums</label><output id="motionBlurValue" for="motionBlur">100%</output>
+    <input id="motionBlur" type="range" min="0" max="100" step="5" value="100">
+   </div>
    <div class="keys">
     <span>Gāze</span><b>W ↑</b><span>Bremzes un atpakaļgaita</span><b>S ↓</b>
     <span>Stūre</span><b>A D / ← →</b><span>Rokasbremze</span><b>Atstarpe</b>

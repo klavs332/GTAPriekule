@@ -4,7 +4,10 @@ const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
 let captured;
 // The scripted crash was recorded with the original red car.
-if(location.hash==='#test')localStorage.setItem('priekule.car','classic');
+if(location.hash==='#test'){
+  localStorage.setItem('priekule.car','classic');
+  localStorage.setItem('priekule.motionBlur','55');
+}
 window.requestAnimationFrame=f=>{captured=f;return 1};
 const key=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code}));
 const release=code=>window.dispatchEvent(new KeyboardEvent('keyup',{code}));
@@ -95,6 +98,7 @@ function test(){
    check(el('houses').options.length===520,'address count');
    el('address').value='Aizputes 16';el('find').requestSubmit();captured(.75);
    check(el('overlay').hidden&&el('street').textContent==='Aizputes iela'&&el('toast').textContent.includes('Aizputes iela 16'),'address start');
+   checkBlur();
    press('KeyM');
    check(el('streets').length===44,'street list');
    check(el('streets').textContent.includes('Vaiņodes iela · 851 m'),'registered length');
@@ -103,7 +107,8 @@ function test(){
    press('KeyC');captured(1);key('KeyW');captured(100);release('KeyW');
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
-   press('Escape');check(!el('menu').hidden,'pause');el('rebuild').click();check(el('overlay').hidden,'resume');
+   press('Escape');check(!el('menu').hidden,'pause');
+   el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(200);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');press('KeyT');captured(300);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
@@ -113,6 +118,26 @@ function test(){
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
    press('KeyN');check(el('load').hidden,'webgl');finish('PASSED');
   }catch(err){finish(err.stack)}
+}
+function checkBlur(){
+   const slider=el('motionBlur');
+   check(slider.value==='55'&&el('motionBlurValue').value==='55%','restore blur setting');
+   key('KeyW');for(let t=750;t<=4500;t+=750)captured(t);release('KeyW');
+   check(+el('speed').textContent>115,'reach blur speed, got '+el('speed').textContent);
+   // Resuming with zero elapsed time gives two views of the same frame.
+   const gl=el('scene').getContext('webgl2');
+   function sample(value){
+     press('Escape');slider.value=value;slider.dispatchEvent(new Event('input'));
+     check(localStorage.getItem('priekule.motionBlur')===String(value),'save blur setting');
+     press('Escape');captured(4500);
+     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,pixels=new Uint8Array(w*4);
+     gl.readPixels(0,Math.floor(h/2),w,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+     check(gl.getError()===gl.NO_ERROR,'speed render');
+     return pixels;
+   }
+   const off=sample(0),on=sample(100);
+   check(on.some((v,i)=>i<on.length*.2&&Math.abs(v-off[i])>3),'moving scenery');
+   check(on.every((v,i)=>Math.abs(i/on.length-.5)>.08||v===off[i]),'sharp center');
 }
 function finish(report){document.body.textContent='REPORT '+report+' ENDREPORT';document.title='done'}
 setTimeout(test,120);
