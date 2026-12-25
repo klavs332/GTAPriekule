@@ -35,20 +35,30 @@ function tail(parts,mats,s){
  // The outer end wraps further round the wing at the bottom of the lens.
  const bottom=[[.475,1.899],[.53,1.889],[.585,1.875],[.64,1.861],[.688,1.84],[.728,1.807],[.756,1.763],[.776,1.704],[.797,1.632],[.812,1.568]];
  const top=[[.521,1.858],[.566,1.846],[.608,1.836],[.648,1.816],[.679,1.793],[.706,1.766],[.726,1.731],[.741,1.696],[.747,1.675],[.752,1.645]];
- const lens=Array.from({length:9},(_,j)=>{
-  const v=j/8,bow=4*v*(1-v);
-  return bottom.map(([x,z],i)=>{
-   const [X,Z]=top[i],u=i/9;
-   const h=.69+.264*v+.008*u-.005*(i===0&&j===8);
-   return [s*(x+(X-x)*v+.011*bow*u),h,z+(Z-z)*v+(.019+.013*u)*bow];
+ // The smaller lens sits inside the original opening. Continue the painted
+ // wing around it, following the same curve as the glass.
+ function row(v,glass=false){
+  const bow=4*v*(1-v);
+  return bottom.map((_,i)=>{
+   // Resample the curved wing between the hatch and the wheel arch.
+   const t=glass?1.55+6.1*i/9:i,u=t/9,k=Math.min(8,Math.floor(t));
+   const at=(path,axis)=>T.MathUtils.lerp(path[k][axis],path[k+1][axis],t-k);
+   const fit=axis=>T.MathUtils.lerp(at(bottom,axis),at(top,axis),v);
+   const x=fit(0)+.011*bow*u;
+   // Glass bulges outward. The metal below it stays nearly vertical.
+   const z=fit(1)+(glass?(.019+.013*u)*bow:(.004+.005*u)*bow-.003);
+   return [s*(glass?x:x*.99),.69+.264*v+.008*u,z];
   });
- });
+ }
+ const lens=Array.from({length:9},(_,j)=>row(.22+.56*j/8,true));
+ const wing=[-.05,.11,.22,.5,.78,.91,1].map(v=>row(v));
+ parts.add(panel(wing),mats.paint);
  parts.add(panel(lens,true),mats.tail);
  const edge=[...lens[0],...lens.slice(1).map(row=>row.at(-1)),...lens.at(-1).slice(0,-1).reverse(),...lens.slice(1,-1).reverse().map(row=>row[0])];
  edge.push(edge[0]);
- parts.add(panel([edge,edge.map(([x,y,z])=>[x*.97,y,z-.006])]),mats.dark);
- parts.line(mats.black,[[s*.521,.95,1.856],[s*.541,1.02,1.82]],.0035,5);
- parts.line(mats.dark,[[s*.475,.69,1.897],[s*.445,.649,1.921],[s*.39,.638,1.932],[s*.30,.636,1.938],[0,.636,1.945]],.003,5);
+ parts.add(panel([edge,edge.map(([x,y,z])=>[x*.984,y,z-.024])]),mats.dark);
+ parts.line(mats.black,[lens.at(-1)[0],[s*.57,.949,1.851],[s*.541,1.02,1.82]],.0035,5);
+ parts.line(mats.dark,[lens[0][0],[s*.514,.677,1.898],[s*.445,.649,1.921],[s*.39,.638,1.932],[s*.30,.636,1.938],[0,.636,1.945]],.003,5);
  const label=new T.PlaneGeometry(s<0?.146:.104,.047),uv=label.attributes.uv;
  for(let i=0;i<uv.count;i++)uv.setXY(i,.52+.46*uv.getX(i),(s<0?.52:.04)+.46*uv.getY(i));
  parts.add(label,mats.emblem,[s*.379,.899,1.893],[-.26,s*.13,0,'YXZ']);
