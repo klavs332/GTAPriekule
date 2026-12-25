@@ -69,14 +69,48 @@ const reflection=`
  }
 `;
 
+/** Paint and window glass in layers, shared with the drawn bodies in bodywork.js. Directions are in view space, p is metres in the car. */
+const layers=`
+ vec3 mirrored; // what the coat reflects here, for trim painted on the same panel
+ // The clear coat is colourless. A blurred wood would dye it and turn black paint olive.
+ vec3 coatMirror(vec3 ray,float blur){
+  vec3 c=incident(ray,blur);
+  return mix(c,dot(c,vec3(.27,.60,.13))*vec3(.91,1.,1.08),mix(.68,.12,smoothstep(.06,.40,ray.y)));
+ }
+ /** sky and sun: the lit colour, glint: the light's own highlight, speck: grain of the flakes. */
+ vec3 paintwork(vec3 tint,vec3 sky,vec3 sun,vec3 glint,float speck,vec3 n,vec3 v,vec3 p){
+  vec3 ray=inverseTransformDirection(reflect(-v,n),viewMatrix);
+  float up=inverseTransformDirection(n,viewMatrix).y,nv=clamp(dot(n,v),0.,1.);
+  // Bright and strongly coloured paints are plain, all others carry metal flakes.
+  float most=max(tint.r,max(tint.g,tint.b)),hue=most-min(tint.r,min(tint.g,tint.b));
+  float metal=1.-.8*max(smoothstep(.54,.68,most),smoothstep(.24,.42,hue));
+  float away=1.-nv,fresnel=away*away;fresnel*=fresnel;
+  // Low on the flank the mirror shows the road in the car's own shade.
+  float shade=(1.-smoothstep(-.55,.03,ray.y))*(1.-smoothstep(.18,.85,p.y));
+  vec3 colour=sky*mix(.26,1.12,smoothstep(-.32,.22,up))+sun*mix(.92,.66,metal);
+  // Flakes gather light around the mirror direction, so the panel brightens towards the sun and falls off to the side.
+  vec3 flakes=tint*(coatMirror(ray,4.6)*mix(.16,.46,metal)*(.45+.55*nv)*(1.-.5*shade)+speck);
+  #if NUM_DIR_LIGHTS > 0
+   float facing=max(0.,dot(n,normalize(directionalLights[0].direction+v)));
+   flakes+=sun*metal*(.75*pow(facing,14.)+.9*pow(facing,90.));
+  #endif
+  mirrored=coatMirror(ray,.35)*(1.-.68*shade);
+  vec3 c=(colour+flakes)*(1.-.6*fresnel)+mirrored*(.080+.78*fresnel)+glint*1.5;
+  return c*mix(.66,1.,smoothstep(.13,.80,p.y));
+ }
+ /** Tinted side and rear windows, colour and opacity. The seats show through what is left. */
+ vec4 windowGlass(vec3 glint,vec3 n,vec3 v){
+  vec3 ray=inverseTransformDirection(reflect(-v,n),viewMatrix);
+  float away=1.-clamp(dot(n,v),0.,1.),fresnel=away*away*away*away;
+  return vec4(vec3(.005,.009,.011)*nightState[0].w+incident(ray,1.2)*vec3(.075,.090,.110)*(1.+fresnel*5.2)+glint*.34,min(.96,.66+.32*fresnel));
+ }
+`;
+/** The same light for materials with a shader of their own: put `shader` before main and set the uniform `roadside`. */
+export const surface={shader:reflection+layers,map:probe};
+
 const coating={
  paint:`
-   // Broad colour from metallic pigment beneath a much tighter, colourless
-   // dielectric reflection. Flakes disappear into the base coat at distance.
-   float up=inverseTransformDirection(normal,viewMatrix).y;
-   float facing=smoothstep(-.32,.22,up);
-   vec3 base=reflectedLight.indirectDiffuse*mix(.24,1.12,facing)+reflectedLight.directDiffuse*.78;
-   vec3 metal=incident(ray,4.6);
+   // Flakes disappear into the base coat at distance.
    #ifdef GOLF_METALLIC
     // Break up the diagonal moiré on the broad silver hatch. Metal
     // flakes reflect the available light and vanish below pixel size.
@@ -89,10 +123,7 @@ const coating={
     float flake=fract(52.982*fract(dot(floor(carPoint*1850.),vec3(.06711,.00584,.02773))));
     float speck=(flake-.5)*.24*(1.-smoothstep(.001,.005,length(fwidth(carPoint))));
    #endif
-   float low=smoothstep(.15,.83,carPoint.y);
-   vec3 tint=diffuseColor.rgb*(metal*.35+speck);
-   vec3 coat=env*(.092+.50*fresnel)+reflectedLight.directSpecular*.95;
-   outgoingLight=(base+tint+coat)*mix(.69,1.,low);
+   outgoingLight=paintwork(diffuseColor.rgb,reflectedLight.indirectDiffuse,reflectedLight.directDiffuse,reflectedLight.directSpecular*.95,speck,normal,geometryViewDir,carPoint);
   `,
  glass:`
    // A smoky green laminated edge, with more reflection at glancing angles.
@@ -191,7 +222,7 @@ const coating={
  tail:'outgoingLight=outgoingLight*.91+env*(.019+.1*fresnel);',
  blinker:'outgoingLight=outgoingLight*.67+env*(.051+.16*fresnel);'
 };
-const blur={paint:1.13,glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:4.7,rubber:5.7,hardware:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
+const blur={glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:4.7,rubber:5.7,hardware:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
 
 /** Add the part's baked ambient visibility and its surface response. Meshes
  * added by hand can use the same material with the default zero cavity. */
@@ -207,13 +238,13 @@ export function finish(m,role,street){
   shader.vertexShader='attribute float cavity; varying float occluded; varying vec3 carPoint;\n'+shader.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\n occluded=cavity; carPoint=position;');
   shader.fragmentShader='varying float occluded; varying vec3 carPoint;\n'+shader.fragmentShader
-   .replace('void main() {',(layer?reflection:'')+'\nvoid main() {')
+   .replace('void main() {',(layer?reflection+(role==='paint'?layers:''):'')+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     {
      ${layer?`
       vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
       float fresnel=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
-      vec3 env=incident(ray,${blur[role].toFixed(2)});
+      ${blur[role]?`vec3 env=incident(ray,${blur[role].toFixed(2)});`:''}
       ${layer}
       outgoingLight=rollOff(max(vec3(0.),outgoingLight));`:''}
      outgoingLight*=1.-.81*occluded;

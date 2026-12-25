@@ -211,7 +211,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:model||touring.cabin?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
- const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
+ const opaque=(tex,arches)=>coachwork(tex,{shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
  const chassis=new T.Group();group.add(chassis);
  const outside=new T.Group();chassis.add(outside);
@@ -229,7 +229,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   const pane=add(g,coachwork(tex,{glass:true,lights}),cabin,false);pane.renderOrder=3;
  }}
  const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
- const paint=noSnow(kind==='golf'?enamel(spec.color,410,0x303030):lacquer(new T.Color(spec.color).getHex(),false,spec));
+ const paint=noSnow(kind==='golf'?enamel(spec.color,410,0x303030):finish(enamel(spec.color,460,0x303030),'paint'));
  paint.userData.body='paint';
  const mats={paint,
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
