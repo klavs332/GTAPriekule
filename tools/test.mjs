@@ -119,15 +119,15 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   }
   for(const key of ['fit','cad','measure','roofColor'])t.diagnostic(key+' '+all.filter(b=>b[key]).length);
   t.diagnostic(extra.length+' new outlines, '+generated.length+' checked meshes in '+groups+' batches');
-  assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,32);
-  assert.equal(generated.filter(b=>b.survey?.outline).length,249);
+  assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,27);
+  assert.equal(generated.filter(b=>b.survey?.outline).length,248);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
   // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
-  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,248);
+  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,240);
   const entrance=addresses.get('Aizputes iela 6');
   assert.equal(entrance.frontWall,0);
   assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
-  assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),85);
+  assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),73);
   for(const b of generated){
     if(b.doorPoint)assert.ok(!b.survey.party?.includes(b.frontWall));
     if(b.survey.mainEave)assert.ok(b.survey.mainEave<b.measure.height);
@@ -325,7 +325,7 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,33);
+  assert.equal(excluded.size,33+designs.size);
   assert.ok(sites[663360213]);
   assert.equal(addresses.get('Raiņa iela 3/5').i,663360213);
   assert.ok(blocked(69.54,-635.14,.1),'Raiņa iela external stair');

@@ -4,7 +4,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
-import {registerFences,closest} from './town.js';
+import {registerFences,closest,town} from './town.js';
+import {cornerAt,near as grid,foot} from './corners.js';
+import {lotAt} from './places.js';
 import {claim,patch,keep,dice} from './clear.js';
 import {instances,kit,plainMaterial} from './instances.js';
 import {winter} from './season.js';
@@ -41,6 +43,8 @@ function flowers(){
  return k.done();
 }
 let own;
+/** What found no room between the roads, for the tests. */
+export const refused=[];
 /** `shared` are the kinds of yards.js: {things, car(x,z,dx,dz,rand,type,color)}. Returns the kinds made here. */
 export function blockYards(scene,yards,shared){
  const reach=pick(75,100,130),kind=(name,near,o={})=>instances(scene,{name,near,reach,shadow:light?0:60,...o});
@@ -57,6 +61,18 @@ export function blockYards(scene,yards,shared){
  }
  const bar=(x,z,dx,dz,half,radius,height,kind='fence')=>({kind,radius,height,x:x-dz*half,z:z+dx*half,x2:x+dz*half,z2:z-dx*half});
  const rand=dice(4711);
+ // The aerial photograph is good to a metre or so and the roads of the game are a little wider than the real ones:
+ // what would reach a road, a rounded corner or another thing moves to the nearest free place, or is left out.
+ const lanes=grid(24),bars=[],parked=[];
+ for(const r of town.roads)if(r.w>=2)for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],r.w/2+4,[r.p[i-1],r.p[i],r.w/2]);
+ const off=(x,z)=>{let d=9;for(const [a,b,half] of lanes.at(x,z)){const [u,v]=foot(x,z,a,b);d=Math.min(d,Math.hypot(u-x,v-z)-half)}return d};
+ const between=(a,b)=>{let d=99;for(const [p,q] of [[a,b],[b,a]])for(const [x,z] of [[p.x,p.z],[p.x2??p.x,p.z2??p.z]]){const [u,v]=foot(x,z,[q.x,q.z],[q.x2??q.x,(q.z2??q.z)+1e-6]);d=Math.min(d,Math.hypot(u-x,v-z))}return d};
+ const clear=(x,z,dx,dz,w,d,solid)=>[[x,z],...corners(x,z,dx,dz,w+.1,d+.1)].every(q=>off(...q)>.05&&!cornerAt(...q)&&!lotAt(...q,.5))&&
+  (!solid||[0,.5,1].every(k=>off(solid.x+((solid.x2??solid.x)-solid.x)*k,solid.z+((solid.z2??solid.z)-solid.z)*k)-solid.radius>.3)&&!bars.some(q=>q.kind!==solid.kind&&between(q,solid)<(q.radius+solid.radius)*.75));
+ function place(name,x,z,reach,fits){
+  for(let r=0;r<=reach;r+=.3)for(let i=0;i<(r?16:1);i++){const u=x+Math.cos(i*Math.PI/8)*r,v=z+Math.sin(i*Math.PI/8)*r;if(fits(u,v,r))return [u,v]}
+  refused.push([name,x,z]);return null;
+ }
  // Every `head` is a compass bearing in degrees (0 north, 90 east): where the front of the thing looks.
  const y={H,rand,
   /** Paving under a polygon. Kinds are the names in GROUND, or a colour '#rrggbb'. */
@@ -72,12 +88,16 @@ export function blockYards(scene,yards,shared){
    for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;patch([[x-u[0],z-u[1]],[x+u[0],z+u[1]],[x+u[0]+dx*deep,z+u[1]+dz*deep],[x-u[0]+dx*deep,z-u[1]+dz*deep]],color)}
   },
   /** type 0 to 2 (hatchback, two estates), colour 0xrrggbb. A car that would stand on a mapped road is left out. */
-  car(x,z,head,type=0,color=0x71818b){const [dx,dz]=facing(head);for(const s of [-1.6,0,1.6]){const q=closest(x+dx*s,z+dz*s);if(q.s&&q.d<q.s.r.w/2+1.15)return false}shared.car(x,z,dx,dz,rand,type,color);return true},
+  car(x,z,head,type=0,color=0x71818b){
+   const [dx,dz]=facing(head),discs=(u,v)=>[-1.4,0,1.4].map(s=>[u+dx*s,v+dz*s]);
+   const at=place('auto',x,z,1.8,(u,v,r)=>clear(u,v,dx,dz,2,4.7)&&(!r||discs(u,v).every(([a,b])=>parked.every(([c,d])=>Math.hypot(a-c,b-d)>1.95))));
+   if(!at)return false;parked.push(...discs(...at));shared.car(...at,dx,dz,rand,type,color);return true},
   /** Clipped hedge along the points. Falls when hit. */
   hedge(points,{h=1.1,color=0xffffff}={}){
    for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i],L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L)),dx=(c-a)/L,dz=(d-b)/L;
     for(let j=0;j<n;j++){const x=a+(c-a)*(j+.5)/n,z=b+(d-b)*(j+.5)/n,q=closest(x,z);if(q.s&&q.d<q.s.r.w/2+(q.s.r.w<2?.75:1.05))continue;
-     own.hedge.put({x,z,yaw:-Math.atan2(dz,dx),scale:1,sy:h*(.95+.1*rand()),color,solid:bar(x,z,-dz,dx,.5,.3,h,'hedge')});claim(x,z,.55)}}
+     const solid=bar(x,z,-dz,dx,.5,.3,h,'hedge');if(!clear(x,z,-dz,dx,1.15,.8,solid)){refused.push(['dzīvžogs',x,z]);continue}bars.push(solid);
+     own.hedge.put({x,z,yaw:-Math.atan2(dz,dx),scale:1,sy:h*(.95+.1*rand()),color,solid});claim(x,z,.55)}}
   },
   /** One of the common things: frame (carpet frame), line (washing line, 5 m), bench, sandbox, barrel, shed, brick and plank (garages),
    *  carport, tunnel (plastic greenhouse), potatoes, greens, currant, compost, wood, barrow, and from here bin, swing, rail, flowers. */
@@ -85,11 +105,14 @@ export function blockYards(scene,yards,shared){
    const [dx,dz]=facing(head),size={frame:[2.4,.6],line:[5.2,1.2],bench:[1.7,.6],sandbox:[1.9,1.9],barrel:[.62,.62],shed:[2.6,2.1],brick:[3.5,5.7],plank:[3.5,5.7],carport:[3.3,5.4],tunnel:[2.8,5.2],
     potatoes:[1.3,4.4],greens:[1.3,4.4],currant:[1,1],compost:[1.15,1.15],wood:[2.4,.46],barrow:[.8,1.8],bin:[1.4,1.05],swing:[3.2,1.8],rail:[2.1,.2],flowers:[1.7,.9]}[name];
    const target=own[name]||shared.things[name];if(!target||!size)throw new Error('Unknown thing '+name);
-   const [w,d]=size,o={...lay(x,z,dx,dz,w,d),scale};if(color!==null)o.color=color;
+   const [w,d]=size,solidAt=(x,z)=>/^(shed|brick|plank|carport|tunnel|potatoes|greens|flowers)$/.test(name)?null:
+    w>d*1.3?bar(x,z,dx,dz,w/2-.1,Math.min(.4,d/2-.03),name==='line'?1.9:1.1):{kind:name==='currant'?'hedge':'fence',radius:Math.min(w,d)/2-.05,height:.9,x,z};
+   const free=place(name,x,z,2.1,(u,v)=>clear(u,v,dx,dz,w*scale,d*scale,solidAt(u,v)));if(!free)return;[x,z]=free;
+   const o={...lay(x,z,dx,dz,w,d),scale};if(color!==null)o.color=color;
    if(/^(potatoes|greens)$/.test(name)&&winter)return;
    if(/^(shed|brick|plank|carport|tunnel)$/.test(name)){o.pitch=o.roll=0;o.y=H(x+dx*d/2,z+dz*d/2);rigid(x,z,dx,dz,w,d)}
    else if(!/^(potatoes|greens|flowers)$/.test(name)){if(/^(frame|line|swing|bin|rail)$/.test(name))o.pitch=0;
-    o.solid=w>d*1.3?bar(x,z,dx,dz,w/2-.1,Math.min(.4,d/2-.03),name==='line'?1.9:1.1):{kind:name==='currant'?'hedge':'fence',radius:Math.min(w,d)/2-.05,height:.9}}
+    o.solid=solidAt(x,z);bars.push(o.solid)}
    target.put(o);book(x,z,dx,dz,w,d);
   },
   /** Something that exists once: build(kit) draws it around the origin on the ground, front to +Z. size [w,d] makes it solid. */
