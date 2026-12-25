@@ -2,7 +2,7 @@
 // They hold no colours. In the leaves red is the brightness, green the hue from
 // deep green over yellowish to wood and blue how a leaf is tilted. In winter green is the hoar frost.
 import * as T from 'three';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick} from './device.js';
 import {seeded} from './tree-shapes.js';
 import photo from '../data/materials/miza.jpg';
@@ -35,10 +35,10 @@ export function leafAtlas(){
   }
   if(size>S*.045)line(x,y,x+s*size*.85,y-k*size*.85,size*.035,ink(lum*1.25,hue+.05,tilt));
  }
- /** Winter: a fan of bare twigs, each with a rim of hoar frost on its upper side. */
+ /** Without leaves: a fan of bare twigs, in the snow each with a rim of hoar frost on its upper side. */
  function bare(x,y,a,long,w,depth){
   const X=x+sin(a)*long,Y=y-cos(a)*long;
-  line(x,y,X,Y,w,ink(.30+.12*R(),.10));line(x-w*.25,y-w*.42,X-w*.25,Y-w*.42,w*.62,ink(.80+.2*R(),.95));
+  line(x,y,X,Y,w,ink(winter?.30+.12*R():.36+.16*R(),winter?.10:WOOD));if(winter)line(x-w*.25,y-w*.42,X-w*.25,Y-w*.42,w*.62,ink(.80+.2*R(),.95));
   if(!depth)return;
   const n=3+(depth>1?1:0);
   for(let i=0;i<n;i++){const t=(i+.6+.5*R())/n;bare(x+(X-x)*t,y+(Y-y)*t,a+(i%2?1:-1)*(.35+.45*R()),long*(.42+.2*R())*(1.15-.45*t),max(S*.0032,w*.62),depth-1)}
@@ -128,9 +128,9 @@ export function leafAtlas(){
    let x=S*(.09+.82*(i+.1+.8*R())/13),y=S*(.985-.24*R()),lean=(R()-.5)*.35;const end=max(S*.04,y-S*(.30+.62*R())),lum=.52+.5*R(),hue=.39+.17*R(),wave=R()*TAU;let k=0;
    while(y>end){
     lean+=(R()-.5)*.10-lean*.05;const X=x+sin(lean+.18*sin(wave+k*.35))*S*.02,Y=y-S*.02;line(x,y,X,Y,S*.0032,ink(winter?.34:.42,winter?.1:WOOD));
-    if(winter){line(x-S*.002,y,X-S*.002,Y,S*.0026,ink(.95,.95));if(k%3===0)bare(x,y,lean+(k%2?1:-1)*.5,S*.05,S*.0034,0)}
+    if(festive){if(winter)line(x-S*.002,y,X-S*.002,Y,S*.0026,ink(.95,.95));if(k%3===0)bare(x,y,lean+(k%2?1:-1)*.5,S*.05,S*.0034,0)}
     else if(R()<.86)for(let j=0;j<(R()<.5?1:2);j++)leaf(4,X,Y,(R()<.5?1:-1)*(.35+1.0*R()),S*.031*(.7+.6*R()),.60+.4*R(),lum*(.72+.5*R()),hue+(R()-.5)*.12,0);
-    if(!winter&&k%5===3&&R()<.7)for(let j=1;j<6;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.029*(.7+.6*R()),.7,lum*(.75+.5*R()),hue,0)}
+    if(!festive&&k%5===3&&R()<.7)for(let j=1;j<6;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.029*(.7+.6*R()),.7,lum*(.75+.5*R()),hue,0)}
     x=X;y=Y;k++;
    }
   }
@@ -142,10 +142,10 @@ export function leafAtlas(){
  for(let kind=0;kind<8;kind++){
   if(kind===5){tile(5,false,bough);tile(5,true,fringe);continue}
   if(kind===6){tile(6,false,()=>tufts(.185,14,.135,110));tile(6,true,()=>tufts(.125,30,.085,70));continue}
-  tile(kind,false,winter?()=>{for(const a of [-.5,0,.48])bare(S*.5,S*.97,a,S*.60,S*.011,3)}:()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
+  tile(kind,false,festive?()=>{for(const a of [-.5,0,.48])bare(S*.5,S*.97,a,S*.60,S*.011,3)}:()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
   if(kind===4)tile(4,true,strands);
   // A whole bunch of shoots from farther away.
-  else tile(kind,true,winter?()=>{for(let i=0;i<13;i++){const a=(i-6)*.16;bare(S*.5+sin(a)*S*.30*R(),S*(.95-.35*R()),a*1.2,S*(.34+.2*R()),S*.0062,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
+  else tile(kind,true,festive?()=>{for(let i=0;i<13;i++){const a=(i-6)*.16;bare(S*.5+sin(a)*S*.30*R(),S*(.95-.35*R()),a*1.2,S*(.34+.2*R()),S*.0062,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
  }
  const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
  return map;

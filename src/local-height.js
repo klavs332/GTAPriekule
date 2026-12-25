@@ -2,6 +2,7 @@
 // The outer cells fade into the national DEM. LĢIA class 2 is the *bed*
 // of a river, so the deck through each crossing is interpolated separately.
 import town from '../data/town.json';
+import {shops,local} from './places.js';
 
 export function detailGrid(data,broad){
  const nx=1001,nz=964,x0=-1500,z0=-2500,step=4;
@@ -38,6 +39,15 @@ export function detailGrid(data,broad){
      const fall=Math.min(1,Math.max(0,(r.w+9-lateral)/7));
      const deck=a*(1-t)+b*t+.16*Math.sin(Math.PI*t);
      grid[k]+=fall*Math.max(0,deck-grid[k]);
+   }
+ }
+ // The survey smooths the bank behind Baznīcas 18 right through its garage. The yard of the tyre
+ // workshop is level, and the bank rises beyond its walls.
+ {
+   const s=shops.find(s=>s.id==='riepas'),I=Math.round((s.x-x0)/step),J=Math.round((s.z-z0)/step),level=raw(s.x,s.z)+.9;
+   for(let j=J-8;j<=J+8;j++)for(let i=I-8;i<=I+8;i++){
+     const [u,v]=local(s,x0+i*step,z0+j*step),out=Math.hypot(Math.max(0,Math.abs(u)-9),Math.max(0,v-13,-6-v));
+     const near=Math.max(0,1-out/11),k=i+j*nx;grid[k]+=near*near*(3-2*near)*(level-grid[k]);
    }
  }
  function row(i,t){

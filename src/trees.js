@@ -4,9 +4,9 @@
 // through, leaves glow against the light, and the shade inside is green and never black.
 import * as THREE from 'three';
 import {H} from './height.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick,calm,light} from './device.js';
-import {kinds,seeded,treeShapes} from './tree-shapes.js';
+import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
@@ -40,7 +40,7 @@ const lighting=`
   // Wood is lit from one side only, leaves on both: against the light they glow yellowish green.
   vec3 wood=lit*max(0.,facing)*sqrt(through);
   float with=.5+.5*dot(geometryViewDir,to),front=smoothstep(-.75,1.,facing);
-  vec3 leaves=lit*through*front*(.62+.55*with)${winter?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};
+  vec3 leaves=lit*through*front*(.62+.55*with)${festive?'':'+lit*vec3(1.15,1.12,.40)*pow(1.-with,1.6)*(.20+.80*through)*through*1.15'};
   reflectedLight.directDiffuse+=mix(wood,leaves,leafy);
  }
  #undef RE_Direct
@@ -65,8 +65,8 @@ function lit(shader){
   .replace('#include <aomap_fragment>',`
    // The sky above the crown, less of it farther inside, where the light has passed through other leaves.
    float open=clamp(reach.w*1.05+dot(reach.xyz,viewMatrix[1].xyz)*.42,0.,1.);
-   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${winter?'vec3(.62)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
-   ${winter?'':`#if NUM_DIR_LIGHTS > 0
+   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${festive?'vec3(.62)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
+   ${festive?'':`#if NUM_DIR_LIGHTS > 0
    // Under a crown it is not dark: the sun that falls on it comes down green through many leaves.
    reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*(.13+.20*open);
    #endif`}
@@ -372,9 +372,11 @@ export function vegetation(scene, trees, trunks, renderer=null) {
       // spreading crowns opposite the school, interspersed with birch.
       type=z<51?13:z>111&&z<119?14:sample<.85?12:14;
     }
+    if(treePoint.pollard)type=POLLARD;
+    if(treePoint.spruce)type=6;
     if(treePoint.kind>=0)type=treePoint.kind;
     counts[type]++;
-    const fallback=(.77 + .38*random()) * height*(columnar?.49:avenue?.82:type===6?.80:1);
+    const fallback=(.77 + .38*random()) * height*(columnar?.49:avenue||treePoint.pollard?.82:type===6?.80:1);
     const proportion=kinds[type].across;
     const width=measured?THREE.MathUtils.clamp(measured[0]/proportion,height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));

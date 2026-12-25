@@ -5,7 +5,7 @@
 // Each corner also learns how much light reaches it through the leaves: `glow` holds the share that comes
 // from everywhere and the direction it mostly comes from. The shader asks it about the sun and the sky.
 import * as T from 'three';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {pick,ultra} from './device.js';
 
 const TAU=Math.PI*2,{sin,cos,hypot,sqrt,min,max}=Math;
@@ -34,8 +34,10 @@ export const kinds=[
  {...birch,across:.54},{...birch,across:.607,strands:.135,arch:.12,from:.24},{...spruce,across:.585},{...pine,across:.465},
  {...linden,across:.757,from:.055,limbs:27},{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
  {...linden,across:.89,from:.12,wide:.44,foot:.66,tip:2.6,rise:.62,arch:.045,limbs:28,uneven:.26,card:.094,girth:.0195,kink:.03},{...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
- {...birch,across:.63,strands:.17,arch:.13,limbs:20}
+ {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.036,card:.16,shoots:19}
 ];
+/** The limes at the kerb of Raiņa iela are cut back every few years. */
+export const POLLARD=kinds.length-1;
 /** Numbers of parts per level of graphics: side branches, sprays on each, sides of the trunk, limbs and side branches. */
 const near=pick({subs:3,cards:2,trunk:5,limb:3,sub:0,bend:2},{subs:4,cards:2,trunk:6,limb:3,sub:0,bend:2},{subs:5,cards:3,trunk:8,limb:4,sub:3,bend:3},{subs:7,cards:5,trunk:12,limb:6,sub:3,bend:4});
 const whorls=pick([9,5],[11,5],[17,6],[26,8]);
@@ -74,6 +76,17 @@ function grow(kind,seed){
    }
   }
   cards.push(...[0,1.57].map(a=>({bend:[trunk(.86),trunk(.94),[trunk(1)[0],1.02,trunk(1)[2]]],side:[cos(a),0,sin(a)],w:.055,h:.16,tile:SPRUCE,lum:1.05,warm:.05,root:trunk(.9)})));
+  return {wood,cards};
+ }
+ if(kind.shoots){
+  // Many upright shoots grow from one knuckle above head height.
+  const fork=[.037,.42,-.014],n=Math.round(kind.shoots*pick(.55,.62,.8,1));
+  wood[0]={p:[[0,-.04,0],[0,-.004,0],[0,.02,0],[.002,.05,.002],[.008,.13,.01],[.02,.27,.002],[.034,.39,-.012],fork],r:[1,1,.94,.88,.80,.70,.72,.80].map(v=>v*kind.girth),main:true};
+  for(let i=0;i<n;i++){
+   const a=i*2.39996,r=.04+.19*R(),y=.98-r*.9-.095*R(),lum=.90+.22*R(),elbow=[fork[0]+sin(a)*r*.44,.54+.09*R(),fork[2]+cos(a)*r*.52],tip=[fork[0]+sin(a)*r,y,fork[2]+cos(a)*r],T=unit(add(tip,elbow,-1));
+   wood.push({p:[fork,elbow,tip],r:[.012,.0065,.0015]});
+   for(let c=0,m=near.cards+2;c<m;c++)spray(mixed(elbow,tip,(c+.8*R())/(m-.5)),unit(add(T,[sin(a+2.4*c),.2,cos(a+2.4*c)],.8)),kind.card*pick(1.35,1.3,1.1,.92),lum);
+  }
   return {wood,cards};
  }
  const {limbs}=kind,n=Math.round(limbs*pick(.62,.72,.85,1));
@@ -118,7 +131,7 @@ function grow(kind,seed){
 // How dense the leaves are in each part of the crown, and how much light gets through them.
 const N=24,DIRS=[];
 for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of [-1,0,1])if([1,3].includes(x*x+y*y+z*z))DIRS.push(unit([x,y,z]));
-function light(cards,half){
+function light(cards,half,dense){
  const cells=new Float32Array(N*N*N),box=half*2.5,at=(x,y,z)=>{
   const i=Math.floor((x/box+.5)*N),j=Math.floor(y/1.08*N),k=Math.floor((z/box+.5)*N);
   return i<0||j<0||k<0||i>=N||j>=N||k>=N?-1:(k*N+j)*N+i;
@@ -131,7 +144,7 @@ function light(cards,half){
  // Two thin passes of blur, or single sprays would throw shadows as large as a cell.
  const soft=new Float32Array(cells.length);
  for(let k=1;k<N-1;k++)for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const q=(k*N+j)*N+i;soft[q]=.4*cells[q]+.1*(cells[q-1]+cells[q+1]+cells[q-N]+cells[q+N]+cells[q-N*N]+cells[q+N*N])}
- const step=2/N,most=Math.ceil(1.3/step),solid=.31*step/((box/N)**2*1.08/N); // half of a card is sky
+ const step=2/N,most=Math.ceil(1.3/step),solid=dense*step/((box/N)**2*1.08/N); // half of a card is sky, or most of it when the twigs are bare
  // Worked out where it is asked for, on the corners of the cells, and blended between them.
  const known=new Float32Array((N+1)**3*4).fill(-1),n=DIRS.length;
  function node(i,j,k){
@@ -167,7 +180,7 @@ function skeleton(type){
  const top=max(...cards.map(c=>max(point(c,0,1)[1],point(c,0,.5)[1]))),tall=1.01/top,squeeze=([x,y,z])=>{const k=1+(fit-1)*min(1,max(0,y*6));return [x*k,y>.02?.02+(y-.02)*tall:y,z*k]};
  for(const b of wood)b.p=b.p.map(squeeze);
  for(const c of cards){if(c.at)c.at=squeeze(c.at);else c.bend=c.bend.map(squeeze);c.root=squeeze(c.root)}
- return {kind,half,wood,cards,glow:light(cards,half)};
+ return {kind,half,wood,cards,glow:light(cards,half,festive&&kind.leaf!==SPRUCE&&kind.leaf!==PINE?.11:.31)};
 }
 /** The shapes of one tree, near and simpler. */
 export function treeShapes(type){const tree=skeleton(type);return [0,1].map(lod=>shape(type,lod,tree))}
@@ -219,7 +232,7 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
  }else{
   // Fewer, larger sprays on the same branches.
   const share=kind.cone?pick(2,2,2,3):pick(2,2.4,3.2,2.7),size=kind.cone?1.32:sqrt(share)*.88;
-  for(const b of wood)if(!b.side||winter&&ultra)tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.side?2:near.bend);
+  for(const b of wood)if(!b.side||festive&&ultra)tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.side?2:near.bend);
   if(kind.cone){
    // Some boughs stay away and the others are broader.
    cards.forEach((c,i)=>{if((i>>1)%share||i>=cards.length-2)card(i>=cards.length-2?c:{...c,w:c.w*size})});
@@ -233,7 +246,7 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
 /** Bark changes with height: a birch is black and furrowed at its foot, a pine orange above. */
 function barkTint(kind,y,main){
  const [r,g,b]=kind.tint,k=main?1:.86;
- if(kind.bark===PLATES){const t=T.MathUtils.smoothstep(y,.30,.62);return [r+(.46-r)*t,g+(.235-g)*t,b+(.115-b)*t]}
+ if(kind.bark===PLATES){const t=T.MathUtils.smoothstep(y,.30,.62);return [r+(.52-r)*t,g+(.25-g)*t,b+(.12-b)*t]}
  if(kind.bark===WHITE){const t=main?1:T.MathUtils.smoothstep(kind.girth,0,.01)*.72;return [r*t,g*t,b*t]}
  return [r*k,g*k,b*k];
 }
