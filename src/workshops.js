@@ -2,6 +2,7 @@ import {addLamp} from './night.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
+import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {shops,isFuel,spot,lampsOf} from './places.js';
@@ -181,7 +182,7 @@ function gatisLot(b,shop,look){
 export function workshops(scene){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
  for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
- const paint=new T.MeshLambertMaterial({vertexColors:true}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff}),{defines:{GLOW:1}});
+ const paint=townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff}),{defines:{GLOW:1}});
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  let rollers=null,gatis=null,arm=null;
  for(const shop of shops){
