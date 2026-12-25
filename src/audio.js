@@ -575,6 +575,14 @@ export class Sound {
     tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
   }
 
+  /** The shutter of a speed camera. */
+  shutter() {
+    const t = this.ready();
+    if (!t) return;
+    this.rush(this.ui, t, 'highpass', 3400, .8, [[.002, .3], [.03, .05], [.06, .24], [.12, 0]]);
+    tone(this.ctx, this.ui, t + .04, .3, .05, [1568]);
+  }
+
   /** The till: drawer and bell. */
   cash() {
     const t = this.ready();
