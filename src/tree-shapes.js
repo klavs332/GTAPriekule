@@ -34,7 +34,7 @@ export const kinds=[
  {...birch,across:.54},{...birch,across:.607,strands:.135,arch:.12,from:.24},{...spruce,across:.585},{...pine,across:.465},
  {...linden,across:.757,from:.055,limbs:27},{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
  {...linden,across:.89,from:.12,wide:.44,foot:.66,tip:2.6,rise:.62,arch:.045,limbs:28,uneven:.26,card:.094,girth:.0195,kink:.03},{...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
- {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.036,card:.16,shoots:19}
+ {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.031,card:.16,shoots:19}
 ];
 /** The limes at the kerb of Raiņa iela are cut back every few years. */
 export const POLLARD=kinds.length-1;
@@ -81,11 +81,11 @@ function grow(kind,seed){
  if(kind.shoots){
   // Many upright shoots grow from one knuckle above head height.
   const fork=[.037,.42,-.014],n=Math.round(kind.shoots*pick(.55,.62,.8,1));
-  wood[0]={p:[[0,-.04,0],[0,-.004,0],[0,.02,0],[.002,.05,.002],[.008,.13,.01],[.02,.27,.002],[.034,.39,-.012],fork],r:[1,1,.94,.88,.80,.70,.72,.80].map(v=>v*kind.girth),main:true};
+  wood[0]={p:[[0,-.04,0],[0,-.004,0],[0,.02,0],[.002,.05,.002],[.008,.13,.01],[.02,.27,.002],[.032,.385,-.012],[.036,.415,-.014],[.037,.44,-.014],[.038,.455,-.014]],r:[1,1,.94,.88,.80,.70,.72,.92,.74,.12].map(v=>v*kind.girth),main:true};
   for(let i=0;i<n;i++){
    const a=i*2.39996,r=.04+.19*R(),y=.98-r*.9-.095*R(),lum=.90+.22*R(),elbow=[fork[0]+sin(a)*r*.44,.54+.09*R(),fork[2]+cos(a)*r*.52],tip=[fork[0]+sin(a)*r,y,fork[2]+cos(a)*r],T=unit(add(tip,elbow,-1));
    wood.push({p:[fork,elbow,tip],r:[.012,.0065,.0015]});
-   for(let c=0,m=near.cards+2;c<m;c++)spray(mixed(elbow,tip,(c+.8*R())/(m-.5)),unit(add(T,[sin(a+2.4*c),.2,cos(a+2.4*c)],.8)),kind.card*pick(1.35,1.3,1.1,.92),lum);
+   for(let c=0,m=near.cards+4;c<m;c++)spray(mixed(elbow,tip,(c+.8*R())/(m-.5)),unit(add(T,[sin(a+2.4*c),.2,cos(a+2.4*c)],.8)),kind.card*pick(1.35,1.3,1.1,.92),lum);
   }
   return {wood,cards};
  }
