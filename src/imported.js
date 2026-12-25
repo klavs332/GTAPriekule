@@ -9,9 +9,11 @@ import {bmwRims} from './bmw-rims.js';
 import {bmwTyres,finishRubber,wheelCentre} from './bmw-tyres.js';
 import {bmwBrakes,finishBrake} from './bmw-brakes.js';
 import {bmwDetails,bmwPlate,shapeFront} from './bmw-details.js';
+import golf from '../data/cars/golf.bin';
+import golfVisibility from '../data/cars/golf.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={bmw:{raw:bmw,visibility}},open=new Map(),pi=Math.PI;
+const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -64,6 +66,25 @@ function picture(d,role){
  }
  return d.maps[role];
 }
+function panels(d,{chassis,cabin,lod,mats,change}){
+ const make=(p,parent)=>{
+  const role=p.role;
+  const m=new T.Mesh(change?change(p,shape(d,p,lod)):shape(d,p,lod),mats[role]);
+  m.name=p.group+' '+role;
+  m.userData.hull=['paint','glass','black'].includes(role)&&p.group!=='wheel';
+  m.receiveShadow=true;
+  if(role==='glass'||role==='clear')m.renderOrder=3;
+  parent.add(m);return m};
+ for(const p of d.parts)if(p.group==='body'||p.group==='cabin')make(p,p.group==='body'?chassis:cabin);
+ return make;
+}
+
+export function golfPanels(options){
+ const d=read('golf');
+ panels(d,options);
+ return d;
+}
+
 /** The outside and the wheels. The caller adds seats, dashboard and shadow. */
 export function texturesReady(kind){
  return ready(kind)?Promise.all(read(kind).images):Promise.resolve();
@@ -91,15 +112,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   if(role==='rotor'||role==='caliper')finishBrake(m,role);
   if(role==='glass'||role==='clear'){m.transparent=true;m.depthWrite=false}
  }
- const make=(p,parent)=>{
-  const role=p.role;
-  const m=new T.Mesh(change?change(p,shape(d,p,lod)):shape(d,p,lod),mats[role]);
-  m.name=p.group+' '+role;
-  m.userData.hull=['paint','glass','black'].includes(role)&&p.group!=='wheel';
-  m.receiveShadow=true;
-  if(role==='glass'||role==='clear')m.renderOrder=3;
-  parent.add(m);return m};
- for(const p of d.parts)if(p.group==='body'||p.group==='cabin')make(p,p.group==='body'?chassis:cabin);
+ const make=panels(d,{chassis,cabin,lod,mats,change});
  const cap=d.parts.find(p=>p.group==='wheel'&&p.role==='badge');
  const wheels=[-1,1].flatMap(side=>d.axles.map(z=>{
   const rear=z>0,key='rims '+rear+' '+lod;

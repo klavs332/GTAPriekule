@@ -2,12 +2,12 @@
 // A byte of ambient visibility per vertex, in part order. Both levels of
 // detail index the same positions. All distances in the bake are in metres.
 import fs from 'node:fs';
-import {Box3,Ray,Triangle,Vector3} from 'three';
+import {Box3,CylinderGeometry,Ray,Triangle,Vector3} from 'three';
 import {bmwTyres,wheelCentre} from '../src/bmw-tyres.js';
 
-const file='data/cars/'+(process.argv[2]||'bmw');
+const kind=process.argv[2]||'bmw',file='data/cars/'+kind;
 const raw=fs.readFileSync(file+'.bin'),start=4+raw.readUInt32LE(0);
-const {parts,axles}=JSON.parse(raw.subarray(4,start));
+const {parts,axles,track:halfTrack,radius}=JSON.parse(raw.subarray(4,start));
 const read=(Type,at,n)=>new Type(raw.buffer,raw.byteOffset+start+at,n);
 const wheel=p=>p.group==='wheel'||p.group==='still';
 
@@ -62,8 +62,9 @@ for(const p of parts){
 }
 // Bake the broad shadow of the current wheel envelopes under the wings.
 for(const z of axles){
-  const {track,height}=wheelCentre(z>0);
-  for(const g of Object.values(bmwTyres(z>0,1))){
+  const {track,height}=kind==='golf'?{track:halfTrack,height:.313}:wheelCentre(z>0);
+  const tyres=kind==='golf'?[new CylinderGeometry(radius,radius,.205,36).rotateZ(Math.PI/2)]:Object.values(bmwTyres(z>0,1));
+  for(const g of tyres){
     const p=g.attributes.position,ids=g.index.array;
     for(const side of [-1,1]){
       const vertices=Array.from({length:p.count},(_,i)=>
