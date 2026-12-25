@@ -10,6 +10,7 @@ import {crossings} from './road-markings.js';
 import {cornerAt} from './corners.js';
 import {shouldered} from './road-wear.js';
 import {gravelAt} from './neighbourhoods.js';
+import {lay,strip,WALK} from './soil.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
@@ -154,6 +155,8 @@ function outlines(){
 // The same outlines form the low-resolution paving on distant tiles and
 // the mask that keeps grass out of the near geometry.
 export const walks=outlines();
+for(const {p} of walks)lay(p,0,WALK);
+for(const r of visualRoads)if(r.w<2)strip(r.p,r.w,+!!r.dirt,WALK);
 
 // Two 2.4 metre swatches share the space under the kerbstones. Trim
 // the outside course to the path width instead of stretching the bricks.
