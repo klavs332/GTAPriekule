@@ -69,9 +69,9 @@ export function yards(scene,town,excluded){
  /** A long thing that falls when hit. */
  const bar=(x,z,dx,dz,half,radius,height,kind='fence')=>({kind,radius,height,x:x-dz*half,z:z+dx*half,x2:x+dz*half,z2:z-dx*half});
 
- function car(x,z,dx,dz,rand,type=Math.floor(rand()*3),color=paints[Math.floor(rand()*paints.length)]){
-  const w=CAR[0],d=type?4.33:4.14;
-  cars[type].put({...lay(x,z,dx,dz,w,d),y:H(x,z)-.02,color});
+ function car(x,z,dx,dz,rand,type=Math.floor(rand()*3),color=paints[Math.floor(rand()*paints.length)],scale=1){
+  const w=CAR[0]*scale,d=(type?4.33:4.14)*scale;
+  cars[type].put({...lay(x,z,dx,dz,w,d),y:H(x,z)-.02,color,scale});
   rigid(x,z,dx,dz,w,d);book(x,z,dx,dz,w,d);
   patch(corners(x,z,dx,dz,w-.15,d-.2),'#55524c');
  }

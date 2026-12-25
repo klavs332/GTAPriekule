@@ -68,8 +68,8 @@ export function blockYards(scene,yards,shared){
  }
  // Every `head` is a compass bearing in degrees (0 north, 90 east): where the front of the thing looks.
  const y={H,rand,
-  /** Paving under a polygon. Kinds are the names in GROUND, or a colour '#rrggbb'. */
-  pave(points,name='asphalt',{open=false}={}){const [fill,rim]=GROUND[name]||[name,null];patch(points,fill,rim);if(!open)keep(points)},
+  /** Paving under a polygon. Kinds are the names in GROUND, or a colour '#rrggbb'. `over` lies on the paving of paving.js too. */
+  pave(points,name='asphalt',{open=false,over=false}={}){const [fill,rim]=GROUND[name]||[name,null];patch(points,fill,rim,undefined,over);if(!open)keep(points)},
   /** A strip `w` wide along the points: ruts, paths, a drive. */
   path(points,w=1.4,name='slabs'){
    const l=[],r=[];points.forEach(([x,z],i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,n=[-(b[1]-a[1])/L*w/2,(b[0]-a[0])/L*w/2];l.push([x+n[0],z+n[1]]);r.unshift([x-n[0],z-n[1]])});
@@ -81,10 +81,10 @@ export function blockYards(scene,yards,shared){
    for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;patch([[x-u[0],z-u[1]],[x+u[0],z+u[1]],[x+u[0]+dx*deep,z+u[1]+dz*deep],[x-u[0]+dx*deep,z-u[1]+dz*deep]],color)}
   },
   /** type 0 to 2 (hatchback, two estates), colour 0xrrggbb. A car that would stand on a mapped road is left out. */
-  car(x,z,head,type=0,color=0x71818b){
+  car(x,z,head,type=0,color=0x71818b,scale=1){
    const [dx,dz]=facing(head),discs=(u,v)=>[-1.4,0,1.4].map(s=>[u+dx*s,v+dz*s]);
    const at=place('auto',x,z,1.8,(u,v,r)=>clear(u,v,dx,dz,2,4.7)&&(!r||discs(u,v).every(([a,b])=>parked.every(([c,d])=>Math.hypot(a-c,b-d)>1.95))));
-   if(!at)return false;parked.push(...discs(...at));shared.car(...at,dx,dz,rand,type,color);return true},
+   if(!at)return false;parked.push(...discs(...at));shared.car(...at,dx,dz,rand,type,color,scale);return true},
   /** Clipped hedge along the points. Falls when hit, a metre at a time. */
   hedge(points,{h=1.1,color=0xffffff}={}){
    for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i],L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L)),dx=(c-a)/L,dz=(d-b)/L;
