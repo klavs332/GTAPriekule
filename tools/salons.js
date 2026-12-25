@@ -1,5 +1,5 @@
 // The driver's place of one car on an empty field, for tools/shot.mjs: "car=golf&w=1720&h=720&hour=22".
-// More: head (compass degrees of the car), steer, look and up (degrees), at=x,y,z and pitch (a free camera inside the car), fov, rpm, kmh, fuel, gear, wheel (own steering wheel).
+// More: head (compass degrees of the car), steer, look and up (degrees), at=x,y,z and pitch (a free camera inside the car), fov, rpm, kmh, fuel, gear, wheel (a real steering wheel, -1 to 1).
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';
@@ -25,7 +25,7 @@ export async function render(q){
  scene.add(auto.group);auto.group.rotation.y=-n('head',30)*Math.PI/180;
  const speed=n('kmh',52)/3.6,steer=n('steer',0);
  auto.update(.01,speed,steer,q.has('brake'),true,0,sceneNight(q)?1:.1,n('rpm',2150));
- const car={speed,steer,dir:0,km:n('km',12.4),fuelFraction:n('fuel',.62),engine:{gear:n('gear',3)-1,rpm:n('rpm',2150),manual:true},hand:q.has('hand'),phys:{own:q.has('wheel')}};
+ const car={speed,steer,dir:0,km:n('km',12.4),fuelFraction:n('fuel',.62),engine:{gear:n('gear',3)-1,rpm:n('rpm',2150),manual:true},hand:q.has('hand'),wheel:q.has('wheel')?n('wheel',0):null};
  for(let i=0;i<30;i++)auto.instruments?.(.05,car,{night:sceneNight(q),hour:n('hour',13)},null);
  auto.group.updateMatrixWorld(true);
  const camera=new T.PerspectiveCamera(n('fov',66),w/h,.05,900);

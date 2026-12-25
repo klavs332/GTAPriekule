@@ -507,4 +507,4 @@ export function lightSwitch(dash,m,sheet,p,rot,glow,r=.031){
  dash.box(m.edge,p(-r*.13,r*.36,.0233),[.0026,r*.40,.001],0,[rot[0],rot[1],.35,rot[3]||'XYZ']);
 }
 /** Turns the wheel as the player's own one when he has one: 900 degrees from end to end, as it is set up. */
-export function followWheel(wheel,car){if(car.phys?.own)wheel.rotation.z=-car.steer*(2.5*pi/.61)}
+export function followWheel(wheel,car){if(car.wheel!=null)wheel.rotation.z=-car.wheel*2.5*pi}

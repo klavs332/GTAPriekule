@@ -1,4 +1,4 @@
-# Priekule pie stūres
+# NFS Priekule
 
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
@@ -52,13 +52,14 @@ GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) nevie
 ## Cits dators (Gatis)
 `git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks. Izlaist no turienes nevar, to dara Klavs.
 
-## Izlaišana (tikai Klava dators)
-Izlaiž viens izlaidējs, `tools/izlaid.mjs`, savā mapē `../priekule-izlaide`. Tas ir atsevišķs klons ar `git config priekule.izlaide true`. Citi tur neko nemaina, jo neiekomitētais tiek atmests. Izlaidējs ņem jaunāko zaļo GitHub `main`, no PR aprakstiem uztaisa "Kas jauns", uzbūvē, iekomitē un izlaiž. Ja `main` pa to laiku aizgājis tālāk, versiju tam pievieno, un nekas nav jāsāk no jauna.
-1. Parasti `node tools/izlaid.mjs --sargs` jau strādā, un tavs PR ir dzīvajā ap minūti pēc savienošanas. Pārbaudi: `git fetch origin` un `git merge-base --is-ancestor <komits> origin/main`.
-2. Ja 3 minūtes pēc zaļiem testiem tas nav dzīvajā, palaid pats vienreiz: mapē `priekule-izlaide` `node tools/izlaid.mjs`. Ja cits jau izlaiž, tas to pasaka un neko nedara. `--raksti` tikai parāda, kas tiktu izlaists.
-3. Ar roku versijas netaisa. Neskaidru "Kas jauns" pēc izlaišanas izlabo ar parastu PR, tikai `src/updates.js`.
-4. Ja kaut kas izlaists no Draudzības lapas, izlaidējs apstājas ar ziņu, ka dzīvajā ir komiti, kuru nav GitHub `main`. Tos ievieno ar PR no servera `main`.
-5. Pašu sūtīšanu dara `tools/uz_serveri.mjs` (prasa zaļus testus), serverī `node tools/izlaist.mjs`. Atgriešana serverī: `node tools/izlaist.mjs atpakal`.
+## Izlaišana (notiek pati)
+Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/workflows/izlaist.yml` no PR aprakstiem uztaisa "Kas jauns", uzbūvē lapu un versijas komitu aizsūta uz `main`. Serverī `tools/serveris.mjs` (serviss `priekule-sargs`, uzstāda `server/sargs.sh`) ik pēc 10 s to paņem, pārbūvē, salīdzina un izlaiž.
+1. Parasti tavs PR ir dzīvajā ap 2 minūtēm pēc savienošanas. Pārbaudi Klava datorā: `git fetch origin` un `git merge-base --is-ancestor <komits> origin/main`.
+2. Ja 5 minūtes pēc zaļiem testiem tas nav dzīvajā, paskaties GitHub Actions "Izlaist" (Run workflow to palaiž vēlreiz: `gh workflow run izlaist.yml --ref main`) un serverī `journalctl --user -u priekule-sargs -n 30`.
+3. Rezerve, ja GitHub vai sargs nestrādā: Klava datora mapē `../priekule-izlaide` `node tools/izlaid.mjs`. Tas ir atsevišķs klons ar `git config priekule.izlaide true`, neiekomitētais tur tiek atmests. Ja versija jau ir GitHub, bet ne dzīvajā, tas to pabeidz.
+4. Ar roku versijas netaisa. Neskaidru "Kas jauns" pēc izlaišanas izlabo ar parastu PR, tikai `src/updates.js`.
+5. Ja kaut kas izlaists no Draudzības lapas, sargs apstājas ar ziņu, ka versija neturpina dzīvo. Servera `main` tad ievieno GitHub `main` ar PR.
+6. Atgriešana serverī: `node tools/izlaist.mjs atpakal`.
 
 ## Noteikumi
 - Savienotu darbu ar zaļiem testiem izlaid bez jautāšanas. Sarkanu vai netestētu neizlaid nekad. Pēc tam pasaki, kas ir dzīvajā un ko nevarēji pārbaudīt.

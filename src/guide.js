@@ -5,7 +5,7 @@ import {roadHeight} from './height.js';
 import {racingLine} from './rivals.js';
 import {surface} from './town.js';
 import {winter} from './season.js';
-import {gripOf} from './dynamics.js';
+import {gripOn} from './dynamics.js';
 import {specs} from './specs.js';
 const STEP=2,HALF=.75,ACROSS=3;
 /** Metres of road that carry arrows: a little more at speed. */
@@ -103,7 +103,7 @@ export function paces(path,spec=specs.bmw,snow=winter,ground=groundOf(path)){
  for(const [k,corner,slow] of [[0,.80,.46],[1,.92,.80]]){
   let next=TOP;
   for(let i=n-1;i>=0;i--){
-   const {type,climb,bend}=ground[i],mu=spec.tyre.grip*gripOf(type,snow),far=i<n-1?Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]):0;
+   const {type,climb,bend}=ground[i],mu=gripOn(spec.tyre,type,snow),far=i<n-1?Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]):0;
    const used=Math.min(.9,next*next*bend/(mu*G)),brake=Math.min(mu*G,spec.brakes.force/spec.mass.kg)*slow*Math.sqrt(1-used*used)+G*climb;
    next=Math.min(TOP,Math.sqrt(corner*mu*G/Math.max(bend,1e-4)),Math.sqrt(next*next+2*Math.max(.3,brake)*far));
    out[i*2+k]=next;

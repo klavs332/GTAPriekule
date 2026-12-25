@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
+import {aloft,mound} from './jump.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
@@ -8,6 +9,7 @@ import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {bodyDents} from './dents.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
@@ -20,6 +22,7 @@ import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
+import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
@@ -79,6 +82,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await ready;
  await step(.40);
  attachPhotos(town);
+ /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
+ function prepare(group){
+  const materials=[...renderer.compile(group,camera,scene)],from=performance.now();
+  // Never waits for long: better one slow frame than a car that nobody sees.
+  return ()=>{
+   const programs=materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean);
+   if(performance.now()-from<2500&&!programs.every(p=>p.isReady()))return false;
+   for(const p of programs)p.getUniforms(); // three otherwise asks for them in the first frame
+   for(const {map} of materials)if(map?.image&&!map.isRenderTargetTexture)renderer.initTexture(map);
+   return true;
+  };
+ }
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;
@@ -97,11 +112,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- const updates=[from('light',lights(scene,renderer)),land,from('ligo-scene',ligoScene(scene))];
+ const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
  let bays;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
     [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
   updates.push(make());await step(part);
@@ -112,15 +128,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const reflected=new T.WebGLRenderTarget(576,144);
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size;
- const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ let auto,body,settleShadow,size,dents;
+ const company=peers(scene,prepare),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   accident.stop();
-  if(body){scene.remove(body);auto.dispose()}
+  if(body){scene.remove(body);dents.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
-  settleShadow=terrainShadow(body,asphaltHeight);
+  dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
+  settleShadow=terrainShadow(body,(x,z)=>asphaltHeight(x,z)+mound(x,z));
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
@@ -157,6 +174,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    body.visible=true;
   }
  }
+ let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
  const watch=medium?slowWatch():ultra?slowWatch(undefined,.024):()=>{};
@@ -184,7 +202,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   camera.aspect=width/height;camera.updateProjectionMatrix();
  }
  resize();
- function reset(start=false){
+ /** A fresh start: the car is whole again and the camera behind it. */
+ function reset(start=false){straighten();recentre(start)}
+ function straighten(){dents.repair();if(car.blows)car.blows.length=0}
+ function recentre(start=false){
   accident.stop();
   envelope.reset(car.speed);
   inspecting=showing=false;
@@ -219,15 +240,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function inspect(){
   if(Math.abs(car.speed)>.15||accident.progress!==null)return 'Vispirms apstājies';
   const enter=!inspecting;
-  mode=0;reset();
+  mode=0;recentre();
   if(!enter)return 'Skats aiz auto';
   inspecting=true;orbit=-.8;zoom=1;
   return 'Velc, lai apskatītu auto. Tuvini ar peles ritenīti.';
  }
  /** Shows a new car from all sides, slowly turning, or goes back behind it. */
- function show(on){mode=0;reset();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
+ function show(on){mode=0;recentre();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
  function cycle(){
-  mode=(mode+1)%3;if(accident.progress===null)reset(); // the accident goes on
+  mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
  /**
@@ -245,6 +266,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
+  dents.hit(dt,car.blows);
   const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
@@ -257,30 +279,33 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const {y,pitch,bank}=stance(x,z,dir,frontAxle,rearAxle);
+  const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
+  if(car.thud>1)sagRate-=Math.min(1.5,car.thud*.22);
+  for(let left=Math.min(dt,.1);left>1e-6;left-=.01){const s=Math.min(left,.01);sagRate-=s*(170*sag+11*sagRate);sag=clamp(sag+s*sagRate,-.085,.05)}
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
   // A tremble, not a hop: the springs swallow most of the gravel.
   const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
-  body.position.set(x,y+.027+bump,z);
+  body.position.set(x,y+up+.027+bump,z);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade)shade.visible=!fall||fall.upright;
+  if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
     auto.lean(fall.lean,0,0);
   }else if(car.body){
     // The springs move only the body. The wheels stay on the road.
     body.rotation.set(pitch,-dir,bank,'YXZ');
-    auto.lean(car.body.roll,car.body.pitch,bump*.5);
+    auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(!fall||fall.upright)settleShadow();
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
-  if(!fall)marks.add(car,auto,type);
+  if(air)marks.reset();
+  else if(!fall)marks.add(car,auto,type);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
-  powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
-  if(inspecting&&v>.15)reset();
+  powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
@@ -347,10 +372,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const near=clamp(1-distance/goal,0,1);
     const rise=(high?12.6:3.47+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
-    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+up*.55+rise-hill*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    gaze.set(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    gaze.set(x+dx*far,y+up*.85+.06+hill*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
     const view=services.boxes.view(car);
     room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
     if(view)stand.copy(view.from);
@@ -370,12 +395,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
+ let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
-   for(const f of updates)f(x,z);
+   land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+2.45,z);
@@ -442,6 +468,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  async function warm(){
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
+  if(!light){track.build();await step(.68)}
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -451,6 +478,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    await step(.78+.2*done/programs.length);
    if(done===programs.length||performance.now()-from>60000)break;
   }
+  // What three asks about each of them at first use, also for those that are not in sight yet.
+  for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  // From here on somebody is driving: a jump to the start of a race must not stop the picture.
+  land.gently(gentle=true);
  }
  /** Whether the yellow Getz lies in the ditch, to be seen and to be hit. */
  function wreck(on){
@@ -459,5 +490,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
  return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
-  warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  /** The cars of a race that may start soon, see peers.js. */
+  expect:company.expect,warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

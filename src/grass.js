@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light,medium,calm} from './device.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
@@ -16,7 +16,7 @@ export function ditchGrass(){
    if(Math.abs(u)<.92&&v<1.85)continue;
    const [x,z]=atGetz(u,v),h=y(x,z)-.028;
    const size=(.19+.38*next())*(winter?.64:1);
-   colour.setHex(winter?0xb5a179:next()<.23?0xc1ac61:0x87963f);
+   colour.setHex(winter||december?0xb5a179:next()<.23?0xc1ac61:0x87963f);
    for(let j=0;j<10;j++){
      const a=next()*Math.PI*2,f=Math.sin(a),g=Math.cos(a),r=.012+next()*.014;
      const X=x+f*.08,Z=z+g*.08,tip=size*(.46+.64*next());
@@ -48,6 +48,7 @@ export const lawnColour=`
   // Old straw between the green, and deeper green where the soil stays damp.
   tone=mix(tone,vec3(.545,.505,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
   tone=mix(tone,vec3(.262,.345,.165),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
+  ${december?'tone=mix(tone,vec3(.31,.28,.19),.54);':''}
   return tone*(.87+broad*.12+patches*.22);
  }
 `;
@@ -244,7 +245,7 @@ export function grass(scene,lawn,uniforms){
  const coarse=layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
  // Dandelions, white clover and daisies in mown lawns. Ox-eye daisies, buttercups, red clover, cornflowers
  // and seed heads in the meadow. Each kind has its own drifts, with a few strangers in them.
- const bloom=layer(46,.9,flowers(),`
+ const bloom=december?null:layer(46,.9,flowers(),`
      float kind=fract(r*7.13+floor(head.x*.5)*.21),one=mod(head.x,2.),wide,flat_;
      kind=clamp((texture2D(clumps,spot.xz*.013).g-.26)*2.1+(kind-.5)*.5,0.,.999);
      vec3 petal;
@@ -264,7 +265,7 @@ export function grass(scene,lawn,uniforms){
      y=mix(y,1.,one); // the head sits on top of the stem whatever its height
      blade=pow(mix(tone*.8,petal*(position.y>1.01?1.05:.86),one),vec3(2.2));`,0,
   (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.38*free);
- const all=[fine,coarse,bloom];
+ const all=bloom?[fine,coarse,bloom]:[fine,coarse];
  let shown=true;
  return {
   /** `quality` is the share of the full picture size this computer keeps up with. A slow one loses the fine blades first. */
