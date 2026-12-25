@@ -24,7 +24,9 @@ if(ultra){
  ShaderChunk.opaque_fragment+=`
 #if defined( RE_Direct ) && defined( OPAQUE )
  #define BEYOND_WHITE
- float beyondWhite=max(0.,max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))-1.9);
+ // No wall in the sun gets as far as 1.9, and nothing but a burning lamp is so bright in one pure colour.
+ float beyondWhite=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b));
+ beyondWhite=max(0.,max(beyondWhite-1.9,beyondWhite-min(gl_FragColor.r,min(gl_FragColor.g,gl_FragColor.b))-1.2));
 #endif
 `;
  ShaderChunk.dithering_fragment+=`
@@ -40,7 +42,7 @@ if(ultra){
 `;
  // Leaves and railings: the ramp is centred on the threshold, so that they stay as dense as before.
  ShaderChunk.alphatest_fragment=ShaderChunk.alphatest_fragment.replace('smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a )',
-  'clamp( ( diffuseColor.a - alphaTest ) / max( fwidth( diffuseColor.a ), .001 ) + .5, 0., 1. )');
+  'clamp( ( diffuseColor.a - alphaTest ) / max( fwidth( diffuseColor.a ), .16 ) + .5, 0., 1. )');
 }
 /**
  * What is cut out of its texture (leaves, reeds, railings) gets edges as smooth as everything else: the four samples of
@@ -329,7 +331,7 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
   },
   shine(source,towards){
    const dark=Math.max(sky.night,sky.warm*.6);
-   glare.value.set(.985-.12*dark,.10+.7*dark,winter?.05:.07,towards?sun.value.w*(winter?.4:3.2):0);
+   glare.value.set(.985-.12*dark,.10+.7*dark,(winter?.05:.07)+.2*dark,towards?sun.value.w*(winter?.4:3.2):0);
    image.value=source;paint(bright,rings[0]);
    for(let i=1;i<rings.length;i++){image.value=rings[i-1].texture;paint(spread,rings[i])}
    for(let i=rings.length-1;i>0;i--){image.value=rings[i].texture;paint(widen,rings[i-1])}
