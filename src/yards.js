@@ -7,7 +7,7 @@ import {free,freeLine,claim,patch,dice} from './clear.js';
 import {near} from './corners.js';
 import {instances} from './instances.js';
 import {homeCar,homeFinish} from './parked.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick,light} from './device.js';
 import {yardCars} from './liepajas-map.js';
 import {isYardBlock} from './liepajas-doors.js';
@@ -179,7 +179,7 @@ export function yards(scene,town,excluded){
    seek(wide,BED[1],(x,z,a,c)=>{
     green++;book(x,z,a,c,wide,BED[1],.1);
     if(!winter)patch(corners(x,z,a,c,wide+.3,BED[1]+.5),'#6d5f4b','#838a55',2);
-    for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.75,full=rand()<.45;if(!winter)(full?things.potatoes:things.greens).put(lay(x+c*s,z-a*s,a,c,...BED))} // under the snow in winter
+    for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.75,full=rand()<.45;if(!festive)(full?things.potatoes:things.greens).put(lay(x+c*s,z-a*s,a,c,...BED))} // under the snow in winter
    },{air:.3,drop:.5});
   }
   if(rand()<.3)seek(...TUNNEL,(x,z,a,c)=>{green++;const p=lay(x,z,a,c,...TUNNEL);things.tunnel.put({...p,roll:0});rigid(x,z,a,c,...TUNNEL);book(x,z,a,c,...TUNNEL)},{drop:.35});

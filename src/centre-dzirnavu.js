@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {dice} from './clear.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 
 const BRICK=0xbf8a75,CONCRETE=0x9b958a,PLINTH=0x8f887c,ROOF=0x55595c,TIN=0x8b949a,DOOR=0x46302c,SOOT=0x3b3633,STEEL=0xb9bec1;
 const PITCH=2.75,DEEP=1.3,EAVE=8.7,DECK=8.95,TOP=9.55; // storey, depth of a loggia, heights above the lowest floor
@@ -129,7 +129,7 @@ function section(k,o){
  for(const [a,b] of [[0,s0],[s1,l.L]])if(b-a>.05){brick(l,a,b,low,B+EAVE,0,endColor);if(b-a>1)parapet(l,a,b,0,B+EAVE,B+TOP-.1,endColor,TRIM)}
  o.bays.at(-1)[0]=s1;loggias(l,s0,o.bays);
  // Boxes of petunias on the parapets: metres along the wall, floor 
- if(!winter)for(const [x,i] of o.flowers||[]){const y=B+i*PITCH+1.05;l.box({x,y,v:0,w:.8,h:.16,d:.18,color:0x6a4f42});for(let j=0;j<9;j++)l.box({x:x-.4+.1*j,y:y+.1+.12*r()-(j%3?0:.18),v:.04+.1*r(),w:.13,h:.13,d:.12,color:j%3===1?0x55783a:[0xc0427c,0xd86a9e,0xb8322f][j%3]})}
+ if(!festive)for(const [x,i] of o.flowers||[]){const y=B+i*PITCH+1.05;l.box({x,y,v:0,w:.8,h:.16,d:.18,color:0x6a4f42});for(let j=0;j<9;j++)l.box({x:x-.4+.1*j,y:y+.1+.12*r()-(j%3?0:.18),v:.04+.1*r(),w:.13,h:.13,d:.12,color:j%3===1?0x55783a:[0xc0427c,0xd86a9e,0xb8322f][j%3]})}
  // The ends.
  function end(w,kind,open,mirror){ // mirror: the loggia is on the left
   if(kind==='join')return;
@@ -262,7 +262,7 @@ const tone=(hex,m)=>new T.Color(hex).multiplyScalar(m);
 /** A bush r wide and h high: a dark heart with leaves round it. evergreen keeps its colour in winter. */
 function bush(y,x,z,r,h,colors,{evergreen=false,flat=false,stems=false}={}){
  y.solo(x,z,y.rand()*360,[r*1.5,r*1.5],k=>{
-  const q=dice(Math.round(x*13-z*7)),bare=winter&&!evergreen,list=bare?[0x7b6d5d,0x6d6052,0x867666]:colors,n=Math.round(420+800*Math.min(2.6,r*h*.5));
+  const q=dice(Math.round(x*13-z*7)),bare=festive&&!evergreen,list=bare?[0x7b6d5d,0x6d6052,0x867666]:colors,n=Math.round(420+800*Math.min(2.6,r*h*.5));
   const heart=new T.IcosahedronGeometry(1,2);heart.scale(r*.62,h*(stems?.2:.4),r*.62);k.add(heart,tone(list[0],.42),[0,h*(stems?.68:.4),0],[0,0,0],.5);
   if(stems)for(let i=0;i<7;i++){const a=i*.9;k.rod(.045,[Math.cos(a)*.15,-.1,Math.sin(a)*.15],[Math.cos(a)*r*.55,h*.66,Math.sin(a)*r*.55],0x6b5a49,5)}
   const pos=[],nor=[],rgb=[],c=new T.Color(),done=k.done;
@@ -307,7 +307,7 @@ const lid=k=>{k.add(new T.CylinderGeometry(.62,.7,.24,14),0xa29b8e,[0,.02,0]);k.
 const tarp=k=>{const q=dice(5),g=new T.SphereGeometry(1,14,7,0,6.284,0,1.571);g.scale(1.75,1.25,1.05);const p=g.attributes.position;for(let i=0;i<p.count;i++){const s=1+.12*Math.sin(p.getX(i)*5+p.getZ(i)*7);p.setY(i,p.getY(i)*s)}g.computeVertexNormals();k.add(g,0x2f3337,[0,-.03,0],[0,0,0],.8);for(let i=0;i<9;i++)k.box(.3,.09,.12,LOGS[i%5],[(q()-.5)*2.4,1.02+.12*q(),(q()-.5)*.7],[0,q()*3,0])};
 /** Poles tied together with pots on three rails. */
 const stand=k=>{for(const s of [-1,1]){k.rod(.04,[s*1.05,-.1,.55],[s*.12,2.15,0],0x7b8450,5);k.rod(.04,[s*1.05,-.1,-.55],[s*.12,2.15,0],0x7b8450,5)}for(const [h,w] of [[.45,2.3],[.95,1.7],[1.4,1.1]]){k.rod(.035,[-w/2,h,.38-h*.2],[w/2,h,.38-h*.2],0x868f58,5);for(const x of [-.3,.3]){k.add(new T.CylinderGeometry(.12,.085,.19,8),0x8d4a33,[x*w,h+.1,.36-h*.2]);if(!winter)for(let i=0;i<9;i++)k.box(.07,.05,.07,i%3?0x5a7c3b:0xc64f6e,[x*w+.09*Math.cos(i*2.4),h+.23+.04*(i%3),.36-h*.2+.09*Math.sin(i*2.4)],[i,i*2,0])}}};
-function pot(k){k.add(new T.CylinderGeometry(.3,.22,.45,10),0x2b2d2e,[0,.22,0]);const q=dice(3);for(let i=0;i<80;i++)k.box(.075,.05,.075,winter?0x6d6052:i%3?0x5b7d3c:0xd36a97,[(q()-.5)*.65,.5+.25*q(),(q()-.5)*.65],[q()*3,q()*3,0])}
+function pot(k){k.add(new T.CylinderGeometry(.3,.22,.45,10),0x2b2d2e,[0,.22,0]);const q=dice(3);for(let i=0;i<80;i++)k.box(.075,.05,.075,festive?0x6d6052:i%3?0x5b7d3c:0xd36a97,[(q()-.5)*.65,.5+.25*q(),(q()-.5)*.65],[q()*3,q()*3,0])}
 
 export function yard(y){
  const slab='#aca79c',kerb='#c0bbb0',lot='#97928a';

@@ -2,7 +2,7 @@
 // kitchen gardens by the river. Measured from the aerial photograph of LĢIA, the sides that face a street
 // looked up in panoramas of May 2024. What nobody can see from a street is inferred and marked as such.
 import * as T from 'three';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {dice} from './clear.js';
 
 const SILICATE=0xdedbd5,RED=0xa56a57,CONCRETE=0xa9a59b,WHITE=0xf2f1ea;
@@ -338,10 +338,10 @@ function furrows(y,p,[u,v]){
 }
 /** A loose shrub `w` wide and `h` high, in `bloom` in May. */
 function bush(k,w,h,bloom=null){
- const r=dice(Math.round(w*97)),tone=winter?[0x75695c,0x83776a,0x6b6054]:[0x4c6a34,0x5b7d3d,0x6a8b47,0x42602f],n=Math.round(420*w);
- const core=new T.IcosahedronGeometry(.4,1);core.scale(w,h,w);k.add(core,winter?0x5f554b:0x34502a,[0,h*.46,0],[0,0,0],.5);
+ const r=dice(Math.round(w*97)),tone=festive?[0x75695c,0x83776a,0x6b6054]:[0x4c6a34,0x5b7d3d,0x6a8b47,0x42602f],n=Math.round(420*w);
+ const core=new T.IcosahedronGeometry(.4,1);core.scale(w,h,w);k.add(core,festive?0x5f554b:0x34502a,[0,h*.46,0],[0,0,0],.5);
  for(let i=0;i<n;i++){
-  const a=r()*6.283,t=r()*2-1,q=Math.sqrt(1-t*t),e=.8+.27*r(),x=Math.cos(a)*q*e*w/2,z=Math.sin(a)*q*e*w/2,y=h*(.5+.5*t*e),flower=bloom!==null&&!winter&&r()<.42,c=flower?.06+.05*r():.09+.1*r();
+  const a=r()*6.283,t=r()*2-1,q=Math.sqrt(1-t*t),e=.8+.27*r(),x=Math.cos(a)*q*e*w/2,z=Math.sin(a)*q*e*w/2,y=h*(.5+.5*t*e),flower=bloom!==null&&!festive&&r()<.42,c=flower?.06+.05*r():.09+.1*r();
   k.add(new T.PlaneGeometry(c,c),flower?bloom:tone[i%tone.length],[x,Math.max(.05,y),z],[-t*1.2+(r()-.5)*.8,Math.atan2(x,z)+(r()-.5)*.8,r()*3],1);
  }
 }

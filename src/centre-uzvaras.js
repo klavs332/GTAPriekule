@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {dice} from './clear.js';
 import {closest} from './town.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {pick} from './device.js';
 
 const RED=0xb97a66,PLINTH=0x8c877e,CEMENT=0xb2aba1,TIN=0x8b949a,WHITE=0xf4f3ec,SOOT=0x3b3633;
@@ -352,12 +352,12 @@ function ruin(y,points,{h,thick=.4,color,tones,seed,ragged=.5,size=.3}){
 }
 /** A lilac or another wild bush: a dark heart and loose leaves around it. */
 function bush(y,x,z,wide,h,tones=[0x4f6d38,0x5d7d42,0x6b8c4c,0x45602f]){
- y.solo(x,z,x*53%360,[wide,wide],k=>{const r=dice(Math.round(x*91+z*17)&65535),c=winter?[0x6f6457,0x7d7062,0x5f564b]:tones;
+ y.solo(x,z,x*53%360,[wide,wide],k=>{const r=dice(Math.round(x*91+z*17)&65535),c=festive?[0x6f6457,0x7d7062,0x5f564b]:tones;
   const heart=new T.IcosahedronGeometry(1,2),p=heart.attributes.position;
   for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i),m=1+.13*Math.sin(X*6+x)*Math.cos(Z*5+z)+.1*Math.sin(Y*7+x*3);p.setXYZ(i,X*m*wide*.43,Y*m*h*.44,Z*m*wide*.43)}
-  heart.computeVertexNormals();if(!winter)k.add(heart,0x3f5a30,[0,h*.5,0],[0,0,0],.7);
+  heart.computeVertexNormals();if(!festive)k.add(heart,0x3f5a30,[0,h*.5,0],[0,0,0],.7);
   for(let i=0;i<5;i++){const t=i*1.26+r();k.rod(.03,[Math.cos(t)*.15,-.1,Math.sin(t)*.15],[Math.cos(t)*wide*.36,h*(.7+.25*r()),Math.sin(t)*wide*.36],0x5d5043,4)}
-  if(winter)for(let i=0,n=pick(26,44,70);i<n;i++){ // bare twigs that fork from the stems
+  if(festive)for(let i=0,n=pick(26,44,70);i<n;i++){ // bare twigs that fork from the stems
    const t=r()*6.28,m=.1+.24*r(),b=[Math.cos(t)*wide*m*.6,h*(.12+m),Math.sin(t)*wide*m*.6],u=t+(r()-.5)*1.1,e=.3+.2*r();
    k.rod(.009+.008*r(),b,[Math.cos(u)*wide*e,h*(.55+.45*r()),Math.sin(u)*wide*e],c[i%c.length],3);
   }

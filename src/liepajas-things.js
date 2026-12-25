@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {kit} from './instances.js';
 import {dice} from './clear.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 
 const steel=0x7d868a,dark=0x3a4043,concrete=0xaaa79d,plank=0x8a7a66,tube=(r,R,h,n=7)=>new T.CylinderGeometry(r,R,h,n);
 const shade=(hex,k)=>new T.Color(hex).multiplyScalar(k);
@@ -133,8 +133,8 @@ export function flowers(seed){
  };
  for(let i=0;i<11;i++){
   const x=(r()-.5)*.95,z=(r()-.5)*.62,h=.16+r()*.3,a=r()*6;
-  for(let j=0;j<2;j++)quad(x,-.02,z,.2,h,a+j*1.6,[0x4b7032,0x5a803b,0x3f6230][Math.floor(r()*3)],.25);
-  if(!winter)for(let j=0;j<2;j++)quad(x+(r()-.5)*.12,h*.86,z+(r()-.5)*.12,.085,.075,r()*6,bloom[Math.floor(r()*2)],1.4);
+  for(let j=0;j<2;j++)quad(x,-.02,z,.2,h,a+j*1.6,(festive?[0x7d7258,0x6e644c,0x877a5e]:[0x4b7032,0x5a803b,0x3f6230])[Math.floor(r()*3)],.25);
+  if(!festive)for(let j=0;j<2;j++)quad(x+(r()-.5)*.12,h*.86,z+(r()-.5)*.12,.085,.075,r()*6,bloom[Math.floor(r()*2)],1.4);
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));

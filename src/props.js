@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
-import {island,islandGarden} from './roundabout.js';
+import {island,islandGarden,flatten} from './roundabout.js';
 import {mound} from './jump.js';
 import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
@@ -736,6 +736,10 @@ export function props(scene,town) {
         uv.set(cell.covering.uv);
         geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
         finish=material.clone();finish.map=cell.covering.map;
+      }
+      if(!print&&cell.foliage){
+        const lift=new Float32Array(positions.length/3);lift.set(cell.foliage.lifts,cell.foliage.offset/3);
+        geo.setAttribute('lift',new THREE.BufferAttribute(lift,1));finish=flatten(finish.clone());
       }
       const mesh=new THREE.Mesh(geo,finish);
       mesh.castShadow=mesh.receiveShadow=!print;
