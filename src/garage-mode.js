@@ -123,7 +123,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** On to the garage `by` places away, round and round. */
  function turn(by){
   if(!show)return;
-  const n=places(),was=garageAt(show.at);show.from=view();show.t=0;show.sure=null;show.at=((show.at+by)%n+n)%n;
+  const n=places(),was=garageAt(show.at);show.from=view();show.t=0;show.sure=show.due=show.heir=null;show.at=((show.at+by)%n+n)%n;
   // Behind the same door the other car comes up while it is shut.
   const now=garageAt(show.at);if(now!==was&&was>=0&&now>=0&&doorOf(now)===doorOf(was))doors.snap(doorOf(now),0);
   point();
@@ -135,9 +135,9 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   put('stallSay',swap?'Garāžās nav vietas. '+(life.roomPrice===null?'Kuru auto pārdot':'Izbūvē jaunu vai izvēlies, kuru auto pārdot')+', lai ieliktu '+nameOf(swap)+(life.roomPrice===null?'?':''):out.length?'Garāžas ir tikai '+n+'. Vietu ārā '+(out.length%10===1&&out.length%100!==11?'gaida ':'gaida vēl ')+out.length+' auto: '+out.map(nameOf).join(', '):'');
   $('stallSay').hidden=!$('stallSay').textContent;
   const price=kind?euro(life.resale(kind)):'',go=$('stallGo').firstElementChild,sell=$('stallSell').firstElementChild;
-  go.textContent=price1!==null?'Izbūvēt · '+euro(price1):swap?sure==='go'?'Tiešām pārdot?':'Pārdot par '+price:!kind?'Brīva':stands?own&&show.back.kind===kind?'Atpakaļ uz ceļa':'Braukt':'Ielikt garāžā';
+  go.textContent=show.due==='go'?'Pārdod…':price1!==null?'Izbūvēt · '+euro(price1):swap?sure==='go'?'Tiešām pārdot?':'Pārdot par '+price:!kind?'Brīva':stands?own&&show.back.kind===kind?'Atpakaļ uz ceļa':'Braukt':'Ielikt garāžā';
   $('stallGo').disabled=price1!==null?life.state.money<price1:!kind;
-  sell.textContent=swap?sure==='sell'?'Tiešām pārdot '+nameOf(swap)+'?':'Pārdot '+nameOf(swap)+' · '+euro(life.resale(swap)):sure==='sell'?'Tiešām pārdot?':'Pārdot · '+price;
+  sell.textContent=show.due==='sell'?'Pārdod…':swap?sure==='sell'?'Tiešām pārdot '+nameOf(swap)+'?':'Pārdot '+nameOf(swap)+' · '+euro(life.resale(swap)):sure==='sell'?'Tiešām pārdot?':'Pārdot · '+price;
   $('stallMore').hidden=!!swap;$('stallSell').hidden=!kind&&!swap;$('stallSell').disabled=!life.sellable;
   $('stallGo').classList.toggle('sure',sure==='go');$('stallSell').classList.toggle('sure',sure==='sell');
   $('stallDots').replaceChildren(...Array.from({length:places()},(_,i)=>{
@@ -152,8 +152,12 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(!show||!life.sellable)return;
   const kind=show.swap&&which==='sell'?show.swap:kindAt(show.at),next=which==='go'?show.swap:null;
   if(!kind)return;
-  if(show.sure!==which){show.sure=which;show.left=SURE;return write()}
-  const mine=kind===car.kind,paid=life.sell(kind,next);if(!paid)return;
+  if(show.due)return;
+  // Whoever sells the car he drives gets into another one. That one is made while he thinks it over.
+  const mine=kind===car.kind,heir=mine?next||life.waiting[0]||life.cars.find(k=>k!==kind):null;
+  if(show.sure!==which){show.sure=which;show.left=SURE;write();if(heir)show.heir=heir;return}
+  if(heir&&!(show.made===heir&&world.finished(heir))){show.heir=heir;show.due=which;return write()}
+  const paid=life.sell(kind,next);if(!paid)return;
   sound.cash();
   // Out of the car that is gone and into the one that took its garage, or the first there is.
   if(mine)host.choose(kindAt(show.at)||life.cars[0]);
@@ -234,6 +238,13 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   const v=start+(OUT-start)*ease((t-SHUT-LIFT)/ROLL);
   pose(middle(to),v,nose,speed);doors.shot=blend(first,doors.frame(middle(to),v),ease((t-begin)/1.1));doors.hold=hold;
  }
+ /** Every frame, before the steps: the next car for whoever sells his own. It begins a frame later than the press, so that the button answers first. */
+ function prepare(){
+  if(!show)return;
+  const {heir,due}=show;
+  if(heir){show.heir=null;if(show.made!==heir){show.made=heir;world.ahead(heir)}}
+  else if(due&&world.finished(show.made)){show.due=null;sell(due)}
+ }
  /** One step of the picture; false when the player drives himself. */
  function step(dt){
   if(show){
@@ -241,7 +252,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
    // The car he stays at is built and its shaders made while nothing on the screen moves.
    const kind=show.t>PAN+READY&&!show.swap&&show.at<boxes.length&&kindAt(show.at);
    if(kind&&kind!==car.kind&&show.made!==kind){show.made=kind;world.ahead(kind)}
-   if(show.sure&&(show.left-=dt)<=0){show.sure=null;write()}
+   if(show.sure&&!show.due&&(show.left-=dt)<=0){show.sure=null;write()}
    return true;
   }
   if(!film)return false;
@@ -255,5 +266,5 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   const {from,to,nose}=film;pose(middle(to),OUT,nose);
   cancel();if(from>=0)doors.snap(from,0);world.reset(false);
  }
- return {sync,cancel,prompt,enter,step,skip,open,leave,key,pad,get moving(){return !!film||!!show},get choosing(){return !!show}};
+ return {sync,cancel,prompt,enter,prepare,step,skip,open,leave,key,pad,get moving(){return !!film||!!show},get choosing(){return !!show}};
 }

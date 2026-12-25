@@ -83,7 +83,7 @@ export function storyMode(host){
    if(!s)return;
    const what=s.step(dt,{left:mode.left-ditch,slip:world.crashRunUp(Math.abs(car.speed)),away:Math.hypot(car.x-getz.x,car.z-getz.z),crash:world.crashing,goal:Math.hypot(car.x-drop.x,car.z-drop.z),speed:car.speed});
    if(what==='race'){host.notify(steps.race,3400);host.tip('race')}
-   else if(what==='slip')world.crash();
+   else if(what==='slip'){sound.snap();world.crash()}
    else if(what==='crashed'){mode.life.tell(1);lie()}
    else if(what==='unloaded'){sound.win();goal(false)}
    else if(what==='swap'){mode.quit();scene(s.act)}

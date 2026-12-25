@@ -1,6 +1,6 @@
 // The dent carries a byte of wear per painted vertex. The narrow scratches are
 // shaded on the panel itself, so they follow the folds and never float above it.
-const scratches=`
+const done=new WeakMap(),scratches=`
  varying vec4 worn;
  float chip(vec2 p){
   vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -29,9 +29,10 @@ const scratches=`
  }
 `;
 
-/** Only the player's paint. A new or repaired panel has no wear buffer. */
+/** Only the player's paint. A new or repaired panel has no wear buffer. Once for each car: whoever makes its shaders ahead asks first. */
 export function scuffPaint(chassis){
- const painted=new Set();
+ if(done.has(chassis))return done.get(chassis);
+ const painted=new Set();done.set(chassis,painted);
  chassis.traverse(o=>{
   const m=o.material;
   if(!m||painted.has(m))return;

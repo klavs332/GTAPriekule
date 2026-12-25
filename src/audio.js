@@ -465,6 +465,16 @@ export class Sound {
     tone(ctx, this.bus, t, .3, hit * .3, [rand(70, 95), 40, 28]);
   }
 
+  /** An axle lets go: a dry crack of steel, and then it grinds on the road. */
+  snap() {
+    const t = this.ready(), ctx = this.ctx;
+    if (!t || this.paused) return;
+    burst(ctx, this.events, this.noise, t, .07, 1.1, filter(ctx, 'highpass', 1800));
+    [740, 1130, 1910, 3270].forEach((hz, i) => tone(ctx, this.events, t, .5 - .09 * i, .22 / (1 + i * .5), [hz, hz * .985]));
+    tone(ctx, this.events, t, .2, .7, [150, 52]);
+    for (let i = 0; i < 9; i++) burst(ctx, this.events, this.noise, t + .14 + i * .09 + rand(0, .04), rand(.05, .1), rand(.12, .3), filter(ctx, 'bandpass', rand(1400, 3600), 3));
+  }
+
   /** A car falls into a pond, and the air bubbles out of it as it goes down. */
   splash(strength) {
     const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
@@ -520,9 +530,9 @@ export class Sound {
     }
   }
 
-  /** Where the sound of an acted scene goes, see film/mix.js. It stops with the road when a panel opens. */
+  /** Where the words and the noises of an acted scene go, see film/mix.js. They stop with the road when a panel opens. */
   film() {
-    return this.reel ||= volume(this.ctx, this.bus);
+    return {speech: this.actors, cues: this.events};
   }
 
   /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. `always` is heard with a panel open too. */
