@@ -25,7 +25,7 @@ import {network,newRoom,roomCode} from './net.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
-import {carsIn,FIRST,ladder} from './career.js';
+import {carsIn,FIRST,FREE,ladder} from './career.js';
 import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -430,7 +430,7 @@ async function run(){
    $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
- const order=[FIRST,...ladder.map(e=>e.wins)];
+ const order=[FIRST,FREE,...ladder.map(e=>e.wins)];
  for(const {id,name,detail} of [...garage].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))){
    const b=document.createElement('button'),title=document.createElement('b'),text=document.createElement('span');
    b.dataset.car=id;title.textContent=name;text.textContent=detail;b.innerHTML='<svg viewBox="0 0 24 24"><use href="#lock-icon"/></svg>';b.append(title,text);
