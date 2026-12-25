@@ -29,6 +29,7 @@ import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,supe
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {rusty} from './rust.js';
+import {bumperEnds} from './bumpers.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -455,7 +456,7 @@ function finishWhole(kind,remote,phone,color,number){
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
- if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
+ if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

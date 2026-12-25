@@ -2,6 +2,7 @@
 # Uzstāda vai atjauno Draudzību: serviss, sava nginx vietne un HTTPS.
 #   sudo sh palaist.sh draudziba.autobums.lv
 #   sudo sh palaist.sh --saites          tikai parāda saites
+#   sudo sh palaist.sh --rutina          ievada jaunu Claude rutīnas adresi un atslēgu
 # Spēle un citas nginx vietnes netiek mainītas. Dati ir /var/lib/draudziba un paliek arī pēc atjaunošanas.
 set -eu
 PORT="${PORT:-3091}"
@@ -20,11 +21,24 @@ saites() {
 }
 if [ "${1:-}" = --saites ]; then saites "$(sed -n 's/^ *server_name \([^;]*\);.*/\1/p' "$SITE" | head -1)"; exit; fi
 
-# Claude strādā ar atsevišķu lietotāju. Atslēgu nevajag: izmanto $OWNER esošo Claude pieslēgšanos.
+# Claude strādā mākonī. Jaunu sesiju palaiž rutīnas atslēga (prot tikai to), ziņas sesijai sūta $OWNER esošā Claude pieslēgšanās.
 OWNER="${SUDO_USER:-klavs}"
 OWNER_HOME=$(getent passwd "$OWNER" | cut -d: -f6)
 SPELE="${SPELE:-$OWNER_HOME/GTAPriekule}"
 KEYS=/etc/draudziba
+
+rutina() {
+  [ -t 0 ] || { echo "Rutīnas atslēgas nav. Palaid terminālī: sudo sh palaist.sh --rutina"; return 0; }
+  echo "Claude rutīna: claude.ai/code/routines, atver “Draudzība”, Add trigger, API, Generate token."
+  printf "Adrese (https://api.anthropic.com/.../fire): "; read -r URL
+  case "$URL" in https://api.anthropic.com/v1/claude_code/routines/*/fire) ;; *) echo "Tā nav rutīnas adrese."; return 1;; esac
+  printf "Atslēga (ievadot nerāda): "; stty -echo; read -r TOKEN || true; stty echo; echo
+  case "$TOKEN" in sk-ant-*) ;; *) echo "Tā nav rutīnas atslēga."; return 1;; esac
+  install -d -m 700 "$KEYS"
+  (umask 077; printf '%s\n%s\n' "$URL" "$TOKEN" > "$KEYS/rutina")
+  echo "Atslēga saglabāta."
+}
+if [ "${1:-}" = --rutina ]; then rutina && systemctl restart draudziba-izlaide; exit; fi
 
 DOMAIN="${1:-}"
 case "$DOMAIN" in ''|*[!A-Za-z0-9.-]*) echo "Lietošana: sudo sh palaist.sh draudziba.autobums.lv"; exit 1;; esac
@@ -43,6 +57,8 @@ install -d -m 700 "$KEYS"
 for k in kods izlaide; do
   [ -s "$KEYS/$k.key" ] || (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$KEYS/$k.key")
 done
+[ -s "$KEYS/rutina" ] || rutina
+touch "$KEYS/rutina"; chmod 600 "$KEYS/rutina"
 install -m 644 "$HERE"/public/* "$DIR/public/"
 
 cat > /etc/systemd/system/draudziba.service <<EOF
@@ -54,7 +70,7 @@ StartLimitIntervalSec=0
 [Service]
 ExecStart=$NODE $DIR/server.mjs
 WorkingDirectory=$DIR
-Environment=PORT=$PORT HOST=127.0.0.1 TRUST_PROXY=1 WORK_HOST=127.0.0.91
+Environment=PORT=$PORT HOST=127.0.0.1 TRUST_PROXY=1 WORK_HOST=127.0.0.91 ADRESE=https://$DOMAIN
 LoadCredential=kods.key:$KEYS/kods.key
 LoadCredential=izlaide.key:$KEYS/izlaide.key
 DynamicUser=yes
@@ -74,23 +90,24 @@ RestrictAddressFamilies=AF_INET AF_INET6
 [Install]
 WantedBy=multi-user.target
 EOF
-# Claude: savs lietotājs, redz tikai spēles kodu, netiek pie citām vietnēm, mājas mapes un servera iekšējiem portiem.
+# Vēro GitHub un būvē izmēģināmo spēli. Tas ir vēl neapstiprināts kods, tāpēc savs lietotājs, kas redz tikai
+# spēles kodu un netiek pie citām vietnēm, mājas mapes un servera iekšējiem portiem.
 CLAUDE_BIN=$(readlink -f "$OWNER_HOME/.local/bin/claude" 2>/dev/null || true)
 AI=
 if [ -d "$SPELE/.git" ] && [ -x "$CLAUDE_BIN" ]; then
   AI=1
   install -d -m 755 "$DIR/avots" "$DIR/avots/git" "$DIR/avots/node_modules"
-  cmp -s "$CLAUDE_BIN" "$DIR/claude" || { install -m 755 "$CLAUDE_BIN" "$DIR/claude.jauns"; mv "$DIR/claude.jauns" "$DIR/claude"; }
+  rm -f "$DIR/claude" # palika no laika, kad Claude strādāja serverī
   cat > /etc/systemd/system/draudziba-claude.service <<EOF
 [Unit]
-Description=Draudziba, Claude darbs pie speles
+Description=Draudziba, GitHub verosana un izmeginama spele
 After=network-online.target draudziba.service
 Wants=network-online.target
 StartLimitIntervalSec=0
 
 [Service]
 ExecStart=$NODE $DIR/darbinieks.mjs kods
-Environment=WEB=http://127.0.0.91:$PORT HOME=/var/lib/draudziba-ai CLAUDE=$DIR/claude
+Environment=WEB=http://127.0.0.91:$PORT HOME=/var/lib/draudziba-ai
 Environment=SOURCE=$DIR/avots/git MODULES=$DIR/avots/node_modules
 LoadCredential=kods.key:$KEYS/kods.key
 DynamicUser=yes
@@ -122,17 +139,19 @@ IPAddressAllow=127.0.0.53 127.0.0.91
 [Install]
 WantedBy=multi-user.target
 EOF
-  # Izlaišana ir atsevišķi: te Claude nestrādā, un izlaiž tikai tavu apstiprināto komitu.
+  # Sarunas ar mākoni ir atsevišķi: te neviena spēles koda rinda netiek palaista.
   cat > /etc/systemd/system/draudziba-izlaide.service <<EOF
 [Unit]
-Description=Draudziba, apstiprinato versiju izlaisana
-After=draudziba.service
+Description=Draudziba, zinas Claude makona sesijam
+After=network-online.target draudziba.service
+Wants=network-online.target
 StartLimitIntervalSec=0
 
 [Service]
 ExecStart=$NODE $DIR/darbinieks.mjs izlaide
-Environment=WEB=http://127.0.0.91:$PORT SOURCE=$SPELE CLAUDE=$OWNER_HOME/.local/bin/claude
+Environment=WEB=http://127.0.0.91:$PORT CLAUDE=$OWNER_HOME/.local/bin/claude
 LoadCredential=izlaide.key:$KEYS/izlaide.key
+LoadCredential=rutina:$KEYS/rutina
 User=$OWNER
 WorkingDirectory=$SPELE
 Restart=always

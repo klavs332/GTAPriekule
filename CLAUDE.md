@@ -60,12 +60,12 @@ Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/w
 2. Ja 5 minūtes pēc zaļiem testiem tas nav dzīvajā, paskaties GitHub Actions "Izlaist" (Run workflow to palaiž vēlreiz: `gh workflow run izlaist.yml --ref main`) un serverī `journalctl --user -u priekule-sargs -n 30`.
 3. Rezerve, ja GitHub vai sargs nestrādā: Klava datora mapē `../priekule-izlaide` `node tools/izlaid.mjs`. Tas ir atsevišķs klons ar `git config priekule.izlaide true`, neiekomitētais tur tiek atmests. Ja versija jau ir GitHub, bet ne dzīvajā, tas to pabeidz.
 4. Ar roku versijas netaisa. Neskaidru "Kas jauns" pēc izlaišanas izlabo ar parastu PR, tikai `src/updates.js`.
-5. Ja kaut kas izlaists no Draudzības lapas, sargs apstājas ar ziņu, ka versija neturpina dzīvo. Servera `main` tad ievieno GitHub `main` ar PR.
+5. Ja kaut kas izlaists serverī ar roku, sargs apstājas ar ziņu, ka versija neturpina dzīvo. Servera `main` tad ievieno GitHub `main` ar PR.
 6. Atgriešana serverī: `node tools/izlaist.mjs atpakal`.
 
 ## Noteikumi
 - Savienotu darbu ar zaļiem testiem izlaid bez jautāšanas. Sarkanu vai netestētu neizlaid nekad. Pēc tam pasaki, kas ir dzīvajā un ko nevarēji pārbaudīt.
-- Darbs no Draudzības lapas ir izņēmums: to izlaiž tikai Klavs ar pogu "Izlaist".
+- Darbs no Draudzības lapas (zari `draugi-*`) ir izņēmums: to izlaiž tikai Klavs ar pogu "Izlaist". Līdz tam PR ir melnraksts, un mākonis to nesavieno. Kā tur strādā, ir `draudziba/uzdevums.md`.
 - Testi mākonī ir `.github/workflows/testi.yml`, rezultāts ir pie PR vai github.com/klavs332/GTAPriekule/actions. Bez `gh` to lasa no `https://api.github.com/repos/klavs332/GTAPriekule/actions/runs?branch=<zars>`. Mākonī nav videokartes, tāpēc izskatu un FPS tur nepārbauda.
 - Repozitorijs ir publisks: nekādu paroļu, atslēgu, privātu adrešu un īpašnieku auto bilžu.
 - Izlaišana restartē serveri, un spēlētājiem uz brīdi pārtrūkst savienojums.

@@ -1,4 +1,4 @@
-# Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
+# Testi mākonī: katrs pārlūka tests un katra Node testu daļa savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
 # Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
 # Katru kodu testē vienu reizi: main pēc savienošanas testē tikai tad, ja tur iznāca kas cits nekā pārbaudīts pie PR.
 name: Testi
@@ -17,16 +17,24 @@ concurrency:
   cancel-in-progress: true
 jobs:
   node:
-    name: npm test
+    name: npm test ${{ matrix.dala }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dala: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci
-      - run: npm test
-      - run: npm run test:server
+      - run: npm test -- --dala=${{ matrix.dala }}
+      - if: matrix.dala == '4/4'
+        run: npm run test:server
+      # Draudzības lapa: abi testi reizē, katrs savos portos.
+      - if: matrix.dala == '1/4'
+        run: node draudziba/tests.mjs & lapa=$!; node draudziba/kede_test.mjs; wait $lapa
   parluks:
     name: pārlūks ${{ matrix.lapa }}
     runs-on: ubuntu-latest
@@ -64,11 +72,21 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      # Darbu no Draudzības lapas savieno tikai tad, ja Klavs tieši šo komitu apstiprinājis ar pogu "Izlaist".
+      - id: atlauja
+        run: |
+          if [ "$DRAUGI" = true ] && ! curl -fsS -m 20 --retry 3 "https://draudziba.autobums.lv/apstiprinats?commit=$SHA"; then
+            echo "::warning::Šis komits Draudzības lapā nav apstiprināts, tāpēc netiek savienots."
+          else echo ok=true >> "$GITHUB_OUTPUT"; fi
+        env:
+          DRAUGI: ${{ startsWith(github.head_ref, 'draugi-') }}
       # Tikai tieši to komitu, kas pārbaudīts.
-      - run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
+      - if: steps.atlauja.outputs.ok
+        run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
       # GITHUB_SHA ir PR kopā ar main, tieši tas, ko testēja. Ja main ir tie paši faili, atzīmē to par pārbaudītu.
       # Ja pa to laiku main ienāca cits PR, šāds kopums vēl nav testēts, un to pārbauda.
-      - run: |
+      - if: steps.atlauja.outputs.ok
+        run: |
           merged=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
           tree() { gh api "repos/$GH_REPO/git/commits/$1" --jq .tree.sha; }
           want=$(tree "$GITHUB_SHA") || want=
