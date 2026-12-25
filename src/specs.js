@@ -102,7 +102,7 @@ const e39={
  // Firing 1-5-4-8-6-3-7-2 the banks answer L R L R R L R L: the same cross-plane burble as the
  // Mercedes with its beat elsewhere, from a freer pipe, so a little brighter.
  sound:voice(cls500.sound,
-  {exhaust:.78,dark:1900,rasp:.13,uneven:{force:[1,.68,.96,.65,.61,1,.70,.94],time:[0,.05,0,.05,.06,0,.05,.01]},pipe:{length:4.9,dull:560},
+  {exhaust:.68,dark:1900,rasp:.13,uneven:{force:[1,.68,.96,.65,.61,1,.70,.94],time:[0,.05,0,.05,.06,0,.05,.01]},pipe:{length:4.9,dull:560},
    formants:[[62,1.2,1.2],[108,1.4,1.7],[185,1.5,1.4],[345,1.7,.85],[700,2,.32]]},
   {dark:4100,rasp:.17,uneven:{force:[1,.60,.95,.57,.53,1,.62,.92]},pipe:{length:4.9,dull:1250},
    formants:[[60,1.2,1.7],[108,1.4,2.1],[185,1.5,1.8],[345,1.7,1.35],[700,1.9,1],[1300,2.2,.45]]}),

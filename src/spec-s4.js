@@ -45,9 +45,9 @@ export const s4={
   // Heard from 3000 rpm on, mostly as rushing air. `inertia` is how slowly (ms) the pitch follows
   // the boost, `revs` up to what engine speed (thousands) it keeps rising.
   turbo:{full:.75,hz:[900,4300],level:.24,air:.30,tone:.055,width:.16,wake:[2200,3000],rush:.5,inertia:230,revs:6.6},
-  // The blow-off valve: from what share of full boost, seconds of shut throttle, how long it blows
-  // and how fast it falls shut, and its two resonances in Hz.
-  valve:{level:.34,from:.35,wait:.04,fall:.30,hold:.26,close:.035,hz:[2300,5200]},
+  // The blow-off valve: from what share of full boost, seconds of shut throttle, how it dies away,
+  // when the last beat falls, beats a second at the start and the end, and its two resonances in Hz.
+  valve:{level:.42,from:.35,wait:.04,fall:.62,hold:.85,close:.05,beats:[14,8.5],hz:[2300,5200]},
   samples:null,
   // The straight pipe: harder edged and an octave fuller below, the whistle comes through.
   straight:{
@@ -56,7 +56,7 @@ export const s4={
    uneven:{force:[1,.69,.94,.65,.96,.72],cycle:.08},
    pipe:{closed:.5,open:.73,dull:1400,turbo:2500,lowcut:40,steepen:.85},
    formants:[[70,1.2,2.4],[125,1.4,2.75],[215,1.5,1.6],[400,1.7,1.5],[820,1.9,1.2],[1500,2.2,.55]],
-   turbo:{level:.42},valve:{level:.44}
+   turbo:{level:.42},valve:{level:.76}
   }
  }
 };
