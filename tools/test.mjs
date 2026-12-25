@@ -1226,6 +1226,23 @@ test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',
     assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
   }
 });
+test('Rear-wheel drive keeps the engine in its power sideways, also after a shove from another car',t=>{
+  const keys=c=>{const a=-c.slip*57.3;return 'w'+(a<24?'d':a>38?'a':'')};
+  for(const snow of [false,true])for(const kind of ['bmw','e91','e46t','cls500','e39'])for(const from of [40,60,80,100]){
+    const r=rig(kind,{snow}),{c}=r,cut=specs[kind].engine.limiter.cut;let sum=0,n=0,low=0,after=9;
+    const note=c=>{if(Math.abs(c.slip)>.2){sum+=c.engine.rpm/cut;n++;if(c.engine.rpm<2000)low++}};
+    r.run('w',c=>kmh(c)>=from);r.run('dh',.5);r.run(keys,1);r.run(keys,2,note);
+    c.speed-=1.2;r.run(keys,1,c=>{note(c);after=Math.min(after,c.engine.rpm/cut)});
+    const what=`${kind} ${from} km/h${snow?' in snow':''}: ${(sum/n*100).toFixed(0)} % of the revs, least after the shove ${(after*100).toFixed(0)} %`;
+    t.diagnostic(what);assert.ok(n>20&&sum/n>.55&&low/n<.05&&after>.42,what);
+  }
+});
+test('A shove on a straight leaves the car in its gear',t=>{
+  for(const kind of ['bmw','e39','golf','s4'])for(const by of [-1.2,1.2]){
+    const r=rig(kind),{c}=r;r.run('w',c=>kmh(c)>=70);const {gear,rpm}=c.engine;c.speed+=by;let least=1e9;r.run('w',.3,c=>least=Math.min(least,c.engine.rpm));
+    t.diagnostic(`${kind} ${by} m/s: ${rpm.toFixed(0)} rpm in gear ${gear+1}, then at least ${least.toFixed(0)}`);assert.ok(least>rpm*.88&&c.engine.gear===gear,kind);
+  }
+});
 test('A tuned quattro cuts doughnuts on dry asphalt, a factory one and a rival in a race do not',t=>{
   const strong={...stock(),hibrids:true,lielsprauslas:true,stage2:40};
   const drive=(spec,k,sec,{from=0,snow=false,c={dir:0,speed:0,slip:0,steer:0,turn:0,spin:0}}={})=>{
