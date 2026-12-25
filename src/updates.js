@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.29',date:'25.12.2026.',title:'Apaļi krustojumu stūri un platāki līkumi',changes:[
+  ['Ielas',
+   'Krustojumu stūri vairs nav asi: asfalts tajos iet lokā, tāpēc nogriezties ir vieglāk un ritenis neuzbrauc zālē',
+   'Asu līkumu iekšpuse ir platāka',
+   'Asfaltētos ielu stūros ir pacelta apaļa apmale, un ietve apiet stūrim apkārt']
+ ],numbers:[['Apmales pilsētā kopā, km','5,5','6,85']],
+ tip:'aizbrauc uz Galvenās un Tirgoņu ielas krustojumu un nogriezies, nesamazinot gāzi tik daudz kā agrāk.'},
  {version:'1.28',date:'25.12.2026.',title:'BMW E46 salons, Golfa aizmugure un 4Motion sānslīde sniegā',changes:[
   ['BMW E46 salons',
    'Sedanam un Touring ir jauns panelis, M stūre un rādītāji',
