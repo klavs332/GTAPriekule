@@ -18,6 +18,8 @@ import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from '.
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {audiInterior} from './audi-interior.js';
 import {fitVehicle,models} from './vehicle-fit.js';
+import {paints} from './paints.js';
+import {rusty} from './rust.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -36,12 +38,7 @@ export const garage=[
  {id:'t5',name:'VW T5 Doka',detail:'2,0 TDI · krava · kabīne +30 cm'}
 ];
 // Stable identifiers let the offline viewer open the same finish in town.
-export const bmwPaints=[
- {id:'zils',color:'#253969',name:'Topāza zils'},
- {id:'sudrabs',color:'#858b97',name:'Titāna sudrabs'},
- {id:'sarkans',color:'#781e23',name:'Rubīnsarkans'},
- {id:'melns',color:'#1e232b',name:'Grafīta melns'}
-];
+export const bmwPaints=paints.slice(0,4);
 
 // Dimensions follow the factory length, width, height and wheelbase:
 // E46 saloon 4.471 x 1.739 x 1.415 / 2.725, Golf 4 4.149 x 1.735 x 1.444 / 2.511.
@@ -220,6 +217,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  }}
  const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
  const paint=noSnow(kind==='golf'?enamel(spec.color,410,0x303030):lacquer(new T.Color(spec.color).getHex(),false,spec));
+ paint.userData.body='paint';
  const mats={paint,
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
@@ -421,9 +419,15 @@ function finishWhole(kind,remote,phone,color,number){
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
+ * `rust` 0..1 can be changed later on the player's own car: `car.rust.value`.
  */
-export function makeCar(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
- if(models[kind])return finishCar(fitVehicle(kind,remote,phone));
+export function makeCar(kind,options={}){
+ const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
+ if(!options.remote||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
+ return car;
+}
+function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
+ if(models[kind])return finishCar(fitVehicle(kind,remote,phone,color));
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});

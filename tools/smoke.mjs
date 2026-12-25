@@ -34,7 +34,7 @@ function test(){
   }
   try{
    const mode=location.hash.slice(1);
-   if(!['karjera','izputejs','kompresors','stage2','pults','boss','placis'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
@@ -136,7 +136,7 @@ function test(){
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');press('Escape');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
-     press('KeyO');const list=[...el('shopList').children];check(list.length===7&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
+     press('KeyO');const list=[...el('shopList').children];check(list.length===8&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
      finish('PASSED');return;
    }
    if(mode==='izputejs'){
@@ -164,6 +164,17 @@ function test(){
      check(el('shopFacts').textContent.includes('Stage 2 · +'+n+' %')&&el('toast').textContent.includes('bija +7 %')&&el('shopSay').textContent.length>9,'what Gatis says');
      offer('Jaudas stends').click();run(250);const ps=Number(/(\\d+) ZS/.exec(el('dynoPower').textContent)[1]);check(Math.abs(ps-140*(1.21+n/100))<4,'the rolling road '+ps);el('dynoClose').click();run(1);
      press('KeyO');check(el('careerCar').textContent.includes('Stage 2 +'+n)&&el('careerCar').textContent.includes('hibrīdturbīna ✓'),'in the career menu');press('KeyO');
+     finish('PASSED');return;
+   }
+   if(mode==='krasotava'){
+     // The rusty T5 at the paint shop.
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
+     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopFacts').textContent.includes('30 %'),'the paint shop opens');
+     const card=name=>el('offers').querySelector('[aria-label="'+name+'"]');check(offer('Pārkrāsot').disabled&&card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
+     offer('Salabot virsbūvi').click();run(2);check(saved().money===4820&&saved().cars.t5.rusa<.1&&el('shop').hidden,'rust repaired '+saved().money);
+     press('KeyE');check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');
+     offer('Pārkrāsot').click();run(2);check(saved().money===4520&&saved().cars.t5.krasa==='laims'&&!saved().cars.golf.krasa&&el('shop').hidden,'painted');
+     let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }
    if(mode==='kompresors'){
@@ -409,6 +420,9 @@ const turbo=/id:"turbo"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec
 if(!turbo)throw Error('Workshop data changed: update tools/smoke.mjs');
 const turboPage=(page,car,save)=>page.replace("localStorage.removeItem('priekule.car')","localStorage.setItem('priekule.car','"+car+"')").replace('{"version":3,"money":5000}',save)
  .replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${turbo.slice(1).map(Number).join()}]'`);
+const painter=/id:"krasotava"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
+if(!painter)throw Error('Workshop data changed: update tools/smoke.mjs');
+fs.writeFileSync('.work/smoke-krasotava.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${painter.slice(1).map(Number).join()}]'`));
 fs.writeFileSync('.work/smoke-izputejs.html',turboPage(career,'golf','{"version":2,"beaten":6,"money":3500}'));
 fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career.replace(/=0,([\w$]+)=30\b/,'=.5,$1=30'),'cls500','{"version":2,"beaten":7,"money":8500}'));
 // The gamepad: the same page as the career, with the first race cut down to a straight.

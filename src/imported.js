@@ -113,6 +113,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   rotor:enamel(0x44484c,60,0x474849),alloy:enamel(0x9a9da0,98,0x656565),
   badge:enamel(0xffffff,60,0x444444),blinker:enamel(0xffffff,70,0x464646),caliper:enamel(0x383c40,20,0x333333)
  };
+ mats.paint.userData.body='paint';
  for(const [role,m] of Object.entries(mats)){
   m.name=role;
   const rubber=role==='tyre'||role==='rearTyre'||role==='tread';
