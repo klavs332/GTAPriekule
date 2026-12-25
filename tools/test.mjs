@@ -1183,6 +1183,15 @@ function rig(kind,{fps=60,type=0,snow=false}={}){
   return r;
 }
 const kmh=c=>c.speed*3.6;
+test('Rear-wheel drive cuts tight doughnuts on asphalt with the engine singing',t=>{
+  for(const kind of ['bmw','e91','e46t','cls500','e39']){
+    const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut,x=[],z=[];let sum=0,n=0,back=0;
+    r.run('wd',10,(c,t)=>{c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;if(t>2){sum+=c.engine.rpm/cut;n++;x.push(c.x);z.push(c.z);if(c.speed<0)back++}});
+    const size=Math.max(Math.max(...x)-Math.min(...x),Math.max(...z)-Math.min(...z));
+    t.diagnostic(`${kind}: ${(sum/n*cut).toFixed(0)} rpm on average, ${size.toFixed(1)} m`);
+    assert.ok(sum/n>.75,kind+' revs '+(sum/n).toFixed(2));assert.ok(size<13&&!back,kind+' '+size.toFixed(1)+' m, back '+back);
+  }
+});
 test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls itself straight',t=>{
   for(const kind of ['golf','passat','getz'])for(const pull of ['dh','wdh']){
     const r=rig(kind),{c}=r,cut=specs[kind].engine.limiter.cut;let top=0;
@@ -1190,6 +1199,21 @@ test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls
     r.run('w',1.5,c=>top=Math.max(top,c.engine.rpm));
     t.diagnostic(`${kind} ${pull}: ${top.toFixed(0)} rpm`);assert.ok(top>cut*.6,kind+' '+pull+' '+top.toFixed(0));
     r.run('w',2.5);assert.ok(c.speed>3&&Math.abs(c.slip)<.15&&!c.phys.flung,kind+' '+pull+' is straight again');
+  }
+});
+test('The handbrake of a front-driven car: a short pull is a slide, only a long one turns it round',t=>{
+  const angle=c=>Math.abs(Math.atan2(Math.sin(c.slip)*c.speed,Math.cos(c.slip)*c.speed))*57.3;
+  for(const kind of ['golf','bora','passat','getz','golf3','xc60'])for(const speed of [60,80]){
+    const pull=(keys,time,steer=.2)=>{
+      const r=rig(kind);let most=0;r.run('w',c=>kmh(c)>speed);if(steer)r.run('wd',steer);
+      r.run(keys,time,c=>most=Math.max(most,angle(c)));r.run('w',3,c=>{if(c.speed>1.5||c.speed<-1.5)most=Math.max(most,angle(c))});
+      return [most,r.c];
+    };
+    const [tap]=pull('dh',.3),[half,after]=pull('dh',.5),[deep]=pull('dh',.8),[round]=pull('dh',2),[straight]=pull('h',1.2,0);
+    t.diagnostic(`${kind} ${speed}: ${[tap,half,deep,round,straight].map(v=>v.toFixed(0)).join(' ')} degrees`);
+    assert.ok(tap<35&&half>20&&half<42&&deep>half+5&&deep<62,kind+' the longer the pull, the farther the tail');
+    assert.ok(round>95,kind+' still turns round');assert.ok(angle(after)<8&&after.speed>8,kind+' drives on');
+    assert.ok(straight<12,kind+' stays straight without steering');
   }
 });
 test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse',()=>{

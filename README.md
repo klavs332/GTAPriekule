@@ -112,7 +112,7 @@ Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi 
 
 Spēku saņem stūres ar USB standarta spēku (PID), piemēram, MOZA, un Logitech G25, G27, G29, Driving Force GT un Driving Force Pro (tās pašas komandas kā Linux draiverī hid-lg4ff). Logitech G920 un G923, Thrustmaster un Fanatec izmanto slēgtus protokolus, tāpēc tām darbojas tikai stūrēšana un pedāļi. Firefox, Safari un telefoni WebHID neatbalsta.
 
-**ABS** ir visiem auto. `src/dynamics.js` katrai asij atlaiž bremžu spiedienu, kad ritenis atpaliek vairāk, nekā riepa spēj izmantot, un līkumā atstāj saķeri stūrēšanai. Rokasbremze aizmugures riteņus joprojām bloķē. Kad ABS strādā, zem ātruma iedegas uzraksts.
+**ABS** ir visiem auto. `src/dynamics.js` katrai asij atlaiž bremžu spiedienu, kad ritenis atpaliek vairāk, nekā riepa spēj izmantot, un līkumā atstāj saķeri stūrēšanai. Rokasbremze aizmugures riteņus joprojām bloķē, bet priekšpiedziņas auto šoferis to atlaiž, pirms pakaļa aiziet par tālu (`swing` failā `src/spec-golf.js`): īss rāviens ir slīde, un tikai ilgi turēta tā apgriež auto. Kad ABS strādā, zem ātruma iedegas uzraksts.
 
 **Trases līnija** maina krāsu pēc ātruma: zaļa nozīmē brauc, dzeltena gatavojies, sarkana bremzē. Robežas katram metram aprēķina `paces()` failā `src/guide.js` no līkumiem, seguma, slīpuma un auto bremzēm.
 

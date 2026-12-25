@@ -4,7 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {rainaShop} from './raina-shop.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {townFinish} from './facade-light.js';
 
 const pi = Math.PI, side = [-1, 1];
@@ -411,7 +411,7 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
     box(x,y-.057,z+.08,w+.24,.062,.27,shadow);
   }
   function windowBox(x,y,z){
-    if(winter)return;
+    if(festive)return;
     box(x,y,z,.91,.142,.248,0x684135);
     for(let j=0;j<13;j++){
       const u=x+(j-6)*.071;
