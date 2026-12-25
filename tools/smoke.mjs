@@ -354,10 +354,10 @@ function test(){
      hit('x');check(!el('shop').hidden&&aim()?.textContent.startsWith('Čipot'),'workshop');
      hit('down');check(aim().textContent.startsWith('Jaudas stends')&&getComputedStyle(aim()).outlineStyle==='solid','the mark moves and shows');
      hit('a');run(30);check(!el('dyno').hidden,'dyno');hit('b');check(el('dyno').hidden,'leaves the dyno');
-     hit('up');check(!el('career').hidden&&aim()===el('events').children[0],'career');
+     hit('up');check(!el('career').hidden&&aim()===el('festival').children[0],'career');const bread=()=>{for(let i=0;i<9&&aim()!==el('events').children[0];i++)hit('down');check(aim()===el('events').children[0],'down to the ordinary races')};bread();
      hit('a');check(!el('intro').hidden&&aim()===el('introGo'),'introduction');
      hit('b');check(!el('career').hidden&&el('intro').hidden,'one step back');
-     hit('a','a');check(!el('race').hidden&&!el('count').hidden,'countdown');
+     bread();hit('a','a');check(!el('race').hidden&&!el('count').hidden,'countdown');
      set('rt',1);run(20);check(text('speed')==='0','held on the grid');
      for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race');
