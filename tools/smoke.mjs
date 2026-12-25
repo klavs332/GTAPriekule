@@ -47,9 +47,13 @@ function test(){
      // Winter build of the world: accelerate, throw the car sideways, score.
      press('KeyK');check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
+     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
      check(Number(el('speed').textContent)>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
+     // The new start straight is lined with tyres. Hold the same slide
+     // through impact and make sure it costs both points and speed.
+     run(19);
+     check(el('drift').hidden&&Number(el('speed').textContent)<10,'Līgo tyre wall stops the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
      press('KeyM');el('destinations').children[7].click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');
@@ -360,8 +364,12 @@ function test(){
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
-   key('KeyW');captured(899);release('KeyW');
-   check(el('timer').textContent!=='0:00,00','timer');
+   check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
+   key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
+   check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   press('KeyM');el('joker').click();captured(1450);
+   check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
+   press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
    press('KeyN');check(el('load').hidden,'webgl');

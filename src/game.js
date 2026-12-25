@@ -257,6 +257,7 @@ async function run(){
    trial=t;
    go(ligoStart);race=true;running=false;next=1;lap=0;
    const best=personal(trial);
+   $('timer').textContent=clock(0);$('lap').textContent='1 / '+(trial.gates.length-1);
    $('clock').hidden=false;$('record').textContent=trial.name+(best?' · '+clock(best):'');
    notify('Spied gāzi un seko bultām līdz finišam',3400);
  }
