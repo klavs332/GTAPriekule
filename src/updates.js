@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.30',date:'25.12.2026.',title:'Katram bosam divas gonkas: aplis un drifts vai drags',changes:[
+  ['Bosi',
+   'Bosa auto iegūsti, kad uzvari abās gonkās. Secība ir brīva, un vecā karjera saglabā pārspētos bosus',
+   'BMW bosiem ir drifts: 60 sekundes uz lidlauka skrejceļa, jāsavāc vairāk punktu nekā bosam',
+   'Arvīdam, Veltai, Gatim un Baronam ir drags: 402 metri pa taisni. Paliec savā joslā, citādi diskvalificē'],
+  ['Policija',
+   'Brīvajā braukšanā to izsauc tikai trīs īsā laikā notriekti koki. Par ātrumu un avārijām vairs nezvana'],
+  ['Golf IV',
+   'Pārveidota aizmugure, jauni 16 spieķu diski un sarkani bremžu suporti',
+   'Ar 4Motion drifts sniegā turas, kamēr turi gāzi un stūri. Uz grants to sāc ar rokas bremzi']
+ ],numbers:[['Gonkas pret katru bosu',1,2],['4Motion sniegā, līkumā ar gāzi no 50 km/h, leņķis pēc 5 s, grādos',13,22],['Golfa diska redzamais diametrs, cm','43','47,8']],
+ tip:'atver karjeru ar O, izvēlies bosu un kartītē pārslēdz “Aplis” uz otru gonku.'},
  {version:'1.29',date:'25.12.2026.',title:'Apaļi krustojumu stūri un platāki līkumi',changes:[
   ['Ielas',
    'Krustojumu stūri vairs nav asi: asfalts tajos iet lokā, tāpēc nogriezties ir vieglāk un ritenis neuzbrauc zālē',
