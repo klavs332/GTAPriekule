@@ -54,10 +54,8 @@ export function leaderPanel({read,save,trials,winter,clock,carName,start}){
  for(const t of trials)pick('leaderTracks',t.key,t.name,()=>{trial=t});
  pick('leaderSeasons','vasara','Vasara',()=>{snow=false});pick('leaderSeasons','ziema','Ziema',()=>{snow=true});
  $('leaderGo').onclick=()=>start(trial);
- const first=sync();
+ sync();
  return {
-  /** Whether this server has a leaderboard. */
-  ready:first.then(t=>!!t),
   /** Sends the player's records and brings the table. `again` tries once more when there is no answer. */
   sync,
   /** The panel has been opened, at `t` if it is being driven. */
