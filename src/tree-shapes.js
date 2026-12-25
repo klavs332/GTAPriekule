@@ -6,7 +6,7 @@
 // from everywhere and the direction it mostly comes from. The shader asks it about the sun and the sky.
 import * as T from 'three';
 import {winter} from './season.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
 
 const TAU=Math.PI*2,{sin,cos,hypot,sqrt,min,max}=Math;
 export function seeded(state=918273){
@@ -219,7 +219,7 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
  }else{
   // Fewer, larger sprays on the same branches.
   const share=kind.cone?pick(2,2,2,3):pick(2,2.4,3.2,2.7),size=kind.cone?1.32:sqrt(share)*.88;
-  for(const b of wood)if(!b.side||winter&&near.sub)tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.side?2:near.bend);
+  for(const b of wood)if(!b.side||winter&&ultra)tube(b,b.main?pick(3,3,4,6):3,b.main?4:b.side?2:near.bend);
   if(kind.cone){
    // Some boughs stay away and the others are broader.
    cards.forEach((c,i)=>{if((i>>1)%share||i>=cards.length-2)card(i>=cards.length-2?c:{...c,w:c.w*size})});

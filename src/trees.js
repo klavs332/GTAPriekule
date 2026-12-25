@@ -28,7 +28,7 @@ const declare=`
   float l=t.r*${winter?'1.25':'1.'};
   ${winter?`vec3 wood=vec3(1.,.95,.88)*l*l*1.1,snow=vec3(.66,.72,.80)*(.55+.55*l);
   float up=smoothstep(-.25,.6,dot(reach.xyz,viewMatrix[1].xyz)+.2*reach.w);
-  return mix(mix(wood,base*l*1.3,other),snow,t.g*mix(1.,.25+.75*up,other));`
+  return mix(mix(wood,base*l*1.3,other),snow,min(1.,t.g*mix(1.,.35+1.25*up,other)));`
   :`float wood=smoothstep(.80,.93,t.g),warm=(t.g-.46)*1.5;
   vec3 leaf=base*max(vec3(0.),vec3(1.+warm,1.+warm*.16,1.-warm*.8))*l*1.75;
   return mix(leaf,l*l*mix(vec3(1.,.93,.84),vec3(1.30,.72,.40),other),wood);`}
@@ -211,7 +211,7 @@ function portraits(renderer,shapes,leaves,bark){
  const draw=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,uniforms:{map:{value:leaves},bark:{value:bark}},
   vertexShader:`in vec4 look,glow;out vec4 vLook,vGlow;out vec3 vBark;out vec2 at;
   void main(){at=uv;vGlow=glow;vLook=vec4(min(look.x,2.),look.yzw);vBark=look.x>1.5?vec3(uv.x*2.,uv.y*12.,floor(look.x)-2.):vec3(0.);
-   if(look.x<.5||look.x>1.5)vLook.x*=1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`layout(location=0) out vec4 one;layout(location=1) out vec4 two;
   in vec4 vLook,vGlow;in vec3 vBark;in vec2 at;uniform sampler2D map;uniform mediump sampler2DArray bark;
   void main(){
@@ -242,7 +242,7 @@ function portraits(renderer,shapes,leaves,bark){
   renderer.setRenderTarget(target);renderer.clear();
   shapes.forEach((shape,type)=>{
    mesh.geometry=shape;const {half}=shape.userData;
-   Object.assign(camera,{left:-half,right:half,bottom:-.03,top:1.06,near:.1,far:9});camera.updateProjectionMatrix();
+   Object.assign(camera,{left:-half,right:half,bottom:-.03,top:1.12,near:.1,far:9});camera.updateProjectionMatrix();
    for(let view=0;view<VIEWS;view++){
     const a=view*TAU/VIEWS,k=type*VIEWS+view,x=k%GRID*S,y=Math.floor(k/GRID)*S;
     camera.position.set(Math.cos(a)*4,0,Math.sin(a)*4);camera.lookAt(0,0,0);
@@ -273,11 +273,11 @@ const plateVertex=shadow=>shader=>{
    float k=fract(atan(inside.y,inside.x)/6.2831853+1.)*${VIEWS}.,first=floor(k);
    vec2 across=vec2(dot(X/grown.x,right),dot(Z/grown.z,right));
    float wide=plate.y*length(vec2(grown.x*across.x,grown.z*across.y));
-   vec2 one=vec2(uv.x,uv.y),cell=vec2(mod(first,${VIEWS}.),mod(first+1.,${VIEWS}.))+plate.x*${VIEWS}.;
+   vec2 one=uv*.996+.002,cell=vec2(mod(first,${VIEWS}.),mod(first+1.,${VIEWS}.))+plate.x*${VIEWS}.;
    sides=vec4(mod(cell.x,${GRID}.)+one.x,floor(cell.x/${GRID}.)+one.y,mod(cell.y,${GRID}.)+one.x,floor(cell.y/${GRID}.)+one.y)/${GRID}.;
    turn.z=smoothstep(.38,.62,fract(k));
    ${shadow?'vec2 lean=vec2(0.);':wind.replaceAll('position.y','high').replace('vec2 from','float high=uv.y;vec2 from')}
-   vec3 place=heart+right*(uv.x*2.-1.)*wide+Y*(uv.y*1.09-.03)+vec3(lean.x,0.,lean.y);
+   vec3 place=heart+right*(uv.x*2.-1.)*wide+Y*(uv.y*1.15-.03)+vec3(lean.x,0.,lean.y);
    if(shown.x<=0.||shown.y>=1.)place=heart;
    vec3 transformed=place;`)
   .replace('#include <project_vertex>','vec4 mvPosition=viewMatrix*vec4(place,1.);gl_Position=projectionMatrix*mvPosition;')
@@ -293,7 +293,8 @@ function plateMaterial(target){
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
     vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);
-    float a=t.a;vec2 at=sides.xy*${TILE*GRID}.;
+    // The next picture in the row must not shine through at the upper edge.
+    float a=t.a*(1.-smoothstep(.945,.975,fract(to.y*${GRID}.)));vec2 at=sides.xy*${TILE*GRID}.;
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
     leafy=1.;reach.w=t.b;vec3 way=(d.xyz-.5)*2.5;
     way=vec3(way.x*turn.x-way.z*turn.y,way.y,way.x*turn.y+way.z*turn.x);
