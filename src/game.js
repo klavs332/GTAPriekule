@@ -31,6 +31,7 @@ import {grade,PACE} from './drag.js';
 import {specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {actions,keyBinds} from './key-binds.js';
+import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {network,newRoom,roomCode} from './net.js';
@@ -797,12 +798,20 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
+ const cheat=typed();let bare=false;
  window.addEventListener('pointerdown',e=>{wake();pad.rest();menus.typed(false);wakeSound();if(!e.target.closest?.('#volumeBox,#speaker'))volumeBox(false);keyList.stop()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
    if(keyList.waits){e.preventDefault();return keyList.key(e)}
    if(e.altKey||e.ctrlKey||e.metaKey||loading)return;
+   // HESOYAM, see cheat.js. Its letters are also ordinary keys: H hides the display until the word is done, the rest do nothing.
+   if(!e.repeat&&!(e.target instanceof Element&&e.target.closest('input:not([type=range]),select'))){
+     const step=cheat.key(e.code,e.timeStamp);
+     if(step==='first')bare=$('hud').classList.contains('clean');
+     if(step==='done'){$('hud').classList.toggle('clean',bare);mode.cheat()}
+     if(step==='next'||step==='done'){e.preventDefault();wake();wakeSound();return}
+   }
    pad.rest();showPad(pad.active);menus.typed(true);
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':'');

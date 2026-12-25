@@ -74,6 +74,7 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | N | Ieslēgt vai izslēgt skaņu (skaņu pults ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
+| HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
 #### Dīķi
 

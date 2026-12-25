@@ -721,3 +721,8 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  for(const e of ladder.slice(1)){assert.match(nextStep(c,name).text,new RegExp(e.whom));prove(c);beat(c,e.id)}
  assert.equal(nextStep(c,name).go,null);assert.ok(waysTo(c).every(w=>['own','back','buy'].includes(w.state)));
 });
+test('The cheat word brings 15 000 every time and never more than a saved game holds',()=>{
+ let kept;const c=career({save:t=>{kept=t}}),had=c.state.money;
+ assert.equal(c.cheat(),15000);c.cheat();assert.equal(c.state.money,had+30000);assert.equal(JSON.parse(kept).money,had+30000);
+ c.state.money=1e7-5;assert.equal(c.cheat(),5);assert.equal(c.cheat(),0);assert.equal(c.state.money,1e7);
+});

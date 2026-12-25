@@ -16,6 +16,7 @@ export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; f
 export const LEVELS=10; // steps of the coilovers, up as well as down
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
 const RUST={dry:.4,salt:1.2,first:{t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+export const CHEAT=15000; // euros for the word in cheat.js
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
@@ -454,6 +455,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   fine(level=1){
    const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;c.store();return cost;
   },
+  /** The cheat word, see cheat.js: money for nothing, as often as he likes, up to what a saved game can hold. */
+  cheat(){const got=Math.max(0,Math.min(CHEAT,1e7-s.money));s.money+=got;c.store();return got},
   /** Pulled out of a pond: this much, but never more than there is. */
   tow(price){const cost=Math.min(s.money,price);s.money-=cost;c.store();return cost},
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
