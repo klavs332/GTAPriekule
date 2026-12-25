@@ -1,4 +1,4 @@
-// node tools/car_ao.mjs bmw   (after car_model.mjs)
+// node tools/car_ao.mjs bmw|golf|bora   (after car_model.mjs)
 // A byte of ambient visibility per vertex, in part order. Both levels of
 // detail index the same positions. All distances in the bake are in metres.
 import fs from 'node:fs';
@@ -62,8 +62,8 @@ for(const p of parts){
 }
 // Bake the broad shadow of the current wheel envelopes under the wings.
 for(const z of axles){
-  const {track,height}=kind==='golf'?{track:halfTrack,height:.313}:wheelCentre(z>0);
-  const tyres=kind==='golf'?[new CylinderGeometry(radius,radius,.205,36).rotateZ(Math.PI/2)]:Object.values(bmwTyres(z>0,1));
+  const {track,height}=kind!=='bmw'?{track:halfTrack,height:kind==='golf'?.313:radius}:wheelCentre(z>0);
+  const tyres=kind!=='bmw'?[new CylinderGeometry(radius,radius,.205,36).rotateZ(Math.PI/2)]:Object.values(bmwTyres(z>0,1));
   for(const g of tyres){
     const p=g.attributes.position,ids=g.index.array;
     for(const side of [-1,1]){

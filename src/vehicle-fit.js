@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {threeVehicle} from './vehicles.mjs';
-import {specs} from './specs.js';
+import {specs,tachometer} from './specs.js';
 import {buildDash,contactShadow,plain} from './car.js';
 import {finish} from './car-finish.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -42,7 +42,7 @@ export function fitVehicle(kind,remote,phone){
   o.castShadow=o.userData.moves=['paint','satin','rubber','cargo','bumper'].includes(o.name);
   if(o.material.transparent)o.material.forceSinglePass=true;
  });
- const spec={track:info.track/2,axles:info.axles,radius:info.wheelRadius,drive,dial,revs:engine.fuel==='petrol'?8000:6000};
+ const spec={track:info.track/2,axles:info.axles,radius:info.wheelRadius,drive,dial,revs:tachometer(kind).top};
  contactShadow(group,[-front,rear],half,spec);
  // The supplied cabin is for exterior views. Match the game's working gauges,
  // wheel and mirrors to the driver's eye instead of looking through the seats.
