@@ -45,6 +45,15 @@ if(ultra){
  ShaderChunk.alphatest_fragment=ShaderChunk.alphatest_fragment.replace('smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a )',
   'clamp( ( diffuseColor.a - alphaTest ) / max( fwidth( diffuseColor.a ), .16 ) + .5, 0., 1. )');
 }
+/** Prepares one material for softEdges(). Before its shader is built for the first time, so that it is built only once. */
+export function soften(m){
+ if(m.userData.soft)return true; // done before, or a copy of one that was
+ if(!(m.alphaTest>0)||m.transparent||m.isShaderMaterial||m.blending!==T.NormalBlending)return false;
+ m.alphaToCoverage=true;
+ // The colours go in as they are. The fourth channel only ever gets back to 1.
+ m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.ZeroFactor;m.blendSrcAlpha=m.blendDstAlpha=T.OneFactor;m.needsUpdate=true;
+ return m.userData.soft=true;
+}
 /**
  * What is cut out of its texture (leaves, reeds, railings) gets edges as smooth as everything else: the four samples of
  * a point are covered in part instead of all or nothing. Call it once the town stands.
@@ -52,13 +61,8 @@ if(ultra){
 export function softEdges(scene,renderer){
  const cut=new Set();
  scene.traverse(o=>{
-  for(const m of [].concat(o.material||[]))if(m.alphaTest>0&&!m.transparent&&!m.isShaderMaterial&&m.blending===T.NormalBlending)cut.add(m);
+  for(const m of [].concat(o.material||[]))if(soften(m))cut.add(m);
  });
- for(const m of cut){
-  m.alphaToCoverage=true;
-  // The colours go in as they are. The fourth channel only ever gets back to 1.
-  m.blending=T.CustomBlending;m.blendSrc=T.OneFactor;m.blendDst=T.ZeroFactor;m.blendSrcAlpha=m.blendDstAlpha=T.OneFactor;m.needsUpdate=true;
- }
  // three.js gives such materials another threshold in the shadow maps. Theirs should stay.
  const {shadowMap}=renderer,draw=shadowMap.render;
  shadowMap.render=(...a)=>{
