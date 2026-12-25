@@ -27,6 +27,8 @@ import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
 import {carsIn,FIRST,FREE,ladder} from './career.js';
+import {saves} from './saves.js';
+import {savesMenu} from './saves-menu.js';
 import {setHour} from './night.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -34,8 +36,8 @@ function clock(t){
  const cs=Math.round(t*100);
  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0');
 }
-function read(key){try{return localStorage.getItem('priekule.'+key)}catch{return null}}
-function save(key,value){try{localStorage.setItem('priekule.'+key,value)}catch{}}
+let storage=null;try{storage=localStorage}catch{}
+const store=saves(storage),{read,save}=store;
 let message=0;
 const waiting=[];
 let loading=true;
@@ -392,6 +394,11 @@ async function run(){
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  setHour(mode.life.state.hour);
+ // The saved games. Opening the game once with #testi adds starts further on in the career.
+ if(params.has('testi'))save('testi','ja');
+ const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
+   reload(){location.hash='';location.reload()}}); // a link to a car or a place is done with
+ $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
