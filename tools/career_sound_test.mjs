@@ -26,7 +26,7 @@ class Ctx{
  createBuffer(n,length,rate){const d=Array.from({length:n},()=>new Float32Array(length));return {duration:length/rate,getChannelData:i=>d[i]}}
  resume(){return Promise.resolve()}
 }
-for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','DynamicsCompressor'])Ctx.prototype['create'+k]=function(){return new Node(this,k)};
+for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','WaveShaper','DynamicsCompressor'])Ctx.prototype['create'+k]=function(){return new Node(this,k)};
 globalThis.AudioContext=Ctx;
 const fresh=()=>{const s=new Sound();s.unlock();assert.ok(!s.failed&&s.ctx);live=[];return s};
 const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reaches(n,goal));
@@ -42,6 +42,15 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  }
  const silent=new Sound();for(const play of Object.values(shots))play(silent);
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
+});
+test('The radar and its detector go past the limiter of the engine, the rest steps back for a moment, and both obey the mute button',()=>{
+ for(const play of [s=>s.shutter(),s=>s.detector()]){
+  const s=fresh();play(s);assert.ok(live.length);
+  for(const n of live)assert.ok(reaches(n,s.alarm)&&!reaches(n,s.rest)&&reaches(n,s.master)&&n.end<s.ctx.currentTime+1);
+  assert.ok(reaches(s.diesel,s.rest)&&reaches(s.ui,s.rest));
+  const steps=s.rest.gain.calls;assert.ok(steps[0][1]<.6&&steps.at(-1)[1]===1&&steps.at(-1)[2]<s.ctx.currentTime+.5,'and comes back');
+  s.setMuted(true);assert.equal(s.alarm.gain.goal,0);const n=live.length;play(s);assert.equal(live.length,n);new Sound().shutter();new Sound().detector();
+ }
 });
 test('The volume slider turns everything down, also when it was set before the first sound',()=>{
  const s=new Sound();s.setLevel(.5);s.unlock();assert.equal(s.master.gain.value,.25);
