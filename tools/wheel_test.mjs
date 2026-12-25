@@ -82,6 +82,16 @@ test('A wrong gear at speed neither breaks nor brakes: the clutch waits',()=>{
   go(c,k,{back:1,gear:1},9);assert.equal(c.speed,0);go(c,k,{forward:1,gear:1},2);assert.ok(c.speed>2&&!c.engine.free,k+' pulls away again');
  }
 });
+test('First goes in while the car still rolls backwards, and the gas then drives it forwards',()=>{
+ for(const k in specs){
+  const spec=specs[k],c=go(fresh(),k,{forward:1,gear:-1},8),box=gearbox({manual:true}),v=c.speed;assert.ok(v<-5,k+' reverses '+v);
+  box.want(c,spec);box.want(c,spec,-1);assert.equal(box.want(c,spec,-1).gear,-1);
+  assert.equal(box.want(c,spec,1).gear,0);const first=box.want(c,spec,1);assert.ok(first.gear===1&&!first.refused,k+' takes first at '+v);
+  let most=0;go(c,k,()=>{most=Math.max(most,c.engine.rpm);return {forward:1,gear:1}},4);
+  assert.ok(c.speed>1&&c.engine.gear===0&&!c.engine.free,k+' drives off '+c.speed);assert.ok(most<spec.engine.limiter.cut+351,k+' '+most);
+  const spun=Object.assign(go(fresh(),k,{forward:1,gear:3},8),{speed:-25});go(spun,k,()=>{assert.ok(Number.isFinite(spun.speed)&&spun.engine.rpm<spec.engine.limiter.cut+351,k+' thrown round');return {gear:1}},3);
+ }
+});
 test('Shifting by hand is about as quick as the automatic gearbox',()=>{
  const to=(k,input)=>{const c=fresh();let t=0;for(;c.speed<27.78&&t<40;t+=.01)go(c,k,input,.005);return t};
  for(const k in specs){
