@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.68',date:'25.12.2026.',title:'Liepājas ielas daudzdzīvokļu mājas pēc īstajām',changes:[
+  ['Liepājas ielas mājas kā dabā',
+   'Deviņas daudzdzīvokļu mājas Liepājas ielā tagad izskatās kā īstās: 1, 3, 5, 5A, 5B, 7, 7A, 11A un 11B',
+   'Katrai savi logi, aizkari, lodžijas, ieejas un nolupušais apmetums',
+   'Uz balkoniem ir puķes un šķīvja antenas, vakarā logos iedegas gaisma']
+ ],tip:'izbrauc cauri Liepājas ielas pagalmiem un atrodi savu logu.'},
+ {version:'1.67',date:'25.12.2026.',title:'Mākoņu ēnas vasaras dienā',changes:[
+  ['Mākoņu ēnas',
+   'Vasaras dienā pāri ielām, mājām un kokiem lēni slīd mākoņu ēnas, tāpēc gaisma mainās arī tad, kad stāvi uz vietas',
+   'Iebraucot mākoņa ēnā, satumst arī tavs auto']
+ ],tip:'ieslēdz vasaru un dienu, apstājies atklātā vietā un vēro ceļu.'},
  {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
   ['Decembra rīts Priekulē',
    'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',

@@ -4,7 +4,7 @@ import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter,december} from './season.js';
-import {light,pick} from './device.js';
+import {light,pick,calm} from './device.js';
 import {SUN,air,nightDeclare,nightUniforms,sky as time} from './night.js';
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
@@ -63,9 +63,20 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
  }
 #endif
 `;
+// On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
+// at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
+// They follow the slope of the light, so that a wall and the street before it darken together.
+const CLOUDS=winter||december?'':`
+ {
+  vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),high=nightState[${SUN}].xyz;
+  vec2 c=at.xz-at.y*high.xz/max(high.y,.3)-vec2(.86,.5)*nightState[2].w;
+  c+=vec2(sin(c.y*.021+1.3),sin(c.x*.017))*24.;
+  float cover=sin(c.x*.0193+.7)*sin(c.y*.0227+2.1)+.35*sin(c.x*.047+c.y*.031)+.16*sin(c.y*.093-c.x*.071);
+  directLight.color*=1.-.58*smoothstep(.22,.62,cover)*(1.-nightState[0].x);
+ }`;
 T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',`
 #if defined( RE_Direct ) && NUM_DIR_LIGHTS == 2 && ( ! defined( USE_SHADOWMAP ) || NUM_DIR_LIGHT_SHADOWS == 2 )
- getDirectionalLightInfo(directionalLights[0],directLight);
+ getDirectionalLightInfo(directionalLights[0],directLight);${CLOUDS}
  #ifdef USE_SHADOWMAP
  if(receiveShadow&&dot(geometryNormal,directLight.direction)>0.){
   float beyond=1.;
@@ -278,6 +289,7 @@ let X=Infinity,Z=Infinity,farX=Infinity,farZ=Infinity,stirred=0,seen=0;
  }
  return (x,z)=>{
    if(seen!==time.version)daylight();
+   if(!calm)nightUniforms.nightState.value[11]=performance.now()*.005; // metres the clouds have drifted
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount();
    near.target.position.set(x,y,z);near.position.copy(near.target.position).addScaledVector(way,143);
