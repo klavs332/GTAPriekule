@@ -188,7 +188,7 @@ function steering(parent,m,emblem,medal){
 
 // Sweep a section across the cabin. Shared vertices keep highlights smooth
 // across both the rolled top of the dash and the curved inlay.
-function sweep(dash,material,a,b,n,section){
+export function sweep(dash,material,a,b,n,section){
  const rows=section(a).length,grid=new T.PlaneGeometry(1,1,n,rows-1),p=grid.attributes.position;
  for(let i=0;i<=n;i++){
   const column=section(a+(b-a)*i/n);
@@ -326,7 +326,7 @@ function dashboard(dash,m){
 
 // Continue the door cards and the roof past the eye point, also when the
 // driver turns to look across the passenger seat.
-function upholstery(dash,m){
+export function upholstery(dash,m){
  const {box,rod,line,add}=dash,{leather,black,trim,chrome,edge,pillar,charcoal}=m;
  box(black,[0,.352,.078],[1.68,.083,1.52],.04);
  for(const s of [-1,1])box(black,[s*.759,.495,.043],[.137,.278,1.1],.023);
