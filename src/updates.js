@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.155',date:'26.12.2026.',title:'Auto plačos pārdod septiņus auto, un visi stāv laukumā',changes:[
+  ['Vairāk auto plačos',
+   'Katrā auto placī tagad pārdod septiņus auto, un visi stāv laukumā',
+   '“Pie Kvantas” jauni: sataisīts Golf 3 par 2200 €, čipots Passat B6 par 2050 € un sataisīts par 3500 €',
+   '“Starp servisiem” jauni: sataisīts Golf 4 par 4500 €, Golf 4 ar pilnpiedziņu par 4700 € un sataisīts Passat B5.5 par 4900 €',
+   'Sataisītajiem auto ir sava krāsa, un tā paliek arī pēc pirkuma']
+ ],numbers:[['Auto laukumā','3','7']],
+ tip:'aizbrauc uz placi “Pie Kvantas” un apskati dzelteno Golf 3.'},
  {version:'1.154',date:'26.12.2026.',title:'Spēlētāju skaits, un sprauslas pāriet uz “Svilpi”, Gatis tikai čipo',changes:[
   ['Cik cilvēku tagad spēlē',
    'Pie naudas un pauzes izvēlnē redzi, cik cilvēku šobrīd spēlē',
