@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
+  ['Izkrišanas tabula',
+   'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',
+   'Ja esi pēdējais, tabula pulsē sarkana, un tuvu līnijai pulsē ātrāk']
+ ]},
  {version:'1.138',date:'26.12.2026.',title:'Konusa gaisa filtrs: +5 ZS un ieplūdes skaņa benzīna auto',changes:[
   ['Konusa gaisa filtrs',
    'Jauna detaļa turbo un sprauslu darbnīcā, sadaļā „Motors”: +5 ZS par 250 €',
