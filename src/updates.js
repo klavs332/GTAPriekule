@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.129',date:'25.12.2026.',title:'Radaru skrējiens ar četriem un otra trase pretējā virzienā',changes:[
+  ['Radaru skrējiens ar četriem braucējiem',
+   'Pretiniekiem pievienojas Zane no Alsungas ar BMW E46 Touring'],
+  ['Radaru skrējiens (R)',
+   'Jauna sacīkste: caur visu pilsētu pretējā virzienā, no apļa līdz Brīvības ielai',
+   '5,5 km un 10 radari, 4 no tiem ar ×1,25',
+   'Balva par uzvaru ir 350 €']
+ ],tip:'abi radaru skrējieni ir parasto sacīkšu sarakstā un ir atvērti uzreiz.'},
  {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
   ['Radarus redz jau pa gabalu',
    'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',
