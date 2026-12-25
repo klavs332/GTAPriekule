@@ -16,12 +16,11 @@ const ditch=()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{con
 function drive(who,snow,seed){
  T.restoreObjects();
  const r=T.race({id:'sakums',route:storyRoute,snow,against:'getz',seed}),car={...T.car,...r.grid,speed:0,slip:0,turn:0,steer:0,kind:'getz',spec:T.specs.getz,phys:null};
- let n=seed*7919+1,t=0,type=0,lead=0,behind=0,hits=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
+ let n=seed*7919+1,t=0,lead=0,behind=0,hits=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
  const me=T.pilot(car,storyRoute,who,{snow,random,at:storyRoute.first}),end=ditch(),gaps=[];
  while(t<240&&r.state!=='done'){
   t+=.01;const input=me.step(.01,1,r.cars.map(c=>c.car),r.state!=='countdown'&&r.time>.25);
-  if(Math.round(t*100)%5===0)type=T.surface(car).type;
-  if(r.state!=='countdown')T.drive(.01,input,type,snow,car);
+  if(r.state!=='countdown')T.drive(.01,input,undefined,snow,car);
   if(r.step(.01,car)>1)hits++;T.advanceImpacts(.01);T.takeHits();
   const gap=r.cars[0].track.metres-(storyRoute.length-r.left);if(r.state==='run'){r.place===1?lead++:behind++;if(Math.round(r.time*100)%1000===0)gaps.push(Math.round(gap))}
   if(r.left-end.left<SLIP&&Math.hypot(car.x-getz.x,car.z-getz.z)<70)return {time:r.time,speed:car.speed*3.6,gap,ahead:lead/(lead+behind),hits,gaps};

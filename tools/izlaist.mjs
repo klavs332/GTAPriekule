@@ -47,5 +47,12 @@ const served=Buffer.from(await (await fetch('http://127.0.0.1:3090/')).arrayBuff
 if(!served.equals(fs.readFileSync(at+'/Priekule.html'))){console.error('Serveris atdod citu lapu, nevis versiju '+version+'. main nav pārbīdīts.');process.exit(1)}
 say('Versija '+version+' ir dzīvajā.');
 // main vienmēr ir tas, ko redz spēlētāji. Tags paliek pie versijas pirmā komita.
-try{run('git',['fetch','-q','.',commit+':main'],{stdio:['ignore','pipe','pipe']})}catch{say('main nav pārbīdīts, izdari to ar roku.')}
+// Ja galvenajā mapē ir atvērts pats main, git to ar fetch nekustina. Tad pabīda kopā ar mapes failiem, svešas izmaiņas neaiztiekot.
+const quiet={stdio:['ignore','pipe','pipe']};
+try{run('git',['fetch','-q','.',commit+':main'],quiet)}catch{
+  try{
+    if(run('git',['branch','--show-current'],quiet).trim()!=='main')throw Error();
+    run('git',['merge','-q','--ff-only',commit],quiet);
+  }catch{say('main nav pārbīdīts, izdari to ar roku.')}
+}
 try{run('git',['tag','v'+version,commit],{stdio:['ignore','pipe','pipe']})}catch{say('Tags v'+version+' jau ir.')}

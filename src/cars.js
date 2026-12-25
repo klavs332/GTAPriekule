@@ -414,6 +414,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 
+let blank;
 function disposeCar(group){
  const materials=new Set();
  group.traverse(o=>{
@@ -421,7 +422,11 @@ function disposeCar(group){
   for(const m of [].concat(o.material||[]))materials.add(m);
  });
  for(const m of materials){
-  if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture)m.map.dispose();
+  if(m.map&&!m.map.userData.shared&&!m.map.isRenderTargetTexture){
+   m.map.dispose();
+   // The shadows of three.js remember the last picture they saw and would send it to the graphics card once more.
+   if(m.map.isCanvasTexture)m.map.image=blank??=Object.assign(document.createElement('canvas'),{width:1,height:1});
+  }
   if(m.userData.finish&&!m.userData.finish.userData.shared)m.userData.finish.dispose();
   m.dispose();
  }

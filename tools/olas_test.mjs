@@ -56,7 +56,7 @@ function errand(kind,style,snow=false){
    if(full)gas=brake=0;
    if(i>=n-5&&abs<1.2){gas=0;brake=.4}
    if(Math.round(t*100)%3===0)type=surface(c).type;
-   const hit=drive(.01,{forward:gas>.02?gas:0,back:brake>.02&&c.speed>.1?brake:0,left:s<0?-s:0,right:s>0?s:0,hand:false},type,snow,c);
+   const hit=drive(.01,{forward:gas>.02?gas:0,back:brake>.02&&c.speed>.1?brake:0,left:s<0?-s:0,right:s>0?s:0,hand:false},undefined,snow,c);
    G.advanceImpacts(.01);G.takeHits();if(hit>1)hits++;top=Math.max(top,abs*3.6);
    event=e.step(.01,c,type);c.thud=0;
    // Whoever is stuck presses R, as in the game.

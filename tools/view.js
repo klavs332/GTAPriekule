@@ -28,7 +28,7 @@ async function view(){
   canvas.onpointermove({pointerId:1,clientX:Number(args.get('drag')||-159),clientY:-34});
   let peak=0,struck=false;
   for(let i=0;i<Number(args.get('ticks')||36);i++){
-    peak=Math.max(peak,drive(.01,keys,surface().type));advanceImpacts(.01);
+    peak=Math.max(peak,drive(.01,keys));advanceImpacts(.01);
     const hits=takeHits();world.fragments(.01,hits);
     struck||=hits.some(h=>h.kind==='sign');
   }

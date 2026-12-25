@@ -1363,7 +1363,7 @@ test('Winter: solid walls still stop a sliding car and summer grip is separate',
   try{
     spawn(places[0]);
     for(let i=0;i<4000;i++){
-      drive(1/100,{...idle,forward:true,left:i%700<260,right:i%700>430,hand:i%900>820},surface().type,true);
+      drive(1/100,{...idle,forward:true,left:i%700<260,right:i%700>430,hand:i%900>820},undefined,true);
       assert.ok(!blocked(car.x,car.z,.8,false,false),'inside a wall at step '+i);
     }
   }finally{Object.assign(car,save);restoreObjects();takeHits()}
@@ -1417,7 +1417,7 @@ function assertClear() {
 function advance(input,frames=1) {
   const keys={...idle,...input};
   for(let i=0;i<frames;i++) {
-    assert.equal(drive(dt,keys,surface().type),0,'Unexpected impact');
+    assert.equal(drive(dt,keys),0,'Unexpected impact');
     assert.ok([car.x,car.z,car.dir,car.steer,car.speed,car.km].every(Number.isFinite));
   }
 }
@@ -1455,7 +1455,7 @@ test('Baznīcas and centre to roundabout, 13 safe starts and two full drives',t=
       const [u,v]=route[Math.min(route.length-1,j+6)];
       const angle=wrap(Math.atan2(u-car.x,car.z-v)-car.dir);
       const cmd={...idle,forward:car.speed<10,left:angle<-.019,right:angle>.019};
-      assert.equal(drive(.01,cmd,surface().type),0,'Hit at '+car.x+', '+car.z);
+      assert.equal(drive(.01,cmd),0,'Hit at '+car.x+', '+car.z);
       assert.ok(surface().type!==2,'Off road at '+car.x+', '+car.z);
     }
     assert.ok(distance(route.length-1)<=2,'Destination not reached');
@@ -1625,7 +1625,7 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
   const keys={...idle,forward:true};
   for(let frame=0;frame<180;frame++){
     const previous=[car.x,car.z];
-    const hit=drive(dt,keys,surface().type);
+    const hit=drive(dt,keys);
     assertClear();
     if(hit>0){
       // It ends up against the wall, at most one step of the drive farther. The square is paved, so it comes faster than over grass.
@@ -1660,7 +1660,7 @@ test('Līgo tyres throw the car back a little, and an earth bank lets it halfway
     const c={...car,kind,phys:null,spec:null,x:x-dx*from,z:z-dz*from,dir:Math.atan2(dx,-dz),speed:kmh/3.6,steer:0,turn:0,slip:0};
     const what=[bank?'bank':'tyres',kind,angle+' degrees',kmh+' km/h'].join(', ');let hit=0,back=0,up=0,least=99;
     for(let n=0;n<300;n++){
-      const px=c.x,pz=c.z;hit=Math.max(hit,drive(.01,idle,surface(c).type,false,c));back=Math.min(back,c.speed);least=Math.min(least,n<200?Math.abs(c.speed):99);
+      const px=c.x,pz=c.z;hit=Math.max(hit,drive(.01,idle,undefined,false,c));back=Math.min(back,c.speed);least=Math.min(least,n<200?Math.abs(c.speed):99);
       assert.ok(Math.hypot(c.x-px,c.z-pz)<.55,what+' jumps');up=Math.max(up,stance(c.x,c.z,c.dir).pitch,Math.abs(stance(c.x,c.z,c.dir).bank));
       for(const off of dimensions[kind]?.offsets??[1.23,0,-1.23]){
         const X=c.x+off*Math.sin(c.dir),Z=c.z-off*Math.cos(c.dir);
@@ -1754,7 +1754,7 @@ test('One kilometre of active driving at 5, 30, 60 and 144 frames/s',t=>{
       if(measured>=1000)return;
       wall=frame/fps;
       const {x,z}=car;
-      assert.equal(drive(step,{...idle,...steer()},surface().type),0);
+      assert.equal(drive(step,{...idle,...steer()}),0);
       measured+=Math.hypot(car.x-x,car.z-z);
       integral+=step*Math.abs(car.speed);ticks++;
     });

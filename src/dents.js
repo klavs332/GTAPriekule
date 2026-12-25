@@ -164,8 +164,12 @@ export function bodyDents({chassis,fixed,axles},height=1.45){
    p[i+1]=Y+back[1]*push.x+back[5]*push.y+back[9]*push.z;
    p[i+2]=Z+back[2]*push.x+back[6]*push.y+back[10]*push.z;
   }
-  // A bounding sphere can touch the dent while every triangle misses it.
-  mesh.geometry=changed?geometry:copy.whole;
+  // A bumper can span several panels and share a mesh with the opposite end of the car.
+  if(item.parts){
+   for(const part of item.parts)if(part.take(item,geometry,rest))copy.cut=true;
+   item.parts=null;
+  }
+  mesh.geometry=changed||copy.cut?geometry:copy.whole;
  }
  function shape(d,depth,trail){
   // Keep both ends when the driver backs out along the same wall.
@@ -200,21 +204,30 @@ export function bodyDents({chassis,fixed,axles},height=1.45){
  }
  return {
   /** Takes the blows of this frame: {x,z,nx,nz,speed,slide}, metres and m/s in the space of the car. */
-  hit(dt,blows){
-   if(!blows?.length&&!dents.length)return;
+  hit(dt,blows,parts){
+   if(!blows?.length&&!dents.length&&!parts?.length)return;
    clock+=dt;for(const d of dents)d.age+=dt;
    if(blows?.length)for(const blow of blows.splice(0))add(blow);
-   if(stale>=.004&&clock>=.12){ // a long scrape reshapes the panels a few times a second
+   if(parts?.length||stale>=.004&&clock>=.12){ // a long scrape reshapes the panels a few times a second
     stale=clock=0;
     if(!meshes)collect();
-    for(const item of meshes)if(bent.has(item.mesh)||near(item))queue.add(item);
+    for(const item of meshes){
+     if(parts)for(const part of parts)if(part.near(item.ball))(item.parts??=[]).push(part);
+     if(item.parts||bent.has(item.mesh)||near(item))queue.add(item);
+    }
    }
    // The panels follow within a few frames of the crash, so that the picture does not stop.
    const from=performance.now();
    for(const item of queue){queue.delete(item);bend(item);if(performance.now()-from>5)break}
+   for(const item of queue)if(item.parts)return true;
+   return false;
   },
   repair(){
-   for(const [mesh,{whole}] of bent)mesh.geometry=whole;
+   for(const item of queue)item.parts=null;
+   for(const [mesh,copy] of bent){
+    mesh.geometry=copy.whole;
+    if(copy.cut){copy.geometry.dispose();bent.delete(mesh)}
+   }
    dents.length=0;queue.clear();stale=0;clock=9;
   },
   /** Along with the car itself, whose geometry shares the untouched buffers. */
