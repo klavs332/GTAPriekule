@@ -15,8 +15,14 @@ const [entry,folder,...queries]=process.argv.slice(2);
 // processes, including the browser, inherit the lowered priority on Windows.
 if(!process.env.SHOT_NORMAL)os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
 const limit=Number(process.env.SHOT_LIMIT||60)*1000;
-const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=light/.test(q))&&'viegls',queries.some(q=>/season=medium/.test(q))&&'videjs'].filter(Boolean).join('&');
-const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
+// SHOT_TURNS=3 lets only so many of these run at once, also from other folders. The rest wait.
+for(let turns=Number(process.env.SHOT_TURNS||0),k=0;turns;k=(k+1)%turns){
+  const slot=http.createServer(),free=await new Promise(ok=>{slot.once('error',()=>ok(false));slot.listen(47620+k,'127.0.0.1',()=>ok(true))});
+  if(free){slot.unref();break}
+  await new Promise(r=>setTimeout(r,300+Math.random()*400));
+}
+const flags=[queries.some(q=>/season=winter/.test(q))&&'ziema',queries.some(q=>/season=light/.test(q))&&'viegls',queries.some(q=>/season=medium/.test(q))&&'videjs',queries.some(q=>/season=[a-z]*ultra/.test(q))&&'ultra'].filter(Boolean).join('&');
+const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/opt/pw-browsers/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
 fs.mkdirSync(folder,{recursive:true});
 const out=await build({stdin:{resolveDir:process.cwd(),contents:`
   import {render} from './${entry.replaceAll('\\','/')}';

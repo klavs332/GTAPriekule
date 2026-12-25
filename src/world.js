@@ -10,8 +10,9 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
+import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,slowWatch} from './device.js';
+import {level,light,medium,pick,slowWatch,ultra} from './device.js';
 import {peers} from './peers.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
@@ -128,7 +129,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  let mirrorTime=Infinity;
  setCar(car.kind);
- await texturesReady(car.kind);
+ await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
  let inspecting=false,showing=false,zoom=1;
@@ -158,11 +159,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const watch=medium?slowWatch():()=>{};
+ const watch=medium?slowWatch():ultra?slowWatch(undefined,.024):()=>{};
  let sizeKey,quality,effects;
  /** `screen` is how many frames a second the screen shows, when the player wants them all. Otherwise 0. */
  function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(level,screen);
+  const {key,lowest,rate}=pictureFor(level,screen,ultra);
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
   sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
   post.enable(effects(quality.value));
@@ -177,7 +178,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  const ratio=Math.min(scale,pick(1.5,2,1.65),Math.sqrt(pick(900000,1200000,2350000)/(width*height)))*quality.value;
+  const ratio=Math.min(scale,pick(1.5,2,1.65,2),Math.sqrt(pick(900000,1200000,2350000,8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();

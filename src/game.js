@@ -9,7 +9,7 @@ import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,seasonLink} from './season.js';
-import {touch,level} from './device.js';
+import {touch,level,ultra,graphicsChoice} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
@@ -129,6 +129,13 @@ async function run(){
    const rate=screenNow();
    notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
+ };
+ // The graphics of a computer. Everything in the town is made for one level, so a new one starts with the next loading.
+ const looksLike=()=>{const c=graphicsChoice.value;$('graphicsState').textContent=c==='ultra'?'Ultra':c==='pilna'?'Parasta':ultra?'Auto (Ultra)':'Auto (Parasta)'};
+ looksLike();$('graphics').hidden=level!=='full';
+ $('graphics').onclick=()=>{
+   const c=graphicsChoice.value;graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
+   notify('Jaunā grafika būs pēc lapas pārlādes (F5)',4000);
  };
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock(),smooth=betweenSteps();

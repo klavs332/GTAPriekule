@@ -3,11 +3,15 @@
 export const pictureSettings={
  light:{key:'priekule.asums',lowest:.75,rate:44},
  medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
- full:{key:'priekule.kvalitate',lowest:.55,rate:60}
+ full:{key:'priekule.kvalitate',lowest:.55,rate:60},
+ ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}
 };
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
-export const pictureFor=(level,screen=0)=>level==='full'&&screen>66?{key:'priekule.kvalitate.140',lowest:.55,rate:Math.min(FAST,screen)}:pictureSettings[level];
+export function pictureFor(level,screen=0,ultra=false){
+ const known=pictureSettings[level==='full'&&ultra?'ultra':level];
+ return level==='full'&&screen>66?{...known,key:known.key+'.140',rate:Math.min(FAST,screen)}:known;
+}
 /** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
 export function screenWatch(){
  let last=null,times=[],best=0;
