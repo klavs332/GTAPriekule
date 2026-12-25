@@ -107,8 +107,11 @@ function test(){
      // A new game: the race, the ditch, the van, and the Golf 3 as the pay.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')||'{}');
      const until=(f,n,what)=>{for(let i=0;i<n&&!f();i++)run(1);check(f(),what+' '+text('distance')+' '+text('missionInfo')+' '+text('talkText'))},hear=()=>{for(let i=0;i<9&&!el('talk').hidden;i++){press('Enter');run(1)}};
-     run(2);check(!el('talk').hidden&&text('talkName')==='Gatis','the story begins');key('KeyW');run(30);check(text('speed')==='0','nobody drives while they talk');release('KeyW');
-     press('KeyO');check(el('career').hidden,'no career yet');hear();check(!el('race').hidden,'the race');run(80);
+     // It opens with the acted scene. Nothing of the game is seen or moves, and it can be skipped.
+     const acted=()=>document.body.classList.contains('filming');
+     run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
+     press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden,'the scene can be paused');press('Escape');run(20);press('Enter');run(2);
+     check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
      press('Escape');el('goGarage').click();check(el('garage').hidden&&el('stalls').hidden,'no other car during the story');
      key('KeyW');until(()=>!el('talk').hidden,900,'ends in the ditch');release('KeyW');check(saved().story===1,'kept after the crash');
      press('KeyC');press('KeyR');run(1);hear();until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');

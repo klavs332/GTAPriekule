@@ -9,40 +9,25 @@ export const drop={x:-181.4,z:-797,r:10,name:'Veikals “Gaisma”',seconds:3};
 /** Metres before the ditch at which the Getz lets go, when the crash itself does not ask for its own. */
 export const SLIP=34;
 
-/** [who, what]. Without a name it is what the player sees or thinks. Every line is also spoken, see voices.js. */
+/** [who, what]. The player never speaks. Every line is also spoken, see voices.js. */
 export const talk={
+ // Only when the film of the beginning cannot play, see film/scene02.js.
  start:[
-  ['Gatis','Tomas! Vakar ledusskapī bija divdesmit četri ali. Šodien ir trīs. Paskaidro!'],
-  ['Tomass','Izgaroja, Gati. Tev ledusskapim blīvgumija laiž cauri.'],
-  ['Gatis','Izgaroja? Divdesmit viens alus? Kopā ar pudelēm?!'],
-  ['Tomass','Pudeles es nodevu depozītā. Par to naudu nopirku čipsus. Arī tos apēdu.'],
-  ['Gatis','Es tev uzticēju savu ledusskapi, Tomas. Ledusskapi!'],
-  ['Tu','Veči, es te tikai pēc maizes piebraucu.'],
-  ['Tomass','Lūk, lai dzeltenais izšķir! Ja viņš tevi apdzen, tu man piedod. Ja ne, pērku divas kastes.'],
-  ['Gatis','Pret šito pastkastīti? Sarunāts! Caur apli, gar skolu un ārā uz Kalētiem.']],
+  ['Gatis','Un tavā vietā es labāk pieskatītu savu mašīnu.']],
+ // Tomass is on the phone.
  ditch:[
-  ['','Pasaule ir otrādi. Kaut kur augšā divi veči strīdas par alu.'],
-  ['Tomass','Gati, tu cilvēku grāvī iedzini! Alus dēļ!'],
-  ['Gatis','Pats iebrauca! Un uz jumta neskaitās. Divas kastes, Tomas!'],
-  ['Tu','Es esmu dzīvs. Ja kādu interesē.'],
-  ['Tomass','Redzi, dzīvs! Tātad neizšķirts, un neviens nevienam neko nepērk.'],
-  ['Gatis','Klau, dzeltenais, Getzu atstāj, lai stāv. Pie apļa ir T5 ar kravu. Aizved to uz Gaismu, tur maksā.']],
+  ['Gatis','Dzīvs.'],
+  ['Tomass','Es par mašīnu prasīju.']],
  van:[
-  ['Gatis','Atslēgas ir aizdedzē. Kravā divdesmit kastes alus Gaismai Aizputes ielā. Saskaitīju. Divreiz.'],
-  ['Tomass','Es varu braukt līdzi un pieskatīt...'],
-  ['Gatis','Tu ne! Rokas nost no busa, Tomas!']],
+  ['Gaismas Vija','Klausies, braucēju man šorīt vajag. Buss pie apļa. Kravu ved uz Gaismu. Tikai šoreiz pa ceļu, labi?']],
  pay:[
-  ['Gaismas Vija','O, alus atbrauca! Septiņpadsmit, astoņpadsmit, deviņpadsmit... Un kur divdesmitā?'],
-  ['Tu','Tomass palīdzēja iekraut.'],
-  ['Gaismas Vija','Ak, Tomass... Nu tad tava samaksa aizbrauca viņa bagāžniekā.'],
-  ['Gaismas Vija','Bet aiz veikala stāv viens Golf 3. Zaļš. Iet. Gandrīz vienmēr. Ņem, kamēr Tomass to nav nodevis depozītā!']],
+  ['Gaismas Vija','Redzēji, ko par tevi salikuši? Pilns esot bijis.'],
+  ['Gaismas Vija','Es tev to alu pārdevu. Tu pat pie pudeles netiki.']],
  mine:[
-  ['Gaismas Vija','Lūk, viņš. Durvis jāaizcērt ar sajūtu.'],
-  ['Gatis','Deviņdesmit zirgi, un visi noguruši. Atbrauc, uztaisīsim no viņa cilvēku! Bet Tomasu es savā garāžā vairs nelaižu.'],
-  ['Tomass','Nevajag arī! Braukšu ar Ēriku. Viņam ledusskapis ir lielāks.']]
+  ['Gaismas Vija','Par piegādi. Deviņdesmit zirgi. Vienam laikam šodien brīvs.']]
 };
 export const steps={
- race:'Apdzen Gatu, citādi Tomass pērk divas kastes',van:'Aizved alu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj alu',
+ race:'Apdzen Gati',van:'Aizved alu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj alu',
  end:'Tavs pirmais auto: zaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
 
 /**

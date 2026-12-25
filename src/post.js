@@ -146,6 +146,9 @@ export function postEffects(renderer,scene,supported=true){
     float grain=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
     c.rgb+=(1.-c.rgb)*g+grain*min(1.,dot(g,vec3(60.)))/255.;
    }
+   #ifdef FILM
+   c.rgb=film(at,c.rgb);
+   #endif
    gl_FragColor=vec4(c.rgb,1.);
   }`));
   return Object.assign(finishes.get(key).uniforms,bend?.uniforms),finishes.get(key);
@@ -245,6 +248,8 @@ export function postEffects(renderer,scene,supported=true){
     if(towards){settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null)} // now with the player's car
     best.shine(main.texture,towards);
    }else shine();
+   // A lens that asks for the distances gets them with everything in the picture.
+   if(bend?.uniforms.lensDepth){sight(camera);settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null);bend.uniforms.lensDepth.value=main.depthTexture;bend.uniforms.lensSight.value.copy(view.value)}
    image.value=main.texture;paint(finish(),null);
   },
   /** Builds the shaders ahead of the first frame. */

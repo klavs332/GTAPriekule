@@ -110,7 +110,7 @@ const sliders=[
  {id:'drifts4',rivals:['justs'],drift:true,night:true},
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
-events.push(...seconds,...strangers,...sliders,{id:'sakums',rivals:['spainis'],story:true});
+events.push(...seconds,...strangers,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6}); // the Golf stands where film/scene02.js needs it
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -329,7 +329,7 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * finishes or runs out of time, whatever the others do. `level` is the difficulty. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
 export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
- const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
+ const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),{drag:pair,lead=0}=events.find(e=>e.id===id),drag=!!pair,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,drag?dragSpec(b.id,against,snow,undefined,level):rivalSpec(b.id,against,snow,level),places[k+1]);
   return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
