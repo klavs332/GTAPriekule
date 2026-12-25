@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.65',date:'25.12.2026.',title:'Lēciens pāri aplim',changes:[
+  ['Lēciens pāri aplim',
+   'Apļa vidum tagad var pārlidot pāri: tas ir puķu paugurs, no kura auto paceļas gaisā',
+   'Jo ātrāk brauc, jo tālāk lido. Lēnām var vienkārši pārbraukt pāri',
+   'Pēc lēciena redzi, cik metrus un sekundes lidoji, un spēle atceras tavu rekordu']
+ ],numbers:[['BMW lēciens ar 50 km/h','0 m','10,5 m'],['BMW lēciens ar 90 km/h','0 m','37,7 m']],
+ tip:'ieskrienies pa Vaiņodes ielu un brauc taisni pa vidu.'},
  {version:'1.64',date:'25.12.2026.',title:'Spēles nosaukums tagad ir NFS Priekule',changes:[
   ['Jauns nosaukums',
    'Spēli tagad sauc NFS Priekule. Jaunais nosaukums ir ielādē, izvēlnē un pārlūka cilnē',
