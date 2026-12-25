@@ -14,13 +14,13 @@ export const tileOf=kind=>TILE[kind];
 const LOOK=[[.0,.10,.02,.5],[.75,.62,.012,.6],[1.25,.85,.006,.7],[.16,.34,.20,.30],[.30,.34,.055,.12],[.85,.52,.008,.7],[1.0,.6,.006,.7],[.6,.75,.01,.7],[.22,.2,.024,.45]];
 const SIZE=512;
 
-/** The material a colour suggests: browns are wood, warm greys concrete, cold greys zinc, the rest is painted. */
+/** The material a colour suggests: browns are wood, warm greys concrete, cold greys zinc, leaf greens plants, the rest is painted. */
 const tone=new T.Color(),hsl={h:0,s:0,l:0};
 const guesses=new Map();
 export function surfaceOf(color){
  const hex=tone.set(color).getHex();if(guesses.has(hex))return guesses.get(hex);
  tone.getHSL(hsl,T.SRGBColorSpace);const {h,s,l}=hsl;
- const kind=h>.03&&h<.145&&s>.09&&s<.55&&l<.74?s<.17&&l>.45?CONCRETE:BOARD:s<.13&&l>.5&&(h>.05&&h<.2)?CONCRETE:s<.14&&l>.38&&l<.8&&h>.35&&h<.7?ZINC:PAINT;
+ const kind=h>.17&&h<.38&&s>.12&&l<.5?PLAIN:h>.03&&h<.145&&s>.09&&s<.55&&l<.74?s<.17&&l>.45?CONCRETE:BOARD:s<.13&&l>.5&&(h>.05&&h<.2)?CONCRETE:s<.14&&l>.38&&l<.8&&h>.35&&h<.7?ZINC:PAINT;
  guesses.set(hex,kind);return kind;
 }
 

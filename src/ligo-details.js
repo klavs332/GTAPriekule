@@ -392,6 +392,10 @@ export function ligoDetails(group){
  const all=[];for(const [shape,x,h,z,yaw] of placed){shape.rotateY(yaw);shape.translate(x,h,z);all.push(shape)}if(framed)all.push(frames.done());
  const still=solid(mergeGeometries(all),plainMaterial());still.name='Līgo · būves';for(const a of all)a.dispose();
  const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cloth.p,3));cg.setAttribute('normal',new T.Float32BufferAttribute(cloth.n,3));cg.setAttribute('uv',new T.Float32BufferAttribute(cloth.uv,2));cg.setIndex(cloth.index);cg.computeVertexNormals();
- solid(cg,new T.MeshLambertMaterial({map,side:T.DoubleSide})).name='Līgo · baneri';
+ const printed=new T.MeshLambertMaterial({map,side:T.DoubleSide});
+ // From behind a banner is only cloth, its letters are not seen the wrong way round.
+ printed.customProgramCacheKey=()=>'banner';
+ printed.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.51,.48),.93)*.85;')};
+ solid(cg,printed).name='Līgo · baneri';
  return (x,z)=>{for(const f of updates)f(x,z)};
 }
