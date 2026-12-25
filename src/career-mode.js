@@ -3,8 +3,8 @@ import {career,events,ladder,rank,keeper} from './career.js';
 import {parts,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program} from './tuning.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick} from './dialogue.js';
-import {police,LEVELS,LIMIT} from './police.js';
-import {damageCount} from './impacts.js';
+import {police,LEVELS} from './police.js';
+import {damageCount,treesDown} from './impacts.js';
 import {shops,nearShop} from './places.js';
 import {routes} from './routes.js';
 import {raceCourse} from './guide.js';
@@ -42,12 +42,12 @@ export function careerMode(host){
  const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;
  map.pins(shops.map(p=>({...p,type:type(p)})));
 
- // --- the police: in night races, and in the free drive when someone goes wild
- const patrol=police({snow:winter,bump});let fallen=0,look=0,street=false,track=false;
+ // --- the police: in night races, and in the free drive when someone fells trees
+ const patrol=police({snow:winter,bump});let fallen=0,timber=0,look=0,track=false;
  function chased(dt,struck){
-  const now=damageCount(),felled=now>fallen;fallen=now;
-  if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway';street=q.type===0&&!track}
-  const what=patrol.step(dt,car,{struck,felled,near:race?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy(),town:street});
+  const now=damageCount(),felled=now>fallen,down=treesDown(),trees=Math.max(0,down-timber);fallen=now;timber=down;
+  if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
+  const what=patrol.step(dt,car,{struck,felled,trees,near:race?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
   if(what==='caught')caught();
   else if(what==='escaped'){
    const {points,opened}=life.escaped(patrol.last);
@@ -321,7 +321,7 @@ export function careerMode(host){
   for(const [id,have,need] of [['Races',s.races,e.need.races],['Points',s.points,e.need.points]]){
    $('next'+id).textContent=Math.min(have,need)+' / '+need;$('bar'+id).style.transform='scaleX('+Math.min(1,have/need).toFixed(3)+')';
   }
-  $('nextHow').hidden=s.points>=e.need.points;$('nextHow').textContent='Punktus dod aizmukšana no policijas. Tā atbrauc, ja pilsētā brauc ātrāk par '+Math.round(LIMIT*3.6)+' km/h vai kaut ko notriec.';
+  $('nextHow').hidden=s.points>=e.need.points;$('nextHow').textContent='Punktus dod aizmukšana no policijas. Tā atbrauc, ja īsā laikā notriec trīs kokus.';
  }
  $('careerButton').onclick=$('goCareer').onclick=toggle;
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;

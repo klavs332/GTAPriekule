@@ -125,4 +125,6 @@ export function restoreObjects(){
  moving.clear();damaged.clear();events.length=0;return count;
 }
 export const damageCount=()=>damaged.size;
+/** How many trees lie felled; street furniture does not count. */
+export function treesDown(){let n=0;for(const o of damaged)if(o.kind==='tree')n++;return n}
 export const inMotion=()=>moving.size>0;
