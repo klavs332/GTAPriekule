@@ -116,7 +116,7 @@ function instruments(parent,m,spec){
   add(new T.CircleGeometry(r,56),dial,[x,y,.0022]);
   add(new T.TorusGeometry(r+.001,.0014,7,small?36:56),satin,[x,y,.003]);
   const pointer=assembly(group);
-  pointer.group.position.set(x,y,0);pointer.group.name='Audi '+kind;
+  pointer.group.position.set(x,y,0);pointer.group.name=spec.letters+' '+kind;
   const w=small?.0012:.0017;
   pointer.strip(needle,[[-w,-r*.1,.006],[-.0006,r*.9,.006]],[[w,-r*.1,.006],[.0006,r*.9,.006]]);
   pointer.rod(black,[0,0,.004],[0,0,.0095],r*.14,20);pointer.rod(trim,[0,0,.0095],[0,0,.0102],r*.115,20);
@@ -298,10 +298,10 @@ function rings(part,mat,r,y,z,tilt=0){
  for(let i=0;i<4;i++)part.add(new T.TorusGeometry(r,r*.13,7,32),mat,[(i-1.5)*r*1.52,y,z+(i%2)*r*.06],[tilt,0,0]);
 }
 
-function steering(parent,m,word){
+function steering(parent,m,word,letters){
  const {black,trim,leather,chrome}=m,axis=new T.Group();parent.add(axis);
  axis.position.set(driver,.842,-.05);axis.rotation.x=-.23;
- const wheel=assembly(axis),{add,box}=wheel;wheel.group.name='Audi wheel';
+ const wheel=assembly(axis),{add,box}=wheel;wheel.group.name=letters+' wheel';
  // Thick rim with thumb rests at ten to two.
  function rim(a,b,over=0){
   const u=Math.asin(Math.sin(a)),rest=.012*Math.exp(-(((u-.47)*8)**2)),tube=.0172+over,r=.182+tube*Math.cos(b)-rest*(1-Math.cos(b))*.5;
@@ -395,7 +395,7 @@ export function audiInterior(parent,base,{letters='S4',cut=6800,round=false}={})
  dashboard(dash,materials,silver,round);upholstery(dash,materials);trimmings(dash,silver);
  const shift=transmission(dash,materials,silver,word);
  const cluster=instruments(dash.group,materials,spec),stackUnit=centreStack(dash.group,materials,silver);
- const wheel=steering(dash.group,materials,word);
+ const wheel=steering(dash.group,materials,word,letters);
  const group=dash.finish();group.name=letters;
  return {group,wheel,monitor:stackUnit.monitor,needles:cluster.needles,connectMirrors,eye:new T.Vector3(driver,1.15,.526),tilt:.193,
   instruments(dt,car,sky,radar){shift(car);cluster.update(car,sky.night);stackUnit.update(dt,car,sky,radar)}};

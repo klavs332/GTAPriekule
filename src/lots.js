@@ -12,6 +12,7 @@ export const plans=[
   {kind:'e91',price:5400,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis3',boss:'klavs',cars:[
   {kind:'bmw',price:6500},
+  {kind:'tt',price:7600},
   {kind:'bmw',price:8200,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:12}},
   {kind:'bmw',price:10900,name:'Stage 2',tuned:{hibrids:true,lielsprauslas:true,stage2:38}}]}
 ];
