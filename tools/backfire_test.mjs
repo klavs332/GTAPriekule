@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export * from './backfire.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';export * from './bang.js';export {career} from './career.js';export {specs} from './specs.js';
- export {flames} from './flames.js';export {Scene,PerspectiveCamera} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
-const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','audi80','passat','tt','superb','e39','cls500'],diesel=['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5'];
+ export {flames} from './flames.js';export {Scene,PerspectiveCamera,Object3D} from 'three'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.jpg':'dataurl','.hdr':'binary'}});
+const {bang,career,characters,characterOf,backfire,spits,tuned,stock,soot,dyno,move,specs,flames,Scene,PerspectiveCamera,Object3D}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const chip={...stock(),ecu:10},two={...stock(),stage2:40},petrol=['s4','audi80','passat','tt','superb','e39','cls500'],diesel=['golf','bora','b6','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90'];
 const keys={forward:false,back:false,left:false,right:false,hand:false},fresh=()=>({speed:0,slip:0,steer:0,turn:0,dir:0});
 let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647;
 /** Drives legs of [forward, seconds] and lists the pops as [seconds, strength]. */
@@ -100,12 +100,16 @@ test('The rolling road: beats and flames only after the chip',()=>{
  assert.equal(run('golf',stock()).edges,0);const g=run('golf',chip);assert.ok(g.edges>8&&!g.pops&&g.black>.3);assert.ok(run('golf',stock()).black<.2);
  assert.equal(run('s4',stock()).pops,0);assert.ok(run('s4',chip).pops>=2);
 });
-test('The flame is drawn behind the car for a moment, moves with it and goes out',()=>{
- const scene=new Scene(),draw=flames(scene),cloud=scene.children[0],camera=new PerspectiveCamera(),c={id:'me',kind:'s4',x:camera.position.x+5,z:camera.position.z,dir:0,bang:1},count=()=>cloud.visible?cloud.geometry.drawRange.count:0;
- const at=()=>Array.from(cloud.geometry.attributes.position.array.slice(0,3));
+test('The flame burns at the tailpipe itself, moves and leans with the car and goes out',()=>{
+ const scene=new Scene(),draw=flames(scene),[fire,dots]=scene.children,camera=new PerspectiveCamera(),c={id:'me',kind:'s4',x:camera.position.x+5,z:camera.position.z,dir:0,speed:0,bang:1},count=()=>fire.visible?fire.count:0;
+ const at=()=>Array.from(fire.instanceMatrix.array.slice(12,15));
  draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);
- draw(1/60,[c],camera,750);assert.ok(count()>5);const [x,y,z]=at();assert.ok(z>c.z+2.1&&z<c.z+2.5&&x<c.x-.3&&x>c.x-.5&&Number.isFinite(y));
- draw(1/60,[{...c,bang:0,z:c.z-3}],camera,750);assert.ok(Math.abs(at()[2]-z+3)<.05,'stays on the pipe');
- for(let i=0;i<20;i++)draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);
+ draw(1/60,[c],camera,750);assert.ok(count()>0&&dots.visible);const [x,y,z]=at();assert.ok(Math.abs(z-c.z-2.212)<.01&&x<c.x-.37&&x>c.x-.46&&Number.isFinite(y));
+ draw(1/60,[{...c,bang:0,z:c.z-3}],camera,750);assert.ok(Math.abs(at()[2]-z+3)<.01,'stays on the pipe');
+ // The model of the car knows better where its pipe is: lowered, leaning, on a slope.
+ const chassis=new Object3D();chassis.position.set(c.x,7,c.z);chassis.rotation.set(.1,-1,.05);chassis.updateMatrixWorld();
+ draw(1/60,[{...c,bang:0}],camera,750,0,()=>chassis);const [u,v,w]=at(),local=chassis.worldToLocal(chassis.position.clone().set(u,v,w));
+ assert.ok(Math.abs(local.y-.279)<.01&&Math.abs(local.z-2.212)<.01,'on the pipe of the model');
+ for(let i=0;i<60;i++)draw(1/60,[{...c,bang:0}],camera,750);assert.equal(count(),0);assert.ok(!dots.visible,'sparks are gone, too');
  draw(1/60,[{...c,kind:'golf'}],camera,750);draw(1/60,[{...c,x:900}],camera,750);assert.equal(count(),0,'no diesels, nothing far away');
 });

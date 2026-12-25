@@ -70,5 +70,6 @@ Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/w
 - Repozitorijs ir publisks: nekādu paroļu, atslēgu, privātu adrešu un īpašnieku auto bilžu.
 - Izlaišana restartē serveri, un spēlētājiem uz brīdi pārtrūkst savienojums.
 - Ātrumus un laikus nekad neieraksta tieši. Tie izriet no griezes momenta, pārnesumiem, pretestības un saķeres.
+- Katrs jauns spēles režīms vai sacīkšu veids tajā pašā PR dabū arī vietu brīvajā braukšanā: savu zīmi (forma, krāsa un zīmējums `src/race-kinds.js`, kluss un puscaurspīdīgs kā pārējie), rakstu gaismas aplī (`drawing()` failā `src/race-rings.js`) un starta vietu kartē un uz ielas (`src/race-spots.js`). Sacīkstes no `src/career.js` vietu dabū pašas, citam režīmam to pieliek klāt. Zīmes attēlu kartē, izvēlnē un uz asfalta parādi lietotājam. Pārbaude: `node tools/testi.mjs race_spots`.
 - Atskaitē raksti izmērītos skaitļus un to, ko nevarēji pārbaudīt.
 - `tools/server_test.mjs` vajag Node 22 (iebūvēts WebSocket), ar Node 20 daļa testu krīt.

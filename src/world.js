@@ -30,6 +30,7 @@ import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
 import {seatTray} from './egg-tray.js';
+import {raceRings} from './race-rings.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
@@ -47,6 +48,7 @@ import {verges} from './verges.js';
 import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
+import {towerFall} from './tower-fall.js';
 import {crashView} from './crash-view.js';
 import {leapView} from './leap-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
@@ -71,6 +73,8 @@ import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
+import {capField} from './cap.js';
+import {caps} from './caps.js';
 
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
@@ -178,6 +182,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -193,9 +198,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
  let spare=null;
  const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
@@ -457,11 +462,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(spare?.ready?.())spare.ready=null;
   cabinWork(inside?Infinity:2);
   company.update(dt,others,camera);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
-  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
+  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  splash(dt,car,tall);envelope.update(dt,speed,inside);
+  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
   let filmed=false,scenic=0;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
@@ -533,7 +538,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   if(scenic){fit(scenic,scenic);reel.frozen()}
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
-  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
+  flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
   mask(inside&&post.masks);
@@ -550,7 +555,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
-   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();checkpoint(0);
+   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
@@ -648,5 +653,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

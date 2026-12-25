@@ -140,11 +140,11 @@ nav:has(#volumeBox:not([hidden])){z-index:5}
 #volumeBox[hidden]{display:none}
 #volumeBox input{width:100%;height:34px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
 #volumeBox output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.songs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 4px}
+.songs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}
 .songs button{width:auto;height:auto;min-height:36px;margin:0;padding:6px 8px;border-radius:9px;border:1px solid #ffffff1a;background:#ffffff14;color:#fff;font-size:13px;font-weight:600}
 .songs button[aria-pressed=true]{background:var(--gold)}
-.songs span{grid-column:1/3;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.songs .next{grid-column:3/5}
+.songs span{grid-column:1/-1;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.songs .next{grid-column:1/-1}
 #graphicsState{color:var(--gold);font-weight:600}
 #graphicsNote{margin:9px 0 0;min-height:2.9em;font-size:13px;line-height:1.45;color:#c3c4ca}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
@@ -402,8 +402,8 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 :is(#career,#howto) h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
 #careerCar,#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
 #quitRace{width:100%;min-height:44px;margin-bottom:12px;font-weight:600}
-#events button,#blacklist button,#shopList button,#howCars button{grid-template-columns:30px 1fr auto;align-items:center;width:100%;padding:9px 14px}
-#events svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
+#events button,#blacklist button,#shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
+#events .sign{width:34px;height:34px}#blacklist svg,#shopList svg,#howCars svg{justify-self:center}#events svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
 #events span,#blacklist span,#shopList span,#howCars span{grid-column:2}
 #events em,#blacklist em,#shopList em,#howCars em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
 #events .won svg,#blacklist .won svg,#howCars .won svg{color:var(--gold)}
@@ -411,6 +411,14 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #howSteps{margin:0;padding-left:22px;font-size:15px;line-height:1.5;color:#d4dde2}#howSteps li{padding:3px 0}
 #events button:disabled,#blacklist button:disabled{opacity:.5;cursor:default;background:#ffffff08}
 #events button:disabled svg,#blacklist button:disabled svg{color:inherit}
+#capGot{position:absolute;top:calc(var(--pad) + 78px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 18px 7px 9px;border-radius:12px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#capGot canvas{width:50px;height:50px}#capGot strong{font-size:30px;line-height:1}#capGot b{font-size:18px;color:var(--gold)}
+:is(#drift,#police):not([hidden])~#capGot{top:calc(var(--pad) + 200px)}
+#caps{width:min(92vw,540px)}.capsTop{display:flex;align-items:center;gap:22px}.capsTop canvas{width:148px;height:148px;flex:none;filter:drop-shadow(0 6px 14px #0007)}
+.capsTop p{margin:0 0 12px;font-size:18px;line-height:1.45}.capsNow{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}.capsNow strong{font-size:32px;line-height:1}.capsNow b{font-size:19px;color:var(--gold)}
+#capsHow{list-style:none;margin:20px 0 0;padding:0;font-size:15px;line-height:1.4;color:#d4dde2}#capsHow li{padding:9px 0;border-top:1px solid #ffffff14}#capsHow b{color:#fff}
+@media(max-height:590px){#caps .head{margin-bottom:4px}#caps .capsTop canvas{width:84px;height:84px}#caps .capsTop p{font-size:15px;margin-bottom:6px}#capsHow{margin-top:8px;font-size:13px}#capsHow li{padding:4px 0}#caps .actions{margin-top:8px}}
+@media(max-width:480px){.capsTop{gap:14px}.capsTop canvas{width:96px;height:96px}.capsTop p{font-size:16px}}
 blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--gold);font-size:18px;line-height:1.45}
 #intro dl,#shop dl,#results dl{display:grid;grid-template-columns:1fr auto;margin:14px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
 #intro dt,#intro dd,#shop dt,#shop dd,#results dt,#results dd{margin:0;padding:6px 0;border-top:1px solid #ffffff14}
@@ -463,8 +471,19 @@ kbd:empty{display:none}
 #find input{flex:1;min-width:0;background:#1f3542;color:white;border:1px solid #ffffff36;border-radius:8px;padding:6px 9px;font:14px 'Segoe UI',sans-serif;user-select:text;color-scheme:dark}
 #find input::placeholder{color:#d5e0e6}
 #find button{min-height:39px;min-width:40px;padding:0 6px;font-size:21px}
-#streets,#sections{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+#streets,#sections,#races{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
 #sections{color:var(--gold)}
+#races[hidden]{display:none}
+/* The card of a race on the map, see choose() in map.js. */
+#racePop{position:absolute;left:0;top:0;width:254px;padding:14px;background:#12232dfa;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 10px 36px #000a;cursor:default}
+#racePop[hidden]{display:none}
+#racePop.low{top:auto;bottom:0;width:100%;padding:10px 12px;border-radius:14px 14px 0 0}
+.raceHead{display:flex;gap:11px;align-items:center}.raceHead .sign{width:46px;height:46px;flex:none}
+.raceHead b{display:block;font:600 17px/1.2 Bahnschrift,"Segoe UI",sans-serif}.raceHead small{color:#c3d3db;font-size:13px;line-height:1.3;display:block;margin-top:2px}
+#racePop dl{display:grid;grid-template-columns:auto auto;margin:10px 0 2px;font-size:14px;row-gap:4px;font-variant-numeric:tabular-nums}#racePop dt{color:#c3d3db}#racePop dd{margin:0;text-align:right;font-weight:600}
+#racePop button{width:100%;min-height:42px;margin-top:8px;font-weight:600;font-size:14px;justify-content:center}
+#racePop p{margin:10px 0 0;font-size:14px;line-height:1.4;color:#c3d3db}
+#racePop.low dl{display:flex;gap:2px 6px;flex-wrap:wrap;margin:7px 0 0}#racePop.low dd{margin-right:10px}#racePop.low:not([hidden]){display:flex;flex-wrap:wrap;gap:0 8px}#racePop.low .raceHead,#racePop.low dl,#racePop.low p{flex:1 0 100%}#racePop.low button{flex:1 1 0;width:auto;padding:4px 6px;font-size:13px}
 .stops p{font-size:14px;color:#d4dde2;line-height:1.45;margin:0}
 #destinations button{display:flex;gap:12px;width:100%;padding:6px 10px;background:none;border-top:1px solid #ffffff19;border-radius:0;text-align:left}
 #destinations button:hover{background:#ffffff12}
@@ -551,6 +570,18 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 @media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& #trap{top:198px}& #chat{top:198px}&:has(#trap:not([hidden])) #chat{top:252px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
 /* On a phone lying down the bar would hide the signs over the flags. */
 @media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& #trap{top:calc(var(--pad) + 54px)}& #chat{top:calc(var(--pad) + 134px)}}}
+/* A knock-out: place, lap, time and everybody in one card under the buttons. The last one is warned at the foot of it. */
+#race.knock{left:auto;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);transform:none;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;gap:0 18px;padding:8px 14px;min-width:206px;
+ & div,& b:has(#raceTimer){display:contents}& #racePlace{font-size:28px;line-height:1.15}& #raceLap,& #raceTimer{font-size:17px;justify-self:end}& #raceTimer{font-family:Bahnschrift,"Segoe UI",sans-serif;font-weight:600;color:#fff;order:2}& #raceInfo{order:1}
+ & #raceOrder{display:block;order:3;grid-column:1/-1;margin-top:5px;padding:5px 0 0;border-left:0;border-top:1px solid #ffffff2a;font-size:15px;line-height:1.5}
+ & li{display:flex;justify-content:space-between;gap:18px;max-width:none}& li b{display:inline;font:inherit}& .me{color:var(--gold);font-weight:600}& .out{opacity:.55;text-decoration:line-through}
+ & #raceGap{order:4;grid-column:1/-1;font:600 15px Bahnschrift,"Segoe UI",sans-serif;text-align:center}& #raceGap:empty{display:none}}
+#race.knock.last{animation:lastRing .9s ease-in-out infinite;& #racePlace{color:#ff9a86}& #raceGap{margin-top:6px;padding:5px 8px;border-radius:7px;background:#d8321f;color:#fff;animation:lastText .9s ease-in-out infinite}&.near,&.near #raceGap{animation-duration:.5s}}
+@keyframes lastRing{0%,100%{box-shadow:0 0 0 1px #ff523a99}50%{box-shadow:0 0 0 4px #ff523a,0 0 26px #ff523aaa}}
+@keyframes lastText{0%,100%{background:#a3200f}50%{background:#ff4a30}}
+@media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
+@media(max-width:660px){#race.knock:not([hidden])~#chat{top:236px}}
+@media(prefers-reduced-motion:reduce){#race.knock.last,#race.knock.last #raceGap{animation:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
@@ -607,13 +638,15 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #stalls .sure{background:#c5352c;color:#fff}
 #stallDots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
 #stallDots button{min-width:32px;height:28px;padding:0 6px;border-radius:7px;font-size:14px;justify-content:center;background:#ffffff1c}
+/* On a phone there is one row of them, however many garages there are. */
+@media(max-width:620px),(max-height:480px){#stallDots{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;pointer-events:auto;scrollbar-width:none}#stallDots button{flex:none}}
 #stallDots .empty{opacity:.55}
 #stallDots [aria-pressed=true]{background:var(--gold);color:var(--ink);opacity:1}
 #hud.scene:has(#stalls:not([hidden])) #toast{top:calc(var(--pad) + 74px);bottom:auto}
 @media(max-width:620px){#stallPrev,#stallNext{width:50px;height:74px}.stallCard{padding:10px 12px 12px}.stallCard h1{font-size:23px}.stallCard p{font-size:13px}#stallSay{font-size:14px;padding:8px 12px}}
 @media(max-width:620px) and (min-height:481px){.stallCard .actions{flex-wrap:wrap}#stallGo{flex-basis:100%;order:-1}}
 @media(pointer:coarse){#stalls .onkey{display:none}}
-@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
+@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0;max-width:52%}.stallCard h1{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}
 #hud.talking>:not(#talk,#toast){display:none}
@@ -662,7 +695,7 @@ body.filming #hud,body.filming #touch{display:none}
 #spotText{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#ffffff0b;font:13px/1.5 "Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 #spot small{color:#c3d3db}
 @media(max-width:850px),(max-height:590px){#spotButton{top:calc(var(--pad) + 48px)}#dyno:not([hidden])~#spotButton{right:calc(var(--pad) + min(56vw,460px) + 8px)}#spot h1{font-size:23px}}
-@media(max-width:660px){.spotTools{flex-wrap:wrap}#spotMarks{order:9;width:100%}#spotOut{margin-left:auto}#spotPicture{max-height:44dvh}.spotTools button{white-space:nowrap}#dyno,#drift{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
+@media(max-width:660px){.spotTools{flex-wrap:wrap}#spotMarks{order:9;width:100%}#spotOut{margin-left:auto}#spotPicture{max-height:44dvh}.spotTools button{white-space:nowrap}#dyno,#drift,#capGot{top:112px}#spot .actions{gap:6px}#spot .actions button{flex-basis:92px}#dyno:not([hidden])~#spotButton{right:var(--pad)}}
 @media(max-height:590px) and (min-width:560px){
  #spot:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,34%);gap:0 16px;width:96vw}
  #spot .head{grid-column:1/-1}#spotTitle{margin-top:0}#spotPicture{max-height:62vh;max-height:calc(93dvh - 176px)}#spot .actions button{min-height:42px}
@@ -729,7 +762,7 @@ body{--beside:320px}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
  body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}
- body[data-tour=drive] :is(#drift,#police){top:290px}
+ body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
  body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
  /* Her card lies under the panel here. */
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #tour{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}

@@ -1,8 +1,10 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {e90 as saloon} from './spec-e90.js';
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
+import {b6} from './spec-b6.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
 import {superb} from './spec-superb.js';
@@ -72,6 +74,9 @@ const cls500={
    pipe:{closed:.5,open:.72,dull:1100,turbo:2200,lowcut:36,steepen:.8},
    formants:[[56,1.2,1.8],[98,1.4,2.1],[165,1.5,1.7],[310,1.7,1.2],[620,1.9,.9],[1150,2.2,.4]]
   },
+  // The open air filter: how loud the engine breathes in, the notes of the pipe to it [Hz, Q, level], the
+  // hiss of the air [Hz, level], and how many times louder what else sits on the inlet side gets.
+  konuss:{cone:{level:.42,light:.07,top:5800,rise:1.0,gulp:[62,20],modes:[[135,1.6,1],[270,2.2,1.1],[540,2.6,.7],[1080,3,.3]],hiss:[1900,.25]},louder:{whine:1.5}},
   // The belt-driven screw compressor. Its rotor makes about 23000 rpm at 6500 of the engine
   // (3.54:1) and has `lobes` lobes, so `ratio`, its tone per turn of the crank, is 3 x 3.54.
   // `tones` are [times that tone, level]: the lobes, two overtones, and one rotor turn below
@@ -110,6 +115,7 @@ const e39={
   {level:.34,exhaust:.68,dark:6000,rasp:.18,drive:[1.15,2.6],pulse:{fall:[44,68],rise:[10,6]},
    uneven:{force:[1,.84,.97,.82,.80,1,.85,.96],time:[0,.02,0,.02,.025,0,.02,.005]},
    pipe:{length:3.3,dull:2100,turbo:3000,lowcut:95,steepen:.9},
+   konuss:{cone:{level:.38,light:.07,top:5700,rise:1.0,gulp:[62,20],modes:[[170,1.6,.8],[340,2.2,1.2],[680,2.6,.9],[1350,3,.4]],hiss:[2200,.35]}},
    formants:[[90,1.2,.4],[180,1.4,.7],[370,1.6,1.1],[780,1.8,1.6],[1600,2,1.4],[2900,2.4,.8]]},
   {level:.36,dark:9000,rasp:.22,drive:[1.2,2.8],pulse:{fall:[40,62],rise:[7,4]},
    uneven:{force:[1,.80,.96,.78,.76,1,.81,.95]},
@@ -140,10 +146,17 @@ const t5={
 
 // The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
 const e91={
- ...bmw,id:'e91',engine:{...bmw.engine,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
+ ...bmw,id:'e91',engine:{...bmw.engine,cylinders:4,displacement:1.995,torque:bmw.engine.torque.map(([n,v])=>[n,v*.90])},
  mass:{kg:1600,length:2.76,a:1.39,b:1.37,height:.54,track:1.5,yaw:2950},aero:{...bmw.aero,area:.64},
- // The longer estate body hums a little lower.
- sound:voice(bmw.sound,{pipe:{length:4.7}},{pipe:{length:4.7}})
+ // The two-litre common-rail four (N47): two firings a turn, not the E46's three. The voice is built on the BMW six,
+ // not on the Golf: balance shafts and even cylinders make a smooth, dark drone, several small injections leave a fine
+ // tick high up in place of the pump injectors' knock, and the turbo is heard over it.
+ sound:voice(bmw.sound,{level:.46,exhaust:.60,idleFuel:.23,dark:1900,rasp:.35,intake:.10,release:.24,pulse:{fall:[60,92],rise:[20,12]},uneven:{force:[1,.96,.98,.94],time:[0,.003,-.002,.003],cycle:.045},
+  pipe:{length:4.7,dull:560,turbo:1150,lowcut:85,steepen:.4},formants:[[88,1.4,.9],[175,1.5,1.4],[370,1.7,1.7],[720,2,.9],[1500,2.6,.25]],
+  clatter:{level:2.3,tail:.18,light:.6,mask:.75,mech:.45,pilot:.85,gap:13,ring:1.3,edge:.09,idle:.5,modes:[[640,6,.4],[1250,9,.55],[2100,12,.65],[2900,13,.4],[3900,13,.17]]},
+  turbo:{full:1.2,hz:[1000,3000],level:.095,air:.35,tone:.2}},
+  {level:.36,dark:3600,rasp:.55,pulse:{fall:[50,78],rise:[11,6]},uneven:{force:[1,.92,.97,.89],cycle:.06},pipe:{length:4.7,dull:1400,turbo:2300,lowcut:55,steepen:.8},
+  formants:[[72,1.3,1.4],[140,1.5,1.5],[270,1.6,1.6],[540,1.9,2],[980,2,1.1],[1800,2.4,.5]],clatter:{level:2.7},turbo:{level:.13}})
 };
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
@@ -185,7 +198,10 @@ const golf3={
 // The turquoise Golf 3 left the factory with the same 1.9 TDI, gearbox and running gear.
 const golf3t={...golf3,id:'golf3t'};
 
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,tt,superb,e39,golf3,golf3t,getz};
+// The 335d hums like the other sixes, with a shorter pipe and both turbos to be heard.
+const e90={...saloon,sound:voice(bmw.sound,{exhaust:.68,dark:2700,pipe:{length:4.4},clatter:{level:1.6},turbo:{level:.12}},{pipe:{length:4.4},turbo:{level:.17}})};
+
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,e90,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){

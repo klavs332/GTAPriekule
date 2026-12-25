@@ -1,0 +1,52 @@
+// Sacīkstes brīvajā braukšanā: kur stāv starta apļi, un vai katram veidam ir sava zīme. Bez pārlūka.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {build} from 'esbuild';
+const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName} from './career.js';
+ export {closest,onAirfield,spawn,car,blocked} from './town.js';export {shops} from './places.js';export {missions} from './missions.js'`},
+ bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const spots=G.raceSpots(),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+if(process.argv.includes('--vietas'))console.log(JSON.stringify(spots.map(({id,kind,x,z,dir,wide})=>({id,kind,x,z,dir,wide}))));
+test('Every race that is not a boss waits somewhere, on a road or on the airfield',()=>{
+ assert.deepEqual(spots.map(s=>s.id),G.events.filter(e=>!e.boss).map(e=>e.id));assert.ok(spots.length>=18);
+ for(const s of spots){
+  const q=G.closest(s.x,s.z,true);
+  assert.ok(G.onAirfield(s.x,s.z)||q.d<q.s.r.w/2,s.id+' is '+q.d.toFixed(1)+' m from the road');
+  assert.ok(Number.isFinite(s.dir)&&s.wide>=4,s.id);
+  // Whoever is teleported there must not stand in a house.
+  for(const d of [-2,0,2])assert.ok(!G.blocked(s.x+Math.sin(s.dir)*d,s.z-Math.cos(s.dir)*d,1),s.id+' is blocked');
+ }
+});
+test('No ring lies over another one, a workshop or a stop of the errands',()=>{
+ spots.forEach((a,i)=>{
+  for(const b of spots.slice(0,i))assert.ok(far(a,b)>2*G.RING+2,a.id+' and '+b.id+': '+far(a,b).toFixed(1)+' m');
+  for(const p of G.shops)assert.ok(far(a,p)>p.r+G.RING+10,a.id+' and '+p.id);
+  for(const m of G.missions)assert.ok(far(a,m)>30,a.id+' and an errand');
+ });
+});
+test('The car at the start finds its race, a few metres on it does not',()=>{
+ for(const s of spots){
+  assert.equal(G.nearRace(s.x,s.z)?.id,s.id);assert.equal(G.nearRace(s.x+Math.sin(s.dir)*(G.RING+.5),s.z-Math.cos(s.dir)*(G.RING+.5)),undefined);
+ }
+});
+test('Every kind has a shape, a colour and a picture of its own',()=>{
+ const all=Object.values(G.kinds);
+ for(const part of [k=>k.shape,k=>k.line,k=>JSON.stringify(k.glyph),k=>k.name])assert.equal(new Set(all.map(part)).size,all.length);
+ assert.equal(new Set(spots.map(s=>s.kind)).size,all.length,'each of them is used');
+ assert.equal(G.kindOf({id:'nakts1',night:true}),'aplis');assert.equal(G.kindOf({id:'ligo'}),'ligo');
+});
+test('A new kind of race gets a sign, a name and a ring of its own, too',()=>{
+ const rings=fs.readFileSync('src/race-rings.js','utf8');
+ for(const {id,type} of G.events)if(type){
+  assert.ok(type in G.kinds,id+': add the sign of "'+type+'" to src/race-kinds.js');
+  assert.equal(G.typeName({type}),G.kinds[type].name,id+': typeName() in src/career.js');
+ }
+ for(const kind of Object.keys(G.kinds))assert.ok(rings.includes("kind==='"+kind+"'"),'add the pattern of "'+kind+'" to drawing() in src/race-rings.js');
+});
+test('The sign shows what is shut, won and driven by night',()=>{
+ const circles=o=>G.signSVG('drags',o).split('<circle').length-1;
+ assert.equal(circles({}),0);assert.equal(circles({night:true,won:true}),2);assert.equal(circles({night:true,won:true,shut:true}),2,'a shut one is not won');
+ assert.ok(!G.signSVG('drags',{shut:true}).includes(G.kinds.drags.line)&&G.signSVG('drags',{chosen:true}).includes('#fff1e8'));
+});

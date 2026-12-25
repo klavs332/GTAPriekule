@@ -141,6 +141,14 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
  assert.ok(Math.abs(high[0][0]-5000/60*W.ratio)<1e-6&&Math.abs(high[1][0]/high[0][0]-2)<1e-9&&high[0][1]>low[0][1]*2&&high[0][1]>lift[0][1]*8);
  assert.equal(new LayerPlayer(ctx,new Node(ctx,'Gain'),v8,{layers}).whine.length,0);
 });
+test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
+ const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
+ s.tune({konuss:true});for(const id of ['s4','audi80','passat','tt','superb','e39','cls500']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ for(const id of ['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
+ s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
+ assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+});
 test('More power is heard: the engine is told of more than the factory load',()=>{
  const s=fresh(),seen=[];s.tune(null,0);const e={events:[],time:1,rpm:3000,gear:2,load:1,boost:1},go=()=>{s.update(.016,{kind:'bmw',speed:0,gas:1,engine:e},0,false,false);const v=s.voices.bmw;v.update=(at,rpm,load)=>seen.push(load)};
  go();go();s.tune({ecu:15},.15);go();s.tune({turbo:true,sprauslas:true,ecu:15},.27);go();

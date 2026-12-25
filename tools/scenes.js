@@ -7,10 +7,11 @@ import {missions} from '../src/missions.js';
 import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
+import {makeCap} from '../src/cap.js';
 import {trackOf} from '../src/drift-tracks.js';
 import {racePath,trialCourse} from '../src/guide.js';
 import {life,line,walkOn,streets,footways,stretches} from '../src/life.js';
-let world,canvas;
+let world,canvas;const caps=[];
 /** life=1: a car about `cars` metres ahead of the camera (same=1 going away) and somebody about `walk` metres ahead. */
 function passing(q,x,z,dir){
   const n=(k,d)=>Number(q.get(k)??d),seed=n('life',1);let t=seed*7919;const random=()=>(t=t*16807%2147483647)/2147483647,l=life({random});random();
@@ -34,6 +35,7 @@ export async function render(q){
     canvas=document.createElement('canvas');document.body.append(canvas);
     world=await makeWorld(canvas);
   }
+  for(const c of caps.splice(0))world.debug.scene.remove(c);
   world.debug.post.enable(q.get('post')!=='0'); // post=0 is without contact shadows and glow
   const n=(key,fallback)=>q.has(key)?Number(q.get(key)):fallback;
   if(q.has('view')){
@@ -59,6 +61,7 @@ export async function render(q){
   const errand=missions[n('errand',n('at',-1))],stop=q.has('pickup')?errand.pickup:errand;if(q.has('at'))spawn({x:stop.x,z:stop.z});
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   // shop=gatis parks in the zone, back=8 that many metres before it.
+  if(q.has('stand')){const [x,z,dir=0]=q.get('stand').split(',').map(Number);Object.assign(car,{x,z,dir})} // stand=x,z,dir puts the car just there
   const shop=shops.find(s=>s.id===q.get('shop'));
   if(shop){const [x,z]=spot(shop,0,-n('back',0));Object.assign(car,{x,z,dir:shop.dir})}
   // race=klavs&m=400 stands on that course, so many metres after its start, with the arrows on the road; race=ligo is the time trial.
@@ -104,6 +107,8 @@ export async function render(q){
   for(let i=0;i<40&&others.length;i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
   world.draw(0,surface().type,0,0,0,others,task,[],course,field); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course,field);
+  // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
+  for(const a of (q.get('cap')||'').split(';').filter(Boolean)){const [d,s=0,turn=0]=a.split(',').map(Number),one=makeCap(),x=car.x+Math.sin(car.dir)*d+Math.cos(car.dir)*s,z=car.z-Math.cos(car.dir)*d+Math.sin(car.dir)*s;one.group.position.set(x,H(x,z),z);one.group.rotation.y=-car.dir;one.cap.rotation.y=turn*Math.PI/180;world.debug.scene.add(one.group);caps.push(one.group)}
   whole();
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.

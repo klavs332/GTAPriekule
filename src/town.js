@@ -26,7 +26,7 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
+import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
@@ -42,7 +42,7 @@ import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
 import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
-import './forecourts.js';
+import {asphaltLots,turningYard} from './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -100,7 +100,7 @@ const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 // Split the line at the door of Baznīcas 2 for the footpath.
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
- shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)).map(gardenShrub).concat(parkBeds,frontBeds)
+ shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)&&!inside(...p.slice(0,2),turningYard)).map(gardenShrub).concat(parkBeds,frontBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 // Low growth along the ditch behind Kings, with gaps at the parking area.
 for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
@@ -138,6 +138,11 @@ town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,b
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
  const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
  town.roads.push({...r,i:-3,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);r.dirt=true;
+}
+{ // At the end of Baznīcas iela the farm track and the footpath begin at the edge of the asphalt.
+ const r=town.roads.find(r=>r.i===1424860113),path=town.roads.find(r=>r.i===1209153248),edge=[499.5,-225.56];
+ r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
+ path.p=[...path.p.slice(0,-1),[472,-213.75]];
 }
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
@@ -227,7 +232,7 @@ for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of 
  lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
 lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
 for(const s of lots)lay(s.lot,0,LOT);
-for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555)strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
+for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555&&!asphaltLots.some(q=>p.every(([x,z])=>inside(x,z,q))))strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
 export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
@@ -399,6 +404,7 @@ function archway(b,x,z,r){
  const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
+const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
@@ -411,7 +417,7 @@ function stands(x,z,s){
 function wallAt(x,z,dir,kind){
  const size=dimensions[kind],r=size?.half??.88,f=Math.sin(dir),g=-Math.cos(dir);
  const faces=[];
- const touch=(u,v,s,reach,within=false)=>{
+ const touch=(u,v,s,reach,within=false,house=null)=>{
   const t=nearestT(u,v,s),a=s.a[0]+s.dx*t,b=s.a[1]+s.dz*t,side=within?-1:1,d=Math.hypot(u-a,v-b),deep=reach-side*d;
   if(deep<=0)return;
   // Exactly on the line the wall itself tells which way is across it, towards the middle of the car.
@@ -419,6 +425,7 @@ function wallAt(x,z,dir,kind){
   if(d<1e-4){const l=Math.sqrt(s.inv);ex=-s.dz*l;ez=s.dx*l;if(ex*(x-a)+ez*(z-b)<0){ex=-ex;ez=-ez}}
   let w=faces.find(w=>(w.nx*ex+w.nz*ez)>.9*Math.hypot(w.nx,w.nz));
   if(!w)faces.push(w={sum:0,x:0,z:0,nx:0,nz:0,depth:0});
+  if(house?.i===TOWER)w.tower=true;
   w.sum+=deep;w.x+=a*deep;w.z+=b*deep;w.nx+=ex*deep;w.nz+=ez*deep;w.depth=Math.max(w.depth,deep);
  };
  for(const o of size?.offsets??[-1.12,0,1.12]){
@@ -427,10 +434,10 @@ function wallAt(x,z,dir,kind){
   for(const b of solid.at(u,v))if(overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
    const within=inside(u,v,b.p);let near=null,least=within?Infinity:r*r;
    for(const s of b.edges){const d=dist2(u,v,s);if(d<least){least=d;near=s}}
-   if(near)touch(u,v,near,r,within);
+   if(near)touch(u,v,near,r,within,b);
   }
  }
- return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth}});
+ return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth,tower:w.tower}});
 }
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
@@ -635,6 +642,7 @@ function advance(c,dt,turn,abs,sign){
    for(const w of faces){
     const blow=against(c,w.x-x,w.z-z,w.nx,w.nz);hit=Math.max(hit,blow);
     if(c.blows&&blow>2.5)report({kind:'wall',x:w.x,z:w.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});
+    if(w.tower&&c.blows)topple(w.x,w.z,Math.sin(way),-Math.cos(way),blow);
     u+=w.nx*(w.depth+.004);v+=w.nz*(w.depth+.004);
    }
    // Out of the wall if there is room, otherwise it stays where it was. That place is always free.

@@ -1,24 +1,20 @@
-// The music in the background: original instrumentals made for this game with ElevenLabs Music, stereo MP3.
+// The music in the background: original rock songs made for this game with ElevenLabs Music, stereo MP3.
 // No key in the game. One media element plays them, because it decodes as it goes:
-// a whole song unpacked in the memory would take 26 MB.
+// a whole song unpacked in the memory would take 40 MB.
 // The songs are no part of loading the game: each is fetched shortly before its turn, see tools/build.mjs.
-import asfalts from './music/asfalts.mp3';
-import chroms from './music/chroms.mp3';
-import garazs from './music/garazs.mp3';
-import grants from './music/grants.mp3';
-import kvartals from './music/kvartals.mp3';
-import nakts from './music/nakts.mp3';
-import neons from './music/neons.mp3';
-import pagalms from './music/pagalms.mp3';
-import saullekts from './music/saullekts.mp3';
-import turbins from './music/turbins.mp3';
+import dubli from './music/dubli.mp3';
+import dzelzs from './music/dzelzs.mp3';
+import pedeja from './music/pedeja.mp3';
+import pusnakts from './music/pusnakts.mp3';
+import sarkana from './music/sarkana.mp3';
+import strava from './music/strava.mp3';
 /** `file` is the bytes, or a function that promises them. */
 export const songs=[
- {name:'Nakts',style:'roks',file:nakts},{name:'Asfalts',style:'roks',file:asfalts},{name:'Garāža',style:'roks',file:garazs},
- {name:'Kvartāls',style:'hiphops',file:kvartals},{name:'Hroms',style:'hiphops',file:chroms},{name:'Pagalms',style:'hiphops',file:pagalms},
- {name:'Grants',style:'elektro',file:grants},{name:'Neons',style:'elektro',file:neons},{name:'Turbīna',style:'elektro',file:turbins},{name:'Saullēkts',style:'elektro',file:saullekts}
+ {name:'Sarkanā zona',style:'vokals',file:sarkana},{name:'Pēdējais aplis',style:'vokals',file:pedeja},
+ {name:'Strāva',style:'vokals',file:strava},{name:'Dubļi un kronis',style:'vokals',file:dubli},
+ {name:'Dzelzs',style:'bezvokala',file:dzelzs},{name:'Pusnakts',style:'bezvokala',file:pusnakts}
 ];
-export const styles=[['visi','Viss'],['roks','Roks'],['hiphops','Hiphops'],['elektro','Elektro']];
+export const styles=[['visi','Viss'],['vokals','Ar vokālu'],['bezvokala','Bez vokāla']];
 
 /** The songs of `list` in a random order, each once, and never the `last` one first. */
 export function shuffled(list,last,random=Math.random){

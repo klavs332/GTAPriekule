@@ -5,6 +5,128 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.149',date:'26.12.2026.',title:'Garāžas var izbūvēt par naudu',changes:[
+  ['Garāžas var izbūvēt',
+   'Par naudu garāžās var izbūvēt vietu vēl auto, pavisam līdz 20',
+   'Piektā garāža maksā 1000 €, katra nākamā par 250 € vairāk',
+   'Jaunās vietas ir pazemē, auto augšā paceļ lifts',
+   'Ja garāžas ir pilnas, vecais auto vairs nav jāpārdod']
+ ],numbers:[['Vietas auto','4','līdz 20']],
+ tip:'atver garāžas un ej pa kreisi no pirmā auto.'},
+ {version:'1.148',date:'26.12.2026.',title:'Jauns auto: BMW E90 335d',changes:[
+  ['BMW E90 335d',
+   'Trīslitru dīzelis ar divām turbīnām: 377 ZS, 760 Nm un aizmugures piedziņa',
+   '0–100 km/h 5,6 s, maksimālais ātrums 298 km/h',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 14 900 €']
+ ],tip:'garāžā apskati BMW E90 335d.'},
+ {version:'1.147',date:'26.12.2026.',title:'Mežpils korķi: 25 korķi, ko savākt brīvajā braukšanā',changes:[
+  ['Mežpils korķi',
+   'Priekulē ir izmētāti 25 sarkani Mežpils korķi. Brauc tiem cauri un savāc',
+   'Par katru korķi dabū 150 €',
+   'Daži ir ceļa malā, citi paslēpti pagalmos un aiz mājām. Kartē to nav',
+   'Meklē brīvajā braukšanā, sacīkstēs korķu nav']
+ ],tip:'pirmais korķis ir pie apļa pie Zviedru vārtiem.'},
+ {version:'1.146',date:'26.12.2026.',title:'Degviela turas ilgāk',changes:[
+  ['Degviela turas ilgāk',
+   'Ar pilnu bāku visi auto tagad tiek gandrīz par trešdaļu tālāk',
+   'Bākas tilpums un degvielas cena ir tāda pati kā līdz šim']
+ ],numbers:[['Golfs 4, pilna bāka ar pilnu gāzi','13,4 min','17,2 min'],['Audi S4, pilna bāka ar pilnu gāzi','7,5 min','9,7 min'],['Policijas Superb, pilna bāka ar pilnu gāzi','5,2 min','6,7 min']]},
+ {version:'1.145',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.144',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.143',date:'26.12.2026.',title:'HESOYAM: kods, kas dod 15 000 €',changes:[
+  ['Slepenais kods HESOYAM',
+   'Uzraksti spēles laikā HESOYAM, un makā uzreiz ir +15 000 €',
+   'Strādā braucot, izvēlnēs un darbnīcā, cik reižu gribi']
+ ],tip:'raksti uz tastatūras bez garām pauzēm starp burtiem.'},
+ {version:'1.142',date:'26.12.2026.',title:'Izkrišana, un VW Passat B6 universālis, kas vienmēr sarūsē no jauna',changes:[
+  ['Izkrišanas brīdinājums',
+   'Sarkanais brīdinājums pēdējam tagad ieslēdzas tikai no apļa puses'],
+  ['VW Passat B6 universālis',
+   'Sarūsējis universālis ar 2.0 TDI, 140 ZS un sešiem pārnesumiem',
+   'Sliekšņi un riteņu arkas izrūsējuši cauri, diski arī brūni',
+   'Pēc uzvaras pār Arvīdu to var nopirkt par 1700 €',
+   'Krāsotavā rūsu var izgriezt, bet pēc vienas dienas Passat atkal ir sarūsējis']
+ ],tip:'aizbrauc uz krāsotavu un paklausies, ko par to saka Gatis.'},
+ {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
+  ['Pils tornīti var nogāzt',
+   'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',
+   'Drupas paliek zālē, un auto tās var izstumt',
+   'Ar B vai pauzē ar “Atjaunot ceļmalas objektus” tornītis atkal stāv']
+ ],tip:'no apļa brauc pa zāli taisni tornītī.'},
+ {version:'1.140',date:'26.12.2026.',title:'BMW 320d vairs neskan pēc Golf 1.9 TDI un vēl 1 jaunums',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d vairs neskan pēc Golf 1.9 TDI: motors dūc gludāk un dobjāk, un klaudziena vietā ir smalks tikšķis',
+   'Ar gāzi grīdā skaidrāk dzirdama turbo svilpe'],
+  ['Jauna roka mūzika',
+   'Visas vecās dziesmas nomainītas pret sešām jaunām roka dziesmām',
+   'Četras ir ar vokālu un piedziedājumu, divas tikai ar ģitārām',
+   'Dziesmas ir garākas un skan tīrāk',
+   'Skaņu pultī izvēlies: viss, ar vokālu vai bez vokāla']
+ ],tip:'iesēdies BMW E91 un salīdzini to ar Golf. uzspied uz skaļruņa ikonas augšā un pagriez mūziku skaļāk.'},
+ {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
+  ['Izkrišanas tabula',
+   'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',
+   'Ja esi pēdējais, tabula pulsē sarkana, un tuvu līnijai pulsē ātrāk']
+ ]},
+ {version:'1.138',date:'26.12.2026.',title:'Konusa gaisa filtrs: +5 ZS un ieplūdes skaņa benzīna auto',changes:[
+  ['Konusa gaisa filtrs',
+   'Jauna detaļa turbo un sprauslu darbnīcā, sadaļā „Motors”: +5 ZS par 250 €',
+   'Benzīna auto ar konusu gāzē dzirdi, kā motors rauj gaisu. Jo vairāk gāzes un apgriezienu, jo skaļāk',
+   'Turbo auto skaļāk svilpj turbīna, astotniekiem skaļāk gaudo kompresors',
+   'Dīzeļiem jauda aug tāpat, bet skaņa paliek vecā']
+ ],tip:'uzliec konusu Audi 80 vai BMW 540i un izgriez līdz sarkanajai zonai.'},
+ {version:'1.137',date:'26.12.2026.',title:'BMW E91 320d skan kā četrcilindru 2.0d, liesmas un vēl 2 jaunumi',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d tagad skan kā īsts divlitru dīzelis ar četriem cilindriem, nevis kā trīslitru sešinieks',
+   'Tukšgaitā dzirdama dīzeļa tikšķēšana, un arī ar taisno izpūtēju tam ir sava balss'],
+  ['Priekules vidusskola',
+   'Skolai tagad ir trīs stāvi, kā dzīvē: zems pirmais stāvs un divi pilni stāvi virs tā'],
+  ['Liesmas no izpūtēja',
+   'Daudz detalizētākas: zila sakne, gaišs kodols, oranžas mēles un dzirksteles',
+   'Uguns nāk tieši no caurules gala un iet līdzi, kad auto sasveras',
+   'Liesma izgaismo ceļu aiz auto'],
+  ['Jauni asfalta laukumi',
+   'Peldu ielā 3 zāles vietā ir asfalta laukums',
+   'Baznīcas ielas galā pie fermas viss laukums ir asfaltā',
+   'Aizputes ielas 13 pagalmā grants vietā ir asfalts']
+ ],numbers:[['Cilindri, ko dzird','6','4']],
+ tip:'iesēdies BMW E91 un salīdzini to ar BMW E46. Gatim uzčipo benzīna auto, izvēlies liesmas un pie sarkanās zonas atlaid gāzi.'},
+ {version:'1.136',date:'25.12.2026.',title:'Izkrišana: trīs apļi apkārt depo, katrā izkrīt pēdējais',changes:[
+  ['Izkrišana - Apkārt depo',
+   'Jauns sacīkšu veids: 4 braucēji un 3 apļi, katrā aplī izkrīt pēdējais',
+   'Trase iet pa Galveno, Ķieģeļu, Raiņa un Aizputes ielu, viens aplis ir 952 m',
+   'Uzvar tas, kurš paliek trasē vienīgais, un pirmā balva ir 300 €',
+   'Labajā stūrī redzi, kurš ir pēdējais un kurš jau izkritis']
+ ],tip:'karjerā izvēlies “Izkrišana - Apkārt depo”, tā ir atvērta uzreiz.'},
+ {version:'1.135',date:'25.12.2026.',title:'Drifts ar pusgāzi: slīdi var iesākt un noturēt',changes:[
+  ['Drifts ar pusgāzi',
+   'Ar pulti vai stūres pedāli driftu tagad var iesākt un noturēt arī ar pusgāzi',
+   'Strādā pakaļpiedziņas un pilnpiedziņas auto, arī uz sausa asfalta',
+   'Ar tastatūru viss paliek kā bija']
+ ],numbers:[['BMW 330d slīdes leņķis ar pusgāzi','0°','40°'],['CLS 500 laiks slīdē ar pusgāzi','17 %','74 %']],
+ tip:'izgriez stūri un turi trigeru līdz pusei.'},
+ {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
+  ['Radaru skrējiens',
+   'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
+   'Pirms pirmā radara vairs nepīkst visu ceļu no starta',
+   'Dzeltenās kameras zīmes ir apmēram uz pusi mazākas'],
+  ['Skaņu pults',
+   'Pie skaļruņa ikonas atsevišķi regulē mūziku, motoru, riepas, efektus, policiju un balsis',
+   'Motoru un pārējās skaņas var pagriezt arī skaļāk nekā parasti, līdz 150 %',
+   'Tā pati pults ir iestatījumos, arī telefonā'],
+  ['Vairāk mūzikas',
+   'Sešas jaunas dziesmas, kopā desmit',
+   'Izvēlies stilu: roks, hiphops vai elektro',
+   'Poga “Nākamā dziesma”, ja šī nepatīk'],
+  ['Ultra grafika no salona',
+   'Ar Ultra grafiku skats no vadītāja vietas ir par trešdaļu vieglāks datoram, un izskats nav mainījies']
+ ],tip:'uzspied uz skaļruņa ikonas augšā un uztaisi savu skaņu. iestatījumos ieslēdz Ultra un ar C pārslēdzies uz salonu.'},
  {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
   ['BMW 540i E39 skaņa',
    'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',

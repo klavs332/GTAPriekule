@@ -58,6 +58,9 @@ export const s4={
   // when the last beat falls, beats a second at the start and the end, and its two resonances in Hz.
   valve:{level:.42,from:.35,wait:.04,fall:.62,hold:.85,close:.05,beats:[14,8.5],hz:[2300,5200]},
   samples:null,
+  // The open air filter: how loud the engine breathes in, the notes of the pipe to it [Hz, Q, level], the
+  // hiss of the air [Hz, level], and how many times louder what else sits on the inlet side gets.
+  konuss:{cone:{level:.34,light:.07,top:6300,rise:.9,gulp:[62,20],modes:[[190,1.6,1],[380,2.2,1],[760,2.6,.6],[1500,3,.25]],hiss:[2600,.7]},louder:{turbo:1.35,valve:1.35,release:1.6}},
   // The straight pipe: harder edged and an octave fuller below, the whistle comes through.
   straight:{
    level:.455,exhaust:1,even:.12,idleFuel:.19,dark:4600,drive:[1.05,2.2],rasp:.30,release:.4,
