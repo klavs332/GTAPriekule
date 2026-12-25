@@ -162,6 +162,7 @@ export class Sound {
     this.loud = 1;
     this.open = false;
     this.blown = false;
+    this.cone = false;
     this.power = 1;
     this.voice = null;
     this.counted = null;
@@ -287,9 +288,9 @@ export class Sound {
     if (!this.ctx || this.paused || this.ctx.state !== 'running' || !e) return;
     const t = this.ctx.currentTime;
     const smooth = (param, value, tau = .055) => param.setTargetAtTime(value, t, tau);
-    // The straight pipe and the supercharger make voices of their own, when they are first heard.
-    const parts = [this.open && 'straight', this.blown && 'kompresors'].filter(p => p && specs[kind].sound[p]);
-    const voice = kind + parts.map(p => p === 'straight' ? '+' : 'k').join('');
+    // The straight pipe, the supercharger and the open filter make voices of their own, when they are first heard.
+    const parts = [this.open && 'straight', this.blown && 'kompresors', this.cone && 'konuss'].filter(p => p && specs[kind].sound[p]);
+    const voice = kind + parts.map(p => ({straight: '+', kompresors: 'k', konuss: 'i'})[p]).join('');
     if (voice !== this.voice || kind !== this.kind) {
       this.voices[voice] ||= new EngineVoice(this.ctx, this.diesel, parts.length ? voiced(specs[kind], ...parts) : specs[kind]);
       this.voices[voice].loud(this.loud);
@@ -446,6 +447,24 @@ export class Sound {
     src.stop(t + src.buffer.duration / rate);
   }
 
+  /** Masonry gives way: mortar cracks, then a long rumble. The blocks that land are heard one by one, see rubble(). */
+  collapse() {
+    const t = this.ready(), ctx = this.ctx;
+    if (!t || this.paused) return;
+    this.rush(this.bus, t, 'lowpass', 170, .8, [[.05, .55], [.7, .3], [1.9, .75], [3.2, .8], [6, 0]]);
+    this.rush(this.bus, t + .1, 'bandpass', 620, .5, [[.3, .12], [1.6, .28], [3, .3], [5, 0]]);
+    for (let i = 0; i < 14; i++) burst(ctx, this.bus, this.noise, t + rand(.05, 1.7), rand(.04, .1), rand(.12, .32), filter(ctx, 'bandpass', rand(900, 3200), 1.4));
+  }
+
+  /** One block of a wall hits the ground `far` metres away. */
+  rubble(strength, far) {
+    const t = this.ready(), ctx = this.ctx, hit = clamp(strength) / (1 + far / 25);
+    if (!t || this.paused || hit < .02) return;
+    burst(ctx, this.bus, this.noise, t, .32, hit * .6, filter(ctx, 'lowpass', rand(260, 520)));
+    burst(ctx, this.bus, this.noise, t + .03, .16, hit * .3, filter(ctx, 'bandpass', rand(900, 1900), .9));
+    tone(ctx, this.bus, t, .3, hit * .3, [rand(70, 95), 40, 28]);
+  }
+
   /** A car falls into a pond, and the air bubbles out of it as it goes down. */
   splash(strength) {
     const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
@@ -529,11 +548,12 @@ export class Sound {
 
   /** The tune of the car in use: a bigger turbo and a keen remap whistle up to 4 dB louder,
    *  a hybrid turbo with Stage 2 up to 6 dB.
-   *  The straight pipe and the supercharger change the voice at the next update. `gain` is the
+   *  The straight pipe, the supercharger and the open air filter change the voice at the next update. `gain` is the
    *  added power as a share: remap, injectors and turbo make the engine pull louder. */
   tune(t, gain = 0) {
     this.open = piped(t);
     this.blown = !!t?.kompresors;
+    this.cone = !!t?.konuss;
     this.power = 1 + .6 * clamp(gain, .7);
     this.loud = 1 + (t?.hibrids ? .5 : t?.turbo ? .3 : 0) + .3 * clamp((t?.ecu || 0) / 15) + (t?.stage2 ? .3 + (t.stage2 - 30) / 75 : 0);
     this.voices[this.voice]?.loud(this.loud);

@@ -59,11 +59,13 @@ function dish({radius,face,share,light,whole},low){
 
 /** `form` is a uniform: radius, where the whole outer ring starts, blur 0..1. `extra` is {key,code,spun}: caps and bolts, still and turning. */
 function silver(like,extra,form,face,spun){
- const {vertexColors}=like,m=new T.MeshPhongMaterial({vertexColors:spun||vertexColors,side:spun?T.FrontSide:T.DoubleSide,shininess:90,specular:0x6a6c6e,transparent:!!spun,depthWrite:!spun});
- m.color.set(vertexColors&&!spun?0xd6d8da:0xbfc3c7);
- m.defines={NO_SNOW:1,...spun&&{SPUN:1}};m.name=spun?'spun rim':like.name||'cast rim';finish(m,'wheel');
+ // Black pressed steel stays dull and keeps the colours it was given.
+ const {vertexColors}=like,{steel}=like.userData,m=new T.MeshPhongMaterial({vertexColors:spun||vertexColors,side:spun?T.FrontSide:T.DoubleSide,shininess:90,specular:0x6a6c6e,transparent:!!spun,depthWrite:!spun});
+ if(steel){m.shininess=14;m.specular.set(0x1c1916)}
+ m.color.set(steel?spun?steel:0xffffff:vertexColors&&!spun?0xd6d8da:0xbfc3c7);
+ m.defines={NO_SNOW:1,...spun&&{SPUN:1}};m.name=spun?'spun rim':like.name||'cast rim';finish(m,steel?'matte':'wheel');
  const before=m.onBeforeCompile,key=m.customProgramCacheKey(),code=extra?.[spun?'spun':'code']||'';
- m.customProgramCacheKey=()=>key+(spun?'-spun':'')+(code?'-'+extra.key:'');
+ m.customProgramCacheKey=()=>key+(steel?'-steel':'')+(spun?'-spun':'')+(code?'-'+extra.key:'');
  m.onBeforeCompile=(sh,r)=>{
   before.call(m,sh,r);
   Object.assign(sh.uniforms,{rimForm:form,rimFace:{value:face}});

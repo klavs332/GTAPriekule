@@ -14,10 +14,11 @@ export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; /
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
 export const LEVELS=10; // steps of the coilovers, up as well as down
-// Per cent of rust for a kilometre, and what each car already has when the player gets it.
-const RUST={dry:.4,salt:1.2,first:{t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
-const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
+// Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
+// saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const TEST=100000; // euros of a career that starts further on, for trying things out
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
@@ -177,12 +178,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  function build(id,o={}){
   // `krasa` is an id from paints.js, null for the factory colour. `bezrusas`: cut out once, the rust never comes back.
   // Saves from before that are known by less rust than the car came with.
-  const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=o.bezrusas===true||rusa<first;
+  const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=!RUST.back[id]&&(o.bezrusas===true||rusa<first);
   // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
   // `gaiss`: the coilovers are fitted (they were air suspension at first, and saves keep the name), `augstums` is its level, 0 as from the factory.
   const air=o.gaiss===true,body={gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
+   izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides])t[p]=fits(id,p)&&o[p]===true;
@@ -211,6 +212,15 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
  let since=0,changed=false;
+ /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
+ function age(dt){
+  const through=[];
+  for(const kind in RUST.back){
+   const t=s.cars[kind];if(!t||t.rusa>=100)continue;
+   t.rusa+=dt*100/RUST.back[kind];if(t.rusa>99.999){t.rusa=100;if(every().includes(kind))through.push(kind)}
+  }
+  return through;
+ }
  const c={state:s,
   store(){since=0;changed=false;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
@@ -219,11 +229,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** Colour, rust, neon and height of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
   look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
-  corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
+  corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
+  /** Is this one of the cars whose rust comes back within a day? */
+  rustsBack:kind=>!!RUST.back[kind],
   rustCost:kind=>Math.ceil((c.car(kind)?.rusa||0)-.5)*DERUST||0,
   derust(kind){
    const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
-   s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:true});c.store();return 'ok';
+   s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
   },
   /** A new colour by its id, or null for the factory one. */
   respray(kind,id){
@@ -314,14 +326,17 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races},
   get done(){return s.beaten===ladder.length},
   next:()=>ladder[s.beaten]||null,
-  /** Time, fuel and wear while driving. */
+  /** Time, fuel and wear while driving. Returns the cars that have just rusted through again. */
   step(dt,kind,engine){
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
-   if((since+=dt)>8)c.store();
+   const through=age(dt);if((since+=dt)>8||through.length)c.store();
+   return through;
   },
+  /** Waits until this hour, as `step` does without driving. */
+  wait(hour){const through=age((hour-s.hour+24)%24/24*DAY);s.hour=hour;c.store();return through},
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   flush(){if(changed)c.store()},

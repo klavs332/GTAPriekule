@@ -39,7 +39,7 @@ const bundle=await build({
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
-    export {Scene,PerspectiveCamera,Raycaster} from 'three';
+    export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
     export {meshCell,roadVectors} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
     export {attachPhotos,cropAspect} from './wall-photos.js';
@@ -73,7 +73,7 @@ const {
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,warning,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -97,7 +97,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
 const remote=garage.map(({id})=>[id,makeCar(id,{remote:true})]);
-const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),rotten=makeCar('b6',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
 // The driving tests below are measured with this car.
 car.kind='golf';
@@ -223,6 +223,22 @@ test('Hospital wings, chapel, bakery, Raiņa shop and hangar are complete 3D mes
       assert.ok(max.y-min.y>=6&&max.y<24);
       geo.dispose();
     }
+  }finally{delete globalThis.document}
+});
+test('The school has three storeys of windows on all four sides, clear of the string courses',()=>{
+  globalThis.document={createElement:()=>({getContext:()=>context})};
+  try{
+    const geo=landmark(627441591,town.buildings.find(b=>b.i===627441591).measure).children[0].geometry;
+    const ray=new Raycaster(),mesh=new Mesh(geo,new MeshBasicMaterial({side:DoubleSide}));
+    // Glass stands back from the wall, so a ray at a window goes deeper than one beside it.
+    const deep=(x,y,z,dx,dz)=>{ray.set(new Vector3(x,y,z),new Vector3(dx,0,dz));return ray.intersectObject(mesh)[0].distance};
+    const column=(x,z,dx,dz)=>{let rows=0,inside=false;for(let y=.7;y<9.9;y+=.05){const hit=deep(x,y,z,dx,dz)>40.03;if(hit&&!inside)rows++;inside=hit}return rows};
+    for(const i of [-7,-4,-2,2,4,7])for(const s of [-1,1])assert.equal(column(-2.39+s*(i*3.23+.3),s*51.15,0,-s),3,'long side '+s+', bay '+i);
+    for(const i of [-2,0,2])for(const s of [-1,1])assert.equal(column(-.8+s*65.9,-s*(i*3.82+.3),-s,0),3,'end '+s+', bay '+i);
+    // The string courses end at the corners instead of sticking out into the air.
+    geo.computeBoundingBox();const {min,max}=geo.boundingBox;
+    assert.ok(min.x>-27.5&&max.x<25.9,'nothing beyond the eaves: '+min.x+' '+max.x);
+    geo.dispose();
   }finally{delete globalThis.document}
 });
 test('Own photo remains centred and on the correct wall after footprint reversal and refinement',()=>{
@@ -772,7 +788,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','cls500','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e39','xc60','e91','e46t','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -790,7 +806,7 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='tt'||id==='superb'||id==='e39'){
+    }else if(id==='e46t'||id==='bora'||id==='s4'||id==='audi80'||id==='passat'||id==='b6'||id==='tt'||id==='superb'||id==='e39'){
       // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
@@ -2166,6 +2182,7 @@ for(const [kind,model,name,[width,height,length],base] of [
   ['s4',avant,'Audi S4 Avant',[1.733,1.396,4.488],2.607],
   ['audi80',eighty,'Audi 80 quattro',[1.695,1.408,4.482],2.597],
   ['passat',saloon,'VW Passat',[1.746,1.462,4.703],2.703],
+  ['b6',rotten,'VW Passat B6',[1.820,1.497,4.774],2.709],
   // As high as the bar on its roof.
   ['superb',liftback,'Škoda Superb',[1.864,1.563,4.869],2.841]])
 test(`${name}: a ${{audi80:'saloon',passat:'saloon',superb:'liftback'}[kind]||'touring'} of the right size`,t=>{
@@ -2264,20 +2281,20 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
   for(const k of [1,2,3])assert.ok(road.gates.some(g=>g.i===road.first+k*N),'flags at the line');
   // The player is moved along the road at this speed, or stays on the grid.
   const go=speed=>{
-    restoreObjects();const r=race({id:'izkrit1',snow:false,seed:3,player:far()}),p={...far(),...r.grid},drops=[];let far_=0,left=Infinity;
+    restoreObjects();const r=race({id:'izkrit1',snow:false,seed:3,player:far()}),p={...far(),...r.grid},drops=[];let far_=0,warned=null;
     for(let i=0;i<301;i++)r.step(.01,p);assert.equal(r.others().length,3);
     for(let n=0;n<40000&&r.state!=='done';n++){
       if(speed){far_+=speed*.01;const at=road.first+far_/2,i=Math.min(road.track.length-2,Math.floor(at)),[a,b]=[road.track[i],road.track[i+1]],f=at-i;Object.assign(p,{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,dir:road.heading(i),speed});}
-      r.step(.01,p);const {just,list}=r.knock;if(just&&just.name!==drops.at(-1)?.[0]){drops.push([just.name,just.out]);assert.equal(list.length,4);assert.equal(r.field.length,4-drops.length)}
+      r.step(.01,p);const {just,list,last,left}=r.knock;if(last)warned??=left;if(just&&just.name!==drops.at(-1)?.[0]){drops.push([just.name,just.out]);assert.equal(list.length,4);assert.equal(r.field.length,4-drops.length)}
     }
-    takeHits();return [r,drops];
+    takeHits();return [r,drops,warned];
   };
   // First every time: one goes after every lap, and the last lap ends as he crosses the line.
   let [r,drops]=go(23);assert.deepEqual(drops.map(d=>d[1]),[1,2,3]);assert.ok(r.result.won&&r.result.place===1&&r.result.out===null&&Math.abs(r.result.time-2856/23)<1,JSON.stringify(r.result));assert.equal(new Set(drops.map(d=>d[0])).size,3);
   // Those who are out are soon gone from the road.
   assert.ok(r.others().length<=1);
   // Crawling along he is last in the first lap: out when his time is up.
-  [r,drops]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
+  let warned;[r,drops,warned]=go(8);assert.deepEqual(drops,[['Tu',1]]);assert.ok(warned<=476&&warned>470,'warned from the middle of the lap: '+warned);assert.deepEqual([r.result.won,r.result.place,r.result.out,r.result.time],[false,4,1,null]);assert.equal(r.others().length,3);
   // Left standing on the grid he has not done a lap.
   [r]=go(0);assert.deepEqual([r.state,r.result.place,r.result.laps],['done',4,0]);
 });
@@ -2386,7 +2403,7 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
-  for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+  for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('klavs2');
@@ -2411,7 +2428,7 @@ test('The drawn track runs over the airfield and ends at the finish',()=>{
   assert.ok(Math.abs(s.time-t.time)<.02&&s.result.time===0);
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['t5','golf3','golf3t','bora','s4','audi80','passat','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e39','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
    for(const id of ['eduards2','drifts1','drifts2']){
     const r=contest({id,snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}
@@ -2469,7 +2486,7 @@ test('Changing up in the green is quickest, in the red or too soon it is slow',(
     }
     return t;
   };
-  for(const kind of ['t5','s4','audi80','passat','tt','superb','e39','xc60','e91','bmw','golf','cls500']){
+  for(const kind of ['t5','s4','audi80','passat','b6','tt','superb','e39','xc60','e91','bmw','golf','cls500']){
     for(let g=0;g<specs[kind].gearbox.ratios.length-1;g++){const q=zone(specs[kind],g);assert.ok(q.low<q.high-200&&q.high<q.cut-100&&q.low>q.cut*.5,kind+' '+g)}
     assert.equal(zone(specs[kind],specs[kind].gearbox.ratios.length-1),null);
     const green=run(kind,q=>(q.low+q.high)/2),red=run(kind,q=>q.high+15),early=run(kind,q=>q.low*.8);

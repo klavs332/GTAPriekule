@@ -22,8 +22,19 @@ export const hardGround=[
  [[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],[-299,43],[-303,57],[-309,63],[-323,64]],
  [[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],
  // Pavers from Gaisma to the footway on Aizputes iela.
- [[-173.7,-804.8],[-173.8,-793.5],[-179.9,-793.6],[-179.7,-804.8]]
+ [[-173.7,-804.8],[-173.8,-793.5],[-179.9,-793.6],[-179.7,-804.8]],
+ // The lot at Peldu iela 3, behind the roadside trees up to Peldu iela, and the corner at the bus stop beside it.
+ [[-185,-437],[-180.5,-436.3],[-177.9,-431.4],[-175,-426.4],[-171.4,-421.4],[-168.6,-415.7],[-166.4,-410],[-167.9,-406.4],[-171.2,-401.6],[-171.4,-397.5],[-187.6,-397.5],[-186.8,-404.3],[-185.7,-415.7],[-184.6,-426.4]],
+ [[-194.6,-389.6],[-191,-391],[-191,-401],[-193.6,-401]],
+ // The yard at Aizputes iela 13 between No. 13B and the L-shaped sheds, up to the trees along the street.
+ [[-240.6,-502.3],[-240.8,-463.4],[-223.6,-465.2],[-223.9,-469.4],[-209.4,-471.1],[-208.4,-474],[-208.2,-487],[-208.2,-495.6],[-205.2,-497.5],
+  [-204.6,-513.2],[-208,-514.2],[-209,-519.5],[-217,-519.5],[-217,-512.4],[-226.4,-512.4],[-226.5,-509.2],[-233,-507.5],[-238.5,-506]],
+ // The end of Baznīcas iela, wide enough to turn between the shed, the farm and the lawn of No. 23A.
+ [[450,-247],[452.2,-251],[454.7,-252.6],[464.1,-254.3],[486.4,-252.5],[495.5,-241.3],[499.7,-223.9],[496.8,-222.7],[493.4,-209.9],[492.6,-207.5],
+  [484,-209.8],[476,-212.6],[470.5,-214.6],[466,-219],[463.9,-225.5],[459.9,-227.8],[458.6,-231.6],[456.5,-238]]
 ];
+// These are one sheet of asphalt: it covers the shoulders of the lanes across it and the gravel at the doors.
+export const asphaltLots=hardGround.slice(16),turningYard=hardGround[19];
 // School car park beside the stadium.
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
 // Packed gravel around the workshops and farm sheds, each with the lawns left in it. Made by tools/gravel_yards.py.
@@ -74,7 +85,11 @@ export const squares=[
  ...hardGround.slice(10,14).map(p=>[p,'#c3b9a2','#c9ced3']),
  // Local yard access between the shop, warehouse and the main carriageway.
  [hardGround[14],'#95928a'],
- [hardGround[15],'#a59f96']
+ [hardGround[15],'#a59f96'],
+ [hardGround[16],'#a69d91'],
+ [hardGround[17],'#a69d91'],
+ [hardGround[18],'#8f8c87'],
+ [hardGround[19],'#9d9994']
 ];
 for(const p of gravelYards)lay(p,1,YARD);
 for(const [p,fill] of squares)lay(p,kindOf(fill),SQUARE);

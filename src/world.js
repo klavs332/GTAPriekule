@@ -47,6 +47,7 @@ import {verges} from './verges.js';
 import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
+import {towerFall} from './tower-fall.js';
 import {crashView} from './crash-view.js';
 import {leapView} from './leap-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
@@ -178,6 +179,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -457,10 +459,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(spare?.ready?.())spare.ready=null;
   cabinWork(inside?Infinity:2);
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  splash(dt,car,tall);envelope.update(dt,speed,inside);
+  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
   let filmed=false;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}

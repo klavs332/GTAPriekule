@@ -5,6 +5,50 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
+  ['Pils tornīti var nogāzt',
+   'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',
+   'Drupas paliek zālē, un auto tās var izstumt',
+   'Ar B vai pauzē ar “Atjaunot ceļmalas objektus” tornītis atkal stāv']
+ ],tip:'no apļa brauc pa zāli taisni tornītī.'},
+ {version:'1.140',date:'26.12.2026.',title:'BMW 320d vairs neskan pēc Golf 1.9 TDI un vēl 1 jaunums',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d vairs neskan pēc Golf 1.9 TDI: motors dūc gludāk un dobjāk, un klaudziena vietā ir smalks tikšķis',
+   'Ar gāzi grīdā skaidrāk dzirdama turbo svilpe'],
+  ['Jauna roka mūzika',
+   'Visas vecās dziesmas nomainītas pret sešām jaunām roka dziesmām',
+   'Četras ir ar vokālu un piedziedājumu, divas tikai ar ģitārām',
+   'Dziesmas ir garākas un skan tīrāk',
+   'Skaņu pultī izvēlies: viss, ar vokālu vai bez vokāla']
+ ],tip:'iesēdies BMW E91 un salīdzini to ar Golf. uzspied uz skaļruņa ikonas augšā un pagriez mūziku skaļāk.'},
+ {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
+  ['Izkrišanas tabula',
+   'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',
+   'Ja esi pēdējais, tabula pulsē sarkana, un tuvu līnijai pulsē ātrāk']
+ ]},
+ {version:'1.138',date:'26.12.2026.',title:'Konusa gaisa filtrs: +5 ZS un ieplūdes skaņa benzīna auto',changes:[
+  ['Konusa gaisa filtrs',
+   'Jauna detaļa turbo un sprauslu darbnīcā, sadaļā „Motors”: +5 ZS par 250 €',
+   'Benzīna auto ar konusu gāzē dzirdi, kā motors rauj gaisu. Jo vairāk gāzes un apgriezienu, jo skaļāk',
+   'Turbo auto skaļāk svilpj turbīna, astotniekiem skaļāk gaudo kompresors',
+   'Dīzeļiem jauda aug tāpat, bet skaņa paliek vecā']
+ ],tip:'uzliec konusu Audi 80 vai BMW 540i un izgriez līdz sarkanajai zonai.'},
+ {version:'1.137',date:'26.12.2026.',title:'BMW E91 320d skan kā četrcilindru 2.0d, liesmas un vēl 2 jaunumi',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d tagad skan kā īsts divlitru dīzelis ar četriem cilindriem, nevis kā trīslitru sešinieks',
+   'Tukšgaitā dzirdama dīzeļa tikšķēšana, un arī ar taisno izpūtēju tam ir sava balss'],
+  ['Priekules vidusskola',
+   'Skolai tagad ir trīs stāvi, kā dzīvē: zems pirmais stāvs un divi pilni stāvi virs tā'],
+  ['Liesmas no izpūtēja',
+   'Daudz detalizētākas: zila sakne, gaišs kodols, oranžas mēles un dzirksteles',
+   'Uguns nāk tieši no caurules gala un iet līdzi, kad auto sasveras',
+   'Liesma izgaismo ceļu aiz auto'],
+  ['Jauni asfalta laukumi',
+   'Peldu ielā 3 zāles vietā ir asfalta laukums',
+   'Baznīcas ielas galā pie fermas viss laukums ir asfaltā',
+   'Aizputes ielas 13 pagalmā grants vietā ir asfalts']
+ ],numbers:[['Cilindri, ko dzird','6','4']],
+ tip:'iesēdies BMW E91 un salīdzini to ar BMW E46. Gatim uzčipo benzīna auto, izvēlies liesmas un pie sarkanās zonas atlaid gāzi.'},
  {version:'1.136',date:'25.12.2026.',title:'Izkrišana: trīs apļi apkārt depo, katrā izkrīt pēdējais',changes:[
   ['Izkrišana - Apkārt depo',
    'Jauns sacīkšu veids: 4 braucēji un 3 apļi, katrā aplī izkrīt pēdējais',

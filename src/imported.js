@@ -18,11 +18,13 @@ import e91 from '../data/cars/e91.bin';
 import e91Visibility from '../data/cars/e91.ao.bin';
 import e39 from '../data/cars/e39.bin';
 import e39Visibility from '../data/cars/e39.ao.bin';
+import b6 from '../data/cars/b6.bin';
+import b6Visibility from '../data/cars/b6.ao.bin';
 import tt from '../data/cars/tt.bin';
 import ttVisibility from '../data/cars/tt.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility}},open=new Map(),pi=Math.PI;
+const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -97,6 +99,7 @@ function bodyPanels(kind,options){
 }
 export const golfPanels=options=>bodyPanels('golf',options);
 export const e39Panels=options=>bodyPanels('e39',options);
+export const b6Panels=options=>bodyPanels('b6',options);
 export const e91Panels=options=>bodyPanels('e91',options);
 /** The Bora or the TT with one wheel rim, which its own file puts on all four hubs. */
 export function boraPanels(options,kind='bora'){

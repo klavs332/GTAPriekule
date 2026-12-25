@@ -421,12 +421,12 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   get left(){return road.length-me.metres},
   /** Everyone, the leader first. */
   get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
-  /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in, `just` who
+  /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in and half of the lap is behind him, `just` who
    * dropped out last, `left` metres to the line, `list` everyone, those who are out at the end. */
   get knock(){
    if(!knock)return null;
-   const alive=knock.alive,size=road.length/road.laps;
-   return {last:alive.length>1&&alive.at(-1).me,grace:knock.grace,just:knock.just,left:size*Math.min(road.laps,knock.all[0].laps+1)-me.metres,
+   const alive=knock.alive,size=road.length/road.laps,left=size*Math.min(road.laps,knock.all[0].laps+1)-me.metres;
+   return {last:alive.length>1&&alive.at(-1).me&&(left<=size/2||knock.grace!==null),grace:knock.grace,just:knock.just,left,
     list:[...alive,...knock.all.filter(o=>o.out!==null).sort((a,b)=>b.out-a.out)].map(({name,me,out})=>({name,me,out}))};
   },
   /** With radars: everyone with his points, the best first, or null. `late` is what the clock has taken from them. */
