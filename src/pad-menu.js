@@ -52,7 +52,7 @@ export function padMenu(host){
  function enter(name){
   const from=panel;hide();
   const known=trail.indexOf(name);
-  if(known>=0)trail.length=known;else if(['menu','settings','career','map'].includes(from))trail.push(from);
+  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto'].includes(from))trail.push(from);
   panel=name;at=null;fresh=true;since=performance.now();held.clear();
  }
  const scroller=()=>panel==='updates'?document.getElementById('updateList'):card();

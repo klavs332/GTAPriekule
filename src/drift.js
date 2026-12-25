@@ -7,6 +7,7 @@ import {trackOf,clearance,scrape} from './drift-tracks.js';
 import {rivals,rivalSpec,body,bump} from './rivals.js';
 import {winter} from './season.js';
 import {par} from './drift-par.js';
+import {levelOf} from './difficulty.js';
 
 export const REST=1.2; // seconds without a slide that end a drift
 /** One unbroken drift. Points grow with angle, speed and its length. */
@@ -42,17 +43,18 @@ export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700]
  janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,600],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
 const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi',
  janka:'cilpa',madara:'angars',rolands:'likloci',justs:'astotnieks',marks:'otradi',sintija:'otradi',donats:'otradi'};
-export const score=(id,against,snow=winter,track=TRACK[id])=>{
+/** `level` is the difficulty, see difficulty.js. */
+export const score=(id,against,snow=winter,track=TRACK[id],level)=>{
  const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
- return Math.round(Math.max(least,Math.min(rare*most,good*times))/10)*10;
+ return Math.round(Math.max(least,Math.min(rare*most,good*times))*levelOf(level).score/10)*10;
 };
 
-export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}){
+export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',level}){
  const track=trackOf(id),{walls,marks}=track,n=track.track.length,open=!track.closed,wrap=i=>open?Math.max(0,Math.min(n-1,i)):(i%n+n)%n,near=i=>track.track[wrap(i)];
  const [first]=track.grid(),[d,t]=parked[track.id];
  const cars=rivals(id).map((r,i)=>{
   const [x,z]=runwayPoint(d+i*7,t),[u,v]=runwayPoint(d+i*7+10,t);
-  return {...r,points:score(r.id,against,snow,track.id),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:Math.atan2(u-x,z-v)+Math.PI/2})};
+  return {...r,points:score(r.id,against,snow,track.id,level),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:Math.atan2(u-x,z-v)+Math.PI/2})};
  });
  // `at` counts points of the way since the start, `most` is the farthest so far. Points are only for new
  // road, so nobody collects them by going round in circles. `fresh` is how long ago there was some.

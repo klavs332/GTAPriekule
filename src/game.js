@@ -30,6 +30,7 @@ import {network,newRoom,roomCode} from './net.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
+import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
@@ -142,6 +143,17 @@ async function run(){
  }
  const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
  showRate(read('fps')==='ja');$('showFps').onclick=switchRate;
+ // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
+ let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
+ function showLevel(){
+   for(const b of $('levels').children)b.setAttribute('aria-pressed',String(b.dataset.level===difficulty));
+   $('levelSay').textContent=levels[difficulty].say;
+ }
+ for(const [id,{name}] of Object.entries(levels)){
+   const b=document.createElement('button');b.dataset.level=id;b.textContent=name;$('levels').append(b);
+   b.onclick=()=>{difficulty=id;save('grutiba',id);showLevel();if(mode.racing)notify('Jaunā grūtība sāksies nākamajā sacīkstē',3600)};
+ }
+ showLevel();
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -166,7 +178,7 @@ async function run(){
  function mute(){silence(!sound.muted);save('mute',sound.muted?'yes':'no');notify(sound.muted?'Skaņa izslēgta':'Skaņa ieslēgta')}
  // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
  const pad=gamepad();let away=false,onPad=false;
- const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
+ const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -278,7 +290,7 @@ async function run(){
    }
    if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -474,7 +486,7 @@ async function run(){
  }
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
