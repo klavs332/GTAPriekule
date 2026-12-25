@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { H } from './height.js';
-import { winter, festive, december } from './season.js';
+import { winter, festive, evening, december } from './season.js';
 import { light } from './device.js';
 import { sway, breeze } from './wind.js';
 const REACH = light ? [36,85,250] : [75,153,454];
@@ -359,7 +359,7 @@ export function vegetation(scene, trees, trunks) {
     // Player-centred streaming handles culling. The sphere always passes the test,
     // which still sorts the trees into the right shadow map.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(),1e5);
-    mesh.castShadow = lod === 0;
+    mesh.castShadow = lod < (evening ? 2 : 1); // long shadows start further away
     mesh.receiveShadow = lod === 0;
     mesh.count = 0;
     scene.add(mesh);
