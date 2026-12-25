@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
 
 const {clamp,smoothstep,smootherstep}=T.MathUtils;
 
@@ -27,6 +27,35 @@ export function vanishingPoint(out,direction,camera){
  return out.set(.5+clamp(direction.x*scale,-.32,.32),.5+clamp(direction.y*scale,-.36,.36));
 }
 
+// The ultra graphics know how far everything is. What stands close streams past, the end of the street and the sky stay
+// as sharp as they are for the eye, and a post at the roadside leaves its trail over the house behind it, not the other way
+// round. `travel` is the way of the car while the picture is taken, in metres.
+const depthBlur=`
+ varying vec2 uvScreen;
+ uniform sampler2D frame;uniform highp sampler2D distances;
+ uniform vec2 focus;uniform float stretch,travel;
+ float gone(float z){return min(stretch,travel/max(z,.5));}
+ float metres(vec2 at){return texelFetch(distances,ivec2(clamp(at,0.,.99999)*vec2(textureSize(distances,0))),0).r;}
+ void main(){
+  vec2 ray=uvScreen-focus;
+  float rim=smoothstep(.13,.50,length(uvScreen-.5))*smoothstep(.05,.26,length(ray));
+  vec2 span=ray*rim;float wide=length(span*vec2(textureSize(frame,0)));
+  float z=metres(uvScreen),own=gone(z);
+  if(wide*stretch<.6)discard;
+  float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  vec4 sum=texture2D(frame,uvScreen);float weight=1.;
+  // Taps lie closer together near the middle, where every trail has its share.
+  for(int i=0;i<TAPS;i++){
+   float t=(float(i)+.5+jitter)/float(TAPS)*2.-1.,far=abs(t),s=sign(t)*far*sqrt(far)*stretch*.5;
+   vec2 at=uvScreen-span*s;
+   float d=metres(at),before=clamp((z-d)/(.06*z+.05)+.5,0.,1.),soft=1.5/max(wide,1.);
+   // In front of this point: seen here if its own trail comes this far. Behind it: if this point moves away that far.
+   float reach=mix(own,gone(d),before)*.5;
+   float w=clamp((reach-abs(s))/(soft+reach*.35)+.5,0.,1.)*sqrt(far);
+   sum+=texture2D(frame,at)*w;weight+=w;
+  }
+  gl_FragColor=sum/weight;
+ }`;
 /** `post` draws the picture. When it has a buffer of its own, that is blurred instead of the canvas. */
 export function speedView(scene,post){
  let own=null;
@@ -71,6 +100,10 @@ export function speedView(scene,post){
      gl_FragColor=vec4(sum/weight,1.);
    }`
  }));
+ const plain=pass.material,distances={value:null},travel={value:0};
+ const deep=ultra?new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,defines:{TAPS:24},
+  uniforms:{frame,focus,stretch,distances,travel},vertexShader:plain.vertexShader,fragmentShader:depthBlur}):null;
+ if(deep)pass.material=deep;
  // Opaque draw order: town (0), sky (1), this pass (2), player (3).
  // Keep the depth buffer and shadows intact. Glass and UI draw afterwards.
  pass.renderOrder=2;
@@ -79,6 +112,7 @@ export function speedView(scene,post){
  pass.onBeforeRender=(renderer,scene,camera)=>{
   vanishingPoint(focus.value,direction,camera);
   frame.value=post.grab();
+  if(pass.material===deep)distances.value=post.distances(camera);
   if(frame.value)return;
   const {width,height}=renderer.domElement;
   if(own?.image.width!==width||own.image.height!==height){
@@ -100,6 +134,8 @@ export function speedView(scene,post){
   },
   render(renderer,camera,amount,heading,pitch){
    stretch.value=.13*amount*intensity;
+   pass.material=deep&&post.deep?deep:plain;
+   if(pass.material===deep){travel.value=1.15*amount*intensity;stretch.value=.15*Math.min(1,amount*2.2)*intensity}
    // Skip the copy and the draw for subpixel streaks and leave the mesh
    // hidden for both the rear-view mirrors and the comparison camera.
    pass.visible=stretch.value*Math.max(renderer.domElement.width,renderer.domElement.height)>.25;
