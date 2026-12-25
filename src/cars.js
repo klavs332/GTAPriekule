@@ -44,15 +44,15 @@ const golf={
 // Five-door car in turquoise green. Paint and equipment follow the author's
 // photograph, which is not published; proportions also Wikimedia Commons.
 const golf3={
- color:'#009478',lift:.025,flake:.12,coat:.085,shine:800,crease:.772,dome:.010,fillet:.055,flare:.026,plate:'GOLFS 3',axles:[-1.2375,1.2375],radius:.303,arch:.338,track:.744,nose:.10,
+ color:'#009478',lift:.025,flake:.12,coat:.085,shine:800,crease:.772,dome:.010,fillet:.055,tuck:{height:.13,side:.16,rear:.42},flare:.026,plate:'GOLFS 3',axles:[-1.2375,1.2375],radius:.303,arch:.338,track:.744,nose:.10,
  plan:[[0,-2.045],[.35,-2.034],[.60,-1.998],[.72,-1.935],[.785,-1.82],[.815,-1.55],[.836,-1],[.8475,-.2],[.847,.6],[.84,1.25],[.825,1.62],[.79,1.83],[.72,1.925],[.5,1.963],[0,1.975]],
  front:[[.12,.045],[.17,.006],[.25,0],[.47,0],[.50,.006],[.522,.05],[.6,.058],[.70,.085]],
  side:[[.12,.03],[.19,.012],[.25,.014],[.4,.007],[.56,0],[.67,.004],[.75,.012],[.772,.002],[.793,.009],[.85,.02],[.92,.038]],
- rear:[[.14,.05],[.22,.008],[.32,0],[.53,0],[.56,.035],[.72,.045],[.90,.075]],
- shoulder:[[-2.045,.70],[-1.9,.727],[-1.5,.79],[-1,.85],[-.6,.878],[.3,.892],[1.2,.90],[1.8,.90],[1.975,.89]],
- deck:[[-2.045,.70],[-1.95,.735],[-1.6,.822],[-1.2,.895],[-.9,.935],[-.5,.955],[1.6,.915],[1.975,.89]],
- sill:[[-2.0,.135],[-1.6,.16],[1.6,.16],[1.975,.19]],lean:.40,cowl:-.62,boot:1.72,
- silhouette:[[-1.02,.918,-.80,.875],[-.70,1.142,-.54,1.095],[-.38,1.338,-.25,1.298],[-.17,1.375,-.04,1.335],[.35,1.398,.36,1.355],[.95,1.39,.95,1.348],[1.42,1.36,1.38,1.318],[1.52,1.31,1.48,1.268],[1.655,1.11,1.615,1.085],[1.79,.905,1.755,.895]]
+ rear:[[.14,.06],[.20,.022],[.27,.006],[.36,0],[.525,.002],[.552,.046],[.70,.052],[.91,.078]],
+ shoulder:[[-2.045,.70],[-1.9,.727],[-1.5,.79],[-1,.85],[-.6,.878],[.3,.892],[1.2,.902],[1.8,.906],[1.975,.904]],
+ deck:[[-2.045,.70],[-1.95,.735],[-1.6,.822],[-1.2,.895],[-.9,.935],[-.5,.955],[1.6,.915],[1.975,.905]],
+ sill:[[-2.0,.135],[-1.6,.16],[1.6,.16],[1.975,.19]],lean:.43,cowl:-.62,boot:1.80,
+ silhouette:[[-1.02,.918,-.80,.875],[-.70,1.142,-.54,1.095],[-.38,1.338,-.25,1.298],[-.17,1.375,-.04,1.335],[.35,1.398,.36,1.355],[.95,1.39,.95,1.348],[1.36,1.372,1.33,1.33],[1.47,1.327,1.435,1.287],[1.672,1.118,1.62,1.095],[1.866,.908,1.79,.906]]
 };
 
 const kidneyShape=[[.034,.572],[.024,.61],[.021,.662],[.028,.692],[.052,.706],[.14,.712],[.25,.709],[.293,.698],[.309,.67],[.3,.625],[.272,.58],[.23,.555],[.14,.545],[.062,.55]];
@@ -164,7 +164,12 @@ function wallArt(body,kind){
   clip(lamp,true,()=>{
    // Bright housing, two deep round bowls and light flutes in the glass.
    fill(rounded([[.70,.56],[.70,.68],[.80,.67],[.80,.57]],.02),gradient(.70,0,.80,0,[[0,'#7b858a'],[1,'#c9d0d3']]),.8,{lamp:.05});
-   for(const [x,r] of [[.452,.058],[.612,.067]]){disc(x,.618,r*1.045,'#8f999e',.8,{lamp:.1});reflector(x,.618,r)}
+   for(const [x,r] of [[.452,.058],[.612,.067]]){
+    const bowl=q=>Array.from({length:36},(_,i)=>[x+q*Math.cos(i*pi/18),.618+q*Math.sin(i*pi/18)]);
+    disc(x,.618,r*1.04,'#5c666b',.6,{lamp:.1});
+    fill(bowl(r*.97),gradient(0,.618-r,0,.618+r,[[0,'#dfe5e7'],[.42,'#a4aeb3'],[.58,'#667076'],[1,'#c2cacd']]),.7,{lamp:.4});
+    disc(x,.614,r*.34,'#79848a',.7,{lamp:.7});disc(x,.614,r*.17,'#f3f6f7',.8,{lamp:1});
+   }
    for(let i=0;i<22;i++)line([[.36+i*.021,.54],[.36+i*.021,.70]],'#ffffff1c',.003,.8);
    line([[.36,.673],[.55,.679],[.79,.672]],'#ffffff70',.006,.8,{soft:true});
   });
@@ -191,23 +196,31 @@ function wallArt(body,kind){
   fill(rounded(Z([[-1.01,.69],[-.93,.69],[-.93,.722],[-1.01,.722]]),.012),'#d5791f',.8);
   for(const z of [.13,1.04])disc(sz(z),.782,.055,'#00000048',.5,{ry:.028});
   gap(Z([[1.45,.66],[1.58,.66],[1.58,.79],[1.45,.79]]),true,true);
-  // Smoked rear lamps wrap round the corner. A red band stays visible below.
+  // Tall lamps directly below the glass: amber on top, ribbed red underneath.
   const R=l=>l.map(([x,y])=>[back(x),y]);
-  const tail=rounded(R([[.535,.60],[.55,.74],[.572,.842],[.61,.862],[.84,.864],[.925,.85],[.955,.76],[.965,.62],[.94,.592],[.75,.588]]),.028);
-  fill(tail,'#25070c',.8,{brake:.12});
+  const tail=rounded(R([[.485,.637],[.505,.765],[.535,.884],[.80,.888],[.885,.875],[.915,.77],[.925,.645],[.80,.637]]),.024);
+  fill(tail,'#8c0a12',.3,{brake:.7});
   clip(tail,false,()=>{
-   fill(R([[.4,.6],[.4,.7],[1.2,.7],[1.2,.6]]),'#7d0d16',.8,{brake:.95});
-   fill(R([[.4,.712],[.4,.752],[1.2,.752],[1.2,.712]]),'#5d5558',.8,{lamp:.02});
-   fill(R([[.4,.765],[.4,.835],[1.2,.835],[1.2,.765]]),'#430a11',.8,{brake:.55});
-   for(let i=0;i<14;i++)line(R([[.4,.625+i*.019],[1.2,.625+i*.019]]),'#09030590',.0035,.8);
+   fill(R([[.4,.825],[.4,.9],[1.2,.9],[1.2,.825]]),gradient(0,.825,0,.885,[[0,'#c24a08'],[1,'#ee7a12']]),.3);
+   fill(R([[.4,.755],[.4,.822],[1.2,.822],[1.2,.755]]),'#a50f18',.3,{brake:.5});
+   fill(R([[.4,.63],[.4,.752],[.675,.752],[.675,.63]]),'#74060d',.3,{brake:.9});
+   for(let i=0;i<22;i++)line(R([[.4,.64+i*.0115],[1.2,.64+i*.0115]]),'#30030760',.0025,.25);
+   line(R([[.4,.823],[1.2,.823]]),'#3a0508',.005,.4);line(R([[.4,.753],[1.2,.753]]),'#3a0508',.004,.4);
+   line(R([[.5,.868],[.88,.868]]),'#ffd9a030',.007,.4);
   });
-  line(tail,'#040305',.009,.2,{close:true});
-  gap([[L,.585],[back(.47),.587],[back(.505),.63],[back(.53),.78],[back(.56),.90]]);
-  // Recess of the number plate.
-  rect(back(.33),.62,L,.765,'#0b1012',.4);line([[back(.33),.765],[L,.765]],'#00000090',.008,.2);
-  line([[L,.562],[back(.5),.562],[back(.9),.564],[sz(1.56),.57]],'#040308',.009,.1,{soft:true});
-  line([[L,.548],[back(.5),.548],[back(.9),.55],[sz(1.56),.556]],'#ffffff24',.007,.6,{soft:true});
-  fill([[sz(1.45),.1],[sz(1.45),.215],[back(.8),.235],[L,.245],[L,.1]],'#0e1012',.2);
+  line(tail,'#0b0d0e',.007,.2,{close:true});
+  // The tailgate opens straight down beside the lamps to the bumper.
+  gap([[back(.476),.548],[back(.474),.64],[back(.494),.765],[back(.525),.892],[back(.535),.91]],false);
+  // Shallow pressed recess for the number plate, shaded at the top.
+  fill(rounded([[back(.335),.628],[back(.335),.785],[L+.1,.785],[L+.1,.628]],.02),gradient(0,.628,0,.785,[[0,'#ffffff14'],[.6,'#00000018'],[1,'#00000060']]),.42);
+  line([[back(.335),.64],[back(.335),.785],[L,.785]],'#00000070',.005,.3);
+  disc(L,.842,.011,'#0c0e0f',.3);
+  line([[L,.549],[back(.5),.549],[back(.9),.551],[sz(1.55),.555]],'#06100d',.008,.1,{soft:true});
+  // A pressed step runs round the bumper.
+  line([[L,.385],[back(.6),.385],[back(.88),.388],[sz(1.6),.392]],'#00000060',.009,.25,{soft:true});
+  line([[L,.374],[back(.6),.374],[back(.88),.377],[sz(1.6),.381]],'#ffffff30',.008,.6,{soft:true});
+  // Dark valance below the bumper.
+  fill([[sz(1.45),.1],[sz(1.45),.25],[back(.8),.262],[L,.265],[L,.1]],'#141719',.22);
  }else{
   // Three bright horizontal bars either side of the badge.
   const grille=[[-.03,.572],[-.03,.705],[.3,.698],[.385,.655],[.36,.6],[.33,.577]];
@@ -273,7 +286,7 @@ function deckArt(body,kind){
    gap(f([[.70,-1.86],[.735,-1.5],[.75,-1.2],[.755,-.9]]));
   }
   fill([[-.84,-.86],[-.6,-1.0],[-.3,-1.06],[0,-1.08],[.3,-1.06],[.6,-1.0],[.84,-.86],[.8,-.5],[-.8,-.5]],'#0c0d10',.12);
-  rect(-1,1.6,1,1.80,'#0b0d10',.2);
+  rect(-1,1.6,1,1.81,'#0b0d10',.2);
  }else{
   for(const f of [l=>l,m]){
    gap(f([[.44,-2.07],[.64,-1.95],[.715,-1.7],[.745,-1.3],[.755,-.9]]));
@@ -316,7 +329,6 @@ function sideArt(body,kind){
   gap([[.24,.87],[.24,1.345]],false);
   gap([[1.20,.87],[1.215,.97],[1.10,1.23],[1.0,1.34]],true);
   line([[-.25,1.312],[-.03,1.342],[.36,1.36],[.95,1.353],[1.4,1.312]],'#15181a',.007,.15,{soft:true});
-  line([[1.49,1.26],[1.63,1.07],[1.75,.9]],'#0c0e0f',.009,.1,{soft:true});
  }else{
   fill([[-.67,.955],[-.42,1.13],[-.1,1.312],[.08,1.35],[.36,1.37],[.75,1.358],[.93,1.325],[1.0,1.24],[1.01,1.02],[.97,.985]],'#101214',.2,{soft:false});
   window([[-.48,.99],[-.4,1.09],[-.1,1.28],[.07,1.325],[.17,1.335],[.17,.99]]);
@@ -340,12 +352,16 @@ function roofArt(body,kind,n){
   gap([[2.75,-.02],[2.75,.6],[4.35,.62],[4.35,-.02]],false);
   for(let i=0;i<13;i++)line([[6.2+i*.13,0],[6.2+i*.13,.82]],'#4a332780',.012,1);
  }else if(kind==='golf3'){
-  glass(-.02,2.0,.94,.92);glass(7.12,9.02,.88,.86);
+  glass(-.02,2.0,.94,.92);
+  // Rear screen with round corners in a painted frame.
+  const pane=(q0,q1,w0,w1,k)=>rounded([[q0*.2,-.3],[q0*.2,w0],[q1*.2,w1],[q1*.2,-.3]],k).map(([q,w])=>[q/.2,w]);
+  fill(pane(7.0,8.93,.90,.895,.06),'#090b0c',.3);fill(pane(7.09,8.84,.865,.865,.05),'#0a0f12',1);
+  line([[6.72,.97],[7.6,.975],[9,.965]],'#06100d',.010,.1);
   // Smoked sunroof, sun strip and antenna base.
   fill([[2.75,-.02],[2.75,.60],[4.15,.62],[4.15,-.02]],'#14181c',.8);
   gap([[2.75,-.02],[2.75,.60],[4.15,.62],[4.15,-.02]],false);
   gap([[6.62,-.02],[6.72,.97]],false);line([[2.1,.9],[4,.93],[6.5,.92]],'#08080c',.012,.15);
-  for(let i=0;i<13;i++)line([[7.3+i*.12,0],[7.3+i*.12,.8]],'#4a332780',.012,1);
+  for(let i=0;i<13;i++)line([[7.3+i*.112,0],[7.3+i*.112,.78]],'#4a332780',.010,1);
  }else{
   glass(-.02,2.0,.94,.92);glass(7.1,9.02,.88,.86);
   gap([[6.62,-.02],[6.72,.97]],false);line([[2.1,.9],[4,.93],[6.5,.92]],'#33373b',.012,.15);
@@ -370,6 +386,11 @@ const vw=()=>paintedLabel(256,256,g=>{
  g.beginPath();g.arc(0,0,108,0,2*pi);g.clip();
  g.beginPath();g.moveTo(-50,-104);g.lineTo(0,-6);g.lineTo(50,-104);g.stroke();
  g.beginPath();g.moveTo(-100,-52);g.lineTo(-48,88);g.lineTo(0,-2);g.lineTo(48,88);g.lineTo(100,-52);g.stroke();
+});
+
+const golfName=()=>paintedLabel(240,64,g=>{
+ g.clearRect(0,0,240,64);g.font='italic bold 60px Arial';g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='#ffffff50';g.fillText('Golf',121,35);g.fillStyle='#15191b';g.fillText('Golf',120,33);
 });
 
 function spokes(kind,wheel,side,mats){
@@ -469,13 +490,13 @@ function build(kind,remote=false){
   rubber:noSnow(enamel(0x141516,8,0x111111)),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(kind==='golf3'?lacquer(0x121416,false,.38):enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(kind==='golf3'?lacquer(0xb3b8bb):enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
-  chrome:noSnow(lacquer(0xcfd5da)),roundel:roundel(),vw:vw(),
+  chrome:noSnow(lacquer(0xcfd5da)),roundel:roundel(),vw:vw(),name:golfName(),
   seat:noSnow(enamel(kind==='bmw'?0xa59c8b:kind==='golf3'?0x1c1b20:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(kind==='bmw'?0x6f685b:0x232629,10,0x151515)),frame:noSnow(lacquer(0x7f878d)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
   floor:plain(0x070809),orange:plain(0xe08a20)
  };
- for(const m of [mats.roundel,mats.vw]){m.transparent=true;m.side=T.DoubleSide}
+ for(const m of [mats.roundel,mats.vw,mats.name]){m.transparent=true;m.side=T.DoubleSide}
  const parts=assembly(outside),{box,rod,strip}=parts;
  const at=(s,y,off,sign)=>{const p=surf(s,y,off);return [sign*p[0],p[1],p[2]]};
  /** Raised moulding with a rounded face, following the body between two outline distances. */
@@ -559,7 +580,8 @@ function build(kind,remote=false){
    // Black mouldings, bumper strips and front lip.
    for(const [a,b] of [[-.895,.23],[.25,.892]])band(mats.black,S(a),S(b),.455,.505,.015,sign,.004);
    band(mats.black,0,S(-1.56),.452,.522,.018,sign,.004);
-   band(mats.black,S(1.55),L,.468,.535,.016,sign,-.004);
+   band(mats.black,S(1.55),L,.466,.538,.019,sign,0);
+   band(paint,L-.30,L,.786,.810,.017,sign); // tailgate handle
    band(mats.black,0,S(-1.63),.118,.172,.02,sign,.012);
   }else{
    for(const [a,b] of [[-.76,.2],[.24,.84]])band(mats.black,S(a),S(b),.527,.57,.014,sign,.006);
@@ -581,8 +603,8 @@ function build(kind,remote=false){
    parts.add(new T.CircleGeometry(.036,24),mats.floor,[x,.225,2.33]);
   }
  }else if(kind==='golf3'){
-  decal(mats.dark,false,0,.375,.535,.122,.008);decal(plateMat,false,0,.375,.52,.112,.013);decal(plateMat,true,0,.688,.52,.112,.006);
-  decal(mats.vw,false,0,.61,.118,.118,.012);parts.add(new T.TorusGeometry(.057,.0045,8,48),mats.chrome,at(0,.61,.014,1),[.12,0,0]);decal(mats.vw,true,0,.803,.076,.076,.009);
+  decal(mats.dark,false,0,.375,.535,.122,.008);decal(plateMat,false,0,.375,.52,.112,.013);decal(plateMat,true,0,.700,.52,.112,.006);
+  decal(mats.vw,false,0,.61,.118,.118,.012);parts.add(new T.TorusGeometry(.057,.0045,8,48),mats.chrome,at(0,.61,.014,1),[.12,0,0]);decal(mats.vw,true,0,.862,.074,.074,.010);decal(mats.name,true,.63,.592,.17,.045,.005);
   parts.add(new T.CylinderGeometry(.021,.021,.12,16,1,true),mats.steel,[-.46,.18,1.93],[pi/2,0,0]);
  }else{
   decal(mats.dark,false,0,.472,.55,.142,.024);decal(plateMat,false,0,.475,.52,.112,.03);decal(plateMat,true,0,.4,.52,.112,.006);
@@ -614,7 +636,7 @@ function build(kind,remote=false){
   if(kind==='golf')inside.rod(mats.dark,[0,1.365,1.45],[0,1.68,1.72],.0045,6);
   if(kind==='golf')inside.box(mats.dark,[0,1.375,1.44],[.045,.035,.07],.012);
   if(kind==='golf')inside.rod(mats.dark,[0,1.06,1.845],[.42,1.045,1.835],.009,6);
-  else inside.rod(mats.dark,[0,.965,1.79],[.40,.975,1.755],.009,6);
+  else {inside.rod(mats.dark,[-.06,.925,1.868],[.02,.962,1.842],.010,6);inside.rod(mats.dark,[.02,.962,1.842],[.40,.945,1.832],.008,6)}
  }
  inside.finish();
  if(remote)return complete(null);

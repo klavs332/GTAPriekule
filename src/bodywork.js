@@ -53,7 +53,11 @@ export function shell(spec){
   const [px,pz,nx,nz]=plan(s),top=shoulder(pz);
   let inset=nx*nx*side(y)+nz*nz*(nz<0?front(y):rear(y));
   const k=clamp((y-top+fillet)/fillet,0,1);
-  inset+=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
+  // A hatchback has no ledge below its glass: `tuck` lets the flank and the tail
+  // lean in gradually until they meet the pillars at the same angle.
+  const t=spec.tuck?T.MathUtils.smoothstep(pz,-.9,-.45):0;
+  inset+=fillet*(1-Math.sqrt(Math.max(0,1-k*k)))*(1-t);
+  if(t){const {height,side:flank,rear:tail}=spec.tuck,q=clamp((y-top+height)/height,0,1);inset+=t*(nx*nx*flank+(nz>0?nz*nz*tail:0))*height*q*q/2}
   if(nx>.7)for(const axle of spec.axles){
    const r=Math.hypot(pz-axle,y-spec.radius);
    inset-=(spec.flare??.019)*Math.exp(-(((r-arch)/.055)**2))*clamp((y-.2)*8,0,1);
