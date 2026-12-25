@@ -122,7 +122,7 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   for(const key of ['fit','cad','measure','roofColor'])t.diagnostic(key+' '+all.filter(b=>b[key]).length);
   t.diagnostic(extra.length+' new outlines, '+generated.length+' checked meshes in '+groups+' batches');
   assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,27);
-  assert.equal(generated.filter(b=>b.survey?.outline).length,248);
+  assert.equal(generated.filter(b=>b.survey?.outline).length,247);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
   // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
   assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,240);
@@ -171,9 +171,9 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.equal(raised.length,17);
   assert.equal(raised.flatMap(b=>b.dormers).length,22);
   const list=all.filter(b=>b.projections?.length).flatMap(b=>b.projections);
-  assert.equal(list.length,23);
+  assert.equal(list.length,25);
   const outside=list.filter(a=>!a.embedded&&a.kind!=='steps');
-  assert.equal(outside.length,7);
+  assert.equal(outside.length,9);
   for(const {p} of outside){
     const x=p.reduce((s,q)=>s+q[0],0)/p.length,z=p.reduce((s,q)=>s+q[1],0)/p.length;
     assert.ok(blocked(x,z,.12));
@@ -321,14 +321,19 @@ test('Video locations have a clear approach and street furniture stays off the r
     const q=closest(item.x,item.z);
     assert.ok(q.d>=q.s.r.w/2+1);
   }
-  for(const name of ['Raiņa iela 3/5','Raiņa iela 1','Aizputes iela 14A','Aizputes iela 16','Galvenā iela 1']){
+  for(const name of ['Raiņa iela 3/5','Raiņa iela 1','Aizputes iela 14A','Aizputes iela 14B','Aizputes iela 16','Galvenā iela 1']){
     const a=addressStart(name);
     assert.ok(a&&!blocked(a.x,a.z,1.8),name);
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,33+designs.size);
+  assert.equal(excluded.size,34+designs.size);
   assert.ok(sites[663360213]);
+  const shop=addresses.get('Aizputes iela 14B');
+  assert.equal(shops.get(shop.i)[0],shop.address);
+  assert.ok(blocked(-175.18,-798.48,.1),'Gaisma porch post');
+  assert.ok(blocked(-174.25,-795.76,.1),'Gaisma coffee machine');
+  assert.equal(surface({x:-176.3,z:-797.6}).type,0,'pavers by the door');
   assert.equal(addresses.get('Raiņa iela 3/5').i,663360213);
   assert.ok(blocked(69.54,-635.14,.1),'Raiņa iela external stair');
   assert.equal(town.trees.filter(tree=>tree.pollard).length,6);

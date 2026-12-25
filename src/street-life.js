@@ -283,7 +283,7 @@ export function streetLife(scene,town){
   return false;
  }
  const RACK={long:2.2,deep:1.2,height:.95};
- for(const [id,used,x,z] of [[627441601,1,-150,-864],[627441602,1,-182,-800],[627441594,0,-182,-845],[627441591,1],[627441600,0],[627441605,1],[627441529,0],[1557309772,0],[198035673,0]]){
+ for(const [id,used,x,z] of [[627441601,1,-150,-864],[627441602,0,-174.6,-802.8],[627441594,0,-182,-845],[627441591,1],[627441600,0],[627441605,1],[627441529,0],[1557309772,0],[198035673,0]]){
   const b=byId.get(id);if(!b)continue;
   wallSpot(b,used&&!festive?'rackUsed':'rack',.95,RACK,x?[x,z]:b.doorPoint||[]);
  }
@@ -348,9 +348,13 @@ export function streetLife(scene,town){
   stand('paddock',x+dz*side*off,z-dx*side*off,facing(-dz*side,dx*side),{long:3,deep:.16,kind:'fence',height:1.15});
  }
 
+ // Gaisma: three planters on the paving, clear of the steps and the coffee machine.
+ for(const [x,z] of [[-176,-801.35],[-177.3,-802.26],[-177.1,-796.45]])
+  stand('tub',x,z,0,{long:.9,deep:.9,height:.7,kind:'fence',allow:'hard'});
+
  // A board and two tubs of flowers at the doors of the shops, tubs at the public buildings. Last, so that all the rest keeps its place.
  // The shops have fronts of their own (shops.js, corridor.js, local-buildings.js, landmarks.js), so their doors are given here; `clear` is the way in.
- for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[627441602,-173.8,-797.6,2,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-419.5,32.5,4.4]]){
+ for(const [id,x,z,clear,board] of [[627441594,-166.15,-839.25,2.2],[627441601,-150.7,-879.8,2.5,1],[663984062,-212.9,-551.8,2.4,1],[627441600,76.9,-971,4.4],[627441605,-40.65,-526.7,2.2],[627441591,-419.5,32.5,4.4]]){
   const b=byId.get(id);if(!b)continue;const spot=[x,z];
   for(let i=0;i<2;i++)wallSpot(b,'tub',.75,{long:.9,deep:.9,height:.7,kind:'fence',clear,within:9},spot);
   if(board)wallSpot(b,'board',1.3,{long:.75,deep:.6,height:1.1,clear,within:9},spot);

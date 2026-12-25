@@ -154,6 +154,11 @@ for(const b of town.buildings){
  if(b.survey.outline)b.p=b.survey.outline;
  // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
  if(b.i===659613518)b.p=[[-107.19,-155.46],[-121.69,-144.14],[-128.77,-153.21],[-114.27,-164.52]];
+ // The porch posts and the coffee machine reach beyond the surveyed wall of Gaisma.
+ if(b.i===627441602)b.projections=[
+   {kind:'porch',p:[[-173.73,-798.77],[-175.41,-798.77],[-175.42,-796.45],[-173.74,-796.45]]},
+   {kind:'machine',p:[[-173.75,-796.26],[-174.63,-796.26],[-174.64,-795.26],[-173.75,-795.26]]}
+ ];
  // VZD 64150030008001. Keep the two recessed bays and the external stair
  // in the collision map of the Raiņa iela shop as well as in its mesh.
  if(b.i===663360213){

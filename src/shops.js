@@ -3,6 +3,7 @@
 // 9–13 s and 14–17 s). Hidden elevations and fine print are estimates.
 import * as T from 'three';
 import {H} from './height.js';
+import {gaisma} from './gaisma.js';
 import {townFinish} from './facade-light.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as K from './surfaces.js';
@@ -90,7 +91,7 @@ function finishes(){
   }
 
   // One atlas holds the small signs and the painted food displays.
-  const ctx=surface(1024,2048);
+  const columns=3,width=512*columns,height=128*12,ctx=surface(width,height);
   maps[5].alphaTest=.45;
   maps[5].polygonOffset=true;
   maps[5].polygonOffsetFactor=-1;
@@ -98,8 +99,8 @@ function finishes(){
   const labels=new Map();
   function art(name,bg,fg,draw){
     if(labels.has(name))return labels.get(name);
-    const n=labels.size,x=n%2*512,y=Math.floor(n/2)*128;
-    if(y>=2048)throw Error('Shop atlas full');
+    const n=labels.size,x=n%columns*512,y=Math.floor(n/columns)*128;
+    if(y>=height)throw Error('Shop atlas full');
     ctx.save();ctx.translate(x,y);
     ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);
     ctx.beginPath();ctx.rect(2,2,508,124);ctx.clip();
@@ -111,7 +112,7 @@ function finishes(){
     if(draw)draw(ctx,text);
     else text(name,256,69,105);
     ctx.restore();
-    const region=[(x+3)/1024,1-(y+125)/2048,506/1024,122/2048];
+    const region=[(x+3)/width,1-(y+125)/height,506/width,122/height];
     labels.set(name,region);
     return region;
   }
@@ -140,7 +141,7 @@ function building({maps,art,rng},origin,angle,ground){
     if(slot===6&&w&&h){
       // A pane instead of the block of glass, at its front.
       const pane=new T.PlaneGeometry(w,h).translate(0,0,(g.parameters.depth??0)/2);
-      g=K.glaze(pane,w,h,0xf0efe9,y>3.6?K.HOME:view,K.sashes(1,3),rng());
+      g=K.glaze(pane,w,h,0xf0efe9,y>3.6&&view!==K.DARK?K.HOME:view,K.sashes(1,3),view===K.DARK?.5:rng());
       g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,0,rz)).setPosition(x,y,z));
     }else{
       g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,0,rz)).setPosition(x,y,z));
@@ -847,6 +848,7 @@ export const sites=new Map([
   [627441594,['Aizputes iela 16',0,1,florist]],
   [627441603,['Aizputes iela 14A',5,0,corner]],
   [627441601,['Galvenā iela 1',1,2,grocery]],
+  [627441602,['Aizputes iela 14B',9,8,gaisma]],
 ]);
 
 // ---- the shops whose walls belong to corridor.js ----
@@ -869,11 +871,6 @@ const doors=new Map([
     box(0,2.262,.1,3.24,.04,.07,iron);lamp(0,2.236,.1,3.14,.014,.03); // a tube under the sign
     box(-.38,level(-.38,.42)+.02,.42,.95,.03,.6,0x37332e);bin(-1.32,.4);cooler(k,-3.7,2.2,0);
   },2.61,.17],
-  [627441602,(k)=>{ // Gaisma 2, the door is under the middle of the sign
-    const {note,lamp,rod,box}=k;
-    note(K.HOURS,1.2,1.62,.04,.24);note(K.CAMERA,1.2,1.98,.04,.16);note(K.BREAD,-1.2,1.62,.04,.24);note(K.PULL,.24,1.4,.10,.12);note(K.PULL,-.24,1.4,.10,.12);
-    for(const x of [-1.6,0,1.6]){rod([x,3.12,0],[x,3.28,.5],.013,iron);box(x,3.23,.54,.2,.07,.14,iron);lamp(x,3.192,.54,.17,.016,.11)}
-  },2.784,.224]
 ].map(([id,...how])=>[id,how]));
 /** The outside part of an air conditioner, with its pipe. */
 function cooler({box,tube,rod},x,y,z){
@@ -915,8 +912,7 @@ export function shops(scene,town,excluded){
     const angle=Math.atan2(a[1]-d[1],d[0]-a[0]);
     const ground=H((a[0]+d[0])/2,(a[1]+d[1])/2);
     const kit=building(palette,a,angle,ground);
-    model(kit,b);
-    const mesh=kit.finish();
+    const mesh=model(kit,b)??kit.finish();
     mesh.name=name;items.push(mesh);scene.add(mesh);excluded.add(b.i);
   }
   let complete=!ultra;

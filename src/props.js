@@ -150,14 +150,11 @@ function signPainter(){
     }
     return uv.get(name);
   }
-  // Independent shop names with original plain lettering.
-  for(const [j,key] of ['KVANTA','GAISMA 2'].entries()){
-    region(key,1540,8+94*j,495,86,()=>{
-      ctx.fillStyle=j?'#693631':'#365531';ctx.fillRect(0,0,495,86);
-      ctx.fillStyle=paper;ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font='bold 64px Georgia';ctx.fillText(key,248,44,462);
-    });
-  }
+  region('KVANTA',1540,8,495,86,()=>{
+    ctx.fillStyle='#365531';ctx.fillRect(0,0,495,86);
+    ctx.fillStyle=paper;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold 64px Georgia';ctx.fillText('KVANTA',248,44,462);
+  });
   let numbers=0;
   function number(text){
     const key='#'+text;
