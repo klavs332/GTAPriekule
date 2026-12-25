@@ -80,6 +80,35 @@ test('Packed files are served, stale ones are not',async()=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
 });
+test('The leaderboard keeps the best of everyone, also after a restart',async()=>{
+  const data=fs.mkdtempSync(path.join(dir,'dati-')),file=path.join(data,'tabula.json');
+  const open=async()=>{const s=createServer({game,data});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s};
+  let s=await open(),at='http://127.0.0.1:'+s.address().port;
+  const post=(body,origin=at)=>fetch(at+'/api/tabula',{method:'POST',headers:{origin},body:typeof body==='string'?body:JSON.stringify(body)});
+  const send=async(id,name,results)=>(await post({id:id.repeat(20),name,results})).json(),main=t=>t.boards['ligo.main'];
+  try{
+    assert.deepEqual(main(await (await fetch(at+'/api/tabula')).json()),{count:0,place:0,top:[]});
+    await send('a','Anna',{'ligo.main':[61.239,'golf3t'],'ligo.joker.ziema':[90,'tanks']});
+    let t=await send('b','Jānis',{'ligo.main':[58.5,'s4']});
+    assert.deepEqual(main(t),{count:2,place:1,top:[['Jānis',58.5,'s4'],['Anna',61.24,'golf3t']]});
+    assert.deepEqual(t.boards['ligo.joker.ziema'].top,[['Anna',90,null]]);
+    // A slower time changes nothing, a new name does; impossible results and unknown boards are left out.
+    t=await send('a','Anna B',{'ligo.main':[70,'t5'],'ligo.joker':[3,'t5'],cits:[60,'t5'],__proto__:[60]});
+    assert.deepEqual(main(t).top[1],['Anna B',61.24,'golf3t']);assert.equal(t.boards['ligo.joker'].count,0);assert.equal(t.same,false);
+    assert.equal((await send('c','jānis',{})).same,true,'the name is taken');
+    assert.ok(!JSON.stringify(t).includes('a'.repeat(20)),'the id stays a secret');
+    for(const bad of ['{','null',{},{id:'x',name:'A'},{id:'d'.repeat(20),name:' '}])assert.equal((await post(bad)).status,400);
+    assert.equal((await post({},'https://example.com')).status,403);
+    assert.equal((await post('x'.repeat(9000))).status,413);
+    await s.stop();s=await open();at='http://127.0.0.1:'+s.address().port;
+    assert.deepEqual(main(await (await fetch(at+'/api/tabula')).json()).top.map(r=>r[0]),['Jānis','Anna B']);
+    assert.ok(!fs.readFileSync(file,'utf8').includes('a'.repeat(20)));
+    const codes=[];for(let i=0;i<40;i++)codes.push((await post({id:'e'.repeat(20),name:'E'})).status);
+    assert.equal(codes[0],200);assert.equal(codes.at(-1),429);
+    await s.stop();fs.writeFileSync(file,'{"pla');s=await open();at='http://127.0.0.1:'+s.address().port;
+    assert.equal(main(await (await fetch(at+'/api/tabula')).json()).count,0);assert.ok(fs.existsSync(file+'.bojats'),'a damaged file is put aside');
+  }finally{await s.stop()}
+});
 test('Two players see each other, a third room does not',async()=>{
   const a=player({room:'DRIFT',name:'Anna',kind:'bmw',snow:true}),hi=await a.get(is('hi'));
   assert.equal(hi.host,hi.id);assert.equal(hi.snow,true);

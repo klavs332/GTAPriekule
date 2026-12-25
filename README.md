@@ -133,6 +133,8 @@ Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass
 
 Trases kontūras un dīķi pārzīmēti pēc © LĢIA 8. cikla ortofoto (LVM GEO, EPSG:3059). Izmantots [Extempas drona video](https://youtu.be/UH4EWXmnoBU) un [LAF trases apraksts ar 2021. gada shēmu](https://www.laflicences.lv/track/5274). Reljefs balstās uz spēles augstuma datiem. Abu tramplīnu augstumi, vaļņi, riepas, tiesnešu posteņi, finiša vārti un sacensību iekārtojums ir aptuveni modelēti. Video kadri spēlē nav iekļauti.
 
+**Līderi.** Kas spēlē no servera, pirmajā reizē ieraksta savu vārdu. Katra labākais laiks nonāk kopīgā tabulā: pauzē (**Esc**) vai kartē atver **Līderi**. Pamataplim un Džokeram, vasarai un ziemai ir atsevišķas tabulas. Vārdu maina turpat. Serveris rezultātus glabā pēc pārlūka, tāpēc telefonā un datorā tas pats cilvēks ir divās rindās. Laiku izmēra spēlētāja pārlūks, un serveris atmet tikai neiespējamos. Jaunu tabulu pievieno `BOARDS` failā `server/server.mjs` un `src/leaders.js`.
+
 ### Misijas
 
 Spied **U** un izvēlies misiju vai **Abas pēc kārtas**. Brauc uz zilgano staru, apstājies aplī un pagaidi.
