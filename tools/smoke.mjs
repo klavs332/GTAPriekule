@@ -210,14 +210,16 @@ function test(){
    if(mode==='placis'){
      // On the first car lot, open and with some money.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offers=()=>[...el('offers').children];
+     // The car is made behind the panel first, for a few seconds at most.
+     const arrives=kind=>{for(const end=performance.now()+9000;localStorage.getItem('priekule.car')!==kind&&performance.now()<end;)run(1);run(2)};
      run(40);check(el('promptText').textContent.includes('Pie Kvantas'),'prompt at the lot');press('KeyE');
      check(!el('shop').hidden&&offers().length===4&&offers()[0].textContent.includes('Golf 3')&&!offers()[1].disabled&&offers()[2].textContent.includes('Passat B6')&&!offers()[2].disabled&&offers()[3].disabled,'what is for sale: '+el('offers').textContent);
-     offers()[1].click();run(2);check(saved().money===600&&saved().owned.join()==='t5,xc60,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
+     offers()[1].click();check(saved().money===2000&&offers().every(b=>b.disabled),'not paid before it is there');arrives('bora');check(saved().money===600&&saved().owned.join()==='t5,xc60,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
      press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
      check(!offers()[0].disabled,'dearer than the purse, but not with a car in part payment');offers()[0].click();
      check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Izbūvēt 5. garāžu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
-     offers()[1].click();run(2);check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the green Golf 3 for the turquoise one '+saved().money);
+     offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the green Golf 3 for the turquoise one '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
      press('KeyO');const list=[...el('shopList').children];check(list.length===10&&!list[9].disabled&&list[9].textContent.includes('Ašās riepas')&&!list[8].disabled&&list[8].textContent.includes('Garāžas')&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
@@ -318,7 +320,12 @@ function test(){
      const had=saved().money;press('KeyK');check(el('stalls').hidden===false,'looking round');press('ArrowLeft');run(25);press('Enter');run(3);
      check(saved().money===had-1000&&saved().boxes.length===5&&el('stallNo').textContent==='5. garāža'&&el('stallName').textContent==='Brīva garāža','built: '+saved().money+' '+boxes());
      press('ArrowRight');check(el('stallGo').textContent.includes('1250')||el('stallGo').textContent.includes('1 250'),'the next one costs more: '+el('stallGo').textContent);
-     press('Escape');run(2);check(el('stalls').hidden,'back on the road');
+     // The car he drives: the next one is made first, then he sits in it.
+     for(let i=0;i<9&&here()!=='t5';i++)press('ArrowRight');run(1);const purse=saved().money;press('KeyX');run(1);press('KeyX');
+     for(const end=performance.now()+9000;saved().money===purse&&performance.now()<end;)run(1);
+     check(saved().money>purse&&saved().sold.join()==='t5'&&localStorage.getItem('priekule.car')==='golf3'&&!el('stalls').hidden,'his own car is sold: '+boxes()+' '+localStorage.getItem('priekule.car'));
+     press('Escape');run(2);
+     for(let i=0;i<115&&!el('stalls').hidden;i++)run(1);check(el('stalls').hidden,'back on the road');
      finish('PASSED');return;
    }
    if(mode==='kompresors'){
