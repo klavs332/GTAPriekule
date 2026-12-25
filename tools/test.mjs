@@ -1814,18 +1814,20 @@ test('Sixteen friends start without standing in each other',()=>{
 test('Errand places are on open road and can be reached by car',()=>{
   const start=places[0];
   for(let i=0;i<missions.length;i++){
-    const m=missions[i],q=closest(m.x,m.z);
-    assert.ok(q.d<2&&!blocked(m.x,m.z,2),m.name);
+    const m=missions[i];
+    for(const p of [m,m.pickup].filter(Boolean)){const q=closest(p.x,p.z);assert.ok(q.d<2&&!blocked(p.x,p.z,2),p.name)}
     spawn(from(i,start));
     assert.ok([-1.12,0,1.12].every(d=>!blocked(car.x+d*Math.sin(car.dir),car.z-d*Math.cos(car.dir))),'start '+i);
-    if(i)assert.ok(Math.hypot(car.x-missions[i-1].x,car.z-missions[i-1].z)<NEAR);
-    showErrand(.1,i,missions[i].icon,car,700);
+    if(i){const o=from(i);assert.ok(Math.hypot(car.x-o.x,car.z-o.z)<NEAR)}
+    // Who waits there is made at the first visit, with a name painted on a canvas.
+    globalThis.document={createElement:()=>({getContext:()=>context})};
+    try{for(const p of [missions[i].pickup,missions[i]].filter(Boolean)){Object.assign(car,{x:p.x,z:p.z});showErrand(.1,p,p.icon,car,700)}}finally{delete globalThis.document}
   }
   showErrand(.1,-1,'',car,700);
   // Flood the open ground, two metres at a time, with room for a whole car.
   const step=2,seen=new Set(),key=(x,z)=>x*100003+z,cell=p=>[Math.round(p.x/step),Math.round(p.z/step)];
   spawn(start);
-  const wanted=new Set(missions.map(m=>key(...cell(m)))),queue=[cell(car)];seen.add(key(...queue[0]));
+  const wanted=new Set(missions.flatMap(m=>[m,m.pickup].filter(Boolean)).map(m=>key(...cell(m)))),queue=[cell(car)];seen.add(key(...queue[0]));
   for(let n=0;n<queue.length&&wanted.size;n++){
     const [a,b]=queue[n];wanted.delete(key(a,b));
     for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
