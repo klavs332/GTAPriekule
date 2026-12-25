@@ -56,7 +56,7 @@ export const bosses={
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
  // The master of the Līgo track. His car is what it is, whoever comes: nothing of him is in balance.js.
- ligonis:{name:'Zīvijs',car:'Audi 80 quattro rallijkross',kind:'audi80r',pace:.92,slip:.006,bold:1,plate:'LĪGO 21',tune:{izputejs:true}},
+ ligonis:{name:'Zīvijs',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.92,slip:.006,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true}},
  // Strangers who only come for a drag. Their power is in balance.js alone.
  rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
  lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
@@ -144,8 +144,8 @@ export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[
  const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,true,grip,snow,L.power);
  return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
-/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. */
-export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
+/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. `fit` says it in words for a car that is in no workshop. */
+export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real||b.fit?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
