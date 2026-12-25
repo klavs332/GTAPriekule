@@ -182,18 +182,16 @@ function test(){
      finish('PASSED');return;
    }
    if(mode==='kompresors'){
-     // The Mercedes at the turbo workshop. Here half a metre has to be driven first, see below.
+     // The Mercedes at the turbo workshop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|'),last=()=>[...el('offers').children].at(-1);
-     const nudge=()=>{key('KeyW');run(12);release('KeyW');key('Space');run(40);release('Space');run(2)};
-     press('KeyN');run(2);nudge();press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes: '+el('toast').textContent);
+     press('KeyN');run(2);press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes without a drive: '+el('toast').textContent);
      check(names()==='Rūpnīcas kompresors|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
      press('Escape');press('KeyO');check(el('careerCar').textContent.includes('kompresors ✓')&&!el('careerCar').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
-     // Another car from the garage has not been driven here.
+     // Another car from the garage is served at once as well.
      press('KeyK');[...el('cars').children].find(b=>b.dataset.car==='classic').click();if(!el('garage').hidden)press('KeyK');run(2);
-     press('KeyE');check(el('shop').hidden&&el('toast').textContent.includes('jāatbrauc'),'a swapped car is not served');
-     nudge();press('KeyE');check(!el('shop').hidden&&names()==='Taisnais izpūtējs','only the pipe fits the red one: '+names()+el('toast').textContent);
+     press('KeyE');check(!el('shop').hidden&&names()==='Taisnais izpūtējs','only the pipe fits the red one: '+names()+el('toast').textContent);
      last().click();check(saved().money===3000&&saved().classic.izputejs===true,'pipe for the red one');
      press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
      finish('PASSED');return;
@@ -426,10 +424,8 @@ if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);
 // The career page starts at Gatis', without the drive there.
 const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
-let waived=0;
-const career=page.replace(/=250,([\w$]+)=30\b/g,(_,name)=>{waived++;return '=0,'+name+'=30'})
- .replace("localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');",'').replace('let captured;',()=>`let captured;localStorage.removeItem('priekule.car');localStorage.setItem('priekule.karjera','{"version":3,"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
-if(!place||waived!==1)throw Error('Workshop data changed: update tools/smoke.mjs');
+const career=page.replace("localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');",'').replace('let captured;',()=>`let captured;localStorage.removeItem('priekule.car');localStorage.setItem('priekule.karjera','{"version":3,"money":5000}');localStorage.setItem('priekule.resume','[${place?.slice(1).map(Number).join()}]');`);
+if(!place)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-karjera.html',career);
 // The first boss has just been beaten and the second one is ready to race.
 fs.writeFileSync('.work/smoke-boss.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":900,"beaten":1,"prize":"arvids","races":1,"points":200,"wins":{"arvids":1}}'));
@@ -446,7 +442,7 @@ const painter=/id:"krasotava"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)
 if(!painter)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-krasotava.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${painter.slice(1).map(Number).join()}]'`));
 fs.writeFileSync('.work/smoke-izputejs.html',turboPage(career,'golf','{"version":2,"beaten":6,"money":3500}'));
-fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career.replace(/=0,([\w$]+)=30\b/,'=.5,$1=30'),'cls500','{"version":2,"beaten":7,"money":8500}'));
+fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career,'cls500','{"version":2,"beaten":7,"money":8500}'));
 // The gamepad: the same page as the career, with the first race cut down to a straight.
 let cut=0;const short=career.replace(/id:"diena1",name:"Maizes loks"/g,s=>{cut++;return s+',length:60'});
 if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');
