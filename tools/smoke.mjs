@@ -92,7 +92,10 @@ function test(){
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
-     press('KeyO');check(el('events').children[2].disabled,'night races come later');finish('PASSED');return;
+     press('KeyO');check(el('events').children[2].disabled,'night races come later');press('KeyO');
+     press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
+     const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
+     finish('PASSED');return;
    }
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.
@@ -225,7 +228,7 @@ function test(){
       const later=ms=>new Promise(r=>setTimeout(r,ms)),w=ffbWheel;plugged=true;base.axes=[0,0,-1,0,0,-1];run(3);press('KeyR');run(3);
       press('Escape');el('goSettings').click();el('goWheel').click();axis(0,.02);axis(0,0);w.turn=v=>base.axes[0]-=v*.2;el('forceGo').click();
       for(let i=0;i<100&&text('forceGo')!=='Izslēgt';i++)await later(50);
-      check(text('forceSay')==='Ieslēgts.'&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
+      check(text('forceSay').startsWith('Ieslēgts.')&&!el('forceRow').hidden,'force on: '+text('forceSay'));check(JSON.parse(localStorage.getItem('priekule.speks')).way===-1,'turned round');
       check(w.level===0&&!w.running,'quiet in the panel');w.turn=null;base.axes[0]=0;
       press('Escape');if(!el('overlay').hidden)press('Escape');check(el('overlay').hidden,'drives');
       const roll=async n=>{for(let i=0;i<n;i++){run(1);await 0;await 0;await 0;await 0;await 0;await 0}};
@@ -319,7 +322,17 @@ function test(){
    check(el('timer').textContent!=='0:00,00','timer');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
-   press('KeyN');check(el('load').hidden,'webgl');finish('PASSED');
+   press('KeyN');check(el('load').hidden,'webgl');
+   {
+     // A drift between the barriers of the second field, straight into the first wall.
+     let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     press('KeyO');el('blacklist').children[4].click();el('introRounds').children[1].click();
+     check(el('introCar').textContent.includes('Abi laukumi')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
+     el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
+     key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+   }
+   finish('PASSED');
   }catch(err){finish(err.stack)}
 }
 function checkBlur(){

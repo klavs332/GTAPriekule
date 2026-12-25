@@ -5,6 +5,35 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.40',date:'25.12.2026.',title:'Trīs saglabātās spēles un sākšana no jauna',changes:[
+  ['Saglabātās spēles',
+   'Pauzē ir jauna poga “Saglabātās spēles” ar trim vietām. Katrā ir sava karjera, nauda, auto, rekordi un spoki',
+   'Tavs līdzšinējais progress ir 1. spēle, nekas nepazūd',
+   '“Sākt no jauna” notīra tikai to vienu spēli un pirms tam pajautā vēlreiz. Skaņa, stūre un pārējie iestatījumi visām ir kopīgi']
+ ],numbers:[['Saglabātās spēles','1','3']],
+ tip:'nospied Esc, atver “Saglabātās spēles” un 2. vietā sāc jaunu karjeru.'},
+ {version:'1.39',date:'25.12.2026.',title:'Drifta trases ar barjerām, vairāk punktu pie sienas',changes:[
+  ['Drifts pret bosiem',
+   'Lidlaukā bosu driftā tagad ir trases ar betona barjerām, un ceļu rāda zaļas bultas. Brīvajā braukšanā lidlauks ir tukšs kā līdz šim',
+   'Eduardam ir “Skrejceļa čūska”, Ērikam ar Tomasu “Laukuma astotnieks”, Klāvam “Abi laukumi”'],
+  ['Punkti',
+   'Jo tuvāk sienai, jo vairāk punktu: 2 metros divreiz, pie pašas sienas četrreiz. Ekrānā redzi attālumu un reizinātāju',
+   'Ja auto berzējas gar sienu, punktu nav. Stiprs trieciens iesākto driftu nodzēš',
+   'Punktus skaita tikai par ceļu uz priekšu, tāpēc riņķot uz vietas vairs nav vērts. Bosu punkti ir pārrēķināti katrai trasei']
+ ],numbers:[['Drifts pret Eduardu ar BMW E46 vasarā, punkti','2280','1550'],['Drifts pret Klāvu ar BMW E46 vasarā, punkti','3800','3360']],
+ tip:'izaicini Eduardu uz driftu un turi auto pēc iespējas tuvāk sienai.'},
+ {version:'1.38',date:'25.12.2026.',title:'Īsta zāle un koki, ziemā var braukt pa dīķiem',changes:[
+  ['Zāle',
+   'Redzami atsevišķi stiebri, āboliņš un pienenes. Vietām zāle ir zaļāka, vietām izdegusi vai izmīdīta',
+   'Gar ceļiem, grāvjiem un žogiem un pļavās vietām aug garāki pušķi. Zāle kustas vējā un pieplok zem auto. Telefonos stiebru nav, bet zeme ir jaunā'],
+  ['Koki',
+   'Eglēm ir īsti zari ar skujām līdz zemei, bērziem zari nokarājas, lapu kokiem lapas ir sīkākas un biezākas',
+   'Koki viegli šūpojas vējā, un ziemā eglēm ir sarma uz visiem zariem'],
+  ['Dīķi ziemā',
+   'Visi 12 dīķi ir aizsaluši, un pa ledu var braukt ar visiem auto. Upes un grāvji neaizsalst',
+   'Ledus ir slidenāks par apsnigušu ielu, tāpēc auto slīd tālāk. Policija var sekot']
+ ],numbers:[['Zāles stiebri ap auto, m','13','35']],
+ tip:'ieslēdz ziemu un uzbrauc uz lielā dīķa pie Aizputes ielas.'},
  {version:'1.37',date:'25.12.2026.',title:'Jaunajā asfaltā vairs nestāv stabi un zīmes',changes:[
   ['Ielas',
    'Krustojums pie dīķa ir tīrs: laterna no līkuma vidus ir prom',

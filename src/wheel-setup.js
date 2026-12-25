@@ -2,7 +2,7 @@
 import {MOST} from './ffb.js';
 const $=id=>document.getElementById(id);
 const says={none:'Spēku stūrē var dot tikai Chrome un Edge pārlūkā datorā.',off:'Stūre pretosies līkumos, kļūs viegla, kad riepas slīd, un kratīsies uz grants. Atlaid stūri: ieslēdzot tā nedaudz pakustēsies.',
- busy:'Atlaid stūri, tā tūlīt pakustēsies…',on:'Ieslēgts.',wheel:'Vispirms iestati stūri: spied “Iestatīt visu pēc kārtas” un pagriez to.',
+ busy:'Atlaid stūri, tā tūlīt pakustēsies…',on:'Ieslēgts. Ja stūre griežas pati, izslēdz spēku un ieslēdz vēlreiz.',check:'Spēks ir izslēgts, kamēr nav pārbaudīts, uz kuru pusi stūre griežas. Atlaid to un spied “Ieslēgt spēku”.',wheel:'Vispirms iestati stūri: spied “Iestatīt visu pēc kārtas” un pagriez to.',
  unsupported:'Šī stūre pārlūkam spēku neatbalsta. Strādā MOZA un citas stūres ar USB standarta spēku un Logitech G25, G27, G29, Driving Force GT. Logitech G920 un G923, Thrustmaster un Fanatec spēku dod tikai caur savu draiveri, tāpēc tām darbojas tikai stūrēšana un pedāļi.',still:'Stūre nepakustējās. Atlaid to pavisam, pārbaudi, vai tai ir strāva, un mēģini vēlreiz.',
  failed:'Neizdevās. Aizver citas spēles, atvieno un pievieno stūri un mēģini vēlreiz.'};
 const order=['steer','gas','brake','clutch','up','down','g1','g2','g3','g4','g5','g6','g7','r','hand'];

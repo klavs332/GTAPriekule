@@ -85,6 +85,8 @@ export function wheel({list=()=>navigator.getGamepads?.()||[],saved=null,save=()
   get known(){return !!(map.steer||map.gas)},
   get names(){return devices.filter(p=>p.mapping!=='standard'||Object.values(map).some(b=>b.d===p.id)).map(p=>p.id.replace(/\s*\((?=.*(vendor|gamepad)).*$/i,''))},
   bound:id=>!!map[id],
+  /** Which axis steers and which way it counts: a wheel shown to the game anew may count the other way. */
+  get facing(){const b=map.steer;return b&&Number.isInteger(b.a)?{axis:b.d+'|'+b.a,sign:Math.sign(b.full-b.rest)}:null},
   get shifts(){return !!(map.up||map.down||gears.some(g=>map[g]))},
   rest(){on=false},
   sleep(){asleep=true;devices=[]},

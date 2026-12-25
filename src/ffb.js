@@ -69,12 +69,14 @@ function logitech(d){
 const share=(f,part)=>f.min+(f.max-f.min)*part;
 
 /**
- * `turned` returns where the wheel is, -1 to 1 or null. `saved`/`save` keep the settings as text.
- * `state`: 'none' (this browser cannot), 'off', 'busy', 'on', or what went wrong: 'wheel', 'unsupported', 'still', 'failed'.
+ * `turned` returns where the wheel is, -1 to 1 or null, `facing` the axis it is read from and which way that counts.
+ * The way of the push is remembered for that axis. On another axis it is unknown, and a wrong one would make the
+ * damping drive the wheel to its end, so there is no force until it is found out again: state 'check'. `saved`/`save` keep the settings as text.
+ * `state`: 'none' (this browser cannot), 'off', 'busy', 'on', or what went wrong: 'wheel', 'unsupported', 'still', 'failed', 'check'.
  */
-export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,save=()=>{},wait=sleep,changed=()=>{}}={}){
- let set={on:false,strength:.4,way:0,wheel:''},state=hid?'off':'none',device=null,r=null,block=0,playing=false,since=0,last=null,sending=false,model='';
- try{const o=JSON.parse(saved);if(o&&typeof o==='object')set={on:o.on===true,strength:Number.isFinite(o.strength)?Math.max(.1,Math.min(MOST,o.strength)):.4,way:o.way===1||o.way===-1?o.way:0,wheel:String(o.wheel||'')}}catch{}
+export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,facing=()=>({axis:'-',sign:1}),saved=null,save=()=>{},wait=sleep,changed=()=>{}}={}){
+ let set={on:false,strength:.4,way:0,axis:'',wheel:''},state=hid?'off':'none',device=null,r=null,block=0,playing=false,since=0,last=null,sending=false,model='';
+ try{const o=JSON.parse(saved);if(o&&typeof o==='object')set={on:o.on===true,strength:Number.isFinite(o.strength)?Math.max(.1,Math.min(MOST,o.strength)):.4,way:o.way===1||o.way===-1?o.way:0,axis:String(o.axis||''),wheel:String(o.wheel||'')}}catch{}
  const store=()=>save(JSON.stringify(set)),to=s=>{state=s;changed()},nameOf=d=>d.vendorId+':'+d.productId;
  const send=(rep,values)=>device.sendReport(rep.id,bytes(rep,values));
  const seven=(...b)=>device.sendReport(r.id,Uint8Array.from({length:7},(_,i)=>b[i]||0));
@@ -113,13 +115,24 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
  }
  /** Which way does a push turn this wheel? A wrong guess would throw it to the side. */
  async function feelOut(){
-  const steady=async()=>{for(let n=0;n<60;n++){const v=turned();if(v!==null)return v;await wait(50)}return null};
-  const from=await steady();if(from===null)return 'wheel';
-  for(const push of [.16,-.16,.3,.5]){
-   const was=turned()??from;await level(push);await start();let by=0;
+  // Hands on the wheel, or a wheel still rolling, would give a wrong answer.
+  const steady=async()=>{
+   let was=null,calm=0;
+   for(let n=0;n<80;n++){const v=turned();calm=v!==null&&was!==null&&Math.abs(v-was)<.002?calm+1:0;was=v;if(calm>3)return v;await wait(50)}
+   return null};
+  const nudge=async push=>{
+   const was=await steady();if(was===null)return 0;
+   await level(push);await start();let by=0;
    for(let n=0;n<16&&Math.abs(by)<.03;n++){await wait(25);by=(turned()??was)-was}
    await level(0);await halt();await wait(200);
-   if(Math.abs(by)>=.012){set.way=Math.sign(by*push);return ''}
+   return Math.abs(by)>=.012?Math.sign(by*push):0;
+  };
+  const f=facing();if(!f||turned()===null&&await steady()===null)return 'wheel';
+  for(const push of [.16,-.16,.3,-.3,.5]){
+   // Only believed when a push back turns it back.
+   const way=await nudge(push);if(!way||await nudge(-push)!==way)continue;
+   const now=facing();if(now?.axis!==f.axis||now.sign!==f.sign)return 'still';
+   set.way=way*f.sign;set.axis=f.axis;return '';
   }
   return 'still';
  }
@@ -153,14 +166,18 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
   async resume(){
    if(!hid||!set.on||!set.way||state==='busy'||state==='on')return;
    let list=[];try{list=await hid.getDevices()}catch{}
-   const d=list.find(d=>nameOf(d)===set.wheel&&(logitech(d)||reports(d.collections)));if(d)await use(d,false);
+   const d=list.find(d=>nameOf(d)===set.wheel&&(logitech(d)||reports(d.collections)));if(!d)return;
+   const f=facing();if(f&&f.axis!==set.axis){model=d.productName||'';return to('check')}
+   await use(d,false);
   },
   async off(){set.on=false;store();await close();to('off')},
   set strength(v){set.strength=Math.max(.1,Math.min(MOST,v));store()},
   /** `force` -1 to 1, positive turns the wheel to the right. Called once a frame. */
   push(now,force){
    if(state!=='on'||sending)return;
-   const v=Math.max(-1,Math.min(1,Number.isFinite(force)?force:0))*set.strength*set.way,again=!playing||now-since>AGAIN;
+   const f=facing();if(!f||turned()===null)return api.rest();
+   if(f.axis!==set.axis){close();return to('check')}
+   const v=Math.max(-1,Math.min(1,Number.isFinite(force)?force:0))*set.strength*set.way*f.sign,again=!playing||now-since>AGAIN;
    if(!again&&Math.abs(v-last)<.002)return;
    sending=true;last=v;if(again){playing=true;since=now}
    level(v).then(()=>again&&playing?start():0).catch(()=>{close();to('failed')}).finally(()=>{sending=false});
