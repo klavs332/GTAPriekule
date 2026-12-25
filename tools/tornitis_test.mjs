@@ -43,12 +43,17 @@ test('Every block falls, comes to rest on the ground and the tower can be put ba
  restoreObjects();assert.ok(!tower.down&&whole.visible&&!inMotion());
  assert.ok(ram(50),'a second time');
 });
-test('A car pushes the rubble aside and does not get stuck in it',()=>{
- ram(50);for(let i=0;i<2000&&inMotion();i++)advanceImpacts(.01);
- const k=fall.blocks.filter(k=>k.loose&&k.ring<99).reduce((a,b)=>Math.hypot(a.p.x,a.p.z)>Math.hypot(b.p.x,b.p.z)?a:b),from=k.p.clone();
- const out=Math.atan2(k.p.x,-k.p.z)+Math.PI/2,x=X+k.p.x,z=Z+k.p.z;
- Object.assign(car,{x:x-Math.sin(out)*5,z:z+Math.cos(out)*5,dir:out,speed:10,slip:0,turn:0,phys:null});
- for(let i=0;i<150;i++){drive(.01,{...keys,forward:true},0);advanceImpacts(.01)}
- assert.ok(k.p.distanceTo(from)>1,'moved');assert.ok(car.speed>3,'speed '+car.speed);
+test('A car pushes the rubble aside and always gets out of it again',()=>{
+ // The blocks fall differently every time, and behind them stand trees.
+ for(let n=0;n<20;n++){
+  ram(50);for(let i=0;i<2000&&inMotion();i++)advanceImpacts(.01);
+  const k=fall.blocks.filter(k=>k.loose&&k.ring<99).reduce((a,b)=>Math.hypot(a.p.x,a.p.z)>Math.hypot(b.p.x,b.p.z)?a:b),from=k.p.clone();
+  const out=Math.atan2(k.p.x,-k.p.z)+Math.PI/2,x=X+k.p.x,z=Z+k.p.z,step=input=>{drive(.01,{...keys,...input},0);advanceImpacts(.01)};
+  Object.assign(car,{x:x-Math.sin(out)*5,z:z+Math.cos(out)*5,dir:out,speed:10,slip:0,turn:0,phys:null});
+  for(let i=0;i<150;i++)step({forward:true});
+  assert.ok(k.p.distanceTo(from)>1,'moved');
+  const at=[car.x,car.z];for(let i=0;i<500;i++)step({back:true});
+  assert.ok(Math.hypot(car.x-at[0],car.z-at[1])>3,'stuck');
+ }
  restoreObjects();
 });
