@@ -174,7 +174,9 @@ function idle(o){
    if(!o.count)return true;
    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
    o.getMatrixAt(0,matrix);
-   if(o.geometry.boundingSphere.radius*matrix.getMaxScaleOnAxis()<.7){loose.set(o,true);return true}
+   const wide=o.geometry.boundingSphere.radius*matrix.getMaxScaleOnAxis();
+   if(!wide)return true; // not filled in yet
+   if(wide<.7){loose.set(o,true);return true}
   }
   const m=[].concat(o.material||[])[0];
   loose.set(o,!!(o.isPoints||m&&(m.transparent||m===material||m.isShaderMaterial||o.geometry?.isInstancedBufferGeometry)));
