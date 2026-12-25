@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.54',date:'25.12.2026.',title:'Audi S4 un sešas garāžas saviem auto pretī Svilpei',changes:[
+  ['Audi S4: aizmugure kā īstam B5 Avant',
+   'Buferis vairs nav kaste: stūri ir apaļi, apakša ieliecas zem auto, un izpūtējam ir īsts izgriezums',
+   'Aizmugure sašaurinās kā īstajam: jumts pie spoilera bija ap 1,20 m, ir ap 1,02 m; lukturi ir ap 5 cm tuvāk vidum un ap 4 cm zemāk',
+   'Lukturi pārzīmēti no nulles: sīki rūtota augša, dzintara spuldze dziļumā, kas pārvietojas līdz ar skatu, svītrains atpakaļgaitas logs',
+   'Plats, sekls padziļinājums Eiropas numuram, mazāki Audi riņķi, S4 emblēma ar platiem burtiem'],
+  ['Sešas garāžas saviem auto pretī Svilpei',
+   'Pretī turbo darbnīcai “Svilpe” ir sešas garāžas saviem auto. Kartē tās ir atzīmētas ar P',
+   'Durvis ir stiklotas, tāpēc no ārpuses redz katru auto tā īstajā krāsā un ar rūsu. Virs durvīm ir numurs un auto nosaukums, vai “Brīva”, vai “izbraucis”',
+   'Piebraucot durvis pašas uzripo augšā 1,1 sekundē, aizbraucot aizveras. Tās arī dzird',
+   'Iebrauc brīvā garāžā, apstājies un spied E, tad izvēlies, ar ko brauksi tālāk. Kamera parāda, kā vecajam auto aizveras durvis un nākamais izripo no savas garāžas']
+ ]},
  {version:'1.53',date:'25.12.2026.',title:'Jauns spēles sākums, un zaļš VW Golf 3',changes:[
   ['Spēles sākums',
    'Jauna spēle tagad sākas ar stāstu. Tu sēdi dzeltenā Hyundai Getz un brauc sacīksti pret Spaini, līdz Getzs izmet kūleni grāvī',
