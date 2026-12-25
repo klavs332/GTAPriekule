@@ -22,8 +22,7 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
 // The red coupe has no figures of its own, so its owner drives a light, weaker E46.
 const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...specs.bmw.mass,kg:1250,yaw:2100}})};
 
-// `pace` is the share of the tyres' grip a driver dares to use (Gatis on his soft
-// tyres goes to the limit), `slip` how often and
+// `pace` is the share of the tyres' grip a driver dares to use, `slip` how often and
 // how badly he misjudges a corner. `power` scales the engine torque: one figure when
 // the player comes with the BMW, one for the Golf, because 150 PS and 204 PS cannot
 // meet the same opponent on equal terms; `tyres` likewise. On snow power decides
@@ -38,8 +37,9 @@ export const bosses={
  eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,power:{bmw:.80,golf:.70},snow:{bmw:.85,golf:.85},plate:'EDUARDS',tune:{turbo:false,sprauslas:false,ecu:4}},
  eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
  tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
- klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,power:{bmw:1.02,golf:.68},snow:{bmw:.80,golf:.75},tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
+ klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,tyres:{bmw:1.20,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15},
+  drag:{kind:'s4',car:'Audi S4 B5',color:undefined}},
  vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,power:{bmw:1.25,golf:.98},snow:{bmw:1,golf:.96},night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
@@ -77,7 +77,9 @@ const seconds=[
 events.push(...seconds,{id:'sakums',rivals:['spainis'],story:true});
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story);
-export const rivals=id=>events.find(e=>e.id===id).rivals.map(key=>({id:key,...bosses[key]}));
+export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
+/** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
+export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
 /** `power`, `snow` or `pace` against this car of the player's: from balance.js, else from above. */
 const share=(id,what,against)=>{
  const i=['power','pace','snow'].indexOf(what),row=balance[id]?.[against];
@@ -91,7 +93,7 @@ export function rivalSpec(id,against='bmw'){
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1]){
  const b=bosses[id];
- return tune(bases[b.kind],'drag-'+id,{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:snow?white:dry});
+ return tune(bases[(dragCar(id)||b).kind],'drag-'+id,{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:snow?white:dry});
 }
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid

@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.45',date:'25.12.2026.',title:'Jauns auto: Audi S4 B5 universālis ar quattro',changes:[
+  ['Audi S4 garāžā',
+   'Tumši zils Audi S4 B5 universālis stāv garāžā jau no paša sākuma, un nevienam bosam tas nav jāatņem',
+   'Velk visi četri riteņi, tāpēc uz sniega un no vietas tas aizrauj daudz ātrāk nekā priekšpiedziņas auto',
+   'Savs salons: stūre ar četriem riņķiem, sarkani mērinstrumenti naktī, karte vidus ekrānā un sešu pārnesumu svira',
+   'Sava skaņa: benzīna V6 ar divām turbīnām'],
+  ['Uzlabojumi',
+   'Sākumā tas ir rūpnīcas stāvoklī. Var likt turbīnu, sprauslas, čipu, hibrīdturbīnu, lielās sprauslas, Stage 2 un taisno izpūtēju',
+   'Darbnīcās benzīna auto vairs nestāsta par dīzeli un dūmiem']
+ ],tip:'nospied K, izvēlies Audi S4 un pamēģini to ziemā.'},
  {version:'1.44',date:'25.12.2026.',title:'Ziņo par vietu ar vienu pogu',changes:[
   ['Ziņot par vietu',
    'Jauna poga “Nosūtīt”: bilde, piezīme un vieta uzreiz aiziet spēles labotājiem, nekas vairs nav jākopē',
