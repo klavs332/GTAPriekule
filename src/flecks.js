@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {light,medium,pick} from './device.js';
+import {december} from './season.js';
 import {nightDeclare,nightUniforms} from './night.js';
 // Small things that fly: gravel, crumbs of snow, sparks, leaves and petals. One draw call for all of them.
 // Each is a point that stretches along its way across the picture, as a camera would see it.
@@ -38,7 +39,7 @@ export function flecks(scene){
    }else{s=max(0.,abs(s)-(1.-v.y));if(s*s+t*t>v.y*v.y)discard;}
    float pick_=fract(v.z*7.);
    if(v.x==1.){vec3 hot=mix(vec3(1.,.42,.10),vec3(1.,.86,.55),v.w);gl_FragColor=vec4(hot*v.w,0.);return;}
-   vec3 col=v.x>2.5?vec3(.90,.94,.98)*(.86+.12*pick_):v.x>1.5?(pick_<.35?vec3(.62,.66,.30):pick_<.7?vec3(.78,.74,.48):vec3(.45,.50,.23)):mix(vec3(.40,.37,.33),vec3(.66,.62,.56),pick_);
+   vec3 col=v.x>2.5?vec3(.90,.94,.98)*(.86+.12*pick_):v.x>1.5?(${december?'mix(vec3(.24,.17,.10),vec3(.42,.32,.19),pick_)':'pick_<.35?vec3(.62,.66,.30):pick_<.7?vec3(.78,.74,.48):vec3(.45,.50,.23)'}):mix(vec3(.40,.37,.33),vec3(.66,.62,.56),pick_);
    gl_FragColor=vec4(col*min(vec3(1.15),lit)*v.w,v.w);
   }`});
  const cloud=new T.Points(geo,material);cloud.name='Priekule · sīkumi gaisā';cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);

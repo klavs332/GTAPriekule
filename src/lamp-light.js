@@ -5,10 +5,10 @@ import * as T from 'three';
 // crowns, and glints on paint. Everything stays in the one texture, so no material needs another one.
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 export const KEEP=4,CELL=8;
-/** Colours in linear light: old sodium lamps, new LED lamps, the tubes of shops and filling stations. */
-export const lampColours=[[1,.55,.20],[1,.86,.66],[.93,1,.94]];
+/** Colours in linear light: old sodium lamps, new LED lamps, the tubes of shops and filling stations, and many small Christmas lights. */
+export const lampColours=[[1,.55,.20],[1,.86,.66],[.93,1,.94],[.34,.185,.07]];
 /** The old poles in the side streets still have sodium lamps, the tall ones and the slim heads at the circle are new. */
-export const lampKind=o=>o?.kind==='shop'?2:o&&o.radius<.12&&o.height>7?1:0;
+export const lampKind=o=>o?.kind==='shop'?2:o?.kind==='hedge'?3:o&&o.radius<.12&&o.height>7?1:0;
 
 /** `grid` is the map made by bakeLamps. Adds room for the lists and returns the size of the whole texture. */
 export function lampLists(grid,count){
@@ -143,9 +143,9 @@ vec3 lampRay(float id,vec3 p,out vec3 way){
  way=vec3(a.x*16.+a.y+nightState[1].x,b.x,a.z*16.+a.w+nightState[1].y)-p;
  float d=length(way);way/=max(d,.01);
  // New lamps throw their light down and along the street and end sharply, old bulbs also shine a little upwards.
- float down=way.y,fresh=step(.5,b.y);
+ float down=way.y,fresh=step(.5,b.y)*step(b.y,2.5);
  float aim=mix(smoothstep(-.42,.42,down),smoothstep(.03,.30,down)*mix(1.5,1.,smoothstep(.55,.98,down)),fresh);
- vec3 tint=b.y<.5?vec3(${lampColours[0]}):b.y<1.5?vec3(${lampColours[1]}):vec3(${lampColours[2]});
+ vec3 tint=b.y<.5?vec3(${lampColours[0]}):b.y<1.5?vec3(${lampColours[1]}):b.y<2.5?vec3(${lampColours[2]}):vec3(${lampColours[3]});
  return tint*aim*min(4.,b.z/(d*d+.3))*(1.-smoothstep(${(reach*.6).toFixed(1)},${reach.toFixed(1)},d))*nightState[0].z;
 }
 `;

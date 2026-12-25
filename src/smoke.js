@@ -1,22 +1,22 @@
 import {H} from './height.js';
 import {light,pick} from './device.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {puffCloud} from './puffs.js';
-// Diesel smoke of every car near the camera in one point cloud, and in winter the white breath of a warm
+// Diesel smoke of every car near the camera in one point cloud, and in the cold the white breath of a warm
 // engine. Where a car's tailpipe ends: sideways, height, back from the middle.
 const pipes={bmw:[-.43,.25,2.34],golf:[-.444,.221,1.826],bora:[-.35,.19,2.2],golf3:[-.42,.205,1.96],e91:[-.48,.25,2.34],s4:[-.415,.279,2.27],passat:[-.46,.21,2.36],tt:[-.32,.285,1.95],e39:[-.465,.262,2.45],e46t:[-.43,.25,2.30],xc60:[-.55,.27,2.42],t5:[-.55,.30,3.05]};
 const NEAR=140;
 export function exhaust(scene){
  const limit=pick(110,180,300,420),owed=new Map(),how={drag:2.1,lift:.18,grow:.75,fade:1.5,soon:18,rise:0,largest:260};
  const soot=puffCloud(scene,{name:'Priekule · izplūdes dūmi',limit,tint:[.085,.08,.077],dark:[.014,.014,.014],...how});
- const breath=winter?puffCloud(scene,{name:'Priekule · izplūdes tvaiks',limit:pick(50,90,160,240),tint:[.88,.905,.94],dark:[.10,.11,.135],solid:.35,...how,largest:320}):null;
+ const breath=festive?puffCloud(scene,{name:'Priekule · izplūdes tvaiks',limit:pick(50,90,160,240),tint:[.88,.905,.94],dark:[.10,.11,.135],solid:.35,...how,largest:320}):null;
  /** `cars`: [{id,kind,x,z,dir,speed,soot}], soot from tuning.js. */
  return (dt,cars,camera,height)=>{
   for(const c of cars){
    const at=pipes[c.kind],near=at&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<NEAR;
-   if(!near||!(c.soot>.02||winter)){owed.delete(c.id);continue}
+   if(!near||!(c.soot>.02||festive)){owed.delete(c.id);continue}
    const f=Math.sin(c.dir),g=-Math.cos(c.dir),back=at[2],much=light?.45:1;
-   if(winter&&dt>0){
+   if(festive&&dt>0){
     // It hangs behind a standing car and is torn away at speed.
     const v=Math.abs(c.speed);let n=dt*(9+3*Math.min(6,v))*much;
     for(;Math.random()<n;n--){

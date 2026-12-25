@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {light,medium,pick,ultra} from './device.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {town} from './town.js';
 import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,indoors,writeLists} from './lamp-light.js';
@@ -33,7 +33,7 @@ lampMap.magFilter=lampMap.minFilter=T.LinearFilter;
 export const nightUniforms={nightState:{value:state},lampMap:{value:lampMap}};
 
 /** Horizon colour, also used for the haze, in linear light. */
-const dayAir=new T.Color(winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
+const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
 export function air(target){
  return target.copy(dayAir).lerp(nightAir,sky.night).lerp(duskAir,sky.warm*(winter?.35:.55));
 }
@@ -337,8 +337,8 @@ const points=(limit,scene)=>{
  const mesh=new T.Points(geo,material);mesh.frustumCulled=false;mesh.renderOrder=4;mesh.visible=false;scene.add(mesh);
  return {mesh,geo,pos,look,material};
 };
-/** The colour of the lamp itself, paler than its light, and the width of the halo. */
-const haloOf=l=>{const [r,g,b]=lampColours[lampKind(l.o)];return [.25+.75*r,.25+.75*g,.25+.75*b,1.9]};
+/** The colour of the lamp itself, paler than its light, and the width of the halo. Christmas lights draw their own. */
+const haloOf=l=>{const kind=lampKind(l.o),[r,g,b]=lampColours[kind];return kind===3?[0,0,0,0]:[.25+.75*r,.25+.75*g,.25+.75*b,1.9]};
 /** Halos of the street lamps and of the lamps on cars. */
 export function glows(scene){
  const town=points(Math.max(1,lampHeads.length),scene),cars=points(6*4,scene);

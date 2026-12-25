@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light,pick,ultra} from './device.js';
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
@@ -71,14 +71,14 @@ export function tracks(scene){
 export function spray(scene){
  const bits=flecks(scene),cloud=puffCloud(scene,winter?
   {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[.95,.98,1.02],dark:[.27,.29,.33],solid:.45,clear:[1,5],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.8,fade:1.1,soon:14,floor:H}:
-  {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:[.80,.735,.64],dark:[.12,.112,.10],solid:.5,clear:[3,10],largest:420,drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
+  {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.80,.735,.64],dark:[.12,.112,.10],solid:.5,clear:[3,10],largest:420,drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
  const rate=pick(.4,.6,1,1.6);
  let owed=0,stones=0,leaves=0;
  return (dt,car,shape,height,type,dirt)=>{
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-(winter?9:11))*.014);
   const gravel=!winter&&type===1;
   const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.8+Math.max(0,v-4)*.03):0;
-  owed=Math.min(14,owed+dt*amount*rate*(winter?120:85));
+  owed=Math.min(14,owed+dt*amount*rate*(winter?120:december?22:85)); // damp gravel hardly dusts
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it

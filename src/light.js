@@ -3,7 +3,7 @@ import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light,pick} from './device.js';
 import {SUN,air,nightDeclare,nightUniforms,sky as time} from './night.js';
 
@@ -81,7 +81,7 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
 // As in a photograph the shade is lit by a darker, bluer sky than the sunlit side.
 // `irradiance` itself stays, because lamps and paint measure the daylight with it.
-T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter?'.74,.80,.89':'.62,.69,.76'}),vec3(1.),nightState[0].x),`);
+T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter||december?'.74,.80,.89':'.62,.69,.76'}),vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 // The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
@@ -141,10 +141,13 @@ export const skyShader=nightDeclare+`
  vec3 daylight(vec3 v) {
    vec2 skyUV = vec2(atan(v.z,v.x)*0.15915494+${rotation}, .5+asin(clamp(v.y,-1.,1.))*.31830989);
    vec3 col = texture2D(clouds,skyUV).rgb;
-   ${winter?'':`float cosine=max(0.,dot(v,${sunVector}));
+   ${winter||december?'':`float cosine=max(0.,dot(v,${sunVector}));
    col/=1.+1.41*pow(cosine,5.);`}
    vec3 mapped = 1.-exp(-max(vec3(.015),col*vec3(3.28,3.54,3.7)-vec3(.195,.14,.08)));
-   ${winter?`   // An even, bright overcast with only a trace of cloud structure.
+   ${december?`
+   float cloud=dot(mapped,vec3(.33));
+   return mix(vec3(.64,.69,.74),mix(vec3(.45,.52,.62),vec3(.61,.67,.75),cloud),smoothstep(.0,.32,v.y));
+   `:winter?`   // An even, bright overcast with only a trace of cloud structure.
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
    `:`
@@ -175,10 +178,11 @@ export const skyShader=nightDeclare+`
    return ${winter?'col':'mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off)))'};
  }`;
 export function lights(scene,renderer){
- const haze=winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?42:winter?46:88,winter?pick(235,300,345):pick(235,340,424));
- const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(winter?0xffe9d0:0xffebd0,winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+ const haze=december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9;
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:light?42:winter?46:88,december?pick(235,260,280):winter?pick(235,300,345):pick(235,340,424));
+ const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
+   winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
  const size=light?1024:2048,reach=pick(36,46,56);
