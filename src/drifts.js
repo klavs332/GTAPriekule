@@ -53,7 +53,7 @@ function build(cell){
    });
    if(before!==null)for(let k=0;k<form.length-1;k++){
     const p=before+k,q=first+k;
-    if(side>0)index.push(p,q,p+1,q,q+1,p+1);else index.push(p,p+1,q,q,p+1,q+1);
+    if(side>0)index.push(p,p+1,q,q,p+1,q+1);else index.push(p,q,p+1,q,q+1,p+1);
    }
    before=first;
   }
@@ -67,7 +67,7 @@ function build(cell){
 export function drifts(scene){
  if(!winter||light||medium)return ()=>{};
  sort();
- const material=new T.MeshLambertMaterial({color:0xdfe6ee,side:T.DoubleSide}),reach=pick(0,0,130,210),shown=new Set();
+ const material=new T.MeshLambertMaterial({color:0xdfe6ee}),reach=pick(0,0,130,210),shown=new Set();
  let I=null,J=null,waiting=[];
  function make(cell){
   const geo=build(cell);cell.mesh=geo?new T.Mesh(geo,material):null;
