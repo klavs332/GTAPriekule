@@ -122,7 +122,9 @@ const sliders=[
 ];
 /** And the radars, where the sum of the speeds counts. */
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
-events.push(...seconds,...strangers,...trapped,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
+/** The knock-out: `out`, the last one of every lap leaves the race. */
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
+events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -334,6 +336,9 @@ function follow(car,road,driver,options){
  return {pilot:him,track:{time:null,get metres(){return clamp((him.index-road.first)*STEP,0,road.length)},
   get over(){return him.index>=road.last-3&&(car.x-end.x)*Math.sin(end.dir)-(car.z-end.z)*Math.cos(end.dir)>=0}}};
 }
+// The knock-out: when nobody has come round for this many seconds the last one is out where he is, and
+// an opponent who is out is gone once he is this many metres from the player.
+export const OUT={wait:20,gone:60};
 // The radars: whoever comes home after the first one loses this many points a second, after a moment of grace.
 export const LATE={points:5,grace:1,wait:60}; // wait: seconds the others are given once the player is home
 /** The radar detector, like the real ones in steps: 0 for silence, then 1 to 3 as the radar comes near. It wakes three and
@@ -375,9 +380,39 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
  const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
- const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
+ const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
+ /** Who is still in. Every entry: `laps` done, and the lap `out` in which he was the last one. */
+ function knockout(){
+  const all=[null,...cars].map(c=>({c,name:c?c.name:'Tu',me:!c,laps:0,out:null})),size=(road.last-road.first)/road.laps;let since=0;
+  // Past the plane of the line, for the player as his gates say it.
+  const over=o=>{
+   if(o.me)return me.gate>=(o.laps+1)*road.gates.length/road.laps;
+   const i=road.first+(o.laps+1)*size,[x,z]=road.track[i],a=road.heading(i),car=o.c.car;
+   return o.c.pilot.index>=i-3&&(car.x-x)*Math.sin(a)-(car.z-z)*Math.cos(a)>=0;
+  };
+  const far=o=>o.me?me.metres:o.c.track.metres,k={all,just:null,
+   get alive(){return all.filter(o=>o.out===null).sort((a,b)=>b.laps-a.laps||far(b)-far(a)||a.me-b.me)},
+   /** The lap that is being decided. */
+   get lap(){return all.filter(o=>o.out!==null).length+1},
+   /** Seconds the last one still has to reach the line, or null while others are on their way too. */
+   get grace(){const n=k.lap;return k.alive.filter(o=>o.laps<n).length===1?Math.max(0,OUT.wait-(s.time-since)):null},
+   /** True when it is over for the player: he is out or the only one left. */
+   step(){
+    const drop=o=>{o.out=k.lap;k.just=o};
+    for(const o of k.alive)if(o.out===null&&o.laps<road.laps&&over(o)){
+     o.laps++;const n=k.lap;
+     // The last lap is over for the other one as soon as the player has won it.
+     if(o.me&&n===road.laps&&o.laps===n&&k.alive.every(q=>q===o||q.laps<n)){for(const q of k.alive)if(q!==o)drop(q);break}
+     if(o.laps===n&&k.alive.every(q=>q.laps>=n))drop(o);else if(o.laps===n)since=s.time;
+    }
+    // Nobody has come round for a while, though somebody has before: the very last one is out where he is.
+    const left=k.alive;if(left.length>1&&left[0].laps>=k.lap&&s.time-since>=OUT.wait)drop(left.at(-1));
+    return all[0].out!==null||k.alive.length===1;
+   }};
+  return k;
+ }
  const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
@@ -385,7 +420,15 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
   get left(){return road.length-me.metres},
   /** Everyone, the leader first. */
-  get field(){return ranks()},
+  get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
+  /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in, `just` who
+   * dropped out last, `left` metres to the line, `list` everyone, those who are out at the end. */
+  get knock(){
+   if(!knock)return null;
+   const alive=knock.alive,size=road.length/road.laps;
+   return {last:alive.length>1&&alive.at(-1).me,grace:knock.grace,just:knock.just,left:size*Math.min(road.laps,knock.all[0].laps+1)-me.metres,
+    list:[...alive,...knock.all.filter(o=>o.out!==null).sort((a,b)=>b.out-a.out)].map(({name,me,out})=>({name,me,out}))};
+  },
   /** With radars: everyone with his points, the best first, or null. `late` is what the clock has taken from them. */
   get table(){
    if(!traps)return null;
@@ -454,6 +497,11 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    // Whoever crosses into the other lane of a drag right in front of the other car has lost.
    // Sliding over with nobody behind harms no one.
    if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul='lane';finish();return hit}}
+   if(knock){
+    if(knock.step()){if(knock.all[0].out===null)me.time=s.time;finish();return hit}
+    s.place=1+knock.alive.findIndex(o=>o.me);if(s.time>Math.max(240,road.length/8))finish();
+    return hit;
+   }
    if(passed==='finish'){me.time=s.time;if(traps&&cars.some(c=>c.track.time===null)){s.state='home';s.wrong=false}else finish();return hit}
    s.place=traps?1+s.table.findIndex(o=>o.me):1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
    // Everybody else is home: the player gets another while.
@@ -462,17 +510,24 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
+  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
    engine:c.engine,spec:c.spec,tune}))
  };
  function roll(dt,player){
   let hit=0;
   for(const c of cars){
    const {car,track}=c,home=track.time!==null;
+   if(c.gone)continue;
+   if(knock&&knock.all.find(o=>o.c===c).out!==null){
+    // Out: he stops where he is, and is gone as soon as nobody is there to see it.
+    if(Math.hypot(car.x-player.x,car.z-player.z)>OUT.gone){c.gone=true;continue}
+    const input=c.pilot.step(dt,.6,[],false);if(Math.abs(car.speed)>=.01||!input.hand)drive(dt,input,undefined,snow,car);
+    continue;
+   }
    // A little sympathy: a beginner takes corners up to 4 % slower when well ahead, a bold one hardly waits.
    // Well behind they push up to 2 %, the bold ones 4 %.
    const lead=track.metres-me.metres,pace=home?.6:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
-   const near=[player];for(const o of cars)if(o!==c)near.push(o.car);
+   const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
    const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
    if(c.gears&&!home)input=!off?c.gears.hold(true):Object.assign(input,c.gears.step(dt),input.back&&car.speed<1?{gear:null}:null);
    else if(c.gears)input.gear=null; // past the finish the gearbox may slow him down by itself
@@ -481,8 +536,9 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    if(!home&&track.over)track.time=s.time;
   }
   for(let i=0;i<cars.length;i++){
+   if(cars[i].gone)continue;
    hit=Math.max(hit,bump(player,cars[i].car));
-   for(let j=0;j<i;j++)bump(cars[j].car,cars[i].car);
+   for(let j=0;j<i;j++)if(!cars[j].gone)bump(cars[j].car,cars[i].car);
   }
   return hit;
  }
@@ -492,6 +548,10 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    // Whoever never came home is behind everyone who did.
    const order=s.table.sort((a,b)=>(a.time===null)-(b.time===null));s.place=1+order.findIndex(o=>o.me);
    const mine=order[s.place-1];s.result={won:me.time!==null&&s.place===1,place:s.place,time:me.time,points:me.time===null?0:mine.points,late:mine.late,hits:mine.hits,order};return;
+  }
+  if(knock){
+   const {list}=s.knock,mine=knock.all[0];s.place=1+list.findIndex(o=>o.me);
+   s.result={won:me.time!==null,place:s.place,time:me.time,out:mine.out,laps:mine.laps,order:list.map(o=>({...o,time:o.me?me.time:null}))};return;
   }
   // Whoever is still driving gets the time his pace promises, behind the player.
   const order=[{me:true,name:'Tu',time:me.time},...cars.map(c=>({me:false,name:c.name,time:c.track.time??(me.time===null?null:Math.max(s.time+.1,s.time*road.length/Math.max(50,c.track.metres)))}))]

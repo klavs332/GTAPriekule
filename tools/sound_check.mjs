@@ -144,6 +144,13 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   }
   check(!failed.some(t=>t.startsWith(kind+' ')),`${kind}, dB: ${row.join(' · ')}`);
  }
+ // --- the E91 320d is a four: its beat lies where the Golf's does, not at the six's three firings a turn
+ { const beat=(spec,rpm)=>{const s=spectrum(run(spec,3,{rpm,load:1,boost:spec.sound.turbo.full}),16);return 10*Math.log10(band(s,rpm/30-3,rpm/30+3)/band(s,rpm/20-3,rpm/20+3))};
+  for(const rpm of [1500,2500,3500])for(const pipe of [false,true]){
+   const [four,six]=[cars.e91,cars.bmw].map(x=>beat(pipe?straight(x):x,rpm));
+   check(four>10&&six<-10,`BMW 320d at ${rpm}${pipe?', straight pipe':''}: two firings a turn over three ${four.toFixed(1)} dB, the 330d ${six.toFixed(1)} dB`);
+  }
+ }
  // --- the V8: bass and the beat of its banks instead of air noise
  console.log('\nMERCEDES V8');
  const v8=cars.cls500,cutV=v8.engine.limiter.cut;

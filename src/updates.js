@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.136',date:'25.12.2026.',title:'Izkrišana: trīs apļi apkārt depo, katrā izkrīt pēdējais',changes:[
+  ['Izkrišana - Apkārt depo',
+   'Jauns sacīkšu veids: 4 braucēji un 3 apļi, katrā aplī izkrīt pēdējais',
+   'Trase iet pa Galveno, Ķieģeļu, Raiņa un Aizputes ielu, viens aplis ir 952 m',
+   'Uzvar tas, kurš paliek trasē vienīgais, un pirmā balva ir 300 €',
+   'Labajā stūrī redzi, kurš ir pēdējais un kurš jau izkritis']
+ ],tip:'karjerā izvēlies “Izkrišana - Apkārt depo”, tā ir atvērta uzreiz.'},
+ {version:'1.135',date:'25.12.2026.',title:'Drifts ar pusgāzi: slīdi var iesākt un noturēt',changes:[
+  ['Drifts ar pusgāzi',
+   'Ar pulti vai stūres pedāli driftu tagad var iesākt un noturēt arī ar pusgāzi',
+   'Strādā pakaļpiedziņas un pilnpiedziņas auto, arī uz sausa asfalta',
+   'Ar tastatūru viss paliek kā bija']
+ ],numbers:[['BMW 330d slīdes leņķis ar pusgāzi','0°','40°'],['CLS 500 laiks slīdē ar pusgāzi','17 %','74 %']],
+ tip:'izgriez stūri un turi trigeru līdz pusei.'},
  {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
   ['Radaru skrējiens',
    'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
