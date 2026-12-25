@@ -97,7 +97,7 @@ test('In the free drive only felled trees call it, never speed or crashes',()=>{
  fell();wait(10);fell();wait(10);fell();assert.ok(p.heat>=100);wait(60);assert.ok(p.heat>=100,'still coming');
 });
 test('A felled tree is told apart from other things',()=>{
- restoreObjects();addObstacle({kind:'lamp',x:5000,z:5000,height:8});const hit=kind=>{const o=obstacles.find(o=>o.kind===kind&&!o.down);strike({kind:'t5',x:o.x,z:o.z+1,dir:0,slip:0,speed:40},o.x,o.z+1);assert.ok(o.down,kind)};
+ restoreObjects();addObstacle({kind:'lamp',x:5000,z:5000,height:8});const hit=kind=>{const o=obstacles.find(o=>o.kind===kind&&!o.down);strike({kind:'t5',x:o.x,z:o.z+2,dir:0,slip:0,speed:40},o.x,o.z+2);assert.ok(o.down,kind)};
  hit('lamp');assert.ok(damageCount()>0);const before=treesDown();hit('tree');assert.ok(treesDown()>before);restoreObjects();assert.equal(treesDown(),0);
 });
 test('Nothing happens without a night race; at most two cars; the chase outlives the race',()=>{

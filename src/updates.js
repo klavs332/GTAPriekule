@@ -5,6 +5,64 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
+  ['Decembra rīts Priekulē',
+   'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',
+   'Raiņa ielā pie “Kiwi Market” tagad ir četras kolonnas, ārējās kāpnes, egle un seši apzāģēti koki. Pāri laukumam redzami ķieģeļu nami',
+   'Decembra rītā ceļš izskatās mitrs un saķere ir tāda pati kā vasarā. Svētku rotājumus redzēsi arī sniegotajā ziemā']
+ ],numbers:[['Gadalaiku izvēles garāžā','2','3']],
+ tip:'spied K, izvēlies “Decembra rīts” un kartē meklē “Raiņa 3/5” vai “Aizputes 14A”.'},
+ {version:'1.65',date:'25.12.2026.',title:'Lēciens pāri aplim',changes:[
+  ['Lēciens pāri aplim',
+   'Apļa vidum tagad var pārlidot pāri: tas ir puķu paugurs, no kura auto paceļas gaisā',
+   'Jo ātrāk brauc, jo tālāk lido. Lēnām var vienkārši pārbraukt pāri',
+   'Pēc lēciena redzi, cik metrus un sekundes lidoji, un spēle atceras tavu rekordu']
+ ],numbers:[['BMW lēciens ar 50 km/h','0 m','10,5 m'],['BMW lēciens ar 90 km/h','0 m','37,7 m']],
+ tip:'ieskrienies pa Vaiņodes ielu un brauc taisni pa vidu.'},
+ {version:'1.64',date:'25.12.2026.',title:'Spēles nosaukums tagad ir NFS Priekule',changes:[
+  ['Jauns nosaukums',
+   'Spēli tagad sauc NFS Priekule. Jaunais nosaukums ir ielādē, izvēlnē un pārlūka cilnē',
+   'Pievienojot spēli telefona sākuma ekrānam, zem ikonas ir NFS Priekule']
+ ]},
+ {version:'1.63',date:'25.12.2026.',title:'Riepu serviss “Ašās riepas” Baznīcas ielā 18',changes:[
+  ['Riepu serviss “Ašās riepas”',
+   'Baznīcas ielas 18 pagalmā garāžā ir riepu montāža. Iebrauc aplī, apstājies un spied E',
+   'Sporta riepas par 600 €: par 8 % vairāk saķeres uz asfalta un nedaudz arī uz grants',
+   'Trases riepas par 1800 €: par 16 % vairāk saķeres uz asfalta',
+   'Radžotās ziemas riepas par 900 €: par 20 % vairāk saķeres sniegā un par 40 % uz ledus. Ziemā tās uzliekas pašas',
+   'Riepas pieder tam auto, kuram tās nopirki. Nopirktās vasaras riepas un rūpnīcas riepas maini par velti']
+ ],numbers:[['BMW bremzē no 100 km/h ar trases riepām','39,0 m','34,4 m'],['Golfs 3 bremzē no 100 km/h ar sporta riepām','45,6 m','42,7 m'],['Golfs 4 ar Stage 2 un trases riepām, 0-100 km/h','7,5 s','6,8 s'],['BMW sniegā bremzē no 50 km/h ar radzēm','20,2 m','17,0 m']],
+ tip:'driftam uzliec atpakaļ rūpnīcas riepas, ar tām auto vieglāk slīd.'},
+ {version:'1.62',date:'25.12.2026.',title:'Avārijas kā pa īstam: sienas, koki, citi auto un buktes',changes:[
+  ['Avārijas kā pa īstam',
+   'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
+   'Trāpot kokam vai citam auto ar stūri, auto sagriežas',
+   'Tavam auto paliek buktes, un pēc trieciena lido stikli un lauskas',
+   'Smags busiņš nogāž koku vieglāk nekā mazs auto',
+   'https://claude.ai/code/session_01UTKi8QShQf4EvxYWLgPh8z']
+ ],numbers:[['Ātrums pēc sienas, 50 km/h un 15°','-8 km/h','42 km/h'],['Ātrums pēc sienas, 90 km/h un 20°','-10 km/h','71 km/h'],['Pagrieziens, 60 km/h, kokam ar stūri','0°','19°']],
+ tip:'buktes izlabo Gatis, vai arī atiestati auto.'},
+ {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[
+  ['Vienmērīgāks sacīkstes sākums',
+   'Sacīkstes un bosa cīņas sākumā spēle vairs tik ilgi nesastingst',
+   'Arī pārcelšanās uz trasi “Līgo” ir ātrāka'],
+  ['Sākumā Gatis un Tomass strīdas par alu',
+   'Gatim no ledusskapja pazudis 21 alus, un Tomass saka, ka tas izgaroja. Tu piebrauc pēc maizes, un strīdu izšķir tava sacīkste',
+   'Strīds turpinās pie grāvja, pie T5 ar 20 kastēm alus un pie Gaismas Vijas. Beigās uzzini, kāpēc Tomass brauc kopā ar Ēriku',
+   'Visas jaunās replikas ir ierunātas. Tomasam tagad ir sava balss: viņš ir mierīgs un vainīgs, bet Gatis kliedz']
+ ],tip:'lai to noklausītos vēlreiz, pauzē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
+ {version:'1.60',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.59',date:'25.12.2026.',title:'Dragā starts atkarīgs no apgriezieniem',changes:[
+  ['Dragā starts atkarīgs no apgriezieniem',
+   'Kamēr turi rokasbremzi, ar gāzi vari celt apgriezienus. Josla ekrānā rāda, kur ir zaļā un kur sarkanā zona',
+   'Atlaid rokasbremzi zaļajā, un auto aizrauj. Sarkanajā ir par daudz: riteņi izgriežas vai slīd sajūgs, un starts ir lēns',
+   'Pilnpiedziņai zaļā zona ir visplatākā. Aizmugures piedziņai tā ir šaurāka, priekšpiedziņai visšaurākā',
+   'Uz tastatūras apgriezienus noturi, gāzi piespiežot un atlaižot. Ar pulti vai pedāli pietiek to turēt līdz pusei']
+ ],numbers:[['BMW, 402 m ar zaļo startu','15,3 s','14,9 s'],['Audi S4, 402 m ar zaļo startu','14,2 s','13,9 s'],['VW T5, 402 m ar zaļo startu','21,0 s','20,6 s']],
+ tip:'karjerā izvēlies dragu, turi rokasbremzi un ar gāzi noturi adatu zaļajā.'},
  {version:'1.58',date:'25.12.2026.',title:'Pieci dragi ar svešiniekiem un 0–100 km/h finišā',changes:[
   ['Pieci dragi ar svešiniekiem un 0–100 km/h finišā',
    'Karjerā pie parastajām sacīkstēm ir pieci jauni dragi, 402 m, katrs uz savas taisnes: Durbes ceļš, Brīvības iela (naktī), Uzvaras iela, Vaiņodes šoseja (naktī) un Aizputes šoseja',

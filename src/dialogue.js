@@ -103,6 +103,9 @@ export const shops={
  krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],
   sold:['Gatis: Gatavs! Divas stundas nepieskaries. Un nelaid klāt baložus.','Gatis: Spīd tā, ka kaimiņš prasīs, cik dabūji par veco.','Gatis: Trīs kārtas krāsas un viena muša. Muša par brīvu.'],
   rust:['Gatis: Rūsu izgriezu, dzelzi iemetināju. Tagad magnēts atkal turas.','Gatis: Caurums bija tik liels, ka atradu tur savu desmitnieku.','Gatis: Slīpēju, līdz sākās gaiss. Tad ieliku jaunu skārdu.']},
+ riepas:{hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],
+  sold:['Uzmontēts un nobalansēts. Tagad līkumi paši lūdzas.','Gatavs! Bremzē vēlāk, bet ne vēlāk par grāvi.'],have:['Šitās tev vēl labas. Bet plauktā man ir arī citas.','Atkal tu? Riepas taču nav bulciņas.'],
+  snow:['Radzes iekšā! Uz dīķa ledus tagad turies labāk nekā pīle.','Radzes stāv. Pa virtuves grīdu gan nebrauc.'],off:['Pārliku. Otras stāv plauktā, neviens neaiztiks.','Pārmests! Naudu neņemu, bet kafiju gan.']},
  degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],
   sold:['Paldies! Kvīti vajag? Es arī domāju, ka nevajag.'],have:['Bāka jau pilna. Kabatās neleju.'],
   credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']}
