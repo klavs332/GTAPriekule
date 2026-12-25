@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
-import {kerbStones} from './circle-surface.js';
 import { winter } from './season.js';
 import { addLamp, lampHeads, reflective } from './night.js';
 import { lotAt } from './places.js';
@@ -642,7 +641,6 @@ export function props(scene,town) {
 
   const {x:cx,z:cz}=island;
   const garden=batch(cx,cz);
-  kerbStones(garden);
   garden.foliage=islandGarden(garden,box);
   for(const [x,z] of crossingSites){
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);

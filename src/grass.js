@@ -46,7 +46,7 @@ export const lawnColour=`
   vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
   vec3 tone=mix(vec3(.360,.418,.205),local*vec3(.93,.92,.84),.45);
   // Old straw between the green, and deeper green where the soil stays damp.
-  tone=mix(tone,vec3(.545,.505,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
+  tone=mix(tone,vec3(.500,.487,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.46);
   tone=mix(tone,vec3(.262,.345,.165),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
   return tone*(.87+broad*.12+patches*.22);
  }

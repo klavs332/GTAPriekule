@@ -8,7 +8,8 @@ import {island} from './roundabout.js';
 import {lotAt} from './places.js';
 import {cornerAt} from './corners.js';
 import {streetStyle} from './neighbourhoods.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {relief,slopes} from './road-relief.js';
 
 // Sewer covers also lie on the paved streets without kerbs and drains.
 function sewered(road){
@@ -58,7 +59,7 @@ export function drainSites(town){
 }
 
 // Where each drawing lies on the sheet, in pixels: left, top, width, height.
-const SHEET=[1024,1024],ART={
+const SHEET=[1024,1024],FINE=ultra?2:1,ART={
   grate:[0,0,256,256],ribbed:[256,0,256,256],chequered:[512,0,256,256],valve:[768,0,128,128],stain:[768,128,128,128],tar:[928,8,64,240],
   scales:[512,256,256,256],crazing:[768,256,256,256],fan:[512,512,256,256],grit:[768,512,256,128],leaves:[768,640,256,128],
   hollow:[0,768,256,256],hollows:[256,768,256,256],ridge:[512,768,512,128],strewn:[512,896,512,128]
@@ -71,8 +72,9 @@ const DUST=[150,133,106],TAR=[38,35,33];
 // cracks, tarred joints and what the wind and the rain leave at the edges.
 function detailsAtlas(){
   const c=document.createElement('canvas');
-  [c.width,c.height]=SHEET;
+  [c.width,c.height]=SHEET.map(n=>n*FINE);
   const g=c.getContext('2d',{willReadFrequently:true});
+  g.scale(FINE,FINE);
   let seed=3819;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
@@ -276,14 +278,31 @@ function detailsAtlas(){
     g.globalAlpha=1;
   });
 
-  const image=g.getImageData(0,0,...SHEET),{data}=image;
+  const image=g.getImageData(0,0,c.width,c.height),{data}=image;
   for(let k=0;k<data.length;k+=4)if(data[k+3]<10){
-    const x=k/4%SHEET[0],y=Math.floor(k/4/SHEET[0]),tint=y>=768||x>=512&&y>=512?DUST:TAR;
+    const x=k/4%c.width/FINE,y=Math.floor(k/4/c.width)/FINE,tint=y>=768||x>=512&&y>=512?DUST:TAR;
     data[k]=tint[0];data[k+1]=tint[1];data[k+2]=tint[2];
   }
   const map=new T.Texture(image);
-  map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8);
+  map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);
   return map;
+}
+// Iron, cracks and stones are drawn dark where they are deep. Tar is the other way round: a bead that lies
+// on top and shines. Oil has only the shine.
+function detailsRelief({image:{data,width,height}}){
+  const inside=(x,y,[a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h;
+  const kind=k=>{
+    const x=k%width/FINE,y=Math.floor(k/width)/FINE;
+    return y<256?inside(x,y,ART.stain)?'oil':inside(x,y,ART.tar)?'tar':'iron':x<512&&y<768?x>=64&&x<128||x>=384&&x<448?'tar':'crack':'dust';
+  };
+  const level=k=>(data[k*4]*.3+data[k*4+1]*.59+data[k*4+2]*.11)/255;
+  return slopes(width,height,k=>{
+    const a=data[k*4+3]/255,what=kind(k);
+    return what==='tar'?.3+.45*a:what==='oil'?.3:a*(what==='crack'?.02+level(k)*.6:level(k))+(1-a)*.34;
+  },k=>{
+    const what=kind(k),a=data[k*4+3]/255;
+    return what==='tar'?.72*a:what==='oil'?.6:what==='iron'?a*Math.min(.8,.25+level(k)*1.1):0;
+  },1.5);
 }
 
 export function roadDetails(scene,town,seams){
@@ -297,6 +316,7 @@ export function roadDetails(scene,town,seams){
       diffuseColor.a*=1.-smoothstep(${near}.,${far}.,length(vViewPosition));
     `);
   };
+  if(ultra)relief(mat,detailsRelief(mat.map),1.1);
   const cells=new Map(),ground=roadHeight();
   function cell(x,z){
     const id=Math.floor(x/128)*512+Math.floor(z/128);

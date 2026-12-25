@@ -22,7 +22,7 @@ const bundle=await build({
     export {props} from './props.js';
     export {stopNames} from './bus-stops.js';
     export {island,islandGarden} from './roundabout.js';
-    export {kerbStones,arms,onJunction,aggregate} from './circle-surface.js';
+    export {gateKerbs,arms,onJunction,aggregate} from './circle-surface.js';
     export {sidewalks,walks} from './sidewalks.js';
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
@@ -68,7 +68,7 @@ const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
-  island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
+  island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
@@ -424,9 +424,9 @@ test('Cobblestones follow the road mesh and the flower bed stays inside its kerb
   }
 });
 test('Vaiņodes iela kerbs sit on the terrain, leaving the starting lane clear',()=>{
-  const ground=roadHeight(),p=[],c=[],save={...car};
-  kerbStones({p,c});
-  assert.ok(p.length>0&&p.length%9===0&&p.length===c.length&&c.every(Number.isFinite));
+  const ground=roadHeight(),save={...car},{geometry:g}=gateKerbs(new Scene());
+  const p=g.attributes.position.array;
+  assert.ok(p.length>0&&p.every(Number.isFinite)&&g.attributes.uv.array.every(Number.isFinite)&&g.index.count%3===0);
   assert.ok(onJunction(-480,0,160)&&onJunction(-320,0,160)&&!onJunction(0,0,160));
   const grit=aggregate();
   assert.ok(grit.generateMipmaps&&grit.image.data.length===grit.image.width*grit.image.height);

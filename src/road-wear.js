@@ -38,7 +38,7 @@ function oldSurface(r,pt,len,a,b,marks,seams,random){
     }
     for(const p of [gravel,sand]){
       p.push(pt(end,side*(edge-.1)),pt(begin,side*(edge-.1)));
-      marks.push({p,color:p===sand?'#e1beb4':'#c6a59f',edge:true,shoulder:true});
+      marks.push({p,color:p===sand?'#e1be96':'#c6a582',edge:true,shoulder:true});
     }
   }
   if(pond){
@@ -453,8 +453,9 @@ export function roadWear(roads){
         // The inner edge is hidden under the road. Outside the bare strip the
         // colour lies between earth and lawn, and the shader breaks it into tufts.
         const inner=[pt(len,side*(edge-.1)),pt(0,side*(edge-.1))];
-        marks.push({p:thin.concat(inner),color:r.edge==='sand'?'#a58a6460':'#8b7e6d70',edge:true},
-          {p:p.concat(inner),color:r.edge==='sand'?'#bc9a79':'#8b7e6dcc',edge:true});
+        // Beside gravel it stays gravel, beside asphalt it is trodden earth.
+        marks.push({p:thin.concat(inner),color:r.edge==='sand'?'#a58a6460':r.dirt?'#9c826290':'#8b7e6d70',edge:true},
+          {p:p.concat(inner),color:r.edge==='sand'?'#bc9a79':r.dirt?'#a88d6fe6':'#8b7e6dcc',edge:true});
       }
       // A pair of wheel paths for each lane. Packed gravel is lighter,
       // whereas on asphalt the rubber leaves a darker band.
@@ -468,6 +469,10 @@ export function roadWear(roads){
           }
           marks.push({p,tracks:true,dirt:r.dirt,width:.82+random()*.32});
         }
+        // Between them every engine has left its drop of oil. On gravel the grit is swept in here.
+        const p=[],n=Math.ceil(len/4);
+        for(let j=0;j<=n;j++){const d=j*len/n;p.push(pt(d,lane+Math.sin(Math.PI*j/n)*.11*Math.sin(.19*d+lane)))}
+        if(!r.dirt)marks.push({p,oil:true});
       }
       if(oldSurface(r,pt,len,a,b,marks,seams,random)||!repair)continue;
       // Move larger inlays into the wheel path on marked roads, clear
@@ -493,9 +498,11 @@ export function paintWear(c,marks,path,stroke,edge,high){
   for(const m of marks){
     if(!!m.edge!==edge||!high&&!m.tracks&&!m.shoulder)continue;
     path(m.p);
-    if(m.tracks){
-      stroke(m.dirt?'#dab58732':'#27272b13',m.width);
-      if(high)stroke(m.dirt?'#ebc6a124':'#2523230f',m.width*.48);
+    if(m.oil){
+      stroke('#1d1b1a0e',.62);stroke('#1a181710',.3);
+    }else if(m.tracks){
+      stroke(m.dirt?'#dab58732':'#27272b18',m.width);
+      if(high)stroke(m.dirt?'#ebc6a124':'#25232314',m.width*.48);
     }else{
       c.closePath();c.fillStyle=m.color;c.fill();
       if(m.seam)stroke(m.fresh?'#23212498':'#37313358',m.fresh?.062:.04);

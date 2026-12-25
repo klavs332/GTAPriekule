@@ -4,7 +4,8 @@ import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
 import {pavedAt} from './paving.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {relief,slopes} from './road-relief.js';
 import {roadMeshes} from './road-quad.js';
 import {crossings} from './road-markings.js';
 import {cornerAt} from './corners.js';
@@ -162,8 +163,8 @@ const panel=208,tile=panel/12;
 // Bake the concrete once, with a separate strip for the kerb at the top
 // of the four-metre atlas. No extra texture lookups while driving.
 function paving(){
-  const s=pick(.5,.75,1),w=1024*s,h=512*s;
-  const data=new Uint8ClampedArray(w*h*4);
+  const s=pick(.5,.75,1,2),w=1024*s,h=512*s;
+  const data=new Uint8ClampedArray(w*h*4),height=ultra&&new Float32Array(w*h);
   let seed=3834,grains=473;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   // The noise joins across the repeat, including on half blocks.
@@ -174,13 +175,15 @@ function paving(){
     return (field[left]*(1-a)+field[right]*a)*(1-b)
           +(field[left+256]*(1-a)+field[right+256]*a)*b;
   }
-  function block(x0,y0,width,height,gray){
+  function block(x0,y0,width,deep,gray){
     const kerb=y0<96,tone=gray+(rand()-.5)*(kerb?16:23),warmth=rand()*5;
     const joint=.44+rand()*.47,bevel=1+rand()*1.7;
     const aspect=kerb?1:51.2/tile;
     const left=Math.round(x0*s),right=Math.round((x0+width)*s);
-    for(let j=Math.round(y0*s);j<Math.round((y0+height)*s);j++){
-      const y=(j+.5)/s,v=(y-y0)*aspect,dv=Math.min(v,height*aspect-v);
+    // Laid by hand and driven over since: each block has sunk or tipped a little.
+    const sunk=rand()*.3,tipX=(rand()-.5)*.9,tipY=(rand()-.5)*.9;
+    for(let j=Math.round(y0*s);j<Math.round((y0+deep)*s);j++){
+      const y=(j+.5)/s,v=(y-y0)*aspect,dv=Math.min(v,deep*aspect-v);
       // Splash marks on the kerb face and soil collecting at its back.
       const border=Math.max(0,1-(kerb?y/45:(y-96)%panel/36));
       for(let k=left;k<right;k++){
@@ -203,6 +206,7 @@ function paving(){
         data[n+1]=light-2+6*moss;
         data[n+2]=light-3-warmth-23*moss;
         data[n+3]=255;
+        if(ultra)height[j*w+col]=coverage*(.62-sunk+.38*clamp(rim/(bevel+1.2),0,1)+tipX*(u/width-.5)+tipY*(v/(deep*aspect)-.5))+chip*.07+grain*.03+rock*.10+.12*(1-coverage)*(.5+patch);
       }
     }
   }
@@ -219,8 +223,18 @@ function paving(){
   const map=new T.DataTexture(new Uint8Array(data.buffer),w,h);
   map.flipY=true;map.generateMipmaps=true;map.needsUpdate=true;
   map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
-  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=pick(2,4,6);
-  return map;
+  map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=pick(2,4,6,16);
+  return {map,lie:ultra&&slopes(w,h,k=>height[k],k=>.18+.3*height[k],.9)};
+}
+
+let concrete;
+/** The one material of the footways and of the kerbs at the roundabout. */
+export function footway(){
+  if(concrete)return concrete;
+  const {map,lie}=paving();
+  concrete=new T.MeshLambertMaterial({map,vertexColors:true});
+  if(ultra)relief(concrete,lie,1.5);
+  return concrete;
 }
 
 // Foot crossings with a shared road node, and short approaches to yards.
@@ -252,7 +266,7 @@ function cap({xyz,uv,rgb,index},row,start){
   }
 }
 export function sidewalks(scene){
-  const material=new T.MeshLambertMaterial({map:paving(),vertexColors:true});
+  const material=footway();
   const ground=roadHeight(),cells=new Map();
   for(const {p,box:[x,z,X,Z],street} of walks){
     const nearby=ramps.filter(([a,b])=>a>x-4&&a<X+4&&b>z-4&&b<Z+4);
