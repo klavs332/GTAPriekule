@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.68',date:'25.12.2026.',title:'Liepājas ielas daudzdzīvokļu mājas pēc īstajām',changes:[
+  ['Liepājas ielas mājas kā dabā',
+   'Deviņas daudzdzīvokļu mājas Liepājas ielā tagad izskatās kā īstās: 1, 3, 5, 5A, 5B, 7, 7A, 11A un 11B',
+   'Katrai savi logi, aizkari, lodžijas, ieejas un nolupušais apmetums',
+   'Uz balkoniem ir puķes un šķīvja antenas, vakarā logos iedegas gaisma']
+ ],tip:'izbrauc cauri Liepājas ielas pagalmiem un atrodi savu logu.'},
+ {version:'1.67',date:'25.12.2026.',title:'Mākoņu ēnas vasaras dienā',changes:[
+  ['Mākoņu ēnas',
+   'Vasaras dienā pāri ielām, mājām un kokiem lēni slīd mākoņu ēnas, tāpēc gaisma mainās arī tad, kad stāvi uz vietas',
+   'Iebraucot mākoņa ēnā, satumst arī tavs auto']
+ ],tip:'ieslēdz vasaru un dienu, apstājies atklātā vietā un vēro ceļu.'},
+ {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
+  ['Decembra rīts Priekulē',
+   'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',
+   'Raiņa ielā pie “Kiwi Market” tagad ir četras kolonnas, ārējās kāpnes, egle un seši apzāģēti koki. Pāri laukumam redzami ķieģeļu nami',
+   'Decembra rītā ceļš izskatās mitrs un saķere ir tāda pati kā vasarā. Svētku rotājumus redzēsi arī sniegotajā ziemā']
+ ],numbers:[['Gadalaiku izvēles garāžā','2','3']],
+ tip:'spied K, izvēlies “Decembra rīts” un kartē meklē “Raiņa 3/5” vai “Aizputes 14A”.'},
+ {version:'1.65',date:'25.12.2026.',title:'Lēciens pāri aplim',changes:[
+  ['Lēciens pāri aplim',
+   'Apļa vidum tagad var pārlidot pāri: tas ir puķu paugurs, no kura auto paceļas gaisā',
+   'Jo ātrāk brauc, jo tālāk lido. Lēnām var vienkārši pārbraukt pāri',
+   'Pēc lēciena redzi, cik metrus un sekundes lidoji, un spēle atceras tavu rekordu']
+ ],numbers:[['BMW lēciens ar 50 km/h','0 m','10,5 m'],['BMW lēciens ar 90 km/h','0 m','37,7 m']],
+ tip:'ieskrienies pa Vaiņodes ielu un brauc taisni pa vidu.'},
  {version:'1.64',date:'25.12.2026.',title:'Spēles nosaukums tagad ir NFS Priekule',changes:[
   ['Jauns nosaukums',
    'Spēli tagad sauc NFS Priekule. Jaunais nosaukums ir ielādē, izvēlnē un pārlūka cilnē',

@@ -31,6 +31,7 @@ import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
+import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -47,6 +48,12 @@ town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,
 // Keep its measured line, clear the view of the windows above the hedge.
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
+// A continuous dark panel fence, previously inferred to be a hedge.
+const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
+if(yardFence>=0){
+ delete town.lowPlants.mapped[yardFence];
+ town.lowPlants.barriers[yardFence]='panels';
+}
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
@@ -143,6 +150,19 @@ for(const b of town.buildings){
  if(b.survey.outline)b.p=b.survey.outline;
  // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
  if(b.i===659613518)b.p=[[-107.19,-155.46],[-121.69,-144.14],[-128.77,-153.21],[-114.27,-164.52]];
+ // VZD 64150030008001. Keep the two recessed bays and the external stair
+ // in the collision map of the Raiņa iela shop as well as in its mesh.
+ if(b.i===663360213){
+   b.p=[[89.61,-641.3],[97.93,-638.76],[98.96,-642.17],[102.37,-641.16],
+     [101.35,-637.77],[103.36,-637.14],[105.26,-643.56],[112.95,-641.36],
+     [112.61,-640.17],[123.48,-636.88],[121.87,-631.57],[122.02,-631.53],
+     [118.37,-619.82],[112.33,-621.63],[112.27,-621.43],[108.6,-622.53],
+     [108.66,-622.73],[103.27,-624.38],[103.11,-623.88],[99.59,-624.94],
+     [99.74,-625.43],[94.27,-627.08],[93.47,-624.21],[86.49,-626.29],
+     [86.61,-626.83],[73.41,-630.88],[73.29,-630.42],[69.22,-631.62],
+     [72.08,-640.99],[75.39,-640],[76.93,-645.17],[80.08,-644.21]];
+   b.projections=[{kind:'stair',p:[[69.22,-631.62],[67.91,-632.03],[69.96,-638.76],[71.27,-638.35]]}];
+ }
  // The OSM street walls of 12 and 14 stop about halfway up the measured
  // north slope. Extend that edge to its drip line within the VZD outline.
  if(b.i===659613554||b.i===659613551){
@@ -265,6 +285,16 @@ for(const [x,z,u,v] of [
 // Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
 const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5]];
 town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
+// Replace only the old canopy returns at the shop front. Keep the order
+// keys so every other tree keeps its original species and orientation.
+town.trees=town.trees.filter(([x,z])=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
+  x===83.5&&z===-620.5||x===113.5&&z===-614.5||x===118.5&&z===-619.5));
+for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.78,6.5],
+  [105.31,-618.43,6.2],[112.72,-616.58,6.3],[119.3,-614.94,5.9]]){
+ town.trees.push(Object.assign([x,z,height],{pollard:true}));
+}
+town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
+town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
 // Nothing grows through the owner's paving.
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
@@ -360,10 +390,11 @@ function wallAt(x,z,dir,kind){
  return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth}});
 }
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
- *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js. */
+ *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
+ *  roundabout, which it may drive over, see jump.js. */
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
  if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
- if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
+ if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
  if(camera&&inRow(x,z))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
@@ -484,16 +515,30 @@ export function surface(c=car){
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
 export function drive(dt,input,type,snow=winter,c=car){
+ if(!aloft(c)?.flying){const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit}
+ // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
+ const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
+ if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
+ c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
+ c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;if(c.phys)c.phys.v=c.speed;
+ const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt);return hit;
+}
+/** Slope of the ground under the car, along it. */
+function incline(c){
+ const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
+ return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
+}
+function roll(dt,input,type,snow,c){
  const spec=c.spec||specs[c.kind];c.locked=input.hand;
  if(spec){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
+  const slope=type===ICE?0:incline(c);
   return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
  }
  c.engine=c.body=null;
  if(snow){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1;
+  const slope=type===ICE?0:incline(c);
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
  const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
@@ -503,7 +548,7 @@ export function drive(dt,input,type,snow=winter,c=car){
  const grip=[1,.78,.665][type];
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
+ const slope=incline(c);
  // Keys are true or false, the triggers of a gamepad anything up to 1.
  let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
  if(c.braking)force=0;

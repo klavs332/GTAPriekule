@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {light,pick} from './device.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {dimensions} from './vehicle-dimensions.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
@@ -13,7 +13,7 @@ const BEAMS=pick(2,2,3);
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
 export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
-// [2] warm, share of lit windows, stars, -    then for each beam: x,y,z,level and dx,dy,dz,-
+// [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,-
 // [SUN] direction of the sun and how low it is, written by light.js
 export const SUN=3+BEAMS*2;
 const SLOTS=SUN+1,state=new Float32Array(SLOTS*4);
@@ -26,7 +26,7 @@ lampMap.magFilter=lampMap.minFilter=T.LinearFilter;
 export const nightUniforms={nightState:{value:state},lampMap:{value:lampMap}};
 
 /** Horizon colour, also used for the haze, in linear light. */
-const dayAir=new T.Color(winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
+const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
 export function air(target){
  return target.copy(dayAir).lerp(nightAir,sky.night).lerp(duskAir,sky.warm*(winter?.35:.55));
 }

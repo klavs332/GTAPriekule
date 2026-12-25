@@ -2,7 +2,7 @@
 import * as dzirnavu from './centre-dzirnavu.js';
 import * as vainodes from './centre-vainodes.js';
 import * as uzvaras from './centre-uzvaras.js';
-import {blocks} from './block-kit.js';
+import {blocks} from './centre-kit.js';
 
 const parts=[dzirnavu,vainodes,uzvaras];
 export const designs=new Map(parts.flatMap(p=>[...p.designs]));

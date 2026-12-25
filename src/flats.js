@@ -4,6 +4,16 @@ import * as T from 'three';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
+import {kit,blockMaterial} from './block-kit.js';
+import {houses as silicate} from './block-silicate.js';
+import {houses as house5} from './block-5.js';
+import {houses as house5B} from './block-5b.js';
+import {houses as house7} from './block-7.js';
+import {houses as house7A} from './block-7a.js';
+import {houses as house11} from './block-11.js';
+
+/** The blocks on Liepājas iela, each built after the real house. The rest follow the general model below. */
+export const houses=new Map([silicate,house5,house5B,house7,house7A,house11].flat().map(h=>[h.id,h]));
 
 // OSM way, current street number, storeys, staircases, entrance side
 // relative to the OSM long axis, masonry, courtyard rail colour.
@@ -30,7 +40,7 @@ function random(seed){
 }
 
 let made;
-/** The material of all blocks of flats: one canvas with sixteen finishes, see block-kit.js for their numbers. */
+/** The material of all blocks of flats: one canvas with sixteen finishes, see centre-kit.js for their numbers. */
 export const flatFinish=()=>made??=finishes();
 // Original procedural materials. The canvas is shared by all the estates.
 function finishes(){
@@ -459,14 +469,16 @@ function model(b,spec,material,plaque){
 }
 
 export function flats(scene,town,excluded=new Set()){
-  const material=flatFinish(),set=[];
+  const material=flatFinish(),own=blockMaterial(),set=[];
   const data=new Map(town.buildings.map(b=>[b.i,b]));
   let slot=-1;
   for(const [id,spec] of blocks){
     slot++;
     const b=data.get(id);
     if(excluded.has(id)||!b)continue;
-    const mesh=model(b,spec,material,slot);
+    let mesh;
+    if(houses.has(id)){const k=kit(b);houses.get(id).build(k);mesh=k.mesh(own,'Liepājas iela '+spec[0])}
+    else mesh=model(b,spec,material,slot);
     set.push({mesh,b});scene.add(mesh);excluded.add(id);
   }
   return (x,z)=>{
