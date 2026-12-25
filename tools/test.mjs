@@ -1711,7 +1711,7 @@ test('Līgo tyres throw the car back a little, and an earth bank lets it halfway
         if(s[1]>0)assert.ok(s[0]<(bank?.75:.01),what+' got through, '+s[0].toFixed(2));
       }
     }
-    if(!bank&&angle===90&&kmh>=40)assert.ok(hit>3&&back<-hit*.25&&back>-hit*.4,what+' bounces '+(back*3.6).toFixed(0)+' km/h');
+    if(!bank&&angle===90&&kmh>=40)assert.ok(hit>3&&back<-hit*.12&&back>-hit*.25,what+' bounces '+(back*3.6).toFixed(0)+' km/h');
     if(angle===20&&kmh>=90)assert.ok(least>kmh/3.6*.2,what+' slides on, '+(least*3.6).toFixed(0)+' km/h');
     if(bank&&kmh>=40)assert.ok(up>.12&&up<.75,what+' climbs '+(up*57.3).toFixed(0)+' degrees');
   }

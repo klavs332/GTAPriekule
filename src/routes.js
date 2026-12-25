@@ -115,11 +115,11 @@ function lay(plan,list){
   }};
 }
 const nodes=graph(),lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
-/** `laps` rounds of the track at Līgo, from its grid. Not among the routes of the town, as the story's is not: it runs on gravel. */
+/** `laps` rounds of the track at Līgo, from its grid. `lapAt` tells which one it is with `left` metres to the finish. Not among the routes of the town, as the story's is not: it runs on gravel. */
 export const ligoRoute=(laps=>{
  const w=tracks[0].w,round=oval.slice(1).map(p=>({p,w})),{path}=trials[0];
  // After the flag everybody runs out along the first straight.
- return {...lay({id:'ligo',name:'Autotrase “Līgo”',about:laps+' apļi pa granti',length:Math.round(2*(path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0)-24+(laps-1)*lapLength))/2},
+ return {lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/lapLength))),...lay({id:'ligo',name:'Autotrase “Līgo”',about:laps+' apļi pa granti',length:Math.round(2*(path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0)-24+(laps-1)*lapLength))/2},
   [...path.map(p=>({p,w})),...Array.from({length:laps},()=>round).flat()]),laps,loose:true};
 })(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
