@@ -364,11 +364,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(!fall||fall.upright)settleShadow();
-  auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
+  // The wheels keep the same clock as the tumble. Once airborne the Getz
+  // stops throwing snow and casting a pair of upright beams on the road.
+  const rolling=fall&&!fall.upright;
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   if(air)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -452,7 +455,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   const usual=Math.tan(camera.fov*Math.PI/360);
   fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
-  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);

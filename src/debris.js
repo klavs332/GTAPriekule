@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {flecks} from './flecks.js';
+import {pick} from './device.js';
 
 const paints=[0xb4b9bd,0x8e2a24,0x2f4a6b,0xe4e3dc,0x3c4a40];
 // One reusable draw call for short-lived splinters, leaves and hot flecks.
@@ -29,9 +30,28 @@ export function fragments(scene){
        w:size*(spark?.11:crumb?1:.8),h:size,d:size*(spark?.12:crumb?.8:car?.14:.6),lies});
    }
  }
+ // A burst from the point where the Getz catches the bank. Hot metal streaks
+ // along its velocity, the broken glass and scraps of painted trim tumble.
+ const up=new T.Vector3(0,1,0),velocity=new T.Vector3();
+ function scatter({x,z,dx,dz,speed}){
+   const count=pick(35,51,74),floor=H(x,z);
+   for(let i=0;i<count;i++){
+     if(live.length>=limit)live.shift();
+     const streak=i%5<2,glass=!streak&&i%5!==4;
+     const side=(Math.random()-.5)*(streak?16:10),forward=(Math.random()-.32)*speed;
+     const size=(.5+Math.random())*(streak?.28:glass?.047:.106);
+     live.push({x,y:floor+.09+Math.random()*.22,z,
+       vx:forward*dx-side*dz,vz:forward*dz+side*dx,vy:1.6+Math.random()*(streak?5.4:4.2),
+       roll:Math.random()*6,spin:(Math.random()-.5)*35,age:0,streak,lies:!streak,
+       life:(streak?.32:glass?1.38:2.1)*(.72+Math.random()*.62),
+       colour:streak?(i%2?0xff932d:0xffe890):glass?(i%2?0xe0f9ff:0x82adb9):i%2?0xffc510:0x22262a,
+       w:streak?.013:size*.62,h:size,d:streak?.013:size*.14});
+   }
+ }
  function emit(hit){
    const {kind,x,z,dx,dz,speed}=hit;
    if(kind==='car')hot.sparks(Math.min(30,Math.round(speed*1.1)),x,H(x,z)+.5,z,dx*speed*.5,dz*speed*.5);
+   if(kind==='getz')return scatter(hit);
    if(kind==='car'||kind==='wall')return crash(hit);
    const metal=['sign','lamp','rail'].includes(kind),grass=kind==='hedge'||kind==='tree';
    const n=Math.min(32,Math.round(9+speed*1.1)),floor=H(x,z);
@@ -62,7 +82,9 @@ export function fragments(scene){
      p.y+=step*(p.vy-4.905*step);p.vy=p.vy*drag-step*9.81;p.roll+=p.spin*step;
      const y=H(p.x,p.z)+.025;
      if(p.y<y){p.y=y;p.vy=Math.abs(p.vy)*.24;p.spin*=.48;if(p.lies){const grip=Math.exp(-step*9);p.vx*=grip;p.vz*=grip}}
-     matrix.position.set(p.x,p.y,p.z);matrix.rotation.set(p.roll,p.roll*.5,p.roll*.36);
+     matrix.position.set(p.x,p.y,p.z);
+     if(p.streak)matrix.quaternion.setFromUnitVectors(up,velocity.set(p.vx,p.vy,p.vz).normalize());
+     else matrix.rotation.set(p.roll,p.roll*.5,p.roll*.36);
      matrix.scale.set(p.w,p.h,p.d).multiplyScalar(Math.min(1,(1-p.age/p.life)*4));
      matrix.updateMatrix();batch.setMatrixAt(count,matrix.matrix);
      batch.setColorAt(count,colour.setHex(p.colour));live[count++]=p;

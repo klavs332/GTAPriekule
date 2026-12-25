@@ -816,7 +816,7 @@ async function run(){
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false);
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
    // The accident moves the car while it is drawn, so there the car must not be put back.
@@ -826,6 +826,10 @@ async function run(){
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
+   if(story.rolling)for(const blow of world.crashHits()){
+     sound.rollover(blow);
+     if(!calm)pad.rumble(blow.strength);
+   }
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);

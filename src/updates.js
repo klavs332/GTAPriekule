@@ -5,6 +5,33 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.95',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.94',date:'25.12.2026.',title:'tirkīzzaļš VW Golf 3 1.9 TDI, Ziņot par vietu un vēl 3 jaunumi',changes:[
+  ['Tirkīzzaļais VW Golf 3',
+   'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
+   'Pēc uzvaras pār Arvīdu to var nopirkt placī “Pie Kvantas” par 900 €',
+   '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi',
+   'https://claude.ai/code/session_01UTKi8QTmQVMt5rrr19UjYM'],
+  ['Buktes un skrambas',
+   'Pēc spēcīgas sadursmes tavam auto ieliecas durvis, saburzās motora pārsegs vai bagāžnieka vāks',
+   'Slīdot gar sienu vai citu auto, krāsa noberžas un paliek garas švīkas',
+   'Arī drifta trases barjeras un riepu sienas “Līgo” trasē var sabojāt virsbūvi'],
+  ['Ziņot par vietu',
+   'Apvelc ar peli vai pirkstu to, kas pilsētā nav labi',
+   'Tuvini bildi līdz 10 reizēm un atzīmē precīzi',
+   'Vienā ziņojumā der sešas vietas, katrai sava krāsa un piezīme'],
+  ['Asfalts',
+   'Vasaras dienā asfalts ir tumšāks un pelēkāks, tāpēc baltās līnijas labāk izceļas'],
+  ['Getz kūlenis grāvī',
+   'Getz kūleni sākuma sacīkstē tagad redzēsi no abām grāvja pusēm. Abos spēcīgākajos triecienos laiks palēninās',
+   'Ielokās sāni, motora pārsegs un jumts, saplaisā stikli un pa gaisu lido lauskas un dzirksteles',
+   'Dzirdēsi metāla krakšķus, stiklu šķindoņu un tvaika šņākoņu. Ar pulti jutīsi arī triecienus',
+   'Kad vēlāk brauksi garām grāvim, tur joprojām būs sadauzītais Getz']
+ ],numbers:[['Vietas vienā ziņojumā','1','6']],
+ tip:'garāžā apskati abus Golf 3. apstājies un spied X, lai apskatītu auto no visām pusēm. Ar R brīvajā braucienā vari atjaunot virsbūves izskatu. spied F2 vai spraudītes pogu augšā pa labi. pauzes izvēlnē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
  {version:'1.93',date:'25.12.2026.',title:'Pretinieku grūtība un ceļvedis, kā dabūt auto',changes:[
   ['Pretinieku grūtība',
    'Iestatījumos izvēlies Viegli, Normāli vai Grūti',
