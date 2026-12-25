@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.37',date:'25.12.2026.',title:'Jaunajā asfaltā vairs nestāv stabi un zīmes',changes:[
+  ['Ielas',
+   'Krustojums pie dīķa ir tīrs: laterna no līkuma vidus ir prom',
+   'Laternas un pieturas zīmes no jaunā asfalta ir pārceltas aiz tā malas vai otrā ielas pusē, tāpēc ielas paliek apgaismotas',
+   'Pie Zviedru vārtiem un citur noņemtas zīmes un margas, kas stāvēja uz braucamās daļas']
+ ],numbers:[['Šķēršļi jaunajā asfaltā','21','0']],
+ tip:'izbrauc Aizputes ielas krustojumu pie dīķa.'},
  {version:'1.36',date:'25.12.2026.',title:'4Motion pilnpiedziņa arī Borai',changes:[
   ['VW Bora',
    'Turbo darbnīcā par 2500 € var uzlikt 4Motion, tāpat kā Golfam. Velk visi četri riteņi, jauda nemainās, auto kļūst 110 kg smagāks',
