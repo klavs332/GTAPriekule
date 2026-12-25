@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {move} from './dynamics.js';export {spray} from './snow.js';export {tyreSmoke} from './tyre-smoke.js';export {Scene,PerspectiveCamera} from 'three'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {move} from './dynamics.js';export {plunge,sink,sinking,openWater,DOWN} from './sink.js';export {spray} from './snow.js';export {tyreSmoke} from './tyre-smoke.js';export {Scene,PerspectiveCamera} from 'three'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
 // The season is read once from the address, so each one is its own copy of the game.
 const load=async search=>{
  globalThis.location={search,pathname:'/'};
@@ -23,6 +23,31 @@ test('A pond is ice in winter and water in summer',()=>{
  assert.equal(summer.surface({x:POND[0],z:POND[1]}).type,2);
  // Placing things still treats the ice as water.
  assert.equal(winter.blocked(...POND),true);
+});
+test('In summer the player drives into every pond, goes down and comes back on the road',t=>{
+ const T=summer,ponds=T.town.zones.filter(([k])=>k==='water').map(([,p])=>p);let n=0;
+ for(const kind of ['golf','t5'])for(const p of ponds){
+  // From the bank towards the middle, wherever a car finds a way in.
+  const mx=p.reduce((a,b)=>a+b[0],0)/p.length,mz=p.reduce((a,b)=>a+b[1],0)/p.length;
+  for(const [x,z] of p.filter((_,i)=>i%5===0)){
+   const l=Math.hypot(mx-x,mz-z),dir=Math.atan2(mx-x,z-mz),a=x-(mx-x)/l*5,b=z-(mz-z)/l*5;
+   if(T.carBlocked(a,b,dir,kind))continue;
+   put(T,kind,a,b,dir,6);T.car.wades=true;
+   let wet=false;for(let i=0;i<400&&!(wet=T.plunge(T.car));i++)T.drive(.01,{...idle,forward:true});
+   if(!wet)continue; // a tree or a fence stood there
+   let time=0,deep=0;while(!T.sink(T.car,.01)){time+=.01;deep=Math.max(deep,T.sinking(T.car).depth);assert.ok(T.openWater(T.car.x,T.car.z),'out of the pond');assert.ok(time<9)}
+   assert.ok(Math.abs(time-T.DOWN)<.05&&deep>2.5&&Math.abs(T.car.speed)<1,kind+' '+time+' '+deep);
+   T.spawn({x:T.car.x,z:T.car.z},T.car.dir);n++;
+   assert.ok(!T.sinking(T.car)&&!T.onPond(T.car.x,T.car.z)&&T.closest(T.car.x,T.car.z).d<4&&!T.carBlocked(T.car.x,T.car.z,T.car.dir,kind),'back on the road');
+   break;
+  }
+ }
+ T.car.wades=false;t.diagnostic(n+' of '+2*ponds.length+' times into the water');
+ assert.ok(n>=ponds.length,'only '+n);
+});
+test('The others still stop at the bank, and the ice carries the player',()=>{
+ put(summer,'golf',...POND);summer.car.wades=false;assert.equal(summer.plunge(summer.car),false);
+ put(winter,'golf',...POND);winter.car.wades=true;assert.equal(winter.plunge(winter.car),false);winter.car.wades=false;
 });
 test('Streams stay open in winter',()=>{
  let n=0;

@@ -19,12 +19,11 @@ import {buildGetz} from './getz.js';
 import {buildTT} from './tt.js';
 import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
-import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
+import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {audi80Interior,passatInterior,s4Interior,superbInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel,audi80rBody,audi80rWheel} from './audi80.js';
 import {vwDash} from './dash-vw.js';
-import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
@@ -192,7 +191,6 @@ const drawn={
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
- e91:{name:'BMW E91',spec:e91,wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof,trim:touringTrim,wheel:touringWheel,seat:0x655247,bolster:0x443630},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  passat:{name:'VW Passat',spec:passatBody,wall:passatWall,deck:passatDeck,side:passatSide,roof:passatRoof,trim:passatTrim,seat:0x3b3e43,bolster:0x26282c,
@@ -346,13 +344,13 @@ function build(kind,remote=false,{color,plate:number}={}){
   inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
  }
  inside.box(mats.trim,model?[0,1.2,-.1]:[0,1.265,-.2],[.22,.06,.02],.008);
- if(touring&&own!=='e91'){
+ if(touring){
   for(const [x,z,X,Z] of [[-.46,-.97,.18,-.90],[.2,-.985,.76,-.84]])inside.line(mats.dark,[[x,.985,z],[(x+X)/2,1.018,(z+Z)/2],[X,1.0,Z]],.008,6);
  }
  inside.finish();
  if(remote)return complete(null);
  const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
-  kind==='golf'?vwDash(chassis,spec,{paint}):e91Dash(chassis,spec,{paint});
+  vwDash(chassis,spec,{paint});
  return complete(dash);
  function complete(dash){
  const lod=detail.grid<1?1:0;
@@ -448,7 +446,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  return {group,chassis,paint,street,wheels,lean,update,rideOf,
   /** Moves the coilovers to a level, slowly or `now`. */
   raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
-  cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
+  cockpit:dash?.eye??cockpit,cabinGroup:dash?.group,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
 
@@ -474,6 +472,7 @@ function disposeCar(group){
 const whole={bora:buildBora,tt:buildTT,
  golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
+ e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});

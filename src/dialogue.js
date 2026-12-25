@@ -53,6 +53,10 @@ export const bosses={
   intro:['Šodien ātrumu mēra, bet sodu neraksta. Pirmo reizi mūžā.','Radaram pie finiša vienalga. Tas skaita, cik ātri tu brauci garām.','Mašīnā viss piesprādzēts? Labi. Smaidi, tevi bildēs.'],
   win:['Tik daudz bilžu, un nevienu nevar likt pie sienas.','Labi, nauda tava. Bildes atsūtīšu pa pastu.'],
   lose:['Radars tevi gandrīz nepamanīja.','Skaista bilde! Žēl, ka tu tajā stāvi uz vietas.']},
+ izkrisana:{
+  intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
+  win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
+  lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
  drifti:{
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],

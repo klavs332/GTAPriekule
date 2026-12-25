@@ -66,7 +66,7 @@
   <button id="camera" data-tip="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
   <button id="speaker" data-tip="mute" title="Skaļums, izslēgt skaņu (N)" aria-label="Skaņas skaļums" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg></button>
   <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
-  <div id="volumeBox" hidden><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1" aria-label="Skaņas skaļums"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
+  <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
@@ -189,6 +189,7 @@
     <label for="musicVolume">Mūzikas skaļums</label><output id="musicVolumeValue" for="musicVolume">60%</output>
     <input id="musicVolume" type="range" min="0" max="100" step="5" value="60">
    </div>
+   <details id="mixMore"><summary>Skaņu pults: motors, efekti, balsis, mūzikas stils</summary><div id="mixAll" class="blur-setting"></div></details>
    <div id="graphicsSetting"><b id="graphicsTitle">Grafika</b> <span id="graphicsState"></span>
     <div id="graphics" role="group" aria-labelledby="graphicsTitle"></div>
     <p id="graphicsNote" role="status"></p>
@@ -419,6 +420,7 @@
    · VW Bora virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e">Volkswagen Bora/Jetta MK4 2005</a> © Merc_TV (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · Audi TT virsbūve un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8">3D AUDI TT 2001</a> © ngmodels (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · BMW 540i E39 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d">BMW E39 Free</a> © Black Snow (BlackSnow02) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW E91 virsbūve un salons pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-3-series-e90-sedan-and-touring-92985bbdfaa648fd94ee98f785035fc7">BMW 3 Series E90 Sedan And Touring</a> © Nieve5677 (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>
@@ -461,11 +463,20 @@
   const text=()=>new TextDecoder().decode(bytes);
   return /json$/.test(name)?JSON.parse(text()):/txt$/.test(name)?text():/jpg$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
  };
+ // The songs come one by one while the game is on, see music.js. In a page from the disk they are inside.
+ const isSong=part=>part.dataset.files.startsWith('src/music/');
+ window.song=async name=>{
+  const part=[...document.querySelectorAll('.dati')].find(p=>list(p).some(f=>f[0]===name));
+  if(part.textContent)return decode(part.textContent);
+  const answer=await fetch('/d/'+part.dataset.id);
+  if(!answer.ok)throw Error('HTTP '+answer.status);
+  return new Uint8Array(await answer.arrayBuffer());
+ };
  // It can come before the game has loaded, see install.js.
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installOffer=e});
  // Called by the page that server.mjs makes. The files never change, so the browser asks for each only once.
  window.loadGame=async code=>{
-  const parts=[...document.querySelectorAll('.dati')],sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
+  const parts=[...document.querySelectorAll('.dati')].filter(p=>!isSong(p)),sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
   let have=0;
   const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
   async function get(part,size){

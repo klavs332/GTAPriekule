@@ -454,10 +454,11 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft
  }
  return false;
 }
-export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true){
+/** `ponds` lets the car over the water: in winter the ice carries it, see also sink.js. */
+export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true,ponds=winter){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
  for(const d of size?.offsets??[-1.12,0,1.12]){
-  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,winter,soft))return true;
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,ponds,soft))return true;
  }
  return false;
 }
@@ -523,7 +524,7 @@ export function spawn(place,head){
  const side=laneOffset(q.s.r);
  x+=Math.cos(dir)*side;z+=Math.sin(dir)*side;
  if(blocked(x,z,1.8)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){x=q.x;z=q.z}
- Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
+ Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null,sink:null});
 }
 /** Places for `count` cars: this one, then others behind it, or ahead at a dead end. */
 export function lineUp(count){
@@ -625,7 +626,7 @@ function roll(dt,input,type,snow,c){
 }
 // Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){
- const before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false);
+ const before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false,winter||!!c.wades);
  c.dir=wrap(c.dir+turn);
  const step=dt*c.speed;
  c.x+=Math.sin(c.dir+c.slip)*step;c.z-=Math.cos(c.dir+c.slip)*step;

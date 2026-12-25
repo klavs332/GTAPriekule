@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -156,10 +156,15 @@ test('Drifts against strangers open along the way, count as ordinary races, and 
  assert.equal(c.finish(list[0].id,false,0).money,0,'standing still pays nothing');assert.equal(c.finish(list[0].id,false,300).money,list[0].lost);
 });
 test('The radars count as an ordinary race, and there more points are better',()=>{
- let text='';const [e]=events.filter(e=>e.type==='radars'),c=career({save:t=>text=t});assert.ok(c.open(e.id)&&rivals(e.id).length===2);
+ let text='';const [e]=events.filter(e=>e.type==='radars'),c=career({save:t=>text=t});assert.ok(c.open(e.id)&&rivals(e.id).length===3);
  const won=c.finish(e.id,true,900);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,800).record,false);assert.equal(c.finish(e.id,true,1000).record,true);assert.equal(c.finish(e.id,false,700).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
  assert.equal(career({saved:text}).state.best[e.id],1000);
+});
+test('The knock-out counts as an ordinary race with three opponents, and the shortest time is the record',()=>{
+ const [e]=events.filter(e=>e.type==='izkrisana'),c=career();assert.ok(c.open(e.id)&&rivals(e.id).length===3&&!byPoints(e)&&typeName(e)==='Izkrišana');
+ const won=c.finish(e.id,true,160);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
+ assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
 });
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','xc60','e91']],[3,['t5','xc60','e91','e46t','bmw']],[4,['t5','xc60','e91','e46t','bmw','golf']]]){
@@ -245,6 +250,7 @@ test('Parts go only where they fit, and petrol is not diesel',()=>{
 });
 test('A higher level of the police costs more when caught',()=>{
  const c=career();let last=0;for(let level=1;level<=5;level++){c.state.money=1000;const f=c.fine(level);assert.ok(f>last&&f<=300);last=f}
+ for(const [had,cost] of [[1000,100],[40,40],[0,0]]){c.state.money=had;assert.equal(c.tow(100),cost);assert.equal(c.state.money,had-cost)}
 });
 test('Both parts can be paid for by racing, each car keeps its own tune',()=>{
  const c=career();c.state.money=850;

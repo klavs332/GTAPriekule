@@ -5,6 +5,73 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.135',date:'25.12.2026.',title:'Drifts ar pusgāzi: slīdi var iesākt un noturēt',changes:[
+  ['Drifts ar pusgāzi',
+   'Ar pulti vai stūres pedāli driftu tagad var iesākt un noturēt arī ar pusgāzi',
+   'Strādā pakaļpiedziņas un pilnpiedziņas auto, arī uz sausa asfalta',
+   'Ar tastatūru viss paliek kā bija']
+ ],numbers:[['BMW 330d slīdes leņķis ar pusgāzi','0°','40°'],['CLS 500 laiks slīdē ar pusgāzi','17 %','74 %']],
+ tip:'izgriez stūri un turi trigeru līdz pusei.'},
+ {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
+  ['Radaru skrējiens',
+   'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
+   'Pirms pirmā radara vairs nepīkst visu ceļu no starta',
+   'Dzeltenās kameras zīmes ir apmēram uz pusi mazākas'],
+  ['Skaņu pults',
+   'Pie skaļruņa ikonas atsevišķi regulē mūziku, motoru, riepas, efektus, policiju un balsis',
+   'Motoru un pārējās skaņas var pagriezt arī skaļāk nekā parasti, līdz 150 %',
+   'Tā pati pults ir iestatījumos, arī telefonā'],
+  ['Vairāk mūzikas',
+   'Sešas jaunas dziesmas, kopā desmit',
+   'Izvēlies stilu: roks, hiphops vai elektro',
+   'Poga “Nākamā dziesma”, ja šī nepatīk'],
+  ['Ultra grafika no salona',
+   'Ar Ultra grafiku skats no vadītāja vietas ir par trešdaļu vieglāks datoram, un izskats nav mainījies']
+ ],tip:'uzspied uz skaļruņa ikonas augšā un uztaisi savu skaņu. iestatījumos ieslēdz Ultra un ar C pārslēdzies uz salonu.'},
+ {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
+  ['BMW 540i E39 skaņa',
+   'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
+   'Zem gāzes tas kliedz, īpaši ar taisno cauruli']
+ ],tip:'iedod BMW 540i pilnu gāzi līdz sarkanajam.'},
+ {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
+  ['BMW E91 320d Touring',
+   'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
+   'Aiz logiem redzams detalizētāks salons. Priekšā ir tumša reste un dubultie gaismas gredzeni, aizmugurē ir sarkanās gaismas joslas un ovāls 320d izpūtējs',
+   'Ar atjaunoto E91 brauc arī Eduards un Ēriks'],
+  ['Auto var noslīcināt dīķī',
+   'Vasarā var iebraukt dīķī: auto ar šļakatām nogrimst',
+   'Pēc brīža tas atkal stāv uz ceļa, bet tev ir par 100 € mazāk',
+   'Policija ūdenī pakaļ nebrauc']
+ ],tip:'ieskrienies un brauc lielajā dīķī pie Aizputes ielas.'},
+ {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
+  ['Liepājas iela 7A kā dzīvē',
+   'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
+ ]},
+ {version:'1.130',date:'25.12.2026.',title:'Tapojot gāzi driftā, riteņi griežas ilgāk un vēl 1 jaunums',changes:[
+  ['Gāze driftā',
+   'Tapojot gāzi driftā, riteņi griežas ilgāk un auto vieglāk noturēt slīdē',
+   'Visvairāk to jutīsi ar Audi TT, Audi S4 un BMW 540i',
+   'Bremze un rokasbremze gāzi nogriež uzreiz, kā līdz šim'],
+  ['BMW 540i E39 skaņa',
+   'V8 tagad skan mazliet augstāk nekā Mercedes, kā dzīvē',
+   'Mazāk dobja basa, vairāk dziedāšanas zem gāzes, arī ar taisno cauruli']
+ ],tip:'ielaid auto driftā un gāzi nevis turi, bet tapo.'},
+ {version:'1.129',date:'25.12.2026.',title:'Radaru skrējiens ar četriem un otra trase pretējā virzienā',changes:[
+  ['Radaru skrējiens ar četriem braucējiem',
+   'Pretiniekiem pievienojas Zane no Alsungas ar BMW E46 Touring'],
+  ['Radaru skrējiens (R)',
+   'Jauna sacīkste: caur visu pilsētu pretējā virzienā, no apļa līdz Brīvības ielai',
+   '5,5 km un 10 radari, 4 no tiem ar ×1,25',
+   'Balva par uzvaru ir 350 €']
+ ],tip:'abi radaru skrējieni ir parasto sacīkšu sarakstā un ir atvērti uzreiz.'},
+ {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
+  ['Radarus redz jau pa gabalu',
+   'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',
+   'Zīmi redz jau no 150 metriem',
+   'Katrs radars tagad ir tieši pie karogiem',
+   'Guļus telefonā punktu josla ir kreisajā pusē un zīmes neaizsedz']
+ ],numbers:[['Karogi no radara','līdz 76 m','0 m']],
+ tip:'karogi bez zīmes ir tikai ceļa rādītāji, pie tiem ātrumu nemēra.'},
  {version:'1.127',date:'25.12.2026.',title:'Regulējamās koilas turbo darbnīcā un vēl 3 jaunumi',changes:[
   ['Regulējamās koilas gaisa piekares vietā',
    'Turbo darbnīcā “Svilpe”, cilnē Piekare, savam auto vari nopirkt koilas par 800 €',
