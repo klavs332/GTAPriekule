@@ -131,8 +131,8 @@ test('Driving on costs next to nothing and never overfills a buffer',t=>{
 test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything and solid',t=>{
  const cars=G.e46Cars,[show]=updates;
  assert.deepEqual(cars.map(c=>c.kind).sort(),['bmw','bmw','e46t']);
- const shade=c=>{const n=parseInt(c.color.slice(1),16);return [n>>16,n>>8&255,n&255]},black=c=>Math.max(...shade(c))<32,blue=c=>{const [r,g,b]=shade(c);return b>100&&b>1.6*Math.max(r,g)};
- assert.ok(cars.find(c=>c.kind==='bmw'&&black(c))&&cars.find(c=>c.kind==='bmw'&&blue(c))&&black(cars.find(c=>c.kind==='e46t')));
+ const shade=c=>{const n=parseInt(c.color.slice(1),16);return [n>>16,n>>8&255,n&255]},black=c=>Math.max(...shade(c))<32,blue=c=>{const [r,g,b]=shade(c);return b>100&&b>1.6*Math.max(r,g)},zinc=c=>{const v=shade(c);return Math.min(...v)>120&&Math.max(...v)<175&&Math.max(...v)-Math.min(...v)<20};
+ assert.ok(cars.find(c=>c.kind==='bmw'&&black(c))&&cars.find(c=>c.kind==='bmw'&&blue(c))&&zinc(cars.find(c=>c.kind==='e46t')));
  // Points every 20 cm along the outline of each car.
  const rim=({outline:p})=>p.flatMap(([x,z],i)=>{const [u,v]=p[(i+1)%4],n=Math.ceil(Math.hypot(u-x,v-z)/.2);return Array.from({length:n},(_,k)=>[x+(u-x)*k/n,z+(v-z)*k/n])});
  const house=town.buildings.filter(b=>Math.hypot(b.x-48,b.z+368)<40),toRim=(p,x,z)=>Math.min(...p.map(([a,b],i)=>{const [u,v]=G.foot(x,z,[a,b],p[(i+1)%p.length]);return Math.hypot(u-x,v-z)}));

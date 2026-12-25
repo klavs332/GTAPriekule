@@ -1,5 +1,5 @@
-// Three BMW E46 in the drive of Baznīcas iela 16: a black saloon, a blue saloon and a black touring, one
-// behind the other, as the drive is only 3.7 m wide. Close by they are the finished models of cars.js, put
+// Three BMW E46 in the drive of Baznīcas iela 16: a black saloon, a blue saloon and a touring as grey as
+// a zinc bucket, one behind the other, as the drive is only 3.7 m wide. Close by they are the finished models of cars.js, put
 // together anew: whatever never moves on a car is one mesh a material, and all share shapes and materials.
 // Farther away the shapes of the other cars in the yards stand in for them.
 import * as T from 'three';
@@ -12,14 +12,14 @@ import {claim} from './clear.js';
 import {winter} from './season.js';
 import {pick,poor} from './device.js';
 
-const BLACK='#0b0c0e',BLUE='#1c4384',HALF=.8665,FRONT=2.11;
+const BLACK='#0b0c0e',BLUE='#1c4384',ZINC='#8b9296',HALF=.8665,FRONT=2.11;
 // Metres along the drive from the middle of Baznīcas iela and to the west of its axis. `turn` is how
 // crooked the car stands. The touring was backed in, so that its tailgate opens towards the shed.
 const [X,Z]=[44.36,-383.48],WAY=Math.PI-Math.atan2(48.06-44.36,383.48-361.06);
 export const e46Cars=[
  {kind:'bmw',color:BLACK,plate:'E46-1',along:10.2,west:.25,turn:.02},
  {kind:'bmw',color:BLUE,plate:'E46-2',along:15.55,west:.6,turn:-.025},
- {kind:'e46t',color:BLACK,plate:'E46-3',along:20.9,west:.5,turn:Math.PI+.015}
+ {kind:'e46t',color:ZINC,plate:'E46-3',along:20.9,west:.5,turn:Math.PI+.015}
 ].map(({along,west,turn,...c})=>{
  const x=X+Math.sin(WAY)*along+Math.cos(WAY)*west,z=Z-Math.cos(WAY)*along+Math.sin(WAY)*west,dir=WAY+turn;
  const rear=c.kind==='e46t'?2.418:2.36,f=Math.sin(dir),g=-Math.cos(dir),at=(s,a)=>[x-g*s+f*a,z+f*s+g*a];
