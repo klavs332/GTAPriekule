@@ -193,8 +193,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   tall=renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
+ /** Phones are wide as well, but small: there the view stays as tall as it was. */
+ const share=strength=>level==='full'?wideShare(shape,strength):1;
  /** Half the height of the driver's view at a distance of 1, before any speed. */
- const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*wideShare(shape,CABIN)*seat.field;
+ const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*share(CABIN)*seat.field;
  /** Fits the view, `slope` high and `shape` wide, to the screen. `usual` is the height it would have on an ordinary one. */
  function fit(slope,usual=slope){
   const {across,up}=onScreen(shape,slope,post.active===false?0:seat.curve,shown);
@@ -401,7 +403,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   const usual=Math.tan(camera.fov*Math.PI/360);
-  fit(usual*(inside?wideShare(shape,CABIN)*seat.field:filmed||inspecting?1:wideShare(shape,ROAD)),usual);
+  fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
