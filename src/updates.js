@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.32',date:'25.12.2026.',title:'Tahometrs katram auto un platāki Golfa lukturi',changes:[
+  ['Tahometrs ekrānā',
+   'Katram auto ir sava skala ar cipariem, tāda pati kā kabīnē. Agrāk visiem bija viena',
+   'Sarkanā zona sākas tur, kur motors atslēdz degvielu. Dīzeļiem rādītājs to tagad tiešām sasniedz'],
+  ['Golf IV izskats',
+   'Aizmugurējie lukturi sniedzas tālāk uz bagāžnieka vidu, un naktī gaismas seko jaunajai formai']
+ ],numbers:[['BMW dīzeļa sarkanā zona, no apgr./min','5893','4800'],['Attālums starp Golfa aizmugurējiem lukturiem augšā, cm','125,2','109']],
+ tip:'brauc ar skatu no ārpuses un pirms pārslēgšanas vēro tahometru ekrāna stūrī.'},
  {version:'1.31',date:'25.12.2026.',title:'Golf IV bagāžnieka vāks bez liekām šuvēm',changes:[
   ['Golf IV izskats',
    'Virs katra aizmugurējā luktura tagad ir viena šuve, nevis divas',
