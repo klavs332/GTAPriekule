@@ -10,7 +10,7 @@ import {FAST,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,ultra,graphicsChoice} from './device.js';
+import {touch,level,light,poor,ultra,graphicsChoice,phoneChoice} from './device.js';
 import {frameMeter} from './fps.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -65,8 +65,10 @@ function notify(s,duration=2100){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
-/** The ultra graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+/** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
 function tooHeavy(){
+ if(level!=='full')return tell(phoneChoice.value?'Šī grafika telefonam ir par smagu. Iestatījumos pie “Grafika” izvēlies “Auto” vai “Ātra”, un spēle ies gludāk'
+  :'Šī grafika telefonam ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk',7000);
  tell(graphicsChoice.value==='ultra'?'Ultra grafika šim datoram ir par smagu. Iestatījumos pie “Grafika” izvēlies “Parasta”, un spēle ies gludāk'
   :'Ultra grafika šim datoram ir par smagu. Nākamreiz spēle sāksies ar parasto un ies gludāk',7000);
 }
@@ -143,13 +145,17 @@ async function run(){
    notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
- // The graphics of a computer. Everything in the town is made for one level, so a new one starts with the next loading.
- const looksLike=()=>{const c=graphicsChoice.value;$('graphicsState').textContent=c==='ultra'?'Ultra':c==='pilna'?'Parasta':ultra?'Auto (Ultra)':'Auto (Parasta)'};
- const drawnFor=graphicsChoice.value;
- looksLike();$('graphics').hidden=$('graphicsNote').hidden=level!=='full';
+ // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
+ // The middle level is too much for the memory that Safari gives a page, so an iPhone is not offered it.
+ const onPhone=level!=='full',chosen=onPhone?phoneChoice:graphicsChoice,drawn=onPhone?poor?'atra':light?'viegla':'videja':ultra?'ultra':'pilna';
+ const kinds=onPhone?{atra:'Ātra',viegla:'Viegla',.../Android/.test(navigator.userAgent)||drawn==='videja'?{videja:'Vidēja'}:{}}:{ultra:'Ultra',pilna:'Parasta'};
+ const looksLike=()=>{$('graphicsState').textContent=kinds[chosen.value]||`Auto (${kinds[drawn]})`};
+ const drawnFor=chosen.value;
+ looksLike();
+ if(onPhone)$('graphicsNote').textContent='Ātra: vienkāršāks attēls vājam telefonam. Auto izvēlas pats telefons un, ja spēle bremzē, nākamreiz ņem vieglāku.';
  $('graphics').onclick=()=>{
-   const c=graphicsChoice.value,now=graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
-   $('graphicsNow').hidden=now?ultra===(now==='ultra'):now===drawnFor;
+   const all=['',...Object.keys(kinds)],now=chosen.value=all[(all.indexOf(chosen.value)+1)%all.length];looksLike();
+   $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
  };
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
@@ -183,7 +189,7 @@ async function run(){
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  let fps=null;
  function showRate(on){
-   fps=on?frameMeter(ultra?'ultra':level,text=>{$('fps').textContent=text}):null;
+   fps=on?frameMeter(ultra?'ultra':poor?'poor':level,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on;$('fpsState').textContent=on?'Rāda':'Nerāda';$('showFps').setAttribute('aria-pressed',String(on));
  }
  const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
@@ -528,7 +534,7 @@ async function run(){
  function reload(snow,room,morning=false,rain=false,choice=false){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
    const url=new URL(seasonLink(snow,'',morning,rain),location.href);
-   if(choice)for(const key of ['ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
+   if(choice)for(const key of ['atrs','viegls','videjs','ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }

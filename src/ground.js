@@ -27,7 +27,7 @@ import {shores} from './shores.js';
 import {shops as lots,kings,spot} from './places.js';
 import {winter,december,rainy} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
-import {light,medium,ultra,pick} from './device.js';
+import {light,medium,poor,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {shrink} from './memory.js';
@@ -149,9 +149,9 @@ const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
-  tex.anisotropy=pick(4,4,4,name==='photo'?4:16);
+  tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
   // At one pixel a metre the view from the air takes 78 MB, a third of all the textures on a phone.
-  if(name==='photo'&&!winter&&!ultra)tex.image=shrink(tex.image,pick(2000,2800,4000));
+  if(name==='photo'&&!winter&&!ultra)tex.image=shrink(tex.image,pick(poor?1200:2000,2800,4000));
   uniforms[name]=groundMaps[name]={value:tex};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await new T.TextureLoader().loadAsync(cobbleHeight)).image);
@@ -355,6 +355,63 @@ const SUMMER=`
       color=mix(color,water,wet);
     }
 `;
+// The same ground for the weakest phones: every material is one picture, and what a pixel does not show is not read.
+// The broad patches of light and dark come from one look at the noise instead of eight.
+const PLAIN=`
+    float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
+    float granules=0.,chips=0.,patina=mottling*.5,bank=0.;
+    vec2 gx=dFdx(world),gy=dFdy(world);
+    color=paint+mottling*.30+grain*.21;
+    if(road>.004||sand>.004||stone>.004){
+      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
+      color+=granules*.42;
+      color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
+      if(stone>.004){
+        vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
+        color=mix(color,blocks+mottling*.31+granules*.3,stone);
+      }
+      if(sand>.004){
+        vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
+        vec3 dust=mix(vec3(.565,.537,.49)+(gravel.g-.345)*.95+mottling*.42+.78*(paint.r-.72),gravel*vec3(1.17,1.49,1.86),.25);
+        float track=smoothstep(.167,.202,paint.r-paint.g);
+        if(track>.004){
+          ${gravelColour(W,true)}
+          dust=mix(dust,clay,track);
+        }
+        color=mix(color,dust,sand);
+      }
+    }
+    // Dust and sand between the asphalt and the lawn.
+    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r))*(1.-smoothstep(.045,.075,paint.r-paint.g))*(1.-ocher);
+    bank=(1.-pale)*smoothstep(.052,.088,paint.g-paint.b+(tufts.g-.5)*.03+1.6*max(0.,paint.r-paint.g-.035))*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
+    color=mix(color,vec3(.495,.475,.43)+mottling*.4+granules*.6,bank);
+    if(grass>.004||field>.004){
+     vec3 aerial=texture2DGradEXT(photo,vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.),gx/4000.,gy/3850.).rgb;
+     vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
+     if(grass>.004){
+      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
+      vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
+      meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
+      meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
+      meadow=(meadow*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
+      float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
+      meadow=mix(meadow,vec3(.435,.41,.335),smoothstep(-.16,.16,worn-.5)*.78);
+      color=mix(color,meadow,grass);
+     }
+     color=mix(color,mix(paint,local,.63)+patina*.58,field);
+    }
+    float ripple=0.;
+    if(wet>.004){
+      vec2 scale=vec2(.036,.265);
+      ripple=texture2DGradEXT(asphalt,world*scale,gx*scale,gy*scale).g-.312;
+      color=mix(color,vec3(.205,.27,.217)+mottling*.46+ripple*.56,wet);
+    }
+`;
+const EDGED=`
+    vec4 tufts=texture2D(clumps,world*.047);
+    float grass=smoothstep(.022,.050,paint.g-paint.r+(tufts.g-.5)*.03*smoothstep(.04,.12,paint.g-paint.b));
+`;
+const plain=poor&&!winter;
 // The painted edges are as straight as the map. Look a hand's width aside for
 // dust and grass and let them creep over the asphalt, never the other way, so
 // that kerbs, gutters and painted lines keep their shape.
@@ -453,7 +510,7 @@ function surfaceShader(shader){
  shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
-    ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
+    ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
     float sand=smoothstep(.094,.119,paint.r-paint.g);
     // Warm light paving and neutral parking/forecourt asphalt have
     // similar luminance. Separate them by chroma before tiling pavers.
@@ -461,12 +518,12 @@ function surfaceShader(shader){
     float ocher=smoothstep(.225,.25,paint.r-paint.b);
     float stone=(1.-ocher)*smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
     float mottling=(texture2D(asphalt,world*.041).g-.312)*1.6;
-    float grain=(texture2D(asphalt,world*.29).g-.312)*1.45;
+    float grain=${plain?'(tufts.g-.5)*.16':'(texture2D(asphalt,world*.29).g-.312)*1.45'};
     float field=smoothstep(.22,.29,paint.g-paint.b)*smoothstep(.028,.052,paint.r-paint.g);
     float wet=smoothstep(.078,.145,paint.b-paint.r);
     ${hollow?`paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks`:''}
     vec3 color=paint;
-    ${winter?SNOW:SUMMER}
+    ${winter?SNOW:plain?PLAIN:SUMMER}
     ${detail?asphaltDetail:''}
     ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
     float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
@@ -491,8 +548,8 @@ function surfaceShader(shader){
     #ifdef USE_FOG
       ${hollow?'':'reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);'}
     #endif
-    ${ultra?'':gravelLight}
-    ${rainy?'':GLANCE}
+    ${ultra||plain?'':gravelLight}
+    ${rainy||plain?'':GLANCE}
     `}
  `);
 }

@@ -22,7 +22,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,rememberSlow,slowWatch,ultra} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,ultra} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -236,11 +236,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const watch=medium?slowWatch():ultra?slowWatch(()=>{rememberSlow();onHeavy()},.024):()=>{};
+ const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):medium||light&&!poor?slowWatch(heavy):()=>{};
  let sizeKey,quality,effects;
  /** `screen` is how many frames a second the screen shows, when the player wants them all. Otherwise 0. */
  function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(level,screen,ultra);
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra);
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
   sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
   post.enable(effects(quality.value));
@@ -258,7 +258,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(1.5,2,1.65,2),Math.sqrt(pick(900000,1200000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
+  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(poor?480000:900000,1200000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   tall=renderer.domElement.height;

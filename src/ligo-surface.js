@@ -139,7 +139,8 @@ export function gravelStones(){
  return map;
 }
 /** Colour of the track, for the ground shader. Fills `tilt`, the slope of ruts and stones. */
-export const gravelColour=tileSize=>`
+/** `plain` leaves out the slope of the ruts and the second look at the noise. */
+export const gravelColour=(tileSize,plain=false)=>`
         vec2 g1=world/${SPAN};
         vec4 pebble=texture2DGradEXT(stones,g1,gx/${SPAN},gy/${SPAN});
         vec2 lean=pebble.rg-.5;
@@ -150,15 +151,15 @@ export const gravelColour=tileSize=>`
         lean=mix(lean,(other.rg-.5)*mat2(.8,.6,-.6,.8),swap);
         pebble=mix(pebble,other,swap);`}
         // 0 is packed hard by the wheels, 1 is loose and dry.
-        float loose=clamp((paint.r-.56)*3.7+mottling*.9+(texture2D(clumps,world*.19).r-.5)*.55,0.,1.);
+        float loose=clamp((paint.r-.56)*3.7+mottling*.9${plain?'':'+(texture2D(clumps,world*.19).r-.5)*.55'},0.,1.);
         float shown=smoothstep(.50-.40*loose,.74-.40*loose,pebble.b);
         vec3 fines=mix(vec3(.475,.425,.375),vec3(.675,.622,.56),loose)+grain*.16+chips*.10+patina*.12;
         vec3 stone1=mix(vec3(.40,.385,.375),vec3(.83,.79,.735),pebble.a);
         vec3 clay=mix(fines,stone1,shown*.82);
         clay*=.80+.20*smoothstep(0.,.35,pebble.b+(1.-loose)*.25); // dark gaps between loose stones
-        const float NEAR=.17;
+        ${plain?'':`const float NEAR=.17;
         vec2 rut=vec2(texture2D(map,vMapUv+vec2(NEAR/${tileSize}.,0.)).r,texture2D(map,vMapUv-vec2(0.,NEAR/${tileSize}.)).r)-paint.r;
-        tilt=(clamp(rut/NEAR*.34,-.4,.4)+lean*(.35+.95*shown))*track*sand;
+        tilt=(clamp(rut/NEAR*.34,-.4,.4)+lean*(.35+.95*shown))*track*sand;`}
 `;
 /** Sunlight on that slope. */
 export const gravelLight=`

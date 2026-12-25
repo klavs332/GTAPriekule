@@ -1,6 +1,7 @@
 // Each graphics level remembers its own scale. New keys on phones avoid
 // reusing the coarser sizes saved when both levels aimed for 60 fps.
 export const pictureSettings={
+ poor:{key:'priekule.asums.atra',lowest:.6,rate:44},
  light:{key:'priekule.asums',lowest:.75,rate:44},
  medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
  full:{key:'priekule.kvalitate',lowest:.55,rate:60},
