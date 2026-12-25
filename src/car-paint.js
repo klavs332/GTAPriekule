@@ -37,7 +37,7 @@ export const surfaceShader=`
   float low=1.-smoothstep(.16,.62,p.y);
   if(low<=0.)return 0.;
   float cloud=grime3(p*vec3(5.,9.,3.1))*.6+grime3(p*vec3(17.,31.,11.))*.4;
-  return low*low*smoothstep(.12,.85,cloud+low*.35)*${winter?'.62':december?'.52':'.36'};
+  return low*low*smoothstep(.12,.85,cloud+low*.35)*${winter?'.62':december?'.45':'.22'};
  }
  const vec3 DUST=${winter?'vec3(.36,.37,.38)':december?'vec3(.20,.185,.165)':'vec3(.235,.205,.165)'};
  /** tint: the colour, lit: the same in the light, p: place on the car in metres, n and v: world directions,
@@ -55,7 +55,7 @@ export const surfaceShader=`
   vec3 r=reflect(-v,coat);
   float fresnel=.045+.955*pow(1.-nv,5.);
   // Under the sills and in the gaps the car sees only itself and its own shadow on the road.
-  float under=smoothstep(.02,-.75,r.y)*(1.-smoothstep(.10,.75,p.y));
+  float under=(1.-smoothstep(-.75,.02,r.y))*(1.-smoothstep(.10,.75,p.y));
   float open=(1.-.8*shut)*(1.-.72*under);
   // The flakes gather light from around the mirror direction and look darker from the side.
   vec3 wide=incident(normalize(r+n*.35),5.3);

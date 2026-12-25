@@ -148,7 +148,7 @@ function surface(){
 }
 
 // --- the mirror ----------------------------------------------------------
-const WIDE=1408,HIGH=448,REACH=150,FAR=210;
+const WIDE=1408,HIGH=448,REACH=150,FAR=180;
 let target=null,eye=null,shown=null,share=0,skipped=null,asked=[],spare=[],visible=false,warm=0;
 const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4(),point=new T.Vector3(),size=new T.Vector2(),crop=new T.Matrix4(),turn=new T.Matrix4(),oldClear=new T.Color();
 const corner=[0,0,0,0,0,0],before=[0,0,0],now=[0,0,0];
@@ -166,10 +166,18 @@ function bounds(pond,e,out){
  out[0]=Math.max(-1,l);out[1]=Math.min(1,r);out[2]=Math.max(-1,b);out[3]=Math.min(1,t);
  return out[1]-out[0]>.004&&out[3]-out[2]>.004;
 }
-/** Things a pond does not need: grass, glass, smoke, arrows and whatever else is not solid. */
-const loose=new WeakMap();
+/** Things a pond does not need: grass, glass, smoke, arrows and whatever else is not solid, and small things like flowers and stones. */
+const loose=new WeakMap(),matrix=new T.Matrix4();
 function idle(o){
  if(!loose.has(o)){
+  if(o.isInstancedMesh){
+   if(!o.count)return true;
+   if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+   o.getMatrixAt(0,matrix);
+   const wide=o.geometry.boundingSphere.radius*matrix.getMaxScaleOnAxis();
+   if(!wide)return true; // not filled in yet
+   if(wide<.7){loose.set(o,true);return true}
+  }
   const m=[].concat(o.material||[])[0];
   loose.set(o,!!(o.isPoints||m&&(m.transparent||m===material||m.isShaderMaterial||o.geometry?.isInstancedBufferGeometry)));
  }

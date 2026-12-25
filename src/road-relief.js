@@ -2,6 +2,7 @@
 // the blocks of the pavements and the ironwork, so that the sun, the headlights and the street lamps
 // find their edges. The textures are made here from numbers, nothing is downloaded for them.
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,SRGBColorSpace,NoColorSpace} from 'three';
+import {winter} from './season.js';
 
 /** Metres of road in one copy of `chippings`. */
 export const CHIPPINGS=1.9;
@@ -108,7 +109,11 @@ export function relief(material,map,strength){
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+glint)
    .replace('#include <normal_fragment_maps>',`
     vec3 lie=texture2D(normalMap,vNormalMapUv).xyz;
-    normal=normalize(tbn*vec3((.5-lie.xy)*${(2*strength).toFixed(3)},1.));`)
+    normal=normalize(tbn*vec3((.5-lie.xy)*${(2*strength).toFixed(3)},1.));
+    // The rest of this chunk stays: in winter it lays the snow, see season.js.
+    #undef USE_NORMALMAP_TANGENTSPACE
+    #include <normal_fragment_maps>`);
+  if(!winter)s.fragmentShader=s.fragmentShader
    .replace('#include <aomap_fragment>',`#include <aomap_fragment>
     #if NUM_DIR_LIGHTS > 0
     {

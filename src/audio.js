@@ -37,6 +37,16 @@ function filter(ctx, type, hz, q = .7) {
   return f;
 }
 
+// Stones that knock against each other and the wheel arches: short clicks at random moments.
+function pebbles(ctx) {
+  const rate = 24000, buf = ctx.createBuffer(1, rate * 3, rate), wave = buf.getChannelData(0);
+  for (let i = 0; i < 1500; i++) {
+    const start = Math.floor(rand(0, wave.length)), level = rand(.25, 1) ** 2.5, hz = rand(900, 5200), length = rand(30, 170);
+    for (let j = 0; j < length; j++) wave[(start + j) % wave.length] += level * Math.sin(j / rate * hz * Math.PI * 2) * Math.exp(-j / length * 5);
+  }
+  return buf;
+}
+
 function volume(ctx, output) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
@@ -187,6 +197,7 @@ export class Sound {
         this.engine = loop(ctx, exhaust(ctx), this.classic, 240, .7, .47, 'lowpass');
         this.intake = loop(ctx, noise, this.classic, 650, 2, .92);
         this.road = loop(ctx, noise, bus, 320, .78);
+        this.stones = loop(ctx, pebbles(ctx), bus, 2300, .5);
         this.wind = loop(ctx, noise, bus, 850, .55, .81);
         this.squeal = loop(ctx, noise, bus, 1200, 22, .97);
         this.noise = noise;
@@ -212,7 +223,8 @@ export class Sound {
     this.fade();
   }
 
-  /** All cars except the red coupe supply their engine state from dynamics.js. */
+  /** All cars except the red coupe supply their engine state from dynamics.js.
+   *  `dirt` is 1 on gravel, 2 on grass, true on snow and false on asphalt and ice. */
   update(dt, car, slip, dirt, paused) {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
@@ -244,11 +256,15 @@ export class Sound {
     if (!e) this.original(dt, car.speed + (car.gas ? car.spin * .45 : 0), clamp(car.gas), v, t, smooth);
     const roll = clamp(v / 29);
     const drift = clamp(slip) * clamp(v / 6);
-    smooth(this.road.hz, (dirt ? 670 : 230) + roll * 320);
-    smooth(this.road.gain, Math.sqrt(roll) * (dirt ? .32 : .18));
+    // Gravel crunches and rattles, a lawn swishes and rumbles dully. Tyres that slide through either one plough.
+    const grass = dirt === 2, plough = grass || dirt === 1 ? clamp(slip) * clamp(v / 4) : 0;
+    smooth(this.road.hz, (grass ? 210 : dirt ? 670 : 230) + roll * (grass ? 190 : 320) + (grass ? 130 : 240) * plough);
+    smooth(this.road.gain, Math.sqrt(roll) * (grass ? .27 : dirt ? .32 : .18) + plough * (grass ? .20 : .16));
+    smooth(this.stones.gain, dirt === 1 ? Math.sqrt(roll) * .20 + plough * .26 : 0);
+    smooth(this.stones.rate, .75 + roll * .7);
     smooth(this.wind.gain, roll * roll * .135 * (specs[kind]?.sound.wind ?? 1));
     smooth(this.squeal.hz, 940 + 262 * drift + 100 * Math.sin(t * 25) + 68 * Math.sin(t * 44));
-    smooth(this.squeal.gain, drift * (dirt ? .07 : .46), .035);
+    smooth(this.squeal.gain, drift * (dirt === true ? .07 : dirt ? 0 : .46), .035);
     if (!this.muted && v < 1.6 && (this.birds -= dt) <= 0) {
       this.birds = rand(8, 21);
       const f = rand(1700, 2550);
@@ -373,6 +389,24 @@ export class Sound {
     src.connect(f).connect(gain);
     src.start(t, rand(0, 1));
     src.stop(t + 1.7);
+  }
+
+  /** Eggs that break: dry little cracks, one for each. */
+  crack(count = 1) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    for (let i = 0; i < Math.min(5, count); i++) {
+      const t = ctx.currentTime + i * rand(.03, .06);
+      for (const [late, hz, amp, span] of [[0, 3100, .3, .035], [.018, 1900, .16, .05], [.05, 620, .1, .09]]) {
+        const src = ctx.createBufferSource(), gain = volume(ctx, this.bus), at = t + late;
+        src.buffer = this.noise;
+        gain.gain.setValueAtTime(amp, at);
+        gain.gain.exponentialRampToValueAtTime(.0001, at + span);
+        src.connect(filter(ctx, 'bandpass', hz * rand(.85, 1.2), 1.6)).connect(gain);
+        src.start(at, rand(0, 2));
+        src.stop(at + span);
+      }
+    }
   }
 
   /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */

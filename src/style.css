@@ -66,6 +66,13 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #mission b,#action b{display:block;font:600 16px Bahnschrift,"Segoe UI",sans-serif}
 #mission span{font-size:13px;color:#c3d3db;font-variant-numeric:tabular-nums}
 #mission strong{font:600 20px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;margin-left:6px}
+#cargo{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:5px;padding-left:12px;border-left:1px solid #ffffff30}
+#cargo[hidden]{display:none}
+#mission #cargo b{color:#fff;font-size:20px;line-height:1.1;min-width:1.2em;text-align:right}#cargo small{font-size:12px}
+#cargo i{grid-column:1/-1;display:block;width:86px;height:8px;margin-top:3px;border-radius:4px;background:#ffffff26;overflow:hidden}
+#cargo u{display:block;height:100%;background:#24dcc9;transform-origin:0 0;transform:scaleX(0)}
+#cargo.near u{background:var(--gold)}#cargo.over u{background:#ff5a46}#mission #cargo.over b{color:#ff8d7c}
+#mission strong.late{color:#ff8d7c}
 #action{top:36%;padding:14px 22px;gap:18px}
 #action svg{width:52px;height:52px;animation:sip 1.8s ease-in-out infinite}
 #action i{display:block;width:190px;height:8px;margin-top:9px;border-radius:4px;background:#ffffff26;overflow:hidden}
@@ -450,7 +457,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
  #dyno{top:60px;width:min(56vw,460px);padding:10px 12px}#dynoSay{font-size:14px;margin-top:6px}.dynoNow b{font-size:14px}
  #fuel{font-size:10px;bottom:-11%}
  blockquote{font-size:16px}
- #mission{padding:6px 12px}#mission b{font-size:14px}#mission strong{font-size:17px}
+ #mission{padding:6px 12px}#mission b{font-size:14px}#mission strong{font-size:17px}#mission #cargo b{font-size:18px}
  #action{top:calc(74px + 62px);padding:8px 16px}#action svg{width:38px;height:38px}
  #clock strong{font-size:17px}
  .credits{font-size:9px}

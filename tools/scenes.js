@@ -1,8 +1,9 @@
 // World pictures for tools/shot.mjs. x/z in game metres, head = compass degrees.
 import {car,spawn,surface,places,drive,route,points,addresses,addressStart} from '../src/town.js';
 import {makeWorld} from '../src/world.js';
+import {H} from '../src/height.js';
 import {azimuth,comparisonCamera} from '../src/compare.js';
-import {from} from '../src/missions.js';
+import {missions} from '../src/missions.js';
 import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
@@ -52,7 +53,7 @@ export async function render(q){
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
-  if(q.has('at'))spawn(from(n('at')+1));
+  const errand=missions[n('errand',n('at',-1))],stop=q.has('pickup')?errand.pickup:errand;if(q.has('at'))spawn({x:stop.x,z:stop.z});
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   // shop=gatis parks in the zone, back=8 that many metres before it.
   const shop=shops.find(s=>s.id===q.get('shop'));
@@ -68,7 +69,7 @@ export async function render(q){
   // side=5&on=2 moves the car that many metres to the right and ahead, for example onto the lawn.
   {const {x,z,dir}=car,a=n('side',0),b=n('on',0);car.x=x+Math.cos(dir)*a+Math.sin(dir)*b;car.z=z+Math.sin(dir)*a-Math.cos(dir)*b}
   world.resize(n('w',1200),n('h',750),1);world.reset(!q.has('house')&&!q.has('race')&&!n('place',0));
-  for(let i=0;i<n('mode',0);i++)world.cycle();
+  while(world.view().mode!==n('mode',0))world.cycle();
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
   if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
   world.setMotionBlur(n('blur',100)/100);
@@ -86,16 +87,24 @@ export async function render(q){
       if(i%4===3)world.draw(.04,surface().type,0,0,0);
     }
   }
-  // errand=0..1 shows its marker, at=0..1 parks at it, act=cig|beer what happens there.
+  if(t){localStorage.clear();world.aim(0)} // this computer was too slow for the sharp picture
+  // errand=0..2 shows its marker, at=0..2 parks at it, act=cig|beer|egg what happens there; pickup=1 is where it is
+  // loaded and cargo=22 the eggs that are whole on the seat.
   // ahead=12,3 puts an oncoming car there; behind the camera nothing changes. With police=1 it has its blue lights on.
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking,police:q.has('police')}});
-  const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
+  const task={i:q.has('errand')?stop:-1,cargo:q.has('cargo')?{left:n('cargo'),load:0,lean:0,push:0}:null,act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
   world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
   whole();
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,null,about);
+  // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
+  if(q.has('eye')){
+    const {camera,post}=world.debug,f=Math.sin(car.dir),g=-Math.cos(car.dir),at=(s,d)=>[car.x-g*s+f*d,car.z+f*s+g*d];
+    const [s,d,h]=q.get('eye').split(',').map(Number),[u,v]=(q.get('to')||'0,0').split(',').map(Number),[x,z]=at(s,d),[X,Z]=at(u,v);
+    camera.position.set(x,H(x,z)+h,z);camera.lookAt(X,H(X,Z),Z);camera.fov=n('fov',50);camera.updateProjectionMatrix();post.render(camera);
+  }
   // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
   if(q.has('info')){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();

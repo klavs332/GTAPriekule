@@ -20,6 +20,7 @@ import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
+import {seatTray} from './egg-tray.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
@@ -39,6 +40,7 @@ import {crashView} from './crash-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {tyreSmoke} from './tyre-smoke.js';
+import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
 import {yards as gardens} from './yards.js';
@@ -140,11 +142,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
- const company=peers(scene,prepare),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
-  accident.stop();
+  accident.stop();tray.off();
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
   dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
@@ -351,8 +353,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!fall||fall.upright)settleShadow();
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
   if(air)marks.reset();
-  else if(!fall)marks.add(car,auto,type);
-  else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
+  else if(!fall)marks.add(car,auto,type,dt);
+  else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
   powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -367,8 +369,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall);services.update(dt,x,z,sky.night,task.shop||'');
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);
+  marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   envelope.update(dt,speed,inside);
   let filmed=false;

@@ -1,10 +1,13 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {blocked,closest} from './town.js';
 import {cornerAt} from './corners.js';
 import {label} from './peers.js';
 import {puffCloud} from './puffs.js';
 import {missions,NEAR} from './missions.js';
+import {bystander} from './life-models.js';
+import {eggTray} from './egg-tray.js';
 
 /** Gatis with a glass, waiting beside the road at the last errand and at his workshop. */
 export function friend(){
@@ -26,6 +29,64 @@ export function friend(){
  return {group:g,arm};
 }
 
+/** Beside a stop and off the road, the first free place in the direction `side` (0 is north) or next to it, at least `out` metres away. */
+function aside({x:X,z:Z,side=0,out=5}){
+ for(let r=out;r<10;r+=1)for(let a=0;a<12;a++){
+  const turn=side+(a%2?a+1:-a)/2*.524,x=X+Math.sin(turn)*r,z=Z-Math.cos(turn)*r,q=closest(x,z);
+  if(!blocked(x,z,.8)&&!(q.s&&q.d<q.s.r.w/2+.8)&&!cornerAt(x,z,.8))return {x,z};
+ }
+ return null;
+}
+const LOOKS={velta:{name:'Velta',kind:'host',seed:12,tall:.97,wear:{top:'#7d3550',legs:'#3b3f52',hair:'#8a4a2a',apron:'#efe6d2'}},
+ clerk:{name:'Kiwi Market',kind:'host',seed:4,wear:{top:'#5d8f3a',legs:'#2b3038',hair:'#4a3020',apron:'#2f4a26'}}};
+/** A plastic crate with slats, .58 by .38 m. */
+function crate(){
+ const list=[],box=(x,y,z,w,h,d)=>list.push(new T.BoxGeometry(w,h,d).translate(x,y,z));
+ box(0,.02,0,.56,.02,.36);
+ for(const s of [-1,1]){for(const y of [.055,.14,.235]){const h=y>.2?.07:.06;box(0,y,s*.18,.58,h,.014);box(s*.283,y,0,.014,h,.36)}for(const x of [-.27,0,.27])box(x,.135,s*.172,.03,.27,.02)}
+ return mergeGeometries(list);
+}
+/** Who hands over the eggs and who waits for them. They are made when they are first needed. */
+function hosts(scene){
+ const all=new Map(),AWAY=130;
+ function make(m){
+  const at=aside(m);if(!at)return null;
+  const look=LOOKS[m.who],who=bystander(look),g=new T.Group(),tray=eggTray();
+  g.position.set(at.x,H(at.x,at.z),at.z);g.rotation.y=Math.atan2(m.x-at.x,m.z-at.z);
+  tray.group.position.set(0,1.13,.40);g.add(who.mesh,tray.group);
+  const name=label(look.name);name.position.y=2.2;name.scale.set(.42*name.userData.aspect,.42,1);g.add(name);
+  if(m.who==='clerk'){ // two crates with more of them
+   const box=new T.Mesh(mergeGeometries([crate().rotateY(.05),crate().rotateY(-.09).translate(0,.285,0)]),new T.MeshLambertMaterial({color:0x3a7a4e})),spare=eggTray();
+   box.position.set(.95,0,.1);box.castShadow=box.receiveShadow=box.userData.moves=true;g.add(box);
+   spare.group.position.set(.95,.50,.1);spare.group.rotation.y=-.09;g.add(spare.group);
+  }
+  scene.add(g);
+  return {m,g,who,tray,name,hold:+(m.who==='clerk'),wave:0,has:m.who==='clerk',eggs:0};
+ }
+ let clock=0;
+ return {
+  /** `now` is the stop the car has to go to, `act` whether something is being handed over, `cargo` what is on the seat. */
+  update(dt,now,act,car,cargo){
+   if(now?.who in LOOKS&&!all.has(now))all.set(now,make(now));
+   clock+=dt;
+   for(const [m,p] of all){
+    if(!p)continue;
+    const here=m===now,away=Math.hypot(car.x-m.x,car.z-m.z);
+    if(here&&!p.here){p.has=m.who==='clerk';p.eggs=0} // a new visit
+    if(p.here&&!here&&act===''&&p.busy)p.has=m.who==='velta'; // handed over
+    p.here=here;if(here){p.busy=!!act;if(cargo)p.eggs=cargo.left}
+    p.g.visible=away<AWAY&&(here||p.g.visible);p.name.visible=here;if(!p.g.visible)continue;
+    const k=1-Math.exp(-dt*6);
+    p.hold+=((p.has||here&&!!act?1:0)-p.hold)*k;p.wave+=((away<70&&!act&&!p.has?1:0)-p.wave)*k;
+    p.tray.group.visible=p.has;if(p.has)p.tray.show(m.who==='velta'?p.eggs:30);
+    if(away>1.5){const want=Math.atan2(car.x-p.g.position.x,car.z-p.g.position.z);p.g.rotation.y+=Math.atan2(Math.sin(want-p.g.rotation.y),Math.cos(want-p.g.rotation.y))*(1-Math.exp(-dt*2))}
+    p.who.pose(clock+(m.who==='velta'?2:0),p.hold,p.wave);
+   }
+  },
+  hide(){for(const p of all.values())if(p)p.g.visible=false}
+ };
+}
+
 /** Ring and light column at the errand, Gatis, and smoke from the driver's window. */
 export function markers(scene){
  const glow=(opacity,side=T.DoubleSide)=>new T.MeshBasicMaterial({color:0x24dcc9,transparent:true,opacity,depthWrite:false,side,fog:false});
@@ -37,21 +98,21 @@ export function markers(scene){
  const gatis=friend(),group=new T.Group();
  group.add(ring,column);group.visible=gatis.group.visible=false;scene.add(group,gatis.group);
  {
-  const m=missions.at(-1);
+  const m=missions.find(m=>m.who==='gatis');
   search:for(let r=5;r<10;r+=1)for(let a=0;a<12;a++){
    const x=m.x+Math.sin(a*.524)*r,z=m.z-Math.cos(a*.524)*r,q=closest(x,z);
    if(blocked(x,z,.8)||q.s&&q.d<q.s.r.w/2+.8||cornerAt(x,z,.8))continue;
    gatis.group.position.set(x,H(x,z),z);gatis.group.rotation.y=Math.atan2(x-m.x,z-m.z)+Math.PI;break search;
   }
  }
- let shown=-1,clock=0;
+ let shown=-1,clock=0;const folk=hosts(scene);
  const haze=puffCloud(scene,{name:'Priekule · cigaretes dūmi',limit:36,tint:[.93,.95,.94],dark:[.30,.31,.31],largest:160,solid:.7,drag:0,wind:[0,0],grow:1,fade:1,soon:4,rise:0,clear:[.1,.5]});
  let owed=0;
  /** `i` is the current errand, another place {x,z} or -1, `act` the icon of what is going on at it. */
- function update(dt,i,act,car,height){
-  clock+=dt;
+ function update(dt,i,act,car,height,cargo=null){
+  clock+=dt;folk.update(dt,typeof i==='object'?i:missions[i],act,car,cargo);
   if(i!==shown){
-   shown=i;const m=typeof i==='object'?i:missions[i];group.visible=!!m;gatis.group.visible=!!m&&i===missions.length-1;
+   shown=i;const m=typeof i==='object'?i:missions[i];group.visible=!!m;gatis.group.visible=m?.who==='gatis';
    if(m){
     for(let k=0;k<=steps;k++)for(const [j,r] of [[0,NEAR-.7],[1,NEAR]]){
      const a=k/steps*Math.PI*2,x=m.x+Math.sin(a)*r,z=m.z-Math.cos(a)*r;
@@ -74,5 +135,5 @@ export function markers(scene){
   }
   haze.update(dt,height);
  }
- return {update,hide(){group.visible=gatis.group.visible=haze.cloud.visible=false;shown=-2}};
+ return {update,hide(){folk.hide();group.visible=gatis.group.visible=haze.cloud.visible=false;shown=-2}};
 }

@@ -26,12 +26,13 @@ export const streetShader=`
  vec3 streetSpot;
  vec3 streetFace(samplerCube street,vec4 from,vec3 r,float level){
   vec3 off=streetSpot-from.xyz;
+  off*=1.-smoothstep(14.,40.,length(off)); // cars farther away take the street as it is here
   // How far this direction reaches: the road, the houses and trees beside it, or the sky.
   float away=r.y<0.?min(13.,max(.3,streetSpot.y-from.w)/max(1e-4,-r.y)):mix(13.,120.,smoothstep(.2,.7,r.y));
   vec3 c=textureLod(street,off+r*away,level).rgb;
   // Back from the colours of the screen to light, the bright sky first of all (see light.js).
   c=c*c*(c*.305+.683)+c*.012;
-  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92);
   return min(c,.48)-.5*log(max(vec3(.045),1.-max(c-.48,0.)*1.9));
  }
  vec3 streetLight(vec3 r,float blur){
