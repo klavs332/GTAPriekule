@@ -14,7 +14,7 @@ export function paintAirfield(c,path,stroke,high,winter){
   }
   for(const [i,p] of airfieldPads.entries()){
     path(p);c.closePath();
-    c.fillStyle=winter?'#c9ced3':['#969491','#908e89','#a09d98','#908e85','#969491'][i];
+    c.fillStyle=winter?'#c9ced3':['#969491','#908e89','#a09d98','#908e85','#969491','#969491','#969491','#a09d98'][i];
     c.fill();
   }
   // Coordinates from the northwestern end, in metres. The same curves

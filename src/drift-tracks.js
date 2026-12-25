@@ -27,8 +27,8 @@ const apron=()=>[[[RIGHT,30],[RIGHT,57.5],[168.5,66.8],[175,70.5],[B,70.5]],tyre
 /** Where the taxiway meets the runway its middle wall closes the lane, with a round corner of tyres. */
 const corner=()=>tyres(arc(MID-12.3,13,12,0,-PI/2));
 
-/** Drawn by hand, from the end of the runway to the hangar. Not a lap: there is a finish. */
-const bends=()=>({id:'likloci',name:'Eduarda līkloči',time:90,...drawn(likloci)});
+/** Drawn by hand, from the end of the runway round the hangar's apron and over the road to the old strip. Not a lap: there is a finish. */
+const bends=()=>({id:'likloci',name:'Eduarda līkloči',time:100,...drawn(likloci)});
 function eight(){
  // Half the runway, up the taxiway, an eight round two big stacks on the apron and down again.
  const s=swing(TIP,MID,2),mid=d=>3.5*s(d),r=9.5,beta=Math.acos(r/((B-A)/2)),low=d=>-10.4+4.6*s(d);
