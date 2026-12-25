@@ -26,8 +26,8 @@ export const s4Body={
  sill:[[-2.1,.18],[-1.7,.195],[1.62,.195],[1.80,.33],[2.262,.36]],lean:.50,cowl:-.62,boot:1.97,
  // The roof runs almost level to a small spoiler, then the glass falls at some 45 degrees.
  silhouette:[[-1.02,.968,-.75,.918],[-.67,1.137,-.49,1.097],[-.33,1.310,-.18,1.275],[-.06,1.367,.07,1.328],[.36,1.390,.40,1.350],[.95,1.384,.95,1.345],[1.46,1.365,1.44,1.327],[1.74,1.340,1.69,1.300],[1.872,1.214,1.822,1.180],[2.008,1.080,1.960,1.052],[2.108,.980,2.056,.968]],
- // The house narrows a good deal from the rear doors to the tail.
- tuck:z=>.27*step(z,.5,1.7),
+ // The house narrows only slightly from the rear doors to the tail: from above the roof is almost straight.
+ tuck:z=>.09*step(z,.5,1.7),
  // The grille stands proud of the bumper. Behind the rear wheel the flank turns in under the car,
  // leans in towards the top of the lamp, and leaves room for the bumper, which is a part of its own.
  relief(x,z,y){
