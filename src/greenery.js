@@ -263,7 +263,7 @@ function meadow(scene,town,material){
     const o=p.off+(tight?a*.45:a*a*(1.5+7*w)),x=X-p.dz*o*side,z=Z+p.dx*o*side;
     // Overgrown stretches, the company that grows in them, and drifts of one kind.
     const patch=.6*cloud(x,z,9)+.4*cloud(x+50,z-70,2.6),group=cloud(x-300,z+90,38),drift=cloud(x+700,z+20,5);
-    const set=tight?nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
+    const set=tight?lawn?grasses:nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
     const flower=set[Math.floor(Math.min(.999,Math.max(0,(drift-.2)/.6+(c-.5)*.35))*set.length)],grass=grasses[Math.floor(c*grasses.length)];
     // Old factory yards are drawn as worn paving. A little comes up between the stones.
     if(yard(x,z)){if(!festive&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
@@ -383,7 +383,7 @@ function plantBeds(town,put){
    if(ok)start??=s;
    if((!ok||s+.32>to+.01)&&start!==null){const end=ok?s:s-.32;if(!best||end-start>best[1]-best[0])best=[start,end];start=null}
   }
-  if(!best||best[1]-best[0]<1.3)return;
+  if(!best||best[1]-best[0]<1.9)return;
   let [a,b]=best;const most=2.2+R()*4.2;if(b-a>most){a+=(b-a-most)*R();b=a+most}
   const rim=(s,v)=>at(s+(R()-.5)*.16,v+(R()-.5)*.12),front=[],back=[];
   for(let s=a-.25,n=Math.ceil((b-a+.5)/.55),i=0;i<=n;i++){s=a-.25+(b-a+.5)*i/n;front.push(rim(s,-deep*.52-(i&&i<n?.05:-.1)));back.unshift(at(s,deep*.50))}

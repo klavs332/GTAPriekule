@@ -119,7 +119,7 @@ export function hedges(scene){
   */
  function bay({X,Z,pt,from,to,height,width,foot=0,kind=HORNBEAM,colour=0xffffff,wild=0,seed=0,first=false,last=false}){
   const b=body(X,Z),start=b.xyz.length,mine=[],length=Math.abs(to-from),sign=Math.sign(to-from),gap=foot?0:Math.min(.16,height*.12);
-  const n=Math.max(1,Math.round(length*(2*(height-foot)+1.6*width)/AREA*pick(.45,.6,1,1)));
+  const n=Math.max(1,Math.round(length*(2*(height-foot)+1.6*width)/AREA*pick(.45,.45,1,1)));
   tint.setHex(colour);
   const ground=s=>H(...pt(s));
   /** Height and half width of the hedge at a place along it. The same for both bays that meet there. */
