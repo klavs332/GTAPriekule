@@ -5,7 +5,7 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
-import {pick,calm} from './device.js';
+import {pick,calm,light} from './device.js';
 export {HORNBEAM,SPRUCE,LILAC};
 
 const AREA=3.2,REACH=pick(24,34,52,86),NEAR=pick(0,14,20,30),CARDS=pick(14,30,84,150),SHARE=.36,MOVED=6,STRIDE=22;
@@ -53,7 +53,8 @@ const THROUGH=`
  #endif`;
 function material(picture,time,middle,tips){
  const m=new T.MeshLambertMaterial({vertexColors:!tips,side:T.DoubleSide,alphaTest:tips?.42:0});
- if(tips)m.alphaToCoverage=true;
+ // The edges are soft where the picture has several samples. What is written there must not make the page show through.
+ if(tips&&!light)Object.assign(m,{alphaToCoverage:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
  m.customProgramCacheKey=()=>'hedge'+tips;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{foliage:picture,time,middle});
