@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.110',date:'25.12.2026.',title:'Grafiku datorā var regulēt iestatījumos',changes:[
+  ['Grafika datorā',
+   'Iestatījumos datoram var izvēlēties grafiku: Auto, Ātra, Viegla, Vidēja, Parasta vai Ultra',
+   'Ja spēle datorā nokrīt, nākamreiz tā pati sākas ar vieglāku grafiku',
+   'Datori ar vecu videokarti uzreiz sāk ar vidējo grafiku',
+   '“Kadri sekundē” datorā var ierobežot līdz 30, lai dators mazāk karst']
+ ],tip:'ja dators bremzē vai spēle nokrīt, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
  {version:'1.109',date:'25.12.2026.',title:'Veikals “Gaisma” pēc nakts foto ar sarkanu izkārtni un kafijas automātu',changes:[
   ['Veikals “Gaisma” Aizputes ielā',
    'Virs mazajiem logiem mirdz sarkans uzraksts “GAISMA”',
