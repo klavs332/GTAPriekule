@@ -95,7 +95,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const asphaltHeight=roadHeight();
  const speedFx=speedView(scene),envelope=speedEnvelope();
  let auto,body,settleShadow,size;
- const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene),dark=nightDrive(scene,H);
+ const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}

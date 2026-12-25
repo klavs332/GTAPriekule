@@ -1,43 +1,57 @@
 import * as T from 'three';
 import {finish} from './car-finish.js';
 
-// The upper brake lens, amber indicator and lower running light follow
-// the same horizontal ribs around the side of the car.
+// Golf IV smoked lenses. The flutes are moulded into the cover while the
+// bulbs and their reflectors sit behind it. Fade the small facets
+// before they can alias in the driving camera.
 const rear=`
  float u=lampUV.x,v=lampUV.y;
- vec2 grid=lampUV*vec2(71.,58.);
- vec2 cuts=cos(grid*6.283185)*(1.-smoothstep(vec2(.15),vec2(.55),fwidth(grid)));
- float rib=cos(v*125.664)*(1.-smoothstep(.2,.6,fwidth(v)*20.));
- float prism=1.+.17*cuts.x+.12*cuts.y+.14*cuts.x*cuts.y+.16*rib;
- float day=clamp(irradiance.g*.53,.036,1.);
+ // A 15 mm setback produces a small parallax shift as the camera moves.
+ float shift=.042*sign(carPoint.x)*dot(cross(viewMatrix[1].xyz,normal),geometryViewDir);
+ float x=u-shift;
+ vec2 grid=lampUV*vec2(43.,23.);
+ vec2 cuts=cos(grid*6.283185)*(1.-smoothstep(vec2(.18),vec2(.55),fwidth(grid)));
+ vec2 fine=cos(grid*12.56637)*(1.-smoothstep(vec2(.09),vec2(.28),fwidth(grid)));
+ float rib=.075*cuts.x+.043*fine.x+.22*cuts.y-.15*fine.y+.075*cuts.x*cuts.y;
+ float day=clamp(irradiance.g*.53,.034,1.);
  float brake=smoothstep(.35,1.,golfLights.x);
- float beam=.19*golfLights.y;
- float centre=abs(v-.655);
- float strip=1.-smoothstep(.096,.109,centre);
- float seam=1.-smoothstep(.003,.018,abs(centre-.105));
- float upper=smoothstep(.753,.77,v);
- vec2 p=vec2((u-.35)*4.7,(v-.872)*10.);
- float stop=exp(-dot(p,p));
- vec2 q=vec2((u-.41)*6.,(v-.193)*7.);
- float running=exp(-dot(q,q));
- float returnLight=smoothstep(.49,.69,u);
- float rim=smoothstep(.0,.075,min(min(u,1.-u),min(v,1.-v)));
- float transmission=(.56+.44*rim)*(.89+.26*returnLight-.35*seam);
- vec3 red=vec3(.39,.009,.018)*day*(.94+.28*upper+.62*stop+.64*running);
- red+=vec3(1.,.017,.003)*(beam*(.59+running)+brake*upper*(.42+1.6*stop));
- red+=vec3(.21,.14,.054)*stop*stop*brake;
- vec3 amber=vec3(.84,.158,.008)*day*(.71+.27*returnLight+.28*exp(-abs(u-.36)*8.));
- // The reversing lamp has a small clear inset at the inner bottom corner.
- vec2 box=abs(lampUV-vec2(.128,.165))-vec2(.096,.119);
- float border=max(box.x,box.y);
- float white=1.-smoothstep(-.006,.004,border);
- vec2 cell=(lampUV-vec2(.128,.165))*vec2(13.,10.);
+ float beam=.21*golfLights.y;
+ float edge=min(1.6*min(u,1.-u),min(v,1.-v));
+ float seal=smoothstep(.002,.032,edge);
+ float aa=clamp(fwidth(v)*.52,.004,.06);
+ float seam=abs(v-.603)-.146;
+ float strip=1.-smoothstep(-aa,aa,seam);
+ float upper=smoothstep(.745,.757,v);
+ float join=1.-smoothstep(.0,.017,abs(seam));
+ // The reflector at the bottom has finer cuts and a ruby red backing.
+ float reflector=1.-smoothstep(.169,.18,v);
+ float prism=1.+mix(rib,.12*fine.x+.24*fine.y+.09*fine.x*fine.y,reflector);
+ vec2 p=vec2((x-.288)*5.4,(v-.867)*9.4);
+ vec2 q=vec2((x-.319)*5.7,(v-.304)*8.5);
+ float stop=exp(-dot(p,p)),running=exp(-dot(q,q));
+ float returnLight=smoothstep(.46,.79,u);
+ float bowl=mix(running,stop,upper);
+ float ring=1.-smoothstep(.0,.11,abs(bowl-.29));
+ vec3 red=vec3(.31,.002,.006)*day*(.48+.23*upper+1.08*bowl+.21*ring+.37*reflector+.25*returnLight);
+ red+=vec3(1.,.013,.002)*(beam*(.17+.28*upper+.96*running)*(1.-reflector)+brake*upper*(.21+1.83*stop));
+ red+=vec3(.19,.132,.029)*stop*stop*brake;
+ // Clear reversing reflector and amber bulb share the smoked band.
+ vec2 cell=vec2((x-.114)*13.,(v-.603)*8.5);
  float hot=exp(-dot(cell,cell));
- vec3 clearLens=vec3(.41,.405,.38)*day*(.72+.57*hot+.2*cuts.x);
- clearLens+=vec3(1.,.93,.79)*golfLights.z*(.6+hot);
- vec3 lens=mix(mix(red,amber,strip),clearLens,white);
- lens*=.69+.31*smoothstep(.0,.016,abs(border));
- outgoingLight=.78*outgoingLight+lens*prism*transmission;
+ float white=1.-smoothstep(.197,.211,u);
+ vec3 clearLens=vec3(.15,.145,.128)*day*(.41+.84*hot+.111*cuts.x+.16*cuts.y);
+ clearLens+=vec3(1.,.92,.76)*golfLights.z*(.45+1.38*hot);
+ vec2 turn=vec2((x-.358)*9.2,(v-.603)*9.);
+ vec3 smoke=vec3(.042,.041,.039)*(.50+.63*returnLight+.145*cuts.x-.125*fine.y);
+ smoke+=vec3(.110,.038,.004)*exp(-dot(turn,turn));
+ vec3 band=mix(smoke*day,clearLens,white)*(.48+.52*smoothstep(0.,.017,abs(u-.204)));
+ vec3 lens=mix(red,band,strip);
+ float border=max(join,1.-smoothstep(.001,.012,abs(v-.175)));
+ // Catch the light along the bevel and the fluted inner optics.
+ float bevel=1.-smoothstep(.0,.012,abs(edge-.028));
+ float glint=max(0.,cuts.y*(.77+.23*cuts.x));
+ outgoingLight=outgoingLight*(.92+.31*glint)+lens*prism*(1.-.65*border)*(.13+.87*seal);
+ outgoingLight+=day*vec3(.043,.038,.033)*(.60*bevel+glint*glint*(.21+strip*.39));
 `;
 
 const highStop=`
@@ -45,11 +59,22 @@ const highStop=`
  diffuseColor.a=mix(diffuseColor.a,1.,.42);
  outgoingLight*=vec3(.85,.84,.80);
  if(carPoint.z>1.46){
-  float s=abs(carPoint.x);
-  float mask=1.-smoothstep(.9,1.,max(s/.145,abs(carPoint.y-1.339)/.011));
+  // The ceramic border follows the taper and rounded corners of the glass.
+  float s=abs(carPoint.x),y=carPoint.y;
+  vec2 edge=vec2(.629-s-.56*(y-1.026),min(y-1.027,1.381-.080*s*s-y));
+  float rim=length(max(vec2(.066)-edge,0.))-.033;
+  float aa=clamp(.6*fwidth(y),.001,.008);
+  float frit=smoothstep(-aa,aa,rim);
+  float slot=max(s-.129+.34*(1.343-y),abs(y-1.343)-.009);
+  float housing=1.-smoothstep(.008,.012,slot);
+  float mask=1.-smoothstep(-aa,aa,slot);
   float brake=smoothstep(.35,1.,golfLights.x);
-  outgoingLight=mix(outgoingLight,vec3(1.,.017,.004)*(.065+.025*cos(420.*s)+1.85*brake),mask);
-  diffuseColor.a=max(diffuseColor.a,mask);
+  float ribs=cos(470.*s)*(1.-smoothstep(.003,.008,fwidth(s)));
+  float level=(.074*nightState[0].w+1.43*brake)*(1.+.33*ribs);
+  float black=max(frit,housing);
+  outgoingLight*=(.65+.08*smoothstep(1.09,1.37,y))*(1.-.66*black);
+  outgoingLight=mix(outgoingLight,.42*outgoingLight+vec3(1.,.017,.004)*level,mask);
+  diffuseColor.a=mix(diffuseColor.a,1.,black);
  }
 `;
 
