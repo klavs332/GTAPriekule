@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
+  ['Radaru skrējiens',
+   'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
+   'Pirms pirmā radara vairs nepīkst visu ceļu no starta',
+   'Dzeltenās kameras zīmes ir apmēram uz pusi mazākas'],
+  ['Skaņu pults',
+   'Pie skaļruņa ikonas atsevišķi regulē mūziku, motoru, riepas, efektus, policiju un balsis',
+   'Motoru un pārējās skaņas var pagriezt arī skaļāk nekā parasti, līdz 150 %',
+   'Tā pati pults ir iestatījumos, arī telefonā'],
+  ['Vairāk mūzikas',
+   'Sešas jaunas dziesmas, kopā desmit',
+   'Izvēlies stilu: roks, hiphops vai elektro',
+   'Poga “Nākamā dziesma”, ja šī nepatīk'],
+  ['Ultra grafika no salona',
+   'Ar Ultra grafiku skats no vadītāja vietas ir par trešdaļu vieglāks datoram, un izskats nav mainījies']
+ ],tip:'uzspied uz skaļruņa ikonas augšā un uztaisi savu skaņu. iestatījumos ieslēdz Ultra un ar C pārslēdzies uz salonu.'},
  {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
   ['BMW 540i E39 skaņa',
    'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
