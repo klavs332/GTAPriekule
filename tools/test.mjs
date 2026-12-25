@@ -1849,7 +1849,7 @@ test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>
   }
 });
 test('Workshops and filling stations are open, solid and reachable by car',()=>{
-  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela']);
+  assert.deepEqual(services.map(s=>s.id),['turbo','sprauslas','gatis','degviela','placis1','placis2','placis3','krasotava']);
   for(const [i,s] of services.entries()){
     assert.equal(nearShop(s.x,s.z),s);assert.equal(nearShop(s.x+s.r+1,s.z),undefined);
     assert.ok(!blocked(s.x,s.z,1.3),s.name+' middle');
@@ -1868,7 +1868,7 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
       for(const [x,z] of b.p)assert.ok(!lotAt(x,z),s.name+' corner of building '+b.i);
     }
     for(const m of missions)assert.ok(Math.hypot(m.x-s.x,m.z-s.z)>35);
-    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d'),o.name+' '+s.name);
+    for(const o of services.slice(0,i))assert.ok(Math.hypot(o.x-s.x,o.z-s.z)>300||s.id.startsWith('d')||o.id.startsWith('d')||s.id==='krasotava'||s.id.startsWith('p')&&Math.hypot(o.x-s.x,o.z-s.z)>90,o.name+' '+s.name);
     for(const l of lampsOf(s))assert.ok(lotAt(l.x,l.z)&&l.y>2);
   }
   const drive=town.roads.find(r=>r.i===-1).p;
@@ -1888,7 +1888,14 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.equal(wanted.size,0,'every service is connected to the start');
   let triangles=0;
   for(const {group} of yard.sites)group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}});
-  assert.ok(triangles<140000,'triangles '+triangles);
+  assert.ok(triangles<150000,'triangles '+triangles);
+  // The cars for sale appear on their bays one by one, inside the outlines that stop a car.
+  for(const s of services.filter(s=>s.id.startsWith('placis'))){
+    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.ok(n>=2);
+    for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+    const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
+    for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
+  }
   yard.setDyno(true,30);yard.update(.1,services[2].x,services[2].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
 });
 for(const [kind,model,name,[width,height,length],base] of [
