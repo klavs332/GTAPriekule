@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.40',date:'25.12.2026.',title:'Trīs saglabātās spēles un sākšana no jauna',changes:[
+  ['Saglabātās spēles',
+   'Pauzē ir jauna poga “Saglabātās spēles” ar trim vietām. Katrā ir sava karjera, nauda, auto, rekordi un spoki',
+   'Tavs līdzšinējais progress ir 1. spēle, nekas nepazūd',
+   '“Sākt no jauna” notīra tikai to vienu spēli un pirms tam pajautā vēlreiz. Skaņa, stūre un pārējie iestatījumi visām ir kopīgi']
+ ],numbers:[['Saglabātās spēles','1','3']],
+ tip:'nospied Esc, atver “Saglabātās spēles” un 2. vietā sāc jaunu karjeru.'},
  {version:'1.39',date:'25.12.2026.',title:'Drifta trases ar barjerām, vairāk punktu pie sienas',changes:[
   ['Drifts pret bosiem',
    'Lidlaukā bosu driftā tagad ir trases ar betona barjerām, un ceļu rāda zaļas bultas. Brīvajā braukšanā lidlauks ir tukšs kā līdz šim',
