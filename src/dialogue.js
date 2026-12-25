@@ -119,6 +119,7 @@ export const shops={
  izputejs:{hello:['Turbīnas tev nav, bet trubu gan varu iztaisnot.'],sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
+ blokets:{sold:['Kastīte ielikta. Haldex tagad domā, ka vienmēr ir ziema.','Tagad aizmugure velk visu laiku, nevis tad, kad viņai ienāk prātā.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
  krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],

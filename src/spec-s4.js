@@ -20,13 +20,14 @@ export const s4={
  gearbox:{ratios:[3.50,1.89,1.237,.970,.81,.686],reverse:3.4,final:4.111,efficiency:.915,
   time:.17,bite:.06,early:2300,lug:1250,kick:4600,open:.25},
  // `coupling` is what makes four wheels pull, see dynamics.js. The Golf gets its 4Motion in the
- // workshop; here a Torsen centre differential sits in the gearbox. It has no clutch to wait for,
- // so it answers three times faster and can send more torque to the axle that grips.
+ // workshop; here a Torsen centre differential sits in the gearbox and never lets go of either axle: `split` of the
+ // torque goes to the front, the rest to the rear, always. When one axle turns faster than the other, friction passes
+ // `gain` Nm for every rad/s to the slower one, up to `bias` of the torque that runs through it and `preload` Nm.
  drive:'front',
  // It is keener than the Golf to throw the tail out. `eager`: on the throttle the rear axle takes over as soon
  // as the player steers, not only once the car slides (radians of the other way it puts up with).
  // `burn` is the doughnut of a tuned one, like that of the BMW; its other figures are explained in dynamics.js.
- coupling:{...golf.haldex,gain:1500,most:3200,time:.04,calm:1.5,
+ coupling:{...golf.haldex,split:.4,bias:.25,preload:10,gain:100,time:.04,calm:1.5,
   snow:{...golf.haldex.snow,eager:.06,rise:.25},
   gravel:{...golf.haldex.gravel,eager:.08,rise:.25,calm:2.2,deep:4.5,lead:.4,far:.6,castor:.22,feel:.3,slide:4,rev:6},
   dry:{...golf.haldex.dry,eager:.08,rise:.3,deep:3.5,lead:.3,far:.42,castor:.4,slide:2.5,rev:4,

@@ -250,7 +250,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 });
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
- for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
+ for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
@@ -328,13 +328,40 @@ test('The police Superb is the last and the quickest car on the lots: 400 PS of 
 });
 for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
  const plain=specs[own];
- for(const [type,snow,low,high,soon] of [[0,false,12,30,.75],[1,false,28,46,.8],[0,true,20,32,1.1]])for(const kmh of [40,60,80]){
+ for(const [type,snow,low,high,soon] of [[0,false,12,30,.95],[1,false,28,46,.8],[0,true,20,32,1.1]])for(const kmh of [40,60,80]){
   const start=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<kmh)move(c,.01,keys,type,0,plain,snow);return c},c=start(),tap=start(),what='ground '+type+(snow?' in snow, ':', ')+kmh+' km/h: ';let most=0,at=9;
   for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,plain,snow);most=Math.max(most,Math.abs(c.slip)*57.3);if(at===9&&most>10)at=i/100}
   t.diagnostic(what+'10 degrees after '+at+' s, at most '+most.toFixed(0));assert.ok(most>low&&most<high&&at<soon,what+most.toFixed(0)+' degrees, '+at+' s');
   for(let i=0;i<400;i++)move(c,.01,keys,type,0,plain,snow);assert.ok(Math.abs(c.slip)<.09,what+'still sideways');
   most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,plain,snow);most=Math.max(most,Math.abs(tap.slip)*57.3)}
   assert.ok(most<8,what+'a tap slides '+most.toFixed(0));
+ }
+});
+test('Four driven wheels thrown sideways by the handbrake: the revs come back at once, they do not stay down',t=>{
+ for(const [name,spec] of [['s4',specs.s4],['tt',specs.tt],['superb',specs.superb],['golf',tuned(specs.golf,{...stock(),pilnpiedzina:true})]])for(const kmh of [60,90,110]){
+  const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<kmh)move(car,.01,keys,0,0,spec);let run=0,worst=0;
+  for(let i=0;i<500;i++){const s=-car.slip*57.3;move(car,.01,{...keys,...(i<70?{right:true,hand:true}:{right:s<20,left:s>32})},0,0,spec);
+   run=i>70&&Math.abs(s)>8&&car.speed>4&&car.engine.rpm<spec.engine.limiter.cut*.45?run+1:0;worst=Math.max(worst,run)}
+  t.diagnostic(name+' '+kmh+' km/h: low for '+worst/100+' s');assert.ok(worst<70,name+' '+kmh+' '+worst);
+ }
+});
+test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, until it is locked at 50 to 50',t=>{
+ let text=null;const c=rich({save:s=>text=s}),{price}=parts.blokets;
+ assert.equal(c.buy('golf','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
+ assert.equal(c.buy('golf','pilnpiedzina'),'ok');const on=c.spec('golf'),money=c.state.money;
+ assert.equal(c.buy('golf','blokets'),'ok');assert.equal(c.buy('golf','blokets'),'have');assert.equal(c.state.money,money-price);
+ const locked=c.spec('golf');assert.ok(locked!==on&&peak(locked).ps===peak(on).ps&&career({saved:text}).car('golf').blokets);
+ assert.ok(!career({saved:'{"cars":{"golf":{"blokets":true}}}'}).car('golf').blokets,'not without the four-wheel drive');
+ for(const [name,spec,low,high] of [['s4',specs.s4,.37,.43],['tt',specs.tt,.37,.43],['locked',locked,.47,.53],['Haldex',on,.6,1]]){
+  const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<60)move(car,.01,keys,0,0,spec);
+  for(let i=0;i<150;i++)move(car,.01,{...keys,forward:.4},0,0,spec);const {nmF,nmR}=car.phys,share=nmF/(nmF+nmR);
+  t.diagnostic(name+': '+(share*100).toFixed(0)+' % to the front');assert.ok(share>low&&share<high,name+' '+share);
+ }
+ // On asphalt the nose pushes wide first, then the tail comes, but not far.
+ for(const id of ['s4','tt'])for(const kmh of [50,80,110]){
+  const spec=specs[id],car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<kmh)move(car,.01,keys,0,0,spec);let front=0,rear=0;
+  for(let i=1;i<=300;i++){move(car,.01,{...keys,right:true},0,0,spec);if(!front&&Math.abs(car.phys.af)>spec.tyre.front)front=i;if(!rear&&Math.abs(car.phys.ar)>spec.tyre.rear)rear=i}
+  t.diagnostic(id+' '+kmh+' km/h: front after '+front/100+' s, rear after '+rear/100+' s');assert.ok(front&&rear>front+10,id+' '+kmh);
  }
 });
 for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{

@@ -170,7 +170,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   // The red coupe has no tank and no wear, only its exhaust and its body.
   if(!(id in tanks))return {izputejs:o.izputejs===true,klusais:o.klusais===true,...body};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
+   izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   // Only a summer set that is his can be on the car.
@@ -333,8 +333,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=c.fitted(kind),{price}=parts[part];
-   if(!fits(kind,part))return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
+   const t=c.fitted(kind),{price,needs}=parts[part];
+   if(!fits(kind,part)||needs&&!t?.[needs])return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
   },
   /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */

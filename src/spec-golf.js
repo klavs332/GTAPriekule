@@ -37,6 +37,8 @@ export const golf={
  // `gain` Nm to the rear axle for every rad/s the front one runs ahead, `most` at the very most, and
  // needs `time` seconds to close. It opens by `calm` of the rear tyres' peak slip angle. The rest is what the second axle weighs and costs.
  haldex:{gain:900,most:2400,time:.12,calm:.8,kg:110,back:.075,yaw:130,efficiency:.92,torqueSteer:.4,
+  // `locked` is the workshop's box that keeps it closed: then it drives like a centre differential, see spec-s4.js.
+  locked:{split:.5,bias:.35,preload:20,gain:300},
   // On snow it opens only at `calm` peak angles, `deep` while the player holds a slide: he steers into it on the
   // throttle for `rise` seconds, and it fades in `keep` seconds after he lets go. In a slide the rear axle runs
   // `lead` faster than the front, up to `far` radians. The driver's hands: `castor` with the steering let go,

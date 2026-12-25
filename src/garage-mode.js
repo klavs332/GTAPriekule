@@ -61,7 +61,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** Power, parts, colour, rust and fuel of a car, all of it as the player left it. */
  function about(kind){
   const t=life.fitted(kind),own=life.car(kind),list=[];
-  if(own)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t)))+' ZS',fitted(t),t.kompresors&&'kompresors',t.pilnpiedzina&&'4Motion');
+  if(own)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t)))+' ZS',fitted(t),t.kompresors&&'kompresors',t.pilnpiedzina&&(t.blokets?'4Motion 50/50':'4Motion'));
   list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %',own&&'bākā '+Math.round(t.fuel)+' l');
   return list.filter(Boolean).join(' · ');
  }
