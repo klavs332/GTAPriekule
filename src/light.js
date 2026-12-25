@@ -107,16 +107,16 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
  #ifdef USE_SHADOWMAP
  ${ultra?`// How the depth of this very surface changes from texel to texel, or a wide window would see it as its own shadow.
  vec3 shadowX=dFdx(vDirectionalShadowCoord[0].xyz),shadowY=dFdy(vDirectionalShadowCoord[0].xyz);
- vec2 lie=vec2(shadowY.y*shadowX.z-shadowX.y*shadowY.z,shadowX.x*shadowY.z-shadowY.x*shadowX.z);
- float turned=shadowX.x*shadowY.y-shadowX.y*shadowY.x;
- lie=clamp(lie/(abs(turned)<1e-16?1e-16:turned)/directionalLightShadows[0].shadowMapSize,-${(2*REACH/SIZE*5/DEEP).toFixed(7)},${(2*REACH/SIZE*5/DEEP).toFixed(7)});`:''}
+ vec2 shadowLean=vec2(shadowY.y*shadowX.z-shadowX.y*shadowY.z,shadowX.x*shadowY.z-shadowY.x*shadowX.z);
+ float shadowTurn=shadowX.x*shadowY.y-shadowX.y*shadowY.x;
+ shadowLean=clamp(shadowLean/(abs(shadowTurn)<1e-16?1e-16:shadowTurn)/directionalLightShadows[0].shadowMapSize,-${(2*REACH/SIZE*5/DEEP).toFixed(7)},${(2*REACH/SIZE*5/DEEP).toFixed(7)});`:''}
  if(receiveShadow&&dot(geometryNormal,directLight.direction)>0.){
   float beyond=1.;
   #ifdef FAR_SUN
   vec2 rim=abs(vDirectionalShadowCoord[0].xy-.5);
   if(max(rim.x,rim.y)>${ultra?'.40':'.44'})beyond=farShadow(cameraPosition+(geometryNormal*.3-vViewPosition)*mat3(viewMatrix));
   #endif
-  directLight.color*=${ultra?'softShadow':'sunShadow'}(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],${ultra?'lie,':''}beyond)
+  directLight.color*=${ultra?'softShadow':'sunShadow'}(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],${ultra?'shadowLean,':''}beyond)
    *sunShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,vDirectionalShadowCoord[1],1.);
  }
  #endif
