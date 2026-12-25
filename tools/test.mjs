@@ -2067,11 +2067,13 @@ test('The lights of a drag: on the handbrake first, away after green, twice too 
 });
 test('Changing up in the green is quickest, in the red or too soon it is slow',()=>{
   const run=(kind,at)=>{
-    const c={...far(),...routes.gatis2.grid(1)[0],kind,spec:specs[kind],steer:0,phys:null},R=routes.gatis2.length;let g=0,pace=1,t=0;const {x,z}=c;
-    while(Math.hypot(c.x-x,c.z-z)<R&&t<60){
+    const c={...far(),...routes.gatis2.grid(1)[0],kind,spec:specs[kind],steer:0,phys:null},R=routes.gatis2.length;let g=0,pace=1,t=0,gone=0;const {x,z,dir}=c;
+    while(gone<R&&t<60){
       const e=c.engine,q=e&&e.gear===g&&!e.shift?zone(c.spec,g):null;
       if(q&&e.rpm>at(q)){pace=PACE[grade(c.spec,g,e.rpm)];g++}
       drive(.01,{forward:true,back:false,left:0,right:0,hand:false,gear:g+1,pace},0,false,c);t+=.01;
+      // Nobody steers here, so he is kept in his lane: a brush with the verge would spoil the time.
+      gone=(c.x-x)*Math.sin(dir)-(c.z-z)*Math.cos(dir);Object.assign(c,{x:x+Math.sin(dir)*gone,z:z-Math.cos(dir)*gone,dir});
     }
     return t;
   };
