@@ -84,7 +84,7 @@ function test(){
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      press('KeyK');const cars=[...el('cars').children];check(cars.length===9&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars[1].dataset.car==='bora'&&!cars[1].disabled&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5 and the Bora are unlocked');
-     check(cars[1].textContent.includes('Arvīds'),'who has the key');press('KeyK');
+     check(cars[2].textContent.includes('Arvīds'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
