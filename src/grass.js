@@ -3,8 +3,9 @@ import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
 import {winter,december} from './season.js';
-import {light,medium,ultra,calm} from './device.js';
+import {light,medium,ultra} from './device.js';
 import {obstacles} from './impacts.js';
+import {gusts,windTime,blow} from './wind.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
 // the wheel tracks clear and use the same positions in both seasons.
@@ -177,7 +178,7 @@ export function grass(scene,lawn,uniforms){
   const start=byEdge?(kept?.58:.42):kept?2:.63;
   return Math.max(kept?0:open(x,z)*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
  };
- const middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
+ const middle={value:new T.Vector2()},time=windTime,auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
   const HALF=N*STEP/2,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
@@ -191,7 +192,7 @@ export function grass(scene,lawn,uniforms){
   material.customProgramCacheKey=()=>body+HALF+near;
   material.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,time,carAt:auto});
-   shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
+   shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${gusts}${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
     float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
     vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
@@ -207,8 +208,11 @@ export function grass(scene,lawn,uniforms){
      off=abs(vec2(off.x*carAt.w+off.y*carAt.z,off.x*carAt.z-off.y*carAt.w));
      tall*=1.-.74*bent; // a wheel went over it
      tall*=1.-.8*(1.-smoothstep(.9,1.15,off.x))*(1.-smoothstep(2.25,2.6,off.y));
-     float up=y*tall,gust=sin(time*.9+dot(spot.xz,vec2(.21,.13)))*.5+.7;
-     transformed.xz+=vec2(.8,.6)*y*up*gust*(.10*sin(time*2.3+dot(spot.xz,vec2(.9,1.3))+r*4.)+.07);
+     // A gust bows the blades and runs through them in short ripples. Bowed blades show their paler side.
+     float up=y*tall,g=gusts(spot.xz,time),ripple=sin(dot(spot.xz,vec2(1.05,.55))-time*3.9+r*2.);
+     float lean=y*(.05+.42*g+(.05+.22*g)*ripple);
+     transformed.xz+=vec2(.8,.6)*lean*up;up*=1.-.35*lean*lean;
+     blade*=1.+y*meadow*(.62*(g-.45)+.26*g*ripple);
      transformed.y+=spot.y+up;
     }`);
    shader.vertexShader=shader.vertexShader.replace('uniform vec4 carAt;','uniform vec4 carAt;varying float tip;')
@@ -317,7 +321,7 @@ export function grass(scene,lawn,uniforms){
   update(x,z){
    if(!shown)return;
    middle.value.set(x,z);auto.value.set(car.x,car.z,Math.sin(car.dir),Math.cos(car.dir));
-   if(!calm)time.value=performance.now()/1000%6283;
+   blow();
    for(const l of all)if(l.mesh.visible)l.update(x,z);
   }
  };

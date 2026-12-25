@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
-import {pick,calm,light} from './device.js';
+import {pick,light} from './device.js';
+import {gusts,windTime,blow} from './wind.js';
 import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
@@ -110,7 +111,7 @@ const fading=`
 const wind=`
   vec2 from=instanceMatrix[3].xz;
   float phase=dot(from,vec2(.13,.09)),own=fract(phase*3.7)*6.283,tall=length(instanceMatrix[1].xyz);
-  float gust=.55+.45*sin(time*.37-dot(from,vec2(.031,.022)));
+  float gust=.2+1.1*gusts(from,time);
   // Metres in the world.
   vec2 lean=(vec2(.80,.60)*(.35+sin(time*.95+phase)+.4*sin(time*2.1+own))+vec2(-.60,.80)*.45*sin(time*.71+own))*gust*tall*.0036*position.y*position.y;`;
 
@@ -124,7 +125,7 @@ function material(map,soft,more){
  }
  return m;
 }
-const uniforms={time:{value:0},eye:{value:new THREE.Vector2()}};
+const uniforms={time:windTime,eye:{value:new THREE.Vector2()}};
 /** Shadows need the same outline. */
 function shadowOf(name,vertex,cut){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
@@ -142,7 +143,7 @@ function shapeMaterial(leaves,bark,thin=false){
  const soft=!light&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
-  shader.vertexShader='uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
+  shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
    .replace('#include <color_vertex>',`#include <color_vertex>
     vLook=vec4(min(look.x,2.),look.yzw);vBark=vec3(0.);shown=vec2(1.,0.);vSpot=position;vReach=glow;
     #ifdef USE_INSTANCING
@@ -285,7 +286,7 @@ function portraits(renderer,shapes,leaves,bark){
 }
 // It turns to the eye, or in the shadow maps to the light, and shows the two nearest sides of the tree.
 const plateVertex=shadow=>shader=>{
- shader.vertexShader='uniform float time;uniform vec2 eye;attribute vec4 span;attribute vec2 plate;varying vec4 vReach;varying vec2 shown;varying vec4 sides;varying vec3 turn;\n'+shader.vertexShader
+ shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span;attribute vec2 plate;varying vec4 vReach;varying vec2 shown;varying vec4 sides;varying vec3 turn;\n'+shader.vertexShader
   .replace('#include <begin_vertex>',`
    vec3 heart=instanceMatrix[3].xyz,X=instanceMatrix[0].xyz,Y=instanceMatrix[1].xyz,Z=instanceMatrix[2].xyz;
    vec3 grown=vec3(length(X),length(Y),length(Z));
@@ -454,7 +455,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
   }
   let px = Infinity, pz = Infinity,generation=0;
   return (x,z) => {
-    if(!calm)uniforms.time.value=performance.now()/1000%6283;
+    blow();
     uniforms.eye.value.set(x,z);
     if ((px-x)**2 + (pz-z)**2 < STEP**2) {
       for(const tree of dirty)if(tree.generation===generation){

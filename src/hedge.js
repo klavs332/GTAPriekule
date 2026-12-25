@@ -5,7 +5,8 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {foliage,WALL,HORNBEAM,SPRUCE,LILAC,STEMS,TIPS} from './foliage.js';
-import {pick,calm,light} from './device.js';
+import {pick,light} from './device.js';
+import {gusts,windTime,blow} from './wind.js';
 export {HORNBEAM,SPRUCE,LILAC};
 
 const AREA=3.2,REACH=pick(24,34,52,86),NEAR=pick(0,14,20,30),CARDS=pick(14,30,84,150),SHARE=.36,MOVED=6,STRIDE=22;
@@ -60,7 +61,7 @@ function material(picture,time,middle,tips){
   Object.assign(shader.uniforms,{foliage:picture,time,middle});
   shader.vertexShader=(tips?`
    attribute vec4 anchor,bit,m0,m1,m2,m3,tint;attribute vec3 face;attribute vec2 look;
-   uniform float time;uniform vec2 middle;varying vec3 tone;varying float leafy;`:'attribute vec3 leaf;')+'varying vec3 leafUv;\n'+shader.vertexShader;
+   uniform float time;uniform vec2 middle;varying vec3 tone;varying float leafy;`+gusts:'attribute vec3 leaf;')+'varying vec3 leafUv;\n'+shader.vertexShader;
   shader.fragmentShader='uniform highp sampler2DArray foliage;varying vec3 leafUv;\n'+(tips?'varying vec3 tone;varying float leafy;\n':'')+shader.fragmentShader;
   if(tips)shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
    vec3 up=m2.xyz,side=m3.xyz,along=normalize(m1.xyz);
@@ -76,7 +77,7 @@ function material(picture,time,middle,tips){
    vec3 flat_=normalize(cross(way,outward)+along*.001);
    // Some shoots have grown out since the last cut.
    size*=1.+step(.90,own)*(.25+.45*wild);
-   float gust=.55+.45*sin(time*.37-dot(spot.xz,vec2(.031,.022)));
+   float gust=.2+1.1*gusts(spot.xz,time);
    vec3 place=spot+flat_*(bit.x*.5*size)+way*((bit.y-mix(.42,.30,wild))*size);
    place+=vec3(.8,.12,.6)*(size*bit.y*gust*(.03+.07*sin(time*2.2+dot(spot,vec3(1.7,2.3,1.1))+own*6.)));
    if(size<.012)place=vec3(0.,-1e4,0.);
@@ -107,7 +108,7 @@ function material(picture,time,middle,tips){
  * moves it when a car runs into it; `finish` puts the meshes into the scene and returns their update(x,z).
  */
 export function hedges(scene){
- const picture={value:null},time={value:0},middle={value:new T.Vector2()},bodies=new Map(),pieces=[],tint=new T.Color();
+ const picture={value:null},time=windTime,middle={value:new T.Vector2()},bodies=new Map(),pieces=[],tint=new T.Color();
  let dirty=false;
  function body(X,Z){
   const key=Math.floor(X/240)*512+Math.floor(Z/240);
@@ -218,7 +219,7 @@ export function hedges(scene){
   const layers=NEAR?[layer(CARDS,0,NEAR+MOVED),layer(Math.ceil(CARDS*SHARE),NEAR+MOVED,REACH+MOVED)]:[layer(CARDS,0,REACH+MOVED)];
   let px=Infinity,pz=Infinity;
   function update(x,z){
-   if(!calm)time.value=performance.now()/1000%6283;
+   blow();
    middle.value.set(x,z);
    if(!dirty&&(x-px)**2+(z-pz)**2<MOVED**2)return;
    px=x;pz=z;dirty=false;
