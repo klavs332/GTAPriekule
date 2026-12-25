@@ -154,7 +154,7 @@ export function films(host){
   skip(){if(now)end(true)},
   /** A key, a button of the gamepad or the button on the screen. */
   press(){
-   if(!now)return;const first=!running||t<.7;seen=performance.now();
+   if(!now)return;const first=(running?t:waited)<.7; // the key that woke it upseen=performance.now();
    if(!first)film.skip();
   },
   wake(){seen=performance.now()},
@@ -165,7 +165,7 @@ export function films(host){
   step(dt){
    if(!now||held)return;
    load();
-   if(!running){if(sound?.ctx&&sound.ctx.state!=='running')waited+=dt;if(locked()||sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers)return;running=true;seen=performance.now()}
+   if(!running){if(sound?.ctx)waited+=dt;if(locked()||sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers)return;running=true;seen=performance.now()}
    t+=dt;
    if(buffers&&sound.ctx.state==='running'){
     if(!stop)hear();
