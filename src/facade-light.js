@@ -1,4 +1,4 @@
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light} from './device.js';
 
 // How the walls, roofs and windows of the whole town answer to light. Nothing
@@ -21,12 +21,12 @@ float townNoise(vec2 p){
 vec3 townSky(vec3 d,float soft){
  vec3 air=TOWN_AIR;
  float up=max(0.,d.y);
- vec3 col=mix(air*${winter?'vec3(.86,.9,.95)':'vec3(.50,.68,.93)'},air*${winter?'vec3(.80,.85,.92)':'vec3(.17,.33,.66)'},smoothstep(.02,.62,up));
+ vec3 col=mix(air*${december?'vec3(1.1,1.09,1.08)':winter?'vec3(.86,.9,.95)':'vec3(.50,.68,.93)'},air*${december?'vec3(.80,.87,.97)':winter?'vec3(.80,.85,.92)':'vec3(.17,.33,.66)'},smoothstep(.02,.62,up));
  ${light?'':`float cloud=townNoise(d.xz/(up+.24)*1.7)*.65+townNoise(d.xz/(up+.24)*4.1+7.)*.35;
  col=mix(col,air*1.12,smoothstep(.42,.72,cloud)*(.75-.5*nightState[0].x));`}
  vec2 side=d.xz/max(.05,length(d.xz));
  float crown=.07+.21*townNoise(side*${light?'5.':'7.+4.'})+${light?'0.':'.06*townNoise(side*31.)+.025*townNoise(side*83.)'};
- vec3 low=mix(air*vec3(.27,.28,.25),air*${winter?'vec3(.38,.41,.43)':'vec3(.10,.145,.085)'},smoothstep(-.10,.01,d.y));
+ vec3 low=mix(air*vec3(.27,.28,.25),air*${december?'vec3(.19,.18,.155)':winter?'vec3(.38,.41,.43)':'vec3(.10,.145,.085)'},smoothstep(-.10,.01,d.y));
  ${light?'':`// Crowns with light and shade in them, not one green band.
  low*=1.+(1.-smoothstep(.0,.12,soft))*smoothstep(-.02,.03,d.y)*(1.1*townNoise(vec2(side.x*19.-side.y*13.,d.y*27.))+.5*townNoise(vec2(side.x*47.-side.y*39.,d.y*61.))-.75);`}
  return mix(low,col,smoothstep(crown-.016-soft,crown+.016+soft,d.y));

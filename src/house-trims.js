@@ -2,6 +2,7 @@
 // casings, sills, cellar lights, lamps, letter boxes, dishes and roof ladders. Walls, roofs, windows and
 // doors stay where the survey has them. What a certain house has of these is a guess from its number.
 import {H} from './height.js';
+import {festive} from './season.js';
 
 const zinc=0x8d9293,dark=0x4b4f50;
 const shaded=(hex,k)=>{const c=[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round((hex>>s&255)*k))));return c[0]<<16|c[1]<<8|c[2]};
@@ -120,7 +121,7 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
         near.face([pt(s-r,foot,.0065,0,1,k(foot)),pt(s+r,foot,.0065,1,1,k(foot)),pt(s+r,sill-.03,.0065,1,0,k(sill)),pt(s-r,sill-.03,.0065,0,0,k(sill))],material,tint);
         near.site.stain=0;
       }
-      if(flowers){
+      if(flowers&&!festive){
         box(near,s,sill-.02,.13,w*.76,.15,.17,0x7d4a3a,true);
         for(let j=-4;j<=4;j++)for(const t of [0,1]){
           const x=s+(j+t*.5)*w*.082,y=sill+.11+.03*Math.sin(j*2+t),d=.15+.07*t;

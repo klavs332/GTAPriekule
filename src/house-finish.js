@@ -6,7 +6,7 @@ import * as T from 'three';
 import {skins} from './house-skins.js';
 import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 
 const vec=a=>`vec${a.length}(${a.map(v=>Number(v).toFixed(4)).join(',')})`;
 /** The layer of a tile of the mesh, -1 for plain paint, doors and glass. */
@@ -293,7 +293,9 @@ export function houseFinish(sheet){
     normal=normalize((viewMatrix*vec4(bent,0.)).xyz);
    }`)
    .replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo(directionalLights[0],directLight);','getDirectionalLightInfo(directionalLights[0],directLight);directLight.color*=houseShade;'))
-   .replace('#include <emissivemap_fragment>',litWindow('pane','houseGlass*(1.+1.6*houseRoomy)'));
+   .replace('#include <emissivemap_fragment>',litWindow('pane','houseGlass*(1.+1.6*houseRoomy)')+(december?`
+   // On a grey morning a lamp burns in some of the rooms by day too.
+   if(nightState[2].y<=0.&&fract(pane*571.3)<.24)totalEmissiveRadiance+=houseGlass*vec3(1.,.66,.32)*(.05+.45*pow(dot(diffuseColor.rgb,vec3(.33)),.6))*(1.+1.4*houseRoomy);`:''));
  };
  return townFinish(material,{key:'houses-fine',uv:'houseUv',glass:'houseGlass',clean:true,tilt:'houseTilt',metal:'slot>4.5&&slot<5.5?1.:0.'});
 }
