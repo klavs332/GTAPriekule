@@ -457,6 +457,9 @@ function test(){
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
    el('menuSound').click();check(el('speaker').getAttribute('aria-pressed')==='false','mute in settings');el('menuSound').click();
+   const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
+   check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
+   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===14&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    el('backToMenu').click();check(!el('menu').hidden,'back from settings');
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
