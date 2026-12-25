@@ -38,7 +38,7 @@ export const bmw={
  // spin this many m/s too fast, in a straight line and in a slide. `burn` is for asphalt with the wheel turned
  // and the foot down: `rev` m/s of wheelspin, at least `floor` of it at any angle. From `angle` radians, slower
  // than `ring` m/s and faster, he unwinds the steering over `save` more, looking `feel` seconds ahead.
- driver:{ease:.8,spin:.2,slide:4.4,burn:{rev:12.7,floor:.7,angle:[.95,.32],ring:10.2,save:.6,feel:.45}},
+ driver:{ease:.8,spin:.2,slide:4.4,burn:{rev:12.7,floor:.7,angle:[.95,.32],ring:8,save:.6,feel:.45}},
  brakes:{force:20500,front:.64,hand:6400},
  // Body roll and pitch in rad per m/s2, share of roll taken by the front axle.
  suspension:{roll:.0068,pitch:.0042,hz:1.75,damp:.42,delay:.075,frontRoll:.58},
