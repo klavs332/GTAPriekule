@@ -580,9 +580,10 @@ async function run(){
    sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||next;
+   map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null));
-   map.radar(target,others);meters(s,sound);driftMeter();
+   meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
  }
