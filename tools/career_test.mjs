@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
- export {specs} from './specs.js';export {rivals} from './rivals.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {rivals,brings,rivalSpec} from './rivals.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -48,7 +48,8 @@ test('It starts with the Golf 3, and every boss gives his own car or opens a car
   }else{const lot=lotOf(e),had=c.cars.length;assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&c.cars.length===had+(e===ladder[0]))}
  }
  assert.deepEqual(ladder.map(rank),[7,6,5,4,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
- const g=c.car(ladder_('gatis').wins);assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'the car comes as Gatis drove it');
+ const g=c.car(ladder_('gatis').wins);assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'Gatis fits the parts before he hands it over');
+ assert.ok(c.car('cls500').kompresors&&c.car('cls500').ecu===15&&c.car('e46t').turbo&&c.car('e46t').ecu===10,'the others come as they were driven');
  assert.deepEqual([...collection].sort(),['classic',...Object.keys(tanks)].sort(),'every car can be had');
 });
 test('Three car lots, one after another, each with stronger and dearer cars, and every car is sold once',()=>{
@@ -90,9 +91,9 @@ test('Two closed prizes: one holds money, the other a part that fits, and only o
   }
  }
 });
-test('Every boss has two races: a BMW drifts, the others run a drag, and the order is free',()=>{
+test('Every boss has two races: a BMW drifts, the others run a drag, and only Gatis wants them in his order',()=>{
  for(const e of ladder){
-  const [a,b]=rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':'drags',e.id);
+  const [a,b]=e.id==='gatis'?rounds(e).reverse():rounds(e);assert.equal(a,e);assert.equal(b.type,rivals(e.id).every(r=>['e91','e46t','bmw'].includes(r.kind))?'drifts':'drags',e.id);
   assert.deepEqual(rivals(b.id).map(r=>r.id),rivals(e.id).map(r=>r.id));
  }
  let text=null;const c=career({save:s=>text=s});prove(c);assert.ok(c.open('arvids2')&&!c.open('velta2'));assert.equal(c.round(ladder[0]).id,'arvids');
@@ -104,6 +105,27 @@ test('Every boss has two races: a BMW drifts, the others run a drag, and the ord
  assert.equal(d.finish('arvids2',true,19).record,true);assert.equal(d.finish('arvids2',true,21).record,false);
  // Someone who had beaten him before the second race existed keeps his place.
  const old=career({saved:'{"version":2,"beaten":3,"wins":{"arvids":1,"velta":1,"eduards":1}}'});assert.equal(old.state.beaten,3);assert.equal(old.finish('arvids2',true,20).car,null);assert.equal(old.state.beaten,3);
+});
+test('Gatis runs his drag first, and the course with the Golf waits for it',()=>{
+ const c=career({saved:'{"version":3,"beaten":4,"races":3}'});assert.ok(c.ready&&c.open('gatis'));
+ assert.equal(c.round(ladder_('gatis')).id,'gatis2');assert.equal(c.before('gatis').id,'gatis2');assert.equal(c.before('gatis2'),null);
+ c.finish('gatis2',false,20);assert.ok(c.before('gatis'),'a lost one opens nothing');
+ assert.equal(c.finish('gatis2',true,15).left.id,'gatis');assert.equal(c.before('gatis'),null);assert.equal(c.finish('gatis',true,140).car,'s4');
+ for(const e of ladder)if(e.id!=='gatis')assert.ok(rounds(e).every(r=>c.before(r.id)===null));
+ // Whoever had won the course before keeps it.
+ assert.equal(career({saved:'{"version":3,"beaten":4,"races":3,"wins":{"gatis":1}}'}).before('gatis'),null);
+});
+test('The bosses have the parts of the workshops whatever the player drives, and only the Golf of Gatis is beyond them',()=>{
+ const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,...(V8?{kompresors:true}:{hibrids:true})})).ps};
+ const ps=id=>brings(id).ps,who=ladder.flatMap(e=>rivals(e.id)).map(r=>r.id);
+ for(const id of who){
+  const {kind,tune}=rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id);
+  for(const p in tune)if(p in parts)assert.ok(fits(kind,p),id+' '+p);
+  for(const against of ['golf3','s4','e39'])assert.equal(Math.round(peak(rivalSpec(id,against)).ps),ps(id),id+' is the same against '+against);
+  if(kind!=='classic')assert.ok(id==='gatis'?ps(id)>best(kind)*1.15:ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
+ }
+ assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('eriks')&&ps('eriks')<ps('tomass')&&ps('tomass')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons'),who.map(ps).join());
+ assert.ok(brings('gatis',true).ps<ps('gatis'),'his Audi is the weaker one');assert.equal(brings('vilnis'),null);
 });
 test('Drags against strangers open along the way, count as ordinary races and want no boss',()=>{
  const list=events.filter(e=>e.type==='drags'&&!e.boss),c=career();assert.ok(list.length>=5&&list.some(e=>e.night)&&list.some(e=>!e.night));

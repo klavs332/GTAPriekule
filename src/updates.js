@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.89',date:'25.12.2026.',title:'Bosiem īstas detaļas un zirgi, Gata Golfs grūtākais no visiem',changes:[
+  ['Bosiem īsti zirgi un detaļas',
+   'Bosu jauda vairs nepielāgojas tavam auto. Detaļas ir tās pašas, ko vari nopirkt pats',
+   'Gata Golfs ar 300 ZS ir vienīgais stiprāks, nekā vari uztaisīt, un grūtākais no visiem',
+   'Pie Gata vispirms jāuzvar drags pret Audi S4 un tikai tad aplis pret Golfu',
+   'Pirms sacīkstes redzi pretinieka zirgus un detaļas. Bosa auto saņem ar viņa detaļām']
+ ],numbers:[['Gata Golfs','135–226 ZS','300 ZS'],['Klāva BMW','188–306 ZS','324 ZS'],['Barona Mercedes','291–459 ZS','468 ZS']],
+ tip:'pirms Gata uztaisi Stage 2 un uzliec labas riepas.'},
  {version:'1.88',date:'25.12.2026.',title:'Nulles un drifts ar aizmugures piedziņu: dzinējs tur apgriezienus',changes:[
   ['Nulles un drifts ar aizmugures piedziņu',
    'Izgriez stūri un turi gāzi uz asfalta: dzinējs tagad dzied augšā, un mašīna griež ciešu nulli uz vietas',
