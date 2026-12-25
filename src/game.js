@@ -13,7 +13,7 @@ import {CALM,FAST,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall,sceneWatch} from './device.js';
 import {frameMeter} from './fps.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -275,6 +275,7 @@ async function run(){
  // A phone counts the end of a touch as a click, not its beginning, and only a click may start music.
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
+ const filmed=sceneWatch(storage,document);
  const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis')});
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
  titles();$('subtitles').hidden=poor;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
@@ -979,7 +980,7 @@ async function run(){
    const rivals=mode.others(),others=net.others().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
    if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car))idleSince=0;
-   if(film.active)film.step(dt);else film.tidy(car.x,car.z);
+   if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
    music.setActed(film.active);setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
@@ -1046,7 +1047,7 @@ async function run(){
  nameless=!read('name')&&await leaders.ready;
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   await film.prepare('getza-logs');
+   if(!touch||reel||filmed.begin())await film.prepare('getza-logs');
  }
  await world.warm();
  const home=()=>{location.hash='';location.reload()};
