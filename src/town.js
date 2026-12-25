@@ -35,11 +35,14 @@ import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
+import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
 import {cornerAt} from './corners.js';
+import {streetStyle} from './neighbourhoods.js';
+import {soilAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -200,6 +203,26 @@ addLigo(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
+// The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
+// along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip.
+const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919]);
+for(const r of roads){
+ if(!r.name||r.outside||r.k==='raceway')continue;
+ const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
+ if(r.w<3.4&&!style.track)continue;
+ r.loose=north!==undefined&&r.p.some(p=>p[1]<=north)?[-1e9,north]:south!==undefined&&r.p.some(p=>p[1]>=south)?[south,1e9]:(style.dirt??r.dirt)?[-1e9,1e9]:[0,-1];
+ if(style.track)r.bed=3.2; // two wheel ruts and their trodden edges, however wide the street is on the map
+ r.raced=RACED.has(r.i);
+}
+for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
+// The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
+for(const [p,w] of streams)if(!w&&!p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5))strip(p,2.1,1,SQUARE);
+for(const r of roads)if(r.k==='raceway'||r.i<=-3100)strip(r.p,r.w+2.1,1,SQUARE);
+for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of the fire station
+ lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
+lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
+for(const s of lots)lay(s.lot,0,LOT);
+for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555)strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
 export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
@@ -355,7 +378,6 @@ function archway(b,x,z,r){
  const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
-export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
@@ -499,18 +521,26 @@ export function onAirfield(x,z){
 }
 /** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
 export const ICE=3;
+const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
+/** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
+const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
+/** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
-   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0};
+   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0,look:0};
  }
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
- const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
- if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
- const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:winter&&onPond(c.x,c.z)?ICE:2:r.dirt?1:0;
- return {q,r,type:type&&pavedAt(c.x,c.z)?0:type};
+ const off=!r||q.d>(r.bed||r.w)/2+.24,bend=off?cornerAt(c.x,c.z,.24):null;
+ let type=bend?+bend.roads.some(s=>looseAt(s,c.z)):off?winter&&onPond(c.x,c.z)?ICE:soilAt(c.x,c.z):+looseAt(r,c.z),look=type;
+ if(type&&pavedAt(c.x,c.z))type=look=0;
+ if(type===1&&!(bend?bend.dirt:off||r.dirt)){
+  const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(c.x,c.z)?.r;
+  if(hard){type=0;if(!looseAt(hard,c.z))look=0}
+ }
+ return {q,r,type,look};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */

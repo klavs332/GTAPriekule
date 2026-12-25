@@ -1,3 +1,8 @@
+import {centrePads} from './stops-centre.js';
+import {gatePads,gateBays} from './stops-gates.js';
+import {gravelPads} from './stops-gravel.js';
+import {lay,kindOf,YARD,SQUARE} from './soil.js';
+import gravel from '../data/gravel_yards.json';
 // Worn paved squares and yards that ground.js paints straight from the aerial photograph.
 // In a list of their own, so that nothing is planted or put down on them, see clear.js.
 export const hardGround=[
@@ -17,3 +22,56 @@ export const hardGround=[
  [[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],[-299,43],[-303,57],[-309,63],[-323,64]],
  [[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]]
 ];
+// School car park beside the stadium.
+export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
+// Packed gravel around the workshops and farm sheds, each with the lawns left in it. Made by tools/gravel_yards.py.
+export const gravelYards=gravel;
+/** Worn paved squares on the open aerial map in the order they are painted: outline, colour, colour in winter. Lawns among them cover what lies below. */
+export const squares=[
+ [hardGround[0],'#98948d'],
+ ...gateBays.map(p=>[p,'#9b9691']),
+ ...gatePads.map(p=>[p,'#b1aa9d']),
+ ...centrePads.map(p=>[p,'#afa89b']),
+ ...gravelPads.map(p=>[p,'#bc9d7e']),
+ // The widened approach on Raiņa meets the two Aizputes branches.
+ [hardGround[1],'#9b9691'],
+ [hardGround[2],'#9a9691'],
+ [hardGround[3],'#a59f94'],
+ [hardGround[4],'#948f87'],
+ // The car park at Aizputes 7 leaves a small planted island at the charger.
+ [hardGround[5],'#a69d91'],
+ [hardGround[6],'#9c9993'],
+ [hardGround[7],'#bb936d'],
+ [hardGround[8],'#9c9b95'],
+ // The apron in front of the former post office broadens at the parcel
+ // locker. Leave a tapering lawn between the two paths by the florist.
+ [hardGround[9],'#a59f96'],
+ [[[-180,-848],[-170,-847.6],[-170.3,-838.6],[-171.3,-836.6],
+   [-171.3,-828.8],[-174,-827.6],[-177.6,-826.8],[-180,-826.2]],'#9bb260'],
+ // Galvenā / Aizputes: the lawn continues behind the crossing to the parcel locker.
+ [[[-180.6,-854],[-153,-853],[-153,-849.3],[-176,-849.3],[-178.4,-847],
+   [-179,-823],[-180.9,-823]],'#bdb59c'],
+ [[[-168,-850],[-164,-850],[-164,-823],[-169,-824]],'#bdb59c'],
+ [[[-181,-826.8],[-165.5,-828],[-159,-822],[-159,-811],[-181,-809]],'#bdb59c'],
+ [[[-162,-863],[-128,-860],[-122,-874],[-160,-877]],'#908e89','#c9ced3'],
+ [[[-179,-862.4],[-165,-861.3],[-159,-861],[-158,-858.4],[-178,-859.8]],'#aeaa99'],
+ [[[-191.4,-872.6],[-201.2,-879.9],[-201.2,-886.1],[-189,-884],[-189,-872.6]],'#87827b','#c9ced3'],
+ // The shop apron is grey block paving, with red blocks under the portico.
+ // Keep the gravel pull-off on the rail side outside the asphalt colour range.
+ [[[0,-672],[8,-680],[31,-669],[44,-657],[48,-646],[53,-642],[46,-638],[-3,-665]],'#898580','#c9ced3'],
+ [[[6,-640],[20,-649],[34,-642],[40,-638],[39,-634],[25,-633]],'#9ba55e'],
+ [[[58,-631.6],[61,-643],[80,-640],[121,-624],[130,-616],[129,-612.7],
+   [101,-619.6],[76,-625.1],[62,-628.1]],'#bdb59c','#c2c6c8'],
+ [[[86.5,-625.9],[93.7,-623.9],[92.7,-621.2],[85.3,-622.98]],'#b6ae7e','#bdbec1'],
+ [[[52,-621],[65,-620.1],[91,-614],[127,-605],[150,-595],[142,-589],
+   [109,-597],[78,-608],[62,-613]],'#b49179','#b7babc'],
+ // School car park beside the stadium, from the LĢIA orthophoto.
+ [schoolLot,'#8b8984','#c9ced3'],
+ // Follow the inside of the L-shaped school wing. The paved court
+ // continues through the arch and joins the drive on the west side.
+ ...hardGround.slice(10,14).map(p=>[p,'#c3b9a2','#c9ced3']),
+ // Local yard access between the shop, warehouse and the main carriageway.
+ [hardGround[14],'#95928a']
+];
+for(const p of gravelYards)lay(p,1,YARD);
+for(const [p,fill] of squares)lay(p,kindOf(fill),SQUARE);

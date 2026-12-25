@@ -375,6 +375,24 @@ export class Sound {
     src.stop(t + 1.7);
   }
 
+  /** Eggs that break: dry little cracks, one for each. */
+  crack(count = 1) {
+    const ctx = this.ctx;
+    if (!ctx || this.muted || this.paused) return;
+    for (let i = 0; i < Math.min(5, count); i++) {
+      const t = ctx.currentTime + i * rand(.03, .06);
+      for (const [late, hz, amp, span] of [[0, 3100, .3, .035], [.018, 1900, .16, .05], [.05, 620, .1, .09]]) {
+        const src = ctx.createBufferSource(), gain = volume(ctx, this.bus), at = t + late;
+        src.buffer = this.noise;
+        gain.gain.setValueAtTime(amp, at);
+        gain.gain.exponentialRampToValueAtTime(.0001, at + span);
+        src.connect(filter(ctx, 'bandpass', hz * rand(.85, 1.2), 1.6)).connect(gain);
+        src.start(at, rand(0, 2));
+        src.stop(at + span);
+      }
+    }
+  }
+
   /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */
   say(bytes) {
     this.speech?.stop();
