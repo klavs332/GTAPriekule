@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf} from './paints.js';
 import {plans} from './lots.js';
@@ -22,7 +22,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark, and `type` 'drags' is a drag against a stranger. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -42,7 +42,12 @@ export const events=[
  {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
  {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
  {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
- {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:5,prize:900,again:450,lost:80}
+ {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:5,prize:900,again:450,lost:80},
+ {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
+ {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
+ {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
+ {id:'drifts4',type:'drifts',night:true,name:'Dūmi tumsā',level:'Drifts · nakts',talk:'drifti',after:4,prize:700,again:360,lost:65},
+ {id:'drifts5',type:'drifts',name:'Lidlauka fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:5,prize:1000,again:480,lost:85}
 ];
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
 const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],dubults:['drifts',500,170,45],
@@ -140,7 +145,8 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   const o=old.cars?.[id]||{};
   s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
+   raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   const t=s.cars[id];
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
@@ -327,6 +333,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    const n=Math.min(stage2.high,stage2.low+Math.floor(random()*(stage2.high-stage2.low+1))),before=program(t);
    s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
    return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
+  },
+  /** Does Gatis still have to ask what this program should do at the red line? Once for each car. */
+  undecided:kind=>!!characterOf(specs[kind],s.cars[kind])&&!s.cars[kind].raksturs,
+  /** The answer, or a change of mind later: it costs nothing and outlives every new program. */
+  decide(kind,what){
+   const t=s.cars[kind];if(!t||!program(t)||t.raksturs===what||!characters(specs[kind]).includes(what))return false;
+   t.raksturs=what;c.store();return true;
   },
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,

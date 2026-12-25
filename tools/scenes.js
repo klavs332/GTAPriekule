@@ -128,4 +128,4 @@ function weight(scene){
   for(const {data:i} of pictures)seen+=(i.width||0)*(i.height||0)*(i.depth||1)*4*4/3;
   return `${mb(shapes)} of shapes, ${mb(seen)} of pictures, heap ${mb(performance.memory?.usedJSHeapSize||0)}`;
 }
-export {car};
+export {car,world};

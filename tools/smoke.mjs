@@ -124,12 +124,14 @@ function test(){
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
      for(let i=0;i<3&&!saved().cars?.t5.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.t5.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
+     check(text('shopSay').includes('hardcut')&&offer('Hardcut')&&offer('Gludi')&&!offer('Pārslēgt'),'Gatis asks once');offer('Hardcut').click();
+     check(saved().cars.t5.raksturs==='hardcut'&&!offer('Hardcut')&&offer('Pārslēgt: gludi')&&text('shopFacts').includes('hardcut'),'the answer is kept');
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      press('KeyK');const cars=[...el('cars').children];check(cars.length===14&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===10&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,true'),'no boss before he is impressed');
+     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===15&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -449,6 +451,11 @@ function test(){
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+     // The last of the contests against strangers: three of them, on the same field the other way round.
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Lidlauka fināls')).click();
+     check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
+     el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
    }
    finish('PASSED');
   }catch(err){finish(err.stack)}

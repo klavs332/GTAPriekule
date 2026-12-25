@@ -4,11 +4,14 @@ import {edges,grid,route,ligoStart,beside,tracks,closeTo} from './ligo.js';
 import {light,medium,pick} from './device.js';
 import {ligoDetails} from './ligo-details.js';
 
+const PLAIN=pick(18,28,38); // metres to a piece of the tyre wall, beyond which all of it is plain
 // Repeated shapes are instanced. Only the nearby sections need individual
 // tyre profiles. A continuous dark core remains visible from across the field.
 function build(group){
  const y=roadHeight(),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,8);
  const rubber=new T.LatheGeometry([[.20,-.12],[.36,-.12],[.42,-.082],[.42,.082],[.36,.12],[.20,.12],[.20,-.12]].map(p=>new T.Vector2(...p)),light?8:14);
+ // From some way off a tyre is only its outline. Most of them are that far.
+ const plain=new T.LatheGeometry([[.20,-.12],[.40,-.118],[.42,0],[.40,.118],[.20,.12]].map(p=>new T.Vector2(...p)),light?7:10);
  const pebble=new T.IcosahedronGeometry(.5,0);
  const batches=new Map(),parts=new Map(),material=new T.MeshLambertMaterial(),stony=new T.MeshLambertMaterial({flatShading:true});
  const obj=new T.Object3D(),color=new T.Color();
@@ -17,7 +20,7 @@ function build(group){
  function place(geo,x,h,z,w,height,d,angle,paint,tilt=0,roll=0){
   obj.position.set(x,h,z);obj.rotation.set(tilt,-angle,roll,'YXZ');obj.scale.set(w,height,d);
   obj.updateMatrix();
-  const cell=geo===rubber?65:geo===pebble?28:0,id=cell?cell+':'+Math.floor(x/cell)+','+Math.floor(z/cell):geo.uuid;
+  const cell=geo===rubber?40:geo===pebble?28:0,id=cell?cell+':'+Math.floor(x/cell)+','+Math.floor(z/cell):geo.uuid;
   if(!batches.has(id))batches.set(id,{geo,rows:[]});
   batches.get(id).rows.push([obj.matrix.clone(),paint]);
  }
@@ -198,10 +201,15 @@ function build(group){
   // Up to this distance, on a phone and on a computer.
   mesh.userData.seen=geo===pebble?pick(0,22,34):geo===rubber?light?57:126:0;
   group.add(mesh);
+  if(geo!==rubber)continue;
+  const far=new T.InstancedMesh(plain,material,rows.length);
+  far.instanceMatrix=mesh.instanceMatrix;far.instanceColor=mesh.instanceColor;far.boundingSphere=mesh.boundingSphere;
+  far.receiveShadow=far.castShadow=true;far.visible=false;group.add(far);
+  Object.assign(mesh.userData,{far,box:new T.Box2().setFromPoints(rows.map(([{elements:e}])=>new T.Vector2(e[12],e[14])))});
  }
 }
 export function ligoScene(scene){
- const group=new T.Group();group.name='Līgo';scene.add(group);let details=null;
+ const group=new T.Group(),here=new T.Vector2();group.name='Līgo';scene.add(group);let details=null;
  /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
  update.build=()=>{if(group.children.length)return;if(light||medium)build(group);else details=ligoDetails(group)};
  return update;
@@ -210,9 +218,11 @@ export function ligoScene(scene){
   if(!group.visible)return;
   update.build();
   if(details){details(x,z);return}
+  here.set(x,z);
   for(const m of group.children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
-   m.visible=Math.hypot(center.x-x,center.z-z)<radius+m.userData.seen;
+   const {far,box,seen}=m.userData,shown=Math.hypot(center.x-x,center.z-z)<radius+seen;
+   m.visible=shown&&(!far||box.distanceToPoint(here)<PLAIN);if(far)far.visible=shown&&!m.visible;
   }
  }
 }

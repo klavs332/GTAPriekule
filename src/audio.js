@@ -1,4 +1,5 @@
 import {specs} from './specs.js';
+import {bang} from './bang.js';
 import {rainy} from './season.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
@@ -369,6 +370,27 @@ export class Sound {
     this.lastHit = t;
     this.crashed = {hit, end: t + span};
     (kind === 'car' ? crunch : thump)(ctx, this.bus, this.noise, t, hit, span);
+  }
+
+  /** Petrol going off in the exhaust of the player's car, see bang.js. The stronger, the brighter.
+   *  The factory silencer takes off the edge. */
+  pop(strength, open) {
+    const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
+    if (!t || this.paused || !hit) return;
+    this.bangs ||= Array.from({length: 4}, () => {
+      const wave = bang(24000), buffer = ctx.createBuffer(1, wave.length, 24000);
+      buffer.getChannelData(0).set(wave);
+      return buffer;
+    });
+    // Never the same one twice in a row.
+    this.banged = ((this.banged ?? 0) + 1 + Math.floor(rand(0, 2.99))) % 4;
+    const src = ctx.createBufferSource(), gain = volume(ctx, this.diesel), rate = rand(1.02, 1.14) - .10 * hit;
+    src.buffer = this.bangs[this.banged];
+    src.playbackRate.value = rate;
+    gain.gain.setValueAtTime(hit * (open ? .86 : .58), t);
+    src.connect(filter(ctx, 'lowpass', open ? 3500 + 6000 * hit : 1500 + 1700 * hit)).connect(gain);
+    src.start(t);
+    src.stop(t + src.buffer.duration / rate);
   }
 
   /** One drag on a cigarette, or a swallow of beer. */

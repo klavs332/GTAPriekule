@@ -50,8 +50,12 @@ export const golf={
   gravel:{power:[40,110],deep:3,lead:.2,far:.38,castor:.4,keep:1.5,rise:.3,save:1,feel:.35,ease:.8,spin:.4,slide:1.8,rev:3},
   dry:{power:[75,120],deep:2.5,lead:.15,far:.24,castor:.5,keep:.6,rise:.5,save:1,feel:.25,ease:.8,spin:.2,slide:1.6,rev:3}},
  // The keyboard driver: how much throttle he gives away once the driven wheels
- // spin this many m/s too fast, in a straight line and in a slide.
- driver:{ease:.8,spin:.2,slide:1.6},
+ // spin this many m/s too fast, in a straight line and in a slide. `fling` is for the front wheels
+ // after the handbrake has thrown the car round: then he wants them to spin. `swing` is his hand on the lever:
+ // the tail may go `first` radians out and `more` for every second he holds it, past `over` all the way round. He
+ // looks `feel` seconds ahead, lets go over `soft` radians and moves the lever in `time` seconds. `save`: more countersteer as the angle grows.
+ driver:{ease:.8,spin:.2,slide:1.6,fling:9,
+  swing:{first:.2,more:.8,feel:.5,soft:.3,over:1.4,time:.06,save:.5}},
  brakes:{force:15500,front:.70,hand:5200},
  // Body roll and pitch in rad per m/s2, share of roll taken by the front axle.
  suspension:{roll:.0092,pitch:.0052,hz:1.65,damp:.36,delay:.085,frontRoll:.52},

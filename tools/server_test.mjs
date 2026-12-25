@@ -136,7 +136,7 @@ test('Bad input is dropped and never reaches others',async()=>{
   assert.match(refused,/^HTTP\/1.1 403 /);
   assert.equal(a.ws.readyState,1);a.ws.close();
   assert.equal(cleanName('  \u202eĀ  b!! '),'Ā b');assert.equal(cleanName(5),'Viesis');
-  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);
+  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,15])?.[6],7,'brakes, handbrake and flames');
 });
 test('Mission results reach the others, bad ones nobody',async()=>{
   const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});

@@ -45,6 +45,10 @@ export const bosses={
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
   win:['Tik tālu braucu, un tāds kauns.','Labi, nauda tava. Mājās teikšu, ka lija.'],
   lose:['Paldies, būs degvielai mājupceļam.','Šo ceļu es atcerēšos. Tevi ne tik ļoti.']},
+ drifti:{
+  intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
+  win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
  nakts:{
   intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],
   win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],
@@ -75,6 +79,11 @@ export const gatis={
  still:['Es taču teicu, vēlāk!','Vēl neesmu ticis. Uzpīpē.','Golfs joprojām izjaukts.'],
  hello:['Nu, ko darīsim ar šito?','Liec uz stenda, paskatīsimies, vai vispār velk.','Eļļu kad mainīji? Nesaki, negribu zināt.'],
  moods:['Garīgais: slikts. Labāk nejokot.','Garīgais: tā, vidēji. Kafija bija vāja.','Garīgais: labs. Golfs no rīta aizgāja ar pirmo reizi.'],
+ /** Once for each car, after its first program: what should happen at the red line. */
+ asks:{petrol:'Vēl viens jautājums, un prasu tikai vienreiz: gribi hardcut vai liesmas?',diesel:'Vēl viens jautājums, un prasu tikai vienreiz: hardcut gribi vai lai griežas gludi?'},
+ decided:{liesmas:['Būs liesmas! Pie benzīntanka gāzi labāk neatlaid.','Liesmas ierakstītas. Aizmugurējam buferim pasaki paldies jau tagad.'],
+  hardcut:['Hardcut iekšā! Pie sarkanās zonas skanēs kā ložmetējs.','Ierakstīts. Kaimiņi domās, ka atkal šauj salūtu.'],
+  gluds:['Gludi, tātad gludi. Kā taksometrs, tikai ātrāks.','Labi, bez trokšņa. Vecmāmiņa priecāsies.']},
  worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
  /** What he says to a remap of `n` per cent. */
  remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',

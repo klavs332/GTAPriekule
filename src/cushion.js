@@ -25,20 +25,20 @@ const around=(x,z)=>x<1890||x>2250||z< -1465||z> -1160?[]:strips.filter(({box:b}
 
 /** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. */
 function across(strip,x,z){
- let best=null,least=BACK*BACK;
- for(const [i,s] of strip.segs.entries()){
-  const raw=((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv;
-  if(raw<0&&!i||raw>1&&i===strip.segs.length-1)continue; // past the end
+ const {segs,side}=strip;let near=-1,least=BACK*BACK,share=0;
+ // Called for every wheel in every step of the physics, so nothing is allocated on the way.
+ for(let i=0;i<segs.length;i++){
+  const s=segs[i],raw=((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv;
+  if(raw<0&&!i||raw>1&&i===segs.length-1)continue; // past the end
   const t=clamp(raw,0,1),a=x-s.x-t*s.dx,b=z-s.z-t*s.dz,d=a*a+b*b;
-  if(d>=least)continue;
-  least=d;
-  let nx=-s.dz/s.len*strip.side,nz=s.dx/s.len*strip.side;
-  const u=Math.sign(a*nx+b*nz)*Math.sqrt(d);
-  if(Math.abs(u)>.05){nx=a/u;nz=b/u}
-  const at=s.at+t*s.len;
-  best={u,nx,nz,end:Math.min(at,strip.total-at),top:strip.tops[i]+(strip.tops[i+1]-strip.tops[i])*t};
+  if(d<least){least=d;near=i;share=t}
  }
- return best;
+ if(near<0)return null;
+ const s=segs[near],a=x-s.x-share*s.dx,b=z-s.z-share*s.dz,at=s.at+share*s.len;
+ let nx=-s.dz/s.len*side,nz=s.dx/s.len*side;
+ const u=Math.sign(a*nx+b*nz)*Math.sqrt(least);
+ if(Math.abs(u)>.05){nx=a/u;nz=b/u}
+ return {u,nx,nz,end:Math.min(at,strip.total-at),top:strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share};
 }
 /** Height of the earth banks above the ground, the shape drawn in ligo-scene.js. */
 export function berm(x,z){

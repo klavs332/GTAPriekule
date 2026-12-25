@@ -7,7 +7,10 @@ import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckS
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
-import {lights} from './light.js';
+import {lights,radiance} from './light.js';
+import {packNormals,packSky,standStill} from './memory.js';
+import {hazeEnd} from './haze.js';
+import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {bodyDents} from './dents.js';
@@ -41,6 +44,7 @@ import {fragments} from './debris.js';
 import {crashView} from './crash-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
+import {flames} from './flames.js';
 import {tyreSmoke} from './tyre-smoke.js';
 import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
@@ -90,7 +94,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
- await ready;
+ await ready;packSky(radiance);
  await step(.40);
  attachPhotos(town);
  /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
@@ -133,6 +137,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
+ packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
@@ -147,7 +152,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let shape=1,tall=0;
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   accident.stop();tray.off();
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
@@ -183,7 +188,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const wasUpdating=renderer.shadowMap.autoUpdate;
   try{
    body.visible=false;
-   renderer.shadowMap.autoUpdate=false;
+   renderer.shadowMap.autoUpdate=false;lawn(null,car.x,car.z);
    neighbourhood.update(renderer,scene);
    street.townView.value=neighbourhood.renderTarget.texture;
    street.useTownView.value=true;
@@ -307,7 +312,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const smaller=reflected.height/Math.tan(rear.fov*Math.PI/360)/(tall/Math.tan(51*Math.PI/360));
   for(const s of dots)s.value*=smaller;
   body.visible=false;
-  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.autoUpdate=false;lawn(rear,car.x,car.z);
   renderer.setRenderTarget(reflected);
   renderer.render(scene,rear);
   renderer.setRenderTarget(null);
@@ -330,6 +335,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+  thin(x,z);
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
@@ -373,7 +379,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   envelope.update(dt,speed,inside);
@@ -443,7 +449,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
-  rain(dt,camera,tall,car,others);
+  rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
@@ -456,12 +462,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    resize(w,h,Math.min(1.5,devicePixelRatio));
    land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
+   thin(x,z);
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
    shown.bend.fill(0);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);water.reflect(renderer,scene,camera,0);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);lawn(camera,x,z);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

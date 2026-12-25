@@ -31,14 +31,17 @@ const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder o
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 /** Where the beaten ones stand, along the runway and across it. */
-const parked={likloci:[34,-27],astotnieks:[76,-27],abi:[92,-27]};
+const parked={likloci:[34,-27],astotnieks:[76,-27],abi:[92,-27],cilpa:[250,-27],angars:[104,60],otradi:[92,-27]};
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
 // The last figure is the least: the computer hardly slides the front-driven cars and the red one on dry
 // asphalt, while short pulls on the handbrake alone give more than this.
-export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450]};
-const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi'};
+export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450],
+ // The strangers of the ordinary contests, easy at first.
+ janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,600],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
+const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi',
+ janka:'cilpa',madara:'angars',rolands:'likloci',justs:'astotnieks',marks:'otradi',sintija:'otradi',donats:'otradi'};
 export const score=(id,against,snow=winter,track=TRACK[id])=>{
  const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
  return Math.round(Math.max(least,Math.min(rare*most,good*times))/10)*10;

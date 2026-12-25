@@ -244,7 +244,7 @@ export function grass(scene,lawn,uniforms){
   function send(){
    let n=0;trodden=false;
    for(let k=0;k<all.length;k+=4)if(all[k+3]>=0){at[n]=all[k];at[n+1]=all[k+1];at[n+2]=all[k+2];at[n+3]=all[k+3];n+=4}
-   geo.instanceCount=n/4;spots.clearUpdateRanges();spots.addUpdateRange(0,n);spots.needsUpdate=true;
+   geo.instanceCount=n/4;spots.filled=n;spots.clearUpdateRanges();spots.addUpdateRange(0,n);spots.needsUpdate=true;
   }
   return {mesh,press(a,b,u,v,half,how){
    const dx=u-a,dz=v-b,l=dx*dx+dz*dz||1e-6;

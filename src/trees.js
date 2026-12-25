@@ -459,7 +459,8 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     uniforms.eye.value.set(x,z);
     if ((px-x)**2 + (pz-z)**2 < STEP**2) {
       for(const tree of dirty)if(tree.generation===generation){
-        for(const [mesh,index] of tree.drawn){
+        for(let k=0;k<tree.drawn.length;k+=2){
+          const mesh=tree.drawn[k],index=tree.drawn[k+1];
           mesh.setMatrixAt(index,tree.matrix);
           mesh.instanceMatrix.addUpdateRange(index*16,16);
           mesh.instanceMatrix.needsUpdate=true;
@@ -478,11 +479,11 @@ export function vegetation(scene, trees, trunks, renderer=null) {
         const d = (tree.x-x)**2 + (tree.z-z)**2;
         if (d > REACH[2]**2) continue;
         const away=Math.sqrt(d),room=BLEND/2+SPARE;
-        tree.generation=generation;tree.drawn=[];
+        tree.generation=generation;(tree.drawn??=[]).length=0;
         for(let lod=0;lod<3;lod++) {
           if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
           const mesh=batches[tree.type+variants*lod];
-          tree.drawn.push([mesh,mesh.count]);
+          tree.drawn.push(mesh,mesh.count); // in pairs
           mesh.setMatrixAt(mesh.count,tree.matrix);
           mesh.setColorAt(mesh.count++,tree.tint);
         }
