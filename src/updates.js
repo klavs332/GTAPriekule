@@ -5,6 +5,35 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.108',date:'25.12.2026.',title:'Pults pogas var mainīt iestatījumos, Draudzības lapa un vēl 4 jaunumi',changes:[
+  ['Savas pults pogas',
+   'Tagad arī pultij vari pats izvēlēties pogas gāzei, bremzēm, rokasbremzei, kamerai un pārējam',
+   'Katrai darbībai var būt divas pogas, un aizņemta poga samainās vietām',
+   'Var izmantot arī sviru spiedienus un ielikt pultī kārbas maiņu no automātiskās uz manuālo',
+   'Uzraksti spēlē rāda tavas jaunās pogas'],
+  ['Izvēlnes ar pulti un bultiņām',
+   'Atzīme vairs nepazūd aizvērtās iestatījumu sadaļās'],
+  ['Testi mākonī iet ātrāk: Node testi četrās daļās',
+   'Testi mākonī iet ātrāk: Node testi četrās daļās'],
+  ['Draudzības lapa: darbi iet Claude mākonī, visi testi GitHub',
+   'Katrs darbs iet savā Claude mākoņa sesijā, vairāki vienlaikus. Lapā ir saite uz sesiju un PR',
+   'Serveris spēles testus vairs nelaiž. Tos palaiž GitHub pie PR, un sarkanus Claude labo pats (līdz divām reizēm)',
+   'PR paliek melnraksts, līdz saimnieks nospiež “Izlaist”. GitHub pirms savienošanas pajautā lapai, vai apstiprināts tieši šis komits',
+   'Ja main ir aizgājis uz priekšu bez konflikta, vēlreiz apstiprināt nevajag'],
+  ['Pretinieki brauc ātrāk',
+   'Pretinieki līkumos izmanto visu ceļa platumu un brauc tiem cauri daudz ātrāk',
+   'Bremzēt viņi sāk vēlāk, tāpēc noķert viņus pirms līkuma ir grūtāk',
+   'Viņi retāk nobrauc zālē un ietriecas šķēršļos',
+   'Trases līnija uz ceļa tagad rāda to pašu ātrāko ceļu cauri līkumam'],
+  ['Rūsa',
+   'Buferi vairs nerūsē. Rūsa ir uz spārniem, sliekšņiem un bagāžnieka',
+   'Ja krāsotavā salabo rūsu, tā šim auto vairs neatgriežas, arī ziemā uz sāls'],
+  ['Policijas Škoda Superb',
+   'Ātrākais auto spēlē: 400 ZS, pilnpiedziņa un īstās Latvijas policijas krāsas',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 16 900 €',
+   'Arī policija tagad brauc ar Superb, un bākugunis mirgo zilas un sarkanas']
+ ],numbers:[['Vidējais ātrums asos līkumos, vasarā','31 km/h','41 km/h'],['Vidējais ātrums asos līkumos, ziemā','20 km/h','25 km/h'],['Klāva aplis vasarā','124 s','112 s'],['Gata aplis vasarā','140 s','136 s'],['Barona aplis vasarā','152 s','143 s'],['Rūsa pēc 10 km ziemā salabotam auto','12 %','0 %'],['Ātrākais 0-100 km/h','6,1 s','4,8 s'],['Lielākais ātrums','276 km/h','303 km/h']],
+ tip:'pauzē atver “Vadība un iestatījumi” un tur “Spēļu pults”. ja kļuva par grūtu, iestatījumos izvēlies Viegli. aizbrauc uz Gata krāsotavu “Pulveris” un salabo rūsu vienreiz uz visiem laikiem. garāžā apskati Škoda Superb Policija.'},
  {version:'1.107',date:'25.12.2026.',title:'Skaļumam slīdnis ieslēgšanas un izslēgšanas vietā un vēl 2 jaunumi',changes:[
   ['Skaņas skaļums',
    'Skaļumu tagad regulē ar slīdni no 0 līdz 100 %',
