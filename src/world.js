@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {terrainShadow} from './car.js';
+import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
@@ -35,7 +36,7 @@ import {guide} from './guide.js';
 import {yards as gardens} from './yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
-import {effectSwitch,pictureQuality,pictureSettings} from './quality.js';
+import {effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
@@ -154,11 +155,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const {key:sizeKey,lowest,rate}=pictureSettings[level];
  const watch=medium?slowWatch():()=>{};
- let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
- const quality=pictureQuality(lowest,known,rate),effects=effectSwitch();
- post.enable(effects(quality.value));
+ let sizeKey,quality,effects;
+ /** `screen` is how many frames a second the screen shows, when the player wants them all. Otherwise 0. */
+ function aim(screen=0){
+  const {key,lowest,rate}=pictureFor(level,screen);
+  let known;try{known=Number(localStorage.getItem(key))||1}catch{}
+  sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
+  post.enable(effects(quality.value));
+ }
+ aim();
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
@@ -228,14 +234,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   checkpoint(next);arrows.update(course,car);barriers(walls,car);
-  const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
+  const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));
-  const bank=Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68);
+  const {y,pitch,bank}=stance(x,z,dir,frontAxle,rearAxle);
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
-  bob+=dt*(2+v);
-  const spring=(type===0||type===3?.003:type===1?.018:.032)*Math.min(1,v/8);
+  bob+=dt*(2+Math.min(v,10));
+  // A tremble, not a hop: the springs swallow most of the gravel.
+  const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
   if(car.body){
@@ -406,5 +412,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+ return {warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

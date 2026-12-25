@@ -238,6 +238,17 @@ test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven
  const dry=sprint(plain),front=sprint({...plain,coupling:undefined});t.diagnostic('0-100 '+dry.toFixed(2)+' s, front wheels only '+front.toFixed(2)+' s');
  assert.ok(dry>6&&dry<7&&dry<front-.2);
 });
+for(const own of ['s4','tt'])test('Quattro on the '+own+': steering in on the throttle throws the tail out soon and far, a tap does not, and it straightens again',t=>{
+ const plain=specs[own];
+ for(const [type,snow,low,high,soon] of [[0,false,12,30,.75],[1,false,28,46,.8],[0,true,20,32,1.1]])for(const kmh of [40,60,80]){
+  const start=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<kmh)move(c,.01,keys,type,0,plain,snow);return c},c=start(),tap=start(),what='ground '+type+(snow?' in snow, ':', ')+kmh+' km/h: ';let most=0,at=9;
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,plain,snow);most=Math.max(most,Math.abs(c.slip)*57.3);if(at===9&&most>10)at=i/100}
+  t.diagnostic(what+'10 degrees after '+at+' s, at most '+most.toFixed(0));assert.ok(most>low&&most<high&&at<soon,what+most.toFixed(0)+' degrees, '+at+' s');
+  for(let i=0;i<400;i++)move(c,.01,keys,type,0,plain,snow);assert.ok(Math.abs(c.slip)<.09,what+'still sideways');
+  most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,plain,snow);most=Math.max(most,Math.abs(tap.slip)*57.3)}
+  assert.ok(most<8,what+'a tap slides '+most.toFixed(0));
+ }
+});
 for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{
  const factory=specs[own];
  let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;

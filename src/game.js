@@ -5,7 +5,8 @@ import {Sound} from './audio.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
-import {simulationClock} from './timing.js';
+import {betweenSteps,simulationClock} from './timing.js';
+import {FAST,screenWatch} from './quality.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,seasonLink} from './season.js';
 import {touch,level} from './device.js';
@@ -108,8 +109,22 @@ async function run(){
  }
  applyBlur();
  blur.oninput=()=>{applyBlur();save('motionBlur',blur.value)};
+ // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Only for computers.
+ const screen=screenWatch();let fast=read('kadri')==='140';
+ const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
+ function frames(){
+   world.aim(fast?screenNow():0);
+   $('fastState').textContent=fast?'Līdz '+FAST:'Parasti';$('fastFrames').setAttribute('aria-pressed',String(fast));
+ }
+ frames();$('fastFrames').hidden=level!=='full';
+ $('fastFrames').onclick=()=>{
+   fast=!fast;save('kadri',fast?'140':'parasti');frames();
+   const rate=screenNow();
+   notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
+     :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
+ };
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
- const simulation=simulationClock();
+ const simulation=simulationClock(),smooth=betweenSteps();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0];
@@ -220,7 +235,7 @@ async function run(){
  function panel(name){
    if(!name&&newsPending)name='updates';
    if(paused==='compare'&&name!=='compare')pair.close();
-   paused=name;release();simulation.reset();idleSince=0;
+   paused=name;release();simulation.reset();smooth.clear();idleSince=0;
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
@@ -607,7 +622,8 @@ async function run(){
  function frame(now){
    readPad(now);
    if(paused||away||!rig.on)letGo();
-   if(paused){requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}requestAnimationFrame(frame);return}
+   screen.rest();
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
    lastPaint=now;
    if(refit){refit=false;world.resize()}
@@ -617,6 +633,7 @@ async function run(){
    let s=surface(),hit=0;
    let material;
    const dt=simulation.tick(now,t=>{
+     smooth.before([car],passing.cars,mode.others());
      let struck=mode.parked?0:drive(t,mode.held?braked:input,s.type);
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
@@ -633,7 +650,7 @@ async function run(){
    }
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
-   const others=net.others().concat(mode.others());
+   const rivals=mode.others(),others=net.others().concat(rivals);
    if(others.length||passing.lively(car)||mood||errand.hold||mode.testing||mode.scene)idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
@@ -641,9 +658,12 @@ async function run(){
    sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0&&s.type!==ICE,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
+   const putBack=smooth.show(simulation.share,[car],passing.cars,rivals);
+   try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
+   }finally{putBack()}
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);
