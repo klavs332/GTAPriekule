@@ -600,6 +600,7 @@ export function careerMode(host){
     $('count').hidden=!!race.lights||state!=='countdown'&&time>1;paintDrag(dt);$('count').textContent=state==='countdown'?n:'Aiziet!';$('count').classList.toggle('go',state!=='countdown');
     const traps=race.table&&paintTraps(dt);
     $('racePlace').textContent=place+'/'+(race.field.length);$('raceTimer').textContent=race.drift?points(race.points):race.table?points(race.table.find(o=>o.me).points):clock(time);
+    const {laps,lapAt}=race.route;$('raceLap').hidden=!laps;if(laps)$('raceLap').textContent='Aplis '+lapAt(race.left)+'/'+laps;
     $('race').classList.toggle('wrong',race.wrong);$('raceInfo').textContent=traps&&!race.wrong?traps:race.wrong?'Griezies apkārt!':race.drift?'Vēl '+Math.ceil(race.route.time-time)+' s · jāpārspēj '+points(Math.max(...race.cars.map(c=>c.points))):'Līdz finišam '+host.metres(race.left);
     const gap=state==='run'?ghost.gap(time,race.left):null;
     if(gap!==null&&!race.table){$('raceGap').textContent=gapText(gap);$('raceGap').classList.toggle('good',gap<0)}
