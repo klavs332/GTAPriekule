@@ -4,8 +4,9 @@ import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
 import {winter} from './season.js';
-import {light,pick} from './device.js';
+import {light,pick,ultra} from './device.js';
 import {SUN,air,nightDeclare,nightUniforms,sky as time} from './night.js';
+import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
 
 // Looking west from Vaiņodes iela the light is over the park, behind the
 // gate. Keep both shadow cameras and the bright part of the sky in sync.
@@ -21,13 +22,17 @@ const sunAt=(out,h)=>out.set(sunlight.x/level*Math.cos(h),Math.sin(h),sunlight.z
 // 2048, elevation 38 degrees. Rotate the panorama with the shadow caster.
 const rotation=winter?'.742':(1228/2048-Math.atan2(sunlight.z,sunlight.x)/(2*Math.PI)).toFixed(7);
 
+// Half the width of the town map in metres and its texels. A gap of one metre between a thing and its shadow
+// blurs the edge by about a centimetre. SOFT is that in texels, for the whole depth of the shadow camera.
+const REACH=pick(36,46,56,80),SIZE=pick(1024,2048,2048,4096),DEEP=299.5,SOFT=(DEEP*.0052/(2*REACH/SIZE)).toFixed(2);
+
 // The town throws its shadow into one large map that is redrawn only after some
 // metres of driving. Cars have a small, sharp map of their own in every frame.
 // The second light carries that map and never shines.
 // Beyond the town map a coarse one covers the rest of the view. Only the scenery
 // (Lambert) samples it, so the cars keep their texture units. Weak phones go without.
-const FAR=pick(0,170,235);
-const farMap=new T.WebGLRenderTarget(FAR?pick(1,1024,2048):1,FAR?pick(1,1024,2048):1);
+const FAR=pick(0,170,235,340),FAR_SIZE=pick(1,1024,2048,4096);
+const farMap=new T.WebGLRenderTarget(FAR_SIZE,FAR_SIZE);
 farMap.depthTexture=new T.DepthTexture(farMap.width,farMap.height,T.UnsignedIntType);
 farMap.depthTexture.compareFunction=T.LessEqualCompare; // the card blends four samples itself
 farMap.depthTexture.magFilter=farMap.depthTexture.minFilter=T.LinearFilter;
@@ -61,27 +66,67 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
   float s=dot(wx,vec3(TAP(-1.,-1.),TAP(0.,-1.),TAP(1.,-1.)))*wy.x+dot(wx,vec3(TAP(-1.,0.),TAP(0.,0.),TAP(1.,0.)))+dot(wx,vec3(TAP(-1.,1.),TAP(0.,1.),TAP(1.,1.)))*wy.z;
   return mix(s*.25,beyond,smoothstep(.44,.497,edge));
  }
+ ${ultra?`// The sun is a disc, so a shadow grows softer the farther away the thing is that throws it. One look at the
+ // 8 x 8 texels round the spot tells how far that is and the light behind a narrow, a middling and a wide window.
+ float softShadow(sampler2D map,vec2 size,float bias,vec4 at,vec2 lie,float beyond){
+  vec3 p=at.xyz/at.w;p.z+=bias;
+  vec2 rim=abs(p.xy-.5);float edge=max(rim.x,rim.y);
+  if(edge>.497||p.z>1.)return beyond;
+  vec2 t=p.xy*size-.5,i=floor(t),f=t-i;ivec2 o=ivec2(i);
+  vec3 dark=vec3(0.);float gap=0.,count=0.;
+  for(int y=-3;y<=4;y++){
+   float v=float(y)-f.y;vec3 wy=clamp(vec3(1.35,2.,3.)-abs(v),0.,1.);
+   for(int x=-3;x<=4;x++){
+    float u=float(x)-f.x,behind=p.z+u*lie.x+v*lie.y-unpackRGBAToDepth(texelFetch(map,o+ivec2(x,y),0));
+    if(behind>0.){dark+=wy*clamp(vec3(1.35,2.,3.)-abs(u),0.,1.);gap+=behind;count+=1.;}
+   }
+  }
+  if(count==0.)return mix(1.,beyond,smoothstep(.40,.497,edge));
+  dark/=vec3(2.89,9.,25.);
+  float wide=.8+gap/count*${SOFT};
+  float s=1.-(wide<1.5?mix(dark.x,dark.y,max(0.,wide-.85)/.65):mix(dark.y,dark.z,min(1.,wide-1.5)));
+  return mix(s,beyond,smoothstep(.40,.497,edge));
+ }`:''}
 #endif
 `;
 T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',`
 #if defined( RE_Direct ) && NUM_DIR_LIGHTS == 2 && ( ! defined( USE_SHADOWMAP ) || NUM_DIR_LIGHT_SHADOWS == 2 )
  getDirectionalLightInfo(directionalLights[0],directLight);
+ ${ultra?`if(nightState[0].x<1.)directLight.color*=mix(.58,1.,max(nightState[0].x,cloudShadow((cameraPosition-vViewPosition*mat3(viewMatrix)).xz)));`:''}
  #ifdef USE_SHADOWMAP
+ ${ultra?`// How the depth of this very surface changes from texel to texel, or a wide window would see it as its own shadow.
+ vec3 shadowX=dFdx(vDirectionalShadowCoord[0].xyz),shadowY=dFdy(vDirectionalShadowCoord[0].xyz);
+ vec2 lie=vec2(shadowY.y*shadowX.z-shadowX.y*shadowY.z,shadowX.x*shadowY.z-shadowY.x*shadowX.z);
+ float turned=shadowX.x*shadowY.y-shadowX.y*shadowY.x;
+ lie=clamp(lie/(abs(turned)<1e-16?1e-16:turned)/directionalLightShadows[0].shadowMapSize,-${(2*REACH/SIZE*5/DEEP).toFixed(7)},${(2*REACH/SIZE*5/DEEP).toFixed(7)});`:''}
  if(receiveShadow&&dot(geometryNormal,directLight.direction)>0.){
   float beyond=1.;
   #ifdef FAR_SUN
   vec2 rim=abs(vDirectionalShadowCoord[0].xy-.5);
-  if(max(rim.x,rim.y)>.44)beyond=farShadow(cameraPosition+(geometryNormal*.3-vViewPosition)*mat3(viewMatrix));
+  if(max(rim.x,rim.y)>${ultra?'.40':'.44'})beyond=farShadow(cameraPosition+(geometryNormal*.3-vViewPosition)*mat3(viewMatrix));
   #endif
-  directLight.color*=sunShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],beyond)
+  directLight.color*=${ultra?'softShadow':'sunShadow'}(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],${ultra?'lie,':''}beyond)
    *sunShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,vDirectionalShadowCoord[1],1.);
  }
  #endif
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
-// As in a photograph the shade is lit by a darker, bluer sky than the sunlit side.
+// As in a photograph the shade is lit by a darker, bluer sky than the sunlit side: blue from above, neutral on
+// the walls, and from below warm with the light that sunny ground throws back under the eaves. The quarter of the sky
+// with the sun in it is brighter, and in the evening it is orange while the other side turns blue.
 // `irradiance` itself stays, because lamps and paint measure the daylight with it.
-T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter?'.74,.80,.89':'.62,.69,.76'}),vec3(1.),nightState[0].x),`);
+T.ShaderChunk.lights_pars_begin+=`
+#ifndef SKY_LIGHT
+#define SKY_LIGHT
+vec3 skyLight(vec3 n){
+ float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
+ vec3 day=mix(mix(${winter?'vec3(.84,.85,.88),vec3(.79,.83,.89)':'vec3(.87,.78,.62),vec3(.68,.715,.765)'},min(1.,up*2.)),${winter?'vec3(.73,.795,.89)':'vec3(.60,.68,.785)'},max(0.,up*2.-1.));
+ day*=1.+.15*side;
+ return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*.8);
+}
+#endif
+`;
+T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?`vec3(${winter?'.74,.80,.89':'.62,.69,.76'})`:'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 // The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
@@ -90,10 +135,13 @@ T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_
 T.ShaderChunk.colorspace_pars_fragment+=`
 vec3 townGrade(vec3 c){
  c=clamp(c,0.,1.);
- c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.16'});
+ c=mix(c,c*c*(3.-2.*c),${winter?'.15':'.15'});
  float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
- float vivid=1.+${winter?'.22':'.34'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue));
- return clamp(mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid),0.,1.);
+ // Grass and leaves are livelier in the textures than on a photograph: paler, with some blue of the sky in them.
+ float leaf=clamp(min(c.g-c.b,(c.g-c.r*.86)*2.4),0.,1.);
+ float vivid=1.+${winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':'1.25'};
+ c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
+ return clamp(c,0.,1.);
 }
 `;
 T.ShaderChunk.colorspace_fragment=`
@@ -112,7 +160,18 @@ T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG','
 
 // A thin veil of summer air long before the haze closes the view: denser near the ground than among
 // the crowns and a little warmer towards the sun. It fades with the daylight, evenings stay as they are.
-if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+// On computers the air is bluish instead, thinner close by, and closes the view with the very sky and woods behind it.
+if(rich){
+ T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.replace('#ifndef SKY_LIGHT',airDeclare+'#ifndef SKY_LIGHT');
+ T.ShaderLib.basic.fragmentShader=nightDeclare+airDeclare+T.ShaderLib.basic.fragmentShader;
+ for(const id of ['lambert','phong','standard','physical','toon','basic'])Object.assign(T.ShaderLib[id].uniforms,airUniforms);
+ T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+#ifdef SKY_AIR
+ gl_FragColor.rgb=throughAir(gl_FragColor.rgb,vFogSpot*mat3(viewMatrix),fogFactor);
+#else
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+#endif`);
+}else if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
 #ifdef RE_Direct
  {
   vec3 ahead=vFogSpot*mat3(viewMatrix);float away=length(ahead);
@@ -176,33 +235,32 @@ export const skyShader=nightDeclare+`
  }`;
 export function lights(scene,renderer){
  const haze=winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?42:winter?46:88,winter?pick(235,300,345):pick(235,340,424));
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,light?42:rich?winter?130:180:winter?46:88,winter?pick(235,300,345,400):pick(235,340,424));
  const dome=winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
  const sun=new T.DirectionalLight(winter?0xffe9d0:0xffebd0,winter?1.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
- sun.castShadow=true;sun.shadow.mapSize.setScalar(light?1024:2048);
- const size=light?1024:2048,reach=pick(36,46,56);
- near.castShadow=true;near.shadow.mapSize.setScalar(light?512:1024);
- for(const [lamp,r] of [[sun,reach],[near,pick(11,16,19)]]){
+ sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
+ near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));
+ for(const [lamp,r] of [[sun,REACH],[near,pick(11,16,19)]]){
    Object.assign(lamp.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.5,far:300});
    lamp.shadow.camera.updateProjectionMatrix();
-   lamp.shadow.bias=-.00015;lamp.shadow.normalBias=.026;
+   lamp.shadow.bias=ultra&&lamp===sun?-.00007:-.00015;lamp.shadow.normalBias=.026;
    lamp.shadow._frustum=new Casters(lamp===near);
  }
  sun.shadow.autoUpdate=false;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const sky=new T.Mesh(new T.SphereGeometry(575,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{clouds:{value:radiance},...nightUniforms},
- vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:skyShader+`varying vec3 dir;
+ side:T.BackSide,depthWrite:false,uniforms:rich?{cover:{value:clouds},...nightUniforms,...airUniforms}:{clouds:{value:radiance},...nightUniforms},
+ vertexShader:`varying vec3 dir; void main(){dir=${rich?'(modelMatrix*vec4(position,1.)).xyz-cameraPosition':'position'};gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:(rich?heaven(sunlight):skyShader)+`varying vec3 dir;
  void main(){
-   vec3 v=normalize(dir),col=outdoors(v);
-   if(nightState[2].z>0.&&v.y>.02){
+   ${rich?'vec3 v=normalize(dir);vec4 all=heaven(v);vec3 col=all.rgb;float open=1.-all.a;':'vec3 v=normalize(dir),col=outdoors(v);const float open=1.;'}
+   if(nightState[2].z>0.&&v.y>${rich?'.045':'.02'}){
     // Stars on a cube grid, and the moon where the sun stood.
     vec3 a=abs(v),c=v/max(a.x,max(a.y,a.z))*${light?'46.':'64.'},cell=floor(c),q=fract(c)-.5;
     vec3 h=fract(sin(vec3(dot(cell,vec3(127.1,311.7,74.7)),dot(cell,vec3(269.5,183.3,246.1)),dot(cell,vec3(113.5,271.9,124.6))))*43758.5453);
     float star=step(.80,h.x)*(1.-smoothstep(.04,.17+.08*h.z,length(q-(h-.5)*.6)));
-    col+=star*(.16+.95*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z;
+    col+=star*(.16+.95*h.y*h.y)*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h.z)*smoothstep(.03,.3,v.y)*nightState[2].z*open*open;
     float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
     vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
     float seas=.82+.18*sin(face.x*2.3+1.)*sin(face.y*2.9+sin(face.x*3.));
@@ -211,13 +269,14 @@ export function lights(scene,renderer){
    }
    gl_FragColor=linearToOutputTexel(vec4(col,1.));
    if(linearToOutputTexel(vec4(.25)).r>.3)gl_FragColor.rgb=townGrade(gl_FragColor.rgb);
+   ${rich?'gl_FragColor.rgb+=(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.; // no bands in the wide, smooth blue':''}
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
  // Move the large map in whole texels so that its edges do not crawl.
  const way=sunlight.clone(),side=new T.Vector3(),up=new T.Vector3(),aim=new T.Vector3();
  const turn=()=>{side.set(0,1,0).cross(way).normalize();up.copy(way).cross(side)};turn();
- const spot=new T.Vector3(),texel=2*reach/size;
+ const spot=new T.Vector3(),texel=2*REACH/SIZE;
 let X=Infinity,Z=Infinity,farX=Infinity,farZ=Infinity,stirred=0,seen=0;
  // The same two lights turn into sunset and moonlight. Their direction stays, so
  // the big shadow map never has to be redrawn for the clock.
@@ -225,7 +284,8 @@ let X=Infinity,Z=Infinity,farX=Infinity,farZ=Infinity,stirred=0,seen=0;
  const moon=new T.Color(0x9db9ff),low=new T.Color(0xff9a52),gold=new T.Color(0xffc583),soil=new T.Color(0x56607a);
  function daylight(){
    seen=time.version;const {night,warm}=time;
-   air(scene.fog.color);scene.background.copy(scene.fog.color);
+   if(rich)tintAir(scene.fog.color);else air(scene.fog.color);
+   scene.background.copy(scene.fog.color);
    const {sunset,moonrise}=time,set=Math.min(1,sunset),h=height*(1-sunset);
    // The disc in the sky moves smoothly, the shadows by a degree at a time.
    sunAt(aim,h).toArray(sunState);sunState[3]=warm;
@@ -274,10 +334,11 @@ let X=Infinity,Z=Infinity,farX=Infinity,farZ=Infinity,stirred=0,seen=0;
  }
  return (x,z)=>{
    if(seen!==time.version)daylight();
+   drift(performance.now()/1000);
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount();
    near.target.position.set(x,y,z);near.position.copy(near.target.position).addScaledVector(way,143);
-   if(Math.hypot(X-x,Z-z)>7){
+   if(Math.hypot(X-x,Z-z)>pick(7,7,7,10)){
      X=x;Z=z;spot.set(x,y,z);
      const a=spot.dot(side),b=spot.dot(up);
      spot.addScaledVector(side,Math.round(a/texel)*texel-a).addScaledVector(up,Math.round(b/texel)*texel-b);
