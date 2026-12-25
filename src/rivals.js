@@ -53,7 +53,15 @@ export const bosses={
  lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
  vilnis:{name:'Vilnis no Vaiņodes',car:'VW Passat',kind:'passat',color:'#2c4a38',pace:.78,slip:.05,miss:.27,bold:.4,plate:'VILNIS',tune:{turbo:true,sprauslas:false,ecu:9}},
  kristaps:{name:'Kristaps no Rīgas',car:'BMW E39',kind:'e39',color:'#15171b',pace:.80,slip:.04,miss:.2,bold:.6,night:true,plate:'RĪGA',tune:{turbo:true,sprauslas:true,ecu:11}},
- darjus:{name:'Darjus no Skodas',car:'Audi S4 B5',kind:'s4',color:'#e3e5e6',pace:.82,slip:.03,miss:.11,bold:.8,plate:'DARJUS',tune:{turbo:true,sprauslas:true,ecu:14}}
+ darjus:{name:'Darjus no Skodas',car:'Audi S4 B5',kind:'s4',color:'#e3e5e6',pace:.82,slip:.03,miss:.11,bold:.8,plate:'DARJUS',tune:{turbo:true,sprauslas:true,ecu:14}},
+ // Strangers who only come to drift. They stand and watch, what they score is in drift.js.
+ janka:{name:'Janka no Grobiņas',car:'BMW E46 Touring',kind:'e46t',color:'#d9dbd6',pace:.72,slip:.08,plate:'GROBIŅA',tune:{turbo:false,sprauslas:false,ecu:0}},
+ madara:{name:'Madara no Aizputes',car:'BMW E46',kind:'bmw',color:'#5b2a86',pace:.76,slip:.07,night:true,plate:'MADARA',tune:{turbo:false,sprauslas:true,ecu:6}},
+ rolands:{name:'Rolands no Nīcas',car:'BMW E39',kind:'e39',color:'#1f3d2f',pace:.77,slip:.06,plate:'NĪCA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ justs:{name:'Justs no Saldus',car:'BMW E91',kind:'e91',color:'#b3261b',pace:.79,slip:.05,night:true,plate:'SALDUS',tune:{turbo:true,sprauslas:true,ecu:9}},
+ marks:{name:'Marks no Ventspils',car:'BMW E46 Touring',kind:'e46t',color:'#1d4f8a',pace:.80,slip:.05,plate:'VENTA',tune:{turbo:true,sprauslas:true,ecu:10}},
+ sintija:{name:'Sintija no Talsiem',car:'Mercedes-Benz CLS 500',kind:'cls500',color:'#e6e6e2',pace:.81,slip:.04,plate:'SINTIJA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ donats:{name:'Donāts no Kuldīgas',car:'BMW E46',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS',tune:{turbo:true,sprauslas:true,ecu:13}}
 };
 /** Which opponents wait on which route. */
 const events=[
@@ -89,7 +97,15 @@ const strangers=[
  {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
  {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
 ];
-events.push(...seconds,...strangers,{id:'sakums',rivals:['spainis'],story:true});
+/** And drift contests against them. */
+const sliders=[
+ {id:'drifts1',rivals:['janka'],drift:true},
+ {id:'drifts2',rivals:['madara'],drift:true,night:true},
+ {id:'drifts3',rivals:['rolands'],drift:true},
+ {id:'drifts4',rivals:['justs'],drift:true,night:true},
+ {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
+];
+events.push(...seconds,...strangers,...sliders,{id:'sakums',rivals:['spainis'],story:true});
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
