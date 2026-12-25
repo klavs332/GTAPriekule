@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.124',date:'25.12.2026.',title:'Līgo trasē redz apļus, riepas mazāk atsit',changes:[
+  ['Līgo trase',
+   'Sacīkstē pret Zīviju augšā redzi, kurš aplis no trim tagad ir',
+   'Riepu siena auto atsit vājāk',
+   'Kad atduries pret riepām, zaudē mazliet vairāk ātruma']
+ ],numbers:[['Atsitiens, taisni riepās ar 90 km/h','31 km/h','20 km/h'],['Ātrums pēc slīpa trieciena (45°) ar 90 km/h','55 km/h','43 km/h'],['Ātrums pēc viegla trieciena (20°) ar 90 km/h','84 km/h','80 km/h']],
+ tip:'izaicini Zīviju Līgo trasē.'},
  {version:'1.123',date:'25.12.2026.',title:'Līgo trases boss tagad ir E.Z',changes:[
   ['Līgo trases boss E.Z',
    'Līgo trases bosu tagad sauc E.Z, agrāk viņš bija Zīvijs']
