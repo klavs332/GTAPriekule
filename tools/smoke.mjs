@@ -48,12 +48,12 @@ function test(){
      press('KeyK');check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
-     check(Number(el('speed').textContent)>5,'moving on snow');
+     const before=Number(el('speed').textContent);check(before>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
      // The new start straight is lined with tyres. Hold the same slide
      // through impact and make sure it costs both points and speed.
      run(19);
-     check(el('drift').hidden&&Number(el('speed').textContent)<10,'Līgo tyre wall stops the slide');
+     check(el('drift').hidden&&Number(el('speed').textContent)<before,'Līgo tyre wall ends the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
      press('KeyM');el('destinations').children[7].click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');

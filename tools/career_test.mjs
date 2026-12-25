@@ -205,6 +205,15 @@ test('The Audi S4 is free and stock at first, takes every part, and pulls with a
  const front={...plain,coupling:undefined},[dry,wet,dryF,wetF]=[go(plain,100,0,false),go(plain,50,0,true),go(front,100,0,false),go(front,50,0,true)];
  t.diagnostic('0-100 '+dry+' s, front wheels only '+dryF+' s; 0-50 on snow '+wet+' and '+wetF+' s');
  assert.ok(dry>5.4&&dry<6.4&&dry<dryF-.4&&wet<wetF*.75);assert.ok(go(c.spec('s4'),100,0,false)<dry-.4);
+ // Steering in on the throttle throws the tail out soon and far, but a tap does not, and it straightens again.
+ for(const [type,snow,low,high,soon] of [[0,false,15,30,.75],[1,false,28,46,.8],[0,true,20,32,1.1]])for(const kmh of [40,60,80]){
+  const start=()=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};while(c.speed*3.6<kmh)move(c,.01,keys,type,0,plain,snow);return c},c=start(),tap=start(),what='ground '+type+(snow?' in snow, ':', ')+kmh+' km/h: ';let most=0,at=9;
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,plain,snow);most=Math.max(most,Math.abs(c.slip)*57.3);if(at===9&&most>10)at=i/100}
+  t.diagnostic(what+'10 degrees after '+at+' s, at most '+most.toFixed(0));assert.ok(most>low&&most<high&&at<soon,what+most.toFixed(0)+' degrees, '+at+' s');
+  for(let i=0;i<400;i++)move(c,.01,keys,type,0,plain,snow);assert.ok(Math.abs(c.slip)<.09,what+'still sideways');
+  most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,plain,snow);most=Math.max(most,Math.abs(tap.slip)*57.3)}
+  assert.ok(most<8,what+'a tap slides '+most.toFixed(0));
+ }
  // Nobody talks about diesel or smoke at a petrol car, and a six is not greeted as an eight.
  for(const shop of Object.values(shops))for(const list of Object.values(shop))for(const engine of [plain.engine,specs.cls500.engine,specs.golf.engine])assert.ok(suits(list,engine).length);
  assert.ok(!suits(shops.sprauslas.sold,plain.engine).some(l=>/dūm/.test(l))&&!suits(shops.lielsprauslas.hello,plain.engine).some(l=>/Astotniek/.test(l))&&suits(shops.lielsprauslas.hello,specs.cls500.engine).length===2);

@@ -31,6 +31,9 @@ const bundle=await build({
     export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
+    export {edges as ligoEdges} from './ligo.js';
+    export {stance} from './cushion.js';
+    export {dimensions} from './vehicle-dimensions.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
@@ -64,7 +67,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
@@ -1511,6 +1514,29 @@ test('Both ends of the loaded T5 stop at the wall, including the extended rear',
     for(let i=0;i<200&&!hit;i++)hit=drive(.01,{...idle,back,forward:!back},0,false,c);
     const gap=Math.hypot(c.x-x,c.z-z);
     assert.ok(hit>0&&Math.abs(gap-(back?3.14:2.64))<.12,'gap '+gap);
+  }
+});
+
+test('Līgo tyres throw the car back a little, and an earth bank lets it halfway up',t=>{
+  for(const bank of [false,true])for(const kind of ['classic','s4','t5'])for(const angle of [20,45,90])for(const kmh of [15,40,90,170]){
+    const {line,side}=ligoEdges.filter(e=>e.bank===bank).sort((a,b)=>b.line.length-a.line.length)[0],i=line.length>>1;
+    const [[x,z],[u,v]]=line.slice(i,i+2),l=Math.hypot(u-x,v-z),nx=-(v-z)/l*side,nz=(u-x)/l*side,a=angle*Math.PI/180;
+    const dx=nx*Math.sin(a)+(u-x)/l*Math.cos(a),dz=nz*Math.sin(a)+(v-z)/l*Math.cos(a),from=angle===20?10:7;
+    const c={...car,kind,phys:null,spec:null,x:x-dx*from,z:z-dz*from,dir:Math.atan2(dx,-dz),speed:kmh/3.6,steer:0,turn:0,slip:0};
+    const what=[bank?'bank':'tyres',kind,angle+' degrees',kmh+' km/h'].join(', ');let hit=0,back=0,up=0,least=99;
+    for(let n=0;n<300;n++){
+      const px=c.x,pz=c.z;hit=Math.max(hit,drive(.01,idle,surface(c).type,false,c));back=Math.min(back,c.speed);least=Math.min(least,n<200?Math.abs(c.speed):99);
+      assert.ok(Math.hypot(c.x-px,c.z-pz)<.55,what+' jumps');up=Math.max(up,stance(c.x,c.z,c.dir).pitch,Math.abs(stance(c.x,c.z,c.dir).bank));
+      for(const off of dimensions[kind]?.offsets??[1.23,0,-1.23]){
+        const X=c.x+off*Math.sin(c.dir),Z=c.z-off*Math.cos(c.dir);
+        // Never over the crest: the outside of the line stays out of reach.
+        const s=line.slice(1).map((q,k)=>[line[k],q]).map(([[a,b],[e,f]])=>{const w=Math.max(0,Math.min(1,((X-a)*(e-a)+(Z-b)*(f-b))/((e-a)**2+(f-b)**2))),p=X-a-w*(e-a),r=Z-b-w*(f-b);return [Math.hypot(p,r),(-(f-b)*p+(e-a)*r)*side]}).sort((a,b)=>a[0]-b[0])[0];
+        if(s[1]>0)assert.ok(s[0]<(bank?.75:.01),what+' got through, '+s[0].toFixed(2));
+      }
+    }
+    if(!bank&&angle===90&&kmh>=40)assert.ok(hit>3&&back<-hit*.25&&back>-hit*.4,what+' bounces '+(back*3.6).toFixed(0)+' km/h');
+    if(angle===20&&kmh>=90)assert.ok(least>kmh/3.6*.2,what+' slides on, '+(least*3.6).toFixed(0)+' km/h');
+    if(bank&&kmh>=40)assert.ok(up>.12&&up<.75,what+' climbs '+(up*57.3).toFixed(0)+' degrees');
   }
 });
 
