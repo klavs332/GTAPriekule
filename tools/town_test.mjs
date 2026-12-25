@@ -66,7 +66,7 @@ test('Every place along every race and named street is as open as before',()=>{
 test('The yards on Liepājas iela: gravel, asphalt and grass where they are, and room to turn a car in every one',t=>{
  const kind=(x,z)=>G.surface({x,z}).type;
  for(const [x,z,type,name] of [[-341.5,-940,0,'the drive of 7'],[-311.5,-930,0,'the drive of 1'],[-279,-880,0,'the drive of 3'],[-410,-945,0,'the garages'],[-530,-1090,1,'the lot of 11C'],[-378,-790,1,'in front of 7A'],[-301,-808,1,'the gable of 5B'],
-  [-300,-880,2,'behind 1'],[-335,-842,2,'the lawn north of 5B'],[-365,-844,2,'the sand of the playground'],[-380,-870,2,'round the store']])assert.equal(kind(x,z),type,name);
+  [-300,-880,2,'behind 1'],[-335,-842,2,'the lawn north of 5B'],[-365,-844,1,'the sand of the playground'],[-440,-890,1,'the potatoes'],[-380,-870,2,'round the store']])assert.equal(kind(x,z),type,name);
  // Every car traced from the air found its place.
  for(const [x,z] of G.yard.yardCars)assert.ok(G.blocked(x,z,1.1),'no car at '+x+', '+z);
  // A door that cannot be reached is no door.

@@ -2,6 +2,7 @@
 import {houses} from './flats.js';
 import {town} from './town.js';
 import {yardAt} from './liepajas-map.js';
+import {strip,OVER} from './soil.js';
 
 export const isYardBlock=id=>[627441583,627441582,627441579,627441576,627441577,627441584,627441578,627441588,627441587,627441586].includes(id);
 let doors=null,walks=null;
@@ -39,3 +40,4 @@ export function yardWalks(){
  }
  return walks;
 }
+for(const {p,w} of yardWalks())strip(p,w,0,OVER);

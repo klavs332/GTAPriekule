@@ -32,7 +32,7 @@ function draft(){
  };
  const {out:rims,joints}=yardRims();
  for(const [p,along] of yardSoil){
-  line([...p,p[0]],EARTH+'c0',.7);fill(p,'#a58b73');const [a,b,d,e]=boxOf(p,0);
+  line([...p,p[0]],EARTH+'c0',.7);fill(p,'#a9896d');const [a,b,d,e]=boxOf(p,0);
   const inside=(x,z)=>{let y=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[s,t]=p[j];if((v>z)!==(t>z)&&x<(s-u)*(z-v)/(t-v)+u)y=!y}return y};
   for(let k=(along?a:b)+.4,n=0;k<(along?d:e);k+=.68,n++){const l=[];for(let t=along?b:a;t<(along?e:d);t+=.4){const q=along?[k,t]:[t,k];if(inside(...q))l.push([q[0]+(r()-.5)*.08,q[1]+(r()-.5)*.08])}if(l.length>2){line(l,'#65523e94',.18,1);if(n%4)line(l.map(([x,z])=>along?[x+.3,z]:[x,z+.3]),n%8<5?'#7b8b45':'#88914f',.24,1)}}
  }

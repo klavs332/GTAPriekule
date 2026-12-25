@@ -4,6 +4,8 @@
 // surface is tired asphalt and which is gravel cannot be told apart from the air with certainty: judged by its
 // tint and by what such yards are made of. Plain data without the town, because town.js asks for the grip here.
 
+import {lay,strip as ribbon,OVER} from './soil.js';
+
 /** A closed line through `p`, rounded between the points like something that cars and feet have drawn. */
 function round(p,closed=true,step=.8){
  const n=p.length,out=[],at=i=>closed?p[(i+n)%n]:p[Math.min(n-1,Math.max(0,i))];
@@ -110,8 +112,6 @@ export function yardAt(x,z){
  for(const a of last){const [b,c,d,e]=a.box;if(x>=b&&x<=d&&z>=c&&z<=e&&within(x,z,a.p))return a}
  return null;
 }
-/** The grip away from the mapped roads: 0 asphalt or slabs, 1 gravel or bare earth, 2 grass or sand. */
-export const yardGrip=(x,z)=>yardAt(x,z)?.type??2;
 /** Is anything but grass within `pad` metres? For trees and for what is put down later. */
 export function yardFirm(x,z,pad=0){
  for(let i=pad?0:8;i<9;i++){const a=yardAt(x+pad*Math.cos(i*Math.PI/4)*(i<8),z+pad*Math.sin(i*Math.PI/4)*(i<8));if(a&&a.kind!=='zale')return true}
@@ -168,6 +168,10 @@ export const yardCars=[
  [-537.4,-1113.2,Q],[-534.2,-1110.2,Q+.05],[-531,-1107.2,Q-.04],[-527.9,-1104.3,Q+P],[-531.4,-1099.4,Q+.1],[-521,-1088.8,2.2],[-519.1,-1091.4,2.24],[-532,-1074,2.16],[-530,-1076.8,2.24+P], // the lot of 11C
  [-478.7,-1079.5,Q],[-481.7,-1082.5,Q+P],[-484.8,-1085.5,Q-.05],[-476,-1111.2,3*Q],[-467.6,-1103.6,Q+.06]                             // 11A
 ];
+// The wheels feel all of it. Loose sand drags like gravel.
+for(const a of list)lay(a.p,a.kind==='smiltis'?1:a.type,OVER);
+for(const [p] of yardSoil)lay(p,1,OVER);
+for(const [w,kind,...p] of yardPaths)ribbon(p,w,kind==='plates'?0:1,OVER);
 
 let rims=null;
 /** Where hard ground ends, every 55 cm: {out:[[x,z,out x,out z,kind]] beside the lawn, joints: the same where gravel meets asphalt}. */
