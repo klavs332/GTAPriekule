@@ -156,6 +156,8 @@ vec3 townGrade(vec3 c){
  float most=max(c.r,max(c.g,c.b)),hue=most-min(c.r,min(c.g,c.b));
  // Grass and leaves are livelier in the textures than on a photograph: paler, with some blue of the sky in them.
  float leaf=clamp(min(c.g-c.b,(c.g-c.r*.86)*2.4),0.,1.);
+ // No plant is as green as a lamp: the green neon under a car stays green.
+ leaf*=1.-smoothstep(.2,.4,c.g-max(c.r,c.b));
  float vivid=1.+${winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':'1.1'};
  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
  return clamp(c,0.,1.);

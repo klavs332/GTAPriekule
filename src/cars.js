@@ -381,9 +381,30 @@ function build(kind,remote=false,{color,plate:number}={}){
 }
 
 const tipped=new T.Vector3();
-/** Rolls, pitches and heaves the sprung body about a point just above the road. */
-function leaner(chassis,centre=.26){
+/** Metres the air suspension leaves under the lowest part, takes away and adds at most. */
+const GROUND=.035,DROP=.12,LIFT=.18;
+/** The lowest point of everything on the springs but the hidden dashboard, in metres over the road. */
+function underside(chassis,dash){
+ let low=Infinity;const v=new T.Vector3();
+ const walk=(o,into)=>{
+  if(o===dash)return;
+  if(o!==chassis){o.updateMatrix();into=into.clone().multiply(o.matrix)}
+  const at=o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.position;
+  if(at)for(let i=0;i<at.count;i++)low=Math.min(low,v.fromBufferAttribute(at,i).applyMatrix4(into).y);
+  for(const child of o.children)walk(child,into);
+ };
+ walk(chassis,new T.Matrix4());return low;
+}
+/**
+ * Rolls, pitches and heaves the sprung body about a point just above the road. `ride` is what the air suspension
+ * adds: {h} in metres and {under}, the lowest point at h=0. A lowered body never touches the road, however it leans.
+ */
+function leaner(chassis,ride,[front,rear],centre=.26){
+ const reach=Math.max(-front,rear)+.8;
  return (roll=0,pitch=0,heave=0)=>{
+  ride.pose=[roll,pitch,heave];
+  if(ride.h<0)heave=Math.max(heave+ride.h,GROUND-.015-ride.under+Math.abs(roll)*.85+Math.abs(pitch)*reach);
+  else heave+=ride.h;
   chassis.rotation.set(pitch,0,-roll);
   tipped.set(0,centre,0).applyEuler(chassis.rotation);
   chassis.position.set(-tipped.x,centre-tipped.y+heave,-tipped.z);
@@ -392,8 +413,18 @@ function leaner(chassis,centre=.26){
 
 function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
- const smear=castWheels(wheels,kind,spec.radius,low);
+ const smear=castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[]},lean=leaner(chassis,ride,spec.axles);
+ function settle(h){
+  ride.h=group.userData.ride=h;lean(...ride.pose);
+  const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
+ }
+ /** Metres for a level of the air suspension, -10 to 10: down to just above the road, whatever the car. */
+ function rideOf(level){
+  if(level<0)ride.under??=underside(chassis,dash?.group);
+  return level<0?level/10*Math.max(0,Math.min(DROP,ride.under-GROUND)):level/10*LIFT;
+ }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
+  if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
   let ahead=0,behind=0;
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
@@ -420,7 +451,9 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
+ return {group,chassis,paint,street,wheels,lean,update,rideOf,
+  /** Moves the air suspension to a level, slowly or `now`. */
+  raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
@@ -459,12 +492,13 @@ function finishWhole(kind,remote,phone,color,number){
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
+ * `height` -10..10 is the level of the air suspension, `car.raise(level)` changes it.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
- car.neon=underglow(car.group);car.neon(options.neon);
+ car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

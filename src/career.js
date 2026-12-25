@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
 import {plans,worth} from './lots.js';
@@ -12,7 +12,8 @@ export const BUS='t5'; // the van of that errand comes along with the first boss
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
-export const RESPRAY=300,DERUST=6,NEON=400; // euros for a new colour; for each per cent of rust; for the tubes under the car
+export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the air suspension
+export const LEVELS=10; // steps of the air suspension, up as well as down
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
 const RUST={dry:.4,salt:1.2,first:{t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
@@ -24,7 +25,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -41,12 +42,13 @@ export const events=[
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
  {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:6,prize:900,again:600,lost:90},
- {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:6,prize:3000,again:700,lost:90},
+ {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:2,prize:3000,again:700,lost:90},
  {id:'drags1',type:'drags',name:'Ciemiņš no Durbes',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
  {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
  {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
  {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:6,prize:900,again:450,lost:80},
+ {id:'radars1',type:'radars',name:'Radaru skrējiens',level:'Radari · dienā un naktī',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
  {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
@@ -69,7 +71,9 @@ for(const e of ladder){
 }
 /** Both races of a boss, the course through the town first unless he wants it otherwise. */
 export const rounds=boss=>boss.first&&boss.first===boss.second.type?[boss.second,boss]:[boss,boss.second];
-export const typeName=e=>({drags:'Drags',drifts:'Drifts'})[e.type]||'Aplis';
+export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari'})[e.type]||'Aplis';
+/** Races won by points, where more is better, and not by time. */
+export const byPoints=e=>e.type==='drifts'||e.type==='radars';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
@@ -162,7 +166,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  };
  for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
-  const best=number(old.best?.[e.id],1,e.type==='drifts'?1e6:36000,0);if(best)s.best[e.id]=best;
+  const best=number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
  }
  for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
  if(anda)for(const id of ['anda','anda2'])s.wins[id]=Math.max(1,s.wins[id]);
@@ -173,11 +177,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   // Saves from before that are known by less rust than the car came with.
   const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=o.bezrusas===true||rusa<first;
   // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
-  const body={krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  // `gaiss`: the air suspension is fitted, `augstums` is its level, 0 as from the factory.
+  const air=o.gaiss===true,body={gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
+  for(const p of [...lighter,...rides])t[p]=fits(id,p)&&o[p]===true;
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
   t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
@@ -208,8 +214,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
-  /** Colour, rust and neon of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),rust:(t?.rusa||0)/100}},
+  /** Colour, rust, neon and height of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas)t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   rustCost:kind=>Math.ceil((c.car(kind)?.rusa||0)-.5)*DERUST||0,
@@ -222,6 +228,18 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    const t=c.car(kind);if(!t||id!==null&&!paintOf(id))return 'none';
    if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
    s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
+  },
+  /** Fits the air suspension. From then on the height is changed anywhere, free of charge. */
+  fitAir(kind){
+   const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';if(s.money<AIR)return 'money';
+   s.money-=AIR;t.gaiss=true;c.store();return 'ok';
+  },
+  /** Sets its level, kept within what it can do. Null for a car without it. */
+  raise(kind,level){
+   const t=c.car(kind);if(!t?.gaiss||!Number.isFinite(level))return null;
+   level=Math.max(-LEVELS,Math.min(LEVELS,Math.round(level)))||0;
+   if(level!==t.augstums){t.augstums=level;c.store()}
+   return level;
   },
   /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
   light(kind,id){
@@ -249,7 +267,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.car(kind);if(!t)return 0;
-   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0);
+   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0);
    return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+work*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
   },
   /** The last car stays. */
@@ -305,11 +323,11 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   flush(){if(changed)c.store()},
-  /** `time` is the seconds of a race, or the points of a drift contest. */
+  /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
   finish(id,won,time){
    const e=find(id),boss=bossOf(e),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time?e.lost:0; // standing still on the grid pays nothing
    let unlocked=[],car=null,lot=null,left=null,beat=false;
-   const record=won&&(!s.best[id]||(e.type==='drifts'?time>s.best[id]:time<s.best[id]));
+   const record=won&&(!s.best[id]||(byPoints(e)?time>s.best[id]:time<s.best[id]));
    if(won){
     s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));

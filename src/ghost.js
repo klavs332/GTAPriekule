@@ -45,9 +45,9 @@ export function ghosts({read,save}){
    if(!run||run.poses.length>=LIMIT||time<run.poses.length*STEP-1e-6)return;
    run.poses.push([car.x,car.z,wrap(car.dir),car.speed,Math.max(0,left)]);
   },
-  /** Keeps this run if it won and is the quickest. Call before stop(). */
-  finish(won,time){
-   if(!run||!won||!(time>0)||run.poses.length<2||best&&best.time<=time)return false;
+  /** Keeps this run if it won and is the quickest, or, where points count, if it is `best` by them. Call before stop(). */
+  finish(won,time,record=null){
+   if(!run||!won||!(time>0)||run.poses.length<2||(record===null?best&&best.time<=time:!record))return false;
    const text=pack({...run,time});
    if(!unpack(text,run.length))return false; // too long, or poses are missing
    put(run.key,text);return true;

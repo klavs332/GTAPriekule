@@ -47,6 +47,7 @@ ExecStart=$NODE $DIR/server.mjs
 WorkingDirectory=$DIR
 Environment=PORT=$PORT HOST=$HOST TRUST_PROXY=$PROXY
 DynamicUser=yes
+StateDirectory=priekule
 Restart=always
 RestartSec=2
 MemoryMax=256M

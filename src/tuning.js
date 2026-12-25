@@ -15,7 +15,24 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
  pilnpiedzina:{gain:0,price:2500,only:['golf','bora']},
  // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
- blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'}};
+ blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
+ // Off with the weight: `kg` each, they add up. Every workshop does it, and the suspension below as well.
+ salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:900,kg:30},stikli:{gain:0,price:1100,kg:20},karbons:{gain:0,price:1800,kg:25},
+ // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
+ // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`).
+ atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.01}},
+ amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.03}},
+ stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.01}}};
+/** The parts of the two categories every tuner has, in the order of the counter. */
+export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys(parts).filter(p=>parts[p].ride);
+/** Kilos taken out of this car. */
+export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
+/** What the suspension fitted does in all, 1 and 0 for the factory one. A bigger part counts alone. */
+export function ride(t){
+ const r={roll:1,pitch:1,delay:1,low:0,grip:1};
+ for(const p of rides)if(t?.[p]&&!rides.some(q=>parts[q].instead===p&&t[q])){const n=parts[p].ride;r.low+=n.low;for(const k of ['roll','pitch','delay','grip'])r[k]*=n[k]}
+ return r;
+}
 /**
  * The tyres of “Ašās riepas”: how many times more than the factory ones they hold on asphalt, gravel and
  * grass, or on the same under snow and on the ice of a pond. How much sooner the car stops and how much
@@ -52,6 +69,7 @@ export const characterOf=(spec,t)=>!spec||!t||!program(t)?null:characters(spec).
 // Without the hard cut the fuel is eased off evenly. With it a petrol car's driver holds the beats as long as a diesel's.
 const limiter=(spec,t)=>characterOf(spec,t)==='hardcut'?{...spec.engine.limiter,hold:Math.max(.15,spec.engine.limiter.hold)}:{...spec.engine.limiter,soft:true};
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,blokets:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
+ ...Object.fromEntries([...lighter,...rides].map(p=>[p,false])),
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
@@ -68,7 +86,7 @@ function fourWheels(spec,locked){
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t)].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -86,6 +104,14 @@ export function tuned(spec,t,empty=false){
  if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
  if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
+ const M=result.mass,less=shed(t),R=ride(t);
+ if(less)result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
+ if(rides.some(p=>t[p])){
+  const S=spec.suspension,on=result.tyre.on;
+  result.mass={...result.mass,height:M.height-R.low};
+  result.suspension={...S,roll:S.roll*R.roll,pitch:S.pitch*R.pitch,delay:S.delay*R.delay};
+  result.tyre={...result.tyre,on:{...on,dry:(on?.dry||[1,1,1]).map((v,i)=>i?v:v*R.grip)}};
+ }
  made.set(key,result);return result;
 }
 /** Strongest point of the torque curve: {kw,ps,rpm,nm,at}. */

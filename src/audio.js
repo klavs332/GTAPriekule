@@ -575,6 +575,29 @@ export class Sound {
     tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
   }
 
+  /** The shutter of a speed camera. */
+  shutter() {
+    const t = this.ready();
+    if (!t) return;
+    // The mirror slaps up, the curtain runs, the mirror falls back.
+    for (const [at, level] of [[0, 1], [.085, .8]]) {
+      this.rush(this.ui, t + at, 'bandpass', 2700, .7, [[.002, .85 * level], [.018, .2 * level], [.045, 0]]);
+      this.rush(this.ui, t + at, 'highpass', 5200, .7, [[.001, .4 * level], [.012, 0]]);
+      tone(this.ctx, this.ui, t + at, .06, .3 * level, [210, 120]);
+    }
+    this.rush(this.ui, t + .03, 'highpass', 4200, .7, [[.01, .13], [.05, .13], [.06, 0]]);
+    // The flash charges again.
+    tone(this.ctx, this.ui, t + .16, .6, .035, [2100, 5200]);
+  }
+
+  /** One beep of the radar detector. */
+  detector() {
+    const t = this.ready();
+    if (!t) return;
+    tone(this.ctx, this.ui, t, .085, .2, [2350]);
+    tone(this.ctx, this.ui, t, .085, .07, [4700]);
+  }
+
   /** The till: drawer and bell. */
   cash() {
     const t = this.ready();

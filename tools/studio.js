@@ -1,6 +1,6 @@
 // One car on a plain floor for tools/shot.mjs: "car=bmw&angle=35&height=1.2&distance=6".
 // More: steer, brake, speed (m/s, for the blur of the spokes), spin (-speed: handbrake), lamps (headlight glow), roll, pitch, heave, cockpit, rpm, dark (night),
-// color=8a1a20, rust=0..1, neon=1f4bff, plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
+// color=8a1a20, rust=0..1, neon=1f4bff, height10=-10..10 (air suspension), plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';
@@ -44,6 +44,7 @@ export async function render(q){
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
  car.update(.01,q.has('reverse')?-1:n('speed',0),n('steer',0),q.has('brake'),q.has('cockpit'),n('spin',0),n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
+ car.raise(n('height10',0),true);
  car.lean(n('roll',0),n('pitch',0),n('heave',0));
  const views=(q.get('views')||q.get('angle')||'35').split(',').map(Number),cols=Math.ceil(Math.sqrt(views.length)),rows=Math.ceil(views.length/cols);
  renderer.setScissorTest(true);
