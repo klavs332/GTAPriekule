@@ -6,6 +6,7 @@ import {clamp} from './height.js';
 export const drives={
  bmw:{rear:1,power:9,push:1.35,boost:1.5,a:1.36,b:1.36},
  golf:{rear:0,power:7,push:1.25,boost:1.35,a:1.02,b:1.49},
+ golf3:{rear:0,power:7.6,push:1.28,boost:1.42,a:1.0,b:1.475},
  classic:{rear:1,power:5.6,push:1,boost:1,a:1.30,b:1.36}
 };
 const G=9.81,grips=[.50,.44,.36]; // packed snow on asphalt, gravel road, deep snow

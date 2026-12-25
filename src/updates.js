@@ -1,6 +1,9 @@
 // Kas jauns: jaunākā versija augšā. Spēlētāji šo sarakstu redz spēlē, tāpēc viss
 // ir latviski un vienkāršiem vārdiem. Pirms katras izlaišanas pievieno jaunu ierakstu.
 export const updates=[
+ {version:'1.3',date:'25.12.2026.',changes:[
+  'Garāžā jauns auto: VW Golf 3 VR6. Violets perlamutrs, zelta diski, tumši lukturi un pieguldīta balstiekārta'
+ ]},
  {version:'1.2',date:'23.12.2026.',changes:[
   'Spēle rit daudz raitāk: vairāk kadru sekundē un ātrāka pielāgošanās vājākiem datoriem',
   'Zāle ap auto aug īstos stiebros',

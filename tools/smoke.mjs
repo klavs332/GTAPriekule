@@ -66,12 +66,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   press('KeyK');check(!el('garage').hidden&&el('cars').children.length===3,'garage');
-   check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [1,2,0]){
+   press('KeyK');check(!el('garage').hidden&&el('cars').children.length===4,'garage');
+   check(el('cars').children[3].getAttribute('aria-pressed')==='true','saved car is used');
+   for(const i of [1,2,3,0]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
-     check(el('overlay').hidden&&localStorage.getItem('priekule.car')===['bmw','golf','classic'][i],'choose car '+i);
+     check(el('overlay').hidden&&localStorage.getItem('priekule.car')===['bmw','golf','golf3','classic'][i],'choose car '+i);
    }
    press('KeyM');el('destinations').children[0].click();captured(2401);
    let link='',pano='';

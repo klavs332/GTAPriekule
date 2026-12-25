@@ -55,7 +55,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 // Text on canvas needs a width before the label can be sized.
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
-const remote=['bmw','golf'].map(id=>[id,makeCar(id,{remote:true})]);
+const remote=['bmw','golf','golf3'].map(id=>[id,makeCar(id,{remote:true})]);
 // The driving tests below were measured with the original red car.
 car.kind='classic';
 delete globalThis.document;
@@ -370,7 +370,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','classic']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -398,7 +398,7 @@ test('Cars of other players are light and need no dashboard',t=>{
 test('BMW and Golf are clearly quicker than the red car',t=>{
   const save={...car},result={};
   try{
-    for(const kind of ['bmw','golf','classic']){
+    for(const kind of ['bmw','golf','golf3','classic']){
       Object.assign(car,{kind,speed:0,slip:0,steer:0});let time=0,sprint=0;
       for(;time<40;time+=.01){
         Object.assign(car,{x:-88,z:-498,dir:0,steer:0,slip:0});drive(.01,{...idle,forward:true},0);
@@ -407,8 +407,8 @@ test('BMW and Golf are clearly quicker than the red car',t=>{
       result[kind]=[sprint,car.speed*3.6];
       t.diagnostic(kind+' 0–100 '+sprint.toFixed(1)+' s, '+(car.speed*3.6).toFixed(0)+' km/h');
     }
-    assert.ok(result.bmw[0]<result.golf[0]&&result.golf[0]<result.classic[0]*.8);
-    assert.ok(result.bmw[1]>result.golf[1]&&result.golf[1]>result.classic[1]+10);
+    assert.ok(result.bmw[0]<result.golf3[0]&&result.golf3[0]<result.golf[0]&&result.golf[0]<result.classic[0]*.8);
+    assert.ok(result.bmw[1]>result.golf3[1]&&result.golf3[1]>result.golf[1]&&result.golf[1]>result.classic[1]+10);
   }finally{Object.assign(car,save)}
 });
 test('Other cars move smoothly between received poses and never sweep across town',()=>{
@@ -445,7 +445,7 @@ test('Winter: BMW holds a power slide, Golf swings on the handbrake, both stop',
     assert.ok(least>9&&most<60);
   }
   assert.ok(Math.max(...onSnow('golf',[['w',5],['wd',5]]).angles)<9,'front drive does not oversteer on power');
-  for(const kind of ['bmw','golf','classic']){
+  for(const kind of ['bmw','golf','golf3','classic']){
     assert.ok(Math.max(...onSnow(kind,[['w',5],['dh',.9]]).angles)>15,kind+' handbrake');
     assert.ok(Math.abs(onSnow(kind,[['w',5],['dh',.8],['w',3]]).last(.5).at(-1))<4,kind+' recovers');
     const left=onSnow(kind,[['w',5],['a',1]]).angles.at(-1),right=onSnow(kind,[['w',5],['d',1]]).angles.at(-1);

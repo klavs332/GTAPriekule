@@ -2,7 +2,7 @@
 // They circle around x, z so that one person can check how other cars look.
 const [,,room,x='0',z='0',seconds='60',season='',base='http://127.0.0.1:8080',count='2']=process.argv,snow=season==='ziema';
 if(!room){console.error('node tools/bots.mjs ISTABA x z [sekundes] [ziema|vasara] [url] [skaits 1-15]');process.exit(1)}
-const names=['Jānis','Līga','Andris','Zane','Mārtiņš','Ilze','Kaspars','Dace','Edgars','Baiba','Gatis','Inese','Raivis','Sanita','Uldis'],kinds=['bmw','golf','classic'];
+const names=['Jānis','Līga','Andris','Zane','Mārtiņš','Ilze','Kaspars','Dace','Edgars','Baiba','Gatis','Inese','Raivis','Sanita','Uldis'],kinds=['bmw','golf','golf3','classic'];
 names.slice(0,Math.min(15,Math.max(1,Math.floor(count)||2))).forEach((name,i)=>{
   // Five rings with up to three cars each; cars on one ring keep the same speed.
   const ring=i%5,r=7+ring*4,speed=6+ring*2,phase=ring*2+Math.floor(i/5)*Math.PI*2/3,kind=kinds[i%3];

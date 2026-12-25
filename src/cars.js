@@ -11,10 +11,12 @@ const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
+ {id:'golf3',name:'VW Golf 3 VR6',detail:'Priekšas piedziņa, nolaists'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'}
 ];
 
 // Dimensions follow the factory length, width, height and wheelbase:
+// Golf 3 4.020 x 1.695 x 1.405 / 2.475, here about 30 mm lower on its springs,
 // E46 saloon 4.471 x 1.739 x 1.415 / 2.725, Golf 4 4.149 x 1.735 x 1.444 / 2.511.
 const bmw={
  color:'#091333',flake:.16,coat:.062,shine:800,crease:.80,dome:.013,lip:.075,nose:.42,plate:'BEMBIS',axles:[-1.3625,1.3625],radius:.32,arch:.36,track:.756,
@@ -37,6 +39,20 @@ const golf={
  deck:[[-2.12,.718],[-2,.79],[-1.6,.893],[-1.2,.96],[-.9,.996],[-.5,1.02],[1.7,1.0],[2.03,.982]],
  sill:[[-2.1,.19],[-1.7,.205],[1.6,.205],[2.03,.25]],lean:.5,cowl:-.60,boot:1.74,
  silhouette:[[-.97,.985,-.7,.96],[-.62,1.19,-.42,1.155],[-.25,1.372,-.1,1.335],[-.05,1.415,.08,1.375],[.35,1.444,.36,1.398],[.95,1.426,.94,1.382],[1.47,1.38,1.42,1.336],[1.56,1.343,1.5,1.3],[1.7,1.185,1.645,1.16],[1.858,1.0,1.81,.99]]
+};
+
+// Three-door VR6 in Purple Violet pearl. Proportions were checked against
+// photographs on Wikimedia Commons; no photograph is used in the game.
+const golf3={
+ color:'#2f0f52',flake:.34,coat:.075,shine:420,plate:'GOLFS 3',axles:[-1.2375,1.2375],radius:.303,arch:.338,track:.744,nose:.13,
+ plan:[[0,-2.045],[.35,-2.03],[.58,-1.988],[.71,-1.91],[.782,-1.76],[.82,-1.45],[.838,-1],[.8475,-.2],[.847,.6],[.84,1.25],[.818,1.62],[.778,1.83],[.69,1.93],[.4,1.968],[0,1.975]],
+ front:[[.12,.05],[.17,.006],[.25,0],[.47,0],[.505,.004],[.53,.032],[.6,.04],[.70,.066]],
+ side:[[.12,.02],[.19,.004],[.25,.012],[.4,.006],[.6,0],[.76,.006],[.88,.02],[.96,.036]],
+ rear:[[.14,.05],[.22,.008],[.32,0],[.545,0],[.575,.03],[.7,.036],[.95,.082]],
+ shoulder:[[-2.045,.718],[-1.9,.768],[-1.5,.845],[-1,.906],[-.6,.93],[.3,.945],[1.2,.952],[1.8,.95],[1.975,.94]],
+ deck:[[-2.045,.718],[-1.95,.775],[-1.6,.868],[-1.2,.935],[-.9,.966],[-.5,.99],[1.6,.965],[1.975,.94]],
+ sill:[[-2.0,.135],[-1.6,.16],[1.6,.16],[1.975,.19]],lean:.47,cowl:-.62,boot:1.68,
+ silhouette:[[-1.0,.955,-.74,.93],[-.66,1.155,-.47,1.12],[-.31,1.325,-.16,1.288],[-.1,1.36,.03,1.322],[.35,1.385,.36,1.34],[.9,1.372,.9,1.328],[1.35,1.335,1.31,1.292],[1.46,1.292,1.41,1.25],[1.61,1.13,1.56,1.105],[1.775,.958,1.73,.95]]
 };
 
 const kidneyShape=[[.034,.572],[.024,.61],[.021,.662],[.028,.692],[.052,.706],[.14,.712],[.25,.709],[.293,.698],[.309,.67],[.3,.625],[.272,.58],[.23,.555],[.14,.545],[.062,.55]];
@@ -121,6 +137,58 @@ function wallArt(body,kind){
   line([[back(0),.322],[back(.6),.325],[back(.95),.345]],'#00000090',.012,.25,{soft:true});
   line([[back(0),.337],[back(.6),.34],[back(.93),.358]],'#ffffff2c',.016,.6,{soft:true});
   fill([[back(.55),.19],[back(.48),.31],[L,.318],[L,.19]],'#191d24',.2);
+ }else if(kind==='golf3'){
+  // One dark band across the nose: a slatted grille and lamps with twin round projectors.
+  const grille=[[-.03,.552],[-.03,.668],[.335,.665],[.335,.552]];
+  fill(grille,'#050608',.12);
+  clip(grille,false,()=>{for(let i=0;i<3;i++){const y=.577+i*.031;line([[0,y],[.4,y]],'#23272c',.013,.35);line([[0,y+.006],[.4,y+.006]],'#6c737a',.0025,.5)}});
+  const lamp=[[.35,.565],[.35,.65],[.385,.675],[.5,.682],[.66,.684],[.79,.676],[.835,.655],[.845,.61],[.835,.565],[.79,.546],[.6,.54],[.4,.544]];
+  fill(lamp,'#0b0d10',.8,{soft:true});
+  for(const [x,r] of [[.452,.056],[.615,.062]]){
+   disc(x,.613,r,'#aab3b9',.8,{lamp:1});disc(x,.613,r*.88,'#07080a',.5);
+   reflector(x,.613,r*.83);disc(x,.613,r*.36,'#8fa2b0',.8,{lamp:1});disc(x-r*.1,.613+r*.12,r*.12,'#f2f7fa',.8,{lamp:.6});
+  }
+  fill([[.72,.566],[.715,.655],[.79,.655],[.815,.63],[.812,.578],[.78,.563]],'#3b2513',.8,{soft:true});
+  for(let i=0;i<6;i++)line([[.725,.578+i*.014],[.808,.578+i*.014]],'#7a4a2060',.003,.7);
+  line(lamp,'#030405',.008,.2,{soft:true,close:true});
+  gap([[0,.681],[.3,.681],[.42,.692]]);
+  line([[0,.533],[.4,.533],[.8,.533],[sz(-1.6),.538]],'#040308',.009,.1,{soft:true});
+  // Bumper: a wide mesh intake, clear fog lamps and smoked indicators.
+  const mesh=[[-.05,.212],[-.05,.322],[.42,.322],[.44,.3],[.42,.225]];
+  fill(mesh,'#060708',.1);
+  clip(mesh,false,()=>{for(let i=-14;i<34;i++){line([[i*.022,.2],[i*.022+.14,.34]],'#3a3f45',.003,.3);line([[i*.022+.14,.2],[i*.022,.34]],'#3a3f45',.003,.3)}});
+  const unit=[[.5,.262],[.5,.345],[.86,.345],[.89,.32],[.875,.268]];
+  fill(unit,'#050607',.4);
+  fill([[.515,.274],[.515,.334],[.65,.334],[.65,.274]],'#8d979d',.8,{lamp:.25});
+  for(let i=0;i<8;i++)line([[.523+i*.017,.274],[.523+i*.017,.334]],'#dfe6ea60',.003,.8);
+  fill([[.665,.274],[.665,.334],[.852,.334],[.872,.316],[.862,.278]],'#4a2a12',.8);
+  for(let i=0;i<11;i++)line([[.673+i*.018,.274],[.673+i*.018,.334]],'#8a552870',.003,.7);
+  line([[.0,.505],[.5,.505],[.9,.507],[sz(-1.6),.512]],'#ffffff24',.007,.6,{soft:true});
+  // Long door of the three-door body.
+  gap(Z([[-.76,.925],[-.8,.7],[-.805,.42],[-.775,.25],[-.68,.2]]));
+  gap(Z([[.45,.94],[.455,.6],[.44,.28],[.36,.2]]));
+  gap(Z([[-.70,.2],[0,.198],[.38,.2]]),false);
+  line(Z([[-.9,.788],[0,.812],[1.0,.822],[1.7,.82]]),'#ffffff2e',.012,.6,{soft:true});
+  line(Z([[-.9,.773],[0,.797],[1.0,.807],[1.7,.805]]),'#00000040',.016,.5,{soft:true});
+  fill(Z([[-.985,.708],[-.905,.708],[-.905,.738],[-.985,.738]]),'#4a2a12',.8);
+  gap(Z([[1.41,.70],[1.56,.70],[1.56,.85],[1.41,.85]]),true,true);
+  // Smoked rear lamps wrap round the corner. A red band stays visible below.
+  const R=l=>l.map(([x,y])=>[back(x),y]);
+  const tail=R([[.53,.628],[.545,.76],[.572,.862],[.62,.88],[.84,.882],[.925,.868],[.975,.78],[1.0,.65],[.97,.622],[.75,.618]]);
+  fill(tail,'#25070c',.8,{brake:.12});
+  clip(tail,false,()=>{
+   fill(R([[.4,.6],[.4,.7],[1.2,.7],[1.2,.6]]),'#7d0d16',.8,{brake:.95});
+   fill(R([[.4,.712],[.4,.752],[1.2,.752],[1.2,.712]]),'#5d5558',.8,{lamp:.02});
+   fill(R([[.4,.765],[.4,.835],[1.2,.835],[1.2,.765]]),'#430a11',.8,{brake:.55});
+   for(let i=0;i<14;i++)line(R([[.4,.625+i*.019],[1.2,.625+i*.019]]),'#09030590',.0035,.8);
+  });
+  line(tail,'#040305',.009,.2,{close:true});
+  gap([[L,.585],[back(.47),.587],[back(.505),.63],[back(.53),.80],[back(.56),.95]]);
+  // Recess of the number plate.
+  rect(back(.31),.64,L,.79,'#0c0716',.5);line([[back(.31),.79],[L,.79]],'#00000090',.008,.2);
+  line([[L,.562],[back(.5),.562],[back(.9),.564],[sz(1.56),.57]],'#040308',.009,.1,{soft:true});
+  line([[L,.548],[back(.5),.548],[back(.9),.55],[sz(1.56),.556]],'#ffffff24',.007,.6,{soft:true});
+  fill([[back(.62),.1],[back(.57),.255],[L,.262],[L,.1]],'#101114',.2);
  }else{
   // Three bright horizontal bars either side of the badge.
   const grille=[[-.03,.572],[-.03,.705],[.3,.698],[.385,.655],[.36,.6],[.33,.577]];
@@ -181,6 +249,14 @@ function deckArt(body,kind){
   // Slotted cowl vent across the rear edge of the bonnet.
   fill([[-.34,-1.115],[0,-1.145],[.34,-1.115],[.34,-1.085],[0,-1.115],[-.34,-1.085]],'#040506',.08);
   for(let i=0;i<30;i++){const x=-.33+i*.0228,z=-1.13+.03*(Math.abs(x)/.34)**2;line([[x,z],[x,z+.028]],'#23272c',.006,.2)}
+ }else if(kind==='golf3'){
+  for(const f of [l=>l,m]){
+   gap(f([[.70,-1.86],[.735,-1.5],[.75,-1.2],[.755,-.9]]));
+   line(f([[.42,-1.98],[.52,-1.6],[.57,-1.2],[.585,-.98]]),'#ffffff3c',.018,.6,{soft:true});
+   line(f([[.40,-1.98],[.50,-1.6],[.55,-1.2],[.565,-.98]]),'#00000040',.018,.5,{soft:true});
+  }
+  fill([[-.8,-.92],[-.4,-1.03],[0,-1.07],[.4,-1.03],[.8,-.92],[.8,-.5],[-.8,-.5]],'#0c0d10',.12);
+  rect(-1,1.55,1,1.8,'#0b0d10',.2);
  }else{
   for(const f of [l=>l,m]){
    gap(f([[.44,-2.07],[.64,-1.95],[.715,-1.7],[.745,-1.3],[.755,-.9]]));
@@ -210,6 +286,14 @@ function sideArt(body,kind){
   line([[-.64,.944],[.36,.952],[1.11,.968],[1.18,.99],[1.195,1.075],[1.05,1.226]],'#9da5ad',.0085,.75,{soft:false});
   gap([[.315,.93],[.315,1.335]],false);
   gap([[1.18,.95],[1.225,1.03],[1.18,1.15]],true);
+ }else if(kind==='golf3'){
+  // The thick, forward-leaning rear pillar is the signature of every Golf.
+  fill([[-.71,.93],[-.45,1.105],[-.15,1.268],[.03,1.302],[.36,1.32],[.8,1.31],[1.0,1.285],[1.09,1.2],[1.13,1.03],[1.09,.95]],'#0b0c0f',.3,{soft:false});
+  window([[-.52,.96],[-.43,1.065],[-.14,1.238],[.02,1.276],[.38,1.292],[.38,.96]]);
+  window([[.5,.96],[.5,1.292],[.79,1.284],[.965,1.258],[1.045,1.185],[1.085,1.03],[1.055,.965]]);
+  gap([[.45,.92],[.45,1.32]],false);
+  line([[-.16,1.303],[.36,1.348],[.9,1.334],[1.36,1.283]],'#08080c',.008,.15,{soft:true});
+  line([[1.44,1.235],[1.58,1.08],[1.71,.94]],'#0a0810',.01,.1,{soft:true});
  }else{
   fill([[-.67,.955],[-.42,1.13],[-.1,1.312],[.08,1.35],[.36,1.37],[.75,1.358],[.93,1.325],[1.0,1.24],[1.01,1.02],[.97,.985]],'#101214',.2,{soft:false});
   window([[-.48,.99],[-.4,1.09],[-.1,1.28],[.07,1.325],[.17,1.335],[.17,.99]]);
@@ -232,6 +316,13 @@ function roofArt(body,kind,n){
   glass(-.02,2.0,.93,.9);glass(6.0,8.05,.86,.92);
   gap([[2.75,-.02],[2.75,.6],[4.35,.62],[4.35,-.02]],false);
   for(let i=0;i<13;i++)line([[6.2+i*.13,0],[6.2+i*.13,.82]],'#4a332780',.012,1);
+ }else if(kind==='golf3'){
+  glass(-.02,2.0,.94,.92);glass(7.12,9.02,.88,.86);
+  // Smoked sunroof, sun strip and antenna base.
+  fill([[2.75,-.02],[2.75,.60],[4.15,.62],[4.15,-.02]],'#050609',.84);
+  gap([[2.75,-.02],[2.75,.60],[4.15,.62],[4.15,-.02]],false);
+  gap([[6.62,-.02],[6.72,.97]],false);line([[2.1,.9],[4,.93],[6.5,.92]],'#08080c',.012,.15);
+  for(let i=0;i<13;i++)line([[7.3+i*.12,0],[7.3+i*.12,.8]],'#4a332780',.012,1);
  }else{
   glass(-.02,2.0,.94,.92);glass(7.1,9.02,.88,.86);
   gap([[6.62,-.02],[6.72,.97]],false);line([[2.1,.9],[4,.93],[6.5,.92]],'#33373b',.012,.15);
@@ -258,17 +349,22 @@ const vw=()=>paintedLabel(256,256,g=>{
  g.beginPath();g.moveTo(-100,-52);g.lineTo(-48,88);g.lineTo(0,-2);g.lineTo(48,88);g.lineTo(100,-52);g.stroke();
 });
 
+const vr6=()=>paintedLabel(240,80,g=>{
+ g.clearRect(0,0,240,80);g.font='italic bold 76px Arial';g.textBaseline='middle';
+ g.fillStyle='#dfe4e8';g.fillText('VR',4,42);g.fillStyle='#ff3038';g.fillText('6',128,42);
+});
+
 function spokes(kind,wheel,side,mats){
- const {alloy,dark,chrome}=mats,R=kind==='bmw'?.240:.194;
+ const {alloy,dark,chrome}=mats,R=kind==='bmw'?.240:kind==='golf3'?.222:.194;
  // A bevelled arm between two radii, extruded along the axle.
  const arm=(a0,r0,w0,a1,r1,w1,depth,x0,x1)=>{
   const at=(a,r,w,s,x)=>[side*x,r*Math.cos(a)-s*w*Math.sin(a),r*Math.sin(a)+s*w*Math.cos(a)];
   const q=[-1,-.62,.62,1],row=(a,r,w,x)=>q.map((s,i)=>at(a,r,w,s,i%3?x:x-depth));
   wheel.strip(alloy,row(a0,r0,w0,x0),row(a1,r1,w1,x1));
  };
- const rim=[[R-.004,.09],[R+.003,.104],[R-.004,.112],[R-.014,.106],[R-.017,.09]],barrel=[[R-.017,.09],[R-.022,.06],[R-.03,-.08]];
+ const rim=kind==='golf3'?[[R-.004,.092],[R+.004,.104],[R-.002,.108],[R-.009,.1],[R-.013,.072],[R-.034,.066],[R-.04,.05]]:[[R-.004,.09],[R+.003,.104],[R-.004,.112],[R-.014,.106],[R-.017,.09]],barrel=[[R-.017,.09],[R-.022,.06],[R-.03,-.08]];
  wheel.add(new T.LatheGeometry(barrel.map(([r,d])=>new T.Vector2(r,side*d)),sides(48)),mats.barrel,null,[0,0,-pi/2]);
- wheel.add(new T.LatheGeometry(rim.map(([r,d])=>new T.Vector2(r,side*d)),sides(48)),alloy,null,[0,0,-pi/2]);
+ wheel.add(new T.LatheGeometry(rim.map(([r,d])=>new T.Vector2(r,side*d)),sides(48)),kind==='golf3'?mats.lip:alloy,null,[0,0,-pi/2]);
  wheel.add(new T.CylinderGeometry(R*.66,R*.66,.012,sides(32)),mats.disc,[side*.03,0,0],[0,0,pi/2]);
  wheel.add(new T.CylinderGeometry(R-.018,R-.018,.004,sides(32)),dark,[side*.012,0,0],[0,0,pi/2]);
  if(kind==='bmw'){
@@ -283,6 +379,17 @@ function spokes(kind,wheel,side,mats){
   }
   wheel.add(new T.CylinderGeometry(.074,.082,.024,sides(40)),alloy,[side*.084,0,0],[0,0,-side*pi/2]);
   wheel.add(new T.CylinderGeometry(.032,.034,.01,sides(32)),alloy,[side*.1,0,0],[0,0,-side*pi/2]);
+ }else if(kind==='golf3'){
+  // Split rims: crossed gold spokes, a deep polished lip and a ring of bolts.
+  const n=detail.grid<1?10:16;
+  for(let i=0;i<n;i++)for(const s of [-1,1]){
+   const a=2*pi*i/n;
+   arm(a-s*.17,.05,.0052,a+s*.17,R-.036,.0052,.016,s>0?.082:.080,s>0?.078:.076);
+  }
+  wheel.add(new T.TorusGeometry(R-.037,.0055,sides(8),sides(48)),alloy,[side*.07,0,0],[0,pi/2,0]);
+  if(detail.grid===1)for(let i=0;i<32;i++){const a=2*pi*(i+.5)/32;wheel.add(new T.CylinderGeometry(.0034,.0034,.006,6),chrome,[side*.07,(R-.025)*Math.cos(a),(R-.025)*Math.sin(a)],[0,0,pi/2])}
+  wheel.add(new T.CylinderGeometry(.05,.058,.022,sides(32)),alloy,[side*.078,0,0],[0,0,-side*pi/2]);
+  wheel.add(new T.CylinderGeometry(.034,.036,.016,6),mats.lip,[side*.094,0,0],[0,0,-side*pi/2]);
  }else{
   for(let i=0;i<6;i++)for(const s of [-1,1]){
    const a=2*pi*i/6;
@@ -291,24 +398,25 @@ function spokes(kind,wheel,side,mats){
   wheel.add(new T.CylinderGeometry(.071,.079,.03,sides(40)),alloy,[side*.084,0,0],[0,0,-side*pi/2]);
   if(detail.grid===1)for(let i=0;i<10;i++){const a=2*pi*i/10;wheel.add(new T.CylinderGeometry(.0045,.0045,.003,8),dark,[side*.1,.059*Math.cos(a),.059*Math.sin(a)],[0,0,pi/2])}
  }
- const badge=kind==='bmw'?mats.roundel:mats.vw,r=kind==='bmw'?.029:.034;
- wheel.add(new T.CircleGeometry(r,sides(32)),badge,[side*(kind==='bmw'?.1065:.1005),0,0],[0,side*pi/2,0]);
+ const badge=kind==='bmw'?mats.roundel:mats.vw,r=kind==='bmw'?.029:kind==='golf3'?.024:.034;
+ wheel.add(new T.CircleGeometry(r,sides(32)),badge,[side*(kind==='bmw'?.1065:kind==='golf3'?.1035:.1005),0,0],[0,side*pi/2,0]);
 }
 
 function wheelAt(parent,kind,side,z,spec,mats){
  const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*spec.track,spec.radius,z);
- const wheel=assembly(pivot),R=kind==='bmw'?.245:.199,w=kind==='bmw'?.112:.1,r=spec.radius;
+ const wheel=assembly(pivot),R=kind==='bmw'?.245:kind==='golf3'?.227:.199,w=kind==='bmw'?.112:.1,r=spec.radius;
  const tyre=[[R-.012,-w*.86],[R+.012,-w*.98],[(R+r)/2,-w*1.05],[r-.02,-w*.99],[r-.004,-w*.84],[r,-w*.55],[r,w*.55],[r-.004,w*.84],[r-.02,w*.99],[(R+r)/2,w*1.05],[R+.012,w*.98],[R-.012,w*.86]];
  wheel.add(new T.LatheGeometry(tyre.map(([a,b])=>new T.Vector2(a,b)),sides(56)),mats.rubber,null,[0,0,pi/2]);
  if(detail.grid===1)for(const x of [-.055,-.018,.018,.055])wheel.add(new T.TorusGeometry(r,.0028,4,48),mats.dark,[x,0,0],[0,pi/2,0]);
  spokes(kind,wheel,side,mats);
  const caliper=assembly(pivot);
- caliper.box(kind==='bmw'?mats.barrel:mats.steel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
+ caliper.box(kind==='bmw'?mats.barrel:kind==='golf3'?mats.caliper:mats.steel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
  return {pivot,rolling:wheel.finish(),front:z<0};
 }
 
 // Painted panels are shared by all remote cars of a kind.
 const shared=new Map();
+const specs={bmw,golf,golf3};
 function build(kind,remote=false){
  const art=(name,draw)=>{
   if(!remote)return draw();
@@ -316,8 +424,8 @@ function build(kind,remote=false){
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
- const spec=kind==='bmw'?bmw:golf,body=shell(spec),{surf,sz,length:L}=body;
- const group=new T.Group();group.name=kind==='bmw'?'BMW E46':'VW Golf 4';
+ const spec=specs[kind],body=shell(spec),{surf,sz,length:L}=body;
+ const group=new T.Group();group.name=garage.find(g=>g.id===kind).name;
  const lights={value:new T.Vector2(.25,0)};
  const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
  const outside=new T.Group();group.add(outside);
@@ -339,14 +447,15 @@ function build(kind,remote=false){
  const mats={paint,
   rubber:noSnow(enamel(0x141516,8,0x111111)),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
-  alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
-  chrome:noSnow(lacquer(0xcfd5da)),roundel:roundel(),vw:vw(),
-  seat:noSnow(enamel(kind==='bmw'?0xa59c8b:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
+  alloy:noSnow(kind==='golf3'?enamel(0xa87c30,60,0xd0a860):enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
+  chrome:noSnow(lacquer(0xcfd5da)),roundel:roundel(),vw:vw(),vr6:vr6(),
+  seat:noSnow(enamel(kind==='bmw'?0xa59c8b:kind==='golf3'?0x1c1b20:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(kind==='bmw'?0x6f685b:0x232629,10,0x151515)),frame:noSnow(lacquer(0x7f878d)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
+  red:plain(0xa80f18),lip:noSnow(lacquer(0xc9ced2)),caliper:noSnow(enamel(0xa3131c,40,0x666666)),
   floor:plain(0x070809),orange:plain(0xe08a20)
  };
- for(const m of [mats.roundel,mats.vw]){m.transparent=true;m.side=T.DoubleSide}
+ for(const m of [mats.roundel,mats.vw,mats.vr6]){m.transparent=true;m.side=T.DoubleSide}
  const parts=assembly(outside),{box,rod,strip}=parts;
  const at=(s,y,off,sign)=>{const p=surf(s,y,off);return [sign*p[0],p[1],p[2]]};
  /** Raised moulding with a rounded face, following the body between two outline distances. */
@@ -392,14 +501,15 @@ function build(kind,remote=false){
    box(mats.black,[sign*.845,.955,-.575],[.13,.07,.1],.03);
   }else{
   const cap=new T.SphereGeometry(1,sides(24)+4,sides(16)+2);cap.scale(.104,.06,.06);
+  if(kind==='golf3')cap.scale(.96,.94,1);
   parts.add(cap,paint,[sign*.975,.985,-.575],[0,-sign*.2,0]);
   parts.add(new RoundedBoxGeometry(.2,.118,.05,4,.022),paint,[sign*.978,.984,-.545],[0,-sign*.2,0]);
   parts.add(new RoundedBoxGeometry(.172,.092,.012,3,.005),mats.chrome,[sign*.98,.984,-.522],[0,-sign*.2,0]);
   rod(mats.black,[sign*.80,.955,-.55],[sign*.9,.965,-.56],.028,10);
   }
-  const S=z=>sz(z),handles=kind==='bmw'?[[.06,.825],[.86,.838]]:[[.02,.845],[.74,.853]];
+  const S=z=>sz(z),handles=kind==='bmw'?[[.06,.825],[.86,.838]]:kind==='golf3'?[[.23,.822]]:[[.02,.845],[.74,.853]];
   for(const [z,y] of handles){
-   band(kind==='bmw'?paint:mats.dark,S(z),S(z+.2),y-.017,y+.017,kind==='bmw'?.02:.027,sign);
+   band(kind==='golf'?mats.dark:paint,S(z),S(z+.2),y-.017,y+.017,kind==='bmw'?.02:.027,sign);
    if(kind==='bmw')tube(mats.chrome,[[S(z+.01),y+.002],[S(z+.1),y+.003],[S(z+.19),y+.002]],.0035,sign,false,.021);
   }
   if(kind==='bmw'){
@@ -414,6 +524,16 @@ function build(kind,remote=false){
    // Handle strip over the plate and the splitters of the M bumper.
    band(paint,L-.31,L-.001,.802,.83,.016,sign);
    band(paint,.50,S(-1.79),.172,.226,.026,sign,.012);
+  }else if(kind==='golf3'){
+   // Colour-coded mouldings, side skirts, and a front lip close to the road.
+   for(const [a,b] of [[-.79,.435],[.465,.84]])band(paint,S(a),S(b),.488,.53,.013,sign,.004);
+   band(paint,S(-.86),S(.86),.15,.215,.022,sign,.006);
+   band(paint,.001,S(-1.62),.405,.455,.012,sign,.006);
+   band(paint,S(1.6),L-.001,.43,.475,.012,sign,-.004);
+   band(mats.black,.001,S(-1.63),.118,.158,.034,sign,.016);
+   // Thin red line round the grille.
+   tube(mats.red,[[.004,.672],[.17,.672],[.338,.67]],.0035,sign,false,.006);
+   tube(mats.red,[[.004,.547],[.17,.547],[.338,.547]],.0035,sign,false,.006);
   }else{
    for(const [a,b] of [[-.76,.2],[.24,.84]])band(mats.black,S(a),S(b),.527,.57,.014,sign,.006);
    band(mats.black,0.001,S(-1.63),.478,.535,.016,sign,.008);
@@ -432,6 +552,18 @@ function build(kind,remote=false){
   for(const x of [-.5,-.41]){
    parts.add(new T.CylinderGeometry(.038,.038,.2,24,1,true),mats.chrome,[x,.225,2.27],[pi/2,0,0]);
    parts.add(new T.CircleGeometry(.036,24),mats.floor,[x,.225,2.33]);
+  }
+ }else if(kind==='golf3'){
+  decal(mats.dark,false,0,.41,.55,.135,.02);decal(plateMat,false,0,.41,.52,.112,.026);decal(plateMat,true,0,.708,.52,.112,.006);
+  decal(mats.vw,false,0,.612,.112,.112,.012);decal(mats.vw,true,0,.868,.088,.088,.006);
+  decal(mats.vr6,true,.36,.845,.135,.045,.006);
+  // Tailgate spoiler: a thin blade that follows the curve of the roof.
+  const blade=[[1.345,1.337,.0],[1.45,1.35,.004],[1.53,1.349,.0],[1.525,1.333,0],[1.44,1.315,0],[1.40,1.31,0]],m=detail.grid<1?8:20;
+  const rib=([z,y])=>Array.from({length:m+1},(_,i)=>{const t=i/m*2-1;return [t*.56,y-.04*Math.abs(t)**2.6,z-.05*t*t]});
+  for(let i=0;i<blade.length;i++)strip(paint,rib(blade[(i+1)%blade.length]),rib(blade[i]));
+  for(const x of [-.5,-.41]){
+   parts.add(new T.CylinderGeometry(.036,.036,.2,24,1,true),mats.chrome,[x,.205,1.92],[pi/2,0,0]);
+   parts.add(new T.CircleGeometry(.034,24),mats.floor,[x,.205,1.985]);
   }
  }else{
   decal(mats.dark,false,0,.472,.55,.142,.024);decal(plateMat,false,0,.475,.52,.112,.03);decal(plateMat,true,0,.4,.52,.112,.006);
@@ -460,9 +592,9 @@ function build(kind,remote=false){
   inside.box(mats.dark,[0,1.366,.86],[.035,.03,.1],.01);
  }else{
   for(const [x,z,X,Z] of [[-.62,-.87,.02,-.93],[.02,-.97,.64,-.86]])inside.line(mats.dark,[[x,1.0,z],[(x+X)/2,1.045,(z+Z)/2],[X,1.01,Z]],.008,6);
-  inside.rod(mats.dark,[0,1.365,1.45],[0,1.68,1.72],.0045,6);
-  inside.box(mats.dark,[0,1.375,1.44],[.045,.035,.07],.012);
-  inside.rod(mats.dark,[0,1.06,1.845],[.42,1.045,1.835],.009,6);
+  if(kind==='golf')inside.rod(mats.dark,[0,1.365,1.45],[0,1.68,1.72],.0045,6);
+  if(kind==='golf')inside.box(mats.dark,[0,1.375,1.44],[.045,.035,.07],.012);
+  if(kind==='golf')inside.rod(mats.dark,[0,1.06,1.845],[.42,1.045,1.835],.009,6);
  }
  inside.finish();
  if(remote)return complete(null);
@@ -482,7 +614,7 @@ function build(kind,remote=false){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
- return finishCar({group,cabin,dash,wheels,lights,spec,rearView:kind==='bmw'?2.42:2.09,badge:kind});
+ return finishCar({group,cabin,dash,wheels,lights,spec,rearView:kind==='bmw'?2.42:kind==='golf3'?2.04:2.09,badge:kind});
  }
 }
 
@@ -492,7 +624,7 @@ function finishCar({group,cabin,dash,wheels,lights,spec,rearView}){
   for(const wheel of wheels){
    if(wheel.front)wheel.pivot.rotation.y=-steering;
    // Opposite signs mean the handbrake is holding the rear wheels.
-   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec===golf);
+   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec!==bmw);
    const v=speed+(turned?wheelspin:0);
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
   }
