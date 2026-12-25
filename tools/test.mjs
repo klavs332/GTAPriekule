@@ -28,6 +28,7 @@ const bundle=await build({
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
     export {roadWear} from './road-wear.js';
+    export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
@@ -61,7 +62,7 @@ const bundle=await build({
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
-  town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
+  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
@@ -731,7 +732,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','classic','xc60','e91','e46t','cls500','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','bora','classic','xc60','e91','e46t','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -749,8 +750,8 @@ test('Every car in the garage is a finite, light enough model that turns its whe
       model.group.traverseVisible(o=>{if(o.geometry)exterior+=o.geometry.index.count/3});
       assert.equal(exterior,approved+2,id+' body and shadow');
       assert.ok(triangles-exterior<50000,id+' dashboard');
-    }else if(id==='e46t'){
-      // The saloon's model with a longer tail: judged by what is drawn at once, as above.
+    }else if(id==='e46t'||id==='bora'){
+      // The saloon's model with a longer tail, and the detailed Bora: judged by what is drawn at once, as above.
       let exterior=0;model.group.traverseVisible(o=>{const g=o.geometry;if(g)exterior+=(g.index?.count??g.attributes.position.count)/3});
       assert.ok(exterior>3000&&exterior<140000&&triangles-exterior<50000,id+' '+exterior);
     }else assert.ok(triangles>3000&&triangles<140000,id);
@@ -833,9 +834,10 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
       assert.ok(Math.abs(position.getZ(bottom)-1.592)<.005&&Math.abs(position.getZ(top)-1.695)<.005);
       const inner=points.filter(i=>tailUV.getX(i)===0);
       const sill=inner.find(i=>tailUV.getY(i)===0),shoulder=inner.find(i=>tailUV.getY(i)===1);
-      assert.ok(Math.abs(sign*position.getX(sill)-.565)<.005);
-      assert.ok(Math.abs(sign*position.getX(shoulder)-.626)<.005);
-      assert.ok(sign*position.getX(bottom)>.80);
+      assert.ok(Math.abs(sign*position.getX(sill)-.505)<.005);
+      assert.ok(Math.abs(sign*position.getX(shoulder)-.545)<.005);
+      assert.ok(Math.abs(sign*position.getX(bottom)-.802)<.005);
+      assert.ok(Math.abs(sign*position.getX(top)-.746)<.005);
       const y=points.map(i=>position.getY(i));
       assert.ok(Math.abs(Math.max(...y)-Math.min(...y)-.217)<.002);
     }
@@ -847,6 +849,25 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
   assert.notEqual(full.paint,peer.paint);
   assert.notEqual(full.paint.getHex(),dressed[1].paint.getHex());
   assert.equal(dressed[1].paint.getHex(),0x101113);
+});
+test('Bora is a lowered saloon of the factory size with its own rims, lamps and a plate in the boot lid',()=>{
+  for(const [car,remoteCar] of [[fleet.find(([id])=>id==='bora')[1],false],[remote.find(([id])=>id==='bora')[1],true]]){
+    const lo=[9,9,9],hi=[-9,-9,-9],lamps=new Map();let rims=0;
+    for(const name of ['body paint','cabin paint']){
+      const g=car.group.getObjectByName(name).geometry;g.computeBoundingBox();
+      for(const [k,a] of ['x','y','z'].entries()){if(name==='body paint'||k===1){lo[k]=Math.min(lo[k],g.boundingBox.min[a]);hi[k]=Math.max(hi[k],g.boundingBox.max[a])}}
+      assert.equal(car.group.getObjectByName(name).material.color,car.paint);
+    }
+    assert.ok(Math.abs(hi[2]-lo[2]-4.376)<.02&&Math.abs(hi[0]-lo[0]-1.735)<.02,'length and width');
+    assert.ok(hi[1]>1.35&&hi[1]<1.41&&lo[1]>.07,'lowered, clear of the road');
+    assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.bora.mass.length)<1e-6);
+    car.group.traverse(o=>{if(o.name==='Bora rim')rims++;if(['tail','stop','reverse','headlight'].includes(o.material?.name))lamps.set(o.material.name,o.material)});
+    assert.equal(rims,4);assert.equal(lamps.size,4);assert.equal(!!car.dash,false);assert.equal(!!car.street,!remoteCar);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+    lamps.get('tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
+    car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
+    car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
+  }
 });
 test('Golf split rims turn on the axle while the calipers only steer',()=>{
   for(const list of [fleet,remote]){
@@ -1746,9 +1767,12 @@ test('Golf tail and brake halos follow the tilted chassis and the active bulb',(
     draw(camera,700,me,0,[]);
     const y=pos.getY(0);
     assert.ok(y>.88&&y<.93&&pos.getY(1)>y+.09);
+    const spacing=()=>(pos.getX(1)-pos.getX(0))/Math.cos(chassis.rotation.z);
+    assert.ok(Math.abs(spacing()-1.262)<.005);
     me.braking=true;
     draw(camera,700,me,0,[]);
     assert.ok(pos.getY(0)>y+.10&&pos.getY(0)<y+.14);
+    assert.ok(Math.abs(spacing()-1.228)<.005);
   }finally{setHour(13)}
 });
 
@@ -1950,10 +1974,10 @@ test('A drift contest counts slides on the runway for a minute, and most points 
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   for(const o of r.others())assert.ok(!onAirfield(o.x,o.z)&&!blocked(o.x,o.z,1.2));
   const [x,z]=r.back({x:strip.p[0][0],z:strip.p[0][1]});assert.ok(onAirfield(x,z));
-  for(const k of ['t5','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])assert.ok(score('eduards',k,snow)>=100&&score('klavs',k,snow)>score('eduards',k,snow),k);
+  for(const k of ['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])assert.ok(score('eduards',k,snow)>=100&&score('klavs',k,snow)>score('eduards',k,snow),k);
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['t5','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['t5','bora','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
     const r=contest({id:'eduards2',snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}
     assert.ok(!r.result.won,kind+(snow?' snow ':' ')+r.points+' of '+score('eduards',kind,snow));
@@ -2014,6 +2038,21 @@ test('Cars in a race push each other apart, share momentum and stay out of house
   const same=at(x,z,dir,3);bump(same,at(x,z,dir,3));assert.ok(Number.isFinite(same.x+same.speed+same.slip));
 });
 test('Opponents can have their own paint',()=>{for(const other of dressed)other.dispose()});
+
+test('the paving drawn by the owner has the grip of asphalt and nothing growing on it',()=>{
+  const marks=JSON.parse(fs.readFileSync(new URL('../data/paving_marks.json',import.meta.url)));
+  let all=0,firm=0;
+  for(const {p} of marks)for(let i=2;i<p.length;i+=2){
+    const n=Math.ceil(Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]));
+    for(let k=0;k<n;k++){all++;firm+=surface({x:p[i-2]+(p[i]-p[i-2])*k/n,z:p[i-1]+(p[i+1]-p[i-1])*k/n}).type===0}
+  }
+  assert.ok(firm/all>.99,`${firm} no ${all}`);
+  assert.equal(surface({x:455,z:-463}).type,0); // the station forecourt
+  assert.equal(surface({x:200,z:-520}).type,2); // the lawn across the road stays a lawn
+  assert.ok(paved.length>10);
+  assert.ok(!town.trees.some(([x,z])=>pavedAt(x,z,.5)));
+});
+
 test('The rev counter on the screen has the scale of each car',async()=>{
   const {specs,tachometer}=await import('../src/specs.js');
   for(const [kind,{engine}] of Object.entries(specs)){

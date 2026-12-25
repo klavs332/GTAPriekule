@@ -34,6 +34,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
+import {pavedAt} from './paving.js';
 import {cornerAt} from './corners.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
@@ -244,6 +245,10 @@ for(const [x,z,u,v] of [
  if(tree)tree.splice(0,2,u,v);
 }
 clearRoads(town);
+// Nothing grows through the owner's paving.
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9));
+town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
@@ -406,8 +411,9 @@ export function surface(c=car){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
  const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
- if(bend)return {q,r,type:bend.dirt?1:0};
- return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0};
+ if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
+ const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0;
+ return {q,r,type:type&&pavedAt(c.x,c.z)?0:type};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */

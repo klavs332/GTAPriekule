@@ -3,6 +3,7 @@ import {town,closest,aabb} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
+import {pavedAt} from './paving.js';
 import {pick} from './device.js';
 import {roadMeshes} from './road-quad.js';
 import {crossings} from './road-markings.js';
@@ -122,6 +123,8 @@ function outlines(){
  for(const c of town.corners){
   if(c.roads.some(r=>r.dirt||r.k==='track'||gravelAt(r,c.node[1]))||!c.roads.some(r=>street(r)&&!r.outside&&r.name.endsWith(' iela')))continue;
   if(c.edge.some(([x,z])=>lotAt(x,z,.9)))continue;
+  // The owner's paving runs on past the corner, without a kerb across it.
+  if(c.edge.filter(([x,z])=>pavedAt(x,z)).length>c.edge.length/2)continue;
   let edge=c.arc(c.R-.08).map(p=>({p,x:(c.c[0]-p[0])/(c.R-.08),z:(c.c[1]-p[1])/(c.R-.08)}));
   const [s,t]=[edge[0],edge[1]];
   if((t.p[0]-s.p[0])*s.z-(t.p[1]-s.p[1])*s.x<0)edge.reverse();

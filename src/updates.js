@@ -5,6 +5,28 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.34',date:'25.12.2026.',title:'Asfaltēta iela uz staciju un darbnīcas pagalms',changes:[
+  ['Ielas',
+   'Platā josla gar ielu no centra uz staciju un bijušās stacijas laukums tagad ir asfalts: gan izskatā, gan zem riteņiem',
+   'Pagalms ap sprauslu darbnīcu pie Dambja ielas ir asfaltēts no visām trim pusēm',
+   'Krustojumam pie dīķa, bijušā pasta, Zviedru vārtiem un skolas ir platāki stūri']
+ ],numbers:[['Saķere šajās vietās, kur bija zāle, %','50','100']],
+ tip:'aizbrauc no centra uz staciju un izmēģini lielo laukumu ielas galā.'},
+ {version:'1.33',date:'25.12.2026.',title:'Jauns auto garāžā: melna VW Bora',changes:[
+  ['VW Bora Mk4',
+   'Melns, nosēdināts sedans ar 1.9 TDI, 131 ZS. Pieejams uzreiz, boss nav jāuzvar',
+   'Hromēts režģis, 17 collu diski un dubultais izpūtējs. Strādā tuvās, bremžu un atpakaļgaitas gaismas',
+   'Priekšpiedziņa ar zemāku un stingrāku piekari nekā Golfam, tāpēc līkumos tā mazāk sveras']
+ ],numbers:[['Auto garāžā','8','9']],
+ tip:'nospied K un izvēlies Boru.'},
+ {version:'1.32',date:'25.12.2026.',title:'Tahometrs katram auto un platāki Golfa lukturi',changes:[
+  ['Tahometrs ekrānā',
+   'Katram auto ir sava skala ar cipariem, tāda pati kā kabīnē. Agrāk visiem bija viena',
+   'Sarkanā zona sākas tur, kur motors atslēdz degvielu. Dīzeļiem rādītājs to tagad tiešām sasniedz'],
+  ['Golf IV izskats',
+   'Aizmugurējie lukturi sniedzas tālāk uz bagāžnieka vidu, un naktī gaismas seko jaunajai formai']
+ ],numbers:[['BMW dīzeļa sarkanā zona, no apgr./min','5893','4800'],['Attālums starp Golfa aizmugurējiem lukturiem augšā, cm','125,2','109']],
+ tip:'brauc ar skatu no ārpuses un pirms pārslēgšanas vēro tahometru ekrāna stūrī.'},
  {version:'1.31',date:'25.12.2026.',title:'Golf IV bagāžnieka vāks bez liekām šuvēm',changes:[
   ['Golf IV izskats',
    'Virs katra aizmugurējā luktura tagad ir viena šuve, nevis divas',
