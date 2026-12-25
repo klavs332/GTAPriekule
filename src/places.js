@@ -18,15 +18,14 @@ export const shops=[
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
  {id:'placis1',name:'Auto placis “Pie Kvantas”',short:'Pie Kvantas',x:166.45,z:-438.16,r:6.5,dir:-.2726,icon:'placis'},
  {id:'placis2',name:'Auto placis “Starp servisiem”',short:'Starp servisiem',x:200,z:25,r:6.5,dir:-2.3359,icon:'placis'},
- {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis',four:true},
+ {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis'},
  // Next door to the turbo workshop, on the same drive.
  {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:369.02,z:-23.46,r:6.5,dir:1.2469,icon:'krasotava'}
 ];
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis');
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':s.id==='gatis'?'gatis':'garage';
 // Where the cars for sale stand on a lot, nose to the road: right, ahead.
-const three=[[-8.4,8.4],[-3.4,8.4],[1.6,8.4]],four=[[-9.2,8.4],[-5.3,8.4],[-1.4,8.4],[2.5,8.4]];
-export const baysOf=s=>s.four?four:three;
+export const bays=[[-8.4,8.4],[-3.4,8.4],[1.6,8.4]];
 export const LOT=12;
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
@@ -44,14 +43,14 @@ const box=(u,v,U,V)=>[[u,v],[U,v],[U,V],[u,V],[u,v]];
 export const solids={
  garage:[box(-6.5,5.2,6.5,11),box(7.6,-9.3,10.2,-9.1),box(-8.8,6.6,-7.4,8)],
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
- // The office and the board at the road; solidOf adds the cars.
- placis:[box(5.6,5.6,10.6,10),box(7.6,-9.3,10.2,-9.1)],
+ // The office, the board at the road, and the cars.
+ placis:[box(5.6,5.6,10.6,10),box(7.6,-9.3,10.2,-9.1),...bays.map(([u,v])=>box(u-.92,v-2.35,u+.92,v+2.35))],
  fuel:[box(2.04,-3.45,3.16,3.45),box(9.35,-3.16,9.77,-2.74),box(9.35,2.74,9.77,3.16),
        box(1.75,-28.25,4.25,-27.91),box(9.86,-20.14,10.14,-19.86),
        box(11.9,-12,14.4,-7.3),box(14.7,-26,18.3,-19.2),box(6.6,14.1,13.8,15.85),
        box(2.15,14.2,4.35,15.6),box(15.24,15.64,15.36,15.76),box(13.14,-25.16,13.26,-25.04)]
 };
-export const solidOf=s=>isLot(s)?[...solids.placis,...baysOf(s).map(([u,v])=>box(u-.92,v-2.35,u+.92,v+2.35))]:solids[sort(s)];
+export const solidOf=s=>solids[sort(s)];
 for(const s of shops){
  s.lot=(s===kings?apron:box(-LOT,-LOT,LOT,LOT).slice(0,4)).map(([u,v])=>spot(s,u,v));
  s.walls=solidOf(s).map(p=>p.map(([u,v])=>spot(s,u,v)));

@@ -42,10 +42,12 @@ export const s4={
   pipe:{length:4.4,speed:555,closed:.43,open:.57,dull:560,turbo:1200,lowcut:50,steepen:.38},
   formants:[[74,1.3,1.0],[125,1.5,1.5],[215,1.5,1.4],[430,1.9,1.35],[860,2.1,.65]],
   clatter:{...bmw.sound.clatter,level:0,mech:0},
-  // Heard from 3000 rpm on; `pair` is how far apart the two turbos turn.
-  turbo:{full:.75,hz:[1200,5200],level:.11,air:.42,tone:.34,width:.06,wake:[2300,3000],pair:.011},
-  // The blow-off valve: from what share of full boost, seconds of shut throttle, how it dies away.
-  valve:{level:.42,from:.35,wait:.05,fall:.17,glide:.13,hz:[1100,4200],width:.75},
+  // Heard from 3000 rpm on, mostly as rushing air. `inertia` is how slowly (ms) the pitch follows
+  // the boost, `revs` up to what engine speed (thousands) it keeps rising.
+  turbo:{full:.75,hz:[900,4300],level:.24,air:.30,tone:.055,width:.16,wake:[2200,3000],rush:.5,inertia:230,revs:6.6},
+  // The blow-off valve: from what share of full boost, seconds of shut throttle, how long it blows
+  // and how fast it falls shut, and its two resonances in Hz.
+  valve:{level:.34,from:.35,wait:.04,fall:.30,hold:.26,close:.035,hz:[2300,5200]},
   samples:null,
   // The straight pipe: harder edged and an octave fuller below, the whistle comes through.
   straight:{
@@ -54,7 +56,7 @@ export const s4={
    uneven:{force:[1,.69,.94,.65,.96,.72],cycle:.08},
    pipe:{closed:.5,open:.73,dull:1400,turbo:2500,lowcut:40,steepen:.85},
    formants:[[70,1.2,2.4],[125,1.4,2.75],[215,1.5,1.6],[400,1.7,1.5],[820,1.9,1.2],[1500,2.2,.55]],
-   turbo:{level:.16},valve:{level:.52}
+   turbo:{level:.42},valve:{level:.44}
   }
  }
 };

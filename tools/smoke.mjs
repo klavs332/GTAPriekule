@@ -7,7 +7,7 @@ let captured;
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","e91","bmw","e39"]}');
+if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","e39"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -47,9 +47,13 @@ function test(){
      // Winter build of the world: accelerate, throw the car sideways, score.
      press('KeyK');check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(45);
+     run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
      check(Number(el('speed').textContent)>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
+     // The new start straight is lined with tyres. Hold the same slide
+     // through impact and make sure it costs both points and speed.
+     run(19);
+     check(el('drift').hidden&&Number(el('speed').textContent)<10,'Līgo tyre wall stops the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
      press('KeyM');el('destinations').children[7].click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');
@@ -83,7 +87,7 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyK');const cars=[...el('cars').children];check(cars.length===11&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5 is unlocked');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===12&&cars[0].dataset.car==='t5'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'only the T5 is unlocked');
      check(cars[1].textContent.includes('Kvantas')&&cars[1].textContent.includes('Arvīdu')&&cars[3].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===5&&!el('events').children[0].disabled&&el('events').children[1].disabled,'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1'&&text('nextPoints')==='0 / 100'&&!el('nextHow').hidden,'what he wants');
@@ -298,14 +302,14 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['t5','classic','bora','xc60','golf','e91','e46t','s4','bmw','e39','cls500'];
+   const ids=['t5','classic','bora','xc60','golf','passat','e91','e46t','s4','bmw','e39','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,7,9,10,8]){
+   for(const i of [0,1,2,3,4,5,6,7,8,10,11,9]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![1,4,8].includes(i)){
+     if(![1,4,9].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -360,8 +364,12 @@ function test(){
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
-   key('KeyW');captured(899);release('KeyW');
-   check(el('timer').textContent!=='0:00,00','timer');
+   check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
+   key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
+   check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
+   press('KeyM');el('joker').click();captured(1450);
+   check(el('record').textContent.includes('Džokers')&&el('timer').textContent==='0:00,00','separate joker start');
+   press('KeyR');captured(1500);check(el('record').textContent.includes('Džokers'),'restart keeps the selected route');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
    press('KeyN');check(el('load').hidden,'webgl');

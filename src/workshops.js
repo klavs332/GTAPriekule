@@ -5,7 +5,7 @@ import {H} from './height.js';
 import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light} from './device.js';
-import {shops,isFuel,isLot,baysOf,spot,lampsOf} from './places.js';
+import {shops,isFuel,isLot,bays,spot,lampsOf} from './places.js';
 import {lots} from './career.js';
 import {makeCar} from './cars.js';
 import {paints} from './paints.js';
@@ -202,7 +202,7 @@ function carLot(b,shop,look){
  if(!light)for(let i=0;i<30;i++)b.box(colours[i%5],-10.6+i*.49,3.86,11.3,.24,.3,.02,{rz:.1*Math.sin(i*2.1)});
  for(const u of [-6,-1]){b.box(dark,u,4.2,11.1,.7,.16,.3);b.glow(u,4.1,11,.6,.05,.24)}
  b.sign(MAIN,-3.4,2.9,11.22,6.4,1.5);b.box(dark,-3.4,2.9,11.3,6.6,1.7,.08);
- for(const [u,v] of baysOf(shop)){
+ for(const [u,v] of bays){
   b.box(0x9a9c95,u,-.03,v,2.5,.12,5.2);
   b.box(dark,u-1.35,.5,v-2.5,.05,1,.05);b.sign(SMALL,u-1.35,1.05,v-2.54,.72,.2);
  }
@@ -253,7 +253,9 @@ export function workshops(scene){
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // The cars for sale are built one by one when someone comes near: at the start nobody sees them.
-  const wait=isLot(shop)?lots.find(l=>l.id===shop.id).cars.map((c,i)=>[c.kind,...baysOf(shop)[i]]):[];
+  // Every kind has a bay first; the same car done up gets what is left.
+  const sold=isLot(shop)?lots.find(l=>l.id===shop.id).cars.map(c=>c.kind):[],first=new Set(sold);
+  const wait=[...first,...sold.filter((k,i)=>sold.indexOf(k)<i)].slice(0,bays.length).map((k,i)=>[k,...bays[i]]);
   scene.add(group);sites.push({shop,group,ring,ground:b.ground,wait});
  }
  let clock=0,next=0,spin=0,wanted=0,away=false,lastNight=-1;
