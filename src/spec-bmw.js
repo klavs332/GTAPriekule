@@ -21,7 +21,8 @@ export const bmw={
   clutch:560,pullAway:285,launch:[1400,2100],
  },
  gearbox:{
-  ratios:[5.09,2.80,1.76,1.25,1.00],reverse:4.7,final:2.42,efficiency:.92,
+  // The facelift 330d has a six-speed gearbox; sixth is an overdrive.
+  ratios:[5.09,2.80,1.76,1.25,1.00,.83],reverse:4.7,final:2.42,efficiency:.92,
   time:.20,bite:.08, // seconds with the clutch open, and to close it
   early:1850,lug:1050,kick:3200, // rpm: relaxed upshift, downshift, kick-down
   open:.16 // how much an unladen inner wheel costs, 1 = a plain open differential

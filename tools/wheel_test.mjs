@@ -90,6 +90,17 @@ test('Shifting by hand is about as quick as the automatic gearbox',()=>{
   assert.ok(own<auto*1.25&&own>auto*.85,k+': '+own.toFixed(1)+' s by hand, '+auto.toFixed(1)+' s automatic');
  }
 });
+test('The BMWs have six gears, and both the lever and the automatic reach sixth',()=>{
+ for(const k of ['bmw','e46t','e91']){
+  assert.equal(specs[k].gearbox.ratios.length,6,k);
+  const c=go(fresh(),k,{forward:1},22),fifth=go(c,k,{forward:.5,gear:5},2).engine.rpm,v=c.speed;
+  go(c,k,{forward:.5,gear:6},1);assert.equal(c.engine.gear,5,k);assert.ok(!c.engine.free&&c.engine.rpm<fifth*.9&&c.speed>v*.95,k+' sixth calms the engine '+fifth+' '+c.engine.rpm);
+  // Lightly on the pedal the automatic takes sixth and stays there.
+  let changes=0,last=5;for(let t=0;t<15;t+=.1){go(c,k,{forward:.4},.1);if(c.engine.gear!==last){changes++;last=c.engine.gear}}
+  assert.ok(last===5&&changes<=2,k+' automatic, gear '+(last+1)+', '+changes+' changes');
+  assert.equal(go(fresh(),k,{forward:1},60).engine.gear,5,k+' flat out');
+ }
+});
 test('The wheel sets the angle of the front wheels directly',()=>{
  const slow=go(fresh(),'golf',{forward:.5,wheel:.5,right:.5},1.5);near(slow.steer,.305,.01);assert.ok(slow.turn>.05);
  const c=go(fresh(),'golf',{forward:1},8);go(c,'golf',{wheel:.05,right:.05},1);near(c.steer,.0305,.003);assert.ok(c.turn>0);

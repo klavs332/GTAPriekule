@@ -971,7 +971,7 @@ test('XC60, petrol CLS and loaded T5 accelerate, shift, steer, brake and reverse
   }
 });
 test('Golf and BMW reach their real figures from the torque curve, at any frame rate',t=>{
-  const goal={golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[230,240],stop:40}};
+  const goal={golf:{ps:150,nm:[320,350],sprint:[8,8.8],top:[210,220],stop:42},bmw:{ps:204,nm:[410,450],sprint:[7,7.6],top:[236,248],stop:40}};
   for(const [kind,g] of Object.entries(goal)){
     const curve=specs[kind].engine.torque,within=(v,[a,b],what)=>assert.ok(v>=a&&v<=b,kind+' '+what+' '+v);
     assert.ok(Math.abs(Math.max(...curve.map(([n,m])=>n*m/9549*1.35962))-g.ps)<2,kind+' power');
