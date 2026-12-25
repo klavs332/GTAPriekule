@@ -15,7 +15,7 @@ export function bmwTyres(rear,lod){
   [half-.3,251,8,.255],[half+1.9,270,0,.519],[half,288,2,.774],
   [half*.958,r-20,1,.928],edge];
  const outer=lod?[lower,wall[2],wall[4],wall[5],edge]:wall;
- const inner=[edge,wall[5],wall[4],wall[2],lower].map(([x,...rest])=>[-x,...rest]);
+ const inner=(lod?[edge,wall[4],lower]:[edge,wall[5],wall[4],wall[2],lower]).map(([x,...rest])=>[-x,...rest]);
  side.sweep(n,outer,-1);
  side.sweep(n,inner,1);
  // Three continuous grooves between the outer shoulder blocks and the
