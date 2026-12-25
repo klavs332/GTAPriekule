@@ -108,3 +108,71 @@ export function carDoor(auto,{front=-.62,rear=.42,sill=.24,wide=.48}={}){
  const card=new T.Mesh(new T.BoxGeometry(.05,.62,rear-front-.05),enamel(0x202225,14,0x181818));card.position.set(.045,.60,(rear-front)/2);card.castShadow=card.userData.moves=true;hinge.add(card);
  return {hinge,parts:hinge.children.length-1,open(angle){hinge.rotation.y=-angle},dispose(){for(const f of undo)f();hinge.removeFromParent();card.geometry.dispose();card.material.dispose()}};
 }
+
+/** The crate of the story: twenty places, one handle broken off and tied up with two yellow cable ties. Its middle is at the origin, that handle looks to +X. */
+export function crate(bottles=20){
+ const group=new T.Group(),W=.40,D=.30,H=.24,red=enamel(0x8f1d14,40,0x3a2a24),dark=enamel(0x4c0f0a,20,0x1c1210),tie=enamel(0xf2c500,60,0x6a5a20);
+ const box=(w,h,d,x,y,z,m=red)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);group.add(o);return o};
+ box(W,.012,D,0,-H/2+.006,0,dark);
+ for(const s of [-1,1]){
+  box(W,H*.62,.012,0,-H*.19,s*(D/2-.006));box(W,.026,.018,0,H/2-.013,s*(D/2-.009));for(const x of [-.19,-.065,.065,.19])box(.02,H,.017,x,0,s*(D/2-.0085));
+  // The short sides with the hole for the hand.
+  box(.012,H*.55,D,s*(W/2-.006),-H*.225,0);for(const z of [-1,1])box(.016,H,.05,s*(W/2-.008),0,z*(D/2-.025));
+ }
+ box(.020,.030,D,-W/2+.010,H/2-.015,0);
+ const stub=box(.020,.030,.105,W/2-.010,H/2-.015,-.095),loose=box(.020,.030,.150,W/2-.004,H/2-.030,.062);loose.rotation.x=.17;stub.rotation.x=-.05;
+ for(const z of [-.034,.118]){
+  const t=new T.Mesh(new T.TorusGeometry(.021,.0032,6,16).rotateY(z<0?.12:-.1),tie);t.position.set(W/2-.006,H/2-.022,z);t.scale.x=.85;group.add(t);
+  box(.009,.009,.010,W/2+.012,H/2-.012,z,tie);box(.002,.004,.075,W/2+.016,H/2+.014,z+.022,tie).rotation.x=-.75;
+ }
+ const sign=new T.Mesh(new T.PlaneGeometry(.25,.075),enamel(0xffffff,14,0x181818));sign.material.map=paper(400,120,(g,w,h)=>{g.fillStyle='#8f1d14';g.fillRect(0,0,w,h);g.fillStyle='#e3cf97';g.textAlign='center';g.font='bold 74px Georgia,serif';g.fillText('GAISMAS',w/2,84)});
+ for(const s of [-1,1]){const o=s>0?sign:sign.clone();o.position.set(0,-.045,s*(D/2+.001));o.rotation.y=s>0?0:Math.PI;group.add(o)}
+ const glass=enamel(0x5a2c0c,150,0xe8d7bc),body=lathe([[0,-.10],[.031,-.10],[.033,-.09],[.033,.022],[.0265,.058],[.0150,.092],[.0140,.122],[.0140,.127]],12),top=lathe([[.0158,.120],[.0152,.128],[.0128,.132],[0,.132]],12),n=Math.min(20,bottles);
+ const all=new T.InstancedMesh(body,glass,n),caps=new T.InstancedMesh(top,enamel(0xa82018,120,0x9a8a80),n),m=new T.Matrix4();
+ for(let i=0;i<n;i++){m.makeRotationY(i*1.7).setPosition(-.152+.076*(i%5),.0,-.105+.070*Math.floor(i/5));all.setMatrixAt(i,m);caps.setMatrixAt(i,m)}
+ group.add(all,caps);own(group);all.frustumCulled=caps.frustumCulled=false;return group;
+}
+/**
+ * Opens the boot of a car of the scene. `line` [[y,z]...] is the outline of its back from below, seen from the side: what lies less than
+ * `deep` before it belongs to the lid. The car keeps geometries of its own afterwards. {open(angle)}: 0 is shut.
+ */
+export function bootLid(auto,{line,wide=.58,deep=.13,tall=.30}){
+ const hinge=new T.Group(),a=new T.Vector3(),m=new T.Matrix4(),[low]=line[0],[high,back]=line.at(-1);
+ auto.group.updateWorldMatrix(true,true);const home=new T.Matrix4().copy(auto.group.matrixWorld).invert();
+ hinge.position.set(0,high,back-.05);auto.group.add(hinge);
+ const at=y=>{for(let i=1;i<line.length;i++)if(y<=line[i][0]){const [y0,z0]=line[i-1],[y1,z1]=line[i];return z0+(z1-z0)*(y-y0)/(y1-y0)}return back};
+ const meshes=[];auto.group.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.contactShadow&&!Array.isArray(o.material))meshes.push(o)});
+ // Clean edges: a triangle across the border is cut in two.
+ const walls=[q=>wide-Math.max(0,q[1]-.95)*.16-q[0],q=>wide-Math.max(0,q[1]-.95)*.16+q[0],q=>q[1]-low,q=>high-q[1]];
+ for(const o of meshes){
+  const g=o.geometry,names=Object.keys(g.attributes),sizes=names.map(k=>g.attributes[k].itemSize),p=g.attributes.position,n=g.index?g.index.count:p.count,stay=[],go=[];m.multiplyMatrices(home,o.matrixWorld);
+  // A corner is its place in the car and then everything the mesh knows about it.
+  const corner=k=>{a.fromBufferAttribute(p,k).applyMatrix4(m);const c=[a.x,a.y,a.z];for(let u=0;u<names.length;u++)for(let w=0;w<sizes[u];w++)c.push(g.attributes[names[u]].getComponent(k,w));return c};
+  const fan=(to,q)=>{for(let k=2;k<q.length;k++)to.push(q[0],q[k-1],q[k])};
+  for(let i=0;i<n;i+=3){
+   let q=[0,1,2].map(k=>corner(g.index?g.index.getX(i+k):i+k));const y=(q[0][1]+q[1][1]+q[2][1])/3,z=(q[0][2]+q[1][2]+q[2][2])/3;
+   if(z<at(y)-deep){fan(stay,q);continue}
+   for(const side of walls){
+    const inn=[],out=[];
+    q.forEach((c,k)=>{const d=q[(k+1)%q.length],u=side(c),w=side(d);(u>=0?inn:out).push(c);if(u>=0!==w>=0){const f=u/(u-w),e=c.map((v,h)=>v+(d[h]-v)*f);inn.push(e);out.push(e)}});
+    if(out.length>2)fan(stay,out);q=inn;if(q.length<3)break;
+   }
+   if(q.length>2)fan(go,q);
+  }
+  if(!go.length)continue;
+  const cut=list=>{const q=new T.BufferGeometry();let from=3;names.forEach((k,u)=>{const size=sizes[u],to=new Float32Array(list.length*size);list.forEach((c,h)=>{for(let w=0;w<size;w++)to[h*size+w]=c[from+w]});from+=size;q.setAttribute(k,new T.BufferAttribute(to,size))});return q};
+  o.geometry=cut(stay);
+  const leaf=new T.Mesh(cut(go),o.material);leaf.matrixAutoUpdate=false;leaf.matrix.makeTranslation(0,-hinge.position.y,-hinge.position.z).multiply(m);leaf.renderOrder=o.renderOrder;leaf.castShadow=leaf.receiveShadow=leaf.userData.moves=true;leaf.onBeforeRender=o.onBeforeRender;hinge.add(leaf);
+ }
+ // The dark inside with its floor.
+ const deepIn=.72,front=line[1][1]-.04,cave=new T.Mesh(new T.BoxGeometry(wide*2,tall,deepIn).translate(0,low+(tall)/2-.02,front-deepIn/2),new T.MeshLambertMaterial({color:0x17181a,side:T.BackSide}));
+ const mat=new T.Mesh(new T.PlaneGeometry(wide*2,deepIn).rotateX(-Math.PI/2),enamel(0x24262a,6,0x0c0c0c));mat.position.set(0,low-.015,front-deepIn/2);mat.receiveShadow=true;
+ auto.group.add(cave,mat);
+ return {hinge,open(angle){hinge.rotation.x=-angle}};
+}
+/** Crumbs of a side window. */
+export function crumbs(n=60,seed=3){
+ const m=new T.InstancedMesh(new T.TetrahedronGeometry(.0065),enamel(0x9fb6b0,240,0xffffff),n),at=[];let r=seed;const dice=()=>(r=(r*16807)%2147483647)/2147483647;dice();
+ for(let i=0;i<n;i++)at.push({x:dice()*2-1,z:dice()*2-1,late:dice()**2,turn:dice()*6,size:.5+dice()});
+ m.frustumCulled=false;m.castShadow=false;m.userData.moves=true;return {mesh:m,at};
+}

@@ -55,7 +55,10 @@
 <div id="curtain"></div>
 <div id="film" hidden>
  <i></i><i></i><i></i><i></i>
+ <div id="filmPhone" hidden><b id="filmClock"></b><svg id="filmPlay" viewBox="0 0 24 24" hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><u><s id="filmPart"></s></u></div>
+ <div id="filmVeil"></div>
  <div id="filmStamp" hidden></div>
+ <p id="filmTitle" hidden></p>
  <p id="filmText" aria-live="polite"></p>
  <p id="filmStart" hidden>Pieskaries vai nospied jebkuru taustiņu</p>
  <button id="filmSkip">Izlaist<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button>
@@ -182,7 +185,7 @@
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
-   <button id="replayFilm" hidden>Noskatīties ainu “Pie Getza loga”</button>
+   <div id="replayFilms"></div>
    <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">

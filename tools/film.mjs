@@ -1,5 +1,6 @@
 // Uztaisa ainu par attēliem vai video no īstās spēles, kadru pa kadram, ar skaņu pēc norādēm.
 //   node tools/film.mjs                             visa aina: .work/film/getza-logs.mp4
+//   node tools/film.mjs --aina=pie-gaismas          cita aina (pie-gaismas, getza-logs, gravis)
 //   node tools/film.mjs --t=2,5.8,13                tikai šie brīži, PNG
 //   node tools/film.mjs --no=12 --lidz=16 --izmers=1280x720 --lapas=4
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
@@ -13,9 +14,12 @@ import {spawnSync} from 'node:child_process';
 import {wallImages} from './wall-images.mjs';
 import {engineCore} from '../src/engine-core.js';
 import {specs} from '../src/specs.js';
+// How long each scene is stands in its own file.
+const lengths=Object.fromEntries(fs.readdirSync('src/film').filter(f=>/^scene\d+\.js$/.test(f)).map(f=>{const s=fs.readFileSync('src/film/'+f,'utf8');return [/\bid='([^']+)'/.exec(s)[1],Number(/\blength=([\d.]+)/.exec(s)[1])]}));
 const opt=Object.fromEntries(process.argv.slice(2).map(a=>{const [k,...v]=a.replace(/^--/,'').split('=');return [k,v.join('=')||true]}));
 const name=opt.aina||'getza-logs',FPS=24,[W,H]=(opt.izmers||'960x540').split('x').map(Number),level=opt.grafika||'pilns';
-const stills=opt.t?String(opt.t).split(',').map(Number):null,from=Number(opt.no||0),to=Number(opt.lidz||29);
+const stills=opt.t?String(opt.t).split(',').map(Number):null,from=Number(opt.no||0),to=Number(opt.lidz||lengths[name]);
+if(!lengths[name]){console.error('Nav ainas '+name+'. Ir: '+Object.keys(lengths).join(', '));process.exit(1)}
 const folder=path.resolve(opt.mape||'.work/film'),frames=stills?folder:path.join(folder,`${name}-${W}x${H}-${level}`);
 if(opt['no-jauna'])fs.rmSync(frames,{recursive:true,force:true});fs.mkdirSync(frames,{recursive:true});
 // The page is built apart from Priekule.html, so nothing else is touched.
@@ -45,7 +49,7 @@ const all=jobs.length,count=Math.max(1,Math.min(Number(opt.lapas||(stills?Math.m
 await Promise.all(Array.from({length:count},async(_,k)=>{
  const page=await open();if(!k)console.log('ielādēts '+secs());
  if(!k&&!stills){
-  blips=await page.evaluate(()=>Array.from({length:2900},(_,i)=>window.filmReady.scene.pedal(i/100)));
+  blips=await page.evaluate(()=>{const s=window.filmReady.scene;return s.id==='getza-logs'?Array.from({length:Math.ceil(s.length*100)},(_,i)=>s.pedal(i/100)):[]});
   await page.addScriptTag({content:mix});
   sound=Buffer.from(await page.evaluate(async()=>{
    const scene=window.filmReady.scene,rate=48000,ctx=new OfflineAudioContext(2,rate*scene.length,rate),limit=ctx.createDynamicsCompressor(),bus=ctx.createGain();
@@ -60,7 +64,7 @@ await Promise.all(Array.from({length:count},async(_,k)=>{
  await page.close();
 }));
 await browser.close();server.close();
-/** The Getz on the video: the engine of the game, steady but for the player's one blip. In the game it is the live one. */
+/** The Getz on the video, only where it stands with its engine running: the engine of the game, steady but for the player's one blip. In the game it is the live one. */
 function motor(blips,seconds){
  const SR=48000,spec=specs.getz,core=engineCore(SR,spec),out=new Float32Array(SR*seconds),idle=spec.engine.idle;let rpm=idle,low=0;
  Object.assign(core.want,{rpm,load:0,boost:0,fuel:1});core.reset();core.render(new Float32Array(SR/2),0,SR/2);
@@ -71,7 +75,7 @@ function motor(blips,seconds){
 }
 if(stills)console.log(all+' attēli mapē '+frames+', '+secs());
 else{
- const pcm=path.join(frames,'skana.pcm'),out=path.join(folder,name+(opt.no||opt.lidz?`-${from}-${to}`:'')+'.mp4');{const run=motor(blips,29);for(let i=0;i<run.length&&i*4+3<sound.length;i++)for(const k of [0,2])sound.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(sound.readInt16LE(i*4+k)+run[i]*32767))),i*4+k)}
+ const pcm=path.join(frames,'skana.pcm'),out=path.join(folder,name+(opt.no||opt.lidz?`-${from}-${to}`:'')+'.mp4');if(blips.length){const run=motor(blips,Math.ceil(lengths[name]));for(let i=0;i<run.length&&i*4+3<sound.length;i++)for(const k of [0,2])sound.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(sound.readInt16LE(i*4+k)+run[i]*32767))),i*4+k)}
  fs.writeFileSync(pcm,sound);
  const r=spawnSync('ffmpeg',['-y','-loglevel','error','-framerate',FPS,'-start_number',Math.round(from*FPS),'-i',path.join(frames,'%05d.png'),'-f','s16le','-ar','48000','-ac','2','-ss',from,'-i',pcm,'-t',to-from,'-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',out].map(String),{encoding:'utf8'});
  if(r.status)throw Error(r.stderr||String(r.error));console.log(out+', '+all+' jauni kadri, '+secs());
