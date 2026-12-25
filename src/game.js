@@ -592,7 +592,7 @@ async function run(){
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.fitted(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.fitted(kind)?.neonkrasa??null,looks(kind).height||0];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0];
  const story=storyMode({mode,world,map,sound,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
