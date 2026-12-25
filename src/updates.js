@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.43',date:'25.12.2026.',title:'Īstāka grafika visā pilsētā un garākas drifta trases',changes:[
+  ['Gaisma un ēnas',
+   'Saule ir siltāka, un ēnas met arī tālas mājas un koki. Vakarā saule noriet, un ēnas kļūst garas',
+   'Datorā pie sienām, stabiem un dzīvžogiem ir dabiskas tumšākas pārejas, un lampas viegli mirdz'],
+  ['Mājas, ceļi un koki',
+   'Logos atspīd debesis un koki, un sienām un jumtiem tuvumā redzams reljefs',
+   'Asfalts spīd pret sauli un lukturiem, un ceļa malas vietām ir izdrupušas, ar granti un zāli',
+   'Kokiem ir īstāka miza, un vējš tos kustina brāzmās'],
+  ['Drifts pret bosiem',
+   'Trases ir garākas un platākas un izmanto visu lidlauku. Līkumos stāv riepu kaudzes, un barjerām ir reklāmas',
+   'Sacensības ilgst 90 sekundes, pret Klāvu 120. Bosu punkti ir pārrēķināti katram auto']
+ ],numbers:[['Ēnas datorā, m no auto','56','235'],['Ēnas telefonā, m no auto','46','170'],['Eduarda trase, m','426','810'],['Klāva trase, m','433','1035']],
+ tip:'iestati vakaru un izbrauc cauri centram.'},
  {version:'1.42',date:'25.12.2026.',title:'Poga “Ziņot par vietu”',changes:[
   ['Ziņot par vietu',
    'Braucot augšējā labajā stūrī ir jauna poga, uz tastatūras F2. Tā aptur spēli un parāda bildi',

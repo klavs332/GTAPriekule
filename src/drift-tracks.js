@@ -11,31 +11,46 @@ const PI=Math.PI,at=(d,t,r,a)=>[d+r*Math.cos(a),t+r*Math.sin(a)];
 const arc=(d,t,r,a,b)=>{const n=Math.max(3,Math.ceil(Math.abs(b-a)*r/2.4));return Array.from({length:n+1},(_,i)=>at(d,t,r,a+(b-a)*i/n))};
 /** Points along the runway from `a` to `b`, `f` tells how far across. */
 const along=(a,b,f,step=3)=>{const n=Math.max(1,Math.round(Math.abs(b-a)/step));return Array.from({length:n+1},(_,i)=>{const d=a+(b-a)*i/n;return [d,f(d)]})};
-const loop=p=>[...p,p[0]],post=(d,t,r)=>arc(d,t,r,0,2*PI);
+
+/** A round stack of tyres to slide about. Everything built of tyres carries this mark. */
+const tyres=p=>Object.assign(p,{tyres:true}),post=(d,t,r=1.6)=>tyres(Array.from({length:9},(_,i)=>at(d,t,r,i*PI/4)));
+const EDGE=20.7,END=21.7,FAR=400-END,TIP=24; // the outer walls; the middles of the turning places; where the middle wall starts
+/** Swings `count` times between the ends of the middle wall. */
+const swing=(a,b,count)=>d=>Math.sin((clamp(d,a,b)-a)/(b-a)*count*2*PI);
+const posts=(a,b,count,t)=>Array.from({length:count*2},(_,i)=>post(a+(b-a)*(i+.5)/(count*2),t));
+const west=()=>tyres(arc(END,0,EDGE,PI/2,PI*1.5)),east=()=>tyres(arc(FAR,0,EDGE,-PI/2,PI/2));
+const westWay=arc(END,0,10.2,PI/2,PI*1.5),eastWay=arc(FAR,0,10.2,-PI/2,PI/2);
+/** Taxiway and apron: the outer wall from the right side of the taxiway round to its left side. */
+const [LEFT,MID,RIGHT]=[143.6,153.5,163.4],[A,B,T]=[134,193,85.5];
+const apron=()=>[[[RIGHT,30],[RIGHT,57.5],[168.5,66.8],[175,70.5],[B,70.5]],tyres(arc(B,T,15,-PI/2,PI/2)),along(B,A,()=>100.5),tyres(arc(A,T,15,PI/2,PI*1.5)),[[A,70.5],[140.5,66.8],[LEFT,57.5],[LEFT,30],[141,24.8],[135,EDGE]]];
+/** Where the taxiway meets the runway its middle wall closes the lane, with a round corner of tyres. */
+const corner=()=>tyres(arc(MID-12.3,13,12,0,-PI/2));
 
 function snake(){
- // Two winding lanes with a wall between them, and a turning place at either end.
- const wave=d=>3.3*Math.sin((d-60)*PI/30),bulb=1.76;
- return {id:'cuska',name:'Skrejceļa čūska',
-  walls:[along(62,240,wave),loop([...along(64,236,d=>wave(d)-11),...arc(243,0,14.2,-bulb,bulb),...along(236,64,d=>wave(d)+11),...arc(57,0,14.2,PI-bulb,PI+bulb)])],
-  way:[...along(70,232,d=>wave(d)-5.5,5),...arc(243,0,7.6,-1.6,1.6),...along(232,68,d=>wave(d)+5.5,5),...arc(57,0,7.6,PI-1.6,PI+1.6)]};
+ // The whole runway: winding one way, a slalom between stacks of tyres the other.
+ const s=swing(TIP,400-TIP,5.5),mid=d=>4*s(d),near=d=>clamp(1-Math.min(d-END,FAR-d)/24,0,1);
+ return {id:'cuska',name:'Skrejceļa čūska',time:90,
+  walls:[along(TIP,400-TIP,mid),post(TIP,0),post(400-TIP,0),...posts(TIP,400-TIP,5.5,10),
+   along(END,FAR,d=>mid(d)*(1-near(d))-16.2-4.5*near(d)),east(),along(FAR,END,()=>EDGE),west()],
+  way:[...along(60,372,d=>mid(d)-8.2-1.8*near(d),5),...eastWay,...along(372,28,d=>10+5.5*s(d),4),...westWay,...along(28,56,d=>mid(d)-8.2-1.8*near(d),4)]};
 }
 function eight(){
- // Round two posts on the apron, crossing between them where the walls come close.
- const a=138,b=185,t=85.5,r=9,beta=Math.acos(r/((b-a)/2)),dip=d=>15-6*(.5-.5*Math.cos((d-a)/(b-a)*2*PI));
- return {id:'astotnieks',name:'Laukuma astotnieks',
-  walls:[post(a,t,3),post(b,t,3),loop([...along(a+3,b-3,d=>t-dip(d)),...arc(b,t,15,-PI/2,PI/2),...along(b-3,a+3,d=>t+dip(d)),...arc(a,t,15,PI/2,PI*1.5)])],
-  way:[...arc(a,t,r,beta,2*PI-beta),...arc(b,t,r,PI-beta,beta-PI)]};
+ // Half the runway, up the taxiway, an eight round two big stacks on the apron and down again.
+ const s=swing(TIP,MID,2),mid=d=>3.5*s(d),r=9.5,beta=Math.acos(r/((B-A)/2)),low=d=>-10.4+4.6*s(d);
+ return {id:'astotnieks',name:'Lielais astotnieks',time:90,
+  walls:[along(TIP,MID,mid),[[MID,0],[MID,66]],post(TIP,0),post(MID,0),post(MID,66),post(A,T,3),post(B,T,3),...posts(TIP,MID,2,-10.4),corner(),
+   along(END,156,()=>-EDGE),tyres(arc(156,-6,14.7,-PI/2,0)),[[170.7,-6],[170.7,15],[165.4,24],[RIGHT,30]],...apron(),along(135,END,()=>EDGE),west()],
+  way:[...along(44,140,low,4),[148,-9.8],[155.6,-7],[160,0],[160.2,11],[159,26],[158.6,42],[158.7,56],[161,65],[167.5,71.6],[177,75.4],...arc(B,T,r,-1.5,PI-beta),...arc(A,T,r,-beta,-2*PI),
+   [144.6,78],[147.4,69],[148.5,58],[148.5,42],[148.5,28],[146.5,17.5],[139.5,11.4],...along(130,28,d=>10.6+4*s(d),4),...westWay,...along(28,40,low,4)]};
 }
 function both(){
- // From the runway up the narrow taxiway, round the apron and down again.
- const wave=d=>2.5*Math.sin((d-164)*PI/29);
- return {id:'abi',name:'Abi laukumi',
-  walls:[along(164,222,wave),along(140,186,()=>85.5),loop([
-   [158.4,57.5],[158.4,40],[158.4,21.5],[160.6,17],[165.5,14.2],...along(170,228,()=>14.2),...arc(228,0,14.2,PI/2,-PI/2),...along(225,155,()=>-14.2),...arc(152,0,14.2,-PI/2,-PI-.28*PI),
-   [149.7,18.6],[151.6,22.4],[151.6,40],[151.6,62.6],[149.6,66.8],[145,70.5],...arc(138,85.5,15,-PI/2,-PI*1.5),...along(141,185,()=>100.5),...arc(188,85.5,15,PI/2,-PI/2),[180,70.4],[171.4,70.4],[163.5,66.5]])],
-  way:[...along(172,220,d=>wave(d)-7.2,6),...arc(226,0,7.3,-1.5,1.5),...along(220,172,d=>wave(d)+7.2,6),[164,8.6],[157.5,13.5],[155,22],[155,40],[155,58],[156.6,67],[162,74.5],[171,77.7],...along(177,185,()=>78),
-   ...arc(188,85.5,7.5,-1.5,1.5),...along(183,143,()=>93,8),...arc(138,85.5,7.5,1.7,PI*2-1.5),[146,76.6],[152.5,70],[155,60],[155,40],[155,21],[155.6,9],[158.6,-.5],[164.5,-6]]};
+ // Everything there is: the runway from end to end, the taxiway and round the apron.
+ const s=swing(TIP,400-TIP,5),mid=d=>3*s(d),low=d=>-10.4+4.8*s(d),high=d=>10.6+3.6*s(d);
+ return {id:'abi',name:'Viss lidlauks',time:120,
+  walls:[along(TIP,400-TIP,mid),[[MID,mid(MID)],[MID,66]],post(TIP,0),post(400-TIP,0),post(MID,66),along(A+2,B-2,()=>T),post(A+2,T),post(B-2,T),...posts(TIP,400-TIP,5,-10.4),
+   corner(),tyres(arc(MID+12.3,13,12,-PI/2,-PI)),along(END,FAR,()=>-EDGE),east(),along(FAR,172,d=>EDGE-1.9*(1-s(d))*clamp((FAR-d)/20,0,1)*clamp((d-172)/20,0,1)),[[172,EDGE],[165.4,24.8],[RIGHT,30]],...apron(),along(135,END,()=>EDGE),west()],
+  way:[...along(60,372,low,4),...eastWay,...along(372,177,high,4),[168,11.4],[161,17],[158.6,27],[158.6,42],[158.7,56],[161,65],[167.5,72],[177,76.8],[186,77.8],...arc(B-2,T,7.8,-1.4,1.5),...along(184,143,()=>93.2,6),...arc(A+2,T,7.8,1.7,PI*2-1.6),
+   [142.4,76.4],[146.8,70],[148.5,59],[148.5,42],[148.5,28],[146.5,17.5],[139.5,11.4],...along(130,28,high,4),...westWay,...along(28,56,low,4)]};
 }
 /** A closed curve along the points, about a metre between its own and without kinks. */
 function smooth(list){
@@ -44,17 +59,17 @@ function smooth(list){
  for(let pass=0;pass<3;pass++)out=out.map((_,i)=>{const sum=[0,0];for(let o=-2;o<=2;o++){const q=out[(i+o+m)%m];sum[0]+=q[0]/5;sum[1]+=q[1]/5}return sum});
  return out;
 }
-function build({id,name,walls,way}){
+function build({id,name,time,walls,way}){
  const world=p=>runwayPoint(...p),p=smooth(way).map(world),n=p.length,marks=[0],pieces=[];
  for(let i=1;i<=n;i++)marks.push(marks[i-1]+Math.hypot(p[i%n][0]-p[i-1][0],p[i%n][1]-p[i-1][1]));
  for(const w of walls)for(let i=1;i<w.length;i++){
   const [a,b]=[world(w[i-1]),world(w[i])],length=Math.hypot(b[0]-a[0],b[1]-a[1]);if(length<.05)continue;
   // Barriers are three metres long at most.
   const m=Math.ceil(length/3.01),dx=(b[0]-a[0])/m,dz=(b[1]-a[1])/m;
-  for(let k=0;k<m;k++)pieces.push({x:a[0]+dx*k,z:a[1]+dz*k,dx,dz,inv:1/(dx*dx+dz*dz)});
+  for(let k=0;k<m;k++)pieces.push({x:a[0]+dx*k,z:a[1]+dz*k,dx,dz,inv:1/(dx*dx+dz*dz),tyres:!!w.tyres});
  }
  const heading=i=>{const a=p[(i+n-1)%n],b=p[(i+1)%n];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- return {id,name,length:marks[n],track:p,marks,walls:pieces,heading,p:[...p,p[0]],closed:true,
+ return {id,name,time,length:marks[n],track:p,marks,walls:pieces,heading,p:[...p,p[0]],closed:true,
   grid(){const [x,z]=p[0];return [{x,z,dir:heading(0)}]},
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:n+Math.min(n,90)},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
@@ -62,6 +77,18 @@ function build({id,name,walls,way}){
 const made={},plans={eduards2:snake,dubults2:eight,klavs2:both};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||snake)());
+
+/** Stacks side by side along the pieces of wall that are made of tyres. */
+export function stacks(walls){
+ const out=[],GAP=.655;let left=0,end=null;
+ for(const w of walls){
+  if(!w.tyres){end=null;continue}
+  const length=Math.hypot(w.dx,w.dz);if(!end||Math.hypot(w.x-end[0],w.z-end[1])>.01)left=0;
+  for(;left<length-.05;left+=GAP)out.push({x:w.x+w.dx*left/length,z:w.z+w.dz*left/length});
+  left-=length;end=[w.x+w.dx,w.z+w.dz];
+ }
+ return out;
+}
 
 /** Metres from a point to the face of the nearest wall. */
 export function gapAt(walls,x,z){

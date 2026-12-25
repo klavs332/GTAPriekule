@@ -55,3 +55,15 @@ export function pictureQuality(lowest,known=1,rate=60){
   }
  };
 }
+/**
+ * Contact shadows and glow are the first thing a slow computer goes without, before the picture gets coarse.
+ * They return once the picture is sharp again, but only once: otherwise they would come and go.
+ */
+export function effectSwitch(){
+ let on=true,lost=0;
+ return value=>{
+  if(on&&value<.9){on=false;lost++}
+  else if(!on&&value>=1&&lost<2)on=true;
+  return on;
+ };
+}
