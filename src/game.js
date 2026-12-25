@@ -738,7 +738,7 @@ async function run(){
  function pickCar(id){
    const back=mode.life.backFor(id);
    if(back!==null){
-     const done=mode.life.buyBack(id);if(done==='full')return notify('Garāžas ir pilnas. Vispirms pārdod kādu auto',3600);
+     const done=mode.life.buyBack(id);if(done==='full')return notify('Garāžas ir pilnas. Vispirms izbūvē jaunu vai pārdod kādu auto',3600);
      if(done!=='ok')return;
      sound.cash();notify('Atpirkts: '+garage.find(g=>g.id===id).name,3600);
    }
@@ -1025,7 +1025,7 @@ async function run(){
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());
- if(!story.active&&mode.life.waiting.length)tell('Garāžas tagad ir četras. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', ko pārdot',6500);
+ if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
  newsPending=hasNews(read,save);
  function opening(){

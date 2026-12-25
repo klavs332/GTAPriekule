@@ -627,13 +627,15 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #stalls .sure{background:#c5352c;color:#fff}
 #stallDots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
 #stallDots button{min-width:32px;height:28px;padding:0 6px;border-radius:7px;font-size:14px;justify-content:center;background:#ffffff1c}
+/* On a phone there is one row of them, however many garages there are. */
+@media(max-width:620px),(max-height:480px){#stallDots{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;pointer-events:auto;scrollbar-width:none}#stallDots button{flex:none}}
 #stallDots .empty{opacity:.55}
 #stallDots [aria-pressed=true]{background:var(--gold);color:var(--ink);opacity:1}
 #hud.scene:has(#stalls:not([hidden])) #toast{top:calc(var(--pad) + 74px);bottom:auto}
 @media(max-width:620px){#stallPrev,#stallNext{width:50px;height:74px}.stallCard{padding:10px 12px 12px}.stallCard h1{font-size:23px}.stallCard p{font-size:13px}#stallSay{font-size:14px;padding:8px 12px}}
 @media(max-width:620px) and (min-height:481px){.stallCard .actions{flex-wrap:wrap}#stallGo{flex-basis:100%;order:-1}}
 @media(pointer:coarse){#stalls .onkey{display:none}}
-@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
+@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0;max-width:52%}.stallCard h1{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}
 #hud.talking>:not(#talk,#toast){display:none}
