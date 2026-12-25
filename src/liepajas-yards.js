@@ -126,7 +126,7 @@ export function liepajasYards(scene){
   put(name,make,x,z,yaw,{y:H(...at(x,z,yaw,0,d/2))});
   if(name==='ramp')for(const s of [-1,1])rigid(...at(x,z,yaw,s*.8,.6),yaw,.42,5);else rigid(x,z,yaw,w,d);
  }
- for(const [x,z,yaw] of [[-282.4,-822.6,1.3],[-283.6,-826.2,1.5],[-433.6,-880.6,0],[-546,-1092,1.44],[-545.6,-1089.4,1.44],[-545.3,-1086.8,1.44],[-447.4,-861.8,.1],[-543.6,-1064.2,-.7]])if(room('malka',x,z,yaw,2.4,.7,'hard'))put('wood',light?model.firewoodFar:shape.firewood,x,z,yaw,{...lean(x,z,yaw,2.3),solid:bar(x,z,yaw,1.15,.22,1.1)});
+ for(const [x,z,yaw] of [[-278.9,-821.8,1.5],[-278.9,-824.6,1.5],[-433.6,-880.6,0],[-546,-1092,1.44],[-545.6,-1089.4,1.44],[-545.3,-1086.8,1.44],[-447.4,-861.8,.1],[-543.6,-1064.2,-.7]])if(room('malka',x,z,yaw,2.4,.7,'hard'))put('wood',light?model.firewoodFar:shape.firewood,x,z,yaw,{...lean(x,z,yaw,2.3),solid:bar(x,z,yaw,1.15,.22,1.1)});
  for(const [x,z] of [[-430.4,-894],[-424,-869],[-434.6,-869.4],[-279.2,-820]])if(room('muca',x,z,0,.6,.6))put('barrel',shape.barrel,x,z,r()*6,{solid:{kind:'sign',radius:.3,height:.88}});
  for(const [x,z] of [[-420.6,-873],[-445,-891]])if(room('komposts',x,z,0,1.1,1.1))put('compost',shape.compost,x,z,.2,{solid:{kind:'fence',radius:.55,height:1}});
  // The row of bushes north of 5B and lilacs at the corners.
