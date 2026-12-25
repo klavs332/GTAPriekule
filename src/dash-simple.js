@@ -1,4 +1,4 @@
-// The plain dashboards: Golf 3, Hyundai Getz and the old red coupe.
+// The plain dashboards: Golf 3 and Hyundai Getz.
 import * as T from 'three';
 import {cabinShell} from './cabin-shell.js';
 import {binnacle,column,dashBody,driver,gearLever,handbrake,icons,instrumentPanel,keys,lightSwitch,onFace,pedals,plate,printSheet,roundVent,shaped,steeringWheel,text,vent} from './cabin-parts.js';
@@ -73,54 +73,4 @@ export function getzDash(parent,spec,{redline,paint}={}){
   spokes:[[-60,46],[60,46],[118,40],[172,30],[172,2],[128,-4],[96,-36],[90,-84],[104,-142],[74,-160],[56,-108],[40,-70],[-40,-70],[-56,-108],[-74,-160],[-104,-142],[-90,-84],[-96,-36],[-128,-4],[-172,2],[-172,30],[-118,40]],
   pad:[[-60,48],[0,55],[60,48],[80,30],[78,-10],[56,-50],[0,-68],[-56,-50],[-78,-10],[-80,30]],padMat:m.trim,badge:'hyundai',badgeSize:.028,badgeRatio:.62,badgeY:.006,horn:-.040});
  return complete(cabin,{name:'Getz',wheel,panel,shift,brake:pull});
-}
-
-/** The red coupe: wood, chrome rings, a thin wheel with three drilled spokes, tan leather. */
-export function classicDash(parent,spec,{revs=8000,dial=220,redline=6880,paint}={}){
- const warm=[1.0,.72,.36],cabin=cabinShell(parent,'classic',{paint,crank:true,mirror:'chrome',seat:'hide',seatSide:'hide',cloth:'hide',glow:[.09,.06,.025],speaker:false,
-  tints:{charcoal:0x232120,black:0x141312,trim:0x1f1d1c,leather:0x211d1b,pillar:0x9a9384,headliner:0xb3ab99,carpet:0x2a211b,thread:0xb99d76,cloth:0x6e4429,satin:0xa9acae},
-  dashTop:.905,dashFront:-.33});
- const {dash,m,look}=cabin,sheet=printSheet(look),wood=look.material(0x6b3a1c,{layer:4,tiles:3.4,relief:.08,tone:.95,rough:.10});
- // The seats and the doors share a tan hide.
- const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.62,.900],[-.50,.902],[-.40,.900],[-.345,.892],[-.318,.876],[-.308,.858],[-.313,.848]),mat:m.leather,
-  band:[.850,.842],strip:[.792,.092,wood,.0060],low:[.742,.57],crown:.012,sheet,hood:[.225,.268,.115]});
- binnacle(cabin,{w:.236,flat:3.4,mat:m.leather,sag:.012});
- for(const s of [-1,1])roundVent(dash,m,[s*.690,.792,front(.690,.792)+.010],.030,{turn:s*.08,ring:m.chrome,width:.14});
- const s=stack(cabin,{x:.012,y:.700,z:-.256,w:.206,h:.262,r:.006,mat:m.leather,face:wood,lean:-.264});
- // Three small dials, the radio with two knobs, slides for the heater.
- for(const [i,label] of ['bar','°C','V'].entries()){
-  const u=(i-1)*.063,at=s.p(u,.088,.002),cell=sheet.cell(100,100,2.4,c=>{
-   c.fillStyle='#101010';c.fillRect(0,0,100,100);c.translate(50,50);
-   for(let k=0;k<=8;k++){c.save();c.rotate((k/4-1)*1.1);c.fillStyle='#efe8d8';c.fillRect(-1,-44,k%4?1.6:3,k%4?7:12);c.restore()}
-   text(c,label,0,16,15,'#efe8d8');c.save();c.rotate([.15,-.1,.32][i]);c.fillStyle='#ff5a2a';c.fillRect(-1.3,-38,2.6,46);c.restore();c.fillStyle='#1c1c1c';c.beginPath();c.arc(0,0,7,0,2*pi);c.fill();
-  });
-  dash.add(sheet.fit(new T.CircleGeometry(.0245,28),cell,warm),sheet.material,at,s.rot);dash.add(new T.TorusGeometry(.0258,.0026,8,32),m.chrome,at,s.rot);
- }
- radio(dash,m,sheet,s,[12,82],{name:'STEREO',ink:'#ffcf7a',back:['#2b1c08','#1b1104'],glow:warm,cap:m.chrome,body:['#1d1c1b','#141312','#0e0d0d']});
- heater(dash,m,sheet,s,[12,144],{h:56,glow:warm,ring:m.chrome,cap:m.trim,r:.0165,body:['#1c1b1a','#151413','#100f0f']});
- const row=s.at(103,222)[1];
- keys(dash,m,sheet,s.p,s.rot,[[-.060,row,.034,.020,icons.lamp],[-.020,row,.034,.020,icons.rear],[.020,row,.034,.020,icons.hazard],[.060,row,.034,.020,icons.fan]],warm);
- const deck=tunnel(cabin,{line:[[-.44,.58],[-.30,.570],[-.18,.548],[-.05,.540],[.12,.532],[.24,.515],[.40,.495],[1.02,.480]],w:.104,mat:m.leather});
- deck.lay(plate(.118,.190,.016,.006,.002),wood,0,-.055,.002);deck.tray(0,.125,.11,.09,{rim:m.chrome,r:.012});
- const shift=gearLever(dash.group,m,sheet,{at:deck.on(0,-.055,.004),gears:5,left:false,shape:'pear',cap:wood,ring:m.chrome,lift:.095,scale:.95});
- const pull=handbrake(dash.group,m,deck.on(0,.300,.012),{length:.20,button:m.chrome});
- column(dash,m,{sheet,size:[.10,.075,.20]});pedals(dash,m,{metal:true});
- const panel=instrumentPanel(dash.group,look,m,sheet,{name:'Classic',at:[driver,.872,-.322],limits:{revs,dial,red:redline},glow:warm,rings:m.chrome,ringWidth:.0036,
-  gauges:[['rpm',-.071,.000,.057],['speed',.071,.000,.057],['temp',-.163,-.026,.026],['fuel',.163,-.026,.026]],needle:0xff4a22,needleGlow:[1,.25,.06],
-  style:{face:['#171615','#0d0c0c'],ink:'#f3ecdc',numbers:.60},
-  back:part=>part.add(plate(.440,.150,.06,.01),wood,[0,-.010,-.002]),
-  lcd:[0,-.050,.040,.012,(c,{gear,trip,w,h})=>{c.fillStyle='#14110d';c.fillRect(0,0,w,h);text(c,trip,w*.36,h*.54,h*.80,'#f3e6c8',w*.64);text(c,gear,w*.86,h*.54,h*.86,'#ffb45a')},6400],telltales:[0,.046]});
- const wheel=steeringWheel(dash.group,look,m,sheet,{name:'Classic wheel',radius:.189,thick:[.0132,.0142],grip:wood,stitch:false,padDepth:.022,padMat:m.leather,
-  spokes:null,pad:Array.from({length:12},(_,i)=>[34*Math.cos(i*pi/6),34*Math.sin(i*pi/6)]),badge:'priekule',badgeSize:.022,
-  extra(w,z){
-   // Three flat arms of polished metal with holes that grow towards the rim.
-   for(const a of [0,pi,-pi/2]){
-    const arm=new T.Shape();arm.moveTo(.026,-.017);arm.lineTo(.180,-.0125);arm.lineTo(.180,.0125);arm.lineTo(.026,.017);arm.closePath();
-    for(const [x,r] of [[.066,.0088],[.096,.0080],[.124,.0070],[.149,.0060]]){const h=new T.Path();h.absarc(x,0,r,0,2*pi,true);arm.holes.push(h)}
-    const g=shaped(arm,.0045,.0008),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+.020*(1-Math.min(1,Math.max(0,(p.getX(i)-.03)/.13))));g.computeVertexNormals();
-    w.add(g,m.satin,[0,0,.004],[0,0,a]);
-   }
-   w.add(new T.TorusGeometry(.036,.0032,8,36),m.chrome,[0,0,.024]);
-  }});
- return complete(cabin,{name:'Sarkanais',wheel,panel,shift,brake:pull});
 }

@@ -15,7 +15,7 @@ const put=(T,kind,x,z,dir=0,speed=0)=>Object.assign(T.car,{x,z,dir,speed,slip:0,
 const run=(T,keys,seconds,until)=>{let t=0;for(;t<seconds&&!until?.(T.car);t+=.01)T.drive(.01,{...idle,...keys});return t};
 
 test('A pond is ice in winter and water in summer',()=>{
- for(const kind of ['bmw','golf','golf3','bora','classic','t5']){
+ for(const kind of ['bmw','golf','golf3','bora','t5']){
   assert.equal(winter.carBlocked(...POND,0,kind),false,kind);
   assert.equal(summer.carBlocked(...POND,0,kind),true,kind);
  }
@@ -33,7 +33,7 @@ test('Streams stay open in winter',()=>{
  assert.ok(n>20,'only '+n+' places checked');
 });
 test('Cars cross the ice, slide on it and leave by the bank',t=>{
- for(const kind of ['bmw','golf','golf3','bora','classic','t5']){
+ for(const kind of ['bmw','golf','golf3','bora','t5']){
   put(winter,kind,...POND,Math.PI);
   let ice=0;run(winter,{forward:true},40,c=>{if(winter.surface().type===winter.ICE){ice++;return false}return !winter.onPond(c.x,c.z)});
   assert.ok(!winter.onPond(winter.car.x,winter.car.z)&&ice>100,kind+' stays on the pond');
@@ -52,7 +52,7 @@ test('Every wheel feels its own ground, the front ones first',()=>{
   put(T,'bmw',...HALVES);assert.deepEqual([...T.wheelGround()],[1,1,0,0],'front axle on the gravel');
   // Parka iela is unpaved to the eye, and the races that run on it keep the grip of asphalt.
   put(T,'bmw',650,-631,2.63);assert.deepEqual([...T.wheelGround()],[0,0,0,0]);assert.deepEqual([...T.wheelGround(T.car,true)],[1,1,1,1]);
-  for(const [kind,car] of [['bmw',{}],['classic',{}]])for(let i=0;i<40;i++){ // the middle of the car says the same as surface()
+  for(const [kind,car] of [['bmw',{}],[{}]])for(let i=0;i<40;i++){ // the middle of the car says the same as surface()
    const x=-200+i*37,z=-900+i*23;assert.equal(T.wheelGround({kind,x,z,dir:0,spec:{mass:{length:1e-9,track:1e-9}},...car})[3],T.surface({x,z}).type);
   }
  }

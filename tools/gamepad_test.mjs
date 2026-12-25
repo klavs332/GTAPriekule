@@ -73,7 +73,7 @@ test('In a panel the mark goes to what lies in that direction',()=>{
 const fresh=(kind,o={})=>({...T.car,speed:0,slip:0,turn:0,steer:0,spin:0,kind,spec:undefined,phys:null,engine:null,body:null,...o});
 test('Every car answers to a part of the pedal, in summer and on snow',()=>{
  const start=T.places[6]; // the straight of the raceway
- for(const kind of ['bmw','golf','classic','xc60','cls500','t5'])for(const snow of [false,true]){
+ for(const kind of ['bmw','golf','xc60','cls500','t5'])for(const snow of [false,true]){
   const run=(input,seconds,from=0)=>{T.restoreObjects();T.spawn(start);const c=fresh(kind);c.x=T.car.x;c.z=T.car.z;c.dir=T.car.dir;c.speed=from;for(let t=0;t<seconds;t+=.01)T.drive(.01,{...none,left:0,right:0,...input},0,snow,c);return c.speed};
   const pad=v=>{const p=fake();p.set('rt',v);const g=gamepad(()=>[p]);g.poll();return g.drive(none,0).forward};
   const [light,half,full]=[.12,.5,1].map(v=>run({forward:pad(v)},4)),key=run({forward:true},4),name=kind+(snow?' on snow ':' ');

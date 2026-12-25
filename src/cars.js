@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light,ultra} from './device.js';
@@ -46,7 +46,6 @@ export const garage=[
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
- {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
@@ -465,15 +464,6 @@ export function makeCar(kind,options={}){
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
  if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color),kind,low:remote||phone});
  if(kind==='getz')return finishCar({...buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
- if(kind==='classic'){
-  const car=makeClassic({remote,phone,color,plate});
-  car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
-  // The wheels stand beside the centre line, and the working dashboard is out of sight for now.
-  const fixed=car.group.children.filter(o=>!o.visible||o.isGroup&&o.position.x);
-  const wheels=fixed.filter(o=>o.position.x).map(pivot=>({pivot,rolling:pivot.children[0],front:pivot.position.z<0})),smear=castWheels(wheels,kind,.33,remote||phone);
-  const update=(dt,speed,steering,braking,inside,wheelspin=0,...rest)=>{car.update(dt,speed,steering,braking,inside,wheelspin,...rest);smear(speed,speed+wheelspin,inside)};
-  return {...car,update,chassis:car.group,fixed,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
- }
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
 }

@@ -25,8 +25,6 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
    clutch:E.clutch*Math.max(1,torque),pullAway:E.pullAway*Math.max(1,torque**.5)},
   tyre:{...base.tyre,grip:base.tyre.grip*grip}};
 }
-// The red coupe has no figures of its own, so its owner drives a light, weaker E46.
-const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...specs.bmw.mass,kg:1250,yaw:2100}})};
 
 // `pace` is the share of the tyres' grip a driver dares to use, `slip` how often and
 // how badly he misjudges a corner. `bold`, 0 to 1, is how he fights for a place: how close he follows, how late
@@ -35,7 +33,7 @@ const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...spec
 // His pace against every car of the player's is in balance.js, made by tools/balance.mjs, and so is the engine of a
 // stranger. A boss of the career has `real`: his `tune` are the parts of boss-cars.js and the engine is what they make of it.
 export const bosses={
- arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
+ arvids:{name:'Arvīds',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
  velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',real:true,tune:built.velta},
  barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',real:true,tune:built.barons},
  maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
@@ -124,19 +122,19 @@ const share=(id,what,against)=>{
 for(const id in bosses)bosses[id].id=id;
 /** The car of a boss with his own parts in it, on the tyres for this race. */
 function fitted(b,name,drag,grip=1,snow=winter,power=1){
- const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
+ const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(specs[b.kind],parts),kg=car.mass.kg+load;
  return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1)});
 }
 /** `level` is the difficulty, see difficulty.js. */
 export function rivalSpec(id,against='bmw',snow=winter,level){
  const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);
  const k=share(id,'power',against)*power;
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
+ return tune(specs[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1],level){
  const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,true,grip,snow,L.power);
- return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
+ return tune(specs[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. */
 export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
@@ -428,4 +426,4 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
  }
  return s;
 }
-export {pilot,racingLine,tune,bases,body};
+export {pilot,racingLine,tune,body};

@@ -72,7 +72,7 @@ export function cushioned(x,z,r){
  */
 export function cushion(c,dt,px,pz){
  const near=around(c.x,c.z);if(!near.length)return 0;
- const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23],turn=c.turn||0;
+ const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23];
  let hit=scrape(near.flatMap(s=>s.bank?s.caps:s.segs),c,TYRES);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
  let climb=0;
@@ -98,7 +98,5 @@ export function cushion(c,dt,px,pz){
   c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
   c.turn=clamp((c.turn||0)-off*(f*nz-g*nx)*push*.22,-1.8,1.8);
  }
- // The red car knows no yaw rate, so the knock turns its nose along the wall at once.
- if(!c.engine){c.dir+=(c.turn-turn)*.15;c.turn=turn}
  return hit>1.2?hit:0;
 }
