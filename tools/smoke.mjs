@@ -129,7 +129,7 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     press('KeyK');const cars=[...el('cars').children];check(cars.length===14&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
+     press('KeyK');const cars=[...el('cars').children];check(cars.length===15&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===15&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
@@ -178,9 +178,9 @@ function test(){
      // On the first car lot, open and with some money.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offers=()=>[...el('offers').children];
      run(40);check(el('promptText').textContent.includes('Pie Kvantas'),'prompt at the lot');press('KeyE');
-     check(!el('shop').hidden&&offers().length===3&&offers()[0].textContent.includes('Sarkanais')&&!offers()[1].disabled&&offers()[2].disabled,'what is for sale: '+el('offers').textContent);
-     offers()[1].click();run(2);check(saved().money===600&&saved().owned.join()==='t5,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
-     press('KeyE');check(offers()[1].disabled&&offers()[1].textContent.includes('jau ir'),'only once');press('Escape');
+     check(!el('shop').hidden&&offers().length===4&&offers()[0].textContent.includes('Sarkanais')&&offers()[1].textContent.includes('Golf 3')&&!offers()[2].disabled&&offers()[3].disabled,'what is for sale: '+el('offers').textContent);
+     offers()[2].click();run(2);check(saved().money===600&&saved().owned.join()==='t5,bora'&&localStorage.getItem('priekule.car')==='bora'&&el('toast').textContent.includes('VW Bora'),'the Bora is bought '+saved().money);
+     press('KeyE');check(offers()[2].disabled&&offers()[2].textContent.includes('jau ir'),'only once');press('Escape');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
      press('KeyO');const list=[...el('shopList').children];check(list.length===10&&!list[9].disabled&&list[9].textContent.includes('Ašās riepas')&&!list[8].disabled&&list[8].textContent.includes('Garāžas')&&!list[7].disabled&&list[7].textContent.includes('Pulveris')&&!list[4].disabled&&list[5].disabled&&list[5].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
@@ -372,7 +372,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','t5','classic','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','cls500'];
+   const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
    for(const i of [0,1,2,3,4,5,6,7,8,9,11,12,13,10]){

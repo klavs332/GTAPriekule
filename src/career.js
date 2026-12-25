@@ -13,7 +13,7 @@ export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESPRAY=300,DERUST=6; // euros for a new colour; for each per cent of rust
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
-const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,e91:20,e46t:15,bora:10,xc60:5,bmw:5,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf

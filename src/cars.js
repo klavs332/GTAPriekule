@@ -13,6 +13,7 @@ import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
 import {buildGolf3} from './golf3.js';
+import {buildTurquoise} from './golf3-turquoise.js';
 import {buildGetz} from './getz.js';
 import {buildTT} from './tt.js';
 import {buildE39} from './bmw-e39.js';
@@ -32,6 +33,7 @@ export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'golf3',name:'VW Golf 3',detail:'Zaļš hečbeks · 1.9 TDI',color:'#154429',plate:'GOLF 3'},
+ {id:'golf3t',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI',color:'#009478',plate:'GOLFS 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
@@ -423,6 +425,7 @@ function disposeCar(group){
 // Cars made whole by their own file.
 const whole={bora:buildBora,tt:buildTT,
  golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
+ golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});

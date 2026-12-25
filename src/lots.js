@@ -4,6 +4,7 @@
 export const plans=[
  {id:'placis1',boss:'arvids',cars:[
   {kind:'classic',price:700},
+  {kind:'golf3t',price:900},
   {kind:'bora',price:1400},
   {kind:'bora',price:3200,name:'sataisīta',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis2',boss:'eduards',cars:[
