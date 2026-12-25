@@ -352,7 +352,7 @@ export function vegetation(scene, trees, trunks, renderer=null) {
   const dirty=new Set(),fall=new THREE.Matrix4(),axis=new THREE.Vector3();
   function pose(angle,dx,dz,shift,lift){
     const tree=this.tree;
-    if(angle===0)tree.matrix.copy(tree.home);
+    if(angle===0)tree.matrix.copy(tree.home||tree.matrix); // felled, but it has not begun to lean yet
     else{
       tree.home??=tree.matrix.clone();
       fall.makeRotationAxis(axis.set(dz,0,-dx),angle);
