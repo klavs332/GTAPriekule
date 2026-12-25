@@ -10,6 +10,10 @@ permissions:
   statuses: read
 concurrency:
   group: izlaist
+env:
+  # Reizēm lejupielāde no GitHub apstājas un stāv 7 minūtes. Ja 15 s nekas nenāk, git padodas, un checkout mēģina vēlreiz.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 15
 jobs:
   versija:
     name: jauna versija
