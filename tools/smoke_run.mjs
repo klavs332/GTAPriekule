@@ -17,7 +17,7 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
 // The textures painted on 2D canvases would also go through the emulated card, and loading waited 20 s for them.
 const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
 async function run(query){
-  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  const page=load(query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
@@ -40,5 +40,6 @@ async function run(query){
 }
 let ok=true;
 await turn();
-for(const q of process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#boss','#izputejs','#kompresors','#stage2','#pults','#sture'])ok=await run(q)&&ok;
+// The car lot that the first boss opens goes along with him.
+for(const q of process.argv[2]==='#boss'?['#boss','#placis']:process.argv[2]?[process.argv[2]]:['#test','?ziema#snow','#misija','#karjera','#boss','#placis','#izputejs','#kompresors','#stage2','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);
