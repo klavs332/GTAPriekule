@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
+  ['Decembra rīts Priekulē',
+   'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',
+   'Raiņa ielā pie “Kiwi Market” tagad ir četras kolonnas, ārējās kāpnes, egle un seši apzāģēti koki. Pāri laukumam redzami ķieģeļu nami',
+   'Decembra rītā ceļš izskatās mitrs un saķere ir tāda pati kā vasarā. Svētku rotājumus redzēsi arī sniegotajā ziemā']
+ ],numbers:[['Gadalaiku izvēles garāžā','2','3']],
+ tip:'spied K, izvēlies “Decembra rīts” un kartē meklē “Raiņa 3/5” vai “Aizputes 14A”.'},
  {version:'1.65',date:'25.12.2026.',title:'Lēciens pāri aplim',changes:[
   ['Lēciens pāri aplim',
    'Apļa vidum tagad var pārlidot pāri: tas ir puķu paugurs, no kura auto paceļas gaisā',
