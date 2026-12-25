@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.135',date:'25.12.2026.',title:'Drifts ar pusgāzi: slīdi var iesākt un noturēt',changes:[
+  ['Drifts ar pusgāzi',
+   'Ar pulti vai stūres pedāli driftu tagad var iesākt un noturēt arī ar pusgāzi',
+   'Strādā pakaļpiedziņas un pilnpiedziņas auto, arī uz sausa asfalta',
+   'Ar tastatūru viss paliek kā bija']
+ ],numbers:[['BMW 330d slīdes leņķis ar pusgāzi','0°','40°'],['CLS 500 laiks slīdē ar pusgāzi','17 %','74 %']],
+ tip:'izgriez stūri un turi trigeru līdz pusei.'},
  {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
   ['Radaru skrējiens',
    'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
