@@ -4,6 +4,7 @@ import {H,roadHeight} from './height.js';
 import {blocked,closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {winter} from './season.js';
+import {swayingYards,blow} from './wind.js';
 import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
 import {surveyedYards,ironwork} from './survey-yards.js';
@@ -569,11 +570,11 @@ function shoulders(scene,town,material){
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
         if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
         const {xyz,rgb,uv}=cells.get(key);
-        function vertex(a,h,b,light){
+        function vertex(a,h,b,light,tip=0){
           const U=X+a*dx+side*b*dz,V=Z+a*dz-side*b*dx;
           xyz.push(U,ground(U,V)+h,V);
           rgb.push(color.r*light,color.g*light,color.b*light);
-          uv.push(.75,.25);
+          uv.push(.75,tip?.285:.25); // white both, but wind.js moves the tips
         }
         for(let j=0;j<4;j++){
           color.setHex(rand()<.45?0xa99883:0xbdb6a4);
@@ -590,7 +591,7 @@ function shoulders(scene,town,material){
           const a=rand()*.42,b=offset+rand()*.18;
           color.setHex(rand()<.45?winter?0xb3a88a:0xb7af65:winter?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
-          vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1);
+          vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1,1);
         }
       }
     }
@@ -611,6 +612,7 @@ function shoulders(scene,town,material){
 export function verges(scene,town,excluded=new Set()){
   const groups=new Map(),meshes=[],fences=[];
   const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.49});
+  swayingYards(material);
   for(const yard of [...frontages(town,excluded),...plantRows(town),...streetGardens(town),...surveyedYards()]){
     const {pt,gate,apron,building}=yard;
     if(building)building.gate=[pt(gate,-apron-.45),pt(gate),pt(gate,.96)];
@@ -629,6 +631,7 @@ export function verges(scene,town,excluded=new Set()){
   }
   const gravel=shoulders(scene,town,material);
   function update(x,z){
+    blow();
     for(const mesh of meshes){
       const {center,radius}=mesh.geometry.boundingSphere;
       const d=(x-center.x)**2+(z-center.z)**2;
