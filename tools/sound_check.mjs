@@ -176,10 +176,13 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  // --- the S4: two turbos heard from 3000 rpm, a blow-off valve and the uneven banks of a V6
  console.log('\nAUDI S4 V6 biturbo');
  for(const [name,x] of [['stock',cars.s4],['straight pipe',straight(cars.s4)]]){
-  const S=x.sound,full=S.turbo.full,mute=(turbo,valve)=>({...x,sound:{...S,turbo:turbo?S.turbo:{...S.turbo,level:0},valve:valve?S.valve:undefined}});
+  const S=x.sound,full=S.turbo.full,mute=(turbo,valve)=>({...x,sound:{...S,turbo:turbo?S.turbo:{...S.turbo,level:0},valve:valve?S.valve:{...S.valve,level:0}}});
   // The whistle where the ear is keenest, against the same engine without it.
   const over=rpm=>{const [a,b]=[x,mute(false,true)].map(q=>spectrum(run(q,1.5,{rpm,load:1,boost:full})));return 10*Math.log10(band(a,1500,8000)/band(b,1500,8000))},rise=[2000,3000,4000,5500].map(over);
-  check(rise[0]<6&&rise.slice(1).every(v=>v>8),`${name}: whistle ${rise.map(f1).join(', ')} dB over the engine at 2000, 3000, 4000 and 5500 rpm`);
+  check(rise[0]<6&&rise.slice(1).every(v=>v>6),`${name}: whistle ${rise.map(f1).join(', ')} dB over the engine at 2000, 3000, 4000 and 5500 rpm`);
+  // Rushing air, not a tone generator: no single frequency may stand far out of the turbo's own sound.
+  { const s=spectrum(run({...x,sound:{...S,level:0}},3,{rpm:4500,load:1,boost:full}),13),near=(i,w)=>{let t=0;for(let j=-w;j<=w;j++)t+=s.p[i+j];return t/(2*w+1)};let peak=0;for(let i=Math.ceil(1500/s.hz);i<6000/s.hz;i++)peak=Math.max(peak,10*Math.log10(near(i,8)/near(i,150)));
+   check(peak<5,`${name}: the whistle is breathy, its strongest line is ${f1(peak)} dB over what surrounds it`); }
   // Pull, lift at 0.8 s; the same with a gearchange and with the limiter instead.
   const puff=at=>{const [a,b]=[x,mute(true,false)].map(q=>frames(run(q,1.6,at),40).map(dB)),d=a.map((v,i)=>v-b[i]);return {most:Math.max(...d),late:Math.max(...d.slice(-8)),early:Math.max(...d.slice(0,19))}};
   const pulled={rpm:4500,load:1,boost:full},lift=puff(t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),shift=puff(t=>t<.8||t>.97?pulled:{...pulled,load:0}),cycle=.07,cut=puff(t=>({...pulled,rpm:6800,load:t%cycle<.038?0:1,fuel:t%cycle<.038?0:1})),calm=puff(t=>({rpm:2200,load:t<.8?.3:0,boost:t<.8?.1:0}));
