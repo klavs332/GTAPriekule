@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
+import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
@@ -28,6 +28,7 @@ import {verges} from './verges.js';
 import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
+import {crashView} from './crash-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {tyreSmoke} from './tyre-smoke.js';
@@ -96,14 +97,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
  const updates=[from('light',lights(scene,renderer)),land,from('ligo-scene',ligoScene(scene))];
+ let bays;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
-    [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     // Each books its room before the next one looks for some, so the order matters.
     [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
   updates.push(make());await step(part);
  }
- const checkpoint=gates(scene),debris=fragments(scene);
+ const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
@@ -114,6 +116,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
+  accident.stop();
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
   settleShadow=terrainShadow(body,asphaltHeight);
@@ -179,6 +182,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  resize();
  function reset(start=false){
+  accident.stop();
   envelope.reset(car.speed);
   inspecting=showing=false;
   if(auto.street)auto.street.useTownView.value=false;
@@ -210,7 +214,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   zoom=clamp(zoom*Math.exp(-e.deltaY*(e.deltaMode?.04:.001)),.72,2.4);
  };
  function inspect(){
-  if(Math.abs(car.speed)>.15)return 'Vispirms apstājies';
+  if(Math.abs(car.speed)>.15||accident.progress!==null)return 'Vispirms apstājies';
   const enter=!inspecting;
   mode=0;reset();
   if(!enter)return 'Skats aiz auto';
@@ -220,11 +224,25 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Shows a new car from all sides, slowly turning, or goes back behind it. */
  function show(on){mode=0;reset();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
  function cycle(){
-  mode=(mode+1)%3;reset();
+  mode=(mode+1)%3;if(accident.progress===null)reset(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
+ /**
+  * The yellow Getz loses it from where it is now and rolls into the ditch, to the very pose of the wreck.
+  * draw() plays it and moves `car` along, so nothing else may drive the car until reset() or setCar().
+  */
+ function crash(){
+  if(car.kind!=='getz')return false;
+  const {y,pitch,bank}=stance(car.x,car.z,car.dir,...auto.axles);
+  inspecting=showing=false;drag=null;orbit=lift=0;
+  accident.begin({x:car.x,y:y+.027,z:car.z,dir:car.dir,pitch,roll:bank,speed:car.speed,way:car.dir+(car.slip||0)});
+  return true;
+ }
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null,life=null){
-  const {x,z,dir,steer,speed,braking}=car;
+  const fall=accident.progress===null?null:accident.step(dt);
+  if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
+   turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
+  const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
@@ -244,14 +262,21 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+.027+bump,z);
-  if(car.body){
+  const shade=body.children.find(o=>o.userData.contactShadow);
+  if(shade)shade.visible=!fall||fall.upright;
+  if(fall){
+    body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
+    auto.lean(fall.lean,0,0);
+  }else if(car.body){
     // The springs move only the body. The wheels stay on the road.
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
-  settleShadow();
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
-  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  if(!fall||fall.upright)settleShadow();
+  auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
+  if(!fall)marks.add(car,auto,type);
+  else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
+  powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)reset();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -268,8 +293,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
   burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
-  envelope.update(dt,speed,cockpit());
-  if(inspecting){
+  envelope.update(dt,speed,inside);
+  let filmed=false;
+  if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
+  if(filmed){
+    company.film(camera.position);arrows.hide();
+  }else if(inspecting){
     // Keep an orbit angle when the pointer is released. Use focal length for
     // zoom so close-ups never push the camera inside a fender.
     const angle=dir+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
@@ -281,7 +310,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
     camera.lookAt(x,y+centre,z);
     camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
-  }else if(cockpit()){
+  }else if(inside){
     auto.instruments?.(dt,car,sky,radar);
     camera.fov=camera.aspect<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
@@ -320,14 +349,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const far=(high?4:12)*(1-near)**2.4;
     camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
   }
-  if(!reducedMotion&&!inspecting)camera.fov+=envelope.fov;
+  if(!reducedMotion&&!inspecting&&!filmed)camera.fov+=envelope.fov;
   if(task.mood){
     // A slow, gentle sway. The car itself drives as always.
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   camera.updateProjectionMatrix();
   flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
-  speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch);
+  speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
@@ -412,5 +441,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+ /** Whether the yellow Getz lies in the ditch, to be seen and to be hit. */
+ function wreck(on){
+  bays.wreck(on);wreckSolid(on);
+  // Its shadow is in the big map of the standing things, which is not redrawn by itself.
+  scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
+ }
+ return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

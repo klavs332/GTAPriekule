@@ -196,6 +196,7 @@ class Grid{
    this.cells.get(id).push(item);
   }
  }
+ remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
  at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]}
 }
 const lanes=new Grid,solid=new Grid,wet=new Grid,barriers=new Grid,segments=[];
@@ -259,7 +260,10 @@ export const trunks=town.trees.map(([x,z,height])=>addObstacle({
 }));
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
-solid.add(hatch,{p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))},4);
+const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))};
+solid.add(hatch,stranded,4);
+/** The Getz in the ditch is there or, before its accident, not yet. world.wreck() shows and hides it as well. */
+export function wreck(on){solid.remove(stranded);if(on)solid.add(hatch,stranded,4)}
 export function registerFences(paths){
  for(const p of paths)for(let i=1;i<p.length;i++){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
