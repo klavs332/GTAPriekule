@@ -64,6 +64,7 @@ export function fragments(scene){
  }
  function emit(hit){
    const {kind,x,z,dx,dz,speed}=hit;
+   if(kind==='tower'||kind==='rubble')return; // tower-fall.js has its own
    if(kind==='car')hot.sparks(Math.min(30,Math.round(speed*1.1)),x,H(x,z)+.5,z,dx*speed*.5,dz*speed*.5);
    if(kind==='getz')return scatter(hit);
    if(kind==='car'||kind==='wall')return crash(hit);

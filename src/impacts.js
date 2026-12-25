@@ -15,6 +15,15 @@ const bite={sign:[.2,.8],lamp:[.8,1.1],rail:[.8,1],fence:[.45,.8],hedge:[.15,0],
 /** Something for the splinters and the sound that does not fall over: 'car' or 'wall'. */
 export function report(e){if(events.length<40)events.push(e)}
 export const obstacles=[];
+/** Pils tornītis. It falls in a way of its own: tower-fall.js gives it `start`, `step(dt)`, which tells when all lies still,
+ *  `stir()`, whether a car moved the rubble, and `pose()`, which puts it back. */
+export const tower={kind:'tower',down:false};
+export const FELLS=8; // m/s square into its wall, some 30 km/h
+export function topple(x,z,dx,dz,speed){
+ if(tower.down||speed<FELLS)return false;
+ tower.down=true;damaged.add(tower);moving.add(tower);tower.start?.(x,z,dx,dz,speed);
+ report({kind:'tower',x,z,dx,dz,speed});return true;
+}
 export function addObstacle(o){
  if(!materials[o.kind])throw new Error('Unknown object '+o.kind);
  o.x2??=o.x;o.z2??=o.z;
@@ -125,7 +134,9 @@ export function partFrom(car,x,z,dir){
  return null;
 }
 export function advanceImpacts(dt){
+ if(tower.down&&!moving.has(tower)&&tower.stir?.())moving.add(tower);
  for(const o of moving){
+   if(o===tower){if(!o.step||o.step(dt))moving.delete(o);continue}
    let settled=false;
    for(let time=dt;time>1e-7;time-=1/100){
      const t=Math.min(time,.01);

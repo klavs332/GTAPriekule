@@ -446,6 +446,24 @@ export class Sound {
     src.stop(t + src.buffer.duration / rate);
   }
 
+  /** Masonry gives way: mortar cracks, then a long rumble. The blocks that land are heard one by one, see rubble(). */
+  collapse() {
+    const t = this.ready(), ctx = this.ctx;
+    if (!t || this.paused) return;
+    this.rush(this.bus, t, 'lowpass', 170, .8, [[.05, .55], [.7, .3], [1.9, .75], [3.2, .8], [6, 0]]);
+    this.rush(this.bus, t + .1, 'bandpass', 620, .5, [[.3, .12], [1.6, .28], [3, .3], [5, 0]]);
+    for (let i = 0; i < 14; i++) burst(ctx, this.bus, this.noise, t + rand(.05, 1.7), rand(.04, .1), rand(.12, .32), filter(ctx, 'bandpass', rand(900, 3200), 1.4));
+  }
+
+  /** One block of a wall hits the ground `far` metres away. */
+  rubble(strength, far) {
+    const t = this.ready(), ctx = this.ctx, hit = clamp(strength) / (1 + far / 25);
+    if (!t || this.paused || hit < .02) return;
+    burst(ctx, this.bus, this.noise, t, .32, hit * .6, filter(ctx, 'lowpass', rand(260, 520)));
+    burst(ctx, this.bus, this.noise, t + .03, .16, hit * .3, filter(ctx, 'bandpass', rand(900, 1900), .9));
+    tone(ctx, this.bus, t, .3, hit * .3, [rand(70, 95), 40, 28]);
+  }
+
   /** A car falls into a pond, and the air bubbles out of it as it goes down. */
   splash(strength) {
     const t = this.ready(), hit = clamp(strength), ctx = this.ctx;
