@@ -9,8 +9,7 @@ export const updates=[
   ['Tirkīzzaļais VW Golf 3',
    'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
    'Pēc uzvaras pār Arvīdu to var nopirkt placī “Pie Kvantas” par 900 €',
-   '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi',
-   'https://claude.ai/code/session_01UTKi8QTmQVMt5rrr19UjYM'],
+   '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi'],
   ['Buktes un skrambas',
    'Pēc spēcīgas sadursmes tavam auto ieliecas durvis, saburzās motora pārsegs vai bagāžnieka vāks',
    'Slīdot gar sienu vai citu auto, krāsa noberžas un paliek garas švīkas',
@@ -278,8 +277,7 @@ export const updates=[
    'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
    'Trāpot kokam vai citam auto ar stūri, auto sagriežas',
    'Tavam auto paliek buktes, un pēc trieciena lido stikli un lauskas',
-   'Smags busiņš nogāž koku vieglāk nekā mazs auto',
-   'https://claude.ai/code/session_01UTKi8QShQf4EvxYWLgPh8z']
+   'Smags busiņš nogāž koku vieglāk nekā mazs auto']
  ],numbers:[['Ātrums pēc sienas, 50 km/h un 15°','-8 km/h','42 km/h'],['Ātrums pēc sienas, 90 km/h un 20°','-10 km/h','71 km/h'],['Pagrieziens, 60 km/h, kokam ar stūri','0°','19°']],
  tip:'buktes izlabo Gatis, vai arī atiestati auto.'},
  {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[
