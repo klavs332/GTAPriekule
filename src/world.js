@@ -31,8 +31,9 @@ import {exhaust} from './smoke.js';
 import {tyreSmoke} from './tyre-smoke.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
+import {effectSwitch,pictureQuality,pictureSettings} from './quality.js';
+import {postEffects} from './post.js';
 import {driftWalls} from './drift-walls.js';
-import {pictureQuality,pictureSettings} from './quality.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 
 function gates(scene){
@@ -99,7 +100,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
  const asphaltHeight=roadHeight();
- const speedFx=speedView(scene),envelope=speedEnvelope();
+ const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
@@ -149,7 +150,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const {key:sizeKey,lowest,rate}=pictureSettings[level];
  const watch=medium?slowWatch():()=>{};
  let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
- const quality=pictureQuality(lowest,known,rate);
+ const quality=pictureQuality(lowest,known,rate),effects=effectSwitch();
+ post.enable(effects(quality.value));
  const cockpit=()=>mode===1;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
@@ -213,12 +215,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
-   resize();land.grass(quality.value);
+   resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-  checkpoint(next);arrows.update(course,car);barriers(walls);
+  checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));
@@ -326,7 +328,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.position.set(x,H(x,z)+2.45,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);renderer.render(scene,camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
@@ -339,7 +341,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
  function snapshot(){
   const copy=document.createElement('canvas');
-  renderer.render(scene,camera);
+  post.render(camera);
   copy.width=canvas.width;copy.height=canvas.height;
   copy.getContext('2d').drawImage(canvas,0,0);
   return copy;
@@ -388,7 +390,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
-  renderer.compile(scene,camera);
+  renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
@@ -397,5 +399,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera}};
+ return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

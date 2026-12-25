@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { winter } from './season.js';
-import { pick, calm } from './device.js';
+import { pick, calm, light } from './device.js';
 import {parkCrown} from './park-tree.js';
 const REACH = pick([36,85,250],[52,115,345],[75,153,454]);
 
@@ -161,13 +161,13 @@ function foliageAtlas() {
   for (let k=0;k<3;k++) {
     g.save();
     g.translate(k*512,512);
-    line(256,505,256,114,10,'#705540');
+    line(256,505,256,114,10,'#665c50');
     if(k===2) g.drawImage(c,1536,0,512,512,0,0,512,484);
     else for(let j=0;j<23;j++) {
       const t=j/23, a=j*2.39;
       const x=256+Math.cos(a)*(152-t*97);
       const y=355-t*249+random()*36;
-      line(256,412-t*194,x,y,5,'#715345');
+      line(256,412-t*194,x,y,5,'#665a4e');
       g.drawImage(c,j%3*512,0,512,512,x-120,y-114,232,189);
     }
     g.restore();
@@ -177,15 +177,45 @@ function foliageAtlas() {
   return map;
 }
 
+// Furrowed bark, repeating every .8 by 1.6 metres: height in red, its slopes in green and blue.
+function barkRelief() {
+  const W=128,S=256,h=new Float32Array(W*S),data=new Uint8Array(W*S*4),random=seeded(60113);
+  const layer=(n,m)=>{
+    const a=Float32Array.from({length:n*m},random),ease=t=>t*t*(3-2*t);
+    return (x,y)=>{
+      const u=((x/W*n)%n+n)%n,v=((y/S*m)%m+m)%m,i=Math.floor(u),j=Math.floor(v),s=ease(u-i),t=ease(v-j),I=(i+1)%n,J=(j+1)%m;
+      return (a[j*n+i]*(1-s)+a[j*n+I]*s)*(1-t)+(a[J*n+i]*(1-s)+a[J*n+I]*s)*t;
+    };
+  };
+  const bend=layer(5,9),ridge=layer(18,8),fine=layer(40,34),grain=layer(64,128);
+  for(let y=0;y<S;y++)for(let x=0;x<W;x++) {
+    // Long furrows wander between plates that are broken across here and there.
+    const X=x+(bend(x,y)-.5)*26,furrow=Math.min(1,Math.abs(ridge(X,y)-.5)*4.2);
+    h[y*W+x]=Math.sqrt(furrow)*.62+fine(X,y)*.24+grain(x,y)*.14;
+  }
+  const at=(x,y)=>h[(y+S)%S*W+(x+W)%W],byte=v=>Math.max(0,Math.min(255,v));
+  for(let y=0;y<S;y++)for(let x=0;x<W;x++) {
+    const k=(y*W+x)*4;
+    data[k]=byte(at(x,y)*255);
+    data[k+1]=byte(127.5+(at(x+1,y)-at(x-1,y))*190);
+    data[k+2]=byte(127.5+(at(x,y+1)-at(x,y-1))*190);
+    data[k+3]=255;
+  }
+  const map=new THREE.DataTexture(data,W,S);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+  return map;
+}
+
 function treeGeometry(type, lod) {
   const park=type>=12?type-12:-1,low=type>=8&&type<12;
   if(park>=0)type=[3,0,4][park];
   else if(low)type-=8;
   const birch = type === 4 || type === 5, pine = type >= 6;
   const p = [], n = [], colors = [], uv = [], indices = [];
-  const bark = new THREE.Color(birch ? 0xd5cfc0 : winter ? 0x765d4a : 0x716153);
+  const bark = new THREE.Color(birch ? 0xd5cfc0 : winter ? 0x6f6154 : pine ? 0x72675b : [0x746e64,0x68625a,0x6e6a62,0x787165][type]);
   const leaf = new THREE.Color((winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
-    [0x5f7f42,0x6e8644,0x51733f,0x708743,0x819c55,0x73914d,0x465f38,0x52663a])[type]);
+    [0x5f7f42,0x6e8644,0x5b7541,0x708743,0x819c55,0x73914d,0x465f38,0x52663a])[type]);
   const random = seeded(7340 + type*618);
   const detail = seeded(6767+type);
   function quad(vertices, rect, tint, low, high, angle, foliage) {
@@ -341,16 +371,58 @@ export function vegetation(scene, trees, trunks) {
   });
   // Treat both sides of each leafy spray as outward-facing foliage.
   if(winter)mat.defines={NO_SNOW:1};
-  const time={value:0};
+  const time={value:0},relief=light?null:{value:barkRelief()};
+  // Furrows up close, lichen and moss near the ground. Phones get only the colours.
+  const barkShade=`
+      ${relief?'vec3 along=trunk.xyz*vec3(1.25,.625,1.25),alongX=dFdx(along),alongY=dFdy(along);':''}
+      if(trunk.w>0.){
+        float furrow=.62;
+        ${relief?`float close=trunk.w*(1.-smoothstep(16.,38.,vViewPosition.z));
+        if(close>0.){
+          vec3 out_=abs((vec4(normal,0.)*viewMatrix).xyz);
+          float side=smoothstep(.35,.65,out_.x/(out_.x+out_.z+.001));
+          vec3 a=textureGrad(relief,along.xy,alongX.xy,alongY.xy).rgb,b=textureGrad(relief,along.zy,alongX.zy,alongY.zy).rgb;
+          vec2 da=a.gb*2.-1.,db=b.gb*2.-1.;
+          furrow=mix(.62,mix(a.r,b.r,side),close);
+          normal=normalize(normal-close*1.1*(viewMatrix[0].xyz*da.x*(1.-side)+viewMatrix[2].xyz*db.x*side+viewMatrix[1].xyz*mix(da.y,db.y,side)*.6));
+        }`:''}
+        diffuseColor.rgb*=.30+.93*furrow;
+        ${winter?'':`float patches=.5+.25*sin(trunk.y*5.1+trunk.x*9.)+.25*sin(trunk.y*2.3-trunk.z*13.);
+        // Moss keeps to the shaded side and to the furrows.
+        float moss=(1.-smoothstep(.15,.6+2.4*patches,trunk.y))*(.45+.4*patches)*trunk.w;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.125,.045)*(.5+.8*furrow),moss*.55);`}
+      }`;
   mat.onBeforeCompile = shader => {
-    // The crown leans with the wind, more towards the top, and its leaves tremble.
+    // Gusts travel over the town from the south-west. The crown leans with them, more
+    // towards the top, its boughs rock and the leaves tremble. All of it follows from the
+    // place in the tree, so every level of detail moves alike. The roots stay put.
     shader.uniforms.time=time;
-    shader.vertexShader='uniform float time;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    if(relief)shader.uniforms.relief=relief;
+    shader.vertexShader='uniform float time;varying vec4 trunk;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+      trunk=vec4(0.);
       #ifdef USE_INSTANCING
-      float phase=dot(instanceMatrix[3].xz,vec2(.13,.09));
-      transformed.xz+=vec2(.0026,.0018)*position.y*position.y*(sin(time*.8+phase)+.5*sin(time*1.9+phase*2.3));
-      if(uv.x<.6||uv.x>.8||uv.y>.5)transformed.xy+=.0011*sin(time*vec2(2.7,3.4)+phase+position.yz*41.+position.x*29.);
+      if(uv.x>.6&&uv.x<.8&&uv.y<.5){
+        // The leaves' tint would paint the bark red or green. Each stem has a grey or a brown of its own.
+        float own=fract(sin(dot(instanceMatrix[3].xz,vec2(12.99,78.23)))*4375.85),brown=fract(own*17.3);
+        vColor.rgb=color*mix(vec3(.96,1.,1.03),vec3(1.10,.99,.86),brown)*(.78+.44*own);
+        trunk=vec4(mat3(instanceMatrix)*position,uv.x>.7?.35:1.);
+      }
+      #endif`).replace('#include <begin_vertex>',`#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      vec2 from=instanceMatrix[3].xz;
+      float phase=dot(from,vec2(.13,.09)),own=fract(phase*3.7)*6.283,tall=length(instanceMatrix[1].xyz);
+      float gust=.55+.45*sin(time*.37-dot(from,vec2(.031,.022)));
+      // Metres in the world, turned back into the frame of the tree.
+      vec2 lean=(vec2(.80,.60)*(.35+sin(time*.95+phase)+.4*sin(time*2.1+own))+vec2(-.60,.80)*.45*sin(time*.71+own))*gust*tall*.0036*position.y*position.y;
+      if(trunk.w==0.){
+        float bough=dot(position,vec3(9.,6.,-8.))+own;
+        lean+=vec2(.012,.009)*gust*sin(time*2.6+bough);
+        transformed.xyz+=(.0008+.0010*gust)*sin(time*vec3(3.1,4.3,3.7)+own+position.yzx*41.+position.zxy*29.);
+      }
+      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
       #endif`);
+    shader.fragmentShader='varying vec4 trunk;\n'+(relief?'uniform sampler2D relief;\n':'')+shader.fragmentShader;
     // Unmultiply the dark mipmap fringes of the transparent leaf cards.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
       vec4 leaves=texture2D(map,vMapUv,${winter?'-.35':'-.84'});
@@ -358,7 +430,7 @@ export function vegetation(scene, trees, trunks) {
       diffuseColor.rgb*=illumination*clamp(leaves.rgb/max(leaves.g,.02),.55,1.45);
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
-      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?`
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;'+barkShade+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.83),rime*clamp(.30+leaves.g*.62,.0,.80));`:''));
@@ -433,8 +505,9 @@ export function vegetation(scene, trees, trunks) {
     else {
       // Vary brightness independently of the shift from sage to olive.
       // Keep the same three random draws for every tree and every season.
-      const warmth=gold?.63:(hue-.5)*.49;
-      tint.setRGB(1+warmth,1,.86+.20*silver-.46*warmth).multiplyScalar(.67+.33*value);
+      // Spruces stay cooler than the leafy trees, but nothing turns blue.
+      const warmth=gold?.63:type===6||type===7?hue*.22-.08:hue*.36-.09;
+      tint.setRGB(1+warmth,1,.80+.12*silver-.42*warmth).multiplyScalar(.70+.36*value);
       // Older leafy trees in the manor park cast a darker, cooler canopy.
       const shade=1-THREE.MathUtils.smoothstep(Math.hypot(x+365,z-81),63,123);
       tint.r*=1-.34*shade;tint.g*=1-.31*shade;tint.b*=1-.15*shade;
