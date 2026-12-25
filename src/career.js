@@ -20,7 +20,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * and points for shaking off the police. Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag against a stranger. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -35,7 +35,12 @@ export const events=[
  {id:'diena2',name:'Pa apli un ārā',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
- {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:5,prize:900,again:600,lost:90}
+ {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:5,prize:900,again:600,lost:90},
+ {id:'drags1',type:'drags',name:'Ciemiņš no Durbes',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
+ {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
+ {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
+ {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
+ {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:5,prize:900,again:450,lost:80}
 ];
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
 const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],dubults:['drifts',500,170,45],

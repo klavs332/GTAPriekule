@@ -2099,6 +2099,18 @@ test('Cutting in front of the other car loses a drag, a clean lane does not',()=
     assert.equal(r.state,'done');assert.equal(r.foul,cut?'lane':false);assert.equal(r.result.won,!cut);
   }
 });
+test('A drag measures 0-100 km/h from the first movement, not from green, and only when he gets there',()=>{
+  const go=top=>{
+    const r=race({id:'drags1',snow:false,seed:3,player:far()}),p={...far(),...r.grid},{x,z,dir}=p;let gone=0,moving=0;
+    while(r.state!=='done'&&r.time<90){
+      // Half a second of reaction, then 5 m/s2 up to `top` km/h.
+      if(r.state==='run'&&r.time>=.5-1e-9){moving+=.01;p.speed=Math.min(top/3.6,moving*5);gone+=p.speed*.01}
+      Object.assign(p,{x:x+Math.sin(dir)*gone,z:z-Math.cos(dir)*gone});r.step(.01,p);
+    }
+    assert.ok(r.result.time>0,'finished');return [r.sprint,Math.floor(r.top*3.6+.001)];
+  };
+  const [t,top]=go(130);assert.ok(Math.abs(t-100/3.6/5)<.03&&top===130,t+' '+top);assert.deepEqual(go(95),[null,95]);
+});
 test('Everyone leaves the grid straight ahead, nobody rolls back first',()=>{
   for(const {id} of races)for(const snow of [false,true]){
     const r=race({id,snow,seed:5,player:car,against:'t5'}),p=far();for(let i=0;i<305;i++)r.step(.01,p);

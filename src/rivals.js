@@ -44,7 +44,13 @@ export const bosses={
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
  pensionars:{name:'Vectēva Golfs',car:'VW Golf 4',kind:'golf',color:'#8a7a52',pace:.79,slip:.05,power:{bmw:1.45,golf:1.04},snow:{bmw:1,golf:.88},night:true,plate:'VECTĒVS',tune:{turbo:true,sprauslas:true,ecu:12}},
- leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,power:{bmw:1.08,golf:.80},snow:{bmw:.98,golf:.93},night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}}
+ leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,power:{bmw:1.08,golf:.80},snow:{bmw:.98,golf:.93},night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
+ // Strangers who only come for a drag. Their power is in balance.js alone.
+ rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
+ lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ vilnis:{name:'Vilnis no Vaiņodes',car:'VW Passat',kind:'passat',color:'#2c4a38',pace:.78,slip:.05,plate:'VILNIS',tune:{turbo:true,sprauslas:false,ecu:9}},
+ kristaps:{name:'Kristaps no Rīgas',car:'BMW E39',kind:'e39',color:'#15171b',pace:.80,slip:.04,night:true,plate:'RĪGA',tune:{turbo:true,sprauslas:true,ecu:11}},
+ darjus:{name:'Darjus no Skodas',car:'Audi S4 B5',kind:'s4',color:'#e3e5e6',pace:.82,slip:.03,plate:'DARJUS',tune:{turbo:true,sprauslas:true,ecu:14}}
 };
 /** Which opponents wait on which route. */
 const events=[
@@ -72,7 +78,15 @@ const seconds=[
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true}
 ];
-events.push(...seconds);
+/** Drags against strangers, among the ordinary races. */
+const strangers=[
+ {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
+ {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
+ {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
+ {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
+ {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
+];
+events.push(...seconds,...strangers);
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -274,7 +288,7 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * A race. Put the player on `grid` and call step(.01,player) after the player's own
  * drive(). The player stands still while `state` is 'countdown'. step() returns how
  * hard the player touched another car, in m/s. The race is 'done' when the player
- * finishes or runs out of time, whatever the others do.
+ * finishes or runs out of time, whatever the others do. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
 export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
@@ -282,10 +296,10 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
   const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against),places[k+1]);
   return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25};
  });
- const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0;
+ const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
- const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,cars,gateIndex:0,gates:road.gates.length,
+ const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
@@ -322,6 +336,10 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    const hit=roll(dt,player);
    if(s.state==='done')return hit;
    s.time+=dt;
+   // From a standstill to 100 km/h: the clock runs from the moment his car moves, not from green.
+   s.top=Math.max(s.top,player.speed);
+   if(Math.abs(player.speed)<.05)rest=s.time;
+   else if(s.sprint===null&&player.speed*3.6>=100)s.sprint=s.time-rest;
    const passed=me.update(player.x,player.z);s.gateIndex=me.gate;
    const [vx,vz]=world(player),a=road.heading(me.i);
    wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25?wrongFor+dt:0;s.wrong=wrongFor>1.2;

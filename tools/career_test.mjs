@@ -106,6 +106,13 @@ test('Every boss has two races: a BMW drifts, the others run a drag, and the ord
  // Someone who had beaten him before the second race existed keeps his place.
  const old=career({saved:'{"version":2,"beaten":3,"wins":{"arvids":1,"velta":1,"eduards":1}}'});assert.equal(old.state.beaten,3);assert.equal(old.finish('arvids2',true,20).car,null);assert.equal(old.state.beaten,3);
 });
+test('Drags against strangers open along the way, count as ordinary races and want no boss',()=>{
+ const list=events.filter(e=>e.type==='drags'&&!e.boss),c=career();assert.ok(list.length>=5&&list.some(e=>e.night)&&list.some(e=>!e.night));
+ assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));assert.equal(new Set(list.map(e=>rivals(e.id)[0].name)).size,list.length);
+ for(const e of list)assert.equal(rivals(e.id).length,1,'two lanes');
+ const won=c.finish(list[0].id,true,20);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
+ assert.equal(c.finish(list[0].id,true,19).record,true,'less is better');assert.equal(c.finish(list[0].id,true,21).record,false);
+});
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
   const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});
