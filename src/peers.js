@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {H,clamp} from './height.js';
 import {makeCar} from './cars.js';
-import {winter} from './season.js';
+import {winter,night} from './season.js';
+import {otherCar} from './night.js';
 
 export function label(name){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif';
@@ -39,7 +40,7 @@ export function peers(scene){
    if(!body.visible)continue;
    body.position.set(x,y+.027,z);
    body.rotation.set(Math.atan((H(x+f*1.35,z+g*1.35)-H(x-f*1.35,z-g*1.35))/2.7),-dir,Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68));
-   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,winter?1:.1);
+   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,winter||night?1:.1);otherCar(o.id,x,z,dir,o.braking);
    const size=clamp(away*.036,.3,4);
    p.tag.position.set(x,y+1.7+size*.7,z);p.tag.scale.set(size*p.tag.userData.aspect,size,1);
   }

@@ -2,6 +2,8 @@
 // embedded. Window spacing, apartment details and paint wear are inferred.
 import * as T from 'three';
 import {H} from './height.js';
+import {night} from './season.js';
+import {WINDOW,LIT,seed} from './night.js';
 
 // OSM way, current street number, storeys, staircases, entrance side
 // relative to the OSM long axis, masonry, courtyard rail colour.
@@ -143,13 +145,20 @@ function finishes(){
   material.customProgramCacheKey=()=> 'priekule-flats';
   material.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float surface;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nsurface=tile;');
-    s.fragmentShader='varying float surface;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.fragmentShader='varying float surface;\n'+(night?WINDOW:'')+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 uv0=vMapUv*vec2(1.,-1.);
       vec2 ratio=uv0*(240./1024.);
-      float slot=floor(surface+.5);
+      float slot=floor(surface+${night?'.01':'.5'});
       vec2 origin=vec2(mod(slot,4.),3.-floor(slot/4.));
       vec2 coord=origin*.25+(8.+240.*fract(uv0))/1024.;
-      diffuseColor*=textureGrad(map,coord,clamp(dFdx(ratio),-.007,.007),clamp(dFdy(ratio),-.007,.007));`);
+      diffuseColor*=textureGrad(map,coord,clamp(dFdx(ratio),-.007,.007),clamp(dFdy(ratio),-.007,.007));
+      ${night?`float chance=(surface-slot-.02)/.88;
+      if(slot>3.5&&slot<10.5&&chance<${LIT}){
+       vec2 at=fract(uv0)*240.,soft=min(fwidth(uv0)*240.,vec2(60.))+1.;
+       vec2 rim=smoothstep(vec2(12.)-soft,vec2(12.)+soft,at)*smoothstep(vec2(227.)+soft,vec2(227.)-soft,at);
+       float bar=slot==5.||slot>7.5&&slot<9.5?min(abs(at.x-75.),abs(at.x-164.)):abs(at.x-(slot==7.?93.:122.));
+       totalEmissiveRadiance+=roomGlow(chance/${LIT},textureGrad(map,coord,dFdx(ratio),dFdy(ratio)).rgb,rim.x*rim.y*mix(1.,smoothstep(6.-soft.x,6.+soft.x,bar),min(1.,14./soft.x)));
+      }`:''}`);
   };
   return material;
 }
@@ -160,6 +169,7 @@ function geometry(){
   const pos=[],uv=[],rgb=[],tile=[],index=[];
   function face(p,col,id=0,gain=1){
     const k=tile.length;
+    if(night)id+=seed();
     let c=colours.get(col);
     if(!c){c=new T.Color(col);colours.set(col,c)}
     for(const [x,y,z,u=.5,v=.5,ao=1] of p){
@@ -176,7 +186,7 @@ function geometry(){
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setAttribute('color',new T.Uint8BufferAttribute(rgb,3,true));
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.setAttribute('tile',new T.Uint8BufferAttribute(tile,1));
+    geo.setAttribute('tile',new (night?T.Float32BufferAttribute:T.Uint8BufferAttribute)(tile,1));
     geo.computeVertexNormals();
     return geo;
   }

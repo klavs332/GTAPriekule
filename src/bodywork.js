@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {radiance,skyShader} from './light.js';
+import {night} from './season.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
 // silhouette, all in metres. Lamps, shut lines and trim are painted in surface
@@ -242,7 +243,9 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    float f=pow(1.-clamp(dot(eye,normal),0.,1.),4.);
    float land=.12+.02*sin(r.x*5.)+.012*sin(r.z*7.);
    vec3 ground=mix(vec3(.10,.105,.10),vec3(.045,.06,.04),smoothstep(-.5,.02,r.y));
+   ${night?'ground*=.22;vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix);':''}
    vec3 env=mix(ground,outdoors(r),smoothstep(land-.06,land+.07,r.y));
+   ${night?'env+=nightShine(at,r)*1.6;':''}
    float gloss=trim.r*2.;
    ${glass?`
     outgoingLight=vec3(.012,.018,.02)+env*(.16+.75*f);
@@ -250,7 +253,7 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    `:`
     float metal=flake*(.35+.65*pow(clamp(dot(eye,normal),0.,1.),1.6));
     outgoingLight=outgoingLight*mix(1.,.62+.55*metal,flake)+env*gloss*(coat+.05*flake+.62*f);
-    outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
+    outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y${night?'*float(gl_FrontFacing)':''};
    `}
    #include <opaque_fragment>
   `);

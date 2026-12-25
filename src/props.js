@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
-import { winter } from './season.js';
+import { winter, night } from './season.js';
+import { streetLamp } from './night.js';
 
 const pi = Math.PI;
 const gray = 0x879497, dark = 0x45535b, white = 0xeee9dd;
@@ -198,7 +199,8 @@ export function props(scene,town) {
   const free = clearance(town);
   const atlas=signPainter();
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  const signs=new THREE.MeshBasicMaterial({map:atlas.texture,side:THREE.DoubleSide,alphaTest:.5});
+  // By day the signs need no light. At night the lamps and headlights find them.
+  const signs=night?new THREE.MeshLambertMaterial({map:atlas.texture,side:THREE.DoubleSide,alphaTest:.5,flatShading:true}):new THREE.MeshBasicMaterial({map:atlas.texture,side:THREE.DoubleSide,alphaTest:.5});
   const cells=new Map(),visible=[];
   const unit=new THREE.Vector3(0,1,0), vec=(x,y,z)=>new THREE.Vector3(x,y,z);
   const pos=new THREE.Vector3(),rot=new THREE.Quaternion(),scale=new THREE.Vector3();
@@ -444,7 +446,7 @@ export function props(scene,town) {
       if(!free(X,Z,.9)||!reserve(X,Z,9)||town.buildings.some(b=>dist2(b.x,b.z,X,Z)<(b.l*.5+1)**2)){return}
       const y=H(X,Z),h=8.7,yaw=Math.atan2(dx,dz),node={x:X,z:Z,y:y+h-.18,dx,dz,down:false,spans:[]};
       const endX=X-dz*side*1.25,endZ=Z+dx*side*1.25;
-      obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node},vec(X,y,Z),()=>{
+      obstacle({kind:'lamp',x:X,z:Z,radius:.13,height:h,node,glow:streetLamp(endX,y+6.6,endZ,true)},vec(X,y,Z),()=>{
         beam(vec(X,y-.12,Z),vec(X,y+h,Z),.135,.135,0x8f897d,true);
         box(X,y+h-.24,Z,1.36,.1,.1,0x7d7568,yaw);
         for(const o of [-.6,0,.6])box(X+dz*o,y+h-(o?.13:-.06),Z-dx*o,.055,.14,.055,0x3f4a4c,yaw);
@@ -507,7 +509,7 @@ export function props(scene,town) {
       if(!free(X,Z,.79)||!reserve(X,Z,10))return;
       const y=H(X,Z),h=major?7.4:5.7,yaw=Math.atan2(dx,dz);
       const endX=X-dz*side*1.53,endZ=Z+dx*side*1.53;
-      obstacle({kind:'lamp',x:X,z:Z,radius:.113,height:h+.082},vec(X,y,Z),()=>{
+      obstacle({kind:'lamp',x:X,z:Z,radius:.113,height:h+.082,glow:streetLamp(endX,y+h-.12,endZ,major)},vec(X,y,Z),()=>{
         beam(vec(X,y-.09,Z),vec(X,y+h-.62,Z),.086,.086,gray,true);
         beam(vec(X,y+h-.69,Z),vec(endX,y+h,endZ),.043,.043,gray,true);
         box(X,y+.292,Z,.226,.66,.226,dark,yaw);
@@ -585,8 +587,8 @@ export function props(scene,town) {
         {attr:solid.normal,start:p,count:pCount,normal:true}
       ];
       if(qCount)spans.push({attr:printed.position,start:q,count:qCount});
-      const pose=makePose(pivot,spans,ax,az),{node,...rest}=spec;
-      addObstacle({...rest,pose:node?(...a)=>{pose(...a);wires.cut(node,a[0]>0)}:pose});
+      const pose=makePose(pivot,spans,ax,az),{node,glow,...rest}=spec;
+      addObstacle({...rest,pose:node||glow?(...a)=>{pose(...a);if(node)wires.cut(node,a[0]>0);if(glow)glow.down=a[0]>0}:pose});
     }
     scene.add(group);
     visible.push([group,cell.x,cell.z]);
