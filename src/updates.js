@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.113',date:'25.12.2026.',title:'Quattro pēc slīdes mazāk met čuskā',changes:[
+  ['Audi S4 un Audi TT',
+   'Pēc slīdes aizmugure mazāk met čuskā uz otru pusi']
+ ],numbers:[['S4 pārmet uz otru pusi pie 110 km/h','29°','21°'],['TT pārmet uz otru pusi pie 110 km/h','26°','18°']]},
  {version:'1.112',date:'25.12.2026.',title:'Quattro vienmēr velk 40/60, Golfam Haldex var ieslēgt uz visiem laikiem',changes:[
   ['Audi S4 un Audi TT',
    'Quattro tagad velk vienmēr: 40 % priekšā un 60 % aizmugurē',
