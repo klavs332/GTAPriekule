@@ -27,7 +27,9 @@ export function vanishingPoint(out,direction,camera){
  return out.set(.5+clamp(direction.x*scale,-.32,.32),.5+clamp(direction.y*scale,-.36,.36));
 }
 
-export function speedView(scene){
+/** `post` draws the picture. When it has a buffer of its own, that is blurred instead of the canvas. */
+export function speedView(scene,post){
+ let own=null;
  const frame={value:null},focus={value:new T.Vector2()},stretch={value:0};
  const direction=new T.Vector4();
  const triangle=new T.BufferGeometry();
@@ -75,21 +77,23 @@ export function speedView(scene){
  pass.frustumCulled=pass.visible=false;
  scene.add(pass);
  pass.onBeforeRender=(renderer,scene,camera)=>{
-  const {width,height}=renderer.domElement;
-  const image=frame.value?.image;
-  if(image?.width!==width||image.height!==height){
-   frame.value?.dispose();
-   frame.value=new T.FramebufferTexture(width,height);
-   frame.value.minFilter=frame.value.magFilter=T.LinearFilter;
-  }
   vanishingPoint(focus.value,direction,camera);
-  renderer.copyFramebufferToTexture(frame.value);
+  frame.value=post.grab();
+  if(frame.value)return;
+  const {width,height}=renderer.domElement;
+  if(own?.image.width!==width||own.image.height!==height){
+   own?.dispose();
+   own=new T.FramebufferTexture(width,height);
+   own.minFilter=own.magFilter=T.LinearFilter;
+  }
+  frame.value=own;
+  renderer.copyFramebufferToTexture(own);
  };
  let intensity=1;
  return {
   setIntensity(value){
    intensity=clamp(value,0,1);
-   if(!intensity){frame.value?.dispose();frame.value=null}
+   if(!intensity){own?.dispose();own=frame.value=null}
   },
   protect(body){
    body.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=3});
@@ -100,7 +104,7 @@ export function speedView(scene){
    // hidden for both the rear-view mirrors and the comparison camera.
    pass.visible=stretch.value*Math.max(renderer.domElement.width,renderer.domElement.height)>.25;
    if(pass.visible)direction.set(Math.sin(heading),Math.tan(pitch),-Math.cos(heading),0);
-   renderer.render(scene,camera);
+   post.render(camera);
    pass.visible=false;
   }
  };
