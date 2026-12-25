@@ -7,6 +7,7 @@ import {edges,grid,route,ligoStart,beside,tracks,closeTo} from './ligo.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {instances,kit,plainMaterial} from './instances.js';
 import {town} from './town.js';
+import {near,foot} from './corners.js';
 import {tread,tyre} from './tyres.js';
 import {personShape} from './life-models.js';
 import {groundMaps} from './ground.js';
@@ -243,13 +244,15 @@ function soil(){
 }
 
 // --- the place ---------------------------------------------------------------
-export function ligoDetails(group){
+/** Builds everything into `group`. A generator: the parts can be made in different frames. Returns the function for every frame. */
+export function* ligoDetails(group){
  const y=roadHeight(),random=dice(2506),updates=[];
  const many=(name,near,o)=>{const k=instances(group,{name:'Līgo · '+name,near,...o});updates.push(k.update);return k};
  const solid=(g,m)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;group.add(o);return o};
  /** Local places: `u` across, `v` ahead of `dir`. A shape made with kit() looks back along -v with its +z. */
  const frame=(x,z,dir)=>{const c=Math.cos(dir),s=Math.sin(dir);return {x,z,dir,h:y(x,z),yaw:-dir,at:(u,v)=>[x+c*u+s*v,z+s*u-c*v]}};
- const {map,spots}=prints(),cloth={p:[],n:[],uv:[],index:[]};
+ const {map,spots}=prints();yield;
+ const cloth={p:[],n:[],uv:[],index:[]};
  /** Printed cloth or a board from the left lower to the right upper corner, seen from -v. `slack` lets it sag and fold. */
  function print(F,u,b,v,w,h,name,slack=0,turn=0){
   const [a,c,d,e]=spots.get(name),nu=slack?10:1,nv=slack?3:1,first=cloth.p.length/3,cos=Math.cos(turn),sin=Math.sin(turn),[nx,nz]=[F.at(sin,-cos),F.at(0,0)].reduce((p,q)=>[p[0]-q[0],p[1]-q[1]]);
@@ -261,11 +264,17 @@ export function ligoDetails(group){
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=first+j*(nu+1)+i;cloth.index.push(k,k+1,k+nu+2,k,k+nu+2,k+nu+1)}
  }
 
+ const lanes=near(16);for(const t of tracks)for(let i=1;i<t.p.length;i++)lanes.add(t.p[i-1],t.p[i],14,[t.p[i-1],t.p[i],t]);
+ /** Is this spot within `m` metres of the edge of a lane, other than `mine`? */
+ const onLane=(x,z,m,mine)=>lanes.at(x,z).some(([a,b,t])=>{if(t===mine)return false;const [u,v]=foot(x,z,a,b);return Math.hypot(u-x,v-z)<t.w/2+m});
+ yield;
+
  // Banks and tyre walls. The profile of a bank is the one that cars feel, see cushion.js.
  const wall={p:[],c:[],sod:[],index:[]},tyres=many('riepas',tyre(pick(8,10,12,18)),{far:tyre(8,true),lod:pick(20,24,26,42),reach:pick(57,90,126,190),shadow:pick(0,30,40,70),
   material:new T.MeshLambertMaterial({map:tread()})}),grass=many('zāle uz vaļņiem',weeds(),{reach:pick(0,30,42,75)});
  const rows=[],core=kit();
  for(const {line,bank,tops,side} of edges){
+  yield;
   if(bank){
    const parts=ultra?3:2,PROFILE=[[-.74,-.14,0],[-.42,.24,0],[-.08,.66,0],[.26,1,0],[.72,.99,.45],[1.3,.88,.85],[2.2,.42,1],[3.3,-.20,1]];let last=null;
    for(let i=0;i<line.length;i++)for(let q=0;q<(i<line.length-1?parts:1);q++){
@@ -284,7 +293,7 @@ export function ligoDetails(group){
   let along=.39,n=0;
   for(let i=1;i<line.length;i++){
    const [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,len=Math.hypot(dx,dz),x=(a+u)/2,z=(b+v)/2,high=2+Number(x>2065&&z> -1365&&z< -1230);
-   core.box(.40,high*.215,len+.04,0x1d1b19,[x,y(x,z)+high*.112,z],[-Math.atan2(y(u,v)-y(a,b),len),Math.atan2(dx,dz),0]);
+   core.box(.32,high*.20,len+.04,0x1d1b19,[x,y(x,z)+high*.105,z],[-Math.atan2(y(u,v)-y(a,b),len),Math.atan2(dx,dz),0]);
    for(;along<len;along+=.86,n++){
     const X=a+dx*along/len,Z=b+dz*along/len,h=y(X,Z);
     // Some stretches are painted in groups of red and white, most tyres are just old.
@@ -304,17 +313,19 @@ export function ligoDetails(group){
 
  // Stones thrown out of the lane lie along both sides of it.
  const pebble=many('šķembas',kit().add(new T.IcosahedronGeometry(.5,0),0xffffff,[0,.1,0],[0,0,0],.55).done(),{reach:pick(0,22,34,48)});
- for(const {p,w} of tracks)for(const side of [-1,1])for(let i=1;i<p.length;i++){
+ for(const lane of tracks)for(const side of [-1,1])for(let {p,w}=lane,i=1;i<p.length;i++){
+  if(i%60===0)yield;
   const len=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
   for(let n=Math.floor(len*pick(0,1.5,4,7)+random());n>0;n--){
    const u=side*(w/2+.45-2.1*random()**1.6),t=random(),a=beside(p,i-1,u),b=beside(p,i,u),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,size=.028+.10*random()**2.8;
-   if(tracks.some(o=>o.p!==p&&closeTo([x,z],o.p,o.w/2-1.6)))continue;
+   if(onLane(x,z,-1.6,lane))continue;
    pebble.put({x,z,y:y(x,z),yaw:random()*6,pitch:random()*.7,roll:random()*.7,scale:size*(1+random()*.5),sy:size*(.55+random()*.4),color:[0xa39c90,0xb9ac98,0x8b867d,0xc4b79f,0xa8957b][Math.floor(random()*5)]});
   }
  }
 
+ yield;
  // Printed cloth on posts behind some of the tyre walls, never where another lane or the way to the paddock runs.
- const ways=town.roads.filter(r=>r.k==='track'&&r.box[2]>1890&&r.box[0]<2260&&r.box[3]>-1470&&r.box[1]<-1160),clear=(x,z,m)=>!tracks.some(t=>closeTo([x,z],t.p,t.w/2+m))&&!ways.some(r=>closeTo([x,z],r.p,r.w/2+m-.8));
+ const ways=town.roads.filter(r=>r.k==='track'&&r.box[2]>1890&&r.box[0]<2260&&r.box[3]>-1470&&r.box[1]<-1160),clear=(x,z,m)=>!onLane(x,z,m)&&!ways.some(r=>closeTo([x,z],r.p,r.w/2+m-.8));
  const frames=kit(),W=5.2;let ad=0,framed=0;
  for(const {line,side} of rows){
   let run=1.5;
@@ -329,6 +340,7 @@ export function ligoDetails(group){
   }
  }
 
+ yield;
  // Start and finish.
  const put=(k,F,shape,u=0,b=0,v=0,turn=0)=>{const [x,z]=F.at(u,v);k.push([shape,x,F.h+b,z,F.yaw+turn])},placed=[];
  for(const side of [-1,1]){
@@ -348,6 +360,7 @@ export function ligoDetails(group){
  posts_.box(3.84,1.58,.05,dark,[0,1.96,.05]);put(placed,fork,posts_.done());
  print(fork,0,2.33,-.082,3.72,.72,'←   APLIS');print(fork,0,1.59,-.082,3.72,.72,'DŽOKERS  ↑');
 
+ yield;
  // People: near by with faces and hands, further away in plain shapes.
  const toTrack=(x,z)=>{let best=null,least=1e9;for(const {p} of tracks)for(const [u,v] of p){const d=(u-x)**2+(v-z)**2;if(d<least){least=d;best=[u,v]}}return Math.atan2(best[0]-x,best[1]-z)};
  const POSES=[[[.06,.12],[.06,.10]],[[.55,1.75,-.28],[.50,1.70,-.30]],[[.1,.15],[1.05,1.55,-.05]],[[.42,1.95,-.12],[.42,1.9,-.12]],[[2.65,.35,.18],[.08,.12]],[[.62,1.35,-.35],[.66,1.4,-.32]],[[.08,.2],[.75,1.9,-.1]],[[2.5,.5,.1],[2.55,.45,.12]]];
@@ -363,6 +376,7 @@ export function ligoDetails(group){
  const F=frame(2095,-1330,Math.PI+.19);put(placed,F,hut());print(F,-.2,2.30,-1.545,4.6,.62,'PRIEKULE  •  LĪGO');
  lone(marshal,F,1.1,2.855,-1.0);lone(folk[1],F,-1,2.855,-.9,.3);
 
+ yield;
  // Spectators behind an orange net on wooden posts.
  const net={p:[],uv:[],index:[]};
  for(const [x,z,dir,count] of [[2037,-1301,ligoStart.dir,23],[2128,-1399,1.52,18],[1981,-1450,1.01,12],[2141,-1320,2.1,14],[2070,-1330,1.63,10]]){
@@ -378,6 +392,7 @@ export function ligoDetails(group){
  const ng=new T.BufferGeometry();ng.setAttribute('position',new T.Float32BufferAttribute(net.p,3));ng.setAttribute('uv',new T.Float32BufferAttribute(net.uv,2));ng.setIndex(net.index);ng.computeVertexNormals();
  const nets=new T.Mesh(ng,new T.MeshLambertMaterial({map:mesh(),alphaTest:.45,side:T.DoubleSide}));nets.name='Līgo · tīkli';nets.receiveShadow=true;group.add(nets);
 
+ yield;
  // The pink parasol at the S, the tents of the teams, their trailers and tall flags.
  {const F=frame(2124,-1398,0),k=kit();k.rod(.03,[0,0,0],[0,2.75,0],0xcfd2cf,7).add(new T.ConeGeometry(1.62,.55,12,1,true),0xd9759f,[0,2.5,0]);for(let i=0;i<12;i++)if(i%2)k.add(new T.ConeGeometry(1.63,.555,1,1,true,i*TAU/12,TAU/12),0xf0d9e2,[0,2.503,0]);k.add(new T.CylinderGeometry(.24,.27,.14,10),0x6c6f70,[0,.07,0]);put(placed,F,k.done())}
  for(const [i,[x,z,dir,col]] of [[2090,-1292,.9,0x395d92],[2114,-1264,.9,0xd9d6cb],[2041,-1288,ligoStart.dir,0xa8262c]].entries())put(placed,frame(x,z,dir),tent(col,i!==1));
@@ -386,6 +401,7 @@ export function ligoDetails(group){
  const flags=COLOURS.slice(0,1).concat(0x17375e,0xe2902a,0x0f4a38).map((c,i)=>many('karogi '+i,feather(c,cream),{reach:pick(110,160,240,380),shadow:pick(0,40,50,80)}));
  let k=0;for(const [x,z,dir] of [[2041,-1301,ligoStart.dir],[2093,-1337.5,Math.PI],[2057,-1361.6,1.3],[2033,-1361.4,1.3],[2094,-1296.5,.9],[2109.6,-1267.6,.9]])if(clear(x,z,1.2))flags[k++%4].put({x,z,y:y(x,z),yaw:-dir+(random()-.5)*.4});
 
+ yield;
  // Everything that stands once is one mesh, and so is everything printed.
  const all=[];for(const [shape,x,h,z,yaw] of placed){shape.rotateY(yaw);shape.translate(x,h,z);all.push(shape)}if(framed)all.push(frames.done());
  const still=solid(mergeGeometries(all),plainMaterial());still.name='Līgo · būves';for(const a of all)a.dispose();

@@ -156,7 +156,7 @@ const SNOW=`
     float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
     vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
     vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));float icy=0.;
-    ${FROZEN?'if(wet>.004){vec4 sheet=pondIce(world,fresh,crust);ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':''}
+    ${FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r));ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':''}
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
     // Dead grass tips where the cover is thin.
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));

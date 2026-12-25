@@ -329,17 +329,17 @@ export const iceDeclare=`uniform sampler2D waves;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=cell+vec2(float(i),float(j)),r=g+iceDice(n+g)-f,to=r-near_;if(dot(to,to)>1e-5)edge=min(edge,dot(.5*(near_+r),normalize(to)));}
   return vec2(edge,sqrt(d));
  }
- vec4 pondIce(vec2 at,vec3 fresh,float crust){
+ vec4 pondIce(vec2 at,vec3 fresh,float crust,float shore){
   float foot=max(length(dFdx(at)),length(dFdy(at)));
   vec2 wind=vec2(at.x*.91+at.y*.41,at.y*.91-at.x*.41),bend=vec2(texture2D(waves,at*.047).a,texture2D(waves,at.yx*.053+.4).a)-.5;
   // Snow lies in long tongues behind the wind, with bare ice between them.
   float tongue=(texture2D(waves,wind*vec2(.0063,.0187)).a-.5)+(texture2D(waves,wind*vec2(.0151,.047)+.3).b-.5)*.55+(texture2D(waves,wind*vec2(.061,.23)).b-.5)*.22+crust*2.2;
-  float snow=smoothstep(-.07,.17,tongue);
+  float snow=max(smoothstep(-.07,.17,tongue),1.-smoothstep(.50,.92,shore-tongue*.5+(texture2D(waves,at*.19).b-.5)*.35));
   float milk=clamp(.42+(texture2D(waves,at*.019+.6).a-.5)*1.5+(texture2D(waves,at*.13).b-.5)*.55+crust*2.5,0.,1.);
-  vec3 ice=mix(vec3(.205,.262,.285),vec3(.475,.560,.605),milk*milk);
+  vec3 ice=mix(vec3(.135,.205,.235),vec3(.395,.505,.570),milk*milk);
   // Cracks: a few long ones through the whole sheet, finer ones between them, each with a pale face inside.
   vec2 wide_=icePlates(at*.115+bend*.75),fine_=icePlates(at*.52+bend*1.3+7.);
-  float thin=1.-smoothstep(.010,.020+foot,wide_.x/.115),face=1.-smoothstep(.0,.16+foot,wide_.x/.115);
+  float thin=1.-smoothstep(.006,.014+foot,wide_.x/.115),face=1.-smoothstep(.0,.11+foot,wide_.x/.115);
   float hair=(1.-smoothstep(.003,.010+foot,fine_.x/.52))*smoothstep(.55,.35,milk)*.6/(1.+foot*40.);
   ice=mix(ice,vec3(.74,.80,.83),clamp(thin*.85/(1.+foot*9.)+face*.20+hair,0.,1.));
   // Bubbles of marsh gas, frozen in on their way up.
@@ -362,7 +362,7 @@ export const iceShine=`
  if(icy>.004){
   float lean=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.),mirror=.03+.97*pow(lean,5.);
   #ifdef USE_FOG
-   reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,fogColor*mix(.35,1.,cover)*.92,icy*min(.82,mirror*.9));
+   reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,fogColor*vec3(.74,.88,1.04)*mix(.35,1.,cover)*.86,icy*min(.82,mirror*.9));
    reflectedLight.directDiffuse*=1.-icy*min(.8,mirror);
   #endif
   #if NUM_DIR_LIGHTS > 0

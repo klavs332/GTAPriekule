@@ -149,7 +149,7 @@ function inside(){
    for(int i=0;i<9;i++){
     float row=float(i/3),z=-5.4-row*4.3;if(d.z*t>z-at.z)continue;
     float s=(z-at.z)/d.z;vec2 q=at.xy+d.xy*s-vec2((float(i%3)-1.)*1.52-3.4+row*3.1,.72+(i==4?1.32:0.));float r=length(q),a=atan(q.y,q.x);
-    float edge=.72+.012*sin(a*9.+row);if(r<edge){float turns=.5+.5*sin(r*62.+a+soft(q*9.)*5.);c=mix(vec3(.40,.32,.19),vec3(.23,.175,.10),turns*.6+.4*soft(vec2(a*14.,r*9.)))*(.45+exp(z*.085)*1.05)*(1.-.45*smoothstep(.55,edge,r))*(.75+.35*q.y);}
+    float edge=.72+.012*sin(a*9.+row);if(r<edge){float turns=.5+.5*sin(r*62.+a+soft(q*9.)*5.);c=mix(vec3(.33,.285,.195),vec3(.19,.158,.105),turns*.6+.4*soft(vec2(a*14.,r*9.)))*(.45+exp(z*.085)*1.05)*(1.-.45*smoothstep(.55,edge,r))*(.75+.35*q.y);}
    }
    c*=${winter?'.72':'.62'}*nightState[0].w;
    gl_FragColor=vec4(c,1.);

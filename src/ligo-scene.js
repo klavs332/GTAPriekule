@@ -201,11 +201,16 @@ function build(group){
  }
 }
 export function ligoScene(scene){
- const group=new T.Group();group.name='Līgo';scene.add(group);let details=null;
+ const group=new T.Group();group.name='Līgo';scene.add(group);let details=null,work=null;
  return (x,z)=>{
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
   if(!group.visible)return;
-  if(!light&&!medium){(details??=ligoDetails(group))(x,z);return}
+  if(!light&&!medium){
+   // A part in every frame on the way there, all of it at once for a car that is put down on the track.
+   work??=ligoDetails(group);const close=x>1760&&x<2380&&z> -1590&&z< -1020;
+   while(!details){const s=work.next();if(s.done)details=s.value;else if(!close)return}
+   details(x,z);return;
+  }
   if(!group.children.length)build(group);
   for(const m of group.children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
