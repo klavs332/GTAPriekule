@@ -15,6 +15,9 @@ export const gardenRuns=[
   [659613540,[[101.88,-390.04],[126.65,-396.98]]],
   [659613538,[[178.31,-411.91],[187.1,-414.4]]]
 ];
+// Red and grey blocks in front of the house at the bend.
+export const paverYard=[[-95.86,-348],[-89.25,-348.78],[-83.7,-342.74],
+  [-76.36,-344.32],[-73.77,-335.86],[-82.45,-333.65],[-84.4,-335.96],[-92,-339.49]];
 export const loadingYard=[[207.8,-456.8],[215.84,-467.11],[249.31,-439.41],[260.28,-418.97],
   [255.2,-412.6],[233.29,-415.21],[223.93,-420.4],[213.41,-423.81],[206,-428.16],
   [194,-432.4],[197,-444.48],[208,-444.77]];
@@ -220,11 +223,9 @@ export function paintBaznicas(c,path,stroke,forecourt,high,winter){
   stroke(winter?'#c9ced3':'#ab9b88',.88);
   path([[-103.7,-338.65],[-103.73,-340.09],[-103.43,-342.55]]);
   stroke(winter?'#c9ced3':'#92845e69',1.14);
-  const blocks=[[-95.86,-348],[-89.25,-348.78],[-83.7,-342.74],
-    [-76.36,-344.32],[-73.77,-335.86],[-82.45,-333.65],[-84.4,-335.96],[-92,-339.49]];
-  forecourt(blocks,winter?'#c9ced3':'#ab9d93');
+  forecourt(paverYard,winter?'#c9ced3':'#ab9d93');
   if(high&&!winter){
-    c.save();path(blocks);c.closePath();c.clip();
+    c.save();path(paverYard);c.closePath();c.clip();
     c.translate(-87,-342);c.rotate(-.208);c.lineCap='butt';
     for(let i=-43;i<57;i++){
       const y=i*.187;
