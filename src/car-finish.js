@@ -68,8 +68,18 @@ const coating={
    float facing=smoothstep(-.32,.22,up);
    vec3 base=reflectedLight.indirectDiffuse*mix(.24,1.12,facing)+reflectedLight.directDiffuse*.78;
    vec3 metal=incident(ray,4.6);
-   float flake=fract(52.982*fract(dot(floor(carPoint*1850.),vec3(.06711,.00584,.02773))));
-   float speck=(flake-.5)*.24*(1.-smoothstep(.001,.005,length(fwidth(carPoint))));
+   #ifdef GOLF_METALLIC
+    // Break up the diagonal moiré on the broad silver hatch. Metal
+    // flakes reflect the available light and vanish below pixel size.
+    vec3 grain=fract(floor(carPoint*1850.)*vec3(.1031,.1030,.0973));
+    grain+=dot(grain,grain.yzx+33.33);
+    float flake=fract((grain.x+grain.y)*grain.z);
+    float speck=(flake-.5)*.094*clamp(irradiance.g*.5,0.,1.)
+                 *(1.-smoothstep(.0003,.0013,length(fwidth(carPoint))));
+   #else
+    float flake=fract(52.982*fract(dot(floor(carPoint*1850.),vec3(.06711,.00584,.02773))));
+    float speck=(flake-.5)*.24*(1.-smoothstep(.001,.005,length(fwidth(carPoint))));
+   #endif
    float low=smoothstep(.15,.83,carPoint.y);
    vec3 tint=diffuseColor.rgb*(metal*.35+speck);
    vec3 coat=env*(.066+.42*fresnel)+reflectedLight.directSpecular*.55;
