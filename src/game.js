@@ -7,7 +7,7 @@ import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
 import {simulationClock} from './timing.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,seasonLink} from './season.js';
-import {touch} from './device.js';
+import {touch,level} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
@@ -26,6 +26,8 @@ import {network,newRoom,roomCode} from './net.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {trialCourse} from './guide.js';
+import {placePanel} from './place-panel.js';
+import {parsePlace} from './place-report.js';
 import {carsIn,FIRST,FREE,ladder} from './career.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
@@ -506,6 +508,10 @@ async function run(){
    const action=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
    action?.catch(()=>notify('Pilnekrāna režīmam izmanto F11'));
  }
+ // Something in the town looks wrong: a picture of it and where it is, see place-panel.js.
+ const spot=placePanel({world,car,facts:()=>({version:updates[0].version,hour:mode.life.state.hour,winter,level,origin:location.origin==='null'||location.protocol==='file:'?'':location.origin+location.pathname})});
+ function reportPlace(){if(!paused&&!mode.scene){spot.take();panel('spot')}else if(paused==='spot')panel('')}
+ $('spotButton').onclick=reportPlace;
  $('camera').onclick=camera;$('speaker').onclick=mute;$('radar').onclick=$('openMap').onclick=$('goMap').onclick=toggleMap;
  $('menuVersion').textContent='v'+updates[0].version;
  $('goSettings').onclick=()=>panel('settings');
@@ -531,6 +537,7 @@ async function run(){
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
+   if(k==='F2')e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
@@ -538,6 +545,7 @@ async function run(){
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
+   if(k==='F2')return reportPlace();
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
    if(k==='KeyL')return toggleLobby();
@@ -573,7 +581,7 @@ async function run(){
  new ResizeObserver(fit).observe($('scene'));
  // Holding a button must not select text or open the phone's own menu.
  for(const type of ['selectstart','contextmenu','gesturestart','dragstart'])
-   document.addEventListener(type,e=>{if(!(e.target instanceof Element&&e.target.closest('input,#roomName,a')))e.preventDefault()});
+   document.addEventListener(type,e=>{if(!(e.target instanceof Element&&e.target.closest('input,#roomName,#spotText,a')))e.preventDefault()});
  // The phone keyboard can leave the page scrolled.
  document.addEventListener('focusout',()=>window.scrollTo(0,0));
  const braked={forward:false,back:false,left:false,right:false,hand:true};
@@ -634,10 +642,16 @@ async function run(){
  };
  const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const startView=/^#vieta=(\d+)$/.exec(location.hash);
- const selected=params.get('adrese');
+ const selected=params.get('adrese'),reported=parsePlace(location.hash);
  if(startSection&&sections[+startSection[1]])go(sectionStart(+startSection[1]));
  else if(startView&&views[+startView[1]])go(...viewpoint(+startView[1]));
  else if(addresses.has(selected))go(addressStart(selected));
+ else if(reported){
+   const [x,z,dir]=reported;
+   if(blocked(x,z,1.1,false,true,winter)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){
+     go({x,z},dir);notify('Tajā vietā auto nevar stāvēt. Tas ir uz tuvākā ceļa',4200);
+   }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
+ }
  else {
    spawn(places[0]);
    let at=null;

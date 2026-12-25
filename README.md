@@ -60,7 +60,12 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | J | Atiestatīt brauciena skaitītāju |
 | T | Laika brauciens trasē “Līgo” |
 | N | Ieslēgt vai izslēgt skaņu |
+| F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
+
+#### Ziņot par vietu
+
+Ja pilsētā kaut kas nav labi, spied **F2** vai spraudītes pogu augšā pa labi. Spēle apstājas un parāda bildi. Pieskaries vajadzīgajai vietai, ja gribi, uzraksti, kas nav labi, un spied **Saglabāt bildi** vai **Kopēt datus**. Bildē un datos ir koordinātas un saite `#skats=x,z,virziens`, kas noliek auto tajā pašā vietā. Tos iedod tam, kas labo spēli. Pati spēle neko nesūta.
 
 #### Spēļu pults
 

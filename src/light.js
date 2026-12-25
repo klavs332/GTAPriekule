@@ -81,7 +81,7 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
 // As in a photograph the shade is lit by a darker, bluer sky than the sunlit side.
 // `irradiance` itself stays, because lamps and paint measure the daylight with it.
-T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter?'.74,.80,.89':'.55,.625,.70'}),vec3(1.),nightState[0].x),`);
+T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(vec3(${winter?'.74,.80,.89':'.62,.69,.76'}),vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 T.ShaderChunk.colorspace_fragment=`
@@ -225,6 +225,7 @@ let X=Infinity,Z=Infinity,farX=Infinity,farZ=Infinity,stirred=0,seen=0;
  const distant=new T.DirectionalLight(),casting=new WeakSet(),{shadowMap}=renderer,drawShadows=shadowMap.render;
  let due=false;
  if(FAR){
+  renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
   Object.assign(distant.shadow.camera,{left:-FAR,right:FAR,top:FAR,bottom:-FAR,near:1,far:1100});
   distant.shadow.camera.updateProjectionMatrix();
   distant.shadow.mapSize.setScalar(farMap.width);distant.shadow.map=farMap;

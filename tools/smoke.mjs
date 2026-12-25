@@ -134,7 +134,13 @@ function test(){
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('500'),'pipe on offer');
      offer().click();check(saved().money===3000&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
      const four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));check(!four().disabled,'4Motion on offer');const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Apkope un sadauzītā labošana|Taisnais izpūtējs|4Motion pilnpiedziņa','only what fits the Golf: '+names());four().click();check(saved().money===500&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
-     press('Escape');key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
+     // Reporting a place: the picture, the tapped spot, the data, and driving goes on.
+     press('Escape');run(1);press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
+     check(!el('spot').hidden&&el('hud').hidden&&el('spotPicture').width>300,'the picture of the place');const before=el('spotText').textContent,pic=el('spotPicture').getBoundingClientRect();
+     el('spotPicture').dispatchEvent(new MouseEvent('click',{clientX:pic.left+pic.width*.5,clientY:pic.top+pic.height*.85}));el('spotNote').value='Te ir caurums';for(const type of ['input','change'])el('spotNote').dispatchEvent(new Event(type));
+     const told=el('spotText').textContent;check(told!==before&&told.includes('Te ir caurums')&&/-?\\d+[.,]\\d+/.test(told)&&/#skats=-?[\\d.]+,-?[\\d.]+,-?[\\d.]+/.test(told),'the data of the place '+told);
+     press('Escape');check(el('overlay').hidden&&!el('hud').hidden,'the panel closes');
+     key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
      press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerCar').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
      press('KeyK');check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.includes('4Motion'),'4Motion in the garage');
      finish('PASSED');return;
