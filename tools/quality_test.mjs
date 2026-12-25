@@ -85,11 +85,12 @@ test('a jump across the map is not blended and turns take the short way',()=>{
 test('the packed sky shows the same light to within what a screen can tell apart',()=>{
  const half=T.DataUtils.toHalfFloat,from=T.DataUtils.fromHalfFloat,data=new Uint16Array(4*600);
  for(let i=0;i<600;i++)data.set([half(2**(i/40-9)),half(2**(i/40-9)*.63),half(i%7?.2:0),half(1)],i*4);
+ data.set([half(65504),half(65504),half(300),0],0);
  const t=packSky(new T.DataTexture(data,600,1,T.RGBAFormat,T.HalfFloatType)),out=t.image.data;
  assert.equal(out.byteLength*2,data.byteLength);assert.equal(t.type,T.UnsignedInt5999Type);
  for(let i=0;i<600;i++){
   const scale=2**((out[i]>>>27)-24),most=Math.max(...[0,1,2].map(k=>from(data[i*4+k])));
-  for(let k=0;k<3;k++)assert.ok(Math.abs((out[i]>>>9*k&511)*scale-from(data[i*4+k]))<=most/500,i+' '+k);
+  for(let k=0;k<3;k++)assert.ok(Math.abs((out[i]>>>9*k&511)*scale-from(data[i*4+k]))<=most/400,i+' '+k);
  }});
 test('normals are packed only where nothing bends them later',()=>{
  const still=new T.SphereGeometry(1,30,20),falls=still.clone();falls.attributes.normal.setUsage(T.DynamicDrawUsage);

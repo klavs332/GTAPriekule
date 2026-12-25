@@ -8,14 +8,11 @@ import * as T from 'three';
 export function packSky(texture){
  if(texture.type!==T.HalfFloatType||texture.format!==T.RGBAFormat)return texture;
  const from=texture.image.data,{width,height}=texture.image,data=new Uint32Array(width*height);
- const float=h=>{const e=h>>10&31,m=h&1023;return h&32768?0:e?(1+m/1024)*2**(e-15):m/1024*2**-14};
- const values=Float32Array.from({length:32768},(_,h)=>h>=31744?65408:float(h));
+ // Both kinds of number are a few bits and a power of two, so whole numbers are enough.
+ const bits=(h,e)=>{const p=h>>10,s=e+2-(p||1);return s>12?0:Math.min(511,(p?h&1023|1024:h)+(1<<s-1)>>s)};
  for(let i=0,k=0;i<data.length;i++,k+=4){
-  const r=values[from[k]&32767],g=values[from[k+1]&32767],b=values[from[k+2]&32767],most=Math.max(r,g,b);
-  if(!most)continue;
-  let e=Math.max(-16,Math.floor(Math.log2(most)))+16,unit=2**(e-24);
-  if(Math.round(most/unit)>511){e++;unit*=2}
-  data[i]=(e<<27|Math.round(b/unit)<<18|Math.round(g/unit)<<9|Math.round(r/unit))>>>0;
+  const r=from[k]>>15?0:from[k],g=from[k+1]>>15?0:from[k+1],b=from[k+2]>>15?0:from[k+2],e=Math.min(30,Math.max(r,g,b)>>10||1);
+  data[i]=(e+1<<27|bits(b,e)<<18|bits(g,e)<<9|bits(r,e))>>>0;
  }
  texture.image={data,width,height};texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
  return texture;
