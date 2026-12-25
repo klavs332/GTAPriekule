@@ -94,8 +94,11 @@ float cloudShadow(vec2 p){
 
 // --- the sky itself -----------------------------------------------------------
 /** The clouds of a photograph: how much of the sky they cover (red) and how brightly they stand in the light (green). */
-export const clouds=rich?fine(picture,{always:true}):null;
-if(clouds){clouds.wrapT=T.ClampToEdgeWrapping;clouds.generateMipmaps=false;clouds.minFilter=T.LinearFilter;clouds.anisotropy=1}
+export function clouds(){
+ const t=fine(picture,{always:true});
+ t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.anisotropy=1;
+ return t;
+}
 const SPAN=56,PICTURED=43.07; // degrees from the horizon to the top of the picture, and to the sun in it
 /** Replaces outdoors() of light.js in the dome. `rotation` brings the sun of the photograph under the real one. */
 export const heaven=(sunlight)=>nightDeclare+airDeclare+`
