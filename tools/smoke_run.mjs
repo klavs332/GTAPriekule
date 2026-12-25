@@ -1,5 +1,5 @@
 // Runs .work/smoke.html in headless Chrome, one page at a time and at low priority.
-// node tools/smoke_run.mjs            summer (#test), winter (?ziema#snow) and errands (#misija)
+// node tools/smoke_run.mjs            summer, winter, December morning and errands
 // node tools/smoke_run.mjs "#test"    only one of them; SMOKE_LIMIT sets the seconds allowed
 import fs from 'node:fs';
 import http from 'node:http';
@@ -17,7 +17,7 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
 // The textures painted on 2D canvases would also go through the emulated card, and loading waited 20 s for them.
 const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
 async function run(query){
-  const page=load(query.endsWith('#garazas')?'.work/smoke-garazas.html':query.endsWith('#sakums')?'.work/smoke-sakums.html':query.endsWith('#krasotava')?'.work/smoke-krasotava.html':query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  const page=load(query.endsWith('#riepas')?'.work/smoke-riepas.html':query.endsWith('#garazas')?'.work/smoke-garazas.html':query.endsWith('#sakums')?'.work/smoke-sakums.html':query.endsWith('#krasotava')?'.work/smoke-krasotava.html':query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
@@ -41,7 +41,7 @@ async function run(query){
 let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
-// The garages go along with the straight pipe, both by the turbo workshop.
-const along={'#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas'},asked=process.argv[2];
-for(const q of asked?[asked,along[asked]].filter(Boolean):['#test','?ziema#snow','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#stage2','#krasotava','#pults','#sture'])ok=await run(q)&&ok;
+// The garages go along with the straight pipe, both by the turbo workshop, and the tyres with the compressor.
+const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},asked=process.argv[2];
+for(const q of asked?[asked,along[asked]].filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);

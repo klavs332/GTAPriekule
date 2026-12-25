@@ -3,7 +3,7 @@
 // that spread the light of the sun and the sky, and the colour itself. GLSL only, used by
 // car-finish.js and bodywork.js. The street comes from street-mirror.js through incident(r,blur).
 import * as T from 'three';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 
 export const surfaceShader=`
  vec3 sunBeam=vec3(0.),skyBeam=vec3(0.); // light of the sun (black in the shade) and of the sky on this very spot
@@ -37,9 +37,9 @@ export const surfaceShader=`
   float low=1.-smoothstep(.16,.62,p.y);
   if(low<=0.)return 0.;
   float cloud=grime3(p*vec3(5.,9.,3.1))*.6+grime3(p*vec3(17.,31.,11.))*.4;
-  return low*low*smoothstep(.12,.85,cloud+low*.35)*${winter?'.62':'.36'};
+  return low*low*smoothstep(.12,.85,cloud+low*.35)*${winter?'.62':december?'.52':'.36'};
  }
- const vec3 DUST=${winter?'vec3(.36,.37,.38)':'vec3(.235,.205,.165)'};
+ const vec3 DUST=${winter?'vec3(.36,.37,.38)':december?'vec3(.20,.185,.165)':'vec3(.235,.205,.165)'};
  /** tint: the colour, lit: the same in the light, p: place on the car in metres, n and v: world directions,
   * shut: how closed in the spot is, 0..1. */
  vec3 paintwork(vec3 tint,vec3 lit,vec3 p,vec3 n,vec3 v,float shut){

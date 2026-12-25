@@ -404,7 +404,7 @@ function finishCar({group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearV
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,
+ return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
@@ -449,7 +449,9 @@ function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id
  if(kind==='classic'){
   const car=makeClassic({remote,phone,color,plate});
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
-  return {...car,chassis:car.group,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
+  // The wheels stand beside the centre line, and the working dashboard is out of sight for now.
+  const fixed=car.group.children.filter(o=>!o.visible||o.isGroup&&o.position.x);
+  return {...car,chassis:car.group,fixed,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
  }
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}

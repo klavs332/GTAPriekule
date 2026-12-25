@@ -7,12 +7,12 @@ export const lines={
  // Gatis in the race that begins the game, against the yellow Getz.
  Sākums:{
   passed:['Ei! Pastkastītes tik ātri nebrauc!','Labi, labi, es tikai vērtēju skatu!'],
-  passing:['Čau, dzeltenais!','Spaiņi nāk garām!'],
+  passing:['Čau, dzeltenais! Kastes ir manas!','Spaiņi nāk garām!'],
   crash:['Uzmanīgi, tas viss vēl jāatdod atpakaļ!','Getzam buferis bija pirms tam, ja?'],
   side:['Neskrāpē, krāsa pa spaiņiem maksā!','Paej malā, te mans līkums!'],
   last:['Tūlīt būs grants, turies!','Grants! Te es esmu mājās!'],
-  ahead:['Pīrādziņi atdziest!','Getzs vai gājējs?'],
-  behind:['Kas tam Getzam zem pārsega?!','Pagaidi, man grants acīs!']},
+  ahead:['Tomas, ej jau pēc kastēm!','Getzs vai gājējs?'],
+  behind:['Kas tam Getzam zem pārsega?!','Pagaidi, tur manas kastes aizbrauc!']},
  Arvīds:{
   passed:['Uzmanīgi, tā ir vēsture!','Ei, pagaidi, man vēl sūcējs izvilkts!'],
   passing:['Vecs vilks nāk garām!','Redzi? Karburators nemelo!'],

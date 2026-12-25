@@ -266,7 +266,7 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
     vec3 plain=lit*(1.-fresnel*gloss)+incident(reflect(-eye,face),mix(4.5,.6,gloss*gloss))*fresnel*(.25+.75*gloss);
     float dust=roadDust(body);
     plain=mix(plain,DUST*daylightHere(face),dust*.8);
-    outgoingLight=painted>0.?mix(plain,paintwork(diffuseColor.rgb,lit,body,face,eye,0.),painted):plain;
+    outgoingLight=mix(plain,paintwork(diffuseColor.rgb,lit,body,face,eye,0.),painted);
     outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
     outgoingLight=rollOff(outgoingLight);
    `}
