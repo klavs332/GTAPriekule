@@ -13,7 +13,7 @@ import {free,claim,dice} from './clear.js';
 import {registerFences} from './town.js';
 import {plainMaterial} from './instances.js';
 import {makePose} from './props.js';
-import {yardAt,yardRims,yardSoil} from './liepajas-map.js';
+import {yardAt,yardRims,yardSoil,yardStop} from './liepajas-map.js';
 import {yardDoors,yardWalks} from './liepajas-doors.js';
 import * as thing from './liepajas-things.js';
 import * as shape from './yard-things.js';
@@ -41,7 +41,7 @@ export function liepajasYards(scene){
  /** Is there room for `w` by `d` metres? Then it is booked. */
  function room(name,x,z,yaw,w,d,allow=''){
   const R=Math.min(w,d)/2,long=Math.max(w,d)/2-R,n=Math.ceil(long/Math.max(.3,R)),way=t=>w>=d?at(x,z,yaw,t,0):at(x,z,yaw,0,t);
-  for(let i=-n;i<=n;i++)if(!free(...way(n?long*i/n:0),R,allow)){refused.push([name,x,z]);return false}
+  for(let i=-n;i<=n;i++)if(Math.hypot(way(n?long*i/n:0)[0]-yardStop.x,way(n?long*i/n:0)[1]-yardStop.z)<yardStop.r+R||!free(...way(n?long*i/n:0),R,allow)){refused.push([name,x,z]);return false}
   claim(...way(-long),R+.1,...way(long));return true;
  }
  const rigid=(x,z,yaw,w,d)=>{const c=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>at(x,z,yaw,i*w/2,j*d/2));registerFences([c])};
@@ -81,7 +81,7 @@ export function liepajasYards(scene){
 
  // ---- lamp posts, where the street has none ----
  const old=obstacles.filter(o=>o.kind==='lamp'&&o.x<-240&&o.x>-570&&o.z<-740&&o.z>-1160).map(o=>[o.x,o.z]);
- for(const [x,z,u,w] of [[-346.4,-966,1,0],[-346.6,-940.4,1,0],[-337.2,-903.4,-1,.2],[-315.8,-944,1,0],[-319.6,-893,1,0],[-285,-908,1,0],[-285.4,-876.4,1,0],[-323.4,-878.4,0,1],[-301,-839.6,.6,.8],[-352.6,-833.4,0,1],[-386.4,-833.4,0,1],[-324,-832.6,0,1],
+ for(const [x,z,u,w] of [[-346.4,-966,1,0],[-346.6,-940.4,1,0],[-337.2,-903.4,-1,.2],[-315.8,-944,1,0],[-319.6,-893,1,0],[-285,-908,1,0],[-285.4,-876.4,1,0],[-323.4,-878.4,0,1],[-301,-839.6,.6,.8],[-360,-833.4,0,1],[-386.4,-833.4,0,1],[-313.6,-833,0,1],[-338.6,-833.2,0,1],
   [-311,-802,0,1],[-343,-788,0,1],[-366.8,-790,-1,0],[-413.8,-946,-.6,-.8],[-369.4,-926,-.8,.4],[-383,-851.6,0,-1],[-411.6,-868.4,1,0],[-494,-1080.6,.8,-.5],[-519.6,-1084,-1,0],[-551.4,-1106,1,.1],[-520.6,-1107,-.8,.8],[-457.8,-1103.2,-.8,.2],[-289.8,-814.4,-1,0]]){
   if(old.some(([a,b])=>(a-x)**2+(b-z)**2<17**2)||!room('lampa',x,z,0,.3,.3,'hard,path'))continue;
   old.push([x,z]);const yaw=Math.atan2(u,w);
@@ -136,6 +136,7 @@ export function liepajasYards(scene){
  }
  if(!winter)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=light?1:0;i<(light?2:3);i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
 
+ claim(yardStop.x,yardStop.z,yardStop.r);
  // Nobody else puts a bench in front of a door.
  for(const {list} of yardDoors())for(const [x,z,u,v] of list)claim(x+u*.4,z+v*.4,.9,x+u*2.8,z+v*2.8);
 

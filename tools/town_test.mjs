@@ -78,10 +78,15 @@ test('The yards on Liepājas iela: gravel, asphalt and grass where they are, and
   let best=0;for(let a=-6;a<=6;a+=2)for(let b=-6;b<=6;b+=2){let n=0;for(let i=0;i<24;i++){const q=i*Math.PI/12;if(open(x+a+Math.cos(q)*5.6,z+b+Math.sin(q)*5.6,q+Math.PI))n++}best=Math.max(best,n)}
   t.diagnostic(name+': '+best+' no 24 vietām aplī');assert.ok(best>=18,name+' '+best);
  }
- for(const [name,...p] of [['1',[-311.5,-960],[-311.6,-880]],['3',[-279.4,-890],[-281.6,-850]],['7',[-342,-960],[-342,-900]],['5B',[-396,-829],[-330,-829]],['5',[-312,-796.6],[-276,-797.4]]]){
+ for(const [name,...p] of [['misija',[-326,-827.8],[-300,-829.2]],['1',[-311.5,-960],[-311.6,-880]],['3',[-279.4,-890],[-281.6,-850]],['7',[-342,-960],[-342,-900]],['5B',[-396,-829],[-330,-829]],['5',[-312,-796.6],[-276,-797.4]]]){
   const [[x,z],[u,v]]=p,n=Math.hypot(u-x,v-z),dir=Math.atan2(u-x,z-v);
   for(let d=0;d<=n;d+=1){let ok=false;for(let s=-1.6;s<=1.6;s+=.4)ok||=open(x+(u-x)*d/n+Math.cos(dir)*s,z+(v-z)*d/n+Math.sin(dir)*s,dir);assert.ok(ok,name+' is closed at '+(x+(u-x)*d/n).toFixed(1)+', '+(z+(v-z)*d/n).toFixed(1))}
  }
+ // Where the mission with the eggs starts and ends.
+ const {x,z,r}=G.yard.yardStop,solid=[];
+ for(const o of G.obstacles){const [u,v]=G.foot(x,z,[o.x,o.z],[o.x2,o.z2+1e-6]);if(Math.hypot(u-x,v-z)<r-.5+o.radius)solid.push(o.kind+' '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
+ for(let a=-9;a<=9;a++)for(let b=-9;b<=5;b++)if(Math.hypot(a,b)<r-1.5&&G.blocked(x+a,z+b,.5))solid.push('siena '+(x+a)+', '+(z+b));
+ assert.deepEqual(solid,[]);
  t.diagnostic('bez vietas: '+G.refused.length);assert.ok(G.refused.length<35);
 });
 test('The new things do not stand in each other',()=>{
