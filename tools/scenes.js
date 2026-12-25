@@ -48,7 +48,7 @@ export async function render(q){
     // The lawns grow once the ground is painted. That first time nobody looks, so it is tiny: the processor draws slowly.
     for(const small of [true,false]){
      shot.width=small?96:n('w',1200);shot.height=small?40:n('h',750);
-     world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13),q.has('life')?passing(q,x,z,n('head',0)*Math.PI/180):null);
+     world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13),q.has('life')?passing(q,x,z,n('head',0)*Math.PI/180):null,n('up',2.45)); // up=90&pitch=-1.55 looks down from the air
     }
     return shot;
   }

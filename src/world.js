@@ -31,6 +31,7 @@ import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
 import {flats} from './flats.js';
+import {centreBlocks} from './centre-blocks.js';
 import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
@@ -115,7 +116,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  await step(.45);
  from('landmarks');
- const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded));
+ const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded)),centre=from('centre-blocks',centreBlocks(scene,town,excluded));
  await step(.48);
  const yards=from('verges',verges(scene,town,excluded));
  await step(.51);
@@ -124,7 +125,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
  let bays;
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
@@ -446,7 +447,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
  }
  let gentle=false;
- function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
+ function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
@@ -454,7 +455,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
-   camera.position.set(x,H(x,z)+2.45,z);
+   camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
    shown.bend.fill(0);

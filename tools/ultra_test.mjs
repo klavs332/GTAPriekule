@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 const season=process.argv[2]?.startsWith('?')?process.argv[2]:'';
 if(season){
  const {build}=await import('esbuild');
- const parts={landmarks:'landmark',shops:'shops',flats:'flats',verges:'verges',trees:'vegetation',parked:'parked',buildings:'architecture','wall-photos':'photoWalls',props:'props',schoolyard:'schoolyard',
+ const parts={landmarks:'landmark',shops:'shops',flats:'flats','centre-blocks':'centreBlocks',verges:'verges',trees:'vegetation',parked:'parked',buildings:'architecture','wall-photos':'photoWalls',props:'props',schoolyard:'schoolyard',
   holiday:'decorations','liepajas-yards':'liepajasYards',yards:'yards','street-life':'streetLife',greenery:'greenery','airfield-yard':'airfieldYard',drifts:'drifts','ligo-scene':'ligoScene'};
  const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
@@ -24,7 +24,7 @@ if(season){
  const renderer=new Proxy({capabilities:{getMaxAnisotropy:()=>8,maxTextureSize:16384},shadowMap:{},domElement:{addEventListener(){}}},{get:(o,k)=>k in o?o[k]:()=>null});
  for(const b of town.buildings){const m=G.part_landmark(b.i,b.measure);if(m){scene.add(m);excluded.add(b.i)}}
  const updates=[];
- const make={shops:excluded,flats:excluded,verges:excluded,architecture:excluded,yards:excluded};
+ const make={shops:excluded,flats:excluded,centreBlocks:excluded,verges:excluded,architecture:excluded,yards:excluded};
  for(const n of Object.values(parts).slice(1)){
   const from=scene.children.length;
   try{updates.push(n==='vegetation'?G.part_vegetation(scene,town.trees,G.trunks,renderer):G['part_'+n](scene,town,make[n]))}catch(e){wrong.push(n+': '+e.stack.split('\n').filter(l=>!l.includes('base64')||l.length<300).slice(0,3).join(' ').slice(0,300))}

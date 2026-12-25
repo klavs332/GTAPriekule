@@ -45,6 +45,9 @@ function random(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
+let made;
+/** The material of all blocks of flats: one canvas with sixteen finishes, see centre-kit.js for their numbers. */
+export const flatFinish=()=>made??=rich?K.surfaces():finishes();
 // Original procedural materials. The canvas is shared by all the estates.
 function finishes(){
   const c=document.createElement('canvas'),r=random(1994);
@@ -236,6 +239,34 @@ function geometry(){
     return geo;
   }
   return {face,finish};
+}
+/**
+ * The faces of the blocks that are built one by one, see centre-kit.js. They name their surfaces by the numbers of
+ * the old picture. On computers a window among them becomes a pane with a room behind it, and a door gets boards and glass.
+ */
+export function blockGeometry(){
+  const g=geometry();if(!rich)return g;
+  const n=new T.Vector3(),s=new T.Vector3(),t=new T.Vector3(),mixed=new T.Color(),own=new T.Color();
+  const tinted=(col,by)=>mixed.set(col).multiply(own.set(by)).getHex();
+  function glass(p,col,kind,split){
+    const [a,b,c]=p;n.crossVectors(s.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]),t.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]));
+    const l=Math.hypot(n.x,n.z)||1,along=p.map(q=>(q[0]*n.z-q[2]*n.x)/l),from=Math.min(...along),low=Math.min(...p.map(q=>q[1]));
+    const w=Math.max(...along)-from,h=Math.max(...p.map(q=>q[1]))-low;if(w<.02||h<.02)return;
+    const dice=Math.sin(a[0]*12.99+a[1]*4.1+a[2]*78.23)*43758.5;
+    g.face(p.map((q,i)=>[q[0],q[1],q[2],(along[i]-from)/w,1-(q[1]-low)/h,1]),col,K.paneCell(w,h,kind,K.sashes(...split(w)),dice-Math.floor(dice)));
+  }
+  function face(p,col,id=0,gain=1){
+    if(id===2)return g.face(p,col,{s:K.PLASTER},gain);
+    if(id>=4&&id<=10)return glass(p,tinted(col,id===9?0x8f7155:id===10?0x716d64:0xf4f5f3),id===10?K.DARK:K.HOME,w=>[w<.8?1:id===5||id===8||id===9&&w>1.5?3:2,id===4||id===9?1:0]);
+    if((id===12||id===13)&&p.length===4){
+      const [a,b,c,d]=p,at=(u,v)=>[0,1,2].map(i=>(a[i]*(1-u)+b[i]*u)*(1-v)+(d[i]*(1-u)+c[i]*u)*v),part=(u,v,U,V)=>[at(u,v),at(U,v),at(U,V),at(u,V)];
+      const leaf=tinted(col,id===12?0x5d7577:0x9a6e58);
+      for(const q of [[0,0,1,.42],[0,.94,1,1],[0,.42,.09,.94],[.60,.42,1,.94]])g.face(part(...q),leaf,13,gain);
+      return glass(part(.09,.42,.60,.94),leaf,K.STAIRS,()=>[1,0]);
+    }
+    g.face(p,col,id,gain);
+  }
+  return {face,finish:g.finish};
 }
 
 // Wall-local coordinates: x runs from left to right, z projects outward.
@@ -642,7 +673,7 @@ function model(b,spec,material,plaque){
 }
 
 export function flats(scene,town,excluded=new Set()){
-  const material=rich?K.surfaces():finishes(),own=blockMaterial(),set=[];
+  const material=flatFinish(),own=blockMaterial(),set=[];
   const data=new Map(town.buildings.map(b=>[b.i,b]));
   let slot=-1;
   for(const [id,spec] of blocks){

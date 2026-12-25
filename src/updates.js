@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.74',date:'25.12.2026.',title:'Centra daudzdzīvokļu mājas un sētas pēc īstajām',changes:[
+  ['Centra daudzdzīvokļu mājas un sētas pēc īstajām',
+   '16 mājām ap centru katrai savs izskats: Dzirnavu iela 1, 3 un 4 (trīs korpusi), Vaiņodes iela 1, 2, 5 un 7, Aizputes iela 2, 3 un 4, Uzvaras iela 2 un 6, Zviedru vārtu iela 1 un 3',
+   'Sētās ir tas, kas tur ir dabā: stāvlaukumi ar mašīnām, dzīvžogi, takas, veļas auklas, šķūnīši, dārziņi, siltumnīcas un konteineri',
+   'Laukums aiz Uzvaras ielas 2 bija asfalts, ir zeme ar zāles saliņu, laukakmeņiem un smilšu kaudzi. Tur mašīna brauc kā pa zemes ceļu',
+   'Aizputes iela 4 stāv savā īstajā vietā, 8 m tālāk uz austrumiem']
+ ]},
  {version:'1.73',date:'25.12.2026.',title:'Sakoptākas ielas: dzīvžogi, koki, ziemas laukumi, sākums no adreses',changes:[
   ['Sakoptākas ielas un pagalmi',
    'Dzīvžogs pie Aizputes ielas vairs neaizšķērso ietvi, tas aug blakus',
