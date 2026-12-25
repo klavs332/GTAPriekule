@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.164',date:'26.12.2026.',title:'VW Passat B5.5 ar īstu virsbūvi un vēl 3 jaunumi',changes:[
+  ['VW Passat B5.5 beidzot izskatās pēc Passat',
+   'Jauna virsbūve ar īsto resti, lukturiem un aizmuguri',
+   'Tāds pats tagad ir arī Vilnim no Vaiņodes un Ivo no Skrundas'],
+  ['Divas jaunas ainas karjeras sākumā',
+   '“Pie veikala Gaisma”: Tomass no tava Getza nozog alus kasti',
+   '“Grāvis”: pēc kūleņa tu karājies otrādi, un Gatis pietupstas pie loga',
+   'Pirmo sitienu grāvī tagad redzi no salona',
+   'Telefonā jaunās ainas var noskatīties pauzes izvēlnē'],
+  ['Gatis pie Getza loga',
+   'Gatis pieiet pie auto vienmērīgāk, skatās tev acīs un pamāj ar galvu, kad jautā “Sarunāts?”',
+   'Tuvplānā labāk redzēsi sejas izteiksmes un to, kā Gatis ar tavām šķiltavām atver pudeli',
+   'Kamera seko pudeles nodošanai, un Tomass ar skatienu pavada Gata roku'],
+  ['Gatis runā savā balsī',
+   'Ainā “Pie Getza loga” Gatis tagad runā savā īstajā balsī']
+ ],tip:'placī “Starp servisiem” apskati VW Passat B5.5. ainas var noskatīties pauzes izvēlnē, “Saglabātās spēles”. pauzes izvēlnē atver “Saglabātās spēles” un vēlreiz noskaties ainu “Pie Getza loga”.'},
  {version:'1.163',date:'26.12.2026.',title:'Martas runātais teksts vairs nav rakstīts uz ekrāna',changes:[
   ['Marta tikai runā',
    'Pamācībā Martas teiktais vairs nav rakstīts uz ekrāna, viņu var tikai dzirdēt',
