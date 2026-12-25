@@ -7,16 +7,21 @@
 // searched so that alone on the road the opponent needs GOAL times what a good player
 // needs in that car as it left the factory. (The computer cannot slide the red coupe on
 // snow, so its double in rivals.js does that.) Below 1 it takes upgrades or a better drive.
+// A drag is measured without a mistake, start and gears in the green, so there he loses more often than it says.
+// Nobody hides his engine: he keeps at least LEAST of what his car really has, so a 90 PS car does not
+// simply drive past one with 150. He gets more than his car has only when he would lose by more than EASY.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
-const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,gatis:1.005,klavs:.985,barons:.998,
- maiznieks:1.10,vietejais:1.075,lauksaimnieks:1.055,liepajnieks:1.06,vainodnieks:1.04,pensionars:1.05,leisis:1.02,
- arvids2:1.06,velta2:1.045,gatis2:1.01,barons2:1,
- rihards2:1.06,lauma2:1.045,vilnis2:1.035,kristaps2:1.02,darjus2:1.005};
+const GOAL={arvids:1.08,velta:1.04,eduards:1.04,eriks:1.01,tomass:1.015,gatis:.99,klavs:.97,barons:.965,
+ maiznieks:1.07,vietejais:1.045,lauksaimnieks:1.03,liepajnieks:1.03,vainodnieks:1.01,pensionars:1.02,leisis:.995,
+ arvids2:1,velta2:.995,gatis2:.975,barons2:.97,
+ rihards2:1,lauma2:.99,vilnis2:.985,kristaps2:.98,darjus2:.975};
+const LEAST={arvids:.66,velta:.72,maiznieks:.8,vietejais:.75,lauksaimnieks:.75,eduards:.74,liepajnieks:.78,eriks:.82,tomass:.82,vainodnieks:.82,pensionars:.85,leisis:.88,gatis:.9,klavs:.92,barons:.95,
+ arvids2:.72,velta2:.78,rihards2:.75,lauma2:.8,vilnis2:.85,kristaps2:.82,gatis2:.85,darjus2:.95,barons2:1},EASY=1.03,SLOW=.80; // SLOW: how much more careful than his own pace he may get
 // Its driver loses little by being careful, so in the bus the later bosses are a little keener.
 const KEEN={t5:{eriks:.97,tomass:.97,gatis:.97,klavs:.98,barons:.98}};
 const SNOW={barons:1.015,gatis2:1.04,barons2:1.03,darjus2:1.03}; // upgrades help little on snow, so there he gives a little away
-const known=['bmw','golf'],kinds=['t5','golf3','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','e39'];
+const kinds=['t5','golf3','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','e39'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
@@ -27,19 +32,18 @@ if(only){
   if(drag){
    // A straight: the engine alone decides, on snow the tyres.
    const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,T.specs[only],T.SPRINT,snow,1,flat,true)));
-   const his=(power,grip,snow)=>lap(route,kind,T.dragSpec(name,only,snow,[power,grip,grip]),T.SPRINT,snow,1);
+   const his=(power,grip,snow)=>lap(route,kind,T.dragSpec(name,only,snow,[power,grip,grip]),T.SPRINT,snow,1,false,true);
    const find=(f,goal,low,high)=>{for(let k=0;k<11;k++){const m=(low+high)/2;f(m)>goal?low=m:high=m}return (low+high)/2};
    const goal=mine(false)*GOAL[who],white=mine(true)*GOAL[who]*(SNOW[who]??1);
    // Too much engine only spins the wheels, so past half as much again he gets better tyres.
-   const power=find(p=>his(p,1,false),goal,.3,1.5),tyres=his(power,1,false)>goal*1.004?find(g=>his(power,g,false),goal,1,1.6):1,grip=find(g=>his(power,g,true),white,.3,2.5);
+   const least=LEAST[who],own=his(1,1,false),easy=goal*EASY,power=own<=goal?his(least,1,false)<=goal?least:find(p=>his(p,1,false),goal,least,1):own<=easy?1:find(p=>his(p,1,false),easy,1,1.5);
+   const tyres=his(power,1,false)>easy*1.004?find(g=>his(power,g,false),easy,1,1.6):1,grip=find(g=>his(power,g,true),white,.3,2.5);
    rows[who]=[power,tyres,grip].map(v=>Math.round(v*1000)/1000);
    console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(2),'has',his(power,tyres,false).toFixed(2),'snow',white.toFixed(2),his(power,grip,true).toFixed(2));continue;
   }
-  // The BMW and the Golf keep the figures that were set by hand.
-  if(known.includes(only)&&T.bosses[who].power)continue;
   const b=T.bosses[who],route=T.routes[id],base=b.pace.bmw??b.pace;
   const mine=snow=>times[id+snow]??=mean(i=>lap(route,only,T.specs[only]||(snow?T.bases.classic:null),good,snow,i));
-  const his=(power,pace,snow)=>mean(i=>lap(route,b.kind,T.tune(T.bases[b.kind],'try',{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:b.tyres?.[only]??1}),{pace:base*pace,slip:b.slip},snow,i));
+  const his=(power,pace,snow)=>mean(i=>lap(route,b.kind,T.tune(T.bases[b.kind],'try',{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:b.tyres?.[only]??1}),{pace:base*pace,slip:b.slip,bold:b.bold},snow,i));
   // Time falls smoothly with either figure: two ends, then the straight line between them.
   const solve=(f,goal,low,high)=>{
    let a=f(low),b=f(high);if(a<=goal)return low;if(b>=goal)return high;
@@ -47,8 +51,8 @@ if(only){
    return low+(high-low)*(a-goal)/(a-b);
   };
   // The engine alone first. When even a weak or a strong one misses, the driver changes.
-  const wish=GOAL[who]*(KEEN[only]?.[who]??1),goal=mine(false)*wish;let power=solve(p=>his(p,1,false),goal,.35,1.5),pace=1;
-  if(Math.abs(his(power,1,false)/goal-1)>.012)pace=solve(p=>his(power,p,false),goal,.6,1.25);
+  const wish=GOAL[who]*(KEEN[only]?.[who]??1),first=mine(false)*wish,own=his(1,1,false),goal=own>first?Math.max(first,Math.min(own,first*EASY)):first;let power=own>first?own>goal?solve(p=>his(p,1,false),goal,1,1.5):1:solve(p=>his(p,1,false),goal,LEAST[who],1),pace=1;
+  if(Math.abs(his(power,1,false)/goal-1)>.012)pace=solve(p=>his(power,p,false),goal,SLOW,1.25);
   const white=mine(true)*wish*(SNOW[who]??1);
   // On snow too much courage costs time again, so the first pace that is quick enough counts, else the quickest.
   let snow=.36,quickest=[Infinity,snow],before=null;
