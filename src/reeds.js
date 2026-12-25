@@ -3,17 +3,18 @@ import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {winter,december} from './season.js';
 import {pick,calm} from './device.js';
+import {hollow,waterAt} from './water-bed.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
 const jet={x:-150,z:-529};
 function fountain(scene,ground){
- const geo=new T.BufferGeometry(),xyz=[],flight=[],base=ground(jet.x,jet.z);
+ const geo=new T.BufferGeometry(),xyz=[],flight=[],level=hollow?waterAt(jet.x,jet.z):null,base=level??ground(jet.x,jet.z);
  let seed=6713;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<pick(1150,1950,2850);i++){
+ for(let i=0;i<pick(1150,1950,2850,7600);i++){
    const a=rand()*6.283,r=2.3+rand()*1.5,x=r*Math.cos(a),z=r*Math.sin(a);
    xyz.push(x,.8+.37*rand(),z);
-   flight.push(rand(),ground(jet.x+x,jet.z+z)-base);
+   flight.push(rand(),level===null?ground(jet.x+x,jet.z+z)-base:0);
  }
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  geo.setAttribute('flight',new T.Float32BufferAttribute(flight,2));
@@ -32,7 +33,7 @@ function fountain(scene,ground){
      p.y+=.045+t*flight.y+foam*(1.-foam)*.18;
      vec4 eye=modelViewMatrix*vec4(p,1.);
      gl_Position=projectionMatrix*eye;
-     gl_PointSize=clamp((.044+.028*foam)*height*projectionMatrix[1][1]/max(.1,-eye.z),1.2,10.);
+     gl_PointSize=clamp((${pick('.044','.044','.044','.026')}+.028*foam)*height*projectionMatrix[1][1]/max(.1,-eye.z),1.2,10.);
      opacity=(1.-foam)*.46*(1.-smoothstep(80.,128.,-eye.z));
    }`,
    fragmentShader:`uniform vec3 sky;
@@ -175,7 +176,7 @@ export function reeds(scene){
  const spray=fountain(scene,ground),reach=pick(32,54,78);
  return (x,z)=>{
    if(!calm)time.value=performance.now()/1000%6283;
-   spray.visible=(x-jet.x)**2+(z-jet.z)**2<128**2;
+   spray.visible=!december&&(x-jet.x)**2+(z-jet.z)**2<128**2;
    for(const mesh of meshes){
      const {center,radius}=mesh.boundingSphere;
      mesh.visible=(x-center.x)**2+(z-center.z)**2<(reach+radius)**2;

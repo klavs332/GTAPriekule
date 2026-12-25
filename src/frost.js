@@ -53,8 +53,8 @@ export const settledSnow=`
  }
 #endif
 `;
-/** The ground of ground.js in winter: `paint` is the painted map, `world` the place in metres. */
-export const groundSnow=`
+/** The ground of ground.js in winter: `paint` is the painted map, `world` the place in metres, `pond` the code of the ice on ponds (water.js). */
+export const groundSnow=pond=>`
     float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
     float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
     ${RICH?`
@@ -71,8 +71,9 @@ export const groundSnow=`
     packed=mix(packed,slush,clamp(rim*.45+lane*smoothstep(.45,.85,frostNoise(world*vec2(.35,.9)+7.))*.34,0.,.75));
     vec3 bare=vec3(.42,.435,.455)+grain*.5+crust*.4;
     packed=mix(packed,bare,rut*smoothstep(.42,.80,frostNoise(world*.62+3.)*.65+bits*.35)*.62);
-    snowIce=clamp(rut*(.45+.55*ripple)+wet*.8,0.,1.);
-    vec3 ice=mix(vec3(.56,.66,.73),fresh,.30+.6*smoothstep(-.05,.1,drift+crust*.5));
+    snowIce=clamp(rut*(.45+.55*ripple),0.,1.);
+    vec3 ice=mix(vec3(.56,.66,.73),fresh,.30+.6*smoothstep(-.05,.1,drift+crust*.5));float icy=0.;
+    ${pond}
     color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
     color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.12,.28,crust+grain*.6-drift*.6)*(.4+.6*bits));
     ${ultra?'':`if(near>0.){
@@ -106,8 +107,9 @@ export const iceGloss=RICH?`
      #ifdef USE_FOG
      reflectedLight.indirectDiffuse+=fogColor*cover*snowIce*low*.30;
      #endif
-     ${ultra?`if(nightState[0].x>0.){
-      vec3 spot=cameraPosition-vViewPosition*mat3(viewMatrix);
-      reflectedLight.directDiffuse+=nightGloss(spot,normalize(cameraPosition-spot),normalize(geometryNormal*mat3(viewMatrix)),snowIce)*1.2;
-     }`:''}
-    }`:'';
+    }
+    ${ultra?`float slick=max(snowIce,icy);
+    if(slick>.03&&nightState[0].x>0.){
+     vec3 spot=cameraPosition-vViewPosition*mat3(viewMatrix);
+     reflectedLight.directDiffuse+=nightGloss(spot,normalize(cameraPosition-spot),normalize(geometryNormal*mat3(viewMatrix)),slick)*1.2;
+    }`:''}`:'';
