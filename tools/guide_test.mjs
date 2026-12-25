@@ -99,7 +99,7 @@ test('The colours: free on a straight, yellow before red, red where only the bra
   const p=paces(path,specs[k],snow);let least=99,most=0;
   for(let i=0;i<path.length;i++){assert.ok(p[i*2]>2&&p[i*2]<=p[i*2+1]+1e-4,id+' yellow before red');least=Math.min(least,p[i*2+1]);most=Math.max(most,p[i*2+1])}
   if(process.env.SHOW&&k==='bmw')console.log(id,snow?'snow':'dry','slowest',(least*3.6).toFixed(),'fastest',(most*3.6).toFixed(),'km/h');
-  if(!/2$/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags end in 2 and are straight
+  if(!/2$|^drags/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags are straight
  }
  // A straight and one bend of 20 m radius: braking starts where the distance needs it.
  const path=[];for(let i=0;i<=300;i++)path.push([0,-i,i]);for(let i=1;i<40;i++)path.push([20-20*Math.cos(i/20),-300-20*Math.sin(i/20),300+i]);

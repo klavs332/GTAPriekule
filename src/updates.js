@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.57',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.56',date:'25.12.2026.',title:'Audi S4: īstā bagāžnieka forma un priekša',changes:[
+  ['Audi S4: īstā bagāžnieka forma un priekša',
+   'Bagāžnieks: aizmugures stikls ir taisns un slīps, spoilers īss (izvirzījums bija 11 cm, ir 4,5 cm), vāks sašaurinās uz augšu, un buferis izvirzās zem lukturiem',
+   'Aizmugurējais statnis ir virsbūves krāsā, nevis melns. Sānu logs ir īsāks',
+   'Aizmugurējo durvju šuve iet gar riteņa arku. Rokturi un degvielas lūka ir īstajās vietās, lūka ir mazāka',
+   'Priekša: platāka reste ar smalku režģi un lielākiem riņķiem, asāki lukturi bez biezās melnās malas, augstākas gaisa ieplūdes ar platām sānu daļām']
+ ]},
  {version:'1.55',date:'25.12.2026.',title:'Līgo trasei īsts grants ar akmeņiem un risēm un vēl 2 jaunumi',changes:[
   ['Līgo trasei īsts grants ar akmeņiem un risēm',
    'Līgo trase vairs nav oranža. Tā ir pelēkbēša grants, kā LĢIA ortofoto',

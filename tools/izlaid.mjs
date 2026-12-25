@@ -66,6 +66,17 @@ function share(version){
   }
   throw new Stop('GitHub main nevarēja aizsūtīt.');
 }
+/** Uzbūvē lapu tieši tādu, kādu to no tā paša komita uzbūvēs serveris. */
+function build(){
+  const list=path.join(root,'package-lock.json'),packages=fs.existsSync(list)?fs.readFileSync(list,'utf8'):'',mark=path.join(work,'pakotnes');
+  if(fs.existsSync(path.join(root,'node_modules'))&&(!fs.existsSync(mark)||fs.readFileSync(mark,'utf8')!==packages)){
+    const r=spawnSync('npm ci --prefer-offline --no-audit --no-fund',{cwd:root,encoding:'utf8',shell:true});
+    if(r.status)throw new Stop('npm ci neizdevās: '+(r.stderr||'').trim().slice(-400));
+    fs.writeFileSync(mark,packages);
+  }
+  const r=spawnSync(process.execPath,['tools/build.mjs'],{cwd:root,encoding:'utf8'});
+  if(r.status)throw new Stop('Būve neizdevās: '+(r.stderr||'').trim().slice(-600));
+}
 function deploy(version){
   const r=spawnSync(process.execPath,['tools/uz_serveri.mjs'],{cwd:root,encoding:'utf8',maxBuffer:1<<26});
   if(r.status)throw new Stop('Serverī neizdevās, dzīvajā ir iepriekšējā versija:\n'+((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-12).join('\n'));
@@ -83,6 +94,10 @@ async function once(){
   if(extra.length)throw new Stop('Mapē ir lieki faili: '+extra.join(', '));
   if(other.length)throw new Stop('Mapē ir neiekomitētas izmaiņas: '+other.join(', '));
   git('checkout','--quiet','--force','HEAD','--',NOTES,PAGE);
+  // Ar Windows rindu galiem lapa iznāk citāda nekā serverī, un tas to neizlaiž.
+  if(fs.readFileSync(path.join(root,NOTES),'utf8').includes('\r\n')){
+    git('config','core.autocrlf','false');git('config','core.eol','lf');git('rm','-r','--quiet','--cached','.');git('reset','--quiet','--hard');
+  }
   }
   git('fetch','--quiet','--tags','origin','+main:refs/remotes/origin/main');git('fetch','--quiet','github','+main:refs/remotes/github/main');
   const live=git('rev-parse','origin/main'),main=git('rev-parse','github/main');
@@ -95,14 +110,18 @@ async function once(){
   let after=live; // izlaižamajā jābūt arī iesāktajai versijai, ja tās kods izrādījās sarkans
   // Versija jau ir GitHub, bet ne dzīvajā: to laiž cits vai izlaišana ir pārtrūkusi.
   if(newest(main)!==newest(live)){
-    const version=git('log','-1','--no-merges','--format=%H',live+'..'+main,'--',NOTES),age=Date.now()/1000-+git('log','-1','--format=%ct',version);
+    const version=git('log','-1','--no-merges','--format=%H',live+'..'+main,'--',NOTES,PAGE),age=Date.now()/1000-+git('log','-1','--format=%ct',version);
     if(age<YOUNG)return 'versiju '+newest(main)+' cits izlaiž';
     const state=tested(version,runs);
     if(state==='gaida')return 'versija '+newest(main)+' gaida testus ('+state+')';
     if(state!=='zaļi')after=version;
     else{
     if(show)return 'pabeigtu iesākto versiju '+newest(main);
-    say('Pabeidz iesākto versiju '+newest(main));git('reset','--quiet','--hard',version);deploy(git('log','-1','--format=%s'));return '';
+    say('Pabeidz iesākto versiju '+newest(main));git('reset','--quiet','--hard',version);
+    // Ja lapa bija uzbūvēta nepareizi, serveris to neņems nekad. Tad to uzbūvē no jauna, versijas numurs paliek.
+    build();
+    if(raw('status','--porcelain','--untracked-files=no').trim()){git('commit','--quiet','-m','Versija '+newest(main)+': lapa uzbūvēta no jauna','--',PAGE);share(git('rev-parse','HEAD'))}
+    deploy(git('log','-1','--format=%s'));return '';
     }
   }
 
@@ -126,8 +145,7 @@ async function once(){
   fs.writeFileSync(file,old.replace(mark,()=>mark+text));
   const {updates}=await import(pathToFileURL(file)+'?'+good);
   if(updates[0].version!==version||!updates[0].title||!updates[0].changes?.length)throw new Stop('"Kas jauns" ieraksts nav derīgs.');
-  const built=spawnSync(process.execPath,['tools/build.mjs'],{cwd:root,encoding:'utf8'});
-  if(built.status)throw new Stop('Būve neizdevās: '+(built.stderr||'').trim().slice(-600));
+  build();
   git('add',NOTES,PAGE);
   const title='Versija '+version+': '+updates[0].title;
   git('commit','--quiet','-m',title);
