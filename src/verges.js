@@ -3,7 +3,7 @@ import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
 import {blocked,closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {swayingYards,blow} from './wind.js';
 import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
@@ -213,7 +213,7 @@ function atlas(){
   for(let mode=0;mode<2;mode++){
     g.save();g.translate(mode?860:524,267);g.clearRect(0,0,150,240);
     g.beginPath();g.rect(0,0,150,240);g.clip();
-    const r=random(813+mode),shrub=!winter&&!mode;
+    const r=random(813+mode),shrub=!festive&&!mode;
     function petal(x,y,w,h,t,col){
       g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,t,0,Math.PI*2);g.fill();
     }
@@ -227,15 +227,15 @@ function atlas(){
         const light=Math.floor(21+23*r()+18*t-11*y/140);
         // The shrub swatch covers a much wider area than the flowers.
         const px=u+side*r()*(shrub?7:10),ry=(2+3*r())*(shrub?.70:1),angle=-side*(.29+r());
-        const leaf=winter?'hsl('+(22+16*r())+',14%,'+(light+12+(r()<.3?34:0))+'%)':
+        const leaf=festive?'hsl('+(22+16*r())+',14%,'+(light+12+(r()<.3&&winter?34:0))+'%)':
           'hsl('+(93+25*r()-16*t)+',33%,'+light+'%)';
         petal(px,v,shrub?4.8:mode?6:9,ry,angle,leaf);
       }
       if(mode)for(let k=0;k<8;k++){
         const t=k*.7854;
-        petal(x+Math.cos(t)*3,y+Math.sin(t)*3,3,2,t,winter?'#dfe6ec':r()>.27?'#ffced2':'#c65470');
+        petal(x+Math.cos(t)*3,y+Math.sin(t)*3,3,2,t,festive?winter?'#dfe6ec':'#8b7c64':r()>.27?'#ffced2':'#c65470');
       }
-      if(mode&&!winter)petal(x,y,1.8,1.8,0,'#ffb541');
+      if(mode&&!festive)petal(x,y,1.8,1.8,0,'#ffb541');
     }
     g.restore();
   }
@@ -346,9 +346,9 @@ function build(list,material){
     const fence=styles[finish.fence]??fallback;
     const style=yard.vertical?7:leaf&&fence===2?6:fence,hedge=style===2,mesh=style===6;
     const wood=pick([0x98846f,0xaaa799,0x897260,0x72594c,0x856353,0x668178,0xb79b80]);
-    const leaves=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):0;
+    const leaves=hedge?pick(festive?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):0;
     const paint=leaf&&finish.gate||finish.paint;
-    const tint=paint&&!(hedge&&winter)?hex(paint):hedge?leaves:mesh?0x586862:wood;
+    const tint=paint&&!(hedge&&festive)?hex(paint):hedge?leaves:mesh?0x586862:wood;
     const height=bush||finish.height||(fence===2?1.05+rand()*.43:.91+rand()*.31);
     const post=finish.pier?hex(finish.pier):hedge||rand()<.32?0x9b9686:tint;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;
@@ -361,7 +361,7 @@ function build(list,material){
       xyz.push(...a,...b,...c,...d);
       indices.push(i,i+1,i+2,i,i+2,i+3);
       color.setHex(hex);
-      if(tile===2&&!winter)color.lerp(shoots,.19);
+      if(tile===2&&!festive)color.lerp(shoots,.19);
       for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
       if(tile===4||tile===5){
         const x=(tile===4?524:860)/1024,u=x+150/1024;
@@ -513,7 +513,7 @@ function build(list,material){
             const bottom=Math.max(foot,h-.38-rand()*.21),angle=rand()*.23-.115;
             quad(point(mid-a,bottom,v-angle),point(mid+a,bottom,v+angle),
                  point(mid+a,h,v+angle+side*.08),point(mid-a,h,v-angle+side*.08),
-                 winter?0xc0b8a2:0xf0f6ca,4,.77,1.28);
+                 festive?0xc0b8a2:0xf0f6ca,4,.77,1.28);
           }
         }
         const [x,z]=pt(s),[x2,z2]=pt(t);
@@ -589,7 +589,7 @@ function shoulders(scene,town,material){
         const offset=.68+rand()*.84;
         for(let j=0;j<14;j++){
           const a=rand()*.42,b=offset+rand()*.18;
-          color.setHex(rand()<.45?winter?0xb3a88a:0xb7af65:winter?0x9d937b:0x899846);
+          color.setHex(rand()<.45?festive?0xb3a88a:0xb7af65:festive?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
           vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1,1);
         }

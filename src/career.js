@@ -5,6 +5,7 @@ import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,f
 import {gatis,pick} from './dialogue.js';
 import {paintOf} from './paints.js';
 import {plans,worth} from './lots.js';
+import {given} from './boss-cars.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand comes along with the first boss beaten
@@ -24,16 +25,16 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
  * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers. Every boss has a second race too, see `seconds`: both have to be won, in any
- * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
+ * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
  {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',need:{races:1},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
  {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
  {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
- {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
- {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūts',talk:'gatis',prize:1500,again:500,lost:120},
+ {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
+ {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūtākais no visiem',first:'drags',talk:'gatis',prize:1500,again:500,lost:120},
  {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
- {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
+ {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
  {id:'diena1',name:'Maizes brauciens',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'diena2',name:'Pa apli un ārā',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
@@ -64,8 +65,8 @@ for(const e of ladder){
  const [type,prize,again,lost]=seconds[e.id];
  e.second={id:e.id+'2',of:e.id,type,name:e.name,car:S4&&e.id==='gatis'?'Audi S4 B5':e.car,level:e.level,talk:e.talk,prize,again,lost};
 }
-/** Both races of a boss, the course through the town first. */
-export const rounds=boss=>[boss,boss.second];
+/** Both races of a boss, the course through the town first unless he wants it otherwise. */
+export const rounds=boss=>boss.first&&boss.first===boss.second.type?[boss.second,boss]:[boss,boss.second];
 export const typeName=e=>({drags:'Drags',drifts:'Drifts'})[e.type]||'Aplis';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
@@ -275,6 +276,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
   /** The race against this boss that still has to be won, the first one when none is left. */
   round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
+  /** The race that has to be won before this one, for a boss who insists on the order. Null when there is none. */
+  before(id){const boss=bossOf(find(id));if(!boss?.first||s.wins[id])return null;const [a]=rounds(boss);return a.id===id||s.wins[a.id]?null:a},
   /** Has the next boss heard enough of the player? */
   get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races},
   get done(){return s.beaten===ladder.length},
