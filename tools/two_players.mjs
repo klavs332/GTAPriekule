@@ -57,7 +57,7 @@ try{
   setInterval(()=>{angle+=.066*5/6;host.send(JSON.stringify({t:'p',p:[-292+6*Math.sin(angle),83-6*Math.cos(angle),Math.atan2(Math.cos(angle),-Math.sin(angle)),5,.3,-.3,0]}))},66);
   if(many)for(let i=0;i<10;i++){
     const ws=new WebSocket(base.replace('http','ws')+'/ws',{headers:{origin:base}}),r=9+i*2.2;await new Promise(k=>ws.onopen=k);
-    ws.send(JSON.stringify({t:'join',room:'DRAUGI',name:'Draugs '+(i+1),kind:['bmw','golf','classic'][i%3],snow:true}));
+    ws.send(JSON.stringify({t:'join',room:'DRAUGI',name:'Draugs '+(i+1),kind:['bmw','golf','s4'][i%3],snow:true}));
     setInterval(()=>{const a=angle*6/r+i*1.7;ws.send(JSON.stringify({t:'p',p:[-287+r*Math.sin(a),81-r*Math.cos(a),Math.atan2(Math.cos(a),-Math.sin(a)),5,.2,-.1,0]}))},66);
   }
   const phone=await open('/?ziema&istaba=DRAUGI',[780,360]);

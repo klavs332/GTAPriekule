@@ -34,7 +34,7 @@ const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse
 
 test('Workshop sounds play with a panel open, end by themselves and obey the mute button',()=>{
  for(const [name,play] of Object.entries(shots)){
-  const s=fresh();s.update(0,{speed:0,kind:'classic'},0,false,true);
+  const s=fresh();s.update(0,{speed:0,kind:'golf'},0,false,true);
   assert.equal(s.bus.gain.goal,0,'the road and the engine are shut in a panel');assert.ok(s.ui.gain.goal>0);
   play(s);assert.ok(live.length,name);
   for(const n of live)assert.ok(reaches(n,s.ui)&&!reaches(n,s.bus)&&n.end<s.ctx.currentTime+4,name);
@@ -103,15 +103,10 @@ test('The straight pipe is a second voice of each car, heard only while it is fi
  s.tune(pipe);step('golf');assert.deepEqual(on(),['golf+']);assert.equal(s.voices['golf+'].spec,straight(golf));
  s.tune({...pipe,turbo:true});assert.equal(s.voices['golf+'].level,s.loud,'the turbo is heard through it');
  s.tune({...pipe,klusais:true});step('golf');assert.deepEqual(on(),['golf']);
- s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw+']);assert.equal(s.voices['bmw+'].spec,straight(bmw));step('classic');assert.deepEqual(on(),[]);
+ s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw+']);assert.equal(s.voices['bmw+'].spec,straight(bmw));
  step('golf');assert.deepEqual(on(),['golf+']);assert.equal(Object.keys(s.voices).length,3,'voices are made once');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
  assert.ok(voiced(bmw,'kompresors')===null&&!('straight' in straight(golf).sound)&&straight(golf).sound.pipe.length===golf.sound.pipe.length&&straight(golf).engine===golf.engine);
-});
-test('The red coupe has the pipe too: louder, with more bass',()=>{
- const s=fresh(),level=t=>{s.tune(t);s.gear=0;s.rpm=2500;for(let i=0;i<9;i++)s.update(.016,{kind:'classic',speed:9,gas:1,spin:0},0,false,false);return [s.engine.gain.goal,s.bass.gain.goal,s.engine.hz.goal]};
- const quiet=level(null),loud=level({izputejs:true}),off=level({izputejs:true,klusais:true});
- assert.ok(loud[0]>quiet[0]*1.5&&loud[1]>quiet[1]+4&&loud[2]>quiet[2]);assert.deepEqual(off.map(v=>v.toFixed(6)),quiet.map(v=>v.toFixed(6)));
 });
 test('The supercharger joins the V8 in both engine players and follows revs and throttle',()=>{
  const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false),v8=specs.cls500;

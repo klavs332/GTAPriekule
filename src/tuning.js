@@ -8,8 +8,8 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // The bigger parts take the place of the ones above, their gains do not add up. A hybrid turbo
  // wakes later and gives more. The V8 has no turbo: its supercharger counts as the big blower.
  hibrids:{gain:.12,price:2200,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:1600,instead:'sprauslas'},
- // The straight pipe is bought for its sound alone. The red coupe takes it too, and nothing else.
- izputejs:{gain:0,price:500,every:true},
+ // The straight pipe is bought for its sound alone.
+ izputejs:{gain:0,price:500},
  // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
  kompresors:{gain:.38,price:4500,only:['cls500','e39']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
@@ -29,7 +29,7 @@ export const tyres={
 };
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.
-export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
+export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
 export const remap={price:450,low:4,high:15};
 /** Stage 2 at Gatis': the figure is pure luck, and it takes the place of the Stage 1 remap. */
 export const stage2={price:1200,low:30,high:45};

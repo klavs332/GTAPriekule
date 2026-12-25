@@ -28,8 +28,7 @@ function push(c,jx,jz,rx,rz,twist=1){
  const {m,I}=weigh(c),[vx,vz]=world(c),f=Math.sin(c.dir),g=-Math.cos(c.dir);
  setWorld(c,vx+jx/m,vz+jz/m);
  const turn=twist*(rx*jz-rz*jx)/I;
- // The red car knows no yaw rate, so the blow turns its nose at once.
- if(c.spec||specs[c.kind])c.turn=clamp((c.turn||0)+turn,-SPIN,SPIN);else c.dir+=clamp(turn,-SPIN,SPIN)*.08; // the caller sees that it fits
+ c.turn=clamp((c.turn||0)+turn,-SPIN,SPIN);
  // The body lurches on its springs.
  const p=c.phys,S=(c.spec||specs[c.kind])?.suspension;
  if(p&&S){

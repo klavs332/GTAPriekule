@@ -34,7 +34,7 @@ export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
-// The last figure is the least: the computer hardly slides the front-driven cars and the red one on dry
+// The last figure is the least: the computer hardly slides the front-driven cars on dry
 // asphalt, while short pulls on the handbrake alone give more than this.
 export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450],
  // The strangers of the ordinary contests, easy at first.
