@@ -95,7 +95,7 @@ const layers=`
    flakes+=sun*metal*(.75*pow(facing,14.)+.9*pow(facing,90.));
   #endif
   mirrored=coatMirror(ray,.35)*(1.-.68*shade);
-  vec3 c=(colour+flakes)*(1.-.6*fresnel)+mirrored*(.080+.78*fresnel)+glint*1.5;
+  vec3 c=(colour+flakes)*(1.-.6*fresnel)+mirrored*(${winter?'.042+.62':'.080+.78'}*fresnel)+glint*1.5;
   return c*mix(.66,1.,smoothstep(.13,.80,p.y));
  }
  /** Tinted side and rear windows, colour and opacity. The seats show through what is left. */
