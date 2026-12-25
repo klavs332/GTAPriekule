@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.35',date:'25.12.2026.',title:'Dragi ar luksoforu un pārslēgšanu, grūtāks drifts',changes:[
+  ['Dragi',
+   'Turi rokasbremzi, līdz iedegas zaļā, tad atlaid un brauc. Ekrānā redzi savu reakciju. Ja atlaid par agru, jāsāk no jauna, otrajā reizē diskvalifikācija',
+   'Augšup slēdz pats: Q, pultī RB, telefonā jauna poga. Zaļajā zonā slēdz gandrīz divreiz ātrāk, par agru vai sarkanajā daudz lēnāk. Sarkanais auto slēdz pats'],
+  ['Pretinieki',
+   'No vietas brauc taisni un ātrāk, vairs nerauj stūri uz sāniem un neripo atpakaļ'],
+  ['Drifts pret bosiem',
+   'Lai uzvarētu, vajag daudz vairāk punktu']
+ ],numbers:[['Gatis pret BMW pēc 2 sekundēm, km/h','22','26'],['Drifts pret Eduardu ar T5 vasarā, punkti','240','740'],['Drifts pret Klāvu ar BMW E46 vasarā, punkti','1920','3800']],
+ tip:'nospied O, izaicini bosu uz dragu un slēdz tad, kad josla ir zaļajā zonā.'},
  {version:'1.34',date:'25.12.2026.',title:'Asfaltēta iela uz staciju un darbnīcas pagalms',changes:[
   ['Ielas',
    'Platā josla gar ielu no centra uz staciju un bijušās stacijas laukums tagad ir asfalts: gan izskatā, gan zem riteņiem',
