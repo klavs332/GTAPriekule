@@ -224,6 +224,23 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #installNow{width:100%;min-height:52px;margin-top:16px;font-weight:600;font-size:17px}
 #install .actions{margin-top:16px}
 #install small{display:block;margin-top:12px;color:#c3d3db}
+#named,#leaders{width:min(92vw,440px)}
+:is(#named,#leaders) p{margin:0 0 12px;line-height:1.5;color:#d4dde2}
+#nameForm{display:flex;gap:8px;margin:0}
+#nameForm button{height:46px;padding:0 20px;font-weight:600}
+#nameInput{flex:1;font:600 17px "Segoe UI",sans-serif;min-width:0;height:46px;padding:0 12px;color:#fff;background:#1f3542;border:1px solid #ffffff36;border-radius:8px;user-select:text}
+#nameSay{margin:12px 0 0!important}#nameSay:empty{display:none}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
+.pick button{min-height:44px;justify-content:center;border:1px solid #ffffff26;font-weight:600}
+.pick [aria-pressed=true]{border-color:var(--gold);background:#ffbf5620}
+#leaderRows{list-style:none;margin:12px 0;padding:0;max-height:44vh;overflow:auto;font-size:16px}
+#leaderRows li{display:grid;grid-template-columns:30px 1fr auto;gap:0 8px;align-items:center;padding:8px 10px;border-top:1px solid #ffffff19}
+#leaderRows i{font-style:normal;color:#c3d3db;grid-row:span 2}
+#leaderRows li:nth-child(-n+3) i{color:var(--gold);font-weight:700}
+#leaderRows b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#leaderRows em{font:600 17px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;grid-row:span 2}
+#leaderRows small{grid-column:2;color:#c3d3db}
+#leaderRows .me{background:#ffbf5620;border-radius:8px}
 #lobby{width:min(92vw,440px)}
 #lobby p{margin:0 0 12px;line-height:1.5;color:#d4dde2}
 #lobby label{display:grid;gap:6px;font-size:13px;color:#c3d3db;flex:1;min-width:0}
