@@ -920,7 +920,7 @@ async function run(){
  // `keys` holds what is pressed: keys of the keyboard by their code, buttons on the screen by the action.
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
  function frame(now){
-   readPad(now);guide.step(now);
+   readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();requestAnimationFrame(frame);return}
    screen.rest();

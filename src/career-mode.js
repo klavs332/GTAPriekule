@@ -308,7 +308,24 @@ export function careerMode(host){
   }
   facts('shopFacts',[['Tavā makā',euro(s.money)],['Garāžās',life.cars.length+' no '+s.boxes.length]]);
  }
- function bought(lot,c,instead){
+ /**
+  * The new car is made with its shaders while the panel is open, a little in every frame, and only then paid for:
+  * made at the moment he gets in, it stopped the picture. `first` is what has to be done before, false calls it off.
+  */
+ let order=null;
+ function bought(lot,c,instead,first){
+  for(const b of $('offers').querySelectorAll('button'))b.disabled=true;
+  $('shopSay').textContent='Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…';
+  order={kind:c.kind,made:false,act(){if(!first||first())pay(lot,c,instead)}};
+ }
+ /** Every frame, also behind an open panel. */
+ function prepare(){
+  if(!order)return host.paused()?undefined:boxes.prepare();
+  if(host.paused()!=='shop'){order=null;return world.ahead(null)}
+  if(!order.made){order.made=true;return world.ahead(order.kind)}
+  if(world.finished(order.kind)){const {act}=order;order=null;act()}
+ }
+ function pay(lot,c,instead){
   const paid=instead&&life.resale(instead);if(life.buyCar(lot,c,instead)!=='ok')return;
   host.choose(c.kind);sound.cash();notify('Nopirkts: '+nameOf(c.kind)+(instead?', pārdots: '+nameOf(instead)+' par '+euro(paid):'')+'. '+pick(talk.placis.sold),5200);
  }
@@ -316,7 +333,7 @@ export function careerMode(host){
  function trade(lot,c){
   const box=$('offers');$('shopSay').textContent='Garāžās nav vietas, tev jau ir '+life.cars.length+' auto. Kuru atdosi, lai ņemtu '+nameOf(c.kind)+' par '+euro(c.price)+'?';box.replaceChildren();
   const room=life.waiting.length?null:life.roomPrice; // one that waits outside would move in first
-  if(room!==null)choice(box,{title:'Izbūvēt '+(s.boxes.length+1)+'. garāžu',text:'Paturi visus. Kopā ar auto '+euro(room+c.price),side:euro(room),disabled:s.money<room+c.price,act:()=>{if(life.addRoom()==='ok')bought(lot,c)}});
+  if(room!==null)choice(box,{title:'Izbūvēt '+(s.boxes.length+1)+'. garāžu',text:'Paturi visus. Kopā ar auto '+euro(room+c.price),side:euro(room),disabled:s.money<room+c.price,act:()=>bought(lot,c,null,()=>life.addRoom()==='ok')});
   for(const kind of life.cars){
    const paid=life.resale(kind),rest=c.price-paid;
    choice(box,{title:'Pārdot '+nameOf(kind),text:(kind===car.kind?'Ar šo atbrauci. ':'')+(rest>0?'Vēl jāpiemaksā '+euro(rest):'Vēl dabūsi '+euro(-rest)),side:'+'+euro(paid),disabled:s.money<rest,act:()=>bought(lot,c,kind)});
@@ -616,7 +633,7 @@ export function careerMode(host){
    const got=life.cheat();sound.cash();notify('HESOYAM! +'+euro(got),3600);
    if(host.paused()==='shop'&&shop)type(shop)==='placis'?sale(lotAt(shop),pick(talk.placis.hello)):counter(words);
   },
-  rescue,fit,quit:stop,garages:boxes.open,
+  prepare,rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
