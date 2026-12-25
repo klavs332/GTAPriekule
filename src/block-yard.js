@@ -107,5 +107,5 @@ export function blockYards(scene,yards,shared){
   const m=new T.Mesh(mergeGeometries(list.map(q=>q[2])),plainMaterial());m.name='Priekule · sētas pie mājām';m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
   return {m,x:list.reduce((s,q)=>s+q[0],0)/list.length,z:list.reduce((s,q)=>s+q[1],0)/list.length};
  });
- return {all:Object.values(own),update(x,z){for(const o of meshes){const d=Math.hypot(x-o.x,z-o.z);o.m.visible=d<300;o.m.castShadow=d<130}}};
+ return {all:Object.values(own),update(x,z){for(const o of meshes){const d=Math.hypot(x-o.x,z-o.z);o.m.visible=d<300;o.m.castShadow=d<80}}};
 }
