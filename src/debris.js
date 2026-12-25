@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
 
+const paints=[0xb4b9bd,0x8e2a24,0x2f4a6b,0xe4e3dc,0x3c4a40];
 // One reusable draw call for short-lived splinters, leaves and hot flecks.
 export function fragments(scene){
  const limit=160,live=[],matrix=new T.Object3D(),colour=new T.Color();
@@ -9,7 +10,27 @@ export function fragments(scene){
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
  scene.add(batch);
  function reset(){live.length=batch.count=0;batch.visible=false}
- function emit({kind,x,z,dx,dz,speed}){
+ // Two cars, or a car and a house. Chips of a wall fly back at the car, what `lies` skids to a stop.
+ function crash({kind,x,z,dx,dz,speed}){
+   const car=kind==='car',floor=H(x,z),paint=paints[Math.floor(Math.random()*paints.length)];
+   const n=Math.min(24,Math.round(7+speed*.9)),glass=car&&speed>7?Math.min(16,Math.round(speed*1.2-3)):0;
+   for(let i=0;i<n+glass;i++){
+     if(live.length>=limit)live.shift();
+     const crumb=i>=n,spark=!crumb&&(car?i%3>0:i%4===3),lies=!spark;
+     const side=(Math.random()-.5)*(crumb?5:9),forward=(Math.random()-(car?.25:.8))*Math.min(10,speed*.7);
+     const size=crumb?.018+Math.random()*.022:.04+Math.random()*(car?.11:.08);
+     live.push({x,y:floor+(crumb?.8:car?.5:.4)+Math.random()*(car?.3:.7),z,
+       vx:forward*dx-side*dz,vz:forward*dz+side*dx,vy:(crumb?.4:1)+Math.random()*(crumb?2.2:spark?4.6:3.2),
+       roll:Math.random()*6,spin:(Math.random()-.5)*(crumb?24:36),age:0,
+       life:(crumb?1.7:spark?.31:car?1.1:.8)*(.7+Math.random()*(crumb?.6:1)),
+       colour:crumb?(i%2?0xd3e6e2:0xb2cdca):spark?(i%2?0xffbe52:0xfff0ac):
+         car?(i%2?paint:0x24272a):[0xcfc6b4,0xa4583f,0xb3aca0][i%3],
+       w:size*(spark?.11:crumb?1:.8),h:size,d:size*(spark?.12:crumb?.8:car?.14:.6),lies});
+   }
+ }
+ function emit(hit){
+   const {kind,x,z,dx,dz,speed}=hit;
+   if(kind==='car'||kind==='wall')return crash(hit);
    const metal=['sign','lamp','rail'].includes(kind),grass=kind==='hedge'||kind==='tree';
    const n=Math.min(32,Math.round(9+speed*1.1)),floor=H(x,z);
    for(let i=0;i<n;i++){
@@ -37,7 +58,7 @@ export function fragments(scene){
      p.vx*=drag;p.vz*=drag;p.x+=step*p.vx;p.z+=step*p.vz;
      p.y+=step*(p.vy-4.905*step);p.vy=p.vy*drag-step*9.81;p.roll+=p.spin*step;
      const y=H(p.x,p.z)+.025;
-     if(p.y<y){p.y=y;p.vy=Math.abs(p.vy)*.24;p.spin*=.48}
+     if(p.y<y){p.y=y;p.vy=Math.abs(p.vy)*.24;p.spin*=.48;if(p.lies){const grip=Math.exp(-step*9);p.vx*=grip;p.vz*=grip}}
      matrix.position.set(p.x,p.y,p.z);matrix.rotation.set(p.roll,p.roll*.5,p.roll*.36);
      matrix.scale.set(p.w,p.h,p.d).multiplyScalar(Math.min(1,(1-p.age/p.life)*4));
      matrix.updateMatrix();batch.setMatrixAt(count,matrix.matrix);

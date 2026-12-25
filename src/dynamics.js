@@ -9,8 +9,9 @@ const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5;
 const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
 const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1},{mu:.24,soft:1.3,roll:1.3,slide:1.1}];
 
-/** Tyre grip of the ground: asphalt, gravel, grass, and in winter ice. */
-export const gripOf=(type,snow)=>(snow?snowy:dry)[type].mu;
+/** What these tyres hold on this ground: asphalt, gravel, grass, and in winter ice. A bought set, see tuning.js,
+ *  has in `tyre.on` how many times more than the factory one, for every ground, `dry` and under `snow`. */
+export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow?tyre.on?.snow:tyre.on?.dry)?.[type]??1);
 
 /** Linear interpolation in a table of [x,y] rows. */
 export function curve(table,x){
@@ -98,7 +99,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
 
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
- const mu0=T.grip*ground.mu,peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
+ const mu0=gripOn(T,type,snow),peakF=T.front*ground.soft,peakR=T.rear*ground.soft;
  const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.

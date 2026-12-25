@@ -97,7 +97,7 @@ const entry=(v,title)=>` {version:'${v}',date:'25.12.2026.',title:'${title}',cha
 // ---- Kopīgais sākums: 1.50 ir dzīvajā un GitHub
 const start=path.join(tmp,'start');
 {
- const files={'.gitignore':'node_modules/\n.work/\n','.gitattributes':'* text=auto\nPriekule.html -text -diff\n','tools/build.mjs':build,'tools/uz_serveri.mjs':deploy,'src/game.js':'export const game=1;\n',
+ const files={'.gitignore':'node_modules/\n.work/\n','.gitattributes':'* text=auto\nPriekule.html -text -diff\n','tools/build.mjs':build,'tools/uz_serveri.mjs':deploy,'tools/testi.mjs':'// Kas jauns te ir labs.\\n','src/game.js':'export const game=1;\n',
   [NOTES]:'// Kas jauns: jaunākā versija augšā.\nexport const updates=[\n'+entry('1.50','Audi S4')+',\n'+entry('1.49','Līgo trase')+'\n];\n'};
  const take=f=>{if(files['tools/'+f])return;const real=path.join(tools,f),s=files['tools/'+f]=f==='apraksts.mjs'&&!fs.existsSync(real)?describe:fs.readFileSync(real,'utf8').replaceAll('\r','');for(const m of s.matchAll(/^import\s[^;]*?['"]\.\/([\w-]+\.mjs)['"]/gm))take(m[1])};
  for(const f of ['izlaid.mjs','makonis.mjs','apraksts.mjs'])take(f);
@@ -239,6 +239,13 @@ it('a version with a wrongly built page is built again under the same number',as
  b.pr(1);b.version('1.51',900,'wrong page');const before=b.tips();
  ok(await b.run(LATER));assert.notEqual(b.tips(),before);assert.equal(b.tip(b.live),b.tip(b.hub));
  const now=read(b.live);assert.equal(now['Priekule.html'],page(now));assert.match(now[NOTES],/version:'1\.51'/);assert.doesNotMatch(now[NOTES],/version:'1\.52'/);b.clean();
+});
+it('--versija on GitHub makes the version and does not touch the server',async b=>{
+ const old=b.tip(b.live);b.pr(1);b.pr(2,'busy');
+ ok(await b.run({},'a','--versija'));assert.equal(b.tip(b.live),old);assert.deepEqual(b.deploys(),[]);
+ let now=read(b.hub);assert.match(now[NOTES],/version:'1\.51'/);const made=b.tips();
+ ok(await b.run({},'a','--versija'));assert.equal(b.tips(),made,'nothing new is green');
+ b.pr(3);ok(await b.run({},'a','--versija'));now=read(b.hub);assert.match(now[NOTES],/version:'1\.52'/);assert.equal(b.tip(b.live),old);
 });
 it('a live lock stops it, a stale or broken one does not',async b=>{
  b.pr(1);const lock=b.dir+'/a/.work/izlaid.lock',before=b.tips();fs.mkdirSync(path.dirname(lock),{recursive:true});

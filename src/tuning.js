@@ -14,6 +14,17 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  kompresors:{gain:.38,price:4500,only:['cls500','e39']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
  pilnpiedzina:{gain:0,price:2500,only:['golf','bora']}};
+/**
+ * The tyres of “Ašās riepas”: how many times more than the factory ones they hold on asphalt, gravel and
+ * grass, or on the same under snow and on the ice of a pond. How much sooner the car stops and how much
+ * faster it corners follows from that in dynamics.js. A summer set is worn or waits on the shelf, the
+ * studded one goes on by itself in winter, when no summer set does anything.
+ */
+export const tyres={
+ sporta:{price:600,dry:[1.08,1.04,1]},
+ trases:{price:1800,dry:[1.16,1,1]}, // semi-slicks: hardly any tread for loose ground
+ radzes:{price:900,snow:[1.2,1.2,1.2,1.4]}
+};
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.
 export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
@@ -28,7 +39,8 @@ export const covered=(t,part)=>!!t[part]||Object.keys(parts).some(p=>parts[p].in
 export const program=t=>t.stage2||t.ecu||0;
 // How much richer than the factory a program is, 1 = the keenest Stage 1.
 const keen=t=>t.stage2?1+(t.stage2-stage2.low)/60:(t.ecu||0)/remap.high;
-export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0});
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,
+ sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
  *  With the bigger parts .12 + .09 + Stage 2, up to .66; the V8 .38 + .09 + Stage 2, up to .92. */
@@ -44,7 +56,7 @@ function fourWheels(spec){
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -59,6 +71,7 @@ export function tuned(spec,t,empty=false){
   ...(t.hibrids?{spool:E.spool.map(([n,v])=>[n,v*1.25])}:{}),
   // Stronger plates, or the clutch would swallow the gain.
   clutch:E.clutch*(1+all),pullAway:E.pullAway*(1+all*.5)}};
+ if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
  if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
  made.set(key,result);return result;
