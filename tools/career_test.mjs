@@ -135,9 +135,16 @@ test('4Motion is for the Golf only, costs once, adds grip but no power, and surv
   assert.ok(b<a*share,name+' '+a+' '+b);
  }
  // On the throttle through a bend it pulls round and does not throw the tail out.
- for(const [type,snow,kmh] of [[0,false,58],[1,false,50],[0,true,40]]){
+ for(const [type,snow,kmh] of [[0,false,58],[1,false,50]]){
   const c=go(both,kmh,type,snow)[2];let most=0;for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,both,snow);most=Math.max(most,Math.abs(c.slip))}
   assert.ok(most<.21,'slides '+(most*57.3).toFixed(0)+' degrees');
+ }
+ // On snow the throttle does bring the tail out, but it neither spins round nor stays out once the steering is let go.
+ for(const spec of [tuned(golf,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
+  const c=go(spec,kmh,0,true)[2],deg=()=>Math.abs(c.slip)*57.3;let most=0;
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},0,0,spec,true);most=Math.max(most,deg())}
+  assert.ok(most>13&&most<30,kmh+' km/h on snow slides '+most.toFixed(0)+' degrees');
+  for(let i=0;i<250;i++)move(c,.01,keys,0,0,spec,true);assert.ok(deg()<3,kmh+' km/h: still sideways '+deg().toFixed(0));
  }
  // The coupling opens for the handbrake and the brakes: the rear still comes round, and it stops straight.
  const swing=go(both,50,0,true)[2];for(let i=0;i<80;i++)move(swing,.01,{...keys,forward:false,right:true,hand:true},0,0,both,true);assert.ok(Math.abs(swing.slip)>.2&&swing.phys.joined===0);

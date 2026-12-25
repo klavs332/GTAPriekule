@@ -59,6 +59,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   e.gear=u<-.4?-1:gearFor(spec,u);
   e.rpm=clamp(Math.abs(u)/W.radius*(B.ratios[e.gear]||B.reverse)*B.final*RPM,E.idle,E.limiter.cut);
  }
+ const play=snow&&spec.coupling?.snow; // four-wheel drive on snow: another driver and another clutch
  const ground=(snow?snowy:dry)[type],speed=Math.hypot(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
  // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
@@ -138,7 +139,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.limit=e.limiting?p.limit+s:Math.max(0,p.limit-.25*s);if(!p.limit)p.cuts=p.fuel;
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
-  const D=spec.driver,free=((turn?D.slide:sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12,1);
+  const D=play||spec.driver,free=((turn?D.slide:sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12,1);
   const ease=1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
@@ -218,7 +219,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // handbrake, and carries torque from the faster axle to the slower one. Solved implicitly as well.
   if(spec.coupling){
    // It also lets go as the rear tyres near their sideways limit, or the throttle would throw the tail out.
-   const H=spec.coupling,most=p.throttle>.05&&!c.braking?clamp((H.calm-Math.abs(p.ar)/peakR)/H.calm*1.5,0,1):0;
+   // On snow it stays closed far into a slide (`play`), and there the throttle steers the car.
+   const H=spec.coupling,calm=play?play.calm:H.calm,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
    p.joined+=clamp(most-p.joined,-s*3/H.time,s/H.time);
    if(p.joined){
     const back=s/(W.inertia*2+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.lock?E.inertia*ratio*ratio:0)+s*f.stiff*W.radius);
