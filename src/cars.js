@@ -29,6 +29,7 @@ import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passat
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
+import {underglow} from './underglow.js';
 import {rusty} from './rust.js';
 import {bumperEnds} from './bumpers.js';
 
@@ -458,11 +459,13 @@ function finishWhole(kind,remote,phone,color,number){
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
+ * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
+ car.neon=underglow(car.group);car.neon(options.neon);
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

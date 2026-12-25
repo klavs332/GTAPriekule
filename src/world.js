@@ -198,13 +198,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
   damage=carDamage({car:auto,kind,size:sizeOf(car),scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
   if(car.blows)car.blows.length=0;
-  settleShadow=terrainShadow(body,surfaceAt);
+  settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
  }
+ /** The light under his car lies on the road like its shadow. */
+ let neonLight=null,layNeon=null;
+ function settleNeon(){
+  const plane=body.children.find(o=>o.userData.underglow);
+  if(plane!==neonLight){neonLight=plane;layNeon=plane?terrainShadow(body,surfaceAt,plane,.024):null}
+ }
+ function neon(color){auto.neon(color);settleNeon();speedFx.protect(body)}
  let mirrorTime=Infinity;
  setCar(car.kind);cabinWork();
  await texturesReady(car.kind);await fineReady();
@@ -391,6 +398,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
   if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
     auto.lean(fall.lean,0,0);
@@ -400,7 +408,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   damage.hit(dt,car.blows);
-  if(!fall||fall.upright)settleShadow();
+  if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
@@ -598,5 +606,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

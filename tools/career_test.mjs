@@ -356,6 +356,14 @@ test('Four driven wheels thrown sideways by the handbrake: the revs come back at
   t.diagnostic(name+' '+kmh+' km/h: low for '+worst/100+' s');assert.ok(worst<70,name+' '+kmh+' '+worst);
  }
 });
+test('A quattro caught by steering against the slide does not swing far over to the other side',t=>{
+ for(const id of ['s4','tt'])for(const kmh of [50,70,90,110]){
+  const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<kmh)move(car,.01,keys,0,0,specs[id]);
+  for(let i=0;i<150;i++)move(car,.01,{...keys,right:true},0,0,specs[id]);let caught=null,over=0;
+  for(let i=0;i<400;i++){const s=-car.slip*57.3;if(caught===null&&s<2)caught=i;move(car,.01,{...keys,left:caught===null||i<caught+15},0,0,specs[id]);over=Math.max(over,car.slip*57.3)}
+  t.diagnostic(id+' '+kmh+' km/h: '+over.toFixed(0)+' degrees to the other side');assert.ok(over<24&&Math.abs(car.slip)<.09,id+' '+kmh+' '+over.toFixed(0));
+ }
+});
 test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, until it is locked at 50 to 50',t=>{
  let text=null;const c=rich({save:s=>text=s}),{price}=parts.blokets;
  assert.equal(c.buy('golf','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
@@ -616,6 +624,17 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  const repaired=career({saved:'{"cars":{"t5":{"rusa":12},"golf":{"rusa":60}}}'});assert.equal(repaired.look('t5').rust,0,'repaired before that was remembered');assert.equal(repaired.look('golf').rust,.6);
  c.corrode('golf',1e9,true);assert.equal(c.car('golf').rusa,100);c.state.money=10;assert.equal(c.derust('golf'),'money');assert.equal(c.respray('golf','melns'),'money');
  const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
+});
+
+test('Neon is bought once for a car, then its colour changes free of charge',()=>{
+ let text='';const c=career({saved:'{"money":1000}',save:t=>text=t});
+ assert.equal(c.look('t5').neon,undefined);assert.equal(c.light('t5',null),'none');assert.equal(c.light('t5','nav'),'none');
+ const before=c.resale('t5');assert.equal(c.light('t5','zils'),'ok');assert.equal(c.state.money,600);assert.match(c.look('t5').neon,/^#/);assert.ok(c.resale('t5')>=before);
+ assert.equal(c.light('t5','zils'),'have');assert.equal(c.light('t5','roza'),'ok');assert.equal(c.state.money,600);assert.equal(c.look('golf').neon,undefined);
+ assert.deepEqual(career({saved:text}).state,c.state);
+ assert.equal(c.light('t5',null),'ok');assert.equal(c.look('t5').neon,undefined);assert.equal(c.light('t5','zals'),'ok');assert.equal(c.state.money,600);
+ assert.equal(c.light('classic','balts'),'ok');c.state.money=10;assert.equal(c.light('golf','zils'),'money');
+ const bad=career({saved:'{"cars":{"t5":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('t5').neons&&bad.car('t5').neonkrasa===null&&bad.car('golf').neonkrasa===null);
 });
 
 test('The difficulty makes every opponent weaker or stronger, and the normal one is the game as it was',()=>{
