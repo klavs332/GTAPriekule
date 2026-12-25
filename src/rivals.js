@@ -126,8 +126,8 @@ const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
 /** The town's festival: races of every kind on closed streets, see street-fest.js. */
-const festival=[{id:'svetki1',route:'svetki1',rivals:['maiznieks','lauksaimnieks','ilze'],fest:true},{id:'svetki2',route:'svetki2',rivals:['ilze','lauksaimnieks','maiznieks'],fest:true},
- {id:'svetki3',route:'svetki3',rivals:['lauksaimnieks','ilze','maiznieks'],fest:true,out:true},{id:'svetki4',route:'svetki4',rivals:['zane','ivo','donats'],fest:true}];
+const festival=[{id:'svetki1',route:'svetki1',rivals:['maiznieks','lauksaimnieks','ilze'],fest:true},{id:'svetki2',route:'svetki2',rivals:['ilze','zane','ivo'],fest:true},
+ {id:'svetki3',route:'svetki3',rivals:['ivo','zane','vilnis'],fest:true,out:true},{id:'svetki4',route:'svetki4',rivals:['donats','kristaps','darjus'],fest:true}];
 events.push(...seconds,...strangers,...trapped,...knockouts,...festival,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);

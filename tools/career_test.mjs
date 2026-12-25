@@ -166,9 +166,13 @@ test('The knock-out counts as an ordinary race with three opponents, and the sho
  const won=c.finish(e.id,true,160);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
 });
-test('The final of the festival opens after its other three races',()=>{
- const list=events.filter(e=>e.fest),last=list.at(-1),c=career();assert.equal(list.length,4);assert.ok(list.every(e=>e.day&&!e.night&&byDay(e,8)&&byDay(e,13.9)&&!byDay(e,14)&&!byDay(e,23)&&!byDay(e,3)));assert.ok(byDay(events.find(e=>e.id==='diena1'),23));assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
- for(const e of list.slice(0,3)){assert.ok(c.open(e.id)&&!c.open(last.id));c.finish(e.id,false,100);assert.ok(!c.open(last.id));var told=c.finish(e.id,true,100)}
+test('The festival comes seldom: after two, four and six bosses, and its final after the other three',()=>{
+ const list=events.filter(e=>e.fest),last=list.at(-1);assert.equal(list.length,4);assert.ok(list.every(e=>e.day&&!e.night&&byDay(e,8)&&byDay(e,13.9)&&!byDay(e,14)&&!byDay(e,23)&&!byDay(e,3)));assert.ok(byDay(events.find(e=>e.id==='diena1'),23));assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
+ const at=beaten=>career({saved:JSON.stringify({version:career().state.version,beaten})}),opened=beaten=>list.filter(e=>at(beaten).open(e.id)).length;
+ assert.deepEqual([0,1,2,3,4,5,6,7].map(opened),[0,0,1,1,2,2,3,3]);
+ // The prizes grow, and each is more than any ordinary race pays when it opens.
+ for(const [i,e] of list.entries()){assert.ok(!i||e.prize>list[i-1].prize);for(const o of events)if(!o.boss&&!o.fest&&o.id!=='ligo'&&o.after<=e.after)assert.ok(o.prize<e.prize,o.id+' '+e.id)}
+ const c=at(6);for(const e of list.slice(0,3)){assert.ok(!c.open(last.id));c.finish(e.id,false,100);assert.ok(!c.open(last.id));var told=c.finish(e.id,true,100)}
  assert.ok(c.open(last.id)&&told.unlocked.includes(last));
 });
 test('A save from before keeps every boss, car, part and euro',()=>{

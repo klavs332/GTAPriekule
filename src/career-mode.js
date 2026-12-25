@@ -59,7 +59,7 @@ export function careerMode(host){
  // --- the ordinary races also wait where they start, on the map and as a ring on the road
  const spots=raceSpots();let ring=null,aimed=null,known='',street=false; // the ring he stands in, {id,goal} of the one marked on the map, and whether the card was opened from a ring
  const onTime=e=>(!e.night||sky.night>=DARK)&&byDay(e,s.hour),hours='tikai dienā, no '+OPEN[0]+'.00 līdz '+OPEN[1]+'.00';
- const waits=e=>e.needs?'pēc uzvaras visās trijās svētku sacīkstēs':'pēc '+(e.after-s.beaten)+(e.after-s.beaten===1?' uzvarēta bosa':' uzvarētiem bosiem');
+ const waits=e=>e.needs&&s.beaten>=e.after?'pēc uzvaras visās trijās svētku sacīkstēs':'pēc '+(e.after-s.beaten)+(e.after-s.beaten===1?' uzvarēta bosa':' uzvarētiem bosiem');
  const free=()=>host.told()&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
  function openRaces(){
   const now=free()?s.beaten+':'+spots.filter(p=>s.wins[p.id]).length:'';if(now===known)return;
