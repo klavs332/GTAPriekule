@@ -7,6 +7,7 @@ import {contactShadow} from './car.js';
 import {CAR_SEEN,WALK_SEEN,footing,prepare} from './life.js';
 import {wrap} from './town.js';
 import {winter} from './season.js';
+import {level,ultra} from './device.js';
 
 const TAU=Math.PI*2,NEAR=55,SHADOW=28; // metres: detailed wheels, and the reach of the sharp sun shadow
 // --- cars ----------------------------------------------------------------------
@@ -73,16 +74,33 @@ function makeCar(look,ground){
 
 // --- people ------------------------------------------------------------------------
 // Bones, facing +Z, a person of 1.74 m. Every one: [parent, x, y, z].
-const BONES=[[-1,0,.93,0],[0,0,1.16,0],[1,0,1.47,.01],[0,.092,.91,0],[3,.092,.49,.005],[0,-.092,.91,0],[5,-.092,.49,.005],[1,.205,1.385,0],[7,.225,1.11,0],[1,-.205,1.385,0],[9,-.225,1.11,0]];
-const HIPS=0,CHEST=1,HEAD=2,LEG=[3,5],SHIN=[4,6],ARM=[7,9],FORE=[8,10];
+const BONES=[[-1,0,.93,0],[0,0,1.16,0],[1,0,1.47,.01],[0,.092,.91,0],[3,.092,.49,.005],[0,-.092,.91,0],[5,-.092,.49,.005],[1,.205,1.385,0],[7,.225,1.11,0],[1,-.205,1.385,0],[9,-.225,1.11,0],[4,.097,.075,-.012],[6,-.097,.075,-.012]];
+const HIPS=0,CHEST=1,HEAD=2,LEG=[3,5],SHIN=[4,6],ARM=[7,9],FORE=[8,10],FOOT=[11,12],full=level==='full';
+/** Rings between the rings, on a smooth curve. Every new one belongs to the bones of both its neighbours. */
+function finer(rings,n){
+ const out=[],at=i=>rings[clamp(i,0,rings.length-1)];
+ for(let j=0;j<rings.length-1;j++)for(let k=0;k<n;k++){
+  const t=k/n,[A,B,C,D]=[at(j-1),at(j),at(j+1),at(j+2)],r=[];
+  if(!k){out.push(B);continue}
+  for(let i=0;i<5;i++){const v=.5*(2*B[i]+(C[i]-A[i])*t+(2*A[i]-5*B[i]+4*C[i]-D[i])*t*t+(3*B[i]-A[i]-3*C[i]+D[i])*t*t*t);r.push(i>2?clamp(v,Math.min(B[i],C[i])*.97,Math.max(B[i],C[i])*1.03):v)}
+  const w=new Map();for(const [q,m] of [[B,1-t],[C,t]]){const [a,b=a,share=0]=q.slice(5);w.set(a,(w.get(a)||0)+m*(1-share));w.set(b,(w.get(b)||0)+m*share)}
+  const [first,second=[first[0],0],third=[first[0],0]]=[...w].sort((a,b)=>b[1]-a[1]),dark=(B[8]??1)*(1-t)+(C[8]??1)*t,whole=first[1]+second[1]+third[1];
+  out.push([...r,first[0],second[0],second[1]/whole,dark,third[0],third[1]/whole]);
+ }
+ out.push(at(rings.length-1));return out;
+}
 /** Rings joined into a skin. Every ring: [x,y,z,rx,rz, bone, other bone, share of the other]. */
 function sculptor(){
  const pos=[],rgb=[],bone=[],weight=[],index=[],tint=new T.Color();
  const s={
-  skin(rings,color,sides=9,closed=true){
+  /** `folds`: how far a cloth creases, most of all at the joints. Only seen on strong computers. */
+  skin(rings,color,sides=9,closed=true,folds=0){
    const first=pos.length/3;tint.set(color);
-   for(const [x,y,z,rx,rz,a,b=a,share=0,dark=1] of rings)for(let i=0;i<sides;i++){
-    const t=TAU*i/sides;pos.push(x+rx*Math.sin(t),y,z+rz*Math.cos(t));rgb.push(tint.r*dark,tint.g*dark,tint.b*dark);bone.push(a,b,0,0);weight.push(1-share,share,0,0);
+   if(full&&rings.length>2&&sides>6)[rings,sides]=[finer(rings,ultra?3:2),Math.round(sides*(ultra?1.8:1.3))];
+   for(const [x,y,z,rx,rz,a,b=a,share=0,dark=1,c=0,more=0] of rings)for(let i=0;i<sides;i++){
+    const t=TAU*i/sides,joint=4*share*(1-share);let r=1,shade=dark;
+    if(folds&&ultra){const n=Math.sin(3*t+y*31)+.8*Math.sin(5*t-y*53+1.7)+.6*Math.sin(2*t+y*97);r+=folds*(.35+1.5*joint)*n*.5;shade*=1+folds*(1.2+3*joint)*n}
+    pos.push(x+rx*r*Math.sin(t),y,z+rz*r*Math.cos(t));rgb.push(tint.r*shade,tint.g*shade,tint.b*shade);bone.push(a,b,c,0);weight.push(1-share-more,share,more,0);
    }
    for(let j=1;j<rings.length;j++)for(let i=0;i<sides;i++){const a=first+(j-1)*sides+i,b=first+(j-1)*sides+(i+1)%sides,c=a+sides,d=b+sides;index.push(a,b,d,a,d,c)}
    if(closed)for(const [j,turn] of [[0,1],[rings.length-1,0]]){const c=pos.length/3,[x,y,z,,,a]=rings[j],o=first+j*sides;pos.push(x,y,z);rgb.push(tint.r,tint.g,tint.b);bone.push(a,a,0,0);weight.push(1,0,0,0);for(let i=0;i<sides;i++){const p=o+i,q=o+(i+1)%sides;index.push(...turn?[c,q,p]:[c,p,q])}}
@@ -107,32 +125,57 @@ function sculptor(){
  return s;
 }
 const COATS=['#4a4f58','#6b4a3a','#39495a','#5b5f4c','#7a3b3a','#8a8478','#2f3338'],JACKETS=['#4a5866','#545c4e','#7e4a42','#2e3540','#6a6d70','#94835a','#4a5653'],TROUSERS=['#2b3444','#33353a','#4b4a45','#3a3f4c','#574d42'],SCARVES=['#a84a44','#51698a','#b59a62','#6f8a63'],HAIR=['#3b2a1e','#6a4a2c','#211c1a','#a58a5c','#8f8a84'],SKIN=['#d9ab8c','#cf9d7e','#e0b497'];
+const dim=(color,k)=>new T.Color(color).multiplyScalar(k);
 export function personShape({kind,seed}){
  const s=sculptor(),of=(list,n)=>list[Math.floor(seed/n)%list.length],granny=kind==='granny',long=granny||kind==='coat',top=of(long?COATS:JACKETS,1),legs=granny?'#4a4240':of(TROUSERS,7),face=of(SKIN,11),shoe=of(['#1f1d1c','#3a2c22','#26282c','#d8d6d0'],17),puff=(winter?1.10:1)*(granny?1.09:1);
  for(const i of [0,1]){
-  const x=i?-.092:.092,[L,S,A,F]=[LEG[i],SHIN[i],ARM[i],FORE[i]];
-  s.skin([[x*.96,.95,0,.088,.098,HIPS,L,.5],[x,.80,.004,.083,.092,L],[x,.62,.006,.068,.074,L],[x,.53,.008,.060,.066,L,S,.25],[x,.45,.004,.057,.063,L,S,.8],[x,.34,-.006,.058,.066,S],[x,.18,-.004,.052,.056,S],[x,.09,0,.056,.060,S,S,0,.85]],legs,8);
-  s.skin([[x*1.08,.0,.055,.043,.115,S],[x*1.08,.045,.052,.050,.128,S],[x*1.06,.085,.02,.050,.085,S],[x*1.04,.13,-.004,.052,.058,S]],shoe,8);
+  const x=i?-.092:.092,[L,S,A,F,T0]=[LEG[i],SHIN[i],ARM[i],FORE[i],FOOT[i]];
+  s.skin([[x*.96,.95,0,.088,.098,HIPS,L,.5],[x,.80,.004,.083,.092,L],[x,.62,.006,.068,.074,L],[x,.53,.008,.060,.066,L,S,.25],[x,.45,.004,.057,.063,L,S,.8],[x,.34,-.006,.058,.066,S],[x,.18,-.004,.052,.056,S],[x,.09,0,.056,.060,S,S,0,.85]],legs,8,true,granny?0:.045);
+  s.skin([[x*1.08,.012,.055,.043,.115,T0],[x*1.08,.045,.052,.049,.126,T0],[x*1.06,.085,.02,.048,.082,T0,S,.3],[x*1.04,.13,-.004,.050,.056,S,T0,.2]],shoe,8);
+  // The sole, and the laces of whoever wears trainers.
+  s.skin([[x*1.08,-.004,.056,.044,.119,T0],[x*1.08,.016,.056,.046,.124,T0]],shoe==='#d8d6d0'?'#b9b4a8':'#141313',10);
+  if(full&&!granny)for(let k=0;k<4;k++)s.box(x*1.08,.075+k*.013,.105-k*.022,.044,.006,.010,shoe==='#d8d6d0'?'#8f8b84':'#4a4640',T0);
   const u=i?-1:1,p=puff*1.02;
-  s.skin([[u*.150,1.435,0,.05,.062,CHEST,A,.2],[u*.196,1.405,0,.062*p,.070*p,CHEST,A,.75],[u*.213,1.30,0,.056*p,.062*p,A],[u*.220,1.18,0,.050*p,.055*p,A],[u*.224,1.10,.002,.048*p,.053*p,A,F,.6],[u*.228,.98,.008,.043*p,.047*p,F],[u*.232,.875,.014,.041*p,.044*p,F,F,0,.9]],top,8);
-  s.ball(u*.234,.825,.022,.030,.062,.042,winter?'#2c2a2c':face,F,7);
+  s.skin([[u*.140,1.436,-.002,.030,.044,CHEST],[u*.166,1.418,-.002,.047*p,.058*p,CHEST,A,.2],[u*.188,1.383,0,.056*p,.067*p,CHEST,A,.7],[u*.203,1.32,0,.056*p,.064*p,A],[u*.212,1.25,0,.052*p,.058*p,A],[u*.220,1.18,0,.050*p,.055*p,A],[u*.224,1.10,.002,.048*p,.053*p,A,F,.6],[u*.228,.98,.008,.043*p,.047*p,F],[u*.232,.875,.014,.041*p,.044*p,F,F,0,.9]],top,8,true,.05);
+  const glove=winter?'#2c2a2c':face;
+  s.ball(u*.234,.825,.022,.024,.060,.040,glove,F,7);
+  if(full){s.skin([[u*.236,.80,.030,.017,.034,F],[u*.235,.765,.036,.015,.030,F],[u*.230,.738,.036,.011,.022,F]],glove,7);s.skin([[u*.226,.845,.052,.012,.013,F],[u*.219,.808,.071,.010,.011,F],[u*.216,.785,.074,.007,.008,F]],glove,7);s.skin([[u*.231,.862,.014,.044*p,.046*p,F],[u*.2315,.892,.013,.044*p,.047*p,F]],dim(top,.78),8,false)}
  }
  // The trunk. A long coat ends below the knees of a granny, above those of the others.
- const w=puff,hem=granny?.40:.60,q=.45;
- const trunk=[[0,.99,0,.172*w,.128*w,HIPS],[0,1.10,.004,.160*w,.122*w,HIPS,CHEST,.5],[0,1.24,.008,.176*w,.128*w,CHEST],[0,1.36,.004,.186*w,.122*w,CHEST],[0,1.43,0,.150*w,.098*w,CHEST],[0,1.475,-.002,.078,.074,CHEST]];
+ const w=puff,hem=granny?.40:.60;
+ const trunk=[[0,.99,0,.172*w,.128*w,HIPS],[0,1.10,.004,.160*w,.122*w,HIPS,CHEST,.5],[0,1.24,.008,.176*w,.128*w,CHEST],[0,1.36,.004,.184*w,.122*w,CHEST],[0,1.415,0,.170*w,.104*w,CHEST],[0,1.455,-.002,.118,.084,CHEST],[0,1.482,-.004,.070,.068,CHEST]];
  if(long){
-  s.skin([[0,.99,0,.172*w,.128*w,HIPS],...trunk.slice(1)],top,14);
+  s.skin([[0,.99,0,.172*w,.128*w,HIPS],...trunk.slice(1)],top,14,true,.022);
   // The skirt gives way to both legs.
   const from=[];for(let k=0;k<=5;k++){const y=.99-(.99-hem)*k/5;from.push([0,y,0,(.172+.045*k/5)*w,(.130+.075*k/5)*w,HIPS])}
-  s.skin(from.reverse(),top,14,false);
- }else s.skin([[0,.86,0,.176*w,.132*w,HIPS],[0,.90,0,.180*w,.136*w,HIPS],...trunk],top,14);
+  s.skin(from.reverse(),top,14,false,.03);
+ }else s.skin([[0,.86,0,.176*w,.132*w,HIPS],[0,.90,0,.180*w,.136*w,HIPS],...trunk],top,14,true,.03);
  if(kind==='jacket'||kind==='bag')s.skin([[0,.855,0,.170*w,.126*w,HIPS],[0,.88,0,.178*w,.134*w,HIPS]],'#23262b',14,false);
+ if(full){
+  // Where the front closes: a zip on a jacket, a flap with buttons on a coat. Then pockets and a collar.
+  const front=y=>{for(let i=1;i<trunk.length;i++)if(y<=trunk[i][1]){const [a,b]=[trunk[i-1],trunk[i]],t=clamp((y-a[1])/(b[1]-a[1]),0,1);return a[2]+a[4]+(b[2]+b[4]-a[2]-a[4])*t}return .08},line=dim(top,.55);
+  for(let y=long?hem+.05:.90;y<1.42;y+=.052){const low=y<.99,z=low&&long?(.130+.075*(.99-y)/(.99-hem))*w:low?.134*w:front(y);s.box(long?.022:0,y,z+.001,long?.010:.013,.053,.006,long?line:'#8b8d8e',low?HIPS:CHEST)}
+  if(long)for(const y of [.80,.94,1.08,1.22,1.34])s.ball(-.018,y,(y<.99?(.130+.075*(.99-y)/(.99-hem))*w:front(y))+.004,.011,.011,.005,dim(top,.4),y<.99?HIPS:CHEST,8);
+  for(const u of [-1,1])s.box(u*.098*w,long?.90:1.0,(long?.146:.114)*w,.075,long?.03:.012,.010,line,HIPS);
+  s.skin([[0,1.448,-.004,.108,.090,CHEST],[0,1.476,-.008,.078,.076,CHEST],[0,1.503,-.016,.071,.072,CHEST]],dim(top,.88),12,false,.02);
+ }
  s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||winter?of(SCARVES,3):face,9);
- s.ball(0,1.615,.012,.078,.118,.094,face,HEAD,11);s.ball(0,1.603,.108,.012,.018,.014,face,HEAD,6);
- if(granny){s.ball(0,1.632,-.012,.098,.126,.106,of(SCARVES,3),HEAD,11,-.75,1);s.ball(0,1.515,-.085,.045,.07,.035,of(SCARVES,3),HEAD,7)}
- else if(winter||seed%3===0){s.ball(0,1.648,.0,.092,.108,.106,of(['#30343c','#7c3432','#56605a','#a7a296'],5),HEAD,11,-.12,1);s.ball(0,1.60,-.022,.080,.088,.084,of(HAIR,13),HEAD,9)}
- else{s.ball(0,1.640,-.016,.086,.108,.100,of(HAIR,13),HEAD,11,-.35,1);if(seed%2)s.ball(0,1.565,-.055,.070,.115,.050,of(HAIR,13),HEAD,8)}
- if(kind==='bag'||granny){s.box(-.238,.60,.02,.10,.27,.30,granny?'#6b5a44':of(['#d6d2c6','#5b7a5a','#3c4148','#b4553f'],19),FORE[1]);s.box(-.236,.77,.02,.012,.10,.10,'#3a3630',FORE[1])}
+ // The skull narrows to the jaw and the chin.
+ if(full){
+  s.skin([[0,1.497,.030,.026,.030,HEAD],[0,1.512,.028,.044,.055,HEAD],[0,1.545,.018,.060,.076,HEAD],[0,1.59,.012,.071,.088,HEAD],[0,1.64,.008,.077,.093,HEAD],[0,1.69,.002,.070,.085,HEAD],[0,1.725,-.004,.045,.056,HEAD],[0,1.737,-.006,.012,.016,HEAD]],face,12);
+  const lip=dim(face,.72),lid=dim(face,.62);
+  s.skin([[0,1.628,.093,.008,.008,HEAD],[0,1.606,.104,.010,.013,HEAD],[0,1.590,.106,.015,.012,HEAD],[0,1.580,.098,.010,.008,HEAD]],face,8);
+  s.box(0,1.553,.0905,.038,.0075,.008,lip,HEAD).box(0,1.541,.089,.028,.005,.008,dim(face,.9),HEAD);
+  for(const u of [-1,1]){s.ball(u*.030,1.628,.082,.0125,.0075,.010,'#e9e4dc',HEAD,8).ball(u*.030,1.628,.0895,.006,.0065,.004,'#2b3138',HEAD,7).box(u*.030,1.6365,.0885,.027,.004,.009,lid,HEAD).box(u*.031,1.6495,.088,.032,.0055,.010,granny?'#9a938a':of(HAIR,13),HEAD);s.ball(u*.077,1.612,-.004,.009,.027,.017,face,HEAD,7)}
+ }else s.ball(0,1.615,.012,.078,.118,.094,face,HEAD,11).ball(0,1.603,.108,.012,.018,.014,face,HEAD,6);
+ if(granny){s.ball(0,1.632,-.018,.098,.126,.104,of(SCARVES,3),HEAD,11,-.75,1);s.ball(0,1.515,-.085,.045,.07,.035,of(SCARVES,3),HEAD,7)}
+ else if(winter||seed%3===0){const cap=of(['#30343c','#7c3432','#56605a','#a7a296'],5);s.ball(0,1.660,-.004,.090,.098,.106,cap,HEAD,11,-.06,1);if(full)s.skin([[0,1.652,-.004,.0925,.1085,HEAD],[0,1.686,-.005,.0915,.1065,HEAD]],dim(cap,.82),12,false);s.ball(0,1.60,-.026,.080,.088,.082,of(HAIR,13),HEAD,9)}
+ else{s.ball(0,1.648,-.020,.088,.106,.100,of(HAIR,13),HEAD,11,-.25,1);if(seed%2)s.skin([[0,1.47,-.070,.050,.022,HEAD,CHEST,.4],[0,1.53,-.060,.074,.040,HEAD],[0,1.62,-.045,.086,.066,HEAD],[0,1.69,-.030,.070,.070,HEAD]],of(HAIR,13),9)}
+ if(kind==='bag'||granny){
+  const bag=granny?'#6b5a44':of(['#d6d2c6','#5b7a5a','#3c4148','#b4553f'],19);
+  if(full){s.skin([[-.238,.462,.02,.052,.128,FORE[1]],[-.238,.475,.02,.060,.150,FORE[1]],[-.238,.60,.02,.055,.158,FORE[1]],[-.238,.72,.02,.026,.142,FORE[1]]],bag,10,true,.10);for(const u of [-.02,.02])for(const z of [-.05,.09])s.box(-.237+u*.6,.755,z,.006,.10,.014,dim(bag,.75),FORE[1])}
+  else s.box(-.238,.60,.02,.10,.27,.30,bag,FORE[1]).box(-.236,.77,.02,.012,.10,.10,'#3a3630',FORE[1]);
+ }
  return s.done();
 }
 const DOG=[[-1,0,.36,0],[0,0,.47,.24],[0,.07,.34,.18],[0,-.07,.34,.18],[0,.07,.34,-.2],[0,-.07,.34,-.2],[0,0,.43,-.27]];
@@ -188,13 +231,17 @@ export function passersBy(scene){
    const k=i?-1:1,fore=sin*k,lift=Math.max(0,cos*k);
    b[LEG[i]].rotation.x=-s*fore-.06*lift*s;
    b[SHIN[i]].rotation.x=.05+s*(1.55*lift**1.4+.28*Math.max(0,-fore));
+   // The heel comes down first, then the foot lies flat, and the toes push off last.
+   b[FOOT[i]].rotation.x=clamp(s*(.95*Math.max(0,-fore)**3-.6*Math.max(0,fore)**3)-b[LEG[i]].rotation.x-b[SHIN[i]].rotation.x,-.5,.75);
    const carries=i&&(stoop||o.look.kind==='bag'),leads=i===0&&o.look.dog;
    b[ARM[i]].rotation.x=leads?-.25:s*fore*(carries?.3:.85)+.03;b[ARM[i]].rotation.z=k*(carries?.05:.07);
    b[FORE[i]].rotation.x=leads?-.75:carries?-.06:-.22-.35*s*Math.max(0,-fore);
   }
   // Both feet stay on the ground: the hips sink as far as the legs open.
   b[0].position.y=f.home[0].y-.84*(1-Math.cos(s*sin))-.005;
-  b[0].rotation.set(stoop?.08:0,.10*s*sin,0);b[1].rotation.set((stoop?.20:.02)+.05*Math.max(0,pace-1.5),-.22*s*sin,0);b[2].rotation.set(stoop?-.18:-.02,.12*s*sin,0);
+  // The weight goes over the leg that stands.
+  b[0].position.x=-.022*s*cos*2;
+  b[0].rotation.set(stoop?.08:0,.10*s*sin,-.07*s*cos);b[1].rotation.set((stoop?.20:.02)+.05*Math.max(0,pace-1.5),-.22*s*sin,.06*s*cos);b[2].rotation.set(stoop?-.18:-.02,.12*s*sin,0);
  }
  function leash(o,owner,dt){
   const f=Math.sin(o.dir),g=-Math.cos(o.dir),m=dog.mesh;
