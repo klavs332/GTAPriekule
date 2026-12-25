@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.154',date:'26.12.2026.',title:'Spēlētāju skaits, un sprauslas pāriet uz “Svilpi”, Gatis tikai čipo',changes:[
+  ['Cik cilvēku tagad spēlē',
+   'Pie naudas un pauzes izvēlnē redzi, cik cilvēku šobrīd spēlē',
+   'Skaita visus, arī tos, kas brauc vieni bez istabas'],
+  ['Sprauslas tagad liek “Svilpe”',
+   'Smidzinātāja vairs nav: parastās un lielās sprauslas pērc turbo darbnīcā “Svilpe”, turpat, kur turbīnu',
+   'Cenas un jauda nemainās, un viss nopirktais paliek tavam auto',
+   'Auto svaru un piekari maina tikai “Svilpē”',
+   'Gatis Čipotājs tikai čipo, liek Stage 2 un mēra jaudu uz stenda']
+ ],numbers:[['Darbnīcas, kas jāapbrauc līdz Stage 2','3','2']],
+ tip:'aizbrauc uz “Svilpi” un apskati cilni Motors.'},
  {version:'1.153',date:'26.12.2026.',title:'Pirmais pārnesums ieiet arī, kamēr auto ripo atpakaļ un vēl 2 jaunumi',changes:[
   ['Pirmais pārnesums pēc atpakaļgaitas',
    'Ar manuālo kārbu pirmais tagad ieiet uzreiz arī tad, ja auto vēl ripo atpakaļ',
