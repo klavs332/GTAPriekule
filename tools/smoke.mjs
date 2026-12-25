@@ -1,8 +1,10 @@
 import fs from 'node:fs';
+import {updates} from '../src/updates.js';
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
 let captured;
+localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
@@ -32,6 +34,7 @@ function test(){
   try{
    const mode=location.hash.slice(1);
    if(!['karjera','izputejs','pults','boss'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
+   if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
@@ -194,9 +197,13 @@ function test(){
      return;
    }
    if(mode!=='test')return;
-   check(el('pause').classList.contains('news')&&el('toast').textContent.startsWith('Spēle atjaunināta'),'update notice');
-   press('KeyI');check(!el('updates').hidden&&el('updateList').children.length>3&&!el('pause').classList.contains('news'),'update list');press('KeyI');
-   check(el('overlay').hidden&&localStorage.getItem('priekule.versija')!==null,'update seen');
+   check(!el('updates').hidden&&!el('overlay').hidden&&el('hud').hidden,'new version opens after loading');
+   check(el('updateVersion').textContent==='v${updates[0].version}'&&el('updateList').querySelector('h2').textContent===${JSON.stringify(updates[0].title)},'latest version first');
+   check(document.activeElement===el('updateGo')&&el('updateGo').getBoundingClientRect().bottom<=innerHeight,'continue in sight');
+   el('updateGo').click();check(el('overlay').hidden&&localStorage.getItem('priekule.versija')==='${updates[0].version}','update seen');
+   press('KeyI');check(!el('updates').hidden&&el('updateList').querySelectorAll('details').length===${updates.length-1},'update history');
+   const previous=el('updateList').querySelector('details');previous.querySelector('summary').click();check(previous.open,'previous release expands');
+   press('KeyI');check(el('overlay').hidden,'resume with I');
    // Steer into the yield sign on the right of Vaiņodes iela. Check
    // the impact before reaching the pedestrian railing just behind it.
    captured(1);key('KeyW');key('KeyD');captured(501);captured(1051);
