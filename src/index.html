@@ -64,8 +64,9 @@
   <button id="garageButton" title="Tavas garāžas (K)" aria-label="Tavas garāžas"><svg><use href="#car-icon"/></svg></button>
   <button id="openMap" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
   <button id="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
-  <button id="speaker" title="Skaņa (N)" aria-label="Skaņa" aria-pressed="true"><svg><use href="#sound-icon"/></svg></button>
+  <button id="speaker" title="Skaļums (N izslēdz skaņu)" aria-label="Skaņas skaļums" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg></button>
   <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
+  <div id="volumeBox" hidden><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1" aria-label="Skaņas skaļums"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
@@ -165,10 +166,14 @@
     <div id="levels" role="group" aria-labelledby="levelTitle"></div>
     <p id="levelSay" role="status"></p>
    </div>
+   <div class="blur-setting" id="volumeSetting">
+    <label for="volume">Skaņas skaļums</label><output id="volumeValue" for="volume">100%</output>
+    <input id="volume" type="range" min="0" max="100" step="5" value="100">
+   </div>
    <div class="settingsGrid">
     <button id="settingsHowto">Ceļvedis: kā dabūt auto</button>
     <button id="gearMode">Kārba <b id="gearState"></b></button><button id="goWheel">Stūre, pedāļi un kulise</button>
-    <button id="menuSound">Skaņa <b id="soundState"></b></button><button id="menuFull">Pilnekrāns</button>
+    <button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
     <button id="graphics">Grafika <b id="graphicsState"></b></button>
     <button id="showFps" aria-pressed="false" title="F3">FPS un grafikas līmenis <b id="fpsState"></b></button>
@@ -205,7 +210,7 @@
      <span>Spēlēt kopā</span><b>L</b><span>Karjera un sacīkstes</span><b>O</b>
      <span>Misijas</span><b>U</b><span>Garāžas un gadalaiks</span><b>K</b>
      <span>Karte un vietas</span><b>M</b><span>Līgo / Džokers</span><b>T / Shift+T</b>
-     <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
+     <span>Paslēpt rādītājus</span><b>H</b><span>Izslēgt skaņu</span><b>N</b>
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
      <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
      <span>Ziņot par vietu</span><b>F2</b><span>FPS un grafikas līmenis</span><b>F3</b>

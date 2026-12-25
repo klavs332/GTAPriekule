@@ -68,7 +68,7 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | J | Atiestatīt brauciena skaitītāju |
 | T | Līgo pamatbrauciens (930 m) |
 | Shift + T | Līgo ar Džokera loku (1020 m) |
-| N | Ieslēgt vai izslēgt skaņu |
+| N | Ieslēgt vai izslēgt skaņu (skaļuma slīdnis ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
 
