@@ -796,11 +796,11 @@ const doors=new Map([
     const {note,lamp,bin,rod,box,stand,board}=k,main=-1.7;
     note(K.HOURS,.98,1.55,.012,.32);note(K.PUSH,.36,1.35,.03,.13);note(K.CAMERA,.98,1.98,.012,.2);note(K.SALE,-1.05,1.6,.012,.42);note(K.BREAD,-1.62,1.6,.012,.42);
     box(0,2.42,.1,.6,.07,.2,0xb9bdbc);lamp(0,2.38,.1,.54,.016,.14);box(0,.02,.34,1.0,.02,.6,0x37332e);
-    board(2.45,1.55,main+.03,[K.WANTED,K.CONCERT,K.POTATOES,K.STAIRNOTE,K.VACANCY]);bin(1.85,.35);
+    board(3.0,1.5,main+.03,[K.WANTED,K.CONCERT,K.POTATOES,K.STAIRNOTE,K.VACANCY]);bin(1.85,.35);
     // Lamps over the sign on the long wall.
     for(const x of [-7.6,-6.4,-5.2]){rod([x,2.75,main+.02],[x,2.92,main+.45],.013,iron);box(x,2.87,main+.5,.2,.07,.14,iron);lamp(x,2.832,main+.5,.17,.016,.11)}
     stand(-5.6,main+1.0,4,2);bin(-3.1,main+.35);
-    cooler(k,-4.1,2.05,main);cooler(k,3.6,2.0,main);
+    cooler(k,-4.1,1.72,main);cooler(k,4.7,1.72,main);
   }],
   [659613549,(k)=>{ // Kvanta, the green house
     const {note,lamp,bin,rod,box,board}=k;

@@ -261,7 +261,7 @@ function side(face,x,z,dx,dz){
 function model(b,spec,material,plaque){
   const [number,levels,stairs,entry,tint,rail]=spec;
   // Red walls carry their own brick pattern on computers and need less colour under it.
-  const wall=rich&&(tint>>16)>1.5*(tint&255)?new T.Color(tint).lerp(new T.Color(0x8f8078),.45).getHex():tint;
+  const wall=rich&&(tint>>16)>1.5*(tint&255)?new T.Color(tint).lerp(new T.Color(0x84746c),.72).getHex():tint;
   const concrete=b.cad?.wall==='panel'||(!b.cad?.wall&&(number==='11B'||number==='7A'));
   const high=levels===5;
   const r=random(b.i),choose=a=>a[Math.floor(r()*a.length)];
