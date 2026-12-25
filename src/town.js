@@ -35,16 +35,14 @@ import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
+import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
 import {cornerAt} from './corners.js';
 import {extraPaths,roadParts} from './road-surface.js';
-import {hardGround} from './forecourts.js';
-import {gateBays,gatePads} from './stops-gates.js';
-import {centrePads} from './stops-centre.js';
-import {gravelPads} from './stops-gravel.js';
+import {soilAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -195,6 +193,16 @@ addLigo(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
+const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919]);
+for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
+// The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
+for(const [p,w] of streams)if(!w&&!p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5))strip(p,2.1,1,SQUARE);
+for(const r of roads)if(r.k==='raceway'||r.i<=-3100)strip(r.p,r.w+2.1,1,SQUARE);
+for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of the fire station
+ lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
+lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
+for(const s of lots)lay(s.lot,0,LOT);
+for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555)strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
 export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
@@ -347,7 +355,6 @@ function archway(b,x,z,r){
  const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
-export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
@@ -500,7 +507,7 @@ for(const o of town.corners){
    return parts.find(q=>q.p.some(([x,z])=>x===o.node[0]&&z===o.node[1]))||parts[0];
  });
 }
-const strokes=new Grid,pads=new Grid;
+const strokes=new Grid;
 const order=r=>r.track&&!winter?0:r.w;
 for(const r of [...roadLayers.values()].flat().sort((a,b)=>order(a)-order(b)).reverse()){
  if(r.w<2)continue;
@@ -509,41 +516,46 @@ for(const r of [...roadLayers.values()].flat().sort((a,b)=>order(a)-order(b)).re
    strokes.add([s.a,s.b],s,r.w/2);
  }
 }
-for(const p of [...hardGround,...gateBays,...gatePads,...centrePads,...gravelPads,schoolLot].reverse()){
- pads.add(p,{p,type:p===hardGround[7]||gravelPads.includes(p)?1:0},0);
-}
 /** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
 export const ICE=3;
-export function groundType(x,z){
- if(onAirfield(x,z))return 0;
- for(const s of strokes.at(x,z)){
+// Reuse the pairs at every contact. Surveyed gravel on the established
+// race routes keeps the grip the races were balanced on, but throws dust.
+const contacts=[0,1,2,ICE].map(type=>({type,look:type})),racedGravel={type:0,look:1};
+function groundAt(x,z){
+ if(onAirfield(x,z))return contacts[0];
+ const here=strokes.at(x,z);
+ for(const s of here){
    if(dist2(x,z,s)>(s.r.w/2)**2)continue;
-   return s.r.dirt&&!pavedAt(x,z)?1:0;
+   if(!s.r.dirt||pavedAt(x,z))return contacts[0];
+   // A wider gravel side street may cover the race line at a junction.
+   return here.some(t=>RACED.has(t.r.i)&&dist2(x,z,t)<=(t.r.w/2)**2)?racedGravel:contacts[1];
  }
- if(pavedAt(x,z)||lotAt(x,z))return 0;
+ if(pavedAt(x,z))return contacts[0];
  const bend=cornerAt(x,z);
- if(bend&&bend.layers.every(Boolean))return bend.layers.some(r=>r.dirt)?1:0;
- if(winter&&onPond(x,z))return ICE;
- for(const {p,type} of pads.at(x,z))if(inside(x,z,p))return type;
- return 2;
+ if(bend&&bend.layers.every(Boolean)){
+   if(!bend.layers.some(r=>r.dirt))return contacts[0];
+   return bend.layers.some(r=>RACED.has(r.i))?racedGravel:contacts[1];
+ }
+ return contacts[winter&&onPond(x,z)?ICE:soilAt(x,z)];
 }
+const groundType=(x,z)=>groundAt(x,z).type;
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
-   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0};
+   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0,look:0};
  }
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
- return {q,r,type:groundType(c.x,c.z)};
+ return {q,r,...groundAt(c.x,c.z)};
 }
 // The model origin is midway between the axles, even when the centre
 // of mass is further forward. Front left, front right, rear left, rear right.
-export function wheelSurfaces(c=car){
+export function wheelSurfaces(c=car,key='type'){
  const mass=(c.spec||specs[c.kind])?.mass;
  const half=(mass?.length??2.66)/2,side=(mass?.track??1.56)/2;
  const f=Math.sin(c.dir),g=Math.cos(c.dir);
- const at=(d,w)=>groundType(c.x+d*f+w*g,c.z-d*g+w*f);
+ const at=(d,w)=>groundAt(c.x+d*f+w*g,c.z-d*g+w*f)[key];
  return [at(half,-side),at(half,side),at(-half,-side),at(-half,side)];
 }
 // With no explicit surface, every car samples its wheels at each physics step.

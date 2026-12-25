@@ -47,10 +47,14 @@ test('Cars cross the ice, slide on it and leave by the bank',t=>{
 
 test('Tyres follow surveyed streets, including material changes and the verge',()=>{
  for(const T of [summer,winter]){
-  for(const [x,z,type] of [[30,-1086,1],[7,-103,1],[105,-912,0],[126,-958,1],[650,-631,1],[741,-795,0],
+  for(const [x,z,type] of [[30,-1086,1],[7,-103,1],[105,-912,0],[126,-958,1],[741,-795,0],
    [455,-463,0],[200,-520,2],[2044,-1352.8,1]]){
    assert.equal(T.surface({x,z}).type,type,'ground at '+x+', '+z);
   }
+  // The race on Parka iela keeps asphalt grip but still throws gravel dust.
+  put(T,'bmw',650,-631,Math.atan2(1,-1.8));
+  assert.deepEqual(T.wheelSurfaces(),[0,0,0,0]);
+  assert.deepEqual(T.wheelSurfaces(T.car,'look'),[1,1,1,1]);
   const dir=Math.atan2(18.56,40.28);
   put(T,'bmw',97.5,-889,dir,12);
   assert.deepEqual(T.wheelSurfaces(),[0,2,0,2]);

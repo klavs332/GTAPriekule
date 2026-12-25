@@ -173,7 +173,7 @@ export function yards(scene,town,excluded){
    const n=2+Math.floor(rand()*3),wide=n*1.75;
    seek(wide,BED[1],(x,z,a,c)=>{
     green++;book(x,z,a,c,wide,BED[1],.1);
-    if(!winter)patch(corners(x,z,a,c,wide+.3,BED[1]+.5),'#6d5f4b','#838a55');
+    if(!winter)patch(corners(x,z,a,c,wide+.3,BED[1]+.5),'#6d5f4b','#838a55',2);
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.75,full=rand()<.45;if(!winter)(full?things.potatoes:things.greens).put(lay(x+c*s,z-a*s,a,c,...BED))} // under the snow in winter
    },{air:.3,drop:.5});
   }

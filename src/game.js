@@ -10,7 +10,8 @@ import {FAST,screenWatch} from './quality.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,seasonLink} from './season.js';
 import {touch,level} from './device.js';
-import {missions,errands,from} from './missions.js';
+import {missions,errands,from,baked,delivery,better} from './missions.js';
+import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
 import {hasNews,showNews,watchRelease} from './news.js';
 import {progress} from './loading.js';
@@ -142,8 +143,8 @@ async function run(){
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
- const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
- let mood=0,sipAt=0;
+ const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
+ let mood=0,sipAt=0,whole=0;
  function silence(value){
    sound.setMuted(value);$('speaker').setAttribute('aria-pressed',String(!value));
    $('soundState').textContent=value?'Izslēgta':'Ieslēgta';
@@ -304,13 +305,12 @@ async function run(){
  // Errands. The rules are in missions.js, this part only shows them.
  const metres=m=>m<995?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
  function showErrand(){
-   const m=missions[errand.i];
-   $('mission').hidden=!m;$('action').hidden=true;
+   const m=missions[errand.i],goal=errand.goal;
+   $('mission').hidden=!m;$('action').hidden=true;$('cargo').hidden=!errand.cargo;
    if(!m)return map.mark(null);
-   $('missionIcon').setAttribute('href','#'+m.icon);$('actionIcon').setAttribute('href','#'+m.icon);
-   $('missionName').textContent=m.name;$('actionText').textContent=m.doing;
-   map.mark({x:m.x,z:m.z,address:m.name,p:Array.from({length:20},(_,k)=>[m.x+10*Math.sin(k*.31416),m.z-10*Math.cos(k*.31416)])});
-   notify(m.task,4200);
+   $('missionIcon').setAttribute('href','#'+m.icon);$('actionIcon').setAttribute('href','#'+goal.icon);
+   $('missionName').textContent=goal.name;$('actionText').textContent=goal.doing;
+   map.mark({x:goal.x,z:goal.z,address:goal.name,p:Array.from({length:20},(_,k)=>[goal.x+10*Math.sin(k*.31416),goal.z-10*Math.cos(k*.31416)])});
  }
  function stopErrand(){
    mood=0;$('haze').hidden=true;
@@ -318,45 +318,69 @@ async function run(){
    errand.stop();showErrand();
  }
  function startErrand(i,round=false){
-   go(from(i,places[0]),undefined);queue();
-   errand.start(i,round);showErrand();
+   go(from(i,places[0]),missions[i].head);queue();
+   errand.start(i,round);showErrand();notify(missions[i].task,4200);if(missions[i].pickup)tell(pick(eggs.ask),5200);
  }
  function record(key,time){
    const best=Number(read(key))||0;if(best&&best<=time)return false;
    save(key,time);return true;
  }
- function errandStep(t){
-   const event=errand.step(t,car);
+ function errandStep(t,type){
+   const event=errand.step(t,car,type);
    if(event==='stop')sipAt=0;
+   if(event==='loaded'){whole=errand.cargo.left;sound.win();showErrand();return notify(pick(eggs.load),4800)}
+   if(event==='spilt'){eggsGone();showErrand();return notify(pick(eggs.spilt),5200)}
    if(event!=='done')return;
+   if(errand.cargo)return deliver();
    const {i,time,round,total}=errand,m=missions[i],fresh=record(errandKey(m.key),time);
    sound.win();net.errand(i,time);mood=m.mood;
    if(errand.next()){showErrand();notify(m.done+' '+clock(time)+(fresh?' · rekords':'')+'. Tālāk: '+missions[errand.i].name,5200);return}
-   const whole=round&&record(errandKey('abas'),total);
+   const all=round&&record(errandKey('abas'),total);
    errand.stop();showErrand();
-   notify(m.done+' '+(round?'· abas kopā '+clock(total)+(whole?' · rekords':''):clock(time)+(fresh?' · rekords':''))+'. Auto paliek pie Gata',7000);
+   notify(m.done+' '+(round?'· abas kopā '+clock(total)+(all?' · rekords':''):clock(time)+(fresh?' · rekords':''))+(m.after?'. '+m.after:''),7000);
+ }
+ /** Velta has counted what is left: what she bakes of it, what she pays and what she says. */
+ function deliver(){
+   const {i,time,left}=errand,m=missions[i],late=left<0,n=errand.cargo.left,g=baked(n,late),run={eggs:n,time};
+   const fresh=!late&&better(run,delivery(read(errandKey(m.key))));if(fresh)save(errandKey(m.key),n+' '+time.toFixed(2));
+   const pay=mode.life.favour(m.key,g);
+   sound.win();net.errand(i,time);errand.stop();showErrand();
+   notify(eggs.name[g]+'! '+eggCount(n)+' · '+clock(time)+(late?' · par vēlu':fresh?' · rekords':'')+' · +'+pay+' €',5200);
+   tell(pick(late&&eggs.late[g]||(g===3&&car.kind==='xc60'?eggs.volvo:eggs[g])),6500);
+ }
+ const eggCount=n=>n+(n%10===1&&n%100!==11?' ola':' olas');
+ /** The cracks since the last frame are heard and felt. */
+ function eggsGone(){
+   const n=errand.cargo?.left??0,gone=whole-n;whole=n;if(gone<=0)return;
+   sound.crack(gone);if(!calm)pad.rumble(Math.min(.6,.15+gone*.06));
  }
  function errandPaint(dt){
    const m=missions[errand.i];
    mood=Math.max(0,mood-dt);
    $('haze').hidden=!mood;if(mood)$('haze').style.opacity=Math.min(1,mood/5).toFixed(2);
    if(!m)return;
-   const busy=errand.hold>0;
+   const busy=errand.hold>0,goal=errand.goal,load=errand.cargo;
    $('action').hidden=!busy;
    if(busy){
-     $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/m.seconds).toFixed(3)+')';
-     if(errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
+     $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/goal.seconds).toFixed(3)+')';
+     if(!m.pickup&&errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
    }
-   $('missionInfo').textContent=errand.away<10?busy?m.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'';
-   $('missionTime').textContent=clock(errand.time);
+   $('missionInfo').textContent=errand.away<10?busy?goal.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'';
+   const {left}=errand,late=left<0;
+   $('missionTime').textContent=Number.isFinite(left)?(late?'+':'')+clock(Math.abs(left)).slice(0,-3):clock(errand.time);
+   $('missionTime').classList.toggle('late',left<20);
+   if(!load)return;
+   eggsGone();
+   $('eggsLeft').textContent=load.left;$('eggsLoad').style.transform='scaleX('+Math.min(1,load.load).toFixed(2)+')';
+   $('cargo').classList.toggle('near',load.load>.7&&load.load<1);$('cargo').classList.toggle('over',load.load>=1);
  }
  function listErrands(){
    for(const [i,b] of [...$('errands').children].entries()){
-     const best=Number(read(errandKey(missions[i].key)));
-     b.setAttribute('aria-pressed',String(errand.i===i));b.querySelector('em').textContent=best?clock(best):'';
+     const kept=read(errandKey(missions[i].key)),load=missions[i].pickup&&delivery(kept),best=load?load.time:Number(kept);
+     b.setAttribute('aria-pressed',String(errand.i===i));b.querySelector('em').textContent=best?(load?eggCount(load.eggs)+' · ':'')+clock(best):'';
    }
-   const whole=Number(read(errandKey('abas')));
-   $('roundBest').textContent=whole?'Labākais laiks abām kopā '+clock(whole):'';
+   const all=Number(read(errandKey('abas')));
+   $('roundBest').textContent=all?'Abas pēc kārtas, labākais laiks '+clock(all):'';
    $('stopMission').hidden=errand.i<0;
  }
  function toggleErrands(){listErrands();panel(paused==='missions'?'':'missions')}
@@ -665,7 +689,7 @@ async function run(){
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
-     s=surface();timing(t);errandStep(t);advanceImpacts(t);
+     s=surface();timing(t);errandStep(t,s.type);advanceImpacts(t);
      const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
@@ -690,7 +714,7 @@ async function run(){
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0&&s.type!==ICE,false);
+   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.look!==0&&s.look!==ICE,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
    // The accident moves the car while it is drawn, so there the car must not be put back.
@@ -698,7 +722,7 @@ async function run(){
    try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.walls,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    meters(s,sound);driftMeter();
    $('load').hidden=true;

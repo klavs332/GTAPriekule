@@ -268,7 +268,7 @@ Kadastrā piesaistītas 1147 kontūras, 1047 no tām zināms sienu konstrukcijas
 
 Viena metra zemes augstuma dati izlīdzināti un pārrēķināti četru metru režģī. Tiltiem brauktuves līmenis iegūts no abu krastu augstuma. Augstākajiem objektiem, piemēram, baznīcas smailei, kopējais augstums var pārsniegt jumta lāzera punktu 95. procentili.
 
-Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 33 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
+Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 33 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Deviņas daudzdzīvokļu mājas Liepājas ielā (1, 3, 5, 5A, 5B, 7, 7A, 11A un 11B) uzbūvētas katra atsevišķi pēc īstās mājas: `src/block-kit.js` ir kopīgās detaļas (logi, lodžijas, ieejas, jumti), pārējie `src/block-*.js` saliek konkrēto māju. Fotogrāfiju spēlē nav, visas virsmas ir zīmētas kodā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
@@ -320,6 +320,8 @@ Spēli var pārbūvēt no jau sagatavotajiem datiem ar Node.js 22. PowerShell vi
 Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python tools/street_labels.py`. Otrais skripts izveido `data/street_spans.json` un `Ielu_garumi.md`. Mainot OSM izgriezumu, jāpārbauda sadalītie ceļi un mezglu indeksi. Ar `node tools/view.mjs` sagatavo testa skatu, ko var atvērt kā `.work/view.html?crash=sign`, lai atkārtotu trieciena kadru.
 
 Vietas, ko īpašnieks saķeres kartē iezīmējis kā braucamas, ir `data/paving_marks.json`. `node tools/paving.mjs` (vajag Python ar `shapely`) no tām izveido `data/paving.json`, ko lieto zemes zīmējums un riteņu saķere.
+
+Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktuvi vai celiņu, tas to tur arī pieraksta. `node tools/segums.mjs` salīdzina zīmējumu ar saķeri un parāda vietas, kur tie nesakrīt. Darbnīcu grants pagalmus no gaisa attēla izveido `tools/gravel_yards.py` (vajag Python ar `numpy`, `pillow`, `shapely` un `scikit-image`).
 
 Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu Eku_parbaude.csv.
 

@@ -37,7 +37,7 @@ export function tyreSmoke(scene){
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
   const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
   const rub=far?[0,0]:rubbing(c,drive);
-  const ground=!far&&(rub[0]||rub[1]||h.warm[0]>.04||h.warm[1]>.04)?wheelSurfaces(c):null;
+  const ground=!far&&(rub[0]||rub[1]||h.warm[0]>.04||h.warm[1]>.04)?wheelSurfaces(c,'look'):null;
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
   for(const i of [0,1]){
    if(!ground||ground[2*i]&&ground[2*i+1])rub[i]=0;
