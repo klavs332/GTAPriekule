@@ -265,7 +265,8 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
  }
 });
 test('Each car is offered only what goes on it',()=>{
- const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
+ const every=['amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
+ const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
@@ -463,6 +464,22 @@ test('The bigger parts take the place of the smaller ones, wake later and stay w
   const small=tuned(specs[id],{...stock(),turbo:true}),large=tuned(specs[id],{...stock(),hibrids:true}),at=(s,n)=>s.engine.torque.find(q=>q[0]===n)[1];
   assert.ok(peak(large).ps>peak(small).ps&&at(large,1300)<at(small,1300)&&large.engine.spool[1][1]>small.engine.spool[1][1],id);
   assert.ok(sprint(tuned(specs[id],{...stock(),hibrids:true,lielsprauslas:true}))<sprint(specs[id])-.1,id+' is quicker');
+ }
+});
+test('Weight and suspension: lighter is quicker, stiffer corners harder, and both stay with their car',t=>{
+ let text=null;const c=rich({save:s=>text=s}),kg=['salons','kausi','stikli','karbons'],stiff=['atsperes','amortizatori','stabilizatori'];
+ for(const p of [...kg,...stiff])assert.equal(c.buy('golf',p),'ok',p);
+ assert.equal(c.buy('golf','salons'),'have');const other=rich();other.buy('golf','amortizatori');assert.equal(other.buy('golf','atsperes'),'have','no use for the springs now');
+ const back=career({saved:text});for(const p of [...kg,...stiff])assert.deepEqual(Object.keys(tanks).filter(k=>back.car(k)[p]),['golf'],p);
+ assert.ok(!career({saved:'{"cars":{"golf":{"salons":1,"atsperes":"x"}}}'}).car('golf').salons,'only a real yes counts');
+ const set=list=>({...stock(),...Object.fromEntries(list.map(p=>[p,true]))});
+ const corner=spec=>{const c={speed:22,slip:0,steer:0,turn:0,dir:0};let g=0,n=0;for(let i=0;i<300;i++){move(c,.01,{...keys,right:true},0,0,spec);if(i>=60&&i<160){g+=Math.abs(c.phys.ay)/9.81;n++}}return g/n};
+ for(const id in specs)if(id in tanks){
+  const plain=tuned(specs[id],stock()),light=tuned(specs[id],set(kg)),low=tuned(specs[id],set(stiff));
+  assert.equal(plain.mass.kg-light.mass.kg,120,id);assert.ok(peak(light).ps===peak(plain).ps&&sprint(light)<sprint(plain)-.1,id+' is quicker');
+  const a=corner(plain),b=corner(low);assert.ok(b>a*1.01&&b<a*1.12,id+' corners at '+a.toFixed(3)+' and '+b.toFixed(3)+' g');
+  assert.deepEqual(tuned(specs[id],set(['atsperes','amortizatori'])).suspension,tuned(specs[id],set(['amortizatori'])).suspension,'the bigger part counts alone');
+  assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
 test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and never stacks',()=>{
