@@ -14,6 +14,7 @@ import {hazeEnd} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {cabinWork,later} from './cabin-finish.js';
 import {bodyDents} from './dents.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
@@ -102,13 +103,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
  function prepare(group){
   const materials=[...renderer.compile(group,camera,scene)],from=performance.now();
-  // Never waits for long: better one slow frame than a car that nobody sees.
+  let work=null;
+  // What three asks about a shader at first use and every picture for the graphics card: now, not all in the frame that shows the car.
+  function*finish(programs){
+   for(const p of programs){p.getUniforms();yield}
+   for(const m of materials)for(const t of [...Object.values(m),...Object.values(m.userData)])if(t?.isTexture&&t.image&&!t.isRenderTargetTexture){renderer.initTexture(t);yield}
+  }
   return ()=>{
-   const programs=materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean);
-   if(performance.now()-from<2500&&!programs.every(p=>p.isReady()))return false;
-   for(const p of programs)p.getUniforms(); // three otherwise asks for them in the first frame
-   for(const {map} of materials)if(map?.image&&!map.isRenderTargetTexture)renderer.initTexture(map);
-   return true;
+   const now=performance.now();
+   if(!work){
+    const programs=new Set(materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean));
+    // Never waits for long: better one slow frame than a car that nobody sees.
+    if(now-from<2500&&![...programs].every(p=>p.isReady()))return false;
+    work=finish(programs);
+   }
+   // A few milliseconds at a time, the rest in the next frames.
+   do if(work.next().done)return true;while(performance.now()-now<4);
+   return false;
   };
  }
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
@@ -152,13 +163,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
+ /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
+ let spare=null;
+ const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
+ function ahead(kind){
+  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
+  if(!kind||spare)return;
+  const made=later(()=>makeCar(kind,dressed(kind)));speedFx.protect(made.group);made.connectMirrors(reflected.texture);
+  spare={auto:made,key:keyOf(kind),ready(){spare.ready=prepare(made.group)}}; // the shaders in the next frame, not all at once
+ }
  function setCar(kind){
   accident.stop();tray.off();
   if(body){scene.remove(body);dents.dispose();auto.dispose()}
-  auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
+  if(spare?.key===keyOf(kind)){auto=spare.auto;spare=null}else auto=later(()=>makeCar(kind,dressed(kind)));
+  body=auto.group;car.kind=kind;size=dimensions[kind];
   dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
   settleShadow=terrainShadow(body,(x,z)=>asphaltHeight(x,z)+mound(x,z));
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
@@ -168,7 +189,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   marks.reset();mirrorTime=Infinity;
  }
  let mirrorTime=Infinity;
- setCar(car.kind);
+ setCar(car.kind);cabinWork();
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
@@ -383,6 +404,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
+  if(spare?.ready?.())spare.ready=null;
+  cabinWork(inside?Infinity:2);
   company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
   marks.others?.(dt,others,company.shape,camera,tall);
@@ -508,6 +531,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
   if(!light){track.build();await step(.68)}
+  // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
+  if(!light)for(const _ of services.boxes.ahead())await step(.68);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -519,6 +544,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  for(let i=0;i<200&&!services.boxes.finish();i++);
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);
  }
@@ -541,5 +567,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  expect:company.expect,warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

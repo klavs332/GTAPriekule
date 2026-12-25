@@ -442,11 +442,11 @@ function finishWhole(kind,remote,phone,color,number){
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
- * `rust` 0..1 can be changed later on the player's own car: `car.rust.value`.
+ * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
- if(!options.remote||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
+ if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles));
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

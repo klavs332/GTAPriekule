@@ -2058,6 +2058,8 @@ test('The four garages let every car in and stop one that is taken',()=>{
   run(20,-2);assert.deepEqual([...boxes.amount],[0,0,1,0],'the door ahead opens');
   boxes.hold=[1,0,0,0];run(20,-2);assert.deepEqual([...boxes.amount],[1,0,0,0]);boxes.hold=null;
   const old=look(0);boxes.set([{kind:'golf',color:'#c23a79',rust:0},null,null,null]);assert.ok(!look(0)&&!look(3));run(20,-14);assert.ok(look(0)&&look(0)!==old,'a new colour, a new car');
+  // A visit must not build the cars and their shaders again: that stopped the picture every time.
+  const kept=look(0);run(3,-300);assert.ok(!look(0),'out of the scene when nobody can see it');run(3,-14);assert.equal(look(0),kept,'the same model waits');
   run(1,400);assert.ok(!look(0),'nothing is kept far away');
 });
 for(const [kind,model,name,[width,height,length],base] of [

@@ -889,7 +889,8 @@ function tile(X,Z,high,tex){
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
- let soft=false;
+ let soft=false,visiting=false;
+ const NEAR=60**2; // around the garages: all that is seen from their forecourt
  let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
@@ -901,6 +902,7 @@ export function ground(scene){
      const id=key(i,j),high=d<=2;
      needed.add(id);
      const existing=tiles.get(id);
+     if(existing&&!existing.parent)scene.add(existing); // it waited while he was in his garages
      if(existing?.userData.high===high)continue;
      const dx=Math.max(0,Math.abs((i+.5)*W-x)-W*.5);
      const dz=Math.max(0,Math.abs((j+.5)*W-z)-W*.5);
@@ -912,6 +914,7 @@ export function ground(scene){
    queue.sort((a,b)=>b.priority-a.priority);
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
+     if(visiting)continue;
      m.userData.low?.dispose();m.material.map.dispose();m.material.dispose();m.geometry.dispose();m.children[0]?.geometry.dispose();
      tiles.delete(id);
    }
@@ -940,6 +943,8 @@ export function ground(scene){
  update.grass=field.show;update.press=field.press;update.look=uniforms; // for marks.js
  /** While driving, a jump across the map paints the plain ground at once and the details over the next frames. */
  update.gently=value=>{soft=value};
+ /** He looks into his garages and will be back in a moment: the ground he came from stays, and there only the nearest is painted at once. */
+ update.visit=value=>{visiting=value};
  return update;
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
@@ -956,9 +961,12 @@ export function ground(scene){
      const later=[];
      while(queue.length){
        const q=queue.pop();
+       if(visiting&&q.priority>NEAR){later.unshift(q);continue}
        if(soft&&q.high){if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));later.unshift(q);continue}
        findLawn(q);show(q,paint(q));
      }
+     // Around the garages the far lawns come last of all.
+     if(visiting)later.sort((a,b)=>(b.high&&b.priority>NEAR)-(a.high&&a.priority>NEAR)||b.priority-a.priority);
      queue.push(...later);
      return;
    }
@@ -970,6 +978,7 @@ export function ground(scene){
    }
    if(rest-->0||!queue.length)return;
    const q=queue.at(-1);
+   if(visiting&&q.high&&q.priority>NEAR)return;
    if(findLawn(q)){rest=1;return}
    queue.pop();
    if(q.high){job={...q,tex:paint(q)};rest=1}else show(q,paint(q));

@@ -11,7 +11,7 @@ import {makeCar} from './cars.js';
 import {paints} from './paints.js';
 import {friend} from './marker.js';
 import {kingsLot,kingsSigns} from './kings.js';
-import {garageRow,rowLot} from './garages.js';
+import {garageRow,park,rowLot} from './garages.js';
 import * as K from './surfaces.js';
 import * as parts from './workshop-parts.js';
 
@@ -333,7 +333,7 @@ function carLot(b,shop,look){
  * setDyno(on,speed): spins the rollers, `speed` is the wheel speed in m/s.
  * setGatis(visible): he cannot be at the station and at work at the same time.
  */
-export function workshops(scene){
+export function workshops(scene,prepare=()=>()=>true){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
  for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
  const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}});
@@ -354,7 +354,7 @@ export function workshops(scene){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeBoundingSphere();
   const ring=new T.Mesh(geo,new T.MeshBasicMaterial({color:isFuel(shop)?0x57c7ff:isLot(shop)?0xc79bff:isRow(shop)?0x5fe0b0:0xffbf56,transparent:true,opacity:.6,depthWrite:false,side:T.DoubleSide,fog:false}));
   ring.renderOrder=2;scene.add(ring);
-  if(isRow(shop))boxes=garageRow(group,b,shop);
+  if(isRow(shop))boxes=garageRow(group,b,shop,prepare);
   if(shop.id==='gatis'){
    const steelRoll=new T.MeshPhongMaterial({color:0x8d969a,shininess:50,specular:0x666666});
    rollers=[];
@@ -379,9 +379,11 @@ export function workshops(scene){
   const sold=isLot(shop)?lots.find(l=>l.id===shop.id).cars.map(c=>c.kind):[],first=new Set(sold);
   const wait=[...first,...sold.filter((k,i)=>sold.indexOf(k)<i)].slice(0,bays.length).map((k,i)=>[k,...bays[i]]);
   if(shop.id==='riepas')wait.push(['golf3',-5.3,8.7,LIFT]); // on the lift, with bare hubs in front
-  scene.add(group);sites.push({shop,group,ring,ground:b.ground,wait});
+  // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
+  scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
+  sites.push({shop,group,ring,ground:b.ground,wait});
  }
- let clock=0,next=0,spin=0,wanted=0,away=false,lastNight=-1;
+ let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
  return {
   sites,
   /** The four garages of the player: doors, cars and name plates. */
@@ -393,15 +395,18 @@ export function workshops(scene){
     // Printed boards are lit from inside after dark; by day they are as bright as a wall in the sun.
     for(const m of prints)m.color.setScalar(.9+(m.userData.night-.9)*night); // a yellow one would outshine its own letters
    }
-   boxes.update(dt,x,z,night);
+   boxes.update(dt,x,z);
+   // Drawn before its shaders are finished, a car would stop the whole picture until they are.
+   if(coming?.ready()){coming.group.add(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
    for(const {shop,group,ring,ground,wait} of sites){
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170;
-    if(wait.length&&d<150&&(next-=dt)<=0){
+    // Not while he looks round in his garages: the picture must not stop there.
+    if(wait.length&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
      next=.4;const [kind,u,v,up=0]=wait.shift(),{group:body,chassis}=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD'});
      if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
      body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
-     body.traverse(o=>{o.castShadow=o.userData.moves=false});group.add(body);
+     park(body);coming={body,group,ready:prepare(body)};
     }
     if(ring.visible)ring.material.opacity=active===shop.id?.28:.55+.2*Math.sin(clock*3);
     if(shop.id==='gatis'&&d<120){

@@ -83,25 +83,43 @@ const sent=(x,y,z)=>y>.01?.5+.5*Math.min(1,y*1.5):y>-.01?.42:.2;
  * hold where the light comes from, alpha the root of how much there is.
  */
 const known=new Map(); // the same car is built again and again in the garage
-function daylight(group,shell,skip){
- const key=JSON.stringify(shell);
- if(!known.has(key))known.set(key,measure(group,shell,skip));
- const map=new T.Data3DTexture(known.get(key),NX,NY,NZ);
- map.magFilter=map.minFilter=T.LinearFilter;map.unpackAlignment=1;map.needsUpdate=true;
- return map;
+const jobs=new Set();
+let patient=false;
+/** While `make` builds a car, its daylight is left for cabinWork(): from outside nobody misses it. */
+export function later(make){patient=true;try{return make()}finally{patient=false}}
+/** Goes on with the daylight that was left, for about so many milliseconds. Before anyone sits inside: all of it. */
+export function cabinWork(time=Infinity){
+ if(!jobs.size)return;
+ const end=performance.now()+time;
+ for(const job of jobs)do if(job.next().done){jobs.delete(job);break}while(performance.now()<end);
 }
-function measure(group,shell,skip){
+/** Gives the picture of the light to `put`, now or later. The function returned gives it up. */
+function daylight(group,shell,skip,put){
+ const key=JSON.stringify(shell);
+ const show=()=>{
+  const map=new T.Data3DTexture(known.get(key),NX,NY,NZ);
+  map.magFilter=map.minFilter=T.LinearFilter;map.unpackAlignment=1;map.needsUpdate=true;put(map);
+ };
+ if(known.has(key)){show();return ()=>{}}
+ const steps=measure(group,shell,skip),job=function*(){if(!known.has(key))known.set(key,yield*steps);show()}();
+ job.next(); // where everything stands is noted before the car drives off
+ if(patient)jobs.add(job);else while(!job.next().done);
+ return ()=>jobs.delete(job);
+}
+function*measure(group,shell,skip){
  const solid=new Uint8Array(NX*NY*NZ),cell=[SPAN[0]/NX,SPAN[1]/NY,SPAN[2]/NZ],at=(i,j,k)=>(k*NY+j)*NX+i;
  const mark=(x,y,z)=>{
   const i=Math.floor((x-LOW[0])/cell[0]),j=Math.floor((y-LOW[1])/cell[1]),k=Math.floor((z-LOW[2])/cell[2]);
   if(i>=0&&j>=0&&k>=0&&i<NX&&j<NY&&k<NZ)solid[at(i,j,k)]=1;
  };
  group.updateMatrixWorld(true);
- const q=new Float64Array(9),back=new T.Matrix4().copy(group.matrixWorld).invert(),m=new T.Matrix4(),fit=.8*Math.min(...cell);
- group.traverse(o=>{
-  if(!o.isMesh||o.material.transparent||skip(o))return;
-  const p=o.geometry.attributes.position.array,e=m.multiplyMatrices(back,o.matrixWorld).elements,index=o.geometry.index?.array,n=index?index.length:p.length/3;
+ const q=new Float64Array(9),back=new T.Matrix4().copy(group.matrixWorld).invert(),fit=.8*Math.min(...cell),things=[];
+ group.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!skip(o))things.push([o.geometry.attributes.position.array,o.geometry.index?.array,new T.Matrix4().multiplyMatrices(back,o.matrixWorld).elements])});
+ yield;
+ for(const [p,index,e] of things){
+  const n=index?index.length:p.length/3;
   for(let t=0;t<n;t+=3){
+   if(t%3000===2997)yield;
    for(let i=0;i<3;i++){
     const k=(index?index[t+i]:t+i)*3,x=p[k],y=p[k+1],z=p[k+2];
     q[i*3]=e[0]*x+e[4]*y+e[8]*z+e[12];q[i*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];q[i*3+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
@@ -113,7 +131,8 @@ function measure(group,shell,skip){
     const u=i/s,w=j/s,r=1-u-w;mark(ax*r+bx*u+cx*w,ay*r+by_*u+cy*w,az*r+bz_*u+cz*w);
    }
   }
- });
+ }
+ yield;
  // The body around it: doors below the glass, the roof, the bulkhead and the floor.
  const {screen:[by,bz,ty,tz],belt:[belt,wide],rail:[rail,narrow],roof}=shell,lean=(wide-narrow)/(rail-belt);
  for(let k=0;k<NZ;k++)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){
@@ -124,6 +143,7 @@ function measure(group,shell,skip){
  let whole=0;
  for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   const n=Math.abs(dx)+Math.abs(dy)+Math.abs(dz);if(!n)continue;
+  yield;
   const f=1/Math.sqrt(n),ex=dx*f,ey=dy*f,ez=dz*f,weight=[0,.0476,.0381,.0321][n],outside=sent(ex,ey,ez);
   if(ey>=0)whole+=weight*outside*Math.max(.25,ey);
   const go=(d,N)=>d>0?[N-1,-1,-1]:[0,N,1],[i0,i1,is]=go(dx,NX),[j0,j1,js]=go(dy,NY),[k0,k1,ks]=go(dz,NZ);
@@ -135,16 +155,17 @@ function measure(group,shell,skip){
  }
  // Soften the steps of the grid along slanted parts; cells inside of something hardly count.
  const beside=[-1,1,-NX,NX,-NX*NY,NX*NY];
- const soft=(from,k)=>{
+ const soft=function*(from,k){
   const to=new Float32Array(from.length),share=new Float64Array(6);
   for(let h=0;h<solid.length;h++){
+   if(h%12000===11999)yield;
    const own=solid[h]?.25:2;let w=own;
    for(let n=0;n<6;n++){const g=h+beside[n];w+=share[n]=g<0||g>=solid.length?0:solid[g]?.12:1}
    for(let c=0;c<k;c++){let t=Math.fround(from[h*k+c]*own);for(let n=0;n<6;n++)if(share[n])t=Math.fround(t+from[(h+beside[n])*k+c]*share[n]);to[h*k+c]=t/w}
   }
   return to;
  };
- const sum2=soft(soft(sum,1),1),dir2=soft(soft(dir,3),3),data=new Uint8Array(NX*NY*NZ*4);
+ const sum2=yield*soft(yield*soft(sum,1),1),dir2=yield*soft(yield*soft(dir,3),3),data=new Uint8Array(NX*NY*NZ*4);
  for(let h=0;h<sum.length;h++){
   const s=sum2[h]+EPS;
   for(let i=0;i<3;i++)data[h*4+i]=clamp(128+127*dir2[h*3+i]/s,0,255);
@@ -320,7 +341,7 @@ export function cabinFinish(shell){
  }
  /** Everything in `group` follows the car. Call when the last mesh is in place. `apart` meshes do not stop any light. */
  function settle(group,apart=()=>false){
-  shared.cabinLight.value.dispose();shared.cabinLight.value=daylight(group,shell,o=>apart(o));
+  const drop=daylight(group,shell,o=>apart(o),map=>{shared.cabinLight.value.dispose();shared.cabinLight.value=map});
   const follow=()=>{if(!last.equals(group.matrixWorld)){last.copy(group.matrixWorld);into.value.copy(last).invert()}};
   group.traverse(o=>{
    if(!o.isMesh)return;
@@ -329,7 +350,7 @@ export function cabinFinish(shell){
    o.receiveShadow=true;o.onBeforeRender=follow;
   });
   // The grid belongs to one of the materials, so it goes when the car goes.
-  const [first]=made;first?.addEventListener('dispose',()=>shared.cabinLight.value.dispose());
+  const [first]=made;first?.addEventListener('dispose',()=>{drop();shared.cabinLight.value.dispose()});
  }
  return {material,settle,shell,
   /** The pane of the windscreen itself. `color` is the top of the dashboard. */
