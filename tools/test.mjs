@@ -2138,7 +2138,7 @@ test('Race routes run on open paved road and have room for everyone',()=>{
   assert.deepEqual(Object.keys(routes),races.map(r=>r.route));
   for(const r of Object.values(routes)){
     const drag=races.find(x=>x.route===r.id).drag;
-    assert.ok(drag?r.length===402:r.length>=1200&&r.length<=4800,r.id+' '+r.length);
+    assert.ok(drag?r.length===402:r.length>=1200&&r.length<=5600,r.id+' '+r.length);
     // Straight, and a drag needs as much road again to stop.
     if(drag)for(let i=r.first;i<r.track.length;i++)assert.ok(Math.abs(wrap(r.heading(i)-r.heading(r.first)))<.12,r.id+' bends at '+i);
     r.track.forEach(([x,z],i)=>{
@@ -2203,6 +2203,45 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
   // Never moves: the race ends without him.
   [r,p]=start('eduards');Object.assign(p,far());for(let i=0;i<40000&&r.state!=='done';i++)r.step(.01,p);
   assert.equal(r.state,'done');assert.deepEqual([r.result.won,r.result.place,r.result.time],[false,2,null]);
+});
+test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
+  const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,1);
+  // `lead`: how long before the player the others are home; null: they stay away until he is.
+  const go=(speed,lead,off=-1)=>{
+    const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
+    r.cars.forEach((c,k)=>{c.car.x=1e4+k*50;c.pilot.step=()=>({hand:true})});
+    for(let i=0;i<300;i++)r.step(.01,p);assert.equal(r.radar.no,1);assert.ok(Math.abs(r.radar.left-434)<6,r.radar.left);
+    const {track,first,last}=r.route;let at=0,seen=0,flash=null;
+    for(let i=first;i<=last+4&&r.state==='run';i++){
+      const [x,z]=track[i],dir=r.route.heading(i),side=off>=0&&Math.abs(i-road.radars[off].i)<8?40:0;
+      Object.assign(p,{x:x+Math.cos(dir)*side,z:z+Math.sin(dir)*side,dir,speed});
+      if(lead!==null&&i===last-Math.round(lead*speed/2))for(const c of r.cars)c.track.time=r.time;
+      for(;at<2/speed;at+=.01)r.step(.01,p);at-=2/speed;
+      if(r.flash!==flash){flash=r.flash;seen++}
+    }
+    return [r,p,seen];
+  };
+  const full=v=>road.radars.reduce((s,q)=>s+Math.round(v*q.worth),0);
+  let [r,p,seen]=go(40,null);
+  // First home, but the race waits for the others, who lose five points a second after the first one.
+  assert.equal(seen,road.radars.length);assert.equal(r.state,'home');assert.equal(r.gate,null);assert.equal(r.radar,null);assert.equal(r.table.find(o=>o.me).points,full(144));
+  const c=r.cars[0];r.table;for(let i=0;i<1100;i++)r.step(.01,p);assert.equal(r.state,'home');c.track.time=r.time;r.skip();
+  assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.points===full(144)&&r.result.late===0&&r.result.time>0);assert.equal(r.result.order.at(-1).time,null,'the one who never came');
+  // Late: 11 seconds, one of them free.
+  [r]=go(40,11);assert.equal(r.state,'done');assert.ok(Math.abs(r.result.late-50)<=1,r.result.late);assert.equal(r.result.points,full(144)-r.result.late);assert.ok(r.result.won,'second home and still the best');
+  // Past the side of a radar nothing is measured, and the sum never falls below nothing.
+  [r,,seen]=go(25,null,2);assert.equal(seen,road.radars.length-1);assert.equal(r.flash.speed,90);assert.equal(r.table.find(o=>o.me).hits[2],null);
+  r.cars[0].track.time=r.time;r.cars[1].track.time=1;r.step(.01,p);assert.ok(r.result.points===0&&r.result.late>0);
+  // Put back on the course right after a radar he drove around: he stands before it, and it still counts.
+  {const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};for(let i=0;i<301;i++)r.step(.01,p);
+   const q=road.radars[0];for(let i=road.first;i<q.i+3;i++){const [x,z]=road.track[i];Object.assign(p,{x:x+(i>q.i-8?60:0),z,dir:road.heading(i),speed:20});r.step(.01,p)}
+   const [x,z,dir]=r.back(p);Object.assign(p,{x,z,dir,speed:0});r.step(.01,p);assert.equal(r.flash,null);assert.ok((x-q.x)*Math.sin(q.dir)-(z-q.z)*Math.cos(q.dir)<-1,'before the radar');}
+  // Whoever never moves gets nothing.
+  const still=race({id:'radars1',snow:false,seed:3,player:far()}),q=far();for(let i=0;i<80000&&still.state!=='done';i++)still.step(.01,q);
+  assert.deepEqual([still.state,still.result.won,still.result.points,still.result.time],['done',false,0,null]);assert.ok(still.result.order[0].points>600,'the others were measured');
+  assert.ok(still.result.order.slice(0,2).every(o=>o.hits.every(v=>v>20)),JSON.stringify(still.result.order));
+  restoreObjects();
 });
 test('In a drag everyone keeps to his own lane, against every car of the player',()=>{
   for(const {id,drag} of races)if(drag)for(const kind of ['t5','bmw','golf','cls500'])for(const snow of [false,true]){
