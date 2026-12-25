@@ -223,12 +223,14 @@ export function postEffects(renderer,scene,supported=true){
   /** Whether a lens can work here. */
   get bends(){return supported&&!failed},
   get active(){return on},
+  /** Whether the outline of a cabin may stand in for the town behind it, see cabin-mask.js. The mirrors of wet roads need the town. */
+  get masks(){return !!best&&!failed&&on&&!api.keep},
   /** Whether distances() will have an answer in the next frame. */
   get deep(){return !!best&&!failed&&(on||!!bend)},
   /** Distances to the town in metres at half size and the view they belong to, or null without the ultra graphics. */
   distances(camera){
    if(!best||!busy)return null;
-   if(!pass.visible){sight(camera);settle(gl.DEPTH_BUFFER_BIT);best.measure();renderer.setRenderTarget(main)}
+   if(!pass.visible){sight(camera);settle(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);image.value=main.texture;best.measure();renderer.setRenderTarget(main)}
    return best.near.value;
   },
   /** The town as drawn so far, for the motion blur. Null when the canvas itself is being drawn. */

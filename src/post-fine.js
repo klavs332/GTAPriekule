@@ -11,6 +11,7 @@ import * as T from 'three';
 import {SUN,nightUniforms,sky} from './night.js';
 import {ultra} from './device.js';
 import {winter,december,rainy} from './season.js';
+import {outlineShader} from './cabin-mask.js';
 
 const REACH=230;              // metres: the shade fades out before this
 const RADIUS=4.2;             // metres around each point that can take light from it
@@ -79,8 +80,9 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
  const near=[0,1,2].map(()=>({value:null})),shade={value:null},direction={value:new T.Vector2()},whole={value:new T.Vector2()};
  // --- contact shadows ---------------------------------------------------
  // Distances in metres at half size, then every second of them, twice. Far samples read the small ones.
- const flatten=shader({depth,lens:view},`uniform highp sampler2D depth;${common}
-  float at(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),textureSize(depth,0)-1),0).r);}
+ const flatten=shader({depth,image,lens:view},`uniform highp sampler2D depth;uniform sampler2D image;${common}${outlineShader}
+  // Behind the outline of the cabin nobody knows the town: like the open sky it shades nothing.
+  float at(ivec2 p){p=clamp(p,ivec2(0),textureSize(depth,0)-1);return outline(texelFetch(image,p,0).rgb)?lens.y:metres(texelFetch(depth,p,0).r);}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy)*2;float z=at(p);
    // Hair-thin gaps between the parts of a trunk or a wall would become dark dashes. They are filled from both sides.
@@ -165,9 +167,10 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
  // Back to full size along the edges of things and onto the town. Only the light of the sky is shaded, so
  // sunlit surfaces lose less, and bright ones throw part of the light back into their own corners.
  const multiply=shader({depth,shade,image,lens:view},`
-  uniform highp sampler2D depth;uniform sampler2D shade,image;${common}
+  uniform highp sampler2D depth;uniform sampler2D shade,image;${common}${outlineShader}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy);
+   vec4 seen=texelFetch(image,p,0);if(outline(seen.rgb))discard;
    float z=metres(texelFetch(depth,p,0).r);
    if(z>${REACH-3}.)discard;
    vec2 q=gl_FragCoord.xy*.5-.5,f=fract(q);ivec2 o=ivec2(floor(q)),edge=textureSize(shade,0)-1;
@@ -177,7 +180,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     float w=(k.x==1?f.x:1.-f.x)*(k.y==1?f.y:1.-f.y)/(.01+abs(unpack(s.gb)-z)/z)+1e-4;
     sum+=s.r*w;weight+=w;
    }
-   vec3 c=texelFetch(image,p,0).rgb,own=clamp(c*c*1.15,0.,.9);
+   vec3 c=seen.rgb,own=clamp(c*c*1.15,0.,.9);
    // The first bit is only the roughness of what is flat, more so far away.
    float open=min(1.,sum/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
    vec3 back=max(vec3(open),((open*(2.0404*own-.3324)+(-4.7951*own+.6417))*open+(2.7552*own+.6903))*open);

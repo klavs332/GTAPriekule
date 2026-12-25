@@ -581,7 +581,10 @@ function standingIn(X,Z){
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
 const MASK=320,lawns=!light&&!medium&&!winter;
-export function surface(X,Z,high,stamp){
+/** Paints a tile at once. */
+export function surface(...a){const work=painting(...a);for(;;){const {done,value}=work.next();if(done)return value}}
+/** The same a part at a time, so that no single frame waits for all of it. */
+function*painting(X,Z,high,stamp){
  const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
@@ -596,6 +599,7 @@ export function surface(X,Z,high,stamp){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);
    }
  }
+ yield;
  // Yards of the workshops, worn bare.
  for(const rings of gravelYards)if(rings[0].some(([u,v])=>u>x-160&&u<x+W+160&&v>z-160&&v<z+W+160)){
    c.beginPath();for(const ring of rings){ring.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}
@@ -627,6 +631,7 @@ export function surface(X,Z,high,stamp){
  }
  // The winter shader lays snow on green by itself. Paving is trodden snow like the streets.
  for(const [p,fill,snow] of squares)forecourt(p,winter&&(snow||kindOf(fill)!==2&&'#c9ced3')||fill);
+ yield;
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
@@ -669,6 +674,7 @@ export function surface(X,Z,high,stamp){
    }
  }
  if(x<272&&x+W> -107&&z< -320&&z+W> -470)paintBaznicas(c,path,stroke,forecourt,high,winter);
+ yield;
  // Workshop yards lie over the ditches, which pass below in pipes.
  for(const s of lots)forecourt(s.lot,winter?'#c9ced3':s===kings?'#c3b9a2':'#8b8984');
  for(const {p,w,kind,i} of town.frontPaths){
@@ -704,6 +710,7 @@ export function surface(X,Z,high,stamp){
    c.restore();
  }
  if(overlaps(airfieldBox,x-2,z-2,x+W+2,z+W+2))paintAirfield(c,path,stroke,high,winter);
+ yield;
  // Underlay the raised paths at the same width, including where the
  // mapped footway had to be moved out of the carriageway.
  for(const {p} of walks){
@@ -730,7 +737,8 @@ export function surface(X,Z,high,stamp){
      stroke('#8278667e',r.w+.53);stroke('#928376de',r.w+.28);stroke('#746e63',r.w+.13);
    }
  }
- paintWear(c,wear,path,stroke,true,high);
+ yield;
+ paintWear(c,wear,path,stroke,true,high);yield;
  const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
    r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
  const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};
@@ -757,7 +765,8 @@ export function surface(X,Z,high,stamp){
    }
  }
  if(!rounded)pave(paved);
- paintWear(c,wear,path,stroke,false,high);
+ yield;
+ paintWear(c,wear,path,stroke,false,high);yield;
  if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
  pave(pavedOver);
  paintYards(c,x,z,W,high,winter);
@@ -838,6 +847,7 @@ export function surface(X,Z,high,stamp){
    }
    c.restore();
  }
+ yield;
  // Destination-out only reduces coverage. WebGL samples the straight
  // RGB values as before, and the spare alpha channel carries occlusion.
  c.globalCompositeOperation='destination-out';c.lineJoin=c.lineCap='round';
@@ -856,6 +866,7 @@ export function surface(X,Z,high,stamp){
    }
    c.globalAlpha=1;
  }
+ yield;
  for(const p of fences)shade(p,.38);
  // Whatever stands on the ground by itself: hedges, railings, signs and lamps.
  const standing=standingIn(X,Z);
@@ -866,6 +877,7 @@ export function surface(X,Z,high,stamp){
    stroke(color,width);
  }
  for(const {p} of walks)shade(p,.25,true);
+ yield;
  // Contact shade below the long seats and rear walls of the shelters.
  // Projected tree shadows still move across the paved boarding areas.
  for(const [a,b,u,v,w] of [
@@ -880,7 +892,9 @@ export function surface(X,Z,high,stamp){
  function shadow(u,v,r,opacity){
    c.globalAlpha=opacity;c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
+ let n=0;
  for(const tree of trees){
+    if(++n%40===0)yield;
     const [u,v,h]=tree,r=tree.crown?tree.crown[0]*.78:h*.52;
     shadow(u,v,r,.58);
     if(high)shadow(u,v,Math.min(1.7,h*.15),.88);
@@ -1014,7 +1028,7 @@ export function ground(scene){
    px=x;pz=z;
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
    if(jump){
-     job?.tex.dispose();job=null;
+     job?.tex?.dispose();job=null;
      const later=[];
      while(queue.length){
        const q=queue.pop();
@@ -1027,6 +1041,13 @@ export function ground(scene){
      queue.push(...later);
      return;
    }
+   if(job&&!job.tex){
+     // A detailed tile is painted for some milliseconds in each frame, unless he has turned away from it.
+     if((job.i-centerX)**2+(job.j-centerZ)**2>2){job=null;return}
+     const end=performance.now()+2.5;
+     do{const {done,value}=job.work.next();if(done){job.tex=value;break}}while(performance.now()<end);
+     return;
+   }
    if(job){
      // The plan may have changed since the painting began.
      const wanted=(job.i-centerX)**2+(job.j-centerZ)**2<=2;
@@ -1036,9 +1057,11 @@ export function ground(scene){
    if(rest-->0||!queue.length)return;
    const q=queue.at(-1);
    if(visiting&&q.high&&q.priority>NEAR)return;
+   // Asked for once more while it was being painted.
+   if(tiles.get(q.id)?.userData.high===q.high){queue.pop();return}
    if(findLawn(q)){rest=1;return}
    queue.pop();
-   if(q.high){job={...q,tex:paint(q)};rest=1}else show(q,paint(q));
+   if(q.high)job={...q,work:painting(q.i,q.j,true,stamp),tex:null};else show(q,paint(q));
  }
  /** Before a detailed tile: reads the plain one, painting it first where there is none. True when that took work. */
  function findLawn(q){
