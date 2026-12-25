@@ -512,7 +512,7 @@ function test(){
      check(el('volumeBox').querySelectorAll('input').length===7&&el('mixAll').querySelectorAll('input').length===5,'a slider for every kind of sound');
      const quick=el('volumeBox').querySelector('[data-mix=motors]'),same=el('mixAll').querySelector('[data-mix=motors]');quick.value=140;quick.dispatchEvent(new Event('input'));quick.dispatchEvent(new Event('change'));
      check(same.value==='140'&&JSON.parse(localStorage.getItem('priekule.skanas')).motors===140,'the engine louder in both places');
-     const rap=()=>[...document.querySelectorAll('[data-style=hiphops]')];rap()[0].click();check(rap().every(b=>b.getAttribute('aria-pressed')==='true')&&localStorage.getItem('priekule.stils')==='hiphops','the style of the music');
+     const rap=()=>[...document.querySelectorAll('[data-style=vokals]')];rap()[0].click();check(rap().every(b=>b.getAttribute('aria-pressed')==='true')&&localStorage.getItem('priekule.stils')==='vokals','the style of the music');
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();

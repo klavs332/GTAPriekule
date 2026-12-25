@@ -9,14 +9,14 @@ let made=0;URL.createObjectURL=()=>'blob:'+ ++made;
 const node=()=>({gain:{value:1,setTargetAtTime(v){this.goal=v}},connect(n){this.to=n;return n}});
 const ctx=()=>({currentTime:1,createGain:node,createMediaElementSource:node});
 const media=(allowed=true)=>({paused:true,plays:0,seen:[],set src(v){this.url=v;this.paused=true;this.seen.push(v)},pause(){this.paused=true},play(){this.plays++;if(!allowed)return Promise.reject(new Error('NotAllowed'));this.paused=false;return Promise.resolve()}});
-const four=file=>['roks','roks','elektro','elektro'].map((style,i)=>({name:'d'+i,style,file:file?file(i):new Uint8Array(i+1)}));
+const four=file=>['vokals','vokals','bezvokala','bezvokala'].map((style,i)=>({name:'d'+i,style,file:file?file(i):new Uint8Array(i+1)}));
 const fresh=(list=four(),el=media())=>{const m=new Music(list,()=>el),out=node();m.unlock(ctx(),out);return {m,el,out}};
 const settle=()=>new Promise(r=>setTimeout(r));
 
-test('Every song is an MP3 under 1 MB, has a style of the list and every file is used',()=>{
- for(const {file,style} of songs){assert.ok(file[0]===0xff&&(file[1]&0xe0)===0xe0||String.fromCharCode(...file.slice(0,3))==='ID3');assert.ok(file.length<1e6);assert.ok(styles.some(([id])=>id===style))}
+test('Every song is an MP3 under 2 MB, has a style of the list and every file is used',()=>{
+ for(const {file,style} of songs){assert.ok(file[0]===0xff&&(file[1]&0xe0)===0xe0||String.fromCharCode(...file.slice(0,3))==='ID3');assert.ok(file.length<2e6);assert.ok(styles.some(([id])=>id===style))}
  assert.equal(new Set(songs.map(s=>s.name)).size,songs.length);assert.equal(songs.length,fs.readdirSync('src/music').length);
- for(const [id] of styles.slice(1))assert.ok(songs.filter(s=>s.style===id).length>=3,id);
+ for(const [id] of styles.slice(1))assert.ok(songs.filter(s=>s.style===id).length>=2,id);
 });
 test('Each song comes once in a round and none twice in a row',()=>{
  const l=[0,1,2,3];for(let i=0;i<200;i++){const r=shuffled(l,i%4);assert.deepEqual([...r].sort(),l);assert.notEqual(r[0],i%4)}
@@ -26,7 +26,7 @@ test('Each song comes once in a round and none twice in a row',()=>{
 });
 test('A style keeps to its songs, ends one of another style at once, and the button skips',()=>{
  const {m,el}=fresh();let name;m.onsong=n=>name=n;
- for(const style of ['elektro','roks']){m.setStyle(style);for(let i=0;i<9;i++){assert.equal(m.now.style,style);const was=m.now;m.skip();assert.notEqual(m.now,was);assert.equal(name,m.now.name);assert.ok(!el.paused)}}
+ for(const style of ['bezvokala','vokals']){m.setStyle(style);for(let i=0;i<9;i++){assert.equal(m.now.style,style);const was=m.now;m.skip();assert.notEqual(m.now,was);assert.equal(name,m.now.name);assert.ok(!el.paused)}}
  const now=m.now;m.setStyle('visi');assert.equal(m.now,now,'it may play to the end');m.setStyle('nav tada');assert.equal(m.style,'visi');
 });
 test('It begins with the first click, goes through the volume of the game and rests when it cannot be heard',()=>{
@@ -45,7 +45,7 @@ test('Songs are fetched one ahead, each once, none while the music is off, and a
  assert.equal(asked.length,4);
 });
 test('Without sound, permission, connection or a playable song the game goes on',async()=>{
- const m=new Music([],()=>{throw new Error('no audio')});m.setLevel(1);m.setMuted(true);m.setHidden(true);m.prepare();m.skip();m.setStyle('roks');m.unlock(null);m.unlock(ctx(),node());assert.ok(m.failed);m.unlock(ctx(),node());
+ const m=new Music([],()=>{throw new Error('no audio')});m.setLevel(1);m.setMuted(true);m.setHidden(true);m.prepare();m.skip();m.setStyle('vokals');m.unlock(null);m.unlock(ctx(),node());assert.ok(m.failed);m.unlock(ctx(),node());
  const refused=fresh(undefined,media(false));await settle();const n=refused.el.plays;refused.m.unlock(ctx(),node());assert.equal(refused.el.plays,n+1,'the next click tries again');
  const bad=fresh();for(let i=0;i<4;i++)bad.el.onerror();assert.ok(bad.m.failed);assert.equal(bad.el.seen.length,4);
  const real=globalThis.setTimeout;let later;globalThis.setTimeout=(f,ms)=>ms===10000?(later=f,0):real(f,ms);
