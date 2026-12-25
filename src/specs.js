@@ -1,5 +1,6 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {e90 as saloon} from './spec-e90.js';
 
 // The same kind of engine in another car: its own pipe length, block and body, and with
 // the straight pipe the same differences again. [stock, straight] go over the donor's sound.
@@ -105,6 +106,8 @@ const e91={
  // The longer estate body hums a little lower.
  sound:voice(bmw.sound,{pipe:{length:4.7}},{pipe:{length:4.7}})
 };
+// The 335d hums like the other sixes, with a shorter pipe and both turbos to be heard.
+const e90={...saloon,sound:voice(bmw.sound,{exhaust:.68,dark:2700,pipe:{length:4.4},clatter:{level:1.6},turbo:{level:.12}},{pipe:{length:4.4},turbo:{level:.17}})};
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
 
@@ -119,7 +122,7 @@ const bora={
 };
 
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,e90};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){
