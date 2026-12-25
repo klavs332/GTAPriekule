@@ -140,3 +140,10 @@ test('instances know where they are, so another map can leave them out',()=>{
  for(const [i,x] of [0,10,20].entries())mesh.setMatrixAt(i,new T.Matrix4().makeScale(2,2,2).setPosition(x,0,5));
  fit(mesh,0);for(const x of [-1,21])assert.ok(mesh.boundingSphere.containsPoint(new T.Vector3(x,1,5)));
  assert.ok(mesh.boundingSphere.radius<13);mesh.count=1;fit(mesh,0);assert.ok(mesh.boundingSphere.radius<2)});
+
+test('the lower levels of a computer aim for 60, and 30 is only held when the player asks',()=>{
+ for(const level of ['poor','light','medium']){
+  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,44);
+  assert.equal(pictureFor(level,144,false,true).rate,140)}
+ const calm=pictureFor('full',30);assert.equal(calm.rate,30);
+ const q=pictureQuality(calm.lowest,1,calm.rate);for(let i=0;i<4000;i++)q.frame(1/30);assert.equal(q.value,1,'thirty pictures are no reason for a coarse one')});

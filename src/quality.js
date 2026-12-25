@@ -9,9 +9,14 @@ export const pictureSettings={
 };
 /** The choice of a computer with a fast screen. Its size is remembered separately. */
 export const FAST=140;
-export function pictureFor(level,screen=0,ultra=false){
+/** The choice of a computer that should work less: every other picture of an ordinary screen. */
+export const CALM=30;
+export function pictureFor(level,screen=0,ultra=false,computer=level==='full'){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
- return level==='full'&&screen>66?{...known,key:known.key+'.140',rate:Math.min(FAST,screen)}:known;
+ // The lower levels aim for less on phones, to spare the battery.
+ const own=computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
+ if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
+ return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
 }
 /** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
 export function screenWatch(){
