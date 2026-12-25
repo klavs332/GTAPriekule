@@ -26,6 +26,7 @@ export const streetShader=`
  vec3 streetSpot;
  vec3 streetFace(samplerCube street,vec4 from,vec3 r,float level){
   vec3 off=streetSpot-from.xyz;
+  off*=1.-smoothstep(14.,40.,length(off)); // cars farther away take the street as it is here
   // How far this direction reaches: the road, the houses and trees beside it, or the sky.
   float away=r.y<0.?min(13.,max(.3,streetSpot.y-from.w)/max(1e-4,-r.y)):mix(13.,120.,smoothstep(.2,.7,r.y));
   vec3 c=textureLod(street,off+r*away,level).rgb;
