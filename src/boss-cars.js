@@ -1,6 +1,6 @@
 // What the bosses of the career have done to their cars, plain data. These are the very parts and
 // programs of the workshops, see tuning.js, and every figure of theirs follows from them. The player's
-// car changes nothing here. `riepas` holds only in summer, as for the player.
+// car changes nothing here. Their tyres change with the race and the season, see `shod` below.
 // `load` is what lies in the boot, in kg: potatoes, as Eduards says himself.
 // `torque` is what no workshop sells: Arvīds' engine is worn, and in his own Golf Gatis has a program he
 // keeps to himself. It is the only car stronger than a player can build it.
@@ -10,10 +10,15 @@ export const built={
  eduards:{ecu:5,load:400},
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
- gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,riepas:'trases',torque:1.2},
+ gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},
  gatisDrags:{}, // his S4 as it left the factory, slower than the Golf
- klavs:{hibrids:true,lielsprauslas:true,stage2:38,riepas:'sporta'},
- barons:{kompresors:true,ecu:15,riepas:'sporta'}
+ klavs:{hibrids:true,lielsprauslas:true,stage2:38},
+ barons:{kompresors:true,ecu:15}
 };
 /** The parts that come along when he loses his car: his tyres he keeps. */
-export const given=id=>{const {riepas,torque,load,...rest}=built[id];return rest};
+export const given=id=>{const {torque,load,...rest}=built[id];return rest};
+/**
+ * The tyres every boss puts on, from the same shop as the player's: studs on snow, slicks for a drag and the
+ * factory ones for a course through the town. The names are those of `tyres` in tuning.js.
+ */
+export const shod=(drag,snow)=>snow?{radzes:true}:drag?{riepas:'trases'}:{};
