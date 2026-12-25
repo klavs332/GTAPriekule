@@ -30,6 +30,7 @@ export function boraRole({name:n,material}){
 // The source is a few per cent larger than the factory's 4.376 x 1.735 m. A stock car sits
 // 45 mm higher: the drop is here and not in the suspension, so the wheels stay in the arches.
 export const bora={
+ hub:/^BoraVR6_brakedisc_..$/,
  belt:.945,cabin:[-1.13,1.80],pictures:{},scale:[.964,.982,.962],drop:.030,radius:.305,
  // Share of the triangles to keep nearby and far away, and the error allowed in metres.
  ease:{paint:[1,0,.26,.009],glass:[1,0,.5,.008],clear:[1,0,.35,.01],tail:[1,0,.12,.012],trim:[.34,.006,.035,.05],seat:[.42,.006,.05,.05],

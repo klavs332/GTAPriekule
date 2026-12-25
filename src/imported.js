@@ -14,11 +14,13 @@ import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
 import bora from '../data/cars/bora.bin';
 import boraVisibility from '../data/cars/bora.ao.bin';
+import e39 from '../data/cars/e39.bin';
+import e39Visibility from '../data/cars/e39.ao.bin';
 import tt from '../data/cars/tt.bin';
 import ttVisibility from '../data/cars/tt.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility}},open=new Map(),pi=Math.PI;
+const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -87,6 +89,12 @@ function panels(d,{chassis,cabin,lod,mats,change}){
 
 export function golfPanels(options){
  const d=read('golf');
+ panels(d,options);
+ return d;
+}
+/** The E39 without wheels, which src/bmw-e39.js adds. */
+export function e39Panels(options){
+ const d=read('e39');
  panels(d,options);
  return d;
 }
