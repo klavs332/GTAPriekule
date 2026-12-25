@@ -2,10 +2,12 @@
 //   node tools/car_model.mjs .work/modeli/bmw-ngon/model.glb bmw
 //   node tools/car_model.mjs .work/golf/custom.glb golf && node tools/car_ao.mjs golf
 //   node tools/car_model.mjs .work/bora/bora.glb bora && node tools/car_ao.mjs bora
+//   node tools/car_model.mjs .work/tt/tt.glb tt && node tools/car_ao.mjs tt
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
 import {golf,golfRole,golfFit} from './golf.mjs';
 import {bora,boraRole} from './bora.mjs';
+import {tt,ttRole} from './tt.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
@@ -13,7 +15,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,
+ golf,bora,tt,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -30,6 +32,8 @@ const accessor=i=>{
  for(let i=0;i<a.count;i++)out.set(new C(bin.buffer.slice(bin.byteOffset+at+i*stride,bin.byteOffset+at+i*stride+n*C.BYTES_PER_ELEMENT)),i*n);
  return out;
 };
+// Cars whose parts are sorted by name, each in its own file.
+const partRole={bora:boraRole,tt:ttRole}[kind];
 const pieces=[];
 (function walk(i,parent,above){
  const n=j.nodes[i],m=new T.Matrix4();
@@ -41,27 +45,27 @@ const pieces=[];
   g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
   g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
   g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
-  pieces.push({name:kind==='bora'?above:n.name||'',material:j.materials[p.material].name,g});
+  pieces.push({name:partRole?above:n.name||'',material:j.materials[p.material].name,g});
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
 const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
 // Wheels: centre and size decide scale and position of everything.
-const isGolf=kind==='golf',isBora=kind==='bora';
-const roleOf=isGolf?golfRole:isBora?p=>boraRole(p)?.role??null:p=>recipe.role[p.material];
+const isGolf=kind==='golf',byPart=!!partRole;
+const roleOf=isGolf?golfRole:byPart?p=>partRole(p)?.role??null:p=>recipe.role[p.material];
 if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
-if(isBora)for(const p of pieces)p.g.rotateY(Math.PI);
-const hubs=pieces.filter(p=>isBora?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+if(byPart)for(const p of pieces)p.g.rotateY(Math.PI);
+const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
 if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
 const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.scale?recipe.scale[2]:recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
 const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
-if(isBora){
+if(byPart){
  // Its wheel is modelled at the origin, so only the size changes.
  const [x,y,z]=recipe.scale;
  fit.makeScale(x,y,z).multiply(new T.Matrix4().makeTranslation(-mid,-recipe.drop/y,-(front+rear)/2));
 }
 for(const p of pieces){
- if(isBora&&boraRole(p)?.group==='wheel'){p.g.scale(k,k,k);continue}
+ if(kind==='bora'&&partRole(p)?.group==='wheel'){p.g.scale(k,k,k);continue}
  p.g.applyMatrix4(fit);
  if(isGolf){
   // The custom car is lowered and the wheels are slightly off-centre.
@@ -71,9 +75,9 @@ for(const p of pieces){
 }
 const spot=hubs.map(h=>h.c.clone().applyMatrix4(fit)),R=hubs[0].s.y/2*k,track=Math.max(...spot.map(p=>p.x));
 console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
-if(isBora){
- for(let i=pieces.length;i--;)if(!boraRole(pieces[i]))pieces.splice(i,1);
- seenOnly(pieces.filter(p=>boraRole(p).group!=='wheel').map(p=>({g:p.g,clear:['glass','clear','tail'].includes(boraRole(p).role)})));
+if(byPart){
+ for(let i=pieces.length;i--;)if(!partRole(pieces[i]))pieces.splice(i,1);
+ seenOnly(pieces.filter(p=>partRole(p).group!=='wheel').map(p=>({g:p.g,clear:['glass','clear','tail'].includes(partRole(p).role)})));
 }
 const whole=new T.Box3();for(const p of pieces)whole.union(boxOf(p.g));console.log('box',whole.min.toArray().map(v=>v.toFixed(3)).join(),'to',whole.max.toArray().map(v=>v.toFixed(3)).join());
 const bins=new Map();
@@ -86,12 +90,13 @@ function put(group,role,p,offset,keep){
 const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
 const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
 for(const p of pieces){
- if(isBora){
-  const {group,role}=boraRole(p)||{};
+ if(byPart){
+  const {group,role}=partRole(p)||{};
   if(group===undefined&&role===undefined)continue;
   if(!role)throw Error('No role for '+p.name+' '+p.material);
   const up=(y,z)=>y>recipe.belt&&z>recipe.cabin[0]&&z<recipe.cabin[1];
-  if(group)put(group,role,p,zero);else{put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
+  if(kind==='tt'&&group==='wheel'){if(near(p)===right)put(group,role,p,spot[right])}
+  else if(group)put(group,role,p,zero);else{put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
   continue;
  }
  const role=roleOf(p);if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
@@ -135,11 +140,11 @@ for(const [key,o] of bins){
  const [near,slack,far,loose]=recipe.ease?.[role]||[1,0,.2,.012];
  // Far away the many loose panel edges may move and tiny pieces go.
  const crude=()=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.08,.08,.08],null,Math.floor(full.length*far/3)*3,loose/MeshoptSimplifier.getScale(P,3),['Prune'])[0];
- const lods=isBora?[near<1?ease(near,slack):full,crude()]:isGolf?[
+ const lods=byPart?[near<1?ease(near,slack):full,crude()]:isGolf?[
   role==='paint'||role==='glass'||role==='clear'?full:ease(.45,.0015),
   ease(role==='paint'?.4:.24,role==='paint'?.007:.014)
  ]:[!polished&&full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
- if(isBora){
+ if(byPart){
   // What neither level draws need not be stored.
   const slot=new Int32Array(count).fill(-1),kept=[];
   for(const l of lods)for(let i=0;i<l.length;i++){const v=l[i];if(slot[v]<0){slot[v]=kept.length;kept.push(v)}}

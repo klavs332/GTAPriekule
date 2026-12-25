@@ -43,6 +43,13 @@ export function postEffects(renderer,scene,supported=true){
    float seen=pixels*lens.w*far*2./float(edge.y+1); // metres after the limit close to the eye
    float turn=6.2832*fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),sum=0.;
    float r2=seen*seen,least=.035+.0016*far;
+   // Close to the eye also the narrow dark line where a post, a kerb or a wheel meets the ground.
+   float near=1.-smoothstep(14.,30.,far),touch=0.,t2=.3*.3;
+   if(near>0.)for(int i=0;i<5;i++){
+    float a=turn+1.3+float(i)*2.39996,t=(float(i)+.6)/5.;
+    vec3 v=at(p+ivec2(vec2(cos(a),sin(a))*max(2.,t*pixels*.3/reach)))-c;
+    float vv=dot(v,v);touch+=max(0.,1.-vv/t2)*max(0.,dot(v,n)-.012-.0016*far)/sqrt(vv+.0004);
+   }
    for(int i=0;i<TAPS;i++){
     float t=pow((float(i)+.5)/float(TAPS),1.4),a=turn+float(i)*2.39996;
     vec3 v=at(p+ivec2(vec2(cos(a),sin(a))*max(2.,t*pixels)))-c;
@@ -51,6 +58,7 @@ export function postEffects(renderer,scene,supported=true){
    }
    // The first bit is only the roughness of lawns and leaves.
    float open=1.-min(1.,max(0.,sum*5.2/float(TAPS)-.12));
+   open*=1.-near*min(.42,touch*.34);
    gl_FragColor=vec4(open,pack(far),1.);
   }`,{defines:{TAPS:14}});
  const smooth=shader({shade,direction},`

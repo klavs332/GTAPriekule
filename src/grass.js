@@ -164,7 +164,7 @@ export function grass(scene,lawn,uniforms){
  // Uneven patches of long grass: most along the edges, few on open ground, none on lawns kept short.
  const wild=(x,z,kept)=>{
   const patch=.62*cloud(x,z,6.3)+.38*cloud(x+91,z-37,1.9),byEdge=edge(x,z);
-  const start=byEdge?(kept?.60:.44):kept?2:.70;
+  const start=byEdge?(kept?.58:.42):kept?2:.63;
   return Math.max(kept?0:open(x,z)*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
  };
  const middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
@@ -227,8 +227,10 @@ export function grass(scene,lawn,uniforms){
  }
  const stand=(wide,corners)=>`
      // Height varies in clumps as well as from tuft to tuft.
-     float clump=texture2D(clumps,spot.xz*.11).r-.5;
-     tall=mix(.06+.06*r,.21+.27*r,meadow)*(1.+1.1*clump)*reach*step(bare,.25+.6*r);
+     float clump=texture2D(clumps,spot.xz*.11).r-.5,sweep=texture2D(clumps,spot.zx*.019).g-.5;
+     tall=mix(.055+.07*r,.20+.27*r,meadow)*(1.+1.1*clump)*(1.+meadow*1.25*sweep)*reach*step(bare,.25+.6*r);
+     // Here and there a coarser grass has shot up above the rest.
+     tall*=1.+.65*step(.86,fract(r*43.7))*(.25+.75*meadow);
      transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
      transformed.xz*=(${wide}+.5*meadow)*step(.012,tall);transformed.xz+=spot.xz;
      float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);
@@ -240,21 +242,28 @@ export function grass(scene,lawn,uniforms){
      blade=pow(stem*(.72+.56*position.y),vec3(2.2));`;
  const fine=layer(96,.215,tuft(9,.15,.0052,.06,2),stand('.9',5));
  const coarse=layer(120,.58,tuft(9,.40,.013,.10,1),stand('1.',3),10.3);
- // Dandelions and white clover in mown lawns, ox-eye daisies and seed heads in the meadow. They keep to patches.
+ // Dandelions, white clover and daisies in mown lawns. Ox-eye daisies, buttercups, red clover, cornflowers
+ // and seed heads in the meadow. Each kind has its own drifts, with a few strangers in them.
  const bloom=layer(46,.9,flowers(),`
      float kind=fract(r*7.13+floor(head.x*.5)*.21),one=mod(head.x,2.),wide,flat_;
+     kind=clamp((texture2D(clumps,spot.xz*.013).g-.26)*2.1+(kind-.5)*.5,0.,.999);
      vec3 petal;
-     if(kind<mix(.52,.10,meadow)){petal=vec3(.90,.72,.08);tall=.09;wide=.021;flat_=.007;}
-     else if(kind<mix(1.,.24,meadow)){petal=vec3(.84,.82,.74);tall=.085;wide=.011;flat_=.011;}
-     else if(kind<.40){petal=vec3(.92,.92,.88);tall=.36;wide=.022;flat_=.006;}
-     else{petal=vec3(.62,.54,.34);tall=.40;wide=.009;flat_=.055;}
+     if(meadow<.34){
+      if(kind<.46){petal=vec3(.90,.72,.08);tall=.10;wide=.021;flat_=.007;}
+      else if(kind<.78){petal=vec3(.84,.82,.74);tall=.09;wide=.011;flat_=.011;}
+      else{petal=vec3(.93,.90,.89);tall=.085;wide=.012;flat_=.004;}
+     }else if(kind<.26){petal=vec3(.92,.92,.88);tall=.38;wide=.022;flat_=.006;}
+     else if(kind<.44){petal=vec3(.93,.78,.10);tall=.36;wide=.012;flat_=.008;}
+     else if(kind<.58){petal=vec3(.70,.36,.55);tall=.30;wide=.014;flat_=.014;}
+     else if(kind<.68){petal=vec3(.36,.45,.80);tall=.42;wide=.016;flat_=.008;}
+     else{petal=vec3(.62,.54,.34);tall=.44;wide=.009;flat_=.055;}
      tall*=(.75+.5*fract(r*31.7+head.x*.13))*reach*step(bare,.4);
      vec2 root=head.yz,rim=(position.xz-head.yz)*mix(1.,wide,one);
      transformed=vec3(root.x*cs-root.y*sn+rim.x,one*(y-1.)*flat_,root.x*sn+root.y*cs+rim.y);
      transformed.xz=transformed.xz*step(.01,tall)+spot.xz;transformed.y*=step(.01,tall);
      y=mix(y,1.,one); // the head sits on top of the stem whatever its height
      blade=pow(mix(tone*.8,petal*(position.y>1.01?1.05:.86),one),vec3(2.2));`,0,
-  (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.25*free);
+  (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.38*free);
  const all=[fine,coarse,bloom];
  let shown=true;
  return {
