@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.50',date:'25.12.2026.',title:'Eduardam jauna drifta trase, un Audi S4 blow-off “stu-tu-tu”',changes:[
+  ['Eduarda līkloči',
+   'Eduardam ir jauna drifta trase, zīmēta ar roku. Tā nav aplis: starts ir skrejceļa galā, un finišs ar karogiem pie angāra vārtiem',
+   'Brauciens beidzas uzreiz, kad esi finišā. Uz zāles punktus neskaita',
+   'Eduarda punkti ir pārrēķināti jaunajai trasei. Lidlaukā trīs vietās ir nedaudz vairāk asfalta'],
+  ['Audi S4',
+   'Atlaižot gāzi, blow-off vārsts nošņāc vairākas reizes pēc kārtas, katru reizi klusāk']
+ ],numbers:[['Eduarda drifta trase','810 m aplis','578 m līdz finišam'],['S4 blow-off sitieni','1','8']],
+ tip:'karjerā izaicini Eduardu uz driftu un turies uz asfalta.'},
  {version:'1.49',date:'25.12.2026.',title:'Līgo trase Dārza ielā, VW Passat un Audi S4 turbīnu skaņa',changes:[
   ['Autotrase “Līgo”',
    'Starts ir pie angāriem Dārza ielā 24. No starta līdz finišam ir 930 m, ar Džokera loku 1020 m. Abus braucienus var izvēlēties arī kartē',
