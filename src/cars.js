@@ -12,10 +12,11 @@ import {finish} from './car-finish.js';
 import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
+import {buildTT} from './tt.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {s4Interior} from './audi-interior.js';
+import {audiInterior} from './audi-interior.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
@@ -26,6 +27,7 @@ export const garage=[
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
+ {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
@@ -330,7 +332,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
  if(kind==='golf')scuttle.position.set(0,.69,-.57);
  else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=audi?s4Interior(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
+ const dash=audi?audiInterior(chassis,spec):e46?e46Interior(chassis,spec,mats.emblem,medal):
   buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
  return complete(dash);
  function complete(dash){
@@ -407,8 +409,10 @@ function disposeCar(group){
  }
 }
 
-function finishBora(remote,phone,color,number){
- const car=buildBora({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
+// Cars made whole by their own file.
+const whole={bora:buildBora,tt:buildTT};
+function finishWhole(kind,remote,phone,color,number){
+ const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  return finishCar(car);
@@ -425,6 +429,6 @@ export function makeCar(kind='bmw',{remote=false,phone=light,color=garage.find(g
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
   return {...car,chassis:car.group,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
  }
- Object.assign(detail,remote&&(color!=null&&kind!=='bora'||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
- try{return kind==='bora'?finishBora(remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
+ Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
+ try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
 }

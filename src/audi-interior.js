@@ -2,9 +2,8 @@ import * as T from 'three';
 import {assembly,cabinFrame,glowing,paintedLabel,plain} from './car.js';
 import {currentGear,navigation} from './bmw-instruments.js';
 import {sweep,upholstery} from './bmw-interior.js';
-import {s4} from './spec-s4.js';
 
-// Driver's place of the Audi S4 B5: upright dash, twin dials with the red display between them,
+// Driver's place of the Audi S4 B5, and with `round` vents and its own letters of the TT: upright dash, twin dials with the red display between them,
 // brushed aluminium, a round sport wheel. Same units and axes as the E46 cabin in bmw-interior.js.
 const pi=Math.PI,driver=-.355,smooth=T.MathUtils.smoothstep;
 const white='#f6f5f0',red='#ff3522';
@@ -63,11 +62,11 @@ const aluminium=()=>paintedLabel(512,256,c=>{
  }
 });
 /** The red slanted block and the letters, on the wheel and the gear knob. */
-const badge=()=>paintedLabel(192,72,c=>{
+const badge=letters=>paintedLabel(192,72,c=>{
  c.fillStyle='#0b0c0e';c.fillRect(0,0,192,72);
  c.transform(1,0,-.3,1,20,0);
  plate(c,12,10,46,52,2,'#ef2a2a','#a30d16');
- c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText('S4',68,38,96);
+ c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText(letters,68,38,96);
 });
 
 const angleOf=(i,count,sweepBy)=>(2*i/count-1)*sweepBy;
@@ -82,7 +81,7 @@ function face(kind,spec){
   const arc=(from,to,color,r,w)=>{
    c.beginPath();c.arc(0,0,r,angleOf(from,count,by)-pi/2,angleOf(to,count,by)-pi/2);c.strokeStyle=color;c.lineWidth=w;c.stroke();
   };
-  if(rpm)arc(s4.engine.limiter.cut/200,count,'#e02a1c',170,17);
+  if(rpm)arc(spec.cut/200,count,'#e02a1c',170,17);
   if(kind==='temp')arc(6.9,8,'#e02a1c',160,20);
   if(kind==='fuel')arc(0,1,'#e02a1c',160,20);
   for(let i=0;i<=count;i++){
@@ -117,7 +116,7 @@ function instruments(parent,m,spec){
   add(new T.CircleGeometry(r,56),dial,[x,y,.0022]);
   add(new T.TorusGeometry(r+.001,.0014,7,small?36:56),satin,[x,y,.003]);
   const pointer=assembly(group);
-  pointer.group.position.set(x,y,0);pointer.group.name='S4 '+kind;
+  pointer.group.position.set(x,y,0);pointer.group.name='Audi '+kind;
   const w=small?.0012:.0017;
   pointer.strip(needle,[[-w,-r*.1,.006],[-.0006,r*.9,.006]],[[w,-r*.1,.006],[.0006,r*.9,.006]]);
   pointer.rod(black,[0,0,.004],[0,0,.0095],r*.14,20);pointer.rod(trim,[0,0,.0095],[0,0,.0102],r*.115,20);
@@ -142,7 +141,7 @@ function instruments(parent,m,spec){
   last=key;
   const c=lcd.map.image.getContext('2d');
   c.fillStyle='#1c0403';c.fillRect(0,0,168,300);
-  text(c,'S4',84,34,34,red);c.fillStyle='#a11d13';c.fillRect(14,60,140,3);
+  text(c,spec.letters,84,34,34,red);c.fillStyle='#a11d13';c.fillRect(14,60,140,3);
   text(c,gear,84,133,112,red);
   c.fillRect(14,196,140,3);
   if(car.abs)text(c,'ABS',84,248,52,'#ff7a4a');
@@ -227,7 +226,17 @@ function vent(dash,m,[x,y,z],w,h,turn){
 // Shape shared by everything along the dash: it falls back towards the doors.
 const bow=x=>-.10*Math.max(0,Math.abs(x)-.33)**2+.02*x;
 const front=(x,y)=>-.272-.27*(y-.70)+bow(x);
-function dashboard(dash,m,silver){
+/** The TT's sign: a round vent in a ring of solid aluminium with a cross of slats. */
+function roundVent(dash,m,[x,y,z],r,turn){
+ const {black,trim,edge,chrome}=m,rot=[-.24,turn,0,'YXZ'],e=new T.Euler(...rot);
+ const place=(u,v,d)=>{const p=new T.Vector3(u,v,d).applyEuler(e);return [x+p.x,y+p.y,z+p.z]};
+ dash.add(new T.CylinderGeometry(r*.98,r*.98,.02,36).rotateX(pi/2),black,place(0,0,-.006),rot);
+ for(let i=-2;i<=2;i++){const w=2*Math.sqrt(Math.max(0,.72*r*r-(i*r*.32)**2));dash.box(trim,place(0,i*r*.32,.006),[w,.0034,.007],0,rot);dash.box(edge,place(0,i*r*.32+.0015,.0096),[w,.0009,.001],0,rot)}
+ dash.add(new T.TorusGeometry(r,r*.17,12,44),chrome,place(0,0,.006),rot);
+ dash.add(new T.CylinderGeometry(r*.2,r*.2,.006,20).rotateX(pi/2),chrome,place(0,0,.0095),rot);
+ for(let i=0;i<8;i++){const a=(i+.5)*pi/4;dash.box(trim,place(r*Math.cos(a),r*Math.sin(a),.006+r*.165),[.0035,.0035,.0012],0,rot)}
+}
+function dashboard(dash,m,silver,round){
  const {add,box,rod,line}=dash,{black,leather,edge,chrome,charcoal,trim,satin}=m;
  // Soft top: from the windscreen over a rounded brow, then a recessed band with the vents.
  const pad=[[-.88,.878],[-.80,.897],[-.64,.912],[-.50,.916],[-.40,.914],[-.350,.906],[-.326,.894],[-.316,.878],[-.318,.866],[-.332,.858]];
@@ -249,8 +258,11 @@ function dashboard(dash,m,silver){
  for(const [a,b] of [[-.79,-.064],[.17,.79]])sweep(dash,leather,a,b,24,x=>[
   band(x,.762,-.006),band(x,.757,.001),band(x,.73,.004),band(x,.69,.001),band(x,.668,-.014),band(x,.648,-.045),band(x,.62,-.11),band(x,.58,-.2)
  ]);
+ if(round){for(const x of [-.69,.69])roundVent(dash,m,[x,.822,front(x,.822)],.031,Math.sign(x)*.12);for(const x of [-.012,.052,.116])roundVent(dash,m,[x,.838,-.284+.1*(x-.052)],.0245,-.1)}
+ else{
  for(const x of [-.69,.69])vent(dash,m,[x,.822,front(x,.822)-.004],.13,.046,Math.sign(x)*.12);
  for(const x of [-.0045,.1085])vent(dash,m,[x,.838,-.292+.1*(x-.052)],.098,.044,-.1);
+ }
  // Passenger side: airbag seam and lettering, glove box.
  line(trim,[[.24,.9075,-.40],[.24,.9135,-.50],[.67,.9075,-.50],[.67,.9015,-.41]],.0014);
  const label=paintedLabel(220,40,c=>{c.clearRect(0,0,220,40);text(c,'AIRBAG',110,21,34,'#4a4c4f')});label.transparent=true;
@@ -289,7 +301,7 @@ function rings(part,mat,r,y,z,tilt=0){
 function steering(parent,m,word){
  const {black,trim,leather,chrome}=m,axis=new T.Group();parent.add(axis);
  axis.position.set(driver,.842,-.05);axis.rotation.x=-.23;
- const wheel=assembly(axis),{add,box}=wheel;wheel.group.name='S4 wheel';
+ const wheel=assembly(axis),{add,box}=wheel;wheel.group.name='Audi wheel';
  // Thick rim with thumb rests at ten to two.
  function rim(a,b,over=0){
   const u=Math.asin(Math.sin(a)),rest=.012*Math.exp(-(((u-.47)*8)**2)),tube=.0172+over,r=.182+tube*Math.cos(b)-rest*(1-Math.cos(b))*.5;
@@ -374,16 +386,17 @@ function trimmings(dash,silver){
  for(const s of [-1,1])add(new T.PlaneGeometry(1.02,.024).rotateY(-s*pi/2),silver,[s*.7008,.805,.254]);
 }
 
-/** Same contract as e46Interior. The rings on the wheel are solid metal, so the shared badge picture is not needed. */
-export function s4Interior(parent,spec){
+/** Same contract as e46Interior. `letters` stand on the wheel and in the display, `cut` is where the rev limiter works. The rings on the wheel are solid metal, so the shared badge picture is not needed. */
+export function audiInterior(parent,base,{letters='S4',cut=6800,round=false}={}){
+ const spec={...base,letters,cut};
  const {dash,materials,connectMirrors}=cabinFrame(parent,{finishStyle,centreMirror:true});
  for(const [name,value] of Object.entries(finishStyle.polish))materials[name].userData.polish=value;
- const silver=aluminium(),word=badge();
- dashboard(dash,materials,silver);upholstery(dash,materials);trimmings(dash,silver);
+ const silver=aluminium(),word=badge(letters);
+ dashboard(dash,materials,silver,round);upholstery(dash,materials);trimmings(dash,silver);
  const shift=transmission(dash,materials,silver,word);
  const cluster=instruments(dash.group,materials,spec),stackUnit=centreStack(dash.group,materials,silver);
  const wheel=steering(dash.group,materials,word);
- const group=dash.finish();group.name='S4';
+ const group=dash.finish();group.name=letters;
  return {group,wheel,monitor:stackUnit.monitor,needles:cluster.needles,connectMirrors,eye:new T.Vector3(driver,1.15,.526),tilt:.193,
   instruments(dt,car,sky,radar){shift(car);cluster.update(car,sky.night);stackUnit.update(dt,car,sky,radar)}};
 }
