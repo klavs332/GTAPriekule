@@ -111,7 +111,7 @@ export function createServer({game,trustProxy=false,tick=66}){
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
     }
-    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=1&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
+    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
     }

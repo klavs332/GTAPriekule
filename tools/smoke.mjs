@@ -77,7 +77,7 @@ function test(){
    if(mode==='misija'){
      // Both errands, moved to one spot a short drive from the start.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent;
-     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===2,'errand list');
+     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
      el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Brāļu kapi','first errand');
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
      key('Space');run(40);release('Space');check(!el('action').hidden&&el('actionText').textContent==='Uzpīpē','action');
@@ -88,6 +88,16 @@ function test(){
      run(480);check(el('haze').hidden,'haze clears');
      press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Pie Gata','single errand');
      press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
+     // Eggs for Velta: load them, brake hard on the way back, and what is left is kept and paid.
+     const eggs=()=>Number(el('eggsLeft').textContent),purse=()=>JSON.parse(localStorage.getItem('priekule.karjera')).money;
+     press('KeyU');el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
+     key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');key('Space');run(130);release('Space');
+     check(!el('cargo').hidden&&eggs()===30&&el('missionName').textContent==='Olas Veltai','thirty eggs '+eggs());
+     key('KeyS');for(let i=0;i<200&&info()!=='Apstājies aplī';i++)run(1);release('KeyS');key('Space');run(20);press('KeyR');run(1);release('Space');key('Space');
+     const before=purse();for(let i=0;i<200&&!el('mission').hidden;i++)run(1);release('Space');
+     const kept=/^(\\d+) [\\d.]+$/.exec(localStorage.getItem('priekule.misija.olas'));
+     check(el('mission').hidden&&kept&&+kept[1]>0&&+kept[1]<=30&&purse()>before,'eggs delivered '+localStorage.getItem('priekule.misija.olas')+' '+before+' '+purse());
+     press('KeyU');check(/ola/.test(el('errands').children[2].querySelector('em').textContent),'the eggs are remembered');press('KeyU');
      finish('PASSED');return;
    }
    if(mode==='sakums'){
@@ -484,8 +494,8 @@ const told=page.replace(/id:"sakums",name:"[^"]*"/,s=>count(s,s+',skip:1130')).r
 if(shorter!==2)throw Error('Story data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-sakums.html',told);
 let moved=0;
-const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-294,z:82'});
-if(moved!==2)throw Error('Errand places changed: update tools/smoke.mjs');
+const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-294,z:82'}).replace(/x:97\.6,z:-612\.2/,()=>{moved++;return 'x:-309,z:-827'}); // the shop is just along the yard
+if(moved!==3)throw Error('Errand places changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-misija.html',near);
 // The career page starts at Gatis', without the drive there.
 const place=/id:"gatis"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);

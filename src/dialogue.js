@@ -50,6 +50,18 @@ export const bosses={
   win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],
   lose:['Brauc gulēt, rīt skola.','Nākamreiz ieslēdz tālās, varbūt redzēsi mani.']}
 };
+/** The errand with the eggs: Velta in the yard, the shop, and what she bakes, by grade in missions.js. */
+export const eggs={
+ ask:['Velta: Viesi jau brauc, bet tortei nav nevienas olas. Aizšauj uz Kiwi!','Velta: Turp brauc, kā gribi. Atpakaļ brauc tā, it kā blakus sēdētu mana mamma.','Velta: Trīsdesmit olas, un ātri! Kiwi tūlīt slēdz ciet.'],
+ load:['Pārdevēja: Trīsdesmit, šorīt dētas. Piesprādzē, es nejokoju.','Pārdevēja: Pēdējā palete! Līkumos pieturi ar elkoni.','Pārdevēja: Veltai? Tad brauc lēnām, viņa saskaitīs.'],
+ spilt:['Uz sēdekļa ir omlete, bet bez pannas. Atpakaļ uz Kiwi pēc jaunas paletes!','Trīsdesmit no trīsdesmit. Saplēstas. Kiwi vēl ir viena palete!'],
+ name:{3:'Torte',2:'Pankūkas',1:'Omlete'},
+ 3:['Velta: Torte būs trīs stāvos! Tu brauc maigāk, nekā mans frizieris ķemmē.','Velta: Gandrīz visas veselas! Pirmais gabals tev, un rozīte arī.','Velta: Redz, var arī bez lidošanas. Nāc sešos, torte būs galdā.'],
+ 2:['Velta: Tortei par maz, bet pankūkām gana. Ievārījumu ņemsim zemeņu.','Velta: Puse ir, puse bija. Nekas, cepšu pankūkas.'],
+ 1:['Velta: Tu man atvedi omleti. Paldies, vismaz jau sakulta.','Velta: Omlete ar čaumalām. Vīrs apēdīs, viņš neko nejautā.'],
+ late:{2:['Velta: Olas skaistas, bet viesi jau sēž pie galda. Tortes vietā būs pankūkas.'],1:['Velta: Viesi jau aizgāja. Nāc iekšā, uztaisīšu tev omleti.']},
+ volvo:['Velta: Ar manu Volvo? Nu tad skaidrs, kāpēc veselas. Drošākais auto pasaulē!']
+};
 export const police={
  call:['Kāds kaimiņš piezvanījis. Policija brauc!','Vecmāmiņa Brīvības ielā nevar gulēt. Policija ir ceļā!'],
  seen:['Policija: Dīzeli dzirdējām jau Vaiņodē. Apturiet auto!','Policija: Lūdzu, apstājieties! Nu lūdzu!','Policija: Mums tas pats bembis, tikai ar uzlīmēm!'],
