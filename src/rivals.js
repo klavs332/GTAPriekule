@@ -7,6 +7,7 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {routes} from './routes.js';
 import {winter} from './season.js';
+import {tree,LIGHTS} from './drag.js';
 const G=9.81,STEP=2,TICK=.01;
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
@@ -146,13 +147,14 @@ export const driverOf=(b,against,snow)=>({pace:(b.pace[against]??b.pace.bmw??b.p
 function pilot(car,route,driver,{snow,random,at,lane=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
  const input={forward:false,back:false,left:0,right:0,hand:false};
- let i=at,bias=0,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
+ let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  return {input,get index(){return i},
   /** `pace` multiplies his corner speed; `near` lists cars he must not drive into. */
   step(dt,pace,near,go){
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),speed=Math.abs(car.speed);
    let best=Infinity;
    for(let k=Math.max(0,i-3),end=Math.min(n-1,i+8);k<=end;k++){const d=(line.x[k]-car.x)**2+(line.z[k]-car.z)**2;if(d<best){best=d;i=k}}
+   bias??=(car.x-route.track[i][0])*line.cx[i]+(car.z-route.track[i][1])*line.cz[i]-line.off[i];
    if(!go){Object.assign(input,{forward:false,back:car.speed>1.5,left:0,right:0,hand:speed<=1.5});return input}
    input.hand=false;
    // Pull out to pass a slower car, on the side with more room.
@@ -165,7 +167,9 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
     if(along>3.5&&along<7+speed*.35&&Math.abs(side)<1.75)follow=Math.min(follow,Math.max(0,o.speed)+(along-5)*.8);
    }
    if(lane!==null)wish=lane-line.off[i];
-   bias+=clamp(wish-bias,-dt*1.8,dt*1.8);phase+=dt;
+   // From the grid he goes straight on and joins the line as he gathers speed.
+   const rate=fresh?Math.min(1.8,speed*.12):1.8;if(Math.abs(wish-bias)<.15)fresh=false;
+   bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;
    const ahead=4+speed*(snow?.50:.45)+speed*speed*.004,j=Math.min(n-1,i+Math.round(ahead/STEP));
    const shift=clamp(line.off[j]+bias+Math.sin(phase*.7)*driver.slip*1.6,line.low[j],line.high[j])-line.off[j];
    const tx=line.x[j]+line.cx[j]*shift,tz=line.z[j]+line.cz[j]*shift;
@@ -276,11 +280,13 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
   const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against),places[k+1]);
   return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25};
  });
- const me=tracker(road);let wrongFor=0,after=0;
+ const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
- const s={id,drag,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,cars,gateIndex:0,gates:road.gates.length,
+ const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
+/** Still on the handbrake at the lights. */
+  get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
   get gate(){const g=s.state==='done'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1}:null},
   get left(){return road.length-me.metres},
   /** Everyone, the leader first. */
@@ -297,9 +303,17 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    }
    const [x,z]=road.track[me.i];return [x,z,road.heading(me.i)];
   },
-  step(dt,player){
+  /** `hand`: does the player hold the handbrake? Only the lights of a drag ask. */
+  step(dt,player,struck=0,hand){
+   if(lights){
+    const green=lights.step(dt,hand);
+    if(s.state==='countdown'){
+     s.count=lights.left;if(green)s.state='run';
+     if(lights.early>=LIGHTS.most){s.foul='start';finish();return 0}
+    }
+   }
    if(s.state==='countdown'){
-    s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}
+    if(!lights){s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}}
     for(const c of cars)c.pilot.step(dt,1,[],false);
     return 0;
    }
@@ -311,7 +325,7 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25?wrongFor+dt:0;s.wrong=wrongFor>1.2;
    // Whoever crosses into the other lane of a drag right in front of the other car has lost.
    // Sliding over with nobody behind harms no one.
-   if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul=true;finish();return hit}}
+   if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul='lane';finish();return hit}}
    if(passed==='finish'){me.time=s.time;finish();return hit}
    s.place=1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
    // Everybody else is home: the player gets another while.

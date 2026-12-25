@@ -19,6 +19,7 @@ import {wheelSetup} from './wheel-setup.js';
 import {ffb} from './ffb.js';
 import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
+import {grade,PACE} from './drag.js';
 import {specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
@@ -126,6 +127,8 @@ async function run(){
  addEventListener('pagehide',()=>force.rest());force.resume();
  function letGo(){hands.rest();force.rest()}
  let shift=0;
+ // In a drag everyone changes up by himself. When he does it decides how quickly it goes, see drag.js.
+ const dragBox=gearbox({manual:true});let lastGear=1,pace=1,left=0;
  function showBox(){
    $('gearState').textContent=box.manual?'Manuālā':'Automātiskā';
    document.body.classList.toggle('manual',box.manual);
@@ -149,10 +152,19 @@ async function run(){
  function controls(keys){
    // The space bar beside a wheel is only its handbrake: the wheel keeps steering and its force.
    if(pad.active||keys.forward||keys.back||keys.left||keys.right)rig.rest();
-   const spec=specs[car.kind]||null,manual=box.manual&&!!spec;
-   const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=box.want(car,spec,shift,rig.lever);
+   const spec=specs[car.kind]||null,drag=mode.drag&&!!spec;if(drag&&mode.held)shift=0; // first the lights
+   const manual=(box.manual||drag)&&!!spec;
+   const own=rig.drive(car.speed,manual),input=own?{...own,hand:own.hand||keys.hand}:pad.drive(keys,car.speed,manual),{gear,refused}=(drag?dragBox:box).want(car,spec,shift,rig.lever);
    shift=0;if(refused)notify('Šim ātrumam pārnesums neder',1200);
-   return gear===null?input:{...input,gear};
+   if(!drag){lastGear=1;left=0;return gear===null?input:{...input,gear}}
+   // An H-pattern passes neutral: what counts is the engine speed when the old gear was left.
+   // After a crash there is no need to change down by hand, and the brake is the way back as usual.
+   if(rig.lever===null&&(gear>1&&car.speed<1.5||input.back&&!input.forward&&car.speed<1)){dragBox.set(true);lastGear=1;left=0;return input.back&&!input.forward?input:{...input,gear:1,pace:1}}
+   if(gear!==lastGear&&!left)left=car.engine?.rpm||0;
+   if(gear>lastGear&&left){const how=grade(spec,lastGear-1,left);pace=PACE[how];mode.shifted(how)}
+   else if(gear&&gear<lastGear)pace=1;
+   if(gear){lastGear=gear;left=0}
+   return {...input,gear,pace};
  }
  function showPad(on){
    if(on===onPad)return;
@@ -177,7 +189,7 @@ async function run(){
    if(hit('menu'))panel(paused?'':'menu');
    else if(hit('view'))toggleMap();
    else if(!paused){
-     if(box.manual&&(hit('rb')||hit('lb')))shift=hit('rb')?1:-1;
+     if((box.manual||mode.drag)&&(hit('rb')||hit('lb')))shift=hit('rb')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
      else if(hit('x'))mode.enter();
      else if(hit('y'))camera();
@@ -492,7 +504,7 @@ async function run(){
  $('menuFull').hidden=!document.fullscreenEnabled;
  $('menuFull').onclick=fullscreen;
  $('pause').onclick=$('backToMenu').onclick=()=>panel('menu');$('reset').onclick=reset;$('start').onclick=start;
- $('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
+ $('shiftUp').onpointerdown=()=>{shift=1};$('rebuild').onclick=rebuild;$('zeroTrip').onclick=zeroTrip;
  $('exitRace').onclick=()=>{stopRace();panel('');notify('Brīvais brauciens')};
  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
  $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
@@ -537,7 +549,7 @@ async function run(){
    if(paused)return;
    if(k==='KeyE')return mode.enter();
    if(k==='KeyC')return camera();
-   if(box.manual&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
+   if((box.manual||mode.drag)&&(k==='KeyQ'||k==='KeyZ'))return void(shift=k==='KeyQ'?1:-1);
    if(k==='KeyX')return notify(world.inspect());
    if(k==='KeyH')return $('hud').classList.toggle('clean');
    keys.add(k);
@@ -571,7 +583,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      let struck=mode.parked?0:drive(t,mode.held?braked:input,s.type);
-     struck=Math.max(struck,mode.step(t,struck));
+     struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);errandStep(t);advanceImpacts(t);
      const hits=takeHits();

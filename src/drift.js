@@ -32,10 +32,13 @@ export const strip={id:'skrejcels',name:'Priekules lidlauks',length:runwayLength
  p:[[0,-half],[runwayLength,-half],[runwayLength,half],[0,half],[0,-half]].map(q=>runwayPoint(...q)),
  grid(){const [x,z]=runwayPoint(25);return [{x,z,dir:along}]}};
 
-// What each of them scores, as a share of what a practised driver gets out of the
-// player's own car in the same minute (drift-par.js, made by tools/drift_par.mjs).
-export const SHARE={eduards:.7,eriks:.8,tomass:.95,klavs:1.2};
-export const score=(id,against,snow=winter)=>Math.round((par[against]||par.bmw)[snow?1:0]*SHARE[id]/10)*10;
+// What each of them scores: [times what a good driver gets out of the player's own car, but never more than
+// this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
+export const SHARE={eduards:[1.2,.8],eriks:[1.4,.85],tomass:[1.6,.9],klavs:[2,1]};
+export const score=(id,against,snow=winter)=>{
+ const [good,rare]=(par[against]||par.bmw)[snow?1:0],[times,most]=SHARE[id];
+ return Math.round(Math.min(rare*most,good*times)/10)*10;
+};
 
 export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}){
  const cars=rivals(id).map((r,i)=>{
