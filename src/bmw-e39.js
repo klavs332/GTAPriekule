@@ -113,8 +113,7 @@ export function buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.finish();
  let dash=null;
  if(!remote){
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.5,.5),plain(0x25262a));scuttle.position.set(0,.71,-.60);chassis.add(scuttle);
-  dash=e46Interior(chassis,spec,emblem,medal);
+  dash=e46Interior(chassis,spec,{kind:'e39',paint:mats.paint});
  }
  contactShadow(group,[-2.26,2.48],.90,body);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};

@@ -663,6 +663,7 @@ async function run(){
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
+   car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
    let s=surface(),hit=0;
    let material;

@@ -2,7 +2,8 @@
 // on the body tools of bodywork.js. Factory size 4.020 x 1.695 x 1.425, wheelbase 2.475 m.
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,buildDash,contactShadow,enamel,lacquer,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,plain,plate} from './car.js';
+import {golf3Dash} from './dash-simple.js';
 import {artwork,coachwork,deckGeometry,deckHeight,deckZ,detail,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
@@ -345,9 +346,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
  }));
  let dash=null;
  if(!remote){
-  // Closes the engine bay in the driver's view, just ahead of the dashboard.
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.44,.5),plain(0x25262a));scuttle.position.set(0,body.deck(-.60)+spec.dome-.272,-.596);chassis.add(scuttle);
-  dash=buildDash(chassis,{shadow:plain(0x101114),red:mats.paint},{revs:spec.revs,redline:4800,speed:spec.dial,mirrorArms:true});
+  dash=golf3Dash(chassis,spec,{paint:mats.paint});
  }
  contactShadow(group,[-2.05,1.96],.845,{axles:AXLES,track:TRACK});
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.08,paint:mats.paint.color};

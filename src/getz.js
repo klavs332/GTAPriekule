@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {GETZ,parkedBody} from './parked-body.js';
 import {getzFinish} from './parked.js';
-import {buildDash,contactShadow,plain} from './car.js';
+import {contactShadow} from './car.js';
+import {getzDash} from './dash-simple.js';
 import {tachometer} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {ultraSurface} from './car-finish.js';
@@ -47,7 +48,7 @@ export function buildGetz(remote=false,phone=false,color){
   return {pivot,rolling,front:z<0};
  }));
  const spec={track:TRACK,axles:AXLES,radius:RADIUS,drive:'front',dial:200,revs:tachometer('getz').top};
- const dash=remote?null:buildDash(chassis,{shadow:plain(0x101114),red:plain(0xffce04)},{revs:spec.revs,redline:tachometer('getz').red,speed:spec.dial});
+ const dash=remote?null:getzDash(chassis,spec,{redline:tachometer('getz').red,paint});
  const {front,rear,half}=dimensions.getz;contactShadow(group,[-front,rear],half,spec);
  return {group,chassis,cabin,dash,wheels,lights:lamps,spec,rearView:rear+.08,paint:paint.color,street:null};
 }
