@@ -754,7 +754,7 @@ function tile(X,Z,high,tex){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
  }
-  soak(mat,groundWater);
+ soak(mat,groundWater);
  const geo=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.

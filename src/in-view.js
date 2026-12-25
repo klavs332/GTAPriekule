@@ -5,7 +5,7 @@
 // beyond its sides or on asphalt. grass.js goes on filling its own list and knows nothing about it.
 import {Frustum,InstancedBufferAttribute,DynamicDrawUsage,Matrix4,Sphere,Vector3} from 'three';
 const MOVE=.6,TURN=.045; // metres and radians the camera may move before the list is made again
-const ROOM=2.2;          // metres of blades around the picture, so that nothing is missing until then
+const ROOM=2.6;          // metres of blades around the picture, so that nothing is missing until then, not even one the wind bends
 /** Returns a function to call with the camera and the middle of the grass before every picture of `scene`; without a camera all blades are there. */
 export function bladeView(scene){
  const layers=[],frustum=new Frustum(),matrix=new Matrix4(),way=new Vector3(),eye=new Vector3();
