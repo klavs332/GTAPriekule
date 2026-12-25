@@ -2,6 +2,8 @@ import * as T from 'three';
 import {H} from './height.js';
 import {winter} from './season.js';
 import {light} from './device.js';
+import {still,breeze,windShader} from './wind.js';
+import {clock} from './clock.js';
 
 /**
  * Blades of grass on the lawns around the camera. The field is a square grid
@@ -25,8 +27,8 @@ export function grass(scene,lawn,uniforms){
  const middle={value:new T.Vector2()};
  const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
  material.onBeforeCompile=shader=>{
-  shader.uniforms.photo=uniforms.photo;shader.uniforms.middle=middle;
-  shader.vertexShader='attribute vec4 spot;uniform sampler2D photo;uniform vec2 middle;varying vec3 blade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.photo=uniforms.photo;shader.uniforms.middle=middle;shader.uniforms.windTime=clock;
+  shader.vertexShader=windShader+'attribute vec4 spot;uniform sampler2D photo;uniform vec2 middle;varying vec3 blade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    // The same aerial tint as the lawn below, so the blades grow out of it.
    vec3 aerial=texture2D(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.)).rgb;
    float bare=(1.-smoothstep(.01,.075,aerial.g-aerial.b))*smoothstep(.365,.63,dot(aerial,vec3(.3,.5,.2)));
@@ -34,9 +36,14 @@ export function grass(scene,lawn,uniforms){
    float tall=(.07+.10*fract(spot.w*7.31))*reach*(1.-bare)*step(0.,spot.w),turn=spot.w*6.283;
    vec3 transformed=vec3(position.x*cos(turn)-position.z*sin(turn),position.y*tall,position.x*sin(turn)+position.z*cos(turn));
    transformed.xz*=.8+.9*fract(spot.w*3.7);transformed*=step(.02,tall);
+   ${still?'':`// Only the tips move: they lean before a gust, with short ripples running through it.
+   float g=gust(spot.xz),ripple=sin(dot(spot.xz,downwind)*1.15+sin(dot(spot.xz,crosswind)*.8)-windTime*4.2);
+   float lean=position.y*(.10+.70*g+(.10+.34*g)*ripple+.07*sin(windTime*7.+spot.w*40.))*${breeze.toFixed(2)};
+   transformed.xz+=downwind*lean*tall;transformed.y*=1.-.32*lean*lean;`}
    transformed+=spot.xyz;
    vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
-   blade=pow(mix(vec3(.30,.37,.17),local,.45)*(.86+.28*position.y+.20*fract(spot.w*13.7)),vec3(2.2));`);
+   blade=pow(mix(vec3(.30,.37,.17),local,.45)*(.86+.28*position.y+.20*fract(spot.w*13.7)),vec3(2.2));
+   ${still?'':`blade*=1.+position.y*(.75*(g-.45)+.38*g*ripple)*${breeze.toFixed(2)};`} // bent blades flash their bright side`);
   shader.fragmentShader='varying vec3 blade;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=blade;')
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
  };

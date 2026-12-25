@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { H } from './height.js';
 import { winter, festive, december } from './season.js';
 import { light } from './device.js';
+import { sway, breeze } from './wind.js';
 const REACH = light ? [36,85,250] : [75,153,454];
 
 // Fixed seeds keep the branches in the same places when detail changes.
@@ -263,6 +264,22 @@ export function vegetation(scene, trees, trunks) {
   // Treat both sides of each leafy spray as outward-facing foliage.
   if(winter)mat.defines={NO_SNOW:1};
   mat.onBeforeCompile = shader => {
+    // The same bend for wood, leaves and all three levels of detail: nothing at
+    // the root, about a hundredth of the height at the top. The place of the
+    // tree gives the phase. A tree that has been knocked over lies still.
+    sway(shader,`
+      vec2 root=instanceMatrix[3].xz;
+      float tall=length(instanceMatrix[1].xyz),y=max(0.,position.y),g=gust(root);
+      float upright=smoothstep(.86,.995,instanceMatrix[1].y/tall),phase=dot(root,vec2(1.31,2.17));
+      float t=windTime*(1.55+.75*fract(phase))+phase;
+      windShift.xz=(downwind*(.15+.45*g+(.16+.34*g)*sin(t))+crosswind*(.12+.24*g)*sin(1.37*t+phase))*tall*y*y*.0105;
+      ${light||festive?'':`// Limbs rock further out from the stem, and the leaf cards (upper half of the atlas) flutter.
+      float limb=dot(position.xz,position.xz)*tall;
+      windShift.y+=limb*(.008+.02*g)*sin(windTime*2.3+phase+dot(position,vec3(7.,3.,9.)));
+      vec3 k=windTime*vec3(5.3,6.1,4.7)+phase+dot(position,vec3(23.,17.,29.))*vec3(1.,1.3,.8);
+      windShift+=step(.5,uv.y)*(.010+.026*g)*sin(k);`}
+      windShift*=upright*${breeze.toFixed(2)};
+    `);
     // Unmultiply the dark mipmap fringes of the transparent leaf cards.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
       vec4 leaves=texture2D(map,vMapUv,${winter?'-.35':'-.84'});

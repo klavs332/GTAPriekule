@@ -3,6 +3,7 @@ import {H} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
 import {winter} from './season.js';
+import {sway,breeze} from './wind.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -422,11 +423,11 @@ function shoulders(scene,town,material){
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
         if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
         const {xyz,rgb,uv}=cells.get(key);
-        function vertex(a,h,b,light){
+        function vertex(a,h,b,light,tip=0){
           const U=X+a*dx+side*b*dz,V=Z+a*dz-side*b*dx;
           xyz.push(U,ground(U,V)+h,V);
           rgb.push(color.r*light,color.g*light,color.b*light);
-          uv.push(.75,.25);
+          uv.push(.75,tip?.43:.25); // still white, but the wind moves it
         }
         for(let j=0;j<4;j++){
           color.setHex(rand()<.45?0xa99883:0xbdb6a4);
@@ -443,7 +444,7 @@ function shoulders(scene,town,material){
           const a=rand()*.42,b=offset+rand()*.18;
           color.setHex(rand()<.45?winter?0xb3a88a:0xb7af65:winter?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
-          vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1);
+          vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1,1);
         }
       }
     }
@@ -464,6 +465,14 @@ function shoulders(scene,town,material){
 export function verges(scene,town,excluded=new Set()){
   const groups=new Map(),meshes=[],fences=[];
   const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.49});
+  // Only the upper edge of the shrub and flower cards has its texture coordinates
+  // in this corner of the atlas, and the tips of the verge grass. Clipped hedges stand still.
+  material.onBeforeCompile=shader=>sway(shader,`
+    if(uv.x>.505&&uv.y>.4&&uv.y<.5){
+      float g=gust(position.xz),t=windTime*2.6+dot(position.xz,vec2(1.7,2.3));
+      windShift.xz=(downwind*(.25*g+(.25+.5*g)*sin(t))+crosswind*(.2+.25*g)*sin(1.7*t))*(abs(uv.x-.75)<.01?.035:.05)*${breeze.toFixed(2)};
+    }
+  `);
   for(const yard of [...frontages(town,excluded),...plantRows(town),...streetGardens(town)]){
     const {pt,gate,apron,building}=yard;
     if(building)building.gate=[pt(gate,-apron-.45),pt(gate),pt(gate,.96)];
