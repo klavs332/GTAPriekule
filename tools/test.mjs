@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import fs from 'node:fs';
-import {PerspectiveCamera,Vector2,Vector4} from 'three';
+import {Vector2,Vector4} from 'three';
 import {speedEnvelope,vanishingPoint} from '../src/speed-view.js';
 import {GETZ,parkedBody} from '../src/parked-body.js';
 import {getz,atGetz,ditchDepth} from '../src/ditch.js';
