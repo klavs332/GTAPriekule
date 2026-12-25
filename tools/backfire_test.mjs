@@ -17,9 +17,19 @@ function drive(id,t,legs,fps=60){
 test('A chipped petrol car pops a few times after lifting off, and only then',t=>{
  for(const id of petrol)for(const tune of [chip,two]){
   const pops=drive(id,tune,[[true,6],[false,4]]);
-  assert.ok(pops.length>=2&&pops.length<=4,id+' '+pops.length);
+  assert.ok(pops.length>=1&&pops.length<=4,id+' '+pops.length);
   assert.ok(pops.every(([at,p])=>at>=6&&at<8.2&&p>.1&&p<=1)&&pops[0][0]<6.35,id+' '+JSON.stringify(pops));
   t.diagnostic(id+' '+pops.map(([at,p])=>(at-6).toFixed(2)+' s '+p.toFixed(2)).join(', '));
+ }
+});
+test('The higher the revs, the more often it pops and the longer it lasts',t=>{
+ for(const id of petrol)for(const tune of [chip,two]){
+  const spec=tuned(specs[id],tune),cut=spec.engine.limiter.cut;
+  /** Two seconds of full throttle ending at this engine speed, then the revs fall. */
+  const lift=rpm=>{const e={time:0,throttle:1,rpm},at=[];for(let n=0;n<600;n++){e.time=n/100;if(n>200){e.throttle=Math.max(0,1-(n-200)/10);e.rpm=Math.max(900,rpm-1100*(n-200)/100)}if(backfire(e,spec,tune,random))at.push(n/100)}return at};
+  const list=[1,.87,.735,.6,.48].map(k=>lift(cut*k));assert.deepEqual(list.map(l=>l.length),[4,3,2,1,0],id);
+  const span=k=>{let s=0;for(let i=0;i<40;i++){const l=lift(cut*k);s+=l.at(-1)-l[0]}return s/40};const [long,short]=[span(1),span(.735)];assert.ok(long>short*2);
+  if(id==='s4'&&tune===chip)t.diagnostic('s4 '+[6800,6000,5000,4000].map(r=>r+' rpm: '+lift(r).length).join(', ')+'; '+long.toFixed(2)+' and '+short.toFixed(2)+' s');
  }
 });
 test('None without a chip, in a diesel, after a short stab or in gentle driving',()=>{
@@ -29,7 +39,7 @@ test('None without a chip, in a diesel, after a short stab or in gentle driving'
  assert.equal(drive('s4',two,[[.4,8],[false,3]]).length,0,'gentle');
  assert.equal(backfire(null,null,null),0);assert.ok(!spits(undefined,chip)&&!spits(specs.s4,null));
 });
-test('The frame rate does not matter',()=>{for(const fps of [20,50,100])assert.ok(drive('tt',chip,[[true,6],[false,4]],fps).length>=2,fps+' fps')});
+test('The frame rate does not matter',()=>{for(const fps of [20,50,100])assert.ok(drive('tt',chip,[[true,6],[false,4]],fps).length>=1,fps+' fps')});
 /** Flat out for `seconds`: when 50, 100 and 150 km/h came, the fuel cuts, and how often the revs dropped. */
 function sprint(spec,seconds=30){
  const c=fresh(),at={},edges=[];for(let n=0;n<seconds*100;n++){move(c,.01,{...keys,forward:true},0,0,spec);edges.push(...c.engine.events.splice(0));for(const v of [50,100,150])if(!at[v]&&c.speed*3.6>=v)at[v]=n/100}
