@@ -42,7 +42,7 @@ export const superb={
   turbo:{full:1.65,hz:[1100,4100],level:.11,air:.72,tone:.15,width:.09},
   straight:{
    ...tt.sound.straight,
-   level:.56,even:.22,
+   level:.60,even:.22,
    uneven:{force:[1,.87,.97,.82],cycle:.07},
    formants:[[74,1.2,2.1],[138,1.4,2.3],[250,1.5,1.8],[480,1.7,1.6],[980,1.9,1.2],[1800,2.2,.5]],
    turbo:{level:.17}
