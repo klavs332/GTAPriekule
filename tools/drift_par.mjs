@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
-const kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4'],kind=process.argv[2];
+const kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat'],kind=process.argv[2];
 export async function load(){
  const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './drift.js';export * from './drift-tracks.js';export * from './airfield.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
@@ -15,7 +15,7 @@ const LIMITS={look:[3,9],corner:[.03,.07],hand:[.15,1],low:[14,40],high:[26,58],
 /** One minute with this way of driving: along the track, thrown sideways before every bend and held there. */
 export function minute(T,id,kind,snow,way,note){
  const r=T.contest({id,snow,against:kind}),car={...T.car,...r.grid,speed:0,slip:0,turn:0,steer:0,spin:0,kind,spec:T.specs[kind],phys:null};
- const {track:p,heading}=r.route,n=p.length,w=i=>(i%n+n)%n;
+ const {track:p,heading}=r.route,n=p.length,w=i=>r.route.closed?(i%n+n)%n:Math.max(0,Math.min(n-1,i));
  let side=0,since=0,still=0,pulled=0;
  while(r.state!=='done'){
   const keys={forward:false,back:false,left:false,right:false,hand:false};

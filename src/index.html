@@ -92,6 +92,7 @@
  <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Auto un ziema</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
+  <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
   <div id="speed">0</div>
   <div class="line"><strong id="gear">N</strong> KM/H <b id="abs">ABS</b></div>
   <div id="distance" title="Atiestatīt ar J">0 m</div>
@@ -148,11 +149,12 @@
      <span>Apskatīt stāvošu auto</span><b>X</b><span>Darbnīca vai uzpilde</span><b>E</b>
      <span>Spēlēt kopā</span><b>L</b><span>Karjera un sacīkstes</span><b>O</b>
      <span>Misijas</span><b>U</b><span>Auto un gadalaiks</span><b>K</b>
-     <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
+     <span>Karte un vietas</span><b>M</b><span>Līgo / Džokers</span><b>T / Shift+T</b>
      <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
      <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
      <span>Ziņot par vietu</span><b>F2</b><span>Pauze</span><b>Esc / P</b>
+     <span>Izvēlnē: pārvietoties</span><b>← ↑ ↓ →</b><span>Izvēlnē: izvēlēties, atpakaļ</span><b>Enter / Backspace</b>
     </div>
    </details>
    <details id="padHelp"><summary>Spēļu pults</summary>
@@ -316,7 +318,8 @@
    <button id="mapCompare">Salīdzināt ar Street View · V</button>
    <button id="mapCurrent">Auto vieta Google Maps ↗</button>
    <div id="destinations"></div>
-   <button id="start" class="gold">Sākt apli trasē “Līgo”</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="start" class="gold">Līgo · 930 m · T</button>
+   <button id="joker">Ar Džokeru · 1020 m · Shift+T</button><button id="exitRace" hidden>Beigt laika braucienu</button>
    <small id="best"></small></div>
   </div>
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

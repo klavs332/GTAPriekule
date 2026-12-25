@@ -23,6 +23,12 @@ export function curve(table,x){
 /** Share of peak grip at combined slip s, where 1 is the peak. Smooth on both sides. */
 export const hold=(s,slide)=>s<1?s*(1.5-.5*s*s):slide+(1-slide)/(1+(.55*(s-1))**2);
 
+const watts=new WeakMap();
+/** Peak engine power per kilo of car, W/kg. */
+function punch(spec){
+ if(!watts.has(spec))watts.set(spec,Math.max(...spec.engine.torque.map(([n,t])=>n/RPM*t))/spec.mass.kg);
+ return watts.get(spec);
+}
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
  ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,thrown:false,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
@@ -61,7 +67,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  }
  // On gravel and grass it does so only once the handbrake has thrown the tail out, until the car is straight again.
  p.thrown=!!spec.coupling&&!snow&&type>0&&(p.thrown?Math.abs(c.slip)>.05&&u>2:!!input.hand&&Math.abs(c.slip)>.12&&u>4);
- const play=(snow||p.thrown)&&spec.coupling?.snow; // four-wheel drive on snow, or thrown sideways on gravel: another driver and another clutch
+ // Four-wheel drive has another driver and another clutch on each surface. Thrown sideways on gravel is like snow.
+ const play=spec.coupling&&(snow||p.thrown?spec.coupling.snow:type?spec.coupling.gravel:spec.coupling.dry);
  const ground=(snow?snowy:dry)[type],speed=Math.hypot(u,w);
  const {length:L,a,b,height:h}=M,m=M.kg;
  // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
@@ -88,14 +95,16 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // With a real wheel he countersteers himself, so there the angle tells, and it is over as soon as he is straight.
  if(play){
   const asks=pedal>.3&&!c.braking&&(own?Math.abs(slipping)>.1:turn*slipping<-.03);
-  p.hold+=clamp(+asks-p.hold,-dt/(own?.25:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
+  p.hold+=clamp(asks*(play.power?clamp((punch(spec)-play.power[0])/(play.power[1]-play.power[0]),0,1):1)-p.hold,-dt/(own?.25:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
  }else p.hold=0;
  p.peak=peakF; // for the force in a real wheel
  const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
- const going=slipping+(play&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
+ // On gravel and asphalt not under braking: there the wheels stay where he turns them.
+ const care=play&&!(play.power&&c.braking);
+ const going=slipping+(care&&speed>4&&u>0?play.feel*clamp(p.ay/speed-r,-1,1)*clamp(Math.abs(slipping)/.15,0,1):0);
  const loose=Math.sign(slipping)*Math.max(0,going*Math.sign(slipping)-.055);
- const caught=clamp(loose*(turn?spec.steering.castorHeld+(play?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
+ const caught=clamp(loose*(turn?spec.steering.castorHeld+(care?play.save*clamp((going*Math.sign(slipping)-.1-.2*p.hold)/.25,0,1):0):spec.steering.castor+(play?p.hold*(play.castor-spec.steering.castor):0)),-.6,.6);
  // A real wheel is turned by the player alone: its angle is the angle of the front wheels.
  const target=own?clamp(turn*.61,-.61,.61):clamp(turn*lock+caught,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
@@ -134,10 +143,13 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     // If the pull fades before the cut, he does not wait for it either.
     const taller=B.ratios[e.gear+1],faded=full&&!p.cuts&&p.ax<.4&&taller&&!sideways&&e.rpm>3800
      &&curve(E.torque,e.rpm*taller/B.ratios[e.gear])*taller>curve(E.torque,e.rpm)*B.ratios[e.gear];
-    const up=full?faded||p.cuts>1&&p.limit>(sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
+    // In a slide held with four driven wheels he wants revs: he takes the lower gear if the car is slow
+    // enough for it, and does not give it up again just because the wheels have run into the cut.
+    const keen=full&&p.hold>.5,low=E.limiter.cut*.82;
+    const up=full?faded&&!keen||p.cuts>1&&p.limit>(keen&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways;
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low;
     if(up&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
@@ -150,7 +162,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.limit=e.limiting?p.limit+s:Math.max(0,p.limit-.25*s);if(!p.limit)p.cuts=p.fuel;
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
-  const D=play||spec.driver,free=((turn?D.slide:sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12,1);
+  // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
+  const D=play||spec.driver,free=((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12,1);
   const ease=1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
@@ -231,7 +244,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(spec.coupling){
    // It also lets go as the rear tyres near their sideways limit, or the throttle would throw the tail out.
    // On snow it stays closed far into a slide (`play`), and there the throttle steers the car.
-   const H=spec.coupling,calm=play?play.calm+(play.deep-play.calm)*p.hold:H.calm,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
+   const H=spec.coupling,first=play?.calm??H.calm,calm=play?first+(play.deep-first)*p.hold:first,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
    p.joined+=clamp(most-p.joined,-s*3/H.time,s/H.time);
    if(p.joined){
     const back=s/(W.inertia*2+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.lock?E.inertia*ratio*ratio:0)+s*f.stiff*W.radius);

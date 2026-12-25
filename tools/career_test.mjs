@@ -162,7 +162,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
  assert.equal(offers('cls500'),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The supercharger is for the Mercedes only: power at once from low revs, a little weight, and it is kept',t=>{
@@ -179,6 +179,17 @@ test('The supercharger is for the Mercedes only: power at once from low revs, a 
  assert.ok(a.boost===0&&b.boost>.45&&b[100]<a[100]&&b[200]<a[200]*.85);
  const run=dyno(spec);while(run.phase!=='done')run.step(.01);assert.ok(Math.abs(run.ps/p.ps-1)<.02,'the rolling road shows it');
  assert.ok(peak(tuned(plain,{...stock(),kompresors:true,ecu:15})).ps>p.ps*1.1,'and Gatis adds his share');
+});
+test('The Passat comes from the second lot as the factory made it: 150 PS, petrol, front-wheel drive',t=>{
+ const lot=lots[1],x=lot.cars.find(x=>x.kind==='passat'),plain=specs.passat,p=peak(plain);assert.ok(!x.tuned&&lotWith('passat')===lot&&keeper('passat').id==='eduards');
+ const c=career({random:()=>.5});for(const e of ladder.slice(0,3)){prove(c);beat(c,e.id)}c.state.money=x.price;
+ assert.equal(c.buyCar(lot,x),'ok');assert.ok(c.state.money===0&&c.has('passat')&&peak(c.spec('passat')).kw===peak(plain).kw&&!piped(c.car('passat')));
+ assert.ok(Math.abs(p.ps-150)<1&&p.nm===210&&plain.drive==='front'&&!plain.coupling);
+ assert.equal(c.price('passat'),c.price('cls500'),'petrol');assert.equal(soot({rpm:3000,boost:0,load:1,throttle:1},plain,{ecu:15,lielsprauslas:true}),0);
+ const car={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,top=0,hundred;for(;n<9000;n++){move(car,.01,keys,0,0,plain);top=Math.max(top,car.speed*3.6);if(!hundred&&car.speed*3.6>=100)hundred=n/100}
+ t.diagnostic('0-100 '+hundred+' s, top '+top.toFixed(0)+' km/h');assert.ok(hundred>8.9&&hundred<9.8&&top>216&&top<227);
+ c.state.money=1e5;for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('passat',id),'ok',id);
+ assert.equal(c.stage2('passat').result,'ok');assert.ok(peak(c.spec('passat')).ps>p.ps*1.45);
 });
 test('The Audi S4 is free and stock at first, takes every part, and pulls with all four wheels from the factory',t=>{
  let text=null;const c=career({save:s=>text=s,random:()=>.5}),plain=specs.s4;c.state.money=100000;
@@ -215,10 +226,21 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
   assert.ok(b<a*share,name+' '+a+' '+b);
  }
  // On the throttle through a bend it pulls round and does not throw the tail out.
- for(const [type,snow,kmh] of [[0,false,58],[1,false,50]]){
-  const c=go(both,kmh,type,snow)[2];let most=0;for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,both,snow);most=Math.max(most,Math.abs(c.slip))}
-  assert.ok(most<.21,'slides '+(most*57.3).toFixed(0)+' degrees');
+ // The more power, the more the tail comes out: hardly on dry asphalt with the factory engine, a little with a strong
+ // one, clearly on gravel. It holds there, straightens when the steering is let go, and a tap does not start it.
+ const factoryFour=tuned(factory,{...stock(),pilnpiedzina:true}),strong=tuned(factory,{...stock(),hibrids:true,lielsprauslas:true,stage2:40,pilnpiedzina:true});
+ for(const [spec,type,low,high] of [[factoryFour,0,0,8],[both,0,2,12],[strong,0,7,16],[factoryFour,1,14,25],[strong,1,18,30]])for(const kmh of [40,58,80]){
+  const c=go(spec,kmh,type,false)[2],what=peak(spec).ps.toFixed(0)+' PS, ground '+type+', '+kmh+' km/h: ';let most=0;
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,spec);most=Math.max(most,Math.abs(c.slip)*57.3)}
+  assert.ok(most>low&&most<high,what+'slides '+most.toFixed(0));for(let i=0;i<300;i++)move(c,.01,keys,type,0,spec);assert.ok(Math.abs(c.slip)<.03,what+'still sideways');
+  const tap=go(spec,kmh,type,false)[2];most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,spec);most=Math.max(most,Math.abs(tap.slip)*57.3)}
+  assert.ok(most<8&&Math.abs(tap.slip)<.02,what+'a tap slides '+most.toFixed(0));
  }
+ // Full throttle and full lock from a standstill on snow: the wheels spin and the engine revs out within a second.
+ for(const spec of [factoryFour,strong]){const c={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<100;i++)move(c,.01,{...keys,right:true},0,0,spec,true);
+  assert.ok(c.engine.rpm>spec.engine.limiter.cut*.8,'only '+c.engine.rpm.toFixed(0)+' rpm')}
+ // And at speed he takes a lower gear for it: no labouring along sideways.
+ {const c=go(strong,68,0,true)[2];for(let i=0;i<300;i++)move(c,.01,{...keys,right:true},0,0,strong,true);assert.ok(c.engine.rpm>strong.engine.limiter.cut*.75,'only '+c.engine.rpm.toFixed(0)+' rpm in the slide')}
  // On snow the throttle does bring the tail out, but it neither spins round nor stays out once the steering is let go.
  for(const spec of [tuned(factory,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
   const c=go(spec,kmh,0,true)[2],deg=()=>Math.abs(c.slip)*57.3;let most=0;
