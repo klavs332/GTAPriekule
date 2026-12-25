@@ -8,7 +8,9 @@ import {pick} from './device.js';
 /** Width and height in metres of one repeat, in the order of the layers. */
 export const skins=[
  ['plaster',3,3],['boards',2.4,2.4],['brick',2.08,2.08],['tiles',2.4,2.4],['seams',2.4,4.8],
- ['planks',2.4,2.4],['waves',2.1,3.2],['panels',4,4],['blocks',2.4,2.4],['siding',2.4,2.4]
+ ['planks',2.4,2.4],['waves',2.1,3.2],['panels',4,4],['blocks',2.4,2.4],['siding',2.4,2.4],
+ // No surface: large and small patches, wide and narrow streaks for the weather on all the others.
+ ['weather',1,1]
 ];
 
 const smooth=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t)};
@@ -148,6 +150,8 @@ export function drawSkins(S){
   h[i]=.0075*t*(1-edge)+.0009*at(longX,x,y);
   lum[i]=(.90+.03*(hash(row>>1,22)-.5)+.02*(sand[i]-.5))*(1-.42*max(edge,.7*(1-smooth(.0,.07,t))))*(1-.3*butt);mask[i]=0;
  });
+ const few=noise(S,3,3,12),some=noise(S,8,8,13),rag=noise(S,24,4,14),thin=noise(S,96,6,15),o=10*n*4;
+ for(let i=0;i<n;i++){data[o+i*4]=few[i]*255;data[o+i*4+1]=some[i]*255;data[o+i*4+2]=rag[i]*255;data[o+i*4+3]=thin[i]*255}
  return data;
 }
 /** The layers as one texture, or null on phones: they keep the small drawn atlas. */

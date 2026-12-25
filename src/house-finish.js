@@ -53,8 +53,8 @@ vec3 houseRoom(vec2 g,vec3 ray,vec2 size,float seed,float foot,out float dark){
  vec2 c=g+per*.10;
  float fold=.5+.5*(1.-smoothstep(.03,.07,foot))*sin(c.x*41.+1.7*sin(c.x*11.+seed*60.)+seed*9.);
  vec4 cloth=vec4(0.);
- if(kind<.34)cloth=vec4(vec3(.60,.59,.55)*(.66+.34*fold),.80-.16*fold); // a net curtain
- else if(kind<.50)cloth=vec4(vec3(.62,.60,.55)*(.66+.34*fold),(.86-.12*fold)*houseEdge(size.y*.56+.012*fold-c.y,foot)); // half of the window
+ if(kind<.28)cloth=vec4(vec3(.60,.59,.55)*(.66+.34*fold),.80-.16*fold); // a net curtain
+ else if(kind<.46)cloth=vec4(vec3(.62,.60,.55)*(.66+.34*fold),(.86-.12*fold)*houseEdge(size.y*.56+.012*fold-c.y,foot)); // half of the window
  else if(kind<.74){ // drapes drawn to the sides
   float open=size.x*(.16+.13*tone)*(1.-.32*smoothstep(size.y*.62,.2,c.y));
   vec3 dye=more<.25?vec3(.34,.12,.09):more<.5?vec3(.50,.40,.24):more<.75?vec3(.22,.28,.24):vec3(.56,.53,.47);
@@ -208,6 +208,9 @@ export function houseFinish(sheet){
    float crisp=max(.0012,min(length(layX)+length(layY),foot*1.5)*.75);
    float home=fract(houseAbout.z*.61803),age=fract(houseAbout.z*.2707+.13);
    vec3 paint=vColor;
+   // Patches of some 4 and 1.4 metres, streaks of 40 and 9 cm.
+   vec2 patches=textureGrad(houseSkin,vec3(lay/11.+home*vec2(7.,3.),10.),layX/11.,layY/11.).rg,
+    streaks=textureGrad(houseSkin,vec3(lay/vec2(9.,13.)+home*vec2(3.,5.),10.),layX/vec2(9.,13.),layY/vec2(9.,13.)).ba;
    if(layer>-.5){
     int k=int(layer);
     vec2 size=houseSize[k];
@@ -219,7 +222,7 @@ export function houseFinish(sheet){
     float rise=N.y>.5&&${winter}?.22:1.;
     houseLean=vec3(slope*rise,0.);
     float m=skin.w,luma=dot(paint,vec3(.33));
-    float big=townNoise(lay*.23+home*40.),mid_=townNoise(lay*vec2(.9,.7)+home*17.);
+    float big=patches.r,mid_=patches.g;
     vec3 col=paint*(.90+.20*big*.6+.12*(mid_-.5));
     if(slot<1.5){
      col=mix(col,vec3(.30,.28,.25)*(.5+luma),m*.42*smoothstep(.35,.9,age));
@@ -244,26 +247,26 @@ export function houseFinish(sheet){
     col*=skin.z*1.07;
     if(N.y<.5){
      // Rain has washed the wall in streaks, splashed earth on its foot and greened the shady side.
-     float above=houseAbout.x*.1-.55,under=houseAbout.y*.1,rag=townNoise(lay*vec2(2.7,.3)+home*9.),thin=townNoise(lay*vec2(11.,.5)+home*23.);
+     float above=houseAbout.x*.1-.55,under=houseAbout.y*.1,rag=streaks.x,thin=streaks.y;
      float soil=1.-smoothstep(.0,.55+.75*mid_,above),north=smoothstep(.25,.9,-N.z);
-     col*=1.-(rag*.55+thin*.45)*.20*(.5+.6*age);
+     col*=1.-(rag*.45+thin*thin*smoothstep(.35,.8,mid_)*.9)*.17*(.5+.6*age);
      col*=1.-.22*(1.-smoothstep(.0,.9,under))*thin;
      col=mix(col,col*vec3(.60,.54,.44)+vec3(.008,.007,.004),soil*(.35+.35*age));
      col=mix(col,vec3(.13,.155,.085)*(.35+luma),north*(1.-smoothstep(.1,1.3+big*1.5,above))*smoothstep(.35,.75,big*.5+rag*.5)*(.25+.45*age));
      // Below a sill the drips run down: this face of the mesh is only that stain.
      if(houseAbout.w>.5){
       float d=townNoise(vec2(houseUv.x*13.+home*30.,houseUv.y*.7))*.6+townNoise(vec2(houseUv.x*37.+home*70.,houseUv.y*1.3))*.4;
-      col*=1.-(.12+.34*age)*(1.-houseUv.y)*smoothstep(.30,.75,d)*smoothstep(0.,.06,houseUv.x)*smoothstep(1.,.94,houseUv.x);
+      col*=1.-(.12+.34*age)*(1.-smoothstep(.045,.085,foot))*(1.-houseUv.y)*smoothstep(.30,.75,d)*smoothstep(0.,.06,houseUv.x)*smoothstep(1.,.94,houseUv.x);
      }
     }else{
-     float run=townNoise(vec2(lay.x*3.1,lay.y*.35)+home*31.),shady=smoothstep(-.1,.5,-N.z);
+     float run=streaks.x,shady=smoothstep(-.1,.5,-N.z);
      col*=1.-.22*run*(.4+.6*age);
      if(slot>3.5&&slot<4.5||slot>15.5)col=mix(col,vec3(.085,.105,.04)*(.5+luma),shady*smoothstep(.45,.85,big*.55+mid_*.45)*(.18+.42*age));
     }
     diffuseColor.rgb=col;
    }else if(slot<.5){
     // Painted boards, sheet and stone: only a little dirt and wear.
-    diffuseColor.rgb=paint*(.90+.10*townNoise(lay*vec2(3.1,2.3))+.08*(townNoise(lay*29.)-.5)*(1.-smoothstep(.01,.04,foot)));
+    diffuseColor.rgb=paint*(.89+.08*patches.g+.07*streaks.x);
    }else{
     vec2 size=houseAbout.xy*.025,p=vec2(houseUv.x,1.-houseUv.y)*size;
     vec3 eye=normalize(spot-cameraPosition);

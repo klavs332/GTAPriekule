@@ -231,7 +231,7 @@ function surfaces(){
   // Folded and corrugated sheet shine a little. Doors keep their painted panels.
   return townFinish(mat,{key:'houses',uv:'q',
     tap:p=>`textureGrad(map,(origin*256.+8.+240.*fract(${p}))/vec2(1024.,2048.),clamp(gx*vec2(240./1024.,240./2048.),-.007,.007),clamp(gy*vec2(240./1024.,240./2048.),-.007,.007))`,
-    depth:'slot<.5||slot>9.5&&slot<15.5||slot>19.5?0.:slot<1.5?.010:slot<3.5?.014:slot<4.5?.030:slot<5.5?.022:slot<10.?.012:slot<16.5?.026:.012',
+    depth:'slot<.5||slot>9.5&&slot<15.5||slot>19.5?0.:slot<1.5?.004:slot<3.5?.014:slot<4.5?.030:slot<5.5?.022:slot<10.?.012:slot<16.5?.026:.012',
     glass:'(window?1.:0.)*(slot>25.5?.75:1.)',tilt:'pane',metal:'slot>4.5&&slot<5.5||slot>15.5&&slot<16.5?1.:0.',grime:'slot<3.5||slot>18.5&&slot<19.5?.24:0.'});
 }
 
@@ -827,7 +827,9 @@ function house(b,roads,[shell,facade,near,tiny]){
   for(const {site} of [shell,facade,near,tiny])Object.assign(site,{foot:ground-.4,top,reveal:wood?4:shed?6:11});
   const flat=b.i===663984069||(fit?fit.shape==='flat':measured?measured.roof==='flat'||rise<.32:(flats&&r()<.71)||b.w>26);
   const slope=!fixed&&survey.mainEave?2*(measured.height-roofBase)/b.w:fit?fit.pitch:flat?0:measured?2*rise/Math.max(1,b.w):Math.min((shed||flats||wide?.22:.51+r()*.32),7.8/b.w);
-  const roofSlot=ref.roofSlot??(flat||cad.roof==='bitumen'?1:roofTile?4:cad.roof==='slate'?16:5);
+  // Where the register is silent, a grey roof from before 1992 is of asbestos cement, as nearly all of the known ones are.
+  const greyRoof=Math.max(...[16,8,0].map(s=>roofTint>>s&255))-Math.min(...[16,8,0].map(s=>roofTint>>s&255))<34;
+  const roofSlot=ref.roofSlot??(flat||cad.roof==='bitumen'?1:roofTile?4:cad.roof==='slate'||!cad.roof&&cad.year<1992&&greyRoof?16:5);
   const hip=survey.hip??(fit?fit.shape==='hip':simple&&!flat&&!shed&&r()<.23&&!ref.gable);
   const mono=fit?.shape==='shed';
   const axis=fit?.angle??ref.gableAxis??b.a;
@@ -1332,7 +1334,7 @@ export function architecture(scene,town,excluded=new Set()){
       mesh.visible=d<425;
       if(!mesh.visible)continue;
       mesh.castShadow=d<110;
-      mesh.geometry.setDrawRange(0,counts[d<22?3:d<90?2:d<282?1:0]);
+      mesh.geometry.setDrawRange(0,counts[d<(ultra?70:0)?3:d<(ultra?190:90)?2:d<(ultra?340:282)?1:0]);
     }
   };
 }

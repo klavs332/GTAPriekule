@@ -1,7 +1,7 @@
 // The small things on the ordinary houses that a flat wall lacks from close by: ridge caps, gutters,
 // casings, sills, cellar lights, lamps, letter boxes, dishes and roof ladders. Walls, roofs, windows and
 // doors stay where the survey has them. What a certain house has of these is a guess from its number.
-import * as T from 'three';
+import {H} from './height.js';
 
 const zinc=0x8d9293,dark=0x4b4f50;
 const shaded=(hex,k)=>{const c=[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round((hex>>s&255)*k))));return c[0]<<16|c[1]<<8|c[2]};
@@ -11,8 +11,9 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
   const own=random(b.i^0x3c6ef372),lived=!shed&&!garage&&!plant,gutters=own()<.86&&lived&&!flat,
     metalwork=prewar?0x6b6259:own()<.5?zinc:own()<.6?0xb9bab4:0x5a4a40,
     rafters=lived&&!flat&&simple&&!home&&(wood||prewar)&&own()<.7,cellar=lived&&!wood&&!flats&&own()<.45,
-    dishes=lived&&(flats?.5:.20)>own(),ladder=lived&&!flat&&!flats&&slope>.38&&own()<.34,lamp=own(),post=own();
-  let dished=false;
+    dishes=lived&&(flats?.5:.20)>own(),ladder=lived&&!flat&&!flats&&slope>.38&&!b.dormers?.length&&own()<.34,lamp=own(),post=own(),
+    barrel=lived&&!flats&&own()<.36,bench=own(),meter=own();
+  let dished=false,watered=false,metered=false;
   /** A strip between two lines in space that faces up. */
   function strip(batch,a,c,d,e,id,col,tint){
     const up=(c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]);
@@ -54,6 +55,7 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
             for(const x of L>14?[.16,L-.16]:[.16]){
               box(near,x,y-.34,.03,.075,.21,.10,metalwork);
               near.face([pt(x-.04,y-.14,.33),pt(x+.04,y-.14,.33),pt(x+.04,y-.34,.10),pt(x-.04,y-.34,.10)].reverse(),0,metalwork,.85);
+              if(barrel&&!front&&!watered&&L>3){watered=true;butt(e,x<L/2?x+.12:x-.12)}
               for(let y1=ground+.7;y1<top-.8;y1+=1.9)box(tiny,x,y1,0,.11,.035,.10,dark);
             }
           }
@@ -77,6 +79,13 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
       }
       // A vent brick high on the wall, a dish where the sky to the south is open.
       if(L>4&&!wood&&own()<.4)for(let k=0;k<4;k++)box(tiny,L*.5+.9,top-.62+k*.045,.002,.20,.018,.016,dark);
+      // The grey cupboard of the electricity meter.
+      if(meter<.5&&!metered&&!front&&L>3.4){
+        metered=true;
+        const x=L-.62,y=ground+1.05;
+        box(tiny,x,y,.002,.34,.46,.15,0x9b9f9e,true);box(tiny,x,y+.46,0,.38,.02,.18,0x7f8382,true);
+        box(tiny,x,y-1.2,.03,.035,1.2,.035,0x7f8382);
+      }
       if(dishes&&!dished&&!front&&-e.tx<.35&&L>3.5){
         dished=true;dish(e,L-.75,Math.max(ground+1.9,top-(flats?1.2:.85)));
       }
@@ -138,6 +147,13 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
           box(tiny,u,y+1.38,.094,.21,.022,.004,0x191b1c);
         }
       }
+      // A plank bench by the wall, clear of the steps.
+      const u=s+(bench<.13?-1:1)*(w/2+1.42);
+      if(bench<.26&&!flats&&u>.9&&u<e.length-.9){
+        const [px,,pz]=e.pt(u,0,.3),g0=H(px,pz),wooden=bench<.1?0x7a5a3c:0x8a8175;
+        for(const a of [-.55,.55])box(tiny,u+a,g0-.1,.14,.07,.52,.30,0x5e5046,true);
+        for(const d of [.12,.24,.36])box(tiny,u,g0+.42,d,1.42,.035,.10,wooden,true);
+      }
       box(tiny,s,y+.012,.10,Math.min(.72,w*.7),.018,.42,0x3b3936);
     },
     /** The head of a chimney at the height y: a wider course, a thin slab, soot and the flues. */
@@ -158,6 +174,15 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
       }
     }
   };
+  /** A water butt under the downpipe. */
+  function butt(e,x){
+    const [px,,pz]=e.pt(x,0,.42),y=H(px,pz)-.08,n=12,col=own()<.55?0x2f5478:0x4a4d4a,ring=[[.25,0],[.285,.28],[.29,.6],[.262,.93]];
+    const at=(r,h,k)=>{const a=k*2*Math.PI/n;return e.pt(x+r*Math.cos(a),y+h,.42+r*Math.sin(a))};
+    for(let k=0;k<n;k++){
+      for(let j=1;j<4;j++)tiny.face([at(...ring[j-1],k),at(...ring[j-1],k+1),at(...ring[j],k+1),at(...ring[j],k)].reverse(),0,col,j===2?1:.94);
+      tiny.face([e.pt(x,y+.86,.42),at(.255,.86,k),at(.255,.86,k+1)],0,0x1f2a2c);
+    }
+  }
   function dish(e,x,y){
     const {box,pt}=e;
     box(tiny,x,y-.20,.0,.045,.40,.04,0x6e6e6b,true);box(tiny,x,y-.03,.03,.03,.03,.20,0x6e6e6b,true);
