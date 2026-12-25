@@ -1,4 +1,4 @@
-# Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
+# Testi mākonī: katrs pārlūka tests un katra Node testu daļa savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
 # Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
 # Katru kodu testē vienu reizi: main pēc savienošanas testē tikai tad, ja tur iznāca kas cits nekā pārbaudīts pie PR.
 name: Testi
@@ -17,16 +17,21 @@ concurrency:
   cancel-in-progress: true
 jobs:
   node:
-    name: npm test
+    name: npm test ${{ matrix.dala }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dala: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci
-      - run: npm test
-      - run: npm run test:server
+      - run: npm test -- --dala=${{ matrix.dala }}
+      - if: matrix.dala == '4/4'
+        run: npm run test:server
   parluks:
     name: pārlūks ${{ matrix.lapa }}
     runs-on: ubuntu-latest
