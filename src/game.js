@@ -5,7 +5,7 @@ import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,restoreObjects,takeHits} from './impacts.js';
 import {simulationClock} from './timing.js';
 import {garage} from './cars.js';
-import {winter,seasonLink} from './season.js';
+import {winter,look,seasonLink} from './season.js';
 import {touch} from './device.js';
 import {missions,errands,from} from './missions.js';
 import {updates} from './updates.js';
@@ -237,17 +237,18 @@ async function run(){
    panel('');notify(garage.find(g=>g.id===id).name);
  }
  // The world is built for one season. Reload and carry on from the same spot.
- function season(snow){
-   if(snow===winter)return panel('');
-   if(net.room){
+ function season(snow,wanted=''){
+   if(snow===winter&&wanted===look)return panel('');
+   if(net.room&&snow!==winter){
+     if(wanted)return notify('Vispirms istabā izvēlieties vasaras saķeri',3200);
      if(net.host)net.season(snow);else notify('Gadalaiku istabā maina tās saimnieks',3200);
      return;
    }
-   reload(snow,net.available?invited:'');
+   reload(snow,net.available?invited:'',wanted);
  }
- function reload(snow,room){
+ function reload(snow,room,wanted=look){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
-   const url=new URL(seasonLink(snow),location.href);
+   const url=new URL(seasonLink(snow,'',wanted),location.href);
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
@@ -298,9 +299,11 @@ async function run(){
    try{if(touch&&navigator.share)return await navigator.share({title:'Priekule pie stūres',url});await navigator.clipboard.writeText(url);notify('Saite nokopēta')}
    catch(e){if(e.name!=='AbortError')prompt('Nokopē saiti',url)}
  };
+ const looks=[['december','decembris'],['evening','vakars'],['night','nakts']];
  function showGarage(){
    for(const b of $('cars').children)b.setAttribute('aria-pressed',String(b.dataset.car===car.kind));
-   $('summer').setAttribute('aria-pressed',String(!winter));$('winter').setAttribute('aria-pressed',String(winter));
+   $('summer').setAttribute('aria-pressed',String(!winter&&!look));$('winter').setAttribute('aria-pressed',String(winter));
+   for(const [id,name] of looks)$(id).setAttribute('aria-pressed',String(look===name));
  }
  function toggleGarage(){showGarage();panel(paused==='garage'?'':'garage')}
  for(const {id,name,detail} of garage){
@@ -338,6 +341,7 @@ async function run(){
   }
   $('goUpdates').onclick=toggleUpdates;
   $('summer').onclick=()=>season(false);$('winter').onclick=()=>season(true);
+  for(const [id,name] of looks)$(id).onclick=()=>season(false,name);
  $('garageButton').onclick=$('goGarage').onclick=toggleGarage;
  function timing(dt){
    if(!race)return;
@@ -478,7 +482,7 @@ async function run(){
    if(Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&!blocked(at[0],at[1],1.1)){
      [car.x,car.z,car.dir]=at;world.reset(false);
    }else world.reset(true);
-   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':'Vasara',4200)}
+   if(at){save('resume','null');notify(winter?'Ziema · sniegs un ledus, Atstarpe palaiž driftā':{decembris:'Decembra rīts · vasaras saķere',vakars:'Vasaras vakars',nakts:'Slapja nakts · vasaras saķere'}[look]||'Vasara',4200)}
  }
  announce();
  frame(0);simulation.reset();

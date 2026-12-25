@@ -6,12 +6,14 @@ import {lights} from './light.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {winter} from './season.js';
+import {clock} from './clock.js';
 import {light} from './device.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {peers} from './peers.js';
 import {markers} from './marker.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {schoolyard} from './schoolyard.js';
+import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
@@ -67,7 +69,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=ground(scene);
  const updates=[lights(scene,renderer),land,vegetation(scene,town.trees,trunks),
-    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene)];
+    businesses,apartments,yards,parked(scene),architecture(scene,town,excluded),photoWalls(scene,town),props(scene,town),schoolyard(scene),decorations(scene)];
  const checkpoint=gates(scene),debris=fragments(scene);
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  const reflected=new T.WebGLRenderTarget(576,144);
@@ -137,6 +139,7 @@ export async function makeWorld(canvas,{reducedMotion=false}={}){
       frames=totalFrameTime=0;
     }
   }
+  clock.value+=dt;
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   checkpoint(next);

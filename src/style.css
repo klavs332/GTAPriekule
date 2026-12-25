@@ -100,6 +100,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #missions p{margin:0 0 14px}
 .choice{display:grid;gap:8px}
 .choice.pairs{grid-template-columns:1fr 1fr;margin-top:18px}
+#december{grid-column:1/-1}
 .choice button{justify-items:start;text-align:left;padding:12px 16px;gap:2px;border:1px solid #ffffff22}
 .choice b{font:600 17px Bahnschrift,"Segoe UI",sans-serif}
 .choice span{font-size:13px;color:#c3d3db}
