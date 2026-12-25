@@ -17,3 +17,16 @@ export const paints=[
  {id:'zelts',color:'#8f733c',name:'Vecā zelta'}
 ];
 export const paintOf=id=>paints.find(p=>p.id===id);
+/** Tubes of light under the car. The same ids go into a save and over the network. */
+export const neons=[
+ {id:'sarkans',color:'#ff1a1a',name:'sarkans'},
+ {id:'oranzs',color:'#ff6a00',name:'oranžs'},
+ {id:'dzeltens',color:'#ffd000',name:'dzeltens'},
+ {id:'zals',color:'#19ff3c',name:'zaļš'},
+ {id:'ciana',color:'#00e5ff',name:'ciāna'},
+ {id:'zils',color:'#1f4bff',name:'zils'},
+ {id:'violets',color:'#9a2bff',name:'violets'},
+ {id:'roza',color:'#ff2fa8',name:'rozā'},
+ {id:'balts',color:'#eaf2ff',name:'balts'}
+];
+export const neonOf=id=>neons.find(n=>n.id===id);

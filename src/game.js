@@ -6,11 +6,11 @@ import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
-import {FAST,screenWatch} from './quality.js';
+import {CALM,FAST,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,light,poor,ultra,graphicsChoice,phoneChoice} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall} from './device.js';
 import {frameMeter} from './fps.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -72,10 +72,19 @@ function notify(s,duration=2100){
 }
 /** The graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
 function tooHeavy(){
- if(level!=='full')return tell(phoneChoice.value?'Šī grafika telefonam ir par smagu. Iestatījumos pie “Grafika” izvēlies “Auto” vai “Ātra”, un spēle ies gludāk'
-  :'Šī grafika telefonam ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk',7000);
- tell(graphicsChoice.value==='ultra'?'Ultra grafika šim datoram ir par smagu. Iestatījumos pie “Grafika” izvēlies “Parasta”, un spēle ies gludāk'
-  :'Ultra grafika šim datoram ir par smagu. Nākamreiz spēle sāksies ar parasto un ies gludāk',7000);
+ const lighter=graphicsNames[below(nameOf({level,poor,ultra}))],what=touch?'telefonam':'datoram';
+ tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
+  :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
+}
+const graphicsNames={atra:'Ātra',viegla:'Viegla',videja:'Vidēja',pilna:'Parasta',ultra:'Ultra'};
+/** Loads the game anew. run() puts in one that also keeps the place and the room. */
+let restart=()=>location.reload();
+/** The graphics card of a computer has given up: start with lighter graphics instead of a frozen or black picture. */
+function pictureLost(){
+ if(touch||document.hidden)return;
+ if(slept())return restart();
+ if(stepDown())restart();
+ else fail(Error('Videokarte pārstāja strādāt. Aizver citas programmas un atjauno lapu.'));
 }
 /** News about the others waits until the player's own message has been read. */
 function tell(s,duration=2600){
@@ -127,6 +136,7 @@ async function run(){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
+ $('scene').addEventListener('webglcontextlost',pictureLost);
  const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
    onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound.glass(speed,windscreen)});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
@@ -138,32 +148,39 @@ async function run(){
  }
  applyBlur();
  blur.oninput=()=>{applyBlur();save('motionBlur',blur.value)};
- // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Only for computers.
- const screen=screenWatch();let fast=read('kadri')==='140';
+ // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
+ // a weak or hot computer has half the work. Only for computers.
+ const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
-   world.aim(fast?screenNow():0);
-   $('fastState').textContent=fast?'Līdz '+FAST:'Parasti';$('fastFrames').setAttribute('aria-pressed',String(fast));
+   world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
+   $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
  }
- frames();$('fastFrames').hidden=level!=='full';
+ frames();$('fastFrames').hidden=touch;
  $('fastFrames').onclick=()=>{
-   fast=!fast;save('kadri',fast?'140':'parasti');frames();
-   const rate=screenNow();
-   notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
+   rate=rates[(rates.indexOf(rate)+1)%rates.length];save('kadri',rate);frames();
+   const shows=screenNow();
+   notify(rate==='parasti'?'Svarīgāks ir ass attēls':rate==='30'?'Mazāk kadru: dators mazāk karst un strādā vieglāk':shows&&shows<=66?`Tavs ekrāns tagad rāda ${shows} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
  // The middle level is too much for the memory that Safari gives a page, so an iPhone is not offered it.
- const onPhone=level!=='full',chosen=onPhone?phoneChoice:graphicsChoice,drawn=onPhone?poor?'atra':light?'viegla':'videja':ultra?'ultra':'pilna';
- const kinds=onPhone?{atra:'Ātra',viegla:'Viegla',.../Android/.test(navigator.userAgent)||drawn==='videja'?{videja:'Vidēja'}:{}}:{ultra:'Ultra',pilna:'Parasta'};
- const looksLike=()=>{$('graphicsState').textContent=kinds[chosen.value]||`Auto (${kinds[drawn]})`};
- const drawnFor=chosen.value;
- looksLike();
- if(onPhone)$('graphicsNote').textContent='Ātra: vienkāršāks attēls vājam telefonam. Auto izvēlas pats telefons un, ja spēle bremzē, nākamreiz ņem vieglāku.';
- $('graphics').onclick=()=>{
-   const all=['',...Object.keys(kinds)],now=chosen.value=all[(all.indexOf(chosen.value)+1)%all.length];looksLike();
+ const chosen=touch?phoneChoice:graphicsChoice,drawn=nameOf({level,poor,ultra}),drawnFor=chosen.value;
+ const kinds=['',...Object.keys(graphicsNames)].filter(k=>!touch||!['pilna','ultra'].includes(k)&&(k!=='videja'||/Android/.test(navigator.userAgent)||drawn===k));
+ const says={'':touch?'Telefons izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.':'Dators izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.',
+   atra:`Vienkāršākais attēls un vismazākā slodze. Vājam ${touch?'telefonam':'datoram vai ja spēle nokrīt'}.`,viegla:'Mazāk detaļu, vienkāršākas ēnas un tuvāks skats.',videja:'Pilnie auto un mājas, bet bez zāles stiebriem un smagākajiem efektiem.',
+   pilna:'Viss, kas pilsētā ir: zāle, ēnas un atspīdumi.',ultra:'Attēls ekrāna pilnajā asumā, smalkākas virsmas un ēnas. Vajag jaudīgu videokarti.'};
+ function looksLike(){
+   const now=chosen.value;
+   for(const b of $('graphics').children)b.setAttribute('aria-pressed',String(b.dataset.kind===now));
+   $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=says[now]||'';
    $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
- };
+ }
+ for(const kind of kinds){
+   const b=document.createElement('button');b.dataset.kind=kind;b.textContent=graphicsNames[kind]||'Auto';$('graphics').append(b);
+   b.onclick=()=>{chosen.value=kind;looksLike()};
+ }
+ looksLike();
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
  const place=savedFit(read);let adjusting=false,asked=0;
@@ -190,7 +207,7 @@ async function run(){
  }
  $('curve').onclick=()=>{place.curve=CURVES[(CURVES.indexOf(place.curve)+1)%CURVES.length];save('liekums',place.curve);fitView()};
  $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
- $('seat').hidden=level!=='full';
+ $('seat').hidden=touch;$('curve').hidden=level!=='full';
  $('seat').ontoggle=()=>adjust($('seat').open&&paused==='settings');
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
@@ -569,21 +586,23 @@ async function run(){
    reload(snow,net.available?invited:'',morning,rain);
  }
  function reload(snow,room,morning=false,rain=false,choice=false){
-   save('resume',JSON.stringify([car.x,car.z,car.dir]));
+   if(!loading)save('resume',JSON.stringify([car.x,car.z,car.dir]));
    const url=new URL(seasonLink(snow,'',morning,rain),location.href);
    if(choice)for(const key of ['atrs','viegls','videjs','ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
+ restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
+   lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.fitted(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS)];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null];
  const story=storyMode({mode,world,map,sound,film,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
@@ -831,9 +850,10 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}fps?.rest();requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
+   if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left'),right:down('right'),hand:down('hand')});
@@ -946,6 +966,7 @@ async function run(){
  const home=()=>{location.hash='';location.reload()};
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>world.draw(1/24,surface().type,null,0,0,mode.others()))}else story.open();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
+ const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas tagad ir četras. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', ko pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.

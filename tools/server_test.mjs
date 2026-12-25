@@ -90,11 +90,13 @@ test('Two players see each other, a third room does not',async()=>{
   assert.equal((await c.get(is('hi'))).players[0][2],'t5');
   b.send(pose(12.345,-7));
   assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
-  for(const kind of ['golf3','golf3t','classic','xc60','cls500','t5']){
+  for(const kind of ['golf3','golf3t','xc60','cls500','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.
   b.send({t:'car',kind:'t5',look:['roza',4]});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
+  b.send({t:'car',kind:'t5',look:['roza',4,'zils']});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
+  b.send({t:'car',kind:'t5',look:['roza',4,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
   b.send({t:'car',kind:'t5',look:['<b>',99]});assert.deepEqual((await a.get(is('k'))).look,[null,0]);
   b.send({t:'season',snow:false});a.send({t:'season',snow:false});
   assert.equal((await b.get(is('season'))).snow,false);

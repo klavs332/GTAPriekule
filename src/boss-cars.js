@@ -5,9 +5,10 @@
 // `torque` is what no workshop sells: Arvīds' engine is worn, and in his own Golf Gatis has a program he
 // keeps to himself. It is the only car stronger than a player can build it.
 export const built={
- arvids:{torque:.66},
+ arvids:{torque:.95},
  velta:{},
  eduards:{ecu:5,load:400},
+ anda:{hibrids:true,lielsprauslas:true,stage2:35},
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
  gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},

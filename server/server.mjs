@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','classic','xc60','e91','e46t','cls500','t5','s4','passat','tt','superb','e39']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','tt','superb','e39']);
 const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 const round=(v,n)=>Math.round(v*n)/n;
 
@@ -20,8 +20,9 @@ export function cleanPose(p){
   return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&7];
 }
 export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
-/** Colour id and tenths of rust. The page knows the colours; an unknown one is the factory colour there. */
-export const cleanLook=l=>Array.isArray(l)?[typeof l[0]==='string'&&/^[a-z]{1,12}$/.test(l[0])?l[0]:null,Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0]:[null,0];
+/** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
+const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanId(l[2])?[l[2]]:[]]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 function frame(data,opcode=1){

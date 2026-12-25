@@ -27,7 +27,7 @@ const E=bmw.engine;
 // the car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const hunter=grip=>({...superb,id:'police-superb',tyre:{...superb.tyre,grip:bmw.tyre.grip*grip}}),eager=hunter(1),studded=hunter(1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,golf3t:.50,s4:.95,passat:.63,tt:.93,superb:1.30,e39:.98,t5:.33,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
+const hunter=grip=>({...superb,id:'police-superb',tyre:{...superb.tyre,grip:bmw.tyre.grip*grip}}),eager=hunter(1),studded=hunter(1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,golf3t:.50,s4:.95,passat:.63,audi80:.60,tt:.93,superb:1.30,e39:.98,t5:.33,xc60:.62,e91:.74,e46t:.80,cls500:1.02};
 // The same object for the same car and level, so that the engine does not start anew.
 const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
 const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level
@@ -42,7 +42,7 @@ const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z
 
 /** Drives a car along `trail`, a growing list of points two metres apart. */
 export function follower(car,trail,{snow=winter,at=0}={}){
- const input={forward:false,back:false,left:0,right:0,hand:false},f={at,stuck:0,tries:0,reverse:0,limit:0,input};
+ const input={forward:false,back:false,left:0,right:0,hand:false,patrol:true},f={at,stuck:0,tries:0,reverse:0,limit:0,input};
  let tick=0;
  const heading=i=>{const a=trail[Math.max(0,i-2)],b=trail[Math.min(trail.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
  f.heading=heading;

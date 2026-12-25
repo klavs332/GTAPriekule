@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light,ultra} from './device.js';
@@ -21,13 +21,15 @@ import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {passatInterior,s4Interior,superbInterior} from './audi-interior.js';
+import {audi80Interior,passatInterior,s4Interior,superbInterior} from './audi-interior.js';
+import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel,audi80rBody,audi80rWheel} from './audi80.js';
 import {vwDash} from './dash-vw.js';
 import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
+import {underglow} from './underglow.js';
 import {rusty} from './rust.js';
 import {bumperEnds} from './bumpers.js';
 
@@ -41,11 +43,11 @@ export const garage=[
  {id:'golf3t',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI',color:'#009478',plate:'GOLFS 3'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
+ {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
- {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
@@ -192,7 +194,11 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
 
 // Cars drawn from a plan outline instead of a finished model, each from its own file. Those with a
 // `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
+const eighty={wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
 const drawn={
+ audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
+ // Only the boss of the Līgo track drives it, so it is never in the garage.
+ audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
  e91:{name:'BMW E91',spec:e91,wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof,trim:touringTrim,seat:0x655247,bolster:0x443630},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
@@ -452,25 +458,18 @@ function finishWhole(kind,remote,phone,color,number){
 /**
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
+ * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
+ car.neon=underglow(car.group);car.neon(options.neon);
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
  if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color),kind,low:remote||phone});
  if(kind==='getz')return finishCar({...buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
- if(kind==='classic'){
-  const car=makeClassic({remote,phone,color,plate});
-  car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
-  // The wheels stand beside the centre line, and the working dashboard is out of sight for now.
-  const fixed=car.group.children.filter(o=>!o.visible||o.isGroup&&o.position.x);
-  const wheels=fixed.filter(o=>o.position.x).map(pivot=>({pivot,rolling:pivot.children[0],front:pivot.position.z<0})),smear=castWheels(wheels,kind,.33,remote||phone);
-  const update=(dt,speed,steering,braking,inside,wheelspin=0,...rest)=>{car.update(dt,speed,steering,braking,inside,wheelspin,...rest);smear(speed,speed+wheelspin,inside)};
-  return {...car,update,chassis:car.group,fixed,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
- }
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
 }

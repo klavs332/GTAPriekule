@@ -3,7 +3,7 @@ import {shops,isRow,row,atRow,spot} from './places.js';
 import {garage} from './cars.js';
 import {specs} from './specs.js';
 import {gain,peak,piped} from './tuning.js';
-import {paintOf} from './paints.js';
+import {paintOf,neonOf} from './paints.js';
 import {seat,YARD} from './garages.js';
 // The player's four garages on the screen: looking round from one car to the next, selling one to make room,
 // driving in, and watching the chosen car roll out. Whose garage is whose is in career.js, the doors and
@@ -26,7 +26,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  const heading=nose=>shop.dir+(nose?0:Math.PI);
  function pose(u,v,nose,speed=0){const [x,z]=spot(shop,u,v);Object.assign(car,{x,z,dir:Math.atan2(Math.sin(heading(nose)),Math.cos(heading(nose))),speed,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null})}
  const taken=i=>!!boxes[i]&&boxes[i].kind!==car.kind;
- const look=kind=>{const {color,rust}=life.look(kind);return {color,rust:Math.round(rust*50)/50}};
+ const look=kind=>{const {color,rust,neon}=life.look(kind);return {color,neon,rust:Math.round(rust*50)/50}};
  /** Every car as it is now. The way into the garages that are taken is shut. */
  function fill(){
   doors.set(boxes.map(b=>b&&{...b,away:b.kind===car.kind,here:!!show&&b.kind===car.kind,...look(b.kind)}));
@@ -60,9 +60,9 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  }
  /** Power, parts, colour, rust and fuel of a car, all of it as the player left it. */
  function about(kind){
-  const t=life.fitted(kind),own=life.car(kind),list=[];
-  if(own)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t)))+' ZS',fitted(t),t.kompresors&&'kompresors',t.pilnpiedzina&&'4Motion');
-  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %',own&&'bākā '+Math.round(t.fuel)+' l');
+  const t=life.car(kind),list=[];
+  if(t)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t)))+' ZS',fitted(t),t.kompresors&&'kompresors',t.pilnpiedzina&&(t.blokets?'4Motion 50/50':'4Motion'));
+  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l');
   return list.filter(Boolean).join(' · ');
  }
 

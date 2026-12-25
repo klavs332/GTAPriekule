@@ -8,12 +8,14 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  // The bigger parts take the place of the ones above, their gains do not add up. A hybrid turbo
  // wakes later and gives more. The V8 has no turbo: its supercharger counts as the big blower.
  hibrids:{gain:.12,price:2200,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:1600,instead:'sprauslas'},
- // The straight pipe is bought for its sound alone. The red coupe takes it too, and nothing else.
- izputejs:{gain:0,price:500,every:true},
+ // The straight pipe is bought for its sound alone.
+ izputejs:{gain:0,price:500},
  // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
  kompresors:{gain:.38,price:4500,only:['cls500','e39']},
  // Four-wheel drive adds grip when pulling away, not power. The figures are in spec-golf.js.
- pilnpiedzina:{gain:0,price:2500,only:['golf','bora']}};
+ pilnpiedzina:{gain:0,price:2500,only:['golf','bora']},
+ // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
+ blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'}};
 /**
  * The tyres of “Ašās riepas”: how many times more than the factory ones they hold on asphalt, gravel and
  * grass, or on the same under snow and on the ice of a pond. How much sooner the car stops and how much
@@ -27,7 +29,7 @@ export const tyres={
 };
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.
-export const fits=(kind,part)=>parts[part].every?kind in tanks||kind==='classic':kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
+export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
 export const remap={price:450,low:4,high:15};
 /** Stage 2 at Gatis': the figure is pure luck, and it takes the place of the Stage 1 remap. */
 export const stage2={price:1200,low:30,high:45};
@@ -49,7 +51,7 @@ export const characters=spec=>spec?.engine.fuel==='petrol'?['liesmas','hardcut']
 export const characterOf=(spec,t)=>!spec||!t||!program(t)?null:characters(spec).includes(t.raksturs)?t.raksturs:characters(spec)[0];
 // Without the hard cut the fuel is eased off evenly. With it a petrol car's driver holds the beats as long as a diesel's.
 const limiter=(spec,t)=>characterOf(spec,t)==='hardcut'?{...spec.engine.limiter,hold:Math.max(.15,spec.engine.limiter.hold)}:{...spec.engine.limiter,soft:true};
-export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
+export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,pilnpiedzina:false,blokets:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
 export {piped} from './engine-sound.js';
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
@@ -57,16 +59,16 @@ export {piped} from './engine-sound.js';
 export const gain=t=>(t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0)+(t.lielsprauslas?parts.lielsprauslas.gain:t.sprauslas?parts.sprauslas.gain:0)+(t.kompresors?parts.kompresors.gain:0)
  +(t.stage2?clamp(t.stage2,0,stage2.high):clamp(t.ecu||0,0,remap.high))/100;
 
-/** What changes in a spec with the 4Motion fitted: `coupling` is what dynamics.js looks for. */
-function fourWheels(spec){
+/** What changes in a spec with the 4Motion fitted, `locked` or not: `coupling` is what dynamics.js looks for. */
+function fourWheels(spec,locked){
  const H=spec.haldex,M=spec.mass;
- return {coupling:H,mass:{...M,kg:M.kg+H.kg,a:M.a+H.back,b:M.b-H.back,yaw:M.yaw+H.yaw},
+ return {coupling:locked?{...H,...H.locked}:H,mass:{...M,kg:M.kg+H.kg,a:M.a+H.back,b:M.b-H.back,yaw:M.yaw+H.yaw},
   gearbox:{...spec.gearbox,efficiency:H.efficiency},steering:{...spec.steering,torqueSteer:spec.steering.torqueSteer*H.torqueSteer}};
 }
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t)].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t)].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -82,7 +84,7 @@ export function tuned(spec,t,empty=false){
   // Stronger plates, or the clutch would swallow the gain.
   clutch:E.clutch*(1+all),pullAway:E.pullAway*(1+all*.5)}};
  if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
- if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec));
+ if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
  made.set(key,result);return result;
 }
@@ -105,7 +107,7 @@ export function soot(e,spec,t){
  return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting&&!spec.engine.limiter.soft?.55:0):0),0,1);
 }
 
-export const tanks={bmw:63,golf:55,bora:55,golf3:55,golf3t:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,passat:62,tt:62,superb:66,e39:70};
+export const tanks={bmw:63,golf:55,bora:55,golf3:55,golf3t:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,audi80:64,passat:62,tt:62,superb:66,e39:70};
 // Town trips are short, so the engine drinks as if they were this many times longer.
 const STRETCH=9,LITRES=.256,PETROL=.30; // litres of diesel and of petrol for a kilowatt hour
 /** Litres burnt in `dt` seconds. A keen remap injects more than the power alone explains. */

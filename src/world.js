@@ -22,7 +22,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,ultra} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -57,7 +57,7 @@ import {yards as gardens} from './yards.js';
 import {liepajasYards} from './liepajas-yards.js';
 import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
-import {effectSwitch,pictureFor,pictureQuality} from './quality.js';
+import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
@@ -151,13 +151,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
  const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
- let bays;
+ let bays,heaps;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>from('drifts',drifts(scene))]]){
+    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
@@ -198,13 +198,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
   damage=carDamage({car:auto,kind,size:sizeOf(car),scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
   if(car.blows)car.blows.length=0;
-  settleShadow=terrainShadow(body,surfaceAt);
+  settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
  }
+ /** The light under his car lies on the road like its shadow. */
+ let neonLight=null,layNeon=null;
+ function settleNeon(){
+  const plane=body.children.find(o=>o.userData.underglow);
+  if(plane!==neonLight){neonLight=plane;layNeon=plane?terrainShadow(body,surfaceAt,plane,.024):null}
+ }
+ function neon(color){auto.neon(color);settleNeon();speedFx.protect(body)}
  let mirrorTime=Infinity;
  setCar(car.kind);cabinWork();
  await texturesReady(car.kind);await fineReady();
@@ -240,11 +247,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):medium||light&&!poor?slowWatch(heavy):()=>{};
+ const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
  let sizeKey,quality,effects;
- /** `screen` is how many frames a second the screen shows, when the player wants them all. Otherwise 0. */
+ /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
  function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra);
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch);spared=screen===CALM;
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
   sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
   post.enable(effects(quality.value));
@@ -262,14 +270,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(poor?480000:900000,1200000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
+  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
   tall=renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
  /** Phones are wide as well, but small: there the view stays as tall as it was. */
- const share=strength=>level==='full'?wideShare(shape,strength):1;
+ const share=strength=>level==='full'||!touch?wideShare(shape,strength):1;
  /** Half the height of the driver's view at a distance of 1, before any speed. */
  const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*share(CABIN)*seat.field;
  /** Fits the view, `slope` high and `shape` wide, to the screen. `usual` is the height it would have on an ordinary one. */
@@ -367,7 +375,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {x,z,dir,steer,speed,braking}=car,inside=(cockpit()||!!reel)&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1)watch(dt);
+  if(Math.abs(speed)>1&&!spared)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
    resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
@@ -390,6 +398,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
   if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
     auto.lean(fall.lean,0,0);
@@ -399,7 +408,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   damage.hit(dt,car.blows);
-  if(!fall||fall.upright)settleShadow();
+  if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
@@ -407,7 +416,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
+  if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -612,5 +622,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(!on)peeked=null;
   },
   /** The cars of a race that may start soon, see peers.js. */
-  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

@@ -5,6 +5,76 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.119',date:'25.12.2026.',title:'Sarkanais auto izņemts, Arvīds brauc ar Golfu 3',changes:[
+  ['Sarkanais auto ir prom',
+   'Vecais sarkanais auto no spēles ir izņemts, placī to vairs nepārdod',
+   'Ja tev tāds bija, karjerā saņem atpakaļ 700 €, kā arī naudu par tā izpūtēju un neonu',
+   'Arvīds tagad brauc ar tirkīzzaļu Golfu 3, un vasarā viņu ir vieglāk uzvarēt']
+ ],tip:'tādu pašu tirkīzzaļo Golfu 3 pārdod placī “Pie Kvantas” par 900 €.'},
+ {version:'1.118',date:'25.12.2026.',title:'Audi S4: īstie priekšējie lukturi un buferis',changes:[
+  ['Audi S4',
+   'Priekšējie lukturi kā īstajam S4 B5: gaiši, ar ksenona lēcu vidū',
+   'Jauns priekšējais buferis ar lielākām ieplūdēm un miglas lukturiem malās',
+   'Restei ir stāvas ribas, nevis rūtiņas']
+ ]},
+ {version:'1.117',date:'25.12.2026.',title:'Neons dienā vājāks, naktī spilgtāks',changes:[
+  ['Neons dienā un naktī',
+   'Dienā neons zem auto ir tikai viegls atspīdums',
+   'Naktī tas spīd spilgtāk nekā līdz šim']
+ ],numbers:[['Neona stiprums dienā','46 %','17 %'],['Neona stiprums naktī','50 %','62 %']]},
+ {version:'1.116',date:'25.12.2026.',title:'Lielas, mīkstas kupenas gar ceļiem ziemā',changes:[
+  ['Lielas kupenas ziemā',
+   'Gar ceļiem ziemā ir lielas, mīkstas sniega kupenas',
+   'Kupenā var iebraukt: sniegs saplok, uzsprāgst gaisā un paliek tava pēda',
+   'Kupenas tagad ir arī telefonā']
+ ],numbers:[['Kupenu augstums','līdz 35 cm','līdz 97 cm'],['Kupenu platums','ap 1 m','2 līdz 3 m']],
+ tip:'ieslēdz ziemu un iebrauc kupenā ceļa malā.'},
+ {version:'1.115',date:'25.12.2026.',title:'Anda ar Audi 80 quattro un Līgo trases boss',changes:[
+  ['Anda, Audi 80 quattro un Līgo trases boss',
+   'Melnajā sarakstā 5. vietā ir Anda ar ķiršsarkanu Audi 80 quattro. Uzvari viņu aplī un dragā, un auto ir tavs',
+   'Audi 80 ir 2,3 litru benzīna motors un quattro pilnpiedziņa. No rūpnīcas tam ir 133 ZS, bet Andas auto ir Stage 2',
+   'Autotrasē “Līgo” tevi gaida Ziedonis Grantnieks ar baltdzeltenu rallijkrosa Audi 80 un 21. numuru: trīs apļi pa granti',
+   'Viņš startē pirmais, brauc ļoti ātri un garām nelaiž. Par uzvaru 3000 €',
+   'Ja Eduards tev jau bija uzvarēts un biji ticis tālāk, Anda skaitās uzvarēta un viņas Audi ir tavs']
+ ],tip:'Līgo trases boss atveras pēc sestā uzvarētā bosa. Atbrauc ar ātrāko auto, kāds tev ir.'},
+ {version:'1.114',date:'25.12.2026.',title:'Neons zem auto un Audi S4: taisnāks jumts',changes:[
+  ['Neons zem auto',
+   'Gata krāsotavā “Pulveris” zem jebkura sava auto var uzlikt neonu par 400 €',
+   'Deviņas krāsas: sarkans, oranžs, dzeltens, zaļš, ciāna, zils, violets, rozā un balts',
+   'Krāsu pēc tam maina vai gaismu izslēdz bez maksas',
+   'Tavu neonu redz arī draugi istabā'],
+  ['Audi S4',
+   'Jumts vairs nesašaurinās V burtā, no priekšas līdz aizmugurei tas ir gandrīz taisns']
+ ],numbers:[['Jumta platums aizmugurē','96 cm','108 cm']],
+ tip:'vislabāk neons izskatās naktī.'},
+ {version:'1.113',date:'25.12.2026.',title:'Quattro pēc slīdes mazāk met čuskā',changes:[
+  ['Audi S4 un Audi TT',
+   'Pēc slīdes aizmugure mazāk met čuskā uz otru pusi']
+ ],numbers:[['S4 pārmet uz otru pusi pie 110 km/h','29°','21°'],['TT pārmet uz otru pusi pie 110 km/h','26°','18°']]},
+ {version:'1.112',date:'25.12.2026.',title:'Quattro vienmēr velk 40/60, Golfam Haldex var ieslēgt uz visiem laikiem',changes:[
+  ['Audi S4 un Audi TT',
+   'Quattro tagad velk vienmēr: 40 % priekšā un 60 % aizmugurē',
+   'Uz asfalta vispirms izslīd priekša, tad mazliet arī aizmugure'],
+  ['Golfs 4 un Bora',
+   'Turbo darbnīcā par 600 € var uzlikt, ka Haldex ir vienmēr ieslēgts un velk 50/50. Vispirms vajag 4Motion'],
+  ['Pilnpiedziņa sānslīdē',
+   'Pēc rokasbremzes apgriezieni vairs nenokrīt un nepaliek zemu']
+ ],numbers:[['S4 zemi apgriezieni pēc rokasbremzes','1,3 s','0,1 s'],['S4 0-100 km/h','6,05 s','5,91 s'],['TT 0-100 km/h','6,89 s','6,81 s']],
+ tip:'Golfam ar 4Motion turbo darbnīcā uzliec “Haldex vienmēr ieslēgts” un izmēģini līkumu ar gāzi.'},
+ {version:'1.111',date:'25.12.2026.',title:'Pakaļpiedziņa slīdot un pēc grūdiena vairs nezaudē apgriezienus',changes:[
+  ['Pakaļpiedziņa driftā',
+   'BMW un Mercedes slīdot tur apgriezienus un velk, arī sniegā un ar atlaistu stūri',
+   'Kad boss tevi pagrūž, auto paliek savā pārnesumā un turpina vilkt',
+   'Drifta sacīkstēs pretinieku punkti pielāgoti']
+ ],numbers:[['BMW driftā sniegā zem 2000 apgr.','27 % laika','8 % laika'],['CLS 500 apgriezieni pēc grūdiena pie 70 km/h','1913','4027']],
+ tip:'slīdē turi gāzi un leņķi labo ar stūri.'},
+ {version:'1.110',date:'25.12.2026.',title:'Grafiku datorā var regulēt iestatījumos',changes:[
+  ['Grafika datorā',
+   'Iestatījumos datoram var izvēlēties grafiku: Auto, Ātra, Viegla, Vidēja, Parasta vai Ultra',
+   'Ja spēle datorā nokrīt, nākamreiz tā pati sākas ar vieglāku grafiku',
+   'Datori ar vecu videokarti uzreiz sāk ar vidējo grafiku',
+   '“Kadri sekundē” datorā var ierobežot līdz 30, lai dators mazāk karst']
+ ],tip:'ja dators bremzē vai spēle nokrīt, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
  {version:'1.109',date:'25.12.2026.',title:'Veikals “Gaisma” pēc nakts foto ar sarkanu izkārtni un kafijas automātu',changes:[
   ['Veikals “Gaisma” Aizputes ielā',
    'Virs mazajiem logiem mirdz sarkans uzraksts “GAISMA”',

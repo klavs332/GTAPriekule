@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
-const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','superb','e39'],args=process.argv.slice(2),kind=kinds.find(k=>k===args[0]);
+const kinds=['t5','golf3','golf3t','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','tt','superb','e39'],args=process.argv.slice(2),kind=kinds.find(k=>k===args[0]);
 // A contest on every track.
 const contests={likloci:'eduards2',astotnieks:'dubults2',abi:'klavs2',cilpa:'drifts1',angars:'drifts2',otradi:'drifts5'},chosen=args.filter(a=>a!==kind),tracks=chosen.length?chosen:Object.keys(contests);
 export async function load(){

@@ -2,11 +2,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {radiance,skyShader} from './light.js';
-import {classicMaterials,classicBody,classicCabin,axles,radius} from './classic-coupe.js';
-import {classicWheel} from './classic-wheels.js';
 import {finish} from './car-finish.js';
 import {ultra} from './device.js';
-import {classicDash} from './dash-simple.js';
 
 const pi = Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
@@ -157,14 +154,13 @@ export function contactShadow(parent,[front,rear],half,{axles,track}) {
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
   plane.rotation.x=-pi/2;plane.position.set(0,.012,(front+rear)/2);
-  plane.userData.contactShadow=true;
+  plane.userData.contactShadow=true;plane.userData.outline={front,rear,half,axles};
   parent.add(plane);
 }
 
 // Only the player's shadow needs to follow each crease of the terrain
 // mesh. The showroom has a flat floor and distant cars keep one quad.
-export function terrainShadow(parent,ground){
-  const plane=parent.children.find(o=>o.userData.contactShadow);
+export function terrainShadow(parent,ground,plane=parent.children.find(o=>o.userData.contactShadow),lift=.018){
   const {width,height}=plane.geometry.parameters;
   plane.geometry.dispose();
   plane.geometry=new T.PlaneGeometry(width,height,8,16);
@@ -179,51 +175,8 @@ export function terrainShadow(parent,ground){
     matrix.multiplyMatrices(parent.matrix,plane.matrix);
     for(let i=0;i<pos.count;i++){
       point.set(pos.getX(i),pos.getY(i),0).applyMatrix4(matrix);
-      pos.setZ(i,(ground(point.x,point.z)+.018-point.y)/matrix.elements[9]);
+      pos.setZ(i,(ground(point.x,point.z)+lift-point.y)/matrix.elements[9]);
     }
     pos.needsUpdate=true;
   };
-}
-
-/** Metres, facing local -Z. Positive steering turns right. */
-export function makeClassic({remote=false,phone=false,color,plate}={}) {
-  const group = new T.Group(), lod=remote||phone;
-  group.name = 'Priekule • PR-1905';
-  const street=lod?null:{townView:{value:null},useTownView:{value:false}};
-  const mats=classicMaterials(street);
-  if(color!=null)mats.red.color.set(color);
-  mats.red.userData.body='paint';
-  classicBody(group,mats,lod,plate);
-  const roof=classicCabin(group,mats,lod), dash=remote?null:classicDash(group,{},{paint:mats.red});
-  const wheels=[-1,1].flatMap(s=>axles.map(z=>classicWheel(group,s,z,mats,lod)));
-  contactShadow(group,[-2.18,2.18],.9,{axles,track:.78});
-  const cockpit=v(-.355,1.145,.26);
-  mats.head.emissive.setHex(0xffefd0);
-  mats.tail.emissive.setHex(0xff170e);
-  mats.reverse.emissive.setHex(0xfff9ea);
-  let rpm=850;
-  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs) {
-    for(const wheel of wheels) {
-      const front=wheel.z===axles[0];
-      if (front) wheel.pivot.rotation.y=-steering;
-      const v=front?speed:speed+wheelspin;
-      wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/radius)%(pi*2);
-    }
-    roof.visible=!cockpitMode;
-    mats.head.emissiveIntensity=2.1*headlights;
-    mats.tail.emissiveIntensity=braking?1.09:.075+.21*headlights;
-    mats.reverse.emissiveIntensity=speed<-.05?5:.25;
-    if(!dash)return;
-    dash.group.visible=!!cockpitMode;
-    const kmh=Math.abs(speed)*3.6;
-    const reduction=kmh<38?138:kmh<70?80:kmh<105?56:kmh<142?41:32;
-    if(typeof revs==='number')rpm=T.MathUtils.clamp(revs,0,8000);
-    else rpm += (Math.min(7800,840+kmh*reduction)-rpm)*(1-Math.exp(-dt*9));
-    dash.wheel.rotation.z=-steering*4.4;
-    dash.needles[0].rotation.z=2.34-4.68*rpm/8000;
-    dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/220);
-  }
-  update(0,0,0,false,false);
-  for(const wheel of wheels)wheel.front=wheel.z===axles[0];
-  return {group,wheels,update,cockpit:dash?.eye??cockpit,tilt:dash?.tilt,instruments:dash?.instruments,street,connectMirrors:dash?.connectMirrors};
 }
