@@ -84,15 +84,15 @@ export function gravelly(x,z){
 export function spray(scene){
  const bits=flecks(scene),cloud=puffCloud(scene,winter?
   {name:'Priekule · sniega putekļi',limit:pick(90,150,260,460),tint:[.95,.98,1.02],dark:[.27,.29,.33],solid:.45,clear:[1,5],largest:300,drag:1.9,lift:-1.5,wind:[.3,.1],grow:.8,fade:1.1,soon:14,floor:H}:
-  {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.80,.735,.64],dark:[.12,.112,.10],solid:.5,clear:[3,10],largest:420,drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
- const rate=pick(.4,.6,1,1.6),thick=pick(1.6,1.35,1,1); // phones have fewer, but denser puffs
+  {name:'Priekule · ceļa putekļi',limit:pick(90,160,260,460),tint:december?[.52,.50,.46]:[.80,.735,.64],dark:[.12,.112,.10],solid:.5,clear:[1.2,4.6],largest:pick(180,260,420),drag:1.5,calm:1.1,lift:.05,wind:[.45,.16],grow:.62,fade:1.5,soon:7,rise:.18,floor:H});
+ const rate=pick(.4,.6,1,1.6),puffs=winter?rate:pick(.8,.9,1.1,1.6),thick=pick(1.35,1.2,1,1); // phones have fewer, but denser puffs
  let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;
  return (dt,car,shape,height,type,dirt)=>{
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-(winter?9:11))*.014);
   if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=gravelly(X,Z_)} // every two metres is enough
   const gravel=!winter&&type<2&&loose;
   const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.8+Math.max(0,v-4)*.03):0;
-  owed=Math.min(14,owed+dt*amount*rate*(winter?120:december?22:85)); // damp gravel hardly dusts
+  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:85)); // damp gravel hardly dusts
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it
@@ -100,7 +100,7 @@ export function spray(scene){
    if(winter)cloud.add(x,H(x,Z)+.12,Z,tx*.40-fx*back+(Math.random()-.5)*2.2,.5+Math.random()*(.9+energy*2.2),tz*.40-fz*back+(Math.random()-.5)*2.2,
     .8+Math.random()*1.1,.24+Math.random()*.3,.7+Math.random()*.9+energy*1.4,.16+.24*energy);
    else cloud.add(x,H(x,Z)+.14,Z,tx*.30-fx*back+(Math.random()-.5)*1.5,.25+Math.random()*(.5+energy),tz*.30-fz*back+(Math.random()-.5)*1.5,
-    1.6+Math.random()*2.4,.3+Math.random()*.35,2.2+Math.random()*2.6,(.07+.12*amount)*thick);
+    1.6+Math.random()*2.4,.3+Math.random()*.35,2.2+Math.random()*2.6,(.10+.17*amount)*thick);
   }
   // Stones and crumbs of snow come off the tread in a low fan.
   stones=Math.min(6,stones+(winter||gravel||dirt?dt*rate*(Math.max(0,v-5)*1.3+energy*46):0));

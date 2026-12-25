@@ -39,7 +39,7 @@ void main(){
  // A puff right at the camera would cover the whole picture, so it fades out there.
  v=vec4(puff.y*smoothstep(clear.x,clear.y,far),puff.zw,far);
  gl_Position=projectionMatrix*p;
- float size=puff.x*scale/far;gl_PointSize=min(largest,size);reach=puff.x*.5*min(1.,largest/max(1.,size));
+ float size=puff.x*scale/far;gl_PointSize=v.x<.004?1.:min(largest,size);reach=puff.x*.5*min(1.,largest/max(1.,size));
  glow=vec3(0.);
  if(nightState[0].x>.05){
   ${ultra?`vec2 q;vec4 ids;vec3 way;
