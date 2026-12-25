@@ -601,14 +601,14 @@ export function drive(dt,input,type,snow=winter,c=car){
  if(!aloft(c)?.flying){
   type??=wheelGround(c);
   if(typeof type!=='number'&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
-  const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit;
+  const hit=roll(dt,input,type,snow,c);hop(c,dt,input);return hit;
  }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
  const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
  if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
  c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
  c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;if(c.phys)c.phys.v=c.speed;
- const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt);return hit;
+ const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt,input);return hit;
 }
 /** Slope of the ground under the car, along it. */
 function incline(c){

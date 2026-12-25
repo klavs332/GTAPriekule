@@ -46,6 +46,7 @@ import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
 import {crashView} from './crash-view.js';
+import {leapView} from './leap-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {flames} from './flames.js';
@@ -161,7 +162,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
+ const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView();
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
@@ -372,11 +373,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
-  const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
+  const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
+  const leaping=leap.step(real,car,!!fall||reducedMotion||inspecting||services.boxes.filming),inside=cockpit()&&!fall&&!leaping;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
-  if(Math.abs(speed)>1&&!spared)watch(dt);
-  if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
+  if(Math.abs(speed)>1&&!spared)watch(real);
+  if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
@@ -440,6 +442,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   envelope.update(dt,speed,inside);
   let filmed=false;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
+  else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
   if(filmed){
     company.film(camera.position);arrows.hide();
   }else if(inspecting){
@@ -594,7 +597,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Its shadow is in the big map of the standing things, which is not redrawn by itself.
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
- return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+ return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});

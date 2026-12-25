@@ -853,7 +853,7 @@ async function run(){
      const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
-   });
+   },world.rate);
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
    // The rim shakes by the rougher ground of the two front wheels, the gamepad by that of all four.
    const [fl,fr,rl,rr]=wheelGround(car,true);
