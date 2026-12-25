@@ -7,6 +7,7 @@ let captured;
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
+if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 window.requestAnimationFrame=f=>{captured=f;return 1};
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
@@ -237,6 +238,7 @@ function test(){
    check(el('destinations').children.length===8,'landmarks');
    el('destinations').children[7].click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
+   checkBlur();
    press('KeyM');
    check(el('sections').length===14,'route list');
    for(const [id,street] of [['0','Baznīcas iela'],['7','Aizputes iela']]){
@@ -265,6 +267,33 @@ function test(){
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
    press('KeyN');check(el('load').hidden,'webgl');finish('PASSED');
   }catch(err){finish(err.stack)}
+}
+function checkBlur(){
+   const slider=el('motionBlur');
+   check(slider.value==='55'&&el('motionBlurValue').value==='55%','restore blur setting');
+   let t=1;key('KeyW');while(t<20000&&+el('speed').textContent<150)captured(t+=250);release('KeyW');
+   check(+el('speed').textContent>115,'reach blur speed, got '+el('speed').textContent);
+   // Resuming with zero elapsed time gives two views of the same frame.
+   const gl=el('scene').getContext('webgl2');
+   function sample(value){
+     press('Escape');slider.value=value;slider.dispatchEvent(new Event('input'));
+     check(localStorage.getItem('priekule.motionBlur')===String(value),'save blur setting');
+     press('Escape');captured(t);
+     const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,pixels=new Uint8Array(w*h*4);
+     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+     check(gl.getError()===gl.NO_ERROR,'speed render');
+     return {w,h,pixels};
+   }
+   sample(0); // the first frame after letting go of the key still changes by itself
+   const off=sample(0),on=sample(100);
+   let edge=0,middle=0;
+   for(let i=0;i<on.pixels.length;i++){
+     if(Math.abs(on.pixels[i]-off.pixels[i])<=3)continue;
+     const p=i>>2,far=Math.hypot(p%on.w/on.w-.5,Math.floor(p/on.w)/on.h-.5);
+     if(far<.14)middle++;else if(far>.4)edge++;
+   }
+   check(edge>2000,'moving scenery, changed values '+edge);
+   check(middle===0,'sharp center, changed values '+middle);
 }
 function finish(report){document.body.textContent='REPORT '+report+' ENDREPORT';document.title='done'}
 setTimeout(test,120);
