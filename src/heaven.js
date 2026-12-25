@@ -3,7 +3,7 @@
 // Phones keep the panorama in light.js.
 import * as T from 'three';
 import picture from '../data/materials/makoni.jpg';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
 import {calm,light,medium,ultra} from './device.js';
 import {fine} from './fine.js';
 import {SUN,nightDeclare,sky} from './night.js';
@@ -17,7 +17,13 @@ const NOON=38;
 // the sun, the lowest sky below the sun, clouds in the light and in their own shade, the glow round the sun.
 const names=['top','middle','away','toward','lit','shaded','glow'];
 const look=(...rows)=>Object.fromEntries(names.map((n,i)=>[n,rows[i]]));
-const hours=december?[ // a low, closed layer of cloud from morning to evening
+const hours=rainy?[ // the same in summer, warmer and with rain in the air
+ [24,look([.270,.300,.330],[.350,.388,.422],[.423,.474,.515],[.440,.485,.520],[.470,.510,.540],[.270,.300,.330],[0,0,0])],
+ [9,look([.205,.228,.262],[.265,.292,.325],[.330,.365,.402],[.370,.392,.415],[.355,.385,.420],[.205,.228,.262],[0,0,0])],
+ [2.5,look([.105,.120,.155],[.140,.156,.192],[.185,.202,.238],[.245,.232,.238],[.185,.202,.238],[.105,.120,.152],[0,0,0])],
+ [-1.5,look([.042,.050,.074],[.058,.067,.094],[.078,.088,.118],[.112,.100,.112],[.076,.084,.108],[.043,.050,.070],[0,0,0])],
+ [-5.6,look([.0105,.0125,.0200],[.0155,.0180,.0280],[.022,.026,.040],[.027,.028,.040],[.020,.022,.032],[.0115,.0130,.0210],[0,0,0])]
+]:december?[ // a low, closed layer of cloud from morning to evening
  [24,look([.235,.285,.365],[.295,.350,.425],[.355,.425,.500],[.385,.450,.520],[.365,.420,.490],[.240,.288,.360],[0,0,0])],
  [9,look([.180,.222,.300],[.230,.276,.350],[.290,.340,.410],[.345,.375,.415],[.290,.333,.400],[.182,.220,.286],[0,0,0])],
  [2.5,look([.098,.124,.186],[.130,.158,.222],[.172,.198,.262],[.262,.236,.252],[.172,.190,.245],[.100,.122,.174],[0,0,0])],
@@ -33,7 +39,7 @@ const hours=december?[ // a low, closed layer of cloud from morning to evening
  [-1.5,look([.022,.050,.165],[.092,.115,.235],[.15,.155,.25],[.80,.30,.11],[.72,.285,.17],[.080,.082,.135],[.55,.18,.05])],
  [-5.6,look([.0085,.019,.066],[.030,.043,.105],[.044,.056,.112],[.29,.115,.060],[.15,.066,.060],[.020,.024,.045],[.10,.03,.01])]
 ];
-const dark=december?look([.0065,.0085,.0165],[.0095,.0125,.024],[.015,.021,.040],[.015,.021,.040],[.0125,.016,.028],[.0075,.0098,.0185],[0,0,0]):
+const dark=rainy?look([.0085,.0095,.0145],[.0120,.0135,.0190],[.019,.021,.028],[.019,.021,.028],[.0160,.0175,.0235],[.0095,.0105,.0145],[0,0,0]):december?look([.0065,.0085,.0165],[.0095,.0125,.024],[.015,.021,.040],[.015,.021,.040],[.0125,.016,.028],[.0075,.0098,.0185],[0,0,0]):
  winter?look([.021,.032,.062],[.031,.045,.080],[.044,.060,.096],[.044,.060,.096],[.052,.066,.104],[.030,.041,.070],[0,0,0])
                  :look([.0040,.0064,.0165],[.0075,.0115,.0255],[.014,.021,.042],[.014,.021,.042],[.018,.023,.036],[.0075,.0100,.0185],[0,0,0]);
 /** One block for every material: colours above, and the drift of the clouds as the last number of the first. */
@@ -75,17 +81,17 @@ vec3 woods(vec3 back,vec3 v){
  float tops=.0016*skyline(turn,1531.)+.0011*skyline(turn,3797.);
  float far=.011+.008*skyline(turn,13.)+tops*.6,near=-.003+.026*skyline(turn,29.)*skyline(turn,7.)+tops*1.3;
  vec3 low=clearSky(vec3(v.x,.004,v.z));
- back=mix(back,low*vec3(${december?'.86,.88,.89':winter?'.66,.72,.78':'.565,.61,.62'}),1.-smoothstep(far-.0008,far+.0008,v.y));
+ back=mix(back,low*vec3(${december?'.86,.88,.89':rainy?'.66,.71,.71':winter?'.66,.72,.78':'.565,.61,.62'}),1.-smoothstep(far-.0008,far+.0008,v.y));
  // Seen from above the land in front of them is paler than the woods themselves.
- vec3 land=low*mix(vec3(${december?'.80,.82,.83':winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${december?'.70,.725,.74':winter?'.50,.56,.62':'.355,.405,.385'}),smoothstep(-.003,.0015,v.y));
+ vec3 land=low*mix(vec3(${december?'.80,.82,.83':rainy?'.62,.70,.71':winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${december?'.70,.725,.74':rainy?'.44,.49,.47':winter?'.50,.56,.62':'.355,.405,.385'}),smoothstep(-.003,.0015,v.y));
  return mix(back,land,1.-smoothstep(max(near,0.)-.0008,max(near,0.)+.0008,v.y));
 }
 /** What the air does to the colour of a thing that stands at the spot p, seen from the camera. */
 vec3 throughAir(vec3 colour,vec3 p,float shut){
  float away=length(p);vec3 v=p/max(away,.001);
- float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':'.0011'});
+ float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':rainy?'.0045':'.0011'});
  if(veil<.004)return colour;
- vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${december?'vec3(.97,.98,1.)':winter?'vec3(.82,.88,.94)':'vec3(.745,.785,.805)'};
+ vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${december?'vec3(.97,.98,1.)':rainy?'vec3(.90,.925,.94)':winter?'vec3(.82,.88,.94)':'vec3(.745,.785,.805)'};
  // Far trees end up between the blue and the clouds behind them, or they would stand there as blue shapes.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
@@ -110,7 +116,7 @@ float grit(vec2 p){
  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
 }
 /** rgb and how much of the stars is hidden. */
-vec4 heaven(vec3 v){${december?`
+vec4 heaven(vec3 v){${december||rainy?`
  // Soft folds in a grey ceiling, closer together towards the horizon and lost in the mist there.
  vec2 fold=v.xz/(max(v.y,0.)+.16)*.85+vec2(.011,.004)*skyAir[0].w;
  float thick=.52*grit(fold)+.27*grit(fold*2.3+7.)+.14*grit(fold*5.1+19.)+.07*grit(fold*11.3+43.);

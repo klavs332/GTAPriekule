@@ -3,7 +3,7 @@ import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
 import {inMotion,damageCount} from './impacts.js';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
 import {light,pick,ultra,calm} from './device.js';
 import {SUN,air,nightDeclare,nightUniforms,sky as time} from './night.js';
 import {airDeclare,airUniforms,clouds,drift,heaven,rich,tintAir} from './heaven.js';
@@ -93,7 +93,7 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
 // On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
 // at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
 // They follow the slope of the light, so that a wall and the street before it darken together.
-const CLOUDS=winter||december?'':`
+const CLOUDS=winter||december||rainy?'':`
  {
   vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),high=nightState[${SUN}].xyz;
   vec2 c=at.xz-at.y*high.xz/max(high.y,.3)-vec2(.86,.5)*nightState[2].w;
@@ -122,6 +122,7 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
  #endif
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
+const grey=december||rainy; // a closed, even layer of cloud
 // As in a photograph the shade is lit by a darker, bluer sky than the sunlit side: blue from above, neutral on
 // the walls, and from below warm with the light that sunny ground throws back under the eaves. The quarter of the sky
 // with the sun in it is brighter, and in the evening it is orange while the other side turns blue.
@@ -131,13 +132,13 @@ T.ShaderChunk.lights_pars_begin+=`
 #define SKY_LIGHT
 vec3 skyLight(vec3 n){
  float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
- vec3 day=mix(mix(${december?'vec3(.67,.70,.74),vec3(.74,.79,.86)':winter?'vec3(.84,.85,.88),vec3(.79,.83,.89)':'vec3(.92,.84,.70),vec3(.74,.765,.80)'},min(1.,up*2.)),${december?'vec3(.78,.83,.90)':winter?'vec3(.73,.795,.89)':'vec3(.71,.742,.78)'},max(0.,up*2.-1.));
- day*=(1.+${december?'.04':'.15'}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
- return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*${december?'.25':'.8'});
+ vec3 day=mix(mix(${grey?'vec3(.67,.70,.74),vec3(.74,.79,.86)':winter?'vec3(.84,.85,.88),vec3(.79,.83,.89)':'vec3(.92,.84,.70),vec3(.74,.765,.80)'},min(1.,up*2.)),${grey?'vec3(.78,.83,.90)':winter?'vec3(.73,.795,.89)':'vec3(.71,.742,.78)'},max(0.,up*2.-1.));
+ day*=(1.+${grey?'.04':'.15'}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
+ return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*${grey?'.25':'.8'});
 }
 #endif
 `;
-T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?`vec3(${winter||december?'.74,.80,.89':'.62,.69,.76'})`:'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
+T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?`vec3(${winter||grey?'.74,.80,.89':'.62,.69,.76'})`:'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 // The last step of the colours is the same for the town, the cars and the sky. Greys stay grey, muted
@@ -186,7 +187,7 @@ if(rich){
 #ifdef RE_Direct
  {
   vec3 ahead=vFogSpot*mat3(viewMatrix);float away=length(ahead);
-  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':'.0021'}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
+  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':rainy?'.0062':'.0021'}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
   float glow=max(0.,dot(ahead/max(away,.001),nightState[${SUN}].xyz));
   vec3 air=fogColor*mix(vec3(1.),vec3(1.05,1.005,.94),glow*glow*(1.-fogFactor));
   gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-(1.-fogFactor)*(1.-veil));
@@ -224,6 +225,9 @@ export const skyShader=nightDeclare+`
    `:winter?`   // An even, bright overcast with only a trace of cloud structure.
    float cloud=dot(mapped,vec3(.33));
    return mix(vec3(.79,.83,.87),mix(vec3(.70,.75,.80),vec3(.83,.865,.90),cloud),smoothstep(.0,.35,v.y));
+   `:rainy?`   // Low rain clouds, a little darker overhead, without a trace of the sun.
+   float cloud=smoothstep(.25,.95,dot(mapped,vec3(.33)));
+   return mix(vec3(.423,.474,.515),mix(vec3(.27,.30,.33),vec3(.47,.51,.54),cloud),smoothstep(.0,.34,v.y));
    `:`
    // Increase separation between blue sky and the sunlit edges of cloud.
    float cloud=smoothstep(.36,.86,mapped.r);
@@ -239,24 +243,24 @@ export const skyShader=nightDeclare+`
    float night=nightState[0].x;
    if(night<=0.)return day;
    float rise=smoothstep(.0,.5,v.y),cover=dot(day,vec3(.33));
-   vec3 dark=${winter?'mix(vec3(.060,.068,.088),vec3(.034,.040,.058),rise)*(.8+.3*cover)':'mix(vec3(.014,.021,.042),vec3(.0045,.007,.019),rise)*(.75+.5*cover)'};
+   vec3 dark=${winter?'mix(vec3(.060,.068,.088),vec3(.034,.040,.058),rise)*(.8+.3*cover)':rainy?'mix(vec3(.019,.021,.028),vec3(.010,.011,.015),rise)*(.6+cover)':'mix(vec3(.014,.021,.042),vec3(.0045,.007,.019),rise)*(.75+.5*cover)'};
    vec3 col=mix(day,dark,night);
    // Sunrise and sunset stay low, strongest on one side.
    vec3 sun=nightState[${SUN}].xyz;
    float side=.55+.45*dot(normalize(v.xz+vec2(1e-4)),normalize(sun.xz));
-   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.35':'.55'}*(1.-smoothstep(.0,.13,v.y)));
-   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.3':'.6'}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
+   col=mix(col,vec3(.62,.36,.22),nightState[2].x*${winter?'.35':rainy?'.12':'.55'}*(1.-smoothstep(.0,.13,v.y)));
+   col=mix(col,vec3(.95,.38,.13),nightState[2].x*${winter?'.3':rainy?'.08':'.6'}*side*(1.-smoothstep(.02,.42,v.y))*smoothstep(-.02,.05,v.y));
    // The low sun itself, a little flattened, and the light it leaves in the haze.
    float off=distance(v*vec3(1.,1.12,1.),sun*vec3(1.,1.12,1.)),up=smoothstep(-.012,.004,v.y)*nightState[${SUN}].w;
-   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.45':''});
-   return ${winter?'col':'mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off)))'};
+   col+=up*(vec3(1.,.50,.17)*(.55*exp(-off*7.)+.5*exp(-off*30.))${winter?'*.45':rainy?'*0.':''});
+   return ${winter||rainy?'col':'mix(col,vec3(1.,.86,.60),up*(1.-smoothstep(.0135,.0165,off)))'};
  }`;
 export function lights(scene,renderer){
- const haze=december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9;
- scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:light?42:rich?winter?130:180:winter?46:88,december?pick(235,260,280):winter?pick(235,300,345,400):pick(235,340,424));
+ const haze=december?0xa3b0bd:winter?0xe4eaf0:rainy?0xaeb7be:0xd2dfe9;
+ scene.background=new T.Color(haze);scene.fog=new T.Fog(haze,december?20:rainy?24:light?42:rich?winter?130:180:winter?46:88,december?pick(235,260,280):winter?pick(235,300,345,400):rainy?pick(215,280,330,360):pick(235,340,424));
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
-   winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:0xffebd0,december?.49:winter?1.95:3.55),near=new T.DirectionalLight(0,1);
+   winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):rainy?new T.HemisphereLight(0xdde5ec,0xa3a5a4,1.92):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:rainy?0xe3e9ee:0xffebd0,december?.49:winter?1.95:rainy?.42:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
  near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));
@@ -269,7 +273,7 @@ export function lights(scene,renderer){
  sun.shadow.autoUpdate=false;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const sky=new T.Mesh(new T.SphereGeometry(575,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:rich?{cover:{value:december?null:clouds()},...nightUniforms,...airUniforms}:{clouds:{value:radiance},...nightUniforms},
+ side:T.BackSide,depthWrite:false,uniforms:rich?{cover:{value:grey?null:clouds()},...nightUniforms,...airUniforms}:{clouds:{value:radiance},...nightUniforms},
  vertexShader:`varying vec3 dir; void main(){dir=${rich?'(modelMatrix*vec4(position,1.)).xyz-cameraPosition':'position'};gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:(rich?heaven(sunlight):skyShader)+`varying vec3 dir;
  void main(){
@@ -319,7 +323,7 @@ export function lights(scene,renderer){
      lamp.color.copy(color);
      if(lamp===sun)lamp.color.lerp(gold,set*.8);
      lamp.color.lerp(moon,lamp===sun?moonrise:night).lerp(low,warm*(lamp===sun?.8:.28));
-     lamp.intensity=level+((lamp===sun?winter?.20:.26:winter?.34:.20)-level)*night;
+     lamp.intensity=level+((lamp===sun?winter?.20:rainy?.08:.26:winter?.34:rainy?.25:.20)-level)*night;
    }
    // The low sun stays strong until it touches the horizon. Then there is only
    // the sky, until the moonlight comes up.

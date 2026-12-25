@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.76',date:'25.12.2026.',title:'FPS rādītājs pie pulksteņa',changes:[
+  ['FPS rādītājs',
+   'Pie pulksteņa var redzēt, cik kadru sekundē rāda spēle un kāds ir grafikas līmenis',
+   'Ieslēdz ar F3 vai iestatījumos, un spēle to atceras']
+ ],tip:'ja spēle raustās, ieslēdz rādītāju un atsūti mums, ko tas rāda.'},
+ {version:'1.75',date:'25.12.2026.',title:'Vējš: brāzmas pāri pļavām un kokiem',changes:[
+  ['Vējš',
+   'Vēja brāzmas ceļo pāri pļavām, un tajās kopā šūpojas koki, krūmi, puķes un zāle',
+   'Brāzmu var redzēt tuvojamies: zāle noliecas un kļūst gaišāka']
+ ]},
  {version:'1.74',date:'25.12.2026.',title:'Centra daudzdzīvokļu mājas un sētas pēc īstajām',changes:[
   ['Centra daudzdzīvokļu mājas un sētas pēc īstajām',
    '16 mājām ap centru katrai savs izskats: Dzirnavu iela 1, 3 un 4 (trīs korpusi), Vaiņodes iela 1, 2, 5 un 7, Aizputes iela 2, 3 un 4, Uzvaras iela 2 un 6, Zviedru vārtu iela 1 un 3',

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
 import {light,pick,ultra} from './device.js';
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
@@ -82,7 +82,7 @@ export function spray(scene){
   if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=gravelly(X,Z_)} // every two metres is enough
   const gravel=!winter&&type<2&&loose;
   const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.9+Math.max(0,v-3)*.05):0;
-  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:85)); // damp gravel hardly dusts
+  owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:rainy?0:85)); // damp gravel hardly dusts, wet gravel not at all
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it

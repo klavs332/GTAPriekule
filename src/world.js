@@ -25,6 +25,7 @@ import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
 import {drifts} from './drifts.js';
+import {rainfall} from './rain.js';
 import {schoolyard} from './schoolyard.js';
 import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
@@ -144,7 +145,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
@@ -442,6 +443,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  rain(dt,camera,tall,car,others);
   water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
@@ -459,7 +461,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
    shown.bend.fill(0);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);water.reflect(renderer,scene,camera,0);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);

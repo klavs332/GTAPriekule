@@ -25,10 +25,11 @@ import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
 import {hollow} from './water-bed.js';
 import {shores} from './shores.js';
 import {shops as lots,kings,spot} from './places.js';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
 import {light,medium,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
+import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
@@ -486,7 +487,7 @@ function surfaceShader(shader){
       ${hollow?'':'reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);'}
     #endif
     ${ultra?'':gravelLight}
-    ${GLANCE}
+    ${rainy?'':GLANCE}
     `}
  `);
 }
@@ -861,6 +862,8 @@ function tile(X,Z,high,tex){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
  }
+ // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
+ soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
  const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.
