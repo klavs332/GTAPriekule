@@ -336,7 +336,7 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #race:not([hidden])~#trap:not([hidden])~#drift{top:calc(var(--pad) + 166px)}
 /* The points of the radars, under the buttons and beside the pin. */
 #board{position:absolute;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);list-style:none;margin:0;padding:8px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-size:15px;line-height:1.5;color:#c3d3db;font-variant-numeric:tabular-nums}
-#board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}
+#board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}#board .out{opacity:.55;text-decoration:line-through}#board .out b{font-weight:400}
 #raceOrder:empty{display:none}
 #wallet{position:absolute;left:var(--pad);top:calc(var(--pad) + 70px);display:flex;gap:10px;align-items:baseline;padding:5px 12px;border-radius:8px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 #wallet b{color:var(--gold);font-size:17px}#wallet span{font-size:14px;color:#d4dde2}#fps{font-size:12px;color:#aebcc4;white-space:nowrap}

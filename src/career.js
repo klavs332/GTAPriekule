@@ -25,7 +25,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -50,6 +50,7 @@ export const events=[
  {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:6,prize:900,again:450,lost:80},
  {id:'radars1',type:'radars',name:'Radaru skrējiens',level:'Radari · dienā un naktī',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'radars2',type:'radars',name:'Radaru skrējiens (R)',level:'Radari · dienā un naktī · pretējā virzienā',talk:'radari',after:0,prize:350,again:230,lost:40},
+ {id:'izkrit1',type:'izkrisana',name:'Izkrišana - Apkārt depo',level:'Izkrišana · dienā un naktī',talk:'izkrisana',after:0,prize:300,again:200,lost:40},
  {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
  {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
@@ -72,7 +73,7 @@ for(const e of ladder){
 }
 /** Both races of a boss, the course through the town first unless he wants it otherwise. */
 export const rounds=boss=>boss.first&&boss.first===boss.second.type?[boss.second,boss]:[boss,boss.second];
-export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari'})[e.type]||'Aplis';
+export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana'})[e.type]||'Aplis';
 /** Races won by points, where more is better, and not by time. */
 export const byPoints=e=>e.type==='drifts'||e.type==='radars';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
