@@ -66,7 +66,7 @@ const SHEET=[1024,1024],FINE=ultra?2:1,ART={
 };
 // The colour that shows through where a drawing thins out. Without it the
 // transparent pixels are black and darken the sand at a distance.
-const DUST=[150,133,106],TAR=[38,35,33];
+const DUST=[146,135,117],TAR=[38,35,33];
 
 // Everything flat that lies on the asphalt, drawn on one sheet: ironwork,
 // cracks, tarred joints and what the wind and the rain leave at the edges.
@@ -113,18 +113,18 @@ function detailsAtlas(){
     blot(128,128,108,9,'#2e2c2bb0');blot(128,128,99,6,'#3b3835c4');
     g.beginPath();g.arc(128,128,113,.4,2.9);line('#1b191899',2.4);g.beginPath();g.arc(128,128,115,3.5,5.6);line('#1b191877',2);
     for(let i=0;i<34;i++){const a=rand()*6.29;soft(128+88*Math.cos(a),128+88*Math.sin(a),9+rand()*11,DUST,.3)}
-    disk(128,128,86,'#1f1c1a');disk(128,128,84,'#7b7063');disk(128,128,78,'#544b43');disk(128,128,74,'#0f0e0d');
-    disk(128,129,71,'#8a8073');disk(128,129,69,'#4c4742');
+    disk(128,128,86,'#1f1c1a');disk(128,128,84,'#76726c');disk(128,128,78,'#504c48');disk(128,128,74,'#0f0e0d');
+    disk(128,129,71,'#85807a');disk(128,129,69,'#494643');
     top();
     // Shadow of the rim on the lid, and rust.
     g.beginPath();g.arc(128,128,71,Math.PI*.95,Math.PI*1.75);line('#0009',5);
     g.beginPath();g.arc(128,128,82,Math.PI*.05,Math.PI*.8);line('#b0a59566',2);
-    for(let i=0;i<9;i++){const a=rand()*6.29,r=rand()*60;soft(128+r*Math.cos(a),128+r*Math.sin(a),14+rand()*18,i%2?[112,74,44]:DUST,.22)}
+    for(let i=0;i<9;i++){const a=rand()*6.29,r=rand()*60;soft(128+r*Math.cos(a),128+r*Math.sin(a),14+rand()*18,i%2?[104,78,56]:DUST,.16)}
   }
   within('ribbed',()=>cover(()=>{
     for(let j=1;j<=3;j++)for(let i=0;i<j*5;i++){
       const a=(i+j*.25)*Math.PI*2/(j*5);
-      for(const k of [0,1]){g.beginPath();g.arc(128,130-k*2,j*18+6,a,a+4.9/(j*5));line(k?'#7d766c':'#2e2a28',k?6:9)}
+      for(const k of [0,1]){g.beginPath();g.arc(128,130-k*2,j*18+6,a,a+4.9/(j*5));line(k?'#7b7873':'#2e2a28',k?6:9)}
     }
     disk(128,129,12,'#7a7269');
     for(const x of [75,167]){rect(x,122,14,14,'#8f8070');rect(x+1,122,12,12,'#12100f')}

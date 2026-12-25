@@ -299,7 +299,7 @@ export function sidewalks(scene){
         return [x,ground(x,z)+y,z,u,v,tint*shade*(1-wear*(.11+.23*d/w))];
       }
       const bottom=top-(w-.17)*panel/(512*2.4);
-      const row=[at(0,-.025,.99,.22),at(0,h-.016,.91,.74),
+      const row=[at(0,-.025,.99,.55),at(0,h-.016,.91,.96),
         at(.018,h,.90,1.04),at(.17,h,.82,.94),
         at(.17,h,top,.93),at((w+.17)/2,h-.004,(top+bottom)/2,1.05),at(w,h-.008,bottom,.84),
         at(w,h-.008,.91,.63),at(w,-.025,.99,.22)];

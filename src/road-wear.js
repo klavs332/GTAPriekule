@@ -305,7 +305,7 @@ function aged(r,marks,seams){
     const finish=()=>{
       if(run&&run.length>2){
         const p=run.map(([d,w])=>pt(d,side*(lift-w)));
-        marks.push({p:p.concat([pt(run.at(-1)[0],side*lift),pt(run[0][0],side*lift)]),color:kerb?'#a88f6a66':'#a3916f4c'});
+        marks.push({p:p.concat([pt(run.at(-1)[0],side*lift),pt(run[0][0],side*lift)]),color:kerb?'#a0947e66':'#9e93804c'});
       }
       run=null;
     };
