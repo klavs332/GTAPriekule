@@ -7,7 +7,7 @@ import {H} from './height.js';
 import {garage,makeCar} from './cars.js';
 import * as K from './surfaces.js';
 import {row as richRow} from './workshop-parts.js';
-// The four garages by the turbo workshop: the building, its glazed doors and the cars behind them.
+// The garages by the turbo workshop: the building with its four doors, its glazed doors and the cars behind them.
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
 const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
 const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes
@@ -64,12 +64,12 @@ function plates(group,b){
   return p.translate(middle(i),top,-door+.1);
  });
  const m=new T.Mesh(mergeGeometries(parts),Object.assign(new T.MeshBasicMaterial({map}),{defines:{GLOW:1}}));group.add(m);
- return list=>{
+ return (list,labels)=>{
   g.textBaseline='middle';
   list.forEach((o,i)=>{
-   const y=i*h,k=h/128,name=o?nameOf(o.kind):'BRĪVA';
+   const y=i*h,k=h/128,name=o?nameOf(o.kind):labels[i]?.free||'BRĪVA';
    g.fillStyle='#12211d';g.fillRect(0,y,W,h);g.fillStyle='#2c6a5a';g.fillRect(0,y,h,h);
-   g.textAlign='center';g.fillStyle='#eafff6';g.font='800 '+Math.round(92*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';g.fillText(String(i+1),h/2,y+h*.53);
+   g.textAlign='center';g.fillStyle='#eafff6';g.font='800 '+Math.round(92*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';g.fillText(String(labels[i]?.no||i+1),h/2,y+h*.53);
    g.textAlign='left';g.fillStyle=o&&(!o.away||o.here)?'#fff':'#8fb8aa';g.font='700 '+Math.round(68*k)+'px Bahnschrift,"Segoe UI",Roboto,sans-serif';
    g.fillText(o?.away&&!o.here?name+' · izbraucis':name,h*1.25,y+h*.53,W-h*1.5);
   });
@@ -84,8 +84,9 @@ export function park(group){group.traverse(o=>{o.castShadow=o.userData.moves=fal
  * `prepare(group)` starts building the shaders of a model and returns a function that tells whether they are there.
  * A finished model stays for as long as the car is his, out of the scene while nobody can see it: built anew
  * with its shaders at every visit, it stopped the picture each time.
- * set(list): for each garage null or {kind,nose,away,color,rust,neon,height}; `away` while its car is out driving.
+ * set(list,labels): for each door null or {kind,nose,away,color,rust,neon,height}; `away` while its car is out driving.
  * `here` belongs to an `away` car that stands inside after all: the player's own, while he looks round.
+ * `labels` has for each door the number on its plate, `no`, and what it says without a car, `free`.
  * now(i) builds the car of garage `i` at once, ahead() all of them one by one. wait(o) puts one more car beside the row, null takes it away. `hold` is an array of doors wanted open (1) or shut (0),
  * without it they open for a car in front of them. `shot` is what a film shows, see view().
  */
@@ -153,11 +154,11 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  const api={
   hold:null,shot:null,moved:null,cars,amount,
   get filming(){return !!api.shot},
-  set(next){
+  set(next,labels=[]){
    next.forEach((o,i)=>{list[i]=o});
    for(const o of next){const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0;else if(o&&models.has(o.kind))drop(o.kind)}
    for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);cars[i]=null}
-   const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]));if(text!==drawn){drawn=text;write(next)}
+   const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]).concat(labels));if(text!==drawn){drawn=text;write(next,labels)}
   },
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */

@@ -3,6 +3,7 @@ import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airf
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
 import {calm} from './device.js';
+import {drawSign} from './race-kinds.js';
 const $=id=>document.getElementById(id);
 const amber='#ffc05b';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
@@ -85,6 +86,41 @@ export function cartography(go){
    c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
    c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';c.fill(picture(kind),'evenodd');c.restore();
  }
+ // The races to be driven from here, their signs on both maps, and the one whose card is open.
+ let races=[],chosen=null,signsAt=[];const pop=$('racePop'),raceList=$('races');let told=null;
+ /** Where their signs stand on the big map: beside each other, and clear of the workshops and the places in `fixed`. */
+ function beside(fixed,gap){
+   const at=races.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
+   for(let n=0,moved=true;moved&&n<80;n++){
+     moved=false;
+     const push=(a,b,far,both)=>{
+       const u=a[0]-b[0]||.1,v=a[1]-b[1],d=Math.hypot(u,v);if(d>=far-.1)return;
+       const k=(far-d)/d*(both?.5:1);a[0]+=u*k;a[1]+=v*k;if(both){b[0]-=u*k;b[1]-=v*k}moved=true;
+     };
+     for(let i=0;i<at.length;i++){for(let j=0;j<i;j++)push(at[i],at[j],gap,true);for(const f of fixed)push(at[i],f,gap,false)}
+   }
+   return at;
+ }
+ /** Opens the card of a race on the map, or closes it with null. */
+ function choose(spot){
+   chosen=spot;pop.hidden=!spot;raceList.value=spot?.id||'';
+   if(spot)told(spot,pop);
+   // Along the lower edge the card would cover the sign, so the map moves up.
+   if(spot&&w<=520&&(spot.z-z)*scale>-h*.2){fly=null;z=clamp(spot.z+h*.29/scale,-2500,1350)}
+   paint();
+ }
+ raceList.onchange=()=>{
+   const s=races.find(s=>s.id===raceList.value)||null;
+   if(s){followed=null;zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=s)}
+   choose(s);
+ };
+ /** Beside its sign, and inside the map. On a narrow map it lies along the lower edge. */
+ function placePop(a,b){
+   const wide=w>520;pop.classList.toggle('low',!wide);
+   if(!wide)return void(pop.style.transform='');
+   const W=pop.offsetWidth,Z=pop.offsetHeight,u=w/2+a,v=h/2+b,left=u+34+W<w-60?u+34:u-34-W;
+   pop.style.transform='translate('+Math.round(clamp(left,10,w-W-10))+'px,'+Math.round(clamp(v-Z/2,10,h-Z-10))+'px)';
+ }
  /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
  function apart(gap){
    const at=pins.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
@@ -127,6 +163,10 @@ export function cartography(go){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir);
    }
+   for(const p of races){
+    const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
+    if(Math.hypot(dx,dz)<190)drawSign(c,dx,dz,25,p.kind,p,dir);
+   }
    if(goal&&!next){
     const dx=(goal.x-x)*scale,dz=(goal.z-z)*scale;
     const k=Math.min(1,182/Math.hypot(dx,dz));
@@ -163,6 +203,7 @@ export function cartography(go){
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
    const size=zoom<1.6?12:15,stand=apart(size*2.2);taken.push(...stand);
+   const around=followed?[]:signsAt=beside(taken.slice(),size*2.35);if(followed)signsAt=[];taken.push(...around);
    if(zoom>1.3){
      const named=new Set();
      c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
@@ -179,6 +220,8 @@ export function cartography(go){
      c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
    pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type));
+   around.forEach(([u,v],i)=>{if(races[i]!==chosen)drawSign(c,u,v,size*1.22,races[i].kind,races[i])});
+   {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true});placePop(...around[i])}}
    if(zoom>1.5&&!followed){
      c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
      // A name that would run over another name or a pin waits until the map is nearer.
@@ -187,6 +230,12 @@ export function cartography(go){
        const [u,v]=[stand[i][0],stand[i][1]+size+15],name=zoom<4?p.short:p.name,half=c.measureText(name).width/2;
        if(written.some(([a,b,w])=>Math.abs(a-u)<w+half+6&&Math.abs(b-v)<15)||taken.some(([a,b],j)=>j!==places.length+i&&j<places.length+pins.length&&Math.abs(a-u)<half+size&&Math.abs(b-v+4)<size+7))return;
        c.strokeText(name,u,v);c.fillText(name,u,v);written.push([u,v,half]);
+     });
+     // The races are named last: a workshop is looked for more often.
+     if(zoom>3)races.forEach((p,i)=>{
+       const [u,v]=[around[i][0],around[i][1]+size+17],half=c.measureText(p.event.name).width/2;
+       if(p===chosen||written.some(([a,b,w])=>Math.abs(a-u)<w+half+6&&Math.abs(b-v)<15)||taken.some(([a,b])=>b!==around[i][1]&&Math.abs(a-u)<half+size&&Math.abs(b-v+4)<size+7))return;
+       c.strokeText(p.event.name,u,v);c.fillStyle='#d5e0e6';c.fillText(p.event.name,u,v);written.push([u,v,half]);
      });
    }
    if(goal){
@@ -225,6 +274,12 @@ export function cartography(go){
  big.onpointerup=e=>{
    if(!drag)return;
    const pan=drag.pan;drag=null;if(pan)return;
+   // The nearest sign under the finger. With a card open a click elsewhere only closes it.
+   {
+     const a=e.offsetX-w/2,b=e.offsetY-h/2;let near=null,least=e.pointerType==='touch'?24:18;
+     signsAt.forEach(([u,v],i)=>{const d=Math.hypot(u-a,v-b);if(d<least){least=d;near=races[i]}});
+     if(near||chosen)return choose(near===chosen?null:near);
+   }
    const u=x+(e.offsetX-w/2)/scale,v=z+(e.offsetY-h/2)/scale;
    const spot=places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
    if(spot)return go(spot);
@@ -296,8 +351,13 @@ export function cartography(go){
    if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
    paint();
  }
- return {radar,paint,mark,sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},course(p){course=p;mx=Infinity;marked=-1},open(){
-   ({x,z,zoom}=whole());followed=fly=null;rings.replaceChildren();
+ return {radar,paint,mark,sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
+ /** The races, spots of race-spots.js with {shut,won}, and `tell(spot,box)`, which fills the card of one. */
+ races(list,tell){
+   races=list;told=tell;marked=-1;
+   raceList.hidden=!list.length;raceList.replaceChildren(new Option('Sacīkstes · '+list.filter(s=>!s.shut).length+' no '+list.length+' vaļā',''),...list.map(s=>new Option(s.event.name+(s.shut?' · slēgta':s.won?' · uzvarēta':''),s.id)));
+ },course(p){course=p;mx=Infinity;marked=-1},open(){
+   ({x,z,zoom}=whole());followed=fly=chosen=null;pop.hidden=true;raceList.value='';rings.replaceChildren();
    paint();
  }};
 }

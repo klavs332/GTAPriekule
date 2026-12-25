@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -205,6 +205,19 @@ test('There are four garages, every car that can be driven stands in one, and it
  assert.ok(!full.has('t5')&&full.owns('t5'));assert.deepEqual(where(career({saved:JSON.stringify(full.state)})),where(full),'only moved once');
  for(const boxes of [5,'x',{},[5,{kind:'nav'},{kind:'cls500'},{kind:'t5'},{kind:'t5'}]])assert.deepEqual(where(career({saved:JSON.stringify({version:3,boxes})})).filter(Boolean).sort(),['golf3','t5']);
  for(const sold of [5,['golf3','t5'],[null,'nav']])assert.ok(career({saved:JSON.stringify({version:3,story:2,sold})}).cars.length,'never without a car');
+});
+test('More garages can be built for money, up to room for every car, and they stay',()=>{
+ let text=null;const {first,step,most}=ROOM,c=career({saved:JSON.stringify({version:4,story:2,money:first+step,owned:collection,boxes:[{kind:'golf3'}]}),driving:'golf3',save:t=>text=t});
+ assert.ok(most>=collection.length&&c.full&&c.cars.length===4);
+ const [a,b]=c.waiting,next=c.waiting.at(-1);assert.ok(a&&b);
+ assert.equal(c.roomPrice,first);assert.equal(c.addRoom(next),'ok');assert.ok(c.boxOf(next)===4&&c.state.money===step&&c.has(next)&&!c.has(a));
+ assert.equal(c.roomPrice,first+step);assert.equal(c.addRoom(),'money');assert.ok(c.state.boxes.length===5&&c.state.money===step);
+ const again=career({saved:text,driving:next});assert.deepEqual(again.state.boxes,c.state.boxes);assert.equal(again.roomPrice,c.roomPrice);assert.deepEqual(carsIn(text,next),c.cars);
+ c.state.money=1e6;while(c.roomPrice!==null)assert.equal(c.addRoom(),'ok');
+ assert.ok(c.addRoom()==='full'&&c.state.boxes.length===most&&!c.waiting.length&&!c.full);assert.equal(c.cars.length,collection.length);
+ assert.ok(c.park('golf3',most-1,true)&&c.state.boxes[0]===null);assert.deepEqual(career({saved:text}).state.boxes,c.state.boxes);
+ for(const built of [-1,'x',null,{}])assert.equal(career({saved:JSON.stringify({version:4,built})}).state.boxes.length,4);
+ assert.equal(career({saved:'{"version":4,"built":999}'}).state.boxes.length,most);
 });
 test('A fifth car has to wait or to be paid for with another one, and the last car stays',()=>{
  let text=null;const c=career({saved:'{"version":3,"story":2,"beaten":1,"owned":["bora","golf3t"]}',save:t=>text=t});

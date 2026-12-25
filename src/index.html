@@ -54,6 +54,13 @@
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
 <div id="curtain"></div>
+<div id="film" hidden>
+ <i></i><i></i><i></i><i></i>
+ <div id="filmStamp" hidden></div>
+ <p id="filmText" aria-live="polite"></p>
+ <p id="filmStart" hidden>Pieskaries vai nospied jebkuru taustiņu</p>
+ <button id="filmSkip">Izlaist<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button>
+</div>
 <main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
@@ -176,6 +183,7 @@
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
+   <button id="replayFilm" hidden>Noskatīties ainu “Pie Getza loga”</button>
    <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">
@@ -202,6 +210,7 @@
     <button id="menuFull">Pilnekrāns</button>
     <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
     <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
+    <button id="subtitles" aria-pressed="true">Subtitri ainās <b id="subtitlesState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
    <div class="blur-setting">
@@ -321,7 +330,7 @@
     <li>Karjerā uzvari parastās sacīkstēs. Pēc tām tevi pieņem nākamais boss.</li>
     <li>Katru bosu uzvari divreiz: aplī un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
     <li>Naudu dod sacīkstes un misijas, ziemā arī drifts. Par to placī pērc auto un darbnīcās detaļas.</li>
-    <li>Garāžās ir vieta četriem auto. Ja tās ir pilnas, kādu pārdod vai atdod placī jaunā vietā.</li>
+    <li>Garāžās ir vieta četriem auto. Par naudu tur izbūvē vēl vietas, pavisam līdz 20. Vai arī kādu auto pārdod.</li>
     <li>Nevari uzvarēt? Uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.</li>
    </ol>
    <h2>Visi auto</h2>
@@ -407,9 +416,10 @@
  </div>
  <div id="map" class="card" hidden>
   <div class="head"><div><div class="city">Priekule</div><h1>Karte</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
-  <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu.</p>
+  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div id="racePop" hidden></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
+  <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu. Krāsainās zīmes ir sacīkstes.</p>
    <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
+   <select id="races" aria-label="Izvēlies sacīksti" hidden></select>
    <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>
    <form id="find">
     <input id="address" type="search" list="houses" autocomplete="off" placeholder="Iela un mājas numurs" aria-label="Adrese Priekulē" required>

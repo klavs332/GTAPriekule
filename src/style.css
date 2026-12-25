@@ -402,8 +402,8 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 :is(#career,#howto) h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
 #careerCar,#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
 #quitRace{width:100%;min-height:44px;margin-bottom:12px;font-weight:600}
-#events button,#festival button,#blacklist button,#shopList button,#howCars button{grid-template-columns:30px 1fr auto;align-items:center;width:100%;padding:9px 14px}
-#events svg,#festival svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
+#events button,#festival button,#blacklist button,#shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
+#events .sign,#festival .sign{width:34px;height:34px}#blacklist svg,#shopList svg,#howCars svg{justify-self:center}#events svg,#festival svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
 #events span,#festival span,#blacklist span,#shopList span,#howCars span{grid-column:2}
 #events em,#festival em,#blacklist em,#shopList em,#howCars em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
 #events .won svg,#festival .won svg,#blacklist .won svg,#howCars .won svg{color:var(--gold)}
@@ -471,8 +471,19 @@ kbd:empty{display:none}
 #find input{flex:1;min-width:0;background:#1f3542;color:white;border:1px solid #ffffff36;border-radius:8px;padding:6px 9px;font:14px 'Segoe UI',sans-serif;user-select:text;color-scheme:dark}
 #find input::placeholder{color:#d5e0e6}
 #find button{min-height:39px;min-width:40px;padding:0 6px;font-size:21px}
-#streets,#sections{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+#streets,#sections,#races{min-height:39px;min-width:0;width:100%;border-radius:8px;padding:5px 10px;background:#1f3542;border:1px solid #ffffff36;color:white;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
 #sections{color:var(--gold)}
+#races[hidden]{display:none}
+/* The card of a race on the map, see choose() in map.js. */
+#racePop{position:absolute;left:0;top:0;width:254px;padding:14px;background:#12232dfa;border:1px solid #ffffff30;border-radius:14px;box-shadow:0 10px 36px #000a;cursor:default}
+#racePop[hidden]{display:none}
+#racePop.low{top:auto;bottom:0;width:100%;padding:10px 12px;border-radius:14px 14px 0 0}
+.raceHead{display:flex;gap:11px;align-items:center}.raceHead .sign{width:46px;height:46px;flex:none}
+.raceHead b{display:block;font:600 17px/1.2 Bahnschrift,"Segoe UI",sans-serif}.raceHead small{color:#c3d3db;font-size:13px;line-height:1.3;display:block;margin-top:2px}
+#racePop dl{display:grid;grid-template-columns:auto auto;margin:10px 0 2px;font-size:14px;row-gap:4px;font-variant-numeric:tabular-nums}#racePop dt{color:#c3d3db}#racePop dd{margin:0;text-align:right;font-weight:600}
+#racePop button{width:100%;min-height:42px;margin-top:8px;font-weight:600;font-size:14px;justify-content:center}
+#racePop p{margin:10px 0 0;font-size:14px;line-height:1.4;color:#c3d3db}
+#racePop.low dl{display:flex;gap:2px 6px;flex-wrap:wrap;margin:7px 0 0}#racePop.low dd{margin-right:10px}#racePop.low:not([hidden]){display:flex;flex-wrap:wrap;gap:0 8px}#racePop.low .raceHead,#racePop.low dl,#racePop.low p{flex:1 0 100%}#racePop.low button{flex:1 1 0;width:auto;padding:4px 6px;font-size:13px}
 .stops p{font-size:14px;color:#d4dde2;line-height:1.45;margin:0}
 #destinations button{display:flex;gap:12px;width:100%;padding:6px 10px;background:none;border-top:1px solid #ffffff19;border-radius:0;text-align:left}
 #destinations button:hover{background:#ffffff12}
@@ -627,13 +638,15 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 #stalls .sure{background:#c5352c;color:#fff}
 #stallDots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}
 #stallDots button{min-width:32px;height:28px;padding:0 6px;border-radius:7px;font-size:14px;justify-content:center;background:#ffffff1c}
+/* On a phone there is one row of them, however many garages there are. */
+@media(max-width:620px),(max-height:480px){#stallDots{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;pointer-events:auto;scrollbar-width:none}#stallDots button{flex:none}}
 #stallDots .empty{opacity:.55}
 #stallDots [aria-pressed=true]{background:var(--gold);color:var(--ink);opacity:1}
 #hud.scene:has(#stalls:not([hidden])) #toast{top:calc(var(--pad) + 74px);bottom:auto}
 @media(max-width:620px){#stallPrev,#stallNext{width:50px;height:74px}.stallCard{padding:10px 12px 12px}.stallCard h1{font-size:23px}.stallCard p{font-size:13px}#stallSay{font-size:14px;padding:8px 12px}}
 @media(max-width:620px) and (min-height:481px){.stallCard .actions{flex-wrap:wrap}#stallGo{flex-basis:100%;order:-1}}
 @media(pointer:coarse){#stalls .onkey{display:none}}
-@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
+@media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0;max-width:52%}.stallCard h1{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}
 #hud.talking>:not(#talk,#toast){display:none}
@@ -646,8 +659,22 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 .talkFoot small{margin-left:auto;color:#b7c5cc;font-variant-numeric:tabular-nums}
 .talkFoot button{min-height:46px;padding:0 16px}
 #talkNext{grid-auto-flow:column;gap:9px;font-weight:600}
-#skipStory,#replayStory{width:100%;min-height:46px;margin-bottom:12px}
+#skipStory,#replayStory,#replayFilm{width:100%;min-height:46px;margin-bottom:12px}
 @media(max-height:480px){#talk{padding:10px 16px 8px;bottom:10px}#talkText{font-size:16px;min-height:0}.talkFoot{margin-top:6px}}
+/* An acted scene: black bars, the receipt with a name, the words, and nothing else of the game. */
+body.filming #hud,body.filming #touch{display:none}
+#film{position:fixed;inset:0;overflow:hidden;pointer-events:none;--bar:0px;--side:0px;--high:100vh}
+#film>i{position:absolute;background:#000}
+#film>i:nth-child(1){left:0;right:0;top:0;height:var(--bar)}
+#film>i:nth-child(2){left:0;right:0;bottom:0;height:var(--bar)}
+#film>i:nth-child(3){left:0;top:0;bottom:0;width:var(--side)}
+#film>i:nth-child(4){right:0;top:0;bottom:0;width:var(--side)}
+#filmStamp{position:absolute;left:calc(var(--side) + 2%);bottom:calc(var(--bar) + var(--high)*.05);height:calc(var(--high)*.44)}
+#filmStamp canvas{height:100%;display:block}
+#filmText{position:absolute;left:8%;right:8%;bottom:calc(var(--bar) + var(--high)*.055);margin:0;text-align:center;font:500 calc(var(--high)*.041)/1.3 "Segoe UI",Roboto,sans-serif;color:#f4efe0;text-shadow:0 0 4px #000,0 2px 3px #000,0 0 14px #000a}
+#filmStart{position:absolute;left:0;right:0;top:44%;margin:0;text-align:center;font-size:clamp(17px,2.6vh,30px);color:#f4efe0;text-shadow:0 0 12px #000,0 1px 3px #000}
+#filmSkip{position:absolute;right:calc(var(--side) + 18px);top:calc(max(var(--bar),env(safe-area-inset-top)) + 14px);min-height:46px;padding:0 16px;grid-auto-flow:column;gap:9px;background:#0008;color:#f4efe0;pointer-events:auto;transition:opacity .3s}
+#filmSkip.quiet{opacity:0}
 /* Reporting a place. The button stays under the row of buttons, also when the rest is hidden. */
 #spotButton{position:absolute;right:var(--pad);top:calc(var(--pad) + 60px);width:44px;height:44px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18}
 #spotButton:hover{background:#17303cee}

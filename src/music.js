@@ -24,10 +24,10 @@ export function shuffled(list,last,random=Math.random){
  return list;
 }
 
-/** Plays on through panels, races and scenes. `level` is 0 to 1, squared like the volume of the game. */
+/** Plays on through panels and races, and rests while an acted scene is shown. `level` is 0 to 1, squared like the volume of the game. */
 export class Music{
- constructor(list=songs,make=()=>new Audio()){Object.assign(this,{list,make,level:.5,muted:false,hidden:false,style:'visi',queue:[],now:null,el:null,urls:new Map(),broken:0,turn:0,onsong:()=>{}})}
- get wanted(){return !!this.el&&this.level>0&&!this.muted&&!this.hidden}
+ constructor(list=songs,make=()=>new Audio()){Object.assign(this,{list,make,level:.5,muted:false,hidden:false,acted:false,style:'visi',queue:[],now:null,el:null,urls:new Map(),broken:0,turn:0,onsong:()=>{}})}
+ get wanted(){return !!this.el&&this.level>0&&!this.muted&&!this.hidden&&!this.acted}
  /** The song after this one, without taking it. */
  get coming(){
   if(!this.queue.length)this.queue=shuffled(this.list.filter(s=>this.style==='visi'||s.style===this.style),this.now);
@@ -88,6 +88,8 @@ export class Music{
   this.follow();
  }
  setMuted(muted){this.muted=!!muted;this.follow()}
+ /** An acted scene has a sound of its own. */
+ setActed(acted){if(this.acted!==!!acted){this.acted=!!acted;this.follow()}}
  /** Another tab or a locked phone. */
  setHidden(hidden){this.hidden=!!hidden;this.follow()}
 }

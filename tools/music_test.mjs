@@ -33,6 +33,7 @@ test('It begins with the first click, goes through the volume of the game and re
  const {m,el,out}=fresh();assert.ok(!el.paused);assert.equal(m.gain.to,out);
  const plays=el.plays;m.unlock(ctx(),out);assert.equal(el.plays,plays,'further clicks do not disturb it');
  m.setMuted(true);assert.ok(el.paused);m.setMuted(false);assert.ok(!el.paused);
+ m.setActed(true);assert.ok(el.paused,'silent during an acted scene');m.unlock(ctx(),out);assert.ok(el.paused);m.setActed(false);assert.ok(!el.paused);
  m.setLevel(0);assert.ok(el.paused);m.unlock(ctx(),out);assert.ok(el.paused);m.setLevel(.4);assert.ok(!el.paused);assert.ok(Math.abs(m.gain.gain.goal-.16)<1e-9);
  m.setHidden(true);assert.ok(el.paused);m.setHidden(false);assert.ok(!el.paused);assert.equal(el.seen.length,1,'the same song goes on');
 });

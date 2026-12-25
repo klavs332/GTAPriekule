@@ -5,6 +5,35 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.152',date:'26.12.2026.',title:'Aina “Pie Getza loga”: Gatis un Tomass spēlē',changes:[
+  ['Pie Getza loga',
+   'Jauna spēle sākas ar ainu: Gatis pienāk pie tava Getza un piedraud',
+   'Gatis un Tomass tagad ir īsti tēli ar balsi, mīmiku un kustībām',
+   'Ainu var izlaist, un subtitrus var izslēgt iestatījumos']
+ ],tip:'ainu vēlreiz var noskatīties pauzē pie “Saglabātās spēles”.'},
+ {version:'1.151',date:'26.12.2026.',title:'Pilsētā mazliet vairāk mašīnu',changes:[
+  ['Mazliet vairāk mašīnu uz ielām',
+   'Braucot pa pilsētu, pretī un garām biežāk pabrauc kāda mašīna',
+   'Naktī ielas joprojām ir klusākas nekā dienā']
+ ],numbers:[['Dienā mašīna pabrauc garām','ik pēc 2,9 min','ik pēc 2,2 min']]},
+ {version:'1.150',date:'26.12.2026.',title:'Mežpils korķi un sacīkstes brīvajā braukšanā',changes:[
+  ['Mežpils korķi',
+   'Priekulē tagad ir 24 Mežpils korķi, nevis 25',
+   'Jau savāktie paliek savākti'],
+  ['Sacīkstes brīvajā braukšanā',
+   'Visas parastās sacīkstes tagad atradīsi arī uz ielas: apstājies gaismas aplī un spied E',
+   'Kartē uzspied uz sacīkstes zīmes, atzīmē to kā mērķi vai teleportējies uz startu',
+   'Katram sacīkšu veidam ir sava zīme: aplis, drags, drifts, radari, Līgo un izkrišana',
+   'Naktī apļi maigi izgaismo ceļu, un nakts sacīkstes iedegas tikai tumsā']
+ ],tip:'atver karti un uzspied uz kādas krāsainās zīmes.'},
+ {version:'1.149',date:'26.12.2026.',title:'Garāžas var izbūvēt par naudu',changes:[
+  ['Garāžas var izbūvēt',
+   'Par naudu garāžās var izbūvēt vietu vēl auto, pavisam līdz 20',
+   'Piektā garāža maksā 1000 €, katra nākamā par 250 € vairāk',
+   'Jaunās vietas ir pazemē, auto augšā paceļ lifts',
+   'Ja garāžas ir pilnas, vecais auto vairs nav jāpārdod']
+ ],numbers:[['Vietas auto','4','līdz 20']],
+ tip:'atver garāžas un ej pa kreisi no pirmā auto.'},
  {version:'1.148',date:'26.12.2026.',title:'Jauns auto: BMW E90 335d',changes:[
   ['BMW E90 335d',
    'Trīslitru dīzelis ar divām turbīnām: 377 ZS, 760 Nm un aizmugures piedziņa',

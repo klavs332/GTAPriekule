@@ -353,9 +353,10 @@ const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(
 solid.add(hatch,stranded,4);
 /** The Getz in the ditch is there or, before its accident, not yet. world.wreck() shows and hides it as well. */
 export function wreck(on){solid.remove(stranded);if(on)solid.add(hatch,stranded,4)}
-export function registerFences(paths){
+/** `firm` ones also stand on a road, where a fence would be open: a car parked in a drive. */
+export function registerFences(paths,firm=false){
  for(const p of paths)for(let i=1;i<p.length;i++){
-   barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
+   barriers.add([p[i-1],p[i]],Object.assign(segment(p[i-1],p[i],null),{firm}),3);
  }
 }
 // The visible spans register themselves as yielding obstacles in props.js.
@@ -407,6 +408,7 @@ function archway(b,x,z,r){
 const TOWER=627762239; // Pils tornītis falls when the player rams it
 // Props suppress rails where an OSM driveway crosses the fence.
 function stands(x,z,s){
+ if(s.firm)return true;
  const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
  return !q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(u,v,.35);
 }
