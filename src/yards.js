@@ -8,12 +8,13 @@ import {near} from './corners.js';
 import {instances} from './instances.js';
 import {homeCar,homeFinish} from './parked.js';
 import {winter} from './season.js';
-import {pick,light} from './device.js';
+import {pick,light,ultra} from './device.js';
 import * as shape from './yard-things.js';
+import * as more from './yard-more.js';
 
 const {GARAGE,CARPORT,SHED,TUNNEL,BED,LINE,WOOD}=shape;
 const CAR=[1.72,4.3],HALF=1.2; // half the width of a drive
-const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e,0x5e2230,0x8f9aa3,0x1f2a24,0xa39a7f,0x3d5a78];
+const paints=[0x71818b,0x26374d,0x859e9f,0xb7bbc1,0x783635,0x343338,0xdedbcf,0x254751,0x89857e,0x5e2230,0x8f9aa3,0x1f2a24,0xa39a7f,0x3d5a78,...ultra?[0xaeb3b6,0x9da3a6,0x232527,0x8b2b28,0xe3e1d9,0x4b5a4e]:[]];
 
 export function yards(scene,town,excluded){
  const reach=pick(75,95,125),small=pick(45,60,80);
@@ -25,9 +26,12 @@ export function yards(scene,town,excluded){
   currant:kind('ogu krūms',shape.currant(false),{far:shape.currant(true),lod:32,shadow:light?0:32}),line:kind('veļas aukla',shape.clothesline()),
   bench:kind('dārza sols',shape.bench(),{reach:small}),barrel:kind('ūdens muca',shape.barrel(),{reach:small}),barrow:kind('ķerra',shape.wheelbarrow(),{reach:small,shadow:0}),
   sandbox:kind('smilšu kaste',shape.sandbox(),{reach:small,shadow:0}),compost:kind('komposts',shape.compost(),{reach:small,shadow:0}),
-  wood:kind('malkas krāvums',shape.firewood(),{reach:small}),frame:kind('paklāju stienis',shape.carpetFrame())
+  wood:kind('malkas krāvums',shape.firewood(),{reach:small}),frame:kind('paklāju stienis',shape.carpetFrame()),
+  trampoline:kind('batuts',more.trampoline(),{far:more.trampoline(true),lod:pick(14,20,28,38)}),swing:kind('šūpoles',more.swing()),hives:kind('bišu stropi',more.beehives(),{reach:small}),
+  trailer:kind('piekabe',more.trailer()),tractor:kind('traktoriņš',more.tractor()),heap:kind('grants kaudze',more.gravelHeap(),{reach:small}),
+  kennel:kind('suņu būda',more.kennel(),{reach:small}),tyre:kind('puķu riepa',more.flowerTyre(),{reach:small,shadow:0})
  };
- const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),material:homeFinish(),lod:pick(14,22,34),reach:pick(110,150,200),shadow:light?0:pick(14,22,34)}));
+ const cars=[0,1,2].map(t=>instances(scene,{name:'auto pagalmā '+t,near:homeCar(t,false),far:homeCar(t,true),material:homeFinish(),lod:pick(14,22,34,46),reach:pick(110,150,200),shadow:light?0:pick(14,22,34,46)}));
 
  const trees=near(64);for(const t of town.trees)trees.add(t,t,45,t);
  const doors=town.buildings.filter(b=>b.doorPoint).map(b=>b.doorPoint);
@@ -173,7 +177,7 @@ export function yards(scene,town,excluded){
    const n=2+Math.floor(rand()*3),wide=n*1.75;
    seek(wide,BED[1],(x,z,a,c)=>{
     green++;book(x,z,a,c,wide,BED[1],.1);
-    if(!winter)patch(corners(x,z,a,c,wide+.3,BED[1]+.5),'#6d5f4b','#838a55');
+    if(!winter)patch(corners(x,z,a,c,wide+.3,BED[1]+.5),'#6d5f4b','#838a55',2);
     for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.75,full=rand()<.45;if(!winter)(full?things.potatoes:things.greens).put(lay(x+c*s,z-a*s,a,c,...BED))} // under the snow in winter
    },{air:.3,drop:.5});
   }
@@ -210,6 +214,15 @@ export function yards(scene,town,excluded){
   if(rand()<.42)lean(WOOD+.1,.46,(x,z,a,c)=>things.wood.put({x,z,yaw:Math.atan2(a,c),solid:bar(x,z,a,c,WOOD/2,.2,1.1)}));
   if(rand()<.4)lean(.62,.62,(x,z)=>things.barrel.put({x,z,yaw:rand()*6,color:[0x3a62a0,0x3a62a0,0x5c6b62,0x8a5238,0x2e3234][Math.floor(rand()*5)],solid:{kind:'sign',radius:.3,height:.88}}));
   if(rand()<.36)lean(1.7,.55,(x,z,a,c)=>things.bench.put({x,z,yaw:Math.atan2(a,c),solid:bar(x,z,a,c,.7,.2,.85)}));
+  // Not every house has all of it. These come last, so that nothing above them moves.
+  if(rand()<.16)seek(more.TRAMPOLINE,more.TRAMPOLINE,(x,z,a,c)=>{things.trampoline.put({...lay(x,z,a,c,3,3),solid:{kind:'fence',radius:1.5,height:.9}});book(x,z,a,c,3.1,3.1)},{drop:.3});
+  if(rand()<.13)seek(...more.SWING,(x,z,a,c)=>{things.swing.put({x,z,yaw:Math.atan2(a,c),color:[0xffffff,0xdfe7e0,0xf0dcc6][Math.floor(rand()*3)],solid:bar(x,z,a,c,1.4,.35,2.1)});book(x,z,a,c,...more.SWING)},{drop:.25});
+  if(rand()<.13)seek(...more.TRAILER,(x,z,a,c)=>{things.trailer.put({...lay(x,z,a,c,...more.TRAILER),solid:bar(x,z,c,-a,1.1,.62,.9)});book(x,z,a,c,...more.TRAILER)},{drop:.3,deep:8});
+  if(rand()<.055)seek(...more.TRACTOR,(x,z,a,c)=>{things.tractor.put({...lay(x,z,a,c,...more.TRACTOR),color:[0xffffff,0xb9cdf0,0xffffff][Math.floor(rand()*3)]});rigid(x,z,a,c,1.4,3.1);book(x,z,a,c,...more.TRACTOR)},{drop:.3});
+  if(rand()<.08)seek(...more.HIVES,(x,z,a,c)=>{things.hives.put({...lay(x,z,a,c,...more.HIVES),solid:bar(x,z,a,c,1.3,.3,.9)});book(x,z,a,c,...more.HIVES,.5)},{back:7,drop:.35});
+  if(rand()<.1)seek(more.HEAP,more.HEAP,(x,z,a,c)=>{things.heap.put({...lay(x,z,a,c,2.4,2.4),scale:.8+rand()*.4,color:[0xffffff,0xf3e2c2,0xd9dbe0][Math.floor(rand()*3)],solid:{kind:'hedge',radius:.8,height:.5}});book(x,z,a,c,2.6,2.6)},{deep:8});
+  if(rand()<.15)seek(1.7,1.7,(x,z,a,c)=>{things.kennel.put({...lay(x,z,a,c,1,1.2),color:[0xffffff,0xd7e3d4,0xeed2c0][Math.floor(rand()*3)],solid:{kind:'fence',radius:.52,height:1}});book(x,z,a,c,1.5,1.6)},{deep:7,drop:.25});
+  if(rand()<.14)seek(1,1,(x,z)=>{things.tyre.put({x,z,yaw:rand()*6,solid:{kind:'hedge',radius:.36,height:.35}});book(x,z,1,0,.8,.8)},{back:-9,deep:9,drop:.2});
   if(green)counts.gardens++;
  }
 

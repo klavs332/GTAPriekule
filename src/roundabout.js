@@ -4,8 +4,8 @@
 import {Color,IcosahedronGeometry} from 'three';
 import {roadHeight} from './height.js';
 import {mound} from './jump.js';
-import {winter} from './season.js';
-import {light} from './device.js';
+import {winter,festive} from './season.js';
+import {light,ultra} from './device.js';
 
 export const island={x:-298.6,z:73,kerb:5.77,apron:8.32};
 const tau=2*Math.PI;
@@ -35,7 +35,14 @@ export function islandGarden({p,c},box){
        const a=a0+prev+.004/r,b=a0+next-.004/r;
        const h=.016+rand()*.015,edge=rand()*.009;
        tint.setHex(stones[Math.floor(rand()*stones.length)]).multiplyScalar((.73+rand()*.21)*(j<2?.69+j*.17:1));
-       quad(polar(a,r+.003,h),polar(a,r+width-.003,h+edge),polar(b,r+width-.007,h+.006),polar(b,r+.004,h),.74);
+       if(ultra){
+         // A worn cube: the top is a little domed, its four edges are rounded off into the joint.
+         const lift=.012+.008*rand(),s=.021+rand()*.012,low=-.012;
+         const rim=[[a,r+.004],[a,r+width-.004],[b,r+width-.006],[b,r+.005]].map(([v,q])=>polar(v,q,h+low));
+         const mid=[[a+s/r,r+s],[a+s/r,r+width-s],[b-s/r,r+width-s],[b-s/r,r+s]].map(([v,q],k)=>polar(v,q,h+lift+(k===1?edge:k===2?.006:0)));
+         for(let k=0;k<4;k++){const m=(k+1)%4;quad(rim[k],rim[m],mid[m],mid[k],.55)}
+         quad(...mid,.94);
+       }else quad(polar(a,r+.003,h),polar(a,r+width-.003,h+edge),polar(b,r+width-.007,h+.006),polar(b,r+.004,h),.74);
        prev=next;
      }
    }
@@ -60,7 +67,7 @@ export function islandGarden({p,c},box){
  function crown(a,r,radius,h,color,bloom,count){
    const [x,y,z]=polar(a,r,.14),turn=rand()*tau,cs=Math.cos(turn),sn=Math.sin(turn);
    const pos=(radius>.37&&!light?dense:geo).attributes.position;
-   tint.setHex(winter?0x756b56:color).multiplyScalar(.66+rand()*.35);
+   tint.setHex(festive?0x756b56:color).multiplyScalar(.66+rand()*.35);
    for(let i=0;i<pos.count;i++){
      const u=pos.getX(i),v=pos.getZ(i),w=pos.getY(i);
      const size=radius*(1+.094*Math.sin(9*u+7*v+turn));
@@ -68,7 +75,7 @@ export function islandGarden({p,c},box){
      vertex([x+dx*size,y+w*h+.036,z+dz*size],.66+.48*w);
      normals.push(dx,w,dz);
    }
-   if(winter)return;
+   if(festive)return;
    for(let k=0;k<count;k++){
      const angle=rand()*tau,f=Math.sqrt(rand())*.985;
      const u=Math.sin(angle)*f,v=Math.cos(angle)*f,w=Math.sqrt(1-f*f);
@@ -93,7 +100,7 @@ export function islandGarden({p,c},box){
    const a=i*tau/85;
    crown(a,4.52,.245,.21,0x425526,0xcea83f,light?4:11);
  }
- if(!winter)for(let j=0;j<2;j++)for(let i=0;i<114;i++){
+ if(!festive)for(let j=0;j<2;j++)for(let i=0;i<114;i++){
    crown((i+j*.5)*tau/114,4.95+j*.333+rand()*.046,.218,.073+rand()*.054,i%5?0x702e31:0x455b21,0xd53546,light?4:11);
  }
  geo.dispose();dense.dispose();

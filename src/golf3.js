@@ -2,11 +2,13 @@
 // on the body tools of bodywork.js. Factory size 4.020 x 1.695 x 1.425, wheelbase 2.475 m.
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,buildDash,contactShadow,enamel,lacquer,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,plain,plate} from './car.js';
+import {golf3Dash} from './dash-simple.js';
 import {artwork,coachwork,deckGeometry,deckHeight,deckZ,detail,roofGrid,shell,sideY,sideZ,wallGeometry,wallY} from './bodywork.js';
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
+import {ultra} from './device.js';
 
 const pi=Math.PI,RADIUS=.289,TRACK=.732,AXLES=[-1.2375,1.2375];
 const step=T.MathUtils.smoothstep;
@@ -222,7 +224,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
- const add=(geometry,material,parent=outside,hull=true)=>{const mesh=new T.Mesh(geometry,material);mesh.userData.hull=hull;parent.add(mesh);return mesh};
+ const add=(geometry,material,parent=outside,hull=true)=>{const mesh=new T.Mesh(geometry,material);mesh.userData.hull=hull;mesh.receiveShadow=ultra;parent.add(mesh);return mesh};
  const opaque=(maps,arches)=>coachwork(maps,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
  add(wallGeometry(body),opaque(art('wall',()=>wallArt(body)),[...AXLES,RADIUS+.006,spec.arch])).name='Golf 3 body';
  const lids=opaque(art('deck',()=>deckArt(body)));
@@ -237,6 +239,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
   chrome:noSnow(lacquer(0xcfd5da)),emblem,mirror:std(0x46525a,70,0x808080),steel:std(0x5c6063,30,0x555555),
   seat:std(0x31353a,8,0x141414),bolster:std(0x202327,8,0x111111),trim:std(0x191b1e,8,0x131313),cover:finish(std(0xb4b9bd,60,0x888888),'alloy'),lens:optics(lights),amber:std(0xd9781c,90,0x777777)
  };
+ if(ultra)finish(mats.mirror,'mirror');
  // The mirror housings give way to those of the cockpit in the driver's view.
  const parts=assembly(outside),shells=assembly(cabin),{box,strip}=parts;
  const at=(s,y,off,sign)=>{const p=surf(s,y,off);return [sign*p[0],p[1],p[2]]};
@@ -343,9 +346,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
  }));
  let dash=null;
  if(!remote){
-  // Closes the engine bay in the driver's view, just ahead of the dashboard.
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.44,.5),plain(0x25262a));scuttle.position.set(0,body.deck(-.60)+spec.dome-.272,-.596);chassis.add(scuttle);
-  dash=buildDash(chassis,{shadow:plain(0x101114),red:mats.paint},{revs:spec.revs,redline:4800,speed:spec.dial,mirrorArms:true});
+  dash=golf3Dash(chassis,spec,{paint:mats.paint});
  }
  contactShadow(group,[-2.05,1.96],.845,{axles:AXLES,track:TRACK});
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.08,paint:mats.paint.color};
