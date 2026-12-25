@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.80',date:'25.12.2026.',title:'Priekšpiedziņa pēc rokasbremzes uzņem apgriezienus arī sāniski',changes:[
+  ['Priekšpiedziņa un rokasbremze',
+   'Kad mašīna pēc rokasbremzes ir sāniski un dod gāzi, dzinējs tagad kāpj apgriezienos un priekšējie riteņi griežas',
+   'Rauj rokasbremzi ar gāzi grīdā, un dzinējs jau uzņem apgriezienus, pirms to atlaid',
+   'Ja mašīna slīd atmuguriski, gāze to velk uz priekšu, nevis bremzē']
+ ],numbers:[['Golf 4 pēc rokasbremzes no 60 km/h','1450 apgr./min','3340 apgr./min'],['Tas pats ar gāzi visu laiku','1470 apgr./min','4080 apgr./min'],['Getz pēc rokasbremzes no 60 km/h','1700 apgr./min','4110 apgr./min']],
+ tip:'ar Golfu no 60 km/h iegriez, rauj rokasbremzi un turi gāzi.'},
  {version:'1.79',date:'25.12.2026.',title:'Čips: benzīna auto šauj liesmas, dīzeļiem hardcut tikai ar čipu',changes:[
   ['Čips tagad ir dzirdams un redzams',
    'Čipots benzīna auto pēc kārtīgas gāzes, to atlaižot, pāris reižu nosprakšķ un no izpūtēja izšauj liesmas: Audi S4, Audi TT, VW Passat, Mercedes CLS 500 un BMW 540i',
