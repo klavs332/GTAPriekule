@@ -97,6 +97,9 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
  }`:''}
 #endif
 `;
+/** The clock of the clouds, seconds. An acted scene holds it, so that its light stays the same, and it goes on from there. */
+export const skyTime={held:null,ahead:0,now:()=>skyTime.held??performance.now()/1000+skyTime.ahead,
+ hold(at){skyTime.held=at},free(){if(skyTime.held!==null)skyTime.ahead=skyTime.held-performance.now()/1000;skyTime.held=null}};
 // On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
 // at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
 // They follow the slope of the light, so that a wall and the street before it darken together.
@@ -417,8 +420,8 @@ export function lights(scene,renderer){
  };
  return (x,z)=>{
    if(seen!==time.version)daylight();
-   drift(performance.now()/1000);
-   if(!calm)nightUniforms.nightState.value[11]=performance.now()*.005; // metres the clouds have drifted
+   const now=skyTime.now();drift(now);
+   if(!calm)nightUniforms.nightState.value[11]=now*5; // metres the clouds have drifted
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount(),strays=Math.hypot(X-x,Z-z),stirs=fallen<0||fallen!==stirred;
    stirred=fallen; // something falls, settles or is put back

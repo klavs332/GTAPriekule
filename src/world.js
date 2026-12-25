@@ -240,7 +240,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let inspecting=false,showing=false,zoom=1,peeked=null;
+ let inspecting=false,showing=false,zoom=1,peeked=null,reel=null; // reel: an acted scene has the camera, see film/player.js
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
  // With ultra graphics street-mirror.js does it all the time.
@@ -399,7 +399,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
-  const leaping=leap.step(real,car,!!fall||reducedMotion||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=cockpit()&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
+  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=(cockpit()||!!reel)&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(real);
@@ -461,12 +461,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(spare?.ready?.())spare.ready=null;
   cabinWork(inside?Infinity:2);
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
+  company.update(dt,others,camera);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
+  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
-  let filmed=false;
+  let filmed=false,scenic=0;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
   if(filmed){
@@ -494,10 +495,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
     camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-lookDown(auto.tilt??.07,seen())-lift-head.pitch);
+    if(reel){
+      const {x,y,z}=auto.cockpit,usual=Math.tan(camera.fov*Math.PI/360)*share(CABIN)*seat.field;orbit=lift=0;
+      scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up+head.y,z:seat.back+head.z},down:lookDown(auto.tilt??.07,seen())+head.pitch,matrix:auto.chassis.matrixWorld}});
+    }
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
+    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{
@@ -531,7 +536,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   const usual=Math.tan(camera.fov*Math.PI/360);
-  fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
+  if(scenic){fit(scenic,scenic);reel.frozen()}
+  else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
@@ -625,11 +631,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // Its shadow is in the big map of the standing things, which is not redrawn by itself.
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
- return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+ /** An acted scene takes the camera and the colours. Afterwards the driver sits where the scene has left him, or `null` twice: as before. */
+ function film(next){
+  if(next&&!reel)before=mode;
+  reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
+ }
+ let before=0;
+ return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+  /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
+  sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
+  crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
-   post.lens=curve?lens:null;post.enable(effects(quality.value));resize();
+   post.lens=reel?.lens??(curve?lens:null);post.enable(effects(quality.value));resize();
   },
   /** Shows the driver's place while its settings are open, and afterwards the view from before. */
   peek(on){

@@ -659,8 +659,22 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 .talkFoot small{margin-left:auto;color:#b7c5cc;font-variant-numeric:tabular-nums}
 .talkFoot button{min-height:46px;padding:0 16px}
 #talkNext{grid-auto-flow:column;gap:9px;font-weight:600}
-#skipStory,#replayStory{width:100%;min-height:46px;margin-bottom:12px}
+#skipStory,#replayStory,#replayFilm{width:100%;min-height:46px;margin-bottom:12px}
 @media(max-height:480px){#talk{padding:10px 16px 8px;bottom:10px}#talkText{font-size:16px;min-height:0}.talkFoot{margin-top:6px}}
+/* An acted scene: black bars, the receipt with a name, the words, and nothing else of the game. */
+body.filming #hud,body.filming #touch{display:none}
+#film{position:fixed;inset:0;overflow:hidden;pointer-events:none;--bar:0px;--side:0px;--high:100vh}
+#film>i{position:absolute;background:#000}
+#film>i:nth-child(1){left:0;right:0;top:0;height:var(--bar)}
+#film>i:nth-child(2){left:0;right:0;bottom:0;height:var(--bar)}
+#film>i:nth-child(3){left:0;top:0;bottom:0;width:var(--side)}
+#film>i:nth-child(4){right:0;top:0;bottom:0;width:var(--side)}
+#filmStamp{position:absolute;left:calc(var(--side) + 2%);bottom:calc(var(--bar) + var(--high)*.05);height:calc(var(--high)*.44)}
+#filmStamp canvas{height:100%;display:block}
+#filmText{position:absolute;left:8%;right:8%;bottom:calc(var(--bar) + var(--high)*.055);margin:0;text-align:center;font:500 calc(var(--high)*.041)/1.3 "Segoe UI",Roboto,sans-serif;color:#f4efe0;text-shadow:0 0 4px #000,0 2px 3px #000,0 0 14px #000a}
+#filmStart{position:absolute;left:0;right:0;top:44%;margin:0;text-align:center;font-size:clamp(17px,2.6vh,30px);color:#f4efe0;text-shadow:0 0 12px #000,0 1px 3px #000}
+#filmSkip{position:absolute;right:calc(var(--side) + 18px);top:calc(max(var(--bar),env(safe-area-inset-top)) + 14px);min-height:46px;padding:0 16px;grid-auto-flow:column;gap:9px;background:#0008;color:#f4efe0;pointer-events:auto;transition:opacity .3s}
+#filmSkip.quiet{opacity:0}
 /* Reporting a place. The button stays under the row of buttons, also when the rest is hidden. */
 #spotButton{position:absolute;right:var(--pad);top:calc(var(--pad) + 60px);width:44px;height:44px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18}
 #spotButton:hover{background:#17303cee}

@@ -167,6 +167,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   built:Math.floor(number(old.built,0,ROOM.most-row.count,0)), // garages paid for, beside the four everyone has
   // Towards the next boss, and the boss whose two closed prizes still wait.
   races:Math.floor(number(old.races,0,1e6,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
+  films:Array.isArray(old.films)?[...new Set(old.films)].filter(f=>typeof f==='string'&&/^[a-z0-9-]{1,40}$/.test(f)).slice(0,60):[], // acted scenes he has seen, worth nothing
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
@@ -321,6 +322,9 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   },
   /** The story has come this far. It never goes back. */
   tell(n){s.story=Math.max(s.story,n);c.store()},
+  /** An acted scene has been shown. It pays nothing and moves nothing on. */
+  saw(name){if(!s.films.includes(name)){s.films.push(name);c.store()}},
+  seen:name=>s.films.includes(name),
   /** Has the boss who keeps this lot shut been beaten? */
   lotOpen:lot=>ladder.findIndex(e=>e.id===lot.boss)<s.beaten,
   /** Buys a car off a lot: 'ok', 'have', 'closed', 'money' or 'full'. With all garages taken, `instead` is the one given in part payment. */
