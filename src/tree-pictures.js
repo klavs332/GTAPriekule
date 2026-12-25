@@ -35,13 +35,21 @@ export function leafAtlas(){
   }
   if(size>S*.045)line(x,y,x+s*size*.85,y-k*size*.85,size*.035,ink(lum*1.25,hue+.05,tilt));
  }
- /** Without leaves: a fan of bare twigs, in the snow each with a rim of hoar frost on its upper side. */
- function bare(x,y,a,long,w,depth){
-  const X=x+sin(a)*long,Y=y-cos(a)*long;
-  line(x,y,X,Y,w,ink(winter?.30+.12*R():.36+.16*R(),winter?.10:WOOD));if(winter)line(x-w*.25,y-w*.42,X-w*.25,Y-w*.42,w*.62,ink(.80+.2*R(),.95));
-  if(!depth)return;
-  const n=3+(depth>1?1:0);
-  for(let i=0;i<n;i++){const t=(i+.6+.5*R())/n;bare(x+(X-x)*t,y+(Y-y)*t,a+(i%2?1:-1)*(.35+.45*R()),long*(.42+.2*R())*(1.15-.45*t),max(S*.0032,w*.62),depth-1)}
+ /**
+  * Without leaves: a twig that forks and forks again, finer to its ends. In the snow hoar frost lies along its upper side.
+  * How a species branches: twigs in pairs or by turns, the angle to the stem, how many, how crooked, how thick.
+  */
+ const habits=[[0,.80,9,.22,1],[1,.62,6,.08,1.1],[0,.95,8,.42,1.2],[1,.70,5,.10,1.35],[0,.58,10,.16,.72],null,null,[0,1.0,9,.34,1.2]];
+ function bare(kind,x,y,a,long,w,depth){
+  const [pair,angle,many,crooked,thick]=habits[kind],n=max(2,Math.round(many*(depth>1?1:depth?.62:0)))||2,steps=depth?n:3,bend=(R()-.5)*.35;
+  let X=x,Y=y,b=a;
+  for(let i=0;i<steps;i++){
+   const t=i/steps,q=(i+1)/steps,l=long/steps*(.85+.3*R()),U=X+sin(b)*l,V=Y-cos(b)*l,wide=max(S*.0016,w*thick*(1-.72*t)),lum=.50+.13*R()+.05*(2-depth);
+   line(X,Y,U,V,wide,ink(lum,winter?.10:WOOD));
+   if(winter)line(X-wide*.3,Y-wide*.45,U-wide*.3,V-wide*.45,max(S*.0015,wide*.7),ink(.80+.2*R(),.95));
+   X=U;Y=V;b+=bend/steps+(i%2?1:-1)*crooked*(.5+.7*R());
+   if(depth&&q<.99)for(const e of pair?[-1,1]:[i%2?1:-1])if(R()<.92)bare(kind,X,Y,b+e*angle*(.75+.5*R()),long*(.20+.42*(1-q)**.8+.10*R())*(depth>1?1:.8),w*(.62-.2*t),depth-1);
+  }
  }
  /** Places in a fan above the foot of the tile, none closer to another than `gap`: here the leaves stand together. */
  function bunches(gap,most){
@@ -124,13 +132,25 @@ export function leafAtlas(){
  }
  /** Birch: thin shoots of uneven length hang down from the foot of the tile. */
  function strands(){
+  if(festive){
+   // Thin twigs of a birch hang like threads, each with a few shorter ones.
+   for(let i=0;i<8;i++){
+    let x=S*(.10+.80*(i+.1+.8*R())/8),y=S*(.985-.20*R()),lean=(R()-.5)*.3;const end=max(S*.03,y-S*(.38+.56*R())),lum=.50+.13*R(),wave=R()*TAU;let k=0;
+    while(y>end){
+     lean+=(R()-.5)*.10-lean*.05;const X=x+sin(lean+.2*sin(wave+k*.35))*S*.02,Y=y-S*.02,w=S*.0027*(1-.4*(1-(y-end)/S));
+     line(x,y,X,Y,max(S*.0016,w),ink(lum,winter?.10:WOOD));if(winter)line(x-S*.001,y,X-S*.001,Y,S*.0017,ink(.95,.95));
+     if(k%4===1&&R()<.8)bare(4,X,Y,(R()<.5?1:-1)*(.35+.3*R()),S*(.06+.10*R()),S*.0024,0);
+     x=X;y=Y;k++;
+    }
+   }
+   return;
+  }
   for(let i=0;i<13;i++){
    let x=S*(.09+.82*(i+.1+.8*R())/13),y=S*(.985-.24*R()),lean=(R()-.5)*.35;const end=max(S*.04,y-S*(.30+.62*R())),lum=.52+.5*R(),hue=.39+.17*R(),wave=R()*TAU;let k=0;
    while(y>end){
-    lean+=(R()-.5)*.10-lean*.05;const X=x+sin(lean+.18*sin(wave+k*.35))*S*.02,Y=y-S*.02;line(x,y,X,Y,S*.0032,ink(winter?.34:.42,winter?.1:WOOD));
-    if(festive){if(winter)line(x-S*.002,y,X-S*.002,Y,S*.0026,ink(.95,.95));if(k%3===0)bare(x,y,lean+(k%2?1:-1)*.5,S*.05,S*.0034,0)}
-    else if(R()<.86)for(let j=0;j<(R()<.5?1:2);j++)leaf(4,X,Y,(R()<.5?1:-1)*(.35+1.0*R()),S*.031*(.7+.6*R()),.60+.4*R(),lum*(.72+.5*R()),hue+(R()-.5)*.12,0);
-    if(!festive&&k%5===3&&R()<.7)for(let j=1;j<6;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.029*(.7+.6*R()),.7,lum*(.75+.5*R()),hue,0)}
+    lean+=(R()-.5)*.10-lean*.05;const X=x+sin(lean+.18*sin(wave+k*.35))*S*.02,Y=y-S*.02;line(x,y,X,Y,S*.0032,ink(.42,WOOD));
+    if(R()<.86)for(let j=0;j<(R()<.5?1:2);j++)leaf(4,X,Y,(R()<.5?1:-1)*(.35+1.0*R()),S*.031*(.7+.6*R()),.60+.4*R(),lum*(.72+.5*R()),hue+(R()-.5)*.12,0);
+    if(k%5===3&&R()<.7)for(let j=1;j<6;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.029*(.7+.6*R()),.7,lum*(.75+.5*R()),hue,0)}
     x=X;y=Y;k++;
    }
   }
@@ -142,10 +162,10 @@ export function leafAtlas(){
  for(let kind=0;kind<8;kind++){
   if(kind===5){tile(5,false,bough);tile(5,true,fringe);continue}
   if(kind===6){tile(6,false,()=>tufts(.185,14,.135,110));tile(6,true,()=>tufts(.125,30,.085,70));continue}
-  tile(kind,false,festive?()=>{for(const a of [-.5,0,.48])bare(S*.5,S*.97,a,S*.60,S*.011,3)}:()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
+  tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
   if(kind===4)tile(4,true,strands);
   // A whole bunch of shoots from farther away.
-  else tile(kind,true,festive?()=>{for(let i=0;i<13;i++){const a=(i-6)*.16;bare(S*.5+sin(a)*S*.30*R(),S*(.95-.35*R()),a*1.2,S*(.34+.2*R()),S*.0062,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
+  else tile(kind,true,festive?()=>{for(let i=0;i<3;i++){const a=(i-1)*.42+(R()-.5)*.14;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.88-.12*Math.abs(i-1)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
  }
  const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
  return map;

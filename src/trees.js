@@ -10,13 +10,15 @@ import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
-const REACH=pick([36,88,258],[46,112,366],[56,132,468],[60,138,468]),BLEND=pick(10,14,18);
+const REACH=pick([36,88,258],[46,112,366],[56,132,468],[festive?50:60,138,468]),BLEND=pick(10,14,18);
 const STEP=3,SPARE=STEP+1; // the lists are renewed after STEP metres, so they hold a little more
 const TAU=Math.PI*2,variants=kinds.length;
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
 
 /** Leaves in summer, linear light: linden, maple, oak, ash, birch, spruce, pine, apple. */
 const summer=[[.104,.168,.052],[.100,.154,.045],[.090,.136,.042],[.116,.172,.062],[.122,.176,.058],[.056,.092,.042],[.082,.120,.060],[.108,.156,.058]];
+/** Twigs without leaves have the colour of young bark: grey-brown, those of a birch reddish. */
+const twigs=[[.240,.188,.136],[.236,.190,.142],[.216,.180,.136],[.224,.196,.148],[.215,.146,.126],null,null,[.232,.172,.130]];
 
 // ---- How a tree is lit ----
 
@@ -25,6 +27,11 @@ const declare=`
  vec4 reach;float leafy;vec3 leafNormal;
  // The picture of the leaves holds brightness, hue and tilt. Above .9 the hue means wood.
  vec3 foliage(vec3 t,vec3 base,float other){
+  ${festive?`if(base.r>base.g){
+   // A bare tree: the hue of its twigs, while the light grey of a trunk stays as it is. In the snow rime on the upper side.
+   float d=t.r*t.r*(.5+2.7*dot(base,vec3(.30,.59,.11)));vec3 tone=mix(base/dot(base,vec3(.30,.59,.11)),vec3(1.,.97,.92),smoothstep(.28,.55,d));
+   return mix(d*tone,vec3(.66,.72,.80),${winter?'min(1.,t.g*(.35+.95*smoothstep(-.25,.6,dot(reach.xyz,viewMatrix[1].xyz)+.2*reach.w)))':'0.'});
+  }`:''}
   float l=t.r*${winter?'1.25':'1.'};
   ${winter?`vec3 wood=vec3(1.,.95,.88)*l*l*1.1,snow=vec3(.66,.72,.80)*(.55+.55*l);
   float up=smoothstep(-.25,.6,dot(reach.xyz,viewMatrix[1].xyz)+.2*reach.w);
@@ -78,11 +85,20 @@ function lit(shader){
    reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.006*open*leafy;
    #endif`);
 }
-const alphaRule=soft=>`
-  // Thin leaves would vanish as the picture shrinks: every level of it holds on to what it covers.
+const alphaRule=(soft,layer='0.',blend=false)=>`
   vec2 stepX=dFdx(at),stepY=dFdy(at);
-  a*=1.+.12*max(0.,.5*log2(max(1e-8,max(dot(stepX,stepX),dot(stepY,stepY)))));
-  ${soft?'diffuseColor.a=clamp((a-.42)/max(fwidth(a),.02)+.5,0.,1.);if(diffuseColor.a<.04)discard;':'if(a<.42)discard;'}`;
+  float small=.5*log2(max(1e-8,max(dot(stepX,stepX),dot(stepY,stepY))));
+  ${festive?`if(vColor.r>vColor.g){
+   // Twigs thinner than a point cover just a part of it, so the sky stays in between. In the far pictures
+   // grain fills the steps between four samples.
+   a=small<0.?clamp((a-.5)*exp2(-small)+.5,0.,1.):a*(.78+.08*min(small,3.));
+   float level=fract(grain+${layer});
+   ${soft?'diffuseColor.a=clamp((a-.06)*1.1+(level-.5)*.18,0.,1.);if(diffuseColor.a<.07)discard;':blend?'if(a<.02)discard;diffuseColor.a=min(a,1.);':'if(a<.10+.80*level)discard;'}
+  }else`:''}{
+   // Thin leaves would vanish as the picture shrinks: every level of it holds on to what it covers.
+   a*=1.+.12*max(0.,small);
+   ${soft?'diffuseColor.a=clamp((a-.42)/max(fwidth(a),.02)+.5,0.,1.);if(diffuseColor.a<.04)discard;':'if(a<.42)discard;'}
+  }`;
 const grain=`
   // The next level of detail fills in first and only then the previous one dissolves, so the sky never shows through.
   float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -122,8 +138,8 @@ function shadowOf(name,vertex,cut){
 }
 
 /** The shapes near the car. */
-function shapeMaterial(leaves,bark){
- const soft=!light,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
+function shapeMaterial(leaves,bark,thin=false){
+ const soft=!light&&!thin,m=material(leaves,soft),size=`vec2(${leaves.image.width||4096}.,${leaves.image.height||1024}.)`;
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms,{bark:{value:bark}});
   shader.vertexShader='uniform float time;uniform vec2 eye;attribute vec4 span,look,glow;varying vec4 vReach,vLook;varying vec3 vBark,vSpot;varying vec2 shown;\n'+shader.vertexShader
@@ -177,7 +193,9 @@ function shapeMaterial(leaves,bark){
      float rough=skin.r*1.62;
      diffuseColor.rgb=mix(vLook.yzw,vec3(.13,.12,.105),foot)*rough*1.25;
      ${light?'':'slope=(skin.gb-.5)*2.;'}
-     ${winter?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.76),.55*skin.a*smoothstep(.2,1.,rough));':`
+     ${winter?`// Snow lies on the limbs and the wind has pressed some of it into the bark on one side of the trunk.
+     float lies=dot(normalize(vNormal),viewMatrix[1].xyz),blown=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.72,.80),max(.85*smoothstep(.30,.80,lies+(rough-.7)*.25),.50*smoothstep(.62,1.05,blown+(.7-rough)*.35)));`:`
      // Grey lichen in patches higher up, moss at the foot, mostly on one side and in the clefts.
      float side=.5+.5*dot(normalize(vSpot.xz+vec2(1e-4)),vec2(.45,-.89));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.27,.20)*rough,skin.a*.42*smoothstep(.4,2.5,vSpot.y));
@@ -187,7 +205,7 @@ function shapeMaterial(leaves,bark){
     if(leafy>.5){
      // A spray seen from its edge would be a hard streak.
      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
-     a*=smoothstep(.06,.30,abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft)}
+     a*=smoothstep(.06,.30,abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition))));${alphaRule(soft,'vLook.w*.618',thin)}
     }
    `)
    .replace('#include <normal_fragment_begin>',`
@@ -225,13 +243,13 @@ function portraits(renderer,shapes,leaves,bark){
    vec4 t=texture(map,at,-.5),skin=texture(bark,vBark);
    if(vLook.x<1.5){
     vec2 q=at*vec2(textureSize(map,0)),X=dFdx(q),Y=dFdy(q);
-    if(t.a*(1.+.12*max(0.,.5*log2(max(dot(X,X),dot(Y,Y)))))<.42)discard;
+    ${festive?'bool bare=vLook.x<.5;if(bare&&t.a*1.02<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+vLook.w*.618))discard;\n    if(!bare)':''}if(t.a*(1.+.12*max(0.,.5*log2(max(dot(X,X),dot(Y,Y)))))<.42)discard;
     t.rgb/=max(t.a,.06);t.r*=vLook.y;
     ${winter?'':'if(t.g<.8)t.g=clamp(t.g+vLook.z*.5,0.,.8);'}
     one=vec4(min(1.,t.r*.8),t.g,vGlow.w,1.);two=vec4(vGlow.xyz*.4+.5,vLook.x);
    }else{
     vec3 c=vLook.yzw*skin.r*2.;float l=sqrt(dot(c,vec3(.34,.36,.30)));
-    one=vec4(min(1.,l*.8),${winter?'0.':'1.'},vGlow.w,1.);two=vec4(vGlow.xyz*.4+.5,${winter?'0.':'clamp((c.r/c.g-1.25)*1.6,0.,1.)'});
+    one=vec4(min(1.,l*.8),${winter?'.38':'1.'},vGlow.w,1.);two=vec4(vGlow.xyz*.4+.5,${winter?'0.':'clamp((c.r/c.g-1.25)*1.6,0.,1.)'});
    }
   }`});
  const shrink=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:{a:{value:large.textures[0]},b:{value:large.textures[1]},corner:{value:new THREE.Vector2()}},
@@ -387,8 +405,9 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     const early=random()<.012&&type%8<6;
     const hue=random(),value=random(),silver=random(),tint=new THREE.Color();
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
-    const [red,green,blue]=summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
-    if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
+    const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
+    if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
+    else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
     const tree={x,z,type,matrix:matrix.clone(),tint};
     cells.get(id).push(tree);
@@ -401,11 +420,14 @@ export function vegetation(scene, trees, trunks, renderer=null) {
   const constant=(...v)=>new THREE.InstancedBufferAttribute(new Float32Array(v),v.length,false,1e6);
   const pairs=kinds.map((_,type)=>treeShapes(type)),shapes=[0,1].map(lod=>pairs.map(p=>p[lod])),target=portraits(renderer,shapes[0],leaves,bark);
   const solid=shapeMaterial(leaves,bark),flat=plateMaterial(target);
+  // Seen from the contact shadows in post.js a crown of thin twigs is a dark cave, and black would be all in it. So they
+  // are drawn right after those shadows, before the blur of speed, and blended: all are of one colour, so their order does not matter.
+  const late={transparent:true,forceSinglePass:true},thin=festive&&Object.assign(shapeMaterial(leaves,bark,true),late,{depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,customProgramCacheKey:()=>'thin twigs'}),thinFlat=festive&&Object.assign(plateMaterial(target),late);
   const solidShadow=shadowOf('tree shape',shader=>{shader.vertexShader='attribute vec4 look;varying float wood;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n wood=step(1.5,look.x);')},
     {head:'varying float wood;\n',body:'if(wood<.5&&texture2D(map,vMapUv,-.5).a<.40)discard;'});
   const flatShadow=shadowOf('tree picture',plateVertex(true),{head:'varying vec4 sides;\n',body:'if(texture2D(map,sides.xy).a<.40)discard;'});
   for(let lod=0;lod<3;lod++)for(let type=0;type<variants;type++){
-    const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry();
+    const geometry=lod<2?shapes[lod][type]:new THREE.BufferGeometry(),bare=festive&&!!twigs[kinds[type].leaf];
     if(lod===2){
       geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));
       geometry.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
@@ -414,7 +436,8 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     }
     const from=lod?limits[lod-1]:-2*BLEND,to=limits[lod];
     geometry.setAttribute('span',constant(from-BLEND/2,from,to,to+BLEND/2));
-    const mesh=new THREE.InstancedMesh(geometry,lod<2?solid:flat,counts[type]);
+    const mesh=new THREE.InstancedMesh(geometry,!bare?lod<2?solid:flat:lod<2?[solid,thin]:thinFlat,counts[type]);
+    if(bare)mesh.renderOrder=1.62-lod*.01; // from far to near
     mesh.customDepthMaterial=lod<2?solidShadow:flatShadow;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(counts[type]*3),3);
