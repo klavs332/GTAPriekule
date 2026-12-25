@@ -174,7 +174,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
  // Rear-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
  // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car.
- p.drift=spec.drive!=='rear'||input.racing?0:(Math.abs(slipping)>.16||input.hand)&&speed>4?1:Math.max(0,p.drift-dt/.9);
+ // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
+ const drifter=spec.drive==='rear'&&!input.racing&&speed>4,slides=drifter&&Math.min(Math.abs(slipping),Math.sign(slipping)*Math.atan2(w-b*r,Math.max(1,u)))>.16;
+ p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
  const digs=p.drift&&asked>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
@@ -236,10 +238,10 @@ export function move(c,dt,input,type,slope,spec,snow=false){
     // In a slide held with four driven wheels, thrown round with two in front or burning rubber with two behind, he wants revs: he takes the
     // lower gear if the car is slow enough for it, also with the handbrake still up, and does not give it up again just because the wheels have run into the cut.
     const keen=full&&(p.hold>.5||p.flung||sings>.5&&sideways),low=E.limiter.cut*.82;
-    const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&sideways)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
+    const up=full||p.drift?faded&&!keen&&!p.drift||p.cuts>1&&p.limit>((keen||digs&&slides)&&road*B.ratios[e.gear]<low?4:sideways||c.locked||road*B.ratios[e.gear]<E.limiter.cut*.75?1.6:E.limiter.hold)
      :e.rpm>B.early+(E.limiter.cut-600-B.early)*p.demand**2&&(!c.braking)&&road*B.ratios[e.gear+1]>E.idle*1.45;
     const lower=e.gear>0?road*B.ratios[e.gear-1]:Infinity;
-    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&sideways&&road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs&&lower<E.limiter.cut*SLIDE.tops;
+    const down=lower<(full?B.kick:B.lug*B.ratios[Math.max(0,e.gear-1)]/B.ratios[e.gear])&&!sideways||keen&&lower<low||digs&&slides&&road*B.ratios[e.gear]<E.limiter.cut*SLIDE.lugs&&lower<E.limiter.cut*SLIDE.tops;
     if(up&&!poised&&e.gear<B.ratios.length-1){p.next=e.gear+1;e.shift=B.time;p.limit=0}
     else if(down){p.next=e.gear-1;e.shift=B.time*.8;p.limit=0}
    }
