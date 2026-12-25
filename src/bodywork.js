@@ -244,6 +244,8 @@ export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glas
    vec3 ground=mix(vec3(.10,.105,.10),vec3(.045,.06,.04),smoothstep(-.5,.02,r.y));
    vec3 env=mix(ground,outdoors(r),smoothstep(land-.06,land+.07,r.y));
    float gloss=trim.r*2.;
+   // The blurred rim of a window must not flash as a bright thread.
+   ${glass?'':'if(trim.r>.45&&dot(diffuseColor.rgb,vec3(1.))<.02)gloss=.2;'}
    ${glass?`
     outgoingLight=vec3(.012,.018,.02)+env*(.16+.75*f);
     diffuseColor.a=clamp(.32+.75*f+.25*dot(env,vec3(.33))*step(0.,r.y),0.,.97);

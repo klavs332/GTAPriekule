@@ -10,9 +10,10 @@ export const enamel = (color, shine = 18, specular = 0x262626) =>
   new T.MeshPhongMaterial({ color, shininess: shine, specular, side: T.DoubleSide });
 
 // Shared sky reflection with a narrow highlight along the waistline.
-export function lacquer(color, glass = false) {
-  const m = enamel(color, glass ? 90 : 68, 0x999999);
-  m.customProgramCacheKey = () => glass ? 'priekule-glass' : 'priekule-paint';
+/** `gloss` below 1 gives satin plastic. */
+export function lacquer(color, glass = false, gloss = 1) {
+  const m = enamel(color, glass ? 90 : 68 * gloss, gloss < 1 ? 0x333333 : 0x999999);
+  m.customProgramCacheKey = () => (glass ? 'priekule-glass' : 'priekule-paint') + gloss;
   m.onBeforeCompile = shader => {
     shader.uniforms.clouds={value:radiance};
     shader.fragmentShader = skyShader+'\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `
@@ -24,7 +25,7 @@ export function lacquer(color, glass = false) {
       float streak = smoothstep(.88,.99, dot(r, normalize(vec3(-.25,.4,.7))));
       outgoingLight = ${glass
         ? 'outgoingLight*.38 + env*(.22+.42*f) + .08*streak'
-        : 'outgoingLight*(.86+.25*r.y) + env*(.085+.43*f) + .1*streak'};
+        : 'outgoingLight*(.86+.25*r.y) + env*(.085+.43*f)*'+gloss.toFixed(2)+' + .1*'+gloss.toFixed(2)+'*streak'};
       #include <opaque_fragment>
     `);
   };
