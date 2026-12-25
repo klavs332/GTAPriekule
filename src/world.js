@@ -36,6 +36,7 @@ import {streetLife} from './street-life.js';
 import {greenery} from './greenery.js';
 import {effectSwitch,pictureQuality,pictureSettings} from './quality.js';
 import {postEffects} from './post.js';
+import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 
@@ -109,7 +110,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let auto,body,settleShadow,size;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
- const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene);
+ const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
   auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
@@ -215,7 +216,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   mode=(mode+1)%3;reset();
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null){
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null,life=null){
   const {x,z,dir,steer,speed,braking}=car;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   if(Math.abs(speed)>1)watch(dt);
@@ -318,18 +319,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
   camera.updateProjectionMatrix();
-  flakes(dt,camera,renderer.domElement.height);dark(camera,renderer.domElement.height,car,pitch,others);
+  flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
   speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
- function picture(target,x,z,dir,pitch=0,zoom=1,hour=13){
+ function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
    for(const f of updates)f(x,z);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-   body.visible=false;company.hide(true);errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
+   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+2.45,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);

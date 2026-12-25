@@ -7,7 +7,26 @@ import {setHour} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
 import {racePath,trialCourse} from '../src/guide.js';
+import {life,line,walkOn,streets,footways,stretches} from '../src/life.js';
 let world,canvas;
+/** life=1: a car about `cars` metres ahead of the camera (same=1 going away) and somebody about `walk` metres ahead. */
+function passing(q,x,z,dir){
+  const n=(k,d)=>Number(q.get(k)??d),seed=n('life',1);let t=seed*7919;const random=()=>(t=t*16807%2147483647)/2147483647,l=life({random});random();
+  const at=(d,s=0)=>[x+Math.sin(dir)*d+Math.cos(dir)*s,z-Math.cos(dir)*d+Math.sin(dir)*s];
+  if(n('cars',16)){
+    const [u,v]=at(n('cars',16));let best=1e9,pick=null;
+    for(const a of streets())for(const e of a.out)if(Math.cos(e.dir-dir)*(q.has('same')?1:-1)>0){
+      const t=Math.min(1,Math.max(0,((u-e.a.p[0])*(e.b.p[0]-e.a.p[0])+(v-e.a.p[1])*(e.b.p[1]-e.a.p[1]))/e.len**2)),d=Math.hypot(e.a.p[0]+(e.b.p[0]-e.a.p[0])*t-u,e.a.p[1]+(e.b.p[1]-e.a.p[1])*t-v);
+      if(d<best){best=d;pick=e}}
+    const way=[...walkOn(pick,30,random,true),pick,...walkOn(pick,60,random)],path=line(way);let i=0;
+    path.forEach((p,k)=>{if(Math.hypot(p.x-u,p.z-v)<Math.hypot(path[i].x-u,path[i].z-v))i=k});l.debug.setCar(way,path,Math.max(3,i),11).look=seed*7;
+  }
+  const [u,v]=at(n('walk',9),n('off',0));let best=1e9,run=null,i=0;
+  if(n('walk',9))for(const way of footways())if(way.some(r=>r&&Math.hypot(r[0][0]-u,r[0][1]-v)<25))for(const s of stretches(way))s.forEach((p,k)=>{const d=Math.hypot(p.x-u,p.z-v);if(d<best){best=d;run=s;i=k}});
+  if(run){const w=l.debug.setWalker(run,i,q.has('from')?-1:1);if(q.has('who'))w.look.kind=q.get('who');if(q.has('dog'))w.look.dog=true;w.far=n('step',.4);if(q.has('two')){l.debug.setWalker(run,Math.max(0,i-1.1),w.way,w)}}
+  for(const o of [...l.cars,...l.people])o.id+=q.toString(); // new models for every picture
+  return l;
+}
 export async function render(q){
   if(!world){
     canvas=document.createElement('canvas');document.body.append(canvas);
@@ -26,7 +45,7 @@ export async function render(q){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
     for(let i=0;i<2;i++) // the lawns grow once the ground is painted
-     world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13));
+     world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13),q.has('life')?passing(q,x,z,n('head',0)*Math.PI/180):null);
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
@@ -65,17 +84,18 @@ export async function render(q){
   // ahead=12,3 puts an oncoming car there; behind the camera nothing changes.
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:i?'bmw':'golf',x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,braking:!!braking}});
   const task={i:n('errand',-1),act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
+  const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
   world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
-  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course);
+  world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,null,about);
   // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
   if(q.has('info')){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
-    for(let i=0;i<10;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+    for(let i=0;i<10;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
     const {triangles,calls}=renderer.info.render;
     await fetch('/log',{method:'POST',body:`${((performance.now()-start)/10).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
-    world.draw(0,surface().type,0,0,0,others,task,[],course);
+    world.draw(0,surface().type,0,0,0,others,task,[],course,null,about);
   }
   return canvas;
 }

@@ -31,7 +31,8 @@ import {parsePlace} from './place-report.js';
 import {carsIn,FIRST,FREE,ladder} from './career.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
-import {setHour} from './night.js';
+import {setHour,sky} from './night.js';
+import {life} from './life.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
 function clock(t){
@@ -111,6 +112,9 @@ async function run(){
  let best=Number(read(bestKey))||0;
  const slideRun={...chain(),best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
+ // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
+ // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
+ const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
  const errand=errands(),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0;
  function silence(value){
@@ -600,6 +604,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      let struck=mode.parked?0:drive(t,mode.held?braked:input,s.type);
+     struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
      s=surface();timing(t);errandStep(t);advanceImpacts(t);
@@ -615,7 +620,7 @@ async function run(){
    if(!keys.size&&!pad.busy&&Math.abs(car.speed)<.001&&!inMotion())idleSince ||= now;else idleSince=0;
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const others=net.others().concat(mode.others());
-   if(others.length||mood||errand.hold||mode.testing||mode.scene)idleSince=0;
+   if(others.length||passing.lively(car)||mood||errand.hold||mode.testing||mode.scene)idleSince=0;
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -624,7 +629,7 @@ async function run(){
    const target=mode.gate||next;
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null),mode.walls);
+     {i:errand.i,act:errand.hold?missions[errand.i].icon:'',mood:calm?0:Math.min(1,mood/5),shop:mode.shop},mode.smoke(others),mode.course||(race?trialCourse(route,points,next):null),mode.walls,calmTown()?passing:null);
    meters(s,sound);driftMeter();
    $('load').hidden=true;
    requestAnimationFrame(frame);

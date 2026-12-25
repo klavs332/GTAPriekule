@@ -8,6 +8,8 @@ localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.str
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
+// Nobody unexpected in the way.
+localStorage.setItem('priekule.satiksme','ne');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 window.requestAnimationFrame=f=>{captured=f;return 1};
