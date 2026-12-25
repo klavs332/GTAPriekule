@@ -1,13 +1,16 @@
 // Turns a downloaded .glb car into data/cars/<kind>.bin for src/imported.js.
 //   node tools/car_model.mjs .work/modeli/bmw-ngon/model.glb bmw
+//   node tools/car_model.mjs .work/golf/custom.glb golf && node tools/car_ao.mjs golf
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
+import {golf,golfRole,golfFit} from './golf.mjs';
 import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
 import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
+ golf,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -41,11 +44,21 @@ const pieces=[];
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
 const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
 // Wheels: centre and size decide scale and position of everything.
-const hubs=pieces.filter(p=>recipe.role[p.material]==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+const isGolf=kind==='golf';
+const roleOf=isGolf?golfRole:p=>recipe.role[p.material];
+if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
+const hubs=pieces.filter(p=>roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
 if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
 const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
 const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
-for(const p of pieces)p.g.applyMatrix4(fit);
+for(const p of pieces){
+ p.g.applyMatrix4(fit);
+ if(isGolf){
+  // The custom car is lowered and the wheels are slightly off-centre.
+  // Recover the stock roof height (1.444 m) and width (1.735 m).
+  p.g.translate(-.0027,.313-hubs[0].s.y*k/2+.057,0).scale(1.0225,1,1);
+ }
+}
 const spot=hubs.map(h=>h.c.clone().applyMatrix4(fit)),R=hubs[0].s.y/2*k,track=Math.max(...spot.map(p=>p.x));
 console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
 const whole=new T.Box3();for(const p of pieces)whole.union(boxOf(p.g));console.log('box',whole.min.toArray().map(v=>v.toFixed(3)).join(),'to',whole.max.toArray().map(v=>v.toFixed(3)).join());
@@ -59,11 +72,17 @@ function put(group,role,p,offset,keep){
 const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
 const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
 for(const p of pieces){
- const role=recipe.role[p.material];if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
- if(kind==='bmw'&&p.name.includes('mirrors'))continue;
+ const role=roleOf(p);if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
+ if(isGolf){
+  if(role==='tyre')continue;
+  golfFit(p.g);
+  if(p.name.startsWith('Mirror_holder')||p.name.startsWith('Wiper_')){
+   put('cabin',role,p,zero);continue;
+  }
+ }else if(p.name.includes('mirrors'))continue;
  // Keep the original cap. The rims, tyres and brakes have their own
  // geometry at both quality levels and no longer need the old textures.
- if(recipe.wheel.test(p.name)||recipe.still.test(p.name)){
+ if(!isGolf&&(recipe.wheel.test(p.name)||recipe.still.test(p.name))){
   if(role==='badge'&&near(p)===right)put('wheel',role,p,spot[right]);
   continue;
  }
@@ -90,7 +109,10 @@ for(const [key,o] of bins){
  // distort sharp reflections. Keep their source triangles for the driver.
  const polished=role==='paint'||role==='glass'||role==='alloy'||role==='chrome';
  const ease=(target,error)=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.4,.4,.4],null,Math.floor(full.length*target/3)*3,error/MeshoptSimplifier.getScale(P,3))[0];
- const lods=[!polished&&full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
+ const lods=isGolf?[
+  role==='paint'||role==='glass'||role==='clear'?full:ease(.45,.0015),
+  ease(role==='paint'?.4:.24,role==='paint'?.007:.014)
+ ]:[!polished&&full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
  const lo=[0,1,2].map(a=>{let m=1e9;for(let i=a;i<P.length;i+=3)m=Math.min(m,P[i]);return m}),hi=[0,1,2].map(a=>{let m=-1e9;for(let i=a;i<P.length;i+=3)m=Math.max(m,P[i]);return m});
  const q=new Uint16Array(P.length);for(let i=0;i<P.length;i++)q[i]=Math.round((P[i]-lo[i%3])/((hi[i%3]-lo[i%3])||1)*65535);
  const scale=polished?32767:127,Normal=polished?Int16Array:Int8Array;
@@ -101,7 +123,7 @@ for(const [key,o] of bins){
  parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');
 }
 const pictures={};for(const [role,i] of Object.entries(recipe.pictures)){const im=j.images[i],v=j.bufferViews[im.bufferView];pictures[role]=[push(new Uint8Array(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))),v.byteLength,im.mimeType]}
-const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track,radius:R,axles:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
+const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:isGolf?.75:track,radius:isGolf?.317:R,axles:isGolf?[-recipe.base/2,recipe.base/2]:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
 const pad=Buffer.alloc((4-(head.length+4)%4)%4,32),len=Buffer.alloc(4);len.writeUInt32LE(head.length+pad.length);
 fs.writeFileSync('data/cars/'+kind+'.bin',Buffer.concat([len,head,pad,...chunks]));
 console.log('triangles',total.map(Math.round).join(' / '),'file',(fs.statSync('data/cars/'+kind+'.bin').size/1e6).toFixed(2)+' MB');
