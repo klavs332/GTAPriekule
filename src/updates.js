@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.23',date:'25.12.2026.',title:'BMW E46 tagad ir seši pārnesumi',changes:[
+  ['Sestais pārnesums',
+   'BMW E46 ir 6 pārnesumi, tāpat kā īstajam 330d. Sestais ir arī E46 Touring un E91',
+   'Sestajā dzinējs griežas par 17 % lēnāk nekā piektajā tajā pašā ātrumā',
+   'Ieskrējiens līdz 200 km/h nemainās, bet maksimālais ātrums ir lielāks']
+ ],numbers:[['BMW E46 pārnesumi','5','6'],['BMW E46 maksimālais ātrums, km/h','234','246'],['BMW E46 Touring maksimālais ātrums, km/h','235','246'],['BMW E91 maksimālais ātrums, km/h','229','235']],
+ tip:'ar Y ieslēdz manuālo pārnesumkārbu, ieskrienies uz šosejas un ar Q slēdz līdz sestajam.'},
  {version:'1.22',date:'25.12.2026.',title:'Priekules “Kings” pie Skodas šosejas',changes:[
   ['Degvielas uzpilde',
    '“Pilna Bāka” vietā tagad ir “Kings”. Veikals un sarkanā nojume atrodas turpat, kur dabā',
