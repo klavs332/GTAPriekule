@@ -39,6 +39,7 @@ import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
+import {yardAt,yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
@@ -284,7 +285,7 @@ town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
 town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
 // Nothing grows through the owner's paving.
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
@@ -494,6 +495,7 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
+ const yard=yardAt(c.x,c.z);if(yard)return {q,r,type:yard.type}; // these yards were traced more closely than the roads through them
  const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
  if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
  const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:winter&&onPond(c.x,c.z)?ICE:2:r.dirt?1:0;
