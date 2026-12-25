@@ -13,6 +13,7 @@ import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
 import {buildTT} from './tt.js';
+import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
@@ -32,6 +33,7 @@ export const garage=[
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
+ {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
@@ -416,10 +418,10 @@ function disposeCar(group){
 }
 
 // Cars made whole by their own file.
-const whole={bora:buildBora,tt:buildTT};
+const whole={bora:buildBora,tt:buildTT,e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
- const tyres=new Set(car.wheels.map(w=>w.rolling.children[0]));
+ const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  return finishCar(car);
 }
