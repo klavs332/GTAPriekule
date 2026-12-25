@@ -1,10 +1,12 @@
 // Aizsūta main uz serveri un tur to izlaiž. Darbojas arī Windows. Testi iet tikai mākonī: izlaiž, kad tie šim komitam ir zaļi.
 //   node tools/uz_serveri.mjs              izlaiž dzīvajā spēlē ar ātro saspiešanu
 //   node tools/uz_serveri.mjs --sagatavo   nav obligāti: serveris pamatīgi saspiež iepriekš (ap 2 min), lejupielāde par 8 % mazāka. Neizlaiž
+// Versijas komitu (tikai src/updates.js un Priekule.html) otrreiz netestē: pietiek, ka zaļš ir iepriekšējais komits.
 // Servera adrese un mape nāk no git remote "origin".
 import {execFileSync,spawn,spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {onlyVersion,verdict} from './makonis.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
 const stop=s=>{console.error(s);process.exit(1)};
@@ -52,23 +54,28 @@ const during=(name,cmd,args)=>new Promise(done=>{
   child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>out+=d);child.on('error',e=>out+=e);
   child.on('close',code=>{console.log(secs()+name+(code?': NEIZDEVĀS':': labi')+'\n'+out.trimEnd());done(code===0)});
 });
-// Mākoņa testu rezultāts tieši šim komitam. Repozitorijs ir publisks, tāpēc pieteikties nevajag.
+// Mākoņa testu rezultāts šim komitam vai, ja tas ir tikai versijas komits, iepriekšējam. Repozitorijs ir publisks, tāpēc pieteikties nevajag.
 async function test(){
   const repo=/github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(git('remote','get-url','github'))?.[1];
   if(!repo){console.log('Git remote "github" nav GitHub adrese.');return false}
   const link='https://github.com/'+repo+'/actions';
+  const before=git('rev-list','--parents','-n','1',commit).split(' ').slice(1);
+  const base=before.length===1&&onlyVersion(git('diff','--name-only',before[0],commit).split('\n').filter(Boolean))?before[0]:null;
+  // "Kas jauns" ir vienīgais, kas versijas komitā ir jauns. To pārbauda te, ap sekundi.
+  if(base&&!await during('Kas jauns',process.execPath,['tools/testi.mjs','news']))return false;
+  const ask=async sha=>{
+    const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/testi.yml/runs?head_sha='+sha,{signal:AbortSignal.timeout(15000)});
+    if(!r.ok)throw Error('GitHub atbild '+r.status);
+    return (await r.json()).workflow_runs;
+  };
   for(let last='';Date.now()-began<600000;await new Promise(r=>setTimeout(r,8000))){
-    let runs;
-    try{
-      const r=await fetch('https://api.github.com/repos/'+repo+'/actions/workflows/testi.yml/runs?head_sha='+commit,{signal:AbortSignal.timeout(15000)});
-      if(!r.ok)throw Error('GitHub atbild '+r.status);
-      runs=(await r.json()).workflow_runs;
-    }catch(e){if(last!==e.message)console.log(secs()+'mākoni nevar nolasīt, mēģina vēlreiz: '+(last=e.message));continue}
-    // PR testi pārbauda zaru, nevis main.
-    runs=runs.filter(r=>r.event!=='pull_request');
-    if(runs.some(r=>r.conclusion==='success')){console.log(secs()+'mākoņa testi ir zaļi');return true}
-    if(!runs.length&&Date.now()-began>90000){console.log('Mākonī šim komitam testu nav. Vispirms: git push github main');return false}
-    if(runs.length&&runs.every(r=>r.status==='completed')){console.log('Mākoņa testi nav zaļi ('+runs[0].conclusion+'): '+link);return false}
+    let state;
+    try{state=verdict(...await Promise.all([ask(commit),...(base?[ask(base)]:[])]))}
+    catch(e){if(last!==e.message)console.log(secs()+'mākoni nevar nolasīt, mēģina vēlreiz: '+(last=e.message));continue}
+    if(state==='zaļi'){console.log(secs()+'mākoņa testi ir zaļi');return true}
+    if(state==='iepriekš'){console.log(secs()+'mākoņa testi ir zaļi komitam '+base.slice(0,7)+', šis maina tikai versiju');return true}
+    if(state==='sarkani'){console.log('Mākoņa testi nav zaļi: '+link);return false}
+    if(state==='nav'&&Date.now()-began>90000){console.log('Mākonī šim komitam testu nav. Vispirms: git push github main');return false}
     if(last!=='gaida')console.log(secs()+'gaida mākoņa testus: '+(last='gaida',link));
   }
   console.log('Mākoņa testi 10 minūtēs nav beigušies: '+link);return false;
