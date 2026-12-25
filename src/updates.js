@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.81',date:'25.12.2026.',title:'Liesmas: jo lielāki apgriezieni, jo vairāk sprakšķu',changes:[
+  ['Liesmas pēc apgriezieniem',
+   'Jo lielākos apgriezienos atlaid gāzi čipotam benzīna auto, jo vairāk reižu un ilgāk sprakšķ izpūtējs',
+   'No sarkanās zonas ir 4 sprakšķi, no 6000 apgriezieniem 3, no 5000 divi, no 4000 viens',
+   'Stage 2 sprakšķi ir stiprāki un liesmas garākas']
+ ],tip:'ar čipotu Audi S4 izgriez līdz sarkanajai zonai un atlaid gāzi.'},
  {version:'1.80',date:'25.12.2026.',title:'Priekšpiedziņa pēc rokasbremzes uzņem apgriezienus arī sāniski',changes:[
   ['Priekšpiedziņa un rokasbremze',
    'Kad mašīna pēc rokasbremzes ir sāniski un dod gāzi, dzinējs tagad kāpj apgriezienos un priekšējie riteņi griežas',
