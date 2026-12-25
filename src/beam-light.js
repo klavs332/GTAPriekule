@@ -3,7 +3,7 @@ import {winter} from './season.js';
 // Headlights, tail lights and the blue lights of the police as they fall on the town. night.js keeps where
 // they are and calls this for the shader code.
 /** Halogen lamps are warm, xenon ones white with a touch of blue. 0 = halogen, 1 = xenon. */
-export const beamTint={golf:0,golf3:0,golf3t:0,bora:.12,getz:0,t5:.08,passat:.75,s4:1,tt:1,superb:1,bmw:.9,e46t:.35,e91:.85,e39:.8,xc60:.95,cls500:1};
+export const beamTint={golf:0,golf3:0,golf3t:0,bora:.12,getz:0,t5:.08,passat:.75,s4:1,audi80:.2,audi80r:.2,tt:1,superb:1,bmw:.9,e46t:.35,e91:.85,e39:.8,xc60:.95,cls500:1};
 const HALOGEN=winter?'vec3(1.,.92,.76)':'vec3(1.,.90,.70)',XENON='vec3(.90,.96,1.)';
 /**
  * `fine` is the light pattern of a strong computer: the stepped upper edge of a European dipped beam with a faint

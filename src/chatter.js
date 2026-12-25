@@ -45,6 +45,14 @@ export const lines={
   last:['Finišs! Saldējums vēl nav izkusis!','Tūlīt klāt, turies!'],
   ahead:['Es piestāšu pēc kafijas, labi?','Kur tu paliki? Es jau garlaikojos.'],
   behind:['Uzgaidi, es ar ģimenes auto!','Labi, es iešu pa veikalu ceļu.']},
+ Anda:{
+  passed:['Ei, uzmanīgi ar manu ķirsi!','Nu labi, es tikai motoru sildīju!'],
+  passing:['Quattro nāk garām!','Čau, čau, turies aizmugurē!'],
+  crash:['Krāsa! Mana krāsa!','To pulēšu nedēļu, un tu man palīdzēsi!'],
+  side:['Neskrāpē, tas ir ķiršsarkanais!','Tuvāk ne centimetru!'],
+  last:['Finišs! Pieci cilindri, uz priekšu!','Vēl mazliet, ķirsīt!'],
+  ahead:['Es tikmēr logus nomazgāšu.','Kur tu paliki? Man ķirši nogatavojās.'],
+  behind:['Pagaidi, es otro pārnesumu meklēju!','Kas tev tur iekšā?!']},
  Ēriks:{
   passed:['Tomas, ķer viņu, es rēķinu!','Viens garām. Matemātika nesanāk.'],
   passing:['Viens pret divi, es taču teicu!','Čau! Pasveicini Tomasu!'],
@@ -76,7 +84,16 @@ export const lines={
   side:['Dzirdi? Tā skan īsta turbīna.','Neraust, man durvis ar stiepli piesietas!'],
   last:['Tagad es ieslēdzu otro programmu!','Finišs! Turbīna, turies!'],
   ahead:['Es paspēšu pusdienas paēst.','Nu līdz manam golfam vēl tālu!'],
-  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']}
+  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']},
+ // The boss of the Līgo track.
+ Ziedonis:{
+  passed:['Ko?! Uz manas trases?','Labi, vienu līkumu tev uzdāvināju!'],
+  passing:['Ķer mālu!','Quattro sveicina!'],
+  crash:['Riepu siena ir mīksta, es pārbaudīju!','Šis nav autobusu parks!'],
+  side:['Te vieta ir tikai vienam!','Iekšpuse ir mana, vienmēr bijusi!'],
+  last:['Vēl pēdējais līkums, turies!','Finišs, un tad kafija!'],
+  ahead:['Tu vēl pirmajā aplī?','Putekļi jau nosēdās. Kur tu esi?'],
+  behind:['Kas tev tur zem pārsega?!','Pagaidi, es te taču esmu boss!']}
 };
 export const locals={
  passed:['Hei, kas tas bija?','Labi, labi, redzēju!'],

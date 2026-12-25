@@ -14,7 +14,7 @@ export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; /
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
 export const RESPRAY=300,DERUST=6,NEON=400; // euros for a new colour; for each per cent of rust; for the tubes under the car
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
-const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,passat:5,e39:15}};
+const RUST={dry:.4,salt:1.2,first:{t5:30,classic:55,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
@@ -31,6 +31,7 @@ export const events=[
  {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',need:{races:1},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
  {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
  {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
+ {id:'anda',boss:true,name:'Anda',whom:'Andu',wins:'audi80',tuned:given('anda'),need:{races:2},car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280,lost:70},
  {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
  {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūtākais no visiem',first:'drags',talk:'gatis',prize:1500,again:500,lost:120},
  {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
@@ -39,20 +40,21 @@ export const events=[
  {id:'diena2',name:'Pa apli un ārā',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
- {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:5,prize:900,again:600,lost:90},
+ {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:6,prize:900,again:600,lost:90},
+ {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:6,prize:3000,again:700,lost:90},
  {id:'drags1',type:'drags',name:'Ciemiņš no Durbes',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
  {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
  {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
- {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:5,prize:900,again:450,lost:80},
+ {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:6,prize:900,again:450,lost:80},
  {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
  {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
- {id:'drifts4',type:'drifts',night:true,name:'Dūmi tumsā',level:'Drifts · nakts',talk:'drifti',after:4,prize:700,again:360,lost:65},
- {id:'drifts5',type:'drifts',name:'Lidlauka fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:5,prize:1000,again:480,lost:85}
+ {id:'drifts4',type:'drifts',night:true,name:'Dūmi tumsā',level:'Drifts · nakts',talk:'drifti',after:5,prize:700,again:360,lost:65},
+ {id:'drifts5',type:'drifts',name:'Lidlauka fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:6,prize:1000,again:480,lost:85}
 ];
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
-const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],dubults:['drifts',500,170,45],
+const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],anda:['drags',400,140,40],dubults:['drifts',500,170,45],
  gatis:['drags',750,250,60],klavs:['drifts',1500,400,75],barons:['drags',2500,550,100]};
 // A drift on snow pays one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
@@ -99,16 +101,17 @@ function parked(boxes,all,driving){
  for(const kind of stay)if(!out.some(b=>b?.kind===kind))put(out.indexOf(null),kind);
  return out;
 }
+// Before version 4 there was no Anda: whoever had got past Eduards keeps his place, and she and her car count as won.
 // Before version 3 every boss gave his car, Klāvs came before Gatis and the Bora was free. Before
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
-const VERSION=3,BEFORE=['classic','xc60','e91','e46t','bmw','golf','cls500'];
-/** {beaten,owned,klavs,golf} of a stored career; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
+const VERSION=4,SEVEN=7,ANDA=3,BEFORE=['classic','xc60','e91','e46t','bmw','golf','cls500'];
+/** {beaten,owned,anda,klavs,golf} of a stored career; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
  const van=isVeteran(old)?[BUS]:[];
- const n=Math.floor(number(old.beaten,0,ladder.length,0));
- if(old.version===VERSION||!Object.keys(old).length)return {beaten:n,owned:[...van,...Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)&&!van.includes(k)):[]]};
- const all=Math.min(ladder.length,old.version===2||!n?n:n+2);
- return {beaten:all===5?4:all,owned:[...van,'bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
+ const now=old.version===VERSION||!Object.keys(old).length,n=Math.floor(number(old.beaten,0,now?ladder.length:SEVEN,0)),past=n=>({beaten:n>ANDA?n+1:n,anda:n>ANDA});
+ if(now||old.version===3)return {...now?{beaten:n}:past(n),owned:[...van,...Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)&&!van.includes(k)):[]]};
+ const all=Math.min(SEVEN,old.version===2||!n?n:n+2);
+ return {...past(all===5?4:all),owned:[...van,'bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
 }
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
 /** How a car of a stored career looks, for the same moment. */
@@ -131,8 +134,8 @@ function sheet(r){
 }
 
 /**
- * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 7 stand
- * right before that boss with everything he asks for done, 8 has beaten them all.
+ * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 8 stand
+ * right before that boss with everything he asks for done, 9 has beaten them all.
  */
 export function fresh(from=0){
  if(!from)return JSON.stringify(career().state);
@@ -143,7 +146,7 @@ export function fresh(from=0){
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests. */
 export function career({saved=null,save=()=>{},driving=null,random=Math.random}={}){
- const old=parse(saved),{beaten,owned,klavs,golf}=reached(old);
+ const old=parse(saved),{beaten,owned,anda,klavs,golf}=reached(old);
  const s={version:VERSION,story:storyIn(saved),
   money:Math.round(number(old.money,0,1e7,START)),beaten,owned,
   sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
@@ -160,6 +163,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   const best=number(old.best?.[e.id],1,e.type==='drifts'?1e6:36000,0);if(best)s.best[e.id]=best;
  }
  for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
+ if(anda)for(const id of ['anda','anda2'])s.wins[id]=Math.max(1,s.wins[id]);
  if(klavs)for(const id of ['klavs','klavs2'])s.wins[id]=Math.max(1,s.wins[id]);
  /** The state of a car as it was stored, or of one that has just arrived. */
  function build(id,o={}){

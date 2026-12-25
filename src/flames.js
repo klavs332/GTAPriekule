@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H} from './height.js';
 // Flames from the exhaust of a petrol car, see backfire.js. The ends of the tailpipes as in smoke.js:
 // sideways, height, back from the middle. A flame hangs on the car, so it is worked out anew every frame.
-const pipes={s4:[[-.456,.279,2.22],[-.374,.279,2.22]],passat:[[-.46,.225,2.34]],superb:[[-.50,.262,2.50],[.50,.262,2.50]],tt:[[-.33,.285,1.96],[.33,.285,1.96]],e39:[[-.505,.262,2.42],[-.425,.262,2.42]],
+const pipes={s4:[[-.456,.279,2.22],[-.374,.279,2.22]],audi80:[[-.42,.222,2.30]],audi80r:[[.22,.262,2.38]],passat:[[-.46,.225,2.34]],superb:[[-.50,.262,2.50],[.50,.262,2.50]],tt:[[-.33,.285,1.96],[.33,.285,1.96]],e39:[[-.505,.262,2.42],[-.425,.262,2.42]],
  cls500:[[-.61,.275,2.44],[.61,.275,2.44]]};
 const NEAR=160,MOST=10,DOTS=15; // dots along one flame, the first is its glow
 export function flames(scene){
