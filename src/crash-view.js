@@ -4,7 +4,7 @@ import {blocked} from './town.js';
 import {winter} from './season.js';
 import {pick} from './device.js';
 import {fragments} from './debris.js';
-import {nightDeclare,nightUniforms} from './night.js';
+import {puffCloud} from './puffs.js';
 import {runUp,tumble,hullPoints} from './tumble.js';
 import {strandedPose} from './parked.js';
 import {getzBody} from './getz.js';
@@ -13,39 +13,13 @@ import {getzBody} from './getz.js';
 // that watches it from the roadside.
 const smooth=(t,a,b)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
 
-/** Dust of the gravel road, or snow. One point cloud, as for tyre smoke. */
+/** Dust of the gravel road, or snow. */
 function dust(scene){
- const limit=pick(70,130,240),live=[],pos=new Float32Array(limit*3),data=new Float32Array(limit*3),geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
- geo.setAttribute('puff',new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage));
- const tint=winter?'vec3(.88,.92,.96)':'vec3(.66,.58,.46)';
- const cloud=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},...nightUniforms},
-  vertexShader:'attribute vec3 puff;uniform float scale;varying vec2 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);v=vec2(puff.y*smoothstep(.8,4.,-p.z),puff.z);gl_Position=projectionMatrix*p;gl_PointSize=min(460.,puff.x*scale/max(.1,-p.z));}',
-  fragmentShader:nightDeclare+`varying vec2 v;
-  void main(){
-   vec2 p=(gl_PointCoord-.5)*2.;float d=length(p),a=atan(p.y,p.x)+v.y*6.3;
-   d+=.10*sin(a*3.)+.07*sin(a*5.+v.y*9.)+.06*sin(p.x*7.+v.y*20.)*cos(p.y*6.);
-   float body=smoothstep(1.,.05,d);if(body*v.x<.004)discard;
-   gl_FragColor=vec4((${tint}-.10*p.y)*mix(1.,.2,nightState[0].x),v.x*body);
-  }`}));
- cloud.name='Priekule · putekļi';cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);
- const throwUp=(x,z,vx,vz,much=1)=>{
-  if(live.length>=limit)live.shift();
-  live.push({x,z,y:H(x,z)+.12,vx:vx+(Math.random()-.5)*2.4*much,vz:vz+(Math.random()-.5)*2.4*much,vy:.5+Math.random()*1.1*much,age:0,life:1.1+Math.random()*1.7,
-   size:.35+Math.random()*.4,grow:1.6+Math.random()*2*much,thick:(.13+Math.random()*.17)*Math.min(1.3,much),turn:Math.random()});
- };
- return {throwUp,clear(){live.length=0;cloud.visible=false},update(dt,zoom){
-  let n=0;
-  for(const p of live){
-   p.age+=dt;if(p.age>p.life)continue;
-   const k=Math.exp(-dt*1.9);p.vx=p.vx*k+dt*.3;p.vz=p.vz*k+dt*.1;p.vy*=Math.exp(-dt*.9);
-   p.x+=p.vx*dt;p.y=Math.max(H(p.x,p.z)+.1,p.y+p.vy*dt);p.z+=p.vz*dt;
-   const q=p.age/p.life,size=p.size+p.grow*q**.6;
-   pos.set([p.x,p.y+size*.2,p.z],n*3);data.set([size,p.thick*(1-q)**1.4*Math.min(1,p.age*12),p.turn],n*3);live[n++]=p;
-  }
-  live.length=n;geo.setDrawRange(0,n);cloud.visible=n>0;cloud.material.uniforms.scale.value=zoom;
-  if(n)geo.attributes.position.needsUpdate=geo.attributes.puff.needsUpdate=true;
- }};
+ const {add,clear,update}=puffCloud(scene,{name:'Priekule · putekļi',limit:pick(70,130,240,420),tint:winter?[.95,.98,1]:[.76,.67,.53],dark:winter?[.19,.20,.22]:[.13,.12,.10],
+  solid:.6,clear:[.8,4],largest:460,wind:[.3,.1],calm:.9,grow:.6,fade:1.4,floor:H});
+ const throwUp=(x,z,vx,vz,much=1)=>add(x,H(x,z)+.12,z,vx+(Math.random()-.5)*2.4*much,.5+Math.random()*1.1*much,vz+(Math.random()-.5)*2.4*much,
+  1.1+Math.random()*1.7,.35+Math.random()*.4,1.6+Math.random()*2*much,(.13+Math.random()*.17)*Math.min(1.3,much));
+ return {throwUp,clear,update};
 }
 
 /** The accident on screen. `begin` with the pose and speed of the car; `step` moves it on and returns the pose. */
@@ -93,7 +67,7 @@ export function crashView(scene,{reducedMotion=false}={}){
   },
   /** After `step`: dust for the current picture and, once the tail is out, the camera. Returns true if it took the camera. */
   film(dt,camera,height,body){
-   cloud.update(dt,height*1.05*Math.min(4,.477/Math.tan(camera.fov*Math.PI/360)));
+   cloud.update(dt,height*.955*Math.min(4,.477/Math.tan(camera.fov*Math.PI/360)));
    if(t<.45)return false;
    look.set(0,.7,0).applyMatrix4(body.matrixWorld);
    // The first look is exact, then the operator follows with a little delay.
