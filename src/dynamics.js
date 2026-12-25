@@ -173,9 +173,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
  const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
  // Rear- or four-wheel drive sideways, on any ground: from the pull at the handbrake until a moment after the slide, from one bend to the next, he keeps the engine
- // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car.
+ // in its power. `drift` is what is left of that moment. The computer lifts off to catch a slide, so not in his car, nor in that of the police.
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
- const drifter=(spec.drive==='rear'||spec.coupling)&&!input.racing&&speed>4,slides=drifter&&Math.min(Math.abs(slipping),Math.sign(slipping)*Math.atan2(w-b*r,Math.max(1,u)))>.16;
+ const drifter=(spec.drive==='rear'||spec.coupling)&&!input.racing&&!input.patrol&&speed>4,slides=drifter&&Math.min(Math.abs(slipping),Math.sign(slipping)*Math.atan2(w-b*r,Math.max(1,u)))>.16;
  p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
  const digs=p.drift&&asked>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it

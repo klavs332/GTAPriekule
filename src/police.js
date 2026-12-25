@@ -42,7 +42,7 @@ const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z
 
 /** Drives a car along `trail`, a growing list of points two metres apart. */
 export function follower(car,trail,{snow=winter,at=0}={}){
- const input={forward:false,back:false,left:0,right:0,hand:false},f={at,stuck:0,tries:0,reverse:0,limit:0,input};
+ const input={forward:false,back:false,left:0,right:0,hand:false,patrol:true},f={at,stuck:0,tries:0,reverse:0,limit:0,input};
  let tick=0;
  const heading=i=>{const a=trail[Math.max(0,i-2)],b=trail[Math.min(trail.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
  f.heading=heading;
