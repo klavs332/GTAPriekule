@@ -569,9 +569,9 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
  for(const id in tanks){
   const minute=t=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0},spec=tuned(specs[id],t);let l=0;for(let i=0;i<6000;i++){move(c,.01,keys,0,0,spec);l+=burn(.01,c.engine,spec,t)}return l};
   const plain=minute(stock()),keen=minute({turbo:true,sprauslas:true,ecu:15});
-  // The petrol S4 and the 540i with their factory tanks are the thirstiest: a little under eight minutes with the throttle wide open.
-  // The police Superb pays for its 400 PS: a little over five.
-  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?5:id==='s4'||id==='e39'?7.5:8)&&tanks[id]/keen>(id==='superb'?4:6),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  // The petrol S4 and the 540i with their factory tanks are the thirstiest: about ten minutes with the throttle wide open.
+  // The police Superb pays for its 400 PS: about seven.
+  assert.ok(keen>plain*1.2&&tanks[id]/plain>(id==='superb'?6.4:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='superb'?5.1:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
