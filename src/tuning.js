@@ -18,14 +18,14 @@ export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,p
  pilnpiedzina:{gain:0,price:2500,only:['golf','bora']},
  // Keeps the Haldex of that four-wheel drive closed all the time, half of the torque to each axle.
  blokets:{gain:0,price:600,only:['golf','bora'],needs:'pilnpiedzina'},
- // Off with the weight: `kg` each, they add up. Every workshop does it, and the suspension below as well.
+ // Off with the weight: `kg` each, they add up. Only the turbo workshop does it, and the suspension below.
  salons:{gain:0,price:400,kg:45},kausi:{gain:0,price:900,kg:30},stikli:{gain:0,price:1100,kg:20},karbons:{gain:0,price:1800,kg:25},
  // Suspension: how many times the factory's `roll`, `pitch` and `delay` of the weight are left, how many metres the
  // centre of mass comes down (`low`), and what the tyres gain on asphalt as they stand upright in a bend (`grip`).
  atsperes:{gain:0,price:450,ride:{roll:.8,pitch:.85,delay:.9,low:.02,grip:1.01}},
  amortizatori:{gain:0,price:1600,instead:'atsperes',ride:{roll:.62,pitch:.7,delay:.75,low:.035,grip:1.03}},
  stabilizatori:{gain:0,price:700,ride:{roll:.75,pitch:1,delay:.95,low:0,grip:1.01}}};
-/** The parts of the two categories every tuner has, in the order of the counter. */
+/** The parts of the two categories of the turbo workshop beside its motors, in the order of the counter. */
 export const lighter=Object.keys(parts).filter(p=>parts[p].kg),rides=Object.keys(parts).filter(p=>parts[p].ride);
 /** Kilos taken out of this car. */
 export const shed=t=>lighter.reduce((sum,p)=>sum+(t?.[p]?parts[p].kg:0),0);
