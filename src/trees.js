@@ -65,7 +65,11 @@ function lit(shader){
   .replace('#include <aomap_fragment>',`
    // The sky above the crown, less of it farther inside, where the light has passed through other leaves.
    float open=clamp(reach.w*1.05+dot(reach.xyz,viewMatrix[1].xyz)*.42,0.,1.);
-   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${winter?'vec3(.62)':'vec3(.44,.50,.34)'},vec3(1.12),open),max(leafy,.75));
+   reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(${winter?'vec3(.62)':'vec3(.54,.62,.44)'},vec3(1.12),open),max(leafy,.75));
+   ${winter?'':`#if NUM_DIR_LIGHTS > 0
+   // Under a crown it is not dark: the sun that falls on it comes down green through many leaves.
+   reflectedLight.indirectDiffuse+=directionalLights[0].color*RECIPROCAL_PI*diffuseColor.rgb*vec3(.95,1.10,.42)*leafy*(.13+.20*open);
+   #endif`}
    #if NUM_HEMI_LIGHTS > 0
    // Smooth leaves mirror a little of the sky.
    reflectedLight.indirectDiffuse+=hemisphereLights[0].skyColor*.006*open*leafy;
@@ -293,8 +297,8 @@ function plateMaterial(target){
     float other=fract(grain*7.+.31);
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
     vec4 t=textureGrad(map,to,gx*.8,gy*.8),d=textureGrad(second,to,gx*.8,gy*.8);
-    // The next picture in the row must not shine through at the upper edge.
-    float a=t.a*(1.-smoothstep(.945,.975,fract(to.y*${GRID}.)));vec2 at=sides.xy*${TILE*GRID}.;
+    // Samples beyond the edge would see the neighbouring picture as a thin line above the tree.
+    float a=t.a*(1.-smoothstep(.945,.975,vMapUv.y))*step(abs(vMapUv.x-.5),.499);vec2 at=sides.xy*${TILE*GRID}.;
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
     leafy=1.;reach.w=t.b;vec3 way=(d.xyz-.5)*2.5;
     way=vec3(way.x*turn.x-way.z*turn.y,way.y,way.x*turn.y+way.z*turn.x);

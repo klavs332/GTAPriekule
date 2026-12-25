@@ -124,13 +124,13 @@ export function leafAtlas(){
  }
  /** Birch: thin shoots of uneven length hang down from the foot of the tile. */
  function strands(){
-  for(let i=0;i<10;i++){
-   let x=S*(.10+.80*(i+.15+.7*R())/10),y=S*(.985-.24*R()),lean=(R()-.5)*.35;const end=max(S*.04,y-S*(.30+.62*R())),lum=.52+.5*R(),hue=.39+.17*R(),wave=R()*TAU;let k=0;
+  for(let i=0;i<13;i++){
+   let x=S*(.09+.82*(i+.1+.8*R())/13),y=S*(.985-.24*R()),lean=(R()-.5)*.35;const end=max(S*.04,y-S*(.30+.62*R())),lum=.52+.5*R(),hue=.39+.17*R(),wave=R()*TAU;let k=0;
    while(y>end){
     lean+=(R()-.5)*.10-lean*.05;const X=x+sin(lean+.18*sin(wave+k*.35))*S*.02,Y=y-S*.02;line(x,y,X,Y,S*.0032,ink(winter?.34:.42,winter?.1:WOOD));
     if(winter){line(x-S*.002,y,X-S*.002,Y,S*.0026,ink(.95,.95));if(k%3===0)bare(x,y,lean+(k%2?1:-1)*.5,S*.05,S*.0034,0)}
-    else if(R()<.86)for(let j=0;j<(R()<.5?1:2);j++)leaf(4,X,Y,(R()<.5?1:-1)*(.35+1.0*R()),S*.044*(.7+.55*R()),.60+.4*R(),lum*(.72+.5*R()),hue+(R()-.5)*.12,0);
-    if(!winter&&k%6===4&&R()<.7)for(let j=1;j<5;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.040*(.7+.5*R()),.7,lum*(.75+.5*R()),hue,0)}
+    else if(R()<.86)for(let j=0;j<(R()<.5?1:2);j++)leaf(4,X,Y,(R()<.5?1:-1)*(.35+1.0*R()),S*.031*(.7+.6*R()),.60+.4*R(),lum*(.72+.5*R()),hue+(R()-.5)*.12,0);
+    if(!winter&&k%5===3&&R()<.7)for(let j=1;j<6;j++){const e=sin(k*2.1)>0?1:-1;leaf(4,x+e*S*.013*j,y-S*.016*j,e*(.5+R()),S*.029*(.7+.6*R()),.7,lum*(.75+.5*R()),hue,0)}
     x=X;y=Y;k++;
    }
   }
