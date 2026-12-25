@@ -1,20 +1,21 @@
 import * as T from 'three';
 import {town,inside,aabb,overlaps} from './town.js';
 import {roadHeight,clamp} from './height.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {pick} from './device.js';
+import {hollow,waterAt} from './water-bed.js';
 import {gusts,windTime,blow} from './wind.js';
 
 // Low, fan-shaped fountain seen across the pond from Aizputes iela 12.
 const jet={x:-150,z:-529};
 function fountain(scene,ground){
- const geo=new T.BufferGeometry(),xyz=[],flight=[],base=ground(jet.x,jet.z);
+ const geo=new T.BufferGeometry(),xyz=[],flight=[],level=hollow?waterAt(jet.x,jet.z):null,base=level??ground(jet.x,jet.z);
  let seed=6713;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<pick(1150,1950,2850);i++){
+ for(let i=0;i<pick(1150,1950,2850,7600);i++){
    const a=rand()*6.283,r=2.3+rand()*1.5,x=r*Math.cos(a),z=r*Math.sin(a);
    xyz.push(x,.8+.37*rand(),z);
-   flight.push(rand(),ground(jet.x+x,jet.z+z)-base);
+   flight.push(rand(),level===null?ground(jet.x+x,jet.z+z)-base:0);
  }
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  geo.setAttribute('flight',new T.Float32BufferAttribute(flight,2));
@@ -33,7 +34,7 @@ function fountain(scene,ground){
      p.y+=.045+t*flight.y+foam*(1.-foam)*.18;
      vec4 eye=modelViewMatrix*vec4(p,1.);
      gl_Position=projectionMatrix*eye;
-     gl_PointSize=clamp((.044+.028*foam)*height*projectionMatrix[1][1]/max(.1,-eye.z),1.2,10.);
+     gl_PointSize=clamp((${pick('.044','.044','.044','.026')}+.028*foam)*height*projectionMatrix[1][1]/max(.1,-eye.z),1.2,10.);
      opacity=(1.-foam)*.46*(1.-smoothstep(80.,128.,-eye.z));
    }`,
    fragmentShader:`uniform vec3 sky;
@@ -55,28 +56,37 @@ function fountain(scene,ground){
  return spray;
 }
 
-// One clump in local metres. The outer blades arch away from the straight
-// shoots. All the ponds share this mesh, including the dry tips.
-function tuft(){
- const xyz=[],rgb=[],index=[];
- for(let i=0;i<pick(6,9,13);i++){
-   const a=i*2.4,c=Math.cos(a),s=Math.sin(a),j=i%5;
-   const h=1-.12*j,lean=.045+.051*j,w=.011+.002*j;
-   const k=xyz.length/3;
-   function vertex(d,y,r,t){
+// One clump in local metres, one high. The outer blades arch over and hang at the end, the straight
+// shoots stand in the middle. `cobs` puts the brown heads of cattail on a few bare stems instead.
+function tuft(cobs=false){
+ const xyz=[],rgb=[],index=[],parts=pick(2,3,3,5),n=cobs?pick(3,4,5,6):pick(6,10,15,24);
+ for(let i=0;i<n;i++){
+   const a=i*2.4+.3*Math.sin(i*5.1),c=Math.cos(a),s=Math.sin(a),j=(i*.618)%1,old=!cobs&&i%4===1;
+   const h=cobs?1.02-.34*j:1.04-.52*j,lean=cobs?.03+.05*j:.03+.36*j*j,w=cobs?.0035:.0062+.004*((i*.37)%1),root=.02+.10*((i*.71)%1),k=xyz.length/3;
+   function vertex(d,y,r,t,dry=0){
      xyz.push(c*d-s*r,y,s*d+c*r);
-     rgb.push(t,t,t*.87);
+     rgb.push(t*(1+.75*dry),t*(1+.26*dry),t*(.90+.12*dry));
    }
-   for(const side of [-1,1])vertex(.025,-.14,w*side,.17);
-   for(const side of [-1,1])vertex(lean*.41,h*.69,w*side*.73,.94);
-   xyz.push(c*lean,h,s*lean);
-   rgb.push(i%4?1.18:1.75,1.26,1.04);
-   index.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4);
+   for(let q=0;q<=parts;q++){
+     const t=q/parts,d=root+lean*Math.pow(t,1.9),y=-.14+(h+.14)*(t-.16*lean*Math.pow(t,3.4)),shade=.20+.92*Math.pow(t,.7);
+     if(q<parts||cobs)for(const side of [-1,1])vertex(d,y,w*side*(1-.45*t),shade,old?.75:Math.max(0,t-.82)*2);
+     else vertex(d,y,0,shade*1.05,old?.9:.45);
+     if(q){const m=k+q*2-2;index.push(m,m+1,m+2);if(q<parts||cobs)index.push(m+1,m+3,m+2)}
+   }
+   if(!cobs)continue;
+   // The cob: a velvet cylinder below the end of the stem.
+   const m=xyz.length/3,x=root+lean,sides=6;
+   for(const [y,r,t] of [[h-.02,.001,.5],[h-.035,.0135,.62],[h-.17,.0135,.42],[h-.18,.002,.3]])for(let q=0;q<sides;q++){
+     const b=q*Math.PI*2/sides;xyz.push(c*x+Math.cos(b)*r,y,s*x+Math.sin(b)*r);rgb.push(t*1.05,t*.52,t*.36);
+   }
+   for(let ring=0;ring<3;ring++)for(let q=0;q<sides;q++){const u=m+ring*sides+q,v=m+ring*sides+(q+1)%sides;index.push(u,u+sides,v,v,u+sides,v+sides)}
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
- g.setIndex(index);g.computeVertexNormals();
+ // Lit like the lawn behind them, not each blade for itself.
+ g.setAttribute('normal',new T.Float32BufferAttribute(xyz.map((v,i)=>i%3===1?1:v*1.6),3));
+ g.setIndex(index);g.normalizeNormals();
  return g;
 }
 
@@ -116,24 +126,24 @@ export function reeds(scene){
      if(thick)next=rand()*1.7;
      while(next<len){
        const span=Math.min(len-next,thick?5+rand()*8:1+rand()*3.4);
-       const height=thick?.62+.36*rand():.24+.34*rand();
-       for(let d=.08;d<span;d+=thick?.042+.058*rand():.14+.15*rand()){
-         const off=side*(.04+rand()*(thick?.93:.32));
+       const height=thick?.85+.50*rand():.34+.42*rand();
+       for(let d=.08;d<span;d+=thick?.06+.08*rand():.10+.16*rand()){
+         const off=side*(.04+rand()*rand()*(thick?1.5:1.0));
          const x=a+dx*(next+d)-dz*off,z=b+dz*(next+d)+dx*off;
          if(z<town.bounds[1]+1||inside(x,z,p))continue;
          const gap=clearance(x,z,paths);
          if(gap<.65)continue;
-         const h=Math.min(height,gap<12?.39:1)*(.6+.4*Math.sin(Math.PI*d/span))*(.77+.23*rand());
+         const h=Math.min(height,gap<12?.39:1)*(.45+.55*Math.sin(Math.PI*d/span))*(.62+.38*rand());
          const key=Math.floor(x/96)*1000+Math.floor(z/96);
          if(!cells.has(key))cells.set(key,[]);
-         cells.get(key).push([x,ground(x,z),z,h,rand()*6.28,.72+.5*rand(),rand()]);
+         cells.get(key).push([x,ground(x,z),z,h,rand()*6.28,.60+.45*rand(),rand()]);
        }
        next+=span+(thick?1+rand()*4:4.8+rand()*16);
      }
      next-=len;
    }
  }
- const geo=tuft(),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const geo=tuft(),heads=tuft(true),mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  // They bend to the same gusts as the trees and the grass.
  mat.onBeforeCompile=shader=>{
    shader.uniforms.time=windTime;
@@ -145,21 +155,29 @@ export function reeds(scene){
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
      #endif`);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
  };
- const matrix=new T.Matrix4(),scale=new T.Vector3(),tint=new T.Color(),straw=new T.Color(0xb7a865);
+ mat.defines={NO_SNOW:1};
+ const matrix=new T.Matrix4(),scale=new T.Vector3(),tint=new T.Color(),straw=new T.Color(0xa99c66);
  for(const clumps of cells.values()){
-   const mesh=new T.InstancedMesh(geo,mat,clumps.length);
-   clumps.forEach(([x,y,z,h,a,w,r],i)=>{
-     mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,y,z));
-     mesh.setColorAt(i,tint.setHex(0x687d43).lerp(straw,r*r*.78));
-   });
-   mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
-   mesh.name='Priekule · dīķmalas zāle';scene.add(mesh);meshes.push(mesh);
+   // Cattail stands in the tall stretches, a few cobs together.
+   const cattail=clumps.filter(([x,,z,h,,,r])=>h>.62&&r<.5&&Math.sin(x*.9)+Math.sin(z*.7)>.1);
+   for(const [shape,list] of [[geo,clumps],[heads,cattail]]){
+     if(!list.length)continue;
+     const mesh=new T.InstancedMesh(shape,mat,list.length);
+     list.forEach(([x,y,z,h,a,w,r],i)=>{
+       if(shape===heads){h=h*1.12+.08;w=1;a+=1.1}else w*=.55+.5*h;
+       mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,y,z));
+       mesh.setColorAt(i,shape===heads?tint.setHex(0x8f8f62):tint.setHex(0x66743f).lerp(straw,december?.72+.28*r:r*r*.42).multiplyScalar(.86+.28*(r*9.7%1)));
+     });
+     mesh.computeBoundingSphere();mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+     mesh.name='Priekule · dīķmalas zāle';scene.add(mesh);meshes.push(mesh);
+   }
  }
  const spray=fountain(scene,ground),reach=pick(32,54,78);
  return (x,z)=>{
    blow();
-   spray.visible=(x-jet.x)**2+(z-jet.z)**2<128**2;
+   spray.visible=!december&&(x-jet.x)**2+(z-jet.z)**2<128**2;
    for(const mesh of meshes){
      const {center,radius}=mesh.boundingSphere;
      mesh.visible=(x-center.x)**2+(z-center.z)**2<(reach+radius)**2;

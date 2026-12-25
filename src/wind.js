@@ -16,15 +16,14 @@ export const gusts=`
   return smoothstep(-.7,.95,s);
  }
 `;
-/** The merged front gardens: only the upper edge of a shrub or of flowering stems moves, and the tips of tufts on the shoulder. */
+/** The merged front gardens: the tips of the tufts on the shoulder move. Their hedges bend in hedge.js. */
 export function swayingYards(material){
  material.onBeforeCompile=shader=>{
   shader.uniforms.time=windTime;
   shader.vertexShader='uniform float time;\n'+gusts+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   bool tuft=abs(uv.y-.285)<.003&&abs(uv.x-.75)<.003;
-   if(tuft||abs(uv.y-.478)<.003){ // the places of these edges in the picture of verges.js
+   if(abs(uv.y-.285)<.003&&abs(uv.x-.75)<.003){ // the place of these tips in the picture of verges.js
     float g=gusts(position.xz,time),t=time*2.4+dot(position.xz,vec2(1.7,2.3));
-    transformed.xz+=(tuft?.045:.06)*(vec2(.80,.60)*(.35*g+(.2+.5*g)*sin(t))+vec2(-.60,.80)*(.12+.3*g)*sin(t*1.7));
+    transformed.xz+=.045*(vec2(.80,.60)*(.35*g+(.2+.5*g)*sin(t))+vec2(-.60,.80)*(.12+.3*g)*sin(t*1.7));
    }`);
  };
 }

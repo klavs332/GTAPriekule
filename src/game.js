@@ -7,10 +7,11 @@ import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
-import {frameMeter} from './fps.js';
+import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level} from './device.js';
+import {touch,level,ultra,graphicsChoice} from './device.js';
+import {frameMeter} from './fps.js';
 import {missions,errands,from,baked,delivery,better} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -62,6 +63,11 @@ function notify(s,duration=2100){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
+/** The ultra graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+function tooHeavy(){
+ tell(graphicsChoice.value==='ultra'?'Ultra grafika šim datoram ir par smagu. Iestatījumos pie “Grafika” izvēlies “Parasta”, un spēle ies gludāk'
+  :'Ultra grafika šim datoram ir par smagu. Nākamreiz spēle sāksies ar parasto un ies gludāk',7000);
+}
 /** News about the others waits until the player's own message has been read. */
 function tell(s,duration=2600){
  if(!message&&!loading)return notify(s,duration);
@@ -110,7 +116,7 @@ async function run(){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind)});
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),onHeavy:tooHeavy});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
  if(Number.isFinite(savedBlur))blur.value=savedBlur;
  else if(calm)blur.value=0;
@@ -134,10 +140,47 @@ async function run(){
    notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
+ // The graphics of a computer. Everything in the town is made for one level, so a new one starts with the next loading.
+ const looksLike=()=>{const c=graphicsChoice.value;$('graphicsState').textContent=c==='ultra'?'Ultra':c==='pilna'?'Parasta':ultra?'Auto (Ultra)':'Auto (Parasta)'};
+ const drawnFor=graphicsChoice.value;
+ looksLike();$('graphics').hidden=$('graphicsNote').hidden=level!=='full';
+ $('graphics').onclick=()=>{
+   const c=graphicsChoice.value,now=graphicsChoice.value=c===''?'ultra':c==='ultra'?'pilna':'';looksLike();
+   $('graphicsNow').hidden=now?ultra===(now==='ultra'):now===drawnFor;
+ };
+ $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
+ // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
+ const place=savedFit(read);let adjusting=false,asked=0;
+ const sliders=[['field','seatField',FIELD,5,'redzeslauks'],['up','seatUp',UP,1,'sedeklis'],['back','seatBack',BACK,1,'attalums']];
+ const cm=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+' cm';
+ function fitView(){
+   const {clientWidth:w,clientHeight:h}=$('scene');
+   world.setFit(place);
+   for(const [name,id] of sliders)$(id).value=place[name];
+   $('seatFieldValue').value=degreesAcross(w/Math.max(1,h),place.field,place.curve)+'°';
+   $('seatUpValue').value=cm(place.up);$('seatBackValue').value=cm(place.back);
+   $('curveState').textContent=place.curve?place.curve+'R':'Nav';$('curve').setAttribute('aria-pressed',String(!!place.curve));
+   if(adjusting)still();
+ }
+ /** One picture behind the open settings, where nothing moves. */
+ function still(){asked||=requestAnimationFrame(()=>{asked=0;world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,net.others().concat(mode.others()),undefined,[],mode.course,mode.walls)})}
+ function adjust(on){
+   if(on===adjusting)return;
+   adjusting=on;world.peek(on);$('overlay').classList.toggle('peek',on);still();
+ }
+ for(const [name,id,[min,max],step,key] of sliders){
+   Object.assign($(id),{min,max,step});
+   $(id).oninput=()=>{place[name]=$(id).valueAsNumber;save(key,place[name]);fitView()};
+ }
+ $('curve').onclick=()=>{place.curve=CURVES[(CURVES.indexOf(place.curve)+1)%CURVES.length];save('liekums',place.curve);fitView()};
+ $('seatReset').onclick=()=>{Object.assign(place,{field:100,up:0,back:0});for(const [name,,,,key] of sliders)save(key,place[name]);fitView()};
+ $('seat').hidden=level!=='full';
+ $('seat').ontoggle=()=>adjust($('seat').open&&paused==='settings');
+ fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
  let fps=null;
  function showRate(on){
-   fps=on?frameMeter(level,text=>{$('fps').textContent=text}):null;
+   fps=on?frameMeter(ultra?'ultra':level,text=>{$('fps').textContent=text}):null;
    $('fps').textContent='';$('fps').hidden=!on;$('fpsState').textContent=on?'Rāda':'Nerāda';$('showFps').setAttribute('aria-pressed',String(on));
  }
  const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
@@ -260,6 +303,7 @@ async function run(){
    if(story.active&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(paused==='compare'&&name!=='compare')pair.close();
    paused=name;release();simulation.reset();smooth.clear();idleSince=0;
+   adjust(name==='settings'&&$('seat').open);
    $('overlay').hidden=!name;
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
@@ -466,9 +510,10 @@ async function run(){
    if(!snow&&!morning)rememberRain(rain);
    reload(snow,net.available?invited:'',morning,rain);
  }
- function reload(snow,room,morning=false,rain=false){
+ function reload(snow,room,morning=false,rain=false,choice=false){
    save('resume',JSON.stringify([car.x,car.z,car.dir]));
    const url=new URL(seasonLink(snow,'',morning,rain),location.href);
+   if(choice)for(const key of ['ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
  }
@@ -700,7 +745,7 @@ async function run(){
  window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
- const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize()};
+ const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize();if(adjusting)fitView()};
  window.addEventListener('resize',fit);
  new ResizeObserver(fit).observe($('scene'));
  // Holding a button must not select text or open the phone's own menu.
@@ -720,6 +765,7 @@ async function run(){
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
+   car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
    const v=car.speed;
    let s=surface(),hit=0;
    let material;

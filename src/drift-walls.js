@@ -2,7 +2,9 @@
 // where cars run wide. A few draw calls in all. Where they stand is in drift-tracks.js.
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {pick} from './device.js';
+import {pick,ultra} from './device.js';
+import {tread,tyre} from './tyres.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {stacks} from './drift-tracks.js';
 
 // Half the width of a barrier at these heights, and how far up the picture that is.
@@ -23,7 +25,7 @@ function barrier(){
 // Red, white and the boards.
 const LOOKS=[['#b8271c'],['#e4e1d8'],['#16324a','#ffd166','PRIEKULES DRIFTS'],['#a32a1c','#fff4df','TURBO'],['#1f5675','#f4fbff','SPRAUSLAS'],['#17211b','#8dff9a','ČIPOJU VISU']];
 function picture(){
- const W=pick(512,1024,1024),H=W/4,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H*LOOKS.length;
+ const W=pick(512,1024,1024,2048),H=W/4,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H*LOOKS.length;
  const c=canvas.getContext('2d');let seed=77;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
  LOOKS.forEach(([paint,ink,text],row)=>{
   c.save();c.translate(0,(LOOKS.length-1-row)*H);c.beginPath();c.rect(0,0,W,H);c.clip();c.scale(W/1024,W/1024);
@@ -46,7 +48,7 @@ function picture(){
   c.fillStyle='#1c1a18b0';c.fillRect(0,0,7,256);c.fillRect(1017,0,7,256);
   c.restore();
  });
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8);return map;
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);return map;
 }
 const TALL=4,HIGH=.225; // tyres in a stack, metres each
 /** Four tyres on top of each other, turned from one outline. */
@@ -59,18 +61,30 @@ function stack(around,fine){
  }
  const top=TALL*HIGH;add(.235,top,1);add(.19,top-.02,.7);add(.18,top-.16,.15);add(0,top-.18,.06);
  const g=new T.LatheGeometry(p,around),colour=[];
- for(let i=0;i<=around;i++)for(const s of shade)colour.push(s,s,s);
+ for(let i=0;i<=around;i++)for(const s of shade){const q=ultra?s*.45:s;colour.push(q,q,q)}
  g.setAttribute('color',new T.Float32BufferAttribute(colour,3));return g;
 }
-const MOST=760,STACKS=900,NEAR=pick(18,30,48);
+/** Strong computers see four single tyres with tread and side walls, none of them lying quite straight. */
+function pile(around){
+ const parts=[];
+ for(let i=0;i<TALL;i++){
+  const g=tyre(around).toNonIndexed(),n=g.attributes.position.count,shade=new Float32Array(n*3),p=g.attributes.position;g.scale(.79,.93,.79);
+  // Dark inside, and where one lies on the other.
+  for(let k=0;k<n;k++){const r=Math.hypot(p.getX(k),p.getZ(k)),s=Math.min(1,Math.max(.12,(r-.16)*9))*(1-.45*Math.min(1,Math.abs(p.getY(k))/.115)**6);shade.fill(s,k*3,k*3+3)}
+  g.setAttribute('color',new T.BufferAttribute(shade,3));
+  g.rotateX(.02*Math.sin(i*5+1));g.rotateY(i*1.9);g.translate(.014*Math.sin(i*3.1),(i+.5)*HIGH,.014*Math.cos(i*2.3));parts.push(g);
+ }
+ return mergeGeometries(parts);
+}
+const MOST=760,STACKS=900,NEAR=pick(18,30,48,34);
 export function driftWalls(scene){
  const solid=barrier(),row=new T.InstancedBufferAttribute(new Float32Array(MOST),1),concrete=new T.MeshStandardMaterial({map:picture(),roughness:.84});solid.setAttribute('row',row);
  concrete.onBeforeCompile=sh=>{sh.vertexShader='attribute float row;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv.y=(clamp(vMapUv.y,.012,.988)+row)/'+LOOKS.length+'.;')};
  concrete.customProgramCacheKey=()=>'drift-walls';
  const rubber=new T.MeshStandardMaterial({vertexColors:true,roughness:.93});
  const make=(g,m,most)=>{const mesh=new T.InstancedMesh(g,m,most);mesh.name='drift-walls';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=1;scene.add(mesh);return mesh};
- const mesh=make(solid,concrete,MOST),near=make(stack(pick(8,10,14),true),rubber,STACKS),far=make(stack(pick(5,6,8),false),rubber,STACKS);
- const pose=new T.Object3D(),paint=[0x17181a,0x1c1c1e,0x141517,0xb3261b,0x18191b,0xdad7cd].map(c=>new T.Color(c));
+ const mesh=make(solid,concrete,MOST),near=make(ultra?pile(18):stack(pick(8,10,14),true),ultra?new T.MeshStandardMaterial({map:tread(),vertexColors:true,roughness:.93}):rubber,STACKS),far=make(stack(pick(5,6,8,14),ultra),rubber,STACKS);
+ const pose=new T.Object3D(),paint=(ultra?[0x46433f,0x524d48,0x3e3c3a,0xc23a2a,0x4a4743,0xe6e2d6]:[0x17181a,0x1c1c1e,0x141517,0xb3261b,0x18191b,0xdad7cd]).map(c=>new T.Color(c));
  // One of each under the ground until the first frame, so that the shaders are ready before a contest.
  pose.position.y=-500;pose.updateMatrix();for(const m of [mesh,near,far]){m.setMatrixAt(0,pose.matrix);if(m!==mesh)m.setColorAt(0,paint[0])}
  let shown=null,drawn=false,list=[],from=null;

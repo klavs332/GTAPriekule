@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
+import {assembly,contactShadow,enamel,lacquer,makeClassic,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
-import {light} from './device.js';
+import {light,ultra} from './device.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {castWheels,resurface} from './cast-wheels.js';
 import {golfCaliper} from './golf-brakes.js';
@@ -21,6 +21,8 @@ import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {passatInterior,s4Interior} from './audi-interior.js';
+import {vwDash} from './dash-vw.js';
+import {e91Dash} from './dash-more.js';
 import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
@@ -218,7 +220,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const chassis=new T.Group();group.add(chassis);
  const outside=new T.Group();chassis.add(outside);
  const add=(geometry,material,parent=outside,shadow=true)=>{
-  const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=false;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
+  const mesh=new T.Mesh(geometry,material);mesh.castShadow=shadow;mesh.receiveShadow=ultra;mesh.userData.hull=shadow;parent.add(mesh);return mesh;
  };
  if(!model)add(wallGeometry(body),opaque(art('wall',()=>touring.wall(body,kind)),[...spec.axles,spec.radius+.006,spec.arch]));
  if(!model){const deckMat=opaque(art('deck',()=>touring.deck(body,kind)));add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat)}
@@ -249,6 +251,7 @@ function build(kind,remote=false,{color,plate:number}={}){
    m.color.set(0x484b4e);finish(m,'rubber');finishRubber(m,role,1);
   }
   finish(mats.alloy,'alloy');finish(mats.disc,'rotor');
+  if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Passat do it themselves
  }
  if(touring){
  const {surf,sz,length:L}=body;
@@ -341,12 +344,8 @@ function build(kind,remote=false,{color,plate:number}={}){
  }
  inside.finish();
  if(remote)return complete(null);
- // Closes the engine bay in the driver's view, just ahead of the dashboard.
- const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
- if(kind==='golf')scuttle.position.set(0,.69,-.57);
- else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=touring?.cabin?touring.cabin(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
-  buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
+ const dash=touring?.cabin?touring.cabin(chassis,spec,{paint}):e46?e46Interior(chassis,spec,{kind,paint}):
+  kind==='golf'?vwDash(chassis,spec,{paint}):e91Dash(chassis,spec,{paint});
  return complete(dash);
  function complete(dash){
  const lod=detail.grid<1?1:0;
@@ -408,7 +407,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
+ return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
