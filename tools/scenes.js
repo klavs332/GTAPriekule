@@ -44,8 +44,11 @@ export async function render(q){
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
-    for(let i=0;i<2;i++) // the lawns grow once the ground is painted
+    // The lawns grow once the ground is painted. That first time nobody looks, so it is tiny: the processor draws slowly.
+    for(const small of [true,false]){
+     shot.width=small?96:n('w',1200);shot.height=small?40:n('h',750);
      world.picture(shot,x,z,(n('head',0)-azimuth(x,z,0))*Math.PI/180,n('pitch',0),n('zoom',.9),n('hour',13),q.has('life')?passing(q,x,z,n('head',0)*Math.PI/180):null);
+    }
     return shot;
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
@@ -72,6 +75,7 @@ export async function render(q){
   if(q.has('inspect'))world.inspect(); // the parked car from the side, with the street mirrored in it
   const keys={forward:false,back:false,left:false,right:false,hand:false};
   let t=0;
+  const tiny=()=>world.resize(120,50,1),whole=()=>world.resize(n('w',1200),n('h',750),1);tiny(); // frames that nobody sees
   for(const step of (q.get('drive')||'').split(',').filter(Boolean)){ // e.g. w3,wd1.5
     const [,names,seconds]=/^([a-z]*)([\d.]+)$/.exec(step);
     const input={...keys,forward:names.includes('w'),back:names.includes('s'),left:names.includes('a'),right:names.includes('d'),hand:names.includes('h')};
@@ -88,13 +92,14 @@ export async function render(q){
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course);
   world.draw(0,surface().type,0,0,0,others,task,[],course); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course);
+  whole();
   world.draw(t?.001:0,surface().type,0,0,0,others,task,[],course,null,about);
   // info=1 prints the milliseconds a frame takes, with the triangles and draw calls in it.
   if(q.has('info')){
     const {renderer}=world.debug,gl=renderer.getContext(),pixel=new Uint8Array(4),start=performance.now();
-    for(let i=0;i<10;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
+    for(let i=0;i<2;i++){world.draw(.016,surface().type,0,0,0,others,task,[],course,null,about);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)}
     const {triangles,calls}=renderer.info.render;
-    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/10).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
+    await fetch('/log',{method:'POST',body:`${((performance.now()-start)/2).toFixed(0)} ms, ${triangles} triangles, ${calls} calls`});
     world.draw(0,surface().type,0,0,0,others,task,[],course,null,about);
   }
   return canvas;
