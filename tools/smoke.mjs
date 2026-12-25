@@ -169,7 +169,7 @@ function test(){
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
-     run(2);check(!el('win').hidden&&text('winRank').includes('7. vieta')&&text('winName').includes('Pie Kvantas')&&text('winSay').includes('pirkt'),'the car lot is open');
+     run(2);check(!el('win').hidden&&text('winRank').includes('8. vieta')&&text('winName').includes('Pie Kvantas')&&text('winSay').includes('pirkt'),'the car lot is open');
      press('KeyK');key('KeyW');run(60);release('KeyW');check(el('garage').hidden&&el('stalls').hidden&&text('speed')==='0','nothing else goes on');
      check(el('winGo').hidden&&text('winCards').includes('Slēgta'),'two closed prizes');
      // The prize can also be taken with a gamepad.

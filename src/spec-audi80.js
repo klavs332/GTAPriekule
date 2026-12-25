@@ -22,7 +22,7 @@ export const audi80={
  // With the driver.
  mass:{kg:1415,length:2.597,a:1.115,b:1.482,height:.51,track:1.447,yaw:2280},
  wheel:{radius:.305,inertia:1.05},
- tyre:{grip:1.0,balance:[.97,1.02],front:.146,rear:.128,along:.057,slide:.85,loss:.115,relax:.36},
+ tyre:{grip:1.03,balance:[.96,1.03],front:.146,rear:.128,along:.057,slide:.85,loss:.115,relax:.36},
  steering:{quick:8.8,past:1.3,castor:.72,castorHeld:.42,torqueSteer:.003,steady:.46},
  driver:{ease:.8,spin:.2,slide:3.2},
  brakes:{force:17800,front:.67,hand:5600},
@@ -66,7 +66,7 @@ export const audi80r={
  gearbox:{...audi80.gearbox,ratios:[3.0,2.05,1.52,1.19,.96],final:4.55,time:.07,early:4200,lug:2200,kick:5600},
  mass:{kg:1215,length:2.597,a:1.17,b:1.427,height:.47,track:1.53,yaw:1880},
  wheel:{radius:.318,inertia:1.15},
- tyre:{...audi80.tyre,grip:1.22,on:{dry:[1,1.13,1.1],snow:[1.25,1.25,1.25,1.4]}},
+ tyre:{...audi80.tyre,grip:1.22,balance:[.97,1.02],on:{dry:[1,1.13,1.1],snow:[1.25,1.25,1.25,1.4]}},
  brakes:{force:20500,front:.62,hand:7600},
  suspension:{roll:.0052,pitch:.0040,hz:1.9,damp:.46,delay:.066,frontRoll:.52},
  aero:{area:.72,roll:.0125,soil:.050},
