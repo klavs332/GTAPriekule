@@ -5,6 +5,7 @@ import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
+import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
@@ -48,6 +49,7 @@ import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {streetMirror} from './street-mirror.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
+import {water} from './water.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -121,7 +123,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))]]){
+    [.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))]]){
   updates.push(make());await step(part);
  }
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
@@ -433,6 +435,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
  }
@@ -449,7 +452,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
    shown.bend.fill(0);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);post.render(camera);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
