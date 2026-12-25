@@ -72,6 +72,7 @@
  <div id="haze" hidden></div>
  <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
  <div id="talk" hidden role="dialog" aria-live="polite">
@@ -149,10 +150,25 @@
    <div class="menuGrid menuMore">
     <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
     <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd data-bind="news">I</kbd></button>
+    <button id="goLeaders"><svg><use href="#cup-icon"/></svg>Līderi</button>
     <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
     <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
     <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
    </div>
+ </div>
+ <div id="named" hidden class="card" role="dialog" aria-labelledby="namedTitle">
+   <div class="head"><div><div class="city">NFS Priekule</div><h1 id="namedTitle">Kā tevi sauc?</h1></div></div>
+   <p>Šo vārdu citi redzēs līderu tabulā un virs tava auto.</p>
+   <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
+   <p id="nameSay" role="status"></p>
+ </div>
+ <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
+   <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div>
+   <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+   <ol id="leaderRows"></ol>
+   <p id="leaderSay" role="status"></p>
+   <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
  </div>
  <div id="saves" hidden class="card">
    <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -319,6 +335,7 @@
    <div class="head"><div><div class="city" id="shopKind"></div><h1 id="shopName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <blockquote id="shopSay"></blockquote>
    <dl id="shopFacts"></dl>
+   <div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div>
    <div id="offers" class="choice"></div>
  </div>
  <div id="results" hidden class="card">
@@ -392,6 +409,7 @@
    <div id="destinations"></div>
    <button id="start" class="gold">Līgo · 930 m · T</button>
    <button id="joker">Ar Džokeru · 1020 m · Shift+T</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="mapLeaders">Līgo līderi</button>
    <small id="best"></small></div>
   </div>
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

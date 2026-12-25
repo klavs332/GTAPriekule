@@ -32,7 +32,7 @@ export function underglow(group){
   // By day the sun drowns most of it.
   light.onBeforeRender=()=>{glow.opacity=(.17+.45*sky.night)*light.userData.rise};
   const bar=new T.MeshBasicMaterial({fog:false});bar.defines={GLOW:1,NO_SNOW:1};
-  tubes=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bar,4);tubes.frustumCulled=false;
+  tubes=new T.InstancedMesh(new T.BoxGeometry(1,1,1),bar,4);tubes.frustumCulled=false;tubes.userData.tubes=true;tubes.position.y=group.userData.ride||0;
   const m=new T.Matrix4(),side=axles[1]-axles[0]-.95,mid=(axles[0]+axles[1])/2,y=rear-front>5.5?.36:.2; // a van stands higher
   [[-half+.13,mid,.03,side],[half-.13,mid,.03,side],[0,front+.45,half*1.1,.03],[0,rear-.45,half*1.1,.03]].forEach(([x,z,sx,sz],i)=>tubes.setMatrixAt(i,m.makeScale(sx,.03,sz).setPosition(x,y,z)));
   group.add(light,tubes);return true;

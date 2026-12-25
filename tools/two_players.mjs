@@ -61,9 +61,9 @@ try{
     setInterval(()=>{const a=angle*6/r+i*1.7;ws.send(JSON.stringify({t:'p',p:[-287+r*Math.sin(a),81-r*Math.cos(a),Math.atan2(Math.cos(a),-Math.sin(a)),5,.2,-.1,0]}))},66);
   }
   const phone=await open('/?ziema&istaba=DRAUGI',[780,360]);
-  await phone.until(ready+"&&!document.getElementById('lobby').hidden",45000);say('phone ready');
+  await phone.until(ready+"&&!document.getElementById('named').hidden",45000);say('phone ready');
   if(!seasons)await phone.shot('1-ielugums');
-  await phone.js("document.getElementById('playerName').value='Līga';document.querySelector('#joinForm button').click()");
+  await phone.js("document.getElementById('nameInput').value='Līga';document.querySelector('#nameForm button').click()");
   await phone.until(count(many?12:2));if(!many)assert.deepEqual(room.map(p=>p[1]),['Jānis','Līga']);
   if(many){
     await sleep(4000);await phone.shot('6-divpadsmit');say('fps',await phone.fps());

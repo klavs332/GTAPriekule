@@ -5,9 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export {car,drive,blocked,carBlocked,specs,spawn} from './town.js';export {island} from './roundabout.js';
- export {mound,aloft,hop} from './jump.js';export {overlap} from './contact.js';export {restoreObjects} from './impacts.js'`},
+ export {mound,aloft,hop} from './jump.js';export {leapView,besides} from './leap-view.js';export {overlap} from './contact.js';export {restoreObjects} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {drive,blocked,carBlocked,specs,island,mound,aloft,hop,overlap,restoreObjects}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {drive,blocked,carBlocked,specs,island,mound,aloft,hop,overlap,restoreObjects,leapView,besides}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},FROM=15;
 /** From the side where the road is open, straight over the middle. */
 const ways=Array.from({length:72},(_,i)=>i*Math.PI/36).filter(dir=>{
@@ -52,6 +52,36 @@ test('In the air neither brakes nor steering change the way',()=>{
  Object.assign(c,{x:island.x,z:island.z,dir:0,speed:20,slip:0,turn:0,air:{x:island.x,z:island.z,y:3,v:0,pitch:0,ground:1,flying:true,from:[0,0],time:0}});
  for(let i=0;i<30;i++)drive(.01,{...idle,back:true,right:1},0,false,c);
  assert.ok(aloft(c).flying&&Math.abs(c.speed-20)<1e-6&&Math.abs(c.x-island.x)<1e-6);
+});
+test('In the air gas lifts the nose and the brake drops it, and no car turns over or goes into the ground',()=>{
+ for(const kind of ['bmw','golf','t5'])for(const kmh of [60,90,120]){
+  const tilt=pedals=>{
+   restoreObjects();const dir=ways[0],c={x:island.x-Math.sin(dir)*FROM,z:island.z+Math.cos(dir)*FROM,dir,speed:kmh/3.6,slip:0,steer:0,turn:0,spin:0,km:0,kind,blows:[]};
+   let last=0,flown=false;
+   for(let t=0;t<5;t+=.01){
+    const flying=aloft(c)?.flying;drive(.01,flying?{...idle,...pedals}:idle,undefined,false,c);
+    const a=aloft(c);if(!a)continue;
+    assert.ok(Math.abs(a.pitch)<.6,`${kind} ${kmh}: ${a.pitch}`);
+    if(a.flying){
+     for(const s of [1,-1])assert.ok(a.y+s*1.3*Math.sin(a.pitch)>=mound(c.x+s*1.3*Math.sin(c.dir),c.z-s*1.3*Math.cos(c.dir))-1e-6,'an axle in the ground');
+     if(a.time>.6&&!flown){flown=true;last=a.pitch}
+    }
+   }
+   assert.ok(flown);return last;
+  };
+  const gas=tilt({forward:true}),none=tilt({}),brake=tilt({back:true});
+  assert.ok(gas>none+.1&&none>brake+.05,`${kind} ${kmh}: ${[gas,none,brake]}`);
+ }
+});
+test('A leap is seen in slow motion from a free spot beside the road, a hop is not',()=>{
+ for(const [kmh,on] of [[40,false],[60,true],[110,true]]){
+  const dir=ways[0],c={x:island.x-Math.sin(dir)*FROM,z:island.z+Math.cos(dir)*FROM,dir,speed:kmh/3.6,slip:0,steer:0,turn:0,spin:0,km:0,kind:'bmw',blows:[]};
+  const view=leapView();let slow=1,shown=0,t=0;
+  for(;shown<9;shown+=1/60){t+=view.rate/60;for(;t>=.01;t-=.01)drive(.01,idle,undefined,false,c);view.step(1/60,c);slow=Math.min(slow,view.rate)}
+  assert.equal(slow<.65,on,kmh+' km/h: '+slow);assert.equal(view.rate,1,'back to the usual time');
+ }
+ let room=0;for(const dir of ways){const at=besides(island.x,island.z,dir,20);if(at){room++;assert.ok(!blocked(...at,.4,true))}}
+ assert.ok(room>ways.length*.6,room+' of '+ways.length);
 });
 test('The level road stays level, a car put elsewhere stands on it, and everybody else drives round',()=>{
  assert.ok(mound(island.x+island.kerb,island.z)<1e-9);assert.equal(mound(0,0),0);
