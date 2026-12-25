@@ -32,7 +32,7 @@ export const streetShader=`
   vec3 c=textureLod(street,off+r*away,level).rgb;
   // Back from the colours of the screen to light, the bright sky first of all (see light.js).
   c=c*c*(c*.305+.683)+c*.012;
-  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.88);
+  c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.92);
   return min(c,.48)-.5*log(max(vec3(.045),1.-max(c-.48,0.)*1.9));
  }
  vec3 streetLight(vec3 r,float blur){
