@@ -172,7 +172,7 @@ const SUMMER=`
       // cooler tint than the sun-bleached aggregate on older streets.
       color+=vec3(.011,.005,-.004)*smoothstep(.38,.57,paint.r+patina*.45);
       // Each stretch was laid in another year: cooler and darker, or bleached.
-      float batch=(texture2D(clumps,world*.0093).g-.5)*.11+(texture2D(clumps,world.yx*.0217).r-.5)*.07;
+      float batch=(texture2D(clumps,world*.0093).g-.5)*.15+(texture2D(clumps,world.yx*.0217).r-.5)*.10;
       float tone=dot(color,vec3(.34,.5,.16));
       color=mix(color,vec3(tone)*vec3(1.004,1.,.988),.62*road)*(1.+batch*road);
       relief=granules*2.1+chips*.8;
@@ -192,8 +192,8 @@ const SUMMER=`
     }
     // Between the asphalt and the lawn lie loose chips, sand and dust. The
     // tufts and the broken asphalt both end where the noise lets them.
-    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r)); // the joint with paving stays clean
-    float bank=(1.-pale)*smoothstep(.052,.088,chroma+ragged*.05)*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
+    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r))*(1.-smoothstep(.045,.075,paint.r-paint.g))*(1.-ocher); // the joint with paving stays clean
+    float bank=(1.-pale)*smoothstep(.052,.088,chroma+ragged*.05+1.6*max(0.,paint.r-paint.g-.035))*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
     if(bank>.004){
       vec3 loose=texture2DGradEXT(dirt,world*.37,gx*.37,gy*.37).rgb;
       vec3 bed=mix(vec3(.455,.435,.40),vec3(.555,.52,.445),smoothstep(-.2,.24,ragged+patina));
@@ -316,7 +316,9 @@ function surfaceShader(shader){
     float sand=smoothstep(.094,.119,paint.r-paint.g);
     // Warm light paving and neutral parking/forecourt asphalt have
     // similar luminance. Separate them by chroma before tiling pavers.
-    float stone=smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
+    // Where gravel blends into lawn the red and green cross, but blue stays low.
+    float ocher=smoothstep(.225,.25,paint.r-paint.b);
+    float stone=(1.-ocher)*smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
     float mottling=(texture2D(asphalt,world*.041).g-.312)*1.6;
     float grain=(texture2D(asphalt,world*.29).g-.312)*1.45;
     float field=smoothstep(.22,.29,paint.g-paint.b)*smoothstep(.028,.052,paint.r-paint.g);
