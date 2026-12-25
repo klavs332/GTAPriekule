@@ -1998,11 +1998,12 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('eduards2');
-  for(const kind of ['t5','bmw','golf'])for(const speed of [6,15,30])for(const angle of [.2,.8,1.5]){
-    const c={...far(),kind,x:track[20][0],z:track[20][1],dir:heading(20)+angle,speed,slip:0,turn:0};let hit=0;
-    for(let i=0;i<9000/speed;i++){c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;c.dir+=c.turn*.01;c.turn*=.97;hit=Math.max(hit,scrape(walls,c));
+  for(const kind of ['t5','bmw','golf'])for(const speed of [6,15,30])for(const angle of [.4,.8,1.5]){
+    const c={...far(),kind,x:track[20][0],z:track[20][1],dir:heading(20)+angle,speed,slip:0,turn:0};let hit=0,after=null,since=0;
+    for(let i=0;i<9000/speed;i++){c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;c.dir+=c.turn*.01;c.turn*=.97;hit=Math.max(hit,scrape(walls,c));if(hit&&++since===50)after=Math.abs(c.speed);
       assert.ok(gapAt(walls,c.x,c.z)>.6,[kind,speed,angle,gapAt(walls,c.x,c.z).toFixed(2)].join(' '))}
-    assert.ok(hit>0&&Math.abs(c.speed)<speed,[kind,speed,angle,hit,c.speed].join(' '));if(angle<.3)assert.ok(Math.abs(c.speed)>speed*.5,'it goes on '+c.speed);
+    assert.ok(hit>0&&Math.abs(c.speed)<speed,[kind,speed,angle,hit,c.speed].join(' '));// Half a second after a shallow touch it still has most of its speed.
+    if(angle<.5)assert.ok(after>speed*.6,'it goes on '+[kind,speed,after]);
   }
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
