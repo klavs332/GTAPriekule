@@ -6,6 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
+import {split} from '../server/server.mjs';
 import {turn} from './rinda.mjs';
 const chrome=[process.env.CHROME,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
@@ -18,12 +19,16 @@ const load=file=>fs.readFileSync(file,'utf8').replace("function finish(report){"
 const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
 async function run(query){
   const page=load(query.endsWith('#riepas')?'.work/smoke-riepas.html':query.endsWith('#garazas')?'.work/smoke-garazas.html':query.endsWith('#sakums')?'.work/smoke-sakums.html':query.endsWith('#krasotava')?'.work/smoke-krasotava.html':query.endsWith('#misija')?'.work/smoke-misija.html':query.endsWith('#karjera')?'.work/smoke-karjera.html':query.endsWith('#izputejs')?'.work/smoke-izputejs.html':query.endsWith('#kompresors')?'.work/smoke-kompresors.html':query.endsWith('#stage2')?'.work/smoke-stage2.html':query.endsWith('#boss')?'.work/smoke-boss.html':query.endsWith('#placis')?'.work/smoke-placis.html':query.endsWith('#pults')?'.work/smoke-pults.html':'.work/smoke.html');
+  // One page runs whole, as from a disk. The others come in parts, as from the game server.
+  const apart=query==='#test'?null:split(Buffer.from(page));
+  if(!apart&&query!=='#test')throw Error('The page does not come apart: see split in server/server.mjs');
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-smoke-')),started=Date.now();
   let child,server;
   const report=await new Promise(resolve=>{
     server=http.createServer((req,res)=>{
       if(req.url==='/report'){let s='';req.on('data',d=>s+=d);req.on('end',()=>{res.end();resolve(s)})}
-      else if(req.url.startsWith('/page')){res.setHeader('content-type','text/html; charset=utf-8');res.end(page)}
+      else if(req.url.startsWith('/page')){res.setHeader('content-type','text/html; charset=utf-8');res.end(apart?apart.shell:page)}
+      else if(apart?.files.has(req.url)){res.setHeader('content-type',req.url.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');res.end(apart.files.get(req.url))}
       else{res.statusCode=404;res.end()}
     }).listen(0,'127.0.0.1',()=>{
       child=spawn(chrome,['--headless=new','--no-first-run',...gpu,'--window-size=1280,760','--user-data-dir='+profile,`http://127.0.0.1:${server.address().port}/page${query}`],{stdio:'ignore'});

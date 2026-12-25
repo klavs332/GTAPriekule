@@ -1,4 +1,5 @@
-import {geo} from '../data/addresses.json';
+import addresses from '../data/addresses.json';
+const {geo}=addresses;
 import {car,closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
 import sections from '../data/drive_views.json';

@@ -110,38 +110,31 @@ const badge=[0,0,.5,1],upper=[.52,.52,.98,.98];
 /** Round badge geometry reading the left half of the emblem picture. */
 const medal=(r,n)=>{const g=new T.CircleGeometry(r,n),uv=g.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)/2);return g};
 
-function spokes(kind,wheel,side,mats){
- const {alloy,dark,chrome}=mats,R=kind==='bmw'?.240:.194;
- // A bevelled arm between two radii, extruded along the axle.
- const arm=(a0,r0,w0,a1,r1,w1,depth,x0,x1)=>{
-  const at=(a,r,w,s,x)=>[side*x,r*Math.cos(a)-s*w*Math.sin(a),r*Math.sin(a)+s*w*Math.cos(a)];
-  const q=[-1,-.62,.62,1],row=(a,r,w,x)=>q.map((s,i)=>at(a,r,w,s,i%3?x:x-depth));
-  wheel.strip(alloy,row(a0,r0,w0,x0),row(a1,r1,w1,x1));
- };
- const rim=[[R-.004,.09],[R+.003,.104],[R-.004,.112],[R-.014,.106],[R-.017,.09]],barrel=[[R-.017,.09],[R-.022,.06],[R-.03,-.08]];
- const n=detail.grid===1?48:32;
- wheel.add(new T.LatheGeometry(barrel.map(([r,d])=>new T.Vector2(r,side*d)),n),mats.barrel,null,[0,0,-pi/2]);
- wheel.add(new T.LatheGeometry(rim.map(([r,d])=>new T.Vector2(r,side*d)),n),alloy,null,[0,0,-pi/2]);
- wheel.add(new T.CylinderGeometry(R*.66,R*.66,.012,n),mats.disc,[side*.03,0,0],[0,0,pi/2]);
- wheel.add(new T.CylinderGeometry(R-.018,R-.018,.004,n),dark,[side*.012,0,0],[0,0,pi/2]);
- if(kind==='bmw'){
-  for(let i=0;i<5;i++){
-   const a=2*pi*i/5;
-   for(const s of [-1,0,1])arm(a+s*.36,.074,.0085,a+s*.2,R-.012,.0115,.014,.093,.101);
-   const b=a+pi/5;
-   if(detail.grid<1){
-    wheel.add(new T.CircleGeometry(.011,7),dark,[side*.099,.055*Math.cos(a),.055*Math.sin(a)],[0,side*pi/2,0]);
-    continue;
-   }
-   wheel.add(new T.CylinderGeometry(.0125,.0125,.012,12),dark,[side*.0925,.056*Math.cos(a),.056*Math.sin(a)],[0,0,pi/2]);
-   wheel.add(new T.CylinderGeometry(.008,.008,.014,6),chrome,[side*.1,.056*Math.cos(a),.056*Math.sin(a)],[0,0,pi/2]);
-   arm(b,.03,.02,b,.076,.014,.03,.09,.087);
+/** E91 18-inch casting. Each pair of spokes rises from one foot in the hub
+ * and fans out to meet the turned lip. The sides of the spokes return into the barrel. */
+function touringWheel(wheel,side,mats){
+ const {alloy,dark,chrome}=mats,low=detail.grid<1,n=low?32:56;
+ const ring=(m,profile)=>wheel.add(new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
+ ring(mats.barrel,[[.222,.094],[.213,.06],[.209,-.08]]);
+ ring(alloy,[[.237,.09],[.243,.104],[.238,.112],[.229,.11],[.224,.106],[.217,.088]]);
+ ring(alloy,[[.028,.099],[.034,.099],[.038,.09],[.071,.09],[.078,.081],[.08,.054]]);
+ wheel.add(new T.CylinderGeometry(.156,.156,.012,n),mats.disc,[side*.03,0,0],[0,0,pi/2]);
+ wheel.add(new T.CylinderGeometry(.216,.216,.004,n),dark,[side*.012,0,0],[0,0,pi/2]);
+ for(let i=0;i<5;i++){
+  const a=2*pi*i/5,c=Math.cos(a),s=Math.sin(a);
+  for(const branch of [-1,1]){
+   const section=(r,inner,outer,x)=>{
+    const point=(w,d)=>[side*(x-d),r*c-branch*w*s,r*s+branch*w*c];
+    return [point(inner,.029),point(inner,.005),point(inner+.004,0),point(outer-.005,.002),point(outer,.008),point(outer,.032)];
+   };
+   const rows=[section(.053,0,.029,.089),section(.085,.003,.03,.097),section(.175,.02,.049,.113),section(.221,.029,.069,.106)];
+   for(let j=1;j<rows.length;j++)wheel.strip(alloy,rows[j-1],rows[j]);
   }
-  wheel.add(new T.CylinderGeometry(.074,.082,.024,sides(40)),alloy,[side*.084,0,0],[0,0,-side*pi/2]);
-  wheel.add(new T.CylinderGeometry(.032,.034,.01,sides(32)),alloy,[side*.1,0,0],[0,0,-side*pi/2]);
+  const b=a+pi/5,y=.056*Math.cos(b),z=.056*Math.sin(b);
+  wheel.add(new T.CircleGeometry(.012,low?8:16),dark,[side*.091,y,z],[0,side*pi/2,0]);
+  if(!low)wheel.add(new T.CylinderGeometry(.0075,.0075,.008,6),chrome,[side*.092,y,z],[0,0,pi/2]);
  }
- const r=kind==='bmw'?.029:.034;
- wheel.add(medal(r,sides(32)),mats.emblem,[side*(kind==='bmw'?.1065:.1005),0,0],[0,side*pi/2,0]);
+ wheel.add(medal(.03,sides(36)),mats.emblem,[side*.1,0,0],[0,side*pi/2,0]);
 }
 
 /** Leaning at full lock would push the tyre through the wing. That part is hidden: outboard of the liner and beyond the arch. */
@@ -172,7 +165,7 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
   const {tyre,tread}=bmwTyres(false,1),rotation=[0,side<0?pi:0,0];
   wheel.add(tyre,mats.rubber,null,rotation);
   wheel.add(tread,mats.tread,null,rotation);
-  if(own)own(wheel,side,mats);else spokes(kind,wheel,side,mats);
+  own(wheel,side,mats);
  }
  // The carrier steers with the knuckle but never spins with the wheel.
  if(kind==='golf'){
@@ -199,7 +192,7 @@ const drawn={
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
- e91:{name:'BMW E91',spec:e91,wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof,trim:touringTrim,seat:0x655247,bolster:0x443630},
+ e91:{name:'BMW E91',spec:e91,wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof,trim:touringTrim,wheel:touringWheel,seat:0x655247,bolster:0x443630},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  passat:{name:'VW Passat',spec:passatBody,wall:passatWall,deck:passatDeck,side:passatSide,roof:passatRoof,trim:passatTrim,seat:0x3b3e43,bolster:0x26282c,
@@ -226,7 +219,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  };
  const body=kind==='golf'?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
- const lights={value:model||touring.cabin?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
+ const lights={value:new T.Vector3(.25,0,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
  const opaque=(tex,arches)=>coachwork(tex,{shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
@@ -239,8 +232,9 @@ function build(kind,remote=false,{color,plate:number}={}){
  if(!model){const deckMat=opaque(art('deck',()=>touring.deck(body,kind)));add(deckGeometry(body,-3,spec.cowl),deckMat);add(deckGeometry(body,spec.boot,3),deckMat)}
  // Glasshouse and its contents are swapped for the detailed cockpit in the driver's view.
  const cabin=new T.Group();chassis.add(cabin);
- if(!model){
- const {top,sides:flanks,n}=roofGrid(body),roofTex=art('roof',()=>touring.roof(body,kind,n)),sideTex=art('side',()=>touring.side(body,kind));
+ const roof=!model&&roofGrid(body);
+ if(roof){
+ const {top,sides:flanks,n}=roof,roofTex=art('roof',()=>touring.roof(body,kind,n)),sideTex=art('side',()=>touring.side(body,kind));
  for(const [g,tex] of [[top,roofTex],...flanks.map(g=>[g,sideTex])]){
   add(g,opaque(tex),cabin);
   const pane=add(g,coachwork(tex,{glass:true,lights}),cabin,false);pane.renderOrder=3;
@@ -320,7 +314,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  }
  box(mats.floor,[0,.225,0],[1.5,.06,2*spec.axles[1]-.72]);
  box(mats.floor,[0,.3,spec.axles[0]-.1],[.82,.2,1.1]);box(mats.floor,[0,.32,spec.axles[1]+.05],[.82,.22,1.1]);
- touring.trim({T,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roofGrid(body).edge,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over,label:paintedLabel});
+ touring.trim({T,lights,parts,mats,body,band,tube,pod,decal,plate:plateMat,roofEdge:roof.edge,roofPoint:roof.point,badge,upper,sides,medal,deckHeight,RoundedBoxGeometry,over,label:paintedLabel});
  parts.finish();over.finish();
  }else if(kind==='golf'){
   golfTrim({outside,cabin,mats,lights,number:spec.plate});
@@ -352,7 +346,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   inside.box(mats.trim,[-.355,.945,-.205],[.2,.07,.03],.012,[-.35,0,0]);
  }
  inside.box(mats.trim,model?[0,1.2,-.1]:[0,1.265,-.2],[.22,.06,.02],.008);
- if(touring){
+ if(touring&&own!=='e91'){
   for(const [x,z,X,Z] of [[-.46,-.97,.18,-.90],[.2,-.985,.76,-.84]])inside.line(mats.dark,[[x,.985,z],[(x+X)/2,1.018,(z+Z)/2],[X,1.0,Z]],.008,6);
  }
  inside.finish();
@@ -381,9 +375,30 @@ function build(kind,remote=false,{color,plate:number}={}){
 }
 
 const tipped=new T.Vector3();
-/** Rolls, pitches and heaves the sprung body about a point just above the road. */
-function leaner(chassis,centre=.26){
+/** Metres the coilovers leave under the lowest part, take away and add at most. */
+const GROUND=.035,DROP=.12,LIFT=.18;
+/** The lowest point of everything on the springs but the hidden dashboard, in metres over the road. */
+function underside(chassis,dash){
+ let low=Infinity;const v=new T.Vector3();
+ const walk=(o,into)=>{
+  if(o===dash)return;
+  if(o!==chassis){o.updateMatrix();into=into.clone().multiply(o.matrix)}
+  const at=o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.position;
+  if(at)for(let i=0;i<at.count;i++)low=Math.min(low,v.fromBufferAttribute(at,i).applyMatrix4(into).y);
+  for(const child of o.children)walk(child,into);
+ };
+ walk(chassis,new T.Matrix4());return low;
+}
+/**
+ * Rolls, pitches and heaves the sprung body about a point just above the road. `ride` is what the coilovers
+ * add: {h} in metres and {under}, the lowest point at h=0. A lowered body never touches the road, however it leans.
+ */
+function leaner(chassis,ride,[front,rear],centre=.26){
+ const reach=Math.max(-front,rear)+.8;
  return (roll=0,pitch=0,heave=0)=>{
+  ride.pose=[roll,pitch,heave];
+  if(ride.h<0)heave=Math.max(heave+ride.h,GROUND-.015-ride.under+Math.abs(roll)*.85+Math.abs(pitch)*reach);
+  else heave+=ride.h;
   chassis.rotation.set(pitch,0,-roll);
   tipped.set(0,centre,0).applyEuler(chassis.rotation);
   chassis.position.set(-tipped.x,centre-tipped.y+heave,-tipped.z);
@@ -392,8 +407,18 @@ function leaner(chassis,centre=.26){
 
 function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
- const smear=castWheels(wheels,kind,spec.radius,low);
+ const smear=castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[]},lean=leaner(chassis,ride,spec.axles);
+ function settle(h){
+  ride.h=group.userData.ride=h;lean(...ride.pose);
+  const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
+ }
+ /** Metres for a level of the coilovers, -10 to 10: down to just above the road, whatever the car. */
+ function rideOf(level){
+  if(level<0)ride.under??=underside(chassis,dash?.group);
+  return level<0?level/10*Math.max(0,Math.min(DROP,ride.under-GROUND)):level/10*LIFT;
+ }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
+  if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
   let ahead=0,behind=0;
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
@@ -408,7 +433,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
   // The finished model has running lights of its own that follow the headlights.
   if(illuminate)illuminate(braking,headlights,speed<-.08);
-  else lights.value.set(braking?1.15:headlights>1&&!lights.value.isVector3?.42:.22,headlights,speed<-.08?1:0);
+  else lights.value.set(braking?1.15:.22,headlights,speed<-.08?1:0);
   if(!dash)return;
   const kmh=Math.abs(speed)*3.6,shown=kmh+Math.abs(wheelspin)*3.6;
   const reduction=shown<38?138:shown<70?80:shown<105?56:shown<142?41:32;
@@ -420,7 +445,9 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,wheels,lean:leaner(chassis),update,rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
+ return {group,chassis,paint,street,wheels,lean,update,rideOf,
+  /** Moves the coilovers to a level, slowly or `now`. */
+  raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
@@ -459,12 +486,13 @@ function finishWhole(kind,remote,phone,color,number){
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
+ * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
- car.neon=underglow(car.group);car.neon(options.neon);
+ car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){

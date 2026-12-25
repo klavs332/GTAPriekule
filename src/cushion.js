@@ -4,7 +4,7 @@ import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H,clamp} from './height.js';
-const TYRES=.35; // share of the speed into the tyres that comes back
+const TYRES=.22,RUBBER=.45; // shares of the speed into the tyres: what comes back, and what the rubber takes along them
 // Metres across a bank from its line, away from the track: where the bumper meets the slope, how far
 // up a car gets from the track and from behind, and where the slope behind begins.
 const FOOT=-1,UP=.45,CREST=.8,DOWN=1.15,BACK=3.6;
@@ -73,7 +73,7 @@ export function cushioned(x,z,r){
 export function cushion(c,dt,px,pz){
  const near=around(c.x,c.z);if(!near.length)return 0;
  const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23];
- let hit=scrape(near.flatMap(s=>s.bank?s.caps:s.segs),c,TYRES);
+ let hit=scrape(near.flatMap(s=>s.bank?s.caps:s.segs),c,TYRES,RUBBER);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
  let climb=0;
  for(const s of near)if(s.bank)for(const off of offsets){

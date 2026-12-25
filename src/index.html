@@ -78,7 +78,8 @@
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
  <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
- <div id="race" hidden><strong id="racePlace"></strong><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
  <div id="talk" hidden role="dialog" aria-live="polite">
@@ -113,6 +114,7 @@
  <button id="spotButton" data-tip="spot" title="Ziņot par vietu (F2)" aria-label="Ziņot par vietu"><svg><use href="#spot-icon"/></svg></button>
  <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong><span id="cargo" hidden><b id="eggsLeft"></b><small>olas</small><i><u id="eggsLoad"></u></i></span></div>
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
+ <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
@@ -155,10 +157,25 @@
    <div class="menuGrid menuMore">
     <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
     <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd data-bind="news">I</kbd></button>
+    <button id="goLeaders"><svg><use href="#cup-icon"/></svg>Līderi</button>
     <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
     <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
     <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
    </div>
+ </div>
+ <div id="named" hidden class="card" role="dialog" aria-labelledby="namedTitle">
+   <div class="head"><div><div class="city">NFS Priekule</div><h1 id="namedTitle">Kā tevi sauc?</h1></div></div>
+   <p>Šo vārdu citi redzēs līderu tabulā un virs tava auto.</p>
+   <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
+   <p id="nameSay" role="status"></p>
+ </div>
+ <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
+   <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div>
+   <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+   <ol id="leaderRows"></ol>
+   <p id="leaderSay" role="status"></p>
+   <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
  </div>
  <div id="saves" hidden class="card">
    <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -327,6 +344,7 @@
    <div class="head"><div><div class="city" id="shopKind"></div><h1 id="shopName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <blockquote id="shopSay"></blockquote>
    <dl id="shopFacts"></dl>
+   <div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div>
    <div id="offers" class="choice"></div>
  </div>
  <div id="results" hidden class="card">
@@ -400,6 +418,7 @@
    <div id="destinations"></div>
    <button id="start" class="gold">Līgo · 930 m · T</button>
    <button id="joker">Ar Džokeru · 1020 m · Shift+T</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="mapLeaders">Līgo līderi</button>
    <small id="best"></small></div>
   </div>
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
@@ -422,16 +441,74 @@
   status.textContent='Ielādē pilsētu… '+percent+' %';
  };
  loadProgress(.01);
- // The game is the last script of this page. Its text grows as it arrives.
+ // The game is the last script of this page, the data are the ones before it. Their text grows as it arrives.
  const watch=setInterval(()=>{
   if(document.readyState!=='loading')return clearInterval(watch);
   const game=document.scripts[document.scripts.length-1];
   if(!size||game.id==='loader')return;
-  let have=0;for(const piece of game.childNodes)have+=piece.length;
-  loadProgress(.35*have/size);
+  let have=0;for(const s of [...document.querySelectorAll('.dati'),game])for(const piece of s.childNodes)have+=piece.length;
+  if(have)loadProgress(.35*have/size);
  },150);
+ // The data of the game by file name. On the server the scripts are empty and loadGame has fetched the bytes.
+ let files;
+ const decode=text=>{
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
+  const s=atob(text),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b;
+ };
+ const list=part=>part.dataset.files.split(',').map(f=>{const at=f.lastIndexOf(' ');return [f.slice(0,at),+f.slice(at+1)]});
+ window.dati=name=>{
+  if(!files){
+   files=new Map();
+   for(const part of document.querySelectorAll('.dati')){let at=0;const all=list(part);part.left=all.length;for(const [file,n] of all){files.set(file,[part,at,n]);at+=n}}
+  }
+  const [part,at,n]=files.get(name);
+  if(!part.bytes){part.bytes=decode(part.textContent);part.textContent=''}
+  const bytes=part.bytes.slice(at,at+n);
+  if(!--part.left)part.bytes=null;
+  const text=()=>new TextDecoder().decode(bytes);
+  return /json$/.test(name)?JSON.parse(text()):/txt$/.test(name)?text():/jpg$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
+ };
+ // It can come before the game has loaded, see install.js.
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installOffer=e});
+ // Called by the page that server.mjs makes. The files never change, so the browser asks for each only once.
+ window.loadGame=async code=>{
+  const parts=[...document.querySelectorAll('.dati')],sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
+  let have=0;
+  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
+  async function get(part,size){
+   for(let attempt=0;;attempt++){
+    let got=0;
+    try{
+     const answer=await fetch('/d/'+part.dataset.id,attempt?{cache:'reload'}:{});
+     if(!answer.ok)throw Object.assign(Error('HTTP '+answer.status),{gone:answer.status===404});
+     const bytes=new Uint8Array(size),reader=answer.body.getReader();
+     for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      bytes.set(value,got);got+=value.length;have+=value.length;loadProgress(.35*have/total);
+     }
+     if(got!==size)throw Error('incomplete');
+     part.bytes=bytes;return;
+    }catch(e){
+     have-=got;
+     if(e.gone||attempt>3)throw e;
+     await new Promise(r=>setTimeout(r,500*2**attempt));
+    }
+   }
+  }
+  try{
+   await Promise.all(parts.map((p,i)=>get(p,sizes[i])));
+   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
+   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+  }catch(e){
+   // A new version may have come out in the middle of the download. The page itself is always asked for again.
+   let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
+   if(again)return location.reload();
+   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+   status.textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
+  }
+ };
 }
 </script>
-<script>/*GAME*/</script>
+<!--DATI--><script>/*GAME*/</script>
 </body>
 </html>

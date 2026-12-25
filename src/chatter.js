@@ -86,7 +86,7 @@ export const lines={
   ahead:['Es paspēšu pusdienas paēst.','Nu līdz manam golfam vēl tālu!'],
   behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']},
  // The boss of the Līgo track.
- Ziedonis:{
+ 'E.Z':{
   passed:['Ko?! Uz manas trases?','Labi, vienu līkumu tev uzdāvināju!'],
   passing:['Ķer mālu!','Quattro sveicina!'],
   crash:['Riepu siena ir mīksta, es pārbaudīju!','Šis nav autobusu parks!'],

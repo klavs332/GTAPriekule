@@ -180,7 +180,14 @@ export class Sound {
         // The player's volume comes last, so that the limiter squeezes the same at every level.
         this.master = ctx.createGain();
         this.master.gain.value = this.level ** 2;
-        limiter.connect(this.master).connect(ctx.destination);
+        // The radar and its detector go past the limiter, which a roaring engine keeps shut, and the rest steps back for them.
+        this.rest = ctx.createGain();
+        limiter.connect(this.rest).connect(this.master).connect(ctx.destination);
+        // A soft ceiling: dense and loud, never over the top.
+        const ceiling = ctx.createWaveShaper();
+        ceiling.curve = Float32Array.from({length: 1025}, (_, i) => .7 * Math.tanh(3 * (i / 512 - 1)));
+        ceiling.connect(this.master);
+        this.alarm = volume(ctx, ceiling);
         const bus = volume(ctx, limiter);
         // Tills and tools are heard with a panel open, when the bus of the road is shut.
         this.ui = volume(ctx, limiter);
@@ -219,6 +226,7 @@ export class Sound {
     if (!this.ctx) return;
     this.bus.gain.setTargetAtTime(this.muted || this.paused ? 0 : .68, this.ctx.currentTime, .036);
     this.ui.gain.setTargetAtTime(this.muted ? 0 : .68, this.ctx.currentTime, .036);
+    this.alarm.gain.setTargetAtTime(this.muted ? 0 : .5, this.ctx.currentTime, .036);
   }
 
   setMuted(muted) {
@@ -578,6 +586,48 @@ export class Sound {
     if (!t) return;
     tone(this.ctx, this.ui, t, .19, .15, [233, 208]);
     tone(this.ctx, this.ui, t + .21, .36, .15, [175, 139]);
+  }
+
+  /** Everything else is turned down to `level` for `span` seconds, then comes back softly. */
+  hush(t, level, span) {
+    const gain = this.rest.gain;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(level, t, .006);
+    gain.setTargetAtTime(1, t + span, .12);
+  }
+
+  /** The shutter of a speed camera. */
+  shutter() {
+    const t = this.ready(), out = this.alarm;
+    if (!t) return;
+    this.hush(t, .2, .3);
+    // The mirror slaps up, the curtain runs, the mirror falls back.
+    for (const [at, level] of [[0, 1], [.11, .85]]) {
+      this.rush(out, t + at, 'bandpass', 2600, .6, [[.002, 3 * level], [.045, 1.8 * level], [.09, 0]]);
+      this.rush(out, t + at, 'highpass', 5200, .7, [[.001, .5 * level], [.016, 0]]);
+      tone(this.ctx, out, t + at, .07, .3 * level, [260, 140]);
+    }
+    this.rush(out, t + .04, 'highpass', 3800, .7, [[.01, .25], [.06, .25], [.07, 0]]);
+    // The flash charges again.
+    tone(this.ctx, out, t + .2, .6, .09, [2100, 5200]);
+  }
+
+  /** One beep of the radar detector: at full strength to its end, in the range that small speakers and ears do best. */
+  detector() {
+    const t = this.ready();
+    if (!t) return;
+    this.hush(t, .55, .08);
+    for (const [hz, level] of [[2700, .46], [5400, .1]]) {
+      const osc = this.ctx.createOscillator(), gain = volume(this.ctx, this.alarm);
+      osc.frequency.value = hz;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(level, t + .004);
+      gain.gain.setValueAtTime(level, t + .07);
+      gain.gain.linearRampToValueAtTime(0, t + .08);
+      osc.connect(gain);
+      osc.start(t);
+      osc.stop(t + .08);
+    }
   }
 
   /** The till: drawer and bell. */

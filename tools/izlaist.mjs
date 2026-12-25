@@ -43,8 +43,14 @@ try{
 }
 if(only){say('Sagatavots, nav izlaists.');process.exit()}
 live();
-const served=Buffer.from(await (await fetch('http://127.0.0.1:3090/')).arrayBuffer());
+const served=Buffer.from(await (await fetch('http://127.0.0.1:3090/',{headers:{'accept-encoding':'gzip'}})).arrayBuffer());
 if(!served.equals(fs.readFileSync(at+'/Priekule.html'))){console.error('Serveris atdod citu lapu, nevis versiju '+version+'. main nav pārbīdīts.');process.exit(1)}
+// Pārlūki saņem mazo lapu un datus atsevišķi. Arī tiem visiem jābūt.
+const small=await (await fetch('http://127.0.0.1:3090/',{headers:{'accept-encoding':'br'}})).text();
+for(const [url] of small.matchAll(/(?<=data-id=")[\w-]+(?=" )|(?<=loadGame\("\/d\/)[\w.-]+/g)){
+  const r=await fetch('http://127.0.0.1:3090/d/'+url,{headers:{'accept-encoding':'br'}});await r.arrayBuffer();
+  if(!r.ok){console.error('Serveris neatdod /d/'+url+'. Atgriezt: node tools/izlaist.mjs atpakal');process.exit(1)}
+}
 say('Versija '+version+' ir dzīvajā.');
 // main vienmēr ir tas, ko redz spēlētāji. Tags paliek pie versijas pirmā komita.
 // Ja galvenajā mapē ir atvērts pats main, git to ar fetch nekustina. Tad pabīda kopā ar mapes failiem, svešas izmaiņas neaiztiekot.

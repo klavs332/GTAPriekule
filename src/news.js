@@ -52,6 +52,13 @@ async function pageTag(){
    if(response.ok)return response.headers.get('ETag')?.replace(/^W\//,'').replace(/-(br|gzip)"$/,'"');
  }catch{} // Bez tīkla braucienu var turpināt.
 }
+// Jauno kodu lejupielādē jau brauciena laikā. Pēc pārlādes atliek tikai palaist.
+async function fetchAhead(){
+ try{
+   const page=await (await fetch(location.pathname)).text(),shell=page.length<3e6;
+   if(shell)for(const [name] of page.matchAll(/(?<=data-id=")[\w-]+(?=" )|(?<=loadGame\("\/d\/)[\w.-]+/g))await (await fetch('/d/'+name)).arrayBuffer();
+ }catch{} // Tad to lejupielādē pēc pārlādes.
+}
 export function watchRelease(announce){
  if(!/^https?:$/.test(location.protocol))return;
  let original;
@@ -60,7 +67,7 @@ export function watchRelease(announce){
      const tag=await pageTag();
      if(tag){
        original??=tag;
-       if(original!==tag)return announce();
+       if(original!==tag){announce();return fetchAhead()}
      }
    }
    setTimeout(check,60000);
