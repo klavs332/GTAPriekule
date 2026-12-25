@@ -13,7 +13,7 @@ const load=async more=>{
 // The painted canvases do not matter here.
 const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}});
 globalThis.document??={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx})};
-const G=await load(''),{town}=G,scene=new G.Scene(),excluded=new Set();
+const G=await load("export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
 G.verges(scene,town,excluded);G.props(scene,town);
 const old=G.obstacles.length,updates=[];
 const time={};for(const [name,make] of [['yards',G.yards],['streetLife',G.streetLife],['greenery',G.greenery]]){const t=performance.now();updates.push(make(scene,town,excluded));time[name]=Math.round(performance.now()-t)}
@@ -53,6 +53,23 @@ test('New obstacles stay a car width off the lanes and out of the start places',
   assert.ok(gap(lanes,x,z)-o.radius>.25,`${o.kind} ${x.toFixed(1)}, ${z.toFixed(1)}: ${gap(lanes,x,z).toFixed(2)}`);
  }
  for(const p of G.places){const [x,z]=p.start||[p.x,p.z],q=G.closest(x,z,true);assert.ok(!G.blocked(q.x,q.z,1.6),p.name)}
+});
+test('Hedges leave the pavements free, trees stand beside them, lamps and signs are not in houses',()=>{
+ const bad=[];
+ for(const o of G.obstacles){
+  const x=(o.x+o.x2)/2,z=(o.z+o.z2)/2,at=`${o.kind} ${x.toFixed(1)}, ${z.toFixed(1)}`;
+  // Mapped hedges may follow the edge of a square. The planted strip in front of the Kultūras nams is there in reality.
+  if(o.kind==='hedge'&&[[0,0],[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]].every(([u,v])=>G.soilAt(x+u,z+v)===0)&&Math.hypot(x+62,z+496)>8)bad.push(at+' on paving');
+  if((o.kind==='lamp'||o.kind==='sign')&&town.buildings.some(b=>Math.hypot(b.x-x,b.z-z)<b.l&&G.inside(x,z,b.p)))bad.push(at+' in a house');
+ }
+ // The pollarded limes at the shop and the firs of the town square stand in paving in reality.
+ for(const t of town.trees)if(!t.pollard&&!t.spruce&&G.soilAt(t[0],t[1])===0)bad.push(`tree ${t[0]}, ${t[1]} on paving`);
+ assert.deepEqual(bad,[]);
+});
+test('The camera behind the car has room where a player starts at an address',()=>{
+ let tight=0;
+ for(const name of G.addresses.keys()){G.spawn(G.addressStart(name));const {x,z,dir}=G.car;if([1.8,2.4].some(d=>G.blocked(x-Math.sin(dir)*d,z+Math.cos(dir)*d,.25,true)))tight++}
+ assert.equal(tight,0);
 });
 test('Every place along every race and named street is as open as before',()=>{
  for(const [id,r] of Object.entries(G.routes))for(let i=2;i<r.track.length-2;i+=2){

@@ -15,7 +15,7 @@ import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
-import {strip,WALK} from './soil.js';
+import {strip,kindOf,WALK} from './soil.js';
 import {squares,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
@@ -450,7 +450,8 @@ export function surface(X,Z,high,stamp){
      path([row(s+.25,begin+.19),row(s+.21,end-.18)]);stroke(i%3?'#7b8b45':'#88914f',.21);
    }
  }
- for(const [p,fill,snow] of squares)forecourt(p,winter&&snow||fill);
+ // The winter shader lays snow on green by itself. Paving is trodden snow like the streets.
+ for(const [p,fill,snow] of squares)forecourt(p,winter&&(snow||kindOf(fill)!==2&&'#c9ced3')||fill);
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
