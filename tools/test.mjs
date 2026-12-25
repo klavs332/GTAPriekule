@@ -2047,13 +2047,13 @@ test('Cars slide along the barriers and never get through them',()=>{
     if(angle<.5)assert.ok(after>speed*.6,'it goes on '+[kind,speed,after]);
   }
 });
-test('The drawn track runs from the runway to the hangar and ends at the finish',()=>{
+test('The drawn track runs over the airfield and ends at the finish',()=>{
   const t=trackOf('eduards2'),n=t.track.length,r=contest({id:'eduards2',snow:false,player:far(),against:'bmw'}),p={...far(),...r.grid,turn:0};
   assert.equal(t.closed,false);assert.ok(Math.hypot(t.track[0][0]-t.track[n-1][0],t.track[0][1]-t.track[n-1][1])>100);assert.equal(t.path.length,n);
   for(let i=0;i<300;i++)r.step(.01,p);assert.equal(r.gate,null);
   let i=0,gate=null,left=Infinity;
   while(r.state==='run'){i=Math.min(n-1,i+.1);const k=Math.floor(i),[x,z]=t.track[k];Object.assign(p,{x,z,dir:t.heading(k)-.6,slip:.6,speed:10,turn:0});r.step(.01,p);if(r.gate)gate=r.gate;assert.ok(r.left<=left+.01);left=r.left}
-  assert.ok(r.time>55&&r.time<65,'it ends at the finish, not when the time is up: '+r.time);assert.ok(gate.last&&r.result.won&&r.result.time>score('eduards','bmw',false));
+  assert.ok(r.time>62&&r.time<70,'it ends at the finish, not when the time is up: '+r.time);assert.ok(gate.last&&r.result.won&&r.result.time>score('eduards','bmw',false));
   // Beside the asphalt nothing counts, and whoever never gets there runs out of time.
   const s=contest({id:'eduards2',snow:false,player:far(),against:'bmw'}),[x,z]=runwayPoint(30,60);
   while(s.state!=='done')s.step(.01,{...far(),x,z,dir:0,slip:.6,speed:10,turn:0});
