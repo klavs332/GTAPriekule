@@ -106,6 +106,11 @@ test('The yards on Liepājas iela: gravel, asphalt and grass where they are, and
  assert.deepEqual(solid,[]);
  t.diagnostic('bez vietas: '+G.refused.length);assert.ok(G.refused.length<35);
 });
+test('Liepājas iela 7A has no cellar entrance at its end and no letter boxes in front, as in reality',()=>{
+ for(const [x,z] of [[-337.4,-777.2],[-337.3,-776.3]])assert.ok(!G.blocked(x,z,.5),'something stands at '+x+', '+z);
+ const rows=G.kinds.find(k=>k.name==='pastkastīšu rindas').items;assert.ok(rows.length);
+ assert.deepEqual(rows.filter(o=>o.x>-405&&o.x<-330&&o.z>-792&&o.z<-755).map(o=>[o.x,o.z]),[]);
+});
 test('The new things do not stand in each other',()=>{
  const list=G.obstacles.slice(old),grid=G.near(12);let clash=[];
  for(const o of list){

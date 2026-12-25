@@ -35,7 +35,9 @@ export const plans=[
  {id:'drags5',name:'Aizputes šoseja',about:'402 metri Priekules virzienā',skip:280,via:[[-152,-2500],[-167,-1681]],length:402},
  // The radars. Klavs drew it: a km/h on a straight is a point, 30 metres after a bend it is worth more.
  {id:'radars1',name:'Caur visu pilsētu līdz aplim',about:'Raiņa, Bērzu, Liepājas un Aizputes iela',via:[[1440.6,-977.26],[973.79,-479.12],[327.01,-542.18],[-1021.59,-1139.92],[-220.39,-247.15],[-241.4,334.11]],skip:70,length:5550,
-  radars:[[434,1],[1022,1],[1558,BEND],[2072,BEND],[2506,1],[3370,BEND],[4166,1],[4988,1],[5440,BEND]]}
+  radars:[[434,1],[1022,1],[1558,BEND],[2072,BEND],[2506,1],[3370,BEND],[4166,1],[4988,1],[5440,BEND]]},
+ {id:'radars2',name:'No apļa caur visu pilsētu',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
+  radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
@@ -95,9 +97,12 @@ function lay(plan,list){
  const first=12,last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length/STEP):Infinity);
  const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- const count=Math.max(4,Math.round(length/180)),gates=Array.from({length:count},(_,k)=>{const i=Math.round(first+(last-first)*(k+1)/count),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half}});
+ const count=Math.max(4,Math.round(length/180)),at=Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
- const radars=(plan.radars||[]).map(([m,worth])=>{const i=first+Math.round(m/STEP),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half,worth}});
+ const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
+ // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
+ for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
+ const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
  return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
   grid(n){

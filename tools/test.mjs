@@ -944,6 +944,15 @@ test('BMW E91 keeps its overhangs, roof and mirrors and separates the reverse li
   for(const cars of [fleet,remote]){
     const model=cars.find(([id])=>id==='e91')[1];
     model.update(0,0,0,false);
+    const part=name=>model.chassis.getObjectByName(name);
+    for(const name of ['body paint','cabin paint','cabin fittings','body handle']){
+      const mesh=part(name);
+      assert.equal(mesh.material.color,model.paint,name+' takes the garage paint');
+      assert.equal(mesh.geometry.attributes.cavity.count,mesh.geometry.attributes.position.count);
+    }
+    assert.ok(part('cabin glass').material.userData.glass,'side windows can break');
+    assert.equal(part('body tail').material,part('cabin tail').material,'brake strip follows the tail lamps');
+    assert.equal(part('body reflector').material.name,'E91 projectors');
     let front=0,rear=0,roof=0,half=0,mirrors=0,lamp;
     model.chassis.traverseVisible(o=>{
       if(!o.geometry)return;
@@ -2230,8 +2239,10 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
 });
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
-  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,1);
-  assert.deepEqual([warning(301),warning(300)>.7,warning(150)>.4&&warning(150)<.5,warning(0)>.1&&warning(0)<.12],[0,true,true,true],'the detector beeps quicker and quicker');
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,2);
+  assert.deepEqual([warning(301,90),warning(290,85),warning(160,50),warning(90,50),warning(40,50)],[0,1,1,2,3],'the detector grows denser in steps');
+  assert.deepEqual([warning(240,10),warning(120,20),warning(65,20),warning(120,10,true),warning(301,10,true)],[0,0,2,1,0],'near the start it waits, and once begun it goes on through a slow corner');
+  assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r.gates.filter(g=>g.radar).length===r.radars.length));
   // `lead`: how long before the player the others are home; null: they stay away until he is.
   const go=(speed,lead,off=-1)=>{
     const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};
@@ -2255,9 +2266,10 @@ test('Radars: a km/h is a point, more after a bend, and whoever comes home late 
   assert.equal(r.state,'done');assert.ok(r.result.won&&r.result.points===full(144)&&r.result.late===0&&r.result.time>0);assert.equal(r.result.order.at(-1).time,null,'the one who never came');
   // Late: 11 seconds, one of them free.
   [r]=go(40,11);assert.equal(r.state,'done');assert.ok(Math.abs(r.result.late-50)<=1,r.result.late);assert.equal(r.result.points,full(144)-r.result.late);assert.ok(r.result.won,'second home and still the best');
-  // Past the side of a radar nothing is measured, and the sum never falls below nothing.
-  [r,,seen]=go(25,null,2);assert.equal(seen,road.radars.length-1);assert.equal(r.flash.speed,90);assert.equal(r.table.find(o=>o.me).hits[2],null);
-  r.cars[0].track.time=r.time;r.cars[1].track.time=1;r.step(.01,p);assert.ok(r.result.points===0&&r.result.late>0);
+  // Past the side of a radar nothing is measured, and its flags wait for him to come back.
+  [r,,seen]=go(25,null,2);assert.deepEqual([seen,r.flash.speed,r.state,r.gate.radar,r.table.find(o=>o.me).hits[2]],[2,90,'run',true,null]);assert.deepEqual(r.gate.at,[road.radars[2].x,road.radars[2].z]);
+  // The sum never falls below nothing.
+  [r]=go(9,90);assert.equal(r.state,'done');assert.ok(r.result.points===0&&r.result.late>200&&r.result.hits[0]===32,JSON.stringify(r.result));
   // Put back on the course right after a radar he drove around: he stands before it, and it still counts.
   {const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};for(let i=0;i<301;i++)r.step(.01,p);
    const q=road.radars[0];for(let i=road.first;i<q.i+3;i++){const [x,z]=road.track[i];Object.assign(p,{x:x+(i>q.i-8?60:0),z,dir:road.heading(i),speed:20});r.step(.01,p)}

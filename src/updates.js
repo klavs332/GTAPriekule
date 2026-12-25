@@ -5,6 +5,69 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
+  ['BMW 540i E39 skaņa',
+   'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
+   'Zem gāzes tas kliedz, īpaši ar taisno cauruli']
+ ],tip:'iedod BMW 540i pilnu gāzi līdz sarkanajam.'},
+ {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
+  ['BMW E91 320d Touring',
+   'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
+   'Aiz logiem redzams detalizētāks salons. Priekšā ir tumša reste un dubultie gaismas gredzeni, aizmugurē ir sarkanās gaismas joslas un ovāls 320d izpūtējs',
+   'Ar atjaunoto E91 brauc arī Eduards un Ēriks'],
+  ['Auto var noslīcināt dīķī',
+   'Vasarā var iebraukt dīķī: auto ar šļakatām nogrimst',
+   'Pēc brīža tas atkal stāv uz ceļa, bet tev ir par 100 € mazāk',
+   'Policija ūdenī pakaļ nebrauc']
+ ],tip:'ieskrienies un brauc lielajā dīķī pie Aizputes ielas.'},
+ {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
+  ['Liepājas iela 7A kā dzīvē',
+   'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
+ ]},
+ {version:'1.130',date:'25.12.2026.',title:'Tapojot gāzi driftā, riteņi griežas ilgāk un vēl 1 jaunums',changes:[
+  ['Gāze driftā',
+   'Tapojot gāzi driftā, riteņi griežas ilgāk un auto vieglāk noturēt slīdē',
+   'Visvairāk to jutīsi ar Audi TT, Audi S4 un BMW 540i',
+   'Bremze un rokasbremze gāzi nogriež uzreiz, kā līdz šim'],
+  ['BMW 540i E39 skaņa',
+   'V8 tagad skan mazliet augstāk nekā Mercedes, kā dzīvē',
+   'Mazāk dobja basa, vairāk dziedāšanas zem gāzes, arī ar taisno cauruli']
+ ],tip:'ielaid auto driftā un gāzi nevis turi, bet tapo.'},
+ {version:'1.129',date:'25.12.2026.',title:'Radaru skrējiens ar četriem un otra trase pretējā virzienā',changes:[
+  ['Radaru skrējiens ar četriem braucējiem',
+   'Pretiniekiem pievienojas Zane no Alsungas ar BMW E46 Touring'],
+  ['Radaru skrējiens (R)',
+   'Jauna sacīkste: caur visu pilsētu pretējā virzienā, no apļa līdz Brīvības ielai',
+   '5,5 km un 10 radari, 4 no tiem ar ×1,25',
+   'Balva par uzvaru ir 350 €']
+ ],tip:'abi radaru skrējieni ir parasto sacīkšu sarakstā un ir atvērti uzreiz.'},
+ {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
+  ['Radarus redz jau pa gabalu',
+   'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',
+   'Zīmi redz jau no 150 metriem',
+   'Katrs radars tagad ir tieši pie karogiem',
+   'Guļus telefonā punktu josla ir kreisajā pusē un zīmes neaizsedz']
+ ],numbers:[['Karogi no radara','līdz 76 m','0 m']],
+ tip:'karogi bez zīmes ir tikai ceļa rādītāji, pie tiem ātrumu nemēra.'},
+ {version:'1.127',date:'25.12.2026.',title:'Regulējamās koilas turbo darbnīcā un vēl 3 jaunumi',changes:[
+  ['Regulējamās koilas gaisa piekares vietā',
+   'Turbo darbnīcā “Svilpe”, cilnē Piekare, savam auto vari nopirkt koilas par 800 €',
+   'Auto augstumu maini tikai tur, ar slīdni: no pašas zemes līdz 18 cm augstāk',
+   'Braucot augstums vairs nemainās, un PgUp un PgDn to vairs nedara',
+   'Ja gaisa piekare jau bija nopirkta, koilas tev ir uzreiz un bez maksas'],
+  ['BMW E91 Touring',
+   'BMW 320d ir precīzāka universāļa virsbūve, šaurāki spoguļi un diski ar pieciem dubultspieķiem',
+   'Priekšā pārveidotas restes, lukturu gredzeni un buferis',
+   'Aizmugurē ir divas sarkanas gaismas joslas katrā lukturī. Braucot atpakaļ, iedegas baltās gaismas'],
+  ['Radaru skaņas ir daudz skaļākas',
+   'Radaru detektora pīkstienus tagad skaidri dzird arī pilnā gāzē',
+   'Foto klikšķis pie radara ir spēcīgs un skan pāri motoram',
+   'Abu skaņu brīdī motors uz mirkli pieklust'],
+  ['Mūzika fonā',
+   'Braucot, sacīkstēs un izvēlnēs visu laiku skan mūzika',
+   'Četras pašu dziesmas: smagas ģitāras, breakbeat un tumšs hiphops',
+   'Iestatījumos ir atsevišķs mūzikas skaļums']
+ ],tip:'aizbrauc uz “Svilpi” un atver cilni Piekare. apskati E91 auto placī vai sacīkstē pret Eduardu. ja gribi dzirdēt tikai motoru, iestatījumos noliec mūzikas skaļumu uz nulli.'},
  {version:'1.126',date:'25.12.2026.',title:'Pēc atjauninājuma spēle ielādējas daudz ātrāk',changes:[
   ['Pēc atjauninājuma spēle ielādējas daudz ātrāk',
    'Pēc atjauninājuma spēle ielādējas daudz ātrāk']

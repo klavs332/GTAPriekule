@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {aloft,mound} from './jump.js';
+import {sinking} from './sink.js';
+import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
@@ -66,6 +68,7 @@ import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
+import {cabinMask} from './cabin-mask.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
 
@@ -87,10 +90,22 @@ function gates(scene){
    band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
   }
  }
+ // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
+ const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
+ {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffb52cb0';g.strokeStyle='#0d1215';
+  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
+  g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const film=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
+ const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);group.add(sign);
  scene.add(group);
  return target=>{
   group.visible=!!target;
   if(!target)return;
+  if(sign.visible=!!target.radar){ // about as large on the screen from afar as from near, and near it also gives way
+   const far=Math.hypot(car.x-target.at[0],car.z-target.at[1]),s=Math.min(1.9,Math.max(.42,far/62));
+   sign.scale.set(s,s,1);sign.position.y=3.3+1.6*s;film.opacity=.85*Math.min(1,.45+far/45);
+  }
   if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
   const [x,z]=points[target],i=route.indexOf(points[target]);
   const a=route[i-1],b=route[i+1]||route[1];
@@ -162,17 +177,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView();
+ const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
- // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
- const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
+ // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
+ const fine=(canvas.clientHeight||innerHeight)*devicePixelRatio>1500?1024:768;
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,fine),pick(144,144,192,fine/4),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
  // As in post.js: every material keeps the very program it has on the screen. Otherwise the whole town is
  // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
  reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
  const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size,damage;
+ let auto,body,settleShadow,size,damage,mask=()=>{};
  // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
@@ -202,6 +218,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
+  if(ultra)mask=cabinMask(auto.cabinGroup);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
@@ -361,11 +378,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const smaller=reflected.height/Math.tan(rear.fov*Math.PI/360)/(tall/Math.tan(51*Math.PI/360));
   for(const s of dots)s.value*=smaller;
   body.visible=false;
-  renderer.shadowMap.autoUpdate=false;lawn(rear,car.x,car.z);
+  renderer.shadowMap.autoUpdate=false;
+  // Single blades are finer than a point of the mirror.
+  if(ultra)lawn.hide(true);else lawn(rear,car.x,car.z);
   renderer.setRenderTarget(reflected);
   renderer.render(scene,rear);
   renderer.setRenderTarget(null);
   renderer.shadowMap.autoUpdate=true;
+  if(ultra)lawn.hide(false);
   body.visible=true;
   for(const s of dots)s.value/=smaller;
  }
@@ -374,7 +394,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
-  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),inside=(cockpit()||!!reel)&&!fall&&!leaping;
+  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=(cockpit()||!!reel)&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(real);
@@ -395,11 +415,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
   // A tremble, not a hop: the springs swallow most of the gravel.
-  const under=wheelGround(car,true),spring=(SHAKE[under[0]]+SHAKE[under[1]]+SHAKE[under[2]]+SHAKE[under[3]])/4*Math.min(1,v/8);
+  const soil=wheelGround(car,true),spring=under?0:(SHAKE[soil[0]]+SHAKE[soil[1]]+SHAKE[soil[2]]+SHAKE[soil[3]])/4*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
-  if(shade){shade.visible=!fall||fall.upright;shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
   if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
   if(fall){
     body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
@@ -409,16 +429,17 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
   damage.hit(dt,car.blows);
   if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
   auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
-  if(air)marks.reset();
+  if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
+  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
   if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
@@ -440,7 +461,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
-  envelope.update(dt,speed,inside);
+  splash(dt,car,tall);envelope.update(dt,speed,inside);
   let filmed=false,scenic=0;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
@@ -474,9 +495,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
       scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up+head.y,z:seat.back+head.z},down:lookDown(auto.tilt??.07,seen())+head.pitch,matrix:auto.chassis.matrixWorld}});
     }
     // Both side mirrors use different parts of a wide, mirrored rear view.
-    // Update at most 15 times a second and reuse the shadow pass. A strong card shows every frame up to 60.
+    // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(mirrorTime>=(ultra?quality.value>.85?.0135:.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
+    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{
@@ -515,8 +536,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
+  mask(inside&&post.masks);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
-  if(mirrored)mirrored(body,dt);else if(inspecting)reflectStreet();
+  mask(false);
+  if(mirrored)mirrored(body,dt,inside);else if(inspecting)reflectStreet();
  }
  let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){

@@ -73,6 +73,7 @@ export const bosses={
  // Strangers of the radars.
  ilze:{name:'Ilze no Pāvilostas',car:'VW Bora',kind:'bora',color:'#c8a02a',pace:.75,slip:.07,bold:.3,plate:'ILZE',tune:{turbo:false,sprauslas:true,ecu:6}},
  ivo:{name:'Ivo no Skrundas',car:'VW Passat',kind:'passat',color:'#5a1f28',pace:.77,slip:.06,bold:.45,plate:'SKRUNDA',tune:{turbo:true,sprauslas:false,ecu:8}},
+ zane:{name:'Zane no Alsungas',car:'BMW E46 Touring',kind:'e46t',color:'#2f6b62',pace:.76,slip:.06,bold:.4,plate:'ALSUNGA',tune:{turbo:false,sprauslas:true,ecu:7}},
  donats:{name:'Donāts no Kuldīgas',car:'BMW E46',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS',tune:{turbo:true,sprauslas:true,ecu:13}}
 };
 /** Which opponents wait on which route. */
@@ -120,7 +121,7 @@ const sliders=[
  {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
 ];
 /** And the radars, where the sum of the speeds counts. */
-const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo']}];
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 events.push(...seconds,...strangers,...trapped,...sliders,{id:'sakums',rivals:['spainis'],story:true,lead:6},{id:'ligo',rivals:['ligonis'],track:ligoRoute}); // lead: the Golf stands where film/scene02.js needs it
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
@@ -335,8 +336,10 @@ function follow(car,road,driver,options){
 }
 // The radars: whoever comes home after the first one loses this many points a second, after a moment of grace.
 export const LATE={points:5,grace:1,wait:60}; // wait: seconds the others are given once the player is home
-/** The radar detector: seconds between two beeps with `left` metres to the radar, 0 for silence. */
-export const warning=left=>left>300?0:.11+.69*Math.max(0,left)/300;
+/** The radar detector, like the real ones in steps: 0 for silence, then 1 to 3 as the radar comes near. It wakes three and
+ * a half seconds before the radar and 300 m at most, so that one near the start does not make it scream all the way there.
+ * `on`: it has already begun for this radar, and does not stop when he brakes. */
+export const warning=(left,speed,on=false)=>left>300||!on&&left>speed*3.5?0:left<Math.max(35,speed)?3:left<Math.max(80,speed*2.1)?2:1;
 /** One driver's radars. `hits` are his speeds in km/h, null where he has not been or has missed it. */
 function catcher(road,car){
  const list=road.radars,along=(r,c)=>(c.x-r.x)*Math.sin(r.dir)-(c.z-r.z)*Math.cos(r.dir),was=list.map(r=>along(r,car));
@@ -379,7 +382,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
-  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1}:null},
+  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
   get left(){return road.length-me.metres},
   /** Everyone, the leader first. */
   get field(){return ranks()},

@@ -155,6 +155,14 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const beat=x=>{const s=spectrum(run(x,3,{rpm:2400,load:1}),16);let odd=0;for(const o of [.5,1,1.5,2,2.5,3,3.5])odd+=band(s,o*40-2,o*40+2);return 10*Math.log10(odd/band(s,158,162))},even={...v8,sound:{...v8.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v8)>beat(even)+8,`the uneven beat below the firing frequency: ${beat(v8).toFixed(1)} dB, ${beat(even).toFixed(1)} dB with even banks`);
  }
+ // --- the BMW 540i: the same kind of V8, but sharp where that one rumbles, by ear (A-weighted)
+ { const ear=f=>{const q=f*f;return (12194**2*q*q/((q+20.6**2)*Math.sqrt((q+107.7**2)*(q+737.9**2))*(q+12194**2)))**2};
+  const pitch=d=>{const s=spectrum(d);let n=0,t=0;for(let i=Math.ceil(30/s.hz);i<9000/s.hz;i++){const a=s.p[i]*ear(i*s.hz);n+=a*Math.log(i*s.hz);t+=a}return Math.exp(n/t)};
+  for(const [name,at] of [['idle',{rpm:650,load:0}],['cruise',t=>({rpm:1300+300*t,load:.35})],['pull',t=>({rpm:1500+1100*t,load:1})]])for(const pipe of [false,true]){
+   const [m,b]=[v8,cars.e39].map(x=>pitch(run(pipe?straight(x):x,4,at))),up=b/m;
+   check(up>1.5&&up<2.8,`BMW 540i ${name}${pipe?', straight pipe':''}: ${b.toFixed(0)} Hz against ${m.toFixed(0)} Hz of the Mercedes`);
+  }
+ }
  // --- its supercharger: follows the crank and the throttle, and leaves the rumble alone
  for(const parts of [['kompresors'],['straight','kompresors']]){
   const base=parts.length>1?straight(v8):v8,k=voiced(v8,...parts),W=k.sound.whine,name=parts.join(' + '),boost=k.sound.turbo.full;

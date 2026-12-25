@@ -1,7 +1,7 @@
 // Career sounds against a fake AudioContext that checks every call the way a browser does.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Sound} from '../src/audio.js';
+import {Sound,CHIRP} from '../src/audio.js';
 import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
@@ -44,19 +44,29 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
 });
 test('The radar and its detector go past the limiter of the engine, the rest steps back for a moment, and both obey the mute button',()=>{
- for(const play of [s=>s.shutter(),s=>s.detector()]){
+ for(const play of [s=>s.shutter(),s=>s.detector(),s=>s.detector(5)]){
   const s=fresh();play(s);assert.ok(live.length);
   for(const n of live)assert.ok(reaches(n,s.alarm)&&!reaches(n,s.rest)&&reaches(n,s.master)&&n.end<s.ctx.currentTime+1);
   assert.ok(reaches(s.diesel,s.rest)&&reaches(s.ui,s.rest));
   const steps=s.rest.gain.calls;assert.ok(steps[0][1]<.6&&steps.at(-1)[1]===1&&steps.at(-1)[2]<s.ctx.currentTime+.5,'and comes back');
   s.setMuted(true);assert.equal(s.alarm.gain.goal,0);const n=live.length;play(s);assert.equal(live.length,n);new Sound().shutter();new Sound().detector();
  }
+ const s=fresh();s.detector(5);const [n]=live;assert.equal(live.length,1);assert.equal(new Set(n.frequency.calls.map(c=>c[1])).size,2,'two notes in turns');assert.ok(Math.abs(n.end-n.from-5*CHIRP)<1e-9);
 });
 test('The volume slider turns everything down, also when it was set before the first sound',()=>{
  const s=new Sound();s.setLevel(.5);s.unlock();assert.equal(s.master.gain.value,.25);
  assert.ok(reaches(s.bus,s.master)&&reaches(s.ui,s.master)&&reaches(s.master,s.ctx.destination));
  s.setLevel(1);assert.equal(s.master.gain.goal,1);s.setLevel(7);assert.equal(s.level,1);
  live=[];s.sample();assert.ok(live.length&&live.every(n=>reaches(n,s.ui)));live=[];s.setMuted(true);s.sample();assert.equal(live.length,0);new Sound().sample();
+});
+test('Every kind of sound goes through its own slider and no other, set before or after the first sound',()=>{
+ live=[];const s=new Sound();s.setChannel('motors',.5);s.unlock();const loops=live;live=[];assert.equal(s.channels.motors[0].gain.value,.25);
+ const own=(node,name)=>{for(const k in s.channels)assert.equal(s.channels[k].some(c=>reaches(node,c)),k===name,name+' and '+k)};
+ own(s.diesel,'motors');assert.ok(loops.length>=5);for(const n of loops)own(n,'cels');
+ own(s.events,'efekti');own(s.tools,'efekti');own(s.police,'policija');own(s.alarm,'policija');own(s.actors,'balsis');own(s.guide,'balsis');
+ for(const k in s.channels){s.setChannel(k,1.5);for(const c of s.channels[k]){assert.equal(c.gain.goal,2.25);assert.ok(reaches(c,s.master))}s.setChannel(k,9);assert.equal(s.mix[k],1.5)}
+ s.paused=false;s.siren({distance:5,on:true});own(live[0],'policija');live=[];s.win();for(const n of live)own(n,'efekti');
+ for(const [k,to] of [['efekti','efekti'],['policija','policija'],['balsis','balsis']]){live=[];s.sample(k);own(live[0],to)}
 });
 test('A shot in the exhaust is over within a second, louder and brighter through the straight pipe, and silent when muted or paused',()=>{
  const s=fresh(),count=(hit,open)=>{live=[];s.pop(hit,open);return live.length};s.paused=false;

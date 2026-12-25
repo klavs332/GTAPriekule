@@ -238,7 +238,7 @@ export function streetLife(scene,town){
   for(const u of us)if(stand(name,x+nz*u+nx*out,z-nx*u+nz*out,facing(nx,nz),{allow:'walk,hard,path',...o}))return true;
   return false;
  }
- const rowed=new Set();
+ const rowed=new Set([byId.get(627441578)]); // 7A has no letter boxes outside
  for(const door of doors){
   const side=random()<.5?1:-1,on=byDoor(door,'bench',[side*2.7,-side*2.7,side*3.4,-side*3.4],.62,BENCH);
   if(on)byDoor(door,'bin',[side*4.1,-side*4.1,side*1.75,side*4.9],.55,BIN);
