@@ -128,36 +128,25 @@ const coating={
  mirror:'outgoingLight=env*.72;',
  alloy:'outgoingLight=outgoingLight*.46+env*(.28+.32*fresnel);',
  wheel:`
-   // Powder-coated silver casting, with a polished outer lip. Behind the
-   // spokes brake dust and a steep loss of skylight darken the barrel.
-   float r=length(carPoint.yz);
-   float lip=smoothstep(.214,.227,r)*smoothstep(.068,.106,carPoint.x);
-   float daylight=smoothstep(.042,.095,carPoint.x);
-   float up=inverseTransformDirection(normal,viewMatrix).y;
-   float gleam=smoothstep(.015,.33,ray.y);
-   float bright=sin(r*5000.)*(1.-smoothstep(.00045,.0015,fwidth(r)));
-   vec3 scatter=incident(ray,6.45);
-   vec3 silver=outgoingLight*.56+mix(scatter,env,.22+.52*lip)*(.22+.28*fresnel+.33*lip);
-   silver+=nightState[0].w*vec3(.98,.984,1.)*(.04+.135*gleam+.11*smoothstep(-.4,.74,up));
-   silver+=nightState[0].w*lip*vec3(.073+.018*bright);
-   float core=smoothstep(.038,.057,r)*(1.-smoothstep(.064,.091,r));
-   silver*=1.-.14*core;
-   float seal=1.-smoothstep(.0003,.0013,abs(r-.0369));
-   silver=mix(silver,vec3(.022),.86*seal);
-   silver+=nightState[0].w*.3*exp(-abs(r-.0354)*1700.);
-   outgoingLight=silver*mix(.115,1.,daylight);
-   // The small enamel insert is recessed between the cap and a bolt.
-   vec2 p=vec2(-carPoint.y,carPoint.z-.043)*1000.;
-   float aa=max(.12,fwidth(p.y));
-   float tile=1.-smoothstep(-aa,aa,max(abs(p.x)-8.,abs(p.y)-3.85));
-   float u=p.x-.33*p.y;
-   if(tile>0.){
-    vec3 label=vec3(.009);
-    if(u> -7.&&u<-.5)label=u< -4.8?vec3(.08,.44,.74):u< -2.6?vec3(.035,.081,.39):vec3(.72,.02,.036);
-    float letter=min(abs(abs(u-3.2)-3.),abs(p.y-1.6*abs(u-3.2)+1.4));
-    label=mix(label,vec3(.94),step(-.18,u)*(1.-smoothstep(.55,1.1,letter)));
-    outgoingLight=mix(outgoingLight,label*nightState[0].w,tile);
-   }
+   // Cast silver under a clear coat. rimDeep and the axes come from src/cast-wheels.js.
+   float deep=rimDeep(carPoint),radius=length(carPoint.yz),day=nightState[0].w;
+   vec3 out_=normalize(rimOut),above=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;
+   float facing=abs(dot(normal,normalize(rimAxle))),up=dot(normal,above);
+   // Little daylight gets into the well, and what does falls on its lower half.
+   float well=smoothstep(.010,.072,deep),lit=.5-.5*dot(out_,above);
+   float lip=smoothstep(rimForm.x*.925,rimForm.x*.955,radius)*(1.-smoothstep(.004,.016,deep));
+   // Real castings are gently crowned: the upper half mirrors the sky, the lower one the road.
+   vec3 crown=incident(normalize(ray+.62*radius/rimForm.x*inverseTransformDirection(out_,viewMatrix)),3.4);
+   vec3 metal=outgoingLight*.58+crown*(.22+.12*facing)+env*(.09+.62*fresnel);
+   #ifdef SPUN
+    metal=outgoingLight*.58+crown*.31;
+   #endif
+   metal*=mix(.44,1.14,smoothstep(-.85,.8,up))*mix(.55,1.,smoothstep(.12,.86,facing))*(.92+.16*lit);
+   // The lip is turned on a lathe: the sky draws a broad streak across its fine grooves.
+   float streak=pow(abs(dot(out_,normalize(vec3(.30,.92,.24)))),5.);
+   float lathe=sin(radius*5000.)*(1.-smoothstep(.00045,.0015,fwidth(radius)));
+   metal=mix(metal,outgoingLight*.36+env*.36+crown*.34+day*(.04+.19*streak+.02*lathe),lip);
+   outgoingLight=metal*mix(1.,.06+.17*lit,well);
   `,
  rubber:`
    // Scattered light on the rounded sidewall and a softer, dustier crown.
@@ -173,9 +162,15 @@ const coating={
   `,
  hardware:'outgoingLight=outgoingLight*.62+env*(.07+.097*fresnel);',
  rotor:`
-   float radius=length(carPoint.yz);
-   float turned=sin(radius*2100.)*(1.-smoothstep(.0007,.003,fwidth(radius)));
-   outgoingLight=(vec3(.038)+.12*env+.04*outgoingLight)*(.56+.44*smoothstep(.076,.087,radius)+.12*turned);
+   // Turned iron in the shade of the rim. The streak of light is fixed to the world: its direction
+   // is the slope of the radius on the screen, so it does not turn with the disc.
+   float radius=length(carPoint.yz),foot=fwidth(radius);
+   vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),n1=cross(py,normal),n2=cross(normal,px);
+   vec3 out_=normalize((n1*dFdx(radius)+n2*dFdy(radius))*sign(dot(px,n1))+vec3(0.,0.,1e-6));
+   float streak=pow(abs(dot(out_,normalize(vec3(.36,.88,.18)))),6.);
+   float turned=sin(radius*2100.)*(1.-smoothstep(.0007,.003,foot))+.6*sin(radius*690.)*(1.-smoothstep(.002,.008,foot));
+   float swept=smoothstep(.074,.080,radius);
+   outgoingLight=(vec3(.012)*nightState[0].w+.13*env+.10*outgoingLight)*mix(.42,.62+1.5*streak+.10*turned,swept);
   `,
  black:`
    float grille=(1.-step(-1.949,carPoint.z))*(1.-step(.401,carPoint.y));
@@ -191,7 +186,7 @@ const coating={
  tail:'outgoingLight=outgoingLight*.91+env*(.019+.1*fresnel);',
  blinker:'outgoingLight=outgoingLight*.67+env*(.051+.16*fresnel);'
 };
-const blur={paint:1.13,glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:4.7,rubber:5.7,hardware:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
+const blur={paint:1.13,glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:2.6,rubber:5.7,hardware:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
 
 /** Add the part's baked ambient visibility and its surface response. Meshes
  * added by hand can use the same material with the default zero cavity. */
