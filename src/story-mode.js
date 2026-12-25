@@ -17,6 +17,8 @@ export function storyMode(host){
  // The browser is silent until the first key or tap. So that nobody misses the first line, that key only starts it.
  let unsaid=false,began=-1e9;
  function speak(){unsaid=false;began=performance.now();$('talkNext').firstChild.data='Tālāk';sound.say(spoken.get(shown))}
+ /** The car the story ends in, or another one when he has sold it since and only hears the story again. */
+ const home=()=>mode.life.has(OUR)?OUR:mode.life.cars[0];
  function swap(kind){world.setCar(kind);car.phys=null;car.spec=null;mode.fit()}
  function goal(on){
   map.mark(on?ring:null);$('mission').hidden=!on;$('missionTime').textContent='';
@@ -27,7 +29,7 @@ export function storyMode(host){
   world.wreck(act>0);
   if(act===0){swap(ACTS[0]);mode.tale()}
   else if(act===1){swap(ACTS[1]);host.spawn();goal(true)}
-  else{goal(false);swap(OUR);host.chosen(OUR);host.place(car);world.show(true)}
+  else{goal(false);swap(home());host.chosen(home());host.place(car);world.show(true)}
  }
  function next(){
   if(!s?.line)return;
@@ -38,7 +40,7 @@ export function storyMode(host){
   const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
-  else{mode.quit();if(act<2){swap(OUR);host.chosen(OUR);host.spawn()}else world.show(false)}
+  else{mode.quit();if(act<2){swap(home());host.chosen(home());host.spawn()}else world.show(false)}
   host.notify(steps.end,6500);
  }
  $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
