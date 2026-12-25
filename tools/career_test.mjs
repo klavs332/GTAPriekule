@@ -607,6 +607,17 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
 });
 
+test('Neon is bought once for a car, then its colour changes free of charge',()=>{
+ let text='';const c=career({saved:'{"money":1000}',save:t=>text=t});
+ assert.equal(c.look('t5').neon,undefined);assert.equal(c.light('t5',null),'none');assert.equal(c.light('t5','nav'),'none');
+ const before=c.resale('t5');assert.equal(c.light('t5','zils'),'ok');assert.equal(c.state.money,600);assert.match(c.look('t5').neon,/^#/);assert.ok(c.resale('t5')>=before);
+ assert.equal(c.light('t5','zils'),'have');assert.equal(c.light('t5','roza'),'ok');assert.equal(c.state.money,600);assert.equal(c.look('golf').neon,undefined);
+ assert.deepEqual(career({saved:text}).state,c.state);
+ assert.equal(c.light('t5',null),'ok');assert.equal(c.look('t5').neon,undefined);assert.equal(c.light('t5','zals'),'ok');assert.equal(c.state.money,600);
+ assert.equal(c.light('classic','balts'),'ok');c.state.money=10;assert.equal(c.light('golf','zils'),'money');
+ const bad=career({saved:'{"cars":{"t5":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('t5').neons&&bad.car('t5').neonkrasa===null&&bad.car('golf').neonkrasa===null);
+});
+
 test('The difficulty makes every opponent weaker or stronger, and the normal one is the game as it was',()=>{
  assert.deepEqual(Object.keys(levels),['viegli','normali','gruti']);assert.equal(levelOf('toString'),levels[NORMAL]);assert.equal(levelOf(),levels[NORMAL]);
  const nm=spec=>Math.max(...spec.engine.torque.map(([,t])=>t)),all=['viegli',NORMAL,'gruti'],rising=(f,what)=>{const [a,b,c]=all.map(f);assert.ok(a<b&&b<c,what+' '+[a,b,c])};

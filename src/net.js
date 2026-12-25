@@ -1,7 +1,7 @@
 // Connection to server/server.mjs. Every player simulates their own car and
 // sends its pose; other cars are shown slightly in the past, between two poses.
 import {wrap} from './town.js';
-import {paintOf} from './paints.js';
+import {paintOf,neonOf} from './paints.js';
 import {RUST_STEPS} from './rust.js';
 const DELAY=140,LOST=4000;
 export const roomCode=text=>String(text||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
@@ -26,10 +26,10 @@ function ahead(p,time){
  q[1]+=Math.sin(d)*p[4]*t;q[2]-=Math.cos(d)*p[4]*t;return q;
 }
 
-/** The look another player sent, [colour id, tenths of rust], as makeCar takes it. */
+/** The look another player sent, [colour id, tenths of rust, neon id], as makeCar takes it. */
 export function seen(look){
  const p=paintOf(look?.[0]);
- return {color:p?.color,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+ return {color:p?.color,neon:neonOf(look?.[2])?.color,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
 export function network({state,onPlayers,onSeason,onNotice,onErrand}){
  const players=new Map();
@@ -97,7 +97,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand}){
    const now=performance.now(),list=[];
    for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
     const pose=between(p.poses,now-offset-DELAY);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),popping:!!(pose[7]&4)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),popping:!!(pose[7]&4)});
    }
    return list;
   }
