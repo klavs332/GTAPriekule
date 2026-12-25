@@ -218,7 +218,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-  checkpoint(next);arrows.update(course,car);barriers(walls);
+  checkpoint(next);arrows.update(course,car);barriers(walls,car);
   const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));

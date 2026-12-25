@@ -1,4 +1,4 @@
-// A drift contest: a minute between the walls on the old airfield, most points win. The closer to
+// A drift contest: a minute and a half or two between the walls on the old airfield, most points win. The closer to
 // a wall the more they are worth. The opponent has already been and stands outside. No drawing here. race() in rivals.js has the same shape,
 // so career-mode.js runs both the same way.
 import {runwayPoint} from './airfield.js';
@@ -7,7 +7,7 @@ import {rivals,rivalSpec,body,bump} from './rivals.js';
 import {winter} from './season.js';
 import {par} from './drift-par.js';
 
-export const TIME=60,REST=1.2; // seconds of a contest; seconds without a slide that end a drift
+export const REST=1.2; // seconds without a slide that end a drift
 /** One unbroken drift. Points grow with angle, speed and its length. */
 export const chain=()=>({points:0,time:0,rest:0,factor:1});
 /** Adds one step to it. True when the drift has just come to its end. */
@@ -30,7 +30,7 @@ const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder o
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 /** Where the beaten ones stand, along the runway and across it. */
-const parked={cuska:[150,-21],astotnieks:[176,62],abi:[196,-21]};
+const parked={cuska:[92,-27],astotnieks:[76,-27],abi:[92,-27]};
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
@@ -45,10 +45,10 @@ export const score=(id,against,snow=winter,track=TRACK[id])=>{
 
 export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}){
  const track=trackOf(id),{walls,marks}=track,n=track.track.length,near=i=>track.track[(i%n+n)%n];
- const [first]=track.grid(),[d,t]=parked[track.id],out=track.id==='astotnieks'?0:Math.PI/2;
+ const [first]=track.grid(),[d,t]=parked[track.id];
  const cars=rivals(id).map((r,i)=>{
   const [x,z]=runwayPoint(d+i*7,t),[u,v]=runwayPoint(d+i*7+10,t);
-  return {...r,points:score(r.id,against,snow,track.id),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:Math.atan2(u-x,z-v)+out})};
+  return {...r,points:score(r.id,against,snow,track.id),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:Math.atan2(u-x,z-v)+Math.PI/2})};
  });
  // `at` counts points of the way since the start, `most` is the farthest so far. Points are only for new
  // road, so nobody collects them by going round in circles. `fresh` is how long ago there was some.
@@ -76,7 +76,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
    // Along the wall and touching it the drift lives on, but earns nothing.
    else if(slip(run,dt,car,fresh<1.2?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);
-   if(s.time>=TIME-1e-6){
+   if(s.time>=track.time-1e-6){
     bank();s.state='done';const order=s.field;s.place=1+order.findIndex(o=>o.me);
     s.result={won:s.place===1,place:s.place,time:s.points,order};
    }
@@ -90,7 +90,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
   const way=car.dir+car.slip+(car.speed<0?Math.PI:0),facing=i=>Math.cos(track.heading((i%n+n)%n)-way);
   let [i,far]=find(at-9,at+12);
   // He took another way, over a wide place perhaps: look for him on the whole lap.
-  lost=far>8.5?lost+dt:0;if(lost>.6&&Math.abs(car.speed)>2){[i]=find(at-(n>>1),at+(n>>1),k=>facing(k)>.4);lost=0}
+  lost=far>11?lost+dt:0;if(lost>.6&&Math.abs(car.speed)>2){[i]=find(at-(n>>1),at+(n>>1),k=>facing(k)>.4);lost=0}
   at=i;if(at>most){most=at;fresh=0}else fresh+=dt;
   back=Math.abs(car.speed)>3&&facing(at)<-.35?back+dt:0;s.wrong=back>1.2;
  }
