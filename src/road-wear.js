@@ -40,6 +40,10 @@ function oldSurface(r,pt,len,a,b,marks,seams,random){
       p.push(pt(end,side*(edge-.1)),pt(begin,side*(edge-.1)));
       marks.push({p,color:p===sand?'#e1be96':'#c6a582',edge:true,shoulder:true});
     }
+    // The paint blends from texel to texel, and halfway from grey asphalt to yellow sand lies the colour of
+    // block paving. A bluer rim leads around it. On the lawn's side it is the other way round.
+    const rim=[-.1,.12].map(o=>[pt(begin,side*(edge+o)),pt(end,side*(edge+o))]);
+    marks.push({p:rim[0].concat(rim[1].reverse()),color:'#e1beb4',edge:true,shoulder:true});
   }
   if(pond){
     const [lo,hi]=interval(pondStart,-475);
