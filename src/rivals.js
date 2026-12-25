@@ -39,7 +39,7 @@ export const bosses={
  eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
  tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
  klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,power:{bmw:1.02,golf:.68},snow:{bmw:.80,golf:.75},tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:{bmw:.87,golf:.815},slip:.02,power:{bmw:1.45,golf:1.10},snow:{bmw:.62,golf:.74},tyres:{bmw:1.20,e90:1.36,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15}},
  vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,power:{bmw:1.25,golf:.98},snow:{bmw:1,golf:.96},night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
@@ -82,9 +82,11 @@ const share=(id,what,against)=>{
  return row?row[i]:what==='pace'?1:bosses[id][what]?.[against]??bosses[id][what]?.bmw??1;
 };
 for(const id in bosses)bosses[id].id=id;
+// The remapped 335d stands in every garage from the start, so against it everyone comes on better tyres.
+export const SOFT={e90:1.22};
 export function rivalSpec(id,against='bmw'){
  const b=bosses[id],k=share(id,'power',against);
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:b.boost||Math.max(1,k),spool:b.spool||1,grip:b.tyres?.[against]??1});
+ return tune(bases[b.kind],'rival-'+id,{torque:k,boost:b.boost||Math.max(1,k),spool:b.spool||1,grip:b.tyres?.[against]??SOFT[against]??1});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1]){

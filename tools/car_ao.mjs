@@ -1,4 +1,4 @@
-// node tools/car_ao.mjs bmw|golf|bora   (after car_model.mjs)
+// node tools/car_ao.mjs bmw|golf|bora|e90   (after car_model.mjs)
 // A byte of ambient visibility per vertex, in part order. Both levels of
 // detail index the same positions. All distances in the bake are in metres.
 import fs from 'node:fs';
@@ -53,11 +53,11 @@ function tree(tris){
 
 // Glazing lets light in. Wheels shade the arches, but the fixed shell must
 // never leave a dark crescent that rotates along with the rim.
-const shell=[],rim=[];
+const shell=[],rim=[],inside=[];
 for(const p of parts){
   if(p.role==='glass'||p.role==='clear')continue;
   for(const {tri} of p.faces){
-    (wheel(p)?rim:shell).push(tri);
+    (wheel(p)?rim:p.group==='dash'?inside:shell).push(tri);
   }
 }
 // Bake the broad shadow of the current wheel envelopes under the wings.
@@ -73,7 +73,7 @@ for(const z of axles){
     }
   }
 }
-const bodyTree=tree(shell),wheelTree=tree(rim);
+const bodyTree=tree(shell),wheelTree=tree(rim),insideTree=inside.length?tree(inside):null; // the cabin around the driver is a copy of its own
 const ray=new Ray(),inv=new Vector3(),hit=new Vector3();
 function nearest(node,distance){
   const {min,max}=node.box,o=ray.origin;
@@ -117,7 +117,7 @@ function visibility(root,a,b,c){
 // Three-point quadrature inside each face. Measuring only at the corner
 // would let a millimetre-wide seam darken an entire sparsely meshed door.
 for(const p of parts){
-  const root=wheel(p)?wheelTree:bodyTree;
+  const root=wheel(p)?wheelTree:p.group==='dash'?insideTree:bodyTree;
   for(const {a,b,c,tri} of p.faces){
     const x=visibility(root,a,b,c),y=visibility(root,b,c,a),z=visibility(root,c,a,b);
     const w=tri.getArea(),average=(x+y+z)/3;

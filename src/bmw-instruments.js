@@ -131,7 +131,7 @@ export function instruments(parent,m,spec){
 
 // Reuse the game's rotating radar with its live route, destination and cars.
 // Only this small LCD and the trip counter need new pixels while driving.
-function navigation(){
+export function navigation(){
  const display=glowing(paintedLabel(384,216,()=>{}));
  let elapsed=Infinity,computer=false;
  function toggle(){computer=!computer;elapsed=Infinity}

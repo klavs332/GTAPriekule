@@ -251,11 +251,13 @@ function dial(maximum, caption, step, red=maximum*.86) {
 
 /** Door tops, pillars, wipers and mirror glass can frame different dashboards.
  * All the mirrors sample the same rear camera, including the optional centre one. */
-export function cabinFrame(parent,{mirrorArms=false,centreMirror=false,finishStyle}={}){
+export function cabinFrame(parent,{mirrorArms=false,centreMirror=false,finishStyle,lens}={}){
   const dash=assembly(parent),{group,box,rod,line,add}=dash;
   const materials=cabinMaterials(finishStyle),{charcoal,black,leather,edge,pillar,trim}=materials;
   const mirror=glowing(mirrorLabel());
-  for (const s of [-1,1]) {
+  // A car with a cabin of its own brings only the glass of its three mirrors.
+  if(lens)add(lens,mirror);
+  else for (const s of [-1,1]) {
     box(trim,[s*.85,.645,-.32],[.119,.454,1.4],.032);
     box(charcoal,[s*.804,.831,-.25],[.096,.092,1.01],.035);
     box(leather,[s*.756,.78,-.236],[.03,.115,.938],.014);

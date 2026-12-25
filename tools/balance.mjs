@@ -14,8 +14,10 @@ const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,klavs:1
  arvids2:1.06,velta2:1.045,gatis2:.99,barons2:1};
 // Its driver loses little by being careful, so in the bus the later bosses are a little keener.
 const KEEN={t5:{eriks:.97,tomass:.97,klavs:.97,gatis:.98,barons:.98}};
+// The remapped 335d stands in every garage from the start, so against it the others may get more engine.
+const MOST={e90:2.6};
 const SNOW={barons:1.015,gatis2:1.04,barons2:1.03}; // upgrades help little on snow, so there he gives a little away
-const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500'];
+const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','e90'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
@@ -30,7 +32,7 @@ if(only){
    const find=(f,goal,low,high)=>{for(let k=0;k<11;k++){const m=(low+high)/2;f(m)>goal?low=m:high=m}return (low+high)/2};
    const goal=mine(false)*GOAL[who],white=mine(true)*GOAL[who]*(SNOW[who]??1);
    // Too much engine only spins the wheels, so past half as much again he gets better tyres.
-   const power=find(p=>his(p,1,false),goal,.3,1.5),tyres=his(power,1,false)>goal*1.004?find(g=>his(power,g,false),goal,1,1.6):1,grip=find(g=>his(power,g,true),white,.3,2.5);
+   const power=find(p=>his(p,1,false),goal,.3,MOST[only]??1.5),tyres=his(power,1,false)>goal*1.004?find(g=>his(power,g,false),goal,1,1.6):1,grip=find(g=>his(power,g,true),white,.3,2.5);
    rows[who]=[power,tyres,grip].map(v=>Math.round(v*1000)/1000);
    console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(2),'has',his(power,tyres,false).toFixed(2),'snow',white.toFixed(2),his(power,grip,true).toFixed(2));continue;
   }
@@ -38,7 +40,7 @@ if(only){
   if(known.includes(only)&&T.bosses[who].power)continue;
   const b=T.bosses[who],route=T.routes[id],base=b.pace.bmw??b.pace;
   const mine=snow=>times[id+snow]??=mean(i=>lap(route,only,T.specs[only]||(snow?T.bases.classic:null),good,snow,i));
-  const his=(power,pace,snow)=>mean(i=>lap(route,b.kind,T.tune(T.bases[b.kind],'try',{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:b.tyres?.[only]??1}),{pace:base*pace,slip:b.slip},snow,i));
+  const his=(power,pace,snow)=>mean(i=>lap(route,b.kind,T.tune(T.bases[b.kind],'try',{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:b.tyres?.[only]??T.SOFT[only]??1}),{pace:base*pace,slip:b.slip},snow,i));
   // Time falls smoothly with either figure: two ends, then the straight line between them.
   const solve=(f,goal,low,high)=>{
    let a=f(low),b=f(high);if(a<=goal)return low;if(b>=goal)return high;
@@ -47,6 +49,8 @@ if(only){
   };
   // The engine alone first. When even a weak or a strong one misses, the driver changes.
   const wish=GOAL[who]*(KEEN[only]?.[who]??1),goal=mine(false)*wish;let power=solve(p=>his(p,1,false),goal,.35,1.5),pace=1;
+  // Still too slow: more engine as long as it helps. Beyond that it only spins the wheels.
+  if(MOST[only]&&power===1.5){let t=his(1.5,1,false);for(let p=1.75;t>goal&&p<=MOST[only];p+=.25){const next=his(p,1,false);if(next>=t)break;power=p;t=next}}
   if(Math.abs(his(power,1,false)/goal-1)>.012)pace=solve(p=>his(power,p,false),goal,.6,1.25);
   const white=mine(true)*wish*(SNOW[who]??1);
   // On snow too much courage costs time again, so the first pace that is quick enough counts, else the quickest.

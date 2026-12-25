@@ -12,6 +12,7 @@ import {finish} from './car-finish.js';
 import {golfFinish,golfTrim} from './golf-body.js';
 import {importedBody,golfPanels} from './imported.js';
 import {buildBora} from './bora.js';
+import {buildE90} from './e90.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {fitVehicle,models} from './vehicle-fit.js';
@@ -23,6 +24,7 @@ export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
+ {id:'e90',name:'BMW E90 335d',detail:'3,0 l dīzelis, divas turbīnas · čipots · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
@@ -399,8 +401,10 @@ function disposeCar(group){
  }
 }
 
-function finishBora(remote,phone,color,number){
- const car=buildBora({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
+// The two cars that bring a body and a floor of their own.
+function finishOwn(kind,remote,phone,color,number){
+ const options={remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked};
+ const car=kind==='bora'?buildBora(options):buildE90({...options,emblem:roundel('335d'),medal});
  const tyres=new Set(car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  return finishCar(car);
@@ -417,6 +421,6 @@ export function makeCar(kind='bmw',{remote=false,phone=light,color=garage.find(g
   car.group.traverse(o=>{o.userData.moves=true;for(const m of [].concat(o.material||[]))m.defines={...m.defines,NO_SNOW:1}});
   return {...car,chassis:car.group,lean(){},rearView:1.87,track:.78,axles:[-1.35,1.31],dispose(){disposeCar(car.group)}};
  }
- Object.assign(detail,remote&&(color!=null&&kind!=='bora'||kind==='e91'||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
- try{return kind==='bora'?finishBora(remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
+ Object.assign(detail,remote&&(color!=null&&kind!=='bora'&&kind!=='e90'||kind==='e91'||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
+ try{return kind==='bora'||kind==='e90'?finishOwn(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
 }

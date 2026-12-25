@@ -1,0 +1,167 @@
+import * as T from 'three';
+import {assembly,cabinFrame,glowing,paintedLabel,plain} from './car.js';
+import {currentGear,navigation} from './bmw-instruments.js';
+
+// The driver's place of the E90. Dashboard, wheel, seats and doors are the ones of the converted
+// model; the dials, the screen, the vents and the front of the radio are drawn here.
+const pi=Math.PI,white='#fdf7ea',amber='#ff8a3a';
+const AXIS=[-.371,.849,-.338],TILT=.295; // steering wheel: centre and lean
+const DIAL=[-.375,.930,-.5475],LEAN=.175;
+
+const finishStyle={
+ name:'e90-cabin',grain:.45,
+ polish:{leather:.55,black:.05,trim:.2,edge:.32,charcoal:.24,chrome:1,satin:.62,pillar:.06},
+ lighting:`
+    float fine=texture2D(pores,st*11.).r-.5;
+    vec3 ray=normalize(r+(p*.04+fine*.085)*surface.x*vec3(.6,1.,.4));
+    float key=pow(max(0.,dot(ray,normalize(vec3(-.72,.44,.47)))),18.);
+    float above=smoothstep(-.05,.48,ray.y),side=smoothstep(.58,.88,abs(ray.x));
+    float glass=above*(1.-smoothstep(.45,.82,ray.y))*(.2+.8*side);
+    float sheen=(.085*above+.30*key+.17*glass+.14*rim)*(.6+.4*max(0.,-n.x)+.23*n.y);
+    float light=nightState[0].w*(1.-.84*occluded);
+    vec3 body=diffuseColor.rgb*(.24+.6*max(n.z,0.)+1.05*smoothstep(-.2,.95,n.y));
+    vec3 window=mix(vec3(.86,.926,1.),vec3(1.,.79,.57),nightState[2].x);
+    // It gets darker towards the floor.
+    if(cabLocal.y>.25)light*=.30+.70*smoothstep(.45,.85,cabLocal.y);
+    outgoingLight=(body+window*surface.y*sheen)*light*(1.+surface.x*(.47*p+.67*fine+.095*worn));
+ `
+};
+/** Lets a cabin material read the baked shade of the model. Parts made here have none. */
+function shaded(m){
+ const before=m.onBeforeCompile;
+ m.defaultAttributeValues={cavity:[0]};
+ m.onBeforeCompile=(sh,r)=>{
+  before.call(m,sh,r);
+  sh.vertexShader='attribute float cavity; varying float occluded;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n occluded=cavity;');
+  sh.fragmentShader='varying float occluded;\n'+sh.fragmentShader;
+ };
+ return m;
+}
+
+function text(c,s,x,y,size,color=white,width=1000){
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
+}
+/** Dial of 0..top. All needles of the game sweep 2.34 rad to either side. */
+function face(top,step,small,unit,red){
+ return glowing(paintedLabel(512,512,c=>{
+  c.translate(256,256);
+  const g=c.createRadialGradient(0,30,0,0,0,256);g.addColorStop(0,'#16171a');g.addColorStop(.8,'#0d0e10');g.addColorStop(1,'#030304');
+  c.fillStyle=g;c.fillRect(-256,-256,512,512);
+  const angle=v=>(2*v/top-1)*2.34;
+  if(red){c.beginPath();c.arc(0,0,228,angle(red)-pi/2,angle(top)-pi/2);c.strokeStyle='#d8301c';c.lineWidth=20;c.stroke()}
+  for(let i=0;i<=Math.round(top/small);i++){
+   const v=i*small,major=Math.abs(v/step-Math.round(v/step))<1e-6;
+   c.save();c.rotate(angle(v));c.fillStyle=white;c.fillRect(major?-3.5:-1.6,-240,major?7:3.2,major?34:20);c.restore();
+   if(major)text(c,step<1?v:step>5?v:Math.round(v),Math.sin(angle(v))*176,-Math.cos(angle(v))*176,step>5?33:46);
+  }
+  text(c,unit,0,-66,22);
+ }));
+}
+
+function cluster(parent,m,spec){
+ const base=assembly(parent),{group,add,rod}=base,needle=glowing(plain(0xff5a22)),faces=[];
+ group.position.set(...DIAL);group.rotation.x=-LEAN;group.name='E90 dials';
+ const gauge=(x,label)=>{
+  faces.push(label);
+  add(new T.CircleGeometry(.0615,56),label,[x,0,.0035]);add(new T.TorusGeometry(.0625,.0016,7,56),m.satin,[x,0,.004]);
+  const p=assembly(group);p.group.position.set(x,0,.0035);
+  p.strip(needle,[[-.0017,-.012,.005],[-.0006,.055,.005]],[[.0017,-.012,.005],[.0006,.055,.005]]);
+  p.rod(m.black,[0,0,.002],[0,0,.009],.0095,22);return p.finish();
+ };
+ const speed=gauge(-.088,face(spec.dial,20,10,'km/h')),rpm=gauge(.088,face(spec.revs/1000,1,.25,'1/min × 1000',4.9));
+ // Fuel gauge at the foot of the speedometer and the display between the dials.
+ const tank=glowing(paintedLabel(160,64,c=>{
+  c.fillStyle='#0b0c0e';c.fillRect(0,0,160,64);text(c,'0',14,44,24);text(c,'1',146,44,24);
+  for(let i=0;i<=4;i++){c.fillStyle=i?white:'#e23a20';c.fillRect(12+i*33,8,5,i%2?12:20)}
+ }));
+ faces.push(tank);add(new T.PlaneGeometry(.040,.016),tank,[-.088,-.040,.0042]);
+ const hand=assembly(group);hand.group.position.set(-.088,-.040,.005);hand.box(needle,[0,0,0],[.0012,.014,.0006]);const fuel=hand.finish();
+ const lcd=glowing(paintedLabel(160,256,()=>{}));add(new T.PlaneGeometry(.040,.064),lcd,[0,-.018,.0035]);
+ rod(m.black,[0,-.018,.0015],[0,-.018,.003],.001,6);
+ base.finish();let last='';
+ return {needles:[rpm,speed],update(car,night){
+  for(const f of faces)f.color.setRGB(1,1-.62*night,1-.86*night);
+  needle.color.setRGB(1,.35-.12*night,.13-.08*night);
+  fuel.position.x=-.088-.0165+.033*T.MathUtils.clamp(car.fuelFraction??1,0,1);
+  const n=currentGear(car),gear=n===0?'P':n<0?'R':'D'+n,trip=car.km.toFixed(1).replace('.',','),key=trip+gear+car.abs;
+  if(!lcd.map||key===last)return;last=key;
+  const c=lcd.map.image.getContext('2d');c.fillStyle='#140b06';c.fillRect(0,0,160,256);
+  text(c,gear,80,70,74,amber);text(c,trip,80,162,40,amber,150);text(c,'km',80,200,26,amber);if(car.abs)text(c,'ABS',80,234,28,'#ffb545');
+  lcd.map.needsUpdate=true;
+ }};
+}
+
+// Radio and climate control on the sloping middle panel, millimetres from its upper left corner.
+function radio(c){
+ c.scale(4,4);
+ const key=(x,y,w,h,t='',size=5)=>{
+  c.fillStyle='#050506';c.beginPath();c.roundRect(x,y,w,h,1.6);c.fill();
+  const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#55565a');g.addColorStop(.2,'#303134');g.addColorStop(1,'#1a1b1d');
+  c.fillStyle=g;c.beginPath();c.roundRect(x+.5,y+.4,w-1,h-1,1.3);c.fill();if(t)text(c,t,x+w/2,y+h/2,size,'#efeae0',w-2);
+ };
+ const knob=(x,y,r)=>{
+  c.fillStyle='#070708';c.beginPath();c.arc(x,y,r+1.6,0,2*pi);c.fill();
+  const g=c.createLinearGradient(0,y-r,0,y+r);g.addColorStop(0,'#8c8e92');g.addColorStop(.3,'#3a3b3e');g.addColorStop(1,'#1b1c1e');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,2*pi);c.fill();
+ };
+ c.fillStyle='#131416';c.fillRect(0,0,260,220);
+ // CD slot, six stations, volume.
+ c.fillStyle='#020203';c.beginPath();c.roundRect(58,12,144,5,2);c.fill();
+ key(20,9,30,11,'▲');key(210,9,30,11,'AM FM');
+ for(let i=0;i<6;i++)key(54+i*25.6,25,24,12,String(i+1),6.5);
+ knob(36,38,10);key(210,27,30,20,'IZV.',7);key(54,41,74,12,'◀');key(131,41,75,12,'▶');
+ // Climate: two temperature wheels, the display and the row of keys.
+ c.fillStyle='#08080a';c.beginPath();c.roundRect(24,66,212,64,5);c.fill();
+ knob(52,98,17);knob(208,98,17);text(c,'21,5',52,98,8);text(c,'21,5',208,98,8);
+ c.fillStyle='#2a1206';c.fillRect(80,76,100,20);text(c,'AUTO',100,87,8,amber);for(let i=0;i<8;i++){c.fillStyle=i<4?amber:'#6b3212';c.fillRect(126+i*6,91-i*1.4,4,2+i*1.4)}
+ for(const [i,t] of ['A/C','MAX','OFF','▽'].entries())key(80+i*25.4,102,24,14,t,6);
+ for(const [i,t] of ['DTC','','♨','♨','','P⊿'].entries())key(48+i*28,142,26,13,t,6);
+}
+const vent=()=>paintedLabel(512,128,c=>{
+ c.fillStyle='#070708';c.fillRect(0,0,512,128);
+ for(let i=0;i<6;i++){const y=12+i*20,g=c.createLinearGradient(0,y,0,y+12);g.addColorStop(0,'#5a5c60');g.addColorStop(.3,'#2b2c2f');g.addColorStop(1,'#0b0b0c');c.fillStyle=g;c.fillRect(8,y,496,12)}
+ c.fillStyle='#17181a';for(let i=1;i<6;i++)c.fillRect(8+i*83,8,4,112);c.fillRect(250,0,12,128);
+ c.fillStyle='#a7abb0';c.fillRect(120,58,26,8);c.fillRect(366,58,26,8);
+});
+
+/** Takes the panels of the model by role from `inside`. */
+export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
+ const lens=inside('lens').toNonIndexed(),{position:p}=lens.attributes,uv=new Float32Array(p.count*2);
+ // Every mirror shows the whole picture, whatever its outline.
+ for(const at of [-1,0,1]){
+  const mine=i=>(Math.abs(p.getX(i))<.3?0:Math.sign(p.getX(i)))===at,box=new T.Box2(),q=new T.Vector2();
+  for(let i=0;i<p.count;i++)if(mine(i))box.expandByPoint(q.set(p.getX(i),p.getY(i)));
+  for(let i=0;i<p.count;i++)if(mine(i)){const u=(p.getX(i)-box.min.x)/(box.max.x-box.min.x);uv[i*2]=at>0?1-u:u;uv[i*2+1]=(p.getY(i)-box.min.y)/(box.max.y-box.min.y)}
+ }
+ lens.setAttribute('uv',new T.BufferAttribute(uv,2));lens.deleteAttribute('cavity');
+ const {dash,materials:m,connectMirrors}=cabinFrame(parent,{finishStyle,lens}),{group}=dash;
+ for(const [k,v] of Object.entries(finishStyle.polish))m[k].userData.polish=v;
+ for(const x of Object.values(m)){shaded(x);x.side=T.DoubleSide}
+ m.lining=m.pillar;m.lining.color.set(0x77746d);m.satin.color.set(0x85898d);
+ const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
+ put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',m.leather);put('carpet',m.black);put('lining',m.lining);put('frame',m.black);put('housing',paint);
+ const wheel=new T.Group();group.add(wheel);wheel.position.set(...AXIS);wheel.rotation.x=-TILT;wheel.name='E90 wheel';
+ const turn=new T.Group();wheel.add(turn);
+ put('steer',m.leather,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
+ // In the round recess of the airbag.
+ const badge=new T.Mesh(medal(.0245,40),emblem);badge.position.set(0,.0245,.106);turn.add(badge);
+ const {box,add,rod}=dash;
+ // Screen in its own hood on top of the dashboard, as in cars with navigation.
+ const nav=navigation(),at=[0,1.008,-.545];
+ box(m.charcoal,[at[0],at[1]-.002,at[2]-.05],[.226,.104,.10],.022,[-.10,0,0]);
+ box(m.black,at,[.196,.096,.008],.004,[-.10,0,0]);
+ add(new T.PlaneGeometry(.178,.082),nav.display,[at[0],at[1]+.0005,at[2]+.0048],[-.10,0,0]);
+ const slats=vent();
+ add(new T.PlaneGeometry(.25,.036),slats,[0,.9335,-.4925],[-.218,0,0]);
+ for(const s of [-1,1])add(new T.PlaneGeometry(.12,.036),slats,[s*.655,.9335,-.4985],[-.218,s*-.05,0]);
+ const front=glowing(paintedLabel(1040,880,radio)),panel=new T.Shape();
+ panel.moveTo(-.112,-.105);panel.lineTo(.112,-.105);panel.lineTo(.13,.105);panel.lineTo(-.13,.105);panel.closePath();
+ const sheet=new T.ShapeGeometry(panel),q=sheet.attributes;for(let i=0;i<q.position.count;i++)q.uv.setXY(i,q.position.getX(i)/.26+.5,q.position.getY(i)/.21+.5);
+ add(sheet,front,[0,.677,-.3885],[-.062,0,0]);
+ for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
+ const dials=cluster(group,m,spec);
+ dash.finish();group.name='E90';
+ const screen=group.children.find(o=>o.material===nav.display);
+ return {group,wheel:turn,needles:dials.needles,connectMirrors,monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
+  instruments(dt,car,sky,radar){dials.update(car,sky.night);front.color.setRGB(1,1-.4*sky.night,1-.62*sky.night);nav.update(dt,car,sky,radar)}};
+}
