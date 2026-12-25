@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.111',date:'25.12.2026.',title:'Pakaļpiedziņa slīdot un pēc grūdiena vairs nezaudē apgriezienus',changes:[
+  ['Pakaļpiedziņa driftā',
+   'BMW un Mercedes slīdot tur apgriezienus un velk, arī sniegā un ar atlaistu stūri',
+   'Kad boss tevi pagrūž, auto paliek savā pārnesumā un turpina vilkt',
+   'Drifta sacīkstēs pretinieku punkti pielāgoti']
+ ],numbers:[['BMW driftā sniegā zem 2000 apgr.','27 % laika','8 % laika'],['CLS 500 apgriezieni pēc grūdiena pie 70 km/h','1913','4027']],
+ tip:'slīdē turi gāzi un leņķi labo ar stūri.'},
  {version:'1.110',date:'25.12.2026.',title:'Grafiku datorā var regulēt iestatījumos',changes:[
   ['Grafika datorā',
    'Iestatījumos datoram var izvēlēties grafiku: Auto, Ātra, Viegla, Vidēja, Parasta vai Ultra',
