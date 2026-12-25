@@ -69,6 +69,7 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {driftCrowd} from './drift-crowd.js';
+import {festFlags} from './fest-flags.js';
 import {speedEnvelope,speedView} from './speed-view.js';
 import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
@@ -202,7 +203,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let shape=1,tall=0;
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),flags=festFlags(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
  let spare=null;
  const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
@@ -418,7 +419,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   thin(x,z);
-  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
+  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);flags(drift?.flags?drift:null);
   const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
   const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
@@ -563,7 +564,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    land.gently(false);saloons.finish(x,z);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
-   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();checkpoint(0);
+   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);flags(null);services.update(0,x,z,0);services.hide();starts.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);

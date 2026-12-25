@@ -157,7 +157,7 @@ function test(){
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      garages();const cars=[...el('cars').children];check(cars.length===18&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].dataset.car==='b6'&&cars[4].textContent.includes('Arvīdu')&&cars[5].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===8&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===19&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,false,false,false,true'),'no boss before he is impressed');
+     press('KeyO');check(el('festival').children.length===4&&[...el('festival').children].every(b=>b.disabled&&b.textContent.includes('Atvērsies')),'the festival has to be earned');check(!el('career').hidden&&el('blacklist').children.length===8&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===19&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -580,6 +580,12 @@ function test(){
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+     // A race of the festival, on closed streets.
+     press('KeyO');check(el('festival').children.length===4&&[...el('festival').children].map(b=>b.disabled).join()==='false,false,false,true','the festival');[...el('festival').children][0].click();
+     check(!el('intro').hidden&&el('introFacts').textContent.includes('riepu barjer'),'the card of the festival');
+     if(!el('introWait').hidden){check(el('introWait').textContent.includes('rītam')&&el('introGo').hidden,'the festival is by day');el('introWait').click()}check(!el('introGo').hidden&&el('time').textContent>='08:00'&&el('time').textContent<'14:00','the festival in the morning '+el('time').textContent);
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/2'&&el('raceOrder').children.length===4,'the festival race '+el('raceInfo').textContent);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the festival is off');
      // The card of the boss of the Līgo track names his engine.
      press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Līgo trases boss')).click();
      check(el('introCar').textContent.startsWith('E.Z')&&/2[.]2 turbo · [0-9]{3} ZS/.test(el('introFacts').textContent)&&el('introFacts').textContent.includes('viss pa granti'),'the 2.2 turbo '+el('introFacts').textContent);el('introBack').click();

@@ -19,11 +19,14 @@ export const kinds={
   [block(-10,-14,20,30),{at:[0,0,1,28]}],[block(-2,18,4,15),{at:[0,0,1,28]}],['M0 20V-19M0-4l-10-6M0-4l10-6M0 9l-11-5M0 9l11-5',{w:2.8,cut:true,at:[0,0,1,28]}]]},
  // Two cars go on, the last one is out.
  izkrisana:{name:'Izkrišana',line:'#d8c479',fill:'#6b5a1c',shape:'M-38-42H38V20L0 46-38 20Z',glyph:[
-  [carTop,{at:[-15,-15,.86,0]}],[carTop,{at:[15,-15,.86,0]}],['M-10 12 10 32M10 12-10 32',{w:6.5}]]}
+  [carTop,{at:[-15,-15,.86,0]}],[carTop,{at:[15,-15,.86,0]}],['M-10 12 10 32M10 12-10 32',{w:6.5}]]},
+ // The wings of Icarus and the sun, on a banner of the festival.
+ svetki:{name:'Ikara svētki',line:'#7fcfc8',fill:'#1b615f',shape:'M-42-42H42V42L0 27-42 42Z',glyph:[
+  [dot(0,-22,8)],...[-1,1].flatMap(s=>[0,1,2].map(i=>[`M${s*5} ${-6+i*9}L${s*(35-i*8)} ${-18+i*9}L${s*(30-i*8)} ${-8+i*9}L${s*5} ${1+i*9}z`]))]}
 };
 export const SHUT={line:'#8b9aa3',fill:'#33444f'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo' or 'izkrisana'. */
-export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
+/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana' or 'svetki'. */
+export const kindOf=e=>e.fest?'svetki':e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#a9b6be',3]};
 /** How strong the ground, the line and the picture are: like tinted glass, and solid when chosen. */

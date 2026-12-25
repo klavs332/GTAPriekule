@@ -29,6 +29,8 @@ function drawing(kind,size,sign){
  if(kind==='ligo')for(let i=0;i<26;i++){const a=i*q/26;c.beginPath();for(const [r,b] of [[5.5,0],[6.1,.08],[5.9,.24],[5.3,.1]])c.lineTo(Math.sin(a+b)*r,-Math.cos(a+b)*r);c.fill()}
  // Three go on, the fourth is dropping out.
  if(kind==='izkrisana'){for(let i=0;i<3;i++)arc(5.5,6,(i-1.5)*q/4+.1,(i-.5)*q/4-.1);for(let i=0;i<7;i++)arc(5.5,6,q*3/8+.14+i*.19,q*3/8+.22+i*.19)}
+ // Little flags on a string.
+ if(kind==='svetki'){arc(5.95,6.08,0,q);for(let i=0;i<30;i++){const a=i*q/30;c.beginPath();for(const [r,b] of [[5.98,-.075],[5.98,.075],[5.35,0]])c.lineTo(Math.sin(a+b)*r,-Math.cos(a+b)*r);c.fill()}}
  return canvas;
 }
 export function raceRings(scene){
@@ -122,8 +124,8 @@ export function raceRings(scene){
     if(d>=SEEN){if(o){o.light.visible=false;if(o.paint)o.paint.visible=false}continue}
     if(!o)shown.set(s.id,o=make(s));
     const far=Math.min(1,(SEEN-d)/40),here=s.id===active;
-    // A night race sleeps by day. One that is still shut has no light, and on snow only a trace of its sign.
-    const awake=s.shut?0:s.night?.3+.7*night:1;
+    // A night race sleeps by day, and one of the festival by night. One that is still shut has no light, and on snow only a trace of its sign.
+    const awake=s.shut?0:s.night?.3+.7*night:s.event.day?1-.7*night:1;
     colour.set(s.shut?SHUT.line:kinds[s.kind].line);o.beam.color.copy(colour);
     o.level.value=far*(calm||here?1:.93+.07*Math.sin(clock*2))*(here?1.25:1)*(s.shut?.3:awake)*(1-.5*night);
     o.night.value=night;o.ring.value=s.shut?0:1;o.sign.value=o.paint?0:.62;

@@ -40,7 +40,13 @@ export const plans=[
  {id:'radars2',name:'No apļa caur visu pilsētu',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
   radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
  // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
- {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3}
+ {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3},
+ // The town's festival: closed streets in the centre, see street-fest.js. The big round, the other way with radars, a small one for the knock-out.
+ {id:'svetki1',name:'Svētku loks',about:'Galvenā, Parka un Brīvības iela, visas sānielas ciet',via:[[249,-747.1],[635,-605.5],[782.3,-869.4],[401.8,-1169],[257.3,-887.4],[249,-747.1],[635,-605.5],[701.8,-723.2]],length:1752,laps:2},
+ {id:'svetki2',name:'Svētku loks otrādi',about:'Galvenā, Brīvības un Parka iela, visas sānielas ciet',via:[[635,-605.5],[249,-747.1],[257.3,-887.4],[401.8,-1169],[782.3,-869.4],[635,-605.5],[635,-605.5],[249,-747.1]],length:1752,laps:2,
+  radars:[[240,1],[522,BEND],[984,BEND],[1230,1],[1470,BEND],[1992,1],[2274,BEND],[2736,BEND],[2982,1],[3222,BEND]]},
+ {id:'svetki3',name:'Tirgoņu loks',about:'Galvenā, Parka, Zāļu un Tirgoņu iela, visas sānielas ciet',via:[[384.1,-698.2],[635,-605.5],[701.8,-723.2],[432.1,-822.1],[384.1,-698.2],[635,-605.5]],length:824,laps:3},
+ {id:'svetki4',name:'Lielais svētku loks',about:'Brīvības, Ķieģeļu, Galvenā un Parka iela, visas sānielas ciet',via:[[782.3,-869.4],[401.8,-1169],[257.3,-887.4],[249,-747.1],[635,-605.5],[782.3,-869.4],[401.8,-1169]],skip:40,length:1752,laps:3}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);

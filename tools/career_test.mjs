@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {typeName,byPoints,byDay,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -35,7 +35,7 @@ test('Bosses open one after another, each wants only ordinary races won first, a
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
   const boss=ladder_(id);assert.ok(second.beat&&(boss.wins?second.car===boss.wins&&c.owns(boss.wins)&&!second.lot:second.lot===lotOf(boss)&&!second.car)&&again.car===null&&more.car===null&&!more.lot&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0);
  });
- assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
+ assert.ok(c.done&&c.next()===null&&events.every(e=>e.needs||c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
 test('It starts with the Golf 3, and every boss gives his own car or opens a car lot',()=>{
@@ -166,6 +166,15 @@ test('The knock-out counts as an ordinary race with three opponents, and the sho
  const [e]=events.filter(e=>e.type==='izkrisana'),c=career();assert.ok(c.open(e.id)&&rivals(e.id).length===3&&!byPoints(e)&&typeName(e)==='Izkrišana');
  const won=c.finish(e.id,true,160);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
+});
+test('The festival comes seldom: after two, four and six bosses, and its final after the other three',()=>{
+ const list=events.filter(e=>e.fest),last=list.at(-1);assert.equal(list.length,4);assert.ok(list.every(e=>e.day&&!e.night&&byDay(e,8)&&byDay(e,13.9)&&!byDay(e,14)&&!byDay(e,23)&&!byDay(e,3)));assert.ok(byDay(events.find(e=>e.id==='diena1'),23));assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
+ const at=beaten=>career({saved:JSON.stringify({version:career().state.version,beaten})}),opened=beaten=>list.filter(e=>at(beaten).open(e.id)).length;
+ assert.deepEqual([0,1,2,3,4,5,6,7].map(opened),[0,0,1,1,2,2,3,3]);
+ // The prizes grow, and each is more than any ordinary race pays when it opens.
+ for(const [i,e] of list.entries()){assert.ok(!i||e.prize>list[i-1].prize);for(const o of events)if(!o.boss&&!o.fest&&o.id!=='ligo'&&o.after<=e.after)assert.ok(o.prize<e.prize,o.id+' '+e.id)}
+ const c=at(6);for(const e of list.slice(0,3)){assert.ok(!c.open(last.id));c.finish(e.id,false,100);assert.ok(!c.open(last.id));var told=c.finish(e.id,true,100)}
+ assert.ok(c.open(last.id)&&told.unlocked.includes(last));
 });
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','xc60','e91']],[3,['t5','xc60','e91','e46t','bmw']],[4,['t5','xc60','e91','e46t','bmw','golf']]]){
