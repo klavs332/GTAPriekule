@@ -1,13 +1,28 @@
 // Visi Node testi, vairāki reizē. node tools/testi.mjs           visi
 //                                 node tools/testi.mjs wheel     tikai tie, kuru nosaukumā ir šis vārds
+//                                 node tools/testi.mjs --dala=2/4  otrā daļa no četrām, mākonī katra savā mašīnā
 import os from 'node:os';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),only=process.argv.slice(2);
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),args=process.argv.slice(2),only=args.filter(a=>!a.startsWith('--'));
 // Garākie pirmie, lai beigās viens nav jāgaida.
 const all=['test','izlaid_test','town_test','getz_test','police_test','guide_test','crash_test','gamepad_test','career_sound_test','life_test','career_test','stasts_test','place_test','saves_test','ghost_test','wheel_test','quality_test','view_test','device_test','ultra_test','news_test','makonis_test','apraksts_test','ice_test','jump_test','sound_check','tyre_smoke_test','segums_test','marks_test','wind_test','fps_test','rain_test','olas_test','backfire_test','tour_test','keys_test'];
-const list=all.filter(t=>!only.length||only.some(o=>t.includes(o)));
+// Lēnāko testu sekundes mākonī. Tikai lai daļas būtu līdzīgas: katrs tests vienmēr ir tieši vienā daļā.
+const slow={test:101,ultra_test:65,sound_check:31,town_test:27,police_test:26,olas_test:20,segums_test:19,rain_test:14,career_test:13,wheel_test:11,life_test:11,career_sound_test:10,getz_test:9,ice_test:9};
+const cost=t=>slow[t]||3;
+function split(tests,count){
+  const parts=Array.from({length:count},()=>({sum:0,tests:[]}));
+  for(const t of [...tests].sort((a,b)=>cost(b)-cost(a))){const p=parts.reduce((a,b)=>b.sum<a.sum?b:a);p.sum+=cost(t);p.tests.push(t)}
+  return parts.map(p=>p.tests);
+}
+let list=all.filter(t=>!only.length||only.some(o=>t.includes(o)));
+const flag=args.find(a=>a.startsWith('--'));
+if(flag){
+  const [,part,count]=/^--dala=([1-9]\d?)\/([1-9]\d?)$/.exec(flag)||[];
+  if(!part||+part>+count){console.error('Lietošana: node tools/testi.mjs --dala=2/4');process.exit(1)}
+  list=split(list,+count)[part-1];
+}
 if(!list.length){console.error('Tādu testu nav. Ir: '+all.join(', '));process.exit(1)}
 let bad=0;const began=Date.now(),secs=t=>((Date.now()-t)/1000).toFixed(0)+' s';
 const run=name=>new Promise(done=>{
