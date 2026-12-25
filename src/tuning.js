@@ -133,7 +133,7 @@ export function soot(e,spec,t){
  return clamp(rich*(e.throttle>.3?pull*(.16+.95*short**1.2)+(e.limiting&&!spec.engine.limiter.soft?.55:0):0),0,1);
 }
 
-export const tanks={bmw:63,golf:55,bora:55,golf3:55,golf3t:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,audi80:64,passat:62,tt:62,superb:66,e39:70};
+export const tanks={bmw:63,golf:55,bora:55,golf3:55,golf3t:55,xc60:70,e91:60,e46t:63,cls500:80,t5:80,s4:62,audi80:64,passat:62,b6:70,tt:62,superb:66,e39:70};
 // Town trips are short, so the engine drinks as if they were this many times longer.
 const STRETCH=9,LITRES=.256,PETROL=.30; // litres of diesel and of petrol for a kilowatt hour
 /** Litres burnt in `dt` seconds. A keen remap injects more than the power alone explains. */
