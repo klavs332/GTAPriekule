@@ -108,7 +108,7 @@ export function liepajasYards(scene){
   }
   if(n%2===0&&list[1]){const [x,z,u,w]=list[1],yaw=Math.atan2(u,w),[a,d]=at(x,z,yaw,-1.9,.42);if(room('ritenis',a,d,yaw,1.6,.3,'path,claim'))put('bike'+n%3,()=>thing.bicycle([0x8c2f2c,0x2f5d7c,0x3f6a4a][n%3]),a,d,yaw,{solid:bar(a,d,yaw,.5,.12,1)})}
  }
- for(const [x,z,yaw,j] of [[-365.4,-849.8,.6,1],[-309.4,-801,3,0]])if(room('ritenis',x,z,yaw,1.6,.4,'path'))put('bike'+j,()=>thing.bicycle([0x8c2f2c,0x2f5d7c,0x3f6a4a][j]),x,z,yaw,{roll:0,solid:bar(x,z,yaw,.5,.12,1)});
+ for(const [x,z,yaw,j] of [[-365.4,-849.8,.6,1]])if(room('ritenis',x,z,yaw,1.6,.4,'path'))put('bike'+j,()=>thing.bicycle([0x8c2f2c,0x2f5d7c,0x3f6a4a][j]),x,z,yaw,{roll:0,solid:bar(x,z,yaw,.5,.12,1)});
 
  // ---- kerbs between the drives and the lawns in front of the doors ---- sunk, tipped, some gone; the slabs run through
  const walks=yardWalks(),near=(x,z)=>walks.some(({p})=>{const [a,b]=p[0],[c,d]=p.at(-1),t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(a+(c-a)*t-x,b+(d-b)*t-z)<1.15});
@@ -136,6 +136,9 @@ export function liepajasYards(scene){
   put('bush'+k,()=>shape.currant(light||k!==2.2).scale(k,k*.95,k),x,z,r()*6,{solid:{kind:'hedge',radius:.42*k,height:.95*k}});
  }
  if(!winter)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=0;i<3;i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
+
+ // Nobody else puts a bench in front of a door.
+ for(const {list} of yardDoors())for(const [x,z,u,v] of list)claim(x+u*.4,z+v*.4,.9,x+u*2.8,z+v*2.8);
 
  // One mesh for each part.
  const shown=[];

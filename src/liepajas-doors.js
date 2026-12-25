@@ -1,22 +1,19 @@
 // The staircases of the blocks of flats on Liepājas iela and the slabs that lead from them to the drive.
-import {blocks} from './flats.js';
+import {houses} from './flats.js';
 import {town} from './town.js';
 import {yardAt} from './liepajas-map.js';
 
-const wings={627441577:[[-24.7,1.45,57.56,12.58,3],[26.85,-1.55,50.9,13.13,3]],627441578:[[-21.39,-6.2,15.95,18.55,1],[11.29,3.3,50.54,11.12,3]]}; // as in flats.js
 export const isYardBlock=id=>[627441583,627441582,627441579,627441576,627441577,627441584,627441578,627441588,627441587,627441586].includes(id);
 let doors=null,walks=null;
-/** {b, side: 1 or -1 across the house, list: [[x,z,out x,out z], …]} for every house, in its own axes. */
+/** {b, side: 1 or -1 across the house, list: [[x,z,out x,out z], …]} for every wall with doors. */
 export function yardDoors(){
  if(doors)return doors;
  doors=[];
- for(const [id,[,,stairs,side]] of blocks){
+ for(const [id,{doors:all}] of houses){
   const b=isYardBlock(id)&&town.buildings.find(b=>b.i===id);if(!b)continue;
-  const c=Math.cos(b.a),s=Math.sin(b.a),list=[];
-  for(const [u,v,l,w,n] of wings[id]||[[0,0,b.l,b.w,stairs]])for(let i=0;i<n;i++){
-   const e=u-l/2+l/n*(i+.5),f=v+side*w/2;list.push([b.x+e*c-f*s,b.z+e*s+f*c,-side*s,side*c]);
-  }
-  doors.push({b,side,list});
+  const c=Math.cos(b.a),s=Math.sin(b.a),walls=new Map();
+  for(const d of all){const k=Math.round(Math.atan2(d[3],d[2])*4);walls.has(k)?walls.get(k).push(d):walls.set(k,[d])}
+  for(const list of walls.values())doors.push({b,side:Math.sign(list[0][3]*c-list[0][2]*s)||1,list});
  }
  return doors;
 }

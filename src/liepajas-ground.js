@@ -2,7 +2,7 @@
 // gravel, trodden earth, slabs, sand, ruts and puddle stains. The colours choose the material, see the shader in
 // ground.js: red over green by .12 is gravel, green barely over red is bare earth between tufts, pale ocher is slabs.
 // Everything is drawn up once in metres and sorted by place, so that the pieces of ground agree at their edges.
-import {yardAreas,yardPaths,yardRuts,yardAt,yardCars,yardSoil,yardRims} from './liepajas-map.js';
+import {yardAreas,yardPaths,yardRuts,yardAt,yardFirm,yardCars,yardSoil,yardRims} from './liepajas-map.js';
 import {yardWalks} from './liepajas-doors.js';
 import {dice} from './clear.js';
 
@@ -152,7 +152,10 @@ export function paintYards(c,x,z,W,high,winter){
   // Ploughed and driven to grey ice, two tracks on every drive.
   c.fillStyle='#c9ced3';c.lineCap=c.lineJoin='round';
   for(const a of yardAreas)if(a.type<2){c.beginPath();for(const [u,v] of a.p)c.lineTo(u,v);c.closePath();c.fill()}
-  for(const a of yardAreas)if(a.line){const l=a.line;for(const [w,color] of [[2.1,'#8f969dcc'],[1.1,'#cfd4d8']]){c.beginPath();for(const [u,v] of l)c.lineTo(u,v);c.lineWidth=w;c.strokeStyle=color;c.stroke()}}
+  // The tracks run on over the open ground at their ends, and through each other at the forks.
+  const on=(a,b)=>{const d=Math.hypot(a[0]-b[0],a[1]-b[1]);let t=0;while(t<7&&yardFirm(a[0]+(a[0]-b[0])/d*(t+2),a[1]+(a[1]-b[1])/d*(t+2)))t+=.5;return [a[0]+(a[0]-b[0])/d*t,a[1]+(a[1]-b[1])/d*t]};
+  const tracks=yardAreas.filter(a=>a.line).map(({line:l})=>[on(l[0],l[1]),...l,on(l.at(-1),l.at(-2))]);
+  for(const [w,color] of [[2.1,'#8f969dcc'],[1.1,'#cfd4d8']]){c.lineWidth=w;c.strokeStyle=color;for(const l of tracks){c.beginPath();for(const [u,v] of l)c.lineTo(u,v);c.stroke()}}
   return;
  }
  if(!ops)draft();
