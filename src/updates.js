@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.38',date:'25.12.2026.',title:'Īsta zāle un koki, ziemā var braukt pa dīķiem',changes:[
+  ['Zāle',
+   'Redzami atsevišķi stiebri, āboliņš un pienenes. Vietām zāle ir zaļāka, vietām izdegusi vai izmīdīta',
+   'Gar ceļiem, grāvjiem un žogiem un pļavās vietām aug garāki pušķi. Zāle kustas vējā un pieplok zem auto. Telefonos stiebru nav, bet zeme ir jaunā'],
+  ['Koki',
+   'Eglēm ir īsti zari ar skujām līdz zemei, bērziem zari nokarājas, lapu kokiem lapas ir sīkākas un biezākas',
+   'Koki viegli šūpojas vējā, un ziemā eglēm ir sarma uz visiem zariem'],
+  ['Dīķi ziemā',
+   'Visi 12 dīķi ir aizsaluši, un pa ledu var braukt ar visiem auto. Upes un grāvji neaizsalst',
+   'Ledus ir slidenāks par apsnigušu ielu, tāpēc auto slīd tālāk. Policija var sekot']
+ ],numbers:[['Zāles stiebri ap auto, m','13','35']],
+ tip:'ieslēdz ziemu un uzbrauc uz lielā dīķa pie Aizputes ielas.'},
  {version:'1.37',date:'25.12.2026.',title:'Jaunajā asfaltā vairs nestāv stabi un zīmes',changes:[
   ['Ielas',
    'Krustojums pie dīķa ir tīrs: laterna no līkuma vidus ir prom',
