@@ -68,17 +68,17 @@ vec3 woods(vec3 back,vec3 v){
  float tops=.0016*skyline(turn,1531.)+.0011*skyline(turn,3797.);
  float far=.011+.008*skyline(turn,13.)+tops*.6,near=-.003+.026*skyline(turn,29.)*skyline(turn,7.)+tops*1.3;
  vec3 low=clearSky(vec3(v.x,.004,v.z));
- back=mix(back,low*vec3(${winter?'.66,.72,.78':'.50,.585,.635'}),1.-smoothstep(far-.0008,far+.0008,v.y));
+ back=mix(back,low*vec3(${winter?'.66,.72,.78':'.565,.61,.62'}),1.-smoothstep(far-.0008,far+.0008,v.y));
  // Seen from above the land in front of them is paler than the woods themselves.
- vec3 land=low*mix(vec3(${winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${winter?'.50,.56,.62':'.31,.385,.405'}),smoothstep(-.003,.0015,v.y));
+ vec3 land=low*mix(vec3(${winter?'.80,.86,.91':'.55,.65,.68'}),vec3(${winter?'.50,.56,.62':'.355,.405,.385'}),smoothstep(-.003,.0015,v.y));
  return mix(back,land,1.-smoothstep(max(near,0.)-.0008,max(near,0.)+.0008,v.y));
 }
 /** What the air does to the colour of a thing that stands at the spot p, seen from the camera. */
 vec3 throughAir(vec3 colour,vec3 p,float shut){
  float away=length(p);vec3 v=p/max(away,.001);
- float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':'.00125'});
+ float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':'.0011'});
  if(veil<.004)return colour;
- vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${winter?'vec3(.82,.88,.94)':'vec3(.68,.765,.84)'};
+ vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${winter?'vec3(.82,.88,.94)':'vec3(.745,.785,.805)'};
  if(shut>.75)haze=mix(haze,woods(clearSky(v),v),smoothstep(.75,.995,shut));
  return mix(colour,haze,veil);
 }

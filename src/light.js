@@ -93,7 +93,7 @@ T.ShaderChunk.shadowmap_pars_fragment+=`
 T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',`
 #if defined( RE_Direct ) && NUM_DIR_LIGHTS == 2 && ( ! defined( USE_SHADOWMAP ) || NUM_DIR_LIGHT_SHADOWS == 2 )
  getDirectionalLightInfo(directionalLights[0],directLight);
- ${ultra?`if(nightState[0].x<1.)directLight.color*=mix(.58,1.,max(nightState[0].x,cloudShadow((cameraPosition-vViewPosition*mat3(viewMatrix)).xz)));`:''}
+ ${ultra?`if(nightState[0].x<1.)directLight.color*=mix(.72,1.,max(nightState[0].x,cloudShadow((cameraPosition-vViewPosition*mat3(viewMatrix)).xz)));`:''}
  #ifdef USE_SHADOWMAP
  ${ultra?`// How the depth of this very surface changes from texel to texel, or a wide window would see it as its own shadow.
  vec3 shadowX=dFdx(vDirectionalShadowCoord[0].xyz),shadowY=dFdy(vDirectionalShadowCoord[0].xyz);
@@ -121,8 +121,8 @@ T.ShaderChunk.lights_pars_begin+=`
 #define SKY_LIGHT
 vec3 skyLight(vec3 n){
  float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
- vec3 day=mix(mix(${winter?'vec3(.84,.85,.88),vec3(.79,.83,.89)':'vec3(.87,.78,.62),vec3(.68,.715,.765)'},min(1.,up*2.)),${winter?'vec3(.73,.795,.89)':'vec3(.60,.68,.785)'},max(0.,up*2.-1.));
- day*=1.+.15*side;
+ vec3 day=mix(mix(${winter?'vec3(.84,.85,.88),vec3(.79,.83,.89)':'vec3(.92,.84,.70),vec3(.74,.765,.80)'},min(1.,up*2.)),${winter?'vec3(.73,.795,.89)':'vec3(.71,.742,.78)'},max(0.,up*2.-1.));
+ day*=(1.+.15*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
  return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*.8);
 }
 #endif
