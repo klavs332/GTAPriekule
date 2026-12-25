@@ -1,3 +1,4 @@
+import {route,points,pools,addLigo,clearOfLigo,edges as ligoEdges} from './ligo.js';
 import town from '../data/town.json';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -162,10 +163,11 @@ town.trees=town.trees.filter(([x,z])=>{
  // Retain the surveyed roadside tree line outside the narrow driveway.
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
 });
+addLigo(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
-export const route=roads.find(r=>r.k==='raceway').p;
-export const points=[...new Set([0,2,4,7,10,13,16,19,21,24,27,29,route.length-1])].map(i=>route[i]);
+const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
+export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
  let b=false;
@@ -248,7 +250,7 @@ for(const [x,z,u,v] of [
 }
 clearRoads(town);
 // Nothing grows through the owner's paving.
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9));
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
@@ -262,6 +264,7 @@ export function registerFences(paths){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
  }
 }
+registerFences(ligoEdges.map(e=>e.line));
 // The visible spans register themselves as yielding obstacles in props.js.
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
