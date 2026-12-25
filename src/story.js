@@ -9,16 +9,16 @@ export const drop={x:-181.4,z:-797,r:10,name:'Veikals “Gaisma”',seconds:3};
 /** Metres before the ditch at which the Getz lets go, when the crash itself does not ask for its own. */
 export const SLIP=34;
 
-/** [who, what]. Without a name it is what the player sees or thinks. */
+/** [who, what]. Without a name it is what the player sees or thinks. Every line is also spoken, see voices.js. */
 export const talk={
  start:[
-  ['Spainis','Tu ar to dzelteno Getzu? Es domāju, tā ir pastkastīte.'],
+  ['Gatis','Tu ar to dzelteno Getzu? Es domāju, tā ir pastkastīte.'],
   ['Tu','Un tavs golfs ir spaiņu krāsā. Vismaz zinu, kur izliet eļļu.'],
-  ['Spainis','No Gaismas caur apli, gar skolu un ārā uz Kalētiem. Kas pēdējais, tas pērk pīrādziņus.']],
+  ['Gatis','No Gaismas caur apli, gar skolu un ārā uz Kalētiem. Kas pēdējais, tas pērk pīrādziņus.']],
  ditch:[
   ['','Pasaule ir otrādi. Radio vēl spēlē.'],
-  ['Spainis','Dzīvs? Smuki! Ar pusotru apgriezienu. Pīrādziņus varēsi atnest rīt.'],
-  ['Gatis','Čau, te Gatis. Redzēju pa logu. To Getzu neaiztiec, lai stāv, kur stāv. Tur viņam ir labi.'],
+  ['Gatis','Dzīvs? Smuki! Ar pusotru apgriezienu. Pīrādziņus varēsi atnest rīt.'],
+  ['Gatis','To Getzu neaiztiec, lai stāv, kur stāv. Tur viņam ir labi.'],
   ['Gatis','Bet tev tagad vajag auto. Pie apļa stāv T5 ar kravu. Aizved to uz Gaismu, tur maksā.']],
  van:[
   ['Gatis','Atslēgas ir aizdedzē. Krava jāaizved uz Gaismu Aizputes ielā. Un šoreiz uz riteņiem, labi?']],
@@ -32,7 +32,7 @@ export const talk={
   ['Gatis','Deviņdesmit zirgi un visi noguruši. Atbrauc, uztaisīsim no viņa cilvēku!']]
 };
 export const steps={
- race:'Apdzen golfu spaiņu krāsā',van:'Aizved kravu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj kravu',
+ race:'Apdzen Gata golfu spaiņu krāsā',van:'Aizved kravu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj kravu',
  end:'Tavs pirmais auto: zaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
 
 /**

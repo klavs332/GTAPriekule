@@ -81,7 +81,7 @@ function test(){
      // A new game: the race, the ditch, the van, and the Golf 3 as the pay.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')||'{}');
      const until=(f,n,what)=>{for(let i=0;i<n&&!f();i++)run(1);check(f(),what+' '+text('distance')+' '+text('missionInfo')+' '+text('talkText'))},hear=()=>{for(let i=0;i<9&&!el('talk').hidden;i++){press('Enter');run(1)}};
-     run(2);check(!el('talk').hidden&&text('talkName')==='Spainis','the story begins');key('KeyW');run(30);check(text('speed')==='0','nobody drives while they talk');release('KeyW');
+     run(2);check(!el('talk').hidden&&text('talkName')==='Gatis','the story begins');key('KeyW');run(30);check(text('speed')==='0','nobody drives while they talk');release('KeyW');
      press('KeyO');check(el('career').hidden,'no career yet');hear();check(!el('race').hidden,'the race');run(80);
      press('Escape');el('goGarage').click();check(el('garage').hidden,'no other car during the story');
      key('KeyW');until(()=>!el('talk').hidden,900,'ends in the ditch');release('KeyW');check(saved().story===1,'kept after the crash');

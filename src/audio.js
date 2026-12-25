@@ -323,6 +323,22 @@ export class Sound {
     src.stop(t + 1.7);
   }
 
+  /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. */
+  say(bytes) {
+    this.speech?.stop();
+    this.speech = null;
+    const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
+    if (!bytes || !ctx) return;
+    ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
+      if (turn !== this.turn) return; // the next one has begun already
+      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, this.bus);
+      gain.gain.value = 1.5;
+      src.buffer = buffer;
+      src.connect(gain);
+      src.start();
+    }, () => {});
+  }
+
   win() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
