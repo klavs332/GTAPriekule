@@ -47,7 +47,7 @@ const pieces=[];
   g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
   g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
   g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
-  pieces.push({name:partRole?above:n.name||'',material:j.materials[p.material].name,g});
+  pieces.push({name:partRole&&kind!=='e39'?above:n.name||'',material:j.materials[p.material].name,g});
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
