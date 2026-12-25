@@ -117,17 +117,21 @@ export function postEffects(renderer,scene,supported=true){
    gl_FragColor=vec4(sum/16.,1.);
   }`);
  const widen=spread.clone();widen.uniforms={image,texel};widen.blending=T.CustomBlending;widen.blendSrc=widen.blendDst=T.OneFactor;
- const finish=shader({image,glow,level},`
-  uniform sampler2D image,glow;uniform float level;
+ // `lens` bends the finished picture, see view-fit.js.
+ let bent=null;
+ const last=lens=>shader({image,glow,level,...lens?.uniforms},`
+  uniform sampler2D image,glow;uniform float level;${lens?.glsl||''}
   void main(){
-   vec4 c=texelFetch(image,ivec2(gl_FragCoord.xy),0);
+   vec2 at=gl_FragCoord.xy/vec2(textureSize(image,0));
+   ${lens?'at=lensAt(at);vec4 c=texture2D(image,at);':'vec4 c=texelFetch(image,ivec2(gl_FragCoord.xy),0);'}
    if(level>0.){
-    vec3 g=texture2D(glow,gl_FragCoord.xy/vec2(textureSize(image,0))).rgb*level;
+    vec3 g=texture2D(glow,at).rgb*level;
     float grain=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
     c.rgb+=(1.-c.rgb)*g+grain*min(1.,dot(g,vec3(60.)))/255.;
    }
    gl_FragColor=vec4(c.rgb,1.);
   }`);
+ let finish=last(null);
 
  let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
@@ -189,6 +193,8 @@ export function postEffects(renderer,scene,supported=true){
   /** Slower computers go without. */
   enable(value){on=supported&&!failed&&value;if(!on)free()},
   get active(){return on},
+  get lens(){return bent},
+  set lens(value){if(value===bent)return;bent=value;finish.dispose();finish=last(value)},
   /** The town as drawn so far, for the motion blur. Null when the canvas itself is being drawn. */
   grab(){if(!busy)return null;settle(gl.COLOR_BUFFER_BIT);return main.texture},
   render(camera){

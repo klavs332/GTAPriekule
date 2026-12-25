@@ -43,6 +43,7 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 
 function gates(scene){
  const group=new T.Group();
@@ -109,10 +110,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion});
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
- const reflected=new T.WebGLRenderTarget(576,144);
+ // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),ultra?{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{});
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size;
+ // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
+ // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
+ const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{bend:{value:shown.bend}},glsl:LENS},neck=headMovement();
+ let shape=1,tall=0;
  const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
@@ -132,7 +138,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let inspecting=false,showing=false,zoom=1;
+ let inspecting=false,showing=false,zoom=1,peeked=null;
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
  let neighbourhood;
@@ -166,7 +172,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {key,lowest,rate}=pictureFor(level,screen,ultra);
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
   sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
-  post.enable(effects(quality.value));
+  post.enable(!!seat.curve||effects(quality.value));
  }
  aim();
  // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
@@ -178,10 +184,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  const ratio=Math.min(scale,pick(1.5,2,1.65,2),Math.sqrt(pick(900000,1200000,2350000,8400000)/(width*height)))*quality.value;
+  shape=width/height;
+  // The middle of a bent picture is spread out, so a strong card draws it finer.
+  const finer=ultra?sharper(shape,seat.curve):1;
+  const ratio=Math.min(scale*finer,pick(1.5,2,1.65,2),Math.sqrt(pick(900000,1200000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
-  camera.aspect=width/height;camera.updateProjectionMatrix();
+  tall=renderer.domElement.height;
+  camera.aspect=shape;camera.updateProjectionMatrix();
+ }
+ /** Half the height of the driver's view at a distance of 1, before any speed. */
+ const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*wideShare(shape,CABIN)*seat.field;
+ /** Fits the view, `slope` high and `shape` wide, to the screen. `usual` is the height it would have on an ordinary one. */
+ function fit(slope,usual=slope){
+  const {across,up}=onScreen(shape,slope,post.active===false?0:seat.curve,shown);
+  camera.fov=Math.atan(up)*360/Math.PI;camera.aspect=across/up;
+  camera.updateProjectionMatrix();
+  tall=renderer.domElement.height*usual/up;
  }
  resize();
  function reset(start=false){
@@ -191,6 +210,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(auto.street)auto.street.useTownView.value=false;
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
+  neck.rest();
   yaw=car.dir+(start?-.34:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
  }
  canvas.onpointerdown=e=>{
@@ -203,11 +223,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   orbit=inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
   lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
  };
+ /** The direction of a place on the screen, 0..1 from the top left corner, as three.js wants it. */
+ function aimed(u,v){const [x,y]=lensAt(shown.bend,u,1-v);return new T.Vector2(2*x-1,2*y-1)}
  // A tap on the navigation screen changes pages. Dragging still looks around.
  canvas.onpointerup=e=>{
   if(!cockpit()||!auto.monitor||drag?.id!==e.pointerId||e.button!==0||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)return;
   const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
-  ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
+  ray.setFromCamera(aimed((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height),camera);
   if(ray.intersectObject(auto.monitor.screen,false).length)auto.monitor.toggle();
  };
  canvas.onlostpointercapture=()=>drag=null;
@@ -247,9 +269,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
+  camera.aspect=shape;
   if(Math.abs(speed)>1)watch(dt);
   if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
-   resize();land.grass(quality.value);post.enable(effects(quality.value));
+   resize();land.grass(quality.value);post.enable(!!seat.curve||effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
@@ -279,7 +302,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
   if(!fall)marks.add(car,auto,type);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24},auto,winter?type:0); // four furrows in the gravel
-  powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,car,auto,tall,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)reset();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -293,9 +316,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
-  burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall);services.update(dt,x,z,sky.night,task.shop||'');
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);
+  burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   envelope.update(dt,speed,inside);
   let filmed=false;
   if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
@@ -315,15 +338,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
   }else if(inside){
     auto.instruments?.(dt,car,sky,radar);
-    camera.fov=camera.aspect<1?79:66;
+    camera.fov=shape<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
-    camera.position.copy(auto.cockpit).applyMatrix4(auto.chassis.matrixWorld);
+    const {head}=neck;
+    if(!reducedMotion&&dt)neck.step(dt,car,acc,bump);
+    camera.position.copy(auto.cockpit);
+    camera.position.x+=head.x;camera.position.y+=seat.up+head.y;camera.position.z+=seat.back+head.z;
+    camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateY(-orbit);camera.rotateX(-(auto.tilt??.07)-lift);
+    camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-(auto.tilt??.07)-lookDown(seen())-lift-head.pitch);
     // Both side mirrors use different parts of a wide, mirrored rear view.
-    // Update at most 15 times a second and reuse the shadow pass.
+    // Update at most 15 times a second and reuse the shadow pass. A strong card shows every frame up to 60.
     mirrorTime+=dt;
-    if(mirrorTime>=1/15&&(v>.01||!Number.isFinite(mirrorTime))){
+    if(mirrorTime>=(ultra?quality.value>.85?.0135:.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
       mirrorTime=0;
       rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
       rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
@@ -365,8 +392,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     // A slow, gentle sway. The car itself drives as always.
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
-  camera.updateProjectionMatrix();
-  flakes(dt,camera,renderer.domElement.height);passers.update(dt,life,camera.position);dark(camera,renderer.domElement.height,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  const usual=Math.tan(camera.fov*Math.PI/360);
+  fit(usual*(inside?wideShare(shape,CABIN)*seat.field:filmed||inspecting?1:wideShare(shape,ROAD)),usual);
+  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
@@ -381,6 +409,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    camera.position.set(x,H(x,z)+2.45,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
+   shown.bend.fill(0);
    camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
@@ -389,7 +418,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Where the camera of the last frame is and looks. */
  function view(){
   const {x,y,z}=camera.position,d=camera.getWorldDirection(new T.Vector3());
-  return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:camera.fov};
+  return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:shown.bend[0]?Math.atan(shown.middle)*360/Math.PI:camera.fov};
  }
  /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
  function snapshot(){
@@ -413,7 +442,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** What is at this point of the last frame, 0..1 from the top left corner. Null for the sky. */
  function look(u,v){
   const ray=new T.Raycaster(),meshes=[];
-  ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera);ray.far=camera.far;
+  ray.setFromCamera(aimed(u,v),camera);ray.far=camera.far;
   const collect=o=>{
    if(!o.visible||o===body)return;
    // Effects, the sky and the blades of grass are placed by their shaders, not by their geometry.
@@ -459,5 +488,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
  return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
+  setFit({field,up,back,curve}){
+   Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
+   post.lens=curve?lens:null;post.enable(!!curve||effects(quality.value));resize();
+  },
+  /** Shows the driver's place while its settings are open, and afterwards the view from before. */
+  peek(on){
+   if(on&&!peeked)peeked=[mode,inspecting];
+   if(peeked)[mode,inspecting]=on?[1,false]:peeked;
+   if(!on)peeked=null;
+  },
   warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

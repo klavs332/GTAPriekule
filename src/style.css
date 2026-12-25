@@ -125,8 +125,18 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 #settings .head button{flex:none}
 #settingsTitle{font-size:clamp(18px,4.7vw,25px);margin:0 auto 0 0}
 .blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-top:14px}
-.blur-setting output{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
-#motionBlur{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
+.blur-setting output{text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+.blur-setting input{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#graphicsNote{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
+#graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
+#settings .gold{color:#fff;background:#d81f35}#settings .gold:hover{background:#e3253b}
+#seat .blur-setting{margin-top:0}
+#seat .settingsGrid{margin-top:6px}
+#seat[open]{padding-bottom:14px}
+#seat small{display:block;margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
+/* While the seat is being set, the view behind the panel stays clear. */
+#overlay.peek:has(#settings:not([hidden])){background:none;backdrop-filter:none}
+.peek #settings{background:#17181bc4;transition:background .2s}
 #settings details{margin:12px 0;border-radius:10px;background:#ffffff0a;padding:0 14px}
 #settings summary{padding:14px 0;font-weight:600;font-size:15px;cursor:pointer;color:#fff;border-radius:6px}
 #settings summary::marker{color:var(--gold)}
@@ -536,4 +546,13 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 @media(max-height:590px) and (min-width:560px){
  #spot:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,34%);gap:0 16px;width:96vw}
  #spot .head{grid-column:1/-1}#spotTitle{margin-top:0}#spotPicture{max-height:62vh;max-height:calc(93dvh - 128px)}#spot .actions button{min-height:42px}
+}
+/* A very wide screen. The map and the dials stand beside the road instead of in the far corners. */
+@media(min-aspect-ratio:21/10) and (min-height:700px) and (pointer:fine){
+ #hud{left:max(0px,calc(50vw - 108vh));right:max(0px,calc(50vw - 108vh))}
+}
+/* A large screen is also further away, so there everything is a fifth larger. The zoom also counts for vh. */
+@media(min-height:1250px) and (min-width:2000px) and (pointer:fine){
+ #hud>*,.card:not(#map,#compare,#spot){zoom:1.2}
+ .card:not(#map,#compare,#spot){max-height:calc(93dvh/1.2)}
 }

@@ -69,6 +69,8 @@ export async function render(q){
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
   if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
   world.setMotionBlur(n('blur',100)/100);
+  // The screen and the seat of the settings: field=80 (per cent), up=3, back=-4 (cm), curve=1500 (radius of the screen).
+  world.setFit({field:n('field',100),up:n('up',0),back:n('back',0),curve:n('curve',0)});
   if(q.has('inspect'))world.inspect(); // the parked car from the side, with the street mirrored in it
   const keys={forward:false,back:false,left:false,right:false,hand:false};
   let t=0;
