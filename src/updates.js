@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.157',date:'26.12.2026.',title:'Pērkot un pārdodot auto, spēle vairs nesastingst',changes:[
+  ['Auto pirkšana bez raustīšanās',
+   'Pērkot vai pārdodot auto, spēle vairs nesastingst',
+   'Jauno auto vispirms pabrauc priekšā, un tikai tad tu maksā un iekāp']
+ ]},
  {version:'1.156',date:'26.12.2026.',title:'Pretinieki griež noapaļotos stūrus un nebrauc plati',changes:[
   ['Pretinieki griež stūrus',
    'Krustojumos pretinieki brauc gar iekšmalu, nevis plati pa ielas ārpusi',
