@@ -75,6 +75,9 @@ const layers=`
  // The clear coat is colourless. A blurred wood would dye it and turn black paint olive.
  vec3 coatMirror(vec3 ray,float blur){
   vec3 c=incident(ray,blur);
+  float grey=dot(c,vec3(.27,.60,.13));
+  // The photograph has a glaring gap between its trees. Doors must not turn white from it.
+  c/=1.+.9*max(0.,grey-.30)*(1.-smoothstep(.10,.34,ray.y));
   return mix(c,dot(c,vec3(.27,.60,.13))*vec3(.91,1.,1.08),mix(.68,.12,smoothstep(.06,.40,ray.y)));
  }
  /** sky and sun: the lit colour, glint: the light's own highlight, speck: grain of the flakes. */
