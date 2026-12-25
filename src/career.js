@@ -1,5 +1,5 @@
 import {clamp} from './height.js';
-import {fuelPrice,petrolPrice} from './places.js';
+import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
 import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
@@ -142,6 +142,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   const t=s.cars[id]||s[id],o=(s.cars[id]?old.cars?.[id]:old[id])||{};
   t.krasa=paintOf(o.krasa)?o.krasa:null;t.rusa=number(o.rusa,0,100,RUST.first[id]||0);
  }
+ // The garages by the turbo workshop: in each nothing or {kind,nose}, `nose` when the car was driven in
+ // forwards. A garage stays with its car while that one is out. What the car is like is in `cars`.
+ s.boxes=Array(row.count).fill(null);
+ if(Array.isArray(old.boxes))for(let i=0;i<row.count;i++){
+  const b=old.boxes[i];
+  if(b&&garageOf(beaten,owned).includes(b.kind)&&!s.boxes.some(x=>x?.kind===b.kind))s.boxes[i]={kind:b.kind,nose:b.nose===true};
+ }
  /** A new car comes with everything that was put into it. */
  const deliver=(kind,parts)=>{
   const t=s.cars[kind];
@@ -177,6 +184,23 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   /** May this car be driven? */
   has:kind=>c.cars.includes(kind),
   get cars(){return garageOf(s.beaten,s.owned)},
+  /** The garage of this car, -1 without one. */
+  boxOf:kind=>s.boxes.findIndex(b=>b?.kind===kind),
+  /** Puts a car of the player's into garage `i`, which must be free or its own. */
+  park(kind,i,nose=false){
+   if(!(i>=0&&i<s.boxes.length)||!c.has(kind)||s.boxes[i]&&s.boxes[i].kind!==kind)return false;
+   const from=c.boxOf(kind);if(from>=0)s.boxes[from]=null;
+   s.boxes[i]={kind,nose};c.store();return true;
+  },
+  /**
+   * The player gets out of `kind` and into a car from garage `to`, -1 for one that has none. Returns the
+   * garage where the first one waits: its own, a free one, or the one that has just been emptied.
+   */
+  house(kind,to=-1){
+   let i=c.boxOf(kind);if(i>=0)return i;
+   i=s.boxes.indexOf(null);if(i<0&&to>=0){i=to;s.boxes[i]=null}
+   return c.park(kind,i)?i:-1;
+  },
   /** The story has come this far. It never goes back. */
   tell(n){s.story=Math.max(s.story,n);c.store()},
   /** Has the boss who keeps this lot shut been beaten? */

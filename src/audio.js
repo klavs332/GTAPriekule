@@ -396,6 +396,16 @@ export class Sound {
     }
   }
 
+  /** A garage door rolling along its rails: a motor, the joints of the panels and a thud at the end. */
+  door(opening) {
+    const t = this.ready();
+    if (!t) return;
+    this.rush(this.ui, t, 'bandpass', 420, .8, [[.08, .15], [.95, .13], [1.1, 0]]);
+    tone(this.ctx, this.ui, t, 1.1, .035, opening ? [86, 104, 108] : [108, 96, 84]);
+    for (let i = 0; i < 5; i++) this.rush(this.ui, t + .12 + i * .19, 'bandpass', 1500, 2.5, [[.004, .12], [.05, 0]]);
+    this.rush(this.ui, t + 1.08, 'lowpass', 210, .9, [[.006, opening ? .16 : .4], [.17, 0]]);
+  }
+
   /** The pump runs longer for more litres, 2.5 s at most, and clicks off. */
   pump(litres) {
     const t = this.ready();
