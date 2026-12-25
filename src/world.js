@@ -59,6 +59,7 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
@@ -479,53 +480,26 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {x,y,z}=camera.position,d=camera.getWorldDirection(new T.Vector3());
   return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:shown.bend[0]?Math.atan(shown.middle)*360/Math.PI:camera.fov};
  }
- /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
- function snapshot(){
-  const copy=document.createElement('canvas');
-  post.render(camera);
-  copy.width=canvas.width;copy.height=canvas.height;
-  copy.getContext('2d').drawImage(canvas,0,0);
+ /**
+  * The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept.
+  * `part` {x,y,w}, all 0..1 of the frame, is drawn anew as large as the whole, so it shows more.
+  */
+ function snapshot(part){
+  const copy=document.createElement('canvas'),{aspect}=camera,g=copy.getContext('2d');
+  // On a curved screen the parts are bent too: there it is cut out of the whole picture.
+  const {width:w,height:h}=canvas,cut=part&&shown.bend[0]&&part;if(cut)part=null;
+  if(part)camera.setViewOffset(canvas.width,canvas.height,part.x*canvas.width,part.y*canvas.height,part.w*canvas.width,part.w*canvas.height);
+  try{
+   post.render(camera);
+   copy.width=w;copy.height=h;
+   if(cut)g.drawImage(canvas,cut.x*w,cut.y*h,cut.w*w,cut.w*h,0,0,w,h);else g.drawImage(canvas,0,0);
+  }finally{
+   // The street behind the panel stays as it was.
+   if(part){camera.clearViewOffset();camera.aspect=aspect;camera.updateProjectionMatrix();post.render(camera)}
+  }
   return copy;
  }
- // Leaves and railings are cut out of their texture, so a ray must pass through the holes.
- let pixel;
- function hole(material,uv){
-  const {map}=material,image=map?.image;
-  if(!material.alphaTest||!uv||!(image?.width>0))return false;
-  const p=map.transformUv(uv.clone()),u=Math.min(image.width-1,Math.floor(p.x*image.width)),v=Math.min(image.height-1,Math.floor(p.y*image.height));
-  if(image.data)return image.data.length===image.width*image.height*4&&image.data[(v*image.width+u)*4+3]<255*material.alphaTest;
-  pixel??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
-  pixel.clearRect(0,0,1,1);pixel.drawImage(image,-u,-v);
-  return pixel.getImageData(0,0,1,1).data[3]<255*material.alphaTest;
- }
- /** What is at this point of the last frame, 0..1 from the top left corner. Null for the sky. */
- function look(u,v){
-  const ray=new T.Raycaster(),meshes=[];
-  ray.setFromCamera(aimed(u,v),camera);ray.far=camera.far;
-  const collect=o=>{
-   if(!o.visible||o===body)return;
-   // Effects, the sky and the blades of grass are placed by their shaders, not by their geometry.
-   const m=[].concat(o.material||[])[0];
-   if(o.isMesh&&o.layers.test(camera.layers)&&!o.geometry.isInstancedBufferGeometry&&!(m.isShaderMaterial&&!o.isInstancedMesh)&&!(m.transparent&&!m.depthWrite))meshes.push(o);
-   for(const c of o.children)collect(c);
-  };
-  collect(scene);
-  // three.js remembers the bounds of instances, which move here.
-  for(const o of meshes)if(o.isInstancedMesh&&!o.frustumCulled)o.boundingSphere=null;
-  for(const {point,distance,object,face,uv} of ray.intersectObjects(meshes,false)){
-   const material=[].concat(object.material)[face?.materialIndex??0]||[].concat(object.material)[0];
-   if(hole(material,uv))continue;
-   const what=[];
-   for(let o=object;o&&o!==scene;o=o.parent){
-    if(o.name)what.push(o.name);
-    if(o.userData.building)what.push('b.i '+o.userData.building);
-    if(o.userData.source)what.push(o.userData.source);else if(o.userData.high!==undefined)what.push('zeme (src/ground.js)');
-   }
-   if(material.name)what.push('materiāls '+material.name);
-   return {x:point.x,y:point.y,z:point.z,distance,what:[...new Set(what)].join(' · ')};
-  }
-  return null;
- }
+ const look=looker(scene,camera,()=>body,aimed);
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);

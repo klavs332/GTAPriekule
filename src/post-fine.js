@@ -74,8 +74,8 @@ const common=`
  float unpack(vec2 v){return (v.x*255.+v.y)*${(REACH/255).toFixed(8)};}
  float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
-/** `kit` holds what post.js uses as well: {renderer,shader,paint,depth,view,image,glow,texel}. */
-export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
+/** `kit` holds what post.js uses as well: {renderer,shader,paint,depth,view,shift,image,glow,texel}. */
+export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}){
  const near=[0,1,2].map(()=>({value:null})),shade={value:null},direction={value:new T.Vector2()},whole={value:new T.Vector2()};
  // --- contact shadows ---------------------------------------------------
  // Distances in metres at half size, then every second of them, twice. Far samples read the small ones.
@@ -93,10 +93,10 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
   void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy)*2,0);}`);
  // For three slices through each point the highest things on both sides are found. What they leave open of
  // the sky, weighed by the angle to the surface, is the light that arrives. Open ground stays at exactly 1.
- const look=shader({near0:near[0],near1:near[1],near2:near[2],whole,lens:view},`
+ const look=shader({near0:near[0],near1:near[1],near2:near[2],whole,lens:view,shift},`uniform vec2 shift;
   uniform highp sampler2D near0,near1,near2;uniform vec2 whole;${common}
   ivec2 edge;
-  vec3 spot(ivec2 p,float d){return vec3((vec2(p*2)+.5)/whole*2.-1.,-1.)*vec3(lens.zw,1.)*d;}
+  vec3 spot(ivec2 p,float d){return vec3((vec2(p*2)+.5)/whole*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   vec3 at(ivec2 p){p=clamp(p,ivec2(0),edge);return spot(p,texelFetch(near0,p,0).r);}
   float bent(ivec2 p,ivec2 way,float z){
    ivec2 q=p+way*2;
@@ -192,7 +192,7 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
  // From everything beyond white, the sun in the gaps of the crowns, and at night from every lamp as on the other levels.
  // [0] the darkest tone that counts, its strength, the strength of what is beyond white, the strength of the sun
  const glare={value:new T.Vector4()},sun={value:new T.Vector4()},tint={value:new T.Color()};
- const bright=shader({image,depth,texel,glare,sun,lens:view},`
+ const bright=shader({image,depth,texel,glare,sun,lens:view,shift},`uniform vec2 shift;
   uniform sampler2D image;uniform highp sampler2D depth;uniform vec2 texel;uniform vec4 glare,sun;${common}
   void main(){
    vec3 sum=vec3(0.);float weight=0.;vec2 size=vec2(textureSize(image,0));
@@ -202,7 +202,7 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
     float h=1.-c.a,much=min(8.,3.*h/max(.05,1.-h));
     vec3 e=c.rgb*(smoothstep(glare.x,1.,max(c.r,max(c.g,c.b)))*glare.y+much*glare.z);
     if(glare.w>0.&&texelFetch(depth,ivec2(at*size),0).r>=.99999){
-     vec3 way=normalize(vec3((at*2.-1.)*lens.zw,-1.));float off=1.-dot(way,sun.xyz);
+     vec3 way=normalize(vec3((at*2.-1.+shift)*lens.zw,-1.));float off=1.-dot(way,sun.xyz);
      e+=c.rgb*glare.w*(exp(-off*5200.)+.05*exp(-off*420.));
     }
     // One glittering point must not flash through the whole glow.
@@ -237,14 +237,14 @@ export function fineEffects({renderer,shader,paint,depth,view,image,texel}){
  // --- light shafts ------------------------------------------------------
  // The open sky around the sun, drawn out away from it: the haze shines where the light gets through the crowns.
  const heart={value:new T.Vector4()},stride={value:0}; // place of the sun on the screen, and its strength
- const gaps=shader({image,depth,texel,sun,lens:view},`
+ const gaps=shader({image,depth,texel,sun,lens:view,shift},`uniform vec2 shift;
   uniform sampler2D image;uniform highp sampler2D depth;uniform vec2 texel;uniform vec4 sun;${common}
   void main(){
    float sum=0.;vec2 size=vec2(textureSize(depth,0));
    for(int i=0;i<4;i++){
     vec2 at=(gl_FragCoord.xy+vec2(i&1,i>>1)*.5-.25)*texel;
     if(texelFetch(depth,ivec2(at*size),0).r<.99999)continue;
-    vec3 way=normalize(vec3((at*2.-1.)*lens.zw,-1.));
+    vec3 way=normalize(vec3((at*2.-1.+shift)*lens.zw,-1.));
     float off=acos(clamp(dot(way,sun.xyz),-1.,1.));
     sum+=dot(texture2D(image,at).rgb,vec3(.3,.59,.11))*(.55*exp(-off*2.6)+.45*exp(-off*off*30.));
    }

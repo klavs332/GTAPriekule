@@ -38,13 +38,13 @@ export function postEffects(renderer,scene,supported=true){
  const gl=renderer.getContext(),size=new T.Vector2(),stage=new T.Scene(),still=new T.Camera();
  stage.matrixAutoUpdate=false;
  const quad=new T.Mesh(triangle);quad.frustumCulled=false;stage.add(quad);
- const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()};
+ const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()},shift={value:new T.Vector2()};
  // Half size. Each point looks around within about two metres and counts what rises above its own surface.
- const look=shader({depth,lens:view},`
-  uniform highp sampler2D depth;${lens}
+ const look=shader({depth,lens:view,shift},`
+  uniform highp sampler2D depth;uniform vec2 shift;${lens} // shift: a part of the view is off its middle
   ivec2 edge;
   float z(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),edge),0).r);}
-  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.,-1.)*vec3(lens.zw,1.)*d;}
+  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   void main(){
    edge=textureSize(depth,0)-1;
    ivec2 p=min(ivec2(gl_FragCoord.xy)*2,edge);
@@ -151,7 +151,7 @@ export function postEffects(renderer,scene,supported=true){
   return Object.assign(finishes.get(key).uniforms,bend?.uniforms),finishes.get(key);
  };
 
- const best=ultra&&supported&&renderer.extensions.has('EXT_color_buffer_float')?fineEffects({renderer,shader,paint,depth,view,image,texel}):null;
+ const best=ultra&&supported&&renderer.extensions.has('EXT_color_buffer_float')?fineEffects({renderer,shader,paint,depth,view,shift,image,texel}):null;
  if(best){pass.material.dispose();pass.material=best.multiply;softEdges(scene,renderer)}
  let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
@@ -191,7 +191,7 @@ export function postEffects(renderer,scene,supported=true){
   state.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
   renderer.setRenderTarget(main);
  }
- const sight=camera=>{const e=camera.projectionMatrix.elements;view.value.set(camera.near,camera.far,1/e[0],1/e[5])};
+ const sight=camera=>{const e=camera.projectionMatrix.elements;view.value.set(camera.near,camera.far,1/e[0],1/e[5]);shift.value.set(e[8],e[9])};
  pass.onBeforeRender=(_,__,camera)=>{
   sight(camera);
   if(best){settle(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);image.value=main.texture;best.shade();api.keep?.(main,paint,camera);renderer.setRenderTarget(main);return}
