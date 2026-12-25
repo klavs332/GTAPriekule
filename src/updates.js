@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
+  ['Radarus redz jau pa gabalu',
+   'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',
+   'Zīmi redz jau no 150 metriem',
+   'Katrs radars tagad ir tieši pie karogiem',
+   'Guļus telefonā punktu josla ir kreisajā pusē un zīmes neaizsedz']
+ ],numbers:[['Karogi no radara','līdz 76 m','0 m']],
+ tip:'karogi bez zīmes ir tikai ceļa rādītāji, pie tiem ātrumu nemēra.'},
  {version:'1.127',date:'25.12.2026.',title:'Regulējamās koilas turbo darbnīcā un vēl 3 jaunumi',changes:[
   ['Regulējamās koilas gaisa piekares vietā',
    'Turbo darbnīcā “Svilpe”, cilnē Piekare, savam auto vari nopirkt koilas par 800 €',
