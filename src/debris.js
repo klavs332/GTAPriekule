@@ -12,6 +12,20 @@ export function fragments(scene){
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
  scene.add(batch);
  function reset(){live.length=batch.count=0;batch.visible=false}
+ // Tempered glass showers outwards from the hole, following the yaw and lean of the body.
+ function shatter(chassis,size,pane,hole){
+   const side=pane===1?0:pane<4?-1:1,at=new T.Vector3(),v=new T.Vector3(),spin=chassis.getWorldQuaternion(new T.Quaternion());
+   const count=pick(16,25,36);
+   for(let i=0;i<count;i++){
+     if(live.length>=limit)live.shift();
+     const along=hole.x+(Math.random()*2-1)*hole.z,across=(Math.random()-.5)*4,out=.8+Math.random()*2.2;
+     at.set(side?side*size.half*.88:along,hole.y+(Math.random()-.5)*.23,side?along:size.rear*.74).applyMatrix4(chassis.matrixWorld);
+     v.set(side?side*out:across,Math.random()*3-.6,side?across:out).applyQuaternion(spin);
+     const r=.016+Math.random()*.031;
+     live.push({x:at.x,y:at.y,z:at.z,vx:v.x,vy:v.y,vz:v.z,roll:Math.random()*6,spin:(Math.random()-.5)*36,
+       age:0,life:1.45+Math.random()*.94,colour:[0xdaf6ff,0xa0c7d5,0x6795a5][i%3],w:r*.7,h:r,d:r*.18,lies:true});
+   }
+ }
  // Two cars, or a car and a house. Chips of a wall fly back at the car, what `lies` skids to a stop.
  function crash({kind,x,z,dx,dz,speed}){
    const car=kind==='car',floor=H(x,z),paint=paints[Math.floor(Math.random()*paints.length)];
@@ -92,5 +106,5 @@ export function fragments(scene){
    batch.visible=count>0;live.length=batch.count=count;
    if(count)batch.instanceColor.needsUpdate=batch.instanceMatrix.needsUpdate=true;
  }
- return {update,reset};
+ return {update,reset,shatter};
 }
