@@ -5,6 +5,22 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.30',date:'25.12.2026.',title:'Katram bosam divas gonkas: aplis un drifts vai drags',changes:[
+  ['Bosi',
+   'Bosa auto iegūsti, kad uzvarētas abas viņa gonkas. Secība brīva, un vecās karjeras saglabā pārspētos bosus un auto',
+   'Arvīds, Velta, Gatis un Barons brauc apli un dragu: 402 metri pa taisni, katrs savā joslā. Ja iegriez pretiniekam priekšā, ir diskvalifikācija',
+   'Eduards, Ēriks ar Tomasu un Klāvs brauc apli un driftu: 60 sekundes uz lidlauka skrejceļa. Ja nobrauc no asfalta vai atsities, iesāktais drifts pazūd'],
+  ['Policija',
+   'Brīvajā braukšanā policiju izsauc tikai notriekti koki, trīs īsā laikā. Par ātrumu, zīmēm un žogiem vairs ne',
+   'Nakts sacīkstēs viss ir kā bija'],
+  ['Golfs ar 4Motion',
+   'Sniegā, turot gāzi un stūri līkumā, drifts turas, nevis izslīd taisni. Atlaid stūri, un tas iztaisnojas',
+   'Uz grants driftu sāc ar rokas bremzi un noturi ar gāzi'],
+  ['Golf IV izskats',
+   'Jauni 16 spieķu diski ar pulētu malu, aiz tiem sarkani bremžu suporti',
+   'Pārveidots bagāžnieks un aizmugurējie lukturi, gaišāks sudraba tonis un spoguļi virsbūves krāsā']
+ ],numbers:[['Gonkas pret katru bosu','1','2'],['4Motion sniegā, noturēts drifts no 45 km/h, leņķis grādos','16','25'],['4Motion uz grants pēc rokas bremzes, leņķis grādos','7','19']],
+ tip:'nospied O, atver nākamo bosu un izvēlies, kuru gonku braukt pirmo.'},
  {version:'1.29',date:'25.12.2026.',title:'Apaļi krustojumu stūri un platāki līkumi',changes:[
   ['Ielas',
    'Krustojumu stūri vairs nav asi: asfalts tajos iet lokā, tāpēc nogriezties ir vieglāk un ritenis neuzbrauc zālē',
