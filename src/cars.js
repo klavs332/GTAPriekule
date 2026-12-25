@@ -4,7 +4,8 @@ import {assembly,buildDash,contactShadow,enamel,lacquer,makeClassic,paintedLabel
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light} from './device.js';
-import {golfWheel,golfRubber} from './golf-wheels.js';
+import {golfWheel,golfWheelFinish} from './golf-wheels.js';
+import {golfCaliper} from './golf-brakes.js';
 import {e46Interior} from './bmw-interior.js';
 import {bmwTyres,finishRubber} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
@@ -58,7 +59,7 @@ const bmw={
  }
 };
 const golf={
- color:'#92989f',plate:'GOLFS',dial:240,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
+ color:'#acb6c0',plate:'GOLFS',dial:240,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
 };
 
 // The maker's badge fills the left half of one small picture, the chrome lettering the right half.
@@ -141,7 +142,7 @@ function wheelAt(parent,kind,side,z,spec,mats){
  const wheel=assembly(pivot);
  if(kind==='golf'){
   pivot.position.y=.313;
-  golfWheel(wheel,side,z,mats,medal);
+  golfWheel(wheel,side,z,mats);
  }else{
   // The E91 keeps its own casting, with matching 18-inch tyres on both axles.
   pivot.position.y=.313;
@@ -150,8 +151,18 @@ function wheelAt(parent,kind,side,z,spec,mats){
   wheel.add(tread,mats.tread,null,rotation);
   spokes(kind,wheel,side,mats);
  }
- const caliper=assembly(pivot);
- caliper.box(kind==='bmw'?mats.barrel:mats.steel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
+ // The carrier steers with the knuckle but never spins with the wheel.
+ if(kind==='golf'){
+  if(!mats.caliper){
+   mats.caliper=enamel(0xffffff,44,0x272324);
+   mats.caliper.vertexColors=true;mats.caliper.defines={NO_SNOW:1};
+  }
+  const brake=new T.Mesh(golfCaliper(side,z<0,detail.grid<1),mats.caliper);
+  brake.name='Golf caliper';brake.receiveShadow=true;pivot.add(brake);
+ }else{
+  const caliper=assembly(pivot);
+  caliper.box(mats.barrel,[side*.045,.02,z<0?.125:-.125],[.05,.12,.05],.012);caliper.finish();
+ }
  const rolling=wheel.finish();
  for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
  return {pivot,rolling,front:z<0};
@@ -207,7 +218,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   bolster:noSnow(enamel(e46?0x212123:touring?0x443630:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
   floor:plain(0x070809),orange:plain(0xe08a20),...(touring||estate)&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
  };
- if(kind==='golf'){golfFinish(mats,street,lights);golfRubber(mats)}
+ if(kind==='golf'){golfFinish(mats,street,lights);golfWheelFinish(mats)}
  if(touring){
   for(const [m,role] of [[mats.rubber,'tyre'],[mats.tread,'tread']]){
    m.color.set(0x484b4e);finish(m,'rubber');finishRubber(m,role,1);

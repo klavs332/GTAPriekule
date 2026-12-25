@@ -12,35 +12,44 @@ const edge=[[0,1973.3],[160,1972.4],[245,1970.7],[334,1967.2],[426,1961.3],
 // turn into the bodywork beside the number plate and just before the arch.
 const band=[[358,1976],[360,1976],[365,1976],[377,1976],[445,1971],[530,1960],
  [609,1944],[648,1932],[672,1922],[694,1909],[712,1894],[727,1877],[738,1861],
- [747,1842],[753,1824],[765,1775],[781,1714],[798,1651],[809,1611],
- [814,1594],[815,1589],[816,1587]];
+ [747,1842],[753,1824],[765,1775],[781,1714],[795,1660],[799,1646],
+ [801,1640],[802,1637],[803,1634]];
 
 export function golfBumper(parts,mats,panel){
  const plastic=finish(mats.black.clone(),'black');
  plastic.defines={...mats.black.defines};
- plastic.color.set(0x323539);
+ plastic.color.set(0x313336);
  plastic.shininess=14;
  for(const s of [-1,1]){
+  // The cutline rises away from the wheel. The lower return rolls
+  // under the car just ahead of it, leaving the diesel outlets tucked in.
   const row=([y,d,inset,arch])=>edge.map(([x,z])=>{
    const side=T.MathUtils.smoothstep(x,515,746);
    const end=T.MathUtils.smoothstep(1737-z,0,148);
-   return [s*(x+inset*side)*.001,y*.001,(z+d*(1-.66*side)*(1-end)+arch*end)*.001];
+   const lift=T.MathUtils.smoothstep(z,1589,1850);
+   const roll=T.MathUtils.smoothstep(329-y,0,111);
+   const taper=T.MathUtils.smoothstep(406-y,0,77);
+   const bottom=lift*(16+10*roll+side*24*roll)*taper;
+   const rear=z+d*(1-.56*side)*(1-end)+arch*end;
+   return [s*(x+inset*side)*.001,(y+bottom)*.001,rear*.001];
   });
   const sweep=(mat,profile)=>parts.add(panel(profile.map(row)),mat);
-  sweep(mats.paint,[[329,-29,-12,11],[332,-25,-10,11],[337,-22,-9,11],
-   [365,-13,-5,9],[391,-4.8,-2,4],[406,0,0,0],[411,1,0,-2]]);
-  sweep(plastic,[[218,-115,-34,3],[222,-94,-29,4],[232,-78,-24,5],[252,-65,-20,6],
-   [303,-38,-13,11],[316,-32,-11,11],[324,-30,-10,11],[327,-30,-10,11]]);
-  sweep(mats.dark,[[327,-30,-10,11],[329,-29,-12,11]]);
+  sweep(mats.paint,[[329,-33,-12,11],[332,-29,-10,11],[337,-24,-9,11],
+   [365,-12,-5,9],[391,-4,-2,4],[406,0,0,0],[411,1,0,-2]]);
+  sweep(plastic,[[218,-163,-49,3],[222,-140,-38,4],[232,-118,-30,5],[252,-93,-24,6],
+   [287,-54,-16,10],[312,-38,-12,11],[324,-33,-10,11],[327,-33,-10,11]]);
+  sweep(mats.dark,[[327,-33,-10,11],[329,-33,-12,11]]);
   const strip=([h,d])=>band.map(([x,z],i)=>{
    const end=Math.min(i,band.length-1-i,3);
    const a=T.MathUtils.smoothstep(x,580,752);
-   const rise=T.MathUtils.smoothstep(1850-z,0,270);
-   const depth=[-5,6,12,16][end]+d;
-   const y=h*[.76,.91,.98,1][end];
-   return [s*(x+a*(depth+.157*y))*.001,(536+rise*20+y)*.001,(z+depth*Math.sqrt(1-a*a)-.06*y*rise)*.001];
+   const endSlope=T.MathUtils.smoothstep(1840-z,0,205);
+   const depth=[-4,6,13,16][end]+d;
+   const y=h*[.60,.84,.96,1][end];
+   const tip=endSlope*T.MathUtils.smoothstep(1700-z,0,58);
+   const back=z+depth*Math.sqrt(1-a*a)-y*(.08*endSlope+.33*tip);
+   return [s*(x+a*(depth+.155*y))*.001,(547-endSlope*5+y)*.001,back*.001];
   });
-  parts.add(panel([[-29,-21],[-28,-9],[-25,-3],[-20,-1],[9,0],[21,-2],[26,-5],[29,-12],[30,-21]].map(strip)),plastic);
+  parts.add(panel([[-32,-21],[-31,-9],[-28,-3],[-23,-1],[9,0],[23,-2],[29,-5],[32,-12],[33,-21]].map(strip)),plastic);
  }
 
  // Short diesel outlets tucked behind the valance. Each curved tube
