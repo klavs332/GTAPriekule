@@ -30,7 +30,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu serviss','Uzlabotas sprauslas'],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Sešas garāžas taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu serviss','Uzlabotas sprauslas'],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Četras garāžas taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id);
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy}. */
@@ -38,7 +38,7 @@ const TALE={id:'sakums',name:'Pirmā gonka',story:true}; // the race of story-mo
 const AWAY={x:0,z:0,dir:0,speed:0,slip:0,spec:null};
 export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
- const life=career({saved:host.read('karjera'),save:text=>host.save('karjera',text)}),s=life.state;
+ const life=career({saved:host.read('karjera'),driving:host.read('car'),save:text=>host.save('karjera',text)}),s=life.state;
  let boxes=null,race=null,event=null,test=null,shop=null,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false;
  const own=()=>life.has(car.kind)?life.car(car.kind):null,mine=()=>life.has(car.kind)?life.fitted(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
@@ -177,10 +177,10 @@ export function careerMode(host){
  const part={turbo:'uzlabota turbīna',sprauslas:'uzlabotas sprauslas'};
  const inside=c=>c.money?euro(c.money):c.part==='ecu'?'Gata čips +'+c.n+' % · '+nameOf(c.kind):part[c.part][0].toUpperCase()+part[c.part].slice(1)+' · '+nameOf(c.kind);
  function handOver(){
-  const e=ladder.find(x=>x.id===s.prize),lot=e.wins?null:lotOf(e);
-  if(e.wins)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot};
+  const e=ladder.find(x=>x.id===s.prize),lot=e.wins?null:lotOf(e),full=life.waiting.includes(e.wins);
+  if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
   $('winRank').textContent=life.done?'Priekules karalis':'Melnais saraksts · '+rank(e)+'. vieta ir tava';
-  $('winName').textContent=lot?placeOf(lot).name:nameOf(e.wins);$('winSay').textContent=(lot?'Placis ir vaļā, tur var pirkt auto.':'Atslēgas tavas.')+' Izvēlies vienu no divām balvām.';
+  $('winName').textContent=lot?placeOf(lot).name:nameOf(e.wins);$('winSay').textContent=(lot?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet garāžas ir pilnas: pēc balvas izvēlies, kuru pārdot.':'Atslēgas tavas.')+' Izvēlies vienu no divām balvām.';
   [...$('winCards').children].forEach((b,i)=>{b.disabled=false;b.className='';b.firstChild.textContent='?';b.lastChild.textContent='Slēgta balva';
    b.onclick=()=>{
     const r=life.choose(i);if(!r)return;scene.open=r;fit();sound.win();
@@ -189,7 +189,7 @@ export function careerMode(host){
    }});
   $('winGo').hidden=true;$('hud').classList.add('scene');$('win').hidden=false;world.show(true);
  }
- $('winGo').onclick=()=>{const lot=scene?.lot;scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false)};
+ $('winGo').onclick=()=>{const {lot,full,e}=scene||{};scene=null;if(lot)lead(placeOf(lot));$('win').hidden=true;$('hud').classList.remove('scene');world.show(false);if(full)boxes.open({swap:e.wins})};
  /** Back on the course where the car left it. False when no race is on. */
  function rescue(){
   if(!race)return false;
@@ -228,17 +228,27 @@ export function careerMode(host){
  function sale(lot,say){
   const box=$('offers');$('shopKind').textContent=jobs.placis[0];$('shopName').textContent=placeOf(lot).short;$('shopSay').textContent=say;box.replaceChildren();
   for(const c of lot.cars){
-   const have=life.has(c.kind),power=specs[c.kind]?Math.round(peak(specs[c.kind]).ps*(1+gain({...c.tuned})))+' ZS · ':'';
-   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:power+(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(c.price),disabled:have||s.money<c.price,act(){
-    if(life.buyCar(lot,c)!=='ok')return;
-    host.choose(c.kind);sound.cash();notify('Nopirkts: '+nameOf(c.kind)+'. '+pick(talk.placis.sold),5200);
-   }});
+   const have=life.owns(c.kind),room=life.full?Math.max(...life.cars.map(life.resale)):0,power=specs[c.kind]?Math.round(peak(specs[c.kind]).ps*(1+gain({...c.tuned})))+' ZS · ':'';
+   choice(box,{title:nameOf(c.kind)+(c.name?' · '+c.name:''),text:power+(have?'Tev tāds jau ir':c.tuned?fitted(c.tuned):garage.find(g=>g.id===c.kind).detail),side:have?'✓':euro(c.price),disabled:have||s.money+room<c.price,act:()=>life.full?trade(lot,c):bought(lot,c)});
   }
-  facts('shopFacts',[['Tavā makā',euro(s.money)]]);
+  facts('shopFacts',[['Tavā makā',euro(s.money)],['Garāžās',life.cars.length+' no '+s.boxes.length]]);
+ }
+ function bought(lot,c,instead){
+  const paid=instead&&life.resale(instead);if(life.buyCar(lot,c,instead)!=='ok')return;
+  host.choose(c.kind);sound.cash();notify('Nopirkts: '+nameOf(c.kind)+(instead?', pārdots: '+nameOf(instead)+' par '+euro(paid):'')+'. '+pick(talk.placis.sold),5200);
+ }
+ /** All garages are taken: one of his cars goes in part payment. */
+ function trade(lot,c){
+  const box=$('offers');$('shopSay').textContent='Garāžās nav vietas, tev jau ir '+life.cars.length+' auto. Kuru atdosi, lai ņemtu '+nameOf(c.kind)+' par '+euro(c.price)+'?';box.replaceChildren();
+  for(const kind of life.cars){
+   const paid=life.resale(kind),rest=c.price-paid;
+   choice(box,{title:'Pārdot '+nameOf(kind),text:(kind===car.kind?'Ar šo atbrauci. ':'')+(rest>0?'Vēl jāpiemaksā '+euro(rest):'Vēl dabūsi '+euro(-rest)),side:'+'+euro(paid),disabled:s.money<rest,act:()=>bought(lot,c,kind)});
+  }
+  choice(box,{title:'Nevienu',text:'Atpakaļ pie auto, ko te pārdod',act:()=>sale(lot,pick(talk.placis.hello))});
  }
  const rubber={sporta:'Sporta riepas',trases:'Trases riepas'};
  const fitted=t=>[[t.turbo,'turbīna'],[t.hibrids,'hibrīdturbīna'],[t.sprauslas,'sprauslas'],[t.lielsprauslas,'lielās sprauslas'],[t.ecu,'čips +'+t.ecu+' %'],[t.stage2,'Stage 2 +'+t.stage2+' %'],[t.pilnpiedzina,'pilnpiedziņa'],[t.torque>1,'slepenā programma'],[t.load,'bagāžnieks pilns ar kartupeļiem'],[t.riepas,rubber[t.riepas]?.toLowerCase()],[t.radzes,'radžotās ziemas riepas']].filter(([on])=>on).map(([,name])=>name).join(', ');
- boxes=garageMode({life,host,sound,world,choice,facts,euro,nameOf,fitted});boxes.sync();
+ boxes=garageMode({life,host,sound,world,euro,nameOf,fitted});boxes.sync();
  /** Marks a shop on the map and shows the way. */
  function lead(p){
   host.quietGoal();
@@ -456,13 +466,16 @@ export function careerMode(host){
   life,toggle,enter,
   /** How to get this car, for the garage. */
   source(kind){
-   const e=keeper(kind),lot=lotWith(kind);
+   const e=keeper(kind),lot=lotWith(kind),price=life.backFor(kind);
+   if(price!==null)return 'Pārdots · atpirkt par '+euro(price);
    return !e?'':!lot?'Uzvari: '+e.name:life.lotOpen(lot)?'Pērc: '+placeOf(lot).short+' · no '+euro(Math.min(...lot.cars.filter(c=>c.kind===kind).map(c=>c.price))):'Placis '+placeOf(lot).short+': uzvari '+e.whom;
   },
   /** The new car is being shown: nothing else goes on. */
   get scene(){return !!scene},
   get chasing(){return patrol.chasing},
-  rescue,fit,quit:stop,
+  rescue,fit,quit:stop,garages:boxes.open,
+  /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
+  get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
   get racing(){return !!race},get testing(){return !!test},
