@@ -3,7 +3,8 @@
 // banks is in water-bed.js. Strong computers draw the town once more, upside down, for the pond in
 // front of the camera; everywhere else the sky and a dark line of trees stand in for it.
 import * as T from 'three';
-import {hollow,hollowTile,ponds} from './water-bed.js';
+import {hollow,hollowTile,wetTile,ponds} from './water-bed.js';
+import {H} from './height.js';
 import {skyShader,radiance} from './light.js';
 import {SUN} from './night.js';
 import {ultra,calm,pick} from './device.js';
@@ -246,20 +247,62 @@ function ask(renderer,scene,camera){
 function asked_(){if(running){gl.endQuery(gl.ANY_SAMPLES_PASSED);asked.push(running);running=null}}
 
 // --- for ground.js and world.js ------------------------------------------
+const dug=new Map(),PARTS=ultra?8:5,TILES=110;
+/** Starts on the tile with its corner at [x,z]. The ground is sampled just as in ground.js. */
+function* dig(x,z,size){
+ const n=41,step=size/40,pos=new Float32Array(n*n*3),normal=new Float32Array(n*n*3),index=[],h=new Float32Array(43*43);
+ if(!wetTile(x,z))return null;
+ for(let j=0;j<43;j++)for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*step,z+(j-1)*step);
+ yield;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const k=(j+1)*43+i+1,o=(j*n+i)*3,a=h[k-1]-h[k+1],b=2*step,c=h[k-43]-h[k+43],l=Math.hypot(a,b,c);
+  pos[o]=i*step-size/2;pos[o+1]=h[k];pos[o+2]=j*step-size/2;normal[o]=a/l;normal[o+1]=b/l;normal[o+2]=c/l;
+  if(i<n-1&&j<n-1){const q=j*n+i;index.push(q,q+n,q+1,q+n,q+n+1,q+1)}
+ }
+ return yield* hollowTile(pos,normal,index,x,z,PARTS);
+}
+function work(x,z,size){
+ const id=Math.round(x/size)*4096+Math.round(z/size);
+ if(!dug.has(id)){
+  if(dug.size>=TILES)dug.delete(dug.keys().next().value);
+  dug.set(id,{run:dig(x,z,size),done:false,tile:null});
+ }
+ // The last one asked for goes to the end, so that the oldest is thrown away first.
+ const w=dug.get(id);dug.delete(id);dug.set(id,w);return w;
+}
+let resting=null;
+/** Works a little on the tiles around [x,z], the nearest first, before ground.js asks for them. */
+export function digAhead(x,z,size,ms=1.4){
+ if(!hollow)return;
+ const a=Math.floor(x/size),b=Math.floor(z/size),here=a*4096+b;if(resting===here)return;
+ const end=performance.now()+ms;
+ for(let r=0;r<=4;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j+=Math.abs(i)===r?1:2*r||1){
+  const w=work((a+i)*size,(b+j)*size,size);
+  while(!w.done){
+   const s=w.run.next();if(s.done){w.done=true;w.tile=s.value;w.run=null}
+   if(performance.now()>end)return;
+  }
+ }
+ resting=here;
+}
 /** Hollows out a tile of the ground at [x,z] and lays the water into it. */
 export function withWater(geo,x,z,size){
  if(!hollow)return {geo};
- const {position,normal}=geo.attributes,o=hollowTile(position.array,normal.array,geo.index.array,x,z,ultra?8:5);
- if(!o)return {geo};
- const land=new T.BufferGeometry(),uv=[];
- for(let i=0;i<o.position.length;i+=3)uv.push((o.position[i]+size/2)/size,1-(o.position[i+2]+size/2)/size);
- for(const [name,list,n] of [['position',o.position,3],['normal',o.normal,3],['uv',uv,2],['bank',o.bank,1]])land.setAttribute(name,new T.Float32BufferAttribute(list,n));
- land.setIndex(o.index);geo.dispose();
+ const w=work(x,z,size);
+ while(!w.done){const s=w.run.next();if(s.done){w.done=true;w.tile=s.value;w.run=null}}
+ const o=w.tile;if(!o)return {geo};
+ const land=new T.BufferGeometry(),n=o.position.length/3;
+ if(!o.uv){
+  o.uv=new Float32Array(n*2);for(let i=0;i<n;i++){o.uv[i*2]=(o.position[i*3]+size/2)/size;o.uv[i*2+1]=1-(o.position[i*3+2]+size/2)/size}
+  o.up=new Float32Array(o.water.length);for(let i=1;i<o.up.length;i+=3)o.up[i]=1;
+  // Points above the ground without water in reach must not stretch the bounds.
+  for(let i=1;i<o.water.length;i+=3)if(o.water[i]<-1e3)o.water[i]=o.position[1];
+ }
+ for(const [name,list,k] of [['position',o.position,3],['normal',o.normal,3],['uv',o.uv,2],['bank',o.bank,1]])land.setAttribute(name,new T.BufferAttribute(list,k));
+ land.setIndex(new T.BufferAttribute(o.index,1));geo.dispose();
  if(!o.wet.length)return {geo:land};
- const g=new T.BufferGeometry(),up=new Float32Array(o.water.length);for(let i=1;i<up.length;i+=3)up[i]=1;
- // Points above the ground without water in reach must not stretch the bounds.
- for(let i=1;i<o.water.length;i+=3)if(o.water[i]<-1e3)o.water[i]=o.position[1];
- g.setAttribute('position',new T.Float32BufferAttribute(o.water,3));g.setAttribute('normal',new T.BufferAttribute(up,3));g.setAttribute('flow',new T.Float32BufferAttribute(o.flow,4));g.setIndex(o.wet);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(o.water,3));g.setAttribute('normal',new T.BufferAttribute(o.up,3));g.setAttribute('flow',new T.BufferAttribute(o.flow,4));g.setIndex(new T.BufferAttribute(o.wet,1));
  const water=new T.Mesh(g,surface());water.receiveShadow=true;water.name='ūdens';
  let level=-1e4;for(let i=0;i<o.flow.length;i+=4)if(o.flow[i+3]){level=o.water[i/4*3+1];break}
  water.userData.level=level;

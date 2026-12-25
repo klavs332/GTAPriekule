@@ -19,7 +19,7 @@ import {hardGround} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
 import {reeds} from './reeds.js';
-import {water,withWater,iceMaps,iceDeclare,iceShine} from './water.js';
+import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
 import {hollow} from './water-bed.js';
 import {shores} from './shores.js';
 import {centrePads} from './stops-centre.js';
@@ -825,7 +825,7 @@ export function ground(scene){
  return update;
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
-   pavement(x,z);water.tick();
+   pavement(x,z);water.tick();digAhead(x,z,W);
    banks(x,z);shore(x,z);
    if(!winter){stripes(x,z);details(x,z)}
    field.update(x,z);

@@ -35,6 +35,7 @@ function edge(x,z,p,least=1e9){
  return Math.sqrt(best);
 }
 function build(){
+ stops();
  for(const [kind,p] of town.zones){
   if(kind!=='water')continue;
   let level=1e9;
@@ -103,7 +104,6 @@ function stops(){
 const apart=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),u=a[0]+dx*t-x,v=a[1]+dz*t-z;return Math.sqrt(u*u+v*v)};
 /** Those of them that reach into one cell. */
 function stopsOf(i,j){
- if(!lanes)stops();
  const x=(i+.5)*CELL,z=(j+.5)*CELL,R=3;
  const o={lanes:lanes.at(x,z).filter(s=>apart(x,z,s.a,s.b)<s.half+.85+R),trunks:trunks.at(x,z).filter(([a,b])=>Math.hypot(a-x,b-z)<1+R),
   walls:walls.at(x,z).filter(b=>overlaps(b.box,x-R-2,z-R-2,x+R+2,z+R+2)),lot:!!lotAt(x,z,.6+R),paved:!!pavedAt(x,z,.3+R),patches:groundPatches.filter(({box})=>overlaps(box,x-R,z-R,x+R,z+R))};
@@ -162,12 +162,20 @@ export function bedAt(x,z){
  const cell=hollow&&cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)));
  return ground(x,z)+(cell?bed(cell,x,z).drop:0);
 }
+/** Is there any water in the tile with its corner at [x,z]? */
+export function wetTile(x,z,n=40){
+ if(!built){built=true;build()}
+ const I=Math.round(x/CELL),J=Math.round(z/CELL);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(cells.has(key(I+i,J+j)))return true;
+ return false;
+}
 /**
  * Hollows out a tile of the ground with 40 x 40 cells and its corner at [x,z]. `pos`, `normal` and `index` are
  * those of its mesh. Returns null without water in it, otherwise the new arrays of the ground, with
- * `bank` = 1 + metres above the water, and of the water itself.
+ * `bank` = 1 + metres above the water, and of the water itself. A generator, so that the work can be
+ * spread over many frames: it stops after every cell.
  */
-export function hollowTile(pos,normal,index,x,z,parts){
+export function* hollowTile(pos,normal,index,x,z,parts){
  if(!built){built=true;build()}
  const n=40,I0=Math.round(x/CELL),J0=Math.round(z/CELL),list=[];
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=cells.get(key(I0+i,J0+j));if(c)list.push([i,j,c])}
@@ -201,9 +209,11 @@ export function hollowTile(pos,normal,index,x,z,parts){
    keep.push(first+A,first+B,first+E,first+B,first+C,first+E);
    if(Math.max(D[A*4],D[B*4],D[C*4],D[E*4])>0&&Math.min(W[A*3+1],W[B*3+1],W[C*3+1],W[E*3+1])>-1e3)wet.push(A,B,E,B,C,E);
   }
+  yield;
  }
  const sink=(a,b,k)=>{const q=fine.get(b*wide+a);return q===undefined?sinks[k]:sinks[q]};
  for(let k=0;k<sinks.length;k++){
+  if(k%128===0)yield;
   const a=places[k*3],b=places[k*3+1],depth=D[k*4];
   // Smooth like the coarse mesh around it, plus the slope of the bank.
   const u=Math.min(39.999,a/parts),v=Math.min(39.999,b/parts),i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,q=(j*41+i)*3;
@@ -218,5 +228,5 @@ export function hollowTile(pos,normal,index,x,z,parts){
  }
  for(let k=0;k<n*n;k++)if(!drop[k])for(let e=0;e<6;e++)keep.push(index[k*6+e]); 
  // The water: its places, {depth, way it runs, on a pond} and triangles.
- return {position:P,normal:N,bank,index:keep,water:W,flow:D,wet};
+ return {position:new Float32Array(P),normal:new Float32Array(N),bank:new Float32Array(bank),index:new Uint32Array(keep),water:new Float32Array(W),flow:new Float32Array(D),wet:new Uint32Array(wet)};
 }
