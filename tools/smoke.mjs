@@ -154,7 +154,7 @@ function test(){
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      garages();const cars=[...el('cars').children];check(cars.length===16&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
      check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===8&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===16&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
+     press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===8&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===17&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
@@ -541,6 +541,11 @@ function test(){
      check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
+     // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
+     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Radaru skrējiens')).click();
+     check(['5 taisnēs, 4 pēc līkumiem','×1,25','−5 punkti'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the radars');
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/3')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden,'the radars '+el('raceInfo').textContent);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the radars are off');
    }
    finish('PASSED');
   }catch(err){finish(err.stack)}

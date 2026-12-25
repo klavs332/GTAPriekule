@@ -3,9 +3,11 @@
 // so that everyone has room to brake.
 import {town,blocked} from './town.js';
 import {route as oval,trials,tracks} from './ligo.js';
+const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
 /** via: points the race passes, in order. length ends a race
- * before the last point, skip starts it that many metres after the first. */
+ * before the last point, skip starts it that many metres after the first. `radars` are
+ * the speed traps of a race: [metres from the start, what a km/h is worth there]. */
 export const plans=[
  {id:'arvids',name:'Uz dzirnavām un atpakaļ',about:'Aizputes un Uzvaras iela',via:[[-190,-612],[-257,-87],[-206,374],[79,612],[506,984]],length:1300},
  {id:'velta',name:'Pie friziera',about:'Brīvības, Parka un Galvenā iela',via:[[1111,-830],[782,-869],[635,-606],[168,-779],[-184,-857]]},
@@ -30,7 +32,10 @@ export const plans=[
  {id:'drags2',name:'Brīvības ielas taisne',about:'402 metri uz centra pusi',night:true,skip:60,via:[[-151,-1677],[637,-967]],length:402},
  {id:'drags3',name:'Uzvaras ielas taisne',about:'402 metri no Lietuvas puses',skip:160,via:[[506,984],[-206,374]],length:402},
  {id:'drags4',name:'Vaiņodes šoseja uz pilsētu',about:'402 metri Priekules virzienā',night:true,skip:40,via:[[2500,278],[1428,159]],length:402},
- {id:'drags5',name:'Aizputes šoseja',about:'402 metri Priekules virzienā',skip:280,via:[[-152,-2500],[-167,-1681]],length:402}
+ {id:'drags5',name:'Aizputes šoseja',about:'402 metri Priekules virzienā',skip:280,via:[[-152,-2500],[-167,-1681]],length:402},
+ // The radars. Klavs drew it: a km/h on a straight is a point, 30 metres after a bend it is worth more.
+ {id:'radars1',name:'Caur visu pilsētu līdz aplim',about:'Raiņa, Bērzu, Liepājas un Aizputes iela',via:[[1440.6,-977.26],[973.79,-479.12],[327.01,-542.18],[-1021.59,-1139.92],[-220.39,-247.15],[-241.4,334.11]],skip:70,length:5550,
+  radars:[[434,1],[1022,1],[1558,BEND],[2072,BEND],[2506,1],[3370,BEND],[4166,1],[4988,1],[5440,BEND]]}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
@@ -92,7 +97,8 @@ function lay(plan,list){
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
  const count=Math.max(4,Math.round(length/180)),gates=Array.from({length:count},(_,k)=>{const i=Math.round(first+(last-first)*(k+1)/count),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half}});
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
- return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,start,track,first,last,heading,
+ const radars=(plan.radars||[]).map(([m,worth])=>{const i=first+Math.round(m/STEP),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half,worth}});
+ return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
   grid(n){
    const places=[];

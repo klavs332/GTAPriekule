@@ -210,7 +210,7 @@ const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
 // along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip.
-const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919]);
+const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
 for(const r of roads){
  if(!r.name||r.outside||r.k==='raceway')continue;
  const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
@@ -552,7 +552,7 @@ const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!==
 const onStreet=r=>r.k!=='airfield';
 /** The ground at a point, type and four times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
 function groundAt(x,z,r,d){
- const over=overAt(x,z);if(over>=0)return over*5; // painted over the roads as well
+ const over=overAt(x,z);if(over>=0)return over===1&&r?.raced&&d<=r.w/2?4:over*5; // painted over the roads as well, but the races keep their asphalt
  const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
  let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
  if(type&&pavedAt(x,z))type=look=0;
