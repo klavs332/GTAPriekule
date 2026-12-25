@@ -21,7 +21,8 @@ export const tt={
  gearbox:{ratios:[3.417,2.105,1.429,1.088,.859,.713],reverse:3.3,final:3.944,efficiency:.915,
   time:.20,bite:.06,early:2500,lug:1350,kick:4700,open:.25},
  drive:'front',
- coupling:golf.haldex,
+ // The clutch of the Golf, but as keen as the S4 to throw the tail out.
+ coupling:{...golf.haldex,snow:s4.coupling.snow,gravel:s4.coupling.gravel,dry:s4.coupling.dry},
  // With the driver, as registered.
  mass:{kg:1470,length:2.422,a:.98,b:1.442,height:.49,track:1.516,yaw:2120},
  wheel:{radius:.317,inertia:1.2},
