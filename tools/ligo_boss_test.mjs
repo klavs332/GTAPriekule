@@ -25,12 +25,12 @@ test('He starts first, the player follows the laps round to the finish and is ne
  }
  assert.ok(r.state==='done'&&r.result.won);assert.ok(gates.size>=road.gates.length);
 });
-test('He is quicker than a good driver in a stage 2 S4, summer and winter, and only the best car comes near',t=>{
+test('He is quicker than a good driver in a stage 2 S4, summer and winter, and than the best car as well',t=>{
  for(const snow of [false,true]){
   const his=lap(road,'audi80r',T.rivalSpec('ligonis','s4',snow),T.driverOf(bosses.ligonis,'s4',snow),snow,1),tyres=snow?{radzes:true}:{riepas:'sporta'};
   const [s4,best]=['s4','superb'].map(k=>lap(road,k,T.tuned(specs[k],{...parts,...tyres}),{pace:.86,slip:.03},snow,1));
   t.diagnostic((snow?'snow ':'dry ')+[his,s4,best].map(x=>x.toFixed(1)).join(' '));
-  assert.ok(his<s4*.95&&his<best&&his>best*.92,[his,s4,best].join(' '));
+  assert.ok(his<s4*.95&&his<best*.97&&his>best*.92,[his,s4,best].join(' '));
  }
  // On snow a knock at the first bend can turn him round as well, so with traffic only the dry road is certain.
  for(const seed of [5,82]){const r=run('ligo','s4',1,'good',false,seed,{...parts,riepas:'sporta'});assert.ok(!r.won&&r.margin<-6,'margin '+r.margin)}

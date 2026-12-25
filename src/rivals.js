@@ -56,7 +56,7 @@ export const bosses={
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
  // The master of the Līgo track. His car is what it is, whoever comes: nothing of him is in balance.js.
- ligonis:{name:'Zīvijs',car:'Audi 80 quattro rallijkross',kind:'audi80r',pace:.86,slip:.012,bold:1,plate:'LĪGO 21',tune:{izputejs:true}},
+ ligonis:{name:'Zīvijs',car:'Audi 80 quattro rallijkross',kind:'audi80r',pace:.92,slip:.006,bold:1,plate:'LĪGO 21',tune:{izputejs:true}},
  // Strangers who only come for a drag. Their power is in balance.js alone.
  rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
  lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
