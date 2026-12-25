@@ -344,27 +344,18 @@ export function careerMode(host){
   rows.push(['Tagad uzliktas',winter?t.radzes?'radžotās ziemas':'parastās ziemas':t.riepas?rubber[t.riepas].toLowerCase():'rūpnīcas riepas']);
   const hold=(winter?t.radzes&&snow[0]:tyres[t.riepas]?.dry[0])||1;rows.push([winter?'Saķere sniegā':'Saķere uz asfalta',hold>1?percent(hold-1):'kā no rūpnīcas']);
  }
- /** Centimetres of a level of the air suspension on this car, in words. */
+ /** Centimetres of a level of the coilovers on this car, in words. */
  const height=level=>{const cm=Math.round(world.rideOf(level)*100);return cm?(cm>0?'+':'−')+Math.abs(cm)+' cm':'kā no rūpnīcas'};
- /** Air suspension, in the tyre workshop: bought once for a car, then set with a slider here or with two keys on the road. */
- function airShop(box,rows){
+ /** Coilovers, in the turbo workshop: bought once for a car, then set with a slider there and nowhere else. */
+ function coilShop(box,rows){
   const t=own();
-  if(!t.gaiss)return choice(box,{title:'Regulējamā gaisa piekare',text:'Auto augstumu maini pats, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){sound.wrench();counter(pick(talk.riepas.air))}}});
+  if(!t.gaiss)return choice(box,{title:'Regulējamās koilas',text:'Auto augstumu pēc tam maini šeit, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){sound.wrench();counter(pick(talk.koilas.sold))}}});
   const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input');row.className='height';
   Object.assign(slider,{type:'range',min:-HEIGHTS,max:HEIGHTS,step:1,value:t.augstums});slider.setAttribute('aria-label','Auto augstums');
   const tell=()=>{name.textContent='Auto augstums: '+height(t.augstums)};
-  slider.oninput=()=>{life.raise(car.kind,Number(slider.value));tell();host.raised(true)};
+  slider.oninput=()=>{life.raise(car.kind,Number(slider.value));tell();host.raised()};
   row.append(name,slider);tell();box.append(row);
-  rows.push(['Gaisa piekare',host.key('higher')&&host.key('lower')?host.key('higher')+' augstāk, '+host.key('lower')+' zemāk':'ir']);
- }
- /** Up or down from the keyboard, anywhere on the road. */
- function level(way){
-  const t=own();
-  if(!t?.gaiss)return notify('Gaisa piekares nav. To ieliek riepu servisā “Ašās riepas”',3600);
-  const was=t.augstums;life.raise(car.kind,was+way*2);
-  if(t.augstums!==was)host.raised();
-  notify('Auto augstums: '+height(t.augstums)+(Math.abs(t.augstums)===HEIGHTS?way>0?' · augstāk nevar':' · zemāk nevar':''),1800);
- }
+  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
   const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;
@@ -388,6 +379,7 @@ export function careerMode(host){
    offer('atsperes',{title:'Sporta atsperes',text:does('atsperes')+'. Zemāks smaguma centrs',have:t.amortizatori?'Noņemtas, vietā stāv sporta piekare':'Uzliktas'});
    offer('amortizatori',{title:'Sporta piekare',text:does('amortizatori')+'. Zemākais smaguma centrs, auto klausa ātrāk',have:'Uzlikta'});
    offer('stabilizatori',{title:'Resnāki stabilizatori',text:does('stabilizatori')+'. Der kopā ar atsperēm vai piekari',have:'Uzlikti'});
+   if(k==='turbo'&&own())coilShop(box,rows);
   }else if(tab==='piedzina'&&k==='turbo'){
    offer('pilnpiedzina',{title:'4Motion pilnpiedziņa',text:'Velk visi četri riteņi, labāks starts sniegā un uz grants. Jauda nemainās, auto kļūst '+specs[car.kind]?.haldex?.kg+' kg smagāks',have:'Uzlikta. Aizmugure pieslēdzas pati, kad vajag'});
    offer('blokets',{title:'Haldex vienmēr ieslēgts',text:(t.pilnpiedzina?'':'Vispirms vajag 4Motion. ')+'Aizmugure velk visu laiku: 50 % priekšā, 50 % aizmugurē. Jauda nemainās',have:'Uzlikts. Vienmēr velk 50/50'});
@@ -417,7 +409,7 @@ export function careerMode(host){
   }else if(k==='krasotava'){
    bodyShop(box,rows);if(own())repair();
   }else if(k==='riepas'){
-   tyreShop(box,rows);airShop(box,rows);
+   tyreShop(box,rows);
   }else if(k==='gatis'){
    rows.push(['Programma',program(t)?(t.stage2?'Stage 2 · +':'+')+program(t)+' %':'rūpnīcas'],['Auto stāvoklis',Math.round(t.shape)+' %'],['Gatis',gatis.moods[Math.min(2,Math.floor(s.mood*3))].replace('Garīgais: ','')]);
    // What the program does at the red line: asked once, then a single row to change it.
@@ -579,7 +571,7 @@ export function careerMode(host){
   lead(id){lead(shops.find(p=>p.id===id),true)},
   rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
-  level,get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
+  get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
   /** The race the story begins with, and the metres left in it. */
   tale(){start(TALE)},get left(){return race?.left??Infinity},
   get racing(){return !!race},get testing(){return !!test},

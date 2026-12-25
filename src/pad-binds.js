@@ -5,8 +5,7 @@ export const padGroups=[
  ['Braukšana',[
   ['gas','Gāze','rt'],['brake','Bremzes un atpakaļgaita','lt'],['hand','Rokasbremze','a','rb'],
   ['up','Manuālā kārba: augstāk','rb'],['down','Manuālā kārba: zemāk','lb'],['gears','Automātiskā vai manuālā kārba'],
-  ['enter','Darbnīca vai uzpilde','x'],['camera','Kamera','y'],['reset','Atpakaļ uz ceļa','down'],['look','Apskatīt stāvošu auto'],
-  ['higher','Gaisa piekare: augstāk'],['lower','Gaisa piekare: zemāk']]],
+  ['enter','Darbnīca vai uzpilde','x'],['camera','Kamera','y'],['reset','Atpakaļ uz ceļa','down'],['look','Apskatīt stāvošu auto']]],
  ['Izvēlnes',[
   ['map','Karte','view'],['career','Karjera un sacīkstes','up'],['missions','Misijas','left'],
   ['garage','Garāžas un gadalaiks','right'],['clean','Paslēpt rādītājus']]]

@@ -55,7 +55,7 @@ export async function render(q){
   }
   if(q.has('car'))world.setCar?.(q.get('car'));
   if(q.has('neon'))world.neon('#'+q.get('neon')); // neon=1f4bff is the light under the car
-  if(q.has('height'))world.raise(n('height'),true); // height=-10..10 is the air suspension
+  if(q.has('height'))world.raise(n('height'),true); // height=-10..10 is the coilovers
   const errand=missions[n('errand',n('at',-1))],stop=q.has('pickup')?errand.pickup:errand;if(q.has('at'))spawn({x:stop.x,z:stop.z});
   else if(q.has('house'))spawn(addressStart(q.get('house')));else spawn(places[n('place',0)]);
   // shop=gatis parks in the zone, back=8 that many metres before it.

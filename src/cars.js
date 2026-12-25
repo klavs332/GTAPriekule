@@ -381,7 +381,7 @@ function build(kind,remote=false,{color,plate:number}={}){
 }
 
 const tipped=new T.Vector3();
-/** Metres the air suspension leaves under the lowest part, takes away and adds at most. */
+/** Metres the coilovers leave under the lowest part, take away and add at most. */
 const GROUND=.035,DROP=.12,LIFT=.18;
 /** The lowest point of everything on the springs but the hidden dashboard, in metres over the road. */
 function underside(chassis,dash){
@@ -396,8 +396,8 @@ function underside(chassis,dash){
  walk(chassis,new T.Matrix4());return low;
 }
 /**
- * Rolls, pitches and heaves the sprung body about a point just above the road. `ride` is what the air suspension
- * adds: {h} in metres and {under}, the lowest point at h=0. A lowered body never touches the road, however it leans.
+ * Rolls, pitches and heaves the sprung body about a point just above the road. `ride` is what the coilovers
+ * add: {h} in metres and {under}, the lowest point at h=0. A lowered body never touches the road, however it leans.
  */
 function leaner(chassis,ride,[front,rear],centre=.26){
  const reach=Math.max(-front,rear)+.8;
@@ -418,7 +418,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   ride.h=group.userData.ride=h;lean(...ride.pose);
   const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
  }
- /** Metres for a level of the air suspension, -10 to 10: down to just above the road, whatever the car. */
+ /** Metres for a level of the coilovers, -10 to 10: down to just above the road, whatever the car. */
  function rideOf(level){
   if(level<0)ride.under??=underside(chassis,dash?.group);
   return level<0?level/10*Math.max(0,Math.min(DROP,ride.under-GROUND)):level/10*LIFT;
@@ -452,7 +452,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  }
  update(0,0,0,false,false);
  return {group,chassis,paint,street,wheels,lean,update,rideOf,
-  /** Moves the air suspension to a level, slowly or `now`. */
+  /** Moves the coilovers to a level, slowly or `now`. */
   raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
@@ -492,7 +492,7 @@ function finishWhole(kind,remote,phone,color,number){
  * `remote` builds the light model used for other players and opponents. Phones use it for everyone.
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
- * `height` -10..10 is the level of the air suspension, `car.raise(level)` changes it.
+ * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
