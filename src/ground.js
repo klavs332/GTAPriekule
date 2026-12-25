@@ -23,7 +23,7 @@ import {centrePads} from './stops-centre.js';
 import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
 import {shops as lots,kings,spot} from './places.js';
-import {winter} from './season.js';
+import {winter,december} from './season.js';
 import {light,medium,pick} from './device.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
@@ -312,6 +312,27 @@ const GLANCE=`
       reflectedLight.indirectDiffuse+=fogColor*cover*(glossy+pavers)*sheen*angle*.17;
     #endif
 `;
+// Cool grazing highlights on the damp asphalt. Each broken streak of
+// colour points back to its shop entrance as the camera moves.
+const DAMP=`
+    float dampRoad=road+.13*stone;
+    color=mix(color,mix(color,vec3(dot(color,vec3(.31,.52,.17))),.31)*vec3(.91,.89,.73),field);
+    float gloss=smoothstep(-.17,.23,patina+mottling*.87+grain*.58);
+    vec2 sight=cameraPosition.xz-world;
+    float along=length(sight);
+    vec2 ray=sight/max(.01,along);
+    vec3 shine=vec3(.59,.65,.73)*smoothstep(0.,14.,along);
+    color=mix(color,(.48*color+.37*paint)+shine*(.14+.15*gloss)*nightState[0].w,dampRoad);
+    if(dampRoad>.02&&along<52.){
+      for(int i=0;i<3;i++){
+        vec2 d=world-(i==0?vec2(-148.7,-878.7):i==1?vec2(-174.8,-821.7):vec2(90.,-625.));
+        float u=dot(d,ray);
+        float off=dot(d,vec2(-ray.y,ray.x))+grain*2.7;
+        float streak=(1.-smoothstep(.0,max(.1,1.4+.047*u),abs(off)))*smoothstep(.0,2.,u)*(1.-smoothstep(7.,23.,u));
+        color+=dampRoad*streak*(.054+.255*gloss)*vec3(1.,i==0?.58:.095,.06);
+      }
+    }
+`;
 function surfaceShader(shader){
  Object.assign(shader.uniforms,uniforms);
  const detail=!!this.defines.AT_GATE;
@@ -335,6 +356,7 @@ function surfaceShader(shader){
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
     ${detail?asphaltDetail:''}
+    ${december?DAMP:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
@@ -436,7 +458,24 @@ function surface(X,Z,high,stamp){
  // locker. Leave a tapering lawn between the two paths by the florist.
  forecourt(hardGround[9],'#a59f96');
  forecourt([[-180,-848],[-170,-847.6],[-170.3,-838.6],[-171.3,-836.6],
-   [-173,-833.8],[-175,-832.1],[-177.6,-830.8],[-180,-830.2]],'#9bb260');
+   [-171.3,-828.8],[-174,-827.6],[-177.6,-826.8],[-180,-826.2]],'#9bb260');
+ // Galvenā / Aizputes: the lawn continues behind the crossing to the parcel locker.
+ forecourt([[-180.6,-854],[-153,-853],[-153,-849.3],[-176,-849.3],[-178.4,-847],
+   [-179,-823],[-180.9,-823]],'#bdb59c');
+ forecourt([[-168,-850],[-164,-850],[-164,-823],[-169,-824]],'#bdb59c');
+ forecourt([[-181,-826.8],[-165.5,-828],[-159,-822],[-159,-811],[-181,-809]],'#bdb59c');
+ forecourt([[-162,-863],[-128,-860],[-122,-874],[-160,-877]],winter?'#c9ced3':'#908e89');
+ forecourt([[-179,-862.4],[-165,-861.3],[-159,-861],[-158,-858.4],[-178,-859.8]],'#aeaa99');
+ forecourt([[-191.4,-872.6],[-201.2,-879.9],[-201.2,-886.1],[-189,-884],[-189,-872.6]],winter?'#c9ced3':'#87827b');
+ // The shop apron is grey block paving, with red blocks under the portico.
+ // Keep the gravel pull-off on the rail side outside the asphalt colour range.
+ forecourt([[0,-672],[8,-680],[31,-669],[44,-657],[48,-646],[53,-642],[46,-638],[-3,-665]],winter?'#c9ced3':'#898580');
+ forecourt([[6,-640],[20,-649],[34,-642],[40,-638],[39,-634],[25,-633]],'#9ba55e');
+ forecourt([[58,-631.6],[61,-643],[80,-640],[121,-624],[130,-616],[129,-612.7],
+   [101,-619.6],[76,-625.1],[62,-628.1]],winter?'#c2c6c8':'#bdb59c');
+ forecourt([[86.5,-625.9],[93.7,-623.9],[92.7,-621.2],[85.3,-622.98]],winter?'#bdbec1':'#b6ae7e');
+ forecourt([[52,-621],[65,-620.1],[91,-614],[127,-605],[150,-595],[142,-589],
+   [109,-597],[78,-608],[62,-613]],winter?'#b7babc':'#b49179');
  // School car park beside the stadium, from the LĢIA orthophoto.
  forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
  // Follow the inside of the L-shaped school wing. The paved court
@@ -760,6 +799,7 @@ function tile(X,Z,high,tex){
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
+ let soft=false;
  let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
@@ -807,6 +847,8 @@ export function ground(scene){
  const verge=ditchGrass();
  scene.add(verge);
  update.grass=field.show;
+ /** While driving, a jump across the map paints the plain ground at once and the details over the next frames. */
+ update.gently=value=>{soft=value};
  return update;
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
@@ -820,7 +862,13 @@ export function ground(scene){
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
    if(jump){
      job?.tex.dispose();job=null;
-     while(queue.length){const q=queue.pop();findLawn(q);show(q,paint(q))}
+     const later=[];
+     while(queue.length){
+       const q=queue.pop();
+       if(soft&&q.high){if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));later.unshift(q);continue}
+       findLawn(q);show(q,paint(q));
+     }
+     queue.push(...later);
      return;
    }
    if(job){
