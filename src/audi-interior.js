@@ -4,10 +4,11 @@ import {currentGear,navigation} from './bmw-instruments.js';
 import {sweep,upholstery} from './bmw-interior.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
+import {tt} from './spec-tt.js';
 
 // Driver's place of the Audi S4 B5: upright dash, twin dials with the red display between them,
 // brushed aluminium, a round sport wheel. The Passat B5.5 has the same dash with its own wheel, trim,
-// gear knob and blue lighting. Same units and axes as the E46 cabin in bmw-interior.js.
+// gear knob and blue lighting, the TT round vents. Same units and axes as the E46 cabin in bmw-interior.js.
 const pi=Math.PI,driver=-.355,smooth=T.MathUtils.smoothstep;
 const white='#f6f5f0',red='#ff3522';
 // `night` is how much green and blue is left of the white dials after dark, and how much red.
@@ -15,6 +16,7 @@ const looks={
  s4:{name:'S4',engine:s4.engine,gears:6,metal:['#4d5256','#9da2a5','#8e9396','#777c80','#474c50'],night:[1,.16,.12],cloth:0x5b5f64,seam:0x2d3033},
  passat:{name:'Passat',engine:passat.engine,gears:5,metal:['#24272a','#4a4e52','#42464a','#383b3f','#202326'],night:[.34,.52,1],cloth:0x4a4d53,seam:0x33363b}
 };
+looks.tt={...looks.s4,name:'TT',engine:tt.engine,round:true};
 
 const finishStyle={
  name:'s4-cabin',grain:.52,
@@ -70,11 +72,11 @@ const brushed=metal=>paintedLabel(512,256,c=>{
  }
 });
 /** The red slanted block and the letters, on the wheel and the gear knob. */
-const badge=()=>paintedLabel(192,72,c=>{
+const badge=letters=>paintedLabel(192,72,c=>{
  c.fillStyle='#0b0c0e';c.fillRect(0,0,192,72);
  c.transform(1,0,-.3,1,20,0);
  plate(c,12,10,46,52,2,'#ef2a2a','#a30d16');
- c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText('S4',68,38,96);
+ c.font='900 66px Arial';c.textBaseline='middle';c.fillStyle='#e8ecee';c.fillText(letters,68,38,96);
 });
 
 const angleOf=(i,count,sweepBy)=>(2*i/count-1)*sweepBy;
@@ -234,7 +236,17 @@ function vent(dash,m,[x,y,z],w,h,turn){
 // Shape shared by everything along the dash: it falls back towards the doors.
 const bow=x=>-.10*Math.max(0,Math.abs(x)-.33)**2+.02*x;
 const front=(x,y)=>-.272-.27*(y-.70)+bow(x);
-function dashboard(dash,m,silver){
+/** The TT's sign: a round vent in a ring of solid aluminium with a cross of slats. */
+function roundVent(dash,m,[x,y,z],r,turn){
+ const {black,trim,edge,chrome}=m,rot=[-.24,turn,0,'YXZ'],e=new T.Euler(...rot);
+ const place=(u,v,d)=>{const p=new T.Vector3(u,v,d).applyEuler(e);return [x+p.x,y+p.y,z+p.z]};
+ dash.add(new T.CylinderGeometry(r*.98,r*.98,.02,36).rotateX(pi/2),black,place(0,0,-.006),rot);
+ for(let i=-2;i<=2;i++){const w=2*Math.sqrt(Math.max(0,.72*r*r-(i*r*.32)**2));dash.box(trim,place(0,i*r*.32,.006),[w,.0034,.007],0,rot);dash.box(edge,place(0,i*r*.32+.0015,.0096),[w,.0009,.001],0,rot)}
+ dash.add(new T.TorusGeometry(r,r*.17,12,44),chrome,place(0,0,.006),rot);
+ dash.add(new T.CylinderGeometry(r*.2,r*.2,.006,20).rotateX(pi/2),chrome,place(0,0,.0095),rot);
+ for(let i=0;i<8;i++){const a=(i+.5)*pi/4;dash.box(trim,place(r*Math.cos(a),r*Math.sin(a),.006+r*.165),[.0035,.0035,.0012],0,rot)}
+}
+function dashboard(dash,m,silver,round){
  const {add,box,rod,line}=dash,{black,leather,edge,chrome,charcoal,trim,satin}=m;
  // Soft top: from the windscreen over a rounded brow, then a recessed band with the vents.
  const pad=[[-.88,.878],[-.80,.897],[-.64,.912],[-.50,.916],[-.40,.914],[-.350,.906],[-.326,.894],[-.316,.878],[-.318,.866],[-.332,.858]];
@@ -256,8 +268,13 @@ function dashboard(dash,m,silver){
  for(const [a,b] of [[-.79,-.064],[.17,.79]])sweep(dash,leather,a,b,24,x=>[
   band(x,.762,-.006),band(x,.757,.001),band(x,.73,.004),band(x,.69,.001),band(x,.668,-.014),band(x,.648,-.045),band(x,.62,-.11),band(x,.58,-.2)
  ]);
- for(const x of [-.69,.69])vent(dash,m,[x,.822,front(x,.822)-.004],.13,.046,Math.sign(x)*.12);
- for(const x of [-.0045,.1085])vent(dash,m,[x,.838,-.292+.1*(x-.052)],.098,.044,-.1);
+ if(round){
+  for(const x of [-.69,.69])roundVent(dash,m,[x,.822,front(x,.822)],.031,Math.sign(x)*.12);
+  for(const x of [-.012,.052,.116])roundVent(dash,m,[x,.838,-.284+.1*(x-.052)],.0245,-.1);
+ }else{
+  for(const x of [-.69,.69])vent(dash,m,[x,.822,front(x,.822)-.004],.13,.046,Math.sign(x)*.12);
+  for(const x of [-.0045,.1085])vent(dash,m,[x,.838,-.292+.1*(x-.052)],.098,.044,-.1);
+ }
  // Passenger side: airbag seam and lettering, glove box.
  line(trim,[[.24,.9075,-.40],[.24,.9135,-.50],[.67,.9075,-.50],[.67,.9015,-.41]],.0014);
  const label=paintedLabel(220,40,c=>{c.clearRect(0,0,220,40);text(c,'AIRBAG',110,21,34,'#4a4c4f')});label.transparent=true;
@@ -392,13 +409,14 @@ function trimmings(dash,silver,look){
 }
 
 /** Same contract as e46Interior. The rings on the Audi wheel are solid metal; VW wears the shared badge picture. */
-export const s4Interior=(parent,spec)=>interior(parent,spec,looks.s4,badge());
+export const s4Interior=(parent,spec)=>interior(parent,spec,looks.s4,badge('S4'));
+export const ttInterior=(parent,spec)=>interior(parent,spec,looks.tt,badge('TT'));
 export const passatInterior=(parent,spec,emblem,medal)=>interior(parent,spec,looks.passat,null,emblem,medal);
 function interior(parent,spec,look,word,emblem,medal){
  const {dash,materials,connectMirrors}=cabinFrame(parent,{finishStyle,centreMirror:true});
  for(const [name,value] of Object.entries(finishStyle.polish))materials[name].userData.polish=value;
  const silver=brushed(look.metal);
- dashboard(dash,materials,silver);upholstery(dash,materials);trimmings(dash,silver,look);
+ dashboard(dash,materials,silver,look.round);upholstery(dash,materials);trimmings(dash,silver,look);
  const shift=transmission(dash,materials,silver,word,look);
  const cluster=instruments(dash.group,materials,spec,look),stackUnit=centreStack(dash.group,materials,silver,look);
  const wheel=steering(dash.group,materials,word,look,emblem,medal);
