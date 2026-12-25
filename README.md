@@ -75,6 +75,7 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | Shift + T | Līgo ar Džokera loku (1020 m) |
 | N | Ieslēgt vai izslēgt skaņu (skaņu pults ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
+| Tab | Kas tagad spēlē: īsi nospiežot, saraksts paliek, turot tas redzams, kamēr tur |
 | Esc vai P | Pauze un vadības izvēlne |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
@@ -262,6 +263,8 @@ BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas
 ### Spēlēt kopā un no telefona
 
 Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+
+Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu nav ierakstījis, ir “Viesis”. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
 Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
 

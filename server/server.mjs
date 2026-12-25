@@ -15,7 +15,7 @@ const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
-const TOP=20,BODY=4096,PLAYERS=5000,POSTS=30;
+const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 
 /** Cleans a pose, or returns null when it could not come from the game. */
@@ -39,14 +39,19 @@ export function presence({quiet=50000,most=5000,perAddress=LIMIT.address,clock=(
   const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
   return {
     count(){sweep();return seen.size},
-    here(id,address){
+    /** Everyone's name and car, whoever asks comes first and is marked with 1. The ids stay here. */
+    who(id){
+      sweep();const own=seen.get(id),row=(p,...me)=>[p.name,p.kind,...me];
+      return [...own?[row(own,1)]:[],...[...seen.values()].filter(p=>p!==own).map(p=>row(p))].slice(0,SHOWN);
+    },
+    here(id,address,name='Viesis',kind=null){
       sweep();
       if(!seen.has(id)){
         if(seen.size>=most)return;
         let n=0;for(const p of seen.values())if(p.address===address)n++;
         if(n>=perAddress)return;
       }
-      seen.set(id,{at:clock(),address});
+      seen.set(id,{at:clock(),address,name,kind});
     },
     gone(id){seen.delete(id)}
   };
@@ -244,8 +249,17 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       if(!sameSite(req))return answer(403,{});
       const ask=new URLSearchParams(req.url.split('?')[1]),id=ask.get('id')||'';
       if(!/^[a-z0-9]{12}$/.test(id))return answer(400,{});
-      if(ask.has('prom'))live.gone(id);else live.here(id,addressOf(req));
-      return answer(200,{n:live.count()});
+      if(ask.has('prom')){live.gone(id);return answer(200,{n:live.count()})}
+      // The name comes in the body, so that it is not written into the web server's log.
+      let text='';req.setEncoding('utf8');
+      req.on('data',s=>{if(text.length<=BODY)text+=s;if(text.length>BODY&&!res.headersSent){res.setHeader('Connection','close');answer(413,{})}});
+      req.on('end',()=>{
+        if(text.length>BODY)return;
+        let m;try{m=JSON.parse(text)}catch{}
+        live.here(id,addressOf(req),cleanName(m?.name),KINDS.has(m?.kind)?m.kind:null);
+        answer(200,{n:live.count(),who:live.who(id)});
+      });
+      return;
     }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
