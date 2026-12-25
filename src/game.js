@@ -19,7 +19,7 @@ import {wheelSetup} from './wheel-setup.js';
 import {ffb} from './ffb.js';
 import {feel} from './feel.js';
 import {gearbox} from './gearbox.js';
-import {specs} from './specs.js';
+import {specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {network,newRoom,roomCode} from './net.js';
 import {chain,slip} from './drift.js';
@@ -52,15 +52,20 @@ function tell(s,duration=2600){
  if(!message&&!loading)return notify(s,duration);
  waiting.push([s,duration]);if(waiting.length>4)waiting.shift();
 }
-function dial(){
+/** The same scale as in the cabin: every car has its own top and its own fuel cut. */
+let scale=null,scaled='';
+function dial(kind){
+ scaled=kind;scale=tachometer(kind);
+ const {top,red}=scale,angle=n=>4.68*n/top-2.34;
  const xy=(a,r)=>[110+r*Math.sin(a),110-r*Math.cos(a)].join(' ');
  let svg='';
- for(let i=0;i<=60;i++){
-    const a=4.68*i/60-2.34;
-    svg+='<path stroke="'+(i>=52?'#ff785f':'#fafafae6')+'" d="M'+xy(a,i%5?92:86)+' L'+xy(a,98)+'" stroke-width="'+(i%5?1.6:2.6)+'"/>';
+ for(let n=0;n<=top;n+=200){
+    const a=angle(n),major=n%1000===0,color=n>=red?'#ff785f':'#fafafae6';
+    svg+='<path stroke="'+color+'" d="M'+xy(a,major?86:92)+' L'+xy(a,98)+'" stroke-width="'+(major?2.6:1.6)+'"/>';
+    if(major)svg+='<text x="'+(110+105*Math.sin(a))+'" y="'+(110-105*Math.cos(a))+'" fill="'+color+'">'+n/1000+'</text>';
  }
- const arc='M'+xy(-2.34,81)+' A81 81 0 1 1 '+xy(2.34,81);
- $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc+'"/><path id="rev" pathLength="100" stroke="#ffbf56" stroke-width="4" d="'+arc+'"/>';
+ const arc=(from,to)=>'M'+xy(angle(from),81)+' A81 81 0 '+(angle(to)-angle(from)>Math.PI?1:0)+' 1 '+xy(angle(to),81);
+ $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/><path id="rev" pathLength="100" stroke="#ffbf56" stroke-width="4" d="'+arc(0,top)+'"/>';
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
@@ -69,7 +74,8 @@ function meters(s,sound){
  $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
  $('speed').textContent=Math.round(speed);$('gear').textContent=car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
  $('abs').classList.toggle('on',!!car.abs);
- $('rev').setAttribute('stroke-dasharray',(sound.rpm/68).toFixed(1)+' 100');
+ if(scaled!==car.kind)dial(car.kind);
+ $('rev').setAttribute('stroke-dasharray',Math.min(100,sound.rpm/scale.top*100).toFixed(1)+' 100');
  const metres=Math.round(car.km*1000);
  $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
 }
@@ -594,7 +600,7 @@ async function run(){
    $('load').hidden=true;
    requestAnimationFrame(frame);
  }
- dial();
+ dial(car.kind);
  const routeMenu=$('sections');
  for(const [a,b,label] of [[0,7,'Baznīcas iela'],[7,sections.length,'No centra uz apli']]){
    const group=document.createElement('optgroup');group.label=label;
