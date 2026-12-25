@@ -412,7 +412,7 @@ function surface(X,Z,high,stamp){
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
- const path=p=>{c.beginPath();for(const [u,v] of p)c.lineTo(u,v)};
+ const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
@@ -424,7 +424,7 @@ function surface(X,Z,high,stamp){
  // Worn paved squares on the open aerial map. Keep the centre island
  // between the two Peldu iela accesses and the lawn by the station.
  function forecourt(p,fill){
-   if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
+   if(p.every(q=>q[0]<x-95||q[0]>x+W+95||q[1]<z-95||q[1]>z+W+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
  forecourt(hardGround[0],'#98948d');
@@ -775,6 +775,7 @@ function refineDitch(geo,x,z){
  patch.computeVertexNormals();
  return mergeGeometries([geo,patch]);
 }
+let flat; // the grid of every tile, before the heights
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
@@ -782,7 +783,7 @@ function tile(X,Z,high,tex){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
  }
- const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
+ const geo=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.
  const h=new Float32Array(43*43);
@@ -832,8 +833,8 @@ export function ground(scene){
    if(!data)return null;
    // The neighbours count too, which keeps the blades off kerbs and paving.
    const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
-   for(const [a,b] of [[u,v],[Math.max(0,u-1),v],[Math.min(last,u+1),v],[u,Math.max(0,v-1)],[u,Math.min(last,v+1)]]){
-     const k=(b*MASK+a)*4;
+   for(let n=0;n<5;n++){
+     const a=n===1?Math.max(0,u-1):n===2?Math.min(last,u+1):u,b=n===3?Math.max(0,v-1):n===4?Math.min(last,v+1):v,k=(b*MASK+a)*4;
      if(data[k+1]-data[k]<=11||data[k+1]-data[k+2]<=24)return false;
    }
    // Parks, pitches and greens on the map are painted a stronger green than the rest.

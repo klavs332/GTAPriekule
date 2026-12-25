@@ -40,6 +40,8 @@ import {setHour,sky} from './night.js';
 import {life} from './life.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
+/** Writes only what has changed: the same words anew may still make the browser lay out the line, and these come in every frame. */
+const tell=(id,text)=>{const el=$(id),words=String(text);if(el.textContent!==words)el.textContent=words};
 function clock(t){
  const cs=Math.round(t*100);
  return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,'0')+','+String(cs%100).padStart(2,'0');
@@ -82,13 +84,13 @@ function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
  const label=s.r?.k==='raceway'?'Autotrase “Līgo”':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
  const ref=s.type<2&&s.r?.ref;
- $('street').textContent=label;$('road').hidden=!ref;$('road').textContent=ref||'';
- $('speed').textContent=Math.round(speed);$('gear').textContent=car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1);
+ tell('street',label);$('road').hidden=!ref;tell('road',ref||'');
+ tell('speed',Math.round(speed));tell('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
  $('abs').classList.toggle('on',!!car.abs);
  if(scaled!==car.kind)dial(car.kind);
  $('rev').setAttribute('stroke-dasharray',Math.min(100,sound.rpm/scale.top*100).toFixed(1)+' 100');
  const metres=Math.round(car.km*1000);
- $('distance').textContent=metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km';
+ tell('distance',metres<1000?metres+' m':(metres/1000).toFixed(3).replace('.',',')+' km');
 }
 async function run(){
  const params=new URLSearchParams(location.hash.slice(1));
@@ -347,8 +349,8 @@ async function run(){
      $('actionBar').style.transform='scaleX('+Math.min(1,errand.hold/m.seconds).toFixed(3)+')';
      if(errand.hold>=sipAt){sipAt=errand.hold+1.9;sound.sip(m.icon)}
    }
-   $('missionInfo').textContent=errand.away<10?busy?m.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'';
-   $('missionTime').textContent=clock(errand.time);
+   tell('missionInfo',errand.away<10?busy?m.doing:'Apstājies aplī':Number.isFinite(errand.away)?metres(errand.away):'');
+   tell('missionTime',clock(errand.time));
  }
  function listErrands(){
    for(const [i,b] of [...$('errands').children].entries()){

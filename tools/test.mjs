@@ -569,9 +569,9 @@ test('Park trees at the gate have finite branch normals and stay attached to the
   for(const tree of grove.map(o=>o.tree)){
     assert.equal(tree.matrix.elements[12],tree.x);
     assert.equal(tree.matrix.elements[14],tree.z);
-    assert.ok(tree.drawn.length&&tree.drawn.every(([m])=>m.visible));
+    assert.ok(tree.drawn.length&&tree.drawn.every((m,i)=>i%2||m.visible)); // mesh, index, mesh, index
   }
-  for(const m of new Set(grove.flatMap(o=>o.tree.drawn.map(([m])=>m)))){
+  for(const m of new Set(grove.flatMap(o=>o.tree.drawn.filter((m,i)=>i%2===0)))){
     const g=m.geometry;
     for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
     assert.ok(g.index.array.every(i=>i<g.attributes.position.count));
