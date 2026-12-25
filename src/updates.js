@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.101',date:'25.12.2026.',title:'Garāžas vairs neiesalst: auto un šeideri paliek gatavi',changes:[
+  ['Garāžas vairs neiesalst',
+   'K uzreiz aizved uz garāžām, bez apstāšanās',
+   'Ar bultiņām no auto uz auto tagad iet gludi',
+   'Piebraucot pie garāžām un auto placī, spēle vairs neraustās',
+   'Izvēlētais auto izripo bez aizķeršanās']
+ ]},
  {version:'1.100',date:'25.12.2026.',title:'Grants skan pēc akmeņiem pret plastmasu un ir klusāka',changes:[
   ['Grants skan pēc akmeņiem',
    'Uz grants dzird akmeņus, kas sitas pret auto plastmasu, nevis dubļu šļakstus',
