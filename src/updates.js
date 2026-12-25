@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.156',date:'26.12.2026.',title:'Pretinieki griež noapaļotos stūrus un nebrauc plati',changes:[
+  ['Pretinieki griež stūrus',
+   'Krustojumos pretinieki brauc gar iekšmalu, nevis plati pa ielas ārpusi',
+   'Izejot no līkuma, viņi daudz retāk izslīd zālē',
+   'Bultiņas uz ceļa rāda to pašu īsāko līniju']
+ ],numbers:[['Pretinieki zālē vasarā, visās trasēs kopā','31 s','8 s'],['Pretinieki zālē ziemā, visās trasēs kopā','79 s','6 s']],
+ tip:'pamēģini “Apkārt depo”, tur pretinieki tagad ir jūtami ātrāki.'},
  {version:'1.155',date:'26.12.2026.',title:'Auto plačos pārdod septiņus auto, un visi stāv laukumā',changes:[
   ['Vairāk auto plačos',
    'Katrā auto placī tagad pārdod septiņus auto, un visi stāv laukumā',
