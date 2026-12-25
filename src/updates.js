@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.112',date:'25.12.2026.',title:'Quattro vienmēr velk 40/60, Golfam Haldex var ieslēgt uz visiem laikiem',changes:[
+  ['Audi S4 un Audi TT',
+   'Quattro tagad velk vienmēr: 40 % priekšā un 60 % aizmugurē',
+   'Uz asfalta vispirms izslīd priekša, tad mazliet arī aizmugure'],
+  ['Golfs 4 un Bora',
+   'Turbo darbnīcā par 600 € var uzlikt, ka Haldex ir vienmēr ieslēgts un velk 50/50. Vispirms vajag 4Motion'],
+  ['Pilnpiedziņa sānslīdē',
+   'Pēc rokasbremzes apgriezieni vairs nenokrīt un nepaliek zemu']
+ ],numbers:[['S4 zemi apgriezieni pēc rokasbremzes','1,3 s','0,1 s'],['S4 0-100 km/h','6,05 s','5,91 s'],['TT 0-100 km/h','6,89 s','6,81 s']],
+ tip:'Golfam ar 4Motion turbo darbnīcā uzliec “Haldex vienmēr ieslēgts” un izmēģini līkumu ar gāzi.'},
  {version:'1.111',date:'25.12.2026.',title:'Pakaļpiedziņa slīdot un pēc grūdiena vairs nezaudē apgriezienus',changes:[
   ['Pakaļpiedziņa driftā',
    'BMW un Mercedes slīdot tur apgriezienus un velk, arī sniegā un ar atlaistu stūri',
