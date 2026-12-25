@@ -1,5 +1,5 @@
 // Runs .work/smoke.html in headless Chrome, one page at a time and at low priority.
-// node tools/smoke_run.mjs            summer (#test), winter (?ziema#snow) and errands (#misija)
+// node tools/smoke_run.mjs            summer, winter, December morning and errands
 // node tools/smoke_run.mjs "#test"    only one of them; SMOKE_LIMIT sets the seconds allowed
 import fs from 'node:fs';
 import http from 'node:http';
@@ -42,6 +42,6 @@ let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
 // The garages go along with the straight pipe, both by the turbo workshop, and the tyres with the compressor.
-const along={'#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},asked=process.argv[2];
-for(const q of asked?[asked,along[asked]].filter(Boolean):['#test','?ziema#snow','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'])ok=await run(q)&&ok;
+const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas'},asked=process.argv[2];
+for(const q of asked?[asked,along[asked]].filter(Boolean):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','#sture'])ok=await run(q)&&ok;
 process.exit(ok?0:1);

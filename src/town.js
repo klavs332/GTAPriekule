@@ -48,6 +48,12 @@ town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,
 // Keep its measured line, clear the view of the windows above the hedge.
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
+// A continuous dark panel fence, previously inferred to be a hedge.
+const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
+if(yardFence>=0){
+ delete town.lowPlants.mapped[yardFence];
+ town.lowPlants.barriers[yardFence]='panels';
+}
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
@@ -134,6 +140,19 @@ for(const b of town.buildings){
  b.approach=approaches.get(b.i);
  b.original=b.p;
  if(b.survey.outline)b.p=b.survey.outline;
+ // VZD 64150030008001. Keep the two recessed bays and the external stair
+ // in the collision map of the Raiņa iela shop as well as in its mesh.
+ if(b.i===663360213){
+   b.p=[[89.61,-641.3],[97.93,-638.76],[98.96,-642.17],[102.37,-641.16],
+     [101.35,-637.77],[103.36,-637.14],[105.26,-643.56],[112.95,-641.36],
+     [112.61,-640.17],[123.48,-636.88],[121.87,-631.57],[122.02,-631.53],
+     [118.37,-619.82],[112.33,-621.63],[112.27,-621.43],[108.6,-622.53],
+     [108.66,-622.73],[103.27,-624.38],[103.11,-623.88],[99.59,-624.94],
+     [99.74,-625.43],[94.27,-627.08],[93.47,-624.21],[86.49,-626.29],
+     [86.61,-626.83],[73.41,-630.88],[73.29,-630.42],[69.22,-631.62],
+     [72.08,-640.99],[75.39,-640],[76.93,-645.17],[80.08,-644.21]];
+   b.projections=[{kind:'stair',p:[[69.22,-631.62],[67.91,-632.03],[69.96,-638.76],[71.27,-638.35]]}];
+ }
  // The OSM street walls of 12 and 14 stop about halfway up the measured
  // north slope. Extend that edge to its drip line within the VZD outline.
  if(b.i===659613554||b.i===659613551){
@@ -253,6 +272,16 @@ for(const [x,z,u,v] of [
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
 }
+// Replace only the old canopy returns at the shop front. Keep the order
+// keys so every other tree keeps its original species and orientation.
+town.trees=town.trees.filter(([x,z])=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
+  x===83.5&&z===-620.5||x===113.5&&z===-614.5||x===118.5&&z===-619.5));
+for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.78,6.5],
+  [105.31,-618.43,6.2],[112.72,-616.58,6.3],[119.3,-614.94,5.9]]){
+ town.trees.push(Object.assign([x,z,height],{pollard:true}));
+}
+town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
+town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
 // Nothing grows through the owner's paving.
 town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));

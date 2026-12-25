@@ -11,6 +11,14 @@ Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Vi
 
 ## Brauciens
 
+### Decembra rīts Priekulē
+
+Spied **K → Decembra rīts** vai atver [centru](Priekule.html?decembris#adrese=Aizputes%20iela%2014A) un [Raiņa ielu 3/5](Priekule.html?decembris#adrese=Rai%C5%86a%20iela%203%2F5). Šajā skatā ceļi izskatās mitri, koki ir bez lapām un darbojas svētku apgaismojums. Auto saķere, rekordi un spēļu istabas darbojas kā vasarā. Izvēloties **Ziema**, rotājumi paliek un ieslēdzas sniegs un sānslīde.
+
+Pirmajā 25. decembra video redzams Galvenās un Aizputes ielas krustojums. Pēc tā precizētas veikalu fasādes un zīmes pie abām gājēju pārejām, pievienots Adventes vainags un gaismas figūras. Otrais video rāda laukumu pie Ķieģeļu ielas un veikalu ar kolonnām. [Kiwi Market](https://kiwimarket.lv/lv) norāda Raiņa ielu 3. Spēles adresēs šī ēka ir Raiņa ielā 3/5, kadastra apzīmējums 64150030008001. Kāpnes, kolonnas un jumtu forma veidota pēc video, ēkas kontūras un lāzerskenējuma. Detaļu izmēri, izkārtņu grafika, skatam slēptās fasādes un rotājumu izvietojums ir aptuveni. Stāvošie transportlīdzekļi var atšķirties no filmētajiem.
+
+Lai ar saviem oriģinālfailiem atkārtoti izveidotu septiņu skatu salīdzinājumu, palaid `node tools/december.mjs centrs.mp4 raina.mp4`, norādot abu video ceļus šādā secībā. Vajadzīgs Chrome vai Edge un FFmpeg, kura ceļu var iestatīt mainīgajā `FFMPEG`. Failā `foto/Decembris.html` ir privātie kadri. Tie neietilpst spēles būvējumā un netiek iekļauti Git.
+
 [Skati.html](Skati.html) rāda 13 brauciena skatus un 13 skatus pie ēkām. Izvēlies vietu ar bultiņām un spied **Braukt no šejienes**, lai atvērtu spēli uz ceļa pie redzamās ēkas. Galerija izmanto blakus esošos PNG failus. Pašu spēli var atvērt atsevišķi ar **Priekule.html**.
 
 ### Baznīcas iela un brauciens no centra uz apli
@@ -47,7 +55,7 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | Atstarpe | Rokasbremze |
 | C | Skats aiz auto, salonā vai no augšas |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
-| K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara vai ziema) |
+| K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt karjeru |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
@@ -200,7 +208,7 @@ Spieķu profilu un rumbas formu nosaka `src/bmw-rims.js`, gumijas profilu, uzrak
 
 Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfam ir priekšas piedziņa, tā aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
 
-Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
+Sarkanā auto ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, rotājumi `src/holiday.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi visos trīs skatos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
 BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas aiztures (ja tāda ir), sajūga, pārnesumiem, gaisa pretestības un riepu saķeres (`src/dynamics.js`). Parametrus glabā `src/spec-bmw.js`, `src/spec-golf.js` un `src/specs.js`. Golfs (150 ZS) līdz 100 km/h tiek 8,7 s un sasniedz 217 km/h, BMW (204 ZS, 6 pārnesumi) 7,6 s un 246 km/h, vienādi pie jebkura kadru skaita. Sarkanais auto brauc kā agrāk, līdz 130 km/h. Mērījumus atkārto `node tools/drive_check.mjs`, Golfu un tā 4Motion sniegā mēra `node tools/snow_check.mjs`. Ar 4Motion sniegā, turot gāzi un stūri līkumā, drifts turas ap 23 grādiem. Uz grants tas pats notiek pēc rokas bremzes. Bez rokas bremzes pilnpiedziņa ar gāzi slīd atkarībā no jaudas: ar stipru motoru ap 20 grādiem uz grants un ap 10 uz sausa asfalta, ar rūpnīcas Golfu uz asfalta gandrīz nemaz. Visus pilnpiedziņas auto mēra `node tools/awd_check.mjs`. Skaitļi ir `haldex` failā `src/spec-golf.js`.
 
@@ -218,7 +226,7 @@ Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTA
 
 Viegli pieskaroties stabam, auto atlec. Ja trieciena spēks ir pietiekams, šķērslis krīt trieciena virzienā un auto zaudē ātrumu. Slīpā triecienā svarīgs ir ātrums perpendikulāri šķērslim. Lielāks koks pretojas vairāk nekā mazs. Zīmēm, margām un laternām ir metāliska skaņa, bet kokiem un koka žogiem dzirdams krakšķis.
 
-Sadursmēs atsevišķi reaģē 145 zīmju balsti un citi ielu objekti, 242 margu posmi, 416 laternas, 1007 žoga posmi, 1780 dzīvžoga posmi un 56 363 koku modeļi. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas, virsbūves deformācija netiek aprēķināta.
+Sadursmēs atsevišķi reaģē zīmju balsti un citi ielu objekti, margas, laternas, žogi, dzīvžogi un koki. Pēc kritiena objektu var pārbraukt. Nogāztie objekti paliek redzami arī pēc atgriešanās tajā pašā vietā. Ar **R** atgriez auto uz ceļa, ar **B** atjauno objektus. Ja atjaunotais objekts atrastos auto iekšpusē, spēle arī novietos auto atpakaļ uz ceļa. Izmaiņas saglabājas līdz faila aizvēršanai vai pārlādēšanai. Ēkas, stāvvietās novietotie auto un ūdens robežas paliek šķēršļi. Sadursmes ir vienkāršotas, virsbūves deformācija netiek aprēķināta.
 
 ### Ielu attālumi
 
@@ -260,7 +268,7 @@ Kadastrā piesaistītas 1147 kontūras, 1047 no tām zināms sienu konstrukcijas
 
 Viena metra zemes augstuma dati izlīdzināti un pārrēķināti četru metru režģī. Tiltiem brauktuves līmenis iegūts no abu krastu augstuma. Augstākajiem objektiem, piemēram, baznīcas smailei, kopējais augstums var pārsniegt jumta lāzera punktu 95. procentili.
 
-Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 30 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
+Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un ēku kontūras ir pārrēķinātas metros. Īpaši pielāgoti 33 ēku modeļi, ieskaitot 14 daudzdzīvokļu māju kontūras Liepājas un Smilšu ielā. Pārējās ēkas veidotas pēc kontūrām. Kur pieejami mērījumi, to augstumi un jumtu slīpumi aprēķināti no lāzerskenēšanas datiem. Jumta tonis aplēsts pēc ortofoto. Koku vainagu virsotnes dod aptuvenu koku izvietojumu. Pie jaunā depo noņemti daži agrākajā mērījumā konstatētie koki.
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
@@ -282,7 +290,7 @@ Spēles kartē ir 13 reģistrētas autobusu pieturvietas, ieskaitot katru virzie
 
 Kopā 32 ēkām apdare precizēta pēc publiskām fotogrāfijām. Vēl četriem objektiem izveidoti atsevišķi modeļi pēc attēliem no Wikimedia Commons. Tajos redzama [Priekules slimnīca](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg) un [otrs tās skats](https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca_2.jpg), [baptistu baznīca](https://commons.wikimedia.org/wiki/File:Priekules_baptistu_bazn%C4%ABca.jpg), [maizes ceptuve](https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg) un [lidlauka angārs](https://commons.wikimedia.org/wiki/File:Priekules_lidlauka_ang%C4%81rs.jpg). Slimnīcas dienvidu korpuss veidots pēc VZD kontūras un lāzera mērījumiem. Foto avoti un piezīmes ir failā **Eku_parbaude.csv**. Foto var attēlot tikai daļu ēkas vai senāku apdari. Šo avotu fotogrāfijas spēlē nav iebūvētas.
 
-249 OSM ēku agrākā kontūra precizēta ar detalizētāku kadastra kontūru. 11 ēkām lāzera punktos nošķirta galvenā jumta dzega no zemākas piebūves. 125 ēkām pie citas ēkas esoša siena atstāta bez logiem. 248 ēku ieejas puse aplēsta pēc lieveņa kontūras, pievedceļa, vārtiem vai seguma. Precīza durvju pozīcija nav zināma. Uz 60 ēkām redzami 85 lāzerskenējumā konstatēti izvirzījumi, kas var būt skursteņi vai ventilācijas izvadi. Pēc zemās veģetācijas 7 lāzerskenējuma kvadrātos modelēti 469 iespējami krūmu rindu posmi un 3 kartē atzīmētām norobežojumu līnijām pievienoti dzīvžogi. Pie Vaiņodes ielas atbalsta sienas un margām ņemts vērā OpenStreetMap norādītais šķēršļa veids. Tie nenorāda īpašumu robežas.
+249 OSM ēku agrākā kontūra precizēta ar detalizētāku kadastra kontūru. 11 ēkām lāzera punktos nošķirta galvenā jumta dzega no zemākas piebūves. 125 ēkām pie citas ēkas esoša siena atstāta bez logiem. 248 ēku ieejas puse aplēsta pēc lieveņa kontūras, pievedceļa, vārtiem vai seguma. Precīza durvju pozīcija nav zināma. Uz 60 ēkām redzami 85 lāzerskenējumā konstatēti izvirzījumi, kas var būt skursteņi vai ventilācijas izvadi. Pēc zemās veģetācijas 7 lāzerskenējuma kvadrātos modelēti 469 iespējami krūmu rindu posmi un divām kartē atzīmētām norobežojumu līnijām pievienoti dzīvžogi. Pie Ķieģeļu ielas redzams video apstiprinātais paneļu žogs. Pie Vaiņodes ielas atbalsta sienas un margām ņemts vērā OpenStreetMap norādītais šķēršļa veids. Tie nenorāda īpašumu robežas.
 
 
 - [Bijusī stacija no vairākām pusēm](https://commons.wikimedia.org/wiki/Category:Priekule_train_station), [Priekules kultūras nams](https://kulturasdati.lv/lv/kulturas-centri/priekules-kulturas-nams), [Parka namiņš Parka ielā 18](https://www.dienvidkurzeme.travel/visainfo/item/naktsmitnes/priekule/parka-namins/) un [Galvenās ielas segums un apstādījumi 2025. gadā](https://www.liepajniekiem.lv/zinas/novados/foto-sakarto-brauktuves-jurmalciema-un-priekule/).
