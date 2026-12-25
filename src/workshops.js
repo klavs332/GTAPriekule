@@ -7,6 +7,7 @@ import {winter} from './season.js';
 import {light} from './device.js';
 import {shops,isFuel,isLot,isRow,bays,spot,lampsOf} from './places.js';
 import {lots,ROOM} from './career.js';
+import {paintOf} from './paints.js';
 import {makeCar} from './cars.js';
 import {paints} from './paints.js';
 import {friend} from './marker.js';
@@ -59,8 +60,7 @@ function builder(shop){
 // Parts of the sign picture: left, top, right, bottom.
 const MAIN=[0,0,1,.25],TOTEM=[0,.25,.5,.75],POSTER=[.5,.25,1,.75],STRIP=[0,.75,1,.875],SMALL=[0,.875,1,1];
 const looks={ // `neon` is the colour of the tubes around the board
- turbo:{neon:0xff4a2a,wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · INTERKŪLERI · SVILPES'},
- sprauslas:{neon:0x4ab8ff,wall:0xb9b09a,trim:0x2f6a8c,back:'#1f5675',ink:'#f4fbff',slogan:'SMIDZINĀM LĪDZ PĒDĒJAM PILIENAM',poster:['SPRAUSLAS','pārbaude','lielāki caurumi','tīra sirdsapziņa'],strip:'SPRAUSLAS · SŪKŅI · FILTRI'},
+ turbo:{neon:0xff4a2a,wall:0x9aa7ad,trim:0xc2402c,back:'#a32a1c',ink:'#fff4df',slogan:'JA NESVILPJ, TAD NEVELK',poster:['TURBO','remonts','maiņa','svilpes skaņošana'],strip:'TURBĪNAS · SPRAUSLAS · SVILPES'},
  krasotava:{neon:0xb06bff,wall:0xd3cfc2,trim:0x5b2f86,back:'#43216a',ink:'#ffe7a6',slogan:'RŪSA NAV KRĀSA',poster:['KRĀSA','visās krāsās','rūsas labošana','muša par brīvu'],strip:'KRĀSOŠANA · METINĀŠANA · ŠPAKTELE'},
  garazas:{neon:0x4dffc0,wall:0xc9c3b4,trim:0x2c6a5a,back:'#1c4a3f',ink:'#eafff6',slogan:'TAVI AUTO ZEM VIENA JUMTA',poster:['LIFTS','garāžas','vieta '+ROOM.most+' auto','svilpes dzird bez maksas'],strip:'GARĀŽAS'},
  riepas:{neon:0xffd23a,wall:0xd6d0c0,trim:0x1d1f22,back:'#ffcf1f',ink:'#17181a',slogan:'KAD CITI JAU GRĀVĪ, TU VĒL LĪKUMĀ',poster:['RIEPAS','montāža','balansēšana','vecās paliek gulbjiem'],strip:'MONTĀŽA · BALANSĒŠANA · RADZES',night:.45,hat:10},
@@ -88,7 +88,7 @@ function garageSigns(g,shop){
  text(look.slogan,512,kind?212:200,'600 36px '+face,look.ink,930);
  board(0,256,512,512);
  text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
- text(shop.id==='turbo'?'TURBO':shop.id==='sprauslas'?'SPRAUSLAS':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'GARĀŽAS':shop.id==='riepas'?'MONTĀŽA':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
+ text(shop.id==='turbo'?'TURBO':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'GARĀŽAS':shop.id==='riepas'?'MONTĀŽA':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
  text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
  g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
  g.fillStyle='#f1ecdc';g.fillRect(512,256,512,512);g.fillStyle=look.back;g.fillRect(512,256,512,150);
@@ -138,15 +138,6 @@ function snail(b,u,v){
  for(let i=0;i<9;i++)b.box(0xd7dcde,u+Math.cos(i*pi/4.5)*.14,y+Math.sin(i*pi/4.5)*.14,v-.62,.24,.03,.03,{rz:i*pi/4.5+.35});
  b.cyl(0x7d5a43,u,y,v+.12,.17,.5,{rx:pi/2});b.cyl(0x8a4a30,u,y,v+.42,.47,.3,{rx:pi/2});b.cyl(0x54382b,u,y,v+.62,.26,.2,{rx:pi/2});
 }
-/** An injector three metres long with its spray. */
-function injector(b,u,v){
- b.box(concrete,u,.05,v,1.1,.3,1.1);
- for(const [y,r,h,top,color] of [[3.55,.2,.5,.2,0x24282b],[3.15,.3,.35,.3,0xb58a3a],[2.55,.24,.9,.24,0xc4c9cb],[1.95,.33,.35,.33,0x8f979a],[1.45,.17,.7,.2,0xc4c9cb],[1.02,.06,.2,.14,0xd9b25a]])b.cyl(color,u,y,v,r,h,{top});
- for(const s of [-1,1])b.box(steel,u+s*.42,1.2,v,.09,2.5,.09);b.box(steel,u,2.4,v,.95,.09,.12);
- b.cyl(0xb58a3a,u+.33,2.75,v,.07,.5,{rz:pi/2});
- for(let i=0;i<7;i++)b.cyl(0x9fd0e6,u+(i-3)*.075,.62,v+((i*3)%7-3)*.04,.013,.66,{rz:(i-3)*.2});
-}
-
 /** A spray can three metres tall, colour cards and a wing that came too late. */
 function sprayCan(b,u,v){
  b.box(concrete,u,.05,v,1.3,.3,1.3);
@@ -157,7 +148,7 @@ function sprayCan(b,u,v){
 }
 
 function garageLot(b,shop,look){
- if(K.rich){parts.garage(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);(shop.id==='turbo'?snail:shop.id==='krasotava'?sprayCan:injector)(b,-9.4,-8.6);return}
+ if(K.rich){parts.garage(b,shop,{...look,parts:{MAIN,STRIP,POSTER,SMALL}});totem(b);(shop.id==='turbo'?snail:sprayCan)(b,-9.4,-8.6);return}
  hall(b,-6.4,5.3,6.4,10.9,4.0,look.wall,look.trim);
  door(b,-3.1,5.3,3.4,2.9,shop.id==='turbo'?.5:0);door(b,1.0,5.3,3.4,2.9,shop.id==='turbo'?0:.35);
  const paintShop=shop.id==='krasotava';
@@ -168,7 +159,7 @@ function garageLot(b,shop,look){
  totem(b);
  tyres(b,-7.7,7.0,5);tyres(b,-8.35,7.1,3);tyres(b,-8.1,7.65,4);
  barrel(b,6.9,5.9,0x2f5f8c);barrel(b,7.5,6.2,0x9b3a2c);
- (shop.id==='turbo'?snail:paintShop?sprayCan:injector)(b,-9.4,-8.6);
+ (paintShop?sprayCan:snail)(b,-9.4,-8.6);
 }
 /** A wheel with its middle at `y`; upright it shows its face to the road, `flat` it lies down. */
 function wheel(b,u,y,v,{flat=false,ry=0,rim=0xb9bfc2,r=.23}={}){
@@ -375,13 +366,11 @@ export function workshops(scene,prepare=()=>()=>true){
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // The cars for sale are built one by one when someone comes near: at the start nobody sees them.
-  // Every kind has a bay first; the same car done up gets what is left.
-  const sold=isLot(shop)?lots.find(l=>l.id===shop.id).cars.map(c=>c.kind):[],first=new Set(sold);
-  const wait=[...first,...sold.filter((k,i)=>sold.indexOf(k)<i)].slice(0,bays.length).map((k,i)=>[k,...bays[i]]);
+  const sale=isLot(shop)?lots.find(l=>l.id===shop.id).cars.slice(0,bays.length).map((c,i)=>[c.kind,...bays[i],0,c.paint]):[],wait=[...sale];
   if(shop.id==='riepas')wait.push(['golf3',-5.3,8.7,LIFT]); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
-  sites.push({shop,group,ring,ground:b.ground,wait});
+  sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[]});
  }
  let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
  return {
@@ -397,16 +386,23 @@ export function workshops(scene,prepare=()=>()=>true){
    }
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
-   if(coming?.ready()){coming.group.add(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
-   for(const {shop,group,ring,ground,wait} of sites){
+   if(coming?.ready()){coming.group.add(coming.body);coming.cars.push(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
+   for(const {shop,group,ring,ground,wait,sale,cars,autos} of sites){
     const d=Math.hypot(shop.x-x,shop.z-z);
     group.visible=d<(light?230:winter?340:420);ring.visible=d<170;
+    for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
+    // A weak phone has no room for the cars of all three lots at once: Safari closes heavy pages.
+    if(light&&sale.length&&autos.length&&!group.visible&&coming?.cars!==cars){
+     for(const a of autos){group.remove(a.group);a.dispose()}
+     autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
+    }
     // Not while he looks round in his garages: the picture must not stop there.
     if(wait.length&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
-     next=.4;const [kind,u,v,up=0]=wait.shift(),{group:body,chassis}=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD'});
+     next=.4;const [kind,u,v,up=0,paint]=wait.shift(),auto=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
+     const {group:body,chassis}=auto;autos.push(auto);
      if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
      body.position.set(u,ground(u,v)+.035+up,-v);body.rotation.set(Math.atan2(ground(u,v-1.3)-ground(u,v+1.3),2.6),pi,0,'YXZ');
-     park(body);coming={body,group,ready:prepare(body)};
+     park(body);coming={body,group,cars,ready:prepare(body)};
     }
     if(ring.visible)ring.material.opacity=active===shop.id?.28:.55+.2*Math.sin(clock*3);
     if(shop.id==='gatis'&&d<120){

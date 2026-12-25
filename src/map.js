@@ -77,7 +77,7 @@ export function cartography(go){
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:'#8fd3ff',sprauslas:'#ffd98a',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
+ const signs={turbo:'#8fd3ff',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
  // The same pictures as in the menus: one filled path in the symbols of index.html, 24 units wide.
  const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. */

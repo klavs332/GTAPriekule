@@ -10,11 +10,12 @@ export async function decode(ctx,clips){
 /** How far to the left a place of the scene is, in degrees from straight ahead. */
 const WHERE={golf:28,tomass:52,door:62,gatis:58,dash:24,lap:0,getz:0,crowd:0};
 /**
+ * `dest` is one node, or {speech,cues} with one for the words and one for the noises.
  * Starts everything of `scene` {cues,speech,crowd,view,length} that is still to be heard after `from` at the time `at` of
  * the context. Returns a function that ends it.
  */
 export function schedule(ctx,dest,buffers,scene,from,at){
- const on=[],put=(clip,t,gain,where)=>{
+ const on=[],put=(to,clip,t,gain,where)=>{
   const buffer=buffers[clip];if(!buffer||t+buffer.duration<=from+.01)return;
   const src=ctx.createBufferSource(),amp=ctx.createGain(),late=Math.max(0,t-from),skip=Math.max(0,from-t);src.buffer=buffer;
   let last=amp;
@@ -23,9 +24,9 @@ export function schedule(ctx,dest,buffers,scene,from,at){
    const span=buffer.duration-skip,n=Math.max(2,Math.ceil(span*12));for(let i=0;i<n;i++){const s=i/(n-1)*span,v=gain*scene.crowd(t+skip+s);i?amp.gain.linearRampToValueAtTime(v,at+late+s):amp.gain.setValueAtTime(v,at+late)}
   }else amp.gain.value=gain;
   if(ctx.createStereoPanner&&WHERE[where]){const pan=ctx.createStereoPanner(),left=(scene.view?.(t+.1).left||0)*180/Math.PI;pan.pan.value=-Math.sin((WHERE[where]-left)*Math.PI/180)*.8;amp.connect(pan);last=pan}
-  src.connect(amp);last.connect(dest);src.start(at+late,skip);on.push(src);
+  src.connect(amp);last.connect(to);src.start(at+late,skip);on.push(src);
  };
- for(const c of scene.cues)put(c.clip,c.t,c.gain??1,c.at);
- for(const s of scene.speech)put(s.clip,s.t,1.5,s.who);
+ for(const c of scene.cues)put(dest.cues||dest,c.clip,c.t,c.gain??1,c.at);
+ for(const s of scene.speech)put(dest.speech||dest,s.clip,s.t,1.5,s.who);
  return ()=>{for(const s of on)try{s.stop()}catch{}};
 }

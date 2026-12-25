@@ -5,6 +5,75 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.162',date:'26.12.2026.',title:'Telefonā sākuma aina un auto plači aizņem mazāk atmiņas',changes:[
+  ['Telefonā spēlei vajag mazāk atmiņas',
+   'Sākuma aina ar Gati un auto plači telefonā aizņem mazāk atmiņas, lai spēle retāk nokristu',
+   'Ja spēle telefonā nokrīt sākuma ainas laikā, nākamreiz tā sākas ar parasto sarunu']
+ ],numbers:[['Atmiņa telefonā pēc sākuma ainas','815 MB','683 MB']]},
+ {version:'1.161',date:'26.12.2026.',title:'Garāža Dambja ielā 4 kā dabā',changes:[
+  ['Garāža Dambja ielā 4 kā dabā',
+   'Pelēkā garāža ar diviem vārtiem un balto ķieģeļu tornīti izskatās kā īstā',
+   'Pagalmā ir betona laukums, metāla šķūnītis, auto piekabe un trīs sudraba auto',
+   'Naktī virs vārtiem deg prožektori']
+ ],tip:'aizbrauc uz Dambja ielu 4 un apskati garāžu naktī.'},
+ {version:'1.160',date:'26.12.2026.',title:'Telefonā izvēlies, kā stūrēt: pogas, stūre ekrānā vai svēršana',changes:[
+  ['Izvēlies, kā stūrēt telefonā',
+   'Pirms pirmā brauciena izvēlies vienu no trim: divas pogas, stūre ekrānā vai pats telefons kā stūre',
+   'Stūri ekrānā satver ar īkšķi un griez tieši tik, cik vajag',
+   'Sverot telefonu, īkšķi paliek gāzei un bremzei. Vidu nostāda ar pogu “Vidus”']
+ ],numbers:[['Stūrēšanas veidi telefonā','1','3']],
+ tip:'stūrēšanu var mainīt pauzē pie “Vadība un iestatījumi”.'},
+ {version:'1.159',date:'26.12.2026.',title:'Ainas balsis un trokšņi ir dzirdami spēlē',changes:[
+  ['Ainā beidzot dzird balsis',
+   'Sākuma ainā “Pie Getza loga” tagad dzird Gati, Tomasu un visus trokšņus',
+   'Balsu skaļumu var mainīt iestatījumos ar slīdni “Balsis”']
+ ],tip:'ainu vēlreiz var noskatīties pauzes izvēlnē, “Saglabātās spēles”.'},
+ {version:'1.158',date:'26.12.2026.',title:'Jauns ielādes ekrāns ar tumši zilo E46 pie Zviedru vārtiem',changes:[
+  ['Zilais BMW pie Zviedru vārtiem',
+   'Kamēr ielādējas Priekule, redzēsi topāza zilo BMW E46 saulrietā pie Zviedru vārtiem',
+   'Attēls pielāgojas ekrānam. Dzeltenā josla un procenti rāda, cik daudz jau ielādēts']
+ ]},
+ {version:'1.157',date:'26.12.2026.',title:'Pērkot un pārdodot auto, spēle vairs nesastingst',changes:[
+  ['Auto pirkšana bez raustīšanās',
+   'Pērkot vai pārdodot auto, spēle vairs nesastingst',
+   'Jauno auto vispirms pabrauc priekšā, un tikai tad tu maksā un iekāp']
+ ]},
+ {version:'1.156',date:'26.12.2026.',title:'Pretinieki griež noapaļotos stūrus un nebrauc plati',changes:[
+  ['Pretinieki griež stūrus',
+   'Krustojumos pretinieki brauc gar iekšmalu, nevis plati pa ielas ārpusi',
+   'Izejot no līkuma, viņi daudz retāk izslīd zālē',
+   'Bultiņas uz ceļa rāda to pašu īsāko līniju']
+ ],numbers:[['Pretinieki zālē vasarā, visās trasēs kopā','31 s','8 s'],['Pretinieki zālē ziemā, visās trasēs kopā','79 s','6 s']],
+ tip:'pamēģini “Apkārt depo”, tur pretinieki tagad ir jūtami ātrāki.'},
+ {version:'1.155',date:'26.12.2026.',title:'Auto plačos pārdod septiņus auto, un visi stāv laukumā',changes:[
+  ['Vairāk auto plačos',
+   'Katrā auto placī tagad pārdod septiņus auto, un visi stāv laukumā',
+   '“Pie Kvantas” jauni: sataisīts Golf 3 par 2200 €, čipots Passat B6 par 2050 € un sataisīts par 3500 €',
+   '“Starp servisiem” jauni: sataisīts Golf 4 par 4500 €, Golf 4 ar pilnpiedziņu par 4700 € un sataisīts Passat B5.5 par 4900 €',
+   'Sataisītajiem auto ir sava krāsa, un tā paliek arī pēc pirkuma']
+ ],numbers:[['Auto laukumā','3','7']],
+ tip:'aizbrauc uz placi “Pie Kvantas” un apskati dzelteno Golf 3.'},
+ {version:'1.154',date:'26.12.2026.',title:'Spēlētāju skaits, un sprauslas pāriet uz “Svilpi”, Gatis tikai čipo',changes:[
+  ['Cik cilvēku tagad spēlē',
+   'Pie naudas un pauzes izvēlnē redzi, cik cilvēku šobrīd spēlē',
+   'Skaita visus, arī tos, kas brauc vieni bez istabas'],
+  ['Sprauslas tagad liek “Svilpe”',
+   'Smidzinātāja vairs nav: parastās un lielās sprauslas pērc turbo darbnīcā “Svilpe”, turpat, kur turbīnu',
+   'Cenas un jauda nemainās, un viss nopirktais paliek tavam auto',
+   'Auto svaru un piekari maina tikai “Svilpē”',
+   'Gatis Čipotājs tikai čipo, liek Stage 2 un mēra jaudu uz stenda']
+ ],numbers:[['Darbnīcas, kas jāapbrauc līdz Stage 2','3','2']],
+ tip:'aizbrauc uz “Svilpi” un apskati cilni Motors.'},
+ {version:'1.153',date:'26.12.2026.',title:'Pirmais pārnesums ieiet arī, kamēr auto ripo atpakaļ un vēl 2 jaunumi',changes:[
+  ['Pirmais pārnesums pēc atpakaļgaitas',
+   'Ar manuālo kārbu pirmais tagad ieiet uzreiz arī tad, ja auto vēl ripo atpakaļ',
+   'Iedod gāzi, un auto pats piebremzē un aizbrauc uz priekšu'],
+  ['Trīs BMW E46 Baznīcas ielā 16',
+   'Pagalms ir pilns: iebrauktuvē stāv melns sedans, zils sedans un universālis spaiņa krāsā'],
+  ['BMW E90 335d turbīnas skan kā lidmašīnai',
+   'Ar gāzi grīdā abas turbīnas iegriežas ar skaļu gaudošanu un rūkoņu',
+   'Atlaižot gāzi, tās vēl brīdi gaudo un lēnām noskrien']
+ ],tip:'brauc atpakaļ, ieliec pirmo un spied gāzi. piebrauc pie Baznīcas ielas 16 un apskati visus trīs. ar BMW E90 335d iespied gāzi līdz galam un tad atlaid.'},
  {version:'1.152',date:'26.12.2026.',title:'Aina “Pie Getza loga”: Gatis un Tomass spēlē',changes:[
   ['Pie Getza loga',
    'Jauna spēle sākas ar ainu: Gatis pienāk pie tava Getza un piedraud',

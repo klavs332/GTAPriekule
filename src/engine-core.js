@@ -33,6 +33,8 @@ export function engineCore(rate,spec){
  // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
  // `cone`: an open air filter, through which the engine is heard breathing in. See plan().
  const Q=S.cone,horn=bank(Q?Q.modes:[]);let draw=0,q1=0,q2=0;
+ // `jet`: turbines loud enough to sound like an airliner, see plan().
+ const J=T.jet,blades=new Float64Array(J?J.tones.length:0);let roar=0;
  const loudness=S.exhaust??1;let screw=0,scream=0;
  const wt=new Float64Array(W?W.tones.map(t=>t[0]):0),wl=new Float64Array(W?W.tones.map(t=>t[1]):0),rotor=W?TAU*W.lobes:TAU;
  for(let i=0;i<N;i++)late[i]=(S.uneven.time[i%S.uneven.time.length]||0);
@@ -64,11 +66,15 @@ export function engineCore(rate,spec){
   // Turbo. The shaft follows boost and gas flow; what you hear is its imbalance
   // tone, never steady, inside a band of rushing air.
   const b=Math.min(1.15,Math.max(0,boost/T.full));
-  shaft+=(Math.min(1.1,.16*Math.min(1,r/4)+.62*Math.pow(b,.7)+.22*b*Math.min(1,r/(T.revs||4)))-shaft)*slow(T.inertia||70);
+  const goalShaft=Math.min(1.1,.16*Math.min(1,r/4)+.62*Math.pow(b,.7)+.22*b*Math.min(1,r/(T.revs||4)));
+  // A jet's heavy rotor takes its time to spin up and even more to run down.
+  shaft+=(goalShaft-shaft)*slow(J?J.spin[goalShaft>shaft?0:1]:T.inertia||70);
   if(T.rush)jitter+=(noise()-jitter)*slow(4);
   // `wake`: engine speeds between which a small turbo comes out of the engine's own noise.
   const awake=T.wake?.12+.88*Math.min(1,Math.max(0,(rpm-T.wake[0])/(T.wake[1]-T.wake[0]))):1;
-  whistle+=(T.level*awake*Math.pow(b,1.5)*(.55+.45*load*gate)-whistle)*slow(45);
+  // The jet is heard for as long as it turns, so it howls down after the pedal is let go.
+  whistle+=((J?Math.min(J.most,T.level)*Math.pow(shaft,J.rise)*(J.light+(1-J.light)*Math.min(1,load*gate)):T.level*awake*Math.pow(b,1.5)*(.55+.45*load*gate))-whistle)*slow(J?90:45);
+  if(J)roar=J.roar*Math.min(1,shaft);
   // A belt-driven compressor turns with the crank at once, idle or not. The bypass keeps it
   // nearly silent until the throttle opens.
   if(W)scream+=(W.level*Math.pow(Math.min(1.1,rpm/W.top),W.rise)*(W.light+(1-W.light)*Math.min(1,b)*Math.min(1,load*gate))-scream)*slow(35);
@@ -96,8 +102,8 @@ export function engineCore(rate,spec){
   }
  }
  /** What the turbo does after n more samples, for players that only need the numbers. */
- const seen={hz:0,whistle:0,sigh:0,air:0,whine:0};
- core.peek=n=>{for(;n>0;n-=BLOCK)plan();seen.hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft;seen.whistle=whistle;seen.sigh=sigh;seen.whine=scream*(T.boosted||1);seen.air=700+2300*Math.min(1,boost/T.full);if(vent>seen.sigh){seen.sigh=vent;seen.air=V.hz[0]*ventHz}return seen};
+ const seen={hz:0,whistle:0,sigh:0,air:0,whine:0,low:0,roar:0};
+ core.peek=n=>{for(;n>0;n-=BLOCK)plan();seen.hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft;seen.whistle=whistle;if(J){seen.roar=roar;seen.low=J.low[0]+(J.low[1]-J.low[0])*shaft}seen.sigh=sigh;seen.whine=scream*(T.boosted||1);seen.air=700+2300*Math.min(1,boost/T.full);if(vent>seen.sigh){seen.sigh=vent;seen.air=V.hz[0]*ventHz}return seen};
  const svf=hz=>2*Math.sin(Math.PI*Math.min(hz,rate*.16)/rate);
 
  /** Writes n samples at `at`. Nothing is allocated here. */
@@ -107,7 +113,7 @@ export function engineCore(rate,spec){
   const aR=low(P.dull),aT=low(P.turbo),aL=low(S.dark),aH=low(P.lowcut),aN=low(3200),aN2=low(420),aB=near(C.ring),aK=near(C.edge),aS=near(9),aW=near(60),on=core.engine,blow=core.turbo;
   for(let end=at+n;at<end;){
    const stop=Math.min(end,at+BLOCK);seed=rnd;plan();rnd=seed;
-   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,draw1=draw,qa=q1,qb=q2,fq=Q?svf(Q.hiss[0]):0,hush=Q?Q.hiss[1]:0,aQ=low(60),turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),vent1=vent,fv=V?svf(V.hz[0]*ventHz):0,fv2=V?svf(V.hz[1]*ventHz):0,rush=T.rush||0,fr=svf(hz*.42),sway=1+wander*.02+jitter*.07,sway2=.996-wander*.014+jitter*.05,aV=low(700),aM=low(3400),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
+   const step=rpm/120/rate,fall=k1,rise=k2,air1=air,gain1=gain,rough1=rough,mech1=mech,whistle1=whistle,sigh1=sigh,draw1=draw,qa=q1,qb=q2,fq=Q?svf(Q.hiss[0]):0,hush=Q?Q.hiss[1]:0,aQ=low(60),turnBy=1+wander*.02,shimmer=T.tone*(.8+wander*.5),hz=T.hz[0]+(T.hz[1]-T.hz[0])*shaft,fw=svf(hz),fs=svf(700+2300*Math.min(1,boost/T.full)),fi=svf(S.air),dt=TAU*hz/rate,scream1=scream*(T.boosted||1),vent1=vent,fv=V?svf(V.hz[0]*ventHz):0,fv2=V?svf(V.hz[1]*ventHz):0,rush=J?roar:T.rush||0,fr=svf(J?J.low[0]+(J.low[1]-J.low[0])*shaft:hz*.42),sway=1+wander*.02+jitter*.07,sway2=.996-wander*.014+jitter*.05,aV=low(700),aM=low(3400),turnScrew=W?TAU*W.ratio*rpm/60/rate:0;
    const bend=P.steepen*rate*.001,drive=S.drive[0]+(S.drive[1]-S.drive[0])*load*gate;
    for(;at<stop;at++){
     rnd=Math.imul(rnd,1664525)+1013904223|0;const w=rnd*4.6566e-10;
@@ -177,7 +183,12 @@ export function engineCore(rate,spec){
      turn+=dt*turnBy;if(turn>TAU)turn-=TAU;
      rnd=Math.imul(rnd,1664525)+1013904223|0;const w2=rnd*4.6566e-10;wa+=fw*wb;const wh=w2-wa-T.width*wb;wb+=fw*wh;
      sa+=fs*sb;const sh=w2-sa-.8*sb;sb+=fs*sh;
-     if(rush){
+     if(J){
+      // Blade tones of both turbines over the deep roar of the air they move.
+      ra+=fr*rb;const rh=w2-ra-1.1*rb;rb+=fr*rh;
+      let s=0;for(let m=0;m<blades.length;m++){let a=blades[m]+dt*J.tones[m][0]*turnBy;if(a>TAU)a-=TAU;blades[m]=a;s+=J.tones[m][1]*Math.sin(a)}
+      y+=whistle1*(wb*T.air+rb*rush+s*shimmer)+sigh1*sb;
+     }else if(rush){
       // Two small turbos under a bonnet: mostly rushing air, with a breathy whistle on top. Neither
       // shaft holds its speed exactly, so there is never a clean tone or a regular beat.
       turn+=dt*(sway-turnBy);turn2+=dt*sway2;if(turn2>TAU)turn2-=TAU;

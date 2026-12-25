@@ -12,7 +12,6 @@ export const apron=[[-9.6,23],[-5,18],[0,16],[18.8,16],[18.8,-28.6],[1,-28.6],
  [-7.3,-21.5],[-7.3,9],[-7.6,10.4],[-8.3,11],[-9.6,11.4]];
 export const shops=[
  {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
- {id:'sprauslas',name:'Sprauslu serviss “Smidzinātājs”',short:'Smidzinātājs',x:38,z:18.4,r:6.5,dir:0,icon:'sprausla'},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
  kings,
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
@@ -29,8 +28,8 @@ export const shops=[
 ];
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['gatis','riepas'].includes(s.id)?s.id:'garage';
-// Where the cars for sale stand on a lot, nose to the road: right, ahead.
-export const bays=[[-8.4,8.4],[-3.4,8.4],[1.6,8.4]];
+// Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and one at the side.
+export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9]];
 export const LOT=12;
 // The row of garages in lot axes: how many, the width of one, the doors and the back wall.
 export const row={count:4,wide:3.6,door:4.2,back:11.6,middle:i=>(i-1.5)*3.6};

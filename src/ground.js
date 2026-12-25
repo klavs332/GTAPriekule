@@ -689,9 +689,10 @@ function*painting(X,Z,high,stamp){
    }else stroke('#bab29d',w);
  }
  // Driveways and flower beds of yards.js, found after the town is built.
- for(const {p,box,fill,rim} of groundPatches)if(overlaps(box,x-1,z-1,x+W+1,z+W+1)){
+ const patches=top=>{for(const {p,box,fill,rim,over} of groundPatches)if(over===top&&overlaps(box,x-1,z-1,x+W+1,z+W+1)){
    path(p);c.closePath();if(rim&&!winter)stroke(rim,.22);c.fillStyle=winter?'#c9ced3':fill;c.fill();
- }
+ }};
+ patches(false);
  c.lineCap='round';
  for(const b of town.buildings)if(b.path&&!b.approach){
    const [[a,d]]=b.path;
@@ -752,7 +753,7 @@ function*painting(X,Z,high,stamp){
  let rounded=false;
  for(const [n,r] of roads.entries()){
    // Over the footpaths, under the roads.
-   if(!rounded&&r.w>=2){pave(paved);round();rounded=true}
+   if(!rounded&&r.w>=2){pave(paved);patches(true);round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
    stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
@@ -766,7 +767,7 @@ function*painting(X,Z,high,stamp){
      continue;
    }
  }
- if(!rounded)pave(paved);
+ if(!rounded)pave(paved);patches(true);
  yield;
  paintWear(c,wear,path,stroke,false,high);yield;
  if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);

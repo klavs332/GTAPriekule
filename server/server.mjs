@@ -33,6 +33,25 @@ const cleanTail=(neon,height)=>Number.isInteger(height)&&height&&Math.abs(height
 export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),l[3])]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
+/** Who has the game open right now. A page repeats its id every 20 seconds (src/live.js); one that has gone silent is forgotten. */
+export function presence({quiet=50000,most=5000,perAddress=LIMIT.address,clock=()=>performance.now()}={}){
+  const seen=new Map();
+  const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
+  return {
+    count(){sweep();return seen.size},
+    here(id,address){
+      sweep();
+      if(!seen.has(id)){
+        if(seen.size>=most)return;
+        let n=0;for(const p of seen.values())if(p.address===address)n++;
+        if(n>=perAddress)return;
+      }
+      seen.set(id,{at:clock(),address});
+    },
+    gone(id){seen.delete(id)}
+  };
+}
+
 /** The results of all players. `folder` is where they are kept, nothing is written without it. */
 export function leaderboards(folder){
   const file=folder&&path.join(folder,'tabula.json'),players=new Map();let timer=null;
@@ -87,6 +106,7 @@ function frame(data,opcode=1){
   return Buffer.concat([head,body]);
 }
 
+const assetId=bytes=>createHash('sha256').update(bytes).digest('base64url').slice(0,20);
 /** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page. */
 export function split(page){
   const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
@@ -101,9 +121,15 @@ export function split(page){
   }
   const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
   if(!files.size||game<at||to<0)return null;
-  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+createHash('sha256').update(code).digest('base64url').slice(0,20)+'.js';
+  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+assetId(code)+'.js';
   pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
-  return {shell:Buffer.concat(pieces),files:new Map([[url,code],...files])};
+  // The offline page carries both covers. Online, <picture> fetches just the one that fits and keeps it across releases.
+  const shell=Buffer.concat(pieces).toString().replace(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g,(_,text)=>{
+    const image=Buffer.from(text,'base64'),path='/d/'+assetId(image)+'.webp';
+    files.set(path,image);
+    return path;
+  });
+  return {shell:Buffer.from(shell),files:new Map([[url,code],...files])};
 }
 const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:data.length}},(e,b)=>e?no(e):ok(b)));
 /** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
@@ -128,7 +154,7 @@ function load(game){
   };
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
-  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
+  return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:assetId(page),
     // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
     files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:gz()||zlib.gzipSync(page,{level:9})};
 }
@@ -139,7 +165,7 @@ const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
 export function createServer({game,data='',trustProxy=false,tick=66}){
-  const page=load(game),leaders=leaderboards(data),posts=new Map();
+  const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map();
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1;
 
@@ -169,14 +195,23 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     res.setHeader('X-Frame-Options','SAMEORIGIN');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(url==='/api/tabula')return table(req,res);
+    if(url==='/api/klat'){
+      const answer=(code,body)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(body));
+      if(req.method!=='POST')return answer(405,{});
+      if(!sameSite(req))return answer(403,{});
+      const ask=new URLSearchParams(req.url.split('?')[1]),id=ask.get('id')||'';
+      if(!/^[a-z0-9]{12}$/.test(id))return answer(400,{});
+      if(ask.has('prom'))live.gone(id);else live.here(id,addressOf(req));
+      return answer(200,{n:live.count()});
+    }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count()}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
-      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');
+      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':url.endsWith('.webp')?'image/webp':'application/octet-stream');
       res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
       file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
     }

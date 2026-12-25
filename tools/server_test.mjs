@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,createServer,split} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -42,6 +42,21 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   for(const p of ['/server.mjs','/../package.json','/%2e%2e/package.json'])assert.equal((await fetch('http://'+host+p)).status,404);
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
+});
+test('Counts everyone who has the game open',async()=>{
+  const at='http://'+host,here=(q,headers={origin:at},method='POST')=>fetch(at+'/api/klat?'+q,{method,headers}),n=async q=>(await (await here(q)).json()).n;
+  assert.equal(await n('id=aaaaaaaaaaaa'),1);
+  assert.equal(await n('id=bbbbbbbbbbbb'),2);
+  assert.equal(await n('id=aaaaaaaaaaaa'),2,'the same page again');
+  assert.equal((await (await fetch(at+'/health')).json()).live,2);
+  assert.equal(await n('id=bbbbbbbbbbbb&prom'),1);
+  assert.equal(await n('id=aaaaaaaaaaaa&prom'),0);
+  assert.equal((await here('id=x')).status,400);
+  assert.equal((await here('id=aaaaaaaaaaaa',{origin:'http://cits.lv'})).status,403);
+  assert.equal((await here('id=aaaaaaaaaaaa',{},'GET')).status,405);
+  let now=0;const p=presence({clock:()=>now,perAddress:2});
+  p.here('a','1');p.here('b','1');p.here('c','1');assert.equal(p.count(),2,'one address cannot fill the count');
+  now=40000;p.here('a','1');now=60000;assert.equal(p.count(),1,'a silent page is forgotten');
 });
 test('Icon and manifest for the home screen come out of the page',async()=>{
   const file=path.join(dir,'icon.html'),png=Buffer.from('89504e470d0a1a0a00','hex');
@@ -79,6 +94,26 @@ test('Packed files are served, stale ones are not',async()=>{
   await run(async get=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
+});
+test('The loading screen covers are separate, cacheable images only on the split page',async()=>{
+  const picture='<picture><source srcset="data:image/webp;base64,QUJD"><img src="data:image/webp;base64,REU="></picture>';
+  const html=picture+'<script type="text/plain" class="dati" data-id="abcdefghij_-ABCDEF12" data-files="data/a.bin 1">YQ==</script><script>/*spele*/start()</script>';
+  const file=path.join(dir,'covers.html');fs.writeFileSync(file,html);
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
+  try{
+    const shell=await (await get('/')).text();
+    assert.ok(!shell.includes('data:image/webp'));
+    const urls=shell.match(/\/d\/[\w-]{20}\.webp/g);
+    assert.equal(urls.length,2);
+    for(const [i,url] of urls.entries()){
+      const image=await get(url);
+      assert.equal(image.headers.get('content-type'),'image/webp');
+      assert.match(image.headers.get('cache-control'),/immutable/);
+      assert.equal(await image.text(),['ABC','DE'][i]);
+    }
+    assert.equal(await (await get('/','gzip')).text(),html);
+  }finally{await s.stop()}
 });
 test('A page with data comes apart: a new version changes only the code',async()=>{
   const id='abcdefghij_-ABCDEF12',bytes=Buffer.from('ā'.repeat(3000)),make=code=>'<!DOCTYPE html><title>Ķ</title><script>let a</script>\n<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script>\n<script>/*spele*/'+code+'</script>\n</body></html>';

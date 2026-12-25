@@ -30,7 +30,6 @@
  <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
  <symbol id="cup-icon" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4.5 5.5M17 6h4c0 4-2 5-4.5 5.5M12 15v4m-4 1.5h8"/></symbol>
  <symbol id="turbo-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 4h9.5V2.7H23v9.6h-3.5V11h-.86A9 9.5 0 1 1 10 4zM3.6 13.5a6.4 6.4 0 1 0 12.8 0a6.4 6.4 0 1 0 -12.8 0zM12 13.5Q13.9 13.69 14.56 16.75L12.79 18.36Q12.63 15.95 11.39 14.93L11 15.23Q11.78 16.97 9.46 19.07L7.19 18.34Q9.19 17.01 9.45 15.42L9 15.23Q7.88 16.78 4.9 15.82L4.4 13.48Q6.56 14.55 8.06 13.99L8 13.5Q6.1 13.31 5.44 10.25L7.21 8.64Q7.37 11.05 8.61 12.07L9 11.77Q8.22 10.03 10.54 7.93L12.81 8.66Q10.81 9.99 10.55 11.58L11 11.77Q12.12 10.22 15.1 11.18L15.6 13.52Q13.44 12.45 11.94 13.01z"/></symbol>
- <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 1h6v3H9zM7 5h10v2.2h4.5v4H17V13H7zM9 14h6v2.6l-1.8 1.4v1.5h-2.4V18L9 16.6zM11.2 20.6h1.6V24h-1.6zM8.6 19.6l1.3.8-1.9 3.2-1.4-.8zM15.4 19.6l-1.3.8 1.9 3.2 1.4-.8z"/></symbol>
  <symbol id="gatis-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4.5 3h15A1.5 1.5 0 0 1 21 4.5V16H3V4.5A1.5 1.5 0 0 1 4.5 3zM5 5v9h14V5zM13.2 5.6 8 10.2h3.2l-.6 3.3 5.4-4.7h-3.3zM1 17.5h22v1.3A2.2 2.2 0 0 1 20.8 21H3.2A2.2 2.2 0 0 1 1 18.8z"/></symbol>
  <symbol id="degviela-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V11h.8a2.2 2.2 0 0 1 2.2 2.2V17a.9.9 0 0 0 1.8 0V9.8L16.6 6.6 18 5.2l3.2 3.2a2 2 0 0 1 .6 1.4V17a2.9 2.9 0 0 1-5.8 0v-3.8H15V20h1.5v2.5H1.5V20H3V4.5A2.5 2.5 0 0 1 5.5 2zM5.5 4.8V10h7V4.8z"/></symbol>
  <symbol id="krasotava-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 1h7.5v5H4zM1.5 7H15v1.5h2v4h-2V14h-4l-.8 2.5H8.7L8 23H3l1.4-9H1.5zM19 6.5h2v2h-2zM19 12h2v2h-2zM21.5 9.2h2v2h-2z"/></symbol>
@@ -77,7 +76,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><small id="live" class="live" title="Tik cilvēku tagad spēlē" hidden></small></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -129,7 +128,7 @@
   <div id="distance" data-tip="trip" title="Atiestatīt skaitītāju (J)">0 m</div>
   <div id="fuel" title="Degviela"><svg><use href="#degviela-icon"/></svg><i><u id="fuelBar"></u></i><span id="fuelText"></span></div>
  </div>
- <div id="touch"><button data-key="left">‹</button><button data-key="right">›</button><span></span><button data-key="hand" class="hand" aria-label="Rokasbremze">P</button><button data-key="brake">↓</button><button data-key="gas">↑</button></div>
+ <div id="touch"><div id="rim"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="84" fill="none" stroke="#0b1b26" stroke-width="28"/><circle r="84" fill="none" stroke="#33434e" stroke-width="20"/><path d="M-76-34A84 84 0 0 1-59-59M76-34A84 84 0 0 0 59-59" stroke="#4d606d" stroke-width="20" fill="none"/><path d="M-74-7H-26V13H-73ZM74-7H26V13H73ZM-11 24H11V74H-11Z" fill="#33434e"/><circle r="30" fill="#22313b" stroke="#4d606d" stroke-width="2"/><path d="M-6-95H6V-73H-6Z" fill="#ffbf56"/></svg></div><button id="steerLevel">Vidus</button><button data-key="left">‹</button><button data-key="right">›</button><span></span><button data-key="hand" class="hand" aria-label="Rokasbremze">P</button><button data-key="brake">↓</button><button data-key="gas">↑</button></div>
 </main>
 <div id="tour" hidden role="region" aria-label="Pamācība">
  <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
@@ -141,7 +140,7 @@
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city"><span>NFS Priekule</span> <span id="menuLive" class="live" hidden></span></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
@@ -163,6 +162,17 @@
     <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
     <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
    </div>
+ </div>
+ <div id="steerPick" hidden class="card" role="dialog" aria-labelledby="steerTitle">
+   <h1 id="steerTitle">Kā gribi stūrēt?</h1>
+   <p id="steerSay" role="status"></p>
+   <div id="steerCards"></div>
+ </div>
+ <div id="steerHold" hidden class="card" role="dialog" aria-labelledby="holdTitle">
+   <svg viewBox="0 0 160 92" aria-hidden="true"><path d="M4 46H156" stroke="#ffbf56" stroke-width="2" stroke-dasharray="5 5"/><g id="holdPhone"><rect x="24" y="14" width="112" height="64" rx="11" fill="#0b1b26" stroke="#f8fbfb" stroke-width="4"/><circle cx="80" cy="46" r="7" fill="#ffbf56"/></g></svg>
+   <h1 id="holdTitle">Turi telefonu tā, kā brauksi</h1>
+   <p>Šis stāvoklis būs “taisni”. Braucot to nostāda ar pogu “Vidus”.</p>
+   <div class="actions"><button id="holdBack">Cita vadība</button><button id="holdGo" class="gold">Braucam</button></div>
  </div>
  <div id="named" hidden class="card" role="dialog" aria-labelledby="namedTitle">
    <div class="head"><div><div class="city">NFS Priekule</div><h1 id="namedTitle">Kā tevi sauc?</h1></div></div>
@@ -192,6 +202,7 @@
     <div id="levels" role="group" aria-labelledby="levelTitle"></div>
     <p id="levelSay" role="status"></p>
    </div>
+   <div id="steerSetting" hidden><b id="steersTitle">Stūrēšana</b><div id="steers" role="group" aria-labelledby="steersTitle"></div></div>
    <div class="blur-setting" id="volumeSetting">
     <label for="volume">Skaņas skaļums</label><output id="volumeValue" for="volume">100%</output>
     <input id="volume" type="range" min="0" max="100" step="5" value="100">
@@ -445,16 +456,27 @@
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>
-<div id="load"><svg class="logo"><use href="#gate"/></svg><b>NFS Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<div id="load">
+ <picture>
+  <source media="(max-aspect-ratio: 1/1)" srcset="data:image/webp;base64,/*TALL*/">
+  <img src="data:image/webp;base64,/*WIDE*/" alt="NFS Priekule" fetchpriority="high">
+ </picture>
+ <div class="loading">
+  <span id="status" role="status">Ielādē pilsētu…</span>
+  <span id="loadPercent" aria-hidden="true"></span>
+  <div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ </div>
+</div>
 <script id="loader">
 {
- const bar=document.getElementById('loadBar'),status=document.getElementById('status'),size=Number('/*SIZE*/');
+ const bar=document.getElementById('loadBar'),status=document.getElementById('status'),percent=document.getElementById('loadPercent'),size=Number('/*SIZE*/');
  let shown=0;
  window.loadProgress=part=>{
   shown=Math.max(shown,Math.min(1,part));
-  const percent=Math.round(shown*100);
-  bar.firstChild.style.transform='scaleX('+shown.toFixed(3)+')';bar.setAttribute('aria-valuenow',percent);
-  status.textContent='Ielādē pilsētu… '+percent+' %';
+  const value=Math.round(shown*100);
+  bar.firstChild.style.transform='scaleX('+shown.toFixed(3)+')';
+  bar.setAttribute('aria-valuenow',value);
+  percent.textContent=value+' %';
  };
  loadProgress(.01);
  // The game is the last script of this page, the data are the ones before it. Their text grows as it arrives.
@@ -529,6 +551,7 @@
    let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
    if(again)return location.reload();
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+   document.body.classList.add('failed');
    status.textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
   }
  };

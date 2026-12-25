@@ -131,8 +131,6 @@ town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medical
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
  b.x+=c*cut/2;b.z+=s*cut/2;b.l-=cut;
 }
-// The drive from the dirt road to the injector workshop beside Dambja iela 4.
-town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[6.5,3],[9.5,17],[16,23.5],[26,24]]});
 // The drive past the turbo workshop goes on to the paint shop next to it.
 town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
