@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.78',date:'25.12.2026.',title:'Vieglāka spēle: mazāk zīmēšanas un atmiņas, tas pats izskats',changes:[
+  ['Vieglāka spēle',
+   'Telefonā pilsētas attēli aizņem par ceturtdaļu mazāk atmiņas',
+   'Labākajā grafikā videokartei jāzīmē krietni mazāk, bet izskats paliek tāds pats']
+ ],numbers:[['Attēlu atmiņa telefonā, centrā','268 MB','201 MB'],['Trijstūri kadrā labākajā grafikā, Līgo','1,19 milj.','0,55 milj.'],['Trijstūri kadrā labākajā grafikā, Raiņa ielā','0,79 milj.','0,39 milj.']]},
  {version:'1.77',date:'25.12.2026.',title:'Vasaras lietus: slapjš asfalts, peļķes un atspulgi',changes:[
   ['Vasaras lietus',
    'Jauns laiks: līst, debesis pelēkas, asfalts slapjš un ielās stāv peļķes',
