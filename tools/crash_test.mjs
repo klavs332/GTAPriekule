@@ -1,0 +1,125 @@
+// Collisions with the real driving code: walls, trees, posts and other cars.
+//   node tools/crash_test.mjs           the test
+//   node tools/crash_test.mjs numbers   what a blow does, as a table
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const SRC=process.env.CRASH_SRC||'src',numbers=process.argv[2]==='numbers';
+const out=await build({stdin:{resolveDir:SRC,contents:`export {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield} from './town.js';export {bump} from './rivals.js';
+ export {addObstacle,takeHits,breakSpeed} from './impacts.js'`},
+ bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,addObstacle,takeHits,breakSpeed}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const idle={forward:false,back:false,left:0,right:0,hand:false},deg=a=>a*180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:kind==='classic'?undefined:specs[kind],blows:[]});
+const energy=c=>{const M=specs[c.kind]?.mass||{kg:1500,yaw:2400};return M.kg*c.speed**2/2+M.yaw*c.turn**2/2};
+/** Straight house walls with room in front of them: the middle, the way along and the way out. */
+function walls(room=26){
+ const list=[];
+ for(const b of town.buildings)for(let i=0;i<b.p.length&&list.length<6;i++){
+  const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length],l=Math.hypot(u-x,v-z);if(l<24)continue;
+  const ax=(u-x)/l,az=(v-z)/l,mx=(x+u)/2,mz=(z+v)/2;
+  for(const s of [1,-1]){
+   const nx=-az*s,nz=ax*s;let free=true;
+   for(let d=1.5;free&&d<room;d+=1)for(let k=-10;free&&k<=10;k+=1)free=!blocked(mx+nx*d+ax*k,mz+nz*d+az*k,.9);
+   if(free){list.push({x:mx,z:mz,ax,az,nx,nz});break}
+  }
+ }
+ return list;
+}
+/** Drives into the wall `angle` degrees off its face and returns the car .3 s after the blow, with the blow. */
+function intoWall(w,kind,speed,angle,after=.3){
+ const a=angle*Math.PI/180,vx=w.ax*Math.cos(a)-w.nx*Math.sin(a),vz=w.az*Math.cos(a)-w.nz*Math.sin(a),back=Math.min(8,3.2/Math.sin(a));
+ const c=make(kind,w.x-vx*back,w.z-vz*back,Math.atan2(vx,-vz),speed),from=c.dir;let hit=0,at=null;
+ for(let t=0;t<3&&(at===null||t<at+after);t+=.01){
+  const h=drive(.01,idle,0,false,c);hit=Math.max(hit,h);if(h>.3&&at===null)at=t;
+  assert.ok(Number.isFinite(c.x+c.z+c.dir+c.speed+c.slip+c.turn));
+  assert.ok(!carBlocked(c.x,c.z,c.dir,kind,false,false),'inside the wall');
+ }
+ const d=c.dir+c.slip;
+ return {c,hit,turned:deg(wrap(c.dir-from)),along:c.speed*(Math.sin(d)*w.ax-Math.cos(d)*w.az),out:c.speed*(Math.sin(d)*w.nx-Math.cos(d)*w.nz)};
+}
+/** Open asphalt on the airfield, 20 m free all round. A trunk put there falls out of the way again. */
+const open=(()=>{
+ const [a,b,c,d]=airfieldBox;
+ for(let x=a;x<c;x+=5)for(let z=b;z<d;z+=5){
+  let free=true;for(let u=-21;free&&u<=21;u+=1.5)for(let v=-21;free&&v<=21;v+=1.5)free=!blocked(x+u,z+v,.9)&&(Math.hypot(u,v)>14||onAirfield(x+u,z+v));
+  if(free)return [x,z];
+ }
+})();
+/** Into a trunk `off` metres beside the middle of the car. */
+function intoTree(kind,speed,height,off,after=.3){
+ const [x,z]=open,o=addObstacle({kind:'tree',x:x+off,z:z-6,height,radius:Math.min(.48,height*.0135)}),c=make(kind,x,z,0,speed);let hit=0,at=null;
+ for(let t=0;t<3&&(at===null||t<at+after);t+=.01){const h=drive(.01,idle,0,false,c);hit=Math.max(hit,h);if(h&&at===null)at=t}
+ const down=o.down;o.down=true;
+ return {c,o:{down},hit,turned:deg(wrap(c.dir))};
+}
+/** The tail of a car driving 15 m/s is pushed sideways, as the police do it. */
+function nudge(side=1){
+ const [x,z]=open,a=make('bmw',x+side*2.1,z+3,-side*.25,17),b=make('golf',x,z,0,15);let hit=0;
+ for(let t=0;t<.8;t+=.01){drive(.01,idle,0,false,a);drive(.01,idle,0,false,b);hit=Math.max(hit,bump(a,b))}
+ return {a,b,hit,turned:deg(b.dir)};
+}
+if(numbers){
+ const w=walls()[0],row=(name,c,r)=>({name,'km/h after':(c.speed*3.6).toFixed(0),'turned °':r.turned.toFixed(0),blow:r.hit.toFixed(1)});
+ const rows=[];
+ for(const kind of ['bmw','golf','t5'])for(const [v,a] of [[50,15],[50,40],[50,90],[90,20]]){const r=intoWall(w,kind,v/3.6,a);rows.push(row(`${kind} wall ${v} km/h ${a}°`,r.c,r))}
+ for(const kind of ['bmw','golf','t5'])for(const [v,h,off] of [[30,14,0],[30,14,.7],[60,14,0],[60,14,.7],[90,24,0],[90,24,.7]]){const r=intoTree(kind,v/3.6,h,off);rows.push(row(`${kind} tree ${h} m ${v} km/h, ${off} m off${r.o.down?', felled':''}`,r.c,r))}
+ const p=nudge();rows.push(row('golf pushed at the tail',p.b,p));
+ console.table(rows);process.exit();
+}
+
+test('A glancing blow scrapes along the wall, a head-on one stops the car',()=>{
+ const list=walls();assert.ok(list.length>=3);
+ for(const w of list)for(const kind of ['bmw','golf','t5','classic'])for(const mirror of [1,-1]){
+  const side={...w,ax:w.ax*mirror,az:w.az*mirror};
+  const glance=intoWall(side,kind,14,15),square=intoWall(side,kind,14,90);
+  assert.ok(glance.along>8,`${kind} keeps ${glance.along}`);assert.ok(glance.out>-2);
+  assert.ok(square.hit>12&&Math.abs(square.c.speed)<3,`${kind} ${square.c.speed}`);
+  assert.ok(square.hit>glance.hit*2);
+ }
+});
+test('A corner that strikes turns the nose along the wall, on either side alike',()=>{
+ const w=walls()[0],r=intoWall(w,'bmw',14,40),l=intoWall({...w,ax:-w.ax,az:-w.az},'bmw',14,40);
+ assert.ok(Math.abs(r.turned)>8,'turned '+r.turned);assert.ok(r.turned*l.turned<0);assert.ok(Math.abs(r.turned+l.turned)<6,r.turned+' '+l.turned);
+});
+test('A tree beside the middle spins the car towards it, a thick one stops it',()=>{
+ for(const kind of ['bmw','golf','t5']){
+  const mid=intoTree(kind,8,24,0),right=intoTree(kind,8,24,.7),left=intoTree(kind,8,24,-.7);
+  assert.ok(!mid.o.down&&mid.c.speed<=0&&Math.abs(mid.turned)<2,kind);
+  assert.ok(right.turned>4&&left.turned<-4,kind+' '+right.turned+' '+left.turned);
+  const fast=intoTree(kind,25,14,0);assert.ok(fast.o.down&&fast.c.speed>4&&fast.c.speed<25);
+ }
+ assert.ok(breakSpeed({kind:'tree',height:24})>breakSpeed({kind:'tree',height:10}));
+ // The van fells what stops the hatchback.
+ const v=breakSpeed({kind:'tree',height:20})*.9;assert.ok(intoTree('t5',v,20,0).o.down&&!intoTree('golf',v,20,0).o.down);
+ 
+});
+test('A push at the tail spins the other car',()=>{
+ const l=nudge(-1),r=nudge(1);
+ assert.ok(l.hit>0&&r.hit>0);assert.ok(Math.abs(r.turned)>12,'turned '+r.turned);assert.ok(Math.abs(l.turned+r.turned)<4);
+});
+test('Cars keep momentum, gain no energy and part, from any side',()=>{
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ for(let i=0;i<400;i++){
+  const kinds=['bmw','golf','t5','s4'],[x,z]=open,a=make(kinds[i%4],x,z,rnd()*6.3,rnd()*30),way=rnd()*6.3,b=make(kinds[(i>>2)%4],x+Math.sin(way)*2.4,z+Math.cos(way)*2.4,rnd()*6.3,rnd()*20-5);
+  a.turn=rnd()-.5;
+  const speed=c=>[Math.sin(c.dir+c.slip)*c.speed,-Math.cos(c.dir+c.slip)*c.speed],m=specs[a.kind].mass.kg,n=specs[b.kind].mass.kg;
+  const total=()=>{const p=speed(a),q=speed(b);return [p[0]*m+q[0]*n,p[1]*m+q[1]*n]},p=total(),e=energy(a)+energy(b);
+  const hit=bump(a,b),q=total();
+  assert.ok(Math.hypot(p[0]-q[0],p[1]-q[1])<80,'momentum '+JSON.stringify([i,p,q,hit,a,b].map(v=>v.kind?{...v,spec:0,blows:0}:v)));assert.ok(energy(a)+energy(b)<=e*1.0001,'energy '+i);assert.ok(hit>=0);
+  for(let k=0;k<80;k++)bump(a,b);
+  assert.ok([a.x,a.z,a.speed,a.slip,a.turn,b.x,b.z,b.speed].every(Number.isFinite));
+ }
+});
+test('Blows are kept for the bodywork, in the space of the car',()=>{
+ const {c}=intoTree('bmw',12,24,.6);const b=c.blows[0];
+ assert.ok(b&&b.x>.3&&b.z<-1.2&&b.nz>.5&&b.speed>8,JSON.stringify(b));takeHits();
+});
+test('Full throttle against a wall for a while never sticks inside, and it can back out',()=>{
+ for(const w of walls().slice(0,3))for(const kind of ['bmw','t5','classic']){
+  const {c}=intoWall(w,kind,12,70,.1);
+  for(let t=0;t<4;t+=.01){drive(.01,{...idle,forward:true,right:Math.sin(t*3)>0?1:0,left:Math.sin(t*3)<0?1:0},0,false,c);assert.ok(!carBlocked(c.x,c.z,c.dir,kind,false,false))}
+  const {x,z}=c;let far=0;for(let t=0;t<3.5;t+=.01){drive(.01,{...idle,back:true},0,false,c);far=Math.max(far,Math.hypot(c.x-x,c.z-z))}
+  assert.ok(far>1.5,kind+' stuck');
+ }
+});

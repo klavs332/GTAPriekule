@@ -26,7 +26,8 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike} from './impacts.js';
+import {addObstacle,occupied,strike,report} from './impacts.js';
+import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
@@ -310,6 +311,39 @@ function archway(b,x,z,r){
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
+// Props suppress rails where an OSM driveway crosses the fence.
+function stands(x,z,s){
+ const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
+ return !q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(u,v,.35);
+}
+/**
+ * Where a car standing there cuts into walls and fixed fences, one entry for each way a wall faces: {x,z} the middle
+ * of the contact, {nx,nz} out of the wall and `depth`. Empty for something without a face, such as a stream.
+ */
+function wallAt(x,z,dir,kind){
+ const size=dimensions[kind],r=size?.half??.88,f=Math.sin(dir),g=-Math.cos(dir);
+ const faces=[];
+ const touch=(u,v,s,reach,within=false)=>{
+  const t=nearestT(u,v,s),a=s.a[0]+s.dx*t,b=s.a[1]+s.dz*t,side=within?-1:1,d=Math.hypot(u-a,v-b),deep=reach-side*d;
+  if(deep<=0)return;
+  // Exactly on the line the wall itself tells which way is across it, towards the middle of the car.
+  let ex=(u-a)/d*side,ez=(v-b)/d*side;
+  if(d<1e-4){const l=Math.sqrt(s.inv);ex=-s.dz*l;ez=s.dx*l;if(ex*(x-a)+ez*(z-b)<0){ex=-ex;ez=-ez}}
+  let w=faces.find(w=>(w.nx*ex+w.nz*ez)>.9*Math.hypot(w.nx,w.nz));
+  if(!w)faces.push(w={sum:0,x:0,z:0,nx:0,nz:0,depth:0});
+  w.sum+=deep;w.x+=a*deep;w.z+=b*deep;w.nx+=ex*deep;w.nz+=ez*deep;w.depth=Math.max(w.depth,deep);
+ };
+ for(const o of size?.offsets??[-1.12,0,1.12]){
+  const u=x+f*o,v=z+g*o;
+  for(const s of barriers.at(u,v))if(!s.open&&dist2(u,v,s)<(r+.055)**2&&stands(u,v,s))touch(u,v,s,r+.055);
+  for(const b of solid.at(u,v))if(overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
+   const within=inside(u,v,b.p);let near=null,least=within?Infinity:r*r;
+   for(const s of b.edges){const d=dist2(u,v,s);if(d<least){least=d;near=s}}
+   if(near)touch(u,v,near,r,within);
+  }
+ }
+ return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth}});
+}
 /** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
  *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js. */
 export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
@@ -318,12 +352,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft
  if(camera&&inRow(x,z))return true;
  if(includeMoving&&occupied(x,z,r,camera))return true;
  if(soft&&!camera&&cushioned(x,z,r))return true;
- if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2){
-   // Props suppress rails where an OSM driveway crosses the fence.
-   const t=nearestT(x,z,s);
-   const q=closest(s.a[0]+s.dx*t,s.a[1]+s.dz*t);
-   if(!q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(s.a[0]+s.dx*t,s.a[1]+s.dz*t,.35))return true;
- }
+ if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;
  for(const b of solid.at(x,z))if(overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
  if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
@@ -348,7 +377,7 @@ export const places=[
  {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])},
  airfieldStart
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();
 for(const b of buildings)if(b.address&&(!addresses.has(b.address)||addresses.get(b.address).l<b.l))addresses.set(b.address,b);
 // Start on the addressed road if possible. Some blocks sit well behind it,
@@ -474,24 +503,36 @@ export function drive(dt,input,type,snow=winter,c=car){
  c.slip+=(angle-c.slip)*(1-Math.exp(-dt*(hand?4:7)));
  return advance(c,dt,dt*yaw*(hand?1.32:1),abs,sign);
 }
-// Turn and move the body, or undo the turn and rebound from a solid obstacle.
+// Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){
+ const before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false);
  c.dir=wrap(c.dir+turn);
- const step=dt*c.speed,dx=Math.sin(c.dir+c.slip)*step,dz=-Math.cos(c.dir+c.slip)*step;
- const px=c.x,pz=c.z;
- c.x+=dx;c.z+=dz;
- const soft=cushion(c,dt,px,pz),{x,z}=c;
+ const step=dt*c.speed;
+ c.x+=Math.sin(c.dir+c.slip)*step;c.z-=Math.cos(c.dir+c.slip)*step;
+ const soft=cushion(c,dt,px,pz);let {x,z,dir}=c,hit=0;
  c.x=px;c.z=pz;
- if(carBlocked(x,z,c.dir,c.kind,false,false)){
-   c.dir=wrap(c.dir-turn);
-   c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;
-   return abs;
+ if(!standsAt(x,z,dir)){
+   const faces=wallAt(x,z,dir,c.kind);
+   if(!faces.length){c.dir=before;c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;return abs}
+   const way=c.dir+c.slip+(c.speed<0?Math.PI:0);
+   let u=x,v=z;
+   for(const w of faces){
+    const blow=against(c,w.x-x,w.z-z,w.nx,w.nz);hit=Math.max(hit,blow);
+    if(c.blows&&blow>2.5)report({kind:'wall',x:w.x,z:w.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});
+    u+=w.nx*(w.depth+.004);v+=w.nz*(w.depth+.004);
+   }
+   // Out of the wall if there is room, otherwise it stays where it was. That place is always free.
+   const spot=[[u,v,c.dir],[u,v,dir],[u,v,before],[px,pz,dir],[px,pz,before]].find((p,i)=>i===4||standsAt(...p));
+   turnTo(c,spot[2]);[x,z,dir]=spot;
  }
  const impact=strike(c,x,z);
+ if(c.dir!==dir&&!standsAt(x,z,c.dir))c.dir=dir; // the red car is turned by the blow itself
  if(impact<0){
-   c.dir=wrap(c.dir-turn);c.turn*=-.25;
-   return -impact;
+   if(standsAt(px,pz,before))turnTo(c,before);else{c.x=x;c.z=z}
+   return Math.max(-impact,hit);
  }
- c.x=x;c.z=z;c.km+=Math.hypot(dx,dz)*.001;
- return Math.max(impact,soft);
+ c.x=x;c.z=z;c.km+=Math.hypot(x-px,z-pz)*.001;
+ return Math.max(impact,soft,hit);
 }
+/** Another heading, the same way over the ground. */
+function turnTo(c,dir){const [vx,vz]=world(c);c.dir=dir;setWorld(c,vx,vz)}
