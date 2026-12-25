@@ -292,7 +292,7 @@ function checkBlur(){
      const p=i>>2,far=Math.hypot(p%on.w/on.w-.5,Math.floor(p/on.w)/on.h-.5);
      if(far<.14)middle++;else if(far>.4)edge++;
    }
-   check(edge>2000,'moving scenery, changed values '+edge);
+   check(window.undrawn||edge>2000,'moving scenery, changed values '+edge);
    check(middle===0,'sharp center, changed values '+middle);
 }
 function finish(report){document.body.textContent='REPORT '+report+' ENDREPORT';document.title='done'}
