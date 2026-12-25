@@ -760,6 +760,7 @@ function tile(X,Z,high,tex){
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
+ let soft=false;
  let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
@@ -807,6 +808,8 @@ export function ground(scene){
  const verge=ditchGrass();
  scene.add(verge);
  update.grass=field.show;
+ /** While driving, a jump across the map paints the plain ground at once and the details over the next frames. */
+ update.gently=value=>{soft=value};
  return update;
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
@@ -820,7 +823,13 @@ export function ground(scene){
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
    if(jump){
      job?.tex.dispose();job=null;
-     while(queue.length){const q=queue.pop();findLawn(q);show(q,paint(q))}
+     const later=[];
+     while(queue.length){
+       const q=queue.pop();
+       if(soft&&q.high){if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));later.unshift(q);continue}
+       findLawn(q);show(q,paint(q));
+     }
+     queue.push(...later);
      return;
    }
    if(job){

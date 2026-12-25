@@ -78,6 +78,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await ready;
  await step(.40);
  attachPhotos(town);
+ /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
+ function prepare(group){
+  const materials=[...renderer.compile(group,camera,scene)],from=performance.now();
+  // Never waits for long: better one slow frame than a car that nobody sees.
+  return ()=>{
+   const programs=materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean);
+   if(performance.now()-from<2500&&!programs.every(p=>p.isReady()))return false;
+   for(const p of programs)p.getUniforms(); // three otherwise asks for them in the first frame
+   for(const {map} of materials)if(map?.image&&!map.isRenderTargetTexture)renderer.initTexture(map);
+   return true;
+  };
+ }
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;
@@ -96,7 +108,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- const updates=[from('light',lights(scene,renderer)),land,from('ligo-scene',ligoScene(scene))];
+ const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
  let bays;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
@@ -112,7 +124,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const asphaltHeight=roadHeight();
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
  let auto,body,settleShadow,size;
- const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
+ const company=peers(scene,prepare),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
@@ -369,12 +381,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
   if(inspecting)reflectStreet();
  }
+ let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
-   for(const f of updates)f(x,z);
+   land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
    camera.position.set(x,H(x,z)+2.45,z);
@@ -441,6 +454,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  async function warm(){
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
+  if(!light){track.build();await step(.68)}
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -450,6 +464,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    await step(.78+.2*done/programs.length);
    if(done===programs.length||performance.now()-from>60000)break;
   }
+  // What three asks about each of them at first use, also for those that are not in sight yet.
+  for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  // From here on somebody is driving: a jump to the start of a race must not stop the picture.
+  land.gently(gentle=true);
  }
  /** Whether the yellow Getz lies in the ditch, to be seen and to be hit. */
  function wreck(on){
@@ -458,5 +476,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
  return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
-  warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  /** The cars of a race that may start soon, see peers.js. */
+  expect:company.expect,warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

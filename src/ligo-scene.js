@@ -201,13 +201,16 @@ function build(group){
 }
 export function ligoScene(scene){
  const group=new T.Group();group.name='Līgo';scene.add(group);
- return (x,z)=>{
+ /** Ahead of time, while loading: otherwise the first drive there freezes the picture. */
+ update.build=()=>{if(!group.children.length)build(group)};
+ return update;
+ function update(x,z){
   group.visible=x>1360&&x<2790&&z< -650&&z> -2000;
   if(!group.visible)return;
-  if(!group.children.length)build(group);
+  update.build();
   for(const m of group.children)if(m.userData.seen){
    const {center,radius}=m.boundingSphere;
    m.visible=Math.hypot(center.x-x,center.z-z)<radius+m.userData.seen;
   }
- };
+ }
 }
