@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.77',date:'25.12.2026.',title:'Vasaras lietus: slapjš asfalts, peļķes un atspulgi',changes:[
+  ['Vasaras lietus',
+   'Jauns laiks: līst, debesis pelēkas, asfalts slapjš un ielās stāv peļķes',
+   'Naktī slapjajā ielā atspīd laternas un auto lukturi',
+   'Pilnajā grafikā peļķēs redzamas arī mājas un koki',
+   'Aiz riteņiem ceļas ūdens migla, un dzirdams lietus',
+   'Saķere ir tāda pati kā sausā vasarā, tāpēc rekordi paliek salīdzināmi']
+ ],tip:'nospied K, izvēlies Vasaras lietus un naktī izbrauc cauri centram.'},
  {version:'1.76',date:'25.12.2026.',title:'FPS rādītājs pie pulksteņa',changes:[
   ['FPS rādītājs',
    'Pie pulksteņa var redzēt, cik kadru sekundē rāda spēle un kāds ir grafikas līmenis',
