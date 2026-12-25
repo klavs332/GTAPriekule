@@ -7,6 +7,7 @@ import * as T from 'three';
 import {LENS} from '../view-fit.js';
 import {receipt} from './stamp.js';
 import {decode,schedule} from './mix.js';
+import {skyTime} from '../light.js';
 import * as scene02 from './scene02.js';
 
 const all={[scene02.id]:scene02};
@@ -121,7 +122,7 @@ export function films(host){
  function end(skipped){
   if(!now)return;
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
-  world.film(null);uniforms.lensGrade.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
+  skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
   $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=true;$('scene').style.filter='';document.body.classList.remove('filming');shown='';
   stage.leave();left={stage,at:at0};stage=null;
   tell?.(skipped,was.id);
@@ -179,7 +180,7 @@ export function films(host){
    // 24 pictures a second, until the last moments, which must flow into the game.
    const s=t>now.length-1.3?t:Math.floor(t*FPS+.001)/FPS,v=now.view(s),m=seat.group.matrixWorld;
    if(!at0||m.elements.some((e,i)=>Math.abs(e-at0.elements[i])>1e-4)){at0=m.clone();stage.fix(m)}
-   now.pose(s,stage);
+   now.pose(s,stage);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
    const k=v.steady,free=1-k;
    cam.position.set(seat.home.x+v.x*free+seat.move.x*k,seat.home.y+v.y*free+seat.move.y*k,seat.home.z+v.z*free+seat.move.z*k).applyMatrix4(seat.matrix);
    cam.quaternion.setFromRotationMatrix(seat.matrix);cam.rotateY(v.left*free);cam.rotateX(-mix(v.down,seat.down,k));cam.rotateZ(v.roll*free);

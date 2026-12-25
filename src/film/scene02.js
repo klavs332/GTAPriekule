@@ -13,6 +13,8 @@ import {enamel} from '../car.js';
 
 export {clips,cues,speech,crowd};
 export const id='getza-logs',length=28,title='Pie Getza loga';
+/** The sky at which the sun is on his face, see skyTime in light.js. */
+export const clouds=4;
 /** The picture stops for half a second under the receipt, then catches up. */
 export const FREEZE=[5.6,6.1,6.7];
 export const shown=t=>{const [a,b,c]=FREEZE;return t<=a||t>=c?t:t<=b?a:a+(t-b)*(c-a)/(c-b)};
