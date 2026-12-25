@@ -101,8 +101,8 @@ export function liepajasYards(scene){
    if((i+n)%2){const j=(n+i)%4;for(let k=0;k<Math.floor(long/2);k++){const [e,f]=at(X,Z,yaw,(k-(Math.floor(long/2)-1)/2)*2.05,.5);put('rail'+j,()=>thing.lowRail(rails[j]),e,f,yaw,{...lean(e,f,yaw,2),solid:bar(e,f,yaw,1,.04,.44)})}}
    else for(let k=0;k*.66<long;k++){const [e,f]=at(X,Z,yaw,k*.66-long/2+.3,.5),j=(k+n)%5;put('tyre'+j,()=>thing.tyre(tyres[j]),e,f,yaw,{solid:{kind:'sign',radius:.3,height:.38}})}
   }
-  // Against the gable, away from the balconies.
-  for(const k of n%2?[1,-1]:[-1,1]){
+  // Against the gable, away from the balconies. 7A has no such cellar entrance in reality.
+  if(b.i!==627441578)for(const k of n%2?[1,-1]:[-1,1]){
    const u=k*c,w=k*s,yaw=Math.atan2(u,w),off=b.l/2+CELLAR[1]/2+.02,[x,z]=[b.x+u*off-s*side*b.w*.22,b.z+w*off+c*side*b.w*.22];
    if(yardAt(x,z)?.type===0||!room('pagrabs',x+u*.3,z+w*.3,yaw,CELLAR[0],CELLAR[1]-.5,'path'))continue;
    put('cellar',thing.cellar,x,z,yaw,{y:H(x+u,z+w)});rigid(x,z,yaw,CELLAR[0],CELLAR[1]);break;

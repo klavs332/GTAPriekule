@@ -944,6 +944,15 @@ test('BMW E91 keeps its overhangs, roof and mirrors and separates the reverse li
   for(const cars of [fleet,remote]){
     const model=cars.find(([id])=>id==='e91')[1];
     model.update(0,0,0,false);
+    const part=name=>model.chassis.getObjectByName(name);
+    for(const name of ['body paint','cabin paint','cabin fittings','body handle']){
+      const mesh=part(name);
+      assert.equal(mesh.material.color,model.paint,name+' takes the garage paint');
+      assert.equal(mesh.geometry.attributes.cavity.count,mesh.geometry.attributes.position.count);
+    }
+    assert.ok(part('cabin glass').material.userData.glass,'side windows can break');
+    assert.equal(part('body tail').material,part('cabin tail').material,'brake strip follows the tail lamps');
+    assert.equal(part('body reflector').material.name,'E91 projectors');
     let front=0,rear=0,roof=0,half=0,mirrors=0,lamp;
     model.chassis.traverseVisible(o=>{
       if(!o.geometry)return;
@@ -2230,9 +2239,9 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
 });
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
-  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,1);
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,2);
   assert.deepEqual([warning(301),warning(300)>.7,warning(150)>.4&&warning(150)<.5,warning(0)>.1&&warning(0)<.12],[0,true,true,true],'the detector beeps quicker and quicker');
-  assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r===road||r.gates.every(g=>!g.radar)));
+  assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r.gates.filter(g=>g.radar).length===r.radars.length));
   // `lead`: how long before the player the others are home; null: they stay away until he is.
   const go=(speed,lead,off=-1)=>{
     const r=race({id:'radars1',snow:false,seed:3,player:far()}),p={...far(),...r.grid};

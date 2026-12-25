@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
+  ['Liepājas iela 7A kā dzīvē',
+   'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
+ ]},
+ {version:'1.130',date:'25.12.2026.',title:'Tapojot gāzi driftā, riteņi griežas ilgāk un vēl 1 jaunums',changes:[
+  ['Gāze driftā',
+   'Tapojot gāzi driftā, riteņi griežas ilgāk un auto vieglāk noturēt slīdē',
+   'Visvairāk to jutīsi ar Audi TT, Audi S4 un BMW 540i',
+   'Bremze un rokasbremze gāzi nogriež uzreiz, kā līdz šim'],
+  ['BMW 540i E39 skaņa',
+   'V8 tagad skan mazliet augstāk nekā Mercedes, kā dzīvē',
+   'Mazāk dobja basa, vairāk dziedāšanas zem gāzes, arī ar taisno cauruli']
+ ],tip:'ielaid auto driftā un gāzi nevis turi, bet tapo.'},
+ {version:'1.129',date:'25.12.2026.',title:'Radaru skrējiens ar četriem un otra trase pretējā virzienā',changes:[
+  ['Radaru skrējiens ar četriem braucējiem',
+   'Pretiniekiem pievienojas Zane no Alsungas ar BMW E46 Touring'],
+  ['Radaru skrējiens (R)',
+   'Jauna sacīkste: caur visu pilsētu pretējā virzienā, no apļa līdz Brīvības ielai',
+   '5,5 km un 10 radari, 4 no tiem ar ×1,25',
+   'Balva par uzvaru ir 350 €']
+ ],tip:'abi radaru skrējieni ir parasto sacīkšu sarakstā un ir atvērti uzreiz.'},
  {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
   ['Radarus redz jau pa gabalu',
    'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',

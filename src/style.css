@@ -543,7 +543,7 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 @media(max-height:590px),(max-width:660px){#trap{gap:7px;padding:4px 9px 4px 5px;border-radius:8px}#trap>svg{width:38px}#trap strong{font-size:11px}#trap strong b{font-size:20px}#trap span{font-size:11px}#trapMore{display:none}#board{padding:4px 9px;font-size:12px;line-height:1.35;border-radius:9px}#board li{gap:10px}}
 @media(max-width:850px),(max-height:590px){#board{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px)}}
 @media(max-height:590px){#trap{top:136px}#race:not([hidden])~#drift{top:140px}#race:not([hidden])~#trap:not([hidden])~#drift{top:200px}}
-@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#hud:has(#board:not([hidden])){& #race{top:124px}& #trap{top:180px}& #chat{top:234px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
+@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& #trap{top:198px}& #chat{top:198px}&:has(#trap:not([hidden])) #chat{top:252px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
 /* On a phone lying down the bar would hide the signs over the flags. */
 @media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& #trap{top:calc(var(--pad) + 54px)}& #chat{top:calc(var(--pad) + 134px)}}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
