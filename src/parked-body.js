@@ -21,6 +21,12 @@ const paint=[1,0xffffff],glass=[2,0x1d2c37],steel=[3,0xb6bac0],bright=[3,0xe3e6e
 const rubber=[0,0x191b1e],gap=[0,0x090b0e],trim=[0,0x282b30],dark=[0,0x3f454b];
 const lens=[4,0x838991],red=[4,0xac0b11],clear=[4,0xb5b8b8],amber=[4,0xe28b30];
 const plate=[5,0xffffff],reflector=[6,0xb1b5b4];
+// Variants inside a role: a shut line drawn in the middle of a strip of paint, and a lamp
+// housing or tail lens seen into the depth. Coloured bowls sit in the tail lamps.
+const seam=[1.2,0xffffff],housing=[4.3,0x838991],ruby=[4.2,0xac0b11];
+const redBowl=[6,0xc01016],amberBowl=[6,0xe8821c];
+// Crowded towards both ends, where the panels turn over the edge.
+const crowded=n=>steps(n,-1,1).map(u=>mix(u,Math.sin(u*pi/2),.75));
 
 /**
  * `part` 'body' leaves the wheels out, 1 and -1 give just one wheel of that side, round and
@@ -29,11 +35,13 @@ const plate=[5,0xffffff],reflector=[6,0xb1b5b4];
 export function parkedBody(type,far,part=''){
  const [L,H,rear,frontAxle,back,top,nose,base]=profiles[type],saloon=type===1,wagon=type===2;
  const getz=type===GETZ;
- const pos=[],colour=[],surface=[],index=[],tint=new T.Color();
+ const pos=[],colour=[],surface=[],index=[],exact=[],rims=[],tint=new T.Color();
  // Weld the seam on a closed ring and collapse its centre to a fan. Leave
  // adjacent patches separate so trim and shut lines keep their sharp edges.
- function grid(mat,u,v,point){
-  const cols=u.length,ids=[];
+ // `normal` gives the true direction of the surface at a point instead of the average of its
+ // triangles, `soft` rounds the shading over to the neighbouring soft patches.
+ function grid(mat,u,v,point,normal,soft){
+  const cols=u.length,ids=[],start=index.length;
   tint.setHex(mat[1]);
   for(let j=0;j<v.length;j++)for(let i=0;i<cols;i++){
    const [x,y,z]=point(u[i],v[j]),row=j*cols,first=ids[row],above=ids[row+i-cols];
@@ -41,8 +49,8 @@ export function parkedBody(type,far,part=''){
    if(i&&Math.abs(pos[3*first]-x)+Math.abs(pos[3*first+1]-y)+Math.abs(pos[3*first+2]-z)<1e-8)k=first;
    else if(j&&Math.abs(pos[3*above]-x)+Math.abs(pos[3*above+1]-y)+Math.abs(pos[3*above+2]-z)<1e-8)k=above;
    else{
-    pos.push(x,y,z);colour.push(tint.r,tint.g,tint.b);
-    if(mat===reflector)surface.push(6,v[j]*Math.cos(u[i]),v[j]*Math.sin(u[i]));
+    pos.push(x,y,z);colour.push(tint.r,tint.g,tint.b);if(normal)exact[k]=normal(x,y,z);
+    if(mat[0]===6)surface.push(6,v[j]*Math.cos(u[i]),v[j]*Math.sin(u[i]));
     else surface.push(mat[0],i/(cols-1),j/(v.length-1));
    }
    ids.push(k);
@@ -52,15 +60,57 @@ export function parkedBody(type,far,part=''){
     if(k!==c&&c!==a)index.push(a,k,c);
    }
   }
+  if(soft||normal){
+   // Both sides of a panel are drawn. Wind it so that the front is outside.
+   let out=0;
+   const n=new T.Vector3(),[a,b,c]=[0,1,2].map(()=>new T.Vector3());
+   for(let i=start;i<index.length;i+=21){ // a sample will do
+    a.fromArray(pos,3*index[i]);b.fromArray(pos,3*index[i+1]).sub(a);c.fromArray(pos,3*index[i+2]).sub(a);
+    out+=n.crossVectors(b,c).dot(normal?b.fromArray(exact[index[i]]):a.setY(a.y-.6));
+   }
+   if(out<0)for(let i=start;i<index.length;i+=3)[index[i],index[i+1]]=[index[i+1],index[i]];
+  }
+  if(soft){
+   const last=ids.length-cols,edges=[];
+   for(let i=1;i<cols;i++)edges.push(ids[i-1],ids[i],ids[last+i-1],ids[last+i]);
+   for(let k=cols;k<ids.length;k+=cols)edges.push(ids[k-cols],ids[k],ids[k-1],ids[k+cols-1]);
+   rims.push(edges);
+  }
  }
- const strip=(mat,U,fn)=>grid(mat,U,[0,1],fn);
- const sections=steps(far?8:18,-1,1);
+ const strip=(mat,U,fn,normal,soft)=>grid(mat,U,[0,1],fn,normal,soft);
+ /** Neighbouring soft patches meet with different points on a common edge. Average their normals there. */
+ function soften(n){
+  const at=(list,k)=>[list[3*k],list[3*k+1],list[3*k+2]],result=new Map();
+  for(const mine of rims)for(const i of new Set(mine)){
+   const [x,y,z]=at(pos,i),own=at(n,i),sum=[...own];
+   for(const other of rims){
+    if(other===mine)continue;
+    let best=5e-5,near=null;
+    for(let e=0;e<other.length;e+=2){
+     const a=other[e],b=other[e+1],az=pos[3*a+2],bz=pos[3*b+2];
+     if(Math.min(az,bz)>z+.008||Math.max(az,bz)<z-.008)continue;
+     const ax=pos[3*a],ay=pos[3*a+1],u=pos[3*b]-ax,v=pos[3*b+1]-ay,w=bz-az;
+     const t=T.MathUtils.clamp(((x-ax)*u+(y-ay)*v+(z-az)*w)/(u*u+v*v+w*w||1),0,1);
+     const d=(ax+u*t-x)**2+(ay+v*t-y)**2+(az+w*t-z)**2;
+     if(d<best){best=d;near=[a,b,t]}
+    }
+    if(!near)continue;
+    const theirs=own.map((_,c)=>mix(n[3*near[0]+c],n[3*near[1]+c],near[2]));
+    if(theirs[0]*own[0]+theirs[1]*own[1]+theirs[2]*own[2]>-.1)theirs.forEach((v,c)=>sum[c]+=v);
+   }
+   const l=Math.hypot(...sum)||1;result.set(i,sum.map(c=>c/l));
+  }
+  for(const [i,v] of result)n.set(v,3*i);
+ }
+ const sections=crowded(far?8:16);
  const belt=z=>getz?.889-.047*z-.064*step(z,base,L-.22):
    .874-.026*z-.091*step(z,base,L-.22)-.029*step(-z,1.51,L);
  const width=z=>.856-.014*step(Math.abs(z),1.39,L);
  const skin=(y,z)=>width(z)-.039*step(-y,-.485,-.152)-.076*step(y,belt(z)-.174,belt(z)+.017)
    +.009*step(Math.abs(z),.79,1.13)+.009*Math.sin((y-.34)*pi/.47);
  const shoulder=z=>skin(belt(z),z);
+ const slope=(f,a,b,h=.0015)=>[(f(a+h,b)-f(a-h,b))/(2*h),(f(a,b+h)-f(a,b-h))/(2*h)];
+ const flank=(x,y,z)=>{const [u,v]=slope(skin,y,z);return [Math.sign(x),-u,-v]};
  const edge=L-.267;
  // Leave genuine openings in the sill. The lip follows the wheel centre,
  // with the inside folded back to a shadowed liner behind the tyre.
@@ -71,12 +121,16 @@ export function parkedBody(type,far,part=''){
   if(z===rear)stations.push([-.5,.158],[.064,.158],[.56,.158]);
  }
  stations.push([edge,.158]);stations.sort((a,b)=>a[0]-b[0]);
+ // At the corners the rows of the flank run into those of the bumpers without a crack.
+ const tiers=top=>far?[.158,.33,.453,.573,top]:[.158,.24,.33,.453,.515,.573,.647,mix(.647,top,.6),mix(.647,top,.9),top];
+ // Elsewhere the upper rows run level under the windows, whether there is an arch below or not.
+ const low=[0,.18,.38,.58,.8],high=[.145,.105,.067,.032,0];
  for(const s of sides){
-  grid(paint,stations,far?[0,.42,.8,1]:[0,.085,.275,.48,.7,.81,.905,.967,1],([z,h],t)=>{
-   const y=mix(h,belt(z),t);return [s*skin(y,z),y,z];
-  });
+  grid(paint,stations,far?[0,1,3,4]:[0,1,2,3,4,5,6,7,8,9],([z,h],row)=>{
+   const top=belt(z),y=Math.abs(z)===edge?tiers(top)[row]:far?mix(h,top,[0,.42,.6,.8,1][row]):row<5?mix(h,top-high[0],low[row]):top-high[row-5];return [s*skin(y,z),y,z];
+  },flank,true);
   for(const arc of arcs){
-   strip(gap,arc,([z,y],k)=>[s*(skin(y,z)-k*.29),y,z]);
+   strip(gap,arc,([z,y],k)=>[s*(skin(y,z)-k*.32),y,z]);
    strip(gap,arc,([z,y],k)=>[s*.555,k?y:.146,z]);
    if(!far)grid(paint,arc,[0,.006,.02,.034],([z,y],v)=>{
     const a=Math.atan2(z-arc[Math.floor(arc.length/2)][0],Math.max(0,y-.31));
@@ -92,11 +146,12 @@ export function parkedBody(type,far,part=''){
  strip(gap,[-edge,edge],(z,t)=>[mix(-.795,.795,t),.157,z]);
  // Crown of the bonnet and rear deck.
  const deck=(z,q)=>[shoulder(z)*q,belt(z)+.048*(1-q*q)+.006*(1-q**8),z];
+ const lid=(x,y,z)=>{const [u,v]=slope((x,z)=>deck(z,x/shoulder(z))[1],x,z);return [-u,1,-v]};
  for(const [a,b] of [[-edge,back],[base,edge]]){
   const zs=[a,...stations.map(([z])=>z).filter(z=>z>a&&z<b),b];
-  grid(paint,sections,zs,(q,z)=>deck(z,q));
+  grid(paint,sections,zs,(q,z)=>deck(z,q),lid,true);
   if(!far&&a===base)for(const s of sides){
-   strip(gap,zs,(z,t)=>deck(z,s*(.868+.006*t)).map((v,i)=>i===1?v+.0015:v));
+   strip(seam,zs,(z,t)=>deck(z,s*(.861+.02*t)).map((v,i)=>i===1?v+.003:v),lid);
   }
  }
  // The outer corners of the glass, A pillars and roof share one section.
@@ -111,15 +166,16 @@ export function parkedBody(type,far,part=''){
   return [q*w,y+.048*(1-q*q)+.006*(1-q**8)*(1-t)+out*.46,z+s*(out+.07*(1-q*q)*Math.sin(t*pi))];
  }
  const rail=(z,q)=>[q*(wagon?.655:.636),peak(z)+.048*(1-q*q),z];
- grid(paint,sections,steps(far?3:9,top,nose),(q,z)=>rail(z,q));
+ grid(paint,sections,steps(far?3:9,top,nose),(q,z)=>rail(z,q),null,true);
  for(const s of sides){
   // Windscreen and tailgate seals.
-  const height=far?[0,.5,1]:[0,.05,.22,.53,.78,.95,1];
-  grid(glass,sections,height,(q,t)=>pane(s,q,t));
+  const height=steps(far?2:8);
+  // The glass ends under its frame. An edge shared with the paint would shine through as a broken line.
+  grid(glass,sections,height,(q,t)=>pane(s,.96*q,.02+.96*t,-.002));
   for(const edgeOfGlass of [0,1]){
    const sign=edgeOfGlass? -1:1;
-   strip(gap,sections,(q,k)=>pane(s,q,edgeOfGlass+sign*k*.041,.003));
-   strip(paint,height,(t,k)=>pane(s,sign*(1-.07*k),t,.005));
+   strip(gap,sections,(q,k)=>pane(s,.94*q,edgeOfGlass+sign*k*.041,.003));
+   grid(paint,height,far?[0,1]:[0,.45,1],(t,k)=>pane(s,sign*(1-.07*k),t,.006*k),null,true);
   }
   if(!far&&(s>0||!saloon)){
    for(const w of s>0?[-1,1]:[0]){
@@ -128,25 +184,24 @@ export function parkedBody(type,far,part=''){
   }
   if(!far&&s<0)strip(red,steps(8,-.226,.226),(q,k)=>pane(s,q,.89+k*.027,.006));
   // Rear pillars and dark B post. Glass is inset under painted roof gutters.
-  const bay=(start,end,mat,low=0,high=1,out=0)=>{
+  const bay=(start,end,mat,low=0,high=1,out=0,soft=false)=>{
    const width=end(.5)-start(.5);
    grid(mat,steps(width<.28?1:far?3:8),steps(high-low<.09?1:far?3:8,low,high),
-    (u,t)=>side(s,mix(start(t),end(t),u),t,out));
+    (u,t)=>side(s,mix(start(t),end(t),u),t,out*(soft?(high-t)/(high-low):1)),null,soft);
   };
   const b=t=>-.356+.085*t,c=t=>-1.174+.071*t;
   const rearWindow=t=>aft(t)+[.224,.134,.116,.255][type]+.105*t**5+.05*step(-t,-.17,0);
   const frontWindow=t=>fore(t)-.069-.076*t**6;
-  bay(aft,rearWindow,paint);
-  bay(rearWindow,frontWindow,glass);
-  bay(frontWindow,fore,paint);
+  bay(aft,rearWindow,paint,0,1,0,true);
+  bay(rearWindow,frontWindow,glass,.01,.96);
+  bay(frontWindow,fore,paint,0,1,0,true);
   bay(rearWindow,frontWindow,rubber,0,.055,.003);
-  bay(rearWindow,frontWindow,paint,.917,1,.005);
+  bay(rearWindow,frontWindow,paint,.917,1,.005,true);
   for(const post of wagon?[b,c]:[b])bay(t=>post(t)-.053,t=>post(t)+.048,trim,.04,.925,.009);
   if(getz){
    // Fixed corner light behind the rear door and a short lip above the hatch.
    bay(t=>-1.071+.098*t,t=>-1.045+.098*t,rubber,.05,.92,.008);
    grid(paint,sections,[0,.5,1],(q,t)=>[q*.639,peak(top)+.054*(1-q*q)-.022*t*t,top+.015-.105*t]);
-   if(!far)strip(trim,steps(8),(t,k)=>side(s,-1.052+.098*t+.006*k,t,.012));
   }
   if(!far){
    bay(rearWindow,frontWindow,saloon?steel:trim,.024,.044,.006);
@@ -166,7 +221,7 @@ export function parkedBody(type,far,part=''){
   if(!far){
    for(const z of [rear+.255,pillar,frontAxle-.452]){
     const bottom=z<-.8?.614:.194;
-    strip(gap,steps(10,bottom,belt(z)),(y,k)=>outer(z+.005*k+.026*Math.sin((y-.194)*pi/.69),y,.004));
+    strip(seam,steps(10,bottom,belt(z)),(y,k)=>outer(z-.006+.017*k+.026*Math.sin((y-.194)*pi/.69),y,.005),flank);
    }
    for(const z of [rear+.453,pillar+.157]){
     grid(paint,steps(6,-1,1),[0,.25,.7,1],(x,t)=>{
@@ -183,7 +238,7 @@ export function parkedBody(type,far,part=''){
   const post=steps(far?4:8,0,2*pi);
   grid(rubber,post,[.741,.814,.873],(a,x)=>[s*x,my+.012+.026*Math.cos(a),mz+.013+.031*Math.sin(a)]);
   const loop=steps(far?7:14,0,2*pi);
-  grid(paint,loop,[0,.07,.63,1],(a,v)=>{
+  grid(paint,loop,far?[0,.07,.63,1]:[0,.07,.5,.85,1],(a,v)=>{
    const r=Math.sqrt(1-v*v);
    return [s*(.907+.112*r*Math.cos(a)),my+.029+.061*r*Math.sin(a),mz-.05+.109*v-.03*r*Math.cos(a)];
   });
@@ -199,19 +254,23 @@ export function parkedBody(type,far,part=''){
    return s*(edge+(.267-recess)*(1-.34*q*q-.66*q**8));
   };
   const at=(x,y,d=0)=>[x,y,reach(x/skin(y,limit),y)+s*d];
-  const qs=steps(far?10:30,-1,1);
+  const qs=crowded(far?10:30);
+  const face=(x,y)=>{const [u,v]=slope((x,y)=>at(x,y)[2],x,y);return [-s*u,-s*v,s]};
+  /** A shut line across the end at height y, or upright at x. */
+  const across=(w,y)=>strip(seam,qs,(q,k)=>at(q*w/2,y+(k-.5)*.017,.003),face);
+  const upright=(x,a,b)=>strip(seam,steps(8,a,b),(y,k)=>at(x+(k-.5)*.017,y,.003),face);
   if(getz)strip(trim,qs,(q,t)=>[q*skin(.158,limit),.158,mix(limit,reach(q,.158),t)]);
-  grid(paint,qs,far?[.158,.33,.453,.573,height]:[.158,.23,.33,.41,.453,.515,.573,.647,mix(.647,height,.64),height],(q,y)=>
-    [skin(y,limit)*q,y,reach(q,y)]);
+  grid(paint,qs,tiers(height),(q,y)=>
+    [skin(y,limit)*q,y,reach(q,y)],face,true);
   grid(paint,qs,far?[0,.83,1]:[0,.52,.78,.92,1],(q,t)=>{
    const [x,y,z]=deck(limit,q);
    return [x,mix(y,height,t**4),mix(z,reach(q,height),t)];
-  });
+  },null,true);
   // Rounded trapezoids, with a separate width at each end. A small crown
   // on the reflectors lets the edge of a lens pick up the sky.
   function panel(mat,x,y,w,h,depth,taper=0,slope=0,corner=.012,crown=0){
-   const columns=far?4:Math.max(3,Math.ceil(w/.057));
-   const rows=h<.018?[0,1]:far||h<.06?[0,.5,1]:[0,.155,.5,.845,1];
+   const columns=far?4:Math.max(3,Math.ceil(w/.064));
+   const rows=h<.018?[0,1]:far||h<.06?[0,.5,1]:corner<.03?[0,.155,.5,.845,1]:[0,.038,.146,.32,.68,.854,.962,1];
    grid(mat,steps(columns,-1,1),rows,(a,t)=>{
     const inset=Math.min(corner,w*.42)*(1-Math.sqrt(Math.max(0,1-(2*t-1)**2)));
     const X=x+a*(w*.5-inset+taper*(t-.5));
@@ -219,7 +278,7 @@ export function parkedBody(type,far,part=''){
    });
   }
   function disk(mat,x,y,r,d,inner=0){
-   const count=far?8:18;
+   const count=far?8:22;
    strip(mat,steps(count,0,2*pi),(a,k)=>at(x+Math.cos(a)*(k?r:inner),y+Math.sin(a)*(k?r:inner),d+k*.003));
   }
   // Body-colour bumper shelf and rubber rub strip.
@@ -232,7 +291,7 @@ export function parkedBody(type,far,part=''){
   if(!far){
    panel(saloon?steel:rubber,0,.45,1.651,.011,.017,0,0,.005);
    panel(trim,0,.192,1.58,.052,.012,0,0,.014);
-   panel(gap,0,.517,1.64,.006,.009,0,0,.001);
+   across(1.66,.517);
    for(const wing of sides){
     const Z=front?Math.max(frontAxle+.355,edge-.235):Math.min(rear-.355,-edge+.235);
     grid(band,[limit,Z],[0,.5,1],(z,t)=>{
@@ -255,13 +314,13 @@ export function parkedBody(type,far,part=''){
     if(!far)for(const h of [.26,.295,.33,.609,.661])panel(dark,0,h,h>.5?.54:.64,.01,.023);
     for(const sign of sides){
      const x=sign*.552;
-     panel(gap,x,.627,.465,.186,.013,.055,sign*.038,.074);
-     panel(lens,x,.627,.451,.172,.019,.055,sign*.038,.07,.009);
-     panel(amber,x+sign*.17,.656,.064,.083,.037,0,sign*.014,.022);
-     if(!far){
-      for(const d of [-.099,.059]){
-       disk(steel,x+d*sign,.626+.15*d,.066,.032);
-       disk(reflector,x+d*sign,.626+.15*d,.058,.035);
+     panel(gap,x,.627,.459,.18,.011,.055,sign*.038,.074);
+     panel(housing,x,.627,.449,.17,.016,.055,sign*.038,.07,.009);
+     if(far)panel(amber,x+sign*.17,.656,.064,.083,.037,0,sign*.014,.022);
+     else{
+      for(const [d,r] of [[-.107,.066],[.037,.066],[.157,.041]]){
+       disk(bright,x+d*sign,.627+.13*d,r+.005,.026);
+       disk(d>.1?amberBowl:reflector,x+d*sign,.627+.13*d,r,.028);
       }
       panel(trim,sign*.565,.296,.22,.115,.013,.028,.016*sign,.034);
       disk(reflector,sign*.58,.296,.045,.026);
@@ -272,17 +331,17 @@ export function parkedBody(type,far,part=''){
     for(const sign of sides){
      const x=.678*sign;
      panel(gap,x,.758,.249,.358,.013,-.046,.029*sign,.049);
-     panel(red,x,.758,.236,.34,.02,-.046,.029*sign,.045,.008);
+     panel(ruby,x,.758,.24,.349,.019,-.046,.029*sign,.047,.008);
      panel(clear,x,.783,.215,.076,.033,-.006,.018*sign,.009);
      if(!far){
-      panel(amber,x+sign*.06,.793,.082,.062,.039,-.004,.008*sign,.007);
-      for(const h of [.622,.679,.845])panel([4,0x851315],x,h,h>.8?.19:.206,.008,.035,0,.018*sign,.003);
-      panel(gap,.54*sign,.742,.007,.409,.022,0,0,.001);
+      disk(amberBowl,x+sign*.052,.79,.034,.037);disk(reflector,x-sign*.047,.776,.034,.037);
+      disk(redBowl,x-sign*.004,.872,.044,.032);disk(redBowl,x+sign*.006,.673,.056,.032);
+      upright(.542*sign,.537,.93);
       panel(red,sign*.643,.292,.16,.039,.018,0,0,.013);
      }
     }
     if(!far){
-     panel(gap,0,.536,1.09,.009,.021);
+     across(1.08,.533);
      // Raised GETZ lettering on the right of the tailgate, viewed from -Z.
      for(const [i,rows] of ['74757','74747','72222','71247'].entries()){
       for(let j=0;j<5;j++)for(let k=0;k<3;k++)if(rows[j]&(4>>k))
@@ -325,14 +384,13 @@ export function parkedBody(type,far,part=''){
     const slope=sign*(wagon?.03:saloon?.005:.012),taper=wagon?.057:saloon?.004:.018;
     const corners=saloon?.022:.046;
     panel(gap,x,yc,span+.016,h+.015,.014,taper,slope,corners);
-    panel(far?lens:dark,x,yc,span,h,.019,taper,slope,corners,.006);
+    panel(far?lens:housing,x,yc,span,h,.019,taper,slope,corners,.006);
     if(far)continue;
     panel(steel,x,yc-h*.347,span-.071,.014,.025,taper*.09,slope*.9,.005);
     for(const high of [false,true]){
      const X=x+sign*(high?-.106:.049),Y=yc+slope*(X-x)/(span*.5),r=high?.051:.064;
-     disk(gap,X,Y,r+.005,.029);
-     disk(steel,X,Y,r,.034);
-     disk(reflector,X,Y,r-.005,.036);
+     disk(bright,X,Y,r+.003,.031);
+     disk(reflector,X,Y,r-.002,.034);
     }
     const indicator=x+sign*(span/2-.048);
     panel(clear,indicator,yc+slope*sign*.78,.054,.104,.032,.006,0,.015);
@@ -344,12 +402,14 @@ export function parkedBody(type,far,part=''){
     const x=(wagon?.704:.643)*sign,w=wagon?.206:saloon?.383:.343;
     const slope=sign*(wagon?.005:saloon?.028:.012);
     panel(gap,x,center,w+.019,h+.016,.014,-.014,slope,.021);
-    panel(red,x,center,w,h,.018,-.015,slope,.021,.009);
+    panel(ruby,x,center,w,h,.018,-.015,slope,.021,.009);
     panel(clear,x,center+h*.098,w-.018,h*.193,.033,0,slope,.004);
     if(!far){
      panel(amber,x+sign*w*.286,center+h*.098+slope*.58,w*.26,h*.175,.037,0,slope*.27,.005);
-     for(const offset of [-.333,-.202,.33])panel([4,0x781018],x,center+h*offset,w-.027,.007,.034,0,slope,.003);
-     panel(gap,sign*(x*sign-w*.5-.027),.724,.006,.351,.015);
+     // Round chambers behind the red glass, one above the other on the estate.
+     for(const [u,v,r] of wagon?[[0,.33,.043],[0,-.12,.043],[0,-.36,.031]]:saloon?[[.27,-.25,.037],[0,-.25,.037],[-.27,-.25,.037]]:[[.23,-.24,.05],[-.2,-.24,.05]])
+      disk(redBowl,x+sign*u*w,center+h*v+slope*2*u,r,.031);
+     upright(sign*(x*sign-w*.5-.03),.55,.89);
     }
    }
    disk(steel,0,.804,.048,.016);
@@ -360,7 +420,7 @@ export function parkedBody(type,far,part=''){
     disk(steel,0,.804,.025,.025,.016);
     for(const sign of sides)for(let i=0;i<(sign<0?5:3);i++)
      panel(steel,sign*(.309+.019*i),.611,.013,.018,.017,0,.002,.001);
-    panel(gap,0,.538,1.12,.007,.012,0,0,.002);
+    across(1.12,.538);
     disk(steel,-.562,.194,.039,.039);
     disk(gap,-.562,.194,.03,.044);
    }
@@ -372,24 +432,32 @@ export function parkedBody(type,far,part=''){
  }
  ends(1);ends(-1);
  function wheel(s,z){
-  const loop=steps(far?12:26,0,2*pi);
+  const loop=steps(far?12:28,0,2*pi);
   const rim=(a,r,x)=>[s*x,part?.307+r*Math.cos(a):Math.max(0,.307+r*Math.cos(a)),z+r*Math.sin(a)];
   const tire=far?[[.206,.842],[.302,.827],[.308,.649]]:[
-   [.2,.836],[.232,.842],[.282,.842],[.304,.82],[.312,.79],[.312,.675],[.303,.65],[.219,.642]
+   [.206,.833],[.222,.847],[.256,.85],[.288,.841],[.305,.82],[.312,.79],[.312,.675],[.303,.65],[.219,.642]
   ];
   grid(rubber,loop,tire,(a,[r,x])=>rim(a,r,x));
-  strip(gap,loop,(a,k)=>rim(a,.21*k,.795));
-  strip(steel,loop,(a,k)=>rim(a,.178+k*.029,.84+k*.003));
-  if(!far){
-   strip(trim,loop,(a,k)=>rim(a,.213+k*.008,.843));
-   strip(dark,loop,(a,k)=>rim(a,.143*k,.803));
-   strip(steel,loop,(a,k)=>rim(a,.203+k*.004,.846));
-  }
+  strip(gap,loop,(a,k)=>rim(a,.21*k,.785));
   const count=[7,5,6,8][type];
-  for(let i=0;i<count;i++){
-   const a=2*pi*i/count;
-   strip(steel,far?[0,1]:[0,.1,.79,1],(t,k)=>
-    rim(a+(k?1:-1)*mix(.365,.105,t),mix(.047,.188,t),.844+.009*Math.sin(pi*t)));
+  if(far){
+   strip(steel,loop,(a,k)=>rim(a,.178+k*.029,.84+k*.003));
+   for(let i=0;i<count;i++){
+    const a=2*pi*i/count;
+    strip(steel,[0,1],(t,k)=>rim(a+(k?1:-1)*mix(.365,.105,t),mix(.047,.188,t),.844));
+   }
+  }else{
+   // Brake disc in the shade, the barrel, a rounded lip and spokes with flanks of their own.
+   strip([3,0x4a4d50],loop,(a,k)=>rim(a,.062+.07*k,.791));
+   grid([3,0x8d9195],loop,[[.186,.79],[.192,.835],[.199,.848],[.209,.846]],(a,[r,x])=>rim(a,r,x));
+   const wide=[.105,.165,.13,.092][type];
+   for(let i=0;i<count;i++){
+    const a=2*pi*i/count;
+    grid(steel,[-1,-.72,.72,1],[0,.2,.75,1],(c,t)=>{
+     const r=mix(.042,.194,t),w=mix(wide*.32,wide*.24,t)+.012*(2*t-1)**4;
+     return rim(a+c*w/r*.62,r,(Math.abs(c)<1?.848:.815)-.009*Math.sin(pi*t));
+    });
+   }
   }
   strip(steel,loop,(a,k)=>rim(a,k*.066,.856-k*.006));
   if(!far){
@@ -446,8 +514,11 @@ export function parkedBody(type,far,part=''){
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(colour,3));
  geometry.setAttribute('surface',new T.Float32BufferAttribute(surface,3));
+ geometry.computeVertexNormals();
+ const normals=geometry.attributes.normal.array;
+ exact.forEach((n,i)=>{if(3*i<normals.length&&!Number(part)){const l=Math.hypot(...n);normals.set(n.map(v=>v/l),3*i)}});
+ if(!Number(part))soften(normals);
  if(getz)geometry.scale(.962,1,1);
  if(Number(part))geometry.translate(0,-.307,0);
- geometry.computeVertexNormals();
  return geometry;
 }

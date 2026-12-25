@@ -59,7 +59,7 @@
   <button id="lobbyButton" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg><use href="#people-icon"/></svg><i id="people"></i></button>
   <button id="missionButton" title="Misijas (U)" aria-label="Misijas"><svg><use href="#flag-icon"/></svg></button>
   <button id="careerButton" title="Karjera (O)" aria-label="Karjera"><svg><use href="#cup-icon"/></svg></button>
-  <button id="garageButton" title="Auto un gadalaiks (K)" aria-label="Auto un gadalaiks"><svg><use href="#car-icon"/></svg></button>
+  <button id="garageButton" title="Tavas garāžas (K)" aria-label="Tavas garāžas"><svg><use href="#car-icon"/></svg></button>
   <button id="openMap" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
   <button id="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
   <button id="speaker" title="Skaņa (N)" aria-label="Skaņa" aria-pressed="true"><svg><use href="#sound-icon"/></svg></button>
@@ -83,6 +83,15 @@
   <div id="winCards"><button><b></b><span></span></button><button><b></b><span></span></button></div>
   <button id="winGo" class="gold" hidden>Braukt</button>
  </div>
+ <div id="stalls" hidden role="dialog" aria-label="Tavas garāžas">
+  <div class="stallTop"><button id="stallBack" aria-label="Atpakaļ uz ceļa"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><p id="stallSay" role="status"></p><b id="stallMoney"></b></div>
+  <button id="stallPrev" aria-label="Iepriekšējais auto">‹</button><button id="stallNext" aria-label="Nākamais auto">›</button>
+  <div class="stallCard">
+   <div id="stallDots"></div>
+   <div class="city" id="stallNo"></div><h1 id="stallName"></h1><p id="stallInfo"></p>
+   <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
+  </div>
+ </div>
  <button id="prompt" hidden><kbd class="onkey">E</kbd><kbd class="onpad" data-pad="x">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
@@ -98,7 +107,7 @@
  <div id="toast" role="status"></div>
  <button id="radar" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Auto un ziema</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Garāžas</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
   <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
@@ -120,7 +129,7 @@
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
    <div class="menuGrid">
     <button id="goCareer"><svg><use href="#cup-icon"/></svg>Karjera<kbd>O</kbd></button>
-    <button id="goGarage"><svg><use href="#car-icon"/></svg>Auto un gadalaiks<kbd>K</kbd></button>
+    <button id="goGarage"><svg><use href="#car-icon"/></svg>Garāžas un gadalaiks<kbd>K</kbd></button>
     <button id="goMissions"><svg><use href="#flag-icon"/></svg>Misijas<kbd>U</kbd></button>
     <button id="goMap"><svg><use href="#map-icon"/></svg>Karte<kbd>M</kbd></button>
     <button id="goLobby"><svg><use href="#people-icon"/></svg>Spēlēt kopā<kbd>L</kbd></button>
@@ -161,7 +170,7 @@
      <span>Automātiskā vai manuālā kārba</span><b>Y</b><span>Manuāli augstāk un zemāk</span><b>Q Z</b>
      <span>Apskatīt stāvošu auto</span><b>X</b><span>Darbnīca vai uzpilde</span><b>E</b>
      <span>Spēlēt kopā</span><b>L</b><span>Karjera un sacīkstes</span><b>O</b>
-     <span>Misijas</span><b>U</b><span>Auto un gadalaiks</span><b>K</b>
+     <span>Misijas</span><b>U</b><span>Garāžas un gadalaiks</span><b>K</b>
      <span>Karte un vietas</span><b>M</b><span>Līgo / Džokers</span><b>T / Shift+T</b>
      <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
      <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
@@ -178,7 +187,7 @@
      <span>Kamera</span><b><i data-pad="y">Y</i></b><span>Darbnīca vai uzpilde</span><b><i data-pad="x">X</i></b>
      <span>Manuālā kārba: zemāk, augstāk</span><b><i data-pad="lb rb">LB / RB</i></b>
      <span>Karjera un sacīkstes</span><b>Krusts ↑</b><span>Atpakaļ uz ceļa</span><b>Krusts ↓</b>
-     <span>Misijas</span><b>Krusts ←</b><span>Auto un gadalaiks</span><b>Krusts →</b>
+     <span>Misijas</span><b>Krusts ←</b><span>Garāžas un gadalaiks</span><b>Krusts →</b>
      <span>Karte</span><b><i data-pad="view">View</i></b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
      <span>Izvēlnē: izvēlēties, atpakaļ</span><b><i data-pad="a b">A / B</i></b><span>Izvēlnē: ritināt</span><b>Labā svira</b>
      <span>Kartē: tālināt, tuvināt</span><b><i data-pad="lb rb">LB / RB</i></b>
@@ -283,7 +292,7 @@
    <button id="updateGo" data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt</button>
  </div>
  <div id="garage" hidden class="card">
-   <div class="head"><div><div class="city">NFS Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Gadalaiks un visi auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <div id="cars" class="choice"></div>
    <div class="choice pairs">
     <button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button>
