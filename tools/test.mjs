@@ -1390,6 +1390,27 @@ test('Handling: Golf pushes wide, BMW power-slides and can be held, neither gain
   const on=at('golf',90),off=at('golf',90);on.run('wd',1);off.run('wd',1);
   assert.ok(most(off,'d',.8)>most(on,'wd',.8)+1,'lift-off oversteer');
 });
+test('Half a trigger starts a slide and holds it, and a gentle bend stays a bend',t=>{
+  const angle=c=>-c.slip*57.3,half=.66; // what gamepad.js makes of half a trigger
+  const go=(kind,seconds,turn,from,hand=0)=>{
+    const c={x:0,z:0,dir:0,speed:0,slip:0,steer:0,turn:0,spin:0,km:0},dt=1/120,seen=[];
+    const step=(forward,s,hand=false)=>move(c,dt,{forward,back:0,left:Math.max(0,-s),right:Math.max(0,s),hand},0,0,specs[kind]);
+    while(c.speed*3.6<from)step(1,0);
+    for(let i=0;i<hand/dt;i++)step(1,1,true);
+    for(let i=0;i<seconds/dt;i++){step(half,turn(c));seen.push(angle(c))}
+    return seen;
+  };
+  const keys=c=>angle(c)<20?1:angle(c)>34?-1:0;
+  for(const kind of ['bmw','cls500','s4','tt']){
+    const start=Math.max(...go(kind,3,()=>1,30)),bend=Math.max(...go(kind,3,()=>.5,40).map(Math.abs));
+    t.diagnostic(kind+' starts '+start.toFixed(0)+'°, gentle '+bend.toFixed(1)+'°');
+    assert.ok(start>18,kind+' starts to slide');assert.ok(bend<9.2,kind+' does not slide in a gentle bend');
+  }
+  for(const kind of ['cls500','s4','tt']){
+    const slide=go(kind,5,keys,45,.35),share=slide.filter(a=>a>9.2).length/slide.length;
+    t.diagnostic(kind+' sideways '+(share*100).toFixed(0)+'%');assert.ok(share>.6,kind+' holds the slide');
+  }
+});
 test('Other cars move smoothly between received poses and never sweep across town',()=>{
   const a=[0,0,0,3.1,10,0,0,0],b=[100,1,0,-3.1,10,0,0,1];
   const mid=between([a,b],50);

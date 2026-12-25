@@ -60,6 +60,10 @@ const SLIDE={lugs:.47,tops:.87,foot:.3,far:1.15};
 // Tapping the throttle in a slide he feathers it: off it the foot comes up over `off` seconds instead of a tenth, so the driven
 // wheels spin on until the next tap. The brake, the handbrake or an open clutch cuts it at once.
 const FEATHER={off:.45};
+// Sideways, or with the wheel well round, a part of the pedal asks for wheelspin and not for a part of the engine: half a trigger
+// would never break the tyres loose. He then gives the engine what it needs, from `hold` of the pedal in a slide and from `start`
+// before it, fully `over` later, once the stick is `turn` of the way over, or a real wheel `wheel` of what the tyres can use. The wheels spin less for it, down to `least` of the full pedal's.
+const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -67,7 +71,7 @@ function punch(spec){
  return watts.get(spec);
 }
 const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
- ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,lever:0,far:0,alert:0,
+ ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,nmF:0,nmR:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,drift:0,thrown:false,flung:false,push:0,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
 
@@ -150,7 +154,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // Held at the lights of a drag, `input.rev` is the pedal: the clutch is open and it only turns the engine.
  const revving=input.rev!=null;
  if(revving)p.start=null;
- const pedal=revving?input.rev:manual?(e.gear<0&&u<-7?0:+input.forward||0):poised?asked:wants?(input.back&&u<-7?0:asked):0;
+ const mu0=(muF+muR)/2,peakF=T.front*groundF.soft,peakR=T.rear*groundR.soft;
+ const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
+ const pressed=revving?input.rev:manual?(e.gear<0&&u<-7?0:+input.forward||0):poised?asked:wants?(input.back&&u<-7?0:asked):0;
+ // The player's foot on a part of the throttle, see PART. On snow the engine breaks the tyres loose without this.
+ const partly=pressed<1&&!!input.forward&&!input.back&&!c.braking&&!revving&&!poised&&!input.racing&&!input.patrol&&(spec.drive==='rear'||!!spec.coupling);
+ const enters=snow||speed<4?0:clamp(((own?Math.abs(turn)*.61/lock:Math.abs(turn))-(own?PART.wheel:PART.turn))/.2,0,1);
+ const push=partly?Math.max(p.drift*clamp((pressed-PART.hold)/PART.over,0,1),enters*clamp((pressed-PART.start)/PART.over,0,1)):0;
+ p.push+=clamp(push-p.push,-dt/PART.rise,dt/PART.rise);
+ const pedal=partly?pressed+(1-pressed)*p.push:pressed,meant=partly?1-(1-PART.least)*(1-pressed)/(1-PART.hold)*p.push:1;
  const lets=p.drift>.4&&!input.racing&&!input.patrol&&!c.braking&&!input.hand&&!input.back&&!revving&&!p.free;
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const felt=lets?Math.max(pedal,p.throttle):pedal; // what the car still gets of it
@@ -161,8 +173,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
 
  // Steering. Lock is limited to a little past the grip peak, so it narrows with
  // speed. In a slide the castor turns the front wheels to where the car goes.
- const mu0=(muF+muR)/2,peakF=T.front*groundF.soft,peakR=T.rear*groundR.soft;
- const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
+ const slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  // Rear-wheel drive on asphalt: steering in on the throttle asks for a slide or a doughnut with the engine singing.
  // `sings` is how much of it he asks for. At walking pace he lets the tail come further round than at speed.
  // Four-wheel drive cuts one only with an engine that can spin all four, `power` watts per kilo, on dry asphalt slower than
@@ -182,7 +193,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // In a tight bend at walking pace the middle of the car goes sideways too, but its rear wheels roll or are pushed the other way. That is no slide.
  const drifter=(spec.drive==='rear'||spec.coupling)&&!input.racing&&!input.patrol&&speed>4,slides=drifter&&Math.min(Math.abs(slipping),Math.sign(slipping)*Math.atan2(w-b*r,Math.max(1,u)))>.16;
  p.drift=slides||drifter&&input.hand?1:Math.max(0,p.drift-dt/.9);
- const digs=p.drift&&asked>.5&&!!input.forward&&!input.back;
+ const digs=p.drift&&Math.max(asked,pedal)>.5&&!!input.forward&&!input.back;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
  // An `eager` car does not wait for the slide, and is calm again at once when he lets go before it has begun.
@@ -192,7 +203,6 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   p.hold+=clamp(asks*(play.power?clamp((punch(spec)-play.power[0])/(play.power[1]-play.power[0]),0,1):1)-p.hold,-dt/(own?.25:play.eager&&!turn&&Math.abs(slipping)<.25?.2:pedal>.3&&turn*slipping<=0?play.keep:.5),dt/(own?1:play.rise));
  }else p.hold=0;
  p.peak=peakF; // for the force in a real wheel
- const lock=Math.min(.61,L*mu0*G/Math.max(1,speed*speed)+peakF*spec.steering.past);
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
  // The same once the handbrake has thrown a front-driven car round.
@@ -265,8 +275,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // With the wheels spinning up he eases off. Steering into it means he wants the
   // slide: then much later, unless the angle grows too large.
   // Holding a slide with four driven wheels he keeps his foot down: `rev` m/s more, so the engine revs out.
-  const D=play||spec.driver,free=p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
-   sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1);
+  const D=play||spec.driver,free=meant*(p.flung?D.fling*(1+ground.soft)/2+Math.max(0,-u):
+   sings?(D.slide+(burn.rev-D.slide)*sings+T.along*Math.abs(u)*1.2)*clamp(1-(Math.abs(slipping)-1)/.4,burn.floor,1):((turn?D.slide+(play?play.rev*p.hold:0):sideways?D.slide*.2:D.spin)+T.along*Math.abs(u)*1.2)*(1+ground.soft)/2*clamp(1.75-Math.abs(slipping)*2,.12+(digs?SLIDE.foot*clamp((SLIDE.far-Math.abs(slipping))/.25,0,1):0),1));
   // After revving far too high at the lights he has no feel for the wheels until they grip.
   const start=p.start,wild=start?.how==='red';
   const ease=wild?1:1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
