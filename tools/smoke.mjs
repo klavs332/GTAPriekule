@@ -218,7 +218,7 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs'));
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('500'),'pipe on offer');
      offer().click();check(saved().money===3800&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
-     const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='4Motion pilnpiedziņa|Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'4Motion on offer');four().click();check(saved().money===1300&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
+     const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('4Motion'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='4Motion pilnpiedziņa|Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'4Motion on offer');four().click();check(saved().money===1300&&saved().cars.golf.pilnpiedzina===true&&four().disabled&&four().textContent.includes('Uzlikta'),'4Motion bought');
      // Weight and suspension, the same at every tuner but for the coilovers.
      tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].disabled,'suspension: '+names());
      // The coilovers: bought here, and the slider here is the only way to change the height.
@@ -308,7 +308,7 @@ function test(){
      // The Mercedes at the turbo workshop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|'),last=()=>[...el('offers').children].at(-1);
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes without a drive: '+el('toast').textContent);
-     check(names()==='Rūpnīcas kompresors|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
+     check(names()==='Rūpnīcas kompresors|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
      press('Escape');press('KeyO');check(el('careerCar').textContent.includes('kompresors ✓')&&!el('careerCar').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
@@ -512,7 +512,7 @@ function test(){
      check(el('volumeBox').querySelectorAll('input').length===7&&el('mixAll').querySelectorAll('input').length===5,'a slider for every kind of sound');
      const quick=el('volumeBox').querySelector('[data-mix=motors]'),same=el('mixAll').querySelector('[data-mix=motors]');quick.value=140;quick.dispatchEvent(new Event('input'));quick.dispatchEvent(new Event('change'));
      check(same.value==='140'&&JSON.parse(localStorage.getItem('priekule.skanas')).motors===140,'the engine louder in both places');
-     const rap=()=>[...document.querySelectorAll('[data-style=hiphops]')];rap()[0].click();check(rap().every(b=>b.getAttribute('aria-pressed')==='true')&&localStorage.getItem('priekule.stils')==='hiphops','the style of the music');
+     const rap=()=>[...document.querySelectorAll('[data-style=vokals]')];rap()[0].click();check(rap().every(b=>b.getAttribute('aria-pressed')==='true')&&localStorage.getItem('priekule.stils')==='vokals','the style of the music');
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
@@ -565,7 +565,7 @@ function test(){
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
      press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Izkrišana - Apkārt depo')).click();
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
-     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('board').children.length===4,'the knock-out '+el('raceInfo').textContent);
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
    }
    finish('PASSED');

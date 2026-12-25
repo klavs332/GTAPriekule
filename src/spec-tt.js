@@ -43,6 +43,7 @@ export const tt={
   pipe:{length:4.0,speed:560,closed:.43,open:.57,dull:700,turbo:1500,lowcut:60,steepen:.42},
   formants:[[88,1.3,1.1],[150,1.5,1.45],[270,1.6,1.3],[520,1.8,.95],[1050,2.1,.42]],
   turbo:{full:1.05,hz:[1000,3500],level:.095,air:.62,tone:.2,width:.07},
+  konuss:{cone:{level:.27,light:.07,top:6200,rise:.9,gulp:[62,20],modes:[[175,1.6,1],[350,2.2,1.1],[720,2.6,.6],[1450,3,.25]],hiss:[2700,1.1]},louder:{turbo:1.8,valve:1.4,release:1.7}},
   straight:{
    level:.55,exhaust:1,even:.18,idleFuel:.2,dark:5200,drive:[1.05,2.25],rasp:.38,release:.6,
    pulse:{fall:[44,70],rise:[10,6],pump:.33},

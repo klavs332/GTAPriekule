@@ -40,6 +40,8 @@ export const audi80={
   formants:[[82,1.3,1.1],[145,1.5,1.6],[260,1.5,1.55],[500,1.8,1.3],[980,2.1,.70]],
   // Nothing to whistle and nothing to blow off.
   turbo:{...s4.sound.turbo,level:0,air:0},valve:{...s4.sound.valve,level:0},
+  // Nothing between the filter and the valves: of all of them this one howls the most.
+  konuss:{cone:{level:.42,light:.07,top:6000,rise:1.05,gulp:[62,20],modes:[[185,1.7,1],[370,2.4,1.3],[750,2.8,.9],[1500,3,.35]],hiss:[2200,.5]}},
   straight:{
    ...s4.sound.straight,
    level:.50,exhaust:1,even:.14,idleFuel:.2,dark:5400,drive:[1.05,2.3],rasp:.40,release:.45,

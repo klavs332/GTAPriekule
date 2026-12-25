@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
+  ['Izkrišanas tabula',
+   'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',
+   'Ja esi pēdējais, tabula pulsē sarkana, un tuvu līnijai pulsē ātrāk']
+ ]},
+ {version:'1.138',date:'26.12.2026.',title:'Konusa gaisa filtrs: +5 ZS un ieplūdes skaņa benzīna auto',changes:[
+  ['Konusa gaisa filtrs',
+   'Jauna detaļa turbo un sprauslu darbnīcā, sadaļā „Motors”: +5 ZS par 250 €',
+   'Benzīna auto ar konusu gāzē dzirdi, kā motors rauj gaisu. Jo vairāk gāzes un apgriezienu, jo skaļāk',
+   'Turbo auto skaļāk svilpj turbīna, astotniekiem skaļāk gaudo kompresors',
+   'Dīzeļiem jauda aug tāpat, bet skaņa paliek vecā']
+ ],tip:'uzliec konusu Audi 80 vai BMW 540i un izgriez līdz sarkanajai zonai.'},
  {version:'1.137',date:'26.12.2026.',title:'BMW E91 320d skan kā četrcilindru 2.0d, liesmas un vēl 2 jaunumi',changes:[
   ['BMW E91 320d skaņa',
    'BMW E91 320d tagad skan kā īsts divlitru dīzelis ar četriem cilindriem, nevis kā trīslitru sešinieks',

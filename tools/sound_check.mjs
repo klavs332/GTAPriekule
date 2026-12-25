@@ -150,6 +150,12 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    const [four,six]=[cars.e91,cars.bmw].map(x=>beat(pipe?straight(x):x,rpm));
    check(four>10&&six<-10,`BMW 320d at ${rpm}${pipe?', straight pipe':''}: two firings a turn over three ${four.toFixed(1)} dB, the 330d ${six.toFixed(1)} dB`);
   }
+  // And not the Golf's: a common-rail engine knocks far less over its exhaust than pump injectors do.
+  const knock=(spec,at)=>{const [a,b]=[spec,{...spec,sound:{...spec.sound,clatter:{...spec.sound.clatter,level:0}}}].map(x=>rms(run(x,3,at)));return dB(Math.sqrt(Math.abs(a*a-b*b))/a)};
+  for(const at of [{rpm:800,load:0},{rpm:1800,load:.4},{rpm:2500,load:1,boost:1.2}]){
+   const [bmw,vw]=[cars.e91,cars.golf].map(x=>knock(x,at));
+   check(bmw<vw-5,`BMW 320d at ${at.rpm}: knock ${bmw.toFixed(1)} dB of the whole, the 1.9 TDI ${vw.toFixed(1)} dB`);
+  }
  }
  // --- the V8: bass and the beat of its banks instead of air noise
  console.log('\nMERCEDES V8');
@@ -213,6 +219,15 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  { // Order 1.5, one bank against the other: next to none in an even engine.
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
+ }
+ // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
+ console.log('\nThe open air filter on petrol cars');
+ for(const [kind,spec] of Object.entries(cars))if(spec.sound.konuss)for(const base of [[],['straight']]){
+  const a=base.length?straight(spec):spec,b=voiced(spec,...base,'konuss'),{idle,limiter}=spec.engine,full=a.sound.turbo.full;
+  const more=(sec,at)=>{const [x,y]=[a,b].map(s=>frames(run(s,sec,at),500).map(dB));return y.map((v,i)=>v-x[i])};
+  const calm=more(2,{rpm:idle,load:0}),pull=more(8,t=>({rpm:1500+(limiter.cut-1500)*t/8,load:1,boost:full})),off=more(2,{rpm:4000,load:0}),top=Math.max(...pull);
+  check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
+  const loud=run(b,3,t=>({rpm:2500+(limiter.cut-2500)*t/3,load:1,boost:full}));steady(loud,kind+' cone');if(!quick)wav(`${dir}/${kind}-konuss${base.length?'-izputejs':''}.wav`,run(b,8,t=>({rpm:1500+(limiter.cut-1500)*Math.min(1,t/6),load:t<6?1:0,boost:t<6?full:full*Math.exp((6-t)*4)})));
  }
  { // Stones on gravel are single knocks on plastic, not a wash of noise like mud.
   const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));

@@ -40,6 +40,7 @@ export const superb={
   pipe:{length:4.7,speed:565,closed:.43,open:.58,dull:760,turbo:1700,lowcut:52,steepen:.46},
   formants:[[78,1.3,1.3],[138,1.5,1.55],[250,1.6,1.3],[480,1.8,1.0],[980,2.1,.48]],
   turbo:{full:1.65,hz:[1100,4100],level:.11,air:.72,tone:.15,width:.09},
+  konuss:{cone:{level:.3,light:.07,top:6000,rise:.9,gulp:[62,20],modes:[[150,1.6,1],[300,2.2,1.1],[610,2.6,.6],[1250,3,.2]],hiss:[2500,1.0]},louder:{turbo:1.8,valve:1.4,release:1.7}},
   straight:{
    ...tt.sound.straight,
    level:.60,even:.22,
