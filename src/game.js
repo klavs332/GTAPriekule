@@ -2,6 +2,7 @@ import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carB
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound} from './audio.js';
+import {Music} from './music.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
@@ -260,6 +261,14 @@ async function run(){
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
+ // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
+ const music=new Music(),songLevel=$('musicVolume');
+ function wakeSound(){sound.unlock();music.unlock(sound.ctx,sound.master)}
+ songLevel.oninput=()=>{const v=songLevel.valueAsNumber;music.setLevel(v/100);$('musicVolumeValue').value=v+'%'};
+ songLevel.onchange=()=>save('muzika',songLevel.value);
+ songLevel.value=read('muzika')??60;songLevel.oninput();
+ // A phone counts the end of a touch as a click, not its beginning, and only a click may start music.
+ window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis')});
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
@@ -270,7 +279,7 @@ async function run(){
  const volumes=[$('volume'),$('volumeQuick')],storedLevel=Number(read('skalums')||100);
  let loud=storedLevel>0&&storedLevel<=100?storedLevel:100;
  function setVolume(value){
-   sound.setMuted(!value);if(value)sound.setLevel(value/100);
+   sound.setMuted(!value);music.setMuted(!value);if(value)sound.setLevel(value/100);
    for(const s of volumes){s.value=value;$(s.id+'Value').value=value+'%'}
    $('speaker').querySelector('use').setAttribute('href',value?'#sound-icon':'#mute-icon');
  }
@@ -315,7 +324,7 @@ async function run(){
    const {pressed,lost,took}=rig.poll(now),hit=n=>pressed.has(n);
    if(took)pad.rest();
    if(pressed.size||rig.on)wake();
-   if(pressed.size)sound.unlock();
+   if(pressed.size)wakeSound();
    if(paused==='wheel')setup.paint();
    if(lost&&!paused){panel('menu');$('padLost').hidden=false}
    const prize=mode.scene&&!paused; // first the prize
@@ -358,7 +367,7 @@ async function run(){
    const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n),does=id=>padBinds.keys(id).some(hit);
    if(strange&&!rig.known)tell('Atrasta stūre vai cita vadība. Iestati to pauzes izvēlnē',4200);
    if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
-   if(pressed.size||pad.busy){wake();sound.unlock()}
+   if(pressed.size||pad.busy){wake();wakeSound()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
    // The button that is being given away does nothing else until it is let go.
@@ -794,7 +803,7 @@ async function run(){
    b.onlostpointercapture=()=>{keys.delete(b.dataset.key);b.classList.remove('on')};
  });
  function wake(){idleSince=0}
- window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);sound.unlock();if(!e.target.closest?.('#volumeBox,#speaker'))volumeBox(false);keyList.stop()},{capture:true});
+ window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();if(!e.target.closest?.('#volumeBox,#speaker'))volumeBox(false);keyList.stop()},{capture:true});
  window.addEventListener('pointermove',e=>{if(e.buttons)wake()});
  window.addEventListener('click',wake,{capture:true});
  window.addEventListener('keydown',e=>{
@@ -803,15 +812,15 @@ async function run(){
    pad.rest();showPad(pad.active);menus.typed(true);
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':'');
-   if(open&&menus.key(e,open)){e.preventDefault();wake();sound.unlock();return}
-   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&e.target!==$('volumeQuick')&&!([blur,$('volume')].includes(e.target)&&binds.action(e.code)==='pause'))return;
+   if(open&&menus.key(e,open)){e.preventDefault();wake();wakeSound();return}
+   if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&e.target!==$('volumeQuick')&&!([blur,$('volume'),songLevel].includes(e.target)&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
    // Such keys would scroll the page, search it or open the browser's help.
    if(act||!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    // In the garages the arrows go from car to car. A button reached with Tab answers for itself.
-   if(mode.choosing&&!paused&&!(['Enter','NumpadEnter','Space'].includes(k)&&document.activeElement?.closest('#stalls'))&&mode.garageKey(k,e.repeat,act)){e.preventDefault();wake();sound.unlock();return}
+   if(mode.choosing&&!paused&&!(['Enter','NumpadEnter','Space'].includes(k)&&document.activeElement?.closest('#stalls'))&&mode.garageKey(k,e.repeat,act)){e.preventDefault();wake();wakeSound();return}
    if(e.repeat)return;
-   wake();sound.unlock();
+   wake();wakeSound();
    if(mode.scene&&!paused&&act!=='mute'&&act!=='full')return; // first the prize
    if(film.active&&!paused&&act!=='mute'&&act!=='full'&&k!=='Escape'&&act!=='pause'){
      if(k==='Enter'||k==='NumpadEnter'||k==='Space'||act==='enter'){e.preventDefault();film.press()}else film.wake();
@@ -857,7 +866,7 @@ async function run(){
  window.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('focus',()=>{away=false});
  window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
+ document.addEventListener('visibilitychange',()=>{music.setHidden(document.hidden);if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
  let refit=false;
  const fit=()=>{refit=true;wake();map.paint();if(paused==='compare')pair.resize();if(adjusting)fitView()};
  window.addEventListener('resize',fit);
@@ -919,7 +928,7 @@ async function run(){
    const rivals=mode.others(),others=net.others().concat(rivals);
    if(others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active)idleSince=0;
    if(film.active)film.step(dt);else film.tidy(car.x,car.z);
-   setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling);
