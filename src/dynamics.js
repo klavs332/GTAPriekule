@@ -60,7 +60,7 @@ function punch(spec){
  if(!watts.has(spec))watts.set(spec,Math.max(...spec.engine.torque.map(([n,t])=>n/RPM*t))/spec.mass.kg);
  return watts.get(spec);
 }
-const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,
+const fresh=(id,spec)=>({id,v:0,wf:0,wr:0,af:0,ar:0,ax:0,ay:0,throttle:0,brake:0,demand:0,close:1,next:0,ring:0,aft:false,
  ease:1,lock:false,fuel:0,since:9,limit:0,cuts:0,wait:0,joined:0,absF:1,absR:1,absOn:0,rollRate:0,pitchRate:0,heaveRate:0,way:0,hold:0,thrown:false,flung:false,lever:0,far:0,alert:0,
  engine:{rpm:spec.engine.idle,gear:0,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]},
  body:{roll:0,pitch:0,heave:0}});
@@ -153,8 +153,17 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const own=input.wheel!=null,turn=own?input.wheel:+input.right- +input.left,slipping=speed>1.5&&u>0?Math.atan2(w,u):0;
  // Rear-wheel drive on asphalt: steering in on the throttle asks for a slide or a doughnut with the engine singing.
  // `sings` is how much of it he asks for. At walking pace he lets the tail come further round than at speed.
- const burn=spec.drive==='rear'&&!snow&&!loose&&pedal>.3&&!c.braking&&spec.driver.burn||null;
- const sings=burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
+ // Four-wheel drive cuts one only with an engine that can spin all four, `power` watts per kilo, on dry asphalt slower than
+ // `enter` m/s with the wheel all the way round. `ring` is how much of it is on. It ends when he lets go or runs past `leave`.
+ // The Torsen then sends the torque to the rear axle, `aft`, and only `front` Nm of it help the nose round.
+ const spins=play?.burn;
+ if(spins){
+  const asks=pedal>.8&&!c.braking&&!input.racing&&punch(spec)>spins.power&&(p.aft?(Math.abs(turn)>.35||own&&Math.abs(slipping)>.3)&&speed<spins.leave:Math.abs(turn)>.8&&speed<spins.enter);
+  p.ring=clamp(p.ring+(asks?dt/spins.rise:-dt/.25),0,1);
+ }else p.ring=0;
+ const aft=p.ring>(p.aft?0:.5);if(aft!==p.aft){p.aft=aft;p.lock=false} // the engine meets the other axle through the clutch
+ const burn=spins?p.ring?spins:null:spec.drive==='rear'&&!snow&&!loose&&pedal>.3&&!c.braking&&spec.driver.burn||null;
+ const sings=spins?p.ring:burn?clamp(Math.max(Math.abs(turn),own?Math.abs(slipping)*4:0)*1.6-.2,0,1):0;
  const angle=burn?burn.angle[1]+(burn.angle[0]-burn.angle[1])*clamp((burn.ring-speed)/4,0,1):0;
  // Four-wheel drive on snow: `hold` tells that the player wants the slide. It builds up while he steers into it
  // on the throttle and fades in `keep` seconds after he lets go, so a tap on a straight does not start one.
@@ -189,7 +198,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   if(to<0||e.gear<0){e.gear=to;e.shift=0;p.close=0}
   else{p.next=to;e.shift=B.time*(input.pace||1)} // in a drag it depends on the moment, see drag.js
  }
- const soft=governed(E.limiter),s=dt/SUB,driven=spec.drive==='front'?'wf':'wr',turned0=r;
+ const soft=governed(E.limiter),s=dt/SUB,driven=spec.drive==='front'&&!p.aft?'wf':'wr',turned0=r;
  let heading=0,spinning=p[driven]*W.radius-u;
  for(let step=0;step<SUB;step++){
   e.time+=s;
@@ -323,21 +332,21 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   };
   p.absOn=Math.max(0,p.absOn-s);
   const press=p.brake*K.force*W.radius;
-  p.wf=spinUp('wf',f,spec.drive==='front',press*K.front*abs('absF',p.wf,p.af,peakF,groundF));
-  p.wr=spinUp('wr',q,spec.drive==='rear',input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front)*abs('absR',p.wr,p.ar,peakR,groundR));
+  p.wf=spinUp('wf',f,driven==='wf',press*K.front*abs('absF',p.wf,p.af,peakF,groundF));
+  p.wr=spinUp('wr',q,driven==='wr',input.hand?K.hand*W.radius*(swing?p.lever:1):press*(1-K.front)*abs('absR',p.wr,p.ar,peakR,groundR));
   // Four-wheel drive: the clutch to the rear axle closes on the throttle, opens for the brakes and the
   // handbrake, and carries torque from the faster axle to the slower one. Solved implicitly as well.
   if(spec.coupling){
    // It also lets go as the rear tyres near their sideways limit, or the throttle would throw the tail out.
    // On snow it stays closed far into a slide (`play`), and there the throttle steers the car.
-   const H=spec.coupling,first=play?.calm??H.calm,calm=play?first+(play.deep-first)*p.hold:first,most=p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
+   const H=spec.coupling,first=play?.calm??H.calm,calm=play?first+(play.deep-first)*p.hold:first,most=p.aft?1:p.throttle>.05&&!c.braking?clamp((calm-Math.abs(p.ar)/peakR)/calm*1.5,0,1):0;
    p.joined+=clamp(most-p.joined,-s*3/H.time,s/H.time);
    if(p.joined){
-    const back=s/(W.inertia*2+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.lock?E.inertia*ratio*ratio:0)+s*f.stiff*W.radius);
+    const geared=p.lock?E.inertia*ratio*ratio:0,back=s/(W.inertia*2+(p.aft?geared:0)+s*q.stiff*W.radius),front=s/(W.inertia*2+(p.aft?0:geared)+s*f.stiff*W.radius);
     // While the player holds a slide the rear axle is geared to run `lead` faster than the front one. Then it
     // gets most of the torque and the front tyres keep their grip for steering. It fades by `far` radians.
-    const lead=play?1+play.lead*p.hold*clamp((play.far-Math.abs(slipping))/.2,0,1):1;
-    const torque=clamp((p.wf*lead-p.wr)/(1/(H.gain*p.joined)+front*lead*lead+back),-H.most*p.joined,H.most*p.joined);
+    const lead=play&&!p.aft?1+play.lead*p.hold*clamp((play.far-Math.abs(slipping))/.2,0,1):1;
+    const can=p.aft?spins.front:H.most*p.joined,torque=clamp((p.wf*lead-p.wr)/(1/(H.gain*p.joined)+front*lead*lead+back),-can,can);
     p.wf-=torque*lead*front;p.wr+=torque*back;
    }
   }
@@ -392,8 +401,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  c.speed=p.v=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;c.turn=r;
  // For the wheels, tyre marks and squeal: surface speed of the driven wheels, or
  // minus the car's own speed while the handbrake holds the rear ones.
- c.spin=input.hand?-c.speed*(swing?1-clamp(p.wr*W.radius/(u||1),0,1):1):wants&&Math.abs(spinning)>.35?spinning:0;
- const rear=spec.coupling&&c.spin&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
+ const first=p.aft?p.wf*W.radius-u:spinning; // with four driven wheels these are the front ones, also while `aft`
+ c.spin=input.hand?-c.speed*(swing?1-clamp(p.wr*W.radius/(u||1),0,1):1):wants&&Math.abs(first)>.35?first:0;
+ const rear=spec.coupling&&(c.spin||p.aft)&&!input.hand?p.wr*W.radius-u:0;c.spinRear=Math.abs(rear)>.35?rear:0; // the axle behind, with four-wheel drive
  // How far past the peak the tyres work, which is what squeals.
  c.scrub=total<1?0:clamp(Math.max(Math.abs(p.af)/peakF,Math.abs(p.ar)/peakR,c.gas?Math.abs(spinning)/Math.max(V0,total)/T.along*.6:0,p.brake>.8?.9:0,input.hand?1.6:0)-.8,0,1);
  c.abs=p.absOn>0&&total>1.5;
