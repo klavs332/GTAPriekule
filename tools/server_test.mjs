@@ -90,7 +90,7 @@ test('Two players see each other, a third room does not',async()=>{
   assert.equal((await c.get(is('hi'))).players[0][2],'t5');
   b.send(pose(12.345,-7));
   assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
-  for(const kind of ['classic','xc60','cls500','t5']){
+  for(const kind of ['golf3','classic','xc60','cls500','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
   // A new colour of the same car is news too, anything that is not a colour id is not passed on.

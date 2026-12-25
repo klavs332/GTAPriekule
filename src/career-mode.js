@@ -6,7 +6,7 @@ import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.
 import {police,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
 import {shops,nearShop} from './places.js';
-import {routes} from './routes.js';
+import {routes,storyRoute} from './routes.js';
 import {raceCourse} from './guide.js';
 import {zone,grade} from './drag.js';
 import {race as newRace,rivals,bump} from './rivals.js';
@@ -31,6 +31,8 @@ const jobs={turbo:['Turbo darbnīca','Uzlabota turbīna'],sprauslas:['Sprauslu s
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id);
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy}. */
+const TALE={id:'sakums',name:'Pirmā gonka',story:true}; // the race of story-mode.js
+const AWAY={x:0,z:0,dir:0,speed:0,slip:0,spec:null};
 export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
  const life=career({saved:host.read('karjera'),save:text=>host.save('karjera',text)}),s=life.state;
@@ -80,7 +82,7 @@ export function careerMode(host){
  }
 
  // --- races
- const route=e=>e.type==='drifts'?trackOf(e.id):routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>e.type==='drifts'?points(n):clock(n);
+ const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>e.type==='drifts'?points(n):clock(n);
  function stop(){
   if(!race)return false;
   patrol.finish();ghost.stop();talkers=null;$('chat').hidden=true;
@@ -103,7 +105,7 @@ export function careerMode(host){
   panel('intro');{const [g]=drift?r.grid():[];map.sketch($('introMap'),r.p,g&&[g.x,g.z])}
  }
  function start(e){
-  if(!life.has(car.kind)){host.garage();return}
+  if(!e.story&&!life.has(car.kind)){host.garage();return}
   if(e.night&&sky.night<DARK)return show(e);
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
   boxes.cancel();starting=true;host.leave();starting=false;stop();
@@ -135,6 +137,7 @@ export function careerMode(host){
   $('shiftText').textContent=mark?{green:'Precīzi!',red:'Par vēlu, lēna pārslēgšana',early:'Par agru, lēna pārslēgšana'}[mark.how]:now==='last'?'Pēdējais pārnesums':(e.gear+1)+'. pārnesums'+(now==='green'?' · slēdz!':'');
  }
  function over(){
+  if(event.story)return start(event); // the ditch was missed: once more
   const e=event,run=race,drift=e.type==='drifts',result=race.result,pay=life.finish(e.id,result.won,result.time),lines=bosses[e.talk],left=pay.left;
   ghost.finish(result.won,result.time);
   stop();if(result.won)sound.win();
@@ -415,6 +418,8 @@ export function careerMode(host){
   get scene(){return !!scene},
   get chasing(){return patrol.chasing},
   rescue,fit,quit:stop,
+  /** The race the story begins with, and the metres left in it. */
+  tale(){start(TALE)},get left(){return race?.left??Infinity},
   get racing(){return !!race},get testing(){return !!test},
   /** The car stands on the rollers and must not be driven. */
   get parked(){return !!test||boxes.moving},
@@ -461,8 +466,8 @@ export function careerMode(host){
    if(low===false&&own()&&isLow()){low=true;notify('Degviela beidzas! Brauc uz uzpildi',4200)}
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=race?.state==='countdown'?0:chased(dt,struck);
-   if(!race||busted)return push;
-   contact=Math.max(push,race.step(dt,car,struck,!!hand)||0);life.hit(car.kind,contact);
+   if(!race||busted||host.waiting())return push;
+   contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);life.hit(car.kind,contact);
    if(race.state==='run'){ghost.step(race.time,race.left,car);hardest=Math.max(hardest,struck,contact)}
    if(race.state==='done')finished+=dt;
    return contact;
@@ -489,9 +494,9 @@ export function careerMode(host){
    }
    if(test)paintTest();
    world.rust(life.look(car.kind).rust);
-   if(s.prize&&!scene&&!race&&!test&&!patrol.chasing)handOver();
-   const box=race||scene||patrol.chasing||boxes.moving?null:boxes.prompt();
-   shop=race||scene||patrol.chasing||boxes.moving?null:box?.shop||nearShop(car.x,car.z)||null;
+   if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing)handOver();
+   const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
+   shop=busy?null:box?.shop||nearShop(car.x,car.z)||null;
    const ok=ready();
    $('prompt').hidden=!shop||!!test;
    if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=(ok?'':'Apstājies · ')+(box?.text||shop.name)}
