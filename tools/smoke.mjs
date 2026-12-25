@@ -7,7 +7,7 @@ let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","tt","e39"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","golf3t","bora","golf","passat","e91","bmw","tt","e39"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // Nobody unexpected in the way.
@@ -130,7 +130,7 @@ function test(){
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-140*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
      press('KeyK');const cars=[...el('cars').children];check(cars.length===15&&cars.slice(0,2).map(b=>b.dataset.car).join()==='golf3,t5'&&!cars[0].disabled&&cars[1].getAttribute('aria-pressed')==='true'&&cars.slice(2).every(b=>b.disabled&&b.classList.contains('locked')),'an old game keeps the T5 and gets the Golf 3');
-     check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
+     check(cars[2].textContent.includes('Kvantas')&&cars[2].textContent.includes('Arvīdu')&&cars[5].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
      press('KeyO');check(!el('career').hidden&&el('blacklist').children.length===7&&[...el('blacklist').children].every(b=>b.disabled)&&el('events').children.length===15&&[...el('events').children].map(b=>b.disabled).join().startsWith('false,false,false,true'),'no boss before he is impressed');
      check(text('nextRaces')==='0 / 1','what he wants');
      el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Maizes brauciens'&&text('introSay').length>9,'introduction');
@@ -375,11 +375,11 @@ function test(){
    const ids=['golf3','t5','classic','golf3t','bora','xc60','golf','passat','e91','e46t','s4','bmw','tt','e39','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[2].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,7,8,9,11,12,13,10]){
+   for(const i of [0,1,2,3,4,5,6,7,8,9,10,12,13,14,11]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![2,5,10].includes(i)){
+     if(![2,6,11].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
