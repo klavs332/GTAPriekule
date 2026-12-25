@@ -489,13 +489,52 @@ export function roadWear(roads){
   return {marks,seams};
 }
 
+// Cars follow one another in loose pairs of ruts. Compute the line once,
+// including across tile boundaries. The two wheels drift together.
+export function snowWear(roads){
+ const marks=[],seen=new Set();
+ for(const r of roads){
+  const line=r.whole||r.p,w=r.track?2.55:r.real||r.w;
+  if(seen.has(line)||w<3.4&&!r.track||r.k==='raceway'||r.paving)continue;
+  seen.add(line);
+  const {length,pt}=along(line),n=Math.ceil(length/1.6);
+  if(!n)continue;
+  for(const lane of w<5||r.one?[0]:[-w/4,w/4]){
+   const phase=r.i%37+lane,shift=r.track?.08:r.dirt?.26:.18;
+   for(const side of [-1,1]){
+    const p=[];
+    for(let i=0;i<=n;i++){
+     const d=i*length/n;
+     const drift=shift*(Math.sin(.118*d+phase)+.33*Math.sin(.36*d-phase))*Math.min(1,d/5,(length-d)/5);
+     p.push(pt(d,lane+drift+side*(.76+.026*Math.sin(.51*d+phase))));
+    }
+    marks.push({p,snow:true,tracks:true,dirt:r.dirt,width:r.track?.42:r.dirt?.60:.72});
+   }
+  }
+ }
+ return {marks,seams:[]};
+}
+
 export function paintWear(c,marks,path,stroke,edge,high){
   for(const m of marks){
     if(!!m.edge!==edge||!high&&!m.tracks&&!m.shoulder)continue;
     path(m.p);
-    if(m.tracks){
-      stroke(m.dirt?'#dab58732':'#27272b13',m.width);
-      if(high)stroke(m.dirt?'#ebc6a124':'#2523230f',m.width*.48);
+    if(m.snow){
+      // Soft ridges along the sides, grey compacted snow in the middle.
+      if(high)stroke('#fafcff68',m.width+.23);
+      stroke(m.dirt?'#8f827a6c':'#73849863',m.width);
+      if(high){
+        stroke(m.dirt?'#77695b61':'#51607061',m.width*.54);
+        c.setLineDash([6.7,1.7,2.1,4.6,13,3.8]);
+        stroke(m.dirt?'#58433437':'#444e6037',.18);
+        c.setLineDash([]);
+      }
+    }else if(m.tracks){
+      stroke(m.dirt?'#dab58745':'#27272b18',m.width);
+      if(high){
+        stroke(m.dirt?'#ebc6a138':'#25232312',m.width*.48);
+        stroke(m.dirt?'#ffe1bb1c':'#1614160a',m.width*.24);
+      }
     }else{
       c.closePath();c.fillStyle=m.color;c.fill();
       if(m.seam)stroke(m.fresh?'#23212498':'#37313358',m.fresh?.062:.04);

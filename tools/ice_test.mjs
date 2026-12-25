@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {move} from './dynamics.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export * from './town.js';export {move} from './dynamics.js';export {tracks,spray} from './snow.js';export {Scene} from 'three'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary'}});
 // The season is read once from the address, so each one is its own copy of the game.
 const load=async search=>{
  globalThis.location={search,pathname:'/'};
@@ -82,5 +82,26 @@ test('Grip, coasting and braking across a verge and on snow',t=>{
    assert.ok(run(0,snow,false).speed>right.speed&&right.speed>run(2,snow,false).speed);
    assert.equal(run([0,0,0,0],snow).s,run(0,snow).s);
   }
+ }
+});
+
+test('Each tyre leaves its own trail and loose material stays on its side',()=>{
+ const shape={axles:[-1.36,1.36],track:.74};
+ for(const T of [summer,winter]){
+  const scene=new T.Scene(),marks=T.tracks(scene),spray=T.spray(scene),[mesh,cloud]=scene.children;
+  const car={x:0,z:0,dir:0,speed:14,slip:0,steer:0,spin:0,kind:'bmw'};
+  const hard=T===winter?T.ICE:0,ground=[hard,1,hard,2];
+  marks.add(car,shape,ground);
+  car.z-=.5;marks.add(car,shape,ground);
+  const print=mesh.geometry.attributes.imprint;
+  assert.equal(print.getX(8),0);
+  assert.ok(print.getX(12)>0);
+  assert.equal(print.getY(12),2);
+  marks.clear();assert.ok(print.array.every(v=>v===0));
+  for(let i=0;i<8;i++)spray(.025,car,shape,720,ground);
+  assert.ok(cloud.visible&&cloud.geometry.drawRange.count>0);
+  for(let i=0;i<cloud.geometry.drawRange.count;i++)assert.ok(cloud.geometry.attributes.position.getX(i)>0);
+  for(let i=0;i<80;i++)spray(.025,car,shape,720,null);
+  assert.equal(cloud.visible,false);
  }
 });

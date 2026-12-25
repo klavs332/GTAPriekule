@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {H} from './height.js';
-import {surface} from './town.js';
+import {wheelSurfaces} from './town.js';
 import {winter} from './season.js';
 import {specs} from './specs.js';
 import {light,pick} from './device.js';
@@ -36,17 +36,21 @@ export function tyreSmoke(scene){
  function emit(dt,id,c,shape,drive){
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
   const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
-  let rub=far?[0,0]:rubbing(c,drive);
-  if((rub[0]||rub[1])&&surface(c).type!==0)rub=[0,0];
+  const rub=far?[0,0]:rubbing(c,drive);
+  const ground=!far&&(rub[0]||rub[1]||h.warm[0]>.04||h.warm[1]>.04)?wheelSurfaces(c):null;
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
   for(const i of [0,1]){
+   if(!ground||ground[2*i]&&ground[2*i+1])rub[i]=0;
    // Rubber has to get hot first, and smokes a moment longer.
    h.warm[i]+=(rub[i]-h.warm[i])*(1-Math.exp(-dt*(rub[i]>h.warm[i]?5:7)));
-   const warm=h.warm[i];if(warm<.04){h.owed[i]=0;continue}
+   const warm=h.warm[i];if(!ground||warm<.04){h.owed[i]=0;continue}
    h.owed[i]=Math.min(8,h.owed[i]+dt*(18+72*warm)*(light?.45:1));
    while(h.owed[i]>=1){
-    h.owed[i]--;if(live.length>=limit)live.shift();
-    const s=Math.random()<.5?-1:1,late=Math.random()*dt,z=shape.axles[i];
+    h.owed[i]--;
+    const s=Math.random()<.5?-1:1;
+    if(ground[i*2+(s>0?1:0)]!==0)continue;
+    if(live.length>=limit)live.shift();
+    const late=Math.random()*dt,z=shape.axles[i];
     const x=c.x-f*z-g*s*shape.track-tx*late,Z=c.z-g*z+f*s*shape.track-tz*late,back=(1+3*warm)*Math.random();
     live.push({x,z:Z,y:H(x,Z)+.16,vx:tx*.42-f*back+(Math.random()-.5)*1.5,vz:tz*.42-g*back+(Math.random()-.5)*1.5,vy:.35+Math.random()*.6,
      age:0,life:1+Math.random()*.9+warm*1.7,size:.32+Math.random()*.25,grow:1.5+warm*2.5,thick:.16+warm*.42,turn:Math.random()});
