@@ -126,8 +126,9 @@ function sculptor(){
 }
 const COATS=['#4a4f58','#6b4a3a','#39495a','#5b5f4c','#7a3b3a','#8a8478','#2f3338'],JACKETS=['#4a5866','#545c4e','#7e4a42','#2e3540','#6a6d70','#94835a','#4a5653'],TROUSERS=['#2b3444','#33353a','#4b4a45','#3a3f4c','#574d42'],SCARVES=['#a84a44','#51698a','#b59a62','#6f8a63'],HAIR=['#3b2a1e','#6a4a2c','#211c1a','#a58a5c','#8f8a84'],SKIN=['#d9ab8c','#cf9d7e','#e0b497'];
 const dim=(color,k)=>new T.Color(color).multiplyScalar(k);
-export function personShape({kind,seed}){
- const s=sculptor(),of=(list,n)=>list[Math.floor(seed/n)%list.length],granny=kind==='granny',long=granny||kind==='coat',top=of(long?COATS:JACKETS,1),legs=granny?'#4a4240':of(TROUSERS,7),face=of(SKIN,11),shoe=of(['#1f1d1c','#3a2c22','#26282c','#d8d6d0'],17),puff=(festive?1.10:1)*(granny?1.09:1);
+/** `wear` dresses somebody who has a name: {top,legs,apron,hair,scarf}, everything a colour. */
+export function personShape({kind,seed,wear={}}){
+ const s=sculptor(),of=(list,n)=>list[Math.floor(seed/n)%list.length],granny=kind==='granny',long=granny||kind==='coat',top=wear.top||of(long?COATS:JACKETS,1),legs=wear.legs||(granny?'#4a4240':of(TROUSERS,7)),face=of(SKIN,11),shoe=of(['#1f1d1c','#3a2c22','#26282c','#d8d6d0'],17),puff=(festive?1.10:1)*(granny?1.09:1);
  for(const i of [0,1]){
   const x=i?-.092:.092,[L,S,A,F,T0]=[LEG[i],SHIN[i],ARM[i],FORE[i],FOOT[i]];
   s.skin([[x*.96,.95,0,.088,.098,HIPS,L,.5],[x,.80,.004,.083,.092,L],[x,.62,.006,.068,.074,L],[x,.53,.008,.060,.066,L,S,.25],[x,.45,.004,.057,.063,L,S,.8],[x,.34,-.006,.058,.066,S],[x,.18,-.004,.052,.056,S],[x,.09,0,.056,.060,S,S,0,.85]],legs,8,true,granny?0:.045);
@@ -169,6 +170,7 @@ export function personShape({kind,seed}){
   for(const u of [-1,1]){s.ball(u*.030,1.628,.082,.0125,.0075,.010,'#e9e4dc',HEAD,8).ball(u*.030,1.628,.0895,.006,.0065,.004,'#2b3138',HEAD,7).box(u*.030,1.6365,.0885,.027,.004,.009,lid,HEAD).box(u*.031,1.6495,.088,.032,.0055,.010,granny?'#9a938a':of(HAIR,13),HEAD);s.ball(u*.077,1.612,-.004,.009,.027,.017,face,HEAD,7)}
  }else s.ball(0,1.615,.012,.078,.118,.094,face,HEAD,11).ball(0,1.603,.108,.012,.018,.014,face,HEAD,6);
  if(granny){s.ball(0,1.632,-.018,.098,.126,.104,of(SCARVES,3),HEAD,11,-.75,1);s.ball(0,1.515,-.085,.045,.07,.035,of(SCARVES,3),HEAD,7)}
+ else if(wear.hair){s.ball(0,1.648,-.018,.094,.112,.106,wear.hair,HEAD,11,-.35,1);s.ball(0,1.60,-.045,.088,.075,.085,wear.hair,HEAD,9);s.ball(0,1.745,-.05,.050,.045,.050,wear.hair,HEAD,8)}
  else if(festive||seed%3===0){const cap=of(['#30343c','#7c3432','#56605a','#a7a296'],5);s.ball(0,1.660,-.004,.090,.098,.106,cap,HEAD,11,-.06,1);if(full)s.skin([[0,1.652,-.004,.0925,.1085,HEAD],[0,1.686,-.005,.0915,.1065,HEAD]],dim(cap,.82),12,false);s.ball(0,1.60,-.026,.080,.088,.082,of(HAIR,13),HEAD,9)}
  else{s.ball(0,1.648,-.020,.088,.106,.100,of(HAIR,13),HEAD,11,-.25,1);if(seed%2)s.skin([[0,1.47,-.070,.050,.022,HEAD,CHEST,.4],[0,1.53,-.060,.074,.040,HEAD],[0,1.62,-.045,.086,.066,HEAD],[0,1.69,-.030,.070,.070,HEAD]],of(HAIR,13),9)}
  if(kind==='bag'||granny){
@@ -176,6 +178,7 @@ export function personShape({kind,seed}){
   if(full){s.skin([[-.238,.462,.02,.052,.128,FORE[1]],[-.238,.475,.02,.060,.150,FORE[1]],[-.238,.60,.02,.055,.158,FORE[1]],[-.238,.72,.02,.026,.142,FORE[1]]],bag,10,true,.10);for(const u of [-.02,.02])for(const z of [-.05,.09])s.box(-.237+u*.6,.755,z,.006,.10,.014,dim(bag,.75),FORE[1])}
   else s.box(-.238,.60,.02,.10,.27,.30,bag,FORE[1]).box(-.236,.77,.02,.012,.10,.10,'#3a3630',FORE[1]);
  }
+ if(wear.apron){s.skin([[0,.62,.105*w,.150,.045,HIPS],[0,.80,.095*w,.150,.050,HIPS],[0,.99,.066*w,.155,.090*w,HIPS],[0,1.12,.066*w,.150,.092*w,HIPS,CHEST,.6],[0,1.24,.070*w,.140,.092*w,CHEST],[0,1.35,.066*w,.115,.086*w,CHEST]],wear.apron,12);s.ball(0,1.0,-.128*w,.055,.04,.02,wear.apron,HIPS,7)}
  return s.done();
 }
 const DOG=[[-1,0,.36,0],[0,0,.47,.24],[0,.07,.34,.18],[0,-.07,.34,.18],[0,.07,.34,-.2],[0,-.07,.34,-.2],[0,0,.43,-.27]];
@@ -205,6 +208,23 @@ function figure(rig,shape,solid,ghost){
  const mesh=new T.SkinnedMesh(shape,solid);mesh.add(bones[0]);mesh.updateMatrixWorld(true);mesh.bind(new T.Skeleton(bones));
  mesh.receiveShadow=true;mesh.userData.moves=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.9,0),1.6);mesh.rotation.order='YXZ';mesh.visible=false;
  return {mesh,bones,ghost,solid,id:'',phase:0,far:0,home:bones.map(b=>b.position.clone())};
+}
+
+/** Somebody who stands and waits with both arms free. pose() turns the joints: `hold` 0..1 carries something before the chest, `wave` 0..1. */
+export function bystander(look){
+ const cloth=new T.MeshLambertMaterial({vertexColors:true});cloth.defines={NO_SNOW:1};
+ const f=figure(BONES,personShape(look),cloth,null),b=f.bones;
+ f.mesh.scale.setScalar(look.tall||1);f.mesh.castShadow=true;f.mesh.visible=true;
+ return {mesh:f.mesh,pose(t,hold,wave){
+  const breath=Math.sin(t*1.7);
+  for(const i of [0,1]){
+   const k=i?-1:1,up=i?0:wave*(1-hold);
+   b[ARM[i]].rotation.set(.03-.38*hold,0,k*(.07-.05*hold)+up*2.45);
+   b[FORE[i]].rotation.set(-.2-1.0*hold,0,(up?.35*Math.sin(t*7)*up:0)-k*.18*hold);
+  }
+  b[1].rotation.set(.02+.012*breath,.05*Math.sin(t*.6),0);b[2].rotation.set(.12*hold-.02,.10*Math.sin(t*.8),.03*Math.sin(t*.5));
+  b[0].rotation.z=.02*Math.sin(t*.45);
+ }};
 }
 
 export function passersBy(scene){
