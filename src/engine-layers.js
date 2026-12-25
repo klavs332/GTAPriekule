@@ -117,11 +117,11 @@ export class LayerPlayer{
   const T=spec.sound.turbo,osc=ctx.createOscillator(),tone=node(0,this.out);
   osc.connect(tone);osc.start(t);this.sources.push(osc);
   this.whistle=air(1/T.width);this.sigh=air(1.2);this.tone={hz:osc.frequency,gain:tone.gain};
-  // The belt-driven compressor: its tone and two overtones, geared to the crank.
+  // The belt-driven compressor: its tones, geared to the crank.
   const W=spec.sound.whine;
-  this.whine=W?[1,...W.over].map((level,i)=>{
-   const o=ctx.createOscillator(),gain=node(0,this.out);o.frequency.value=W.ratio*rpm/60*(i+1);o.connect(gain);o.start(t);this.sources.push(o);
-   return {level,times:W.ratio/60*(i+1),hz:o.frequency,gain:gain.gain};
+  this.whine=W?W.tones.map(([times,level])=>{
+   const o=ctx.createOscillator(),gain=node(0,this.out);o.frequency.value=W.ratio*rpm/60*times;o.connect(gain);o.start(t);this.sources.push(o);
+   return {level,times:W.ratio/60*times,hz:o.frequency,gain:gain.gain};
   }):[];
   this.out.gain.setTargetAtTime(1,t,.03);
  }

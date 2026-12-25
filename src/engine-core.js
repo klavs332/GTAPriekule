@@ -30,6 +30,7 @@ export function engineCore(rate,spec){
  const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1},W=S.whine;
  // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
  const loudness=S.exhaust??1;let screw=0,scream=0;
+ const wt=new Float64Array(W?W.tones.map(t=>t[0]):0),wl=new Float64Array(W?W.tones.map(t=>t[1]):0),rotor=W?TAU*W.lobes:TAU;
  for(let i=0;i<N;i++)late[i]=(S.uneven.time[i%S.uneven.time.length]||0);
 
  /** Where the crank is, 0..1 over two turns. The loop renderer starts at 0. */
@@ -131,9 +132,10 @@ export function engineCore(rate,spec){
      sa+=fs*sb;const sh=w2-sa-.8*sb;sb+=fs*sh;
      y+=whistle1*(wb*T.air+Math.sin(turn)*shimmer*(1-.35*tip))+sigh1*sb;
      if(W){
-      // Meshing rotors: a tone and its overtones at a fixed multiple of the crank speed.
-      screw+=turnScrew;if(screw>TAU)screw-=TAU;
-      y+=scream1*(Math.sin(screw)+W.over[0]*Math.sin(2*screw+.7)+W.over[1]*Math.sin(3*screw+1.9))*(1+wander*.12-.2*tip);
+      // Meshing rotors: tones at fixed multiples of the crank speed, in step again every rotor turn.
+      screw+=turnScrew;if(screw>rotor)screw-=rotor;
+      let s=0;for(let m=0;m<wt.length;m++)s+=wl[m]*Math.sin(wt[m]*screw+.8*m);
+      y+=scream1*s*(1+wander*.12-.2*tip);
      }
     }
     // Remove any offset, then a gentle ceiling just below full scale.
