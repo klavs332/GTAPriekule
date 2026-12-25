@@ -4,6 +4,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import {radiance,skyShader} from './light.js';
 import {classicMaterials,classicBody,classicCabin,axles,radius} from './classic-coupe.js';
 import {classicWheel} from './classic-wheels.js';
+import {finish} from './car-finish.js';
+import {ultra} from './device.js';
 
 const pi = Math.PI;
 const v = (x, y, z) => new T.Vector3(x, y, z);
@@ -16,6 +18,7 @@ export const enamel = (color, shine = 18, specular = 0x262626) =>
 // Shared sky reflection with a narrow highlight along the waistline.
 // `like` gives mirrors and trims of a detailed car the finish of its panels.
 export function lacquer(color, glass = false, like) {
+  if (ultra && !glass) return finish(enamel(color,410,0x303030), like ? 'paint' : new T.Color(color).g > .1 ? 'bright' : 'gloss');
   const m = enamel(color, glass ? 90 : 68, 0x999999);
   m.customProgramCacheKey = () => glass ? 'priekule-glass' : like ? 'priekule-trim' : 'priekule-paint';
   m.onBeforeCompile = shader => {
@@ -96,7 +99,7 @@ export function paintedLabel(w,h,draw) {
 }
 
 export function plate(number='PR-1905') {
-  return paintedLabel(512,110,ctx=>{
+  const label = paintedLabel(512,110,ctx=>{
     ctx.fillStyle = '#ebeee9'; ctx.fillRect(0,0,512,110);
     ctx.fillStyle = '#11398b'; ctx.fillRect(0,0,66,110);
     ctx.textAlign='center'; ctx.fillStyle = '#ffd645';
@@ -106,6 +109,29 @@ export function plate(number='PR-1905') {
     ctx.font='bold 34px Arial'; ctx.fillStyle='#fff'; ctx.fillText('LV',33,94);
     ctx.font='bold 96px Arial'; ctx.fillStyle='#15212d'; ctx.fillText(number,289,89,405);
   });
+  return ultra && label.map ? pressed(label.map) : label;
+}
+/** The plate as pressed sheet metal: it stands in the light and shade of the street, its raised letters
+ * and rim catch the sun, and at night the small lamp over the rear one is lit. */
+function pressed(map) {
+  const m = new T.MeshPhongMaterial({map,shininess:70,specular:0x3a3a3a,side:T.DoubleSide});
+  m.defines = {NO_SNOW:1};
+  m.customProgramCacheKey = () => 'pressed-plate';
+  m.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying float behind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n behind=step(0.,position.z);');
+    shader.fragmentShader = 'varying float behind;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 sheet=min(vMapUv,1.-vMapUv)*vec2(520.,112.); // millimetres to the edge
+      float brim=min(sheet.x,sheet.y),edge=max(.4,fwidth(brim));
+      float press=dot(texture2D(map,vMapUv-vec2(.0016,-.008)).rgb-diffuseColor.rgb,vec3(.33))*(1.-smoothstep(.0008,.004,fwidth(vMapUv.x)));
+      diffuseColor.rgb*=.93+.16*press;
+      diffuseColor.rgb*=1.-.55*exp(-pow((brim-4.)/max(1.1,edge),2.));
+      diffuseColor.rgb*=mix(1.,.80+.2*smoothstep(0.,.5,vMapUv.y),1.);
+    `).replace('#include <opaque_fragment>',`
+      if(nightState[0].x>0.){float lamp=length((vMapUv-vec2(.5,1.2))*vec2(1.1,1.));
+       outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.62)*behind*nightState[0].x*.62*(1.-smoothstep(.25,1.35,lamp));}
+      #include <opaque_fragment>`);
+  };
+  return m;
 }
 
 // A broad light from the windscreen and two side windows. Using the local
@@ -412,34 +438,28 @@ export function buildDash(parent, mats, {revs=8000,redline,speed=220,mirrorArms=
   return {wheel:wheel.finish(),needles,group,connectMirrors};
 }
 
-/** Darkness under the car: nearly black between the sills, gone a hand's width outside them. */
+/** Darkness under the car: black between the sills and round the tyres, soft and gone half a metre outside them. */
 export function contactShadow(parent,[front,rear]=[-2.18,2.18],half=.9,model) {
-  const edge=model?.57:.34,w=2*(half+edge),l=rear-front+2*edge,m=model?128:64,n=m*2,data=new Uint8Array(m*n*4);
+  const edge=.52,w=2*(half+edge),l=rear-front+2*edge,m=128,n=m*2,data=new Uint8Array(m*n*4),step=T.MathUtils.smoothstep;
   for(let j=0;j<n;j++)for(let i=0;i<m;i++){
+    // The plane's V axis points towards the nose once it lies on the road.
+    const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
+    // Metres outside the outline seen from above, with rounded corners. Negative below the car.
+    const out=Math.hypot(Math.max(0,u-half+.34),Math.max(0,.34-Math.min(v-front,rear-v)))-.34;
+    const body=out<0?.60+.31*(1-step(out,-.30,0)):.60*Math.exp(-out/.15)*(1-step(out,.26,edge));
+    let light=1-body;
     if(model){
-      // Body penumbra, the low sill and the four tyre contacts share one draw.
-      // The plane's V axis points towards the nose once it lies on the road.
-      const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
-      const gap=Math.min(v-front,rear-v);
-      const rim=Math.hypot(Math.max(0,u-half+.32),Math.max(0,.39-gap));
-      const body=1-T.MathUtils.smoothstep(rim,.12,.87);
-      const sill=1-T.MathUtils.smoothstep(rim,.18,.49);
-      const dx=Math.abs(u-model.track),dz=Math.min(Math.abs(v-model.axles[0]),Math.abs(v-model.axles[1]));
-      const patch=1-T.MathUtils.smoothstep(Math.hypot(dx,dz*.65),.092,.21);
-      const tyre=1-T.MathUtils.smoothstep(Math.hypot(dx,dz*.74),.08,.38);
-      const alpha=1-(1-.58*body-.28*sill)*(1-.69*tyre)*(1-.98*patch);
-      data.set([4,5,8,Math.round(255*alpha)],(j*m+i)*4);
-      continue;
+      const dz=Math.min(Math.abs(v-model.axles[0]),Math.abs(v-model.axles[1]));
+      const tyre=Math.hypot(Math.max(0,Math.abs(u-model.track)-.085),Math.max(0,dz-.07));
+      light*=(1-.5*(1-step(tyre,0,.27)))*(1-.96*(1-step(tyre,0,.085)));
     }
-    const x=Math.max(0,Math.abs((i+.5)/m-.5)*w-half+.26),z=Math.max(0,Math.abs((j+.5)/n-.5)*l-l/2+edge+.30);
-    const t=Math.max(0,1-Math.hypot(x,z)/.6);
-    data.set([9,8,12,205*t*t*(3-2*t)],(j*m+i)*4);
+    data.set([4,5,8,Math.round(255*(1-light))],(j*m+i)*4);
   }
   const map=new T.DataTexture(data,m,n);
   map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
   const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
-  plane.rotation.x=-pi/2;plane.position.set(0,model?.012:.024,(front+rear)/2);
+  plane.rotation.x=-pi/2;plane.position.set(0,.012,(front+rear)/2);
   plane.userData.contactShadow=true;
   parent.add(plane);
 }
@@ -489,7 +509,7 @@ export function makeClassic({remote=false,phone=false,color,plate}={}) {
     for(const wheel of wheels) {
       const front=wheel.z===axles[0];
       if (front) wheel.pivot.rotation.y=-steering;
-      const v=front?speed:speed+wheelspin;
+      const v=wheel.v=front?speed:speed+wheelspin;
       wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/radius)%(pi*2);
     }
     roof.visible=!cockpitMode;
@@ -507,5 +527,6 @@ export function makeClassic({remote=false,phone=false,color,plate}={}) {
     dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/220);
   }
   update(0,0,0,false,false);
-  return {group,update,cockpit,street,connectMirrors:dash?.connectMirrors};
+  for(const wheel of wheels)wheel.front=wheel.z===axles[0];
+  return {group,wheels,update,cockpit,street,connectMirrors:dash?.connectMirrors};
 }
