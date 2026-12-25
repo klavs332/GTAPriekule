@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.44',date:'25.12.2026.',title:'Ziņo par vietu ar vienu pogu',changes:[
+  ['Ziņot par vietu',
+   'Jauna poga “Nosūtīt”: bilde, piezīme un vieta uzreiz aiziet spēles labotājiem, nekas vairs nav jākopē',
+   'Tavs vārds klāt ir tikai tad, ja šajā pārlūkā esi ienācis Draudzības lapā. Bildi un datus joprojām var arī saglabāt']
+ ],tip:'pie vietas, kas neizskatās pareizi, nospied F2, uzspied uz tās un spied “Nosūtīt”.'},
  {version:'1.43',date:'25.12.2026.',title:'Īstāka grafika visā pilsētā un garākas drifta trases',changes:[
   ['Gaisma un ēnas',
    'Saule ir siltāka, un ēnas met arī tālas mājas un koki. Vakarā saule noriet, un ēnas kļūst garas',
