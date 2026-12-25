@@ -20,7 +20,9 @@ export const hardGround=[
  [[-348,73.6],[-343,75],[-312,80.8],[-311,86.2],[-344,79.8]],
  [[-303,95],[-294,92],[-286,88],[-279,86.5],[-261,94],[-261,90],[-273,84],[-288,78],[-301,84]],
  [[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],[-299,43],[-303,57],[-309,63],[-323,64]],
- [[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]]
+ [[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],
+ // Pavers from Gaisma to the footway on Aizputes iela.
+ [[-173.7,-804.8],[-173.8,-793.5],[-179.9,-793.6],[-179.7,-804.8]]
 ];
 // School car park beside the stadium.
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
@@ -71,7 +73,8 @@ export const squares=[
  // continues through the arch and joins the drive on the west side.
  ...hardGround.slice(10,14).map(p=>[p,'#c3b9a2','#c9ced3']),
  // Local yard access between the shop, warehouse and the main carriageway.
- [hardGround[14],'#95928a']
+ [hardGround[14],'#95928a'],
+ [hardGround[15],'#a59f96']
 ];
 for(const p of gravelYards)lay(p,1,YARD);
 for(const [p,fill] of squares)lay(p,kindOf(fill),SQUARE);

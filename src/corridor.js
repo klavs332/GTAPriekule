@@ -41,7 +41,6 @@ export const finish={
   653822986:{window:13},
   // Aizputes, including ancillary buildings addressed to adjoining roads
   627441581:{window:13},627441580:{window:12},
-  627441602:{...plaster('#e7d8b8',14),trim:'#6e4a42'},
   627441569:{...plaster('#e5d6ba',10,1.24,1.64),roof:'#747674'},
   627441568:{...boards('#79573b','#b09d78'),slot:6,roof:'#595654'},
   627441553:brick('#d09e79',10,1.23),
@@ -496,14 +495,6 @@ export function elevation(parts,e,side,front){
     }
     panel(near,mid,y+.37,.402,.97,.45,13);
     for(const s of [-1,1])pipe(mid+s*2.53);
-    number();return true;
-  }
-  if(id===627441602&&side===8){
-    entry(mid,1.7,1.4,0x664238);
-    for(let s of [-1,1])for(let u of [.187,.356])light(mid+s*L*u,g+.51,2.01,1.86,14);
-    box(facade,mid,g+2.57,.05,4.44,.43,.16,0x784938);
-    sign('GAISMA 2',mid,g+2.784,4.36,.41,.224);
-    box(facade,mid,g+.089,0,L,.112,.075,0x876954);
     number();return true;
   }
   if(id===627441568&&side===3){
