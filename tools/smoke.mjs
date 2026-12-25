@@ -273,14 +273,14 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['t5','bora','s4','classic','xc60','e91','e46t','bmw','golf','cls500'];
+   const ids=['t5','classic','bora','xc60','golf','e91','e46t','s4','bmw','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
-   check(el('cars').children[3].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,8,9,7]){
+   check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
+   for(const i of [0,1,2,3,4,5,6,7,9,8]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![3,7,8].includes(i)){
+     if(![1,4,8].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -343,7 +343,7 @@ function test(){
    {
      // A drift between the barriers of the second field, straight into the first wall.
      let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
-     press('KeyO');el('blacklist').children[4].click();el('introRounds').children[1].click();
+     press('KeyO');el('blacklist').children[5].click();el('introRounds').children[1].click();
      check(el('introCar').textContent.includes('Viss lidlauks')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
      el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
      key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
