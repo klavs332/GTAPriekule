@@ -4,7 +4,8 @@ import {winter,december,rainy} from './season.js';
 import {light,pick,ultra} from './device.js';
 import {puffCloud} from './puffs.js';
 import {CRUMB,LEAF,STONE,flecks} from './flecks.js';
-import {surface} from './town.js';
+import {footing} from './tread.js';
+import {ICE} from './town.js';
 import {nightDeclare,nightUniforms} from './night.js';
 
 /** Snow pressed by the four wheels in winter. The marks of summer are in marks.js. */
@@ -32,15 +33,16 @@ export function tracks(scene){
  let head=0,last=null;
  function reset(){last=null}
  function clear(){alpha.fill(0);A.needsUpdate=true;last=null}
- function add(car,shape,type){
+ function add(car,shape){
   const f=[Math.sin(car.dir),-Math.cos(car.dir)],g=[-f[1],f[0]],slip=Math.abs(car.slip);
-  const mark=(type===2?.5:.30)+Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03);
+  const more=Math.min(.28,slip*.5+Math.abs(car.spin||0)*.03);let mark=0;
   const width=.1+Math.min(.12,slip*.16);
   // Rear wheels retrace the front ones unless the car turns or slides.
   const wide=slip>.035||Math.abs(car.steer)>.07,now=[],hard=[];
   for(const z of shape.axles)for(const s of [-1,1]){
    const x=car.x-f[0]*z+g[0]*s*shape.track,Z=car.z-f[1]*z+g[1]*s*shape.track;
-   hard.push(z<0&&!wide?0:mark);
+   const deep=(footing(x,Z)===2?.5:.30)+more;mark=Math.max(mark,deep);
+   hard.push(z<0&&!wide?0:deep);
    now.push([x-g[0]*width,Z-g[1]*width,x+g[0]*width,Z+g[1]*width]);
   }
   if(!last){last={now,hard,mark};return}
@@ -65,8 +67,8 @@ export function tracks(scene){
  return {add,reset,clear};
 }
 
-/** Is there loose gravel at this place, as it is painted? Many small streets look unpaved although they are driven like asphalt. */
-export const gravelly=(x,z)=>surface({x,z}).look===1;
+// Only a wheel on gravel throws anything up, in winter one on snow and not on ice. It goes by what is painted: many small streets look unpaved although they are driven like asphalt.
+const throws=(x,z)=>{const g=footing(x,z);return winter?g!==ICE:g>=1&&g<2};
 /**
  * What the wheels throw up: snow in winter, dust and small stones on gravel, more of it on the dry clay of the Līgo
  * track, and in summer the leaves and petals along the road that whirl up behind a passing car.
@@ -79,14 +81,15 @@ export function spray(scene){
  let owed=0,stones=0,leaves=0,X=1e9,Z_=0,loose=false;
  return (dt,car,shape,height,type,dirt)=>{
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-(winter?9:11))*.014);
-  if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=gravelly(X,Z_)} // every two metres is enough
-  const gravel=!winter&&type<2&&loose;
+  const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
+  if(!winter&&(car.x-X)**2+(car.z-Z_)**2>4){X=car.x;Z_=car.z;loose=false;for(const z of shape.axles)for(let s=-1;s<2;s+=2)loose||=throws(X-fx*z-fz*s*shape.track,Z_-fz*z+fx*s*shape.track)} // every two metres is enough
+  const gravel=!winter&&loose;
   const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):gravel?Math.min(1,energy*.9+Math.max(0,v-3)*.05):0;
   owed=Math.min(14,owed+dt*amount*puffs*(winter?120:december?22:rainy?0:85)); // damp gravel hardly dusts, wet gravel not at all
-  const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<(car.spinRear?.5:.8)?1:0],late=Math.random()*dt; // with four-wheel drive all four throw it
    const x=car.x-fx*z-fz*s*shape.track-tx*late,Z=car.z-fz*z+fx*s*shape.track-tz*late,back=(car.spin||0)*.35;
+   if(!throws(x,Z))continue;
    if(winter)cloud.add(x,H(x,Z)+.12,Z,tx*.40-fx*back+(Math.random()-.5)*2.2,.5+Math.random()*(.9+energy*2.2),tz*.40-fz*back+(Math.random()-.5)*2.2,
     .8+Math.random()*1.1,.24+Math.random()*.3,.7+Math.random()*.9+energy*1.4,.16+.24*energy);
    else cloud.add(x,H(x,Z)+.14,Z,tx*.30-fx*back+(Math.random()-.5)*1.5,.25+Math.random()*(.5+energy),tz*.30-fz*back+(Math.random()-.5)*1.5,
@@ -96,6 +99,7 @@ export function spray(scene){
   stones=Math.min(6,stones+(winter||gravel||dirt?dt*rate*(Math.max(0,v-5)*1.3+energy*46):0));
   for(;stones>=1;stones--){
    const s=Math.random()<.5?-1:1,z=shape.axles[Math.random()<.7?1:0],x=car.x-fx*z-fz*s*shape.track,Z=car.z-fz*z+fx*s*shape.track,out=(Math.random()-.5)*2.6,back=1+Math.random()*(2.2+energy*5);
+   if(!throws(x,Z))continue;
    bits.add(winter?CRUMB:STONE,x,H(x,Z)+.10,Z,tx*.55-fx*back-fz*out,.6+Math.random()*(1.4+energy*1.8),tz*.55-fz*back+fx*out,.5+Math.random()*.7,winter?.012+Math.random()*.035:.008+Math.random()*Math.random()*.022);
   }
   if(!winter&&v>10&&!gravel&&!dirt){

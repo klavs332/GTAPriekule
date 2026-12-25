@@ -329,7 +329,7 @@ Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python too
 
 Vietas, ko īpašnieks saķeres kartē iezīmējis kā braucamas, ir `data/paving_marks.json`. `node tools/paving.mjs` (vajag Python ar `shapely`) no tām izveido `data/paving.json`, ko lieto zemes zīmējums un riteņu saķere.
 
-Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktuvi vai celiņu, tas to tur arī pieraksta. `node tools/segums.mjs` salīdzina zīmējumu ar saķeri un parāda vietas, kur tie nesakrīt. Darbnīcu grants pagalmus no gaisa attēla izveido `tools/gravel_yards.py` (vajag Python ar `numpy`, `pillow`, `shapely` un `scikit-image`).
+Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktuvi vai celiņu, tas to tur arī pieraksta. `node tools/segums.mjs` salīdzina zīmējumu ar saķeri un parāda vietas, kur tie nesakrīt. Katrs ritenis segumu nolasa pats (`wheelGround()` failā `src/town.js`), un `stand()` failā `src/dynamics.js` no tā aprēķina katras ass saķeri un vilkmi uz mīkstāko pusi. Darbnīcu grants pagalmus no gaisa attēla izveido `tools/gravel_yards.py` (vajag Python ar `numpy`, `pillow`, `shapely` un `scikit-image`).
 
 Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu Eku_parbaude.csv.
 

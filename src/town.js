@@ -29,7 +29,7 @@ import {atGetz} from './ditch.js';
 import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
-import {slide,drives} from './slide.js';
+import {slide,drives,meanOn} from './slide.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
@@ -372,13 +372,18 @@ function dist2(x,z,s){
  const t=nearestT(x,z,s);
  return (s.a[0]+s.dx*t-x)**2+(s.a[1]+s.dz*t-z)**2;
 }
-export function closest(x,z,all=false,filter=null){
- let best,score=Infinity,dist=Infinity;
- for (const s of all?segments:lanes.at(x,z)){
+let away=Infinity; // how far the last lane was that nearest() found
+function nearest(list,x,z,filter){
+ let best=null,score=Infinity;away=Infinity;
+ for(const s of list){
   if(filter&&!filter(s.r))continue;
   const d=Math.sqrt(dist2(x,z,s)),rank=d-s.r.w*.35;
-  if(rank<score){score=rank;dist=d;best=s}
+  if(rank<score){score=rank;away=d;best=s}
  }
+ return best;
+}
+export function closest(x,z,all=false,filter=null){
+ const best=nearest(all?segments:lanes.at(x,z),x,z,filter),dist=away;
  if(!best)return {d:Infinity,s:null,x,z};
  let t=nearestT(x,z,best);
  return {s:best,x:best.a[0]+best.dx*t,z:best.a[1]+best.dz*t,d:dist};
@@ -540,6 +545,19 @@ export const ICE=3;
 const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
 /** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
 const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
+const onStreet=r=>r.k!=='airfield';
+/** The ground at a point, type and four times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
+function groundAt(x,z,r,d){
+ const over=overAt(x,z);if(over>=0)return over*5; // painted over the roads as well
+ const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
+ let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
+ if(type&&pavedAt(x,z))type=look=0;
+ if(type===1&&!(bend?bend.dirt:off||r.dirt)){
+  const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
+  if(hard){type=0;if(!looseAt(hard,z))look=0}
+ }
+ return type+4*look;
+}
 /** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
@@ -547,22 +565,39 @@ export function surface(c=car){
    return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0,look:0};
  }
  if(r?.k==='airfield'){
-   q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
+   q=closest(c.x,c.z,false,onStreet);r=q.s?.r;
  }
- const over=overAt(c.x,c.z);if(over>=0)return {q,r,type:over,look:over}; // painted over the roads as well
- const off=!r||q.d>(r.bed||r.w)/2+.24,bend=off?cornerAt(c.x,c.z,.24):null;
- let type=bend?+bend.roads.some(s=>looseAt(s,c.z)):off?winter&&onPond(c.x,c.z)?ICE:soilAt(c.x,c.z):+looseAt(r,c.z),look=type;
- if(type&&pavedAt(c.x,c.z))type=look=0;
- if(type===1&&!(bend?bend.dirt:off||r.dirt)){
-  const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(c.x,c.z)?.r;
-  if(hard){type=0;if(!looseAt(hard,c.z))look=0}
+ const ground=groundAt(c.x,c.z,r,q.d);
+ return {q,r,type:ground&3,look:ground>>2};
+}
+function groundCode(x,z){
+ if(onAirfield(x,z))return 0;
+ const list=lanes.at(x,z);let s=nearest(list,x,z,null);
+ if(s?.r.k==='airfield')s=nearest(list,x,z,onStreet);
+ return groundAt(x,z,s?.r,away);
+}
+const wheels=[0,0,0,0];
+/**
+ * The ground under each wheel: front left, front right, rear left, rear right. Same types as surface(), with `seen` what lies
+ * there to the eye. The middle of the car is halfway between its axles. The list is filled anew at the next call.
+ */
+export function wheelGround(c=car,seen=false,out=wheels){
+ const mass=(c.spec||specs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
+ for(let i=0;i<4;i++){
+  const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
+  out[i]=seen?ground>>2:ground&3;
  }
- return {q,r,type,look};
+ return out;
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
-/** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
+/** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car.
+ *  Without a `type` every wheel looks for its own ground. With one, or a list as from wheelGround(), it is that. */
 export function drive(dt,input,type,snow=winter,c=car){
- if(!aloft(c)?.flying){const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit}
+ if(!aloft(c)?.flying){
+  type??=wheelGround(c);
+  if(typeof type!=='number'&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
+  const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit;
+ }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
  const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
  if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
@@ -575,6 +610,8 @@ function incline(c){
  const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
  return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
 }
+// The red car on asphalt, gravel and grass: grip, drag of the ground and what the lawn adds.
+const HOLDS=[1,.78,.665],THICK=[.0053,.009,.011],LAWN=[0,0,1];
 function roll(dt,input,type,snow,c){
  const spec=c.spec||specs[c.kind];c.locked=input.hand;
  if(spec){
@@ -588,11 +625,11 @@ function roll(dt,input,type,snow,c){
   const slope=type===ICE?0:incline(c);
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=meanOn(type,LAWN);
  const forward=input.forward,back=input.back,hand=input.hand;
  c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
  c.gas=c.braking?0:forward||back?1:0;
- const grip=[1,.78,.665][type];
+ const grip=meanOn(type,HOLDS);
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
  const slope=incline(c);
@@ -601,7 +638,7 @@ function roll(dt,input,type,snow,c){
  if(c.braking)force=0;
  // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
  c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
- const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*meanOn(type,THICK)+grass*abs*.041;
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

@@ -4,10 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {car,drive,blocked,carBlocked,specs,surface,spawn} from './town.js';export {island} from './roundabout.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {car,drive,blocked,carBlocked,specs,spawn} from './town.js';export {island} from './roundabout.js';
  export {mound,aloft,hop} from './jump.js';export {overlap} from './contact.js';export {restoreObjects} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {drive,blocked,carBlocked,specs,surface,island,mound,aloft,hop,overlap,restoreObjects}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {drive,blocked,carBlocked,specs,island,mound,aloft,hop,overlap,restoreObjects}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},FROM=15;
 /** From the side where the road is open, straight over the middle. */
 const ways=Array.from({length:72},(_,i)=>i*Math.PI/36).filter(dir=>{
@@ -19,7 +19,7 @@ function over(kind,kmh,{dir=ways[0],input=idle,snow=false,dt=.01}={}){
  const c={x:island.x-Math.sin(dir)*FROM,z:island.z+Math.cos(dir)*FROM,dir,speed:kmh/3.6,slip:0,steer:0,turn:0,spin:0,km:0,kind,blows:[]};
  let high=0,rpm=0,hit=0,far=0,time=0,t=0;const v=c.speed;
  for(;t<6&&(Math.hypot(c.x-island.x,c.z-island.z)<30||c.air?.flying);t+=dt){
-  hit=Math.max(hit,drive(dt,input,surface(c).type,snow,c));
+  hit=Math.max(hit,drive(dt,input,undefined,snow,c));
   assert.ok(Number.isFinite(c.x+c.z+c.dir+c.speed+c.slip+(c.air?.y||0)));
   high=Math.max(high,c.air?.y||0);if(c.air?.flying)rpm=Math.max(rpm,c.engine?.rpm||0);
   if(c.leap){if(c.leap.metres>far){far=c.leap.metres;time=c.leap.time}c.leap=null}

@@ -16,6 +16,9 @@ export const drives={
  classic:{rear:1,power:5.6,push:1,boost:1,a:1.30,b:1.36}
 };
 const G=9.81,grips=[.50,.44,.36,.26]; // packed snow on asphalt, gravel road, deep snow, ice
+/** One of `values` for the ground `type`, or their mean over the four wheels. For the red car, which has no axles to tell apart. */
+export const meanOn=(type,values)=>typeof type==='number'?values[type]:(values[type[0]]+values[type[1]]+values[type[2]]+values[type[3]])/4;
+const thick=[.0042,.006,.009,.0042],deep=[0,0,1,0];
 /** Lateral tyre force per unit load. Falls off gently past its peak. */
 const bite=slip=>Math.sin(1.55*Math.atan(6.2*slip));
 
@@ -25,7 +28,7 @@ const bite=slip=>Math.sin(1.55*Math.atan(6.2*slip));
  */
 export function slide(c,dt,input,type,slope,spec=drives.bmw){
  let u=c.speed*Math.cos(c.slip),w=c.speed*Math.sin(c.slip),r=c.turn||0;
- const mu=grips[type],{a,b}=spec,wheelbase=a+b;
+ const mu=meanOn(type,grips),{a,b}=spec,wheelbase=a+b;
  const v=Math.hypot(u,w),way=u<-.3?-1:1;
  c.braking=input.hand||(input.forward&&u<-.4)||(input.back&&u>.4);
  c.gas=c.braking?0:input.forward||input.back?1:0;
@@ -59,7 +62,7 @@ export function slide(c,dt,input,type,slope,spec=drives.bmw){
   fx-=mu*G*.80*(input.forward||input.back)*Math.sign(u)*Math.min(1,Math.abs(u)/.5);capF*=.72;capR*=.8;
  }
  const Ff=-mu*nf*capF*bite(front),Fr=-mu*nr*capR*bite(back);
- const drag=(.22+(type===2?.55:0))*Math.min(1,v)+v*v*[.0042,.006,.009,.0042][type]+(type===2?v*.045:0);
+ const off=meanOn(type,deep),drag=(.22+.55*off)*Math.min(1,v)+v*v*meanOn(type,thick)+off*v*.045;
  u+=dt*(fx-Ff*Math.sin(c.steer)+w*r-drag*u*roll-7*slope*Math.min(1,v));
  w+=dt*(Ff*Math.cos(c.steer)+Fr-u*r-drag*w*roll);
  r+=dt*(a*Ff*Math.cos(c.steer)-b*Fr)/(a*b*1.12);
