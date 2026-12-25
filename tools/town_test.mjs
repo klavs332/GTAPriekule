@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {build} from 'esbuild';
 const load=async more=>{
  const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export * from './clear.js';export {kinds} from './instances.js';export {routes} from './routes.js';
-  export {obstacles} from './impacts.js';export {cornerAt,near,foot} from './corners.js';export {verges} from './verges.js';export {props} from './props.js';export {schoolyard} from './schoolyard.js';
+  export {obstacles} from './impacts.js';export {cornerAt,near,foot} from './corners.js';export {lotAt} from './places.js';export {verges} from './verges.js';export {props} from './props.js';export {schoolyard} from './schoolyard.js';
   export {yards} from './yards.js';export {streetLife} from './street-life.js';export {greenery} from './greenery.js';export {Scene,Matrix4,Vector3,Euler,Quaternion} from 'three';${more}`},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
@@ -31,7 +31,7 @@ function outline(kind){
  for(let i=0;i<p.count;i++)if(p.getY(i)<4.2){a=Math.min(a,p.getX(i));c=Math.max(c,p.getX(i));b=Math.min(b,p.getZ(i));d=Math.max(d,p.getZ(i))}
  return a>c?[]:[[a,b],[c,b],[c,d],[a,d],[(a+c)/2,(b+d)/2]];
 }
-test('Nothing new reaches a road, a rounded corner or a race',t=>{
+test('Nothing new reaches a road, a rounded corner, a car lot or a race',t=>{
  t.diagnostic('ms '+JSON.stringify(time));const bad=[];let count=0;
  for(const kind of G.kinds){
   const corners=outline(kind),v=new G.Vector3();let least=9;
@@ -39,7 +39,7 @@ test('Nothing new reaches a road, a rounded corner or a race',t=>{
    for(const [x,z] of corners){
     v.set(x*o.scale,0,z*o.scale).applyQuaternion(o.q);const X=o.x+v.x,Z=o.z+v.z,d=gap(lanes,X,Z);least=Math.min(least,d);
     const need=flat.test(kind.name)?-.3:0;
-    if(d<need||gap(races,X,Z)<need||!flat.test(kind.name)&&G.cornerAt(X,Z))bad.push(`${kind.name} ${o.x.toFixed(1)}, ${o.z.toFixed(1)}: ${d.toFixed(2)}`);
+    if(d<need||gap(races,X,Z)<need||!flat.test(kind.name)&&(G.cornerAt(X,Z)||G.lotAt(X,Z,.5)))bad.push(`${kind.name} ${o.x.toFixed(1)}, ${o.z.toFixed(1)}: ${d.toFixed(2)}`);
    }
   }
   t.diagnostic(`${kind.name}: ${kind.items.length}, tuvākais ${least.toFixed(2)} m, ${(kind.near.index?.count??kind.near.attributes.position.count)/3} trijstūri`);
