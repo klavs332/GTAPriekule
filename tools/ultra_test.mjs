@@ -1,0 +1,50 @@
+// Builds the whole town with the ultra graphics in every season, without drawing it. Nobody sees that level
+// in the other tests, and there a part without its surface leaves the player with no game at all.
+//   node tools/ultra_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {fork} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const season=process.argv[2]?.startsWith('?')?process.argv[2]:'';
+if(season){
+ const {build}=await import('esbuild');
+ const parts={landmarks:'landmark',shops:'shops',flats:'flats',verges:'verges',trees:'vegetation',parked:'parked',buildings:'architecture','wall-photos':'photoWalls',props:'props',schoolyard:'schoolyard',
+  holiday:'decorations','liepajas-yards':'liepajasYards',yards:'yards','street-life':'streetLife',greenery:'greenery','airfield-yard':'airfieldYard',drifts:'drifts','ligo-scene':'ligoScene'};
+ const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export {kings} from './places.js';export * as T from 'three';`+Object.entries(parts).map(([f,n])=>`export {${n} as part_${n}} from './${f}.js';`).join('')},
+  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+ // The painted canvases do not matter here.
+ const ctx=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({data:new Uint8ClampedArray(Math.max(4,w*h*4))}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
+ globalThis.location={search:season,hash:'',href:season};
+ globalThis.document={createElement:()=>({width:0,height:0,style:{},getContext:()=>ctx}),createElementNS:()=>({style:{},addEventListener(){},removeEventListener(){}})};
+ const wrong=[];console.error=(...a)=>wrong.push(a.join(' '));
+ const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ const scene=new G.T.Scene(),{town}=G,excluded=new Set([G.kings.store,G.kings.canopy]),count={};
+ // Nothing is drawn: every call to the graphics card does nothing.
+ const renderer=new Proxy({capabilities:{getMaxAnisotropy:()=>8,maxTextureSize:16384},shadowMap:{},domElement:{addEventListener(){}}},{get:(o,k)=>k in o?o[k]:()=>null});
+ for(const b of town.buildings){const m=G.part_landmark(b.i,b.measure);if(m){scene.add(m);excluded.add(b.i)}}
+ const updates=[];
+ const make={shops:excluded,flats:excluded,verges:excluded,architecture:excluded,yards:excluded};
+ for(const n of Object.values(parts).slice(1)){
+  const from=scene.children.length;
+  try{updates.push(n==='vegetation'?G.part_vegetation(scene,town.trees,G.trunks,renderer):G['part_'+n](scene,town,make[n]))}catch(e){wrong.push(n+': '+e.stack.split('\n').filter(l=>!l.includes('base64')||l.length<300).slice(0,3).join(' ').slice(0,300))}
+  count[n]=scene.children.length-from;
+ }
+ // Some parts are only made when the car comes near.
+ for(const f of updates)for(const [x,z] of [[-330,90],[-190,-520],[-330,-880],[1930,-1400]])try{f?.(x,z)}catch(e){wrong.push('update: '+e.message)}
+ scene.traverse(o=>{
+  const g=o.geometry;if(!g)return;
+  const name=o.name||o.parent?.name||'?';
+  if(!g.attributes.position)return void wrong.push(name+': no positions');
+  if(Object.keys(g.attributes).length>12)wrong.push(name+': too many attributes');
+  if(g.attributes.position.array.some(Number.isNaN))wrong.push(name+': a corner that is not a number');
+ });
+ process.send({count,wrong:[...new Set(wrong)]});process.exit(0);
+}
+for(const [name,query] of [['summer','?ultra'],['winter','?ultra&ziema'],['December','?ultra&decembris']])
+ test('The town of the ultra graphics can be built in '+name,{concurrency:true},async t=>{
+  const {count,wrong}=await new Promise((done,fail)=>{
+   const child=fork(fileURLToPath(import.meta.url),[query],{execArgv:[]});child.on('message',done);child.on('error',fail);child.on('exit',c=>c&&fail(new Error('exit '+c)));
+  });
+  t.diagnostic(JSON.stringify(count));assert.deepEqual(wrong,[]);assert(Object.values(count).reduce((a,b)=>a+b,0)>60);
+ });

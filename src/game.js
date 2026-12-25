@@ -60,6 +60,11 @@ function notify(s,duration=2100){
    if(waiting.length)notify(...waiting.shift());
  },duration);
 }
+/** The ultra graphics have been slow for half a minute. A level the player has chosen stays until they change it. */
+function tooHeavy(){
+ tell(graphicsChoice.value==='ultra'?'Ultra grafika šim datoram ir par smagu. Iestatījumos pie “Grafika” izvēlies “Parasta”, un spēle ies gludāk'
+  :'Ultra grafika šim datoram ir par smagu. Nākamreiz spēle sāksies ar parasto un ies gludāk',7000);
+}
 /** News about the others waits until the player's own message has been read. */
 function tell(s,duration=2600){
  if(!message&&!loading)return notify(s,duration);
@@ -108,7 +113,7 @@ async function run(){
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind)});
+ const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),onHeavy:tooHeavy});
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
  if(Number.isFinite(savedBlur))blur.value=savedBlur;
  else if(calm)blur.value=0;
