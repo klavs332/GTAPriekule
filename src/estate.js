@@ -109,7 +109,9 @@ export function estateBody({outside,cabin,mats,extra,fine,lights}){
   side(mats.glass,8,8,()=>.565,c0,w0,w1);
   side(mats.black,2,8,c0,c1,w0,w1);
   side(mats.glass,9,8,c1,end,w0,w1);
-  side(mats.paint,3,10,end,()=>2,w0,w1);patch(cabin,mats.paint,6,10,(u,v)=>{const h=lerp(w0,w1,v),z=lerp(2,tail(h),u);return flank(z,Math.max(h,.19*step(z,1.99,2.07)),s)},-s);
+  side(mats.paint,3,10,end,()=>2,w0,w1);
+  // The foot rises over the lamp. Rows squeezed onto one line would have no normal and shine white.
+  patch(cabin,mats.paint,6,10,(u,v)=>{const foot=Math.max(w0,.19*step(lerp(2,2.262,u),1.99,2.07)),h=lerp(foot,w1,v);return flank(lerp(2,tail(h),u),h,s)},-s);
   // Rubber round each pane, and one bright line round them all.
   const on=(z,h,o=.004)=>{const p=flank(z,h,s);return new T.Vector3(p[0]+s*o,p[1]+o*.4,p[2])};
   const run=(mat,list,r,close=false)=>parts.add(new T.TubeGeometry(new T.CatmullRomCurve3(list,close,'centripetal'),list.length*(fine?3:2),r,fine?5:4,close),mat);

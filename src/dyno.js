@@ -1,11 +1,11 @@
 import {clamp} from './height.js';
-import {curve} from './dynamics.js';
+import {curve,governed} from './dynamics.js';
 // A pull on the rolling road at Gatis'. The engine is the one from the car's spec with
 // its turbo lag and smoke limit, so the graph shows what the car really has.
 // `engine` looks like car.engine, which is why the sound and the smoke work by themselves.
 const FROM=1300,SWEEP=8.5;
 export function dyno(spec){
- const E=spec.engine,cut=E.limiter.cut;
+ const E=spec.engine,cut=E.limiter.cut,soft=governed(E.limiter);
  const engine={rpm:E.idle,gear:3,shift:0,throttle:0,load:0,boost:0,cutting:false,limiting:false,time:0,events:[]};
  const run={engine,phase:'start',time:0,points:[],kw:0,ps:0,rpm:0,nm:0,at:0,now:{kw:0,nm:0},wheel:0,progress:0};
  let since=9,held=0;
@@ -24,8 +24,9 @@ export function dyno(spec){
    pull=1;engine.rpm=Math.min(cut,engine.rpm+s*(cut-FROM)/SWEEP);
    if(engine.rpm>=cut)run.phase='cut';
   }else if(run.phase==='cut'){
-   held+=s;pull=engine.cutting?0:1;
-   if(engine.cutting&&since>=E.limiter.off){engine.cutting=false;since=0;engine.events.push([engine.time,0])}
+   held+=s;pull=soft||(engine.cutting?0:1);
+   if(soft);
+   else if(engine.cutting&&since>=E.limiter.off){engine.cutting=false;since=0;engine.events.push([engine.time,0])}
    else if(!engine.cutting&&since>=E.limiter.on){engine.cutting=true;since=0;engine.events.push([engine.time,1])}
    engine.rpm=cut-(engine.cutting?40:0);
    if(held>1.1){run.phase='coast';if(engine.cutting)engine.events.push([engine.time,0]);engine.cutting=false}

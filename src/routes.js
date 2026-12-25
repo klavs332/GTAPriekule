@@ -2,13 +2,18 @@
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
 import {town,blocked} from './town.js';
+import {route as oval,trials,tracks} from './ligo.js';
+const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
 /** via: points the race passes, in order. length ends a race
- * before the last point, skip starts it that many metres after the first. */
+ * before the last point, skip starts it that many metres after the first. `radars` are
+ * the speed traps of a race: [metres from the start, what a km/h is worth there]. With `laps` the `length` is that of
+ * one lap: the road comes back to its start and is driven so many times. */
 export const plans=[
  {id:'arvids',name:'Uz dzirnavām un atpakaļ',about:'Aizputes un Uzvaras iela',via:[[-190,-612],[-257,-87],[-206,374],[79,612],[506,984]],length:1300},
  {id:'velta',name:'Pie friziera',about:'Brīvības, Parka un Galvenā iela',via:[[1111,-830],[782,-869],[635,-606],[168,-779],[-184,-857]]},
  {id:'eduards',name:'Cauri aplim',about:'Uzvaras iela, aplis un Aizputes iela',via:[[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1300]],length:1500},
+ {id:'anda',name:'Skolas aplis',about:'Raiņa, Dārza, Parka un Brīvības iela',via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169]]},
  {id:'dubults',name:'Centra aplis',about:'Galvenā, Parka un Brīvības iela',via:[[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779],[-184,-857]]},
  {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
@@ -21,16 +26,29 @@ export const plans=[
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
  {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
+ {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
- {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402}
+ {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
+ {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},
+ {id:'drags2',name:'Brīvības ielas taisne',about:'402 metri uz centra pusi',night:true,skip:60,via:[[-151,-1677],[637,-967]],length:402},
+ {id:'drags3',name:'Uzvaras ielas taisne',about:'402 metri no Lietuvas puses',skip:160,via:[[506,984],[-206,374]],length:402},
+ {id:'drags4',name:'Vaiņodes šoseja uz pilsētu',about:'402 metri Priekules virzienā',night:true,skip:40,via:[[2500,278],[1428,159]],length:402},
+ {id:'drags5',name:'Aizputes šoseja',about:'402 metri Priekules virzienā',skip:280,via:[[-152,-2500],[-167,-1681]],length:402},
+ // The radars. Klavs drew it: a km/h on a straight is a point, 30 metres after a bend it is worth more.
+ {id:'radars1',name:'Caur visu pilsētu līdz aplim',about:'Raiņa, Bērzu, Liepājas un Aizputes iela',via:[[1440.6,-977.26],[973.79,-479.12],[327.01,-542.18],[-1021.59,-1139.92],[-220.39,-247.15],[-241.4,334.11]],skip:70,length:5550,
+  radars:[[434,1],[1022,1],[1558,BEND],[2072,BEND],[2506,1],[3370,BEND],[4166,1],[4988,1],[5440,BEND]]},
+ {id:'radars2',name:'No apļa caur visu pilsētu',about:'Aizputes, Liepājas, Bērzu un Raiņa iela',via:[[-264.13,296.38],[-212.36,-296.48],[-1035.88,-1130.8],[322.57,-526.68],[384.15,-698.24],[1016.26,-589.88],[1440.6,-977.26]],skip:30,length:5548,
+  radars:[[242,BEND],[642,1],[1382,1],[2328,BEND],[3042,1],[3476,BEND],[3802,1],[4176,BEND],[4606,1],[5172,1]]},
+ // The knock-out. Klavs drew it: whoever is the last over the line is out, so four cars need three laps.
+ {id:'izkrit1',name:'Apkārt depo',about:'Galvenā, Ķieģeļu, Raiņa un Aizputes iela',via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,length:952,laps:3}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
-/** Junctions and bends of every paved street a race may use. */
-function graph(){
+/** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too. */
+function graph(gravel){
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
-  if(r.w<4.7||r.dirt||r.k==='raceway')continue;
+  if(r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
   for(let i=1;i<r.p.length;i++){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
@@ -73,15 +91,25 @@ function dense(list){
 function make(plan,nodes){
  const stops=plan.via.map(p=>nearest(nodes,p)),list=[{p:stops[0].p,w:0}];let before=null,node=stops[0];
  for(let i=1;i<stops.length;i++)for(const [n,w] of way(stops[i-1],stops[i],before)){before=node;node=n;list.push({p:n.p,w})}
- list[0].w=list[1].w;
- const all=dense(list).slice((plan.skip||0)/STEP);
+ list[0].w=list[1].w;return lay(plan,list);
+}
+/** A route along these points {p,w}: `p` where, `w` the width of the road there. */
+function lay(plan,list){
+ let all=dense(list).slice((plan.skip||0)/STEP);
  // The grid needs a few metres of road behind the start line.
- const first=12,last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length/STEP):Infinity);
+ const first=12,{laps}=plan,round=laps&&plan.length/STEP;
+ // Every lap is the very same road, and after the last one it goes on into another.
+ if(laps){const lap=all.slice(first,first+round);all=[...all.slice(0,first),...Array(laps).fill(lap).flat(),...lap.slice(0,OUT/STEP+1)]}
+ const last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length*(laps||1)/STEP):Infinity);
  const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- const count=Math.max(4,Math.round(length/180)),gates=Array.from({length:count},(_,k)=>{const i=Math.round(first+(last-first)*(k+1)/count),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half}});
+ const count=laps?laps*Math.round(plan.length/180):Math.max(4,Math.round(length/180)),at=Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
- return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,start,track,first,last,heading,
+ const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
+ // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
+ for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
+ const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
+ return {...(laps?{laps,lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/plan.length)))}:{}),id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
   grid(n){
    const places=[];
@@ -97,5 +125,14 @@ function make(plan,nodes){
    return places;
   }};
 }
-const nodes=graph();
+const nodes=graph(),lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
+/** `laps` rounds of the track at Līgo, from its grid. `lapAt` tells which one it is with `left` metres to the finish. Not among the routes of the town, as the story's is not: it runs on gravel. */
+export const ligoRoute=(laps=>{
+ const w=tracks[0].w,round=oval.slice(1).map(p=>({p,w})),{path}=trials[0];
+ // After the flag everybody runs out along the first straight.
+ return {lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/lapLength))),...lay({id:'ligo',name:'Autotrase “Līgo”',about:laps+' apļi pa granti',length:Math.round(2*(path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0)-24+(laps-1)*lapLength))/2},
+  [...path.map(p=>({p,w})),...Array.from({length:laps},()=>round).flat()]),laps,loose:true};
+})(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
+/** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */
+export const storyRoute=make({id:'sakums',name:'No Gaismas uz Kalētiem',about:'Aizputes iela, aplis un ceļš gar skolu',via:[[-184,-857],[-190,-612],[-257,-87],[-784,610]],length:1320},graph(true));

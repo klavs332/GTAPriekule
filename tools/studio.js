@@ -1,16 +1,16 @@
 // One car on a plain floor for tools/shot.mjs: "car=bmw&angle=35&height=1.2&distance=6".
-// More: steer, brake, lamps (headlight glow), roll, pitch, heave, cockpit, rpm, dark (night),
-// color=8a1a20, plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
+// More: steer, brake, speed (m/s, for the blur of the spokes), spin (-speed: handbrake), lamps (headlight glow), roll, pitch, heave, cockpit, rpm, dark (night),
+// color=8a1a20, rust=0..1, neon=1f4bff, height10=-10..10 (coilovers), plate=AB-12, kind=light|remote (phone and other players' models), side (orthographic), views=0,90,180 (contact sheet).
 import * as T from 'three';
 import {lights} from '../src/light.js';
 import {makeCar} from '../src/cars.js';
 import {texturesReady} from '../src/imported.js';
 const cars={};
 let renderer,scene,shades;
-function model(id,kind,color,plate){
- const key=id+kind+(color??'');
+function model(id,kind,color,plate,rust,neon){
+ const key=id+kind+(color??'')+(rust||'')+(neon||'');
  if(cars[key])return cars[key];
- const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light',color,plate});
+ const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light',color,plate,rust,neon});
  const ms=performance.now()-from;let triangles=0,draws=0,pixels=0;const maps=new Set();
  car.group.traverse(o=>{
   const g=o.geometry;if(!g)return;
@@ -39,11 +39,12 @@ export async function render(q){
  }
  for(const [o,v] of shades)o.intensity=v*(q.has('dark')?.08:1);
  renderer.setSize(w,h);
- const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined);
+ const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined,Number(q.get('rust'))||0,q.has('neon')?'#'+q.get('neon'):undefined);
  await texturesReady(id==='e46t'?'bmw':id);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);
- car.update(.01,q.has('reverse')?-1:0,n('steer',0),q.has('brake'),q.has('cockpit'),0,n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
+ car.update(.01,q.has('reverse')?-1:n('speed',0),n('steer',0),q.has('brake'),q.has('cockpit'),n('spin',0),n('lamps',.1),q.has('rpm')?n('rpm'):undefined);
+ car.raise(n('height10',0),true);
  car.lean(n('roll',0),n('pitch',0),n('heave',0));
  const views=(q.get('views')||q.get('angle')||'35').split(',').map(Number),cols=Math.ceil(Math.sqrt(views.length)),rows=Math.ceil(views.length/cols);
  renderer.setScissorTest(true);

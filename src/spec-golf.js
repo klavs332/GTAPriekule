@@ -37,15 +37,27 @@ export const golf={
  // `gain` Nm to the rear axle for every rad/s the front one runs ahead, `most` at the very most, and
  // needs `time` seconds to close. It opens by `calm` of the rear tyres' peak slip angle. The rest is what the second axle weighs and costs.
  haldex:{gain:900,most:2400,time:.12,calm:.8,kg:110,back:.075,yaw:130,efficiency:.92,torqueSteer:.4,
+  // `locked` is the workshop's box that keeps it closed: then it drives like a centre differential, see spec-s4.js.
+  locked:{split:.5,bias:.35,preload:20,gain:300},
   // On snow it opens only at `calm` peak angles, `deep` while the player holds a slide: he steers into it on the
   // throttle for `rise` seconds, and it fades in `keep` seconds after he lets go. In a slide the rear axle runs
   // `lead` faster than the front, up to `far` radians. The driver's hands: `castor` with the steering let go,
   // `save` more of it as the angle grows, `feel` seconds of looking ahead. About 23 degrees come out of this.
   // The rest is how much wheelspin the driver allows, as in `driver` below. Gravel uses it after the handbrake.
-  snow:{calm:2,deep:3,lead:.2,far:.5,castor:.3,keep:3,rise:.25,save:1,feel:.45,ease:.8,spin:1.2,slide:2.5}},
+  // `rev` is the extra wheelspin in a slide he holds: the engine shall run up to the cut, not labour.
+  snow:{calm:2,deep:3,lead:.2,far:.5,castor:.3,keep:3,rise:.25,save:1,feel:.45,ease:.8,spin:1.2,slide:10,rev:8},
+  // On gravel and dry asphalt the throttle brings the tail out as well, the more the stronger the car: from
+  // none at the first figure of `power` to all of it at the second, engine watts per kilo of car. With a
+  // strong engine about 20 degrees on gravel and 10 on asphalt; until the slide it opens at its own `calm`.
+  gravel:{power:[40,110],deep:3,lead:.2,far:.38,castor:.4,keep:1.5,rise:.3,save:1,feel:.35,ease:.8,spin:.4,slide:1.8,rev:3},
+  dry:{power:[75,120],deep:2.5,lead:.15,far:.24,castor:.5,keep:.6,rise:.5,save:1,feel:.25,ease:.8,spin:.2,slide:1.6,rev:3}},
  // The keyboard driver: how much throttle he gives away once the driven wheels
- // spin this many m/s too fast, in a straight line and in a slide.
- driver:{ease:.8,spin:.2,slide:1.6},
+ // spin this many m/s too fast, in a straight line and in a slide. `fling` is for the front wheels
+ // after the handbrake has thrown the car round: then he wants them to spin. `swing` is his hand on the lever:
+ // the tail may go `first` radians out and `more` for every second he holds it, past `over` all the way round. He
+ // looks `feel` seconds ahead, lets go over `soft` radians and moves the lever in `time` seconds. `save`: more countersteer as the angle grows.
+ driver:{ease:.8,spin:.2,slide:1.6,fling:9,
+  swing:{first:.2,more:.8,feel:.5,soft:.3,over:1.4,time:.06,save:.5}},
  brakes:{force:15500,front:.70,hand:5200},
  // Body roll and pitch in rad per m/s2, share of roll taken by the front axle.
  suspension:{roll:.0092,pitch:.0052,hz:1.65,damp:.36,delay:.085,frontRoll:.52},

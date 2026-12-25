@@ -1,0 +1,48 @@
+// Zem riteņiem ir tas pats, ko rāda attēls, un sacensību trasēm segums nemainās.   node tools/segums_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {load,furnish,paint,read,NAMES,N,K,W} from './segums.mjs';
+const G=await load("export {kindOf,soilAt} from './soil.js';export {squares} from './forecourts.js';export {groundPatches} from './clear.js';");
+furnish(G);
+test('What is painted is what the wheels feel',t=>{
+ // The yards on Liepājas iela, the centre, the school, the station, workshops, houses with drives, the race track, the airfield.
+ for(const [X,Z] of [[-2,-6],[-2,-5],[-3,-6],[-3,-5],[-4,-7],[-3,0],[-3,-3],[2,-3],[-1,1],[0,-4],[4,-6],[5,-3],[13,-9],[12,-2]]){
+  const pixels=paint(G,X,Z),wrong={};let bad=0,all=0;
+  for(let v=0;v<N;v++)for(let u=0;u<N;u++){
+   const k=(v*N+u)*3,{type,sure}=read(pixels[k],pixels[k+1],pixels[k+2]);if(!sure||type===4)continue;
+   const {look}=G.surface({x:X*W+(u+.5)/K,z:Z*W+(v+.5)/K});all++;
+   if(look!==type){bad++;const key=NAMES[type]+' brauc kā '+NAMES[look];wrong[key]=(wrong[key]||0)+1}
+  }
+  t.diagnostic(`${X*W}, ${Z*W}: ${(100*bad/all).toFixed(2)} % ${JSON.stringify(wrong)}`);
+  assert.ok(bad/all<.03,`${X*W}, ${Z*W}: ${(100*bad/all).toFixed(1)} % ${JSON.stringify(wrong)}`);
+ }
+});
+test('The races run on the asphalt they were balanced on',()=>{
+ for(const [id,r] of Object.entries(G.routes))r.track.forEach(([x,z,half],i)=>{
+  const dir=r.heading(i);
+  for(const s of [-.95,-.5,0,.5,.95]){
+   const g=G.surface({x:x+Math.cos(dir)*half*s,z:z+Math.sin(dir)*half*s});
+   assert.ok(g.type!==1||g.r.dirt,`${id} ${i*2} m, ${x.toFixed(0)}, ${z.toFixed(0)}`); // gravel only where the map had it before the streets were surveyed
+  }
+ });
+});
+test('The lots that players asked for are asphalt to their edges',()=>{
+ for(const [name,asphalt,grass] of [
+  ['Peldu iela 3 and its bus stop',[[-178.3,-413.5],[-182,-433],[-176,-402],[-192.5,-396]],[[-188.5,-413.5],[-187.5,-424.5],[-160.5,-414.5]]],
+  ['the yard of Aizputes iela 13',[[-224,-498],[-218,-485],[-230,-466],[-230,-475],[-213,-516],[-206.5,-503]],[[-203,-490],[-202,-500],[-229,-510.5],[-206.5,-491]]],
+  ['the end of Baznīcas iela',[[461,-246],[470,-245],[485,-240],[490,-225],[475,-225],[480,-216],[462,-229.5]],[[450,-256],[470,-258],[500,-240],[454.7,-232.2]]]
+ ]){
+  for(const [x,z] of asphalt){const {type,look}=G.surface({x,z});assert.deepEqual([type,look],[0,0],`${name}: ${x}, ${z}`)}
+  for(const [x,z] of grass)assert.equal(G.surface({x,z}).type,2,`${name}: ${x}, ${z} stays grass`);
+ }
+});
+test('Gravel streets, yards and lawns',()=>{
+ const at=(x,z)=>G.surface({x,z});
+ assert.deepEqual([at(-180,236).type,at(-180,236).look],[1,1],'the yard of the workshops on Uzvaras iela');
+ const middle=find=>{let best=[0];for(const r of G.town.roads)if(find(r))for(let i=1;i<r.p.length;i++){const [a,b]=r.p[i-1],[u,v]=r.p[i],l=Math.hypot(u-a,v-b);if(l>best[0])best=[l,(a+u)/2,(b+v)/2]}const {type,look}=at(best[1],best[2]);return [type,look]};
+ assert.deepEqual(middle(r=>r.i===251816372),[0,1],'races run on Zāļu iela');
+ assert.deepEqual(middle(r=>r.name==='Kalēju iela'&&r.w>5),[1,1],'nobody races on Kalēju iela');
+ assert.deepEqual(middle(r=>r.name==='Aizputes iela'),[0,0]);
+ assert.equal(G.kindOf('#5a5a5a'),0);assert.equal(G.kindOf('#b9946e'),1);assert.equal(G.kindOf('#a5ba64'),2);assert.equal(G.kindOf('#bdb59c'),0);
+ assert.ok(G.groundPatches.length>200);
+});

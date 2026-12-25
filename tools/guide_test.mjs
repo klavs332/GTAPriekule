@@ -5,11 +5,38 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './guide.js';export {surface,route,points} from './town.js';export {routes} from './routes.js';export {race} from './rivals.js';
+ export * from './guide.js';export {surface,route,points,blocked,spawn,car} from './town.js';export {trials,ligoStart,edges} from './ligo.js';export {routes} from './routes.js';export {race} from './rivals.js';
  export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path]];
+const {paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path],
+ ...trials.map(t=>[t.key,trialCourse(t.path,t.marks,1).path])];
+
+test('Līgo starts off Dārza iela, with clear lanes, separate forks and one finish',()=>{
+ spawn(ligoStart);
+ assert.ok(Math.hypot(car.x-2005,car.z+1291)<1);
+ assert.equal(surface({x:1900.67,z:-1941.24}).r.k,'track');
+ assert.equal(trials[0].marks.length,13);
+ assert.ok(Math.hypot(...trials[0].marks[4].map((x,i)=>x-trials[1].marks[4][i]))>35);
+ for(const [i,t] of trials.entries()){
+  const {path}=trialCourse(t.path,t.marks,1);
+  assert.ok(Math.abs(path.at(-1)[2]-[930,1020][i])<1.5);
+  assert.deepEqual(t.marks.at(-1),route[0]);
+  for(const [x,z] of path){
+   assert.ok(!blocked(x,z,2),'obstacle at '+x+', '+z);
+   assert.equal(surface({x,z}).r.k,'raceway');
+  }
+  for(let n=1;n<t.marks.length;n++){
+   const {from,to}=trialCourse(t.path,t.marks,n);
+   assert.ok(to>from&&to-from<200);
+   assert.deepEqual(t.gates[n].at,t.marks[n]);
+  }
+ }
+ for(const bank of [false,true]){
+  const edge=edges.find(e=>e.bank===bank&&e.line.length>25);
+  assert.ok(blocked(...edge.line[15],.3));
+ }
+});
 
 test('The arrows lie on the road, just above the ground, on every course',()=>{
  const ground=roadHeight();
@@ -72,7 +99,7 @@ test('The colours: free on a straight, yellow before red, red where only the bra
   const p=paces(path,specs[k],snow);let least=99,most=0;
   for(let i=0;i<path.length;i++){assert.ok(p[i*2]>2&&p[i*2]<=p[i*2+1]+1e-4,id+' yellow before red');least=Math.min(least,p[i*2+1]);most=Math.max(most,p[i*2+1])}
   if(process.env.SHOW&&k==='bmw')console.log(id,snow?'snow':'dry','slowest',(least*3.6).toFixed(),'fastest',(most*3.6).toFixed(),'km/h');
-  if(!/2$/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags end in 2 and are straight
+  if(!/2$|^drags/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags are straight
  }
  // A straight and one bend of 20 m radius: braking starts where the distance needs it.
  const path=[];for(let i=0;i<=300;i++)path.push([0,-i,i]);for(let i=1;i<40;i++)path.push([20-20*Math.cos(i/20),-300-20*Math.sin(i/20),300+i]);

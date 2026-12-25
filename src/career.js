@@ -1,53 +1,83 @@
 import {clamp} from './height.js';
-import {fuelPrice,petrolPrice} from './places.js';
+import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
-import {plans} from './lots.js';
+import {paintOf,neonOf} from './paints.js';
+import {plans,worth} from './lots.js';
+import {given} from './boss-cars.js';
 // The career without any drawing: money, races won, and the state of each car.
-export const FIRST='t5'; // the car everyone starts with
+export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
+export const BUS='t5'; // the van of that errand comes along with the first boss beaten
+export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
-const TEST=100000; // euros of a career that starts further on, for trying things out
+export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
+export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
+export const LEVELS=10; // steps of the coilovers, up as well as down
+export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
+// Per cent of rust for a kilometre, and what each car already has when the player gets it. The ones in `back` cannot be
+// saved: however well they are repaired, after this many seconds of the game they are rotten again, driven or not.
+const RUST={dry:.4,salt:1.2,back:{b6:DAY},first:{b6:100,t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
+const TEST=100000; // euros of a career that starts further on, for trying things out
 const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
 /**
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
- * who has beaten the one before and since then done what `need` says: ordinary races won
- * and points for shaking off the police. Beating him wins a car, `wins`, with what he had done
+ * who has beaten the one before and since then won as many ordinary races as `need` says.
+ * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark. Every boss has a second race too, see `seconds`: both have to be won, in any
- * order. `prize` is paid once, `again` for every later win, `lost` for turning up.
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
- {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'Sarkanais',need:{races:1,points:100},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
- {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1,points:150},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
- {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2,points:200},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
- {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',need:{races:2,points:300},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
- {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3,points:400},car:'Golf 4 1.9 TDI',level:'Grūts',talk:'gatis',prize:1500,again:500,lost:120},
- {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3,points:500},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
- {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',need:{races:3,points:700},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
+ {id:'arvids',boss:true,name:'Arvīds',whom:'Arvīdu',car:'VW Golf 3',need:{races:1},level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
+ {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',need:{races:1},level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
+ {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
+ {id:'anda',boss:true,name:'Anda',whom:'Andu',wins:'audi80',tuned:given('anda'),need:{races:2},car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280,lost:70},
+ {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
+ {id:'gatis',boss:true,name:'Gatis',whom:'Gati',wins:S4?'s4':'golf',tuned:{turbo:true,sprauslas:true,ecu:15},need:{races:3},car:'Golf 4 1.9 TDI',level:'Grūtākais no visiem',first:'drags',talk:'gatis',prize:1500,again:500,lost:120},
+ {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
+ {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
  {id:'diena1',name:'Maizes brauciens',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'diena2',name:'Pa apli un ārā',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
- {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:5,prize:900,again:600,lost:90}
+ {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:6,prize:900,again:600,lost:90},
+ {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:2,prize:3000,again:700,lost:90},
+ {id:'drags1',type:'drags',name:'Ciemiņš no Durbes',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
+ {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
+ {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
+ {id:'drags4',type:'drags',night:true,name:'Rīgas numuri',level:'Drags · nakts · nelegāli',talk:'dragi',after:3,prize:600,again:320,lost:60},
+ {id:'drags5',type:'drags',name:'Svešais S4',level:'Drags · dienā un naktī',talk:'dragi',after:6,prize:900,again:450,lost:80},
+ {id:'radars1',type:'radars',name:'Radaru skrējiens',level:'Radari · dienā un naktī',talk:'radari',after:0,prize:350,again:230,lost:40},
+ {id:'radars2',type:'radars',name:'Radaru skrējiens (R)',level:'Radari · dienā un naktī · pretējā virzienā',talk:'radari',after:0,prize:350,again:230,lost:40},
+ {id:'izkrit1',type:'izkrisana',name:'Izkrišana - Apkārt depo',level:'Izkrišana · dienā un naktī',talk:'izkrisana',after:0,prize:300,again:200,lost:40},
+ {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
+ {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
+ {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
+ {id:'drifts4',type:'drifts',night:true,name:'Dūmi tumsā',level:'Drifts · nakts',talk:'drifti',after:5,prize:700,again:360,lost:65},
+ {id:'drifts5',type:'drifts',name:'Lidlauka fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:6,prize:1000,again:480,lost:85}
 ];
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
-const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],dubults:['drifts',500,170,45],
+const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],anda:['drags',400,140,40],dubults:['drifts',500,170,45],
  gatis:['drags',750,250,60],klavs:['drifts',1500,400,75],barons:['drags',2500,550,100]};
 // A drift on snow pays one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
 const GIFT=12; // per cent of the remap that comes as a prize
 export const DRIFT={points:70,most:30,day:150};
+// Favours: what the best result so far has brought in all, by grade 1 to 3, and what is paid for doing it again.
+export const FAVOUR={first:[0,40,100,200],again:[0,5,12,25]};
 export const ladder=events.filter(e=>e.boss);
 for(const e of ladder){
  const [type,prize,again,lost]=seconds[e.id];
  e.second={id:e.id+'2',of:e.id,type,name:e.name,car:S4&&e.id==='gatis'?'Audi S4 B5':e.car,level:e.level,talk:e.talk,prize,again,lost};
 }
-/** Both races of a boss, the course through the town first. */
-export const rounds=boss=>[boss,boss.second];
-export const typeName=e=>({drags:'Drags',drifts:'Drifts'})[e.type]||'Aplis';
+/** Both races of a boss, the course through the town first unless he wants it otherwise. */
+export const rounds=boss=>boss.first&&boss.first===boss.second.type?[boss.second,boss]:[boss,boss.second];
+export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana'})[e.type]||'Aplis';
+/** Races won by points, where more is better, and not by time. */
+export const byPoints=e=>e.type==='drifts'||e.type==='radars';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
 /** Whose race this is, or undefined for an ordinary one. */
 export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
@@ -58,23 +88,50 @@ export const lots=plans.map(l=>({...l,cars:l.cars.filter(c=>!ladder.some(e=>e.wi
 /** The lot this boss opens, and the one that sells this car. */
 export const lotOf=boss=>lots.find(l=>l.boss===boss.id),lotWith=kind=>lots.find(l=>l.cars.some(c=>c.kind===kind));
 /** Who has to be beaten for this car, to win it or to buy it. Undefined for the first one. */
-export const keeper=kind=>ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
+export const keeper=kind=>kind===BUS?ladder[0]:ladder.find(e=>e.wins===kind||e.id===lotWith(kind)?.boss);
 /** Every car in the order it can be had. */
-export const collection=[...new Set([FIRST,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
-const garageOf=(beaten,owned)=>collection.filter(k=>k===FIRST||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k));
+export const collection=[...new Set([FIRST,BUS,...ladder.flatMap(e=>e.wins?[e.wins]:lotOf(e).cars.map(c=>c.kind))])];
+/** What this car costs new, without anything done to it. */
+export const valueOf=kind=>lotWith(kind)?.cars.find(c=>c.kind===kind&&!c.tuned).price??worth[kind];
+/** Every car of the player's: the first one, the van, the ones won and bought, without those he has `sold`. */
+const garageOf=(beaten,owned,sold=[])=>collection.filter(k=>!sold.includes(k)&&(k===FIRST||k===BUS&&beaten>0||owned.includes(k)||ladder.slice(0,beaten).some(e=>e.wins===k)));
+/**
+ * The garages of a stored career, each with {kind,nose}: `nose` when the car was driven in forwards. There were
+ * six once, and any number of cars. When there are too many now, the one he is `driving` keeps its place, then
+ * those that stood in a garage and then the best ones.
+ */
+function parked(boxes,all,driving){
+ const was=[],out=Array(row.count).fill(null);
+ (Array.isArray(boxes)?boxes.slice(0,12):[]).forEach((b,i)=>{if(b&&all.includes(b.kind)&&!was.some(x=>x.kind===b.kind))was.push({i,kind:b.kind,nose:b.nose===true})});
+ const stay=all.length<=row.count?all:[...new Set([driving,...was.map(b=>b.kind),...[...all].reverse()])].filter(k=>all.includes(k)).slice(0,row.count);
+ const put=(i,kind)=>{out[i]={kind,nose:was.find(b=>b.kind===kind)?.nose===true}};
+ for(const b of was)if(b.i<row.count&&stay.includes(b.kind))put(b.i,b.kind);
+ for(const kind of stay)if(!out.some(b=>b?.kind===kind))put(out.indexOf(null),kind);
+ return out;
+}
+// The old red coupe is gone from the game. Whoever still has one in his save gets back what it cost.
+const RED='classic',REFUND=700;
+// Before version 4 there was no Anda: whoever had got past Eduards keeps his place, and she and her car count as won.
 // Before version 3 every boss gave his car, Klāvs came before Gatis and the Bora was free. Before
 // version 2 the first two bosses were missing. Such a save keeps every car and every boss.
-const VERSION=3,BEFORE=['classic','xc60','e91','e46t','bmw','golf','cls500'];
-/** {beaten,owned,klavs,golf} of a stored career; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
+const VERSION=4,SEVEN=7,ANDA=3,BEFORE=[RED,'xc60','e91','e46t','bmw','golf','cls500'];
+/** {beaten,owned,red,anda,klavs,golf} of a stored career; `red`: had the red coupe; `klavs`: beaten, but Gatis comes first now; `golf`: Gatis' own, to be fitted. */
 function reached(old){
- const n=Math.floor(number(old.beaten,0,ladder.length,0));
- if(old.version===VERSION||!Object.keys(old).length)return {beaten:n,owned:Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)):[]};
- const all=Math.min(ladder.length,old.version===2||!n?n:n+2);
- return {beaten:all===5?4:all,owned:['bora',...BEFORE.slice(0,all)],klavs:all===5,golf:old.version!==2&&all>5};
+ const van=isVeteran(old)?[BUS]:[],red=[old.owned].flat().includes(RED);
+ const now=old.version===VERSION||!Object.keys(old).length,n=Math.floor(number(old.beaten,0,now?ladder.length:SEVEN,0)),past=n=>({beaten:n>ANDA?n+1:n,anda:n>ANDA});
+ if(now||old.version===3)return {...now?{beaten:n}:past(n),red,owned:[...van,...Array.isArray(old.owned)?collection.filter(k=>old.owned.includes(k)&&!van.includes(k)):[]]};
+ const all=Math.min(SEVEN,old.version===2||!n?n:n+2);
+ return {...past(all===5?4:all),red:all>0,owned:[...van,'bora',...BEFORE.slice(1,all)],klavs:all===5,golf:old.version!==2&&all>5};
 }
 const parse=text=>{try{return JSON.parse(text)||{}}catch{return {}}};
+/** How a car of a stored career looks, for the same moment. */
+export const lookIn=(saved,kind)=>career({saved}).look(kind);
 /** The cars a stored career may drive, for the moment before the career itself is there. */
-export const carsIn=saved=>{const {beaten,owned}=reached(parse(saved));return garageOf(beaten,owned)};
+export const carsIn=(saved,driving)=>career({saved,driving}).cars;
+/** A career from before the story: it has something in it but does not know how far the story was. The van was everyone's then. */
+const isVeteran=old=>Object.keys(old).length>0&&!('story' in old);
+/** How far the story of the beginning has been told in a stored career. */
+export const storyIn=saved=>{const old=parse(saved);return Number.isInteger(old.story)?clamp(old.story,0,TOLD):Object.keys(old).length?TOLD:0};
 const number=(v,low,high,other)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,low,high):other;
 
 const whole=(v,high)=>Number.isInteger(v)&&v>=0&&v<=high;
@@ -87,94 +144,210 @@ function sheet(r){
 }
 
 /**
- * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 7 stand
- * right before that boss with everything he asks for done, 8 has beaten them all.
+ * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 8 stand
+ * right before that boss with everything he asks for done, 9 has beaten them all.
  */
 export function fresh(from=0){
  if(!from)return JSON.stringify(career().state);
  const beaten=clamp(from-1,0,ladder.length),won=ladder.slice(0,beaten),next=ladder[beaten]?.need;
- return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,points:next?.points,
+ return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,
   wins:Object.fromEntries(won.flatMap(rounds).map(e=>[e.id,1]))})}).state);
 }
 
-/** `saved` is the text from storage, `save` stores a new one, `random` is for the tests. */
-export function career({saved=null,save=()=>{},random=Math.random}={}){
- const old=parse(saved),{beaten,owned,klavs,golf}=reached(old);
- const s={version:VERSION,
-  money:Math.round(number(old.money,0,1e7,START)),beaten,owned,
+/** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests. */
+export function career({saved=null,save=()=>{},driving=null,random=Math.random}={}){
+ const old=parse(saved),{beaten,owned,red,anda,klavs,golf}=reached(old);
+ const s={version:VERSION,story:storyIn(saved),
+  money:Math.round(number(old.money,0,1e7,START))+(red?REFUND+(old.classic?.izputejs===true?parts.izputejs.price:0)+(old.classic?.neons===true?NEON:0):0),beaten,owned,
+  sold:Array.isArray(old.sold)?collection.filter(k=>old.sold.includes(k)&&!owned.includes(k)):[],
   // Towards the next boss, and the boss whose two closed prizes still wait.
-  races:Math.floor(number(old.races,0,1e6,0)),points:Math.floor(number(old.points,0,1e7,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
+  races:Math.floor(number(old.races,0,1e6,0)),prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
   wins:{},best:{},cars:{},hour:number(old.hour,0,23.999,10),
   // Gatis: seconds until he has time again, his mood, and whether he sent someone away last.
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
+  favours:{}, // the best grade of each errand that pays
   busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
  };
  for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
-  const best=number(old.best?.[e.id],1,e.type==='drifts'?1e6:36000,0);if(best)s.best[e.id]=best;
+  const best=number(old.best?.[e.id],1,byPoints(e)?1e6:36000,0);if(best)s.best[e.id]=best;
  }
+ for(const [id,n] of Object.entries(old.favours||{}).slice(0,20))if(whole(n,3)&&n)s.favours[id]=n;
+ if(anda)for(const id of ['anda','anda2'])s.wins[id]=Math.max(1,s.wins[id]);
  if(klavs)for(const id of ['klavs','klavs2'])s.wins[id]=Math.max(1,s.wins[id]);
- for(const id in tanks){
-  const o=old.cars?.[id]||{};
-  s.cars[id]={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
-   izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0};
+ /** The state of a car as it was stored, or of one that has just arrived. */
+ function build(id,o={}){
+  // `krasa` is an id from paints.js, null for the factory colour. `bezrusas`: cut out once, the rust never comes back.
+  // Saves from before that are known by less rust than the car came with.
+  const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=!RUST.back[id]&&(o.bezrusas===true||rusa<first);
+  // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
+  // `gaiss`: the coilovers are fitted (they were air suspension at first, and saves keep the name), `augstums` is its level, 0 as from the factory.
+  const air=o.gaiss===true,body={gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
+   izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
+   raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
+  for(const p of [...lighter,...rides])t[p]=fits(id,p)&&o[p]===true;
+  // Only a summer set that is his can be on the car.
+  for(const set in tyres)t[set]=o[set]===true;
+  t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
   // A Stage 2 counts only with its parts, and there is never a Stage 1 beside it.
-  const t=s.cars[id];if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
+  if(!missing(id,t).length&&Number.isInteger(o.stage2)&&o.stage2>=stage2.low&&o.stage2<=stage2.high){t.stage2=o.stage2;t.ecu=0}
+  return Object.assign(t,body);
  }
- // The red coupe has no tank and no wear, only its exhaust.
- s.classic={izputejs:old.classic?.izputejs===true,klusais:old.classic?.klusais===true};
+ for(const id in tanks)s.cars[id]=build(id,old.cars?.[id]||{});
+ // The four garages by the turbo workshop: only a car that has one can be driven, the others wait outside
+ // until another is sold. A garage stays with its car while that one is out. What the car is like is in `cars`.
+ const every=()=>garageOf(s.beaten,s.owned,s.sold);
+ if(!every().length)s.sold=[];
+ s.boxes=parked(old.boxes,every(),driving);
+ /** A car without a garage takes the first free one. */
+ const house=()=>{for(const kind of c.waiting){const i=s.boxes.indexOf(null);if(i<0)return;s.boxes[i]={kind,nose:false}}};
  /** A new car comes with everything that was put into it. */
  const deliver=(kind,parts)=>{
   const t=s.cars[kind];
   if(t&&parts)for(const k in parts)if(k==='ecu')t.ecu=t.stage2?0:Math.max(t.ecu,parts.ecu);else if(k==='stage2'||fits(kind,k))t[k]=parts[k];
  };
- const own=kind=>{if(!s.owned.includes(kind))s.owned.push(kind)};
+ const own=kind=>{if(!s.owned.includes(kind))s.owned.push(kind);s.sold=s.sold.filter(k=>k!==kind)};
  if(golf)deliver('golf',ladder.find(e=>e.id==='gatis').tuned);
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
  let since=0,changed=false;
+ /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
+ function age(dt){
+  const through=[];
+  for(const kind in RUST.back){
+   const t=s.cars[kind];if(!t||t.rusa>=100)continue;
+   t.rusa+=dt*100/RUST.back[kind];if(t.rusa>99.999){t.rusa=100;if(every().includes(kind))through.push(kind)}
+  }
+  return through;
+ }
  const c={state:s,
   store(){since=0;changed=false;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
-  /** What is fitted to this car, the red coupe included. */
-  fitted:kind=>s.cars[kind]||(kind==='classic'?s.classic:null),
   spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
-  /** May this car be driven? */
-  has:kind=>c.cars.includes(kind),
-  get cars(){return garageOf(s.beaten,s.owned)},
+  /** Colour, rust, neon and height of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),rust:(t?.rusa||0)/100}},
+  /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
+  corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
+  /** Is this one of the cars whose rust comes back within a day? */
+  rustsBack:kind=>!!RUST.back[kind],
+  rustCost:kind=>Math.ceil((c.car(kind)?.rusa||0)-.5)*DERUST||0,
+  derust(kind){
+   const cost=c.rustCost(kind);if(cost<=0)return 'have';if(s.money<cost)return 'money';
+   s.money-=cost;Object.assign(c.car(kind),{rusa:0,bezrusas:!RUST.back[kind]});c.store();return 'ok';
+  },
+  /** A new colour by its id, or null for the factory one. */
+  respray(kind,id){
+   const t=c.car(kind);if(!t||id!==null&&!paintOf(id))return 'none';
+   if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
+   s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
+  },
+  /** Fits the coilovers. From then on the height is changed in the turbo workshop, free of charge. */
+  fitAir(kind){
+   const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';if(s.money<AIR)return 'money';
+   s.money-=AIR;t.gaiss=true;c.store();return 'ok';
+  },
+  /** Sets its level, kept within what it can do. Null for a car without it. */
+  raise(kind,level){
+   const t=c.car(kind);if(!t?.gaiss||!Number.isFinite(level))return null;
+   level=Math.max(-LEVELS,Math.min(LEVELS,Math.round(level)))||0;
+   if(level!==t.augstums){t.augstums=level;c.store()}
+   return level;
+  },
+  /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
+  light(kind,id){
+   const t=c.car(kind);if(!t||id!==null&&!neonOf(id)||id===null&&!t.neons)return 'none';
+   if(t.neonkrasa===id)return 'have';
+   if(!t.neons){if(s.money<NEON)return 'money';s.money-=NEON;t.neons=true}
+   t.neonkrasa=id;c.store();return 'ok';
+  },
+  /** May this car be driven? Only one that stands in a garage. */
+  has:kind=>c.boxOf(kind)>=0,
+  /** Is it his at all, in a garage or waiting for one? */
+  owns:kind=>every().includes(kind),
+  /** The cars in the garages, and those that wait for one of them to be sold. */
+  get cars(){return every().filter(c.has)},
+  get waiting(){return every().filter(k=>!c.has(k))},
+  get full(){return !s.boxes.includes(null)},
+  /** The garage of this car, -1 without one. */
+  boxOf:kind=>s.boxes.findIndex(b=>!!b&&b.kind===kind),
+  /** Puts a car of the player's into garage `i`, which must be free or its own. */
+  park(kind,i,nose=false){
+   if(!(i>=0&&i<s.boxes.length)||!c.has(kind)||s.boxes[i]&&s.boxes[i].kind!==kind)return false;
+   const from=c.boxOf(kind);if(from>=0)s.boxes[from]=null;
+   s.boxes[i]={kind,nose};c.store();return true;
+  },
+  /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
+  resale(kind){
+   const t=c.car(kind);if(!t)return 0;
+   const work=Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0);
+   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+work*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
+  },
+  /** The last car stays. */
+  get sellable(){return every().length>1},
+  /**
+   * Sells a car with everything that is in it: the euros paid, or 0. Its garage goes to `next`, a car that
+   * waits for one, or to whichever has waited first.
+   */
+  sell(kind,next=null){
+   if(!c.sellable||!c.owns(kind))return 0;
+   const paid=c.resale(kind),i=c.boxOf(kind);
+   s.money+=paid;s.owned=s.owned.filter(k=>k!==kind);s.sold.push(kind);
+   s.cars[kind]=build(kind);
+   if(i>=0)s.boxes[i]=c.waiting.includes(next)?{kind:next,nose:false}:null;
+   house();c.store();return paid;
+  },
+  /** Euros to get a sold car back that no lot sells, null for any other. */
+  backFor:kind=>s.sold.includes(kind)&&!lotWith(kind)?valueOf(kind):null,
+  /** 'ok', 'none', 'full' or 'money'. */
+  buyBack(kind){
+   const price=c.backFor(kind);if(price===null)return 'none';if(c.full)return 'full';if(s.money<price)return 'money';
+   s.money-=price;own(kind);house();c.store();return 'ok';
+  },
+  /** The story has come this far. It never goes back. */
+  tell(n){s.story=Math.max(s.story,n);c.store()},
   /** Has the boss who keeps this lot shut been beaten? */
   lotOpen:lot=>ladder.findIndex(e=>e.id===lot.boss)<s.beaten,
-  /** Buys a car off a lot: 'ok', 'have', 'closed' or 'money'. */
-  buyCar(lot,offer){
-   if(!c.lotOpen(lot))return 'closed';if(c.has(offer.kind))return 'have';if(s.money<offer.price)return 'money';
-   s.money-=offer.price;own(offer.kind);deliver(offer.kind,offer.tuned);c.store();return 'ok';
+  /** Buys a car off a lot: 'ok', 'have', 'closed', 'money' or 'full'. With all garages taken, `instead` is the one given in part payment. */
+  buyCar(lot,offer,instead=null){
+   if(!c.lotOpen(lot))return 'closed';if(c.owns(offer.kind))return 'have';
+   const swap=c.full&&c.has(instead);
+   if(s.money+(swap?c.resale(instead):0)<offer.price)return 'money';if(c.full&&!swap)return 'full';
+   own(offer.kind);if(swap)c.sell(instead,offer.kind);
+   s.money-=offer.price;deliver(offer.kind,offer.tuned);house();c.store();return 'ok';
   },
   open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
   /** The race against this boss that still has to be won, the first one when none is left. */
   round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
+  /** The race that has to be won before this one, for a boss who insists on the order. Null when there is none. */
+  before(id){const boss=bossOf(find(id));if(!boss?.first||s.wins[id])return null;const [a]=rounds(boss);return a.id===id||s.wins[a.id]?null:a},
   /** Has the next boss heard enough of the player? */
-  get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races&&s.points>=n.points},
+  get ready(){const n=c.next()?.need;return !!n&&s.races>=n.races},
   get done(){return s.beaten===ladder.length},
   next:()=>ladder[s.beaten]||null,
-  /** Time, fuel and wear while driving. */
+  /** Time, fuel and wear while driving. Returns the cars that have just rusted through again. */
   step(dt,kind,engine){
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
    if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
-   if((since+=dt)>8)c.store();
+   const through=age(dt);if((since+=dt)>8||through.length)c.store();
+   return through;
   },
+  /** Waits until this hour, as `step` does without driving. */
+  wait(hour){const through=age((hour-s.hour+24)%24/24*DAY);s.hour=hour;c.store();return through},
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
   flush(){if(changed)c.store()},
-  /** `time` is the seconds of a race, or the points of a drift contest. */
+  /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
   finish(id,won,time){
    const e=find(id),boss=bossOf(e),first=won&&!s.wins[id],money=won?first?e.prize:e.again:time?e.lost:0; // standing still on the grid pays nothing
    let unlocked=[],car=null,lot=null,left=null,beat=false;
-   const record=won&&(!s.best[id]||(e.type==='drifts'?time>s.best[id]:time<s.best[id]));
+   const record=won&&(!s.best[id]||(byPoints(e)?time>s.best[id]:time<s.best[id]));
    if(won){
+    s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));
     s.wins[id]++;if(record)s.best[id]=time;
     if(!boss)s.races++;
@@ -184,18 +357,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
      if(!left){
       // The next one may have been beaten already, when the order was another.
       do s.beaten++;while(ladder[s.beaten]&&rounds(ladder[s.beaten]).every(r=>s.wins[r.id]));
-      beat=true;s.races=s.points=0;s.prize=boss.id;lot=lotOf(boss)||null;
+      beat=true;s.races=0;s.prize=boss.id;lot=lotOf(boss)||null;
       if(boss.wins){car=boss.wins;own(car);deliver(car,boss.tuned)}
      }
     }
     unlocked=events.filter(x=>c.open(x.id)&&!before.includes(x));
    }
-   s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&c.done};
-  },
-  /** Got away from the police: points, more for a higher level and a longer chase. */
-  escaped({level=1,time=0}={}){
-   const before=c.ready,points=Math.round(clamp(level,1,5)*80+clamp(time,0,95)*.6);
-   s.points+=points;c.store();return {points,opened:!before&&c.ready?c.next():null};
+   house();s.money+=money;c.store();return {money,first,record,unlocked,car,lot,left,beat,champion:beat&&c.done};
   },
   /**
    * One of the two closed prizes of the last boss: money in one, a part in the other. Which
@@ -210,14 +378,24 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
   },
   /** 'ok', 'have', 'money', or 'none' for a part that does not go on this car. */
   buy(kind,part){
-   const t=c.fitted(kind),{price}=parts[part];
-   if(!fits(kind,part))return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
+   const t=c.car(kind),{price,needs}=parts[part];
+   if(!fits(kind,part)||needs&&!t?.[needs])return 'none';if(!t||covered(t,part))return 'have';if(s.money<price)return 'money';
    s.money-=price;t[part]=true;c.store();return 'ok';
   },
   /** Swaps the straight pipe and the quiet one, free of charge. Whether the loud one is on. */
   swapPipe(kind){
-   const t=c.fitted(kind);if(!t?.izputejs)return false;
+   const t=c.car(kind);if(!t?.izputejs)return false;
    t.klusais=!t.klusais;c.store();return !t.klusais;
+  },
+  /** A set of tyres for this car, fitted at once: 'ok', 'have', 'money', or 'none' for a car without a tune. */
+  buyTyres(kind,set){
+   const t=s.cars[kind],{price,dry}=tyres[set];if(!t)return 'none';if(t[set])return 'have';if(s.money<price)return 'money';
+   s.money-=price;t[set]=true;if(dry)t.riepas=set;c.store();return 'ok';
+  },
+  /** Fits a summer set from the shelf, null for the factory one, free of charge. Has anything changed? */
+  wearTyres(kind,set=null){
+   const t=s.cars[kind];if(!t||t.riepas===set||set&&!(tyres[set]?.dry&&t[set]))return false;
+   t.riepas=set;c.store();return true;
   },
   /**
    * Gatis decides. Sometimes he has no time and takes no money; that never happens twice
@@ -250,6 +428,13 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
    return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
   },
+  /** Does Gatis still have to ask what this program should do at the red line? Once for each car. */
+  undecided:kind=>!!characterOf(specs[kind],s.cars[kind])&&!s.cars[kind].raksturs,
+  /** The answer, or a change of mind later: it costs nothing and outlives every new program. */
+  decide(kind,what){
+   const t=s.cars[kind];if(!t||!program(t)||t.raksturs===what||!characters(specs[kind]).includes(what))return false;
+   t.raksturs=what;c.store();return true;
+  },
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,
   /** Fills up, or as far as the money goes. An empty purse and tank get a little on tick. */
@@ -276,10 +461,19 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
    if(pay<1)return 0;
    s.money+=pay;s.drift+=pay;c.store();return pay;
   },
+  /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
+  favour(id,grade){
+   const best=s.favours[id]||0,pay=Math.max(FAVOUR.again[grade],FAVOUR.first[grade]-FAVOUR.first[best]);
+   s.favours[id]=Math.max(best,grade);s.money+=pay;c.store();return pay;
+  },
   /** Caught by the police: a tenth of the purse, 40 to 300 euros, half as much again for every level, never more than there is. */
   fine(level=1){
    const cost=Math.min(s.money,Math.round(clamp(s.money*.1,40,300)*(.5+.5*clamp(level,1,5))));s.money-=cost;c.store();return cost;
   },
+  /** The cheat word, see cheat.js: money for nothing, as often as he likes, up to what a saved game can hold. */
+  cheat(){const got=Math.max(0,Math.min(CHEAT,1e7-s.money));s.money+=got;c.store();return got},
+  /** Pulled out of a pond: this much, but never more than there is. */
+  tow(price){const cost=Math.min(s.money,price);s.money-=cost;c.store();return cost},
   repairCost:kind=>s.cars[kind]?Math.round((100-s.cars[kind].shape)*REPAIR):0,
   repair(kind){
    const cost=c.repairCost(kind);if(!cost)return 'have';if(s.money<cost)return 'money';
@@ -288,7 +482,7 @@ export function career({saved=null,save=()=>{},random=Math.random}={}){
  };
  /** A part the player lacks: first for the car just won, if any, then for the others. */
  function gift(e){
-  for(const kind of [e.wins,...c.cars.filter(k=>k!==e.wins)].filter(Boolean)){
+  for(const kind of [e.wins,...c.cars.filter(k=>k!==e.wins)].filter(k=>k&&c.owns(k))){
    const t=s.cars[kind];if(!t)continue;
    for(const part of ['sprauslas','turbo'])if(fits(kind,part)&&!covered(t,part))return {kind,part};
    if(program(t)<GIFT)return {kind,part:'ecu',n:GIFT};

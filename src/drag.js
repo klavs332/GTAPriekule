@@ -1,5 +1,5 @@
 // The start and the gear changes of a drag. No drawing here; the race itself is in rivals.js.
-import {curve} from './dynamics.js';
+import {curve,letGo} from './dynamics.js';
 
 /** Seconds of the lights: red for `red` plus up to `luck`, then amber. Two false starts and it is over. */
 export const LIGHTS={red:1,luck:1.6,amber:.7,most:2};
@@ -27,6 +27,16 @@ export function tree(random=Math.random){
  return s;
 }
 
+// The green part of the revs at the lights, as shares of the way from idle to the fuel cut. Four driven
+// wheels take almost anything, two begin to spin.
+const START={middle:.53,four:.36,rear:.20,front:.17};
+/** Engine speeds for the start: {idle,low,high,cut}. Below green the start is only ordinary, above it the wheels spin. */
+export function startZone(spec){
+ const {idle,limiter:{cut}}=spec.engine,span=cut-idle,wide=START[spec.coupling?'four':spec.drive]/2;
+ return {idle,low:idle+span*(START.middle-wide),high:idle+span*(START.middle+wide),cut};
+}
+export const startGrade=(spec,rpm)=>{const z=startZone(spec);return rpm>z.high?'red':rpm>=z.low?'green':'early'};
+
 /** How long the clutch stays open, as a share of what the gearbox needs in normal driving. */
 export const PACE={green:.55,early:2,red:4.5};
 const zones=new WeakMap();
@@ -46,3 +56,34 @@ export function zone(spec,gear){
  return known[gear]={low:high-cut*.085/drop,high,cut};
 }
 export const grade=(spec,gear,rpm)=>{const z=zone(spec,gear);return !z?'early':rpm>z.high?'red':rpm>=z.low?'green':'early'};
+
+// Where in the revs a computer driver aims, as shares of the way through early, green and red.
+const AIM={early:.45,green:.5,red:.55},SLEEPY=.3; // and seconds he holds a gear against the fuel cut when he forgets it
+/**
+ * A computer driver at the lights and on the gear lever, by the same rules as the player: the revs of the
+ * moment decide the start, and what the gearbox needs for each change. `miss` is how often he gets one wrong.
+ * `log` is what came of it: {start,late,soon}.
+ */
+export function gears(car,miss,random){
+ const spec=car.spec,Z=startZone(spec),bad=red=>random()<miss?random()<red?'red':'early':'green',log={start:null,late:0,soon:0};
+ const plan=bad(.7),[low,high]={early:[Z.idle,Z.low],green:[Z.low,Z.high],red:[Z.high,Z.cut]}[plan],aim=low+(high-low)*AIM[plan];
+ let gear=0,pace=1,next=bad(.8),at=.25+random()*.4,held=0;
+ return {log,
+  /** On the handbrake, `lit` once the lights have come on. */
+  hold:lit=>({forward:false,back:false,left:0,right:0,hand:true,gear:1,rev:lit&&(car.engine?.rpm??0)<aim?1:0}),
+  /** The lever once he is away: {gear,pace}. */
+  step(dt){
+   const e=car.engine;
+   if(!log.start&&e){log.start=startGrade(spec,e.rpm);letGo(car,log.start)}
+   const z=e&&e.gear===gear&&!e.shift?zone(spec,gear):null;
+   if(z){
+    if(e.rpm>z.high)held+=dt;
+    const now=next==='green'?e.rpm>z.low+(z.high-z.low)*at:next==='early'?e.rpm>z.low*.88:held>SLEEPY;
+    if(now){
+     const how=grade(spec,gear,e.rpm);if(how==='red')log.late++;else if(how==='early')log.soon++;
+     pace=PACE[how];gear++;next=bad(.8);at=.25+random()*.4;held=0;
+    }
+   }
+   return {gear:gear+1,pace};
+  }};
+}

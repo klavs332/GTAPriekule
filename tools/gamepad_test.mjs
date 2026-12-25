@@ -73,7 +73,7 @@ test('In a panel the mark goes to what lies in that direction',()=>{
 const fresh=(kind,o={})=>({...T.car,speed:0,slip:0,turn:0,steer:0,spin:0,kind,spec:undefined,phys:null,engine:null,body:null,...o});
 test('Every car answers to a part of the pedal, in summer and on snow',()=>{
  const start=T.places[6]; // the straight of the raceway
- for(const kind of ['bmw','golf','classic','xc60','cls500','t5'])for(const snow of [false,true]){
+ for(const kind of ['bmw','golf','xc60','cls500','t5'])for(const snow of [false,true]){
   const run=(input,seconds,from=0)=>{T.restoreObjects();T.spawn(start);const c=fresh(kind);c.x=T.car.x;c.z=T.car.z;c.dir=T.car.dir;c.speed=from;for(let t=0;t<seconds;t+=.01)T.drive(.01,{...none,left:0,right:0,...input},0,snow,c);return c.speed};
   const pad=v=>{const p=fake();p.set('rt',v);const g=gamepad(()=>[p]);g.poll();return g.drive(none,0).forward};
   const [light,half,full]=[.12,.5,1].map(v=>run({forward:pad(v)},4)),key=run({forward:true},4),name=kind+(snow?' on snow ':' ');
@@ -87,13 +87,13 @@ test('A race can be driven from the grid to the finish with the stick and the tr
  T.restoreObjects();
  const r=T.race({id:'eduards',snow:false,against:'bmw',seed:7}),car=fresh('bmw',{...r.grid,spec:T.specs.bmw});
  const driver=T.pilot(car,r.route,{pace:.8,slip:.03},{snow:false,random:()=>.5,at:r.route.first});
- const p=fake(),pad=gamepad(()=>[p]);let type=0;
+ const p=fake(),pad=gamepad(()=>[p]);
  for(let n=0;r.state!=='done'&&n<40000;n++){
   if(r.state!=='countdown'){
    // The driver's wish as positions of the stick and the triggers. The pad turns them back into pedals.
    const w=driver.step(.01,1,r.cars.map(c=>c.car),r.time>.25),s=w.right-w.left;
    p.axes[0]=s?Math.sign(s)*(.13+.83*Math.abs(s)**(1/1.5)):0;p.set('rt',w.forward?.9:0);p.set('lt',w.back?.8:0);p.set('a',w.hand?1:0);
-   pad.poll();if(n%5===0)type=T.surface(car).type;T.drive(.01,pad.drive(none,car.speed),type,false,car);
+   pad.poll();T.drive(.01,pad.drive(none,car.speed),undefined,false,car);
   }
   r.step(.01,car);T.advanceImpacts(.01);T.takeHits();
  }

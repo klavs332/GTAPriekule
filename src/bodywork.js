@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {radiance,skyShader} from './light.js';
+import {surface,ultraSurface} from './car-finish.js';
 
 // Smooth car bodies described by a plan outline, vertical profiles and a roof
 // silhouette, all in metres. Lamps, shut lines and trim are painted in surface
@@ -35,7 +35,7 @@ export function shell(spec){
  for(let i=1;i<=N;i++)at.push(at[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
  const length=at[N];
  const [front,side,rear,shoulder,deck,sill]=[spec.front,spec.side,spec.rear,spec.shoulder,spec.deck,spec.sill].map(curve);
- const fillet=spec.fillet??.035,arch=spec.arch;
+ const fillet=spec.fillet??.035,arch=spec.arch,quarter=spec.quarter&&curve(spec.quarter);
  // Outward normals at the outline points, blended in between: stepped normals show as streaks.
  const normals=pts.map((_,i)=>{
   if(i===0||i===N)return [0,i?1:-1];
@@ -51,9 +51,14 @@ export function shell(spec){
  /** Body surface at distance s from the front centre and height y. */
  function surf(s,y,off=0){
   const [px,pz,nx,nz]=plan(s),top=shoulder(pz);
-  let inset=nx*nx*side(y)+nz*nz*(nz<0?front(y):rear(y));
-  const k=clamp((y-top+fillet)/fillet,0,1);
-  inset+=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
+  // The waist crease of the doors may fade out into a plain rear `quarter`.
+  const fade=quarter?T.MathUtils.smoothstep(pz,.95,1.6):0;
+  let inset=nx*nx*(fade?side(y)*(1-fade)+quarter(y)*fade:side(y))+nz*nz*(nz<0?front(y):rear(y));
+  const k=clamp((y-top+fillet)/fillet,0,1),round=fillet*(1-Math.sqrt(Math.max(0,1-k*k)));
+  // `hatch`: no ledge below the glass. Flank and tail lean in gradually and meet the pillars at the same angle.
+  const t=spec.hatch?T.MathUtils.smoothstep(pz,-.9,-.45):0;
+  inset+=round*(1-t);
+  if(t){const {height,side:flank,rear:tail}=spec.hatch,q=clamp((y-top+height)/height,0,1);inset+=t*(nx*nx*flank+(nz>0?nz*nz*tail:0))*height*q*q/2}
   // Wheel arches swell towards a crisp lip.
   if(nx>.7)for(const axle of spec.axles){
    const r=Math.hypot(pz-axle,y-spec.radius)-arch;
@@ -124,6 +129,11 @@ export function wallGeometry(body){
   const i=k*(cols+1)+j,from=i+(j?-1:1),y=normal.getY(from),z=normal.getZ(from),l=Math.hypot(y,z)||1;
   normal.setXYZ(i,0,y/l,z/l);
  }
+ // On a hatch without a ledge the whole tail mirrors the sky: both halves have to agree.
+ if(spec.hatch)for(let k=0;k<=rows;k++)for(let j=1;j<cols/2;j++){
+  const a=k*(cols+1)+j,b=k*(cols+1)+cols-j,x=normal.getX(b)-normal.getX(a),y=normal.getY(a)+normal.getY(b),z=normal.getZ(a)+normal.getZ(b),l=Math.hypot(x,y,z)||1;
+  normal.setXYZ(a,-x/l,y/l,z/l);normal.setXYZ(b,x/l,y/l,z/l);
+ }
  return wall;
 }
 
@@ -152,23 +162,47 @@ export function deckGeometry(body,from,to){
 
 /** Windscreen, roof and rear screen. uv = (position along silhouette, 0 centre..1 edge). */
 export function roofGrid(body){
- const {silhouette,lean}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
+ const {silhouette,tuck,hatch}=body.spec,n=silhouette.length-1,sub=detail.grid<1?5:9;
+ // `tuck` leans the flanks further in towards the tail.
+ const lean=z=>body.spec.lean+(tuck?tuck(z):0);
  const lines=[0,1,2,3].map(k=>curve(silhouette.map((p,i)=>[i,p[k]])));
  function edge(q){
   const [zc,yc,ze,ye]=lines.map(f=>f(q)),low=body.edge(ze);
-  return {zc,yc,ze,ye,x:body.halfWidth(ze)-Math.max(0,ye-low)*lean};
+  return {zc,yc,ze,ye,x:body.halfWidth(ze)-Math.max(0,ye-low)*lean(ze)};
  }
  const cols=part(28),across=part(12);
+ // With a `hatch` the rear screen ends exactly on the curved rim of the tail.
+ const last=edge(n),rimZ=x=>{const r=body.rim;let i=r.length-1;while(i>1&&r[i-1][0]<x)i--;const a=r[i],b=r[i-1];return a[2]+(b[2]-a[2])*clamp((x-a[0])/Math.max(1e-6,b[0]-a[0]),0,1)};
+ const settle=(q,a)=>{
+  if(!hatch||q<n-1)return [0,0];
+  const f=T.MathUtils.smoothstep(q,n-1,n),w=a*a,z=rimZ(a*last.x);
+  return [f*(z-last.zc-(last.ze-last.zc)*w),f*(body.shoulder(z)-.004-last.yc-(last.ye-last.yc)*(.5*w+.5*a**9))];
+ };
+ /** Point on the roof or a screen: position along the silhouette, 0 centre..1 edge. */
+ function point(q,a){const {zc,yc,ze,ye,x}=edge(q),w=a*a,[dz,dy]=settle(q,a);return [a*x,yc+(ye-yc)*(.5*w+.5*a**9)+dy,zc+(ze-zc)*w+dz]}
  const top=grid(n*sub,cols,(i,j)=>{
-  const q=i/sub,{zc,yc,ze,ye,x}=edge(q),t=j/cols*2-1,a=1-(1-Math.abs(t))**1.35,w=a*a;
-  return [Math.sign(t)*a*x,yc+(ye-yc)*(.5*w+.5*a**9),zc+(ze-zc)*w,q/n,a];
+  const q=i/sub,t=j/cols*2-1,a=1-(1-Math.abs(t))**1.35,p=point(q,a);
+  return [Math.sign(t)*p[0],p[1],p[2],q/n,a];
  });
  const sides=[-1,1].map(sign=>grid(n*sub,across,(i,j)=>{
   const {ze,ye,x}=edge(i/sub),low=Math.min(ye,body.edge(ze)-.004),r=sign>0?1-j/across:j/across;
-  const y=ye+(low-ye)*r,w=x+(ye-y)*lean+.012*Math.sin(pi*r);
+  const y=ye+(low-ye)*r,w=x+(ye-y)*lean(ze)+.012*Math.sin(pi*r);
   return [sign*w,y,ze,(ze-sideZ[0])/(sideZ[1]-sideZ[0]),(y-sideY[0])/(sideY[1]-sideY[0])];
  }));
- return {top,sides,edge,n};
+ // The rear pillar of a `hatch` tapers to a sliver, where averaged face normals would fold the reflection.
+ if(hatch)sides.forEach((g,k)=>{
+  const v=g.getAttribute('normal'),sign=k?1:-1;
+  for(let i=0;i<=n*sub;i++){
+   const f=T.MathUtils.smoothstep(i/sub,n-3,n-1.2);if(!f)continue;
+   const {ze}=edge(i/sub),slope=lean(ze),turn=(body.halfWidth(ze-.03)-body.halfWidth(ze+.03))/.06,l=Math.hypot(1,slope,turn);
+   for(let j=0;j<=across;j++){
+    const m=i*(across+1)+j,s=v.getX(m)*sign<0?-1:1;
+    const p=[v.getX(m)*(1-f)+s*f*sign/l,v.getY(m)*(1-f)+s*f*slope/l,v.getZ(m)*(1-f)+s*f*turn/l],h=Math.hypot(...p)||1;
+    v.setXYZ(m,p[0]/h,p[1]/h,p[2]/h);
+   }
+  }
+ });
+ return {top,sides,edge,point,n};
 }
 export const sideZ=[-1.2,2.1],sideY=[.88,1.46];
 
@@ -230,36 +264,60 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 }
 
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
-export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glass=false,lights}){
+export function coachwork([map,mask],{shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
- m.defines={NO_SNOW:1};m.userData.finish=mask;
+ m.defines={NO_SNOW:1};m.userData.finish=mask;if(!glass)m.userData.body='art';
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{clouds:{value:radiance},finish:{value:mask},flake:{value:flake},coat:{value:coat},lamps:lights,
+  Object.assign(shader.uniforms,{roadside:{value:surface.map},finish:{value:mask},lamps:lights,
    axles:{value:new T.Vector4(...(arches||[0,0,0,0]))}});
   shader.vertexShader='varying vec3 body;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n body=position;');
-  shader.fragmentShader=skyShader+`uniform sampler2D finish;uniform float flake;uniform float coat;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
-  `+shader.fragmentShader.replace('#include <map_fragment>',`
+  if(ultraSurface){
+   Object.assign(shader.uniforms,ultraSurface.uniforms);
+   shader.fragmentShader=ultraSurface.withSun(shader.fragmentShader,false);
+  }
+  shader.fragmentShader=`uniform sampler2D finish;uniform vec2 lamps;uniform vec4 axles;varying vec3 body;
+  `+shader.fragmentShader.replace('void main() {',(ultraSurface?ultraSurface.declare:surface.shader)+'\nvoid main() {').replace('#include <map_fragment>',`
    vec3 trim=texture2D(finish,vMapUv).rgb;
    ${arches?'if(min(length(body.zy-axles.xz),length(body.zy-axles.yz))<axles.w)discard;':''}
    ${glass?'if(trim.r<.86)discard;':'if(trim.r>=.86&&trim.g+trim.b<.02)discard;'}
    #include <map_fragment>
    ${glass?'':'float seal=smoothstep(.515,.56,trim.r)*(1.-step(.008,trim.g+trim.b));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0035,.004,.005),seal);trim.r=mix(trim.r,.27,seal);'}
-  `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',`
-   vec3 eye=normalize(vViewPosition);
-   vec3 r=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-   float f=pow(1.-clamp(dot(eye,normal),0.,1.),4.);
-   float land=.12+.02*sin(r.x*5.)+.012*sin(r.z*7.);
-   vec3 ground=mix(vec3(.10,.105,.10),vec3(.045,.06,.04),smoothstep(-.5,.02,r.y));
-   vec3 env=mix(ground,outdoors(r),smoothstep(land-.06,land+.07,r.y));
-   float gloss=trim.r*2.;
+  `).replace('#include <specularmap_fragment>','float specularStrength=trim.r*1.7;').replace('#include <opaque_fragment>',ultraSurface?`{
+   ${ultraSurface.begin}
    ${glass?`
-    outgoingLight=vec3(.012,.018,.02)+env*(.16+.75*f);
-    diffuseColor.a=clamp(.46+.6*f+.25*dot(env,vec3(.33))*step(0.,r.y),0.,.97);
+    vec4 pane=windowpane(vec3(.004,.007,.008)*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+    outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
    `:`
-    float metal=flake*(.35+.65*pow(clamp(dot(eye,normal),0.,1.),1.6));
-    outgoingLight=outgoingLight*mix(1.,.62+.55*metal,flake)+env*gloss*(coat+.05*flake+.62*f);
+    // The artwork tells paint from trim, lamps and seals by their gloss.
+    float gloss=min(1.,trim.r*2.),glow=trim.g+trim.b;
+    vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+    float painted=smoothstep(.90,.985,gloss)*(1.-step(.02,glow));
+    float fresnel=.045+.955*pow(1.-clamp(dot(face,eye),0.,1.),5.);
+    vec3 plain=lit*(1.-fresnel*gloss)+incident(reflect(-eye,face),mix(4.5,.6,gloss*gloss))*fresnel*(.25+.75*gloss);
+    float dust=roadDust(body);
+    plain=mix(plain,DUST*daylightHere(face),dust*.8);
+    // The shading painted into the artwork is there for the simpler light of the other levels.
+    outgoingLight=mix(plain,paintwork(diffuseColor.rgb*1.2,lit*1.2,body,face,eye,0.),painted);
     outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
+    outgoingLight=rollOff(outgoingLight);
+   `}
+   }
+   #include <opaque_fragment>
+  `:`
+   vec3 eye=normalize(vViewPosition);
+   ${glass?`
+    vec4 pane=windowGlass(reflectedLight.directSpecular,normal,eye);
+    outgoingLight=rollOff(pane.rgb);diffuseColor.a=pane.a;
+   `:`
+    // The artwork tells paint from trim and lamps by the gloss.
+    float gloss=trim.r*2.,painted=smoothstep(.88,.98,gloss)*(1.-step(.02,trim.g+trim.b));
+    float away=1.-clamp(dot(eye,normal),0.,1.);
+    vec3 coated=paintwork(diffuseColor.rgb,reflectedLight.indirectDiffuse,reflectedLight.directDiffuse,reflectedLight.directSpecular*.45,0.,normal,eye,body);
+    vec3 plain=outgoingLight+mirrored*gloss*(.05+.6*away*away*away*away);
+    outgoingLight=mix(plain,coated,painted);
+    outgoingLight+=diffuseColor.rgb*trim.g*lamps.x*vec3(3.2,1.4,1.2)+vec3(1.,.97,.9)*trim.b*lamps.y;
+    outgoingLight=rollOff(max(vec3(0.),outgoingLight));
    `}
    #include <opaque_fragment>
   `);

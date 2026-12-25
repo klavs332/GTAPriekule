@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectSwitch,pictureQuality,pictureSettings} from '../src/quality.js';
+import {effectSwitch,pictureFor,pictureQuality,pictureSettings,screenWatch} from '../src/quality.js';
+import {betweenSteps,simulationClock} from '../src/timing.js';
+import * as T from 'three';
+import {packNormals,packSky} from '../src/memory.js';
+import {bladeView,fit} from '../src/in-view.js';
+import {hazeEnd} from '../src/haze.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
  let t=0,changes=0,sum=0;while(t<seconds){const dt=Math.max(screen,cost(q.value));if(q.frame(dt))changes++;t+=dt;sum+=q.value*dt}
@@ -49,6 +54,11 @@ for(const level of ['light','medium']){
   const q=phone(.75);assert.equal(q.value,.75);play(q,pixels(.018),120);assert.equal(q.value,1);
  });
 }
+test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
+ const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
+ const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
+ for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
+ assert.equal(low,.6)});
 test('contact shadows go before the picture gets coarse and return only once',()=>{
  const on=effectSwitch();
  assert.equal(on(1),true);assert.equal(on(.94),true);
@@ -56,3 +66,84 @@ test('contact shadows go before the picture gets coarse and return only once',()
  assert.equal(on(.75),false);assert.equal(on(1),false,'the second time they stay away');
  assert.equal(effectSwitch()(.7),false,'a computer known to be slow starts without them');
 });
+
+test('only a computer with a fast screen aims for 140',()=>{
+ for(const [level,screen,rate] of [['full',0,60],['full',60,60],['full',75,75],['full',144,140],['full',240,140],['light',120,44],['medium',120,44]])assert.equal(pictureFor(level,screen).rate,rate,level+screen);
+ assert.notEqual(pictureFor('full',144).key,pictureFor('full').key)});
+test('140 is reached by a card that is able to, and nothing is given away when the processor is the limit',()=>{
+ const fast=()=>{const {lowest,rate}=pictureFor('full',144);return pictureQuality(lowest,1,rate)};
+ let q=fast();assert.equal(play(q,pixels(.004,.002),60,1/144).changes,0);
+ q=fast();const r=play(q,pixels(.012,.002),15,1/144);assert.ok(r.dt<.0077,'frame '+r.dt);assert.ok(q.value>=.55);
+ q=fast();const slow=play(q,()=>.011,300,1/144);assert.ok(slow.average>.9,'average '+slow.average)});
+test('the screen tells how fast it is, also with times in whole milliseconds',()=>{
+ for(const hz of [60,75,120,144,240]){const s=screenWatch();for(let i=0;i<200;i++)s.see(Math.round(1000*i/hz));assert.ok(Math.abs(s.rate-hz)<=hz*.04,hz+' '+s.rate)}
+ const s=screenWatch();for(let i=0;i<60;i++)s.see(i*1000/144+(i>20?300:0));assert.equal(s.rate,144)});
+test('on a screen of 144 frames every frame moves the car equally far',()=>{
+ const run=blend=>{const clock=simulationClock(),smooth=betweenSteps(),car={x:0,z:0,dir:3.1},seen=[];
+  for(let i=0;i<300;i++){clock.tick(1000*i/144,t=>{smooth.before([car]);car.x+=20*t});const back=blend?smooth.show(clock.share,[car]):()=>{};seen.push(car.x);const x=car.x;back();assert.ok(car.x>=x-1e-9)}
+  const d=seen.slice(10).map((x,i)=>x-seen[9+i]);return [Math.min(...d),Math.max(...d)]};
+ const [stand,jump]=run(false),[least,most]=run(true);
+ assert.ok(stand===0&&jump>.19,'without blending some frames stand still');assert.ok(least>.1388&&most<.139,least+' '+most)});
+test('a jump across the map is not blended and turns take the short way',()=>{
+ const s=betweenSteps(),far={x:0,z:0,dir:0},turn={id:'a',x:0,z:0,dir:3.1};s.before([far],[turn]);far.x=50;turn.dir=-3.1;
+ const back=s.show(.5,[far],[turn]);assert.equal(far.x,50);assert.ok(Math.abs(Math.cos(turn.dir)+1)<1e-9);back();assert.equal(turn.dir,-3.1)});
+test('the packed sky shows the same light to within what a screen can tell apart',()=>{
+ const half=T.DataUtils.toHalfFloat,from=T.DataUtils.fromHalfFloat,data=new Uint16Array(4*600);
+ for(let i=0;i<600;i++)data.set([half(2**(i/40-9)),half(2**(i/40-9)*.63),half(i%7?.2:0),half(1)],i*4);
+ data.set([half(65504),half(65504),half(300),0],0);
+ const t=packSky(new T.DataTexture(data,600,1,T.RGBAFormat,T.HalfFloatType)),out=t.image.data;
+ assert.equal(out.byteLength*2,data.byteLength);assert.equal(t.type,T.UnsignedInt5999Type);
+ for(let i=0;i<600;i++){
+  const scale=2**((out[i]>>>27)-24),most=Math.max(...[0,1,2].map(k=>from(data[i*4+k])));
+  for(let k=0;k<3;k++)assert.ok(Math.abs((out[i]>>>9*k&511)*scale-from(data[i*4+k]))<=most/400,i+' '+k);
+ }});
+test('normals are packed only where nothing bends them later',()=>{
+ const still=new T.SphereGeometry(1,30,20),falls=still.clone();falls.attributes.normal.setUsage(T.DynamicDrawUsage);
+ const g=new T.Group().add(new T.Mesh(still),new T.Mesh(falls)),was=still.attributes.normal.clone();packNormals(g);
+ assert.ok(still.attributes.normal.array instanceof Int8Array);assert.ok(falls.attributes.normal.array instanceof Float32Array);
+ for(let i=0;i<was.count;i++)assert.ok(Math.abs(was.getY(i)-still.attributes.normal.getY(i))<.005)});
+test('every blade of grass in the picture is there, the others are not drawn',()=>{
+ const N=40,STEP=.5,at=new Float32Array(N*N*4),all=new T.InstancedBufferAttribute(at,4);
+ for(let i=0;i<N*N;i++)at.set([(i%N-N/2+.5)*STEP,0,(Math.floor(i/N)-N/2+.5)*STEP,i%5?3.5:-1],i*4);
+ all.needsUpdate=true;const geo=new T.InstancedBufferGeometry();geo.setAttribute('spot',all);
+ const scene=new T.Scene();scene.add(new T.Mesh(geo));const view=bladeView(scene),camera=new T.PerspectiveCamera(51,1.6,.05,700);
+ camera.position.set(0,2,4);camera.lookAt(0,0,-6);camera.updateMatrixWorld();view(camera,0,0);
+ const listed=()=>{const p=geo.attributes.spot.array;return new Set(Array.from({length:geo.instanceCount},(_,i)=>p[i*4]+','+p[i*4+2]))};
+ let shown=listed();const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ assert.ok(shown.size<N*N*.6,'left '+shown.size);
+ for(let i=0;i<N*N;i++){const [x,y,z,w]=at.subarray(i*4,i*4+4);
+  if(w<0)assert.ok(!shown.has(x+','+z));
+  else if(Math.hypot(x,z)<N*STEP/2*.98&&frustum.containsPoint(new T.Vector3(x,y,z)))assert.ok(shown.has(x+','+z),x+' '+z)}
+ const before=geo.attributes.spot.version;view(camera,0,0);assert.equal(geo.attributes.spot.version,before,'nothing new, nothing sent');
+ // Just before the list is made anew: turned and moved as far as it lets the camera go.
+ for(const turn of [-.044,.044])for(const [dx,dz] of [[.41,.41],[-.41,.41],[.41,-.41],[-.41,-.41]]){
+  camera.position.set(0,2,4);camera.lookAt(0,0,-6);camera.updateMatrixWorld();all.needsUpdate=true;view(camera,0,0);
+  const kept=geo.attributes.spot.version;camera.position.x+=dx;camera.position.z+=dz;camera.rotateOnWorldAxis(new T.Vector3(0,1,0),turn);camera.updateMatrixWorld();
+  view(camera,0,0);assert.equal(geo.attributes.spot.version,kept,'the same list');
+  shown=listed();frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(let i=0;i<N*N;i++){const [x,y,z,w]=at.subarray(i*4,i*4+4);
+   if(w>0&&Math.hypot(x,z)<N*STEP/2*.94&&frustum.containsPoint(new T.Vector3(x,y,z)))assert.ok(shown.has(x+','+z),'missing at the edge '+x+' '+z)}
+ }
+ // A phone turned on its side.
+ view(camera,0,0);const narrow=geo.instanceCount;camera.aspect=2.6;camera.updateProjectionMatrix();view(camera,0,0);assert.ok(geo.instanceCount>narrow);
+ at.fill(-1);all.needsUpdate=true;view(camera,0,0);assert.equal(geo.instanceCount,0)});
+test('behind the haze low things go first and houses the later the taller they are',()=>{
+ const scene=new T.Scene();scene.fog=new T.Fog(0,40,235);
+ const put=(source,x,height)=>{const m=new T.Mesh(new T.BoxGeometry(4,height,4));m.position.x=x;m.userData.source='src/'+source+'.js';scene.add(m);return m};
+ const near=put('props',200,3),sign=put('props',270,3),house=put('shops',270,8),far=put('shops',400,8),tower=put('landmarks',400,30),other=put('light',900,3);
+ const thin=hazeEnd(scene);thin(0,0);assert.deepEqual([near,sign,house,far,tower,other].map(m=>m.visible),[true,false,true,false,true,true]);
+ // Back again: nothing stays away, but what its own module has hidden is left alone.
+ near.visible=false;thin(250,0);assert.deepEqual([near,sign,house,far].map(m=>m.visible),[false,true,true,true]);
+ thin(-900,0);thin(250,0);assert.deepEqual([near,sign,house,far,tower].map(m=>m.visible),[false,true,true,true,true])});
+test('instances know where they are, so another map can leave them out',()=>{
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),3);
+ for(const [i,x] of [0,10,20].entries())mesh.setMatrixAt(i,new T.Matrix4().makeScale(2,2,2).setPosition(x,0,5));
+ fit(mesh,0);for(const x of [-1,21])assert.ok(mesh.boundingSphere.containsPoint(new T.Vector3(x,1,5)));
+ assert.ok(mesh.boundingSphere.radius<13);mesh.count=1;fit(mesh,0);assert.ok(mesh.boundingSphere.radius<2)});
+
+test('the lower levels of a computer aim for 60, and 30 is only held when the player asks',()=>{
+ for(const level of ['poor','light','medium']){
+  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,44);
+  assert.equal(pictureFor(level,144,false,true).rate,140)}
+ const calm=pictureFor('full',30);assert.equal(calm.rate,30);
+ const q=pictureQuality(calm.lowest,1,calm.rate);for(let i=0;i<4000;i++)q.frame(1/30);assert.equal(q.value,1,'thirty pictures are no reason for a coarse one')});

@@ -17,13 +17,19 @@ const half=runwayWidth/2;
 export const airfieldPads=[
   outline([[0,half],[runwayLength,half],[runwayLength,-half],[0,-half]]),
   // The taxiway flares at the runway and more broadly at the apron. In reality it is 8 m wide.
-  outline([[134,70],[176,70],[169,66],[164,58],[164,30],[166,25],[172,21],
-    [134,21],[141,25],[143,30],[143,58],[140,66]]),
+  outline([[132,70],[176,70],[169,66],[164,58],[164,30],[166,25],[172,21],
+    [126,21],[129,28],[129,45],[131.5,51],[134.5,59],[135.5,66]]),
   // The road cuts across the northeastern edge of the apron.
   outline([[117,69],[117,89],[110,98],[116,102],[191,102],[209,105],
-    [211,100],[211,86],[207,75],[204,69]]),
+    [211,100],[211,69],[208.5,64],[204.5,58.5],[199,55],[191,55],[181,57.5],[174,64],[168,69]]),
   // The weathered strip on the far side of the road ends at the ditch.
-  outline([[162,100],[168,109],[180,168],[200,168],[192,112],[192,100]])
+  outline([[162,100],[168,109],[180,168],[200,168],[192,112],[192,100]]),
+  // Bulges where the drawn drift track runs wide. Only in the game: on both sides of the runway
+  // and along the road.
+  outline([[60,-21],[64,-23.2],[72,-24.8],[85,-24.8],[90,-23],[92,-21]]),
+  outline([[81,21],[87,27],[93,31.3],[103,33.4],[121,33.4],[128,30.4],[133,25],[137,21]]),
+  outline([[126,-21],[128.5,-26],[134,-31],[143,-35],[159,-38.4],[187,-38.4],[197,-32.5],[204,-24.5],[207,-21]]),
+  outline([[114,100],[122,104.5],[128,109.5],[152,109.5],[163,105],[163,100]])
 ];
 
 // From the centre of OSM way 170649899 to the runway centreline.

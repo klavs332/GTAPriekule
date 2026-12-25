@@ -4,8 +4,22 @@
 // The town is drawn into a smooth-edged buffer with the same colours as on the canvas. After the
 // town and the sky, but before the player's car, glass, smoke and halos, the depth so far is copied
 // and turned into shade. It only multiplies what is there, so every other colour and edge stays as it was.
+//
+// A LENS bends the finished picture as the very last step, for example for a curved screen. It is null or
+//   post.lens={uniforms:{lensBend:{value:.4}},glsl:'uniform float lensBend; vec2 lensAt(vec2 uv){return uv;}'}
+// `lensAt` gets the place on the screen, 0..1 from the lower left corner, and returns the place in the finished
+// picture to show there, in the same units. Beyond the picture its edge is repeated. The picture is read with linear
+// filtering and sharpened along the bent grid. The glsl declares its own uniforms, whose names start with `lens`;
+// their values may change in every frame, nothing is compiled again as long as the glsl text stays the same. Setting
+// null goes back at once. With a lens the picture always takes the way through the buffer, also when a slow computer
+// has switched the shade and the glow off. Where there is no buffer (phones, or `post.bends` is false) nothing bends.
+// The size of the canvas and the camera do not change here: whoever sets the lens gives the camera the wider view.
+//
+// The ultra graphics have finer shaders for all of it, in post-fine.js.
 import * as T from 'three';
 import {sky} from './night.js';
+import {ultra} from './device.js';
+import {fineEffects,softEdges} from './post-fine.js';
 
 const REACH=92;               // metres: beyond this the haze hides the shade anyway
 const vertex='void main(){gl_Position=vec4(position.xy,0.,1.);}';
@@ -24,13 +38,13 @@ export function postEffects(renderer,scene,supported=true){
  const gl=renderer.getContext(),size=new T.Vector2(),stage=new T.Scene(),still=new T.Camera();
  stage.matrixAutoUpdate=false;
  const quad=new T.Mesh(triangle);quad.frustumCulled=false;stage.add(quad);
- const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()};
+ const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()},shift={value:new T.Vector2()};
  // Half size. Each point looks around within about two metres and counts what rises above its own surface.
- const look=shader({depth,lens:view},`
-  uniform highp sampler2D depth;${lens}
+ const look=shader({depth,lens:view,shift},`
+  uniform highp sampler2D depth;uniform vec2 shift;${lens} // shift: a part of the view is off its middle
   ivec2 edge;
   float z(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),edge),0).r);}
-  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.,-1.)*vec3(lens.zw,1.)*d;}
+  vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   void main(){
    edge=textureSize(depth,0)-1;
    ivec2 p=min(ivec2(gl_FragCoord.xy)*2,edge);
@@ -43,6 +57,13 @@ export function postEffects(renderer,scene,supported=true){
    float seen=pixels*lens.w*far*2./float(edge.y+1); // metres after the limit close to the eye
    float turn=6.2832*fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),sum=0.;
    float r2=seen*seen,least=.035+.0016*far;
+   // Close to the eye also the narrow dark line where a post, a kerb or a wheel meets the ground.
+   float near=1.-smoothstep(14.,30.,far),touch=0.,t2=.3*.3;
+   if(near>0.)for(int i=0;i<5;i++){
+    float a=turn+1.3+float(i)*2.39996,t=(float(i)+.6)/5.;
+    vec3 v=at(p+ivec2(vec2(cos(a),sin(a))*max(2.,t*pixels*.3/reach)))-c;
+    float vv=dot(v,v);touch+=max(0.,1.-vv/t2)*max(0.,dot(v,n)-.012-.0016*far)/sqrt(vv+.0004);
+   }
    for(int i=0;i<TAPS;i++){
     float t=pow((float(i)+.5)/float(TAPS),1.4),a=turn+float(i)*2.39996;
     vec3 v=at(p+ivec2(vec2(cos(a),sin(a))*max(2.,t*pixels)))-c;
@@ -51,6 +72,7 @@ export function postEffects(renderer,scene,supported=true){
    }
    // The first bit is only the roughness of lawns and leaves.
    float open=1.-min(1.,max(0.,sum*5.2/float(TAPS)-.12));
+   open*=1.-near*min(.42,touch*.34);
    gl_FragColor=vec4(open,pack(far),1.);
   }`,{defines:{TAPS:14}});
  const smooth=shader({shade,direction},`
@@ -109,21 +131,31 @@ export function postEffects(renderer,scene,supported=true){
    gl_FragColor=vec4(sum/16.,1.);
   }`);
  const widen=spread.clone();widen.uniforms={image,texel};widen.blending=T.CustomBlending;widen.blendSrc=widen.blendDst=T.OneFactor;
- const finish=shader({image,glow,level},`
+ // One for the plain picture and one for each lens that has been used.
+ const finishes=new Map();
+ const finish=()=>{
+  const key=bend?.glsl||'';
+  if(!finishes.has(key))finishes.set(key,best?best.finish(bend?.uniforms,key):shader({image,glow,level,...bend?.uniforms},`
   uniform sampler2D image,glow;uniform float level;
+  ${key}
   void main(){
-   vec4 c=texelFetch(image,ivec2(gl_FragCoord.xy),0);
+   vec2 at=gl_FragCoord.xy/vec2(textureSize(image,0));
+   ${key?'at=lensAt(at);vec4 c=texture2D(image,at);':'vec4 c=texelFetch(image,ivec2(gl_FragCoord.xy),0);'}
    if(level>0.){
-    vec3 g=texture2D(glow,gl_FragCoord.xy/vec2(textureSize(image,0))).rgb*level;
+    vec3 g=texture2D(glow,at).rgb*level;
     float grain=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
     c.rgb+=(1.-c.rgb)*g+grain*min(1.,dot(g,vec3(60.)))/255.;
    }
    gl_FragColor=vec4(c.rgb,1.);
-  }`);
+  }`));
+  return Object.assign(finishes.get(key).uniforms,bend?.uniforms),finishes.get(key);
+ };
 
- let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false;
+ const best=ultra&&supported&&renderer.extensions.has('EXT_color_buffer_float')?fineEffects({renderer,shader,paint,depth,view,shift,image,texel}):null;
+ if(best){pass.material.dispose();pass.material=best.multiply;softEdges(scene,renderer)}
+ let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
- function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[]}
+ function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free()}
  function prepare(){
   renderer.getDrawingBufferSize(size);const {x:w,y:h}=size;
   if(main?.width===w&&main.height===h)return;
@@ -133,8 +165,9 @@ export function postEffects(renderer,scene,supported=true){
   // three then gives every material the very programs and colours of the canvas.
   main.isXRRenderTarget=true;
   main.texture.internalFormat='RGBA8'; // the colours are already as the screen wants them
-  half=[0,1].map(()=>{const t=plain(Math.ceil(w/2),Math.ceil(h/2));t.texture.minFilter=t.texture.magFilter=T.NearestFilter;return t});
-  rings=[4,8,16,32].map(k=>plain(Math.ceil(w/k),Math.ceil(h/k)));
+  if(best)best.prepare(w,h);
+  else half=[0,1].map(()=>{const t=plain(Math.ceil(w/2),Math.ceil(h/2));t.texture.minFilter=t.texture.magFilter=T.NearestFilter;return t});
+  if(!best)rings=[4,8,16,32].map(k=>plain(Math.ceil(w/k),Math.ceil(h/k)));
   renderer.setRenderTarget(main);
   const whole=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
   renderer.setRenderTarget(null);
@@ -158,14 +191,16 @@ export function postEffects(renderer,scene,supported=true){
   state.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
   renderer.setRenderTarget(main);
  }
+ const sight=camera=>{const e=camera.projectionMatrix.elements;view.value.set(camera.near,camera.far,1/e[0],1/e[5]);shift.value.set(e[8],e[9])};
  pass.onBeforeRender=(_,__,camera)=>{
-  settle(gl.DEPTH_BUFFER_BIT);
-  const e=camera.projectionMatrix.elements;
-  view.value.set(camera.near,camera.far,1/e[0],1/e[5]);
+  sight(camera);
+  if(best){settle(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);image.value=main.texture;best.shade();api.keep?.(main,paint,camera);renderer.setRenderTarget(main);return}
+  settle(gl.DEPTH_BUFFER_BIT|(api.keep?gl.COLOR_BUFFER_BIT:0));
   paint(look,half[0]);
   shade.value=half[0].texture;direction.value.set(1,0);paint(smooth,half[1]);
   shade.value=half[1].texture;direction.value.set(0,1);paint(smooth,half[0]);
   shade.value=half[0].texture;
+  api.keep?.(main,paint,camera);
   renderer.setRenderTarget(main);
  };
  function shine(){
@@ -177,24 +212,49 @@ export function postEffects(renderer,scene,supported=true){
   for(let i=rings.length-1;i>0;i--){image.value=rings[i].texture;paint(widen,rings[i-1])}
   glow.value=rings[0].texture;
  }
- return {
+ const api={
+  /** The rain keeps the town as drawn so far for its mirrors, see rain.js. */
+  keep:null,
   /** Slower computers go without. */
-  enable(value){on=supported&&!failed&&value;if(!on)free()},
+  enable(value){on=supported&&!failed&&value;if(!on&&!bend)free()},
+  /** Bends the finished picture, see the top of this file. */
+  get lens(){return bend},
+  set lens(value){bend=value||null;if(!on&&!bend)free()},
+  /** Whether a lens can work here. */
+  get bends(){return supported&&!failed},
   get active(){return on},
+  /** Whether the outline of a cabin may stand in for the town behind it, see cabin-mask.js. The mirrors of wet roads need the town. */
+  get masks(){return !!best&&!failed&&on&&!api.keep},
+  /** Whether distances() will have an answer in the next frame. */
+  get deep(){return !!best&&!failed&&(on||!!bend)},
+  /** Distances to the town in metres at half size and the view they belong to, or null without the ultra graphics. */
+  distances(camera){
+   if(!best||!busy)return null;
+   if(!pass.visible){sight(camera);settle(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);image.value=main.texture;best.measure();renderer.setRenderTarget(main)}
+   return best.near.value;
+  },
   /** The town as drawn so far, for the motion blur. Null when the canvas itself is being drawn. */
   grab(){if(!busy)return null;settle(gl.COLOR_BUFFER_BIT);return main.texture},
   render(camera){
-   if(on)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=false;free();renderer.setRenderTarget(null)}
-   if(!on)return renderer.render(scene,camera);
-   busy=pass.visible=true;
+   let through=on||bend&&!failed&&supported;
+   if(through)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=through=false;free();renderer.setRenderTarget(null)}
+   if(!through)return renderer.render(scene,camera);
+   busy=true;pass.visible=on;
    try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{busy=pass.visible=false;renderer.setRenderTarget(null)}
-   shine();image.value=main.texture;paint(finish,null);
+   if(!on){level.value=0;best?.rest()}
+   else if(best){
+    const towards=best.aim(camera);
+    if(towards){settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null)} // now with the player's car
+    best.shine(main.texture,towards);
+   }else shine();
+   image.value=main.texture;paint(finish(),null);
   },
   /** Builds the shaders ahead of the first frame. */
   compile(){
    if(!on)return;
-   try{prepare();renderer.setRenderTarget(half[0]);for(const m of [look,smooth,bright,spread,widen]){quad.material=m;renderer.compile(stage,still)}
-    renderer.setRenderTarget(null);quad.material=finish;renderer.compile(stage,still)}catch{renderer.setRenderTarget(null)}
+   try{prepare();renderer.setRenderTarget(best?best.sample:half[0]);for(const m of best?.materials??[look,smooth,bright,spread,widen]){quad.material=m;renderer.compile(stage,still)}
+    renderer.setRenderTarget(null);quad.material=finish();renderer.compile(stage,still)}catch{renderer.setRenderTarget(null)}
   }
  };
+ return api;
 }

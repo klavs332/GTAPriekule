@@ -9,9 +9,9 @@ export function pick(list,random=Math.random){
 const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
-  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu busu.','Ar kravas busu pret mani? Paletes vismaz piesēji?'],
-  win:['Nu bļāviens, mani apdzina kravas kaste. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens Sarkanais. Trešais pārnesums jālūdz, nevis jāliek.'],
-  lose:['Sarkanais vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
+  intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavu zaļo golfu.','Tev arī Golf 3? Tad vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
+  win:['Nu bļāviens, mani apdzina zaļš Golfs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
+  lose:['Vecais Golfs vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
   intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
   win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
@@ -29,26 +29,62 @@ export const bosses={
    'Brauksim ātri, man bagāžniekā saldējums kūst.'],
   win:['Nu labi, labi. Man vienkārši bagāžnieks bija pilns ar kartupeļiem.','Tu uzvarēji, bet ledusskapi gan tu ar savējo nepārvedīsi.'],
   lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
+ anda:{
+  intro:['Smuks ķirsis, ja? Tikai neaiztiec, tikko nopucēts.','Tev ir viss tas jaunais. Man ir pieci cilindri un četri riteņi, kas velk.'],
+  win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
+  lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
   intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Es braucu pa priekšu, Ēriks brauc pa vidu, tu brauc mājās.'],
   win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Es tev? Tu pats man!','Tomass: Vairs nekad nebraukšu ar Ēriku vienā komandā.'],
   lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Es arī gribu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
-  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.',S4?'Aplī es braucu ar Golfu, dragā ar S4. Abos paliek pāri skrūves.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
-  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. Divas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
+  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.',S4?'Drags ar S4 ir iesildīšanās. No Golfa gan jābaidās, to programmu es nevienam nerādu.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
+ dragi:{
+  intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
+  win:['Tik tālu braucu, un tāds kauns.','Labi, nauda tava. Mājās teikšu, ka lija.'],
+  lose:['Paldies, būs degvielai mājupceļam.','Šo ceļu es atcerēšos. Tevi ne tik ļoti.']},
+ radari:{
+  intro:['Šodien ātrumu mēra, bet sodu neraksta. Pirmo reizi mūžā.','Radaram pie finiša vienalga. Tas skaita, cik ātri tu brauci garām.','Mašīnā viss piesprādzēts? Labi. Smaidi, tevi bildēs.'],
+  win:['Tik daudz bilžu, un nevienu nevar likt pie sienas.','Labi, nauda tava. Bildes atsūtīšu pa pastu.'],
+  lose:['Radars tevi gandrīz nepamanīja.','Skaista bilde! Žēl, ka tu tajā stāvi uz vietas.']},
+ izkrisana:{
+  intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
+  win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
+  lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
+ drifti:{
+  intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
+  win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
+ ligo:{
+  intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
+  win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],
+  lose:['Pēc putekļiem redzēji, kur es braucu?','Mazgātava ir pilsētā. Tev tagad noderēs.','Brauc vēlreiz. Man dubļusargi vēl sausi.']},
  nakts:{
   intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],
   win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],
   lose:['Brauc gulēt, rīt skola.','Nākamreiz ieslēdz tālās, varbūt redzēsi mani.']}
 };
+/** The errand with the eggs: Velta in the yard, the shop, and what she bakes, by grade in missions.js. */
+export const eggs={
+ ask:['Velta: Viesi jau brauc, bet tortei nav nevienas olas. Aizšauj uz Kiwi!','Velta: Turp brauc, kā gribi. Atpakaļ brauc tā, it kā blakus sēdētu mana mamma.','Velta: Trīsdesmit olas, un ātri! Kiwi tūlīt slēdz ciet.'],
+ load:['Pārdevēja: Trīsdesmit, šorīt dētas. Piesprādzē, es nejokoju.','Pārdevēja: Pēdējā palete! Līkumos pieturi ar elkoni.','Pārdevēja: Veltai? Tad brauc lēnām, viņa saskaitīs.'],
+ spilt:['Uz sēdekļa ir omlete, bet bez pannas. Atpakaļ uz Kiwi pēc jaunas paletes!','Trīsdesmit no trīsdesmit. Saplēstas. Kiwi vēl ir viena palete!'],
+ name:{3:'Torte',2:'Pankūkas',1:'Omlete'},
+ 3:['Velta: Torte būs trīs stāvos! Tu brauc maigāk, nekā mans frizieris ķemmē.','Velta: Gandrīz visas veselas! Pirmais gabals tev, un rozīte arī.','Velta: Redz, var arī bez lidošanas. Nāc sešos, torte būs galdā.'],
+ 2:['Velta: Tortei par maz, bet pankūkām gana. Ievārījumu ņemsim zemeņu.','Velta: Puse ir, puse bija. Nekas, cepšu pankūkas.'],
+ 1:['Velta: Tu man atvedi omleti. Paldies, vismaz jau sakulta.','Velta: Omlete ar čaumalām. Vīrs apēdīs, viņš neko nejautā.'],
+ late:{2:['Velta: Olas skaistas, bet viesi jau sēž pie galda. Tortes vietā būs pankūkas.'],1:['Velta: Viesi jau aizgāja. Nāc iekšā, uztaisīšu tev omleti.']},
+ volvo:['Velta: Ar manu Volvo? Nu tad skaidrs, kāpēc veselas. Drošākais auto pasaulē!']
+};
 export const police={
  call:['Kāds kaimiņš piezvanījis. Policija brauc!','Vecmāmiņa Brīvības ielā nevar gulēt. Policija ir ceļā!'],
- seen:['Policija: Dīzeli dzirdējām jau Vaiņodē. Apturiet auto!','Policija: Lūdzu, apstājieties! Nu lūdzu!','Policija: Mums tas pats bembis, tikai ar uzlīmēm!'],
+ seen:['Policija: Dīzeli dzirdējām jau Vaiņodē. Apturiet auto!','Policija: Lūdzu, apstājieties! Nu lūdzu!','Policija: Šim Superb ir četri simti zirgu. Kur tu brauksi?'],
  escaped:['Aizmuki! Viņi aizbrauca pēc kafijas.','Policija tevi pazaudēja. Rācijā kāds lamājas.','Tīrs gaiss! Tagad brauc kā pensionārs.'],
  caught:['Labvakar! Dokumentus, apliecību un paskaidrojumu.','Cik ātri braucāt? Mēs arī nezinām, netikām līdzi.','Nakts sacīkstes? Nē? Un tie pārējie arī tikai pēc piena?'],
  map:'Pa karti no policijas neaizbēgsi.'
@@ -59,6 +95,11 @@ export const gatis={
  still:['Es taču teicu, vēlāk!','Vēl neesmu ticis. Uzpīpē.','Golfs joprojām izjaukts.'],
  hello:['Nu, ko darīsim ar šito?','Liec uz stenda, paskatīsimies, vai vispār velk.','Eļļu kad mainīji? Nesaki, negribu zināt.'],
  moods:['Garīgais: slikts. Labāk nejokot.','Garīgais: tā, vidēji. Kafija bija vāja.','Garīgais: labs. Golfs no rīta aizgāja ar pirmo reizi.'],
+ /** Once for each car, after its first program: what should happen at the red line. */
+ asks:{petrol:'Vēl viens jautājums, un prasu tikai vienreiz: gribi hardcut vai liesmas?',diesel:'Vēl viens jautājums, un prasu tikai vienreiz: hardcut gribi vai lai griežas gludi?'},
+ decided:{liesmas:['Būs liesmas! Pie benzīntanka gāzi labāk neatlaid.','Liesmas ierakstītas. Aizmugurējam buferim pasaki paldies jau tagad.'],
+  hardcut:['Hardcut iekšā! Pie sarkanās zonas skanēs kā ložmetējs.','Ierakstīts. Kaimiņi domās, ka atkal šauj salūtu.'],
+  gluds:['Gludi, tātad gludi. Kā taksometrs, tikai ātrāks.','Labi, bez trokšņa. Vecmāmiņa priecāsies.']},
  worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
  /** What he says to a remap of `n` per cent. */
  remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',
@@ -75,9 +116,10 @@ export const gatis={
   :gain>=.4?['Stends grib algas pielikumu.','Es šito neesmu taisījis. Ja kāds prasa, tu mani nepazīsti.','Man rullīši kūp, tev riepas kūp, viss pēc plāna.']
   :['Bļāviens, iet zvērā!','Tev turbīna drīz aizies pa gaisu.','Kas tas par sprāgoni?','Šito es laikam pa daudz sačipoju.']
 };
-/** The lines that suit this engine: no diesel or smoke for a petrol car, nothing about eight cylinders for a six. */
-export function suits(list,{fuel,cylinders}={}){
- const good=list.filter(l=>!(fuel==='petrol'&&/dīze|dūm/i.test(l))&&!(cylinders!==8&&/^astotniek/i.test(l)));
+/** The lines that suit this engine: no diesel or smoke for a petrol car, nothing about eight cylinders for a six,
+ *  and what is said of the Mercedes only to the Mercedes. */
+export function suits(list,{fuel,cylinders,displacement}={}){
+ const good=list.filter(l=>!(fuel==='petrol'&&/dīze|dūm/i.test(l))&&!(cylinders!==8&&/^astotniek/i.test(l))&&!(displacement!==4.966&&/mersedes|štutgart|rūpnīcas kompresors/i.test(l)));
  return good.length?good:list;
 }
 export const shops={
@@ -88,13 +130,35 @@ export const shops={
  hibrids:{sold:['Hibrīds iekšā! Kamēr viņš iegriežas, paspēj apēst bulciņu, bet tad turies.','Šitas gliemezis ir lielāks par manu galvu. Tagad brauc pie Gata.']},
  lielsprauslas:{hello:['Astotniekam ar benzīnu? Ir man viens komplekts, lej kā ugunsdzēsēji.','Parastās jau ir? Tad paliek lielās. Lej kā ugunsdzēsēji.'],have:['Lielās jau stāv. Lielākas ir tikai Priekules ūdenstornim.'],
   sold:['Lielās sprauslas iekšā. Bākas rādītāju labāk aizlīmē.','Šitās lej tā, ka degvielas uzpildē tev uzklās sarkano paklāju.']},
- kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.'],
-  sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.']},
+ kompresors:{hello:['Astoņi cilindri un nevienas turbīnas? Tam man plauktā stāv rūpnīcas kompresors.','Mersedess! Šim der tas, kas svilpj no siksnas.','Astotnieks bez turbīnas? Tad liekam kompresoru uz siksnas.'],
+  sold:['Kompresors vietā, siksna uzvilkta. Spied gāzi un klausies, kā gaudo.'],have:['Kompresors jau gaudo. Labāku pat Štutgartē nedos.','Kompresors jau gaudo. Otru zem motora pārsega vairs nevar iespiest.']},
  izputejs:{hello:['Turbīnas tev nav, bet trubu gan varu iztaisnot.'],sold:['Klusinātāju atstāj man, būs puķupods. Kaimiņiem pasaki, ka tas pērkons.','Taisna truba, nekā lieka. Tagad tevi dzirdēs pirms ierauga.'],
   off:['Vecais atpakaļ vietā. Taisno pataupīšu, tu vēl atnāksi.']},
+ konuss:{sold:['Konuss vietā. Vecā filtra kaste derēs putnu būrim.','Uzskrūvēts. Tikai neaizbrauc garām vistām ar vaļēju gāzi, iesūks.']},
  pilnpiedzina:{sold:['Tagad velk visi četri. Sniegā brauksi garām tiem, kas rok bedri.','Kardāns ielikts, Haldex ielikts. Viena skrūve palika pāri, bet tā nav no šī auto.']},
+ blokets:{sold:['Kastīte ielikta. Haldex tagad domā, ka vienmēr ir ziema.','Tagad aizmugure velk visu laiku, nevis tad, kad viņai ienāk prātā.']},
+ // Weight and suspension, at any of the three tuners.
+ salons:{sold:['Aizmugures sēdekļi ārā. Sievasmāte tagad brauks ar autobusu.','Paklāji un vate ārā. Tagad dzirdēsi katru Priekules bedri.']},
+ kausi:{sold:['Kausi ieskrūvēti. Izkāpt būs grūtāk nekā iekāpt.']},
+ stikli:{sold:['Plastmasa vietā. Ar sniega lāpstiņu gan neskrāpē.']},
+ karbons:{sold:['Karbons uzlikts. Pārsegu tagad var pacelt ar vienu pirkstu, bet vējā turi ar abām rokām.']},
+ atsperes:{sold:['Atsperes iekšā. Muguru pie ārsta pieraksti pats.']},
+ amortizatori:{sold:['Sporta piekare ielikta. Tagad līkumā krīt tikai kafija, nevis auto.']},
+ koilas:{sold:['Koilas iekšā! Zemāk par kaķi vai augstāk par sētu, griez, kā gribi.','Ieskrūvētas. Ja gribi citu augstumu, brauc pie manis, atslēga ir tikai man.']},
+ stabilizatori:{sold:['Stabilizatori pievilkti. Tagad auto līkumā stāv taisni, šūpojies tikai tu.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
+ krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],
+  sold:['Gatis: Gatavs! Divas stundas nepieskaries. Un nelaid klāt baložus.','Gatis: Spīd tā, ka kaimiņš prasīs, cik dabūji par veco.','Gatis: Trīs kārtas krāsas un viena muša. Muša par brīvu.'],
+  rust:['Gatis: Rūsu izgriezu, dzelzi iemetināju. Tagad magnēts atkal turas.','Gatis: Caurums bija tik liels, ka atradu tur savu desmitnieku.','Gatis: Slīpēju, līdz sākās gaiss. Tad ieliku jaunu skārdu.'],
+  // For the Passat B6, whose rust comes back within a day: at the counter, after the repair, and when it is brown again.
+  rotten:['Gatis: Ak, Passat! Krāsot varu, bet rūsai krāsa garšo.','Gatis: Lēnām ver durvis. Citādi paliks rokā.','Gatis: Tev te drīz būs pastāvīgā klienta atlaide. Joks, nebūs.'],
+  again:['Gatis: Gatavs! Nofotografē šodien, rīt atkal būs brūns.','Gatis: Izgriezu rūsu, un palika stūre un numurs. Pārējo uzmetināju.','Gatis: Šis Passat rūsē ātrāk, nekā es metinu. Rīt tiekamies!'],
+  back:['Passat atkal ir sarūsējis! Gatis jau silda metināmo','Pagāja diena, un Passat atkal ir sarūsējis','Kaut kas nokrita. Passat atkal ir sarūsējis!'],
+  neon:['Gatis: Gatavs! Tagad bedres redzēsi vismaz krāsās.','Gatis: Naktī spīdēs kā diskotēka Paplakā.','Gatis: Vadus notinu ar zilo lenti. Tā tur visu.']},
+ riepas:{hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],
+  sold:['Uzmontēts un nobalansēts. Tagad līkumi paši lūdzas.','Gatavs! Bremzē vēlāk, bet ne vēlāk par grāvi.'],have:['Šitās tev vēl labas. Bet plauktā man ir arī citas.','Atkal tu? Riepas taču nav bulciņas.'],
+  snow:['Radzes iekšā! Uz dīķa ledus tagad turies labāk nekā pīle.','Radzes stāv. Pa virtuves grīdu gan nebrauc.'],off:['Pārliku. Otras stāv plauktā, neviens neaiztiks.','Pārmests! Naudu neņemu, bet kafiju gan.']},
  degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],
   sold:['Paldies! Kvīti vajag? Es arī domāju, ka nevajag.'],have:['Bāka jau pilna. Kabatās neleju.'],
   credit:['Naudas nav? Labi, desmit litri uz krīta. Bet Gatim nesaki.']}

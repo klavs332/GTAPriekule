@@ -2,11 +2,19 @@
 //   node tools/car_model.mjs .work/modeli/bmw-ngon/model.glb bmw
 //   node tools/car_model.mjs .work/golf/custom.glb golf && node tools/car_ao.mjs golf
 //   node tools/car_model.mjs .work/bora/bora.glb bora && node tools/car_ao.mjs bora
+//   node tools/car_model.mjs .work/tt/tt.glb tt && node tools/car_ao.mjs tt
+//   node tools/car_model.mjs .work/e39/e39.glb e39 && node tools/car_ao.mjs e39
+//   node tools/car_model.mjs .work/e91b/touring.glb e91 && node tools/car_ao.mjs e91
+//   node tools/car_model.mjs .work/b6/b6.glb b6 && node tools/car_ao.mjs b6
 //   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
 import {golf,golfRole,golfFit} from './golf.mjs';
 import {bora,boraRole} from './bora.mjs';
+import {tt,ttRole} from './tt.mjs';
+import {e91,e91Role} from './e91.mjs';
+import {e39,e39Role} from './e39.mjs';
+import {b6,b6Role} from './b6.mjs';
 import {e90,e90Pieces,e90Role} from './e90.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
@@ -15,7 +23,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,e90,
+ golf,bora,tt,e39,e91,b6,e90,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -32,53 +40,67 @@ const accessor=i=>{
  for(let i=0;i<a.count;i++)out.set(new C(bin.buffer.slice(bin.byteOffset+at+i*stride,bin.byteOffset+at+i*stride+n*C.BYTES_PER_ELEMENT)),i*n);
  return out;
 };
+// Cars whose parts are sorted by name, each in its own file.
+const partRole={bora:boraRole,tt:ttRole,e39:e39Role,e91:e91Role,b6:b6Role,e90:e90Role}[kind];
 const pieces=[];
 (function walk(i,parent,above){
  const n=j.nodes[i],m=new T.Matrix4();
  if(n.matrix)m.fromArray(n.matrix);else m.compose(new T.Vector3(...n.translation||[0,0,0]),new T.Quaternion(...n.rotation||[0,0,0,1]),new T.Vector3(...n.scale||[1,1,1]));
  m.premultiply(parent);
  if(n.mesh!=null)for(const p of j.meshes[n.mesh].primitives){
+  if(recipe.select&&!recipe.select(above,j.materials[p.material].name))continue;
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(accessor(p.attributes.POSITION)),3));
   if(p.attributes.NORMAL!=null)g.setAttribute('normal',new T.BufferAttribute(new Float32Array(accessor(p.attributes.NORMAL)),3));
   g.setAttribute('uv',new T.BufferAttribute(p.attributes.TEXCOORD_0!=null?new Float32Array(accessor(p.attributes.TEXCOORD_0)):new Float32Array(g.attributes.position.count*2),2));
   g.setIndex([...accessor(p.indices)]);if(!g.attributes.normal)g.computeVertexNormals();
   g.applyMatrix4(m);if(m.determinant()<0){const x=g.index.array;for(let k=0;k<x.length;k+=3)[x[k],x[k+1]]=[x[k+1],x[k]]}
-  pieces.push({name:kind==='bora'?above:n.name||'',material:j.materials[p.material].name,g});
+  pieces.push({name:partRole&&kind!=='e39'&&kind!=='e90'?above:n.name||'',material:j.materials[p.material].name,g});
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
+if(kind==='e90')pieces.splice(0,pieces.length,...e90Pieces(pieces)); // one mesh in the source, taken apart by colour
 const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
 // Wheels: centre and size decide scale and position of everything.
-const isGolf=kind==='golf',isE90=kind==='e90',isBora=kind==='bora'||isE90;
-const ownRole=isE90?e90Role:boraRole; // these two sort their own pieces
-if(isE90)pieces.splice(0,pieces.length,...e90Pieces(pieces));
-const roleOf=isGolf?golfRole:isBora?p=>ownRole(p)?.role??null:p=>recipe.role[p.material];
-if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
-if(kind==='bora')for(const p of pieces)p.g.rotateY(Math.PI);
-const hubs=pieces.filter(p=>isBora?/^BoraVR6_brakedisc_..$|^hub$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
-if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
-const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.scale?recipe.scale[2]:recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
-const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
-if(isBora){
- // Its wheel is modelled at the origin, so only the size changes.
- const [x,y,z]=recipe.scale;
- fit.makeScale(x,y,z).multiply(new T.Matrix4().makeTranslation(-mid,-recipe.drop/y,-(front+rear)/2));
-}
-for(const p of pieces){
- if(isBora&&ownRole(p)?.group==='wheel'){p.g.scale(k,k,k);continue}
- p.g.applyMatrix4(fit);
- if(isGolf){
-  // The custom car is lowered and the wheels are slightly off-centre.
-  // Recover the stock roof height (1.444 m) and width (1.735 m).
-  p.g.translate(-.0027,.313-hubs[0].s.y*k/2+.057,0).scale(1.0225,1,1);
+const isGolf=kind==='golf',byPart=!!partRole;
+const roleOf=isGolf?golfRole:byPart?p=>partRole(p)?.role??null:p=>recipe.role[p.material];
+function fitBody(){
+ // Models without four individual wheel meshes supply the hub positions.
+ if(recipe.prepare){
+  recipe.prepare(pieces);
+  if(!pieces.length)throw Error('Missing body for '+kind);
+  const {track,radius:R,base}=recipe;
+  const spot=[-track,track].flatMap(x=>[-1,1].map(s=>new T.Vector3(x,R,s*base/2)));
+  return {spot,track,R};
  }
+ if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
+ if(byPart&&kind!=='e39'&&kind!=='e90')for(const p of pieces)p.g.rotateY(Math.PI);
+ const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':kind==='e90'?p.name==='hub':kind==='e39'?recipe.hub.test(p.name):byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+ if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
+ const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.scale?recipe.scale[2]:recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
+ const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
+ if(byPart){
+  // Its wheel is modelled at the origin, so only the size changes.
+  const [x,y,z]=recipe.scale;
+  fit.makeScale(x,y,z).multiply(new T.Matrix4().makeTranslation(-mid,-recipe.drop/y,-(front+rear)/2));
+ }
+ for(const p of pieces){
+  if((kind==='bora'||kind==='e90')&&partRole(p)?.group==='wheel'){p.g.scale(k,k,k);continue}
+  p.g.applyMatrix4(fit);
+  if(isGolf){
+   // The custom car is lowered and the wheels are slightly off-centre.
+   // Recover the stock roof height (1.444 m) and width (1.735 m).
+   p.g.translate(-.0027,.313-hubs[0].s.y*k/2+.057,0).scale(1.0225,1,1);
+  }
+ }
+ const spot=hubs.map(h=>h.c.clone().applyMatrix4(fit)),R=hubs[0].s.y/2*k,track=Math.max(...spot.map(p=>p.x));
+ console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
+ if(byPart){
+  for(let i=pieces.length;i--;)if(!partRole(pieces[i]))pieces.splice(i,1);
+  seenOnly(pieces.filter(p=>!['wheel','dash'].includes(partRole(p).group)).map(p=>({g:p.g,clear:['glass','clear','tail'].includes(partRole(p).role)})));
+ }
+ return {spot,track,R};
 }
-const spot=hubs.map(h=>h.c.clone().applyMatrix4(fit)),R=hubs[0].s.y/2*k,track=Math.max(...spot.map(p=>p.x));
-console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
-if(isBora){
- for(let i=pieces.length;i--;)if(!ownRole(pieces[i]))pieces.splice(i,1);
- seenOnly(pieces.filter(p=>!['wheel','dash'].includes(ownRole(p).group)).map(p=>({g:p.g,clear:['glass','clear','tail'].includes(ownRole(p).role)})));
-}
+const {spot,track,R}=fitBody();
 const whole=new T.Box3();for(const p of pieces)whole.union(boxOf(p.g));console.log('box',whole.min.toArray().map(v=>v.toFixed(3)).join(),'to',whole.max.toArray().map(v=>v.toFixed(3)).join());
 const bins=new Map();
 function put(group,role,p,offset,keep){
@@ -90,12 +112,13 @@ function put(group,role,p,offset,keep){
 const zero=new T.Vector3(),right=spot.findIndex(p=>p.x>0&&p.z<0);
 const near=p=>{const c=boxOf(p.g).getCenter(new T.Vector3());return spot.map((s,i)=>[s.distanceTo(c),i]).sort((a,b)=>a[0]-b[0])[0][1]};
 for(const p of pieces){
- if(isBora){
-  const {group,role}=ownRole(p)||{};
+ if(byPart){
+  const {group,role}=partRole(p)||{};
   if(group===undefined&&role===undefined)continue;
   if(!role)throw Error('No role for '+p.name+' '+p.material);
   const up=(y,z)=>y>recipe.belt&&z>recipe.cabin[0]&&z<recipe.cabin[1];
-  if(group)put(group,role,p,zero);else{put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
+  if(kind==='tt'&&group==='wheel'){if(near(p)===right)put(group,role,p,spot[right])}
+  else if(group)put(group,role,p,zero);else{put('cabin',role,p,zero,up);put('body',role,p,zero,(y,z)=>!up(y,z))}
   continue;
  }
  const role=roleOf(p);if(role===undefined)throw Error('No role for '+p.material);if(!role)continue;
@@ -139,11 +162,11 @@ for(const [key,o] of bins){
  const [near,slack,far,loose]=recipe.ease?.[role]||[1,0,.2,.012];
  // Far away the many loose panel edges may move and tiny pieces go.
  const crude=()=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.08,.08,.08],null,Math.floor(full.length*far/3)*3,loose/MeshoptSimplifier.getScale(P,3),['Prune'])[0];
- const lods=isBora?[near<1?ease(near,slack):full,crude()]:isGolf?[
+ const lods=byPart?[near<1?ease(near,slack):full,crude()]:isGolf?[
   role==='paint'||role==='glass'||role==='clear'?full:ease(.45,.0015),
   ease(role==='paint'?.4:.24,role==='paint'?.007:.014)
  ]:[!polished&&full.length>9000?ease(.6,.0015):full,ease(role==='paint'||role==='glass'?.4:.22,role==='paint'?.006:.012)];
- if(isBora){
+ if(byPart){
   // What neither level draws need not be stored.
   const slot=new Int32Array(count).fill(-1),kept=[];
   for(const l of lods)for(let i=0;i<l.length;i++){const v=l[i];if(slot[v]<0){slot[v]=kept.length;kept.push(v)}}
@@ -161,7 +184,7 @@ for(const [key,o] of bins){
  parts.push(part);console.log(key.padEnd(16),count,'vertices',lods.map(x=>x.length/3).join(' / '),'triangles');
 }
 const pictures={};for(const [role,i] of Object.entries(recipe.pictures)){const im=j.images[i],v=j.bufferViews[im.bufferView];pictures[role]=[push(new Uint8Array(bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))),v.byteLength,im.mimeType]}
-const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:isGolf?.75:track,radius:isGolf?.317:recipe.radius??R,axles:isGolf?[-recipe.base/2,recipe.base/2]:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
+const head=Buffer.from(JSON.stringify({credit:j.asset.extras,track:isGolf?.75:recipe.track??track,radius:isGolf?.317:recipe.radius??R,axles:isGolf?[-recipe.base/2,recipe.base/2]:[spot[right].z,-spot[right].z],lo:whole.min.toArray(),hi:whole.max.toArray(),parts,pictures}));
 const pad=Buffer.alloc((4-(head.length+4)%4)%4,32),len=Buffer.alloc(4);len.writeUInt32LE(head.length+pad.length);
 fs.writeFileSync('data/cars/'+kind+'.bin',Buffer.concat([len,head,pad,...chunks]));
 console.log('triangles',total.map(Math.round).join(' / '),'file',(fs.statSync('data/cars/'+kind+'.bin').size/1e6).toFixed(2)+' MB');

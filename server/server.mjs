@@ -1,5 +1,7 @@
-// Priekule pie stūres: serves the game and relays car positions between players.
+// NFS Priekule: serves the game and relays car positions between players.
 // Node.js 18 or newer, no packages. PORT, HOST and GAME can be set in the environment.
+// The leaderboards are kept in the folder STATE_DIRECTORY. Without it they live only as long as the server runs,
+// and fill up again as the players come back: every page sends its own records.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -8,8 +10,12 @@ import zlib from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['bmw','golf','bora','classic','xc60','e91','e46t','cls500','t5','e90','s4']);
+const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90']);
 const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+/** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
+ * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
+export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
+const TOP=20,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 
 /** Cleans a pose, or returns null when it could not come from the game. */
@@ -17,10 +23,62 @@ export function cleanPose(p){
   if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite))return null;
   const [x,z,dir,speed,steer,slip,flags]=p;
   if(Math.abs(x)>6000||Math.abs(z)>6000||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
-  return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&3];
+  return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&7];
 }
 export const cleanName=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16)||'Viesis';
+/** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
+const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
+/** After it the height of the air suspension, -10 to 10. What is as from the factory is left out. */
+const cleanTail=(neon,height)=>Number.isInteger(height)&&height&&Math.abs(height)<=10?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),l[3])]:[null,0];
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
+
+/** The results of all players. `folder` is where they are kept, nothing is written without it. */
+export function leaderboards(folder){
+  const file=folder&&path.join(folder,'tabula.json'),players=new Map();let timer=null;
+  const better=(board,a,b)=>BOARDS[board].more?a>b:a<b;
+  const fits=(board,r)=>Object.hasOwn(BOARDS,board)&&Array.isArray(r)&&Number.isFinite(r[0])&&r[0]>=BOARDS[board].from&&r[0]<=BOARDS[board].to;
+  if(file)try{
+    for(const [key,p] of Object.entries(JSON.parse(fs.readFileSync(file,'utf8')).players))players.set(key,{name:cleanName(p.name),results:p.results});
+  }catch(e){
+    // A damaged file must not stop the game. It is put aside, for a person to look at.
+    if(e.code!=='ENOENT'){console.error('Rezultātu tabulu nevar nolasīt: '+e.message);try{fs.renameSync(file,file+'.bojats')}catch{}players.clear()}
+  }
+  function flush(){
+    if(!timer)return;clearTimeout(timer);timer=null;
+    try{fs.writeFileSync(file+'.jauns',JSON.stringify({players:Object.fromEntries(players)}));fs.renameSync(file+'.jauns',file)}
+    catch(e){console.error('Rezultātu tabulu nevar saglabāt: '+e.message)}
+  }
+  /** The id is a secret of the player's browser, so neither the file nor other players get to see it. */
+  const keyOf=id=>createHash('sha256').update(id).digest('base64url').slice(0,22);
+  return {
+    flush,
+    /** What a page sent. False if there is nothing in it to go by. */
+    put({id,name,results}={}){
+      if(typeof id!=='string'||!/^[A-Za-z0-9_-]{16,40}$/.test(id)||typeof name!=='string'||!/[\p{L}\p{N}]/u.test(name))return false;
+      const key=keyOf(id),old=players.get(key),p=old||{name:'',results:{}};let changed=false;
+      for(const [board,r] of Object.entries(results&&typeof results==='object'?results:{}))if(fits(board,r)){
+        const value=round(r[0],100);
+        if(!p.results[board]||better(board,value,p.results[board][0])){p.results[board]=[value,KINDS.has(r[1])?r[1]:null];changed=true}
+      }
+      if(!old&&(!changed||players.size>=PLAYERS))return true;
+      if(p.name!==cleanName(name)){p.name=cleanName(name);changed=true}
+      players.set(key,p);
+      if(changed&&file)timer??=setTimeout(flush,1000);
+      return true;
+    },
+    /** The best of every board, and the place of the player with this id. `same`: somebody else already has this name. */
+    show(id,name){
+      const own=typeof id==='string'?keyOf(id):'',boards={};
+      for(const board of Object.keys(BOARDS)){
+        const all=[...players].filter(([,p])=>p.results[board]).sort(([,a],[,b])=>a.results[board][0]===b.results[board][0]?0:better(board,a.results[board][0],b.results[board][0])?-1:1);
+        boards[board]={count:all.length,place:all.findIndex(([key])=>key===own)+1,top:all.slice(0,TOP).map(([,p])=>[p.name,...p.results[board]])};
+      }
+      const like=s=>s.toLocaleLowerCase('lv'),wanted=name&&like(cleanName(name));
+      return {boards,same:!!wanted&&[...players].some(([key,p])=>key!==own&&like(p.name)===wanted)};
+    }
+  };
+}
 
 function frame(data,opcode=1){
   const body=Buffer.from(data),n=body.length;
@@ -29,36 +87,99 @@ function frame(data,opcode=1){
   return Buffer.concat([head,body]);
 }
 
+/** Takes the game page apart: a small page, the code and the data, see tools/build.mjs. Null when it is another kind of page. */
+export function split(page){
+  const open='<script type="text/plain" class="dati" data-id="',end='</script>',files=new Map(),pieces=[];
+  let at=0;
+  for(;;){
+    const from=page.indexOf(open,at);if(from<0)break;
+    const text=page.indexOf('>',from)+1,to=page.indexOf(end,text);
+    const id=page.toString('latin1',from+open.length,page.indexOf('"',from+open.length));
+    if(!text||to<0||!/^[\w-]{20}$/.test(id))return null;
+    files.set('/d/'+id,Buffer.from(page.toString('latin1',text,to),'base64'));
+    pieces.push(page.subarray(at,text));at=to;
+  }
+  const game=page.lastIndexOf('<script>/*spele*/'),to=page.indexOf(end,game);
+  if(!files.size||game<at||to<0)return null;
+  const code=Buffer.from(page.subarray(game+8,to)),url='/d/'+createHash('sha256').update(code).digest('base64url').slice(0,20)+'.js';
+  pieces.push(page.subarray(at,game),Buffer.from('<script>loadGame("'+url+'")'),page.subarray(to));
+  return {shell:Buffer.concat(pieces),files:new Map([[url,code],...files])};
+}
+const brotli=(data,quality)=>new Promise((ok,no)=>zlib.brotliCompress(data,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:quality,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:data.length}},(e,b)=>e?no(e):ok(b)));
+/** The files of a split page, compressed: quickly at first, then thoroughly, one at a time. */
+function compress(files){
+  const packed=new Map();
+  // Two at a time, the code first.
+  const line=[Promise.resolve(),Promise.resolve()];let i=0;
+  for(const [url,data] of files){const k=i++%2;packed.set(url,line[k]=line[k].then(()=>brotli(data,5)))}
+  Promise.all(packed.values()).then(async()=>{for(const [url,data] of files){const best=await brotli(data,11);packed.set(url,Promise.resolve(best));files.delete(url)}}).catch(e=>console.error(e));
+  return packed;
+}
+
 /** The page as it is sent. Only the compressed copies stay in memory. */
 function load(game){
-  const page=fs.readFileSync(game);
+  const page=fs.readFileSync(game),apart=split(page);
   // Files packed from another build, or damaged ones, are ignored.
   const packed=(ext,unpack)=>{try{const b=fs.readFileSync(game+ext);return unpack(b,{maxOutputLength:page.length}).equals(page)?b:null}catch{return null}};
+  // The end of a gzip file tells the checksum and the length: no need to unpack 37 MB on a small server.
+  const gz=()=>{
+    if(!zlib.crc32)return packed('.gz',zlib.gunzipSync);
+    try{const b=fs.readFileSync(game+'.gz');return b.length>18&&b.readUInt16BE(0)===0x1f8b&&b.readUInt32LE(b.length-8)===zlib.crc32(page)&&b.readUInt32LE(b.length-4)===page.length?b:null}catch{return null}
+  };
   // The icon lives in the page, so there is no extra file to install.
   const icon=page.toString('latin1',0,200000).match(/rel="icon" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/);
   return {icon:icon&&Buffer.from(icon[1],'base64'),size:page.length,hash:createHash('sha256').update(page).digest('base64url').slice(0,20),
-    br:packed('.br',zlib.brotliDecompressSync),gzip:packed('.gz',zlib.gunzipSync)||zlib.gzipSync(page,{level:9})};
+    // Browsers that take Brotli get the small page and keep the rest. Others, and curl, get everything in one file.
+    files:apart&&compress(apart.files),br:apart?zlib.brotliCompressSync(apart.shell):packed('.br',zlib.brotliDecompressSync),gzip:gz()||zlib.gzipSync(page,{level:9})};
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
 // Lets phones keep the game on the home screen and open it without the browser around it.
-const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'Priekule pie stūres',short_name:'Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
+const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#122029',theme_color:'#122029',
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]});
 
-export function createServer({game,trustProxy=false,tick=66}){
-  const page=load(game);
+export function createServer({game,data='',trustProxy=false,tick=66}){
+  const page=load(game),leaders=leaderboards(data),posts=new Map();
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1;
+
+  const addressOf=req=>trustProxy&&req.headers['x-forwarded-for']?.split(',').pop().trim()||req.socket.remoteAddress;
+  // Only pages from this same site.
+  const sameSite=req=>{try{return new URL(req.headers.origin).host===req.headers.host}catch{return false}};
+  function table(req,res){
+    const answer=(code,body)=>{if(!res.headersSent)res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...(code>=400?{Connection:'close'}:{})}).end(JSON.stringify(body))};
+    if(req.method==='GET')return answer(200,leaders.show());
+    if(req.method!=='POST')return answer(405,{});
+    const address=addressOf(req),used=(posts.get(address)||0)+1;posts.set(address,used);
+    if(!sameSite(req))return answer(403,{});
+    if(used>POSTS)return answer(429,{});
+    let text='';req.setEncoding('utf8');
+    req.on('data',s=>{if(text.length<=BODY)text+=s;if(text.length>BODY)answer(413,{})});
+    req.on('end',()=>{
+      if(text.length>BODY)return;
+      let m;try{m=JSON.parse(text)}catch{}
+      if(!m||typeof m!=='object'||!leaders.put(m))return answer(400,{});
+      answer(200,leaders.show(m.id,m.name));
+    });
+  }
 
   const server=http.createServer((req,res)=>{
     const url=req.url.split('?')[0];
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('X-Frame-Options','SAMEORIGIN');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+    if(url==='/api/tabula')return table(req,res);
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0)}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
+    const file=page.files?.get(url);
+    if(file){
+      if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
+      res.setHeader('Content-Type',url.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream');
+      res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.setHeader('Vary','Accept-Encoding');res.setHeader('Content-Encoding','br');
+      file.then(b=>{res.setHeader('Content-Length',b.length);res.end(req.method==='HEAD'?undefined:b)},()=>res.destroy());return;
+    }
     if(url!=='/'&&url!=='/Priekule.html'){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('Nav atrasts');return}
     const type=['br','gzip'].find(t=>page[t]&&accepts(req.headers['accept-encoding'],t)),etag='"'+page.hash+(type?'-'+type:'')+'"';
     res.setHeader('ETag',etag);res.setHeader('Cache-Control','no-cache');res.setHeader('Vary','Accept-Encoding');
@@ -99,14 +220,17 @@ export function createServer({game,trustProxy=false,tick=66}){
         rooms.set(code,room={code,snow:m.snow===true,players:new Map(),empty:Date.now()});
       }
       if(room.players.size>=LIMIT.room)return refuse(c,'Istaba ir pilna');
-      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';
+      c.name=cleanName(m.name);c.kind=KINDS.has(m.kind)?m.kind:'bmw';c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       c.room=room;room.players.set(c.id,c);
-      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind])});
-      all(room,{t:'+',p:[c.id,c.name,c.kind]},c);
+      send(c,{t:'hi',id:c.id,room:code,snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look])});
+      all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
     }
-    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)&&m.kind!==c.kind){c.kind=m.kind;all(c.room,{t:'k',id:c.id,kind:c.kind})}
-    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=1&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
+    else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
+      const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
+      c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
+    }
+    else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
     }
@@ -141,12 +265,10 @@ export function createServer({game,trustProxy=false,tick=66}){
   server.on('upgrade',(req,socket,head)=>{
     socket.on('error',()=>socket.destroy());
     const deny=code=>socket.end(`HTTP/1.1 ${code}\r\nConnection: close\r\n\r\n`);
-    const key=req.headers['sec-websocket-key'],origin=req.headers.origin;
+    const key=req.headers['sec-websocket-key'];
     if(req.url.split('?')[0]!=='/ws'||!/^websocket$/i.test(req.headers.upgrade||'')||req.headers['sec-websocket-version']!=='13'||!/^[A-Za-z0-9+/]{22}==$/.test(key||''))return deny('400 Bad Request');
-    // Only pages from this same site may open a connection.
-    let same=false;try{same=new URL(origin).host===req.headers.host}catch{}
-    if(!same)return deny('403 Forbidden');
-    const address=trustProxy&&req.headers['x-forwarded-for']?.split(',').pop().trim()||socket.remoteAddress;
+    if(!sameSite(req))return deny('403 Forbidden');
+    const address=addressOf(req);
     const used=addresses.get(address)||0;
     if(clients.size>=LIMIT.sockets||used>=LIMIT.address)return deny('503 Service Unavailable');
     addresses.set(address,used+1);
@@ -176,6 +298,7 @@ export function createServer({game,trustProxy=false,tick=66}){
   let beat=0;
   const watch=setInterval(()=>{
     const now=Date.now();beat++;
+    if(beat%30===0)posts.clear();
     for(const c of clients){
       c.count=0;
       if(now-c.heard>LIMIT.quiet)c.socket.destroy();
@@ -184,7 +307,7 @@ export function createServer({game,trustProxy=false,tick=66}){
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);
   },2000);
   server.on('close',()=>{clearInterval(relay);clearInterval(watch)});
-  server.stop=()=>{for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
+  server.stop=()=>{leaders.flush();for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
   return server;
 }
 
@@ -193,7 +316,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const game=process.env.GAME||[path.join(here,'Priekule.html'),path.join(here,'..','Priekule.html')].find(f=>fs.existsSync(f));
   if(!game){console.error('Nav atrasts Priekule.html');process.exit(1)}
   const port=Number(process.env.PORT)||8080,host=process.env.HOST||'127.0.0.1';
-  const server=createServer({game,trustProxy:process.env.TRUST_PROXY==='1'});
+  const server=createServer({game,data:process.env.STATE_DIRECTORY,trustProxy:process.env.TRUST_PROXY==='1'});
   server.listen(port,host,()=>console.log(`Priekule: http://${host}:${port}`));
   for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>server.stop().then(()=>process.exit(0)));
 }

@@ -1,4 +1,5 @@
-# Testi mākonī: katrs pārlūka tests savā mašīnā, visi reizē. FPS te nemēra, jo nav videokartes.
+# Testi mākonī sešās mašīnās. FPS te nemēra, jo nav videokartes.
+# GitHub visiem PR kopā dod 20 mašīnas reizē. Vairāk mašīnu vienam PR nozīmē, ka pārējie gaida rindā.
 # Ja PR testi ir zaļi, darbs "savieno" to pats ievieno main. Melnrakstu (draft) un svešu kopiju PR tikai testē.
 # Katru kodu testē vienu reizi: main pēc savienošanas testē tikai tad, ja tur iznāca kas cits nekā pārbaudīts pie PR.
 name: Testi
@@ -14,39 +15,55 @@ permissions:
   contents: read
 concurrency:
   group: testi-${{ github.ref }}
-  cancel-in-progress: true
+  # main iesāktos testus pabeidz, citādi katrs nākamais PR izlaišanu atliktu no jauna. Gaida tikai jaunākais, un tas pārbauda visus pa to laiku ienākušos.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  # Reizēm lejupielāde no GitHub apstājas un stāv 7 minūtes. Ja 15 s nekas nenāk, git padodas, un checkout mēģina vēlreiz.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 15
 jobs:
   node:
-    name: npm test
+    name: npm test ${{ matrix.dala }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dala: [1/2, 2/2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci
-      - run: npm test
-      - run: npm run test:server
+      - run: npm test -- --dala=${{ matrix.dala }}
+      - if: matrix.dala == '2/2'
+        run: npm run test:server
+      # Draudzības lapa: abi testi reizē, katrs savos portos.
+      - if: matrix.dala == '1/2'
+        run: node draudziba/tests.mjs & lapa=$!; node draudziba/kede_test.mjs; wait $lapa
   parluks:
-    name: pārlūks ${{ matrix.lapa }}
+    name: pārlūks ${{ matrix.lapas }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        lapa: ['#test', '?ziema#snow', '#misija', '#karjera', '#boss', '#izputejs', '#kompresors', '#stage2', '#pults', '#sture']
+        # Lapas vienā mašīnā iet pa četrām reizē. Kopīgais ilgums visām grupām ir līdzīgs.
+        lapas: ['#test #boss', '#misija #izputejs', '?ziema#snow #stage2', '#karjera #sture #pults #kompresors']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: mkdir -p .work && node tools/build.mjs && node tools/smoke.mjs
-      - run: node tools/smoke_run.mjs "$LAPA"
+      - run: |
+          read -ra lapas <<< "$LAPAS"
+          node tools/smoke_run.mjs --reize=4 "${lapas[@]}"
         env:
-          LAPA: ${{ matrix.lapa }}
+          LAPAS: ${{ matrix.lapas }}
           CHROME: /usr/bin/google-chrome
           SMOKE_FAST: 1
-          SMOKE_LIMIT: 900
+          SMOKE_LIMIT: 180
   savieno:
     name: savieno ar main
     needs: [node, parluks]
@@ -64,17 +81,45 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      # Darbu no Draudzības lapas savieno tikai tad, ja Klavs tieši šo komitu apstiprinājis ar pogu "Izlaist".
+      - id: atlauja
+        run: |
+          if [ "$DRAUGI" = true ] && ! curl -fsS -m 20 --retry 3 "https://draudziba.autobums.lv/apstiprinats?commit=$SHA"; then
+            echo "::warning::Šis komits Draudzības lapā nav apstiprināts, tāpēc netiek savienots."
+          else echo ok=true >> "$GITHUB_OUTPUT"; fi
+        env:
+          DRAUGI: ${{ startsWith(github.head_ref, 'draugi-') }}
       # Tikai tieši to komitu, kas pārbaudīts.
-      - run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
+      - if: steps.atlauja.outputs.ok
+        run: gh pr merge "$PR" --merge --match-head-commit "$SHA"
       # GITHUB_SHA ir PR kopā ar main, tieši tas, ko testēja. Ja main ir tie paši faili, atzīmē to par pārbaudītu.
       # Ja pa to laiku main ienāca cits PR, šāds kopums vēl nav testēts, un to pārbauda.
-      - run: |
+      - if: steps.atlauja.outputs.ok
+        run: |
           merged=$(gh pr view "$PR" --json mergeCommit --jq .mergeCommit.oid)
           tree() { gh api "repos/$GH_REPO/git/commits/$1" --jq .tree.sha; }
           want=$(tree "$GITHUB_SHA") || want=
           got=$(tree "$merged") || got=
           if [ -n "$want" ] && [ "$want" = "$got" ]; then
             gh api "repos/$GH_REPO/statuses/$merged" -f state=success -f context=testi-pr -f description="Tie paši faili pārbaudīti pie PR $PR" -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+            gh workflow run izlaist.yml --ref main
           else
             gh workflow run testi.yml --ref main
           fi
+  # main testi ir zaļi: atzīmē komitu un izlaiž. Atzīmi vajag, jo šis darbs beidzas pirms visiem testiem kopā.
+  izlaiz:
+    name: palaiž izlaišanu
+    needs: [node, parluks]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          gh api "repos/$GH_REPO/statuses/$GITHUB_SHA" -f state=success -f context=testi-pr -f description="main testi ir zaļi" -f target_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          gh workflow run izlaist.yml --ref main

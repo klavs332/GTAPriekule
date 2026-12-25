@@ -1,0 +1,81 @@
+// What is handed to the graphics card and what is left out because it is not in the picture.
+//
+// The blades of grass around the car are one draw call a layer, whichever way the camera looks. Only the
+// tufts that stand in the picture are handed to the graphics card: most of them are behind the camera,
+// beyond its sides or on asphalt. grass.js goes on filling its own list and knows nothing about it.
+import {Frustum,InstancedBufferAttribute,DynamicDrawUsage,Matrix4,Sphere,Vector3} from 'three';
+const MOVE=.6,TURN=.045; // metres and radians the camera may move before the list is made again
+const ROOM=2.6;          // metres of blades around the picture, so that nothing is missing until then, not even one the wind bends
+/** `hide(true)` on the result leaves the blades out of a small picture, `hide(false)` brings them back.
+ * Returns a function to call with the camera and the middle of the grass before every picture of `scene`; without a camera all blades are there. */
+export function bladeView(scene){
+ const layers=[],frustum=new Frustum(),matrix=new Matrix4(),way=new Vector3(),eye=new Vector3();
+ scene.traverse(o=>{
+  const g=o.geometry,all=g?.attributes.spot;if(!all||!g.isInstancedBufferGeometry)return;
+  layers.push({mesh:o,geometry:g,all,lists:new Map()});show(layers.at(-1),listOf(layers.at(-1),null));
+ });
+ /** Every camera has a list of its own: the mirrors of a strong computer take turns with the driver's view in every frame. */
+ function listOf(l,camera){
+  let list=l.lists.get(camera);
+  if(!list)l.lists.set(camera,list={all:l.all,part:new InstancedBufferAttribute(new Float32Array(l.all.array.length),4).setUsage(DynamicDrawUsage),count:0,version:-1,eye:new Vector3(),way:new Vector3(),fov:0,wide:0});
+  return list;
+ }
+ function show({geometry:g},list){if(g.attributes.spot!==list.part)g.setAttribute('spot',list.part);g.instanceCount=list.count}
+ function fill(l,camera,X,Z){
+  const from=l.all.array,to=l.part.array,end=l.all.filled??from.length,{planes}=frustum;let n=0; // behind `filled` are leftovers
+  // The grass is a square around the car, but the shader lets it end in a circle: nothing stands in the corners.
+  let half=0;for(let i=0;i<end;i+=4)half=Math.max(half,Math.abs(from[i]-X));
+  half=(half+MOVE)**2;
+  for(let i=0;i<end;i+=4){
+   if(!(from[i+3]>=0))continue;
+   const x=from[i],y=from[i+1],z=from[i+2];
+   if((x-X)**2+(z-Z)**2>half)continue;
+   if(camera){
+    let out=false;
+    for(let k=0;k<4;k++){const {normal:p,constant}=planes[k];if(p.x*x+p.y*y+p.z*z+constant<-ROOM){out=true;break}}
+    if(out)continue;
+   }
+   to[n]=x;to[n+1]=y;to[n+2]=z;to[n+3]=from[i+3];n+=4;
+  }
+  l.count=n/4;
+  if(n){l.part.clearUpdateRanges();l.part.addUpdateRange(0,n);l.part.needsUpdate=true}
+ }
+ const hidden=[];
+ function hide(on){
+  if(on)for(const {mesh} of layers){if(mesh.visible){mesh.visible=false;hidden.push(mesh)}}
+  else while(hidden.length)hidden.pop().visible=true;
+ }
+ return Object.assign(look,{hide});
+ function look(camera,x,z){
+  if(!layers.length)return;
+  if(camera){
+   camera.updateMatrixWorld();eye.setFromMatrixPosition(camera.matrixWorld);camera.getWorldDirection(way);
+   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  }
+  for(const layer of layers){
+   if(!layer.mesh.visible)continue;
+   const l=listOf(layer,camera);
+   if(l.version!==l.all.version||camera&&(Math.abs(l.fov-camera.projectionMatrix.elements[5])>=.01||Math.abs(l.wide-camera.projectionMatrix.elements[0])>=.01||l.eye.distanceToSquared(eye)>=MOVE**2||l.way.distanceToSquared(way)>=TURN**2)){
+    fill(l,camera,x,z);l.version=l.all.version;l.eye.copy(eye);l.way.copy(way);if(camera){l.fov=camera.projectionMatrix.elements[5];l.wide=camera.projectionMatrix.elements[0]}
+   }
+   show(layer,l);
+  }
+ }
+}
+const low=new Vector3(),high=new Vector3();
+/**
+ * Fits the bounds of an instanced mesh to what is in it now, so that it is left out of the views it is not in.
+ * Above all out of the small map of the moving things, which is drawn in every frame. `spare` is room for
+ * whatever falls over or grows.
+ */
+export function fit(mesh,spare=4){
+ const {array}=mesh.instanceMatrix,{geometry}=mesh;low.setScalar(Infinity);high.setScalar(-Infinity);let most=0;
+ for(let i=0,k=0;i<mesh.count;i++,k+=16){
+  const x=array[k+12],y=array[k+13],z=array[k+14];
+  if(x<low.x)low.x=x;if(y<low.y)low.y=y;if(z<low.z)low.z=z;if(x>high.x)high.x=x;if(y>high.y)high.y=y;if(z>high.z)high.z=z;
+  for(let j=0;j<12;j+=4){const s=array[k+j]**2+array[k+j+1]**2+array[k+j+2]**2;if(s>most)most=s}
+ }
+ if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+ const {center,radius}=geometry.boundingSphere,sphere=mesh.boundingSphere??=new Sphere();
+ sphere.center.addVectors(low,high).multiplyScalar(.5);sphere.radius=low.distanceTo(high)/2+(center.length()+radius)*Math.sqrt(most)+spare;
+}

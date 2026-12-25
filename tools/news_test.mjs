@@ -12,7 +12,7 @@ test('A first visit remembers the version. An older save gets the news, a curren
  save('versija',updates[1].version);
  assert.equal(hasNews(read,save),true);
  assert.equal(read('versija'),updates[1].version,'only mark it seen when the panel actually opens');
- delete store['priekule.versija'];save('car','classic');
+ delete store['priekule.versija'];save('car','golf');
  assert.equal(hasNews(read,save),true);
  delete globalThis.localStorage;
 });

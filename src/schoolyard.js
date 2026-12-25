@@ -1,42 +1,32 @@
 import * as T from 'three';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle} from './impacts.js';
 import {registerFences} from './town.js';
+import {flagMesh} from './karogi.js';
+import {light} from './device.js';
 
 // Flagpoles and the memorial boulder between the school car park and the
 // stadium. Placed from the LĢIA orthophoto and the owner's own photographs.
 const FROM=[-500,39.6],TO=[-493,33.8],STONE=[-493.6,43.2];
 const cloths=['lv','eu','red','red','ua',null];
 
-function flags(){
- const c=document.createElement('canvas');c.width=512;c.height=64;
- const g=c.getContext('2d'),fill=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
- fill('#8c2433',0,0,128,64);fill('#f2efe9',0,25.6,128,12.8);
- fill('#1d3f94',128,0,128,64);
- for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillStyle='#f6cf2f';g.beginPath();g.arc(192+20*Math.sin(a),32-20*Math.cos(a),2.9,0,7);g.fill()}
- fill('#c3283a',256,0,128,64);fill('#f0ede6',256,40,128,9);
- fill('#2a6fc0',384,0,128,32);fill('#f3cd2e',384,32,128,32);
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map;
-}
 export function schoolyard(scene){
  const group=new T.Group();group.name='Skolas laukums';
- const steel=new T.MeshLambertMaterial({color:0xd9dcdc}),cloth=new T.MeshLambertMaterial({map:flags(),side:T.DoubleSide});
- cloth.defines={NO_SNOW:1};
- const shaft=new T.CylinderGeometry(.035,.062,8.4,8).translate(0,4.15,0),slots={lv:0,eu:1,red:2,ua:3};
+ const steel=new T.MeshLambertMaterial({color:0xd9dcdc});
+ // The mast stands in a flanged foot. It has a round cap, a halyard and a cleat for it.
+ const shaft=mergeGeometries([new T.CylinderGeometry(.035,.062,8.4,light?8:14).translate(0,4.15,0),
+  new T.CylinderGeometry(.13,.15,.05,12).translate(0,.03,0),new T.CylinderGeometry(.075,.085,.24,12).translate(0,.14,0),
+  new T.SphereGeometry(.06,10,7).translate(0,8.40,0),new T.CylinderGeometry(.006,.006,7.1,4).translate(.062,4.75,0),
+  new T.BoxGeometry(.035,.17,.03).translate(.068,1.22,0)]);
  cloths.forEach((name,i)=>{
   const f=i/(cloths.length-1),x=FROM[0]+(TO[0]-FROM[0])*f,z=FROM[1]+(TO[1]-FROM[1])*f,y=H(x,z);
   const pole=new T.Group();pole.position.set(x,y,z);
   const mast=new T.Mesh(shaft,steel);mast.castShadow=true;pole.add(mast);
   if(name){
-   // A flag blown out by a light wind, with soft folds along its length.
-   const g=new T.PlaneGeometry(1.7,.9,14,3),p=g.attributes.position,uv=g.attributes.uv;
-   for(let k=0;k<p.count;k++){
-    const u=uv.getX(k),v=uv.getY(k);
-    p.setXYZ(k,.05+u*1.45,7.75+(v-.5)*.9-.34*u*u,.16*u*Math.sin(u*8.5+i*1.7+v*.8));
-    uv.setX(k,(slots[name]+.01+u*.98)/4);
-   }
-   g.computeVertexNormals();
-   const flag=new T.Mesh(g,cloth);flag.rotation.y=-1.15;flag.castShadow=true;pole.add(flag);
+   // The five flags catch the same light wind, none of them quite alike.
+   const flag=flagMesh({kind:name,w:1.7,h:.85,wind:.50+.16*Math.sin(i*2.3),seed:i+1});
+   flag.position.set(.055,8.2,0);flag.rotation.y=-1.15+.10*Math.sin(i*1.9);pole.add(flag);
   }
   group.add(pole);
   const axis=new T.Vector3();
@@ -46,12 +36,18 @@ export function schoolyard(scene){
   }});
  });
  // A split field boulder, about two and a half metres long.
- const rock=new T.IcosahedronGeometry(1,3),p=rock.attributes.position,v=new T.Vector3(),colors=[],tint=new T.Color();
+ const rock=mergeVertices(new T.IcosahedronGeometry(1,light?6:14).deleteAttribute('uv').deleteAttribute('normal')),p=rock.attributes.position,v=new T.Vector3(),colors=[],tint=new T.Color(),lichen=new T.Color(0x8f9173);
  for(let k=0;k<p.count;k++){
   v.fromBufferAttribute(p,k);
   const n=Math.sin(v.x*3.1+v.y*2.3)*.09+Math.sin(v.z*5.2-v.x*2.7)*.055+Math.cos(v.y*6.1+v.z*3)*.04;
-  const s=1+n;p.setXYZ(k,v.x*s*1.32,Math.max(-.35,v.y*s*.88+.12*v.x),Math.min(.72,v.z*s*.92));
-  tint.setHex(0x77736d).multiplyScalar(.78+.32*(v.y*.5+.5)+n*1.6);colors.push(tint.r,tint.g,tint.b);
+  // Broad dents, a split and a rough skin.
+  const rough=.022*Math.sin(v.x*23+Math.sin(v.y*19)*1.7)*Math.sin(v.z*21+v.y*9)+.012*Math.sin(v.y*47+v.x*31)*Math.sin(v.z*43-v.x*11);
+  const split=-.05*Math.exp(-(((v.x-.23*v.y+.12*Math.sin(v.y*4)-.15)/.035)**2));
+  const s=1+n+rough+split;p.setXYZ(k,v.x*s*1.32,Math.max(-.35,v.y*s*.88+.12*v.x),Math.min(.72,v.z*s*.92));
+  tint.setHex(0x77736d).multiplyScalar(.78+.32*(v.y*.5+.5)+n*1.6+rough*5+split*4);
+  // Lichen on the upper side.
+  if(v.y>.1&&Math.sin(v.x*9.1+2*Math.sin(v.z*5.3))*Math.sin(v.z*8.3+v.y*3)>.55)tint.lerp(lichen,.45);
+  colors.push(tint.r,tint.g,tint.b);
  }
  rock.setAttribute('color',new T.Float32BufferAttribute(colors,3));rock.computeVertexNormals();
  const boulder=new T.Mesh(rock,new T.MeshLambertMaterial({vertexColors:true}));

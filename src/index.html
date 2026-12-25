@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Priekule">
+<meta name="apple-mobile-web-app-title" content="NFS Priekule">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/png;base64,/*ICON*/">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Priekule · Pie stūres</title>
+<title>NFS Priekule</title>
 <!--THREE-->
 <style>/*CSS*/</style>
 </head>
@@ -29,51 +29,74 @@
  <symbol id="pause-icon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
  <symbol id="flag-icon" viewBox="0 0 24 24"><path d="M5 21V4m0 0c5-3 8 3 14 0v10c-6 3-9-3-14 0"/></symbol>
  <symbol id="cup-icon" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3c0 4 2 5 4.5 5.5M17 6h4c0 4-2 5-4.5 5.5M12 15v4m-4 1.5h8"/></symbol>
- <symbol id="turbo-icon" viewBox="0 0 24 24"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="2.5"/><path d="M11 5h10v5h-3M11 10.5c0-2 1-3 3-3m-.5 6.5c2 .5 2.5 2 2 4m-5.5-2.5c-1 2-2.5 2-4 1m1.5-4.5c-2-1-2-2.5-1-4"/></symbol>
- <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path d="M9 2h6v5H9zm1 5v7l2 3 2-3V7M12 19v3m-4-4-2 3m10-3 2 3"/></symbol>
- <symbol id="gatis-icon" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 6V2m6 4V2M9 22v-4m6 4v-4M6 9H2m4 6H2m20-6h-4m4 6h-4M10 10h4v4h-4z"/></symbol>
- <symbol id="degviela-icon" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M2.5 21h13M6.5 6h5v5h-5zM14 13h2.5v4.5a1.7 1.7 0 0 0 3.5 0V9l-3.5-3.5"/></symbol>
+ <symbol id="turbo-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10 4h9.5V2.7H23v9.6h-3.5V11h-.86A9 9.5 0 1 1 10 4zM3.6 13.5a6.4 6.4 0 1 0 12.8 0a6.4 6.4 0 1 0 -12.8 0zM12 13.5Q13.9 13.69 14.56 16.75L12.79 18.36Q12.63 15.95 11.39 14.93L11 15.23Q11.78 16.97 9.46 19.07L7.19 18.34Q9.19 17.01 9.45 15.42L9 15.23Q7.88 16.78 4.9 15.82L4.4 13.48Q6.56 14.55 8.06 13.99L8 13.5Q6.1 13.31 5.44 10.25L7.21 8.64Q7.37 11.05 8.61 12.07L9 11.77Q8.22 10.03 10.54 7.93L12.81 8.66Q10.81 9.99 10.55 11.58L11 11.77Q12.12 10.22 15.1 11.18L15.6 13.52Q13.44 12.45 11.94 13.01z"/></symbol>
+ <symbol id="sprauslas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 1h6v3H9zM7 5h10v2.2h4.5v4H17V13H7zM9 14h6v2.6l-1.8 1.4v1.5h-2.4V18L9 16.6zM11.2 20.6h1.6V24h-1.6zM8.6 19.6l1.3.8-1.9 3.2-1.4-.8zM15.4 19.6l-1.3.8 1.9 3.2 1.4-.8z"/></symbol>
+ <symbol id="gatis-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4.5 3h15A1.5 1.5 0 0 1 21 4.5V16H3V4.5A1.5 1.5 0 0 1 4.5 3zM5 5v9h14V5zM13.2 5.6 8 10.2h3.2l-.6 3.3 5.4-4.7h-3.3zM1 17.5h22v1.3A2.2 2.2 0 0 1 20.8 21H3.2A2.2 2.2 0 0 1 1 18.8z"/></symbol>
+ <symbol id="degviela-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 2h7A2.5 2.5 0 0 1 15 4.5V11h.8a2.2 2.2 0 0 1 2.2 2.2V17a.9.9 0 0 0 1.8 0V9.8L16.6 6.6 18 5.2l3.2 3.2a2 2 0 0 1 .6 1.4V17a2.9 2.9 0 0 1-5.8 0v-3.8H15V20h1.5v2.5H1.5V20H3V4.5A2.5 2.5 0 0 1 5.5 2zM5.5 4.8V10h7V4.8z"/></symbol>
+ <symbol id="krasotava-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 1h7.5v5H4zM1.5 7H15v1.5h2v4h-2V14h-4l-.8 2.5H8.7L8 23H3l1.4-9H1.5zM19 6.5h2v2h-2zM19 12h2v2h-2zM21.5 9.2h2v2h-2z"/></symbol>
+ <symbol id="garazas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 2 23 8.5V22h-3.5V11h-15v11H1V8.5zM6 12.5h12v2.3H6zM6 16h12v2.3H6zM6 19.5h12V22H6z"/></symbol>
+ <symbol id="riepas-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M23.6 12L23.15 15.19L21.73 15.06L21.29 16.22L22.45 17.03L20.67 19.71L19.44 18.98L18.54 19.83L19.23 21.07L16.46 22.71L15.67 21.52L14.49 21.89L14.58 23.31L11.38 23.58L11.18 22.17L9.95 21.99L9.42 23.31L6.41 22.17L6.85 20.8L5.82 20.12L4.77 21.07L2.55 18.73L3.54 17.7L2.91 16.63L1.55 17.03L.57 13.97L1.91 13.46L1.8 12.23L.4 12L.85 8.81L2.27 8.94L2.71 7.78L1.55 6.97L3.33 4.29L4.56 5.02L5.46 4.17L4.77 2.93L7.54 1.29L8.33 2.48L9.51 2.11L9.42 .69L12.62 .42L12.82 1.83L14.05 2.01L14.58 .69L17.59 1.83L17.15 3.2L18.18 3.88L19.23 2.93L21.45 5.27L20.46 6.3L21.09 7.37L22.45 6.97L23.43 10.03L22.09 10.54L22.2 11.77zM5.4 12a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0zM6.3 12a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0zM13.41 10.06L12.99 7.1A5 5 0 0 1 16.35 9.54zM14.28 12.74L16.97 11.43A5 5 0 0 1 15.68 15.38zM12 14.4L14.08 16.55A5 5 0 0 1 9.92 16.55zM9.72 12.74L8.32 15.38A5 5 0 0 1 7.03 11.43zM10.59 10.06L7.65 9.54A5 5 0 0 1 11.01 7.1z"/></symbol>
+ <symbol id="placis-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 5h10a2 2 0 0 1 1.9 1.3L20.5 11A2.5 2.5 0 0 1 22.5 13.5V21H18.5V18.5H5.5V21H1.5V13.5A2.5 2.5 0 0 1 3.5 11L5.1 6.3A2 2 0 0 1 7 5zM7.3 7.2 6 11h12l-1.3-3.8zM4 13v2.7h3.7V13zM16.3 13v2.7H20V13z"/></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
  <symbol id="cig" viewBox="0 0 24 24"><path d="M2 15h16v4H2zm5 0v4m14-4v4m0-7c0-3-3-2-3-5s2-2 2-4"/></symbol>
  <symbol id="beer" viewBox="0 0 24 24"><path d="M5 9v12h11V9m0 2h4v7h-4M8.5 12v6m4-6v6M5 9a3 3 0 0 1 1-5 4 4 0 0 1 7-1 3 3 0 0 1 3 6z"/></symbol>
+ <symbol id="box-icon" viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10M7.5 5l9 4"/></symbol>
+ <symbol id="egg-icon" viewBox="0 0 24 24"><path d="M12 2.5c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11zM8.5 13.5c0-2.5 1-4.8 2-6"/></symbol>
  <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
  <symbol id="return-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/><path d="m9 16 1.5-8m3 0 1.5 8"/></symbol>
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
  <symbol id="news-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+ <symbol id="talk-icon" viewBox="0 0 24 24"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8m-8 3h5"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
 <canvas id="scene" aria-label="Priekules braukšanas spēle"></canvas>
+<div id="curtain"></div>
 <main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
-  <button id="compareButton" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
-  <button id="lobbyButton" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg><use href="#people-icon"/></svg><i id="people"></i></button>
-  <button id="missionButton" title="Misijas (U)" aria-label="Misijas"><svg><use href="#flag-icon"/></svg></button>
-  <button id="careerButton" title="Karjera (O)" aria-label="Karjera"><svg><use href="#cup-icon"/></svg></button>
-  <button id="garageButton" title="Auto un gadalaiks (K)" aria-label="Auto un gadalaiks"><svg><use href="#car-icon"/></svg></button>
-  <button id="openMap" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
-  <button id="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
-  <button id="speaker" title="Skaņa (N)" aria-label="Skaņa" aria-pressed="true"><svg><use href="#sound-icon"/></svg></button>
+  <button id="compareButton" data-tip="compare" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
+  <button id="lobbyButton" data-tip="lobby" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg><use href="#people-icon"/></svg><i id="people"></i></button>
+  <button id="missionButton" data-tip="missions" title="Misijas (U)" aria-label="Misijas"><svg><use href="#flag-icon"/></svg></button>
+  <button id="careerButton" data-tip="career" title="Karjera (O)" aria-label="Karjera"><svg><use href="#cup-icon"/></svg></button>
+  <button id="garageButton" data-tip="garage" title="Tavas garāžas (K)" aria-label="Tavas garāžas"><svg><use href="#car-icon"/></svg></button>
+  <button id="openMap" data-tip="map" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
+  <button id="camera" data-tip="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
+  <button id="speaker" data-tip="mute" title="Skaļums, izslēgt skaņu (N)" aria-label="Skaņas skaļums" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg></button>
   <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
+  <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span></div>
- <div id="race" hidden><strong id="racePlace"></strong><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small></div>
+ <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
  <div id="count" hidden></div>
+ <div id="talk" hidden role="dialog" aria-live="polite">
+  <b id="talkName"></b><p id="talkText"></p>
+  <div class="talkFoot"><button id="talkSkip">Izlaist sākumu</button><small id="talkCount"></small><button id="talkNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
+ </div>
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
- <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey">Q</kbd><kbd class="onpad" data-pad="rb">RB</kbd></button></div>
+ <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
  <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i></div>
  <div id="win" hidden>
   <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
   <div id="winCards"><button><b></b><span></span></button><button><b></b><span></span></button></div>
   <button id="winGo" class="gold" hidden>Braukt</button>
  </div>
- <button id="prompt" hidden><kbd class="onkey">E</kbd><kbd class="onpad" data-pad="x">X</kbd><b id="promptText"></b></button>
+ <div id="stalls" hidden role="dialog" aria-label="Tavas garāžas">
+  <div class="stallTop"><button id="stallBack" aria-label="Atpakaļ uz ceļa"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><p id="stallSay" role="status"></p><b id="stallMoney"></b></div>
+  <button id="stallPrev" aria-label="Iepriekšējais auto">‹</button><button id="stallNext" aria-label="Nākamais auto">›</button>
+  <div class="stallCard">
+   <div id="stallDots"></div>
+   <div class="city" id="stallNo"></div><h1 id="stallName"></h1><p id="stallInfo"></p>
+   <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
+  </div>
+ </div>
+ <button id="prompt" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
   <canvas id="dynoGraph" width="880" height="440" aria-label="Jaudas un griezes momenta grafiks"></canvas>
@@ -81,95 +104,148 @@
   <p id="dynoSay"></p>
   <div class="actions"><button id="dynoClose">Beigt</button></div>
  </div>
- <button id="spotButton" title="Ziņot par vietu (F2)" aria-label="Ziņot par vietu"><svg><use href="#spot-icon"/></svg></button>
- <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong></div>
+ <button id="spotButton" data-tip="spot" title="Ziņot par vietu (F2)" aria-label="Ziņot par vietu"><svg><use href="#spot-icon"/></svg></button>
+ <div id="mission" hidden><svg><use id="missionIcon"/></svg><div><b id="missionName"></b><span id="missionInfo"></span></div><strong id="missionTime"></strong><span id="cargo" hidden><b id="eggsLeft"></b><small>olas</small><i><u id="eggsLoad"></u></i></span></div>
  <div id="action" hidden><svg><use id="actionIcon"/></svg><div><b id="actionText"></b><i><u id="actionBar"></u></i></div></div>
+ <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
  <div id="toast" role="status"></div>
- <button id="radar" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
+ <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Braukt</div><div class="onkey"><kbd>O</kbd> Karjera</div><div class="onkey"><kbd>U</kbd> Misijas</div><div class="onkey"><kbd>K</kbd> Auto un ziema</div><div class="onkey"><kbd>C</kbd> Kamera</div><div class="onkey"><kbd>M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
+  <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
   <div id="speed">0</div>
   <div class="line"><strong id="gear">N</strong> KM/H <b id="abs">ABS</b></div>
-  <div id="distance" title="Atiestatīt ar J">0 m</div>
+  <div id="distance" data-tip="trip" title="Atiestatīt skaitītāju (J)">0 m</div>
   <div id="fuel" title="Degviela"><svg><use href="#degviela-icon"/></svg><i><u id="fuelBar"></u></i><span id="fuelText"></span></div>
  </div>
- <div id="touch"><button data-key="ArrowLeft">‹</button><button data-key="ArrowRight">›</button><span></span><button data-key="Space" class="hand" aria-label="Rokasbremze">P</button><button data-key="ArrowDown">↓</button><button data-key="ArrowUp">↑</button></div>
+ <div id="touch"><button data-key="left">‹</button><button data-key="right">›</button><span></span><button data-key="hand" class="hand" aria-label="Rokasbremze">P</button><button data-key="brake">↓</button><button data-key="gas">↑</button></div>
 </main>
+<div id="tour" hidden role="region" aria-label="Pamācība">
+ <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
+ <p id="tourText" role="status"></p>
+ <div id="tourKeys"></div>
+ <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd></button></div>
+</div>
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city">Priekule</div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city">NFS Priekule</div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
    <div class="menuGrid">
-    <button id="goCareer"><svg><use href="#cup-icon"/></svg>Karjera<kbd>O</kbd></button>
-    <button id="goGarage"><svg><use href="#car-icon"/></svg>Auto un gadalaiks<kbd>K</kbd></button>
-    <button id="goMissions"><svg><use href="#flag-icon"/></svg>Misijas<kbd>U</kbd></button>
-    <button id="goMap"><svg><use href="#map-icon"/></svg>Karte<kbd>M</kbd></button>
-    <button id="goLobby"><svg><use href="#people-icon"/></svg>Spēlēt kopā<kbd>L</kbd></button>
-    <button id="reset"><svg><use href="#return-icon"/></svg>Atpakaļ uz ceļa<kbd>R</kbd></button>
+    <button id="goCareer"><svg><use href="#cup-icon"/></svg>Karjera<kbd data-bind="career">O</kbd></button>
+    <button id="goGarage"><svg><use href="#car-icon"/></svg>Garāžas un gadalaiks<kbd data-bind="garage">K</kbd></button>
+    <button id="goMissions"><svg><use href="#flag-icon"/></svg>Misijas<kbd data-bind="missions">U</kbd></button>
+    <button id="goMap"><svg><use href="#map-icon"/></svg>Karte<kbd data-bind="map">M</kbd></button>
+    <button id="goLobby"><svg><use href="#people-icon"/></svg>Spēlēt kopā<kbd data-bind="lobby">L</kbd></button>
+    <button id="reset"><svg><use href="#return-icon"/></svg>Atpakaļ uz ceļa<kbd data-bind="reset">R</kbd></button>
    </div>
+   <button id="skipStory" hidden>Izlaist sākumu un braukt ar savu auto</button>
    <div class="menuGrid menuMore">
     <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
-    <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd>I</kbd></button>
+    <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd data-bind="news">I</kbd></button>
+    <button id="goLeaders"><svg><use href="#cup-icon"/></svg>Līderi</button>
     <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
+    <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
+    <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
    </div>
  </div>
+ <div id="named" hidden class="card" role="dialog" aria-labelledby="namedTitle">
+   <div class="head"><div><div class="city">NFS Priekule</div><h1 id="namedTitle">Kā tevi sauc?</h1></div></div>
+   <p>Šo vārdu citi redzēs līderu tabulā un virs tava auto.</p>
+   <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
+   <p id="nameSay" role="status"></p>
+ </div>
+ <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
+   <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div>
+   <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+   <ol id="leaderRows"></ol>
+   <p id="leaderSay" role="status"></p>
+   <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
+ </div>
  <div id="saves" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Saglabātās spēles</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>
    <label id="saveFromRow" hidden>Jaunu spēli sākt<select id="saveFrom"></select></label>
    <div id="saveList"></div>
+   <button id="replayStory">Vēlreiz izbraukt sākumu ar Getzu</button>
  </div>
  <div id="settings" hidden class="card" role="dialog" aria-labelledby="settingsTitle">
    <div class="head"><button id="backToMenu" aria-label="Atpakaļ uz izvēlni"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><h1 id="settingsTitle">Vadība un iestatījumi</h1><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="levelSetting"><b id="levelTitle">Pretinieku grūtība</b>
+    <div id="levels" role="group" aria-labelledby="levelTitle"></div>
+    <p id="levelSay" role="status"></p>
+   </div>
+   <div class="blur-setting" id="volumeSetting">
+    <label for="volume">Skaņas skaļums</label><output id="volumeValue" for="volume">100%</output>
+    <input id="volume" type="range" min="0" max="100" step="5" value="100">
+    <label for="musicVolume">Mūzikas skaļums</label><output id="musicVolumeValue" for="musicVolume">60%</output>
+    <input id="musicVolume" type="range" min="0" max="100" step="5" value="60">
+   </div>
+   <details id="mixMore"><summary>Skaņu pults: motors, efekti, balsis, dziesmas</summary><div id="mixAll" class="blur-setting"></div></details>
+   <div id="graphicsSetting"><b id="graphicsTitle">Grafika</b> <span id="graphicsState"></span>
+    <div id="graphics" role="group" aria-labelledby="graphicsTitle"></div>
+    <p id="graphicsNote" role="status"></p>
+    <button id="graphicsNow" class="gold" hidden>Ieslēgt tagad (spēle ielādēsies no jauna)</button>
+   </div>
    <div class="settingsGrid">
+    <button id="settingsHowto">Ceļvedis: kā dabūt auto</button>
     <button id="gearMode">Kārba <b id="gearState"></b></button><button id="goWheel">Stūre, pedāļi un kulise</button>
-    <button id="menuSound">Skaņa <b id="soundState"></b></button><button id="menuFull">Pilnekrāns</button>
+    <button id="menuFull">Pilnekrāns</button>
+    <button id="fastFrames" aria-pressed="false">Kadri sekundē <b id="fastState"></b></button>
+    <button id="showFps" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)">FPS un grafikas līmenis <b id="fpsState"></b></button>
     <button id="goInstall" hidden>Pievienot sākuma ekrānam</button>
    </div>
    <div class="blur-setting">
     <label for="motionBlur">Kustības izplūdums</label><output id="motionBlurValue" for="motionBlur">100%</output>
     <input id="motionBlur" type="range" min="0" max="100" step="5" value="100">
    </div>
-   <details id="keyHelp"><summary>Tastatūra un pele</summary>
+   <details id="seat"><summary>Vadītāja vieta un ekrāns</summary>
+    <div class="blur-setting">
+     <label for="seatField">Redzeslauks</label><output id="seatFieldValue" for="seatField"></output>
+     <input id="seatField" type="range">
+     <label for="seatUp">Sēdekļa augstums</label><output id="seatUpValue" for="seatUp"></output>
+     <input id="seatUp" type="range">
+     <label for="seatBack">Attālums līdz stūrei</label><output id="seatBackValue" for="seatBack"></output>
+     <input id="seatBack" type="range">
+    </div>
+    <div class="settingsGrid">
+     <button id="curve" aria-pressed="false">Liekts ekrāns <b id="curveState"></b></button>
+     <button id="seatReset">Parastais skats</button>
+    </div>
+    <small>Liektam ekrānam izvēlies to pašu skaitli, kas ir ekrāna aprakstā, piemēram, 1500R. Tad malās nekas nav izstiepts.</small>
+   </details>
+   <details id="keyHelp"><summary>Tastatūra un pele: mainīt taustiņus</summary>
+    <p id="keySay" class="bindSay" role="status"></p>
+    <div id="keyList" class="binds"></div>
+    <button id="keyReset" class="bindReset" hidden>Atjaunot parastos taustiņus</button>
     <div class="keys">
-     <span>Gāze</span><b>W ↑</b><span>Bremzes un atpakaļgaita</span><b>S ↓</b>
-     <span>Stūre</span><b>A D / ← →</b><span>Rokasbremze</span><b>Atstarpe</b>
-     <span>Kamera un skatiens</span><b>C / velc ar peli</b><span>Atpakaļ uz ceļa</span><b>R</b>
-     <span>Automātiskā vai manuālā kārba</span><b>Y</b><span>Manuāli augstāk un zemāk</span><b>Q Z</b>
-     <span>Apskatīt stāvošu auto</span><b>X</b><span>Darbnīca vai uzpilde</span><b>E</b>
-     <span>Spēlēt kopā</span><b>L</b><span>Karjera un sacīkstes</span><b>O</b>
-     <span>Misijas</span><b>U</b><span>Auto un gadalaiks</span><b>K</b>
-     <span>Karte un vietas</span><b>M</b><span>Trase “Līgo”</span><b>T</b>
-     <span>Paslēpt rādītājus</span><b>H</b><span>Skaņa</span><b>N</b>
-     <span>Pilnekrāns</span><b>F</b><span>Salīdzināt ar Street View</span><b>V</b>
-     <span>Mana vieta Google Street View</span><b>G</b><span>Kas jauns</span><b>I</b>
-     <span>Ziņot par vietu</span><b>F2</b><span>Pauze</span><b>Esc / P</b>
+     <span>Skatiens</span><b>Velc ar peli</b><span>Pauze</span><b>Esc</b>
+     <span>Izvēlnē: pārvietoties</span><b>← ↑ ↓ → / W A S D</b><span>Izvēlnē: izvēlēties, atpakaļ</span><b>Enter / Backspace</b>
     </div>
    </details>
-   <details id="padHelp"><summary>Spēļu pults</summary>
+   <details id="padHelp"><summary>Spēļu pults: mainīt pogas</summary>
+    <p id="padSay" class="bindSay" role="status"></p>
+    <div id="padList" class="binds"></div>
+    <button id="padReset" class="bindReset" hidden>Atjaunot parastās pogas</button>
     <div class="keys">
-     <span>Stūre</span><b>Kreisā svira</b><span>Gāze</span><b><i data-pad="rt">RT</i></b>
-     <span>Bremzes un atpakaļgaita</span><b><i data-pad="lt">LT</i></b><span>Rokasbremze</span><b><i data-pad="a rb">A / RB</i></b>
-     <span>Kamera</span><b><i data-pad="y">Y</i></b><span>Darbnīca vai uzpilde</span><b><i data-pad="x">X</i></b>
-     <span>Manuālā kārba: zemāk, augstāk</span><b><i data-pad="lb rb">LB / RB</i></b>
-     <span>Karjera un sacīkstes</span><b>Krusts ↑</b><span>Atpakaļ uz ceļa</span><b>Krusts ↓</b>
-     <span>Misijas</span><b>Krusts ←</b><span>Auto un gadalaiks</span><b>Krusts →</b>
-     <span>Karte</span><b><i data-pad="view">View</i></b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
+     <span>Stūre</span><b>Kreisā svira</b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
+     <span>Izvēlnē: pārvietoties</span><b>Krusts / kreisā svira</b>
      <span>Izvēlnē: izvēlēties, atpakaļ</span><b><i data-pad="a b">A / B</i></b><span>Izvēlnē: ritināt</span><b>Labā svira</b>
      <span>Kartē: tālināt, tuvināt</span><b><i data-pad="lb rb">LB / RB</i></b>
     </div>
+    <small>Viena poga var būt rokasbremze un pārnesums: ar manuālo kārbu tā slēdz pārnesumu.</small>
    </details>
    <div class="settingsGrid">
-    <button id="rebuild">Atjaunot ceļmalas objektus<kbd>B</kbd></button>
-    <button id="zeroTrip">Atiestatīt brauciena skaitītāju<kbd>J</kbd></button>
+    <button id="rebuild">Atjaunot ceļmalas objektus<kbd data-bind="rebuild">B</kbd></button>
+    <button id="zeroTrip">Atiestatīt brauciena skaitītāju<kbd data-bind="trip">J</kbd></button>
    </div>
  </div>
  <div id="wheel" hidden class="card">
@@ -190,7 +266,7 @@
    </div>
  </div>
  <div id="install" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Spēle sākuma ekrānā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p>Pievieno spēli telefonam, un tā atvērsies pa visu ekrānu, bez pārlūka joslām.</p>
    <ol id="installSteps"></ol>
    <button id="installNow" class="gold" hidden>Pievienot tagad</button>
@@ -198,7 +274,7 @@
    <small>Vēlāk to atradīsi pauzes izvēlnē sadaļā “Vadība un iestatījumi”.</small>
  </div>
  <div id="lobby" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
    <div id="online">
     <div id="joinRoom">
@@ -214,20 +290,18 @@
    </div>
  </div>
  <div id="missions" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <p>Brauc uz zilgano staru, apstājies aplī un pagaidi.</p>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Misijas</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p>Brauc uz zilgano staru, apstājies aplī un pagaidi. Olas plīst no asas bremzēšanas, straujiem līkumiem, zāles un triecieniem.</p>
    <div id="errands" class="choice"></div>
    <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
    <small id="roundBest"></small>
  </div>
  <div id="career" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="careerCar"></p>
    <button id="quitRace" hidden>Beigt sacīksti</button>
    <div id="nextBoss"><b id="nextTitle"></b>
     <div class="need"><span>Uzvarētas sacīkstes</span><strong id="nextRaces"></strong><i><u id="barRaces"></u></i></div>
-    <div class="need"><span>Punkti</span><strong id="nextPoints"></strong><i><u id="barPoints"></u></i></div>
-    <p id="nextHow"></p>
    </div>
    <h2>Melnais saraksts</h2>
    <div id="blacklist" class="choice"></div>
@@ -235,6 +309,20 @@
    <div id="events" class="choice"></div>
    <h2>Kur aizbraukt</h2>
    <div id="shopList" class="choice"></div>
+ </div>
+ <div id="howto" hidden class="card">
+   <div class="head"><div><div class="city">Ceļvedis</div><h1>Kā dabūt auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="howNext"><small>Tavs nākamais solis</small><b id="howTitle"></b><p id="howText"></p><button id="howGo" class="gold"></button></div>
+   <h2>Kā tas strādā</h2>
+   <ol id="howSteps">
+    <li>Karjerā uzvari parastās sacīkstēs. Pēc tām tevi pieņem nākamais boss.</li>
+    <li>Katru bosu uzvari divreiz: aplī un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
+    <li>Naudu dod sacīkstes un misijas, ziemā arī drifts. Par to placī pērc auto un darbnīcās detaļas.</li>
+    <li>Garāžās ir vieta četriem auto. Ja tās ir pilnas, kādu pārdod vai atdod placī jaunā vietā.</li>
+    <li>Nevari uzvarēt? Uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.</li>
+   </ol>
+   <h2>Visi auto</h2>
+   <div id="howCars" class="choice"></div>
  </div>
  <div id="intro" hidden class="card">
    <div class="head"><div><div class="city" id="introLevel"></div><h1 id="introName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -250,6 +338,7 @@
    <div class="head"><div><div class="city" id="shopKind"></div><h1 id="shopName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <blockquote id="shopSay"></blockquote>
    <dl id="shopFacts"></dl>
+   <div id="shopTabs" role="group" aria-label="Kategorijas" hidden></div>
    <div id="offers" class="choice"></div>
  </div>
  <div id="results" hidden class="card">
@@ -268,14 +357,20 @@
    <button id="updateGo" data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt</button>
  </div>
  <div id="garage" hidden class="card">
-   <div class="head"><div><div class="city">Priekule</div><h1>Auto un gadalaiks</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="head"><div><div class="city">NFS Priekule</div><h1>Gadalaiks un visi auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <div id="cars" class="choice"></div>
-   <div class="choice pairs"><button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button><button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button></div>
-   <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Atstarpe (rokasbremze) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
+   <div class="choice pairs">
+    <button id="summer"><b>Vasara</b><span>Sauss asfalts</span></button>
+    <button id="rain"><b>Vasaras lietus</b><span>Peļķes un atspulgi · vasaras saķere</span></button>
+    <button id="winter"><b>Ziema</b><span>Sniegs, slidens ceļš, drifts</span></button>
+    <button id="december"><b>Decembra rīts</b><span>Svētku gaismas bez sniega · vasaras saķere</span></button>
+   </div>
+   <p>Ziemā: ieskrienies, pagriez stūri un turi gāzi. Rokasbremze (<span data-bind="hand" data-none="taustiņu izvēlies iestatījumos">Atstarpe</span>) palaiž aizmuguri sānslīdē. Lai noturētu driftu, stūrē slīdes virzienā.</p>
  </div>
  <div id="spot" hidden class="card" role="dialog" aria-labelledby="spotHead">
    <div class="head"><div><div class="city">Priekule</div><h1 id="spotHead">Ziņot par vietu</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div class="spotView"><p>Pieskaries vietai, kas nav labi.</p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas></div>
+   <div class="spotView"><p id="spotHow"></p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas>
+    <div class="spotTools"><button id="spotUndo">Atsaukt</button><button id="spotDrop">Dzēst</button><span id="spotMarks"></span><button id="spotOut" aria-label="Tālināt">−</button><b id="spotScale">1×</b><button id="spotIn" aria-label="Tuvināt">+</button></div></div>
    <div class="spotSide">
     <b id="spotTitle"></b>
     <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">
@@ -303,7 +398,7 @@
  </div>
  <div id="map" class="card" hidden>
   <div class="head"><div><div class="city">Priekule</div><h1>Karte</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-  <div class="layout"><div id="plan"><canvas id="full"></canvas><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
+  <div class="layout"><div id="plan"><canvas id="full"></canvas><div id="rings"></div><div class="zoom"><button id="plus" aria-label="Tuvināt">+</button><button id="minus" aria-label="Tālināt">−</button></div></div>
   <div class="stops"><p>Izvēlies vietu vai noklikšķini uz ceļa, lai tur sāktu braucienu.</p>
    <select id="sections" aria-label="Izvēlies brauciena sākumu"><option value="">Baznīcas iela vai centrs → aplis</option></select>
    <select id="streets" aria-label="Izvēlies ielu" title="VZD reģistrētais garums ar atzariem"><option value="">Iela · VZD garums ar atzariem</option></select>
@@ -315,17 +410,23 @@
    <button id="mapCompare">Salīdzināt ar Street View · V</button>
    <button id="mapCurrent">Auto vieta Google Maps ↗</button>
    <div id="destinations"></div>
-   <button id="start" class="gold">Sākt apli trasē “Līgo”</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="start" class="gold">Līgo · 930 m · T</button>
+   <button id="joker">Ar Džokeru · 1020 m · Shift+T</button><button id="exitRace" hidden>Beigt laika braucienu</button>
+   <button id="mapLeaders">Līgo līderi</button>
    <small id="best"></small></div>
   </div>
   <footer>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Golf 4 virsbūve pielāgota no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-golf-4-custom-fff6e25cc4f44fb9bfce09568cfd3d64">Volkswagen Golf 4 Custom</a> © Tahminayeasminmony (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Bora virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e">Volkswagen Bora/Jetta MK4 2005</a> © Merc_TV (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · Audi TT virsbūve un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8">3D AUDI TT 2001</a> © ngmodels (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · BMW E90 virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-3-series-e90-2004-2012-e14e0b434bfc4fa5ae28c10fe9379fb4">BMW 3 Series (E90) 2004-2012</a> © DEMON_SCARY1235 (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · VW Passat B6 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/vw-passat-variant-b6-2005-2010-699ea7722c7a4bb3963994201126e593">VW Passat Variant (B6) 2005-2010</a> © Mercedesiarz_2025 (szymonpasterczyk) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW 540i E39 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d">BMW E39 Free</a> © Black Snow (BlackSnow02) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW E91 virsbūve un salons pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-3-series-e90-sedan-and-touring-92985bbdfaa648fd94ee98f785035fc7">BMW 3 Series E90 Sedan And Touring</a> © Nieve5677 (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW T5 kabīnes pamatā ir <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea">Volkswagen Transporter MK5 T5 2003-2015</a> © Merc_TV (szymonpasterczyk734), <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Furgons pārveidots par dubultkabīni un pagarināts par 30 cm. Pielāgotas asis, durvis, lukturi, reste, spoguļi un apdare. Riteņi, kravas kaste, paletes un lielmaisi veidoti atsevišķi.</footer>
  </div>
 </section>
-<div id="load"><svg class="logo"><use href="#gate"/></svg><b>Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<div id="load"><svg class="logo"><use href="#gate"/></svg><b>NFS Priekule</b><span id="status">Ielādē pilsētu…</span><div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <script id="loader">
 {
  const bar=document.getElementById('loadBar'),status=document.getElementById('status'),size=Number('/*SIZE*/');
@@ -337,16 +438,83 @@
   status.textContent='Ielādē pilsētu… '+percent+' %';
  };
  loadProgress(.01);
- // The game is the last script of this page. Its text grows as it arrives.
+ // The game is the last script of this page, the data are the ones before it. Their text grows as it arrives.
  const watch=setInterval(()=>{
   if(document.readyState!=='loading')return clearInterval(watch);
   const game=document.scripts[document.scripts.length-1];
   if(!size||game.id==='loader')return;
-  let have=0;for(const piece of game.childNodes)have+=piece.length;
-  loadProgress(.35*have/size);
+  let have=0;for(const s of [...document.querySelectorAll('.dati'),game])for(const piece of s.childNodes)have+=piece.length;
+  if(have)loadProgress(.35*have/size);
  },150);
+ // The data of the game by file name. On the server the scripts are empty and loadGame has fetched the bytes.
+ let files;
+ const decode=text=>{
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
+  const s=atob(text),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return b;
+ };
+ const list=part=>part.dataset.files.split(',').map(f=>{const at=f.lastIndexOf(' ');return [f.slice(0,at),+f.slice(at+1)]});
+ window.dati=name=>{
+  if(!files){
+   files=new Map();
+   for(const part of document.querySelectorAll('.dati')){let at=0;const all=list(part);part.left=all.length;for(const [file,n] of all){files.set(file,[part,at,n]);at+=n}}
+  }
+  const [part,at,n]=files.get(name);
+  if(!part.bytes){part.bytes=decode(part.textContent);part.textContent=''}
+  const bytes=part.bytes.slice(at,at+n);
+  if(!--part.left)part.bytes=null;
+  const text=()=>new TextDecoder().decode(bytes);
+  return /json$/.test(name)?JSON.parse(text()):/txt$/.test(name)?text():/jpg$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
+ };
+ // The songs come one by one while the game is on, see music.js. In a page from the disk they are inside.
+ const isSong=part=>part.dataset.files.startsWith('src/music/');
+ window.song=async name=>{
+  const part=[...document.querySelectorAll('.dati')].find(p=>list(p).some(f=>f[0]===name));
+  if(part.textContent)return decode(part.textContent);
+  const answer=await fetch('/d/'+part.dataset.id);
+  if(!answer.ok)throw Error('HTTP '+answer.status);
+  return new Uint8Array(await answer.arrayBuffer());
+ };
+ // It can come before the game has loaded, see install.js.
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installOffer=e});
+ // Called by the page that server.mjs makes. The files never change, so the browser asks for each only once.
+ window.loadGame=async code=>{
+  const parts=[...document.querySelectorAll('.dati')].filter(p=>!isSong(p)),sizes=parts.map(p=>list(p).reduce((n,f)=>n+f[1],0)),total=sizes.reduce((a,b)=>a+b);
+  let have=0;
+  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
+  async function get(part,size){
+   for(let attempt=0;;attempt++){
+    let got=0;
+    try{
+     const answer=await fetch('/d/'+part.dataset.id,attempt?{cache:'reload'}:{});
+     if(!answer.ok)throw Object.assign(Error('HTTP '+answer.status),{gone:answer.status===404});
+     const bytes=new Uint8Array(size),reader=answer.body.getReader();
+     for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      bytes.set(value,got);got+=value.length;have+=value.length;loadProgress(.35*have/total);
+     }
+     if(got!==size)throw Error('incomplete');
+     part.bytes=bytes;return;
+    }catch(e){
+     have-=got;
+     if(e.gone||attempt>3)throw e;
+     await new Promise(r=>setTimeout(r,500*2**attempt));
+    }
+   }
+  }
+  try{
+   await Promise.all(parts.map((p,i)=>get(p,sizes[i])));
+   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
+   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+  }catch(e){
+   // A new version may have come out in the middle of the download. The page itself is always asked for again.
+   let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
+   if(again)return location.reload();
+   try{sessionStorage.removeItem('priekule.velreiz')}catch{}
+   status.textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
+  }
+ };
 }
 </script>
-<script>/*GAME*/</script>
+<!--DATI--><script>/*GAME*/</script>
 </body>
 </html>

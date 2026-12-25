@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,createServer} from '../server/server.mjs';
+import {cleanName,cleanPose,cleanRoom,createServer,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -80,19 +80,73 @@ test('Packed files are served, stale ones are not',async()=>{
     const r=await get('br, gzip');assert.equal(r.headers.get('content-encoding'),'gzip');assert.equal(await r.text(),text);
   });
 });
+test('A page with data comes apart: a new version changes only the code',async()=>{
+  const id='abcdefghij_-ABCDEF12',bytes=Buffer.from('ā'.repeat(3000)),make=code=>'<!DOCTYPE html><title>Ķ</title><script>let a</script>\n<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script>\n<script>/*spele*/'+code+'</script>\n</body></html>';
+  const file=path.join(dir,'apart.html'),whole=make('start("ē")');fs.writeFileSync(file,whole);
+  const s=createServer({game:file});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+  const get=(url,encoding='br')=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':encoding}});
+  try{
+    const small=await (await get('/')).text(),code=/loadGame\("([^"]+)"\)/.exec(small)[1];
+    assert.ok(!small.includes('start(')&&!small.includes(bytes.toString('base64').slice(0,50))&&small.includes('<title>Ķ</title>')&&small.endsWith('</body></html>'));
+    const js=await get(code),data=await get('/d/'+id);
+    assert.equal(await js.text(),'/*spele*/start("ē")');assert.match(js.headers.get('content-type'),/javascript/);
+    assert.deepEqual(Buffer.from(await data.arrayBuffer()),bytes);assert.match(data.headers.get('cache-control'),/immutable/);
+    assert.equal(await (await get('/','gzip')).text(),whole,'the release script compares the whole page');
+    assert.equal((await get('/d/'+id.replace('a','b'))).status,404);
+    const next=split(Buffer.from(make('start(2)')));
+    assert.ok(next.files.has('/d/'+id)&&!next.files.has(code));
+  }finally{await s.stop()}
+  assert.equal(split(Buffer.from('<!DOCTYPE html><script>1</script>')),null);
+});
+test('The leaderboard keeps the best of everyone, also after a restart',async()=>{
+  const data=fs.mkdtempSync(path.join(dir,'dati-')),file=path.join(data,'tabula.json');
+  const open=async()=>{const s=createServer({game,data});await new Promise(r=>s.listen(0,'127.0.0.1',r));return s};
+  let s=await open(),at='http://127.0.0.1:'+s.address().port;
+  const post=(body,origin=at)=>fetch(at+'/api/tabula',{method:'POST',headers:{origin},body:typeof body==='string'?body:JSON.stringify(body)});
+  const send=async(id,name,results)=>(await post({id:id.repeat(20),name,results})).json(),main=t=>t.boards['ligo.main'];
+  try{
+    assert.deepEqual(main(await (await fetch(at+'/api/tabula')).json()),{count:0,place:0,top:[]});
+    await send('a','Anna',{'ligo.main':[61.239,'golf3t'],'ligo.joker.ziema':[90,'tanks']});
+    let t=await send('b','Jānis',{'ligo.main':[58.5,'s4']});
+    assert.deepEqual(main(t),{count:2,place:1,top:[['Jānis',58.5,'s4'],['Anna',61.24,'golf3t']]});
+    assert.deepEqual(t.boards['ligo.joker.ziema'].top,[['Anna',90,null]]);
+    // A slower time changes nothing, a new name does; impossible results and unknown boards are left out.
+    t=await send('a','Anna B',{'ligo.main':[70,'t5'],'ligo.joker':[3,'t5'],cits:[60,'t5'],__proto__:[60]});
+    assert.deepEqual(main(t).top[1],['Anna B',61.24,'golf3t']);assert.equal(t.boards['ligo.joker'].count,0);assert.equal(t.same,false);
+    assert.equal((await send('c','jānis',{})).same,true,'the name is taken');
+    assert.ok(!JSON.stringify(t).includes('a'.repeat(20)),'the id stays a secret');
+    for(const bad of ['{','null',{},{id:'x',name:'A'},{id:'d'.repeat(20),name:' '}])assert.equal((await post(bad)).status,400);
+    assert.equal((await post({},'https://example.com')).status,403);
+    assert.equal((await post('x'.repeat(9000))).status,413);
+    await s.stop();s=await open();at='http://127.0.0.1:'+s.address().port;
+    assert.deepEqual(main(await (await fetch(at+'/api/tabula')).json()).top.map(r=>r[0]),['Jānis','Anna B']);
+    assert.ok(!fs.readFileSync(file,'utf8').includes('a'.repeat(20)));
+    const codes=[];for(let i=0;i<40;i++)codes.push((await post({id:'e'.repeat(20),name:'E'})).status);
+    assert.equal(codes[0],200);assert.equal(codes.at(-1),429);
+    await s.stop();fs.writeFileSync(file,'{"pla');s=await open();at='http://127.0.0.1:'+s.address().port;
+    assert.equal(main(await (await fetch(at+'/api/tabula')).json()).count,0);assert.ok(fs.existsSync(file+'.bojats'),'a damaged file is put aside');
+  }finally{await s.stop()}
+});
 test('Two players see each other, a third room does not',async()=>{
   const a=player({room:'DRIFT',name:'Anna',kind:'bmw',snow:true}),hi=await a.get(is('hi'));
   assert.equal(hi.host,hi.id);assert.equal(hi.snow,true);
   const b=player({room:'DRIFT',name:'<b>Jānis</b>',kind:'golf',snow:true}),hb=await b.get(is('hi'));
   assert.deepEqual(hb.players.map(p=>p[1]),['Anna','bJānisb']);
-  assert.deepEqual((await a.get(is('+'))).p,[hb.id,'bJānisb','golf']);
+  assert.deepEqual((await a.get(is('+'))).p,[hb.id,'bJānisb','golf',[null,0]]);
   const c=player({room:'CITA',name:'Cits',kind:'t5',snow:true});
   assert.equal((await c.get(is('hi'))).players[0][2],'t5');
   b.send(pose(12.345,-7));
   assert.deepEqual((await a.get(is('s'))).p,[[hb.id,12.35,-7,1,10,0,0,1]]);
-  for(const kind of ['classic','xc60','cls500','t5']){
+  for(const kind of ['golf3','golf3t','xc60','cls500','t5']){
     b.send({t:'car',kind});assert.equal((await a.get(is('k'))).kind,kind);
   }
+  // A new colour of the same car is news too, anything that is not a colour id is not passed on.
+  b.send({t:'car',kind:'t5',look:['roza',4]});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
+  b.send({t:'car',kind:'t5',look:['roza',4,'zils']});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
+  b.send({t:'car',kind:'t5',look:['roza',4,null,-7]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,null,-7]);
+  b.send({t:'car',kind:'t5',look:['roza',4,'zils',99]});assert.deepEqual((await a.get(is('k'))).look,['roza',4,'zils']);
+  b.send({t:'car',kind:'t5',look:['roza',4,'<b>']});assert.deepEqual((await a.get(is('k'))).look,['roza',4]);
+  b.send({t:'car',kind:'t5',look:['<b>',99]});assert.deepEqual((await a.get(is('k'))).look,[null,0]);
   b.send({t:'season',snow:false});a.send({t:'season',snow:false});
   assert.equal((await b.get(is('season'))).snow,false);
   a.ws.close();
@@ -133,13 +187,13 @@ test('Bad input is dropped and never reaches others',async()=>{
   assert.match(refused,/^HTTP\/1.1 403 /);
   assert.equal(a.ws.readyState,1);a.ws.close();
   assert.equal(cleanName('  \u202eĀ  b!! '),'Ā b');assert.equal(cleanName(5),'Viesis');
-  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);
+  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,15])?.[6],7,'brakes, handbrake and flames');
 });
 test('Mission results reach the others, bad ones nobody',async()=>{
   const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});
   const a=player({room:'MISIJA',name:'A',kind:'bmw',snow:false}),h=await a.get(is('hi'));
   const b=player({room:'MISIJA',name:'B',kind:'golf',snow:false});await b.get(is('hi'));
-  for(const m of [{i:2,s:9},{i:-1,s:9},{i:1.5,s:9},{i:'1',s:9},{s:9},{i:1},{i:1,s:'9'},{i:1,s:null},{i:1,s:.9},{i:1,s:36001}])a.send({t:'m',...m});
+  for(const m of [{i:3,s:9},{i:-1,s:9},{i:1.5,s:9},{i:'1',s:9},{s:9},{i:1},{i:1,s:'9'},{i:1,s:null},{i:1,s:.9},{i:1,s:36001}])a.send({t:'m',...m});
   a.send({t:'m',i:1,s:83.456});a.send({t:'m',i:0,s:20});
   assert.deepEqual(await b.get(is('m')),{t:'m',id:h.id,i:1,s:83.5});
   await new Promise(r=>setTimeout(r,3100));

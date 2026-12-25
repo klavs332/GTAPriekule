@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {threeVehicle} from './vehicles.mjs';
 import {specs,tachometer} from './specs.js';
-import {buildDash,contactShadow,plain} from './car.js';
+import {contactShadow} from './car.js';
+import {clsDash,t5Dash,xc60Dash} from './dash-more.js';
 import {finish} from './car-finish.js';
 import {dimensions} from './vehicle-dimensions.js';
 
@@ -23,7 +24,7 @@ function reversingLamps(material){
  };
 }
 
-export function fitVehicle(kind,remote,phone){
+export function fitVehicle(kind,remote,phone,color){
  const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=threeVehicle(T,index,remote?2:phone?1:0);
  const chassis=new T.Group(),cabin=new T.Group();
@@ -36,6 +37,8 @@ export function fitVehicle(kind,remote,phone){
  for(const [name,role] of Object.entries({paint:'paint',windscreen:'glass',tinted:'glass',glass:'glass',chrome:'alloy',alloy:'alloy',clear:'clear'})){
   if(materials[name])finish(materials[name],role,street);
  }
+ if(color!=null)materials.paint.color.set(color);
+ materials.paint.userData.body='paint';
  reversingLamps(materials.facet);
  group.traverse(o=>{
   if(!o.isMesh)return;
@@ -47,9 +50,8 @@ export function fitVehicle(kind,remote,phone){
  // The supplied cabin is for exterior views. Match the game's working gauges,
  // wheel and mirrors to the driver's eye instead of looking through the seats.
  const cockpit=new T.Vector3(-.355,...eye);
- const dash=remote?null:buildDash(chassis,{shadow:plain(0x101114),red:plain(0xb72322)},
-  {revs:spec.revs,redline:engine.limiter.cut,speed:dial,mirrorArms:true});
- if(dash)dash.group.position.set(0,eye[0]-1.145,eye[1]-.26);
+ const dash=remote?null:{xc60:xc60Dash,cls500:clsDash,t5:t5Dash}[kind](chassis,spec,
+  {revs:spec.revs,redline:engine.limiter.cut,paint:materials.paint});
  group.traverse(o=>{
   if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1};
   if(o.castShadow)o.userData.moves=true;

@@ -6,9 +6,9 @@ export function streetSite({box,obstacle,reserve,vec,pane}){
   function site(x,z,yaw){
     const y=ground(x,z),s=Math.sin(yaw),c=Math.cos(yaw);
     const at=(u,h,d=0)=>vec(x+u*c+d*s,y+h,z-u*s+d*c);
-    function part(u,h,d,w,b,t,color){
+    function part(u,h,d,w,b,t,color,kind){
       const p=at(u,h,d);
-      box(p.x,p.y,p.z,w,b,t,color,yaw);
+      box(p.x,p.y,p.z,w,b,t,color,yaw,kind);
     }
     function object(a,b,radius,height,draw,kind='sign'){
       const p=at(a,0),q=at(b,0);

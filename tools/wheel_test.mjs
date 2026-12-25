@@ -58,7 +58,7 @@ test('Paddles go one gear at a time, the H lever stands in a gear or between the
  push(lever,4,0);wait(50);assert.equal(box.want(car,spec,0,w.lever).gear,0);push(lever,0);wait(50);assert.equal(box.want(car,spec,0,w.lever).gear,-1);
  const fast={speed:40,phys:car.phys},seq=gearbox({manual:true});seq.want(fast,spec);for(let i=0;i<4;i++)seq.want(fast,spec,1);
  const down=seq.want(fast,spec,-1),again=seq.want(fast,spec,-1),third=seq.want(fast,spec,-1);assert.ok([down,again,third].some(x=>x.refused),'no gear that would break the engine');
- assert.equal(gearbox().want(car,spec,1).gear,null);assert.equal(gearbox({manual:true}).want(car,null,1).gear,null,'the red car has no such gearbox');
+ assert.equal(gearbox().want(car,spec,1).gear,null);
 });
 const none={forward:0,back:0,left:0,right:0,hand:false};
 const fresh=()=>({speed:0,slip:0,steer:0,turn:0,spin:0,dir:0});
@@ -228,6 +228,9 @@ test('The wheel pulls straight in a bend, goes light past the grip and shakes on
  assert.ok(at(-.1)<-.5&&at(.1)>.5);assert.ok(Math.abs(at(-.6))<Math.abs(at(-.15))*.7);
  const shake=type=>{const h=feel(),c={speed:20,turn:0,engine:{},phys:{peak:.12,af:0}};let m=0;for(let i=0;i<300;i++){const f=h.step(.01,c,0,type);if(i>100)m=Math.max(m,Math.abs(f))}return m};
  assert.ok(shake(1)>4*shake(0)&&shake(0)<.02);
+ // Gravel chatters, a lawn heaves slowly but harder. Neither comes near the strongest push.
+ const turns=type=>{const h=feel(),c={speed:12,turn:0,engine:{},phys:{peak:.12,af:0}};let n=0,was=0;for(let i=0;i<500;i++){const f=h.step(.01,c,0,type);if(f*was<0)n++;was=f}return n};
+ assert.ok(turns(1)>1.8*turns(2),turns(1)+' '+turns(2));assert.ok(shake(2)>shake(1)&&shake(2)<.2);
  const h=feel(),c={speed:0,turn:0};for(let i=0;i<100;i++)h.step(.01,c,0);assert.ok(Math.abs(h.step(.01,c,0,0,9))>.4,'a knock');
 });
 test('In a long drift, caught from side to side, the force does not fade away',()=>{

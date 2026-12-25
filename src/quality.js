@@ -1,10 +1,40 @@
 // Each graphics level remembers its own scale. New keys on phones avoid
 // reusing the coarser sizes saved when both levels aimed for 60 fps.
 export const pictureSettings={
+ poor:{key:'priekule.asums.atra',lowest:.6,rate:44},
  light:{key:'priekule.asums',lowest:.75,rate:44},
  medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
- full:{key:'priekule.kvalitate',lowest:.55,rate:60}
+ full:{key:'priekule.kvalitate',lowest:.55,rate:60},
+ ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}
 };
+/** The choice of a computer with a fast screen. Its size is remembered separately. */
+export const FAST=140;
+/** The choice of a computer that should work less: every other picture of an ordinary screen. */
+export const CALM=30;
+export function pictureFor(level,screen=0,ultra=false,computer=level==='full'){
+ const known=pictureSettings[level==='full'&&ultra?'ultra':level];
+ // The lower levels aim for less on phones, to spare the battery.
+ const own=computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
+ if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
+ return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
+}
+/** Finds out how many frames a second the screen shows. Call while nothing is drawn, as in the menus. */
+export function screenWatch(){
+ let last=null,times=[],best=0;
+ return {
+  get rate(){return best},
+  rest(){last=null;times=[]},
+  /** True when a faster screen has been found than known so far. */
+  see(now){
+   if(last!==null&&now>last)times.push(now-last);
+   last=now;if(times.length<40)return false;
+   const middle=times.sort((a,b)=>a-b)[20],usual=times.filter(t=>t<middle*1.5);times=[];
+   const rate=Math.round(1000*usual.length/usual.reduce((a,b)=>a+b,0));
+   if(rate<=best)return false;
+   best=rate;return true;
+  }
+ };
+}
 const WINDOW=60;
 /** `lowest` is the smallest share of the full width and height, 0..1, `known` what suited this device last time,
  * `rate` the frames a second to aim at. */

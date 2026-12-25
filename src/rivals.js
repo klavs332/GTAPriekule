@@ -1,14 +1,22 @@
 // Opponents of the career and of the night races: who they are, how they drive,
 // and the race itself. No drawing here. They sit in real cars: every one moves by
 // drive() from town.js with the same tyres, gearbox and turbo as the player.
-import {blocked,surface,drive,wrap} from './town.js';
+import {blocked,drive,surface,wrap} from './town.js';
 import {clamp} from './height.js';
 import {specs} from './specs.js';
 import {balance} from './balance.js';
-import {routes} from './routes.js';
+import {built,shod} from './boss-cars.js';
+import {tuned,tyres,peak} from './tuning.js';
+import {routes,ligoRoute} from './routes.js';
+import {audi80r} from './spec-audi80.js';
+import {gripOn} from './dynamics.js';
 import {winter} from './season.js';
-import {tree,LIGHTS} from './drag.js';
+import {tree,gears,LIGHTS} from './drag.js';
+import {world,massOf,overlap,trade} from './contact.js';
+import {report} from './impacts.js';
+import {levelOf} from './difficulty.js';
 const G=9.81,STEP=2,TICK=.01;
+const SIDE=1,ROUNDS=60,SPARE=.35; // SIDE: metres from the middle of a car to the edge of the asphalt he leaves himself
 
 const scaled=(table,k)=>table?.map(([x,y])=>[x,y*k]);
 /** A copy of a car's figures with more torque, better tyres and other changes. */
@@ -19,38 +27,61 @@ function tune(base,id,{torque=1,boost=1,spool=1,grip=1,...rest}={}){
    clutch:E.clutch*Math.max(1,torque),pullAway:E.pullAway*Math.max(1,torque**.5)},
   tyre:{...base.tyre,grip:base.tyre.grip*grip}};
 }
-// The red coupe has no figures of its own, so its owner drives a light, weaker E46.
-const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...specs.bmw.mass,kg:1250,yaw:2100}})};
+const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 
 // `pace` is the share of the tyres' grip a driver dares to use, `slip` how often and
-// how badly he misjudges a corner. `power` scales the engine torque: one figure when
-// the player comes with the BMW, one for the Golf, because 150 PS and 204 PS cannot
-// meet the same opponent on equal terms; `tyres` likewise. On snow power decides
-// little, so there `snow` scales his pace instead. Set with tools/race_check.mjs.
-// The figures for every other car of the player's are in balance.js, made by tools/balance.mjs.
+// how badly he misjudges a corner. `bold`, 0 to 1, is how he fights for a place: how close he follows, how late
+// he brakes, how fast he pulls out and whether he covers the side the player comes from. `miss` is how
+// often he gets the start or a gear wrong in a drag, see gears() in drag.js. Up the list everyone drives better.
+// His pace against every car of the player's is in balance.js, made by tools/balance.mjs, and so is the engine of a
+// stranger. A boss of the career has `real`: his `tune` are the parts of boss-cars.js and the engine is what they make of it.
 export const bosses={
- arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,plate:'ARVĪDS',tune:{turbo:false,sprauslas:false,ecu:0}},
- velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,plate:'VELTA',tune:{turbo:false,sprauslas:false,ecu:0}},
- barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,plate:'BARONS',tune:{turbo:false,sprauslas:false,ecu:0}},
- maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
- lauksaimnieks:{name:'Uldis no Kalētiem',car:'Volvo XC60 D4',kind:'xc60',pace:.74,slip:.07,plate:'KALĒTI',tune:{turbo:true,sprauslas:false,ecu:5}},
- eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,power:{bmw:.80,golf:.70},snow:{bmw:.85,golf:.85},plate:'EDUARDS',tune:{turbo:false,sprauslas:false,ecu:4}},
- eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,power:{bmw:1.06,golf:.74},snow:{bmw:.95,golf:.86},plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
- tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,power:{bmw:1.01,golf:.65},snow:{bmw:.96,golf:.86},plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
- klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,tyres:{bmw:1.20,e90:1.36,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15},
-  drag:{kind:'s4',car:'Audi S4 B5',color:undefined}},
- vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,power:{bmw:1.25,golf:.98},snow:{bmw:1,golf:.96},night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
- liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,power:{bmw:1.0,golf:.75},snow:{bmw:.97,golf:.86},night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
- vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,power:{bmw:1.12,golf:.92},snow:{bmw:1,golf:.77},night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
- pensionars:{name:'Vectēva Golfs',car:'VW Golf 4',kind:'golf',color:'#8a7a52',pace:.79,slip:.05,power:{bmw:1.45,golf:1.04},snow:{bmw:1,golf:.88},night:true,plate:'VECTĒVS',tune:{turbo:true,sprauslas:true,ecu:12}},
- leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,power:{bmw:1.08,golf:.80},snow:{bmw:.98,golf:.93},night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}}
+ arvids:{name:'Arvīds',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
+ velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',real:true,tune:built.velta},
+ barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',real:true,tune:built.barons},
+ maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
+ lauksaimnieks:{name:'Uldis no Kalētiem',car:'Volvo XC60 D4',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI',tune:{turbo:true,sprauslas:false,ecu:5}},
+ eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
+ anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',real:true,tune:built.anda},
+ eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
+ tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',real:true,tune:built.tomass},
+ klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',real:true,tune:built.klavs},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.75,plate:'GATIS',real:true,tune:built.gatis,
+  drag:{kind:'s4',car:'Audi S4 B5',color:undefined,tune:built.gatisDrags}},
+ vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,bold:.35,night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
+ liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,bold:.45,night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
+ vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,bold:.6,night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
+ pensionars:{name:'Vectēva Golfs',car:'VW Golf 4',kind:'golf',color:'#8a7a52',pace:.79,slip:.05,bold:.55,night:true,plate:'VECTĒVS',tune:{turbo:true,sprauslas:true,ecu:12}},
+ // The race the game begins with, see story.js. It never reaches the finish.
+ spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
+ leisis:{name:'Kaimiņš no Lietuvas',car:'BMW E46',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ',tune:{turbo:true,sprauslas:true,ecu:10}},
+ // The master of the Līgo track. His car is what it is, whoever comes: nothing of him is in balance.js.
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.92,slip:.006,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true}},
+ // Strangers who only come for a drag. Their power is in balance.js alone.
+ rihards:{name:'Rihards no Durbes',car:'VW Bora',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE',tune:{turbo:false,sprauslas:true,ecu:6}},
+ lauma:{name:'Lauma no Liepājas',car:'Audi TT',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ vilnis:{name:'Vilnis no Vaiņodes',car:'VW Passat',kind:'passat',color:'#2c4a38',pace:.78,slip:.05,miss:.27,bold:.4,plate:'VILNIS',tune:{turbo:true,sprauslas:false,ecu:9}},
+ kristaps:{name:'Kristaps no Rīgas',car:'BMW E39',kind:'e39',color:'#15171b',pace:.80,slip:.04,miss:.2,bold:.6,night:true,plate:'RĪGA',tune:{turbo:true,sprauslas:true,ecu:11}},
+ darjus:{name:'Darjus no Skodas',car:'Audi S4 B5',kind:'s4',color:'#e3e5e6',pace:.82,slip:.03,miss:.11,bold:.8,plate:'DARJUS',tune:{turbo:true,sprauslas:true,ecu:14}},
+ // Strangers who only come to drift. They stand and watch, what they score is in drift.js.
+ janka:{name:'Janka no Grobiņas',car:'BMW E46 Touring',kind:'e46t',color:'#d9dbd6',pace:.72,slip:.08,plate:'GROBIŅA',tune:{turbo:false,sprauslas:false,ecu:0}},
+ madara:{name:'Madara no Aizputes',car:'BMW E46',kind:'bmw',color:'#5b2a86',pace:.76,slip:.07,night:true,plate:'MADARA',tune:{turbo:false,sprauslas:true,ecu:6}},
+ rolands:{name:'Rolands no Nīcas',car:'BMW E39',kind:'e39',color:'#1f3d2f',pace:.77,slip:.06,plate:'NĪCA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ justs:{name:'Justs no Saldus',car:'BMW E91',kind:'e91',color:'#b3261b',pace:.79,slip:.05,night:true,plate:'SALDUS',tune:{turbo:true,sprauslas:true,ecu:9}},
+ marks:{name:'Marks no Ventspils',car:'BMW E46 Touring',kind:'e46t',color:'#1d4f8a',pace:.80,slip:.05,plate:'VENTA',tune:{turbo:true,sprauslas:true,ecu:10}},
+ sintija:{name:'Sintija no Talsiem',car:'Mercedes-Benz CLS 500',kind:'cls500',color:'#e6e6e2',pace:.81,slip:.04,plate:'SINTIJA',tune:{turbo:false,sprauslas:true,ecu:8}},
+ // Strangers of the radars.
+ ilze:{name:'Ilze no Pāvilostas',car:'VW Bora',kind:'bora',color:'#c8a02a',pace:.75,slip:.07,bold:.3,plate:'ILZE',tune:{turbo:false,sprauslas:true,ecu:6}},
+ ivo:{name:'Ivo no Skrundas',car:'VW Passat',kind:'passat',color:'#5a1f28',pace:.77,slip:.06,bold:.45,plate:'SKRUNDA',tune:{turbo:true,sprauslas:false,ecu:8}},
+ zane:{name:'Zane no Alsungas',car:'BMW E46 Touring',kind:'e46t',color:'#2f6b62',pace:.76,slip:.06,bold:.4,plate:'ALSUNGA',tune:{turbo:false,sprauslas:true,ecu:7}},
+ donats:{name:'Donāts no Kuldīgas',car:'BMW E46',kind:'bmw',color:'#e06a12',pace:.83,slip:.03,plate:'DONĀTS',tune:{turbo:true,sprauslas:true,ecu:13}}
 };
 /** Which opponents wait on which route. */
 const events=[
  {id:'arvids',route:'arvids',rivals:['arvids']},
  {id:'velta',route:'velta',rivals:['velta']},
  {id:'eduards',route:'eduards',rivals:['eduards']},
+ {id:'anda',route:'anda',rivals:['anda']},
  {id:'dubults',route:'dubults',rivals:['eriks','tomass']},
  {id:'klavs',route:'klavs',rivals:['klavs']},
  {id:'gatis',route:'gatis',rivals:['gatis']},
@@ -67,77 +98,122 @@ const seconds=[
  {id:'arvids2',route:'arvids2',rivals:['arvids'],drag:true},
  {id:'velta2',route:'velta2',rivals:['velta'],drag:true},
  {id:'eduards2',rivals:['eduards'],drift:true},
+ {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true}
 ];
-events.push(...seconds);
+/** Drags against strangers, among the ordinary races. */
+const strangers=[
+ {id:'drags1',route:'drags1',rivals:['rihards'],drag:true},
+ {id:'drags2',route:'drags2',rivals:['lauma'],drag:true,night:true},
+ {id:'drags3',route:'drags3',rivals:['vilnis'],drag:true},
+ {id:'drags4',route:'drags4',rivals:['kristaps'],drag:true,night:true},
+ {id:'drags5',route:'drags5',rivals:['darjus'],drag:true}
+];
+/** And drift contests against them. */
+const sliders=[
+ {id:'drifts1',rivals:['janka'],drift:true},
+ {id:'drifts2',rivals:['madara'],drift:true,night:true},
+ {id:'drifts3',rivals:['rolands'],drift:true},
+ {id:'drifts4',rivals:['justs'],drift:true,night:true},
+ {id:'drifts5',rivals:['marks','sintija','donats'],drift:true}
+];
+/** And the radars, where the sum of the speeds counts. */
+const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
+/** The knock-out: `out`, the last one of every lap leaves the race. */
+const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
+events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
 /** Everything that is driven on a route; drift contests have none. */
-export const races=events.filter(e=>!e.drift);
+export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
 /** What he brings to a drag when it is another car: `drag` above, as soon as the game has that car. */
 export const dragCar=id=>{const d=bosses[id].drag;return d&&d.kind in specs?d:null};
-/** `power`, `snow` or `pace` against this car of the player's: from balance.js, else from above. */
+/** `power`, `snow` or `pace` against this car of the player's: from balance.js. The Getz of the story is above. */
 const share=(id,what,against)=>{
  const i=['power','pace','snow'].indexOf(what),row=balance[id]?.[against];
  return row?row[i]:what==='pace'?1:bosses[id][what]?.[against]??bosses[id][what]?.bmw??1;
 };
 for(const id in bosses)bosses[id].id=id;
-// The remapped 335d outruns all of them, so against it everyone comes on better tyres.
-export const SOFT={e90:1.22};
-export function rivalSpec(id,against='bmw'){
- const b=bosses[id],k=share(id,'power',against);
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:b.boost||Math.max(1,k),spool:b.spool||1,grip:b.tyres?.[against]??SOFT[against]??1});
+/** The car of a boss with his own parts in it, on the tyres for this race. */
+function fitted(b,name,drag,grip=1,snow=winter,power=1){
+ const {torque:own=1,load=0,...parts}=b.tune,{riepas,radzes}=shod(drag,snow),rubber=radzes?tyres.radzes.snow:tyres[riepas]?.dry,torque=own*power,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
+ return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(rubber?.[0]??1)});
+}
+/** `level` is the difficulty, see difficulty.js. */
+export function rivalSpec(id,against='bmw',snow=winter,level){
+ const b=bosses[id],{power,grip}=levelOf(level);if(b.real)return fitted(b,'rival-'+id,false,grip,snow,power);
+ const k=share(id,'power',against)*power;
+ return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
-export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1]){
- const b=bosses[id];
- return tune(bases[(dragCar(id)||b).kind],'drag-'+id,{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:snow?white:dry});
+export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1],level){
+ const b=bosses[id],car={...b,...dragCar(id)},L=levelOf(level),k=power*L.power,grip=(snow?white:dry)*L.grip;if(b.real)return fitted(car,'drag-'+id,true,grip,snow,L.power);
+ return tune(bases[car.kind],'drag-'+id,{torque:k,boost:Math.max(1,k),grip});
 }
+/** What a boss brings to this race, for the player to read: {ps,tune,shod}, his tyres in `shod`. Null for a stranger, whose engine depends on the player's. `fit` says it in words for a car that is in no workshop. */
+export const brings=(id,drag=false,level)=>{const b=bosses[id];return b.real||b.fit?{ps:Math.round(peak(drag?dragSpec(id,undefined,undefined,undefined,level):rivalSpec(id,undefined,undefined,level)).ps),tune:{...b,...drag&&dragCar(id)}.tune,shod:shod(drag,winter)}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
 
-/** The line through the corners: the road's centre pulled tight inside its edges. */
+/** The line through the corners: from the outer edge of the asphalt to the inner one and out again. */
 const lines=new WeakMap();
 function racingLine(route){
  if(lines.has(route))return lines.get(route);
- const T=route.track,n=T.length,cx=new Float64Array(n),cz=new Float64Array(n),low=new Float64Array(n),high=new Float64Array(n),off=new Float64Array(n);
+ const T=route.track,n=T.length,[cx,cz,low,high,off,x,z,bend]=Array.from({length:8},()=>new Float64Array(n));
+ // The whole width of the road, and past it as far as there is asphalt under both sides of the car: the rounded corners of a junction.
+ const open=(u,v,i,past)=>!blocked(u,v,1.3)&&(!past||[-SIDE,SIDE].every(s=>!surface({x:u+cx[i]*s,z:v+cz[i]*s}).type));
  for(let i=0;i<n;i++){
-  const dir=route.heading(i),[x,z,half]=T[i];cx[i]=Math.cos(dir);cz[i]=Math.sin(dir);
-  const reach=Math.max(0,half-1.15);
-  // Something solid close to the road takes its share of the width away.
-  for(const [s,to] of [[-1,low],[1,high]]){let d=0;while(d<reach&&!blocked(x+cx[i]*s*(d+.4),z+cz[i]*s*(d+.4),1.35))d+=.4;to[i]=s*Math.min(d,reach)}
+  // The rays across the road fan out softly, so that they never cross inside a sharp corner.
+  const a=T[Math.max(0,i-4)],b=T[Math.min(n-1,i+4)],dir=Math.atan2(b[0]-a[0],a[1]-b[1]),[u,v,half]=T[i],reach=half-SIDE+.5;
+  cx[i]=Math.cos(dir);cz[i]=Math.sin(dir);x[i]=u;z[i]=v;
+  for(const [s,to] of [[-1,low],[1,high]]){let d=0;while(d+.2<=reach&&open(u+cx[i]*s*(d+.2),v+cz[i]*s*(d+.2),i,d+.2>half-SIDE))d+=.2;to[i]=s*d}
+  // Out of a bend a car drifts wide, so only the inner edge is taken to the last inch.
+  const e=T[Math.max(0,i-8)],f=T[Math.min(n-1,i+8)],way=(u-e[0])*(f[1]-v)-(v-e[1])*(f[0]-u);
+  if(way<30)high[i]=Math.max(0,high[i]-SPARE);if(way>-30)low[i]=Math.min(0,low[i]+SPARE);
  }
- const X=i=>T[i][0]+cx[i]*off[i],Z=i=>T[i][1]+cz[i]*off[i];
- // Least bending, first in long strokes and then finer: wide in, tight at the apex, wide out.
- for(const span of [12,8,5,3,2,1])for(let round=0;round<70;round++)for(let i=2*span;i<n-2*span;i++){
-  const ex=(4*(X(i-span)+X(i+span))-X(i-2*span)-X(i+2*span))/6-T[i][0],ez=(4*(Z(i-span)+Z(i+span))-Z(i-2*span)-Z(i+2*span))/6-T[i][1];
-  off[i]+=(clamp(ex*cx[i]+ez*cz[i],low[i],high[i])-off[i])*.9;
+ const put=(i,o)=>{off[i]=clamp(o,low[i],high[i]);x[i]=T[i][0]+cx[i]*off[i];z[i]=T[i][1]+cz[i]*off[i]};
+ // How sharply the way a, b, c turns at b: one over the radius of the circle through them.
+ const turn=(ax,az,bx,bz,ex,ez)=>{const p=bx-ax,q=bz-az,r=ex-bx,s=ez-bz;return 2*(p*s-q*r)/Math.max(1e-6,Math.sqrt((p*p+q*q)*(r*r+s*s)*((ex-ax)**2+(ez-az)**2)))};
+ const at=(i,j,k)=>turn(x[i],z[i],x[j],z[j],x[k],z[k]);
+ // Every point moves to where the way bends as much as just before and just after it, first in long strokes
+ // and then finer. So the bend spreads as far as the edges let it: wide in, tight at the apex, wide out.
+ for(const span of [16,8,4,2,1]){
+  for(let round=0;round<ROUNDS*Math.sqrt(span);round++)for(let i=2*span;i<n-2*span;i+=span){
+   const p=i-span,q=i+span,before=at(p-span,p,i),after=at(i,q,q+span),l=Math.sqrt((x[i]-x[p])**2+(z[i]-z[p])**2),r=Math.sqrt((x[q]-x[i])**2+(z[q]-z[i])**2),want=(r*before+l*after)/(l+r);
+   // On the straight between its neighbours it would not bend at all; a little off it shows how much a metre does.
+   const dx=x[q]-x[p],dz=z[q]-z[p],flat=((x[p]-T[i][0])*dz-(z[p]-T[i][1])*dx)/((cx[i]*dz-cz[i]*dx)||1e-9);
+   const some=turn(x[p],z[p],T[i][0]+cx[i]*(flat+.1),T[i][1]+cz[i]*(flat+.1),x[q],z[q]);
+   if(Math.abs(some)>1e-9)put(i,flat+.1*want/some);
+  }
+  // The points between them follow the same curve, for the next finer round.
+  if(span>1)for(let i=2*span;i<n-3*span;i+=span){const m=i+span/2,h=span/2;put(m,(9*(off[i]+off[i+span])-off[i-span]-off[i+2*span])/16);for(let k=1;k<h;k++){put(i+k,off[i]+(off[m]-off[i])*k/h);put(m+k,off[m]+(off[i+span]-off[m])*k/h)}}
  }
- const x=new Float64Array(n),z=new Float64Array(n),bend=new Float64Array(n);
- for(let i=0;i<n;i++){x[i]=X(i);z[i]=Z(i)}
- for(let i=3;i<n-3;i++){
-  const a=Math.atan2(x[i]-x[i-3],z[i-3]-z[i]),b=Math.atan2(x[i+3]-x[i],z[i]-z[i+3]);
-  bend[i]=Math.abs(wrap(b-a))/(3*STEP);
- }
+ for(let i=3;i<n-3;i++)bend[i]=Math.abs(at(i-3,i,i+3));
  const line={x,z,bend,low,high,cx,cz,off};lines.set(route,line);return line;
 }
+/** What his tyres hold on the road of this race. */
+const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);
 /** How fast each point may be taken, looking back from the corners to brake in time. */
 function limits(route,line,spec,driver,snow,random){
- const n=line.x.length,v=new Float64Array(n),mu=spec.tyre.grip*(snow?.46:1)*driver.pace*(spec.drive==='front'?.88:1); // front drive pushes wide
+ // Past four fifths of the grip more courage mostly ends on the grass, so the boldest gain only a little there.
+ const n=line.x.length,v=new Float64Array(n),dare=snow?driver.pace:Math.min(driver.pace,.8+(driver.pace-.8)*.3),mu=holds(spec,route,snow)*dare*(spec.drive==='front'?.88:1); // front drive pushes wide
  let miss=1,inside=false;
  for(let i=0;i<n;i++){
   const k=Math.max(line.bend[i],i+1<n?line.bend[i+1]:0,i?line.bend[i-1]:0),corner=k>.012;
   // One small misjudgement a corner, mostly to the careful side.
   if(corner&&!inside)miss=1-driver.slip*(random()*1.5-.25);
   inside=corner;
-  v[i]=Math.min(62,Math.sqrt(mu*G/Math.max(k,.0008)))*(corner?miss:1);
+  // In a fast sweep there is no time to correct anything, so there he leaves himself more.
+  const fast=Math.sqrt(mu*G/Math.max(k,.0008));
+  v[i]=Math.min(62,fast>38?38+(fast-38)*.6:fast)*(corner?miss:1);
  }
  // Tyres that already corner have less left for braking.
  // The Golf's light tail wants to overtake it, so it brakes earlier and in dabs.
- const brake=mu*G*(snow?.72:spec.drive==='front'?.50:.70);
+ // On the brakes even a careful driver dares more than in a bend.
+ const brake=mu*dare**-.5*G*((snow?.78:spec.drive==='front'?.50:.70)+(snow?0:.05*(driver.bold||0)));
  for(let i=n-2;i>=0;i--){
   const used=Math.min(.92,v[i+1]**2*line.bend[i]/(mu*G));
   v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*brake*Math.sqrt(1-used*used)*STEP));
@@ -146,14 +222,14 @@ function limits(route,line,spec,driver,snow,random){
 }
 
 /** How bold he is today, against this car of the player's. */
-export const driverOf=(b,against,snow)=>({pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against)),slip:b.slip});
+export const driverOf=(b,against,snow,level)=>{const L=levelOf(level);return {bold:b.bold,pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against))*L.pace,slip:b.slip*L.slip}};
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
- const input={forward:false,back:false,left:0,right:0,hand:false};
+ const input={forward:false,back:false,left:0,right:0,hand:false,racing:true},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
  return {input,get index(){return i},
-  /** `pace` multiplies his corner speed; `near` lists cars he must not drive into. */
+  /** `pace` multiplies his corner speed; `near` lists cars he must not drive into, the player first. */
   step(dt,pace,near,go){
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),speed=Math.abs(car.speed);
    let best=Infinity;
@@ -167,15 +243,22 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
     const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f;
     if(along<-2||along>9+speed*.8||Math.abs(side)>2.6)continue;
     const j=Math.min(n-1,i+Math.round(Math.max(0,along)/STEP)),mine=line.off[j]+bias,room=side>0?mine-line.low[j]:line.high[j]-mine;
-    wish=(side>0?-1:1)*(room>.8?1:-1)*(2.3-Math.min(2,Math.abs(side)));
-    if(along>3.5&&along<7+speed*.35&&Math.abs(side)<1.75)follow=Math.min(follow,Math.max(0,o.speed)+(along-5)*.8);
+    wish=(side>0?-1:1)*(room>.8?1:-1)*(2.3-.25*bold-Math.min(2,Math.abs(side)));
+    if(along>3.5&&along<7+speed*.35&&Math.abs(side)<1.75)follow=Math.min(follow,Math.max(0,o.speed)+(along-5+.3*bold)*(.8+.2*bold));
+   }
+   // Somebody is coming up behind: a bold one covers that side. Not once the other is beside him, that would be a shove.
+   if(!wish&&bold&&near.length&&speed>8){
+    const o=near[0],dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f;
+    if(along<-6&&along>-16&&Math.abs(side)<4&&o.speed>car.speed-2)wish=clamp(side*.8,-1.5,1.5)*bold;
    }
    if(lane!==null)wish=lane-line.off[i];
    // From the grid he goes straight on and joins the line as he gathers speed.
-   const rate=fresh?Math.min(1.8,speed*.12):1.8;if(Math.abs(wish-bias)<.15)fresh=false;
+   const quick=1.8+.9*bold,rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
    bias+=clamp(wish-bias,-dt*rate,dt*rate);phase+=dt;
    const ahead=4+speed*(snow?.50:.45)+speed*speed*.004,j=Math.min(n-1,i+Math.round(ahead/STEP));
-   const shift=clamp(line.off[j]+bias+Math.sin(phase*.7)*driver.slip*1.6,line.low[j],line.high[j])-line.off[j];
+   // Whoever is carried wide aims further in. On snow that would only turn the car round.
+   const beside=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]-bias,wide=snow?0:clamp(beside*.3,-1,1);
+   const shift=clamp(line.off[j]+bias-wide+Math.sin(phase*.7)*driver.slip*1.6,line.low[j],line.high[j])-line.off[j];
    const tx=line.x[j]+line.cx[j]*shift,tz=line.z[j]+line.cz[j]*shift;
    const d=Math.max(2,Math.hypot(tx-car.x,tz-car.z)),angle=wrap(Math.atan2(tx-car.x,car.z-tz)-car.dir);
    if(reverse>0){
@@ -186,13 +269,16 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
    // more lock with speed because the front slides out. When the tail steps out, or the
    // car turns faster than the circle asks, he steers against it.
    const L=spec.mass.length,tail=speed>3?car.slip:0,bend=2*Math.sin(clamp(angle-tail,-1.4,1.4))/d,angleWanted=Math.atan(bend*L)+bend*speed*speed*(snow?.004:.0022)+tail*(snow?.5:.4)-(speed>3?clamp((car.turn-bend*speed)*(snow?.14:.05),-.25,.25):0);
-   const mu=spec.tyre.grip*(snow?.46:1),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
+   const mu=holds(spec,route,snow),lock=Math.min(.61,L*mu*G/Math.max(1,speed*speed)+spec.tyre.front*(snow?1.4:1)*spec.steering.past);
    const s=clamp(angleWanted/lock,-1,1);
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
-   const goal=Math.min(v[Math.min(n-1,i+1+Math.round(speed*.12/STEP))]*pace,follow,Math.abs(angle)>1?5:99);
+   // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.
+   const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-.3,0,1):0;
+   const goal=Math.min(Math.min(v[i],v[Math.min(n-1,i+1+Math.round(speed*.12/STEP))])*pace*(1-.4*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle.
    const loose=Math.abs(car.slip)>(snow?.12:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
-   input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+9&&Math.abs(car.slip)<.16);
+   // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
+   input.back=car.speed>goal+(snow?.9:.7)&&car.speed>1.5&&(Math.abs(car.slip)<(speed>18?pulls?.025:.05:.11)&&!(pulls&&speed>18&&Math.abs(car.turn-bend*speed)>.16)||car.speed>goal+3&&Math.abs(car.slip)<.22);
    gas=car.speed<goal-(gas?0:.35)&&!wild||pulls&&loose&&car.speed<goal+5;input.forward=gas&&!input.back;
    if(speed<.8&&goal>2){
     if((stuck+=dt)>1.6){
@@ -207,39 +293,19 @@ function pilot(car,route,driver,{snow,random,at,lane=null}){
   }};
 }
 
-const world=c=>{const d=c.dir+c.slip;return [Math.sin(d)*c.speed,-Math.cos(d)*c.speed]};
-function setWorld(c,vx,vz){
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),u=vx*f+vz*g,w=-vx*g+vz*f,total=Math.hypot(u,w),sign=u<0?-1:1;
- c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;
-}
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88));
-const HALF=1.3,WIDE=.86;
-/** Two cars touching: they part, trade momentum along the contact and lose a little. */
+/** Two cars touching: they part and trade momentum and spin at the point of contact. */
 export function bump(a,b){
- const dx=b.x-a.x,dz=b.z-a.z;if(dx*dx+dz*dz>(2*(HALF+WIDE))**2)return 0;
- const fa=[Math.sin(a.dir),-Math.cos(a.dir)],fb=[Math.sin(b.dir),-Math.cos(b.dir)];
- // Closest points of the two centre lines.
- const m=fa[0]*fb[0]+fa[1]*fb[1],p=dx*fa[0]+dz*fa[1],q=dx*fb[0]+dz*fb[1],den=1-m*m;
- let s=den>1e-4?clamp((p-m*q)/den,-HALF,HALF):clamp(p/2,-HALF,HALF),t=clamp(s*m-q,-HALF,HALF);s=clamp(p+t*m,-HALF,HALF);
- let nx=dx+fb[0]*t-fa[0]*s,nz=dz+fb[1]*t-fa[1]*s,d=Math.hypot(nx,nz);
- if(d>=2*WIDE)return 0;
- if(d<1e-3){nx=fa[1]*-1;nz=fa[0];d=1}
- nx/=d;nz/=d;
- const over=Math.min(.12,2*WIDE-d),ma=a.spec?.mass.kg||1500,mb=b.spec?.mass.kg||1500,share=mb/(ma+mb);
+ const o=overlap(a,b);if(!o)return 0;
+ const {nx,nz}=o,over=Math.min(.12,o.over),ma=massOf(a),mb=massOf(b),share=mb/(ma+mb),turned=[a.dir,b.dir];
  // Nobody is pushed into a wall: what one cannot give, the other does.
  const ax=a.x-nx*over*share,az=a.z-nz*over*share,bx=b.x+nx*over*(1-share),bz=b.z+nz*over*(1-share);
  if(free(a,ax,az)){a.x=ax;a.z=az}
  if(free(b,bx,bz)){b.x=bx;b.z=bz}
- const [ux,uz]=world(a),[wx,wz]=world(b),closing=(ux-wx)*nx+(uz-wz)*nz;
- if(closing<=0)return 0;
- const j=1.15*closing*ma*mb/(ma+mb),rub=.06*j;
- // Rubbing sides also slow the faster one.
- const tx=-nz,tz=nx,sliding=Math.sign((ux-wx)*tx+(uz-wz)*tz);
- setWorld(a,ux-(j*nx+rub*sliding*tx)/ma,uz-(j*nz+rub*sliding*tz)/ma);
- setWorld(b,wx+(j*nx+rub*sliding*tx)/mb,wz+(j*nz+rub*sliding*tz)/mb);
- a.turn=clamp((a.turn||0)-(fa[0]*nz-fa[1]*nx)*s*j/ma*.10,-1.6,1.6);
- b.turn=clamp((b.turn||0)+(fb[0]*nz-fb[1]*nx)*t*j/mb*.10,-1.6,1.6);
- return closing;
+ const mine=a.blows?a:b.blows?b:null,way=mine&&mine.dir+(mine.slip||0)+(mine.speed<0?Math.PI:0),hit=trade(a,b,o);
+ [a,b].forEach((c,i)=>{if(c.dir!==turned[i]&&!free(c,c.x,c.z))c.dir=turned[i]});
+ if(mine&&hit>1.8)report({kind:'car',x:o.x,z:o.z,dx:Math.sin(way),dz:-Math.cos(way),speed:hit});
+ return hit;
 }
 
 /** Position of one car along the route. Checkpoints count only in their order. */
@@ -270,34 +336,119 @@ function follow(car,road,driver,options){
  return {pilot:him,track:{time:null,get metres(){return clamp((him.index-road.first)*STEP,0,road.length)},
   get over(){return him.index>=road.last-3&&(car.x-end.x)*Math.sin(end.dir)-(car.z-end.z)*Math.cos(end.dir)>=0}}};
 }
+// The knock-out: when nobody has come round for this many seconds the last one is out where he is, and
+// an opponent who is out is gone once he is this many metres from the player.
+export const OUT={wait:20,gone:60};
+// The radars: whoever comes home after the first one loses this many points a second, after a moment of grace.
+export const LATE={points:5,grace:1,wait:60}; // wait: seconds the others are given once the player is home
+/** The radar detector, like the real ones in steps: 0 for silence, then 1 to 3 as the radar comes near. It wakes three and
+ * a half seconds before the radar and 300 m at most, so that one near the start does not make it scream all the way there.
+ * `on`: it has already begun for this radar, and does not stop when he brakes. */
+export const warning=(left,speed,on=false)=>left>300||!on&&left>speed*3.5?0:left<Math.max(35,speed)?3:left<Math.max(80,speed*2.1)?2:1;
+/** One driver's radars. `hits` are his speeds in km/h, null where he has not been or has missed it. */
+function catcher(road,car){
+ const list=road.radars,along=(r,c)=>(c.x-r.x)*Math.sin(r.dir)-(c.z-r.z)*Math.cos(r.dir),was=list.map(r=>along(r,car));
+ const s={hits:list.map(()=>null),sum:0,
+  /** After every step, with his place on the route. The number of the radar that has just caught him, or -1. */
+  update(c,i){
+   let hit=-1;
+   list.forEach((r,k)=>{
+    const a=along(r,c),from=was[k];was[k]=a;
+    if(from>=0||a<0||a-from>5||s.hits[k]!==null||Math.abs(i-r.i)>25||Math.abs((c.x-r.x)*Math.cos(r.dir)+(c.z-r.z)*Math.sin(r.dir))>=r.half+10)return;
+    const v=s.hits[k]=Math.round(Math.abs(c.speed)*3.6);s.sum+=Math.round(v*r.worth);hit=k;
+   });
+   return hit;
+  }};
+ return s;
+}
 const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 
 /**
  * A race. Put the player on `grid` and call step(.01,player) after the player's own
  * drive(). The player stands still while `state` is 'countdown'. step() returns how
  * hard the player touched another car, in m/s. The race is 'done' when the player
- * finishes or runs out of time, whatever the others do.
+ * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
-export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0}){
+export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
+ // On his own track the boss starts first, and the player has to find a way past him.
+ if(road.loose)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{
-  const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against),places[k+1]);
-  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25};
+  const car=body(b.kind,drag?dragSpec(b.id,against,snow,undefined,level):rivalSpec(b.id,against,snow,level),places[k+1]);
+  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
+   gears:drag?gears(car,Math.min(.8,b.miss*levelOf(level).miss),random):null};
  });
- const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0;
+ // With radars the sum of the speeds wins, and the race goes on until everybody is home.
+ const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
+ const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
- const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,cars,gateIndex:0,gates:road.gates.length,
+ /** Who is still in. Every entry: `laps` done, and the lap `out` in which he was the last one. */
+ function knockout(){
+  const all=[null,...cars].map(c=>({c,name:c?c.name:'Tu',me:!c,laps:0,out:null})),size=(road.last-road.first)/road.laps;let since=0;
+  // Past the plane of the line, for the player as his gates say it.
+  const over=o=>{
+   if(o.me)return me.gate>=(o.laps+1)*road.gates.length/road.laps;
+   const i=road.first+(o.laps+1)*size,[x,z]=road.track[i],a=road.heading(i),car=o.c.car;
+   return o.c.pilot.index>=i-3&&(car.x-x)*Math.sin(a)-(car.z-z)*Math.cos(a)>=0;
+  };
+  const far=o=>o.me?me.metres:o.c.track.metres,k={all,just:null,
+   get alive(){return all.filter(o=>o.out===null).sort((a,b)=>b.laps-a.laps||far(b)-far(a)||a.me-b.me)},
+   /** The lap that is being decided. */
+   get lap(){return all.filter(o=>o.out!==null).length+1},
+   /** Seconds the last one still has to reach the line, or null while others are on their way too. */
+   get grace(){const n=k.lap;return k.alive.filter(o=>o.laps<n).length===1?Math.max(0,OUT.wait-(s.time-since)):null},
+   /** True when it is over for the player: he is out or the only one left. */
+   step(){
+    const drop=o=>{o.out=k.lap;k.just=o};
+    for(const o of k.alive)if(o.out===null&&o.laps<road.laps&&over(o)){
+     o.laps++;const n=k.lap;
+     // The last lap is over for the other one as soon as the player has won it.
+     if(o.me&&n===road.laps&&o.laps===n&&k.alive.every(q=>q===o||q.laps<n)){for(const q of k.alive)if(q!==o)drop(q);break}
+     if(o.laps===n&&k.alive.every(q=>q.laps>=n))drop(o);else if(o.laps===n)since=s.time;
+    }
+    // Nobody has come round for a while, though somebody has before: the very last one is out where he is.
+    const left=k.alive;if(left.length>1&&left[0].laps>=k.lap&&s.time-since>=OUT.wait)drop(left.at(-1));
+    return all[0].out!==null||k.alive.length===1;
+   }};
+  return k;
+ }
+ const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
-  get gate(){const g=s.state==='done'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1}:null},
+  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
   get left(){return road.length-me.metres},
   /** Everyone, the leader first. */
-  get field(){return ranks()},
+  get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
+  /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in and half of the lap is behind him, `just` who
+   * dropped out last, `left` metres to the line, `list` everyone, those who are out at the end. */
+  get knock(){
+   if(!knock)return null;
+   const alive=knock.alive,size=road.length/road.laps,left=size*Math.min(road.laps,knock.all[0].laps+1)-me.metres;
+   return {last:alive.length>1&&alive.at(-1).me&&(left<=size/2||knock.grace!==null),grace:knock.grace,just:knock.just,left,
+    list:[...alive,...knock.all.filter(o=>o.out!==null).sort((a,b)=>b.out-a.out)].map(({name,me,out})=>({name,me,out}))};
+  },
+  /** With radars: everyone with his points, the best first, or null. `late` is what the clock has taken from them. */
+  get table(){
+   if(!traps)return null;
+   const times=[me.time,...cars.map(c=>c.track.time)],first=Math.min(...times.filter(t=>t!==null));
+   return [{me:true,name:'Tu',time:me.time,far:me.metres,trap:traps.get(null)},...cars.map(c=>({me:false,name:c.name,time:c.track.time,far:c.track.metres,trap:traps.get(c)}))]
+    .map(({trap,...o})=>{const late=Number.isFinite(first)?Math.min(trap.sum,Math.round(Math.max(0,(o.time??s.time)-first-LATE.grace)*LATE.points)):0;return {...o,hits:trap.hits,late,points:trap.sum-late}})
+    .sort((a,b)=>b.points-a.points||(a.time??Infinity)-(b.time??Infinity)||b.far-a.far);
+  },
+  /** The next radar ahead of the player: {no,of,left}, or null. */
+  get radar(){
+   if(!traps||s.state!=='run'&&s.state!=='countdown')return null;
+   const at=me.metres/STEP+road.first,k=road.radars.findIndex((r,k)=>traps.get(null).hits[k]===null&&r.i>=at);
+   return k<0?null:{no:k+1,of:road.radars.length,left:(road.radars[k].i-at)*STEP};
+  },
+  /** The player is home and does not want to wait: the others drive on in no time. */
+  skip(){if(s.state!=='home')return;const away={...body('bmw',specs.bmw,{x:1e5,z:1e5,dir:0})};while(s.state==='home')s.step(.01,away)},
   /** A free spot on the course near the last progress, never past the next checkpoint. */
   back(player){
-   const next=road.gates[me.gate]?.i??road.last;
+   // Never past a radar he has yet to meet: standing on it would count as no speed at all.
+   const missed=traps&&road.radars.find((r,k)=>traps.get(null).hits[k]===null&&Math.abs(r.i-me.i)<=25),next=Math.min(road.gates[me.gate]?.i??road.last,missed?missed.i-2:Infinity);
    for(let d=0;d<20;d++){
     const i=clamp(Math.min(me.i,next-3)-d*3,0,road.track.length-1),[x,z,half]=road.track[i],dir=road.heading(i);
     for(const side of [Math.min(half-1.1,1.5),0]){
@@ -318,50 +469,90 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    }
    if(s.state==='countdown'){
     if(!lights){s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}}
-    for(const c of cars)c.pilot.step(dt,1,[],false);
+    // In a drag he already stands on the handbrake and picks his revs.
+    for(const c of cars)if(drag)drive(dt,c.gears.hold(lights.light!=='wait'),0,snow,c.car);else c.pilot.step(dt,1,[],false);
     return 0;
    }
    const hit=roll(dt,player);
    if(s.state==='done')return hit;
    s.time+=dt;
+   if(traps)for(const c of cars)if(c.track.time===null||c.pilot.index<=road.last+2)traps.get(c).update(c.car,c.pilot.index);
+   if(s.state==='home'){
+    s.place=1+s.table.findIndex(o=>o.me);
+    if(cars.every(c=>c.track.time!==null)||s.time-me.time>LATE.wait)finish();
+    return hit;
+   }
+   // From a standstill to 100 km/h: the clock runs from the moment his car moves, not from green.
+   s.top=Math.max(s.top,player.speed);
+   if(Math.abs(player.speed)<.05)rest=s.time;
+   else if(s.sprint===null&&player.speed*3.6>=100)s.sprint=s.time-rest;
    const passed=me.update(player.x,player.z);s.gateIndex=me.gate;
+   if(traps){
+    const mine=traps.get(null),k=mine.update(player,me.i);
+    // What the others had here, as far as they have been past.
+    if(k>=0)s.flash={no:k+1,speed:mine.hits[k],worth:road.radars[k].worth,points:Math.round(mine.hits[k]*road.radars[k].worth),others:cars.map(c=>({name:c.name,speed:traps.get(c).hits[k]})).filter(o=>o.speed!==null)};
+   }
    const [vx,vz]=world(player),a=road.heading(me.i);
    wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25?wrongFor+dt:0;s.wrong=wrongFor>1.2;
    // Whoever crosses into the other lane of a drag right in front of the other car has lost.
    // Sliding over with nobody behind harms no one.
    if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul='lane';finish();return hit}}
-   if(passed==='finish'){me.time=s.time;finish();return hit}
-   s.place=1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
+   if(knock){
+    if(knock.step()){if(knock.all[0].out===null)me.time=s.time;finish();return hit}
+    s.place=1+knock.alive.findIndex(o=>o.me);if(s.time>Math.max(240,road.length/8))finish();
+    return hit;
+   }
+   if(passed==='finish'){me.time=s.time;if(traps&&cars.some(c=>c.track.time===null)){s.state='home';s.wrong=false}else finish();return hit}
+   s.place=traps?1+s.table.findIndex(o=>o.me):1+cars.filter(c=>c.track.time!==null||c.track.metres>me.metres).length;
    // Everybody else is home: the player gets another while.
    if(cars.every(c=>c.track.time!==null))after+=dt;
    if(after>60||s.time>Math.max(240,road.length/8))finish();
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.map(({id,name,kind,color,plate,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
-   engine:c.engine,spec:c.spec,tune:bosses[id].tune}))
+  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
+   engine:c.engine,spec:c.spec,tune}))
  };
  function roll(dt,player){
   let hit=0;
   for(const c of cars){
    const {car,track}=c,home=track.time!==null;
-   // A little sympathy: he takes corners up to 4 % slower when well ahead and up to 2 % faster when well behind.
-   const lead=track.metres-me.metres,pace=home?.6:lead>40?1-Math.min(.04,(lead-40)/3000):1+Math.min(.02,Math.max(0,-lead-60)/6000);
-   const near=[player];for(const o of cars)if(o!==c)near.push(o.car);
-   const input=c.pilot.step(dt,pace,near,s.time>=c.react&&!(home&&c.pilot.index>=road.last+20));
-   if(Math.abs(car.speed)<.01&&input.hand&&!input.forward)continue; // parked after the race
-   c.type=(c.tick=(c.tick||0)+1)%5===1?surface(car).type:c.type||0;
-   drive(dt,input,c.type,snow,car);
+   if(c.gone)continue;
+   if(knock&&knock.all.find(o=>o.c===c).out!==null){
+    // Out: he stops where he is, and is gone as soon as nobody is there to see it.
+    if(Math.hypot(car.x-player.x,car.z-player.z)>OUT.gone){c.gone=true;continue}
+    const input=c.pilot.step(dt,.6,[],false);if(Math.abs(car.speed)>=.01||!input.hand)drive(dt,input,undefined,snow,car);
+    continue;
+   }
+   // A little sympathy: a beginner takes corners up to 4 % slower when well ahead, a bold one hardly waits.
+   // Well behind they push up to 2 %, the bold ones 4 %.
+   const lead=track.metres-me.metres,pace=home?.6:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
+   const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
+   const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
+   if(c.gears&&!home)input=!off?c.gears.hold(true):Object.assign(input,c.gears.step(dt),input.back&&car.speed<1?{gear:null}:null);
+   else if(c.gears)input.gear=null; // past the finish the gearbox may slow him down by itself
+   if(Math.abs(car.speed)<.01&&input.hand&&!input.forward&&input.rev==null)continue; // parked after the race
+   drive(dt,input,undefined,snow,car);
    if(!home&&track.over)track.time=s.time;
   }
   for(let i=0;i<cars.length;i++){
+   if(cars[i].gone)continue;
    hit=Math.max(hit,bump(player,cars[i].car));
-   for(let j=0;j<i;j++)bump(cars[j].car,cars[i].car);
+   for(let j=0;j<i;j++)if(!cars[j].gone)bump(cars[j].car,cars[i].car);
   }
   return hit;
  }
  function finish(){
   s.state='done';s.wrong=false;
+  if(traps){
+   // Whoever never came home is behind everyone who did.
+   const order=s.table.sort((a,b)=>(a.time===null)-(b.time===null));s.place=1+order.findIndex(o=>o.me);
+   const mine=order[s.place-1];s.result={won:me.time!==null&&s.place===1,place:s.place,time:me.time,points:me.time===null?0:mine.points,late:mine.late,hits:mine.hits,order};return;
+  }
+  if(knock){
+   const {list}=s.knock,mine=knock.all[0];s.place=1+list.findIndex(o=>o.me);
+   s.result={won:me.time!==null,place:s.place,time:me.time,out:mine.out,laps:mine.laps,order:list.map(o=>({...o,time:o.me?me.time:null}))};return;
+  }
   // Whoever is still driving gets the time his pace promises, behind the player.
   const order=[{me:true,name:'Tu',time:me.time},...cars.map(c=>({me:false,name:c.name,time:c.track.time??(me.time===null?null:Math.max(s.time+.1,s.time*road.length/Math.max(50,c.track.metres)))}))]
    .sort((a,b)=>(a.time??Infinity)-(b.time??Infinity)||a.me-b.me);

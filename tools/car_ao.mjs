@@ -1,4 +1,4 @@
-// node tools/car_ao.mjs bmw|golf|bora|e90   (after car_model.mjs)
+// node tools/car_ao.mjs bmw|golf|bora|tt|e39|e90   (after car_model.mjs)
 // A byte of ambient visibility per vertex, in part order. Both levels of
 // detail index the same positions. All distances in the bake are in metres.
 import fs from 'node:fs';

@@ -1,4 +1,4 @@
-// Moving about in the panels with a gamepad. It works on whatever buttons, lists and
+// Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
 const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button'};
@@ -22,20 +22,24 @@ export function nearest(from,boxes,way){
  });
  return best;
 }
+const arrows={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};
+const written=e=>e instanceof HTMLInputElement&&!['checkbox','radio','range','button','submit'].includes(e.type);
 const box=e=>{const {left,top,right,bottom}=e.getBoundingClientRect();return {left,top,right,bottom}};
 
 /** `host`: {close(), open(name), zoom(in)}. */
 export function padMenu(host){
- let panel='',aim=null,at=null,trail=[],way='',again=0,last=0,list=null;
+ let panel='',aim=null,at=null,trail=[],way='',again=0,last=0,list=null,typing=false,fresh=false,since=0;const held=new Set();
  const card=()=>document.getElementById(panel);
- const targets=()=>[...card().querySelectorAll('button,select,input,summary')].filter(e=>!e.disabled&&e.getClientRects().length);
+ // What is folded away in a closed <details> still has a place on the page in newer browsers.
+ const targets=()=>[...card().querySelectorAll('button,select,input,summary,.panoFoot a')].filter(e=>!e.disabled&&e.getClientRects().length&&(e.matches('summary')||!e.closest('details:not([open])')));
  function point(e){
   if(e===aim)return;
   aim?.classList.remove('aim','picking');aim=e;list=null;
   if(e){e.classList.add('aim');e.scrollIntoView({block:'nearest'});at=box(e)}
  }
  function begin(){
-  const all=targets();
+  // The categories of a workshop are one step up: the mark starts at what is for sale.
+  const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
  /** The panel was redrawn, as after buying: stay at the same place. */
@@ -44,7 +48,16 @@ export function padMenu(host){
   const all=targets(),d=e=>{const b=box(e);return Math.abs(b.top-at.top)*2+Math.abs(b.left-at.left)};
   if(at&&all.length)point(all.reduce((a,b)=>d(b)<d(a)?b:a));else begin();
  }
- function leave(){point(null);panel='';trail=[];at=null}
+ /** Hides the mark. A list that is still open gets its old value back. */
+ function hide(){if(list){aim.selectedIndex=list.index;list=null}point(null)}
+ function leave(){hide();panel='';trail=[];at=null;fresh=false;held.clear()}
+ function enter(name){
+  const from=panel;hide();
+  const known=trail.indexOf(name);
+  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto'].includes(from))trail.push(from);
+  panel=name;at=null;fresh=true;since=performance.now();held.clear();
+ }
+ const scroller=()=>panel==='updates'?document.getElementById('updateList'):card();
  function back(){
   if(list){aim.selectedIndex=list.index;aim.classList.remove('picking');list=null;return}
   if(document.activeElement?.matches('input'))return document.activeElement.blur();
@@ -65,32 +78,76 @@ export function padMenu(host){
    const n=aim.options.length,step=to==='up'||to==='left'?-1:1;
    aim.selectedIndex=(aim.selectedIndex+step+n)%n;return;
   }
+  if(aim.matches('[type=range]')&&(to==='left'||to==='right')){
+   if(to==='right')aim.stepUp();else aim.stepDown();
+   aim.dispatchEvent(new Event('input',{bubbles:true}));aim.dispatchEvent(new Event('change',{bubbles:true}));return;
+  }
   const all=targets().filter(e=>e!==aim),i=nearest(box(aim),all.map(box),to);
   if(i>=0)point(all[i]);
+  else if(to==='up'||to==='down')scroller().scrollTop+=to==='up'?-90:90; // the text past the last button
+ }
+ /** Where the keys begin: at the mark, else where the browser's own focus is, else as with a gamepad. */
+ function ready(){
+  fresh=false;
+  const own=document.activeElement;
+  if(aim)keep();
+  else if(own&&own!==document.body&&targets().includes(own))point(own);
+  else if(at)keep();else begin();
+  // One mark is enough, and a focused button would also answer the space bar by itself.
+  if(own instanceof HTMLElement&&!written(own)&&!own.matches('select'))own.blur();
+ }
+ /** A key pressed in the panel `name`. True if it was used here. */
+ function key(e,name){
+  if(name!==panel)enter(name);
+  const code=e.code,from=e.target;
+  if(code==='Tab'){if(aim){const own=aim;hide();own.focus()}return false} // the browser goes on from here
+  let to=arrows[code];
+  const ok=code==='Enter'||code==='NumpadEnter',space=code==='Space';
+  if(written(from)){
+   if(code==='Escape'&&from===aim){from.blur();return true}
+   // A list of suggestions needs the arrows, a form is sent with Enter.
+   const go=code==='ArrowUp'||code==='ArrowDown'?!from.list&&to:ok&&!from.form&&'down';
+   if(!go||e.isComposing)return false;
+   from.blur();point(from);move(go);return true;
+  }
+  // A list opened with the mouse answers its own keys.
+  if(from instanceof HTMLSelectElement&&from!==aim)return false;
+  if(code==='Escape'&&list){back();return true}
+  if(code==='PageUp'||code==='PageDown'){const s=scroller();s.scrollTop+=(code==='PageUp'?-.8:.8)*s.clientHeight;return true}
+  if(!to&&!ok&&!space&&code!=='Backspace')return false;
+  // A key held since the drive must not walk about in the panel that has just opened.
+  if(e.repeat&&!(to&&held.has(code)))return true;
+  held.add(code);
+  if(code==='Backspace'){back();return true}
+  // The space bar is the handbrake: a late press is not an answer to the results.
+  if(space&&performance.now()-since<600)return true;
+  const marked=aim||document.activeElement!==document.body;
+  ready();if(!aim)return true;
+  if(panel==='updates'&&(to==='up'||to==='down'))scroller().scrollTop+=to==='up'?-90:90;
+  else if(to){if(marked)move(to)}
+  else choose();
+  return true;
  }
  return {
   get aim(){return aim},
-  /** Hides the mark while the player uses something else. */
-  hide(){if(list){aim.selectedIndex=list.index;list=null}point(null)},
+  hide,key,
+  /** Whether the player uses the keyboard: then a panel opens with the mark on it. */
+  typed(on){typing=on;if(!on)hide()},
   /** One frame with the panel `name` open, or none. */
   step(now,name,pad,pressed){
    const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
    if(!name)return void(panel&&leave());
-   if(name!==panel){
-    const from=panel;point(null);
-    const known=trail.indexOf(name);
-    if(known>=0)trail.length=known;else if(['menu','settings','career','map'].includes(from))trail.push(from);
-    panel=name;at=null;way=pad.way;again=now+400;
+   if(name!==panel)enter(name);
+   if(fresh&&pad.active){fresh=false;way=pad.way;again=now+400}
+   if(!pad.active){
+    if(aim)keep();else if(fresh&&typing&&targets().length)ready();
+    return;
    }
-   if(!pad.active)return;
    if(!aim&&!at)begin();else keep();
    const to=pad.way;
    if(to!==way){way=to;again=now+400;if(to)move(to)}
    else if(to&&now>=again){again=now+(list?90:130);move(to)}
-   if(pad.scroll){
-    const scroller=panel==='updates'?document.getElementById('updateList'):card();
-    scroller.scrollTop+=pad.scroll*dt*1100;
-   }
+   if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
    if(pressed.has('a'))choose();

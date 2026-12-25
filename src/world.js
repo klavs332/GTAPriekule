@@ -1,41 +1,80 @@
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
+import {aloft,mound} from './jump.js';
+import {sinking} from './sink.js';
+import {splashes} from './splash.js';
+import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
-import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
+import {stance} from './cushion.js';
+import {car,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {ligoScene} from './ligo-scene.js';
+import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
-import {lights} from './light.js';
+import {lights,radiance} from './light.js';
+import {packNormals,packSky,standStill} from './memory.js';
+import {hazeEnd} from './haze.js';
+import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
+import {cabinWork,later} from './cabin-finish.js';
+import {carDamage} from './car-damage.js';
+import {breakableGlass} from './broken-glass.js';
+import {sizeOf} from './contact.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
+import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,slowWatch} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra} from './device.js';
 import {peers} from './peers.js';
+import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
 import {markers} from './marker.js';
+import {seatTray} from './egg-tray.js';
 import {workshops} from './workshops.js';
 import {kings} from './places.js';
 import {tracks,spray,snowfall} from './snow.js';
+import {drifts} from './drifts.js';
+import {rainfall} from './rain.js';
 import {schoolyard} from './schoolyard.js';
+import {decorations} from './holiday.js';
 import {vegetation} from './trees.js';
 import {props} from './props.js';
 import {architecture} from './buildings.js';
 import {flats} from './flats.js';
+import {centreBlocks} from './centre-blocks.js';
 import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
 import {parked} from './parked.js';
 import {fragments} from './debris.js';
+import {towerFall} from './tower-fall.js';
+import {crashView} from './crash-view.js';
+import {leapView} from './leap-view.js';
 import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
+import {flames} from './flames.js';
 import {tyreSmoke} from './tyre-smoke.js';
+import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
-import {effectSwitch,pictureQuality,pictureSettings} from './quality.js';
+import {yards as gardens} from './yards.js';
+import {liepajasYards} from './liepajas-yards.js';
+import {streetLife} from './street-life.js';
+import {greenery} from './greenery.js';
+import {CALM,effectSwitch,pictureFor,pictureQuality} from './quality.js';
 import {postEffects} from './post.js';
+import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
+import {driftCrowd} from './drift-crowd.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {looker} from './look.js';
+import {streetMirror} from './street-mirror.js';
+import {cabinMask} from './cabin-mask.js';
+import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
+import {water} from './water.js';
 
+// How far the springs tremble on asphalt, gravel, grass and ice, in metres.
+const SHAKE=[.003,.006,.015,.003];
 function gates(scene){
  const group=new T.Group();
  const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
@@ -52,10 +91,22 @@ function gates(scene){
    band.position.set(sign*6.37,1.35+i*.29,0);band.rotation.z=-sign*.38;group.add(band);
   }
  }
+ // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
+ const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
+ {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffb52cb0';g.strokeStyle='#0d1215';
+  g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
+  g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
+ const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const film=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,depthWrite:false});film.defines={GLOW:1};
+ const sign=new T.Mesh(new T.PlaneGeometry(5.12,3.2),film);group.add(sign);
  scene.add(group);
  return target=>{
   group.visible=!!target;
   if(!target)return;
+  if(sign.visible=!!target.radar){ // about as large on the screen from afar as from near, and near it also gives way
+   const far=Math.hypot(car.x-target.at[0],car.z-target.at[1]),s=Math.min(1.9,Math.max(.42,far/62));
+   sign.scale.set(s,s,1);sign.position.y=3.3+1.6*s;film.opacity=.85*Math.min(1,.45+far/45);
+  }
   if(target.at){const [x,z]=target.at;group.position.set(x,H(x,z),z);group.rotation.y=-target.dir;return}
   const [x,z]=points[target],i=route.indexOf(points[target]);
   const a=route[i-1],b=route[i+1]||route[1];
@@ -63,14 +114,41 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false}={}){
+export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
- await ready;
+ await ready;packSky(radiance);
  await step(.40);
  attachPhotos(town);
+ /** Sends every picture of these materials to the graphics card, one at a time. Most are only known to the shader: tyres, leaves, the light in a cabin. */
+ function*upload(materials){
+  const pictures=new Set(materials.flatMap(m=>[m.map,...Object.values(renderer.properties.get(m).uniforms||{}).map(u=>u?.value)]));
+  for(const t of pictures)if(t?.isTexture&&t.image&&t.image.complete!==false&&!t.isRenderTargetTexture&&!t.isDepthTexture){renderer.initTexture(t);yield}
+ }
+ /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
+ function prepare(group){
+  const materials=[...renderer.compile(group,camera,scene)],from=performance.now();
+  let work=null;
+  // What three asks about a shader at first use and every picture for the graphics card: now, not all in the frame that shows the car.
+  function*finish(programs){
+   for(const p of programs){p.getUniforms();yield}
+   yield*upload(materials);
+  }
+  return ()=>{
+   const now=performance.now();
+   if(!work){
+    const programs=new Set(materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean));
+    // Never waits for long: better one slow frame than a car that nobody sees.
+    if(now-from<2500&&![...programs].every(p=>p.isReady()))return false;
+    work=finish(programs);
+   }
+   // A few milliseconds at a time, the rest in the next frames.
+   do if(work.next().done)return true;while(performance.now()-now<4);
+   return false;
+  };
+ }
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;
@@ -83,46 +161,87 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  await step(.45);
  from('landmarks');
- const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded));
+ const businesses=from('shops',shops(scene,town,excluded)),apartments=from('flats',flats(scene,town,excluded)),centre=from('centre-blocks',centreBlocks(scene,town,excluded));
  await step(.48);
  const yards=from('verges',verges(scene,town,excluded));
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- const updates=[from('light',lights(scene,renderer)),land];
+ const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
+ let bays,heaps;
  // In parts, so that the loading bar moves and the page keeps answering.
- for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
-    [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))]]){
+ for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
+    [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
+    [.66,()=>from('holiday',decorations(scene))],
+    // Each books its room before the next one looks for some, so the order matters.
+    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
- const checkpoint=gates(scene),debris=fragments(scene);
+ packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
+ const checkpoint=gates(scene),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
- const reflected=new T.WebGLRenderTarget(576,144);
- const asphaltHeight=roadHeight();
+ // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
+ const fine=(canvas.clientHeight||innerHeight)*devicePixelRatio>1500?1024:768;
+ const reflected=new T.WebGLRenderTarget(pick(576,576,768,fine),pick(144,144,192,fine/4),{colorSpace:T.SRGBColorSpace,...ultra?{samples:4,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{}});
+ // As in post.js: every material keeps the very program it has on the screen. Otherwise the whole town is
+ // compiled again when the driver's place is shown for the first time, and the game stands still for seconds.
+ reflected.isXRRenderTarget=true;reflected.texture.internalFormat='RGBA8';
+ const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size;
- const company=peers(scene),errand=markers(scene),services=workshops(scene),marks=tracks(scene),powder=spray(scene),flakes=snowfall(scene);
- const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis);
- const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene);
+ let auto,body,settleShadow,size,damage,mask=()=>{};
+ // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
+ // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
+ const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
+ let shape=1,tall=0;
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene);
+ /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
+ let spare=null;
+ const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
+ function ahead(kind){
+  if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
+  if(!kind||spare)return;
+  const made=spare={...build(kind),key:keyOf(kind)};
+  speedFx.protect(made.auto.group);made.auto.connectMirrors(reflected.texture);
+  made.ready=()=>{made.ready=prepare(made.auto.group)}; // the shaders in the next frame, not all at once
+ }
+ /** The glass that can break is part of the shaders, so it comes with the car. */
+ function build(kind){const auto=later(()=>makeCar(kind,dressed(kind)));return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  function setCar(kind){
-  if(body){scene.remove(body);auto.dispose()}
-  auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
-  settleShadow=terrainShadow(body,asphaltHeight);
+  accident.stop();tray.off();
+  if(body){scene.remove(body);damage.dispose();auto.dispose()}
+  const made=spare?.key===keyOf(kind)?spare:build(kind),{glass}=made;if(made===spare)spare=null;
+  auto=made.auto;body=auto.group;car.kind=kind;size=dimensions[kind];
+  damage=carDamage({car:auto,kind,size:sizeOf(car),scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
+  if(car.blows)car.blows.length=0;
+  settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
+  if(ultra)mask=cabinMask(auto.cabinGroup);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
  }
+ /** The light under his car lies on the road like its shadow. */
+ let neonLight=null,layNeon=null;
+ function settleNeon(){
+  const plane=body.children.find(o=>o.userData.underglow);
+  if(plane!==neonLight){neonLight=plane;layNeon=plane?terrainShadow(body,surfaceAt,plane,.024):null}
+ }
+ function neon(color){auto.neon(color);settleNeon();speedFx.protect(body)}
  let mirrorTime=Infinity;
- setCar(car.kind);
- await texturesReady(car.kind);
+ setCar(car.kind);cabinWork();
+ await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
- let inspecting=false,showing=false,zoom=1;
+ let inspecting=false,showing=false,zoom=1,peeked=null;
  // Capture the neighbourhood once when parked, reusing the normal shadow
  // maps. Driving, remote cars and light mode use just the shared panorama.
+ // With ultra graphics street-mirror.js does it all the time.
+ const mirrored=ultra?streetMirror(renderer,scene):null;
  let neighbourhood;
  function reflectStreet(){
   const {street}=auto;
@@ -136,7 +255,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const wasUpdating=renderer.shadowMap.autoUpdate;
   try{
    body.visible=false;
-   renderer.shadowMap.autoUpdate=false;
+   renderer.shadowMap.autoUpdate=false;lawn(null,car.x,car.z);
    neighbourhood.update(renderer,scene);
    street.townView.value=neighbourhood.renderTarget.texture;
    street.useTownView.value=true;
@@ -145,32 +264,61 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    body.visible=true;
   }
  }
+ let sag=0,sagRate=0; // how far the body is pressed into its springs after a jump
  let intro=false,distance=8.8,bob=0,slant=0;
  let sway=0;
- const {key:sizeKey,lowest,rate}=pictureSettings[level];
- const watch=medium?slowWatch():()=>{};
- let known;try{known=Number(localStorage.getItem(sizeKey))||1}catch{}
- const quality=pictureQuality(lowest,known,rate),effects=effectSwitch();
- post.enable(effects(quality.value));
- const cockpit=()=>mode===1;
+ const heavy=()=>{rememberSlow();onHeavy()},watch=ultra?slowWatch(heavy,.024):!light||touch&&!poor?slowWatch(heavy):()=>{};
+ let spared=false; // the player has asked for fewer pictures, so they do not mean a slow computer
+ let sizeKey,quality,effects;
+ /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
+ function aim(screen=0){
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch);spared=screen===CALM;
+  let known;try{known=Number(localStorage.getItem(key))||1}catch{}
+  sizeKey=key;quality=pictureQuality(lowest,known,rate);effects=effectSwitch();
+  post.enable(effects(quality.value));
+ }
+ aim();
+ // Inside a garage, and while a car rolls out of one, the camera stands on the forecourt instead.
+ let room=0;const stand=new T.Vector3(),gaze=new T.Vector3(),middle=new T.Vector3();
+ const cockpit=()=>mode===1&&!services.boxes.filming;
  // The canvas itself tells its size. An iPhone web app can report the window size
  // from before a turn, which stretched the picture. Test tools pass a fixed size.
  let fixed=null;
  function resize(...size){
   if(size.length)fixed=size;
   const [width,height,scale=devicePixelRatio]=fixed||[canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight];
-  const ratio=Math.min(scale,pick(1.5,2,1.65),Math.sqrt(pick(900000,1200000,2350000)/(width*height)))*quality.value;
+  shape=width/height;
+  // The middle of a bent picture is spread out, so a strong card draws it finer.
+  const finer=ultra?sharper(shape,seat.curve):1;
+  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
   renderer.setPixelRatio(ratio);
   renderer.setSize(width,height,false);
-  camera.aspect=width/height;camera.updateProjectionMatrix();
+  tall=renderer.domElement.height;
+  camera.aspect=shape;camera.updateProjectionMatrix();
+ }
+ /** Phones are wide as well, but small: there the view stays as tall as it was. */
+ const share=strength=>level==='full'||!touch?wideShare(shape,strength):1;
+ /** Half the height of the driver's view at a distance of 1, before any speed. */
+ const seen=()=>Math.tan((shape<1?39.5:33)*Math.PI/180)*share(CABIN)*seat.field;
+ /** Fits the view, `slope` high and `shape` wide, to the screen. `usual` is the height it would have on an ordinary one. */
+ function fit(slope,usual=slope){
+  const {across,up}=onScreen(shape,slope,post.bends?seat.curve:0,shown);
+  camera.fov=Math.atan(up)*360/Math.PI;camera.aspect=across/up;
+  camera.updateProjectionMatrix();
+  tall=renderer.domElement.height*usual/up;
  }
  resize();
- function reset(start=false){
+ /** A fresh start: the car is whole again and the camera behind it. */
+ function reset(start=false){straighten();recentre(start);room=0}
+ function straighten(){damage.repair();if(car.blows)car.blows.length=0}
+ function recentre(start=false){
+  accident.stop();
   envelope.reset(car.speed);
   inspecting=showing=false;
   if(auto.street)auto.street.useTownView.value=false;
   const church=Math.hypot(car.x+258.4,car.z+304.64)<2;
   intro=start||church;distance=8.8;mirrorTime=Infinity;slant=church?1:0;
+  neck.rest();
   yaw=car.dir+(start?-.34:church?.083:0);orbit=lift=impact=bob=acc=0;drag=null;marks.reset();
  }
  canvas.onpointerdown=e=>{
@@ -183,11 +331,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   orbit=inspecting?wrap(spin):clamp(spin,cockpit()?-1.35:-Math.PI,cockpit()?1.35:Math.PI);
   lift=clamp(drag.v+(e.clientY-drag.y)*.004,-.18,cockpit()?.21:.62);
  };
+ /** The direction of a place on the screen, 0..1 from the top left corner, as three.js wants it. */
+ function aimed(u,v){const [x,y]=lensAt(shown.bend,u,1-v);return new T.Vector2(2*x-1,2*y-1)}
  // A tap on the navigation screen changes pages. Dragging still looks around.
  canvas.onpointerup=e=>{
   if(!cockpit()||!auto.monitor||drag?.id!==e.pointerId||e.button!==0||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)return;
   const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
-  ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
+  ray.setFromCamera(aimed((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height),camera);
   if(ray.intersectObject(auto.monitor.screen,false).length)auto.monitor.toggle();
  };
  canvas.onlostpointercapture=()=>drag=null;
@@ -197,49 +347,103 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   zoom=clamp(zoom*Math.exp(-e.deltaY*(e.deltaMode?.04:.001)),.72,2.4);
  };
  function inspect(){
-  if(Math.abs(car.speed)>.15)return 'Vispirms apstājies';
+  if(Math.abs(car.speed)>.15||accident.progress!==null)return 'Vispirms apstājies';
   const enter=!inspecting;
-  mode=0;reset();
+  mode=0;recentre();
   if(!enter)return 'Skats aiz auto';
   inspecting=true;orbit=-.8;zoom=1;
   return 'Velc, lai apskatītu auto. Tuvini ar peles ritenīti.';
  }
  /** Shows a new car from all sides, slowly turning, or goes back behind it. */
- function show(on){mode=0;reset();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
+ function show(on){mode=0;recentre();if(on){inspecting=showing=true;orbit=-2.4;zoom=.82}}
  function cycle(){
-  mode=(mode+1)%3;reset();
+  mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
  }
- function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,walls=null){
-  const {x,z,dir,steer,speed,braking}=car;
+ /**
+  * The yellow Getz loses it from where it is now and rolls into the ditch, to the very pose of the wreck.
+  * draw() plays it and moves `car` along, so nothing else may drive the car until reset() or setCar().
+  */
+ function crash(){
+  if(car.kind!=='getz')return false;
+  const {y,pitch,bank}=stance(car.x,car.z,car.dir,...auto.axles);
+  inspecting=showing=false;drag=null;orbit=lift=0;
+  accident.begin({x:car.x,y:y+.027,z:car.z,dir:car.dir,pitch,roll:bank,speed:car.speed,way:car.dir+(car.slip||0)});
+  return true;
+ }
+ // Smoke, snow and the halos of lamps are points, their size belongs to the big picture.
+ let dots=null;
+ function mirrors(){
+  rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
+  rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
+  dots??=scene.children.filter(o=>o.isPoints&&o.material.uniforms?.scale).map(o=>o.material.uniforms.scale);
+  const smaller=reflected.height/Math.tan(rear.fov*Math.PI/360)/(tall/Math.tan(51*Math.PI/360));
+  for(const s of dots)s.value*=smaller;
+  body.visible=false;
+  renderer.shadowMap.autoUpdate=false;
+  // Single blades are finer than a point of the mirror.
+  if(ultra)lawn.hide(true);else lawn(rear,car.x,car.z);
+  renderer.setRenderTarget(reflected);
+  renderer.render(scene,rear);
+  renderer.setRenderTarget(null);
+  renderer.shadowMap.autoUpdate=true;
+  if(ultra)lawn.hide(false);
+  body.visible=true;
+  for(const s of dots)s.value/=smaller;
+ }
+ function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+  const fall=accident.progress===null?null:accident.step(dt);
+  if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
+   turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
+  const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
+  const leaping=leap.step(real,car,!!fall||reducedMotion||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=cockpit()&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
-  if(Math.abs(speed)>1)watch(dt);
-  if(dt>0&&Math.abs(speed)>1&&quality.frame(dt)){
+  camera.aspect=shape;
+  if(Math.abs(speed)>1&&!spared)watch(real);
+  if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
    resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   for(const f of updates)f(x,z);
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-  checkpoint(next);arrows.update(course,car);barriers(walls,car);
-  const f=Math.sin(dir),g=-Math.cos(dir),y=H(x,z),v=Math.abs(speed);
+  thin(x,z);
+  checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
+  const f=Math.sin(dir),g=-Math.cos(dir),v=Math.abs(speed);
   const [frontAxle,rearAxle]=size?auto.axles:[-1.35,1.35];
-  const pitch=Math.atan((H(x-f*frontAxle,z-g*frontAxle)-H(x-f*rearAxle,z-g*rearAxle))/(rearAxle-frontAxle));
-  const bank=Math.atan((H(x-g*.84,z+f*.84)-H(x+g*.84,z-f*.84))/1.68);
+  const {y,pitch:hill,bank}=stance(x,z,dir,frontAxle,rearAxle),air=fall?null:aloft(car),up=air?.y||0,pitch=hill+(air?.pitch||0);
+  if(car.thud>1)sagRate-=Math.min(1.5,car.thud*.22);
+  for(let left=Math.min(dt,.1);left>1e-6;left-=.01){const s=Math.min(left,.01);sagRate-=s*(170*sag+11*sagRate);sag=clamp(sag+s*sagRate,-.085,.05)}
   acc+=(clamp(change,-14,10)-acc)*(1-Math.exp(-dt*5));
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
-  bob+=dt*(2+v);
-  const spring=(type===0||type===3?.003:type===1?.018:.032)*Math.min(1,v/8);
+  bob+=dt*(2+Math.min(v,10));
+  // A tremble, not a hop: the springs swallow most of the gravel.
+  const soil=wheelGround(car,true),spring=under?0:(SHAKE[soil[0]]+SHAKE[soil[1]]+SHAKE[soil[2]]+SHAKE[soil[3]])/4*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
-  body.position.set(x,y+.027+bump,z);
-  if(car.body){
+  body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
+  const shade=body.children.find(o=>o.userData.contactShadow);
+  if(shade){shade.visible=!under&&(!fall||fall.upright);shade.material.opacity=clamp(1-(up-mound(x,z))*.8,0,1)}
+  if(neonLight){neonLight.userData.rise=shade.visible?shade.material.opacity:0}
+  if(fall){
+    body.position.y=fall.y;body.rotation.set(fall.pitch,-fall.dir,fall.roll,'YXZ');
+    auto.lean(fall.lean,0,0);
+  }else if(car.body){
     // The springs move only the body. The wheels stay on the road.
     body.rotation.set(pitch,-dir,bank,'YXZ');
-    auto.lean(car.body.roll,car.body.pitch,bump*.5);
+    auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
-  settleShadow();
-  auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
-  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
-  if(inspecting&&v>.15)reset();
+  if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
+  damage.hit(dt,car.blows);
+  if(!fall||fall.upright){settleShadow();layNeon?.()}
+  // The wheels keep the same clock as the tumble. Once airborne the Getz
+  // stops throwing snow and casting a pair of upright beams on the road.
+  const rolling=fall&&!fall.upright;
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  if(air||under)marks.reset();
+  else if(!fall)marks.add(car,auto,type,dt);
+  else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
+  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
+  if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
+  if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
    const recenter=Math.exp(-dt*(v>.2?4:2.5));
@@ -252,11 +456,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     yaw+=wrap(heading-yaw)*(1-Math.exp(-dt*(winter?4.4:6.1)));
     slant*=Math.exp(-dt*2);
   }
-  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,renderer.domElement.height);services.update(dt,x,z,sky.night,task.shop||'');
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,renderer.domElement.height,sky.night);
-  burn(dt,car,auto,others,company.shape,camera,renderer.domElement.height,sky.night);
-  envelope.update(dt,speed,cockpit());
-  if(inspecting){
+  if(spare?.ready?.())spare.ready=null;
+  cabinWork(inside?Infinity:2);
+  company.update(dt,others,camera);errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');
+  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,sky.night);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis);
+  marks.others?.(dt,others,company.shape,camera,tall);
+  burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
+  tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
+  let filmed=false;
+  if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
+  else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
+  if(filmed){
+    company.film(camera.position);arrows.hide();
+  }else if(inspecting){
     // Keep an orbit angle when the pointer is released. Use focal length for
     // zoom so close-ups never push the camera inside a fender.
     const angle=dir+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
@@ -268,27 +480,22 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     camera.position.set(cx,Math.max(H(cx,cz)+.32,y+centre+Math.sin(elevation)*6.9*scale),cz);
     camera.lookAt(x,y+centre,z);
     camera.fov=2*Math.atan(scale*Math.max(1.59,2.95/camera.aspect)/(d*zoom))*180/Math.PI;
-  }else if(cockpit()){
+  }else if(inside){
     auto.instruments?.(dt,car,sky,radar);
-    camera.fov=camera.aspect<1?79:66;
+    camera.fov=shape<1?79:66;
     auto.chassis.updateWorldMatrix(true,false);
-    camera.position.copy(auto.cockpit).applyMatrix4(auto.chassis.matrixWorld);
+    const {head}=neck;
+    if(!reducedMotion&&dt)neck.step(dt,car,acc,bump);
+    camera.position.copy(auto.cockpit);
+    camera.position.x+=head.x;camera.position.y+=seat.up+head.y;camera.position.z+=seat.back+head.z;
+    camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
-    camera.rotateY(-orbit);camera.rotateX(-(auto.tilt??.07)-lift);
+    camera.rotateZ(head.roll);camera.rotateY(-orbit-head.turn);camera.rotateX(-lookDown(auto.tilt??.07,seen())-lift-head.pitch);
     // Both side mirrors use different parts of a wide, mirrored rear view.
-    // Update at most 15 times a second and reuse the shadow pass.
+    // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(mirrorTime>=1/15&&(v>.01||!Number.isFinite(mirrorTime))){
-      mirrorTime=0;
-      rear.position.set(0,auto.cockpit.y-.025,auto.rearView).applyQuaternion(body.quaternion).add(body.position);
-      rear.quaternion.copy(body.quaternion);rear.rotateY(Math.PI);rear.rotateX(-.067);
-      body.visible=false;
-      renderer.shadowMap.autoUpdate=false;
-      renderer.setRenderTarget(reflected);
-      renderer.render(scene,rear);
-      renderer.setRenderTarget(null);
-      renderer.shadowMap.autoUpdate=true;
-      body.visible=true;
+    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||!Number.isFinite(mirrorTime))){
+      mirrorTime=0;mirrors();
     }
   }else{
     const angle=yaw+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
@@ -302,33 +509,49 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const near=clamp(1-distance/goal,0,1);
     const rise=(high?12.6:3.47+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
-    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+rise-pitch*distance*.61)+bump*.36,cz);
+    camera.position.set(cx,Math.max(H(cx,cz)+1.2,y+up*.55+rise-hill*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
     const far=(high?4:12)*(1-near)**2.4;
-    camera.lookAt(x+dx*far,y+.06+pitch*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    gaze.set(x+dx*far,y+up*.85+.06+hill*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
+    const view=services.boxes.view(car);
+    room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
+    if(view)stand.copy(view.from);
+    if(room>0){
+      const k=room*room*(3-2*room);
+      camera.position.lerp(stand,k);gaze.lerp(view?view.to:middle.set(x,y+.8,z),k);camera.fov+=((camera.aspect<1?68:47)-camera.fov)*k;
+    }
+    camera.lookAt(gaze);
   }
-  if(!reducedMotion&&!inspecting)camera.fov+=envelope.fov;
+  if(!reducedMotion&&!inspecting&&!filmed)camera.fov+=envelope.fov;
   if(task.mood){
     // A slow, gentle sway. The car itself drives as always.
     sway+=dt;camera.rotateZ(Math.sin(sway*.9)*.045*task.mood);camera.fov+=Math.sin(sway*.62)*4.5*task.mood;
   }
-  camera.updateProjectionMatrix();
-  flakes(dt,camera,renderer.domElement.height);dark(camera,renderer.domElement.height,car,pitch,others);
-  speedFx.render(renderer,camera,envelope.blur,dir+car.slip,pitch);
-  if(inspecting)reflectStreet();
+  const usual=Math.tan(camera.fov*Math.PI/360);
+  fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
+  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
+  rain(dt,camera,tall,car,others);lawn(camera,x,z);
+  water.reflect(renderer,scene,camera,dt);
+  mask(inside&&post.masks);
+  speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
+  mask(false);
+  if(mirrored)mirrored(body,dt,inside);else if(inspecting)reflectStreet();
  }
- function picture(target,x,z,dir,pitch=0,zoom=1,hour=13){
+ let gentle=false;
+ function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
-   for(const f of updates)f(x,z);
+   land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
-   body.visible=false;company.hide(true);errand.hide();arrows.hide();barriers(null);services.update(0,x,z,0);services.hide();checkpoint(0);
-   camera.position.set(x,H(x,z)+2.45,z);
+   thin(x,z);
+   body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();checkpoint(0);
+   camera.position.set(x,H(x,z)+lift,z);
    camera.rotation.set(pitch,-dir,0,'YXZ');
    camera.fov=clamp(2*Math.atan(.94/camera.aspect/zoom)*180/Math.PI,21,106);
-   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);post.render(camera);
+   shown.bend.fill(0);
+   camera.updateProjectionMatrix();flakes(0,camera,h);dark(camera,renderer.domElement.height);rain(0,camera,h,car,[],false);lawn(camera,x,z);water.reflect(renderer,scene,camera,0);post.render(camera);
    target.width=canvas.width;target.height=canvas.height;
    target.getContext('2d').drawImage(canvas,0,0);
    body.visible=true;setHour(now);
@@ -336,59 +559,45 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Where the camera of the last frame is and looks. */
  function view(){
   const {x,y,z}=camera.position,d=camera.getWorldDirection(new T.Vector3());
-  return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:camera.fov};
+  return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:shown.bend[0]?Math.atan(shown.middle)*360/Math.PI:camera.fov};
  }
- /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
- function snapshot(){
-  const copy=document.createElement('canvas');
-  post.render(camera);
-  copy.width=canvas.width;copy.height=canvas.height;
-  copy.getContext('2d').drawImage(canvas,0,0);
+ /**
+  * The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept.
+  * `part` {x,y,w}, all 0..1 of the frame, is drawn anew as large as the whole, so it shows more.
+  */
+ function snapshot(part){
+  const copy=document.createElement('canvas'),{aspect}=camera,g=copy.getContext('2d');
+  // On a curved screen the parts are bent too: there it is cut out of the whole picture.
+  const {width:w,height:h}=canvas,cut=part&&shown.bend[0]&&part;if(cut)part=null;
+  if(part)camera.setViewOffset(canvas.width,canvas.height,part.x*canvas.width,part.y*canvas.height,part.w*canvas.width,part.w*canvas.height);
+  try{
+   post.render(camera);
+   copy.width=w;copy.height=h;
+   if(cut)g.drawImage(canvas,cut.x*w,cut.y*h,cut.w*w,cut.w*h,0,0,w,h);else g.drawImage(canvas,0,0);
+  }finally{
+   // The street behind the panel stays as it was.
+   if(part){camera.clearViewOffset();camera.aspect=aspect;camera.updateProjectionMatrix();post.render(camera)}
+  }
   return copy;
  }
- // Leaves and railings are cut out of their texture, so a ray must pass through the holes.
- let pixel;
- function hole(material,uv){
-  const {map}=material,image=map?.image;
-  if(!material.alphaTest||!uv||!(image?.width>0))return false;
-  const p=map.transformUv(uv.clone()),u=Math.min(image.width-1,Math.floor(p.x*image.width)),v=Math.min(image.height-1,Math.floor(p.y*image.height));
-  if(image.data)return image.data.length===image.width*image.height*4&&image.data[(v*image.width+u)*4+3]<255*material.alphaTest;
-  pixel??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
-  pixel.clearRect(0,0,1,1);pixel.drawImage(image,-u,-v);
-  return pixel.getImageData(0,0,1,1).data[3]<255*material.alphaTest;
- }
- /** What is at this point of the last frame, 0..1 from the top left corner. Null for the sky. */
- function look(u,v){
-  const ray=new T.Raycaster(),meshes=[];
-  ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera);ray.far=camera.far;
-  const collect=o=>{
-   if(!o.visible||o===body)return;
-   // Effects, the sky and the blades of grass are placed by their shaders, not by their geometry.
-   const m=[].concat(o.material||[])[0];
-   if(o.isMesh&&o.layers.test(camera.layers)&&!o.geometry.isInstancedBufferGeometry&&!(m.isShaderMaterial&&!o.isInstancedMesh)&&!(m.transparent&&!m.depthWrite))meshes.push(o);
-   for(const c of o.children)collect(c);
-  };
-  collect(scene);
-  // three.js remembers the bounds of instances, which move here.
-  for(const o of meshes)if(o.isInstancedMesh&&!o.frustumCulled)o.boundingSphere=null;
-  for(const {point,distance,object,face,uv} of ray.intersectObjects(meshes,false)){
-   const material=[].concat(object.material)[face?.materialIndex??0]||[].concat(object.material)[0];
-   if(hole(material,uv))continue;
-   const what=[];
-   for(let o=object;o&&o!==scene;o=o.parent){
-    if(o.name)what.push(o.name);
-    if(o.userData.building)what.push('b.i '+o.userData.building);
-    if(o.userData.source)what.push(o.userData.source);else if(o.userData.high!==undefined)what.push('zeme (src/ground.js)');
-   }
-   if(material.name)what.push('materiāls '+material.name);
-   return {x:point.x,y:point.y,z:point.z,distance,what:[...new Set(what)].join(' · ')};
-  }
-  return null;
+ const look=looker(scene,camera,()=>body,aimed);
+ /** Draws the driver's place and its mirrors once behind the loading screen: the graphics card needs seconds for the first time. */
+ async function sitInside(){
+  const before=[mode,inspecting],gl=renderer.getContext();
+  [mode,inspecting]=[1,false];mirrorTime=Infinity;
+  try{draw(0,0,0,0,0)}finally{[mode,inspecting]=before;mirrorTime=Infinity}
+  // The card works on by itself. The bar stays until it is done, but never for long.
+  const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),from=performance.now();gl.flush();
+  do await step(.98);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
+  gl.deleteSync(done);
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
+  if(!light){track.build();await step(.68)}
+  // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
+  if(!light)for(const _ of services.boxes.ahead())await step(.68);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -398,6 +607,33 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    await step(.78+.2*done/programs.length);
    if(done===programs.length||performance.now()-from>60000)break;
   }
+  // What three asks about each of them at first use, also for those that are not in sight yet.
+  for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  // The first look at a wood or a workshop would otherwise wait for its pictures.
+  if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
+  for(let i=0;i<200&&!services.boxes.finish();i++);
+  await sitInside();
+  // From here on somebody is driving: a jump to the start of a race must not stop the picture.
+  land.gently(gentle=true);
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+ /** Whether the yellow Getz lies in the ditch, to be seen and to be hit. */
+ function wreck(on){
+  bays.wreck(on);wreckSolid(on);
+  // Its shadow is in the big map of the standing things, which is not redrawn by itself.
+  scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
+ }
+ return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
+  setFit({field,up,back,curve}){
+   Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
+   post.lens=curve?lens:null;post.enable(effects(quality.value));resize();
+  },
+  /** Shows the driver's place while its settings are open, and afterwards the view from before. */
+  peek(on){
+   if(on&&!peeked)peeked=[mode,inspecting];
+   if(peeked)[mode,inspecting]=on?[1,false]:peeked;
+   if(!on)peeked=null;
+  },
+  /** The cars of a race that may start soon, see peers.js. */
+  expect:company.expect,ahead,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

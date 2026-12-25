@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import {world,cars} from './drive_check.mjs';
 import {engineCore,engineTimeline} from '../src/engine-core.js';
-import {Sound} from '../src/audio.js';
+import {Sound,knocks} from '../src/audio.js';
 import {straight,voiced} from '../src/engine-sound.js';
 const SR=48000,quick=process.argv[2]==='quick',dir='.work/sound';if(!quick)fs.mkdirSync(dir,{recursive:true});
 const dB=x=>20*Math.log10(Math.max(1e-9,x)),f1=x=>+x.toFixed(1),failed=[];
@@ -47,7 +47,7 @@ function drive(kind,...legs){
 /** Plays a recording through Sound.update as a screen with `fps` uneven frames would. */
 function play({log,edges,kind},fps=60,spec=cars[kind]){
  const s=new Sound(),param={setTargetAtTime(){}},stub={hz:param,gain:param,rate:param},core=engineCore(SR,spec),line=engineTimeline(core),cuts=[];
- Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,wind:stub,squeal:stub,classic:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
+ Object.assign(s,{ctx:{state:'running',currentTime:0},muted:true,kind,voice:kind,road:stub,grit:stub,stones:stub,wind:stub,squeal:stub,voices:{[kind]:{toggle(){},update(at,rpm,load,boost,list){line.point([at,rpm,load,boost]);for(const e of list){line.edge(e);cuts.push(e)}}}}});
  const t0=log[0].time-.01,sec=log[log.length-1].time-t0,out=new Float32Array(Math.ceil((sec+.1)*SR/128)*128),queue=edges.map(e=>[...e]);
  const engine={events:[]},car={kind,engine,speed:0,gas:0,spin:0};let next=0,k=0,last=0,shown=-1;
  for(let i=0;i<out.length;i+=128){
@@ -144,6 +144,19 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   }
   check(!failed.some(t=>t.startsWith(kind+' ')),`${kind}, dB: ${row.join(' · ')}`);
  }
+ // --- the E91 320d is a four: its beat lies where the Golf's does, not at the six's three firings a turn
+ { const beat=(spec,rpm)=>{const s=spectrum(run(spec,3,{rpm,load:1,boost:spec.sound.turbo.full}),16);return 10*Math.log10(band(s,rpm/30-3,rpm/30+3)/band(s,rpm/20-3,rpm/20+3))};
+  for(const rpm of [1500,2500,3500])for(const pipe of [false,true]){
+   const [four,six]=[cars.e91,cars.bmw].map(x=>beat(pipe?straight(x):x,rpm));
+   check(four>10&&six<-10,`BMW 320d at ${rpm}${pipe?', straight pipe':''}: two firings a turn over three ${four.toFixed(1)} dB, the 330d ${six.toFixed(1)} dB`);
+  }
+  // And not the Golf's: a common-rail engine knocks far less over its exhaust than pump injectors do.
+  const knock=(spec,at)=>{const [a,b]=[spec,{...spec,sound:{...spec.sound,clatter:{...spec.sound.clatter,level:0}}}].map(x=>rms(run(x,3,at)));return dB(Math.sqrt(Math.abs(a*a-b*b))/a)};
+  for(const at of [{rpm:800,load:0},{rpm:1800,load:.4},{rpm:2500,load:1,boost:1.2}]){
+   const [bmw,vw]=[cars.e91,cars.golf].map(x=>knock(x,at));
+   check(bmw<vw-5,`BMW 320d at ${at.rpm}: knock ${bmw.toFixed(1)} dB of the whole, the 1.9 TDI ${vw.toFixed(1)} dB`);
+  }
+ }
  // --- the V8: bass and the beat of its banks instead of air noise
  console.log('\nMERCEDES V8');
  const v8=cars.cls500,cutV=v8.engine.limiter.cut;
@@ -154,6 +167,14 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  { // Half orders, between the firings: next to none when the banks take turns evenly.
   const beat=x=>{const s=spectrum(run(x,3,{rpm:2400,load:1}),16);let odd=0;for(const o of [.5,1,1.5,2,2.5,3,3.5])odd+=band(s,o*40-2,o*40+2);return 10*Math.log10(odd/band(s,158,162))},even={...v8,sound:{...v8.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v8)>beat(even)+8,`the uneven beat below the firing frequency: ${beat(v8).toFixed(1)} dB, ${beat(even).toFixed(1)} dB with even banks`);
+ }
+ // --- the BMW 540i: the same kind of V8, but sharp where that one rumbles, by ear (A-weighted)
+ { const ear=f=>{const q=f*f;return (12194**2*q*q/((q+20.6**2)*Math.sqrt((q+107.7**2)*(q+737.9**2))*(q+12194**2)))**2};
+  const pitch=d=>{const s=spectrum(d);let n=0,t=0;for(let i=Math.ceil(30/s.hz);i<9000/s.hz;i++){const a=s.p[i]*ear(i*s.hz);n+=a*Math.log(i*s.hz);t+=a}return Math.exp(n/t)};
+  for(const [name,at] of [['idle',{rpm:650,load:0}],['cruise',t=>({rpm:1300+300*t,load:.35})],['pull',t=>({rpm:1500+1100*t,load:1})]])for(const pipe of [false,true]){
+   const [m,b]=[v8,cars.e39].map(x=>pitch(run(pipe?straight(x):x,4,at))),up=b/m;
+   check(up>1.5&&up<2.8,`BMW 540i ${name}${pipe?', straight pipe':''}: ${b.toFixed(0)} Hz against ${m.toFixed(0)} Hz of the Mercedes`);
+  }
  }
  // --- its supercharger: follows the crank and the throttle, and leaves the rumble alone
  for(const parts of [['kompresors'],['straight','kompresors']]){
@@ -173,5 +194,44 @@ if(process.argv[1].endsWith('sound_check.mjs')){
  }
  const sweep=t=>({rpm:1200+(cutV-1300)*t/7,load:t<7?1:0,boost:t<7?.55:0});
  for(const [name,x] of [['rupnicas',v8],['izputejs',straight(v8)],['kompresors',voiced(v8,'kompresors')],['abi',voiced(v8,'straight','kompresors')]]){const d=run(x,7,sweep);steady(d,'V8 '+name);if(!quick)wav(`${dir}/cls500-${name}.wav`,d)}
+ // --- the S4: two turbos heard from 3000 rpm, a blow-off valve and the uneven banks of a V6
+ console.log('\nAUDI S4 V6 biturbo');
+ for(const [name,x] of [['stock',cars.s4],['straight pipe',straight(cars.s4)]]){
+  const S=x.sound,full=S.turbo.full,mute=(turbo,valve)=>({...x,sound:{...S,turbo:turbo?S.turbo:{...S.turbo,level:0},valve:valve?S.valve:{...S.valve,level:0}}});
+  // The whistle where the ear is keenest, against the same engine without it.
+  const over=rpm=>{const [a,b]=[x,mute(false,true)].map(q=>spectrum(run(q,1.5,{rpm,load:1,boost:full})));return 10*Math.log10(band(a,1500,8000)/band(b,1500,8000))},rise=[2000,3000,4000,5500].map(over);
+  check(rise[0]<6&&rise.slice(1).every(v=>v>6),`${name}: whistle ${rise.map(f1).join(', ')} dB over the engine at 2000, 3000, 4000 and 5500 rpm`);
+  // Rushing air, not a tone generator: no single frequency may stand far out of the turbo's own sound.
+  { const s=spectrum(run({...x,sound:{...S,level:0}},3,{rpm:4500,load:1,boost:full}),13),near=(i,w)=>{let t=0;for(let j=-w;j<=w;j++)t+=s.p[i+j];return t/(2*w+1)};let peak=0;for(let i=Math.ceil(1500/s.hz);i<6000/s.hz;i++)peak=Math.max(peak,10*Math.log10(near(i,8)/near(i,150)));
+   check(peak<5,`${name}: the whistle is breathy, its strongest line is ${f1(peak)} dB over what surrounds it`); }
+  // Pull, lift at 0.8 s; the same with a gearchange and with the limiter instead.
+  const puff=at=>{const [a,b]=[x,mute(true,false)].map(q=>frames(run(q,2.2,at),40).map(dB)),d=a.map((v,i)=>v-b[i]);return {most:Math.max(...d),late:Math.max(...d.slice(-8)),early:Math.max(...d.slice(0,19))}};
+  const pulled={rpm:4500,load:1,boost:full},lift=puff(t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),shift=puff(t=>t<.8||t>.97?pulled:{...pulled,load:0}),cycle=.07,cut=puff(t=>({...pulled,rpm:6800,load:t%cycle<.038?0:1,fuel:t%cycle<.038?0:1})),calm=puff(t=>({rpm:2200,load:t<.8?.3:0,boost:t<.8?.1:0}));
+  check(lift.most>5&&lift.late<2&&Math.abs(lift.early)<.5,`${name}: the valve is ${f1(lift.most)} dB over the engine after lifting off, ${f1(lift.late)} dB at the end`);
+  { // Stu-tu-tu-tu: the valve alone, counted in beats that grow weaker.
+   const e=frames(run({...x,sound:{...S,level:0,turbo:{...S.turbo,level:0}}},2.2,t=>t<.8?pulled:{rpm:4500-900*(t-.8),load:0,boost:full*Math.exp(-(t-.8)/.24)}),10).map(dB),top=[];
+   for(let i=4;i<e.length-4;i++)if(e[i]>-50&&e[i]===Math.max(...e.slice(i-4,i+5))&&e[i]-Math.min(...e.slice(i,i+9))>6)top.push([i/100-.8,e[i]]);
+   check(top.length>=6&&top.length<=10&&top.at(-1)[0]>.6&&top.at(-1)[0]<1.1&&top[0][1]-top.at(-1)[1]>8,`${name}: the valve lets go ${top.length} times in ${top.at(-1)?.[0].toFixed(2)} s, the last beat ${f1(top[0][1]-top.at(-1)?.[1])} dB weaker`);
+  }
+  check(shift.most>3&&shift.late<1,`${name}: ${f1(shift.most)} dB in a gearchange`);
+  check(cut.most<.5&&calm.most<.5,`${name}: silent at the limiter and in gentle driving`);
+ }
+ { // Order 1.5, one bank against the other: next to none in an even engine.
+  const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
+  check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
+ }
+ // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
+ console.log('\nThe open air filter on petrol cars');
+ for(const [kind,spec] of Object.entries(cars))if(spec.sound.konuss)for(const base of [[],['straight']]){
+  const a=base.length?straight(spec):spec,b=voiced(spec,...base,'konuss'),{idle,limiter}=spec.engine,full=a.sound.turbo.full;
+  const more=(sec,at)=>{const [x,y]=[a,b].map(s=>frames(run(s,sec,at),500).map(dB));return y.map((v,i)=>v-x[i])};
+  const calm=more(2,{rpm:idle,load:0}),pull=more(8,t=>({rpm:1500+(limiter.cut-1500)*t/8,load:1,boost:full})),off=more(2,{rpm:4000,load:0}),top=Math.max(...pull);
+  check(Math.max(...calm.map(Math.abs))<.6&&Math.min(...pull)>-.3&&top>(base.length?1.7:3.5)&&top<8&&Math.max(...off)<top,`${kind}${base.length?', straight pipe':''}: ${f1(Math.max(...calm))} dB at idle, ${f1(Math.min(...pull))} to ${f1(top)} dB in a full pull, ${f1(Math.max(...off))} dB off the throttle`);
+  const loud=run(b,3,t=>({rpm:2500+(limiter.cut-2500)*t/3,load:1,boost:full}));steady(loud,kind+' cone');if(!quick)wav(`${dir}/${kind}-konuss${base.length?'-izputejs':''}.wav`,run(b,8,t=>({rpm:1500+(limiter.cut-1500)*Math.min(1,t/6),load:t<6?1:0,boost:t<6?full:full*Math.exp((6-t)*4)})));
+ }
+ { // Stones on gravel are single knocks on plastic, not a wash of noise like mud.
+  const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));
+  check(stones>25&&grit>12&&punch(noise)<4,`knocks stand ${f1(stones)} dB out of the quiet between them, grit ${f1(grit)} dB, plain noise ${f1(punch(noise))} dB`);
+ }
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }

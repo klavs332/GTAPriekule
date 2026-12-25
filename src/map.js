@@ -1,6 +1,8 @@
 import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBox,streetStart,addresses,addressStart,streetLengths} from './town.js';
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
+import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
+import {calm} from './device.js';
 const $=id=>document.getElementById(id);
 const amber='#ffc05b';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
@@ -60,6 +62,8 @@ function roads(c,x,z,w,h,scale,all){
  }
  if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?'#f0f3f5':r.real>=4.5?'#becbd0':'#819299')}
  stroke(c,route,amber,Math.max(4/scale,10));
+ stroke(c,grid,amber,Math.max(4/scale,14));
+ stroke(c,joker,'#65dbec',Math.max(3/scale,9));
 }
 function player(c,x,z,ang){
  c.save();c.translate(x,z);c.rotate(ang);
@@ -72,13 +76,27 @@ export function cartography(go){
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:['T','#8fd3ff'],sprauslas:['S','#ffd98a'],gatis:['G','#ff9d7a'],degviela:['D','#a5e08a'],placis:['A','#d9a8ff']};
+ const signs={turbo:'#8fd3ff',sprauslas:'#ffd98a',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
+ // The same pictures as in the menus: one filled path in the symbols of index.html, 24 units wide.
+ const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
  function shopPin(c,x,z,r,kind,turn=0){
-   const [letter,colour]=signs[kind];
-   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=colour;c.strokeStyle='#101e2a';c.lineWidth=r*.22;
+   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=signs[kind];c.strokeStyle='#101e2a';c.lineWidth=r*.16;
    c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
-   c.fillStyle='#10212d';c.font='bold '+Math.round(r*1.45)+'px Segoe UI';c.textAlign='center';c.fillText(letter,0,r*.52);c.restore();
+   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';c.fill(picture(kind),'evenodd');c.restore();
+ }
+ /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
+ function apart(gap){
+   const at=pins.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
+   for(let n=0,moved=true;moved&&n<60;n++){
+     moved=false;
+     for(let i=1;i<at.length;i++)for(let j=0;j<i;j++){
+       const a=at[i],b=at[j],u=a[0]-b[0],v=a[1]-b[1],d=Math.hypot(u,v)||1;
+       if(d>=gap-.1)continue;
+       const k=(gap-d)/2/d;a[0]+=u*k;a[1]+=v*k;b[0]-=u*k;b[1]-=v*k;moved=true;
+     }
+   }
+   return at;
  }
  const line=(c,scale)=>{if(course){stroke(c,course,'#0c1926',Math.max(9/scale,8));stroke(c,course,'#ff7a4d',Math.max(5/scale,5))}};
  function mark(b){
@@ -89,6 +107,8 @@ export function cartography(go){
    c.beginPath();c.arc(x,z,r,0,Math.PI*2);c.fillStyle='#24dcc9';c.fill();
    c.strokeStyle='#092632';c.lineWidth=r*.21;c.stroke();
  }
+ // The places the guide speaks of: the picture flies there and rings stand round them, see follow().
+ let followed=null,fly=null;const rings=$('rings');
  function radar(next,others=[],force=others.length>0){
    const {x,z,dir}=car,scale=1.86;
    const shift=Math.hypot(x-mx,z-mz);
@@ -105,7 +125,7 @@ export function cartography(go){
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
-    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,13,p.type,dir);
+    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir);
    }
    if(goal&&!next){
     const dx=(goal.x-x)*scale,dz=(goal.z-z)*scale;
@@ -142,6 +162,7 @@ export function cartography(go){
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
+   const size=zoom<1.6?12:15,stand=apart(size*2.2);taken.push(...stand);
    if(zoom>1.3){
      const named=new Set();
      c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
@@ -157,9 +178,16 @@ export function cartography(go){
      c.fillStyle=amber;c.strokeStyle='#101e2a';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
-   for(const p of pins){
-     const u=(p.x-x)*scale,v=(p.z-z)*scale;shopPin(c,u,v,zoom<1.6?9:12,p.type);
-     if(zoom>1.5){c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';c.strokeText(p.name,u,v+26);c.fillText(p.name,u,v+26)}
+   pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type));
+   if(zoom>1.5&&!followed){
+     c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
+     // A name that would run over another name or a pin waits until the map is nearer.
+     const written=[];
+     pins.forEach((p,i)=>{
+       const [u,v]=[stand[i][0],stand[i][1]+size+15],name=zoom<4?p.short:p.name,half=c.measureText(name).width/2;
+       if(written.some(([a,b,w])=>Math.abs(a-u)<w+half+6&&Math.abs(b-v)<15)||taken.some(([a,b],j)=>j!==places.length+i&&j<places.length+pins.length&&Math.abs(a-u)<half+size&&Math.abs(b-v+4)<size+7))return;
+       c.strokeText(name,u,v);c.fillText(name,u,v);written.push([u,v,half]);
+     });
    }
    if(goal){
      const u=(goal.x-x)*scale,v=(goal.z-z)*scale;
@@ -176,8 +204,10 @@ export function cartography(go){
    c.strokeStyle=c.fillStyle='#f0f3f5';c.lineWidth=2;
    path(c,[[0,-5],[0,0],[length,0],[length,-5]]);c.stroke();
    c.font='600 12px Segoe UI';c.textAlign='left';c.fillText(metres===1000?'1 km':metres+' m',0,-11);
+   followed?.forEach((p,i)=>{rings.children[i].style.transform='translate('+(w/2+(p.x-x)*scale).toFixed(1)+'px,'+(h/2+(p.z-z)*scale).toFixed(1)+'px)'});
  }
  function enlarge(f,u=0,v=0){
+  fly=null;
   const n=clamp(zoom*f,1,18);
   x=clamp(x+u/scale*(1-zoom/n),-1500,2500);z=clamp(z+v/scale*(1-zoom/n),-2500,1350);
   zoom=n;if(n===1){x=500;z=-575}paint();
@@ -189,7 +219,7 @@ export function cartography(go){
    if(!drag)return;
    const du=e.offsetX-drag.u,dv=e.offsetY-drag.v;
    if(Math.hypot(du,dv)>4)drag.pan=true;
-   if(drag.pan){x=clamp(drag.x-du/scale,-1500,2500);z=clamp(drag.z-dv/scale,-2500,1350);paint()}
+   if(drag.pan){fly=null;x=clamp(drag.x-du/scale,-1500,2500);z=clamp(drag.z-dv/scale,-2500,1350);paint()}
  };
  big.onpointercancel=()=>drag=null;
  big.onpointerup=e=>{
@@ -242,12 +272,32 @@ export function cartography(go){
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
    for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#101e2a';c.lineWidth=3;c.stroke()}
  }
- return {radar,paint,mark,sketch,pins(list){pins=list;marked=-1},course(p){course=p;mx=Infinity;marked=-1},open(){
-   x=500;z=-575;zoom=1;
-   if(goal){ // both the car and the goal in view
-     x=(goal.x+car.x)/2;z=(goal.z+car.z)/2;
-     zoom=clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),1,7);
-   }
+ /** The whole town, or both the car and the goal. */
+ function whole(){
+   if(!goal)return {x:500,z:-575,zoom:1};
+   return {x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),1,7)};
+ }
+ /** Where all these places are in view, their names beside them. Two next to each other are looked at from nearer. */
+ function sight(list){
+   const [a,b,A,B]=aabb(list.map(p=>[p.x,p.z])),one=Math.min(w/4200,h/4050),name=42+8*Math.max(...list.map(p=>p.short.length));
+   const gap=Math.min(...list.flatMap((p,i)=>list.slice(0,i).map(q=>Math.hypot(p.x-q.x,p.z-q.z))));
+   const zoom=clamp(Math.min(Math.max(90,w-50-name)/(A-a+1),Math.max(90,h-120)/(B-b+1),Math.max(.62,Number.isFinite(gap)?44/gap:0))/one,1,18);
+   return {x:(a+A)/2+(name-50)/2/(zoom*one),z:(b+B)/2,zoom};
+ }
+ /** One frame of the open map with the guide at these places, or at none: then it goes back to where it began. */
+ function follow(list,dt){
+   if(list!==followed){
+     followed=list;rings.replaceChildren(...(list||[]).map(p=>{const e=document.createElement('div'),b=document.createElement('b');b.textContent=p.short;e.append(document.createElement('i'),b);return e}));
+     w=big.clientWidth;h=big.clientHeight;fly=list?sight(list):whole();
+   }else if(!fly)return;
+   // Eased, and the zoom by its logarithm, so that near and far take the same time. Whoever drags or zooms himself stops it.
+   const k=calm?1:1-Math.exp(-dt*4),n=Math.exp(Math.log(zoom)+(Math.log(fly.zoom)-Math.log(zoom))*k);
+   x+=(fly.x-x)*k;z+=(fly.z-z)*k;zoom=n;
+   if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
+   paint();
+ }
+ return {radar,paint,mark,sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},course(p){course=p;mx=Infinity;marked=-1},open(){
+   ({x,z,zoom}=whole());followed=fly=null;rings.replaceChildren();
    paint();
  }};
 }

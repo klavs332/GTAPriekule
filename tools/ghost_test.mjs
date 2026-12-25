@@ -76,7 +76,7 @@ test('Nobody talks more often than every seven seconds or repeats themselves at 
 });
 test('Everyone has their own short lines; strangers share theirs',()=>{
  const moments=Object.keys(locals),all=[];
- for(const name of ['Eduards','Ēriks','Tomass','Klāvs','Gatis','Svešais'])for(const m of moments){
+ for(const name of ['Eduards','Ēriks','Tomass','Klāvs','Gatis','Lauma','Svešais'])for(const m of moments){
   const list=voice(name)[m];assert.ok(list.length>1,name+' '+m);all.push(...list);
   for(const l of list)assert.ok(l.length<=60,l);
  }

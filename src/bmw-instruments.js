@@ -1,6 +1,7 @@
 import * as T from 'three';
-import {assembly,glowing,paintedLabel,plain} from './car.js';
-import {bmw} from './spec-bmw.js';
+import {assembly,glowing,paintedLabel} from './car.js';
+import {knob,onFace,plate} from './cabin-parts.js';
+export {currentGear} from './cabin-parts.js';
 
 const pi=Math.PI;
 const white='#fff9ed',orange='#ff8839';
@@ -16,119 +17,6 @@ function text(c,s,x,y,size,color=white,width=1000){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;
  c.font='bold '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
 }
-export function currentGear({engine:e,speed}){
- if(!e||e.free||(!e.manual&&Math.abs(speed)*3.6<.3))return 0;
- return e.gear<0?-1:e.gear+1;
-}
-
-function face(kind,spec){
- const small=kind==='fuel'||kind==='temp',rpm=kind==='rpm';
- const count=small?8:rpm?spec.revs/200:spec.dial/5,step=small?4:rpm?5:4;
- const sweep=small?1.18:2.34,angle=i=>(2*i/count-1)*sweep;
- return glowing(paintedLabel(384,384,c=>{
-  c.translate(192,192);
-  const shade=c.createRadialGradient(0,40,0,0,0,193);
-  shade.addColorStop(0,'#1b1c20');shade.addColorStop(.85,'#111215');shade.addColorStop(1,'#030406');
-  c.fillStyle=shade;c.fillRect(-192,-192,384,384);
-  function arc(from,to,color,r=168,w=24){
-   c.beginPath();c.arc(0,0,r,angle(from)-pi/2,angle(to)-pi/2);
-   c.strokeStyle=color;c.lineWidth=w;c.stroke();
-  }
-  if(rpm)arc(bmw.engine.limiter.cut/200,count,'#db321c');
-  if(kind==='temp'){arc(0,1.3,'#227ed0');arc(6.7,8,'#e63219')}
-  if(kind==='fuel')arc(0,1,'#dd4622');
-  for(let i=0;i<=count;i++){
-   const major=i%step===0,a=angle(i),r=small?110:121;
-   c.save();c.rotate(a);c.fillStyle=white;
-   const w=major?(small?9:5):2.4;
-   c.fillRect(-w/2,-180,w,major?28:15);c.restore();
-   if(!major||kind==='temp')continue;
-   const n=small?['0','½','1'][i/4]:rpm?i/5:i*5;
-   text(c,n,r*Math.sin(a),-r*Math.cos(a),small?40:rpm?36:24,white,small||rpm?80:38);
-  }
-  if(small){
-   c.strokeStyle=c.fillStyle=white;c.lineWidth=9;
-   if(kind==='temp'){
-    c.fillRect(-18,-105,10,46);c.beginPath();c.arc(-13,-55,13,0,pi*2);c.fill();
-    for(let i=0;i<3;i++)c.fillRect(-8,-100+i*14,17,5);
-    c.beginPath();for(let x=-42;x<=42;x++)c.lineTo(x,-27+5*Math.sin(.23*x));c.stroke();
-   }else{
-    c.strokeRect(-36,-74,43,61);c.fillRect(-35,-45,42,30);
-    c.beginPath();c.moveTo(6,-53);c.bezierCurveTo(43,-50,17,-16,38,-17);
-    c.lineTo(38,-64);c.lineTo(24,-80);c.stroke();
-   }
-  }else{
-   text(c,rpm?'1/min':'km/h',0,-60,rpm?14:19);
-   if(rpm){
-    text(c,'× 1000',0,-44,14);
-    text(c,'L/100 km',0,106,12);
-    for(let i=0;i<=10;i++){
-     const a=(i-5)*.136;
-     c.save();c.translate(0,210);c.rotate(a);
-     c.fillStyle=white;c.fillRect(-1.6,-85,3.2,i%5?7:13);c.restore();
-     if(i%5===0)text(c,i*2,106*Math.sin(a),210-94*Math.cos(a),15);
-    }
-   }
-  }
-  c.fillStyle=gradient(c,-190,290,'#8395ab37','#8096b414','#41536500');
-  c.fillRect(-192,-192,384,384);
- }));
-}
-
-// Both big needles use the same zero and sweep as the rest of the garage.
-export function instruments(parent,m,spec){
- const cluster=assembly(parent),{group,add,box,rod}=cluster;
- group.position.set(-.355,.873,-.324);group.rotation.x=-.205;
- const {black,trim,satin,edge}=m,shadow=plain(0x08090c),needle=glowing(plain(0xfff9ee));
- const faces=[];
- const outline=new T.Shape();
- outline.moveTo(-.221,-.084);outline.lineTo(-.221,-.023);
- outline.bezierCurveTo(-.218,.059,-.142,.079,0,.079);
- outline.bezierCurveTo(.142,.079,.218,.059,.221,-.023);
- outline.lineTo(.221,-.084);outline.closePath();
- add(new T.ShapeGeometry(outline,24),shadow,[0,0,.0001]);
- function gauge(kind,x,y,r){
-  const small=r<.05,dial=face(kind,spec),point=[x,y,0];
-  faces.push(dial);
-  rod(black,[x,y,-.005],[x,y,.002],r+.006,48);
-  add(new T.CircleGeometry(r,56),dial,[x,y,.0022]);
-  add(new T.TorusGeometry(r+.0015,.0013,7,56),satin,[x,y,.003]);
-  add(new T.TorusGeometry(r,.0009,5,48),edge,[x,y,.003]);
-  const pointer=assembly(group);
-  pointer.group.position.set(...point);
-  pointer.group.name='E46 '+kind;
-  const w=small?.0013:.0016;
-  pointer.strip(needle,[[-w,-r*.19,.006],[-.00055,r*.91,.006]],[[w,-r*.19,.006],[.00055,r*.91,.006]]);
-  pointer.rod(trim,[0,0,.006],[0,0,.009],r*.126,20);
-  pointer.rod(black,[0,0,.009],[0,0,.010],r*.102,20);
-  return pointer.finish();
- }
- const speed=gauge('speed',-.063,0,.056),rpm=gauge('rpm',.063,0,.056);
- const fuel=gauge('fuel',-.155,-.028,.028);
- gauge('temp',.155,-.028,.028);
- for(const x of [-.119,.119])rod(trim,[x,-.058,0],[x,-.058,.026],.0045,12);
- const lcd=glowing(paintedLabel(320,64,()=>{}));
- box(black,[0,-.055,.004],[.097,.024,.009],.004);
- add(new T.PlaneGeometry(.093,.019),lcd,[0,-.055,.009]);
- cluster.finish();
- let last='';
- function update(car,night){
-  for(const f of faces)f.color.setRGB(1,1-.795*night,1-.945*night);
-  needle.color.setRGB(1,1-.87*night,1-.978*night);
-  fuel.rotation.z=1.18-2.36*T.MathUtils.clamp(car.fuelFraction??1,0,1);
-  const n=currentGear(car),gear=n===0?'N':n<0?'R':String(n);
-  const trip=car.km.toFixed(1).replace('.',',')+' km',key=trip+gear+car.abs;
-  if(!lcd.map||key===last)return;
-  last=key;
-  const c=lcd.map.image.getContext('2d');
-  c.fillStyle='#241409';c.fillRect(0,0,320,64);
-  text(c,trip,100,34,41,orange,180);text(c,gear,278,34,51,orange);
-  if(car.abs)text(c,'ABS',211,34,24,'#ffb545');
-  lcd.map.needsUpdate=true;
- }
- return {needles:[rpm,speed],update};
-}
-
 // Reuse the game's rotating radar with its live route, destination and cars.
 // Only this small LCD and the trip counter need new pixels while driving.
 export function navigation(){
@@ -138,7 +26,7 @@ export function navigation(){
  function update(dt,car,sky,radar){
   elapsed+=dt;
   if(!display.map||elapsed<.1)return;
-  elapsed=0;
+  elapsed=dt?0:Infinity; // drawn ahead behind the loading screen, before there is a map: once more in the next frame
   const c=display.map.image.getContext('2d');
   c.fillStyle='#152641';c.fillRect(0,0,384,216);
   const time=String(Math.floor(sky.hour)).padStart(2,'0')+':'+String(Math.floor(sky.hour%1*60)).padStart(2,'0');
@@ -188,7 +76,6 @@ export function navigation(){
 // Front of the widescreen unit and the relocated climate panel. Coordinates
 // are millimetres from the upper left corner, shared with the 3D knobs.
 function consoleFace(c){
- c.scale(4,4);
  const row=(x,y,w,h,t,size=5,col='#e9e9e6')=>{
   rect(c,x,y,w,h,1.9,'#07080a');
   rect(c,x+.55,y+.45,w-1.1,h-1,1.5,gradient(c,y,h,'#8e8d8a','#454548','#28292d','#17181b'));
@@ -272,13 +159,12 @@ function consoleFace(c){
 
 }
 
-export function centreStack(parent,m){
- const {black,trim,edge,charcoal}=m,frame=assembly(parent),{box,add,rod,group}=frame;
+export function centreStack(parent,m,sheet,glow=[1,.40,.08]){
+ const {black,trim,edge,charcoal}=m,frame=assembly(parent),{box,add,group}=frame;
  group.position.set(.061,.688,-.26);
  group.scale.set(.9,.9,.9);
  group.rotation.set(-.3,-.084,0,'YXZ');
- box(black,[0,0,-.035],[.292,.253,.066],.008);
- box(trim,[0,0,-.009],[.291,.253,.017],.006);
+ add(plate(.300,.260,.010,.09,.004),trim,[0,0,-.004]);
  // Chamfered bezel, the lower ledge and two strips between the key banks.
  box(black,[0,.126,.0004],[.282,.004,.006],.0018);
  box(charcoal,[0,-.019,.001],[.28,.004,.006],.0015);
@@ -287,19 +173,11 @@ export function centreStack(parent,m){
   box(edge,[s*.118,.073,.001],[.042,.002,.003],.001);
   box(black,[s*.092,.0505,.001],[.004,.103,.005],.0019);
  }
- const fascia=glowing(paintedLabel(1136,992,consoleFace));
- add(new T.PlaneGeometry(.284,.248),fascia,[0,0,0]);
+ const cell=sheet.cell(284,248,2.8,consoleFace);
+ add(sheet.plane(.284,.248,cell,glow),sheet.material,[0,0,0]);
  const {display,update,toggle}=navigation();
- add(new T.PlaneGeometry(.176,.099),display,[0,.0505,.001]);
- for(const x of [-.117,.117]){
-  rod(black,[x,0,.001],[x,0,.009],.0125,28);
-  add(new T.TorusGeometry(.0115,.00055,5,28),edge,[x,0,.009]);
-  add(new T.CylinderGeometry(.009,.011,.014,28),trim,[x,0,.015],[pi/2,0,0]);
-  rod(charcoal,[x,0,.021],[x,0,.023],.0084,28);
- }
+ add(new T.PlaneGeometry(.176,.099),display,[0,.0505,.0010]);
+ for(const x of [-.117,.117])knob(frame,m,onFace([x,0,.0005],[0,0,0]),[0,0,0],.0098,.018,{cap:trim,skirt:black,mark:edge,angle:x<0?-.5:.4});
  frame.finish();
- return {update(dt,car,sky,radar){
-  fascia.color.setRGB(1,1-.36*sky.night,1-.56*sky.night);
-  update(dt,car,sky,radar);
- },monitor:{screen:group.children.find(mesh=>mesh.material===display),toggle}};
+ return {update,monitor:{screen:group.children.find(mesh=>mesh.material===display),toggle}};
 }

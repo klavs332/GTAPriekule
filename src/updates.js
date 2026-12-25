@@ -5,6 +5,849 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.143',date:'26.12.2026.',title:'HESOYAM: kods, kas dod 15 000 €',changes:[
+  ['Slepenais kods HESOYAM',
+   'Uzraksti spēles laikā HESOYAM, un makā uzreiz ir +15 000 €',
+   'Strādā braucot, izvēlnēs un darbnīcā, cik reižu gribi']
+ ],tip:'raksti uz tastatūras bez garām pauzēm starp burtiem.'},
+ {version:'1.142',date:'26.12.2026.',title:'Izkrišana, un VW Passat B6 universālis, kas vienmēr sarūsē no jauna',changes:[
+  ['Izkrišanas brīdinājums',
+   'Sarkanais brīdinājums pēdējam tagad ieslēdzas tikai no apļa puses'],
+  ['VW Passat B6 universālis',
+   'Sarūsējis universālis ar 2.0 TDI, 140 ZS un sešiem pārnesumiem',
+   'Sliekšņi un riteņu arkas izrūsējuši cauri, diski arī brūni',
+   'Pēc uzvaras pār Arvīdu to var nopirkt par 1700 €',
+   'Krāsotavā rūsu var izgriezt, bet pēc vienas dienas Passat atkal ir sarūsējis']
+ ],tip:'aizbrauc uz krāsotavu un paklausies, ko par to saka Gatis.'},
+ {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
+  ['Pils tornīti var nogāzt',
+   'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',
+   'Drupas paliek zālē, un auto tās var izstumt',
+   'Ar B vai pauzē ar “Atjaunot ceļmalas objektus” tornītis atkal stāv']
+ ],tip:'no apļa brauc pa zāli taisni tornītī.'},
+ {version:'1.140',date:'26.12.2026.',title:'BMW 320d vairs neskan pēc Golf 1.9 TDI un vēl 1 jaunums',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d vairs neskan pēc Golf 1.9 TDI: motors dūc gludāk un dobjāk, un klaudziena vietā ir smalks tikšķis',
+   'Ar gāzi grīdā skaidrāk dzirdama turbo svilpe'],
+  ['Jauna roka mūzika',
+   'Visas vecās dziesmas nomainītas pret sešām jaunām roka dziesmām',
+   'Četras ir ar vokālu un piedziedājumu, divas tikai ar ģitārām',
+   'Dziesmas ir garākas un skan tīrāk',
+   'Skaņu pultī izvēlies: viss, ar vokālu vai bez vokāla']
+ ],tip:'iesēdies BMW E91 un salīdzini to ar Golf. uzspied uz skaļruņa ikonas augšā un pagriez mūziku skaļāk.'},
+ {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
+  ['Izkrišanas tabula',
+   'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',
+   'Ja esi pēdējais, tabula pulsē sarkana, un tuvu līnijai pulsē ātrāk']
+ ]},
+ {version:'1.138',date:'26.12.2026.',title:'Konusa gaisa filtrs: +5 ZS un ieplūdes skaņa benzīna auto',changes:[
+  ['Konusa gaisa filtrs',
+   'Jauna detaļa turbo un sprauslu darbnīcā, sadaļā „Motors”: +5 ZS par 250 €',
+   'Benzīna auto ar konusu gāzē dzirdi, kā motors rauj gaisu. Jo vairāk gāzes un apgriezienu, jo skaļāk',
+   'Turbo auto skaļāk svilpj turbīna, astotniekiem skaļāk gaudo kompresors',
+   'Dīzeļiem jauda aug tāpat, bet skaņa paliek vecā']
+ ],tip:'uzliec konusu Audi 80 vai BMW 540i un izgriez līdz sarkanajai zonai.'},
+ {version:'1.137',date:'26.12.2026.',title:'BMW E91 320d skan kā četrcilindru 2.0d, liesmas un vēl 2 jaunumi',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d tagad skan kā īsts divlitru dīzelis ar četriem cilindriem, nevis kā trīslitru sešinieks',
+   'Tukšgaitā dzirdama dīzeļa tikšķēšana, un arī ar taisno izpūtēju tam ir sava balss'],
+  ['Priekules vidusskola',
+   'Skolai tagad ir trīs stāvi, kā dzīvē: zems pirmais stāvs un divi pilni stāvi virs tā'],
+  ['Liesmas no izpūtēja',
+   'Daudz detalizētākas: zila sakne, gaišs kodols, oranžas mēles un dzirksteles',
+   'Uguns nāk tieši no caurules gala un iet līdzi, kad auto sasveras',
+   'Liesma izgaismo ceļu aiz auto'],
+  ['Jauni asfalta laukumi',
+   'Peldu ielā 3 zāles vietā ir asfalta laukums',
+   'Baznīcas ielas galā pie fermas viss laukums ir asfaltā',
+   'Aizputes ielas 13 pagalmā grants vietā ir asfalts']
+ ],numbers:[['Cilindri, ko dzird','6','4']],
+ tip:'iesēdies BMW E91 un salīdzini to ar BMW E46. Gatim uzčipo benzīna auto, izvēlies liesmas un pie sarkanās zonas atlaid gāzi.'},
+ {version:'1.136',date:'25.12.2026.',title:'Izkrišana: trīs apļi apkārt depo, katrā izkrīt pēdējais',changes:[
+  ['Izkrišana - Apkārt depo',
+   'Jauns sacīkšu veids: 4 braucēji un 3 apļi, katrā aplī izkrīt pēdējais',
+   'Trase iet pa Galveno, Ķieģeļu, Raiņa un Aizputes ielu, viens aplis ir 952 m',
+   'Uzvar tas, kurš paliek trasē vienīgais, un pirmā balva ir 300 €',
+   'Labajā stūrī redzi, kurš ir pēdējais un kurš jau izkritis']
+ ],tip:'karjerā izvēlies “Izkrišana - Apkārt depo”, tā ir atvērta uzreiz.'},
+ {version:'1.135',date:'25.12.2026.',title:'Drifts ar pusgāzi: slīdi var iesākt un noturēt',changes:[
+  ['Drifts ar pusgāzi',
+   'Ar pulti vai stūres pedāli driftu tagad var iesākt un noturēt arī ar pusgāzi',
+   'Strādā pakaļpiedziņas un pilnpiedziņas auto, arī uz sausa asfalta',
+   'Ar tastatūru viss paliek kā bija']
+ ],numbers:[['BMW 330d slīdes leņķis ar pusgāzi','0°','40°'],['CLS 500 laiks slīdē ar pusgāzi','17 %','74 %']],
+ tip:'izgriez stūri un turi trigeru līdz pusei.'},
+ {version:'1.134',date:'25.12.2026.',title:'Radaru detektors skan kā īsts, zīmes mazākas un vēl 2 jaunumi',changes:[
+  ['Radaru skrējiens',
+   'Radaru detektors tagad skan kā īsts: dūcoši signāli, un pie paša radara viens garš',
+   'Pirms pirmā radara vairs nepīkst visu ceļu no starta',
+   'Dzeltenās kameras zīmes ir apmēram uz pusi mazākas'],
+  ['Skaņu pults',
+   'Pie skaļruņa ikonas atsevišķi regulē mūziku, motoru, riepas, efektus, policiju un balsis',
+   'Motoru un pārējās skaņas var pagriezt arī skaļāk nekā parasti, līdz 150 %',
+   'Tā pati pults ir iestatījumos, arī telefonā'],
+  ['Vairāk mūzikas',
+   'Sešas jaunas dziesmas, kopā desmit',
+   'Izvēlies stilu: roks, hiphops vai elektro',
+   'Poga “Nākamā dziesma”, ja šī nepatīk'],
+  ['Ultra grafika no salona',
+   'Ar Ultra grafiku skats no vadītāja vietas ir par trešdaļu vieglāks datoram, un izskats nav mainījies']
+ ],tip:'uzspied uz skaļruņa ikonas augšā un uztaisi savu skaņu. iestatījumos ieslēdz Ultra un ar C pārslēdzies uz salonu.'},
+ {version:'1.133',date:'25.12.2026.',title:'BMW 540i E39: spalga, asa V8 skaņa',changes:[
+  ['BMW 540i E39 skaņa',
+   'V8 tagad ir spalgs un ass, vairs ne dobjš kā Mercedes',
+   'Zem gāzes tas kliedz, īpaši ar taisno cauruli']
+ ],tip:'iedod BMW 540i pilnu gāzi līdz sarkanajam.'},
+ {version:'1.132',date:'25.12.2026.',title:'BMW E91 320d ar 2011. gada Touring virsbūvi un salonu un vēl 1 jaunums',changes:[
+  ['BMW E91 320d Touring',
+   'E91 ticis pie 2011. gada Touring virsbūves ar izteiktām riteņu arkām, durvju ielocēm un jumta reliņiem',
+   'Aiz logiem redzams detalizētāks salons. Priekšā ir tumša reste un dubultie gaismas gredzeni, aizmugurē ir sarkanās gaismas joslas un ovāls 320d izpūtējs',
+   'Ar atjaunoto E91 brauc arī Eduards un Ēriks'],
+  ['Auto var noslīcināt dīķī',
+   'Vasarā var iebraukt dīķī: auto ar šļakatām nogrimst',
+   'Pēc brīža tas atkal stāv uz ceļa, bet tev ir par 100 € mazāk',
+   'Policija ūdenī pakaļ nebrauc']
+ ],tip:'ieskrienies un brauc lielajā dīķī pie Aizputes ielas.'},
+ {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
+  ['Liepājas iela 7A kā dzīvē',
+   'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
+ ]},
+ {version:'1.130',date:'25.12.2026.',title:'Tapojot gāzi driftā, riteņi griežas ilgāk un vēl 1 jaunums',changes:[
+  ['Gāze driftā',
+   'Tapojot gāzi driftā, riteņi griežas ilgāk un auto vieglāk noturēt slīdē',
+   'Visvairāk to jutīsi ar Audi TT, Audi S4 un BMW 540i',
+   'Bremze un rokasbremze gāzi nogriež uzreiz, kā līdz šim'],
+  ['BMW 540i E39 skaņa',
+   'V8 tagad skan mazliet augstāk nekā Mercedes, kā dzīvē',
+   'Mazāk dobja basa, vairāk dziedāšanas zem gāzes, arī ar taisno cauruli']
+ ],tip:'ielaid auto driftā un gāzi nevis turi, bet tapo.'},
+ {version:'1.129',date:'25.12.2026.',title:'Radaru skrējiens ar četriem un otra trase pretējā virzienā',changes:[
+  ['Radaru skrējiens ar četriem braucējiem',
+   'Pretiniekiem pievienojas Zane no Alsungas ar BMW E46 Touring'],
+  ['Radaru skrējiens (R)',
+   'Jauna sacīkste: caur visu pilsētu pretējā virzienā, no apļa līdz Brīvības ielai',
+   '5,5 km un 10 radari, 4 no tiem ar ×1,25',
+   'Balva par uzvaru ir 350 €']
+ ],tip:'abi radaru skrējieni ir parasto sacīkšu sarakstā un ir atvērti uzreiz.'},
+ {version:'1.128',date:'25.12.2026.',title:'Radaru karogiem kameras zīme',changes:[
+  ['Radarus redz jau pa gabalu',
+   'Virs karogiem, kur mēra ātrumu, ir caurspīdīga dzeltena kameras zīme',
+   'Zīmi redz jau no 150 metriem',
+   'Katrs radars tagad ir tieši pie karogiem',
+   'Guļus telefonā punktu josla ir kreisajā pusē un zīmes neaizsedz']
+ ],numbers:[['Karogi no radara','līdz 76 m','0 m']],
+ tip:'karogi bez zīmes ir tikai ceļa rādītāji, pie tiem ātrumu nemēra.'},
+ {version:'1.127',date:'25.12.2026.',title:'Regulējamās koilas turbo darbnīcā un vēl 3 jaunumi',changes:[
+  ['Regulējamās koilas gaisa piekares vietā',
+   'Turbo darbnīcā “Svilpe”, cilnē Piekare, savam auto vari nopirkt koilas par 800 €',
+   'Auto augstumu maini tikai tur, ar slīdni: no pašas zemes līdz 18 cm augstāk',
+   'Braucot augstums vairs nemainās, un PgUp un PgDn to vairs nedara',
+   'Ja gaisa piekare jau bija nopirkta, koilas tev ir uzreiz un bez maksas'],
+  ['BMW E91 Touring',
+   'BMW 320d ir precīzāka universāļa virsbūve, šaurāki spoguļi un diski ar pieciem dubultspieķiem',
+   'Priekšā pārveidotas restes, lukturu gredzeni un buferis',
+   'Aizmugurē ir divas sarkanas gaismas joslas katrā lukturī. Braucot atpakaļ, iedegas baltās gaismas'],
+  ['Radaru skaņas ir daudz skaļākas',
+   'Radaru detektora pīkstienus tagad skaidri dzird arī pilnā gāzē',
+   'Foto klikšķis pie radara ir spēcīgs un skan pāri motoram',
+   'Abu skaņu brīdī motors uz mirkli pieklust'],
+  ['Mūzika fonā',
+   'Braucot, sacīkstēs un izvēlnēs visu laiku skan mūzika',
+   'Četras pašu dziesmas: smagas ģitāras, breakbeat un tumšs hiphops',
+   'Iestatījumos ir atsevišķs mūzikas skaļums']
+ ],tip:'aizbrauc uz “Svilpi” un atver cilni Piekare. apskati E91 auto placī vai sacīkstē pret Eduardu. ja gribi dzirdēt tikai motoru, iestatījumos noliec mūzikas skaļumu uz nulli.'},
+ {version:'1.126',date:'25.12.2026.',title:'Pēc atjauninājuma spēle ielādējas daudz ātrāk',changes:[
+  ['Pēc atjauninājuma spēle ielādējas daudz ātrāk',
+   'Pēc atjauninājuma spēle ielādējas daudz ātrāk']
+ ]},
+ {version:'1.125',date:'25.12.2026.',title:'Zaļais neons zem auto ir košs',changes:[
+  ['Zaļais neons',
+   'Zaļais neons zem auto naktī ir košs, nevis pelēcīgs']
+ ],tip:'uzliec zaļo neonu Gata krāsotavā “Pulveris” un izbrauc naktī.'},
+ {version:'1.124',date:'25.12.2026.',title:'Līgo trasē redz apļus, riepas mazāk atsit',changes:[
+  ['Līgo trase',
+   'Sacīkstē pret Zīviju augšā redzi, kurš aplis no trim tagad ir',
+   'Riepu siena auto atsit vājāk',
+   'Kad atduries pret riepām, zaudē mazliet vairāk ātruma']
+ ],numbers:[['Atsitiens, taisni riepās ar 90 km/h','31 km/h','20 km/h'],['Ātrums pēc slīpa trieciena (45°) ar 90 km/h','55 km/h','43 km/h'],['Ātrums pēc viegla trieciena (20°) ar 90 km/h','84 km/h','80 km/h']],
+ tip:'izaicini Zīviju Līgo trasē.'},
+ {version:'1.123',date:'25.12.2026.',title:'Līgo trases boss tagad ir E.Z',changes:[
+  ['Līgo trases boss E.Z',
+   'Līgo trases bosu tagad sauc E.Z, agrāk viņš bija Zīvijs']
+ ]},
+ {version:'1.122',date:'25.12.2026.',title:'Regulējama gaisa piekare, Lēciens pār apli un vēl 4 jaunumi',changes:[
+  ['Regulējama gaisa piekare',
+   'Servisā “Ašās riepas” savam auto var ielikt gaisa piekari par 800 €',
+   'Pēc tam auto augstumu maini pats: no pašas zemes līdz 18 cm augstāk',
+   'Servisā to dara ar slīdni, braucot ar taustiņiem PgUp un PgDn',
+   'Virsbūve ceļā neieiet, arī kad auto sasveras',
+   'Tavu augstumu redz arī draugi istabā'],
+  ['Līderu tabula Līgo trasei',
+   'Sākumā ieraksti savu vārdu, lai citi tevi atpazītu',
+   'Tavs labākais Līgo laiks nonāk kopīgā tabulā kopā ar auto, ar kuru to izbrauci',
+   'Pamataplim un Džokeram, vasarai un ziemai ir atsevišķas tabulas',
+   'Pēc jauna rekorda uzreiz redzi savu vietu'],
+  ['Lēciens pār apli palēnināti',
+   'Lēcienu pār apli tagad redzi no malas un palēnināti',
+   'Gaisā auto šūpojas līdzi pedāļiem kā rallijā: gāze ceļ priekšu, bremze to nolaiž'],
+  ['Līgo trases boss Zīvijs',
+   'Pirms gonkas redzams viņa motors: 2.2 turbo, pieci cilindri, 430 ZS',
+   'Zīvijam ir jauna replika par savu motoru'],
+  ['Radaru skrējiens',
+   '300 metrus pirms radara sāk pīkstēt radaru detektors, un jo tuvāk radaram, jo biežāk',
+   'Kad radars nofiksē ātrumu, skan foto kameras klikšķis',
+   'Punktu tabula tagad ir augšā pa labi, arī telefonā',
+   'Ātruma kartīte pie radara ir daudz mazāka un neaizsedz ceļu'],
+  ['Tūneriem tagad ir kategorijas',
+   'Turbo darbnīcā, sprauslu servisā un pie Gata augšā ir cilnes: Motors, Svars un Piekare',
+   'Svars: tukšs salons, kausa sēdekļi, plastmasas stikli un karbona pārsegs, kopā 120 kg mazāk',
+   'Piekare: sporta atsperes, sporta piekare un resnāki stabilizatori',
+   '4Motion Golfam un Borai tagad ir cilnē Piedziņa']
+ ],numbers:[['Kartīte telefonā','264×66','128×48'],['Kartīte datorā','360×97','267×67'],['0-100 km/h bez liekā svara','8,7 s','8,4 s'],['Sasvere līkumā ar piekari un stabilizatoriem','5,2°','2,6°'],['Bremzēšana no 100 km/h ar piekari un stabilizatoriem','39,7 m','38,1 m']],
+ tip:'nolaid auto līdz zemei un ieslēdz neonu. pauzē atver “Līderi” un spied “Braukt”. brauc pāri aplim vismaz ar 60 km/h un gaisā turi gāzi. kad detektors sāk pīkstēt, spied gāzi līdz galam. aizbrauc pie jebkura tūnera un atver cilni Svars.'},
+ {version:'1.121',date:'25.12.2026.',title:'Radaru skrējiens, un Zīvijs jau pēc otrā bosa un vēl ātrāks',changes:[
+  ['Radaru skrējiens',
+   'Jauna sacīkste karjerā: 5,5 km cauri visai pilsētai un 9 radari',
+   'Katrs km/h pie radara ir 1 punkts, bet pēc līkuma 1,25 punkti',
+   'Kad pirmais finišē, pārējie zaudē 5 punktus sekundē',
+   'Uzvar lielākā punktu summa, nevis pirmais finišā',
+   'Pie radara nozibsnī ekrāns un parādās tavs ātrums'],
+  ['Līgo trases boss Zīvijs',
+   'Zīvijs tevi gaida Līgo trasē jau pēc otrā uzvarētā bosa, agrāk tikai pēc sestā',
+   'Viņš brauc vēl ātrāk un mazāk kļūdās, noķert viņu ir riktīgi grūti']
+ ],numbers:[['Zīvija trīs apļi vasarā','151,5 s','144,9 s']],
+ tip:'Radaru skrējiens ir karjeras parasto sacīkšu sarakstā, un tas ir atvērts uzreiz. atbrauc ar ātrāko pilnpiedziņas auto, kāds tev ir.'},
+ {version:'1.120',date:'25.12.2026.',title:'Audi 80 kantaināks, Līgo boss ir Zīvijs',changes:[
+  ['Audi 80 un Līgo trases boss',
+   'Audi 80 ir kantaināks: plakanāks jumts, taisnāki stikli un kantaini lukturi, kā īstajam',
+   'Līgo trases bosu tagad sauc Zīvijs',
+   'Zīvija rallijkrosa Audi ir melna priekša visā platumā un dzeltena mala pār motora pārsegu']
+ ]},
+ {version:'1.119',date:'25.12.2026.',title:'Sarkanais auto izņemts, Arvīds brauc ar Golfu 3',changes:[
+  ['Sarkanais auto ir prom',
+   'Vecais sarkanais auto no spēles ir izņemts, placī to vairs nepārdod',
+   'Ja tev tāds bija, karjerā saņem atpakaļ 700 €, kā arī naudu par tā izpūtēju un neonu',
+   'Arvīds tagad brauc ar tirkīzzaļu Golfu 3, un vasarā viņu ir vieglāk uzvarēt']
+ ],tip:'tādu pašu tirkīzzaļo Golfu 3 pārdod placī “Pie Kvantas” par 900 €.'},
+ {version:'1.118',date:'25.12.2026.',title:'Audi S4: īstie priekšējie lukturi un buferis',changes:[
+  ['Audi S4',
+   'Priekšējie lukturi kā īstajam S4 B5: gaiši, ar ksenona lēcu vidū',
+   'Jauns priekšējais buferis ar lielākām ieplūdēm un miglas lukturiem malās',
+   'Restei ir stāvas ribas, nevis rūtiņas']
+ ]},
+ {version:'1.117',date:'25.12.2026.',title:'Neons dienā vājāks, naktī spilgtāks',changes:[
+  ['Neons dienā un naktī',
+   'Dienā neons zem auto ir tikai viegls atspīdums',
+   'Naktī tas spīd spilgtāk nekā līdz šim']
+ ],numbers:[['Neona stiprums dienā','46 %','17 %'],['Neona stiprums naktī','50 %','62 %']]},
+ {version:'1.116',date:'25.12.2026.',title:'Lielas, mīkstas kupenas gar ceļiem ziemā',changes:[
+  ['Lielas kupenas ziemā',
+   'Gar ceļiem ziemā ir lielas, mīkstas sniega kupenas',
+   'Kupenā var iebraukt: sniegs saplok, uzsprāgst gaisā un paliek tava pēda',
+   'Kupenas tagad ir arī telefonā']
+ ],numbers:[['Kupenu augstums','līdz 35 cm','līdz 97 cm'],['Kupenu platums','ap 1 m','2 līdz 3 m']],
+ tip:'ieslēdz ziemu un iebrauc kupenā ceļa malā.'},
+ {version:'1.115',date:'25.12.2026.',title:'Anda ar Audi 80 quattro un Līgo trases boss',changes:[
+  ['Anda, Audi 80 quattro un Līgo trases boss',
+   'Melnajā sarakstā 5. vietā ir Anda ar ķiršsarkanu Audi 80 quattro. Uzvari viņu aplī un dragā, un auto ir tavs',
+   'Audi 80 ir 2,3 litru benzīna motors un quattro pilnpiedziņa. No rūpnīcas tam ir 133 ZS, bet Andas auto ir Stage 2',
+   'Autotrasē “Līgo” tevi gaida Ziedonis Grantnieks ar baltdzeltenu rallijkrosa Audi 80 un 21. numuru: trīs apļi pa granti',
+   'Viņš startē pirmais, brauc ļoti ātri un garām nelaiž. Par uzvaru 3000 €',
+   'Ja Eduards tev jau bija uzvarēts un biji ticis tālāk, Anda skaitās uzvarēta un viņas Audi ir tavs']
+ ],tip:'Līgo trases boss atveras pēc sestā uzvarētā bosa. Atbrauc ar ātrāko auto, kāds tev ir.'},
+ {version:'1.114',date:'25.12.2026.',title:'Neons zem auto un Audi S4: taisnāks jumts',changes:[
+  ['Neons zem auto',
+   'Gata krāsotavā “Pulveris” zem jebkura sava auto var uzlikt neonu par 400 €',
+   'Deviņas krāsas: sarkans, oranžs, dzeltens, zaļš, ciāna, zils, violets, rozā un balts',
+   'Krāsu pēc tam maina vai gaismu izslēdz bez maksas',
+   'Tavu neonu redz arī draugi istabā'],
+  ['Audi S4',
+   'Jumts vairs nesašaurinās V burtā, no priekšas līdz aizmugurei tas ir gandrīz taisns']
+ ],numbers:[['Jumta platums aizmugurē','96 cm','108 cm']],
+ tip:'vislabāk neons izskatās naktī.'},
+ {version:'1.113',date:'25.12.2026.',title:'Quattro pēc slīdes mazāk met čuskā',changes:[
+  ['Audi S4 un Audi TT',
+   'Pēc slīdes aizmugure mazāk met čuskā uz otru pusi']
+ ],numbers:[['S4 pārmet uz otru pusi pie 110 km/h','29°','21°'],['TT pārmet uz otru pusi pie 110 km/h','26°','18°']]},
+ {version:'1.112',date:'25.12.2026.',title:'Quattro vienmēr velk 40/60, Golfam Haldex var ieslēgt uz visiem laikiem',changes:[
+  ['Audi S4 un Audi TT',
+   'Quattro tagad velk vienmēr: 40 % priekšā un 60 % aizmugurē',
+   'Uz asfalta vispirms izslīd priekša, tad mazliet arī aizmugure'],
+  ['Golfs 4 un Bora',
+   'Turbo darbnīcā par 600 € var uzlikt, ka Haldex ir vienmēr ieslēgts un velk 50/50. Vispirms vajag 4Motion'],
+  ['Pilnpiedziņa sānslīdē',
+   'Pēc rokasbremzes apgriezieni vairs nenokrīt un nepaliek zemu']
+ ],numbers:[['S4 zemi apgriezieni pēc rokasbremzes','1,3 s','0,1 s'],['S4 0-100 km/h','6,05 s','5,91 s'],['TT 0-100 km/h','6,89 s','6,81 s']],
+ tip:'Golfam ar 4Motion turbo darbnīcā uzliec “Haldex vienmēr ieslēgts” un izmēģini līkumu ar gāzi.'},
+ {version:'1.111',date:'25.12.2026.',title:'Pakaļpiedziņa slīdot un pēc grūdiena vairs nezaudē apgriezienus',changes:[
+  ['Pakaļpiedziņa driftā',
+   'BMW un Mercedes slīdot tur apgriezienus un velk, arī sniegā un ar atlaistu stūri',
+   'Kad boss tevi pagrūž, auto paliek savā pārnesumā un turpina vilkt',
+   'Drifta sacīkstēs pretinieku punkti pielāgoti']
+ ],numbers:[['BMW driftā sniegā zem 2000 apgr.','27 % laika','8 % laika'],['CLS 500 apgriezieni pēc grūdiena pie 70 km/h','1913','4027']],
+ tip:'slīdē turi gāzi un leņķi labo ar stūri.'},
+ {version:'1.110',date:'25.12.2026.',title:'Grafiku datorā var regulēt iestatījumos',changes:[
+  ['Grafika datorā',
+   'Iestatījumos datoram var izvēlēties grafiku: Auto, Ātra, Viegla, Vidēja, Parasta vai Ultra',
+   'Ja spēle datorā nokrīt, nākamreiz tā pati sākas ar vieglāku grafiku',
+   'Datori ar vecu videokarti uzreiz sāk ar vidējo grafiku',
+   '“Kadri sekundē” datorā var ierobežot līdz 30, lai dators mazāk karst']
+ ],tip:'ja dators bremzē vai spēle nokrīt, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
+ {version:'1.109',date:'25.12.2026.',title:'Veikals “Gaisma” pēc nakts foto ar sarkanu izkārtni un kafijas automātu',changes:[
+  ['Veikals “Gaisma” Aizputes ielā',
+   'Virs mazajiem logiem mirdz sarkans uzraksts “GAISMA”',
+   'Pa labi no ieejas dzeltenais kafijas automāts vakarā izgaismo sienu un bruģi',
+   'Pie veikala ir divslīpju jumtiņš, velostatīvs un trīs puķu podi']
+ ]},
+ {version:'1.108',date:'25.12.2026.',title:'Pults pogas var mainīt iestatījumos, Draudzības lapa un vēl 4 jaunumi',changes:[
+  ['Savas pults pogas',
+   'Tagad arī pultij vari pats izvēlēties pogas gāzei, bremzēm, rokasbremzei, kamerai un pārējam',
+   'Katrai darbībai var būt divas pogas, un aizņemta poga samainās vietām',
+   'Var izmantot arī sviru spiedienus un ielikt pultī kārbas maiņu no automātiskās uz manuālo',
+   'Uzraksti spēlē rāda tavas jaunās pogas'],
+  ['Izvēlnes ar pulti un bultiņām',
+   'Atzīme vairs nepazūd aizvērtās iestatījumu sadaļās'],
+  ['Testi mākonī iet ātrāk: Node testi četrās daļās',
+   'Testi mākonī iet ātrāk: Node testi četrās daļās'],
+  ['Draudzības lapa: darbi iet Claude mākonī, visi testi GitHub',
+   'Katrs darbs iet savā Claude mākoņa sesijā, vairāki vienlaikus. Lapā ir saite uz sesiju un PR',
+   'Serveris spēles testus vairs nelaiž. Tos palaiž GitHub pie PR, un sarkanus Claude labo pats (līdz divām reizēm)',
+   'PR paliek melnraksts, līdz saimnieks nospiež “Izlaist”. GitHub pirms savienošanas pajautā lapai, vai apstiprināts tieši šis komits',
+   'Ja main ir aizgājis uz priekšu bez konflikta, vēlreiz apstiprināt nevajag'],
+  ['Pretinieki brauc ātrāk',
+   'Pretinieki līkumos izmanto visu ceļa platumu un brauc tiem cauri daudz ātrāk',
+   'Bremzēt viņi sāk vēlāk, tāpēc noķert viņus pirms līkuma ir grūtāk',
+   'Viņi retāk nobrauc zālē un ietriecas šķēršļos',
+   'Trases līnija uz ceļa tagad rāda to pašu ātrāko ceļu cauri līkumam'],
+  ['Rūsa',
+   'Buferi vairs nerūsē. Rūsa ir uz spārniem, sliekšņiem un bagāžnieka',
+   'Ja krāsotavā salabo rūsu, tā šim auto vairs neatgriežas, arī ziemā uz sāls'],
+  ['Policijas Škoda Superb',
+   'Ātrākais auto spēlē: 400 ZS, pilnpiedziņa un īstās Latvijas policijas krāsas',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 16 900 €',
+   'Arī policija tagad brauc ar Superb, un bākugunis mirgo zilas un sarkanas']
+ ],numbers:[['Vidējais ātrums asos līkumos, vasarā','31 km/h','41 km/h'],['Vidējais ātrums asos līkumos, ziemā','20 km/h','25 km/h'],['Klāva aplis vasarā','124 s','112 s'],['Gata aplis vasarā','140 s','136 s'],['Barona aplis vasarā','152 s','143 s'],['Rūsa pēc 10 km ziemā salabotam auto','12 %','0 %'],['Ātrākais 0-100 km/h','6,1 s','4,8 s'],['Lielākais ātrums','276 km/h','303 km/h']],
+ tip:'pauzē atver “Vadība un iestatījumi” un tur “Spēļu pults”. ja kļuva par grūtu, iestatījumos izvēlies Viegli. aizbrauc uz Gata krāsotavu “Pulveris” un salabo rūsu vienreiz uz visiem laikiem. garāžā apskati Škoda Superb Policija.'},
+ {version:'1.107',date:'25.12.2026.',title:'Skaļumam slīdnis ieslēgšanas un izslēgšanas vietā un vēl 2 jaunumi',changes:[
+  ['Skaņas skaļums',
+   'Skaļumu tagad regulē ar slīdni no 0 līdz 100 %',
+   'Slīdnis ir iestatījumos un ekrānā zem skaļruņa ikonas',
+   'Spēle atceras izvēlēto skaļumu'],
+  ['Salona skats bez iesalšanas',
+   'Pārslēdzot uz vadītāja vietu, spēle vairs neiesalst uz vairākām sekundēm',
+   'Salons un spoguļi tiek sagatavoti jau ielādes laikā'],
+  ['Drifts ar skatītājiem',
+   'Drifta sacensībās aiz sienām tagad stāv skatītāji',
+   'Pretinieku mašīnas malā vairs nestāv, tāpēc sākumā nekas neraustās',
+   'Pretinieku punkti, kas jāpārspēj, ir tie paši']
+ ],tip:'ar taustiņu N skaņu ātri izslēdz un atkal ieslēdz tādā pašā skaļumā. karjerā atver jebkuru driftu un paskaties aiz barjerām.'},
+ {version:'1.106',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.105',date:'25.12.2026.',title:'Čipots quattro griež nulli uz sausa asfalta un vēl 1 jaunums',changes:[
+  ['Čipots quattro griež nulli',
+   'Audi S4 no 291 ZS un Audi TT no 260 ZS uz sausa asfalta griež ciešu nulli uz vietas',
+   'Izgriez stūri līdz galam un turi gāzi no vietas. Atlaid stūri, un auto aizbrauc taisni',
+   'Rūpnīcas Audi jaudas tam nepietiek'],
+  ['Savi taustiņi',
+   'Tagad vari pats izvēlēties, ar kuriem taustiņiem brauc un atver izvēlnes',
+   'Uzspied uz taustiņa sarakstā un nospied jaunu. Katrai darbībai var būt divi',
+   'Ja taustiņš jau ir aizņemts, abas darbības samainās ar taustiņiem',
+   'Uzraksti spēlē un Martas pamācība rāda tavus taustiņus']
+ ],numbers:[['Audi S4 427 ZS, apļa platums','115 m','7,4 m'],['Audi S4 427 ZS, viens aplis','16 s','4,4 s']],
+ tip:'uztaisi Audi S4 Stage 2 un pamēģini nulli lidlaukā. pauzē atver “Vadība un iestatījumi” un tur “Tastatūra un pele”.'},
+ {version:'1.104',date:'25.12.2026.',title:'Bosi maina riepas: ziemā radzes, dragā sliki, aplī parastās',changes:[
+  ['Bosi maina riepas',
+   'Ziemā visi bosi brauc ar radžotām ziemas riepām',
+   'Dragā viņi uzliek slikus, aplī brauc ar parastajām riepām',
+   'Kartītē pirms sacīkstes redzi, kādas riepas bosam ir',
+   'Sākot ar Eduardu, bosi ziemā ir ātrāki, tāpēc radzes noderēs arī tev']
+ ],numbers:[['Barons dragā vasarā','13,4 s','12,7 s'],['Barons dragā ziemā','21,5 s','18,5 s'],['Klāvs aplī ziemā','185 s','173 s']],
+ tip:'pirms ziemas sacīkstēm nopērc radzes servisā “Ašās riepas”.'},
+ {version:'1.103',date:'25.12.2026.',title:'Kartē darbnīcām īstas ikonas burtu vietā',changes:[
+  ['Ikonas kartē',
+   'Darbnīcām kartē burtu vietā ir īstas ikonas: “Svilpei” turbīna, “Smidzinātājam” injektors, “Ašajām riepām” riepa, Gatim Čipotājam dators',
+   'Savas ikonas ir arī degvielai, krāsotavai, garāžām un auto plačiem',
+   'Ikonas ir lielākas un lielajā kartē vairs neaizsedz cita citu']
+ ]},
+ {version:'1.102',date:'25.12.2026.',title:'Ātra grafika vājiem Android telefoniem',changes:[
+  ['Spēle vājākiem telefoniem',
+   'Lētiem un vecākiem Android telefoniem ir jauna, ātra grafika, lai arī tajos var paspēlēt',
+   'Spēle pati atpazīst vāju telefonu un ieslēdz to',
+   'Ja spēle telefonā bremzē, tā to pasaka un nākamreiz sākas ar vieglāku grafiku',
+   'Telefonā iestatījumos var pats izvēlēties grafiku: Auto, Ātra, Viegla vai Vidēja (iPhone bez vidējās)']
+ ],numbers:[['Zīmēšanas darbs vājā telefonā','100 %','37 %']],
+ tip:'ja telefonā raustās, iestatījumos pie “Grafika” izvēlies “Ātra”.'},
+ {version:'1.101',date:'25.12.2026.',title:'Garāžas vairs neiesalst: auto un šeideri paliek gatavi',changes:[
+  ['Garāžas vairs neiesalst',
+   'K uzreiz aizved uz garāžām, bez apstāšanās',
+   'Ar bultiņām no auto uz auto tagad iet gludi',
+   'Piebraucot pie garāžām un auto placī, spēle vairs neraustās',
+   'Izvēlētais auto izripo bez aizķeršanās']
+ ]},
+ {version:'1.100',date:'25.12.2026.',title:'Grants skan pēc akmeņiem pret plastmasu un ir klusāka',changes:[
+  ['Grants skan pēc akmeņiem',
+   'Uz grants dzird akmeņus, kas sitas pret auto plastmasu, nevis dubļu šļakstus',
+   'Grants ir klusāka, tāpēc motoru caur to dzird labāk']
+ ],numbers:[['Grants skaļums pie 60 km/h, dB','-31','-36'],['Grants skaļums slīdot, dB','-25','-30']],
+ tip:'izbrauc uz grants un klausies, kā akmeņi sitas pa spārniem.'},
+ {version:'1.99',date:'25.12.2026.',title:'Pamācība jaunam spēlētājam',changes:[
+  ['Pamācība ar Martu',
+   'Navigatore Marta latviešu balsī parāda, kas jādara un kur kas atrodas',
+   'Karte pati aizlido pie garāžām, darbnīcām, uzpildes un auto plačiem',
+   'Marta parāda karjeru un aizved līdz tuvākajai darbnīcai',
+   'Vajadzīgā poga iedegas, un katru soli var izlaist',
+   'Arī sākuma sacīkstē un ar alus kravu Marta pasaka, ko spiest un kur braukt']
+ ],tip:'pauzē nospied “Pamācība ar Martu”, to var iziet jebkurā brīdī.'},
+ {version:'1.98',date:'25.12.2026.',title:'Stiprās sadursmēs plīst auto stikli un atdalās bamperi',changes:[
+  ['Plīstoši stikli un krītoši bamperi',
+   'Stiprā sadursmē vējstikls saplaisā. No izsista sānu vai aizmugures loga izbirst lauskas',
+   'Ļoti spēcīgs trieciens var noraut priekšējo vai aizmugurējo bamperi. Tas nokrīt uz ceļa ar visām buktēm',
+   'Pēc remonta stikli atkal ir veseli un bamperi savā vietā']
+ ],tip:'brīvajā braucienā ar R vari atjaunot auto un nolikt to atpakaļ uz ceļa.'},
+ {version:'1.97',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.96',date:'25.12.2026.',title:'Katrs ritenis jūt savu segumu',changes:[
+  ['Katrs ritenis jūt savu segumu',
+   'Ja divi riteņi nobrauc zālē vai dziļā sniegā, auto viegli velk uz to pusi',
+   'Jaunu segumu vispirms sajūt priekšējie riteņi, tad aizmugurējie. Pretinieki un policija to jūt tāpat',
+   'Putekļi, sniegs un riepu dūmi ceļas tikai no tiem riteņiem, kas stāv uz šī seguma',
+   'Ielas, kas izskatās pēc grants, tagad arī skan pēc grants']
+ ],tip:'ja viena puse nobraukusi no ceļa, negriez strauji, bet atgriezies ar mazu stūres kustību.'},
+ {version:'1.95',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.94',date:'25.12.2026.',title:'tirkīzzaļš VW Golf 3 1.9 TDI, Ziņot par vietu un vēl 3 jaunumi',changes:[
+  ['Tirkīzzaļais VW Golf 3',
+   'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
+   'Pēc uzvaras pār Arvīdu to var nopirkt placī “Pie Kvantas” par 900 €',
+   '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi'],
+  ['Buktes un skrambas',
+   'Pēc spēcīgas sadursmes tavam auto ieliecas durvis, saburzās motora pārsegs vai bagāžnieka vāks',
+   'Slīdot gar sienu vai citu auto, krāsa noberžas un paliek garas švīkas',
+   'Arī drifta trases barjeras un riepu sienas “Līgo” trasē var sabojāt virsbūvi'],
+  ['Ziņot par vietu',
+   'Apvelc ar peli vai pirkstu to, kas pilsētā nav labi',
+   'Tuvini bildi līdz 10 reizēm un atzīmē precīzi',
+   'Vienā ziņojumā der sešas vietas, katrai sava krāsa un piezīme'],
+  ['Asfalts',
+   'Vasaras dienā asfalts ir tumšāks un pelēkāks, tāpēc baltās līnijas labāk izceļas'],
+  ['Getz kūlenis grāvī',
+   'Getz kūleni sākuma sacīkstē tagad redzēsi no abām grāvja pusēm. Abos spēcīgākajos triecienos laiks palēninās',
+   'Ielokās sāni, motora pārsegs un jumts, saplaisā stikli un pa gaisu lido lauskas un dzirksteles',
+   'Dzirdēsi metāla krakšķus, stiklu šķindoņu un tvaika šņākoņu. Ar pulti jutīsi arī triecienus',
+   'Kad vēlāk brauksi garām grāvim, tur joprojām būs sadauzītais Getz']
+ ],numbers:[['Vietas vienā ziņojumā','1','6']],
+ tip:'garāžā apskati abus Golf 3. apstājies un spied X, lai apskatītu auto no visām pusēm. Ar R brīvajā braucienā vari atjaunot virsbūves izskatu. spied F2 vai spraudītes pogu augšā pa labi. pauzes izvēlnē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
+ {version:'1.93',date:'25.12.2026.',title:'Pretinieku grūtība un ceļvedis, kā dabūt auto',changes:[
+  ['Pretinieku grūtība',
+   'Iestatījumos izvēlies Viegli, Normāli vai Grūti',
+   'Viegli: pretinieki brauc piesardzīgāk, dragā vairāk kļūdās, un motori ir vājāki',
+   'Grūti: pretinieki brauc uz robežas, gandrīz nekļūdās, un motori ir stiprāki',
+   'Normāli viss ir tāpat kā līdz šim'],
+  ['Ceļvedis: kā dabūt auto',
+   'Pauzē spied “Kā dabūt auto” un redzi savu nākamo soli',
+   'Sarakstā ir visi auto: kurš boss jāuzvar, kurā placī jāpērk un cik maksā',
+   'Ja auto jau var nopirkt, ceļvedis parāda placi kartē']
+ ],tip:'ja kādu bosu nevari uzvarēt, iestatījumos pamēģini Viegli.'},
+ {version:'1.92',date:'25.12.2026.',title:'Mājas un veikali ar īstām virsmām, Ultra grafika datoriem',changes:[
+  ['Ultra grafika datoriem',
+   'Datoros ar spēcīgu videokarti bilde ir asāka, ar smalkākām ēnām, atspulgiem un virsmām',
+   'Auto krāsā, stiklos un hromā atspoguļojas īstā iela: mājas, koki un debesis',
+   'Zem auto, soliem un gar apmalēm ir maigas ēnas, un ātrumā izplūst tikai tuvās malas',
+   'Dīķos spoguļojas koki un debesis, un naktī lukturu gaismā redzami putekļi un migla'],
+  ['Stūre un liektais ekrāns',
+   'Platā ekrānā skats no kabīnes malās vairs nav izstiepts',
+   'Iestatījumos ir “Vadītāja vieta un ekrāns”: redzeslauks, sēdekļa augstums un attālums līdz stūrei',
+   'Liektam ekrānam var izvēlēties 1800R, 1500R vai 1000R',
+   'Katram no 15 auto ir savs salons, un zīmētā stūre griežas tieši līdzi īstajai'],
+  ['Priekule kā dzīvē',
+   'Katrai koku sugai ir sava forma un miza, ziemā zari ir kaili un sarmoti, un dzīvžogi, dobes un zāle ir biezāki',
+   'Mājām ir ķieģeļu, dēļu un apmetuma reljefs, dziļi logi ar istabām aiz stikla un vakarā iedegtas gaismas',
+   'Zviedru vārtiem, stacijai, baznīcai, skolai un veikaliem ir daudz jaunu detaļu, un karogi plīvo vējā',
+   'Pagalmos ir šūpoles, batuti, bišu stropi, piekabes un traktoriņi, un gājēji staigā dabiskāk'],
+  ['Ceļi, debesis un “Līgo” trase',
+   'Asfaltam redzami akmentiņi un riepu sliedes, bruģim dziļas šuves, un zemā saulē ceļš viegli spīd',
+   'Debesīs peld mākoņi, un tālumā ir dabiska dūmaka',
+   '“Līgo” trasē ir riepu kaudzes, zemes vaļņi, reklāmas, torņi, teltis un skatītāji',
+   'Dīķu krastos ir niedres, ūdensrozes, laipas, pīles un gulbji']
+ ],numbers:[['Lielākais bildes asums','2,35 milj. pikseļu','8,4 milj. pikseļu']],
+ tip:'iestatījumos pogai “Grafika” vari izvēlēties Auto, Ultra vai Parasta.'},
+ {version:'1.91',date:'25.12.2026.',title:'Četras garāžas: K aizved pie saviem auto, pilnās jāpārdod',changes:[
+  ['Četras garāžas',
+   'Spied K, un tu uzreiz esi pie savām garāžām, kur stāv visi tavi auto',
+   'Ar bultiņām ej uz nākamo garāžu: durvis atveras un redzi nākamo auto',
+   'Izvēlies auto, un tas izripo no garāžas',
+   'Vienlaikus vari turēt tikai četrus auto'],
+  ['Pārdod un maini',
+   'Garāžā auto var pārdot, un detaļas ceļ tā cenu',
+   'Ja laimē auto, bet vietas nav, izvēlies, kuru pārdot',
+   'Auto placī veco auto vari atdot jaunā vietā',
+   'Ja tev jau bija vairāk par četriem, liekie gaida ārā pie garāžām un nekas nav pazudis']
+ ],numbers:[['Garāžas','6','4'],['Auto vienlaikus','14','4']],
+ tip:'gadalaiku tagad maina garāžās ar pogu G.'},
+ {version:'1.90',date:'25.12.2026.',title:'Visi auto izskatās labāk: laka, diski, lukturi',changes:[
+  ['Visi auto izskatās labāk',
+   'Krāsā un stiklos spoguļojas iela un debesis',
+   'Diski ir metāliski, un braucot spieķi izplūst',
+   'Golf 3, BMW E91, Audi S4 un Passat ir jauni lukturi, logu rāmji un durvju spraugas',
+   'Stāvošie auto un ielu Getz ir gludāki un spīdīgāki',
+   'Melni auto ziemā vairs nav pelēki']
+ ],numbers:[['Stāvošo auto krāsas','9','13']],
+ tip:'garāžā apskati Audi S4 no visām pusēm.'},
+ {version:'1.89',date:'25.12.2026.',title:'Bosiem īstas detaļas un zirgi, Gata Golfs grūtākais no visiem',changes:[
+  ['Bosiem īsti zirgi un detaļas',
+   'Bosu jauda vairs nepielāgojas tavam auto. Detaļas ir tās pašas, ko vari nopirkt pats',
+   'Gata Golfs ar 300 ZS ir vienīgais stiprāks, nekā vari uztaisīt, un grūtākais no visiem',
+   'Pie Gata vispirms jāuzvar drags pret Audi S4 un tikai tad aplis pret Golfu',
+   'Pirms sacīkstes redzi pretinieka zirgus un detaļas. Bosa auto saņem ar viņa detaļām']
+ ],numbers:[['Gata Golfs','135–226 ZS','300 ZS'],['Klāva BMW','188–306 ZS','324 ZS'],['Barona Mercedes','291–459 ZS','468 ZS']],
+ tip:'pirms Gata uztaisi Stage 2 un uzliec labas riepas.'},
+ {version:'1.88',date:'25.12.2026.',title:'Nulles un drifts ar aizmugures piedziņu: dzinējs tur apgriezienus',changes:[
+  ['Nulles un drifts ar aizmugures piedziņu',
+   'Izgriez stūri un turi gāzi uz asfalta: dzinējs tagad dzied augšā, un mašīna griež ciešu nulli uz vietas',
+   'Driftā ar W un stūri šoferis vairs nenomet gāzi, vajadzības gadījumā ieliek zemāku pārnesumu un pats pieķer asti',
+   'Attiecas uz BMW E46, E46 Touring, E91, 540i un Mercedes CLS 500. Drifta sacensību punkti ir pielāgoti']
+ ],numbers:[['BMW E46, nulle no vietas','2780 apgr./min','4510 apgr./min'],['Mercedes CLS 500, nulle no vietas','2690 apgr./min','5220 apgr./min'],['BMW 540i, nulle no vietas','2810 apgr./min','5460 apgr./min']],
+ tip:'ar BMW uz asfalta no vietas izgriez stūri līdz galam un turi gāzi.'},
+ {version:'1.87',date:'25.12.2026.',title:'Aplis bez grimšanas, decembris bez puķēm un zila ceļa',changes:[
+  ['Aplis un decembris',
+   'Uzbraucot uz apļa, auto vairs negrimst krūmos, tie zem tā pieplok',
+   'Decembrī vairs nezied puķes, krūmi un dzīvžogi ir kaili',
+   'Decembra asfalts ir pelēks, nevis zils']
+ ],tip:'ieslēdz decembra rītu un izbrauc cauri centram.'},
+ {version:'1.86',date:'25.12.2026.',title:'Priekšpiedziņas rokasbremze: īss rāviens ir slīde, nevis apmešanās otrādi',changes:[
+  ['Rokasbremze priekšpiedziņas auto',
+   'Pieskaroties rokasbremzei, auto vairs uzreiz neapmetas otrādi',
+   'Īss rāviens ir neliela slīde, garāks lielāka, un tikai ilgi turēta rokasbremze apgriež auto',
+   'Pēc atlaišanas auto vieglāk noķert un izlīdzināt',
+   'Raujot taisni, bez stūres, auto paliek taisni']
+ ],numbers:[['Golf, 60 km/h, 0,5 s rāviens','50°','31°'],['Golf, 60 km/h, 0,8 s rāviens','101°','49°'],['Golf, 60 km/h, 1,2 s rāviens','179°','70°'],['Golf, 80 km/h, taisni 2 s','127°','16°']],
+ tip:'ieej līkumā ar Golfu, īsi parauj rokasbremzi un dod gāzi.'},
+ {version:'1.85',date:'25.12.2026.',title:'Pieci drifta eventi ar svešiniekiem un trīs jaunas trases',changes:[
+  ['Pieci jauni drifti karjerā',
+   'Pie parastajām sacīkstēm lidlaukā gaida drifteri no Grobiņas, Aizputes, Nīcas, Saldus, Ventspils, Talsiem un Kuldīgas',
+   'Trīs jaunas trases: Skrejceļa cilpa iesācējiem, šaurais Angāra astotnieks un Viss lidlauks otrādi',
+   'Divi drifti notiek tikai naktī, un policija tur nebrauc',
+   'Lidlauka finālā jāpārspēj trīs pretinieki uzreiz, balva 1000 €',
+   'Uzvara driftā skaitās, lai izaicinātu nākamo bosu']
+ ],numbers:[['Drifti karjerā','3','8'],['Drifta trases','3','6']],
+ tip:'sāc ar “Pirmie dūmi”, tas ir vaļā uzreiz.'},
+ {version:'1.84',date:'25.12.2026.',title:'Izpūtēja šāvieni: mazāk basa un arvien lēnāk',changes:[
+  ['Izpūtēja šāvieni',
+   'Vairs nav dobji: gandrīz bez basa, toties asāki un sausāki',
+   'Krītot apgriezieniem, arī šāvieni nāk arvien lēnāk']
+ ]},
+ {version:'1.83',date:'25.12.2026.',title:'Čips: Gatis pajautā, liesmas vai hardcut',changes:[
+  ['Hardcut vai liesmas',
+   'Pēc čipa Gatis pajautā, ko gribi: benzīna auto liesmas vai hardcut, dīzelim hardcut vai gludu griešanos',
+   'Katram auto viņš prasa tikai vienreiz, un izvēle paliek arī pēc nākamajiem čipiem un Stage 2',
+   'Ja pārdomā, pie Gata to var pārslēgt bez maksas',
+   'Arī benzīna auto hardcut tagad ir tikai ar čipu'],
+  ['Liesmas',
+   'Popkorna vietā izpūtējs šauj dziļi un ar dārdoņu, ar taisno izpūtēju vēl skaļāk',
+   'Pirmais šāviens ir lielākais, un liesmas ir garākas']
+ ],tip:'aizbrauc pie Gata ar čipotu auto un izvēlies.'},
+ {version:'1.82',date:'25.12.2026.',title:'Stiprāki pretinieki: īsta jauda, kļūdas dragos un agresīvāka cīņa trasē',changes:[
+  ['Pretinieki vairs nav vāji',
+   '90 ZS auto vairs tik viegli neapdzen 150 ZS auto: pretinieks brauc gandrīz ar visu sava auto īsto jaudu',
+   'Dragos pretinieks pats uzgāzē un slēdz pārnesumus, un reizēm kļūdās: sabojā startu vai pārslēdz sarkanajā',
+   'Jo augstāk sarakstā, jo retāk kļūdās: Arvīds bieži, Barons gandrīz nekad',
+   'Trasē viņi ir agresīvāki: brauc ciešāk, vēlāk bremzē un aizsedz malu, no kuras tu nāc']
+ ],numbers:[['Arvīda jauda pret Golf 3 dragā','82 ZS','106 ZS'],['Golf 3 bez uzlabojumiem uzvar Arvīdu dragā','20 no 20','9 no 20'],['Golf 4 ar Stage 2 uzvar Gati dragā','20 no 20','8 no 20']],
+ tip:'pēc draga rezultātos redzi, ko pretinieks sabojāja.'},
+ {version:'1.81',date:'25.12.2026.',title:'Liesmas: jo lielāki apgriezieni, jo vairāk sprakšķu',changes:[
+  ['Liesmas pēc apgriezieniem',
+   'Jo lielākos apgriezienos atlaid gāzi čipotam benzīna auto, jo vairāk reižu un ilgāk sprakšķ izpūtējs',
+   'No sarkanās zonas ir 4 sprakšķi, no 6000 apgriezieniem 3, no 5000 divi, no 4000 viens',
+   'Stage 2 sprakšķi ir stiprāki un liesmas garākas']
+ ],tip:'ar čipotu Audi S4 izgriez līdz sarkanajai zonai un atlaid gāzi.'},
+ {version:'1.80',date:'25.12.2026.',title:'Priekšpiedziņa pēc rokasbremzes uzņem apgriezienus arī sāniski',changes:[
+  ['Priekšpiedziņa un rokasbremze',
+   'Kad mašīna pēc rokasbremzes ir sāniski un dod gāzi, dzinējs tagad kāpj apgriezienos un priekšējie riteņi griežas',
+   'Rauj rokasbremzi ar gāzi grīdā, un dzinējs jau uzņem apgriezienus, pirms to atlaid',
+   'Ja mašīna slīd atmuguriski, gāze to velk uz priekšu, nevis bremzē']
+ ],numbers:[['Golf 4 pēc rokasbremzes no 60 km/h','1450 apgr./min','3340 apgr./min'],['Tas pats ar gāzi visu laiku','1470 apgr./min','4080 apgr./min'],['Getz pēc rokasbremzes no 60 km/h','1700 apgr./min','4110 apgr./min']],
+ tip:'ar Golfu no 60 km/h iegriez, rauj rokasbremzi un turi gāzi.'},
+ {version:'1.79',date:'25.12.2026.',title:'Čips: benzīna auto šauj liesmas, dīzeļiem hardcut tikai ar čipu',changes:[
+  ['Čips tagad ir dzirdams un redzams',
+   'Čipots benzīna auto pēc kārtīgas gāzes, to atlaižot, pāris reižu nosprakšķ un no izpūtēja izšauj liesmas: Audi S4, Audi TT, VW Passat, Mercedes CLS 500 un BMW 540i',
+   'Ar Stage 2 sprakšķu ir vairāk, ar taisno izpūtēju tie ir skaļāki',
+   'Dīzeļiem hardcut tagad ir tikai ar čipu vai Stage 2. Rūpnīcas dīzelis maksimālos apgriezienus tur vienmērīgi',
+   'Liesmas redzamas arī čipotiem pretiniekiem un draugiem istabā']
+ ],tip:'uzčipo benzīna auto pie Gata, ieskrienies ar pilnu gāzi un atlaid to.'},
+ {version:'1.78',date:'25.12.2026.',title:'Vieglāka spēle: mazāk zīmēšanas un atmiņas, tas pats izskats',changes:[
+  ['Vieglāka spēle',
+   'Telefonā pilsētas attēli aizņem par ceturtdaļu mazāk atmiņas',
+   'Labākajā grafikā videokartei jāzīmē krietni mazāk, bet izskats paliek tāds pats']
+ ],numbers:[['Attēlu atmiņa telefonā, centrā','268 MB','201 MB'],['Trijstūri kadrā labākajā grafikā, Līgo','1,19 milj.','0,55 milj.'],['Trijstūri kadrā labākajā grafikā, Raiņa ielā','0,79 milj.','0,39 milj.']]},
+ {version:'1.77',date:'25.12.2026.',title:'Vasaras lietus: slapjš asfalts, peļķes un atspulgi',changes:[
+  ['Vasaras lietus',
+   'Jauns laiks: līst, debesis pelēkas, asfalts slapjš un ielās stāv peļķes',
+   'Naktī slapjajā ielā atspīd laternas un auto lukturi',
+   'Pilnajā grafikā peļķēs redzamas arī mājas un koki',
+   'Aiz riteņiem ceļas ūdens migla, un dzirdams lietus',
+   'Saķere ir tāda pati kā sausā vasarā, tāpēc rekordi paliek salīdzināmi']
+ ],tip:'nospied K, izvēlies Vasaras lietus un naktī izbrauc cauri centram.'},
+ {version:'1.76',date:'25.12.2026.',title:'FPS rādītājs pie pulksteņa',changes:[
+  ['FPS rādītājs',
+   'Pie pulksteņa var redzēt, cik kadru sekundē rāda spēle un kāds ir grafikas līmenis',
+   'Ieslēdz ar F3 vai iestatījumos, un spēle to atceras']
+ ],tip:'ja spēle raustās, ieslēdz rādītāju un atsūti mums, ko tas rāda.'},
+ {version:'1.75',date:'25.12.2026.',title:'Vējš: brāzmas pāri pļavām un kokiem',changes:[
+  ['Vējš',
+   'Vēja brāzmas ceļo pāri pļavām, un tajās kopā šūpojas koki, krūmi, puķes un zāle',
+   'Brāzmu var redzēt tuvojamies: zāle noliecas un kļūst gaišāka']
+ ]},
+ {version:'1.74',date:'25.12.2026.',title:'Centra daudzdzīvokļu mājas un sētas pēc īstajām',changes:[
+  ['Centra daudzdzīvokļu mājas un sētas pēc īstajām',
+   '16 mājām ap centru katrai savs izskats: Dzirnavu iela 1, 3 un 4 (trīs korpusi), Vaiņodes iela 1, 2, 5 un 7, Aizputes iela 2, 3 un 4, Uzvaras iela 2 un 6, Zviedru vārtu iela 1 un 3',
+   'Sētās ir tas, kas tur ir dabā: stāvlaukumi ar mašīnām, dzīvžogi, takas, veļas auklas, šķūnīši, dārziņi, siltumnīcas un konteineri',
+   'Laukums aiz Uzvaras ielas 2 bija asfalts, ir zeme ar zāles saliņu, laukakmeņiem un smilšu kaudzi. Tur mašīna brauc kā pa zemes ceļu',
+   'Aizputes iela 4 stāv savā īstajā vietā, 8 m tālāk uz austrumiem']
+ ]},
+ {version:'1.73',date:'25.12.2026.',title:'Sakoptākas ielas: dzīvžogi, koki, ziemas laukumi, sākums no adreses',changes:[
+  ['Sakoptākas ielas un pagalmi',
+   'Dzīvžogs pie Aizputes ielas vairs neaizšķērso ietvi, tas aug blakus',
+   'Koki vairs neaug no bruģa vidus, stabi un zīmes nestāv mājās',
+   'Ziemā bruģētie laukumi ir ar piebrauktu sniegu, nevis brūni',
+   'Sākot no adreses, kamera vairs neskatās no jumta']
+ ],numbers:[['Koki uz bruģa','24','7'],['Adreses, kur kamera ir virs jumta vai koka','2','0']],
+ tip:'ziemā apskati laukumu pie bijušās stacijas.'},
+ {version:'1.72',date:'25.12.2026.',title:'Liepājas ielas māju sētas pēc gaisa foto',changes:[
+  ['Liepājas ielas sētas',
+   'Daudzdzīvokļu māju pagalmi izlikti pēc gaisa foto: kur asfalts, kur grants, kur zāle',
+   'Lāpīts asfalts ar plaisām, iebrauktas rises, iemītas takas un plākšņu celiņi līdz kāpņu durvīm',
+   'Veļas auklas, paklāju dauzāmie, rotaļu laukumi, konteineri, šķūnīši, malka un puķu dobes ar krāsotām riepām',
+   'Pagalmos stāv auto, un vakarā iedegas laternas',
+   'Grants un zāle zem riteņiem jūtas tā, kā izskatās']
+ ],tip:'iebrauc pagalmā starp Liepājas ielas 5. un 5B māju.'},
+ {version:'1.71',date:'25.12.2026.',title:'Riepu pēdas zālē, grantī un uz asfalta',changes:[
+  ['Riepu pēdas zālē, grantī un uz asfalta',
+   'Spolējot vai slīdot pa zāli, riepas izrauj brūnas vagas un pa gaisu lido velēnas',
+   'Mierīgi braucot pa zāli, stiebri noliecas un paliek gaišas sliedes',
+   'Grantī paliek riepu līnijas, bet slīdot tiek izartas vagas',
+   'No zāles uz asfalta riepas aiznes dubļus, kas pēc dažiem desmitiem metru nodilst',
+   'Pēdas atstāj arī pretinieki un draugi',
+   'Stūre, pults un skaņa tagad atšķir zāli, granti un asfaltu']
+ ],tip:'lidlaukā izgriez loku pa zāli un tad uzbrauc uz asfalta.'},
+ {version:'1.70',date:'25.12.2026.',title:'Jauna misija: Olas Veltai no Kiwi Market',changes:[
+  ['Jauna misija: Olas Veltai',
+   'Velta cep torti, bet nav nevienas olas. Paņem Kiwi Market 30 olas un aizved uz pagalmu Liepājas ielā, kamēr nav beidzies laiks',
+   'Olas plīst no asas bremzēšanas, straujiem līkumiem, sitieniem un braukšanas pa zāli. Ekrānā redzi, cik vēl veselas',
+   'No 26 olām sanāk torte, no 13 pankūkas, no pārējām omlete. Par pirmo torti Velta maksā 200 €',
+   'Labākais rezultāts saglabājas, vasarā un ziemā atsevišķi']
+ ],tip:'misiju izvēlnē (U) izvēlies “Olas Veltai” un bremzē laikus.'},
+ {version:'1.69',date:'25.12.2026.',title:'Zem riteņiem ir tas pats segums, ko rāda attēls',changes:[
+  ['Zeme zem riteņiem ir īsta',
+   'Stāvlaukumi, piebrauktuves, ietves un bruģēti pagalmi tur kā asfalts, nevis kā zāle',
+   'Rūpnīcu un darbnīcu pagalmos ir īsts grants pēc gaisa bildēm, un apkārt tiem ir zāle',
+   'Vecā dzelzceļa vietā ir aizaugusi grants josla']
+ ],numbers:[['Vietas, kur segums nesakrita ar attēlu','350 775 m²','ap 16 000 m²']],
+ tip:'iebrauc kādas darbnīcas pagalmā un pajūti, kā grants atšķiras no asfalta.'},
+ {version:'1.68',date:'25.12.2026.',title:'Liepājas ielas daudzdzīvokļu mājas pēc īstajām',changes:[
+  ['Liepājas ielas mājas kā dabā',
+   'Deviņas daudzdzīvokļu mājas Liepājas ielā tagad izskatās kā īstās: 1, 3, 5, 5A, 5B, 7, 7A, 11A un 11B',
+   'Katrai savi logi, aizkari, lodžijas, ieejas un nolupušais apmetums',
+   'Uz balkoniem ir puķes un šķīvja antenas, vakarā logos iedegas gaisma']
+ ],tip:'izbrauc cauri Liepājas ielas pagalmiem un atrodi savu logu.'},
+ {version:'1.67',date:'25.12.2026.',title:'Mākoņu ēnas vasaras dienā',changes:[
+  ['Mākoņu ēnas',
+   'Vasaras dienā pāri ielām, mājām un kokiem lēni slīd mākoņu ēnas, tāpēc gaisma mainās arī tad, kad stāvi uz vietas',
+   'Iebraucot mākoņa ēnā, satumst arī tavs auto']
+ ],tip:'ieslēdz vasaru un dienu, apstājies atklātā vietā un vēro ceļu.'},
+ {version:'1.66',date:'25.12.2026.',title:'Decembra rīts Priekulē un precizēti veikali Aizputes',changes:[
+  ['Decembra rīts Priekulē',
+   'Pie Galvenās un Aizputes ielas krustojuma iedegas Adventes vainags un trīs gaismas brieži. Veikaliem “top!” un “ALKO LATS” precizētas ieejas un skatlogi',
+   'Raiņa ielā pie “Kiwi Market” tagad ir četras kolonnas, ārējās kāpnes, egle un seši apzāģēti koki. Pāri laukumam redzami ķieģeļu nami',
+   'Decembra rītā ceļš izskatās mitrs un saķere ir tāda pati kā vasarā. Svētku rotājumus redzēsi arī sniegotajā ziemā']
+ ],numbers:[['Gadalaiku izvēles garāžā','2','3']],
+ tip:'spied K, izvēlies “Decembra rīts” un kartē meklē “Raiņa 3/5” vai “Aizputes 14A”.'},
+ {version:'1.65',date:'25.12.2026.',title:'Lēciens pāri aplim',changes:[
+  ['Lēciens pāri aplim',
+   'Apļa vidum tagad var pārlidot pāri: tas ir puķu paugurs, no kura auto paceļas gaisā',
+   'Jo ātrāk brauc, jo tālāk lido. Lēnām var vienkārši pārbraukt pāri',
+   'Pēc lēciena redzi, cik metrus un sekundes lidoji, un spēle atceras tavu rekordu']
+ ],numbers:[['BMW lēciens ar 50 km/h','0 m','10,5 m'],['BMW lēciens ar 90 km/h','0 m','37,7 m']],
+ tip:'ieskrienies pa Vaiņodes ielu un brauc taisni pa vidu.'},
+ {version:'1.64',date:'25.12.2026.',title:'Spēles nosaukums tagad ir NFS Priekule',changes:[
+  ['Jauns nosaukums',
+   'Spēli tagad sauc NFS Priekule. Jaunais nosaukums ir ielādē, izvēlnē un pārlūka cilnē',
+   'Pievienojot spēli telefona sākuma ekrānam, zem ikonas ir NFS Priekule']
+ ]},
+ {version:'1.63',date:'25.12.2026.',title:'Riepu serviss “Ašās riepas” Baznīcas ielā 18',changes:[
+  ['Riepu serviss “Ašās riepas”',
+   'Baznīcas ielas 18 pagalmā garāžā ir riepu montāža. Iebrauc aplī, apstājies un spied E',
+   'Sporta riepas par 600 €: par 8 % vairāk saķeres uz asfalta un nedaudz arī uz grants',
+   'Trases riepas par 1800 €: par 16 % vairāk saķeres uz asfalta',
+   'Radžotās ziemas riepas par 900 €: par 20 % vairāk saķeres sniegā un par 40 % uz ledus. Ziemā tās uzliekas pašas',
+   'Riepas pieder tam auto, kuram tās nopirki. Nopirktās vasaras riepas un rūpnīcas riepas maini par velti']
+ ],numbers:[['BMW bremzē no 100 km/h ar trases riepām','39,0 m','34,4 m'],['Golfs 3 bremzē no 100 km/h ar sporta riepām','45,6 m','42,7 m'],['Golfs 4 ar Stage 2 un trases riepām, 0-100 km/h','7,5 s','6,8 s'],['BMW sniegā bremzē no 50 km/h ar radzēm','20,2 m','17,0 m']],
+ tip:'driftam uzliec atpakaļ rūpnīcas riepas, ar tām auto vieglāk slīd.'},
+ {version:'1.62',date:'25.12.2026.',title:'Avārijas kā pa īstam: sienas, koki, citi auto un buktes',changes:[
+  ['Avārijas kā pa īstam',
+   'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
+   'Trāpot kokam vai citam auto ar stūri, auto sagriežas',
+   'Tavam auto paliek buktes, un pēc trieciena lido stikli un lauskas',
+   'Smags busiņš nogāž koku vieglāk nekā mazs auto']
+ ],numbers:[['Ātrums pēc sienas, 50 km/h un 15°','-8 km/h','42 km/h'],['Ātrums pēc sienas, 90 km/h un 20°','-10 km/h','71 km/h'],['Pagrieziens, 60 km/h, kokam ar stūri','0°','19°']],
+ tip:'buktes izlabo Gatis, vai arī atiestati auto.'},
+ {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[
+  ['Vienmērīgāks sacīkstes sākums',
+   'Sacīkstes un bosa cīņas sākumā spēle vairs tik ilgi nesastingst',
+   'Arī pārcelšanās uz trasi “Līgo” ir ātrāka'],
+  ['Sākumā Gatis un Tomass strīdas par alu',
+   'Gatim no ledusskapja pazudis 21 alus, un Tomass saka, ka tas izgaroja. Tu piebrauc pēc maizes, un strīdu izšķir tava sacīkste',
+   'Strīds turpinās pie grāvja, pie T5 ar 20 kastēm alus un pie Gaismas Vijas. Beigās uzzini, kāpēc Tomass brauc kopā ar Ēriku',
+   'Visas jaunās replikas ir ierunātas. Tomasam tagad ir sava balss: viņš ir mierīgs un vainīgs, bet Gatis kliedz']
+ ],tip:'lai to noklausītos vēlreiz, pauzē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
+ {version:'1.60',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.59',date:'25.12.2026.',title:'Dragā starts atkarīgs no apgriezieniem',changes:[
+  ['Dragā starts atkarīgs no apgriezieniem',
+   'Kamēr turi rokasbremzi, ar gāzi vari celt apgriezienus. Josla ekrānā rāda, kur ir zaļā un kur sarkanā zona',
+   'Atlaid rokasbremzi zaļajā, un auto aizrauj. Sarkanajā ir par daudz: riteņi izgriežas vai slīd sajūgs, un starts ir lēns',
+   'Pilnpiedziņai zaļā zona ir visplatākā. Aizmugures piedziņai tā ir šaurāka, priekšpiedziņai visšaurākā',
+   'Uz tastatūras apgriezienus noturi, gāzi piespiežot un atlaižot. Ar pulti vai pedāli pietiek to turēt līdz pusei']
+ ],numbers:[['BMW, 402 m ar zaļo startu','15,3 s','14,9 s'],['Audi S4, 402 m ar zaļo startu','14,2 s','13,9 s'],['VW T5, 402 m ar zaļo startu','21,0 s','20,6 s']],
+ tip:'karjerā izvēlies dragu, turi rokasbremzi un ar gāzi noturi adatu zaļajā.'},
+ {version:'1.58',date:'25.12.2026.',title:'Pieci dragi ar svešiniekiem un 0–100 km/h finišā',changes:[
+  ['Pieci dragi ar svešiniekiem un 0–100 km/h finišā',
+   'Karjerā pie parastajām sacīkstēm ir pieci jauni dragi, 402 m, katrs uz savas taisnes: Durbes ceļš, Brīvības iela (naktī), Uzvaras iela, Vaiņodes šoseja (naktī) un Aizputes šoseja',
+   'Pretinieki: Rihards ar Boru, Lauma ar Audi TT, Vilnis ar Passat, Kristaps ar BMW E39 un Darjus ar Audi S4. Pirmais ir vaļā uzreiz, pārējie pēc 1, 2, 3 un 5 uzvarētiem bosiem',
+   'Uzvaras skaitās kā parastās sacīkstes ceļā uz nākamo bosu. Pirmā uzvara dod 250 līdz 900 €',
+   'Pēc katra draga, arī ar bosiem, rezultātos ir tavs 0–100 km/h laiks. To skaita no brīža, kad auto sakustas, nevis no zaļās gaismas']
+ ]},
+ {version:'1.57',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.56',date:'25.12.2026.',title:'Audi S4: īstā bagāžnieka forma un priekša',changes:[
+  ['Audi S4: īstā bagāžnieka forma un priekša',
+   'Bagāžnieks: aizmugures stikls ir taisns un slīps, spoilers īss (izvirzījums bija 11 cm, ir 4,5 cm), vāks sašaurinās uz augšu, un buferis izvirzās zem lukturiem',
+   'Aizmugurējais statnis ir virsbūves krāsā, nevis melns. Sānu logs ir īsāks',
+   'Aizmugurējo durvju šuve iet gar riteņa arku. Rokturi un degvielas lūka ir īstajās vietās, lūka ir mazāka',
+   'Priekša: platāka reste ar smalku režģi un lielākiem riņķiem, asāki lukturi bez biezās melnās malas, augstākas gaisa ieplūdes ar platām sānu daļām']
+ ]},
+ {version:'1.55',date:'25.12.2026.',title:'Līgo trasei īsts grants ar akmeņiem un risēm un vēl 2 jaunumi',changes:[
+  ['Līgo trasei īsts grants ar akmeņiem un risēm',
+   'Līgo trase vairs nav oranža. Tā ir pelēkbēša grants, kā LĢIA ortofoto',
+   'Tuvumā redzami atsevišķi akmeņi. Saule tos un rises izgaismo no pareizās puses',
+   'Pa braukšanas līniju ir iebrauktas rises ar uzmestām malām, bedrītes un bremzēšanas viļņi pirms līkumiem',
+   'Gar malām irdena grants un mazi akmeņi līdz riepām. Pelēkā josla gar malu ir prom'],
+  ['Sākumā brauc Gatis, un dialogi ir ierunāti',
+   'Sākuma sacīkstē pret tevi brauc Gatis, nevis Spainis. Golfs joprojām ir spaiņu krāsā, un numurzīmē ir GATIS. Gata teksti pie grāvja ir pieskaņoti tam, ka viņš pats bija sacīkstē',
+   'Visi stāsta dialogi tagad ir ierunāti latviski, ar smiekliem un čukstiem. Gatis ir aizsmacis jokdaris, tu esi sausi mierīgs, Gaismas Vija ir teatrāla veikala tante',
+   'Pārlūks pirms pirmā klikšķa neko neskan, tāpēc pirmajai replikai ir poga “Klausīties”. Nākamā replika iepriekšējo pārtrauc, un skaņas izslēgšana izslēdz arī balsis'],
+  ['Bosu izaicināšanai vajag tikai uzvarētas sacīkstes',
+   'Karjeras logā vairs nav punktu joslas, un par aizmukšanu punktus nedod',
+   'Policija pati paliek: tā joprojām brauc pakaļ, un, ja noķer, jāmaksā sods',
+   'Vecās karjeras saglabājas. Ja sacīkstes jau uzvarētas, boss gaida uzreiz']
+ ]},
+ {version:'1.54',date:'25.12.2026.',title:'Audi S4 un sešas garāžas saviem auto pretī Svilpei',changes:[
+  ['Audi S4: aizmugure kā īstam B5 Avant',
+   'Buferis vairs nav kaste: stūri ir apaļi, apakša ieliecas zem auto, un izpūtējam ir īsts izgriezums',
+   'Aizmugure sašaurinās kā īstajam: jumts pie spoilera bija ap 1,20 m, ir ap 1,02 m; lukturi ir ap 5 cm tuvāk vidum un ap 4 cm zemāk',
+   'Lukturi pārzīmēti no nulles: sīki rūtota augša, dzintara spuldze dziļumā, kas pārvietojas līdz ar skatu, svītrains atpakaļgaitas logs',
+   'Plats, sekls padziļinājums Eiropas numuram, mazāki Audi riņķi, S4 emblēma ar platiem burtiem'],
+  ['Sešas garāžas saviem auto pretī Svilpei',
+   'Pretī turbo darbnīcai “Svilpe” ir sešas garāžas saviem auto. Kartē tās ir atzīmētas ar P',
+   'Durvis ir stiklotas, tāpēc no ārpuses redz katru auto tā īstajā krāsā un ar rūsu. Virs durvīm ir numurs un auto nosaukums, vai “Brīva”, vai “izbraucis”',
+   'Piebraucot durvis pašas uzripo augšā 1,1 sekundē, aizbraucot aizveras. Tās arī dzird',
+   'Iebrauc brīvā garāžā, apstājies un spied E, tad izvēlies, ar ko brauksi tālāk. Kamera parāda, kā vecajam auto aizveras durvis un nākamais izripo no savas garāžas']
+ ]},
+ {version:'1.53',date:'25.12.2026.',title:'Jauns spēles sākums, un zaļš VW Golf 3',changes:[
+  ['Spēles sākums',
+   'Jauna spēle tagad sākas ar stāstu. Tu sēdi dzeltenā Hyundai Getz un brauc sacīksti pret Spaini, līdz Getzs izmet kūleni grāvī',
+   'Tad ar T5 jāaizved krava no apļa uz veikalu Gaisma. Samaksāt tur nav ar ko, tāpēc iedod zaļu Golf 3',
+   'Sākumu var izlaist. Vēlreiz to izbrauc no Saglabātajām spēlēm'],
+  ['Karjera',
+   'Pirmais auto tagad ir Golf 3 ar 90 ZS, un T5 jaunā spēlē nāk pēc uzvaras pret Arvīdu',
+   'Iesāktā spēlē T5 paliek, un klāt nāk Golf 3']
+ ],numbers:[['Golf 3, 0-100 km/h','–','12,4 s'],['Golf 3, maksimālais ātrums','–','179 km/h']],
+ tip:'Saglabātajās spēlēs izvēlies sākumu un izbrauc to.'},
+ {version:'1.52',date:'25.12.2026.',title:'Līgo riepas atsit, un quattro vairāk met pakaļu',changes:[
+  ['Līgo trase',
+   'Riepu sienas tagad atsit. Agrāk tā bija cieta siena, un auto gandrīz apstājās',
+   'Uz zemes vaļņiem var uzbraukt līdz pusei. Auto kāpj, sasveras un zaudē ātrumu, bet pāri virsai netiek',
+   'Uz grants un zālē auto kratās mazāk un vairs nelēkā'],
+  ['Audi S4 un TT',
+   'Quattro ar gāzi ātrāk un vairāk met pakaļu ārā. Atlaid stūri, un auto iztaisnojas',
+   'Drifta mērķi un pretinieki abiem Audi ir pārrēķināti']
+ ],numbers:[['Audi S4 uz grants, lielākais slīdes leņķis, grādi','23','37'],['Audi S4 uz asfalta, grādi','11','22']]},
+ {version:'1.51',date:'25.12.2026.',title:'Audi TT un BMW 540i, un Priekule kļūst apdzīvota',changes:[
+  ['Audi TT 1.9T',
+   'Sudrabaina kupeja ar 1,9 litru benzīna turbomotoru, 230 ZS, sešiem pārnesumiem un pilnpiedziņu. Līdz 100 km/h tā tiek 6,9 sekundēs',
+   'Salonā ir apaļās gaisa restes, un mērītāji un karte ekrānā strādā',
+   'Pēc uzvaras pār Klāvu to var nopirkt placī “Ziemeļu vārti” par 7600 €. Var pārkrāsot un uzlabot līdz Stage 2'],
+  ['BMW 540i E39',
+   'Tumši zaļš sedans ar 4,4 litru V8, 286 ZS, sešiem pārnesumiem un aizmugures piedziņu. Līdz 100 km/h tas tiek 6,3 sekundēs',
+   'Arī to pārdod “Ziemeļu vārtos”, par 8900 €. Turbo darbnīcā tam var ielikt kompresoru'],
+  ['Apdzīvota Priekule',
+   'Pilsētā ir pagalmi, garāžas, stabi ar vadiem, soliņi, puķes un krūmi. Ceļiem ir plaisas, ielāpi un nodiluši marķējumi, bet saķere nemainās',
+   'Brīvajā braukšanā ļoti reti pabrauc kāds auto vai paiet gājējs. Sacīkstēs un kopīgajās istabās to nav'],
+  ['Eduarda drifta trase',
+   'Trase pārzīmēta: trīs lieli līkumi, aplis ap angāra laukumu, posms pa ceļu un finišs vecajā strēlē ceļa otrā pusē. Laika ir 100 sekundes',
+   'Punkti skaitās arī uz ceļa, uz zāles ne. Eduarda punkti ir pārrēķināti visiem auto'],
+  ['Līdz 140 kadriem sekundē',
+   'Ja ekrāns ir 120 vai 144 Hz, iestatījumos pie “Kadri sekundē” vari izvēlēties “Līdz 140”. Telefonos šīs pogas nav',
+   'Auto uz ātra ekrāna kustas vienmērīgi, bez raustīšanās'],
+  ['Koki un krāsas',
+   'Koki vairs neiznirst pēdējā brīdī, tie parādās pamazām',
+   'Zāle, koki, debesis, jumti un auto ir košāki, un auto lakā atspoguļojas tās pašas debesis, kas māju logos'],
+  ['Darbnīcas un plači',
+   'Pēc pārcelšanās ar karti darbnīcas, uzpilde, krāsotava un auto plači apkalpo uzreiz, vispirms nekur nav jābrauc']
+ ],numbers:[['Pirms darbnīca apkalpo, jānobrauc','250 m','0 m'],['Eduarda drifta trase','578 m','648 m']],
+ tip:'karjerā abus jaunos auto meklē placī “Ziemeļu vārti”.'},
+ {version:'1.50',date:'25.12.2026.',title:'Eduardam jauna drifta trase, un Audi S4 blow-off “stu-tu-tu”',changes:[
+  ['Eduarda līkloči',
+   'Eduardam ir jauna drifta trase, zīmēta ar roku. Tā nav aplis: starts ir skrejceļa galā, un finišs ar karogiem pie angāra vārtiem',
+   'Brauciens beidzas uzreiz, kad esi finišā. Uz zāles punktus neskaita',
+   'Eduarda punkti ir pārrēķināti jaunajai trasei. Lidlaukā trīs vietās ir nedaudz vairāk asfalta'],
+  ['Audi S4',
+   'Atlaižot gāzi, blow-off vārsts nošņāc vairākas reizes pēc kārtas, katru reizi klusāk']
+ ],numbers:[['Eduarda drifta trase','810 m aplis','578 m līdz finišam'],['S4 blow-off sitieni','1','8']],
+ tip:'karjerā izaicini Eduardu uz driftu un turies uz asfalta.'},
+ {version:'1.49',date:'25.12.2026.',title:'Līgo trase Dārza ielā, VW Passat un Audi S4 turbīnu skaņa',changes:[
+  ['Autotrase “Līgo”',
+   'Starts ir pie angāriem Dārza ielā 24. No starta līdz finišam ir 930 m, ar Džokera loku 1020 m. Abus braucienus var izvēlēties arī kartē',
+   'Trasē ir divi tramplīni, riepu sienas, zemes vaļņi un astoņi tiesnešu posteņi. Vasarā aiz auto ceļas putekļi',
+   'Abiem braucieniem ir pa 12 kontrolpunktiem un atsevišķi rekordi vasarā un ziemā. Pa veco grants apli joprojām var braukt brīvajā režīmā'],
+  ['VW Passat B5.5',
+   'Sudrabains sedans ar 1,8 litru benzīna turbomotoru, 150 ZS, priekšpiedziņu un pieciem pārnesumiem. Naktī salonā instrumenti deg zili, rādītāji sarkani',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 3200 €. Var pārkrāsot un uzlabot līdz Stage 2'],
+  ['Audi S4',
+   'Turbīnas svilpj arvien augstāk līdz 6600 apgr./min. Kad atlaid gāzi vai pārslēdz pārnesumu, dzirdams īss gaisa šņāciens']
+ ],numbers:[['Laika brauciens no starta līdz finišam','884 m','930 m'],['Passat 0–100 km/h','–','9,4 s'],['Passat maksimālais ātrums','–','223 km/h']],
+ tip:'spied T, lai sāktu pamatbraucienu, vai Shift + T, lai brauktu ar Džokeru. R atsāk izvēlēto braucienu.'},
+ {version:'1.48',date:'25.12.2026.',title:'Pilnpiedziņa slīd ar gāzi, un Audi S4 izskatās un skan īstāk',changes:[
+  ['Pilnpiedziņa',
+   'Audi S4 un Golfs vai Bora ar 4Motion ar gāzi līkumā iet slīpi arī bez rokasbremzes. Jo jaudīgāks auto, jo vairāk',
+   'Pa sausu izmet pakaļu nedaudz, pa granti krietni vairāk. Atlaid stūri, un auto pats iztaisnojas',
+   'Ziemā ar pilnu gāzi un izgrieztu stūri riteņi griežas un apgriezieni kāpj uzreiz. Slīdot automāts pārslēdz lejā'],
+  ['Audi S4',
+   'Aizmugure ir kā īstam: citi lukturi, bamperis, jumta spoileris un divas izpūtēja caurules',
+   'V6 skan īstāk, dzird abas turbīnas, un, atlaižot gāzi vai pārslēdzot, nošņāc blow-off vārsts'],
+  ['Degviela un izvēlnes',
+   'Kad bākā paliek maz, tahometrā iedegas dzeltena lampiņa. Tukšai bākai tā ir sarkana un mirgo',
+   'Izvēlnēs var staigāt ar bultiņām, izvēlēties ar Enter un iet atpakaļ ar Backspace']
+ ],numbers:[['Audi S4 pa sausu, lielākais slīdes leņķis, grādi','4','10'],['Audi S4 pa granti, grādi','16','23'],['Golfs 4Motion Stage 2 pa granti, grādi','9','26']],
+ tip:'paņem pilnpiedziņas auto, izgriez stūri uz grants un spied gāzi.'},
+ {version:'1.47',date:'25.12.2026.',title:'Gata krāsotava blakus Svilpei',changes:[
+  ['Krāsotava “Pulveris”',
+   'Blakus turbo darbnīcai “Svilpe” ir Gata krāsotava. Tur stāv trīs metrus augsts krāsas baloniņš, un kartē tā ir atzīmēta ar K',
+   'Pārkrāsot var visus auto: 14 krāsas vai atpakaļ rūpnīcas krāsa, 300 €. Katram auto paliek sava krāsa',
+   'Istabā pārējie redz tavu krāsu'],
+  ['Rūsa',
+   'Auto karjerā tagad rūsē, visātrāk ziemā uz sāls. Rūsa sākas pie sliekšņiem un riteņu arkām. Braukšanu tā nemaina',
+   'Daži auto jau ir ar rūsu, visvairāk Sarkanais un Golfs. Krāsotavā to salabo par 6 € procentā'],
+ ],tip:'Karjerā aizbrauc uz Svilpi un piebrauc pie violetās izkārtnes blakus.'},
  {version:'1.46',date:'25.12.2026.',title:'Trīs auto plači, un Audi S4 jālaimē no Gata',changes:[
   ['Auto plači',
    'Karjerā ir trīs auto plači, kur auto pērk par naudu. Tie ir atzīmēti kartē, un uz auto redzamas cenas',

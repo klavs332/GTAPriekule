@@ -1,6 +1,9 @@
 import * as T from 'three';
-import {assembly,cabinFrame,glowing,paintedLabel,plain} from './car.js';
+import {assembly,glowing,paintedLabel,plain} from './car.js';
 import {currentGear,navigation} from './bmw-instruments.js';
+import {cabinFinish,cabinMaterials} from './cabin-finish.js';
+import {followWheel} from './cabin-parts.js';
+import {light} from './device.js';
 
 // The driver's place of the E90. Dashboard, wheel, seats and doors are the ones of the converted
 // model; the dials, the screen, the vents and the front of the radio are drawn here.
@@ -8,35 +11,8 @@ const pi=Math.PI,white='#fdf7ea',amber='#ff8a3a';
 const AXIS=[-.371,.849,-.338],TILT=.295; // steering wheel: centre and lean
 const DIAL=[-.375,.930,-.5475],LEAN=.175;
 
-const finishStyle={
- name:'e90-cabin',grain:.45,
- polish:{leather:.55,black:.05,trim:.2,edge:.32,charcoal:.24,chrome:1,satin:.62,pillar:.06},
- lighting:`
-    float fine=texture2D(pores,st*11.).r-.5;
-    vec3 ray=normalize(r+(p*.04+fine*.085)*surface.x*vec3(.6,1.,.4));
-    float key=pow(max(0.,dot(ray,normalize(vec3(-.72,.44,.47)))),18.);
-    float above=smoothstep(-.05,.48,ray.y),side=smoothstep(.58,.88,abs(ray.x));
-    float glass=above*(1.-smoothstep(.45,.82,ray.y))*(.2+.8*side);
-    float sheen=(.085*above+.30*key+.17*glass+.14*rim)*(.6+.4*max(0.,-n.x)+.23*n.y);
-    float light=nightState[0].w*(1.-.84*occluded);
-    vec3 body=diffuseColor.rgb*(.24+.6*max(n.z,0.)+1.05*smoothstep(-.2,.95,n.y));
-    vec3 window=mix(vec3(.86,.926,1.),vec3(1.,.79,.57),nightState[2].x);
-    // It gets darker towards the floor.
-    if(cabLocal.y>.25)light*=.30+.70*smoothstep(.45,.85,cabLocal.y);
-    outgoingLight=(body+window*surface.y*sheen)*light*(1.+surface.x*(.47*p+.67*fine+.095*worn));
- `
-};
-/** Lets a cabin material read the baked shade of the model. Parts made here have none. */
-function shaded(m){
- const before=m.onBeforeCompile;
- m.defaultAttributeValues={cavity:[0]};
- m.onBeforeCompile=(sh,r)=>{
-  before.call(m,sh,r);
-  sh.vertexShader='attribute float cavity; varying float occluded;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n occluded=cavity;');
-  sh.fragmentShader='varying float occluded;\n'+sh.fragmentShader;
- };
- return m;
-}
+// The windows are those of the Touring: windscreen [y,z below, y,z above], waistline and roof rail [y, half width].
+const shell={screen:[1.005,-.965,1.369,-.259],belt:[.935,.845],rail:[1.335,.645],roof:1.40,post:.42,rear:1.1,dash:[.96,-.50],glow:[.10,.05,.012],cluster:[-.375,.93,-.52]};
 
 function text(c,s,x,y,size,color=white,width=1000){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
@@ -134,12 +110,12 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
   for(let i=0;i<p.count;i++)if(mine(i)){const u=(p.getX(i)-box.min.x)/(box.max.x-box.min.x);uv[i*2]=at>0?1-u:u;uv[i*2+1]=(p.getY(i)-box.min.y)/(box.max.y-box.min.y)}
  }
  lens.setAttribute('uv',new T.BufferAttribute(uv,2));lens.deleteAttribute('cavity');
- const {dash,materials:m,connectMirrors}=cabinFrame(parent,{finishStyle,lens}),{group}=dash;
- for(const [k,v] of Object.entries(finishStyle.polish))m[k].userData.polish=v;
- for(const x of Object.values(m)){shaded(x);x.side=T.DoubleSide}
- m.lining=m.pillar;m.lining.color.set(0x77746d);m.satin.color.set(0x85898d);
+ const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x2b2c2e,leather:0x252527,black:0x1c1d1f,trim:0x242527,pillar:0x98989a,satin:0x94989c}),dash=assembly(parent),{group}=dash;
+ // Until a camera shows the road behind, for the viewer of single cars.
+ const mirror=glowing(paintedLabel(64,32,c=>{const g=c.createLinearGradient(0,0,0,32);g.addColorStop(0,'#6d92ae');g.addColorStop(.5,'#dbe7ec');g.addColorStop(.56,'#5e6b4d');g.addColorStop(1,'#4b4f50');c.fillStyle=g;c.fillRect(0,0,64,32)}));
+ dash.add(lens,mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='E90 '+role;to.add(o);return o};
- put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',m.leather);put('carpet',m.black);put('lining',m.lining);put('frame',m.black);put('housing',paint);
+ put('dash',m.charcoal);put('inlay',m.satin);put('door',m.leather);put('leather',m.leather);put('carpet',m.black);put('lining',m.pillar);put('frame',m.black);put('housing',paint);
  const wheel=new T.Group();group.add(wheel);wheel.position.set(...AXIS);wheel.rotation.x=-TILT;wheel.name='E90 wheel';
  const turn=new T.Group();wheel.add(turn);
  put('steer',m.leather,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);
@@ -160,8 +136,29 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
  add(sheet,front,[0,.677,-.3885],[-.062,0,0]);
  for(const x of [-.078,.078])rod(m.trim,[x,.681,-.39],[x,.682,-.374],.0165,28);
  const dials=cluster(group,m,spec);
- dash.finish();group.name='E90';
- const screen=group.children.find(o=>o.material===nav.display);
+ dash.finish();group.name='E90';group.userData.cabin=true;
+ const glasses=group.children.find(o=>o.material===mirror),screen=group.children.find(o=>o.material===nav.display);
+ if(!light){
+  // The windscreen from inside: the dashboard mirrored in it and a little dust.
+  const [y0,z0,y1,z1]=shell.screen,pane=new T.Mesh(new T.PlaneGeometry(1,1,14,6),look.windscreen(m.charcoal.color)),q=pane.geometry.attributes.position;
+  for(let j=0;j<=6;j++)for(let i=0;i<=14;i++){const k=1-j/6,y=T.MathUtils.lerp(y0,y1,k);q.setXYZ(j*15+i,(i/7-1)*(T.MathUtils.lerp(.80,.60,k)),y,T.MathUtils.lerp(z0,z1,k)+.012)}
+  pane.geometry.computeVertexNormals();pane.name='Vējstikls';pane.renderOrder=6;pane.raycast=()=>{};group.add(pane);
+ }
+ /** All mirrors sample the same rear camera, the left and the right one different parts of it. */
+ function connectMirrors(texture){
+  const {position,uv}=glasses.geometry.attributes;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),left=x<0;
+   if(Math.abs(x)<.3){uv.setX(i,.96-.92*uv.getX(i));continue}
+   uv.setX(i,(left?1:.56)-(left?uv.getX(i):1-uv.getX(i))*.56);
+  }
+  uv.needsUpdate=true;mirror.map?.dispose();mirror.map=texture;mirror.color.setRGB(.894,.941,1);
+  // The picture already has the colours of the screen (see world.js), so they are not converted once more.
+  mirror.customProgramCacheKey=()=>'spogulis';
+  mirror.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','')};
+  mirror.needsUpdate=true;
+ }
+ look.settle(group,o=>o===glasses);
  return {group,wheel:turn,needles:dials.needles,connectMirrors,monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
-  instruments(dt,car,sky,radar){dials.update(car,sky.night);front.color.setRGB(1,1-.4*sky.night,1-.62*sky.night);nav.update(dt,car,sky,radar)}};
+  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);front.color.setRGB(1,1-.4*sky.night,1-.62*sky.night);nav.update(dt,car,sky,radar)}};
 }

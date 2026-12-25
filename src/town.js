@@ -1,3 +1,5 @@
+import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
+import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -24,18 +26,23 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike} from './impacts.js';
+import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
+import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
-import {slide,drives} from './slide.js';
 import {move} from './dynamics.js';
-import {shops as lots,lotAt,kings,spot} from './places.js';
+import {aloft,hop,mound} from './jump.js';
+import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
+import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
+import {yardFirm} from './liepajas-map.js';
 import {cornerAt} from './corners.js';
+import {streetStyle} from './neighbourhoods.js';
+import {soilAt,overAt,lay,strip,kindOf,LAND,SQUARE,LOT,PATH} from './soil.js';
+import {asphaltLots,turningYard} from './forecourts.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -44,6 +51,12 @@ town.lowPlants={...lowPlants,rows:lowPlants.rows.filter(([x,z,u,v])=>!lotAt(x,z,
 // Keep its measured line, clear the view of the windows above the hedge.
 town.lowPlants.rows=town.lowPlants.rows.map(([x,z,u,v,h,r,...rest])=>
   x>=-47&&x<=-6&&z>=-375&&z<=-364?[x,z,u,v,1.09,.49,...rest]:[x,z,u,v,h,r,...rest]);
+// A continuous dark panel fence, previously inferred to be a hedge.
+const yardFence=town.fences.findIndex(p=>p.some(([x,z])=>x===42.85&&z===-673.38));
+if(yardFence>=0){
+ delete town.lowPlants.mapped[yardFence];
+ town.lowPlants.barriers[yardFence]='panels';
+}
 // Illustrated path from the new public entrance to the existing sidewalk.
 town.frontPaths=frontPaths.concat({i:659613529,kind:'path',w:1.55,
   p:[[-208.85,-210.41],[-219.2,-212.1],[-221.83,-212.85]]});
@@ -79,11 +92,15 @@ for(const [x,z,n,dx,dz,h] of [
 ]){
  for(let i=0;i<n;i++)parkBeds.push([x+i*dx,z+i*dz,h+.11*Math.cos(i*13.47),1.35+.13*Math.cos(i*17)]);
 }
+{ // The lawns beside Dambja iela 4 belonged to the industrial zone and were drawn as one paved yard.
+ const zone=town.zones.find(([k,p])=>k==='industrial'&&p.some(([x,z])=>x===-63.26&&z===124.54))[1];
+ zone.splice(9,5,[61,53],[36,56],[24,67],[10,74],[-7,78.6],[-20.7,88.6],[-27,103],[-32,129],[47,145],[46,126],[41,101],[51,91],[87,97],[107,109],[98,145],[165.46,170.29]);
+}
 const ponds=town.zones.filter(([k])=>k==='water').map(([,p])=>p);
 // Split the line at the door of Baznīcas 2 for the footpath.
 const fences=streetYards.fences.filter(([id,p])=>id!==659613553||p[0][0]!==-133.38);
 town.streetYards={...streetYards,fences:fences.concat(gardenRuns),
- shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)).map(gardenShrub).concat(parkBeds,frontBeds)
+ shrubs:streetYards.shrubs.filter(p=>!factoryBed(p)&&!inside(...p.slice(0,2),loadingYard)&&!inside(...p.slice(0,2),turningYard)).map(gardenShrub).concat(parkBeds,frontBeds)
  .filter(([x,z])=>!lotAt(x,z,1)&&!ponds.some(p=>inside(x,z,p)))};
 // Low growth along the ditch behind Kings, with gaps at the parking area.
 for(const [u,v,n,du,dv] of [[-2,21,14,1.45,.09],[23,-21,14,.25,1.42],[22,-33,9,1.33,-.14]]){
@@ -107,7 +124,8 @@ for(const b of town.buildings){
  b.cad=registry[b.i];b.fit=surfaces[b.i];
  [b.kind,b.address,b.shop]=addressData.records[b.i]||['yes','',''];
 }
-town.buildings.push(...annexes,medicalWing,...infill);
+// The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
+town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
 { // The turbo workshop takes the north end of the long shed by the track. Its south end stays.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
@@ -115,6 +133,17 @@ town.buildings.push(...annexes,medicalWing,...infill);
 }
 // The drive from the dirt road to the injector workshop beside Dambja iela 4.
 town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[6.5,3],[9.5,17],[16,23.5],[26,24]]});
+// The drive past the turbo workshop goes on to the paint shop next to it.
+town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
+{ // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
+ const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
+ town.roads.push({...r,i:-3,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);r.dirt=true;
+}
+{ // At the end of Baznīcas iela the farm track and the footpath begin at the edge of the asphalt.
+ const r=town.roads.find(r=>r.i===1424860113),path=town.roads.find(r=>r.i===1209153248),edge=[499.5,-225.56];
+ r.whole=r.p;town.roads.push({...r,i:-4,dirt:false,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
+ path.p=[...path.p.slice(0,-1),[472,-213.75]];
+}
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
@@ -127,6 +156,26 @@ for(const b of town.buildings){
  b.approach=approaches.get(b.i);
  b.original=b.p;
  if(b.survey.outline)b.p=b.survey.outline;
+ // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
+ if(b.i===659613518)b.p=[[-107.19,-155.46],[-121.69,-144.14],[-128.77,-153.21],[-114.27,-164.52]];
+ // The porch posts and the coffee machine reach beyond the surveyed wall of Gaisma.
+ if(b.i===627441602)b.projections=[
+   {kind:'porch',p:[[-173.73,-798.77],[-175.41,-798.77],[-175.42,-796.45],[-173.74,-796.45]]},
+   {kind:'machine',p:[[-173.75,-796.26],[-174.63,-796.26],[-174.64,-795.26],[-173.75,-795.26]]}
+ ];
+ // VZD 64150030008001. Keep the two recessed bays and the external stair
+ // in the collision map of the Raiņa iela shop as well as in its mesh.
+ if(b.i===663360213){
+   b.p=[[89.61,-641.3],[97.93,-638.76],[98.96,-642.17],[102.37,-641.16],
+     [101.35,-637.77],[103.36,-637.14],[105.26,-643.56],[112.95,-641.36],
+     [112.61,-640.17],[123.48,-636.88],[121.87,-631.57],[122.02,-631.53],
+     [118.37,-619.82],[112.33,-621.63],[112.27,-621.43],[108.6,-622.53],
+     [108.66,-622.73],[103.27,-624.38],[103.11,-623.88],[99.59,-624.94],
+     [99.74,-625.43],[94.27,-627.08],[93.47,-624.21],[86.49,-626.29],
+     [86.61,-626.83],[73.41,-630.88],[73.29,-630.42],[69.22,-631.62],
+     [72.08,-640.99],[75.39,-640],[76.93,-645.17],[80.08,-644.21]];
+   b.projections=[{kind:'stair',p:[[69.22,-631.62],[67.91,-632.03],[69.96,-638.76],[71.27,-638.35]]}];
+ }
  // The OSM street walls of 12 and 14 stop about halfway up the measured
  // north slope. Extend that edge to its drip line within the VZD outline.
  if(b.i===659613554||b.i===659613551){
@@ -160,10 +209,31 @@ town.trees=town.trees.filter(([x,z])=>{
  // Retain the surveyed roadside tree line outside the narrow driveway.
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
 });
+addLigo(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
-export const route=roads.find(r=>r.k==='raceway').p;
-export const points=[...new Set([0,2,4,7,10,13,16,19,21,24,27,29,route.length-1])].map(i=>route[i]);
+const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
+// The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
+// along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip.
+const RACED=new Set([251816347,251816372,251816377,251816383,683805939,873164210,873164211,873164212,873164213,873164214,873164215,912168646,912168649,944265919,1315470131]);
+for(const r of roads){
+ if(!r.name||r.outside||r.k==='raceway')continue;
+ const street=streetStyle(r.name),style={...street,...street.sections?.[r.i]},{gravelNorth:north,gravelSouth:south}=style;
+ if(r.w<3.4&&!style.track)continue;
+ r.loose=north!==undefined&&r.p.some(p=>p[1]<=north)?[-1e9,north]:south!==undefined&&r.p.some(p=>p[1]>=south)?[south,1e9]:(style.dirt??r.dirt)?[-1e9,1e9]:[0,-1];
+ if(style.track)r.bed=3.2; // two wheel ruts and their trodden edges, however wide the street is on the map
+ r.raced=RACED.has(r.i);
+}
+for(const [k,p] of zones)if(k==='parking')lay(p,0,LAND);
+// The bed of the old rails, except across the lawn of Aizputes 12. And the loose edges of the track at Līgo.
+for(const [p,w] of streams)if(!w&&!p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5))strip(p,2.1,1,SQUARE);
+for(const r of roads)if(r.k==='raceway'||r.i<=-3100)strip(r.p,r.w+2.1,1,SQUARE);
+for(const [a,b,c,d] of [[8.9,-8,27.45,11.5],[13,-20.4,22,-7.4]]) // the yard of the fire station
+ lay([[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>[15.25+u*.98033-v*.19737,-805.21+u*.19737+v*.98033]),0,LOT);
+lay(paverYard,0,SQUARE);lay(loadingYard,kindOf('#97908a'),SQUARE);
+for(const s of lots)lay(s.lot,0,LOT);
+for(const {p,w,kind,i} of town.frontPaths)if(i!==659613555&&!asphaltLots.some(q=>p.every(([x,z])=>inside(x,z,q))))strip(p,w,kind==='drive'&&!(i%2)?1:0,PATH);
+export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
  let b=false;
@@ -191,6 +261,7 @@ class Grid{
    this.cells.get(id).push(item);
   }
  }
+ remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
  at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]}
 }
 const lanes=new Grid,solid=new Grid,wet=new Grid,barriers=new Grid,segments=[];
@@ -236,25 +307,52 @@ town.trees.push(
  [-193.3,-829.7,14.6],[-192.8,-817.1,11.3],[-195,-810.6,12.2]
 );
 // Place the trunks on the verge, clear of the factory wall, the school
-// bus bay and the old station forecourt under the overhanging crowns.
+// bus bay, the footways and the old station forecourt under the overhanging crowns.
 for(const [x,z,u,v] of [
  [-217.5,-315.5,-232.7,-313.6],[-402.5,89.5,-403,84.2],
- [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464]
+ [464.5,-450.5,470.9,-447.4],[471.5,-465.5,479.5,-464],
+ [-176.5,-966.5,-175.2,-966],[1005.5,-548.5,1007.9,-546.1],
+ [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
  const tree=town.trees.find(([a,b])=>x===a&&z===b);
  if(tree)tree.splice(0,2,u,v);
 }
+// Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
+const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5]];
+town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
+// Replace only the old canopy returns at the shop front. Keep the order
+// keys so every other tree keeps its original species and orientation.
+town.trees=town.trees.filter(([x,z])=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
+  x===83.5&&z===-620.5||x===113.5&&z===-614.5||x===118.5&&z===-619.5));
+for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.78,6.5],
+  [105.31,-618.43,6.2],[112.72,-616.58,6.3],[119.3,-614.94,5.9]]){
+ town.trees.push(Object.assign([x,z,height],{pollard:true}));
+}
+town.trees.push(Object.assign([-161.1,-864.2,2.38],{spruce:true}));
+town.trees.push(Object.assign([-164.1,-896.9,14.4],{spruce:true}));
 clearRoads(town);
+// A crown seen from the air can have its trunk beside the paving below it.
+for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
+ const [x,z]=t;
+ for(let k=6;k<150;k++){
+  const d=k*.055,u=x+d*Math.sin(k*2.4),v=z+d*Math.cos(k*2.4),q=closest(u,v);
+  if(soilAt(u,v)!==0&&(!q.s||q.d>q.s.r.w/2+1)&&!solid.at(u,v).some(b=>inside(u,v,b.p)||b.edges.some(s=>dist2(u,v,s)<.8))){t.splice(0,2,u,v);break}
+ }
+}
 // Nothing grows through the owner's paving.
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9));
+town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
-town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4));
+town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
+ &&!yardFirm((x+u)/2,(z+v)/2,.3));
 export const trunks=town.trees.map(([x,z,height])=>addObstacle({
   kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
 }));
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
-solid.add(hatch,{p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))},4);
+const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))};
+solid.add(hatch,stranded,4);
+/** The Getz in the ditch is there or, before its accident, not yet. world.wreck() shows and hides it as well. */
+export function wreck(on){solid.remove(stranded);if(on)solid.add(hatch,stranded,4)}
 export function registerFences(paths){
  for(const p of paths)for(let i=1;i<p.length;i++){
    barriers.add([p[i-1],p[i]],segment(p[i-1],p[i],null),3);
@@ -264,10 +362,16 @@ export function registerFences(paths){
 // Fixed barriers (including parked cars) still use the solid barrier grid.
 // The station driveway passes under the roof. Its posts must stay solid even
 // where the driveway overlaps them, unlike fence lines across road openings.
+// The same goes for the garage in the yard of the tyre workshop.
 for(const s of lots){
- if(s!==kings)registerFences(s.walls);
+ if(!s.drives)registerFences(s.walls);
  else for(const p of s.walls)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
 }
+/** The doors of the garages. One with a car behind it stops the player, see garage-mode.js. */
+export const gates=Array.from({length:row.count},(_,i)=>{
+ const at=side=>spot(lots.find(isRow),row.middle(i)+side*(row.wide/2-.1),row.door),s=segment(at(-1),at(1),null);
+ s.open=true;barriers.add([s.a,s.b],s,3);return s;
+});
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);
 /** In winter the ponds are frozen and carry a car. Streams never freeze. */
@@ -277,13 +381,18 @@ function dist2(x,z,s){
  const t=nearestT(x,z,s);
  return (s.a[0]+s.dx*t-x)**2+(s.a[1]+s.dz*t-z)**2;
 }
-export function closest(x,z,all=false,filter=null){
- let best,score=Infinity,dist=Infinity;
- for (const s of all?segments:lanes.at(x,z)){
+let away=Infinity; // how far the last lane was that nearest() found
+function nearest(list,x,z,filter){
+ let best=null,score=Infinity;away=Infinity;
+ for(const s of list){
   if(filter&&!filter(s.r))continue;
   const d=Math.sqrt(dist2(x,z,s)),rank=d-s.r.w*.35;
-  if(rank<score){score=rank;dist=d;best=s}
+  if(rank<score){score=rank;away=d;best=s}
  }
+ return best;
+}
+export function closest(x,z,all=false,filter=null){
+ const best=nearest(all?segments:lanes.at(x,z),x,z,filter),dist=away;
  if(!best)return {d:Infinity,s:null,x,z};
  let t=nearestT(x,z,best);
  return {s:best,x:best.a[0]+best.dx*t,z:best.a[1]+best.dz*t,d:dist};
@@ -295,18 +404,51 @@ function archway(b,x,z,r){
  const u=x-ARCHWAY.x,v=z-ARCHWAY.z;
  return Math.abs(u*ARCHWAY.c-v*ARCHWAY.s)<1.97-r;
 }
-export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
-/** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars. */
-export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false){
- if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
- if(!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
- if(includeMoving&&occupied(x,z,r,camera))return true;
- if(!camera)for(const s of barriers.at(x,z))if(dist2(x,z,s)<(r+.055)**2){
-   // Props suppress rails where an OSM driveway crosses the fence.
-   const t=nearestT(x,z,s);
-   const q=closest(s.a[0]+s.dx*t,s.a[1]+s.dz*t);
-   if(!q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(s.a[0]+s.dx*t,s.a[1]+s.dz*t,.35))return true;
+const TOWER=627762239; // Pils tornītis falls when the player rams it
+// Props suppress rails where an OSM driveway crosses the fence.
+function stands(x,z,s){
+ const t=nearestT(x,z,s),u=s.a[0]+s.dx*t,v=s.a[1]+s.dz*t,q=closest(u,v);
+ return !q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(u,v,.35);
+}
+/**
+ * Where a car standing there cuts into walls and fixed fences, one entry for each way a wall faces: {x,z} the middle
+ * of the contact, {nx,nz} out of the wall and `depth`. Empty for something without a face, such as a stream.
+ */
+function wallAt(x,z,dir,kind){
+ const size=dimensions[kind],r=size?.half??.88,f=Math.sin(dir),g=-Math.cos(dir);
+ const faces=[];
+ const touch=(u,v,s,reach,within=false,house=null)=>{
+  const t=nearestT(u,v,s),a=s.a[0]+s.dx*t,b=s.a[1]+s.dz*t,side=within?-1:1,d=Math.hypot(u-a,v-b),deep=reach-side*d;
+  if(deep<=0)return;
+  // Exactly on the line the wall itself tells which way is across it, towards the middle of the car.
+  let ex=(u-a)/d*side,ez=(v-b)/d*side;
+  if(d<1e-4){const l=Math.sqrt(s.inv);ex=-s.dz*l;ez=s.dx*l;if(ex*(x-a)+ez*(z-b)<0){ex=-ex;ez=-ez}}
+  let w=faces.find(w=>(w.nx*ex+w.nz*ez)>.9*Math.hypot(w.nx,w.nz));
+  if(!w)faces.push(w={sum:0,x:0,z:0,nx:0,nz:0,depth:0});
+  if(house?.i===TOWER)w.tower=true;
+  w.sum+=deep;w.x+=a*deep;w.z+=b*deep;w.nx+=ex*deep;w.nz+=ez*deep;w.depth=Math.max(w.depth,deep);
+ };
+ for(const o of size?.offsets??[-1.12,0,1.12]){
+  const u=x+f*o,v=z+g*o;
+  for(const s of barriers.at(u,v))if(!s.open&&dist2(u,v,s)<(r+.055)**2&&stands(u,v,s))touch(u,v,s,r+.055);
+  for(const b of solid.at(u,v))if(overlaps(b.box,u-r,v-r,u+r,v+r)&&!archway(b,u,v,r)){
+   const within=inside(u,v,b.p);let near=null,least=within?Infinity:r*r;
+   for(const s of b.edges){const d=dist2(u,v,s);if(d<least){least=d;near=s}}
+   if(near)touch(u,v,near,r,within,b);
+  }
  }
+ return faces.map(w=>{const l=Math.hypot(w.nx,w.nz);return {x:w.x/w.sum,z:w.z/w.sum,nx:w.nx/l,nz:w.nz/l,depth:w.depth,tower:w.tower}});
+}
+/** Ground without the frozen ponds is what placing things needs, so `ice` is only on for cars.
+ *  `soft` counts the tyres and banks at Līgo, which a moving car may touch, see cushion.js, and the island of the
+ *  roundabout, which it may drive over, see jump.js. */
+export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false,soft=true){
+ if(x<bounds[0]+6||x>bounds[2]-6||z<bounds[1]+6||z>bounds[3]-6)return true;
+ if(soft&&!camera&&(x+298.6)**2+(z-73)**2<(4.42+r)**2)return true;
+ if(camera&&inRow(x,z))return true;
+ if(includeMoving&&occupied(x,z,r,camera))return true;
+ if(soft&&!camera&&cushioned(x,z,r))return true;
+ if(!camera)for(const s of barriers.at(x,z))if(!s.open&&dist2(x,z,s)<(r+.055)**2&&stands(x,z,s))return true;
  for(const b of solid.at(x,z))if(overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
  if(!camera&&!(ice&&onPond(x,z)))for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
    const q=closest(x,z);
@@ -314,10 +456,11 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true,ice=false){
  }
  return false;
 }
-export function carBlocked(x,z,dir,kind,includeMoving=true){
+/** `ponds` lets the car over the water: in winter the ice carries it, see also sink.js. */
+export function carBlocked(x,z,dir,kind,includeMoving=true,soft=true,ponds=winter){
  const size=dimensions[kind],f=Math.sin(dir),g=-Math.cos(dir);
  for(const d of size?.offsets??[-1.12,0,1.12]){
-  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,winter))return true;
+  if(blocked(x+f*d,z+g*d,size?.half??.88,false,includeMoving,ponds,soft))return true;
  }
  return false;
 }
@@ -331,7 +474,7 @@ export const places=[
  {name:'Autotrase “Līgo”',x:route[0][0],z:route[0][1],dir:Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1])},
  airfieldStart
 ];
-export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null};
+export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();
 for(const b of buildings)if(b.address&&(!addresses.has(b.address)||addresses.get(b.address).l<b.l))addresses.set(b.address,b);
 // Start on the addressed road if possible. Some blocks sit well behind it,
@@ -346,13 +489,17 @@ export function addressStart(name){
    if(d<210)options.push([s,d+(s.r.name===street?0:25)+(s.r.name?0:4)]);
  }
  options.sort((a,b)=>a[1]-b[1]);
- for(const [s] of options){
+ // With a wall right behind the car the camera would look down from its roof. Such a spot only if there is no other.
+ const walled=(x,z,dir)=>[1.6,2.1,2.6,3.1,3.6,4.1,4.6,5.1,5.6].some(d=>blocked(x-Math.sin(dir)*d,z+Math.cos(dir)*d,.25,true));
+ for(const roomy of [true,false])for(const [s] of options){
    const mid=nearestT(b.x,b.z,s);
    for(const offset of [0,-4,4,-10,10]){
      const t=clamp(mid+offset*Math.sqrt(s.inv),0,1);
      const x=s.a[0]+s.dx*t,z=s.a[1]+s.dz*t;
      if(closest(x,z).s?.r!==s.r||blocked(x,z,2))continue;
-     const dir=s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
+     const back=walled(x,z,s.dir),turn=back&&!s.r.one&&!walled(x,z,s.dir+Math.PI);
+     if(roomy&&back&&!turn)continue;
+     const dir=turn?s.dir+Math.PI:s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
      const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
      if(carBlocked(u,v,dir,car.kind))continue;
      return {x,z,dir,name};
@@ -379,7 +526,7 @@ export function spawn(place,head){
  const side=laneOffset(q.s.r);
  x+=Math.cos(dir)*side;z+=Math.sin(dir)*side;
  if(blocked(x,z,1.8)||dimensions[car.kind]&&carBlocked(x,z,dir,car.kind)){x=q.x;z=q.z}
- Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null});
+ Object.assign(car,{x,z,dir,steer:0,speed:0,slip:0,gas:0,braking:false,turn:0,spin:0,locked:false,phys:null,sink:null});
 }
 /** Places for `count` cars: this one, then others behind it, or ahead at a dead end. */
 export function lineUp(count){
@@ -407,71 +554,117 @@ export function onAirfield(x,z){
 }
 /** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
 export const ICE=3;
+const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
+/** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
+const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
+const onStreet=r=>r.k!=='airfield';
+/** The ground at a point, type and four times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
+function groundAt(x,z,r,d){
+ const over=overAt(x,z);if(over>=0)return over===1&&r?.raced&&d<=r.w/2?4:over*5; // painted over the roads as well, but the races keep their asphalt
+ const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
+ let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
+ if(type&&pavedAt(x,z))type=look=0;
+ if(type===1&&!(bend?bend.dirt:off||r.dirt)){
+  const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
+  if(hard){type=0;if(!looseAt(hard,z))look=0}
+ }
+ return type+4*look;
+}
+/** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
-   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0};
+   return {q,r:r?.k==='airfield'?r:airfieldAxes[0],type:0,look:0};
  }
  if(r?.k==='airfield'){
-   q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
+   q=closest(c.x,c.z,false,onStreet);r=q.s?.r;
  }
- const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
- if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
- const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:winter&&onPond(c.x,c.z)?ICE:2:r.dirt?1:0;
- return {q,r,type:type&&pavedAt(c.x,c.z)?0:type};
+ const ground=groundAt(c.x,c.z,r,q.d);
+ return {q,r,type:ground&3,look:ground>>2};
+}
+function groundCode(x,z){
+ if(onAirfield(x,z))return 0;
+ const list=lanes.at(x,z);let s=nearest(list,x,z,null);
+ if(s?.r.k==='airfield')s=nearest(list,x,z,onStreet);
+ return groundAt(x,z,s?.r,away);
+}
+const wheels=[0,0,0,0];
+/**
+ * The ground under each wheel: front left, front right, rear left, rear right. Same types as surface(), with `seen` what lies
+ * there to the eye. The middle of the car is halfway between its axles. The list is filled anew at the next call.
+ */
+export function wheelGround(c=car,seen=false,out=wheels){
+ const mass=(c.spec||specs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
+ for(let i=0;i<4;i++){
+  const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
+  out[i]=seen?ground>>2:ground&3;
+ }
+ return out;
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
-/** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
+/** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car.
+ *  Without a `type` every wheel looks for its own ground. With one, or a list as from wheelGround(), it is that. */
 export function drive(dt,input,type,snow=winter,c=car){
- const spec=c.spec||specs[c.kind];c.locked=input.hand;
- if(spec){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
-  return advance(c,dt,move(c,dt,input,type,slope,spec,snow),abs,sign);
+ if(!aloft(c)?.flying){
+  type??=wheelGround(c);
+  if(typeof type!=='number'&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
+  const hit=roll(dt,input,type,snow,c);hop(c,dt,input);return hit;
  }
- c.engine=c.body=null;
- if(snow){
-  const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,f=Math.sin(c.dir),g=-Math.cos(c.dir);
-  const slope=type===ICE?0:(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
-  return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
- }
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
- const forward=input.forward,back=input.back,hand=input.hand;
- c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
- c.gas=c.braking?0:forward||back?1:0;
- const grip=[1,.78,.665][type];
- let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
- c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
- const f=Math.sin(c.dir),g=-Math.cos(c.dir),slope=(H(c.x+f,c.z+g)-H(c.x-f,c.z-g))*.5;
- // Keys are true or false, the triggers of a gamepad anything up to 1.
- let force=forward?7.2*forward*drives[c.kind].boost*grip:back?-4.6*back*grip:0;
- if(c.braking)force=0;
- // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
- c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
- const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
- let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
- speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
- c.speed=clamp(speed,-9,48);
- const yaw=clamp(c.speed*Math.tan(c.steer)/2.64,-1.7,1.7);
- const angle=-(hand?.52:1-grip)*yaw*clamp(abs/13,0,1);
- c.slip+=(angle-c.slip)*(1-Math.exp(-dt*(hand?4:7)));
- return advance(c,dt,dt*yaw*(hand?1.32:1),abs,sign);
+ // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
+ const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
+ c.locked=input.hand;move(c,dt,input,ICE,0,spec,true);
+ c.turn=turn;c.spin=c.spinRear=c.scrub=0;c.abs=false;
+ c.dir+=turn*dt;setWorld(c,vx,vz);c.dir-=turn*dt;c.phys.v=c.speed;
+ const hit=advance(c,dt,turn*dt,abs,sign);hop(c,dt,input);return hit;
 }
-// Turn and move the body, or undo the turn and rebound from a solid obstacle.
+/** Slope of the ground under the car, along it. */
+function incline(c){
+ const f=Math.sin(c.dir),g=-Math.cos(c.dir),at=(x,z)=>H(x,z)+mound(x,z);
+ return (at(c.x+f,c.z+g)-at(c.x-f,c.z-g))*.5;
+}
+function roll(dt,input,type,snow,c){
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,slope=type===ICE?0:incline(c);c.locked=input.hand;
+ return advance(c,dt,move(c,dt,input,type,slope,c.spec||specs[c.kind],snow),abs,sign);
+}
+// Turn and move the body. A wall throws it back or lets it scrape along, a standing trunk holds it.
 function advance(c,dt,turn,abs,sign){
+ const before=c.dir,px=c.x,pz=c.z,standsAt=(x,z,dir)=>!carBlocked(x,z,dir,c.kind,false,false,winter||!!c.wades);
  c.dir=wrap(c.dir+turn);
- const step=dt*c.speed,dx=Math.sin(c.dir+c.slip)*step,dz=-Math.cos(c.dir+c.slip)*step;
- const x=c.x+dx,z=c.z+dz;
- if(carBlocked(x,z,c.dir,c.kind,false)){
-   c.dir=wrap(c.dir-turn);
-   c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;
-   return abs;
+ const step=dt*c.speed;
+ c.x+=Math.sin(c.dir+c.slip)*step;c.z-=Math.cos(c.dir+c.slip)*step;
+ const soft=cushion(c,dt,px,pz);let {x,z,dir}=c,hit=0;
+ c.x=px;c.z=pz;
+ if(!standsAt(x,z,dir)){
+   const faces=wallAt(x,z,dir,c.kind);
+   if(!faces.length){c.dir=before;c.speed=-sign*Math.min(abs*.18,3);c.slip=0;c.turn*=-.25;return abs}
+   const way=c.dir+c.slip+(c.speed<0?Math.PI:0);
+   let u=x,v=z;
+   for(const w of faces){
+    const blow=against(c,w.x-x,w.z-z,w.nx,w.nz);hit=Math.max(hit,blow);
+    if(c.blows&&blow>2.5)report({kind:'wall',x:w.x,z:w.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});
+    if(w.tower&&c.blows)topple(w.x,w.z,Math.sin(way),-Math.cos(way),blow);
+    u+=w.nx*(w.depth+.004);v+=w.nz*(w.depth+.004);
+   }
+   // Out of the wall if there is room, otherwise it stays where it was. That place is always free.
+   const spot=[[u,v,c.dir],[u,v,dir],[u,v,before],[px,pz,dir],[px,pz,before]].find((p,i)=>i===4||standsAt(...p));
+   turnTo(c,spot[2]);[x,z,dir]=spot;
+   // Wedged in where nothing fits: it does not keep a speed it cannot use.
+   if(x===px&&z===pz&&dir===before&&hit<.5)c.speed*=.5;
  }
  const impact=strike(c,x,z);
  if(impact<0){
-   c.dir=wrap(c.dir-turn);c.turn*=-.25;
-   return -impact;
+   // Beside what stands there it slides on. Without room it stays where it was.
+   for(const way of [dir,before]){
+    const to=partFrom(c,x,z,way);
+    if(!to||Math.hypot(to[0]-x,to[1]-z)>=.6||!standsAt(...to,way))continue;
+    turnTo(c,way);[c.x,c.z]=to;c.km+=Math.hypot(c.x-px,c.z-pz)*.001;
+    return Math.max(-impact,hit);
+   }
+   if(standsAt(px,pz,before))turnTo(c,before);else{c.x=x;c.z=z}
+   return Math.max(-impact,hit);
  }
- c.x=x;c.z=z;c.km+=Math.hypot(dx,dz)*.001;
- return impact;
+ c.x=x;c.z=z;c.km+=Math.hypot(x-px,z-pz)*.001;
+ return Math.max(impact,soft,hit);
 }
+/** Another heading, the same way over the ground. */
+function turnTo(c,dir){const [vx,vz]=world(c);c.dir=dir;setWorld(c,vx,vz)}

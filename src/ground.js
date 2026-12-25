@@ -3,29 +3,39 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
+import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
+import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
-import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges} from './circle-surface.js';
+import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
 import {kerbed,roadWear,paintWear} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
+import {groundPatches} from './clear.js';
+import {paintYards} from './liepajas-ground.js';
+import {strip,kindOf,WALK} from './soil.js';
+import {squares,asphaltLots,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
-import {visualRoads,walks,sidewalks} from './sidewalks.js';
+import {visualRoads,walks,sidewalks,footway} from './sidewalks.js';
 import {reeds} from './reeds.js';
-import {centrePads} from './stops-centre.js';
-import {gatePads,gateBays} from './stops-gates.js';
-import {gravelPads} from './stops-gravel.js';
+import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
+import {hollow} from './water-bed.js';
+import {shores} from './shores.js';
 import {shops as lots,kings,spot} from './places.js';
-import {winter} from './season.js';
-import {light,medium,pick} from './device.js';
+import {winter,december,rainy} from './season.js';
+import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
+import {light,medium,poor,ultra,pick} from './device.js';
+import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
+import {soak,groundWater} from './rain.js';
+import {shrink} from './memory.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
+import cobbleHeight from '../data/materials/concrete_pavers_height.jpg';
 import dirt from '../data/materials/gravel_road.jpg';
 import photo from '../data/materials/priekule_2016_2018.jpg';
 const W=160,kingsBounds=aabb(kings.lot);
@@ -47,7 +57,8 @@ function index(kind,items,bounds,padding){
      }
  }
 }
-index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>(a.k==='water')-(b.k==='water')),a=>aabb(a.p),1);
+const above=k=>k==='water'?2:+(k==='parking'); // a car park on the lawn of a housing estate stays in sight
+index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>above(a.k)-above(b.k)),a=>aabb(a.p),1);
 index('streams',town.streams.map(([p,w])=>({p,w})),r=>aabb(r.p),6);
 // Surface observations apply only to the paint layer. Retain the original
 // road network for driving, including the out-of-town namesakes.
@@ -59,6 +70,7 @@ const paths=[
    [617.8,-1111.5],[601.94,-1123.3],[590.8,-1129.4],[574.55,-1144.05]]],
  [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
 ].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
+for(const {p,w} of paths)strip(p,w,1,WALK);
 // Dambja iela has a grey block-paved entrance and a red walk on its
 // north side. Beyond no. 1 only the red pedestrian path continues.
 function damPath(r){
@@ -130,26 +142,115 @@ index('fences',town.fences.concat(town.streetYards.fences.map(([,p])=>p)),aabb,1
 index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
-const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#b3ad90',parking:'#8c8a83',farmland:'#cdbc6a'};
-const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()}};
+const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#a2b266',parking:'#8c8a83',farmland:'#cdbc6a'};
+/** Ground materials by name, once `ready`. The earth walls of the Līgo track use them too. */
+export const groundMaps={};
+const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
-  tex.anisotropy=4;
-  uniforms[name]={value:tex};
+  tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
+  // At one pixel a metre the view from the air takes 78 MB, a third of all the textures on a phone.
+  if(name==='photo'&&!winter&&!ultra)tex.image=shrink(tex.image,pick(poor?1200:2000,2800,4000));
+  uniforms[name]=groundMaps[name]={value:tex};
+  // The blocks get their edges from a second picture. Both go into one texture.
+  if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await new T.TextureLoader().loadAsync(cobbleHeight)).image);
 }));
+// Trodden and ploughed snow is full of small lumps, and where nobody has been the wind has left soft waves.
+const SNOWFIELD=`
+    vec2 lumps=texture2D(grit,world*.19).gb-.5,lumps2=texture2D(grit,world.yx*.071).bg-.5,waves=texture2D(clumps,world*.083).rg-.5,waves2=texture2D(clumps,world.yx*.29).gr-.5;
+    vec2 slope=(1.-grass)*(1.-wet)*(lumps*.42+lumps2*.30)+lumps2*.12+waves2*.10+waves*.05*grass;
+`;
 // The low-frequency paint layer locates the road and verge. Sample the high
 // frequency material in metres so it stays sharp even in the driver's view.
-const SNOW=`
-    float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
-    vec3 fresh=vec3(.845,.875,.915)+crust*.16+drift*.34;
-    // Ploughed roads keep a polished, greyer lane; grit shows through the ruts.
-    float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
-    vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
-    vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));
-    color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
-    // Dead grass tips where the cover is thin.
-    color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));
+const FROZEN=winter&&!light&&!medium; // cracked ice on the ponds, see water.js
+// The colour of the snow, the ruts and the ice in them are in frost.js.
+const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=texture2DGradEXT(map,vMapUv,vec2(.025,0.),vec2(0.,.025)).rgb;vec4 sheet=pondIce(world,fresh,crust,smoothstep(.078,.145,around.b-around.r));ice=sheet.rgb;icy=sheet.a*wet*(1.-lane);}':'');
+// Strong computers see the stones themselves. `slope` is the rise of the surface to the east and to the
+// south, which turns the normal before any light falls on it. All of it comes out of textures with
+// mipmaps, so that it lies down flat in the distance instead of flickering.
+const STONE=1/CHIPPINGS;
+// The same paint, but the mean of almost two metres: what is darker or lighter than that is a wheel track.
+const WIDE='vec3 wide=texture2DGradEXT(map,vMapUv,vec2(.011,0.),vec2(0.,.011)).rgb;';
+const FINE_ROAD=`
+    vec2 slope=vec2(0.);
+    ${WIDE}
+    float trodden=0.,damp=0.,coarse=0.;
+`,STONES=`
+      const mat2 spin=mat2(.336,.253,-.253,.336); // turned by 37 degrees and a quarter larger
+      vec4 chip=texture2DGradEXT(grit,world*${STONE.toFixed(4)},gx*${STONE.toFixed(4)},gy*${STONE.toFixed(4)});
+      vec4 chip2=texture2DGradEXT(grit,spin*world,spin*gx,spin*gy);
+      vec2 lie=chip.gb-.5,lie2=(chip2.gb-.5)*mat2(.8,.6,-.6,.8);
+      float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r);
+      chip=mix(chip,chip2,swap);lie=mix(lie,lie2,swap)*1.2;
+      chips=(chip.r-.5)*1.5;
+      color+=granules*.22;
+`,WORN=`
+      trodden=clamp((wide.r-paint.r)*24.,0.,1.)*road;
+      // Streets of the same town, but not of the same year: here the stones lie bare, there the binder still covers them.
+      coarse=smoothstep(-.10,.12,batch+(paint.r-.54)*.9);
+      float hollow=1.-smoothstep(.02,.42,chip.a);
+      color*=mix(1.,(1.+chips*(.33+.33*coarse))*(1.03-.18*hollow),road);
+      // Rubber and oil where the wheels run, dry pale dust between them.
+      color*=1.-.05*trodden;
+      // Here and there the damp stays longer.
+      damp=road*smoothstep(.70,.92,texture2D(clumps,world*.071).r*.68+texture2D(clumps,world.yx*.37).g*.42+granules*.5);
+      color*=1.-.11*damp;
+      slope+=road*(lie*(.56+.44*coarse)*(1.-.45*trodden)+(texture2D(clumps,world*.33).rg-.5)*.030);
+`,PAVERS=`
+        vec2 set;
+        color=mix(color,pavers(world,gx,gy,smoothstep(.148,.185,min(paint.r-paint.b,wide.r-wide.b)),chips,mottling,set),stone);
+        slope=mix(slope,set+lie*.34,stone);
+`,GRAVEL=`
+        if(track<.99){
+          ${ultra?'':WIDE}
+          vec2 lean;vec4 pebble=pebbles(world,gx,gy,lean);
+          // Wheels press the stones in and polish the dust. Loose ones roll to the middle and to the edges.
+          float packed=smoothstep(-.006,.030,paint.r-wide.r)*smoothstep(.075,.11,wide.r-wide.g)*(.45+.55*smoothstep(.30,.62,texture2D(clumps,world*.061).r+mottling));
+          float loose=clamp(.52-.46*packed+mottling*.9+(texture2D(clumps,world*.19).r-.5)*.62,0.,1.);
+          float shown=smoothstep(.56-.42*loose,.80-.42*loose,pebble.z);
+          vec3 stone1=mix(vec3(.43,.415,.39),vec3(.79,.755,.695),pebble.w);
+          vec3 road1=mix(dust*mix(.96,1.03,packed),stone1,shown*.64);
+          road1*=.86+.14*smoothstep(0.,.34,pebble.z+(1.-loose)*.3);
+          dust=mix(road1,dust,track);
+          ${ultra?`const float ASIDE=.24;
+          vec2 rut=paint.r-vec2(texture2D(map,vMapUv+vec2(ASIDE/${W}.,0.)).r,texture2D(map,vMapUv-vec2(0.,ASIDE/${W}.)).r);
+          slope+=(1.-track)*sand*(clamp(rut/ASIDE*.5,-.22,.22)+lean*(.30+.85*shown)+(texture2D(clumps,world*.27).rg-.5)*.07);`
+          :'tilt+=(1.-track)*sand*lean*(.25+.75*shown);'}
+        }
+        ${ultra?'slope+=tilt;':''}
+`,VERGE=`
+      vec2 lean1;vec4 heap=pebbles(world,gx,gy,lean1);
+      float shown1=smoothstep(.22,.52,heap.z+ragged*.35);
+      bed=mix(bed,mix(vec3(.37,.355,.33),vec3(.76,.725,.66),heap.w),shown1*.66)*(.80+.20*smoothstep(0.,.3,heap.z));
+      // The broken edge of the asphalt stands over it and throws a thin shade.
+      color*=1.-.30*smoothstep(.05,.45,bank)*(1.-smoothstep(.45,.95,bank));
+      slope=mix(slope,lean1*(.35+.8*shown1),bank);
+`,CRUMBS=`
+      vec4 crumb=texture2DGradEXT(grit,world*.23,gx*.23,gy*.23);
+      earth*=1.+(crumb.r-.5)*.62;
+      slope+=grass*smoothstep(.3,.8,worn)*((crumb.gb-.5)*.75+(texture2D(clumps,world*.41).rg-.5)*.10);
+`,PAVING=winter?'':`
+ // Block paving, see blocks(). One block is browner than the next. Sand lies in the joints, and moss where few people walk.
+ vec3 pavers(vec2 p,vec2 gx,vec2 gy,float clay,float chips,float mottling,out vec2 lean){
+  vec4 slab=texture2DGradEXT(cobble,p*.41,gx*.41,gy*.41);
+  float joint=1.-smoothstep(.04,.30,slab.a);
+  vec3 c=slab.r*mix(vec3(1.585,1.55,1.475),vec3(1.60,1.12,.96),clay)+(slab.a-.62)*vec3(.075,.010,-.055)*(1.-joint);
+  c*=.95+chips*.42+mottling*.45;
+  float moss=smoothstep(.52,.86,texture2D(clumps,p*.053).g+(texture2D(clumps,p.yx*.9).r-.5)*.25);
+  vec3 seam=mix(vec3(.385,.362,.318),vec3(.295,.305,.20),moss)*(.86+chips*.9);
+  lean=(slab.gb-.5)*1.15+(texture2D(clumps,p*.21).rg-.5)*.028;
+  return mix(c,seam,joint*.86);
+ }
+`,PEBBLES=winter?'':`
+ // Stones of the gravel, see gravelStones: slope, height and shade. A turned, larger copy hides the repeat.
+ vec4 pebbles(vec2 p,vec2 gx,vec2 gy,out vec2 lean){
+  const float K=.52;const mat2 spin=mat2(.305,.230,-.230,.305); // finer than on the track of Līgo
+  vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);
+  float swap=smoothstep(.44,.56,texture2D(clumps,p*.057).g);
+  lean=mix(a.rg-.5,(b.rg-.5)*mat2(.8,.6,-.6,.8),swap);
+  return mix(a,b,swap);
+ }
 `;
 // Every layer is read only where it is visible. Explicit gradients keep the
 // mipmaps right inside the branches.
@@ -160,42 +261,53 @@ const SUMMER=`
     // left by tyres. Filter both in world space even at a grazing angle.
     float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
     float granules=0.,chips=0.,relief=0.;
+    vec2 tilt=vec2(0.);
     color=paint+grain*.21+mottling*.30+patina*.13;
+    ${ultra?FINE_ROAD:''}
     if(road>.004||sand>.004||stone>.004){
       granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
-      chips=texture2DGradEXT(grit,world*.39,gx*.39,gy*.39).r-.5;
+      ${ultra?STONES:`chips=texture2DGradEXT(grit,world*.39,gx*.39,gy*.39).r-.5;
       ${light||medium?'':'chips+=.39*(texture2DGradEXT(grit,world.yx*.166,gx.yx*.166,gy.yx*.166).r-.5);'}
-      color+=granules*.29+chips*.149;
+      color+=granules*.29+chips*.149;`}
       // Dust clings to the low spots. Newer, darker repairs retain a
       // cooler tint than the sun-bleached aggregate on older streets.
       color+=vec3(.011,.005,-.004)*smoothstep(.38,.57,paint.r+patina*.45);
       // Each stretch was laid in another year: cooler and darker, or bleached.
-      float batch=(texture2D(clumps,world*.0093).g-.5)*.11+(texture2D(clumps,world.yx*.0217).r-.5)*.07;
+      float batch=(texture2D(clumps,world*.0093).g-.5)*.15+(texture2D(clumps,world.yx*.0217).r-.5)*.10;
       float tone=dot(color,vec3(.34,.5,.16));
-      color=mix(color,vec3(tone)*vec3(1.004,1.,.988),.62*road)*(1.+batch*road);
-      relief=granules*2.1+chips*.8;
+      color=mix(color,vec3(tone)*${ultra?'vec3(.953,.950,.943),.78':'vec3(1.004,1.,.988),.62'}*road)*(1.+batch*road);
+      ${ultra?WORN:'relief=granules*2.1+chips*.8;'}
       if(stone>.004){
-        vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
+        ${ultra?PAVERS:`vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
         float clay=smoothstep(.148,.185,paint.r-paint.b);
-        blocks*=mix(vec3(1.48,1.56,1.61),vec3(1.46,1.12,1.09),clay);
+        blocks*=mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),clay);
         color=mix(color,blocks+mottling*.31+granules*.51,stone);
-        relief=mix(relief,blocks.g*1.6,stone);
+        relief=mix(relief,blocks.g*1.6,stone);`}
       }
       if(sand>.004){
         vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
-        vec3 dust=vec3(.58,.54,.48)+(gravel.g-.345)*.95+mottling*.42+grain*.45;
+        vec3 dust=vec3(.565,.537,.49)+(gravel.g-.345)*.95+mottling*.42+grain*.45;
         dust+=.78*(paint.r-.72)+chips*.19;
-        color=mix(color,mix(dust,gravel*vec3(1.22,1.44,1.64),.25),sand);
+        // The Līgo track is painted redder than any other gravel.
+        float track=smoothstep(.167,.202,paint.r-paint.g);
+        dust=mix(dust,gravel*vec3(1.17,1.49,1.86),.25);
+        if(track>.004){
+          ${gravelColour(W)}
+          dust=mix(dust,clay,track);
+        }
+        ${light||medium?'':GRAVEL}
+        color=mix(color,dust,sand);
       }
     }
     // Between the asphalt and the lawn lie loose chips, sand and dust. The
     // tufts and the broken asphalt both end where the noise lets them.
-    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r)); // the joint with paving stays clean
-    float bank=(1.-pale)*smoothstep(.052,.088,chroma+ragged*.05)*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
+    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r))*(1.-smoothstep(.045,.075,paint.r-paint.g))*(1.-ocher); // the joint with paving stays clean
+    float bank=(1.-pale)*smoothstep(.052,.088,chroma+ragged*.05+1.6*max(0.,paint.r-paint.g-.035))*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
     if(bank>.004){
       vec3 loose=texture2DGradEXT(dirt,world*.37,gx*.37,gy*.37).rgb;
-      vec3 bed=mix(vec3(.455,.435,.40),vec3(.555,.52,.445),smoothstep(-.2,.24,ragged+patina));
+      vec3 bed=mix(vec3(.455,.437,.405),vec3(.54,.515,.458),smoothstep(-.2,.24,ragged+patina));
       bed+=(loose.g-.345)*1.05+chips*.26+granules*.3+mottling*.2;
+      ${ultra?VERGE:''}
       color=mix(color,bed,bank);
       road*=1.-bank;
     }
@@ -219,7 +331,8 @@ const SUMMER=`
       // Earth shows between the tufts first: where it is worn thin, seen from
       // the air, and along hard edges, so the lawn ends in tufts, not in a blur.
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
-      vec3 earth=vec3(.475,.44,.345)+patina*.5+grain*.6+height*.10;
+      vec3 earth=vec3(.435,.41,.335)+patina*.4+grain*.6+height*.10;
+      ${ultra?CRUMBS:''}
       meadow=mix(meadow,earth,smoothstep(-.16,.16,worn-.5-height*.5+(texture2D(clumps,world*.063).g-.5)*.45)*.78);
       color=mix(color,meadow,grass);
      }
@@ -234,9 +347,71 @@ const SUMMER=`
       vec2 scale=vec2(.036,.265);
       ripple=texture2DGradEXT(asphalt,world*scale,gx*scale,gy*scale).g-.312;
       vec3 water=vec3(.205,.27,.217)+mottling*.46+ripple*.56;
+      ${hollow?`// The water itself lies in water.js. Here is its bank: sod, then mud with stones, darker where it is wet.
+      vec3 loose=texture2DGradEXT(dirt,world*.31,gx*.31,gy*.31).rgb,sod=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
+      float above=vBank-1.+(texture2D(clumps,world*.19).r-.5)*.13+(loose.g-.345)*.22;
+      water=mix(vec3(.300,.262,.196),vec3(.455,.405,.315),smoothstep(.0,.20,above))+(loose.g-.345)*.95+mottling*.22;
+      water=mix(water,vec3(${december?'.345,.325,.215':'.338,.385,.186'})*sod+mottling*.10,smoothstep(.10,.24,above));`:''}
       color=mix(color,water,wet);
     }
 `;
+// The same ground for the weakest phones: every material is one picture, and what a pixel does not show is not read.
+// The broad patches of light and dark come from one look at the noise instead of eight.
+const PLAIN=`
+    float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
+    float granules=0.,chips=0.,patina=mottling*.5,bank=0.;
+    vec2 gx=dFdx(world),gy=dFdy(world);
+    color=paint+mottling*.30+grain*.21;
+    if(road>.004||sand>.004||stone>.004){
+      granules=texture2DGradEXT(asphalt,world*.88,gx*.88,gy*.88).g-.312;
+      color+=granules*.42;
+      color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
+      if(stone>.004){
+        vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
+        color=mix(color,blocks+mottling*.31+granules*.3,stone);
+      }
+      if(sand>.004){
+        vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
+        vec3 dust=mix(vec3(.565,.537,.49)+(gravel.g-.345)*.95+mottling*.42+.78*(paint.r-.72),gravel*vec3(1.17,1.49,1.86),.25);
+        float track=smoothstep(.167,.202,paint.r-paint.g);
+        if(track>.004){
+          ${gravelColour(W,true)}
+          dust=mix(dust,clay,track);
+        }
+        color=mix(color,dust,sand);
+      }
+    }
+    // Dust and sand between the asphalt and the lawn.
+    float pale=smoothstep(.57,.62,paint.r)*(1.-smoothstep(0.,.03,paint.g-paint.r))*(1.-smoothstep(.045,.075,paint.r-paint.g))*(1.-ocher);
+    bank=(1.-pale)*smoothstep(.052,.088,paint.g-paint.b+(tufts.g-.5)*.03+1.6*max(0.,paint.r-paint.g-.035))*(1.-grass)*(1.-field)*(1.-sand)*(1.-stone)*(1.-wet);
+    color=mix(color,vec3(.495,.475,.43)+mottling*.4+granules*.6,bank);
+    if(grass>.004||field>.004){
+     vec3 aerial=texture2DGradEXT(photo,vec2((world.x+1500.)/4000.,(1350.-world.y)/3850.),gx/4000.,gy/3850.).rgb;
+     vec3 local=clamp((aerial-vec3(.18,.20,.25))*1.28+vec3(.24,.34,.12),.10,.83);
+     if(grass>.004){
+      vec3 sward=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
+      vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
+      meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
+      meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
+      meadow=(meadow*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
+      float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
+      meadow=mix(meadow,vec3(.435,.41,.335),smoothstep(-.16,.16,worn-.5)*.78);
+      color=mix(color,meadow,grass);
+     }
+     color=mix(color,mix(paint,local,.63)+patina*.58,field);
+    }
+    float ripple=0.;
+    if(wet>.004){
+      vec2 scale=vec2(.036,.265);
+      ripple=texture2DGradEXT(asphalt,world*scale,gx*scale,gy*scale).g-.312;
+      color=mix(color,vec3(.205,.27,.217)+mottling*.46+ripple*.56,wet);
+    }
+`;
+const EDGED=`
+    vec4 tufts=texture2D(clumps,world*.047);
+    float grass=smoothstep(.022,.050,paint.g-paint.r+(tufts.g-.5)*.03*smoothstep(.04,.12,paint.g-paint.b));
+`;
+const plain=poor&&!winter;
 // The painted edges are as straight as the map. Look a hand's width aside for
 // dust and grass and let them creep over the asphalt, never the other way, so
 // that kerbs, gutters and painted lines keep their shape.
@@ -246,7 +421,7 @@ const RAGGED=`
     aside*=min(1.,.27/max(length(aside),1e-4)); // less than a gutter
     vec3 beside=texture2DGradEXT(map,vMapUv+aside/${W}.,dFdx(vMapUv),dFdy(vMapUv)).rgb;
     paint=mix(paint,beside,smoothstep(.06,.10,beside.g-beside.b)*(1.-smoothstep(.022,.045,paint.g-paint.b))
-      *(1.-smoothstep(.57,.62,beside.r)*(1.-smoothstep(0.,.03,beside.g-beside.r)))*(1.-smoothstep(.09,.12,beside.r-beside.g)));
+      *(1.-smoothstep(.57,.62,beside.r)*(1.-smoothstep(0.,.03,beside.g-beside.r))*(1.-smoothstep(.09,.12,beside.r-beside.g))));
     float chroma=paint.g-paint.b,ragged=(tufts.g-.5)*.55+(fine.r-.5)*.75;
     float grass=smoothstep(.022,.050,paint.g-paint.r+ragged*.085*smoothstep(.04,.12,chroma)
       *(1.-smoothstep(.66,.70,paint.r)*step(paint.g,paint.r)));
@@ -255,13 +430,13 @@ const RAGGED=`
 // tracks and in fresh repairs, both of which are painted darker. Low light from
 // the far side glances off it, and so do headlights and street lamps.
 const GLANCE=`
-    float glossy=road*(1.-bank)*clamp(.42+(.545-paint.r)*5.+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.);
+    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.);
     float pavers=stone*.30;
     #if NUM_DIR_LIGHTS > 0
     if(glossy+pavers>.02){
       float polish=glossy+pavers,sharp=mix(9.,34.,polish);
       vec3 sun=directionalLights[0].direction,midway=normalize(sun+geometryViewDir),rough=geometryNormal;
-      ${light?'':`// The stones stand a little proud of the binder. Mipmaps flatten them with distance.
+      ${light||ultra?'':`// The stones stand a little proud of the binder. Mipmaps flatten them with distance.
       vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
       vec2 rise=vec2(dFdx(relief),dFdy(relief));
       vec3 u=cross(py,geometryNormal),v=cross(geometryNormal,px);float area=dot(px,u);
@@ -271,12 +446,16 @@ const GLANCE=`
       // How much of the sun reached this point is read back from the light it left.
       vec3 full=directionalLights[0].color*max(0.,dot(geometryNormal,sun))*BRDF_Lambert(material.diffuseColor);
       float lit=clamp(dot(reflectedLight.directDiffuse,vec3(1.))/max(1e-4,dot(full,vec3(1.))),0.,1.);
-      float graze=pow(1.-max(0.,dot(geometryViewDir,midway)),5.);
+      ${ultra?`// Smoother where it is polished. In the distance the stones lie flat, but the surface stays as rough as it is.
+      float dull=mix(.84,.63,polish)+.06*smoothstep(8.,60.,length(vViewPosition));
+      vec3 shine=directionalLights[0].color;
+      reflectedLight.directDiffuse+=glint(rough,geometryViewDir,sun,dull,mix(shine,vec3(dot(shine,vec3(.3,.6,.1))),.45))*lit*(.24+.36*polish);`
+      :`float graze=pow(1.-max(0.,dot(geometryViewDir,midway)),5.);
       reflectedLight.directDiffuse+=directionalLights[0].color*lit*polish*(.04+.96*graze)
-        *(sharp+8.)*.04*pow(max(0.,dot(rough,midway)),sharp)*max(0.,dot(geometryNormal,sun));
+        *(sharp+8.)*.04*pow(max(0.,dot(rough,midway)),sharp)*max(0.,dot(geometryNormal,sun));`}
       if(nightState[0].x>0.){
         vec3 spot=vec3(world.x,(cameraPosition-vViewPosition*mat3(viewMatrix)).y,world.y),from=normalize(cameraPosition-spot);
-        float flat_=pow(1.-clamp(from.y,0.,1.),4.);
+        ${ultra?'reflectedLight.directDiffuse+=nightGloss(spot,from,normalize(rough*mat3(viewMatrix)),polish);':`float flat_=pow(1.-clamp(from.y,0.,1.),4.);
         // The lamp map brightens towards the nearest lamp: seen against it the road gleams.
         float here=lampsAt(spot);
         if(here>.002){
@@ -293,7 +472,7 @@ const GLANCE=`
             vec3 h=normalize(normalize(nightState[3+i*2].xyz-spot)+from);
             reflectedLight.directDiffuse+=vec3(1.,.94,.82)*e*polish*(.05+flat_)*2.4*pow(max(0.,h.y),60.);
           }
-        }
+        }`}
       }
     }
     #endif
@@ -301,28 +480,59 @@ const GLANCE=`
       reflectedLight.indirectDiffuse+=fogColor*cover*(glossy+pavers)*sheen*angle*.17;
     #endif
 `;
+// Cool grazing highlights on the damp asphalt. Each broken streak of
+// colour points back to its shop entrance as the camera moves.
+const DAMP=`
+    float dampRoad=road+.13*stone;
+    color=mix(color,mix(color,vec3(dot(color,vec3(.31,.52,.17))),.31)*vec3(.91,.89,.73),field);
+    float gloss=smoothstep(-.17,.23,patina+mottling*.87+grain*.58);
+    vec2 sight=cameraPosition.xz-world;
+    float along=length(sight);
+    vec2 ray=sight/max(.01,along);
+    vec3 shine=vec3(.655,.65,.645)*smoothstep(0.,14.,along);
+    color=mix(color,((.48*color+.37*paint)+shine*(.14+.15*gloss)*nightState[0].w)*mix(vec3(1.),vec3(1.04,1.,.945),nightState[0].w),dampRoad); // grey under the bluish light of the sky
+    if(dampRoad>.02&&along<52.){
+      for(int i=0;i<3;i++){
+        vec2 d=world-(i==0?vec2(-148.7,-878.7):i==1?vec2(-174.8,-821.7):vec2(90.,-625.));
+        float u=dot(d,ray);
+        float off=dot(d,vec2(-ray.y,ray.x))+grain*2.7;
+        float streak=(1.-smoothstep(.0,max(.1,1.4+.047*u),abs(off)))*smoothstep(.0,2.,u)*(1.-smoothstep(7.,23.,u));
+        color+=dampRoad*streak*(.054+.255*gloss)*vec3(1.,i==0?.58:.095,.06);
+      }
+    }
+`;
 function surfaceShader(shader){
- Object.assign(shader.uniforms,uniforms);
+ Object.assign(shader.uniforms,uniforms,FROZEN&&iceMaps());
  const detail=!!this.defines.AT_GATE;
  if(detail)Object.assign(shader.uniforms,roadOverlay);
- shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
-    ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
+    ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
     float sand=smoothstep(.094,.119,paint.r-paint.g);
     // Warm light paving and neutral parking/forecourt asphalt have
     // similar luminance. Separate them by chroma before tiling pavers.
-    float stone=smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
+    // Where gravel blends into lawn the red and green cross, but blue stays low.
+    float ocher=smoothstep(.225,.25,paint.r-paint.b);
+    float stone=(1.-ocher)*smoothstep(.594,.695,paint.r)*(1.-smoothstep(.82,.9,paint.r))*smoothstep(.088,.125,paint.r-paint.b)*(1.-smoothstep(.04,.065,paint.r-paint.g));
     float mottling=(texture2D(asphalt,world*.041).g-.312)*1.6;
-    float grain=(texture2D(asphalt,world*.29).g-.312)*1.45;
+    float grain=${plain?'(tufts.g-.5)*.16':'(texture2D(asphalt,world*.29).g-.312)*1.45'};
     float field=smoothstep(.22,.29,paint.g-paint.b)*smoothstep(.028,.052,paint.r-paint.g);
     float wet=smoothstep(.078,.145,paint.b-paint.r);
+    ${hollow?`paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks`:''}
     vec3 color=paint;
-    ${winter?SNOW:SUMMER}
+    ${winter?SNOW:plain?PLAIN:SUMMER}
     ${detail?asphaltDetail:''}
+    ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
+    float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
+    color*=1.-vec3(.105,.078,.050)*binder;`}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
+ `);
+ if(winter&&groundSnowNormal)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
+ if(ultra)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    normal=normalize(normal-(viewMatrix*vec4(slope.x,0.,slope.y,0.)).xyz);
  `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
     #include <aomap_fragment>
@@ -331,14 +541,15 @@ function surfaceShader(shader){
     float cover=terrain.a;
     reflectedLight.indirectDiffuse*=mix(vec3(.21,.24,.31),vec3(1.),cover);
     reflectedLight.directDiffuse*=mix(.72,1.,cover);
-    ${winter?'':`
+    ${winter?iceGloss+(FROZEN?iceShine:''):`
     float angle=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);
     float sheen=angle*angle*angle;
     reflectedLight.indirectDiffuse*=1.+sheen*road*vec3(.14,.20,.27);
     #ifdef USE_FOG
-      reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);
+      ${hollow?'':'reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);'}
     #endif
-    ${GLANCE}
+    ${ultra||plain?'':gravelLight}
+    ${rainy||plain?'':GLANCE}
     `}
  `);
 }
@@ -370,13 +581,16 @@ function standingIn(X,Z){
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
 const MASK=320,lawns=!light&&!medium&&!winter;
-function surface(X,Z,high,stamp){
- const x=X*W,z=Z*W,res=high?pick(768,1024,1536):pick(192,256,320),canvas=document.createElement('canvas');
+/** Paints a tile at once. */
+export function surface(...a){const work=painting(...a);for(;;){const {done,value}=work.next();if(done)return value}}
+/** The same a part at a time, so that no single frame waits for all of it. */
+function*painting(X,Z,high,stamp){
+ const x=X*W,z=Z*W,res=high?pick(768,1024,1536,2048):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
  const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
- const path=p=>{c.beginPath();for(const [u,v] of p)c.lineTo(u,v)};
+ const path=p=>{c.beginPath();for(let i=0;i<p.length;i++)c.lineTo(p[i][0],p[i][1])};
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
  for(const a of areas){
@@ -385,13 +599,24 @@ function surface(X,Z,high,stamp){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);
    }
  }
- // Worn paved squares on the open aerial map. Keep the centre island
- // between the two Peldu iela accesses and the lawn by the station.
+ yield;
+ // Yards of the workshops, worn bare.
+ for(const rings of gravelYards)if(rings[0].some(([u,v])=>u>x-160&&u<x+W+160&&v>z-160&&v<z+W+160)){
+   c.beginPath();for(const ring of rings){ring.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}
+   // Blended straight into grass the edge would have the colour of red pavers.
+   if(!winter)stroke('#8c8069',.42);c.fillStyle=winter?'#c9ced3':'#c6a68a';c.fill('evenodd');
+   if(winter)continue;
+   // Packed dark where lorries turn, pale and loose where nobody drives.
+   for(let i=Math.floor(x/7)-1;i<=(x+W)/7+1;i++)for(let j=Math.floor(z/7)-1;j<=(z+W)/7+1;j++){
+     const k=Math.sin(i*127.1+j*311.7)*43758.5,t=k-Math.floor(k),u=i*7+9*t,v=j*7+4*Math.sin(k),R=2+4.5*t;
+     if(t<.3||[[0,0],[R,0],[-R,0],[0,R],[0,-R]].some(([a,b])=>!inside(u+a,v+b,rings[0])||rings.slice(1).some(h=>inside(u+a,v+b,h))))continue;
+     for(const r of [1,.7,.45]){c.beginPath();c.ellipse(u,v,R*r,(1+2.4*t)*r,k%3,0,Math.PI*2);c.fillStyle=t<.62?'#6e533a14':'#f3dcc418';c.fill()}
+   }
+ }
  function forecourt(p,fill){
-   if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
+   if(p.every(q=>q[0]<x-95||q[0]>x+W+95||q[1]<z-95||q[1]>z+W+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
- forecourt([[432,-468],[444,-493],[484,-474],[464,-437],[455,-434],[424,-450]],'#98948d');
  // Short furrows and the grass strip around a kitchen garden beside the
  // Smilšu iela stop. Paint both sides of the tile boundary in world metres.
  if(!winter&&x<1298&&x+W>1279&&z< -270&&z+W> -302){
@@ -404,46 +629,10 @@ function surface(X,Z,high,stamp){
      path([row(s+.25,begin+.19),row(s+.21,end-.18)]);stroke(i%3?'#7b8b45':'#88914f',.21);
    }
  }
- for(const p of gateBays)forecourt(p,'#9b9691');
- for(const p of gatePads)forecourt(p,'#b1aa9d');
- for(const p of centrePads)forecourt(p,'#afa89b');
- for(const p of gravelPads)forecourt(p,'#bc9d7e');
- // The widened approach on Raiņa meets the two Aizputes branches.
- forecourt([[-186,-721],[-177,-717.4],[-151.3,-715.6],[-142.2,-712.5],
-   [-146.4,-705.4],[-165.5,-706.8],[-181.95,-704.2],[-185,-701.1]],'#9b9691');
- forecourt([[-189.51,-785.1],[-189.97,-751.8],[-193.11,-757.6],
-   [-192.78,-778.5]],'#9a9691');
- forecourt([[-234.1,-310.6],[-220.7,-309],[-219.4,-302.5],
-   [-222.4,-301.3],[-224.2,-303],[-235.4,-303.6]],'#a59f94');
- forecourt([[-197,-526.84],[-204,-526.83],[-204,-524.78],[-197,-524.68]],'#948f87');
- // The car park at Aizputes 7 leaves a small planted island at the charger.
- forecourt([[-191.3,-401],[-167,-398],[-166,-384],[-180,-381],[-194,-385],
-   [-195,-389.7],[-191.6,-391.2]],'#a69d91');
- forecourt([[-71,-507],[-62,-522],[-49,-539],[-38,-534],[-19,-520],[-27,-500],[-56,-490],[-73,-489],[-67,-501]],'#9c9993');
- forecourt([[1175,-401],[1216,-440],[1222,-433],[1181,-394]],'#bb936d');
- forecourt([[1177,-398],[1219,-437],[1221,-435],[1179,-396]],'#9c9b95');
- // The apron in front of the former post office broadens at the parcel
- // locker. Leave a tapering lawn between the two paths by the florist.
- forecourt([[-183,-855],[-153,-853],[-148,-823],[-163,-823],[-165,-804],[-181,-805]],'#a59f96');
- forecourt([[-180,-848],[-170,-847.6],[-170.3,-838.6],[-171.3,-836.6],
-   [-173,-833.8],[-175,-832.1],[-177.6,-830.8],[-180,-830.2]],'#9bb260');
- // School car park beside the stadium, from the LĢIA orthophoto.
- forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
- // Follow the inside of the L-shaped school wing. The paved court
- // continues through the arch and joins the drive on the west side.
+ // The winter shader lays snow on green by itself. Paving is trodden snow like the streets.
+ for(const [p,fill,snow] of squares)forecourt(p,winter&&(snow||kindOf(fill)!==2&&'#c9ced3')||fill);
+ yield;
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
- if(junction){
-   const paving=winter?'#c9ced3':'#c3b9a2';
-   forecourt([[-333,68],[-320,68],[-314,71],[-304,85],[-302,96],
-     [-303,106],[-312,106],[-314,93],[-325,91],[-334,82]],paving);
-   forecourt([[-348,73.6],[-343,75],[-312,80.8],[-311,86.2],[-344,79.8]],paving);
-   forecourt([[-303,95],[-294,92],[-286,88],[-279,86.5],[-261,94],[-261,90],
-     [-273,84],[-288,78],[-301,84]],paving);
-   forecourt([[-329,61],[-317,59],[-312,56],[-305,48],[-301,42],
-     [-299,43],[-303,57],[-309,63],[-323,64]],paving);
- }
- // Local yard access between the shop, warehouse and the main carriageway.
- forecourt([[213,-430],[220,-433],[248,-419],[244,-414],[232,-412],[224,-416],[215,-419]],'#95928a');
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
    c.save();c.translate(bay.x,bay.z);c.rotate(Math.atan2(bay.s,bay.c));
@@ -463,7 +652,9 @@ function surface(X,Z,high,stamp){
      // Disused rail through the lawn at Aizputes 12. Grass has grown
      // back between the two rails, leaving a few exposed sleeper ends.
      if(!r.p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5)){
-       stroke('#998371',2.3);stroke('#4d4848',1.2);
+       // The rails were lifted long ago. Rusty ballast, with grass creeping in from both sides.
+       stroke(winter?'#d3d8dc':'#8c8069',2.5);stroke(winter?'#c3c9ce':'#b08c74',2.1);
+       if(!winter){for(const [w,dash] of [[.36,[.6,5.3,1.9,3.7,.1,4.3]],[.95,[.4,12.3,1.7,21.1,.1,8.3]]]){c.setLineDash(dash);stroke('#8c8069',w+.3);stroke('#8f9a58',w)}c.setLineDash([])}
        continue;
      }
      if(winter||!high)continue;
@@ -483,6 +674,7 @@ function surface(X,Z,high,stamp){
    }
  }
  if(x<272&&x+W> -107&&z< -320&&z+W> -470)paintBaznicas(c,path,stroke,forecourt,high,winter);
+ yield;
  // Workshop yards lie over the ditches, which pass below in pipes.
  for(const s of lots)forecourt(s.lot,winter?'#c9ced3':s===kings?'#c3b9a2':'#8b8984');
  for(const {p,w,kind,i} of town.frontPaths){
@@ -495,6 +687,10 @@ function surface(X,Z,high,stamp){
      stroke(i%2?'#92918a':'#ab8968',w);
      stroke('#c0b6925e',w*.45);
    }else stroke('#bab29d',w);
+ }
+ // Driveways and flower beds of yards.js, found after the town is built.
+ for(const {p,box,fill,rim} of groundPatches)if(overlaps(box,x-1,z-1,x+W+1,z+W+1)){
+   path(p);c.closePath();if(rim&&!winter)stroke(rim,.22);c.fillStyle=winter?'#c9ced3':fill;c.fill();
  }
  c.lineCap='round';
  for(const b of town.buildings)if(b.path&&!b.approach){
@@ -514,6 +710,7 @@ function surface(X,Z,high,stamp){
    c.restore();
  }
  if(overlaps(airfieldBox,x-2,z-2,x+W+2,z+W+2))paintAirfield(c,path,stroke,high,winter);
+ yield;
  // Underlay the raised paths at the same width, including where the
  // mapped footway had to be moved out of the carriageway.
  for(const {p} of walks){
@@ -540,7 +737,10 @@ function surface(X,Z,high,stamp){
      stroke('#8278667e',r.w+.53);stroke('#928376de',r.w+.28);stroke('#746e63',r.w+.13);
    }
  }
+ yield;
  paintWear(c,wear,path,stroke,true,high);
+ for(const [p,fill] of squares)if(asphaltLots.includes(p))forecourt(p,winter?'#c9ced3':fill);
+ yield;
  const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
    r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
  const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};
@@ -567,8 +767,11 @@ function surface(X,Z,high,stamp){
    }
  }
  if(!rounded)pave(paved);
- paintWear(c,wear,path,stroke,false,high);
+ yield;
+ paintWear(c,wear,path,stroke,false,high);yield;
+ if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
  pave(pavedOver);
+ paintYards(c,x,z,W,high,winter);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);
@@ -646,6 +849,7 @@ function surface(X,Z,high,stamp){
    }
    c.restore();
  }
+ yield;
  // Destination-out only reduces coverage. WebGL samples the straight
  // RGB values as before, and the spare alpha channel carries occlusion.
  c.globalCompositeOperation='destination-out';c.lineJoin=c.lineCap='round';
@@ -664,6 +868,7 @@ function surface(X,Z,high,stamp){
    }
    c.globalAlpha=1;
  }
+ yield;
  for(const p of fences)shade(p,.38);
  // Whatever stands on the ground by itself: hedges, railings, signs and lamps.
  const standing=standingIn(X,Z);
@@ -674,6 +879,7 @@ function surface(X,Z,high,stamp){
    stroke(color,width);
  }
  for(const {p} of walks)shade(p,.25,true);
+ yield;
  // Contact shade below the long seats and rear walls of the shelters.
  // Projected tree shadows still move across the paved boarding areas.
  for(const [a,b,u,v,w] of [
@@ -688,7 +894,9 @@ function surface(X,Z,high,stamp){
  function shadow(u,v,r,opacity){
    c.globalAlpha=opacity;c.drawImage(stamp,u-r,v-r,2*r,2*r);
  }
+ let n=0;
  for(const tree of trees){
+    if(++n%40===0)yield;
     const [u,v,h]=tree,r=tree.crown?tree.crown[0]*.78:h*.52;
     shadow(u,v,r,.58);
     if(high)shadow(u,v,Math.min(1.7,h*.15),.88);
@@ -700,7 +908,7 @@ function surface(X,Z,high,stamp){
    c.scale(1.35,2.3);shadow(0,.06,1,.95);
    c.restore();
  }
- const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6);
+ const tex=new T.CanvasTexture(canvas);tex.anisotropy=pick(2,4,6,8);
  return tex;
 }
 let roadOverlay;
@@ -722,8 +930,10 @@ function refineDitch(geo,x,z){
    uv.setXY(i,(X-x)/W,1-(Z-z)/W);
  }
  patch.computeVertexNormals();
+ if(geo.attributes.bank)patch.setAttribute('bank',new T.Float32BufferAttribute(new Float32Array(position.count).fill(3),1));
  return mergeGeometries([geo,patch]);
 }
+let flat; // the grid of every tile, before the heights
 function tile(X,Z,high,tex){
  const x=X*W,z=Z*W;
  const mat=new T.MeshLambertMaterial({map:tex});mat.onBeforeCompile=surfaceShader;mat.defines={NO_SNOW:1};
@@ -731,7 +941,9 @@ function tile(X,Z,high,tex){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
  }
- const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
+ // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
+ soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
+ const geo=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.
  const h=new Float32Array(43*43);
@@ -742,12 +954,16 @@ function tile(X,Z,high,tex){
    normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
  }
  geo.normalizeNormals();
- const m=new T.Mesh(hasDitch(x,z)?refineDitch(geo,x,z):geo,mat);
+ const {geo:land,water:pool}=withWater(geo,x,z,W);
+ const m=new T.Mesh(hasDitch(x,z)?refineDitch(land,x,z):land,mat);
+ if(pool)m.add(pool);
  m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
 }
 export function ground(scene){
  const tiles=new Map(),stamp=makeShade(),queue=[];
  let centerX,centerZ,px=Infinity,pz=Infinity;
+ let soft=false,visiting=false;
+ const NEAR=60**2; // around the garages: all that is seen from their forecourt
  let job=null,rest=0; // a detailed tile takes several frames: find the lawns, paint, show
  function plan(a,b,x,z){
    centerX=a;centerZ=b;
@@ -759,6 +975,7 @@ export function ground(scene){
      const id=key(i,j),high=d<=2;
      needed.add(id);
      const existing=tiles.get(id);
+     if(existing&&!existing.parent)scene.add(existing); // it waited while he was in his garages
      if(existing?.userData.high===high)continue;
      const dx=Math.max(0,Math.abs((i+.5)*W-x)-W*.5);
      const dz=Math.max(0,Math.abs((j+.5)*W-z)-W*.5);
@@ -770,7 +987,8 @@ export function ground(scene){
    queue.sort((a,b)=>b.priority-a.priority);
    for(const [id,m] of tiles)if(!needed.has(id)){
      scene.remove(m);
-     m.userData.low?.dispose();m.material.map.dispose();m.material.dispose();m.geometry.dispose();
+     if(visiting)continue;
+     m.userData.low?.dispose();m.material.map.dispose();m.material.dispose();m.geometry.dispose();m.children[0]?.geometry.dispose();
      tiles.delete(id);
    }
  }
@@ -780,26 +998,31 @@ export function ground(scene){
    if(!data)return null;
    // The neighbours count too, which keeps the blades off kerbs and paving.
    const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
-   for(const [a,b] of [[u,v],[Math.max(0,u-1),v],[Math.min(last,u+1),v],[u,Math.max(0,v-1)],[u,Math.min(last,v+1)]]){
-     const k=(b*MASK+a)*4;
+   for(let n=0;n<5;n++){
+     const a=n===1?Math.max(0,u-1):n===2?Math.min(last,u+1):u,b=n===3?Math.max(0,v-1):n===4?Math.min(last,v+1):v,k=(b*MASK+a)*4;
      if(data[k+1]-data[k]<=11||data[k+1]-data[k+2]<=24)return false;
    }
    // Parks, pitches and greens on the map are painted a stronger green than the rest.
    const k=(v*MASK+u)*4;
    return data[k+1]-data[k]>=31?1:2;
  }
- const pavement=sidewalks(scene),banks=reeds(scene);
+ const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
+ gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
  const details=!winter&&roadDetails(scene,town,seams);
  const field=blades(scene,lawnAt,uniforms);
  const verge=ditchGrass();
  scene.add(verge);
- update.grass=field.show;
+ update.grass=field.show;update.press=field.press;update.look=uniforms; // for marks.js
+ /** While driving, a jump across the map paints the plain ground at once and the details over the next frames. */
+ update.gently=value=>{soft=value};
+ /** He looks into his garages and will be back in a moment: the ground he came from stays, and there only the nearest is painted at once. */
+ update.visit=value=>{visiting=value};
  return update;
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
-   pavement(x,z);
-   banks(x,z);
+   pavement(x,z);water.tick();digAhead(x,z,W);
+   banks(x,z);shore(x,z);
    if(!winter){stripes(x,z);details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);
@@ -807,8 +1030,24 @@ export function ground(scene){
    px=x;pz=z;
    if(a!==centerX||b!==centerZ)plan(a,b,x,z);
    if(jump){
-     job?.tex.dispose();job=null;
-     while(queue.length){const q=queue.pop();findLawn(q);show(q,paint(q))}
+     job?.tex?.dispose();job=null;
+     const later=[];
+     while(queue.length){
+       const q=queue.pop();
+       if(visiting&&q.priority>NEAR){later.unshift(q);continue}
+       if(soft&&q.high){if(!tiles.has(q.id))show({...q,high:false},surface(q.i,q.j,false,stamp));later.unshift(q);continue}
+       findLawn(q);show(q,paint(q));
+     }
+     // Around the garages the far lawns come last of all.
+     if(visiting)later.sort((a,b)=>(b.high&&b.priority>NEAR)-(a.high&&a.priority>NEAR)||b.priority-a.priority);
+     queue.push(...later);
+     return;
+   }
+   if(job&&!job.tex){
+     // A detailed tile is painted for some milliseconds in each frame, unless he has turned away from it.
+     if((job.i-centerX)**2+(job.j-centerZ)**2>2){job=null;return}
+     const end=performance.now()+2.5;
+     do{const {done,value}=job.work.next();if(done){job.tex=value;break}}while(performance.now()<end);
      return;
    }
    if(job){
@@ -819,9 +1058,12 @@ export function ground(scene){
    }
    if(rest-->0||!queue.length)return;
    const q=queue.at(-1);
+   if(visiting&&q.high&&q.priority>NEAR)return;
+   // Asked for once more while it was being painted.
+   if(tiles.get(q.id)?.userData.high===q.high){queue.pop();return}
    if(findLawn(q)){rest=1;return}
    queue.pop();
-   if(q.high){job={...q,tex:paint(q)};rest=1}else show(q,paint(q));
+   if(q.high)job={...q,work:painting(q.i,q.j,true,stamp),tex:null};else show(q,paint(q));
  }
  /** Before a detailed tile: reads the plain one, painting it first where there is none. True when that took work. */
  function findLawn(q){

@@ -1,6 +1,6 @@
 // Spēle sākuma ekrānā: atveras bez pārlūka joslām. Pirmajā reizē telefonā parāda, kā to izdarīt.
 import {touch} from './device.js';
-let offer=null; // Android Chrome piedāvā savu uzstādīšanas logu
+let offer=globalThis.installOffer||null; // Android Chrome piedāvā savu uzstādīšanas logu
 export const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement;
 /** Which steps fit this browser. iPads call themselves Macs. */
 export function platform(ua=navigator.userAgent,points=navigator.maxTouchPoints){

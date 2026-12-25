@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uzstāda vai atjauno "Priekule pie stūres" uz Linux servera ar systemd.
+# Uzstāda vai atjauno "NFS Priekule" uz Linux servera ar systemd.
 #   sudo sh uzstadit.sh spele.mansdomens.lv    aiz Caddy vai nginx, tikai 127.0.0.1
 #   sudo sh uzstadit.sh                        bez domēna, http://SERVERA-IP:PORTS
 # Citu portu var norādīt ar PORT=9000 (sudo PORT=9000 sh uzstadit.sh ...).
@@ -38,7 +38,7 @@ if [ -n "$DOMAIN" ]; then HOST=127.0.0.1; PROXY=1; else HOST=0.0.0.0; PROXY=0; f
 
 cat > /etc/systemd/system/priekule.service <<EOF
 [Unit]
-Description=Priekule pie stures
+Description=NFS Priekule
 After=network.target
 StartLimitIntervalSec=0
 
@@ -47,6 +47,7 @@ ExecStart=$NODE $DIR/server.mjs
 WorkingDirectory=$DIR
 Environment=PORT=$PORT HOST=$HOST TRUST_PROXY=$PROXY
 DynamicUser=yes
+StateDirectory=priekule
 Restart=always
 RestartSec=2
 MemoryMax=256M

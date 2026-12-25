@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {soak} from './rain.js';
 
 // Cut a convex road marking into the same flat faces as the terrain. Its
 // four-metre grid has breaks at x, z and x+z (the diagonal of each cell).
@@ -17,7 +18,7 @@ export function roadQuad(ground,{xyz,uv,index},a,b,c,d,lift=.003){
     }
     if(index.length===start)return;
     for(const [x,z,u,v] of p){
-      xyz.push(x,ground(x,z)+lift,z);
+      xyz.push(x,ground(Math.fround(x),Math.fround(z))+lift,z); // the height at the place the buffer can hold
       uv.push(u,v);
     }
   }
@@ -51,7 +52,8 @@ export function roadQuad(ground,{xyz,uv,index},a,b,c,d,lift=.003){
 // Keep surfaces grouped by street area. Draw decals before the car's contact
 // shadow so that a parked car still shades a painted line or a drain.
 export function roadMeshes(scene,cells,material,name,reach){
-  const meshes=[];
+  const meshes=[],walk=!material.transparent;
+  soak(material,walk?{film:'.8',pool:'wetPool(wetSpot.xz)*.35',dark:'.52'}:{dark:'.66'});
   for(const {xyz,uv,index,rgb} of cells.values()){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));

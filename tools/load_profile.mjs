@@ -8,13 +8,15 @@ import os from 'node:os';
 import path from 'node:path';
 import {wallImages} from './wall-images.mjs';
 const query=process.argv[2]||'?viegls',sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'},format:'iife',platform:'browser',target:'es2020',write:false});
+const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary','.mp3':'binary'},format:'iife',platform:'browser',target:'es2020',write:false});
 const html=fs.readFileSync('src/index.html','utf8').replace('/*CSS*/',()=>fs.readFileSync('src/style.css','utf8')).replace('/*GAME*/',()=>out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(html)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-load-'));
-const child=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=0','--use-angle=d3d11','--ignore-gpu-blocklist','--window-size=900,500','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+// Without a graphics card, as on Linux, the processor also draws: the times of shaders and pictures say little there.
+const gpu=process.platform==='win32'?['--use-angle=d3d11','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage','--disable-accelerated-2d-canvas'];
+const child=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=0',...gpu,'--window-size=900,500','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
 const end=async()=>{child.kill();server.closeAllConnections();server.close();await sleep(500);try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}process.exit()};
-setTimeout(()=>{console.log('TIMEOUT');end()},60000).unref();
+setTimeout(()=>{console.log('TIMEOUT');end()},Number(process.env.LIMIT||60)*1000).unref();
 const address=await new Promise(ok=>{let s='';child.stderr.on('data',d=>{s+=d;const m=/ws:\/\/\S+/.exec(s);if(m)ok(m[0])})});
 const ws=new WebSocket(address);await new Promise(r=>ws.onopen=r);
 let id=0;const calls=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)calls.get(m.id)(m.result)};

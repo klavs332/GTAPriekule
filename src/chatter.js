@@ -4,13 +4,22 @@
 //  crash   the player hit something      side     door to door for a while
 //  last    the last stretch              ahead    they lead by far     behind  the player does
 export const lines={
+ // Gatis in the race that begins the game, against the yellow Getz.
+ Sākums:{
+  passed:['Ei! Pastkastītes tik ātri nebrauc!','Labi, labi, es tikai vērtēju skatu!'],
+  passing:['Čau, dzeltenais! Kastes ir manas!','Spaiņi nāk garām!'],
+  crash:['Uzmanīgi, tas viss vēl jāatdod atpakaļ!','Getzam buferis bija pirms tam, ja?'],
+  side:['Neskrāpē, krāsa pa spaiņiem maksā!','Paej malā, te mans līkums!'],
+  last:['Tūlīt būs grants, turies!','Grants! Te es esmu mājās!'],
+  ahead:['Tomas, ej jau pēc kastēm!','Getzs vai gājējs?'],
+  behind:['Kas tam Getzam zem pārsega?!','Pagaidi, tur manas kastes aizbrauc!']},
  Arvīds:{
-  passed:['Uzmanīgi, tā ir vēsture!','Ei, buss! Pietura bija tur atpakaļ!'],
+  passed:['Uzmanīgi, tā ir vēsture!','Ei, pagaidi, man vēl sūcējs izvilkts!'],
   passing:['Vecs vilks nāk garām!','Redzi? Karburators nemelo!'],
   crash:['To detaļu vairs neražo!','Uzmanīgi, tur vēl ķīlis tur!'],
-  side:['Neelpo virsū, krāsa nolobīsies!','Logu tev gan ērti augstu.'],
+  side:['Neelpo virsū, krāsa nolobīsies!','Logs vaļā? Tad dzirdi, kā skan īsts motors!'],
   last:['Finišs! Tikai neapdziesti, vecīt!','Vēl gabaliņš, turies, rūsa!'],
-  ahead:['Kur tu ar tām paletēm paliki?','Es jau radio kasetei otru pusi uzliku.'],
+  ahead:['Kur tu paliki? Es jau iesildījos.','Es jau radio kasetei otru pusi uzliku.'],
   behind:['Pagaidi, man dzinējs jāiesilda!','Man tikai viens cilindrs gulēja!']},
  Velta:{
   passed:['Ei, jaunskungs, kur steiga?','Man frizūra, nevar tik strauji!'],
@@ -36,6 +45,14 @@ export const lines={
   last:['Finišs! Saldējums vēl nav izkusis!','Tūlīt klāt, turies!'],
   ahead:['Es piestāšu pēc kafijas, labi?','Kur tu paliki? Es jau garlaikojos.'],
   behind:['Uzgaidi, es ar ģimenes auto!','Labi, es iešu pa veikalu ceļu.']},
+ Anda:{
+  passed:['Ei, uzmanīgi ar manu ķirsi!','Nu labi, es tikai motoru sildīju!'],
+  passing:['Quattro nāk garām!','Čau, čau, turies aizmugurē!'],
+  crash:['Krāsa! Mana krāsa!','To pulēšu nedēļu, un tu man palīdzēsi!'],
+  side:['Neskrāpē, tas ir ķiršsarkanais!','Tuvāk ne centimetru!'],
+  last:['Finišs! Pieci cilindri, uz priekšu!','Vēl mazliet, ķirsīt!'],
+  ahead:['Es tikmēr logus nomazgāšu.','Kur tu paliki? Man ķirši nogatavojās.'],
+  behind:['Pagaidi, es otro pārnesumu meklēju!','Kas tev tur iekšā?!']},
  Ēriks:{
   passed:['Tomas, ķer viņu, es rēķinu!','Viens garām. Matemātika nesanāk.'],
   passing:['Viens pret divi, es taču teicu!','Čau! Pasveicini Tomasu!'],
@@ -67,7 +84,16 @@ export const lines={
   side:['Dzirdi? Tā skan īsta turbīna.','Neraust, man durvis ar stiepli piesietas!'],
   last:['Tagad es ieslēdzu otro programmu!','Finišs! Turbīna, turies!'],
   ahead:['Es paspēšu pusdienas paēst.','Nu līdz manam golfam vēl tālu!'],
-  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']}
+  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']},
+ // The boss of the Līgo track.
+ 'E.Z':{
+  passed:['Ko?! Uz manas trases?','Labi, vienu līkumu tev uzdāvināju!'],
+  passing:['Ķer mālu!','Quattro sveicina!'],
+  crash:['Riepu siena ir mīksta, es pārbaudīju!','Šis nav autobusu parks!'],
+  side:['Te vieta ir tikai vienam!','Iekšpuse ir mana, vienmēr bijusi!'],
+  last:['Vēl pēdējais līkums, turies!','Finišs, un tad kafija!'],
+  ahead:['Tu vēl pirmajā aplī?','Putekļi jau nosēdās. Kur tu esi?'],
+  behind:['Kas tev tur zem pārsega?!','Pagaidi, es te taču esmu boss!']}
 };
 export const locals={
  passed:['Hei, kas tas bija?','Labi, labi, redzēju!'],
@@ -78,16 +104,27 @@ export const locals={
  ahead:['Tu aizmigi?','Pārāk tumšs tev, ja?'],
  behind:['Kas tas par raķeti?','Nākamreiz braukšu ar citu auto.']
 };
+/** Those who come from elsewhere for a drag. It lasts a quarter of a minute, so they share their lines. */
+const guests={
+ passed:['Hei, tā mēs nerunājām!','Kas tev tur iekšā?'],
+ passing:['Paskaties, kā to dara pie mums!','Čau, Priekule!'],
+ crash:['Tā bija mana josla!','Pa taisni, draugs, pa taisni!'],
+ side:['Deguns pie deguna!','Slēdz, slēdz, ko tu gaidi!'],
+ last:['Vēl mazliet!','Finišs! Gāzi grīdā!'],
+ ahead:['Tu vispār izbrauci?','Es tevi pagaidīšu finišā.'],
+ behind:['Pārnesums neiegāja!','Pagaidi, es vēl slēdzu!']
+};
+for(const name of ['Rihards','Lauma','Vilnis','Kristaps','Darjus'])lines[name]=guests;
 export const voice=name=>lines[String(name).trim().split(/\s+/)[0]]||locals;
 const QUIET=7,SHOWN=3.4;
 
 /** step() gets what happened since the last call and returns {name,text} when someone speaks. */
-export function chatter({random=Math.random}={}){
+export function chatter({random=Math.random,speaks=voice}={}){
  let quiet=4,clock=0,pending=null,ended=false,seen=null;
  const told=new Map(),rivals=new Map();
  const state=name=>{if(!rivals.has(name))rivals.set(name,{ahead:null,turned:0,side:0,far:0,calm:0});return rivals.get(name)};
  function say(name,moment){
-  const list=voice(name)[moment],key=name+moment,used=told.get(key)||[];
+  const list=speaks(name)[moment],key=name+moment,used=told.get(key)||[];
   let left=list.filter(l=>!used.includes(l));
   if(!left.length){left=list.filter(l=>l!==used.at(-1));used.length=0}
   const text=left[Math.min(left.length-1,Math.floor(random()*left.length))];

@@ -1,97 +1,18 @@
 import * as T from 'three';
 import {finish} from './car-finish.js';
-import {detail} from './bodywork.js';
 
-// Surface distance from the centreline and height, in metres. The masks in
-// touringWall and the perimeter of each recessed part use the same curves.
-const kidney=[[.018,.596],[.016,.656],[.034,.69],[.121,.697],[.222,.696],[.292,.682],[.299,.652],[.278,.596],[.239,.561],[.165,.551],[.063,.552],[.033,.565]];
-const head=[[.35,.565],[.37,.608],[.405,.679],[.454,.686],[.59,.693],[.727,.706],[.856,.735],[.952,.75],[.946,.727],[.907,.678],[.853,.635],[.782,.612],[.629,.586],[.465,.567]];
-const side=[[.416,.23],[.477,.292],[.532,.324],[.666,.341],[.751,.341],[.775,.317],[.76,.267],[.709,.235],[.626,.225],[.456,.222]];
-const inner=[[.324,.846],[.404,.853],[.524,.862],[.514,.688],[.413,.694],[.381,.713],[.346,.786]];
-const outer=[[.531,.686],[.539,.771],[.551,.864],[.591,.895],[.701,.9],[.848,.883],[.968,.852],[1.058,.806],[1.108,.737],[1.105,.697],[.923,.689],[.728,.683]];
-
-export function apertures(A,L){
- for(const [loop,rear] of [[kidney,false],[head,false],[side,false],[inner,true],[outer,true]]){
-  const path=rear?loop.map(([s,y])=>[L-s,y]):loop;
-  // The coachwork's glass mask lets the actual recess show through.
-  A.fill(path,'#07090d',1,{soft:true});
-  A.line(path,'#090c0e',.006,.12,{soft:true,close:true});
+/** GLSL: how far a point `depth` behind the lens has moved from the surface point `p` (both in the units of p, metres). */
+export const behind=`
+ vec2 behind(vec2 p,float depth){
+  vec3 X=-dFdx(vViewPosition),Y=-dFdy(vViewPosition),n=cross(X,Y),v=normalize(vViewPosition);
+  n*=(dot(n,v)<0.?-1.:1.)/max(length(n),1e-12);
+  vec3 o=(n-v/max(.34,dot(n,v)))*depth,a=cross(Y,n),b=cross(n,X);
+  float d=dot(X,a);
+  return abs(d)<1e-12?vec2(0.):dFdx(p)*(dot(a,o)/d)+dFdy(p)*(dot(b,o)/d);
  }
-}
+`;
 
-// One material batch covers six reflector bowls, corner prisms and the
-// four separate red lenses. Coordinates are local to the individual optics.
-function optics(lights){
- const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:112}),'alloy');
- m.defines={NO_SNOW:1};
- const before=m.onBeforeCompile;
- m.customProgramCacheKey=()=>'touring-optics';
- m.onBeforeCompile=(sh,r)=>{
-  before.call(m,sh,r);
-  sh.uniforms.touringLights=lights;
-  sh.vertexShader='attribute vec3 optic;varying vec3 lens;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlens=optic;');
-  sh.fragmentShader='varying vec3 lens;uniform vec2 touringLights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
-   float k=lens.z;
-   vec2 p=lens.xy;
-   float beam=smoothstep(.13,.96,touringLights.y);
-   float brake=smoothstep(.25,1.,touringLights.x);
-   float day=clamp(irradiance.g*.64,.025,1.);
-   vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
-   vec3 scene=incident(ray,2.4);
-   float sky=smoothstep(-.19,.25,ray.y);
-   vec3 silver=vec3(.94,.97,1.)*day*(.041+.35*sky)+.35*scene;
-   if(k<2.5){
-    float d=length(p),a=atan(p.y,p.x+.00001);
-    float cuts=cos(a*32.)*(1.-smoothstep(.012,.091,fwidth(a)));
-    vec3 surface=silver*(.71+.27*cuts)+day*.21*smoothstep(-.13,.53,-p.y);
-    if(k>.5&&k<1.5){
-     vec3 ball=vec3(.026,.043,.071)*day+.19*scene;
-     ball+=day*.85*exp(-155.*dot(p-vec2(.17,.24),p-vec2(.17,.24)));
-     surface=mix(ball,silver,smoothstep(.44,.49,d));
-     surface+=day*.35*exp(-abs(d-.54)*63.);
-     surface+=vec3(1.,.96,.89)*beam*3.1*exp(-d*d*6.);
-    }
-    if(k<1.5){
-     float aa=min(.19,fwidth(d));
-     float halo=1.-smoothstep(.031,.084+aa*.35,abs(d-.824));
-     halo*=1.-smoothstep(.68,.81,p.y);
-     surface*=.37+.63*(1.-smoothstep(.62,.79,d));
-     surface+=vec3(1.,.927,.78)*halo*(.21*day+1.6*beam);
-    }
-    outgoingLight=surface*(1.-smoothstep(.935,1.,d));
-   }else if(k<3.5){
-    float cut=.5+.5*cos((p.x-.28*p.y)*903.)*(1.-smoothstep(.002,.007,fwidth(p.x)));
-    float prism=smoothstep(.71,.775,p.x);
-    vec2 bulb=(p-vec2(.808,.667))*32.;
-    vec3 corner=mix(silver+day*.22,vec3(.89,.36,.069)*day,exp(-dot(bulb,bulb))*.73);
-    outgoingLight=mix(.047*silver+.009*day,corner*(.57+.57*cut),prism);
-    float brow=smoothstep(.665,.685,p.y-.16*(p.x-.48));
-    outgoingLight+=brow*silver*.53;
-   }else{
-    // LCI Touring: fine ruby light guides, separate inboard clear insert,
-    // a darker turn signal lens at the top and the brake bulb beneath it.
-    vec2 uv=p*vec2(276.,219.);
-    vec2 cut=cos(uv*6.283)*(1.-smoothstep(vec2(.12),vec2(.51),fwidth(uv)));
-    float lensCuts=.95+.15*cut.x+.19*cut.y;
-    float y=p.y-.023*smoothstep(.48,.83,p.x);
-    float band=abs(abs(y-.743)-.023);
-    float bars=1.-smoothstep(.005,.011+.38*fwidth(y),band);
-    vec2 cell=(p-vec2(.693,.755))*vec2(10.,19.);
-    float spot=exp(-dot(cell,cell));
-    vec3 ruby=vec3(1.,.013,.018)*day*(.35+.19*bars+.16*spot);
-    ruby*=1.-.53*smoothstep(.79,.829,y);
-    ruby+=vec3(1.,.02,.007)*(beam*.48*bars+brake*(.28+1.65*spot)*step(4.5,k));
-    float white=1.-smoothstep(.86,1.,max(abs((p.x-.432)/.071),abs((p.y-.815)/.014)));
-    outgoingLight=mix(ruby,day*vec3(.65,.66,.68),white)*lensCuts+.068*scene;
-   }
-   #include <opaque_fragment>
-  `);
- };
- return m;
-}
-
-// Each row describes a closed cross section. Alongside position, store local
-// radial coordinates for a reflector or arc length for a ribbed lens.
+// Each row describes a closed cross section.
 export function loft(rows,tag){
  const pos=[],coords=[],index=[],n=rows[0].length;
  for(const row of rows)for(const p of row){
@@ -110,67 +31,79 @@ export function loft(rows,tag){
  g.setIndex(index);g.computeVertexNormals();return g;
 }
 
-export function touringLamps(parts,mats,body,lights){
- const low=detail.grid<1,{paint,dark,frame}=mats;
- const clear=finish(new T.MeshPhongMaterial({color:0x82919c,side:T.DoubleSide,transparent:true,opacity:.185,depthWrite:false,shininess:220}),'clear');
- clear.defines={NO_SNOW:1};clear.forceSinglePass=true;
- const lens=optics(lights);
- const initial=mats.tailstrip.onBeforeCompile;
- mats.tailstrip.customProgramCacheKey=()=>'touring-stop';
- mats.tailstrip.onBeforeCompile=(sh,r)=>{
-  initial.call(mats.tailstrip,sh,r);
-  sh.uniforms.touringLights=lights;
-  sh.fragmentShader='uniform vec2 touringLights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,touringLights.x);\n#include <opaque_fragment>');
- };
- for(const sign of [-1,1]){
-  const at=(s,y,d,rear=false)=>{
-   const p=body.surf(rear?body.length-s:s,y,d);
-   return [sign*p[0],y,p[2]];
+// The two LCI guides run across both halves of each lamp and rise around
+// the wing. The reversing lamp lives only on the tailgate. Sample the
+// reflector behind the glass so its position changes with the viewer.
+const tail=`
+ float x=abs(carPoint.x),y=carPoint.y,z=carPoint.z;
+ float day=clamp(irradiance.g*.64,.025,1.);
+ float brake=smoothstep(.25,1.,touringLights.x),beam=smoothstep(.13,.96,touringLights.y);
+ vec2 p=vec2(x+.48*max(0.,2.22-z),y),deep=p+behind(p,.026);
+ vec2 uv=p*vec2(152.,139.),fine=cos(uv*6.283)*(1.-smoothstep(vec2(.12),vec2(.51),fwidth(uv)));
+ float seam=x-.603-.16*(y-.74);
+ float wing=smoothstep(-.004,.004,seam);
+ float aa=max(.001,fwidth(y)),rise=smoothstep(.706,.837,p.x);
+ float h=mix(p.y,deep.y,.23)-.012*rise-.033*rise*rise;
+ float ends=smoothstep(.422,.465,p.x)*(1.-smoothstep(.793,.839,p.x));
+ float bars=(1.-smoothstep(.005,.009+aa,abs(abs(h-.791)-.0165)))*ends;
+ float prism=smoothstep(.457,.463,x)*(1.-smoothstep(.576,.582,x))*(1.-wing);
+ float reverse=prism*(1.-smoothstep(.008,.011+aa,abs(y-.852)));
+ vec2 cell=(deep-vec2(.709,.776))*vec2(13.,24.);
+ float spot=exp(-dot(cell,cell)),shelf=smoothstep(.823,.841,h);
+ vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
+ vec3 scene=incident(ray,1.56);
+ float sky=smoothstep(-.19,.25,ray.y);
+ vec3 ruby=vec3(.69,.005,.009)*day*(.10+.26*bars+.091*sky+.118*shelf+.17*spot);
+ vec2 led=(deep-vec2(.669,.87))*vec2(12.,23.);
+ float diode=smoothstep(.48,.84,cos(led.x*31.)*cos(led.y*11.));
+ ruby+=vec3(.63,.078,.02)*day*exp(-dot(led,led))*(.21+.73*diode)*wing;
+ ruby*=1.+.129*fine.x+.148*fine.y;
+ ruby+=vec3(1.,.049,.016)*beam*(.011+1.24*bars);
+ ruby+=vec3(1.,.016,.005)*brake*(.058+2.31*spot)*wing*(1.-shelf);
+ vec3 mirror=vec3(.87,.914,.97)*day*(.27+.38*(1.-smoothstep(.84,.856,y))+.14*fine.x);
+ mirror+=vec3(2.4,2.3,1.98)*touringLights.z;
+ vec3 c=mix(ruby,mirror,reverse);
+ c*=.14+.86*smoothstep(.0012,.003+aa,abs(seam));
+ if(y>1.2)c=vec3(.15*day+1.89*brake,.003,.004);
+ float skim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
+ outgoingLight=rollOff(c+scene*(.058+.31*skim));
+`;
+
+// Both projector bowls and the round fog light use their own local axes.
+const bowls=`
+ float x=abs(carPoint.x),y=carPoint.y;
+ float day=clamp(irradiance.g*.64,.025,1.),beam=smoothstep(.13,.96,touringLights.y);
+ bool fog=y<.49,outer=x>.58;
+ vec2 p=fog?(vec2(x,y)-vec2(.719,.34))/.035:outer?
+  (vec2(x,y)-vec2(.649,.654))/vec2(.066,.06):(vec2(x,y)-vec2(.516,.639))/.057;
+ float d=length(p),a=atan(p.y,p.x+.00001);
+ float cuts=cos(a*32.)*(1.-smoothstep(.012,.091,fwidth(a)));
+ vec3 surface=outgoingLight*(.86+.25*cuts)+day*.11*smoothstep(-.13,.53,-p.y);
+ if(!fog&&d<1.12){
+  if(outer){
+   vec3 ball=vec3(.019,.033,.059)*day+.19*outgoingLight;
+   ball+=day*.82*exp(-155.*dot(p-vec2(.17,.24),p-vec2(.17,.24)));
+   surface=mix(ball,surface,smoothstep(.48,.54,d));
+   surface+=vec3(1.,.96,.89)*beam*3.1*exp(-d*d*6.);
+  }
+  float halo=1.-smoothstep(.036,.073+min(.19,fwidth(d))*.5,abs(d-.81));
+  halo*=1.-smoothstep(.70,.86,p.y);
+  surface=mix(surface,.035*outgoingLight+.013*day,smoothstep(.60,.72,d));
+  surface+=vec3(1.,.95,.86)*halo*(.86*day+3.1*beam);
+ }
+ outgoingLight=surface;
+`;
+
+export function touringLamps(mats,lights){
+ for(const [role,code] of [['tail',tail],['reflector',bowls]]){
+  const m=finish(mats[role],'alloy'),before=m.onBeforeCompile;
+  m.name=role==='tail'?'E91 optics':'E91 projectors';
+  m.customProgramCacheKey=()=>'e91-'+role;
+  m.onBeforeCompile=(sh,r)=>{
+   before.call(m,sh,r);
+   sh.uniforms.touringLights=lights;
+   sh.fragmentShader='uniform vec3 touringLights;\n'+sh.fragmentShader.replace('void main() {',behind+'void main() {')
+    .replace('#include <opaque_fragment>',`{ ${code} }\n#include <opaque_fragment>`);
   };
-  const form=(loop,cx,cy,rear=false)=>{
-   const curve=new T.CatmullRomCurve3(loop.map(([s,y])=>new T.Vector3(s,y,0)),true);
-   const path=curve.getPoints(loop.length*(low?2:3)).slice(0,-1);
-   return (profile,m,tag)=>parts.add(loft(profile.map(([scale,d])=>path.map(p=>{
-    const s=cx+(p.x-cx)*scale,y=cy+(p.y-cy)*scale;
-    return [...at(s,y,d*.001,rear),s,y];
-   })),tag),m);
-  };
-  const grille=form(kidney,.15,.624);
-  grille([[1.052,-6],[1.027,8],[.99,13],[.93,11],[.898,3],[.89,-9]],frame);
-  grille([[.893,-7],[.872,-41],[0,-51]],dark);
-  // Upright fins have a bright narrow leading edge and a deep black return.
-  for(let i=0;i<11;i++){
-   const s=.032+.024*i,u=(s-.153)/.134;
-   const lo=.55+.023*u*u+.035*Math.max(0,u)**3,hi=.695-.018*u*u;
-   const row=(x,d)=>[lo,(lo+hi)*.5,hi].map((y,j)=>at(s+x+(j===2?.007:0),y,d+(j===1?.003:0)));
-   const a=row(-.002,0),b=row(.002,0);
-   parts.strip(frame,a,b);parts.strip(dark,row(-.006,-.035),a);parts.strip(dark,b,row(.006,-.035));
-  }
-  const lamp=form(head,.643,.648);
-  lamp([[1.026,-14],[1.006,5],[.975,4],[.954,-13]],dark);
-  lamp([[.97,-7],[.92,-18],[.88,-55],[.66,-69],[.31,-72],[0,-71]],lens,3);
-  lamp([[.995,4],[.93,8],[.68,11],[.38,11],[0,11]],clear);
-  const duct=form(side,.61,.279);
-  duct([[1.034,-7],[1.018,5],[.971,5],[.921,-10]],paint);
-  duct([[.943,-7],[.915,-34],[.61,-57],[0,-66]],dark);
-  for(const y of [.249,.278]){
-   const row=(d,h)=>Array.from({length:7},(_,i)=>at(.436+i*.038,y+h+i*.001,d));
-   parts.strip(mats.black,row(-.025,.007),row(.004,0));parts.strip(mats.black,row(.004,0),row(.004,-.006));
-  }
-  for(const [id,s,y,rx,ry] of [[0,.482,.624,.064,.053],[1,.65,.645,.075,.058],[2,.706,.293,.051,.041]]){
-   const section=low?[[0,14],[.47,20],[.59,7],[.79,4],[.91,5],[1,17],[1,56]]:
-    [[0,12],[.3,14],[.45,22],[.5,9],[.58,5],[.68,9],[.79,5],[.84,4],[.91,5],[1,17],[1,56]];
-   const n=low?18:32;
-   const rows=section.map(([r,d])=>Array.from({length:n},(_,i)=>{
-    const a=2*Math.PI*i/n,u=r*Math.cos(a),v=r*Math.sin(a),p=at(s+rx*u,y+ry*v,0);
-    p[2]+=d*.001;return [...p,u,v];
-   }));
-   parts.add(loft(rows,id),lens);
-  }
-  for(const [path,id,x] of [[inner,4,.434],[outer,5,.795]]){
-   const lamp=form(path,x,.775,true);
-   lamp([[1.025,-8],[1.005,3],[.977,4],[.959,-8]],dark);
-   lamp([[.981,3],[.91,6],[.74,9],[.55,11],[.35,12],[.15,13],[0,13]],lens,id);
-  }
  }
 }

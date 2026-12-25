@@ -14,11 +14,19 @@ import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
 import bora from '../data/cars/bora.bin';
 import boraVisibility from '../data/cars/bora.ao.bin';
+import e91 from '../data/cars/e91.bin';
+import e91Visibility from '../data/cars/e91.ao.bin';
+import e39 from '../data/cars/e39.bin';
+import e39Visibility from '../data/cars/e39.ao.bin';
+import b6 from '../data/cars/b6.bin';
+import b6Visibility from '../data/cars/b6.ao.bin';
+import tt from '../data/cars/tt.bin';
+import ttVisibility from '../data/cars/tt.ao.bin';
 import e90 from '../data/cars/e90.bin';
 import e90Visibility from '../data/cars/e90.ao.bin';
 import bmw from '../data/cars/bmw.bin';
 import visibility from '../data/cars/bmw.ao.bin';
-const files={bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},e90:{raw:e90,visibility:e90Visibility}},open=new Map(),pi=Math.PI;
+const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},e90:{raw:e90,visibility:e90Visibility}},open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
  if(!open.has(kind)){
@@ -85,23 +93,25 @@ function panels(d,{chassis,cabin,lod,mats,change}){
  return make;
 }
 
-export function golfPanels(options){
- const d=read('golf');
+// Cars whose four wheels are made by the game.
+function bodyPanels(kind,options){
+ const d=read(kind);
  panels(d,options);
  return d;
 }
-/** The Bora with one wheel rim, which its own file puts on all four hubs. */
-export function boraPanels(options){
- const d=read('bora');
- panels(d,options);
+export const golfPanels=options=>bodyPanels('golf',options);
+export const e39Panels=options=>bodyPanels('e39',options);
+export const b6Panels=options=>bodyPanels('b6',options);
+export const e91Panels=options=>bodyPanels('e91',options);
+/** The Bora or the TT with one wheel rim, which its own file puts on all four hubs. */
+export function boraPanels(options,kind='bora'){
+ const d=bodyPanels(kind,options);
  return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
 }
-
 /** The E90 the same way. `inside` gives a panel of the cabin around the driver by its role. */
 export function e90Panels(options){
- const d=read('e90');
- panels(d,options);
- return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod),inside:role=>shape(d,d.parts.find(p=>p.group==='dash'&&p.role===role),options.lod)};
+ const {model,rim}=boraPanels(options,'e90');
+ return {model,rim,inside:role=>shape(model,model.parts.find(p=>p.group==='dash'&&p.role===role),options.lod)};
 }
 
 /** The outside and the wheels. The caller adds seats, dashboard and shadow. */
@@ -120,6 +130,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   rotor:enamel(0x44484c,60,0x474849),alloy:enamel(0x9a9da0,98,0x656565),
   badge:enamel(0xffffff,60,0x444444),blinker:enamel(0xffffff,70,0x464646),caliper:enamel(0x383c40,20,0x333333)
  };
+ mats.paint.userData.body='paint';
  for(const [role,m] of Object.entries(mats)){
   m.name=role;
   const rubber=role==='tyre'||role==='rearTyre'||role==='tread';

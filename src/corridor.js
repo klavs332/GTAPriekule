@@ -1,3 +1,7 @@
+import {light as weak,medium} from './device.js';
+import {brickWing} from './raina-brick.js';
+const rich=!weak&&!medium;
+
 // Original finish studies for the two drives. These are colour and joinery
 // choices, not measurements. Independent photo notes override the palettes.
 // Numbered sides refer to the un-reversed footprint, including VZD steps.
@@ -5,6 +9,10 @@ const plaster=(tint,window=10,width=1.35,wh=1.58)=>({wall:'plaster',tint,window,
 const boards=(tint,trim,window=10,width=1.18)=>({wall:'wood',tint,trim,window,width});
 const brick=(tint,window=13,width=1.52)=>({wall:'brick',tint,window,width});
 export const finish={
+  // Raiņa / Ķieģeļu. The finish seen from the square differs from
+  // the registered structural material of Raiņa 1.
+  655484198:{...brick('#ac5945',13,1.42),roof:'#414853',trim:'#68534b'},
+  655484196:{...plaster('#cbb7a1',13,1.18),roof:'#596065',trim:'#63564e'},
   // Baznīcas
   659613534:plaster('#e3d8ba',13,1.42), // 1
   659613553:{...plaster('#dcb287',10),door:.19,roof:'#635b53'},
@@ -33,7 +41,6 @@ export const finish={
   653822986:{window:13},
   // Aizputes, including ancillary buildings addressed to adjoining roads
   627441581:{window:13},627441580:{window:12},
-  627441602:{...plaster('#e7d8b8',14),trim:'#6e4a42'},
   627441569:{...plaster('#e5d6ba',10,1.24,1.64),roof:'#747674'},
   627441568:{...boards('#79573b','#b09d78'),slot:6,roof:'#595654'},
   627441553:brick('#d09e79',10,1.23),
@@ -135,6 +142,11 @@ export function elevation(parts,e,side,front){
     const room=Math.abs(Math.round(x*37+y*41+b.i%181))%10;
     const glass=slot>=10&&slot<=15?slot+(room===1||room===4?16:room<6?10:0):slot;
     panel(facade,x,y,.078,w,h,glass,[0xffffff,0xeee9db,0xd4dce1][Math.floor(x*6)%3]);
+    if(rich){ // the sashes and the depth of the opening are in the finish
+      box(near,x,y-.052,.012,w+.225,.032,.165,casement,true);
+      box(near,x,y+h+.076,.012,w+.205,.040,.098,casement);
+      return;
+    }
     box(near,x,y-.077,.012,w+.246,.084,.185,casement);
     box(near,x,y+h+.064,.02,w+.225,.077,.118,casement);
     if(slot===10||slot===12||slot===14){
@@ -190,6 +202,49 @@ export function elevation(parts,e,side,front){
     }
     box(near,x,y-.09,.21,.023,.024,.193,0x53504c,true);
     box(near,x,y-.107,.398,.056,.059,.053,0x8c867d,true);
+  }
+  // The first three seconds of the owner's 25 Dec clip show the gable
+  // at left, three upper lights facing the square and a darker end bay.
+  if(id===655484198&&(side===1||side===2)){
+    const yard=side===2,brickRed=0x8c4336;
+    for(const [y,h,d] of [[storey-.17,.13,.084],[top-g-.32,.12,.13],[top-g-.15,.16,.17]]){
+      box(facade,mid,g+y,0,L+.08,h,d,brickRed);
+    }
+    if(!yard){
+      const peak=parts.height([pt(mid,0)[0],pt(mid,0)[2]]);
+      facade.face([pt(.55,top+.08,.024,0,1),pt(L-.55,top+.08,.024,L/3,1),
+        pt(mid,peak-.23,.024,L/6,0)],3,0xb5805f);
+      box(facade,mid,top+.04,.02,L+.07,.11,.14,0x694139);
+    }
+    for(const u of yard?[.122,.327,.53]:[.16,.393,.608,.84]){
+      light(L*u,g+storey+.53,1.39,1.52,13,ivory);
+      if(yard&&u===.53)entry(L*u,1.43,0);
+      else if(!yard&&u===.393)panel(facade,L*u,g,.051,1.38,2.18,7);
+      else light(L*u,g+.52,1.39,1.41,13,ivory);
+    }
+    if(yard){
+      // Narrow plaster repairs and the pale panel under the first window.
+      for(const x of [.122,.327,.53]){
+        box(facade,L*x,g-.025,.002,1.89,2.11,.023,0xd4b79c);
+      }
+      box(facade,L*.142,g+2.02,.087,2.82,1.02,.052,0xe3ded3);
+      // Only the colour blocks of the faded sign are legible.
+      box(facade,L*.142,g+2.1,.14,2.64,.073,.014,0x5b797b);
+      box(facade,L*.095,g+2.31,.14,.46,.49,.014,0x668483);
+      for(const y of [2.4,2.61])box(facade,L*.168,g+y,.14,1.45,.065,.014,0x718082);
+      const bay=(u,y)=>pt(L*u,y,.033,L*u/3.15,(g-y)/3.15);
+      facade.face([bay(.71,g),bay(.998,g),bay(.998,top-.13),bay(.71,top-.13)],3,brickRed);
+      for(const u of [.773,.919])light(L*u,g+storey+.24,1.46,1.89,12,0x684035);
+      panel(facade,L*.858,g,.061,1.78,1.85,9,0x674137);
+      pipe(L*.718);
+      number();
+    }
+    pipe(.22);
+    return true;
+  }
+  if(id===655484196){
+    if(side===1)brickWing(parts,e);
+    if(side<=2)return true;
   }
   if(id===659613555&&side===0){ // No. 4, timber transoms and paired doors
     for(const u of [.071,.204,.343,.63,.762,.901]){
@@ -440,14 +495,6 @@ export function elevation(parts,e,side,front){
     }
     panel(near,mid,y+.37,.402,.97,.45,13);
     for(const s of [-1,1])pipe(mid+s*2.53);
-    number();return true;
-  }
-  if(id===627441602&&side===8){
-    entry(mid,1.7,1.4,0x664238);
-    for(let s of [-1,1])for(let u of [.187,.356])light(mid+s*L*u,g+.51,2.01,1.86,14);
-    box(facade,mid,g+2.57,.05,4.44,.43,.16,0x784938);
-    sign('GAISMA 2',mid,g+2.784,4.36,.41,.224);
-    box(facade,mid,g+.089,0,L,.112,.075,0x876954);
     number();return true;
   }
   if(id===627441568&&side===3){

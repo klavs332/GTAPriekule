@@ -1,7 +1,7 @@
 // Career sounds against a fake AudioContext that checks every call the way a browser does.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Sound} from '../src/audio.js';
+import {Sound,CHIRP} from '../src/audio.js';
 import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
@@ -26,7 +26,7 @@ class Ctx{
  createBuffer(n,length,rate){const d=Array.from({length:n},()=>new Float32Array(length));return {duration:length/rate,getChannelData:i=>d[i]}}
  resume(){return Promise.resolve()}
 }
-for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','DynamicsCompressor'])Ctx.prototype['create'+k]=function(){return new Node(this,k)};
+for(const k of ['Gain','BiquadFilter','Oscillator','BufferSource','Convolver','WaveShaper','DynamicsCompressor'])Ctx.prototype['create'+k]=function(){return new Node(this,k)};
 globalThis.AudioContext=Ctx;
 const fresh=()=>{const s=new Sound();s.unlock();assert.ok(!s.failed&&s.ctx);live=[];return s};
 const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reaches(n,goal));
@@ -34,7 +34,7 @@ const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse
 
 test('Workshop sounds play with a panel open, end by themselves and obey the mute button',()=>{
  for(const [name,play] of Object.entries(shots)){
-  const s=fresh();s.update(0,{speed:0,kind:'classic'},0,false,true);
+  const s=fresh();s.update(0,{speed:0,kind:'golf'},0,false,true);
   assert.equal(s.bus.gain.goal,0,'the road and the engine are shut in a panel');assert.ok(s.ui.gain.goal>0);
   play(s);assert.ok(live.length,name);
   for(const n of live)assert.ok(reaches(n,s.ui)&&!reaches(n,s.bus)&&n.end<s.ctx.currentTime+4,name);
@@ -42,6 +42,38 @@ test('Workshop sounds play with a panel open, end by themselves and obey the mut
  }
  const silent=new Sound();for(const play of Object.values(shots))play(silent);
  silent.countdown(3);silent.siren({distance:5,on:true});silent.siren({on:false});silent.rollers(5);silent.rollers(null);silent.tune(null);
+});
+test('The radar and its detector go past the limiter of the engine, the rest steps back for a moment, and both obey the mute button',()=>{
+ for(const play of [s=>s.shutter(),s=>s.detector(),s=>s.detector(5)]){
+  const s=fresh();play(s);assert.ok(live.length);
+  for(const n of live)assert.ok(reaches(n,s.alarm)&&!reaches(n,s.rest)&&reaches(n,s.master)&&n.end<s.ctx.currentTime+1);
+  assert.ok(reaches(s.diesel,s.rest)&&reaches(s.ui,s.rest));
+  const steps=s.rest.gain.calls;assert.ok(steps[0][1]<.6&&steps.at(-1)[1]===1&&steps.at(-1)[2]<s.ctx.currentTime+.5,'and comes back');
+  s.setMuted(true);assert.equal(s.alarm.gain.goal,0);const n=live.length;play(s);assert.equal(live.length,n);new Sound().shutter();new Sound().detector();
+ }
+ const s=fresh();s.detector(5);const [n]=live;assert.equal(live.length,1);assert.equal(new Set(n.frequency.calls.map(c=>c[1])).size,2,'two notes in turns');assert.ok(Math.abs(n.end-n.from-5*CHIRP)<1e-9);
+});
+test('The volume slider turns everything down, also when it was set before the first sound',()=>{
+ const s=new Sound();s.setLevel(.5);s.unlock();assert.equal(s.master.gain.value,.25);
+ assert.ok(reaches(s.bus,s.master)&&reaches(s.ui,s.master)&&reaches(s.master,s.ctx.destination));
+ s.setLevel(1);assert.equal(s.master.gain.goal,1);s.setLevel(7);assert.equal(s.level,1);
+ live=[];s.sample();assert.ok(live.length&&live.every(n=>reaches(n,s.ui)));live=[];s.setMuted(true);s.sample();assert.equal(live.length,0);new Sound().sample();
+});
+test('Every kind of sound goes through its own slider and no other, set before or after the first sound',()=>{
+ live=[];const s=new Sound();s.setChannel('motors',.5);s.unlock();const loops=live;live=[];assert.equal(s.channels.motors[0].gain.value,.25);
+ const own=(node,name)=>{for(const k in s.channels)assert.equal(s.channels[k].some(c=>reaches(node,c)),k===name,name+' and '+k)};
+ own(s.diesel,'motors');assert.ok(loops.length>=5);for(const n of loops)own(n,'cels');
+ own(s.events,'efekti');own(s.tools,'efekti');own(s.police,'policija');own(s.alarm,'policija');own(s.actors,'balsis');own(s.guide,'balsis');
+ for(const k in s.channels){s.setChannel(k,1.5);for(const c of s.channels[k]){assert.equal(c.gain.goal,2.25);assert.ok(reaches(c,s.master))}s.setChannel(k,9);assert.equal(s.mix[k],1.5)}
+ s.paused=false;s.siren({distance:5,on:true});own(live[0],'policija');live=[];s.win();for(const n of live)own(n,'efekti');
+ for(const [k,to] of [['efekti','efekti'],['policija','policija'],['balsis','balsis']]){live=[];s.sample(k);own(live[0],to)}
+});
+test('A shot in the exhaust is over within a second, louder and brighter through the straight pipe, and silent when muted or paused',()=>{
+ const s=fresh(),count=(hit,open)=>{live=[];s.pop(hit,open);return live.length};s.paused=false;
+ const sound=(hit,open)=>{assert.equal(count(hit,open),1);const [f]=live[0].to,[g]=f.to;return [f.frequency.value,g.gain.goal]};
+ const [loud,dull,weak]=[sound(1,true),sound(1,false),sound(.4,true)];assert.ok(loud.every((x,i)=>x>dull[i]&&x>weak[i]));s.pop(1,true);
+ for(const n of live)assert.ok(n.end<s.ctx.currentTime+1&&reaches(n,s.diesel));
+ assert.equal(count(0,true),0);s.paused=true;assert.equal(count(1,true),0);s.paused=false;s.setMuted(true);assert.equal(count(1,true),0);new Sound().pop(1,true);
 });
 test('The pump runs by the litres and never over 2.5 seconds',()=>{
  const length=l=>{const s=fresh();s.pump(l);return Math.max(...live.map(n=>n.end))-1};
@@ -90,15 +122,10 @@ test('The straight pipe is a second voice of each car, heard only while it is fi
  s.tune(pipe);step('golf');assert.deepEqual(on(),['golf+']);assert.equal(s.voices['golf+'].spec,straight(golf));
  s.tune({...pipe,turbo:true});assert.equal(s.voices['golf+'].level,s.loud,'the turbo is heard through it');
  s.tune({...pipe,klusais:true});step('golf');assert.deepEqual(on(),['golf']);
- s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw+']);assert.equal(s.voices['bmw+'].spec,straight(bmw));step('classic');assert.deepEqual(on(),[]);
+ s.tune(pipe);step('bmw');assert.deepEqual(on(),['bmw+']);assert.equal(s.voices['bmw+'].spec,straight(bmw));
  step('golf');assert.deepEqual(on(),['golf+']);assert.equal(Object.keys(s.voices).length,3,'voices are made once');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
  assert.ok(voiced(bmw,'kompresors')===null&&!('straight' in straight(golf).sound)&&straight(golf).sound.pipe.length===golf.sound.pipe.length&&straight(golf).engine===golf.engine);
-});
-test('The red coupe has the pipe too: louder, with more bass',()=>{
- const s=fresh(),level=t=>{s.tune(t);s.gear=0;s.rpm=2500;for(let i=0;i<9;i++)s.update(.016,{kind:'classic',speed:9,gas:1,spin:0},0,false,false);return [s.engine.gain.goal,s.bass.gain.goal,s.engine.hz.goal]};
- const quiet=level(null),loud=level({izputejs:true}),off=level({izputejs:true,klusais:true});
- assert.ok(loud[0]>quiet[0]*1.5&&loud[1]>quiet[1]+4&&loud[2]>quiet[2]);assert.deepEqual(off.map(v=>v.toFixed(6)),quiet.map(v=>v.toFixed(6)));
 });
 test('The supercharger joins the V8 in both engine players and follows revs and throttle',()=>{
  const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false),v8=specs.cls500;
@@ -114,8 +141,29 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
  assert.ok(Math.abs(high[0][0]-5000/60*W.ratio)<1e-6&&Math.abs(high[1][0]/high[0][0]-2)<1e-9&&high[0][1]>low[0][1]*2&&high[0][1]>lift[0][1]*8);
  assert.equal(new LayerPlayer(ctx,new Node(ctx,'Gain'),v8,{layers}).whine.length,0);
 });
+test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
+ const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
+ s.tune({konuss:true});for(const id of ['s4','audi80','passat','tt','superb','e39','cls500']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ for(const id of ['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
+ s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
+ assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+});
 test('More power is heard: the engine is told of more than the factory load',()=>{
  const s=fresh(),seen=[];s.tune(null,0);const e={events:[],time:1,rpm:3000,gear:2,load:1,boost:1},go=()=>{s.update(.016,{kind:'bmw',speed:0,gas:1,engine:e},0,false,false);const v=s.voices.bmw;v.update=(at,rpm,load)=>seen.push(load)};
  go();go();s.tune({ecu:15},.15);go();s.tune({turbo:true,sprauslas:true,ecu:15},.27);go();
  assert.ok(seen[0]===1&&seen[1]>1.05&&seen[2]>seen[1]&&seen[2]<1.3);for(const v of Object.values(s.voices))clearTimeout(v.timer);
+});
+
+test('The Getz engine cuts out, each rollover contact sounds once and the next car can be heard',()=>{
+ const s=fresh(),car={kind:'getz',speed:14,gas:0,engine:{events:[],time:1,rpm:2200,gear:2,load:0,boost:0}};
+ s.tune(null);s.update(.016,car,0,1,false,true);assert.equal(s.diesel.gain.goal,0);
+ for(const stage of [undefined,1,2,3]){
+  live=[];s.rollover({strength:.68,stage});
+  assert.ok(live.length>0&&live.every(n=>reaches(n,s.bus)&&n.end<s.ctx.currentTime+3));
+ }
+ s.update(.016,{...car,kind:'golf'},0,1,false);assert.equal(s.diesel.gain.goal,.8);
+ live=[];s.setMuted(true);s.rollover({strength:1,stage:2});
+ s.setMuted(false);s.paused=true;s.rollover({strength:1,stage:3});assert.equal(live.length,0);
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
 });

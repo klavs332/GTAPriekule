@@ -1,3 +1,4 @@
+import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
 import {detailGrid} from './local-height.js';
@@ -22,7 +23,8 @@ function broad(x,z){
  const A=row(i-n,u),B=row(i,u),C=row(i+n,u),D=row(i+2*n,u);
  return B+.5*v*(C-A+v*(2*A-5*B+4*C-D+v*(3*(B-C)+D-A)));
 }
-const terrain=detailGrid(detail,broad);
+const land=detailGrid(detail,broad);
+const terrain=(x,z)=>land(x,z)+ligoRise(x,z);
 export const H=(x,z)=>terrain(x,z)-ditchDepth(x,z);
 
 // The road mesh is sampled every four metres. Conform small details to
