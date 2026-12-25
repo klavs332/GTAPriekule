@@ -160,6 +160,26 @@ test('Force feedback starts a constant force that ends by itself, and finds out 
   hid.unplug();assert.equal(g.state,'off');g.push(1,1);g.rest();
  }
 });
+test('A wheel shown to the game anew is never pushed the wrong way',async()=>{
+ for(const way of [1,-1]){
+  const {d,hid}=hidWheel({way});let f={axis:'w|0',sign:1},text=null,here=true;
+  const o={hid,turned:()=>here?d.axis*f.sign:null,facing:()=>f,save:t=>text=t,wait:quick},g=ffb(o);
+  await g.connect();assert.equal(g.state,'on');
+  g.push(1000,1);await soon();near(d.level,.4*way,.001);
+  f={axis:'w|0',sign:-1};g.push(1016,1);await soon();near(d.level,-.4*way,.001);
+  here=false;g.push(1032,1);await soon();assert.ok(!d.running&&d.level===0,'forgotten: no force');here=true;
+  g.push(1048,1);await soon();assert.ok(d.running);
+  f={axis:'w|1',sign:1};g.push(1064,1);await soon();assert.equal(g.state,'check');assert.ok(!d.running,'another axis: no force');
+  // Settings from before the axis was kept are not trusted either.
+  const old=JSON.parse(text);delete old.axis;
+  const h=ffb({...o,saved:JSON.stringify(old)});await h.resume();assert.equal(h.state,'check');h.push(1,1);await soon();assert.ok(!d.running);
+  await h.connect();assert.equal(h.state,'on');assert.equal(h.way,way);
+  const again=ffb({...o,saved:text});await again.resume();assert.equal(again.state,'on');
+ }
+});
+test('Hands turning the wheel during the check do not decide the way',async()=>{
+ const {d,hid}=hidWheel();let n=0;const f=ffb({hid,turned:()=>(n+=.01)%1,wait:quick});await f.connect();assert.equal(f.state,'still');assert.equal(f.way,0);
+});
 test('Logitech wheels get their own seven bytes',async()=>{
  const log=[];let axis=0;
  const d={vendorId:0x046d,productId:0xc24f,productName:'G29',opened:false,collections:[{usagePage:1,usage:4,children:[],outputReports:[report(0,field(0xff000002,8,0,255,{reportCount:7}))],featureReports:[]}],
