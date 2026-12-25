@@ -42,7 +42,13 @@ export const golf={
   // `lead` faster than the front, up to `far` radians. The driver's hands: `castor` with the steering let go,
   // `save` more of it as the angle grows, `feel` seconds of looking ahead. About 23 degrees come out of this.
   // The rest is how much wheelspin the driver allows, as in `driver` below. Gravel uses it after the handbrake.
-  snow:{calm:2,deep:3,lead:.2,far:.5,castor:.3,keep:3,rise:.25,save:1,feel:.45,ease:.8,spin:1.2,slide:2.5}},
+  // `rev` is the extra wheelspin in a slide he holds: the engine shall run up to the cut, not labour.
+  snow:{calm:2,deep:3,lead:.2,far:.5,castor:.3,keep:3,rise:.25,save:1,feel:.45,ease:.8,spin:1.2,slide:10,rev:8},
+  // On gravel and dry asphalt the throttle brings the tail out as well, the more the stronger the car: from
+  // none at the first figure of `power` to all of it at the second, engine watts per kilo of car. With a
+  // strong engine about 20 degrees on gravel and 10 on asphalt; until the slide it opens at its own `calm`.
+  gravel:{power:[40,110],deep:3,lead:.2,far:.38,castor:.4,keep:1.5,rise:.3,save:1,feel:.35,ease:.8,spin:.4,slide:1.8,rev:3},
+  dry:{power:[75,120],deep:2.5,lead:.15,far:.24,castor:.5,keep:.6,rise:.5,save:1,feel:.25,ease:.8,spin:.2,slide:1.6,rev:3}},
  // The keyboard driver: how much throttle he gives away once the driven wheels
  // spin this many m/s too fast, in a straight line and in a slide.
  driver:{ease:.8,spin:.2,slide:1.6},
