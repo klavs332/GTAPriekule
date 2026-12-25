@@ -32,6 +32,9 @@ jobs:
       - run: npm test -- --dala=${{ matrix.dala }}
       - if: matrix.dala == '4/4'
         run: npm run test:server
+      # Draudzības lapa: abi testi reizē, katrs savos portos.
+      - if: matrix.dala == '1/4'
+        run: node draudziba/tests.mjs & lapa=$!; node draudziba/kede_test.mjs; wait $lapa
   parluks:
     name: pārlūks ${{ matrix.lapa }}
     runs-on: ubuntu-latest
