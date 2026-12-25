@@ -812,7 +812,7 @@ export function ground(scene){
  const field=blades(scene,lawnAt,uniforms);
  const verge=ditchGrass();
  scene.add(verge);
- update.grass=field.show;
+ update.grass=field.show;update.press=field.press;update.look=uniforms; // for marks.js
  /** While driving, a jump across the map paints the plain ground at once and the details over the next frames. */
  update.gently=value=>{soft=value};
  return update;
