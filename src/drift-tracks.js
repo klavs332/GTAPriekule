@@ -3,6 +3,7 @@
 // Drawn in metres along the runway and across it, like airfield.js.
 import {runwayPoint} from './airfield.js';
 import {dimensions} from './vehicle-dimensions.js';
+import {dent} from './contact.js';
 import {clamp} from './height.js';
 import {drawn,likloci} from './drift-drawn.js';
 
@@ -136,6 +137,7 @@ export function scrape(walls,c,bounce=.2){
   if(into<=0)continue;
   // A little bounce, and the concrete rubs off some of the speed along it.
   const slide=vx*-nz+vz*nx,rub=Math.sign(slide)*Math.min(Math.abs(slide),.25*into);
+  dent(c,f*off-nx*half,g*off-nz*half,nx,nz,into,slide);
   vx+=(1+bounce)*into*nx+rub*nz;vz+=(1+bounce)*into*nz-rub*nx;
   const u=vx*f+vz*g,w=-vx*g+vz*f,total=Math.hypot(u,w),sign=u<0?-1:1;
   c.speed=sign*total;c.slip=total>.04?Math.atan(w/(Math.abs(u)<1e-4?sign*1e-4:u)):0;

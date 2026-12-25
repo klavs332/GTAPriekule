@@ -38,10 +38,10 @@ function push(c,jx,jz,rx,rz,twist=1){
  }
 }
 /** Only the player's car has a list `blows`, from which dents.js bends the bodywork. In car space, z to the rear. */
-function dent(c,rx,rz,nx,nz,speed){
+export function dent(c,rx,rz,nx,nz,speed,slide){
  if(!c.blows||speed<1.5||c.blows.length>15)return;
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
- c.blows.push({x:-rx*g+rz*f,z:-(rx*f+rz*g),nx:-nx*g+nz*f,nz:-(nx*f+nz*g),speed});
+ c.blows.push({x:-rx*g+rz*f,z:-(rx*f+rz*g),nx:-nx*g+nz*f,nz:-(nx*f+nz*g),speed,slide});
 }
 /**
  * The car against something that stands. (nx,nz) points from it to the car, (rx,rz) from the middle of the
@@ -54,7 +54,7 @@ export function against(c,rx,rz,nx,nz,{rub=.35,twist=1,soft=1,left=v=>-spring(v)
  const w=weigh(c),lost=into-left(into),j=lost/yielding(w,rx,rz,nx,nz,twist);
  // Friction never does more than stop the sliding.
  const tx=-nz,tz=nx,slide=vx*tx+vz*tz,most=rub*j,k=clamp(-slide/yielding(w,rx,rz,tx,tz,twist),-most,most);
- dent(c,rx,rz,nx,nz,lost*soft);
+ dent(c,rx,rz,nx,nz,lost*soft,slide);
  push(c,j*nx+k*tx,j*nz+k*tz,rx,rz,twist);
  return into;
 }
@@ -85,9 +85,10 @@ export function trade(a,b,{nx,nz,x,z}){
  const ax=x-a.x,az=z-a.z,bx=x-b.x,bz=z-b.z,[ux,uz]=pointSpeed(a,ax,az),[wx,wz]=pointSpeed(b,bx,bz);
  const vx=ux-wx,vz=uz-wz,closing=vx*nx+vz*nz;if(closing<=0)return 0;
  const A=weigh(a),B=weigh(b),both=(x,z)=>yielding(A,ax,az,x,z,TWIST)+yielding(B,bx,bz,x,z,TWIST);
- const j=(1+spring(closing))*closing/both(nx,nz),tx=-nz,tz=nx,k=clamp(-(vx*tx+vz*tz)/both(tx,tz),-.15*j,.15*j);
- const share=2*B.m/(A.m+B.m);
- dent(a,ax,az,-nx,-nz,closing*share*.7);dent(b,bx,bz,nx,nz,closing*(2-share)*.7);
+ const j=(1+spring(closing))*closing/both(nx,nz),tx=-nz,tz=nx;
+ const slide=-(vx*tx+vz*tz); // relative speed along the surface, in each car's own tangent
+ const k=clamp(slide/both(tx,tz),-.15*j,.15*j),share=2*B.m/(A.m+B.m);
+ dent(a,ax,az,-nx,-nz,closing*share*.7,slide);dent(b,bx,bz,nx,nz,closing*(2-share)*.7,slide);
  push(a,-j*nx+k*tx,-j*nz+k*tz,ax,az,TWIST);push(b,j*nx-k*tx,j*nz-k*tz,bx,bz,TWIST);
  return closing;
 }

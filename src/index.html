@@ -342,7 +342,8 @@
  </div>
  <div id="spot" hidden class="card" role="dialog" aria-labelledby="spotHead">
    <div class="head"><div><div class="city">Priekule</div><h1 id="spotHead">Ziņot par vietu</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div class="spotView"><p>Pieskaries vietai, kas nav labi.</p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas></div>
+   <div class="spotView"><p id="spotHow"></p><canvas id="spotPicture" aria-label="Spēles bilde"></canvas>
+    <div class="spotTools"><button id="spotUndo">Atsaukt</button><button id="spotDrop">Dzēst</button><span id="spotMarks"></span><button id="spotOut" aria-label="Tālināt">−</button><b id="spotScale">1×</b><button id="spotIn" aria-label="Tuvināt">+</button></div></div>
    <div class="spotSide">
     <b id="spotTitle"></b>
     <input id="spotNote" maxlength="200" autocomplete="off" placeholder="Kas te nav labi?" aria-label="Kas te nav labi?">
