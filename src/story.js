@@ -43,6 +43,8 @@ export function tale(act=0){
   get black(){return s.scene==='dark'?Math.min(1,dark/DARK,(LIGHT-dark)/DARK):0},
   /** The next line. True when that was the last one. */
   next(){if(s.scene!=='talk')return false;if(++line<list.length)return false;if(then==='dark')night();else{s.scene=then;s.fresh=true}return true},
+  /** Everything of this talk has been seen in an acted scene that ended in black. */
+  pass(){while(s.line)s.next();if(s.scene==='dark')dark=DARK},
   /** `at`: {left} metres to the ditch along the road, {slip} how many it takes at this speed, {away} from it as the crow flies,
    *  {crash} progress of the crash or null, {goal} metres to the shop, {speed}. */
   step(dt,at){

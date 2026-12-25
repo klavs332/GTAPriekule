@@ -32,6 +32,7 @@ globalThis.AudioContext=Ctx;
 const fresh=()=>{const s=new Sound();s.unlock();assert.ok(!s.failed&&s.ctx);live=[];return s};
 const reaches=(node,goal)=>node===goal||node.to.some(n=>n instanceof Node&&reaches(n,goal));
 const shots={wrench:s=>s.wrench(),pump:s=>s.pump(40),laptop:s=>s.laptop(),refuse:s=>s.refuse(),cash:s=>s.cash(),win:s=>s.win()};
+const axle=s=>s.snap();
 
 test('Words and noises of an acted scene are loud all the way to the loudspeaker',()=>{
  const s=fresh(),loud=(node,goal)=>node===goal?1:Math.max(0,...node.to.map(n=>(node.kind==='Gain'?node.gain.goal||node.gain.value:1)*loud(n,goal)));
@@ -40,6 +41,7 @@ test('Words and noises of an acted scene are loud all the way to the loudspeaker
  assert.equal(live.length,2);for(const n of live)assert.ok(loud(n,s.ctx.destination)>.2,'silent: '+loud(n,s.ctx.destination));
  for(const c of s.channels.balsis)c.gain.value=c.gain.goal=0;assert.equal(loud(live[1],s.ctx.destination),0,'the player sets the voices');assert.ok(loud(live[0],s.ctx.destination)>.2);
 });
+test('The axle cracks aloud and is still again',()=>{const s=fresh();s.update(0,{speed:9,kind:'getz'},0,false,false);axle(s);assert.ok(live.length>8);for(const n of live)assert.ok(reaches(n,s.bus)&&n.end<s.ctx.currentTime+2)});
 test('Workshop sounds play with a panel open, end by themselves and obey the mute button',()=>{
  for(const [name,play] of Object.entries(shots)){
   const s=fresh();s.update(0,{speed:0,kind:'golf'},0,false,true);

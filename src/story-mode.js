@@ -7,7 +7,7 @@ import {storyRoute} from './routes.js';
 import {tanks} from './tuning.js';
 // The beginning of the game on the screen. What happens when is in story.js, the race itself is
 // one of career-mode.js. game.js calls step() while driving, paint() with every frame.
-const $=id=>document.getElementById(id),FILM='getza-logs'; // acted instead of the talk at the start, see film/scene02.js
+const $=id=>document.getElementById(id),OPENING=['pie-gaismas','getza-logs'],DITCH='gravis'; // acted instead of the talk, see film/
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
 
@@ -34,12 +34,21 @@ export function storyMode(host){
  const filming=()=>!!host.film?.active;
  /** The scene at the window. Whether he saw all of it or not, the race is next. */
  function show(){
-  if(s.act!==0||!host.film?.ready(FILM))return;
-  host.film.play(FILM,{done(skipped){
-   if(!s)return;
-   while(s.line)s.next();
-   if(!skipped)world.sit(true);mode.life.saw(FILM);
-  }});
+  const list=OPENING.filter(name=>host.film?.ready(name));if(s.act!==0||!list.length)return;
+  const next=()=>{
+   const name=list.shift();
+   host.film.play(name,{done(skipped){
+    if(!s)return;
+    mode.life.saw(name);if(list.length)return next();
+    while(s.line)s.next();
+    if(!skipped)world.sit(true);
+   }});
+  };
+  next();
+ }
+ /** What he sees from the wreck. It ends in black, and the morning after comes out of that. */
+ function lie(){
+  if(host.film?.ready(DITCH))host.film.play(DITCH,{done(){if(s){mode.life.saw(DITCH);s.pass()}}});
  }
  function next(){
   if(!s?.line||filming())return;
@@ -47,6 +56,7 @@ export function storyMode(host){
   s.next();
  }
  function end(told){
+  host.film?.drop();
   const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
@@ -73,8 +83,8 @@ export function storyMode(host){
    if(!s)return;
    const what=s.step(dt,{left:mode.left-ditch,slip:world.crashRunUp(Math.abs(car.speed)),away:Math.hypot(car.x-getz.x,car.z-getz.z),crash:world.crashing,goal:Math.hypot(car.x-drop.x,car.z-drop.z),speed:car.speed});
    if(what==='race'){host.notify(steps.race,3400);host.tip('race')}
-   else if(what==='slip')world.crash();
-   else if(what==='crashed')mode.life.tell(1);
+   else if(what==='slip'){sound.snap();world.crash()}
+   else if(what==='crashed'){mode.life.tell(1);lie()}
    else if(what==='unloaded'){sound.win();goal(false)}
    else if(what==='swap'){mode.quit();scene(s.act)}
    else if(what==='over')end(true);

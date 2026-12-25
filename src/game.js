@@ -48,6 +48,7 @@ import {storyMode} from './story-mode.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
+import {getz} from './ditch.js';
 import {REWARD,touched} from './caps.js';
 import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
@@ -723,8 +724,8 @@ async function run(){
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
- $('replayFilm').onclick=()=>{save('resume',JSON.stringify([car.x,car.z,car.dir]));location.hash='aina=getza-logs';location.reload()};
- $('goSaves').onclick=()=>{$('replayFilm').hidden=poor||story.active||!mode.life.seen('getza-logs')&&mode.life.state.story<TOLD;showSaves();panel('saves')};
+ const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>{save('resume',JSON.stringify([car.x,car.z,car.dir]));location.hash='aina='+id;location.reload()};$('replayFilms').append(b);return [id,b]});
+ $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&mode.life.state.story<TOLD;showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
@@ -1070,6 +1071,7 @@ async function run(){
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
  else if(act<TOLD)story.begin(act);
+ else if(reel==='gravis'){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
  else if(reel)mode.tale();
  else {
    spawn(places[0]);
@@ -1089,7 +1091,9 @@ async function run(){
  nameless=!read('name')&&await leaders.ready;unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   if(!touch||reel||filmed.begin())await film.prepare('getza-logs');
+   // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
+   const reels=reel?[reel]:!touch?['pie-gaismas','getza-logs','gravis']:filmed.begin()?['getza-logs']:[];
+   for(const name of reels)await film.prepare(name);
  }
  await world.warm();
  const home=()=>{location.hash='';location.reload()};

@@ -47,7 +47,7 @@ import {centreBlocks} from './centre-blocks.js';
 import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
-import {parked} from './parked.js';
+import {parked,strandedPose} from './parked.js';
 import {yardE46} from './e46-yard.js';
 import {fragments} from './debris.js';
 import {towerFall} from './tower-fall.js';
@@ -382,6 +382,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   accident.begin({x:car.x,y:y+.027,z:car.z,dir:car.dir,pitch,roll:bank,speed:car.speed,way:car.dir+(car.slip||0)});
   return true;
  }
+ /** The same Getz at the end of that way, for a scene that is shown again. */
+ function overturn(){
+  if(car.kind!=='getz')return;
+  const p=strandedPose();accident.rest({x:p.x+12*Math.cos(p.dir),y:H(p.x+12*Math.cos(p.dir),p.z+12*Math.sin(p.dir)),z:p.z+12*Math.sin(p.dir),dir:p.dir,pitch:0,roll:0,speed:14,way:p.dir-Math.PI/2},body);
+ }
  // Smoke, snow and the halos of lamps are points, their size belongs to the big picture.
  let dots=null;
  function mirrors(){
@@ -407,7 +412,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
-  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=(cockpit()||!!reel)&&!fall&&!leaping&&!under; // it is seen from outside as it goes down
+  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared)watch(real);
@@ -476,7 +481,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
   let filmed=false,scenic=0;
-  if(fall){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
+  if(fall&&!inside){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
   if(filmed){
     company.film(camera.position);arrows.hide();
@@ -507,10 +512,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
       const {x,y,z}=auto.cockpit,usual=Math.tan(camera.fov*Math.PI/360)*share(CABIN)*seat.field;orbit=lift=0;
       scenic=reel.paint(camera,{shape,slope:usual,seat:{group:body,home:auto.cockpit,move:{x:head.x,y:seat.up+head.y,z:seat.back+head.z},down:lookDown(auto.tilt??.07,seen())+head.pitch,matrix:auto.chassis.matrixWorld}});
     }
+    if(reel)body.visible=!reel.away;
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
+    if(body.visible&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{
@@ -642,14 +648,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** An acted scene takes the camera and the colours. Afterwards the driver sits where the scene has left him, or `null` twice: as before. */
  function film(next){
-  if(next&&!reel)before=mode;
+  if(next&&!reel)before=mode;body.visible=true;
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
  return {/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
-  crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
+  crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
   /** The seat and the screen: per cent, centimetres and the radius of the screen in millimetres. */
   setFit({field,up,back,curve}){
    Object.assign(seat,{field:field/100,up:up/100,back:back/100,curve});
