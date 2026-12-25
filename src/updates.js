@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.158',date:'26.12.2026.',title:'Jauns ielādes ekrāns ar tumši zilo E46 pie Zviedru vārtiem',changes:[
+  ['Zilais BMW pie Zviedru vārtiem',
+   'Kamēr ielādējas Priekule, redzēsi topāza zilo BMW E46 saulrietā pie Zviedru vārtiem',
+   'Attēls pielāgojas ekrānam. Dzeltenā josla un procenti rāda, cik daudz jau ielādēts']
+ ]},
  {version:'1.157',date:'26.12.2026.',title:'Pērkot un pārdodot auto, spēle vairs nesastingst',changes:[
   ['Auto pirkšana bez raustīšanās',
    'Pērkot vai pārdodot auto, spēle vairs nesastingst',
