@@ -44,6 +44,7 @@ const bundle=await build({
     export {attachPhotos,cropAspect} from './wall-photos.js';
     export {sites as shops} from './shops.js';
     export {blocks} from './flats.js';
+    export {designs} from './centre-blocks.js';
     export {garage,makeCar,bmwPaints} from './cars.js';
     export {terrainShadow} from './car.js';
     export {winter} from './season.js';
@@ -67,7 +68,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
@@ -75,7 +76,7 @@ const {
   nightSky,specs,move,routes,race,races,rivals,bump,contest,score,nearness,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
-const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),kings.canopy,kings.store]);
+const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
 const yards=frontages(town,excluded);
 const paths=yards.flatMap(({pt,wings})=>wings.map(([a,b])=>[pt(a),pt(b)]));
 // Exercise the exact same geometry/obstacle registration as the WebGL build.
@@ -118,15 +119,15 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   }
   for(const key of ['fit','cad','measure','roofColor'])t.diagnostic(key+' '+all.filter(b=>b[key]).length);
   t.diagnostic(extra.length+' new outlines, '+generated.length+' checked meshes in '+groups+' batches');
-  assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,32);
-  assert.equal(generated.filter(b=>b.survey?.outline).length,249);
+  assert.equal(generated.filter(b=>b.visual?.source&&b.visual?.note).length,27);
+  assert.equal(generated.filter(b=>b.survey?.outline).length,248);
   assert.equal(generated.filter(b=>b.survey?.mainEave).length,11);
   // Raiņa 3/5 now uses the surveyed portico instead of a generated entrance.
-  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,248);
+  assert.equal(generated.filter(b=>b.doorPoint&&b.entryMatched).length,240);
   const entrance=addresses.get('Aizputes iela 6');
   assert.equal(entrance.frontWall,0);
   assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
-  assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),85);
+  assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),73);
   for(const b of generated){
     if(b.doorPoint)assert.ok(!b.survey.party?.includes(b.frontWall));
     if(b.survey.mainEave)assert.ok(b.survey.mainEave<b.measure.height);
@@ -324,7 +325,7 @@ test('Video locations have a clear approach and street furniture stays off the r
   }
 });
 test('Special buildings, front gardens and fence collisions',t=>{
-  assert.equal(excluded.size,33);
+  assert.equal(excluded.size,33+designs.size);
   assert.ok(sites[663360213]);
   assert.equal(addresses.get('Raiņa iela 3/5').i,663360213);
   assert.ok(blocked(69.54,-635.14,.1),'Raiņa iela external stair');

@@ -12,6 +12,8 @@ import {pick,light} from './device.js';
 import {yardCars} from './liepajas-map.js';
 import {isYardBlock} from './liepajas-doors.js';
 import * as shape from './yard-things.js';
+import {blockYards} from './block-yard.js';
+import {designs,yardPlans} from './centre-blocks.js';
 
 const {GARAGE,CARPORT,SHED,TUNNEL,BED,LINE,WOOD}=shape;
 const CAR=[1.72,4.3],HALF=1.2; // half the width of a drive
@@ -63,8 +65,8 @@ export function yards(scene,town,excluded){
  /** A long thing that falls when hit. */
  const bar=(x,z,dx,dz,half,radius,height,kind='fence')=>({kind,radius,height,x:x-dz*half,z:z+dx*half,x2:x+dz*half,z2:z-dx*half});
 
- function car(x,z,dx,dz,rand){
-  const type=Math.floor(rand()*3),color=paints[Math.floor(rand()*paints.length)],w=CAR[0],d=type?4.33:4.14;
+ function car(x,z,dx,dz,rand,type=Math.floor(rand()*3),color=paints[Math.floor(rand()*paints.length)]){
+  const w=CAR[0],d=type?4.33:4.14;
   cars[type].put({...lay(x,z,dx,dz,w,d),y:H(x,z)-.02,color});
   rigid(x,z,dx,dz,w,d);book(x,z,dx,dz,w,d);
   patch(corners(x,z,dx,dz,w-.15,d-.2),'#55524c');
@@ -95,6 +97,7 @@ export function yards(scene,town,excluded){
  }
 
  const counts={drives:0,garages:0,cars:0,gardens:0};
+ const centre=blockYards(scene,yardPlans,{things,car}); // the surveyed yards first
  const own=new Set(['house','detached','residential','yes']);
  const homes=town.buildings.filter(b=>b.address&&!excluded.has(b.i)&&!b.name&&!b.shop&&!b.shed&&own.has(b.kind)&&b.l<=21&&b.l*b.w>45&&!(b.n>2));
  const plans=[];
@@ -218,7 +221,7 @@ export function yards(scene,town,excluded){
  // The yards on Liepājas iela were traced from the air, see liepajas-map.js.
  {const rand=dice(6071);for(const [x,z,dir] of yardCars){const dx=Math.sin(dir),dz=-Math.cos(dir);if(room(x,z,dx,dz,...CAR,-.05,.7,'hard path walk')){car(x,z,dx,dz,rand);counts.cars++}}}
  // Blocks of flats: cars beside the drive through the yard, and what stands on the lawn between them.
- const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1&&!isYardBlock(b.i));
+ const blocks=town.buildings.filter(b=>b.kind==='apartments'&&b.n!==1&&!designs.has(b.i)&&!isYardBlock(b.i));
  for(const b of blocks){
   const rand=dice(b.i^90217);rand();
   let left=2+Math.floor(rand()*3);
@@ -249,7 +252,7 @@ export function yards(scene,town,excluded){
   if(rand()<.6)seek(1.9,1.9,(x,z,f,g)=>things.sandbox.put({...lay(x,z,f,g,1.8,1.8),solid:{kind:'fence',radius:.88,height:.3}}));
   for(let i=Math.floor(rand()*3);i>0;i--)seek(LINE+.2,1.3,(x,z,f,g)=>things.line.put({...lay(x,z,f,g,LINE,1.3),pitch:0,solid:bar(x,z,f,g,LINE/2,.06,1.9)}));
  }
- const all=[...Object.values(things),...cars];
+ const all=[...Object.values(things),...cars,...centre.all,centre];
  const update=(x,z)=>{for(const k of all)k.update(x,z)};
  update.counts=counts;update.plans=plans;
  return update;
