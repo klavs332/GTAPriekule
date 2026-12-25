@@ -5,6 +5,7 @@ import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
 import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
+import {paintLigo} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
@@ -187,7 +188,10 @@ const SUMMER=`
         vec3 gravel=texture2DGradEXT(dirt,world*.245,gx*.245,gy*.245).rgb;
         vec3 dust=vec3(.58,.54,.48)+(gravel.g-.345)*.95+mottling*.42+grain*.45;
         dust+=.78*(paint.r-.72)+chips*.19;
-        color=mix(color,mix(dust,gravel*vec3(1.22,1.44,1.64),.25),sand);
+        // The warmer racing clay preserves the tyre marks in the paint.
+        float track=smoothstep(.167,.202,paint.r-paint.g);
+        vec3 clay=paint*vec3(.94,.96,1.)+(gravel.g-.345)*.46+chips*.21+patina*.27+grain*.25+mottling*.35;
+        color=mix(color,mix(mix(dust,gravel*vec3(1.22,1.44,1.64),.25),clay,track),sand);
       }
     }
     // Between the asphalt and the lawn lie loose chips, sand and dust. The
@@ -569,6 +573,7 @@ function surface(X,Z,high,stamp){
  }
  if(!rounded)pave(paved);
  paintWear(c,wear,path,stroke,false,high);
+ if(roads.some(r=>r.k==='raceway'))paintLigo(c,path,stroke,high,winter);
  pave(pavedOver);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';

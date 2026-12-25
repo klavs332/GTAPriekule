@@ -162,7 +162,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
  assert.equal(offers('cls500'),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The supercharger is for the Mercedes only: power at once from low revs, a little weight, and it is kept',t=>{
@@ -179,6 +179,17 @@ test('The supercharger is for the Mercedes only: power at once from low revs, a 
  assert.ok(a.boost===0&&b.boost>.45&&b[100]<a[100]&&b[200]<a[200]*.85);
  const run=dyno(spec);while(run.phase!=='done')run.step(.01);assert.ok(Math.abs(run.ps/p.ps-1)<.02,'the rolling road shows it');
  assert.ok(peak(tuned(plain,{...stock(),kompresors:true,ecu:15})).ps>p.ps*1.1,'and Gatis adds his share');
+});
+test('The Passat comes from the second lot as the factory made it: 150 PS, petrol, front-wheel drive',t=>{
+ const lot=lots[1],x=lot.cars.find(x=>x.kind==='passat'),plain=specs.passat,p=peak(plain);assert.ok(!x.tuned&&lotWith('passat')===lot&&keeper('passat').id==='eduards');
+ const c=career({random:()=>.5});for(const e of ladder.slice(0,3)){prove(c);beat(c,e.id)}c.state.money=x.price;
+ assert.equal(c.buyCar(lot,x),'ok');assert.ok(c.state.money===0&&c.has('passat')&&peak(c.spec('passat')).kw===peak(plain).kw&&!piped(c.car('passat')));
+ assert.ok(Math.abs(p.ps-150)<1&&p.nm===210&&plain.drive==='front'&&!plain.coupling);
+ assert.equal(c.price('passat'),c.price('cls500'),'petrol');assert.equal(soot({rpm:3000,boost:0,load:1,throttle:1},plain,{ecu:15,lielsprauslas:true}),0);
+ const car={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,top=0,hundred;for(;n<9000;n++){move(car,.01,keys,0,0,plain);top=Math.max(top,car.speed*3.6);if(!hundred&&car.speed*3.6>=100)hundred=n/100}
+ t.diagnostic('0-100 '+hundred+' s, top '+top.toFixed(0)+' km/h');assert.ok(hundred>8.9&&hundred<9.8&&top>216&&top<227);
+ c.state.money=1e5;for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('passat',id),'ok',id);
+ assert.equal(c.stage2('passat').result,'ok');assert.ok(peak(c.spec('passat')).ps>p.ps*1.45);
 });
 test('The Audi S4 is free and stock at first, takes every part, and pulls with all four wheels from the factory',t=>{
  let text=null;const c=career({save:s=>text=s,random:()=>.5}),plain=specs.s4;c.state.money=100000;

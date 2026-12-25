@@ -15,7 +15,8 @@ import {buildBora} from './bora.js';
 import {estateBody,estatePart} from './estate.js';
 import {e91,touringDeck,touringRoof,touringSide,touringTrim,touringWall} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {s4Interior} from './audi-interior.js';
+import {passatInterior,s4Interior} from './audi-interior.js';
+import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {rusty} from './rust.js';
@@ -28,6 +29,7 @@ export const garage=[
  {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
+ {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
  {id:'classic',name:'Sarkanais',detail:'Līdzšinējais auto'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
@@ -80,13 +82,13 @@ const roundel=(word='330d')=>emblem((g,disc)=>{
  g.fillStyle='#fff';g.font='bold 40px Arial';
  for(const [c,a] of [['B',-.62],['M',0],['W',.62]]){g.save();g.rotate(a);g.fillText(c,0,-97);g.restore()}
 },word);
-const vw=()=>emblem((g,disc)=>{
+const vw=(...words)=>emblem((g,disc)=>{
  disc(127,'#e8ecef');disc(108,'#14181d');
  g.strokeStyle='#eef1f3';g.lineWidth=19;g.lineJoin='miter';
  g.beginPath();g.arc(0,0,108,0,2*pi);g.clip();
  g.beginPath();g.moveTo(-50,-104);g.lineTo(0,-6);g.lineTo(50,-104);g.stroke();
  g.beginPath();g.moveTo(-100,-52);g.lineTo(-48,88);g.lineTo(0,-2);g.lineTo(48,88);g.lineTo(100,-52);g.stroke();
-},'GOLF','TDI');
+},...words);
 const badge=[0,0,.5,1],upper=[.52,.52,.98,.98];
 /** Round badge geometry reading the left half of the emblem picture. */
 const medal=(r,n)=>{const g=new T.CircleGeometry(r,n),uv=g.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)/2);return g};
@@ -139,19 +141,21 @@ function tucked(material,spec,chassis){
  return material;
 }
 
-function wheelAt(parent,kind,side,z,spec,mats){
+function wheelAt(parent,kind,side,z,spec,mats,own){
  const pivot=new T.Group();parent.add(pivot);pivot.position.set(side*spec.track,spec.radius,z);
  const wheel=assembly(pivot);
  if(kind==='golf'){
   pivot.position.y=.313;
   golfWheel(wheel,side,z,mats);
+ }else if(own===passatWheel){
+  pivot.position.y=.313;own(wheel,side,mats);
  }else{
   // The E91 keeps its own casting, with matching 18-inch tyres on both axles.
   pivot.position.y=.313;
   const {tyre,tread}=bmwTyres(false,1),rotation=[0,side<0?pi:0,0];
   wheel.add(tyre,mats.rubber,null,rotation);
   wheel.add(tread,mats.tread,null,rotation);
-  if(spec.badge==='S4')avus(wheel,side,mats);else spokes(kind,wheel,side,mats);
+  if(own)own(wheel,side,mats);else spokes(kind,wheel,side,mats);
  }
  // The carrier steers with the knuckle but never spins with the wheel.
  if(kind==='golf'){
@@ -170,20 +174,24 @@ function wheelAt(parent,kind,side,z,spec,mats){
  return {pivot,rolling,front:z<0};
 }
 
-// Cars drawn from a plan outline instead of a finished model, each from its own file.
+// Cars drawn from a plan outline instead of a finished model, each from its own file. Those with a
+// `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
 const drawn={
  e91:{name:'BMW E91',spec:e91,wall:touringWall,deck:touringDeck,side:touringSide,roof:touringRoof,trim:touringTrim,seat:0x655247,bolster:0x443630},
- s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c}
+ s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
+  cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
+ passat:{name:'VW Passat',spec:passatBody,wall:passatWall,deck:passatDeck,side:passatSide,roof:passatRoof,trim:passatTrim,seat:0x3b3e43,bolster:0x26282c,
+  cabin:passatInterior,emblem:()=>vw('PASSAT','1.8T'),wheel:passatWheel}
 };
 // Painted panels are shared by all remote cars of a kind.
 const shared=new Map();
-// `touring` is a car from `drawn`: BMW fittings on a body of its own, `audi` changes those that show.
+// `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
 // `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 function build(kind,remote=false,{color,plate:number}={}){
- const touring=drawn[kind],own=kind,audi=kind==='s4',estate=kind==='e46t';if(estate)kind='bmw';
+ const touring=drawn[kind],own=kind,estate=kind==='e46t';if(estate)kind='bmw';
  const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
- const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||audi?'front':'rear',revs:audi?8000:6000};
+ const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin?8000:6000};
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
  if(number)spec.plate=number;
  const art=(name,draw)=>{
@@ -194,7 +202,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  };
  const body=kind==='golf'?null:shell(spec);
  const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
- const lights={value:model||audi?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
+ const lights={value:model||touring.cabin?new T.Vector3(.25,0,0):new T.Vector2(.25,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
  const opaque=(tex,arches)=>coachwork(tex,{flake:spec.flake,coat:spec.coat,shine:spec.shine,arches,lights});
  // Everything on the springs leans together. The wheels and the ground shadow stay outside.
@@ -220,7 +228,7 @@ function build(kind,remote=false,{color,plate:number}={}){
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
-  chrome:noSnow(lacquer(0xcfd5da)),emblem:audi?s4Emblem(paintedLabel):kind==='bmw'?roundel(spec.badge):vw(),
+  chrome:noSnow(lacquer(0xcfd5da)),emblem:touring?.emblem?touring.emblem():kind==='bmw'?roundel(spec.badge):vw('GOLF','TDI'),
   seat:noSnow(enamel(touring?touring.seat:e46?0x28272a:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(touring?touring.bolster:e46?0x212123:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
@@ -328,7 +336,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const scuttle=new T.Mesh(new T.PlaneGeometry(1.46,.5),plain(0x25262a));
  if(kind==='golf')scuttle.position.set(0,.69,-.57);
  else scuttle.position.set(0,body.deck(spec.cowl)-(model?.31:.262),spec.cowl+.03);chassis.add(scuttle);
- const dash=audi?s4Interior(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
+ const dash=touring?.cabin?touring.cabin(chassis,spec,mats.emblem,medal):e46?e46Interior(chassis,spec,mats.emblem,medal):
   buildDash(chassis,{shadow:plain(0x101114),red:paint},{revs:6000,redline:4800,speed:spec.dial});
  return complete(dash);
  function complete(dash){
@@ -336,7 +344,7 @@ function build(kind,remote=false,{color,plate:number}={}){
  const finished=kind==='golf'?{model:golfPanels({chassis,cabin,lod,mats}),mats,street}:
   model&&importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked:m=>tucked(m,spec,chassis),change:estate?estatePart:null,longer:estate?.058:0});
  if(estate)estateBody({outside,cabin,mats:finished.mats,extra:mats,lights,fine:detail.grid===1});
- const wheels=finished?.wheels??[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats)));
+ const wheels=finished?.wheels??[-1,1].flatMap(s=>spec.axles.map(z=>wheelAt(group,kind,s,z,spec,mats,touring?.wheel)));
  const extent=kind==='golf'?[-2.15,1.98]:[spec.plan[1][1],spec.plan.at(-1)[1]];
  contactShadow(group,extent,.87,finished?.model);
  // The hull and tyres make the whole shadow. Skipping the trim, lamps and seats

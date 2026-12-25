@@ -2,6 +2,7 @@
 // a wall the more they are worth. The opponent has already been and stands outside. No drawing here. race() in rivals.js has the same shape,
 // so career-mode.js runs both the same way.
 import {runwayPoint} from './airfield.js';
+import {onAirfield} from './town.js';
 import {trackOf,clearance,scrape} from './drift-tracks.js';
 import {rivals,rivalSpec,body,bump} from './rivals.js';
 import {winter} from './season.js';
@@ -30,21 +31,21 @@ const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder o
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 /** Where the beaten ones stand, along the runway and across it. */
-const parked={cuska:[92,-27],astotnieks:[76,-27],abi:[92,-27]};
+const parked={likloci:[34,-27],astotnieks:[76,-27],abi:[92,-27]};
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
 // The last figure is the least: the computer hardly slides the front-driven cars and the red one on dry
 // asphalt, while short pulls on the handbrake alone give more than this.
 export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450]};
-const TRACK={eduards:'cuska',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi'};
+const TRACK={eduards:'likloci',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi'};
 export const score=(id,against,snow=winter,track=TRACK[id])=>{
  const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
  return Math.round(Math.max(least,Math.min(rare*most,good*times))/10)*10;
 };
 
 export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}){
- const track=trackOf(id),{walls,marks}=track,n=track.track.length,near=i=>track.track[(i%n+n)%n];
+ const track=trackOf(id),{walls,marks}=track,n=track.track.length,open=!track.closed,wrap=i=>open?Math.max(0,Math.min(n-1,i)):(i%n+n)%n,near=i=>track.track[wrap(i)];
  const [first]=track.grid(),[d,t]=parked[track.id];
  const cars=rivals(id).map((r,i)=>{
   const [x,z]=runwayPoint(d+i*7,t),[u,v]=runwayPoint(d+i*7+10,t);
@@ -55,16 +56,18 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
  let run=chain(),points=0,at=0,most=0,fresh=9,lost=0,back=0,touch=0,around=[],from=[Infinity,Infinity];
  // Only the walls about him matter; look again every two metres.
  const beside=c=>{if(Math.hypot(c.x-from[0],c.z-from[1])>2){from=[c.x,c.z];around=walls.filter(w=>Math.hypot(w.x-c.x,w.z-c.z)<14)}return around};
- const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,gate:null,left:Infinity,
+ const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,left:open?track.length:Infinity,
+  /** The finish, if there is one and it is near. */
+  get gate(){return open&&s.state==='run'&&s.left<130?{at:near(n-1),dir:track.heading(n-1),last:true}:null},
   /** Metres to the nearest wall and what the points are worth there. */
   gap:Infinity,worth:1,
   /** Points that are safe, and the drift that is still going on. */
   get points(){return Math.round(points)},get run(){return run},get at(){return at},
   get field(){return [{me:true,name:'Tu',points:s.points},...cars.map(c=>({name:c.name,points:c.points}))].sort((p,q)=>q.points-p.points||!!p.me-!!q.me)},
   /** For the arrows on the road. */
-  get course(){if(s.state==='done')return null;const m=marks[(at%n+n)%n];return {path:track.path,from:m-8,to:m+8,far:42,plain:true}},
+  get course(){if(s.state==='done')return null;const m=marks[wrap(at)];return {path:track.path,from:m-8,to:m+8,far:42,plain:true}},
   /** Back on the way, facing along it. The drift is lost. */
-  back(){run=chain();return [...near(at),track.heading((at%n+n)%n)]},
+  back(){run=chain();return [...near(at),track.heading(wrap(at))]},
   step(dt,car,struck=0){
    if(s.state==='countdown'){s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}return 0}
    let hit=scrape(beside(car),car);if(hit)touch=.25;else touch=Math.max(0,touch-dt);
@@ -74,9 +77,10 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
    s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
    if(Math.max(hit,struck)>KNOCK)run=chain();
    // Along the wall and touching it the drift lives on, but earns nothing.
-   else if(slip(run,dt,car,fresh<1.2?rear(car):0,SLOW,touch?0:s.worth))bank();
+   else if(slip(run,dt,car,fresh<1.2&&onAirfield(car.x,car.z)?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);
-   if(s.time>=track.time-1e-6){
+   if(open)s.left=track.length-marks[wrap(at)];
+   if(s.time>=track.time-1e-6||open&&at>=n-3){
     bank();s.state='done';const order=s.field;s.place=1+order.findIndex(o=>o.me);
     s.result={won:s.place===1,place:s.place,time:s.points,order};
    }
@@ -86,11 +90,11 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
  };
  function bank(){points+=run.points;run=chain()}
  function follow(dt,car){
-  const find=(from,to,ok=()=>true)=>{let best=Infinity,i=at;for(let k=from;k<=to;k++){const [x,z]=near(k),d=(x-car.x)**2+(z-car.z)**2;if(d<best&&ok(k)){best=d;i=k}}return [i,Math.sqrt(best)]};
-  const way=car.dir+car.slip+(car.speed<0?Math.PI:0),facing=i=>Math.cos(track.heading((i%n+n)%n)-way);
+  const find=(from,to,ok=()=>true)=>{let best=Infinity,i=at;if(open){from=wrap(from);to=wrap(to)}for(let k=from;k<=to;k++){const [x,z]=near(k),d=(x-car.x)**2+(z-car.z)**2;if(d<best&&ok(k)){best=d;i=k}}return [i,Math.sqrt(best)]};
+  const way=car.dir+car.slip+(car.speed<0?Math.PI:0),facing=i=>Math.cos(track.heading(wrap(i))-way);
   let [i,far]=find(at-9,at+12);
   // He took another way, over a wide place perhaps: look for him on the whole lap.
-  lost=far>11?lost+dt:0;if(lost>.6&&Math.abs(car.speed)>2){[i]=find(at-(n>>1),at+(n>>1),k=>facing(k)>.4);lost=0}
+  lost=far>11?lost+dt:0;if(lost>.6&&Math.abs(car.speed)>2){[i]=find(at-(open?n:n>>1),at+(open?n:n>>1),k=>facing(k)>.4);lost=0}
   at=i;if(at>most){most=at;fresh=0}else fresh+=dt;
   back=Math.abs(car.speed)>3&&facing(at)<-.35?back+dt:0;s.wrong=back>1.2;
  }
