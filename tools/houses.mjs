@@ -28,7 +28,7 @@ function section(index){
   return '<section id="'+letter+'"><h2>'+name+' <small>'+list.length+' adreses</small></h2><div class="grid">'+items.join('')+'</div></section>';
 }
 const html=`<!doctype html><html lang="lv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Priekule · Mājas no ielas</title><style>
+<title>NFS Priekule · Mājas no ielas</title><style>
 *{box-sizing:border-box}body{margin:0;color:#16332f;background:#f2f1e9;font:16px/1.5 system-ui,sans-serif}
 main,nav{max-width:1170px;margin:auto;padding:0 24px}header{position:sticky;z-index:4;top:0;background:#13382f}
 nav{display:flex;align-items:center;gap:22px;min-height:56px;font-size:14px}nav a{color:white}nav a:last-child{margin-left:auto;color:#f8d278}

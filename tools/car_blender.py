@@ -261,7 +261,7 @@ def main():
     road(stage, args.hdri)
     camera(scene, stage, args)
     credits = bpy.data.texts.new("BMW E46 · Autori")
-    credits.write("""Priekule pie stūres · BMW E46
+    credits.write("""NFS Priekule · BMW E46
 Ricy (ngon_3d), BMW E46 MSport
 https://sketchfab.com/3d-models/bmw-e46-msport-614c2f1660474178a1d4717b7492d1c7
 CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
