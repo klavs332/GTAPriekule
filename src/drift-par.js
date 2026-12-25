@@ -1,2 +1,2 @@
-// Made by tools/drift_par.mjs. The player's car: [points in a minute in summer, in winter].
-export const par={t5:[349,230],classic:[1154,787],xc60:[429,376],e91:[1969,1518],e46t:[1374,920],bmw:[1599,1147],golf:[973,532],cls500:[1885,840]};
+// Made by tools/drift_par.mjs. The player's car: [summer, winter], each [a good score, a rare one].
+export const par={t5:[[810,927],[319,428]],classic:[[1322,3350],[1343,3115]],xc60:[[1056,1357],[500,717]],e91:[[1856,3871],[1473,3417]],e46t:[[2379,4578],[1611,3424]],bmw:[[1899,5426],[1713,4221]],golf:[[1240,1711],[884,1193]],cls500:[[3454,5044],[2022,7240]]};

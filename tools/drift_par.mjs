@@ -1,9 +1,8 @@
-// What a practised driver scores in a minute on the runway, for every car, and writes src/drift-par.js.
+// What drivers get out of every car in a minute on the runway, and writes src/drift-par.js.
 //   node tools/drift_par.mjs          all cars, one process each
 //   node tools/drift_par.mjs bmw      only this one, printed
 // The driver uses keys only: a run-up, a flick with the handbrake, then steering against the
-// slide. Many ways of doing that are tried. What counts is halfway (as a ratio)
-// between the usual result and a very good one, which hardly depends on a single lucky run.
+// slide. Many ways of doing that are tried. About two minutes for all cars.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 import {build} from 'esbuild';
@@ -41,15 +40,22 @@ export function minute(T,kind,snow,way){
  }
  return r.points;
 }
-/** Many drivers, each with his own habits: the usual score and a very good one. */
-export function survey(T,kind,snow,seed=7,tries=130){
- let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647,between=(a,b)=>a+(b-a)*random();random();
- const all=Array.from({length:tries},()=>minute(T,kind,snow,{speed:between(6,18),hand:between(.1,1.2),low:between(15,42),high:between(20,55),keep:between(6,18),lift:between(30,90),pull:random()<.5?0:between(9,30)})).sort((a,b)=>a-b);
- return [.5,.97].map(q=>all[Math.floor(q*tries)]);
+/**
+ * Many drivers, each with his own habits: [what the best tenth usually gets, what one in a hundred gets].
+ * The very best is no measure: one endless slide that nobody repeats, five times more or less from run to run.
+ */
+export function survey(T,kind,snow,seed=7,tries=240){
+ let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647,all=[],limits={speed:[6,18],hand:[.1,1.2],low:[15,50],high:[20,60],keep:[6,18],lift:[30,90]};random();
+ for(let i=0;i<tries;i++){
+  const way={pull:random()<.5?0:9+21*random()};for(const k in limits){const [a,b]=limits[k];way[k]=a+(b-a)*random()}
+  all.push(minute(T,kind,snow,way));
+ }
+ all.sort((a,b)=>a-b);const top=all.slice(Math.floor(tries*.9),Math.floor(tries*.97));
+ return [Math.round(top.reduce((s,a)=>s+a,0)/top.length),all[Math.floor(tries*.99)]];
 }
 if(process.argv[1].endsWith('drift_par.mjs')){
  if(kind){
-  const T=await load(),row=[false,true].map(snow=>{const [usual,best]=survey(T,kind,snow),good=Math.round(Math.sqrt(usual*best));console.log('#',kind,snow?'winter':'summer','usual',usual,'best',best,'par',good);return good});
+  const T=await load(),row=[false,true].map(snow=>{const points=survey(T,kind,snow);console.log('#',kind,snow?'winter':'summer','good and rare',...points);return points});
   console.log(JSON.stringify(row));process.exit();
  }
  const all={};
@@ -57,5 +63,5 @@ if(process.argv[1].endsWith('drift_par.mjs')){
   const p=spawn(process.execPath,['tools/drift_par.mjs',k],{stdio:['ignore','pipe','inherit']});let text='';
   p.stdout.on('data',d=>text+=d);p.on('close',code=>{if(code)return fail(Error(k));const lines=text.trim().split('\n');console.log(lines.slice(0,-1).join('\n'));all[k]=lines.at(-1);ok()});
  })));
- fs.writeFileSync('src/drift-par.js',`// Made by tools/drift_par.mjs. The player's car: [points in a minute in summer, in winter].\nexport const par={${kinds.map(k=>k+':'+all[k]).join()}};\n`);
+ fs.writeFileSync('src/drift-par.js',`// Made by tools/drift_par.mjs. The player's car: [summer, winter], each [a good score, a rare one].\nexport const par={${kinds.map(k=>k+':'+all[k]).join()}};\n`);
 }

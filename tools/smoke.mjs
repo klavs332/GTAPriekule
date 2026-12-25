@@ -109,7 +109,19 @@ function test(){
      press('KeyK');const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='t5,classic','two cars '+open);press('KeyK');
      press('KeyO');check(text('nextTitle').includes('Velta')&&!el('blacklist').children[1].disabled&&el('blacklist').children[0].classList.contains('won'),'the next boss waits');
      el('blacklist').children[1].click();check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60'),'what can be won');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
-     press('KeyO');el('quitRace').click();run(1);press('KeyO');el('events').children[1].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
+     press('KeyO');el('quitRace').click();run(1);
+     // The drag against her: the handbrake, the lights, and the gears by hand.
+     const mine=localStorage.getItem('priekule.car');press('KeyK');[...el('cars').children].find(b=>b.dataset.car==='t5').click();run(2);
+     press('KeyO');el('blacklist').children[1].click();el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā'),'the rules of a drag');el('introGo').click();run(5);
+     const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
+     key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
+     key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&el('shifts').hidden,'green, still on the handbrake');
+     release('Space');run(4);check(text('lightsText').startsWith('Reakcija')&&!el('shifts').hidden,'away');
+     const zoneNow=()=>el('shifts').dataset.zone;for(let i=0;i<200&&zoneNow()!=='green';i++)run(1);check(zoneNow()==='green'&&text('gear')==='1','green in first');
+     press('KeyQ');run(2);check(text('shiftText')==='Precīzi!','a good change '+text('shiftText'));run(12);check(text('gear')==='2','second');
+     press('KeyQ');run(2);check(el('shifts').dataset.mark==='early','too soon');release('KeyW');
+     press('KeyO');el('quitRace').click();run(1);check(el('lights').hidden&&el('shifts').hidden,'the lights are gone');
+     press('KeyK');[...el('cars').children].find(b=>b.dataset.car===mine).click();run(2);press('KeyO');el('events').children[1].click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
      finish('PASSED');return;
    }
