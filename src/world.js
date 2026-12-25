@@ -4,7 +4,7 @@ import {aloft,mound} from './jump.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,town,wrap,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {car,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
@@ -14,7 +14,9 @@ import {hazeEnd} from './haze.js';
 import {bladeView} from './in-view.js';
 import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
-import {bodyDents} from './dents.js';
+import {carDamage} from './car-damage.js';
+import {breakableGlass} from './broken-glass.js';
+import {sizeOf} from './contact.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
@@ -59,10 +61,13 @@ import {postEffects} from './post.js';
 import {passersBy} from './life-models.js';
 import {driftWalls} from './drift-walls.js';
 import {speedEnvelope,speedView} from './speed-view.js';
+import {looker} from './look.js';
 import {streetMirror} from './street-mirror.js';
 import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
 import {water} from './water.js';
 
+// How far the springs tremble on asphalt, gravel, grass and ice, in metres.
+const SHAKE=[.003,.006,.015,.003];
 function gates(scene){
  const group=new T.Group();
  const flag=new T.MeshBasicMaterial({color:0xffb52c});flag.defines={GLOW:1};
@@ -90,7 +95,7 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{}}={}){
+export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -144,9 +149,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the rest, and bright lamps and dark nights keep their shades.
  const reflected=new T.WebGLRenderTarget(pick(576,576,768,1536),pick(144,144,192,384),ultra?{samples:4,type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,anisotropy:4}:{});
- const asphaltHeight=roadHeight();
+ const asphaltHeight=roadHeight(),surfaceAt=(x,z)=>asphaltHeight(x,z)+mound(x,z);
  const post=postEffects(renderer,scene,level==='full'),speedFx=speedView(scene,post),envelope=speedEnvelope();
- let auto,body,settleShadow,size,dents;
+ let auto,body,settleShadow,size,damage;
  // The screen and the seat, see view-fit.js. `shape` is the width of the picture by its height; the camera itself
  // has another one while the picture is bent for a curved screen. `tall` is the height for things drawn as points.
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
@@ -156,10 +161,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),passers=passersBy(scene);
  function setCar(kind){
   accident.stop();tray.off();
-  if(body){scene.remove(body);dents.dispose();auto.dispose()}
+  if(body){scene.remove(body);damage.dispose();auto.dispose()}
   auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
-  dents=bodyDents(auto,size?.height);if(car.blows)car.blows.length=0;
-  settleShadow=terrainShadow(body,(x,z)=>asphaltHeight(x,z)+mound(x,z));
+  const shape=sizeOf(car),glass=breakableGlass(auto,shape,kind);
+  damage=carDamage({car:auto,kind,size:shape,scene,ground:surfaceAt,blocked,glass,onGlass,shatter:debris.shatter});
+  if(car.blows)car.blows.length=0;
+  settleShadow=terrainShadow(body,surfaceAt);
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
   auto.connectMirrors(reflected.texture);
@@ -243,7 +250,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  resize();
  /** A fresh start: the car is whole again and the camera behind it. */
  function reset(start=false){straighten();recentre(start);room=0}
- function straighten(){dents.repair();if(car.blows)car.blows.length=0}
+ function straighten(){damage.repair();if(car.blows)car.blows.length=0}
  function recentre(start=false){
   accident.stop();
   envelope.reset(car.speed);
@@ -325,7 +332,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
-  dents.hit(dt,car.blows);
   const {x,z,dir,steer,speed,braking}=car,inside=cockpit()&&!fall;
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
@@ -347,7 +353,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   impact=Math.max(impact*Math.exp(-dt*9),Math.min(1,hit*.074));
   bob+=dt*(2+Math.min(v,10));
   // A tremble, not a hop: the springs swallow most of the gravel.
-  const spring=(type===0||type===3?.003:type===1?.006:.015)*Math.min(1,v/8);
+  const under=wheelGround(car,true),spring=(SHAKE[under[0]]+SHAKE[under[1]]+SHAKE[under[2]]+SHAKE[under[3]])/4*Math.min(1,v/8);
   const bump=spring*(Math.sin(bob*2.7)+.42*Math.cos(bob*4.5))+impact*.052*Math.sin(48*bob);
   body.position.set(x,y+up+.027+bump,z);rollOver(x,y+up,z,dir,pitch);
   const shade=body.children.find(o=>o.userData.contactShadow);
@@ -360,12 +366,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     body.rotation.set(pitch,-dir,bank,'YXZ');
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
+  damage.hit(dt,car.blows);
   if(!fall||fall.upright)settleShadow();
-  auto.update(dt,speed,steer,braking,inside,car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
+  // The wheels keep the same clock as the tumble. Once airborne the Getz
+  // stops throwing snow and casting a pair of upright beams on the road.
+  const rolling=fall&&!fall.upright;
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   if(air)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
@@ -449,7 +459,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   const usual=Math.tan(camera.fov*Math.PI/360);
   fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
-  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others);
+  flakes(dt,camera,tall);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   water.reflect(renderer,scene,camera,dt);
   speedFx.render(renderer,camera,filmed?0:envelope.blur,dir+car.slip,pitch);
@@ -479,53 +489,26 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {x,y,z}=camera.position,d=camera.getWorldDirection(new T.Vector3());
   return {mode,inspecting,x,y,z,dir:Math.atan2(d.x,-d.z),pitch:Math.asin(clamp(d.y,-1,1)),fov:shown.bend[0]?Math.atan(shown.middle)*360/Math.PI:camera.fov};
  }
- /** The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept. */
- function snapshot(){
-  const copy=document.createElement('canvas');
-  post.render(camera);
-  copy.width=canvas.width;copy.height=canvas.height;
-  copy.getContext('2d').drawImage(canvas,0,0);
+ /**
+  * The last frame as a picture, without motion blur. Copied at once, the drawing buffer is not kept.
+  * `part` {x,y,w}, all 0..1 of the frame, is drawn anew as large as the whole, so it shows more.
+  */
+ function snapshot(part){
+  const copy=document.createElement('canvas'),{aspect}=camera,g=copy.getContext('2d');
+  // On a curved screen the parts are bent too: there it is cut out of the whole picture.
+  const {width:w,height:h}=canvas,cut=part&&shown.bend[0]&&part;if(cut)part=null;
+  if(part)camera.setViewOffset(canvas.width,canvas.height,part.x*canvas.width,part.y*canvas.height,part.w*canvas.width,part.w*canvas.height);
+  try{
+   post.render(camera);
+   copy.width=w;copy.height=h;
+   if(cut)g.drawImage(canvas,cut.x*w,cut.y*h,cut.w*w,cut.w*h,0,0,w,h);else g.drawImage(canvas,0,0);
+  }finally{
+   // The street behind the panel stays as it was.
+   if(part){camera.clearViewOffset();camera.aspect=aspect;camera.updateProjectionMatrix();post.render(camera)}
+  }
   return copy;
  }
- // Leaves and railings are cut out of their texture, so a ray must pass through the holes.
- let pixel;
- function hole(material,uv){
-  const {map}=material,image=map?.image;
-  if(!material.alphaTest||!uv||!(image?.width>0))return false;
-  const p=map.transformUv(uv.clone()),u=Math.min(image.width-1,Math.floor(p.x*image.width)),v=Math.min(image.height-1,Math.floor(p.y*image.height));
-  if(image.data)return image.data.length===image.width*image.height*4&&image.data[(v*image.width+u)*4+3]<255*material.alphaTest;
-  pixel??=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
-  pixel.clearRect(0,0,1,1);pixel.drawImage(image,-u,-v);
-  return pixel.getImageData(0,0,1,1).data[3]<255*material.alphaTest;
- }
- /** What is at this point of the last frame, 0..1 from the top left corner. Null for the sky. */
- function look(u,v){
-  const ray=new T.Raycaster(),meshes=[];
-  ray.setFromCamera(aimed(u,v),camera);ray.far=camera.far;
-  const collect=o=>{
-   if(!o.visible||o===body)return;
-   // Effects, the sky and the blades of grass are placed by their shaders, not by their geometry.
-   const m=[].concat(o.material||[])[0];
-   if(o.isMesh&&o.layers.test(camera.layers)&&!o.geometry.isInstancedBufferGeometry&&!(m.isShaderMaterial&&!o.isInstancedMesh)&&!(m.transparent&&!m.depthWrite))meshes.push(o);
-   for(const c of o.children)collect(c);
-  };
-  collect(scene);
-  // three.js remembers the bounds of instances, which move here.
-  for(const o of meshes)if(o.isInstancedMesh&&!o.frustumCulled)o.boundingSphere=null;
-  for(const {point,distance,object,face,uv} of ray.intersectObjects(meshes,false)){
-   const material=[].concat(object.material)[face?.materialIndex??0]||[].concat(object.material)[0];
-   if(hole(material,uv))continue;
-   const what=[];
-   for(let o=object;o&&o!==scene;o=o.parent){
-    if(o.name)what.push(o.name);
-    if(o.userData.building)what.push('b.i '+o.userData.building);
-    if(o.userData.source)what.push(o.userData.source);else if(o.userData.high!==undefined)what.push('zeme (src/ground.js)');
-   }
-   if(material.name)what.push('materiāls '+material.name);
-   return {x:point.x,y:point.y,z:point.z,distance,what:[...new Set(what)].join(' · ')};
-  }
-  return null;
- }
+ const look=looker(scene,camera,()=>body,aimed);
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  async function warm(){
   land.grass(quality.value);

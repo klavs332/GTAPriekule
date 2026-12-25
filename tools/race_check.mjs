@@ -17,10 +17,10 @@ export function run(id,kind,scale,who,snow,seed,tune=null){
  const r=T.race({id,snow,against:kind,seed}),car={...T.car,...r.grid,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
  let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
  const me=T.pilot(car,r.route,players[who],{snow,random,at:r.route.first}),log=[];car.spec=spec;
- let hits=0,top=0,t=0,type=0;
+ let hits=0,top=0,t=0;
  while(r.state!=='done'&&t<900){
   t+=.01;const input=me.step(.01,1,r.cars.map(c=>c.car),r.state!=='countdown'&&r.time>.25);
-  if(r.state!=='countdown')T.drive(.01,input,type=t*100%5<1?T.surface(car).type:type,snow,car);
+  if(r.state!=='countdown')T.drive(.01,input,undefined,snow,car);
   if(r.step(.01,car)>1)hits++;top=Math.max(top,car.speed);T.advanceImpacts(.01);T.takeHits();
  }
  const best=Math.min(...r.result.order.filter(o=>!o.me).map(o=>o.time??999));
@@ -30,11 +30,11 @@ export function run(id,kind,scale,who,snow,seed,tune=null){
 export function lap(route,kind,spec,driver,snow,seed,flat=false,sharp=false){
  T.restoreObjects();
  const start=route.grid(1)[0],car={...T.car,...start,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
- let n=seed*7919+1,t=0,type=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
+ let n=seed*7919+1,t=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
  const me=T.pilot(car,route,driver,{snow,random,at:route.first}),lever=sharp&&spec?T.gears(car,0,()=>.5):null;
  car.spec=spec; // the red coupe has none of its own, only its driver needs one
  if(lever)for(let i=0;i<200;i++)T.drive(.01,lever.hold(true),0,snow,car);
- for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});if(lever)Object.assign(input,lever.step(.01));T.drive(.01,input,type,snow,car)}
+ for(;me.index<route.last&&t<400;t+=.01){const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});if(lever)Object.assign(input,lever.step(.01));T.drive(.01,input,undefined,snow,car)}
  T.takeHits();return t;
 }
 if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){

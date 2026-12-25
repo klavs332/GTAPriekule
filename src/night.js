@@ -388,7 +388,7 @@ export function nightDrive(scene,ground,chassisOf,haze=null){
  const halo=glows(scene),shadow=ultra?headlightShadow(scene):null,eye=new T.Vector3(),ahead=new T.Vector3();
  if(ultra)tendLamps(true); // takes a moment, so not at dusk
  /** Without a `car` only the lamps and halos of the town are tended. */
- return (camera,height,car,pitch=0,others=[])=>{
+ return (camera,height,car,pitch=0,others=[],headlights=true)=>{
   if(!sky.night||!car){if(sky.night)tendLamps();state[1]=state[LOOK*4+3]=0;shadow?.aim(null);haze?.(null);halo(camera,height,[]);return}
   tendLamps();
   const near=others.filter(o=>!o.ghost).map(o=>[Math.hypot(o.x-car.x,o.z-car.z),o]).filter(a=>a[0]<160).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
@@ -396,9 +396,10 @@ export function nightDrive(scene,ground,chassisOf,haze=null){
   const pose=(o,pitch)=>({kind:o.kind,x:o.x,y:ground(o.x,o.z),z:o.z,dir:o.dir,pitch,braking:o.braking,
    chassis:o.kind==='golf'?chassisOf?.(o):null});
   const list=[pose(car,pitch),...near.slice(0,5).map(o=>pose(o,lift(o.x,o.z,o.dir)))];
+  if(!headlights)list.shift();
   beams(sky.night>.25?list.slice(0,BEAMS):[]);
   if(shadow)state[LOOK*4+3]=shadow.aim(state[1]?eye.fromArray(state,12):null,ahead.fromArray(state,16))?1:0;
-  haze?.(state[1]?state:null,list[0].y,sky.night);
+  haze?.(state[1]?state:null,list[0]?.y,sky.night);
   halo(camera,height,list);
  };
 }

@@ -7,8 +7,8 @@ import {complete,padTo} from './dash-vw.js';
 
 const pi=Math.PI;
 /** Golf 3: hard edges, black plastic, one flat hood that reaches over the dials, windows by hand. */
-export function golf3Dash(parent,spec,{redline=4800,paint}={}){
- const green=[.24,.95,.34],cabin=cabinShell(parent,'golf3',{paint,crank:true,glow:[.02,.07,.03],mirror:'black',
+export function golf3Dash(parent,spec,{redline=4800,paint,kind='golf3'}={}){
+ const green=[.24,.95,.34],cabin=cabinShell(parent,kind,{paint,crank:true,glow:[.02,.07,.03],mirror:'black',
   tints:{charcoal:0x26272a,trim:0x202124,cloth:0x34373d,pillar:0x86868a,headliner:0xa8a7a3},dashTop:.905,dashFront:-.33});
  const {dash,m,look}=cabin,sheet=printSheet(look);
  const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.62,.908],[-.50,.905],[-.42,.902],[-.360,.898],[-.334,.888],[-.324,.872],[-.328,.862]),

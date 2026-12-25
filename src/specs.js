@@ -175,8 +175,11 @@ const golf3={
   {pipe:{length:3.5},clatter:{level:4,pilot:.18,mech:1.35},turbo:{level:.1}})
 };
 
+// The turquoise Golf 3 left the factory with the same 1.9 TDI, gearbox and running gear.
+const golf3t={...golf3,id:'golf3t'};
+
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39,golf3,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,e39,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

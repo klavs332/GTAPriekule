@@ -4,11 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
+import * as T from 'three';
+import {bodyDents} from '../src/dents.js';
+import {carDamage} from '../src/car-damage.js';
 const SRC=process.env.CRASH_SRC||'src',numbers=process.argv[2]==='numbers';
 const out=await build({stdin:{resolveDir:SRC,contents:`export {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield} from './town.js';export {bump} from './rivals.js';
- export {addObstacle,takeHits,breakSpeed,onlyFresh} from './impacts.js'`},
+ export {scrape} from './drift-tracks.js';export {addObstacle,takeHits,breakSpeed,onlyFresh} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,addObstacle,takeHits,breakSpeed,onlyFresh}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,scrape,addObstacle,takeHits,breakSpeed,onlyFresh}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},deg=a=>a*180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:kind==='classic'?undefined:specs[kind],blows:[]});
 const energy=c=>{const M=specs[c.kind]?.mass||{kg:1500,yaw:2400};return M.kg*c.speed**2/2+M.yaw*c.turn**2/2};
@@ -131,6 +134,94 @@ test('Cars keep momentum, gain no energy and part, from any side',()=>{
 test('Blows are kept for the bodywork, in the space of the car',()=>{
  const {c}=intoTree('bmw',12,24,.6);const b=c.blows[0];
  assert.ok(b&&b.x>.3&&b.z<-1.2&&b.nz>.5&&b.speed>8,JSON.stringify(b));takeHits();
+});
+
+// A painted shell and a fixed part sharing the original buffers. Sample the panels in car space.
+function shell(damage=bodyDents){
+ const chassis=new T.Group(),whole=new T.BoxGeometry(1.6,.6,4,16,6,40).translate(0,.5,0);
+ const panel=new T.Mesh(whole,new T.MeshPhongMaterial()),fixed=panel.clone();
+ panel.material.userData.body='paint';chassis.add(panel,fixed);
+ const dents=damage({chassis,fixed:[fixed],axles:[-1.3,1.3]});
+ const sample=(x,y,z)=>{
+  const p=whole.attributes.position;
+  for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-x,p.getY(i)-y,p.getZ(i)-z)<.001){
+   const {position,scuff}=panel.geometry.attributes;
+   return {x:position.getX(i),y:position.getY(i),z:position.getZ(i),wear:scuff?.getX(i)||0};
+  }
+  assert.fail('No such point on the shell');
+ };
+ return {panel,whole,fixed,dents,sample};
+}
+test('A blow folds the bonnet locally, repeated hits deepen it and repair restores the original paint and shape',()=>{
+ const {panel,whole,fixed,dents,sample}=shell(),hit=speed=>[{x:0,z:-2,nx:0,nz:1,speed}];
+ dents.hit(.1,hit(1));assert.equal(panel.geometry,whole);
+ dents.hit(.1,hit(12));const first=sample(0,.6,-2);
+ assert.ok(first.z>-2&&first.wear>0);
+ dents.hit(.15,hit(12));assert.deepEqual(sample(0,.6,-2),first);
+ dents.hit(.5,hit(12));assert.ok(sample(0,.6,-2).z>first.z);
+ assert.ok(sample(0,.8,-1.7).y>.83);
+ assert.equal(sample(0,.6,2).wear,0);assert.equal(sample(0,.6,2).z,2);
+ assert.equal(fixed.geometry,whole);assert.equal(whole.attributes.scuff,undefined);
+ dents.repair();assert.equal(panel.geometry,whole);assert.equal(sample(0,.6,-2).z,-2);
+ dents.dispose();
+});
+test('Sliding forward against a drift barrier scuffs the paint behind the contact on just that side',()=>{
+ const {dents,sample}=shell(),c=make('bmw',0,0,0,Math.hypot(4,18));c.slip=-Math.atan2(4,18);
+ scrape([{x:-1.18,z:-5,dx:0,dz:10,inv:.01}],c);
+ const blow=c.blows[0];assert.ok(blow.slide< -17);
+ dents.hit(.1,c.blows);
+ assert.ok(sample(-.8,.6,-.3).wear>.4);
+ assert.equal(sample(-.8,.6,-2).wear,0);assert.equal(sample(.8,.6,-.3).wear,0);
+ dents.hit(.5,[{...blow,slide:18}]);
+ assert.ok(sample(-.8,.6,-2).wear>.4&&sample(-.8,.6,-.3).wear>.4);
+ dents.repair();dents.hit(.5,[{x:.8,z:0,nx:-1,nz:0,speed:9}]);
+ assert.equal(sample(-.8,.6,-.3).wear,0);assert.ok(sample(.8,.6,0).wear>.4);
+ dents.dispose();
+});
+function wreck(){
+ const scene=new T.Scene(),broken=[],shards=[],sounds=[],size={front:2.2,rear:2.2,half:.86};
+ const glass={post:0,breakPane(index){broken.push(index)},repair(){broken.length=0},dispose(){this.disposed=true}};
+ const {panel,whole,fixed,dents}=shell(car=>carDamage({car,kind:'bmw',size,scene,ground:()=>0,glass,
+  onGlass:(speed,windshield)=>sounds.push([speed,windshield]),shatter:(_,__,pane)=>shards.push(pane)}));
+ const bumpers=()=>scene.children.filter(o=>o.isGroup);
+ function hit(point,speed){
+  dents.hit(.02,[{...point,speed}]);
+  // Give the bodywork queue a second to finish even on a busy runner.
+  for(let i=1;i<50;i++)dents.hit(.02,[]);
+ }
+ return {panel,whole,fixed,dents,broken,glass,shards,sounds,bumpers,hit};
+}
+test('A side impact breaks the nearest window and leaves both bumpers on the car',()=>{
+ const {dents,broken,shards,bumpers,hit}=wreck(),left={x:-.8,z:-.4,nx:1,nz:0};
+ hit(left,9);assert.equal(broken.length,0);
+ hit(left,13);assert.deepEqual(broken,[2]);
+ hit({x:.8,z:.5,nx:-1,nz:0},20);assert.deepEqual(broken,[2,5]);assert.deepEqual(shards,[2,5]);
+ assert.equal(bumpers().length,0);
+ dents.repair();assert.equal(broken.length,0);
+ dents.dispose();
+});
+test('Each bumper can come off once, repair restores both, and changing cars clears the debris',()=>{
+ const {panel,whole,fixed,dents,broken,glass,shards,sounds,bumpers,hit}=wreck();
+ const front={x:0,z:-2,nx:0,nz:1},rear={x:0,z:2,nx:0,nz:-1};
+ hit(front,13);assert.deepEqual(broken,[0]);assert.equal(shards.length,0);assert.equal(bumpers().length,0);
+ hit(front,20);assert.equal(bumpers().length,1);
+ const first=bumpers()[0],left=panel.geometry.index.count;
+ assert.ok(left>0&&left<whole.index.count);assert.equal(fixed.geometry,whole);
+ const fallen=first.children[0].geometry.attributes.position.array.slice();
+ assert.ok(first.position.z< -2);
+ hit(front,22);assert.equal(bumpers().length,1);assert.equal(bumpers()[0],first);
+ assert.equal(panel.geometry.index.count,left);
+ hit(rear,20);assert.deepEqual(broken,[0,1]);assert.deepEqual(shards,[1]);assert.equal(bumpers().length,2);
+ assert.deepEqual(sounds,[[13,true],[20,false]]);
+ assert.deepEqual(first.children[0].geometry.attributes.position.array,fallen);
+ assert.ok(panel.geometry.index.count<left);
+ dents.repair();assert.equal(panel.geometry,whole);assert.equal(bumpers().length,0);
+ hit(rear,20);assert.equal(bumpers().length,1);assert.deepEqual(broken,[1]);
+ const cut=panel.geometry.index.count;
+ dents.hit(11,[]);assert.equal(bumpers().length,0);
+ hit(rear,20);assert.equal(bumpers().length,0);assert.equal(panel.geometry.index.count,cut);
+ hit(front,20);assert.equal(bumpers().length,1);
+ dents.dispose();assert.equal(bumpers().length,0);assert.equal(glass.disposed,true);
 });
 test('Full throttle against a wall for a while never sticks inside, and it can back out',()=>{
  for(const w of walls().slice(0,3))for(const kind of ['bmw','t5','classic']){

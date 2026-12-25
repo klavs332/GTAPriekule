@@ -48,7 +48,7 @@ function drive(place,side,steps){
  G.spawn(G.places[place]);car.x+=Math.cos(car.dir)*side;car.z+=Math.sin(car.dir)*side;
  const scene=new G.Scene(),land={look:{},pressed:0,press(){this.pressed++}},m=G.marks(scene,land),camera=new G.PerspectiveCamera(),shape={axles:[-1.36,1.36],track:.744};camera.position.set(car.x,2,car.z);
  for(const [keys,seconds] of steps)for(let i=0;i<seconds*100;i++){
-  G.drive(.01,{forward:false,back:false,left:false,right:false,hand:false,...keys},G.surface().type,false);
+  G.drive(.01,{forward:false,back:false,left:false,right:false,hand:false,...keys},undefined,false);
   if(i%2){m.add(car,shape,0,.02);m.others(.02,[],()=>null,camera,700)}
  }
  const data=m.mesh.geometry.attributes.trace.data.array,quads=[];

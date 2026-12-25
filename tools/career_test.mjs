@@ -64,7 +64,7 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
    const plain=l.cars.find(y=>y.kind===x.kind&&!y.tuned).price,work=Object.keys(x.tuned).reduce((s,p)=>s+(p==='ecu'?remap:p==='stage2'?stage2:parts[p]).price,0);assert.ok(x.price<=plain+work&&x.price>plain,x.kind+' '+x.price);
   }
  }
- let text=null;const c=career({save:s=>text=s}),[one]=lots,[red,bora,ready]=one.cars;c.state.money=1e5;
+ let text=null;const c=career({save:s=>text=s}),[one]=lots,[red,,bora,ready]=one.cars;c.state.money=1e5;
  assert.equal(c.buyCar(one,bora),'closed');prove(c);beat(c,'arvids');c.state.money=ready.price-1;assert.equal(c.buyCar(one,ready),'money');assert.ok(!c.has('bora'));
  c.state.money=ready.price+5;assert.equal(c.buyCar(one,ready),'ok');assert.ok(c.state.money===5&&c.has('bora')&&c.car('bora').turbo&&c.car('bora').ecu===ready.tuned.ecu);
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,red),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');

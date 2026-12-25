@@ -83,7 +83,7 @@ export async function render(q){
     const [,names,seconds]=/^([a-z]*)([\d.]+)$/.exec(step);
     const input={...keys,forward:names.includes('w'),back:names.includes('s'),left:names.includes('a'),right:names.includes('d'),hand:names.includes('h')};
     for(let i=0;i<Number(seconds)*100;i++){
-      drive(.01,input,surface().type);t+=.01;
+      drive(.01,input);t+=.01;
       if(i%4===3)world.draw(.04,surface().type,0,0,0);
     }
   }

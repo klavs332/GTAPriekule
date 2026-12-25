@@ -5,6 +5,60 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.98',date:'25.12.2026.',title:'Stiprās sadursmēs plīst auto stikli un atdalās bamperi',changes:[
+  ['Plīstoši stikli un krītoši bamperi',
+   'Stiprā sadursmē vējstikls saplaisā. No izsista sānu vai aizmugures loga izbirst lauskas',
+   'Ļoti spēcīgs trieciens var noraut priekšējo vai aizmugurējo bamperi. Tas nokrīt uz ceļa ar visām buktēm',
+   'Pēc remonta stikli atkal ir veseli un bamperi savā vietā']
+ ],tip:'brīvajā braucienā ar R vari atjaunot auto un nolikt to atpakaļ uz ceļa.'},
+ {version:'1.97',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.96',date:'25.12.2026.',title:'Katrs ritenis jūt savu segumu',changes:[
+  ['Katrs ritenis jūt savu segumu',
+   'Ja divi riteņi nobrauc zālē vai dziļā sniegā, auto viegli velk uz to pusi',
+   'Jaunu segumu vispirms sajūt priekšējie riteņi, tad aizmugurējie. Pretinieki un policija to jūt tāpat',
+   'Putekļi, sniegs un riepu dūmi ceļas tikai no tiem riteņiem, kas stāv uz šī seguma',
+   'Ielas, kas izskatās pēc grants, tagad arī skan pēc grants']
+ ],tip:'ja viena puse nobraukusi no ceļa, negriez strauji, bet atgriezies ar mazu stūres kustību.'},
+ {version:'1.95',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.94',date:'25.12.2026.',title:'tirkīzzaļš VW Golf 3 1.9 TDI, Ziņot par vietu un vēl 3 jaunumi',changes:[
+  ['Tirkīzzaļais VW Golf 3',
+   'Piecdurvju Golf 3 ar melnām arkām un līstēm, caurspīdīgiem lukturiem, piecu spieķu diskiem, lūku un jumta spoileri',
+   'Pēc uzvaras pār Arvīdu to var nopirkt placī “Pie Kvantas” par 900 €',
+   '1.9 TDI ar 90 ZS, brauc tāpat kā zaļais Golf 3, un der tie paši uzlabojumi'],
+  ['Buktes un skrambas',
+   'Pēc spēcīgas sadursmes tavam auto ieliecas durvis, saburzās motora pārsegs vai bagāžnieka vāks',
+   'Slīdot gar sienu vai citu auto, krāsa noberžas un paliek garas švīkas',
+   'Arī drifta trases barjeras un riepu sienas “Līgo” trasē var sabojāt virsbūvi'],
+  ['Ziņot par vietu',
+   'Apvelc ar peli vai pirkstu to, kas pilsētā nav labi',
+   'Tuvini bildi līdz 10 reizēm un atzīmē precīzi',
+   'Vienā ziņojumā der sešas vietas, katrai sava krāsa un piezīme'],
+  ['Asfalts',
+   'Vasaras dienā asfalts ir tumšāks un pelēkāks, tāpēc baltās līnijas labāk izceļas'],
+  ['Getz kūlenis grāvī',
+   'Getz kūleni sākuma sacīkstē tagad redzēsi no abām grāvja pusēm. Abos spēcīgākajos triecienos laiks palēninās',
+   'Ielokās sāni, motora pārsegs un jumts, saplaisā stikli un pa gaisu lido lauskas un dzirksteles',
+   'Dzirdēsi metāla krakšķus, stiklu šķindoņu un tvaika šņākoņu. Ar pulti jutīsi arī triecienus',
+   'Kad vēlāk brauksi garām grāvim, tur joprojām būs sadauzītais Getz']
+ ],numbers:[['Vietas vienā ziņojumā','1','6']],
+ tip:'garāžā apskati abus Golf 3. apstājies un spied X, lai apskatītu auto no visām pusēm. Ar R brīvajā braucienā vari atjaunot virsbūves izskatu. spied F2 vai spraudītes pogu augšā pa labi. pauzes izvēlnē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
+ {version:'1.93',date:'25.12.2026.',title:'Pretinieku grūtība un ceļvedis, kā dabūt auto',changes:[
+  ['Pretinieku grūtība',
+   'Iestatījumos izvēlies Viegli, Normāli vai Grūti',
+   'Viegli: pretinieki brauc piesardzīgāk, dragā vairāk kļūdās, un motori ir vājāki',
+   'Grūti: pretinieki brauc uz robežas, gandrīz nekļūdās, un motori ir stiprāki',
+   'Normāli viss ir tāpat kā līdz šim'],
+  ['Ceļvedis: kā dabūt auto',
+   'Pauzē spied “Kā dabūt auto” un redzi savu nākamo soli',
+   'Sarakstā ir visi auto: kurš boss jāuzvar, kurā placī jāpērk un cik maksā',
+   'Ja auto jau var nopirkt, ceļvedis parāda placi kartē']
+ ],tip:'ja kādu bosu nevari uzvarēt, iestatījumos pamēģini Viegli.'},
  {version:'1.92',date:'25.12.2026.',title:'Mājas un veikali ar īstām virsmām, Ultra grafika datoriem',changes:[
   ['Ultra grafika datoriem',
    'Datoros ar spēcīgu videokarti bilde ir asāka, ar smalkākām ēnām, atspulgiem un virsmām',
@@ -244,8 +298,7 @@ export const updates=[
    'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
    'Trāpot kokam vai citam auto ar stūri, auto sagriežas',
    'Tavam auto paliek buktes, un pēc trieciena lido stikli un lauskas',
-   'Smags busiņš nogāž koku vieglāk nekā mazs auto',
-   'https://claude.ai/code/session_01UTKi8QShQf4EvxYWLgPh8z']
+   'Smags busiņš nogāž koku vieglāk nekā mazs auto']
  ],numbers:[['Ātrums pēc sienas, 50 km/h un 15°','-8 km/h','42 km/h'],['Ātrums pēc sienas, 90 km/h un 20°','-10 km/h','71 km/h'],['Pagrieziens, 60 km/h, kokam ar stūri','0°','19°']],
  tip:'buktes izlabo Gatis, vai arī atiestati auto.'},
  {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[

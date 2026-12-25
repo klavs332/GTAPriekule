@@ -1,5 +1,5 @@
 import {H} from './height.js';
-import {surface} from './town.js';
+import {footing} from './tread.js';
 import {winter} from './season.js';
 import {specs} from './specs.js';
 import {light,pick} from './device.js';
@@ -23,10 +23,16 @@ export function tyreSmoke(scene){
  function emit(dt,id,c,shape,drive){
   let h=heat.get(id);if(!h)heat.set(id,h={warm:[0,0],owed:[0,0]});
   const far=!shape?.axles||c.ghost||Math.hypot(c.x-cloud.userData.x,c.z-cloud.userData.z)>NEAR;
-  let rub=far?[0,0]:rubbing(c,drive);
-  if((rub[0]||rub[1])&&surface(c).look!==0)rub=[0,0];
+  const rub=far?[0,0]:rubbing(c,drive);
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),going=c.dir+(c.slip||0),tx=Math.sin(going)*c.speed,tz=-Math.cos(going)*c.speed;
   for(const i of [0,1]){
+   // Only a wheel that stands on asphalt smokes.
+   let left=false,right=false;
+   if(!far&&(rub[i]||h.warm[i]>.04)){
+    const a=shape.axles[i],x=c.x-f*a,z=c.z-g*a,w=shape.track;
+    left=footing(x+g*w,z-f*w)===0;right=footing(x-g*w,z+f*w)===0;
+   }
+   if(!left&&!right)rub[i]=0;
    // Rubber has to get hot first, and smokes a moment longer.
    h.warm[i]+=(rub[i]-h.warm[i])*(1-Math.exp(-dt*(rub[i]>h.warm[i]?5:7)));
    const warm=h.warm[i];if(warm<.04){h.owed[i]=0;continue}
@@ -34,6 +40,7 @@ export function tyreSmoke(scene){
    while(h.owed[i]>=1){
     h.owed[i]--;
     const s=Math.random()<.5?-1:1,late=Math.random()*dt,z=shape.axles[i];
+    if(!(s<0?left:right))continue;
     const x=c.x-f*z-g*s*shape.track-tx*late,Z=c.z-g*z+f*s*shape.track-tz*late,back=(1+3*warm)*Math.random();
     // Most of it tears apart at once, some hangs over the road and drifts away with the wind.
     const stays=pick(0,0,.12,.25)>Math.random()?1.7:1;

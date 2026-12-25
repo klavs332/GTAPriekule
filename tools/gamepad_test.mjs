@@ -87,13 +87,13 @@ test('A race can be driven from the grid to the finish with the stick and the tr
  T.restoreObjects();
  const r=T.race({id:'eduards',snow:false,against:'bmw',seed:7}),car=fresh('bmw',{...r.grid,spec:T.specs.bmw});
  const driver=T.pilot(car,r.route,{pace:.8,slip:.03},{snow:false,random:()=>.5,at:r.route.first});
- const p=fake(),pad=gamepad(()=>[p]);let type=0;
+ const p=fake(),pad=gamepad(()=>[p]);
  for(let n=0;r.state!=='done'&&n<40000;n++){
   if(r.state!=='countdown'){
    // The driver's wish as positions of the stick and the triggers. The pad turns them back into pedals.
    const w=driver.step(.01,1,r.cars.map(c=>c.car),r.time>.25),s=w.right-w.left;
    p.axes[0]=s?Math.sign(s)*(.13+.83*Math.abs(s)**(1/1.5)):0;p.set('rt',w.forward?.9:0);p.set('lt',w.back?.8:0);p.set('a',w.hand?1:0);
-   pad.poll();if(n%5===0)type=T.surface(car).type;T.drive(.01,pad.drive(none,car.speed),type,false,car);
+   pad.poll();T.drive(.01,pad.drive(none,car.speed),undefined,false,car);
   }
   r.step(.01,car);T.advanceImpacts(.01);T.takeHits();
  }

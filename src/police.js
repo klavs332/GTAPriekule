@@ -1,4 +1,4 @@
-import {blocked,surface,drive,wrap} from './town.js';
+import {blocked,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {winter} from './season.js';
 import {bmw} from './spec-bmw.js';
@@ -24,7 +24,7 @@ const E=bmw.engine;
 // A loaded estate car: it pulls less than either car of the player for its weight.
 const spec=(k,grip=1)=>({...bmw,tyre:{...bmw.tyre,grip:bmw.tyre.grip*grip},id:'police',engine:{...E,torque:E.torque.map(([n,v])=>[n,v*k]),clutch:E.clutch*Math.max(1,k)},mass:{...bmw.mass,kg:1640,yaw:2950}});
 // Until they have found him the snow holds them less back, or they would never arrive.
-const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,s4:.95,passat:.63,tt:.93,e39:.98,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
+const eager=spec(1.45),studded=spec(1.45,1.6),plain={bmw:.84,golf:.70,bora:.65,golf3:.50,golf3t:.50,s4:.95,passat:.63,tt:.93,e39:.98,t5:.36,xc60:.62,classic:.62,e91:.74,e46t:.80,cls500:1.02};
 // The same object for the same car and level, so that the engine does not start anew.
 const chasers=new Map(),chaser=(kind,level)=>{const k=(plain[kind]||plain.bmw)*(1+.09*(level-1)),key=k.toFixed(3);if(!chasers.has(key))chasers.set(key,spec(k));return chasers.get(key)};
 const PACE={hurry:.88,chase:.64},ICE={hurry:.88,chase:.70},BOLDER=.035; // more pace for each level
@@ -187,14 +187,13 @@ export function police({snow=winter,bump=()=>0}={}){
   const s=spot(player,near,90);if(!s)return false;
   const car={x:s.x,z:s.z,dir:s.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'e91',spec:snow?studded:eager,phys:null,engine:null,body:null};
   // Already rolling: he was on patrol, not parked.
-  car.speed=8;cars.push({car,type:0,tick:0,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
+  car.speed=8;cars.push({car,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
  }
  function chase(c,dt,player,near){
   const {car,pilot}=c,mild=chaser(player.kind,p.level);
   car.spec=p.seen?mild:snow?studded:eager;
   const input=pilot.step(dt,(snow?ICE:PACE)[p.seen?'chase':'hurry']+(p.seen?BOLDER*(p.level-1):0),player,5.5);
-  if(c.tick++%5===0)c.type=surface(car).type;
-  drive(dt,input,c.type,snow,car);
+  drive(dt,input,undefined,snow,car);
   // Wedged somewhere: back on the trail, but only where the player does not see it.
   if(pilot.tries>2){
    const s=Math.hypot(car.x-player.x,car.z-player.z)>45&&!sees(car,player)?spot(player,near,70):null;

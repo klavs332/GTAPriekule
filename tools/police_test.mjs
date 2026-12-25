@@ -6,9 +6,9 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './police.js';export * from './career.js';export {town,blocked,drive,surface,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
+ export * from './police.js';export * from './career.js';export {town,blocked,drive,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {police,follower,career,town,blocked,drive,surface,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {police,follower,career,town,blocked,drive,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv[2]==='show',cars=['bmw','golf','golf3','t5','xc60','e91','e46t','cls500'];
 // The shortest way between hand-picked corners of the town, a point every two metres.
 const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
@@ -43,7 +43,7 @@ function night(kind,path,{snow=false,pace=.80,heat=0,seconds=240,act=()=>({})}={
   const extra=act(t,own,p)||{};
   if(him.at>path.length-12&&!extra.stop)break;
   const input=extra.stop?{forward:false,back:own.speed>1,left:0,right:0,hand:own.speed<=1}:him.step(.01,pace,null);
-  const hit=drive(.01,input,surface(own).type,snow,own),before=p.cars.length,t0=performance.now();
+  const hit=drive(.01,input,undefined,snow,own),before=p.cars.length,t0=performance.now();
   const event=p.step(.01,own,{struck:Math.max(hit,extra.struck||0),felled:!!extra.felled});cost+=performance.now()-t0;if(before)steps++;
   if(p.cars.length>before){const c=p.cars.at(-1).car;spots.push(Math.hypot(c.x-own.x,c.z-own.z));assert.ok(!blocked(c.x,c.z,.8))}
   if(p.seen)nearest=Math.min(nearest,p.distance);
@@ -82,7 +82,7 @@ test('It does catch up with someone who hesitates, and stopping beside it is the
 test('In the free drive only felled trees call it, never speed or crashes',()=>{
  const free=(pace,{seconds=200,act=()=>({}),kind='t5'}={})=>{
   restoreObjects();const path=paths.town,own=Object.assign(car,{x:path[5][0],z:path[5][1],dir:Math.atan2(path[6][0]-path[4][0],path[4][1]-path[6][1]),speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,locked:false,phys:null,kind,spec:specs[kind]}),p=police(),him=follower(own,path,{at:5}),log=[];
-  let most=0,top=0;for(let t=0;t<seconds&&him.at<path.length-12;t+=.01){const hit=drive(.01,him.step(.01,pace,null),surface(own).type,false,own),e=p.step(.01,own,{struck:hit,free:true,...act(t,own,p)});if(e)log.push(e);most=Math.max(most,p.cars.length);top=Math.max(top,p.level)}
+  let most=0,top=0;for(let t=0;t<seconds&&him.at<path.length-12;t+=.01){const hit=drive(.01,him.step(.01,pace,null),undefined,false,own),e=p.step(.01,own,{struck:hit,free:true,...act(t,own,p)});if(e)log.push(e);most=Math.max(most,p.cars.length);top=Math.max(top,p.level)}
   return {log,most,top,p};
  };
  assert.deepEqual(free(.3).log,[],'calm');

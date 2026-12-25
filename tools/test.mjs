@@ -766,7 +766,7 @@ test('The streak origin follows the projected road direction, independent of cam
 
 test('Every car in the garage is a finite, light enough model that turns its wheels',t=>{
   assert.equal(winter,false);
-  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','cls500','t5']);
+  assert.deepEqual(garage.map(g=>g.id),['bmw','golf','golf3','golf3t','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','cls500','t5']);
   for(const [id,model] of fleet){
     let triangles=0,meshes=0;
     model.group.updateMatrixWorld(true);
@@ -911,6 +911,22 @@ test('Golf 3 has the factory size, lamps that answer the pedals and a cockpit of
     car.group.traverse(o=>{if(o.userData.hull){o.geometry.computeBoundingBox();top=Math.max(top,o.geometry.boundingBox.max.y)}if(o.material?.name==='Golf 3 lamps')lamp=o.material});
     assert.ok(Math.abs(top-1.42)<.01,'height '+top);
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.golf3.mass.length)<1e-6&&Math.abs(car.track*2-specs.golf3.mass.track)<1e-6);
+    assert.equal(!!car.connectMirrors,!remoteCar);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
+    lamp.onBeforeCompile(shader);const v=shader.uniforms.golfLights.value;
+    car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);
+    car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
+  }
+});
+test('The turquoise Golf 3 has the factory size, its own lamps and the running gear of the green one',()=>{
+  assert.deepEqual({...specs.golf3t,id:'golf3'},specs.golf3);
+  for(const [car,remoteCar] of [[fleet.find(([id])=>id==='golf3t')[1],false],[remote.find(([id])=>id==='golf3t')[1],true]]){
+    const hull=car.group.getObjectByName('Golf 3 turquoise body').geometry;hull.computeBoundingBox();
+    const {min,max}=hull.boundingBox;let top=0,lamp=null;
+    assert.ok(Math.abs(max.z-min.z-4.02)<.02&&Math.abs(max.x-min.x-1.70)<.03,'length and width '+(max.x-min.x));
+    car.group.traverse(o=>{if(o.userData.hull){o.geometry.computeBoundingBox();top=Math.max(top,o.geometry.boundingBox.max.y+o.parent.position.y)}if(o.material?.name==='Golf 3 clear lamps')lamp=o.material});
+    assert.ok(Math.abs(top-1.42)<.01,'height '+top);
+    assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.golf3t.mass.length)<1e-6&&Math.abs(car.track*2-specs.golf3t.mass.track)<1e-6);
     assert.equal(!!car.connectMirrors,!remoteCar);
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
     lamp.onBeforeCompile(shader);const v=shader.uniforms.golfLights.value;
@@ -1215,7 +1231,7 @@ test('Front-wheel drive revs up when thrown sideways by the handbrake, and pulls
 });
 test('The handbrake of a front-driven car: a short pull is a slide, only a long one turns it round',t=>{
   const angle=c=>Math.abs(Math.atan2(Math.sin(c.slip)*c.speed,Math.cos(c.slip)*c.speed))*57.3;
-  for(const kind of ['golf','bora','passat','getz','golf3','xc60'])for(const speed of [60,80]){
+  for(const kind of ['golf','bora','passat','getz','golf3','golf3t','xc60'])for(const speed of [60,80]){
     const pull=(keys,time,steer=.2)=>{
       const r=rig(kind);let most=0;r.run('w',c=>kmh(c)>speed);if(steer)r.run('wd',steer);
       r.run(keys,time,c=>most=Math.max(most,angle(c)));r.run('w',3,c=>{if(c.speed>1.5||c.speed<-1.5)most=Math.max(most,angle(c))});
@@ -1347,7 +1363,7 @@ test('Winter: solid walls still stop a sliding car and summer grip is separate',
   try{
     spawn(places[0]);
     for(let i=0;i<4000;i++){
-      drive(1/100,{...idle,forward:true,left:i%700<260,right:i%700>430,hand:i%900>820},surface().type,true);
+      drive(1/100,{...idle,forward:true,left:i%700<260,right:i%700>430,hand:i%900>820},undefined,true);
       assert.ok(!blocked(car.x,car.z,.8,false,false),'inside a wall at step '+i);
     }
   }finally{Object.assign(car,save);restoreObjects();takeHits()}
@@ -1401,7 +1417,7 @@ function assertClear() {
 function advance(input,frames=1) {
   const keys={...idle,...input};
   for(let i=0;i<frames;i++) {
-    assert.equal(drive(dt,keys,surface().type),0,'Unexpected impact');
+    assert.equal(drive(dt,keys),0,'Unexpected impact');
     assert.ok([car.x,car.z,car.dir,car.steer,car.speed,car.km].every(Number.isFinite));
   }
 }
@@ -1439,7 +1455,7 @@ test('Baznīcas and centre to roundabout, 13 safe starts and two full drives',t=
       const [u,v]=route[Math.min(route.length-1,j+6)];
       const angle=wrap(Math.atan2(u-car.x,car.z-v)-car.dir);
       const cmd={...idle,forward:car.speed<10,left:angle<-.019,right:angle>.019};
-      assert.equal(drive(.01,cmd,surface().type),0,'Hit at '+car.x+', '+car.z);
+      assert.equal(drive(.01,cmd),0,'Hit at '+car.x+', '+car.z);
       assert.ok(surface().type!==2,'Off road at '+car.x+', '+car.z);
     }
     assert.ok(distance(route.length-1)<=2,'Destination not reached');
@@ -1609,7 +1625,7 @@ test('Station wall blocks the front bumper and rebounds without penetration',()=
   const keys={...idle,forward:true};
   for(let frame=0;frame<180;frame++){
     const previous=[car.x,car.z];
-    const hit=drive(dt,keys,surface().type);
+    const hit=drive(dt,keys);
     assertClear();
     if(hit>0){
       // It ends up against the wall, at most one step of the drive farther. The square is paved, so it comes faster than over grass.
@@ -1644,7 +1660,7 @@ test('Līgo tyres throw the car back a little, and an earth bank lets it halfway
     const c={...car,kind,phys:null,spec:null,x:x-dx*from,z:z-dz*from,dir:Math.atan2(dx,-dz),speed:kmh/3.6,steer:0,turn:0,slip:0};
     const what=[bank?'bank':'tyres',kind,angle+' degrees',kmh+' km/h'].join(', ');let hit=0,back=0,up=0,least=99;
     for(let n=0;n<300;n++){
-      const px=c.x,pz=c.z;hit=Math.max(hit,drive(.01,idle,surface(c).type,false,c));back=Math.min(back,c.speed);least=Math.min(least,n<200?Math.abs(c.speed):99);
+      const px=c.x,pz=c.z;hit=Math.max(hit,drive(.01,idle,undefined,false,c));back=Math.min(back,c.speed);least=Math.min(least,n<200?Math.abs(c.speed):99);
       assert.ok(Math.hypot(c.x-px,c.z-pz)<.55,what+' jumps');up=Math.max(up,stance(c.x,c.z,c.dir).pitch,Math.abs(stance(c.x,c.z,c.dir).bank));
       for(const off of dimensions[kind]?.offsets??[1.23,0,-1.23]){
         const X=c.x+off*Math.sin(c.dir),Z=c.z-off*Math.cos(c.dir);
@@ -1738,7 +1754,7 @@ test('One kilometre of active driving at 5, 30, 60 and 144 frames/s',t=>{
       if(measured>=1000)return;
       wall=frame/fps;
       const {x,z}=car;
-      assert.equal(drive(step,{...idle,...steer()},surface().type),0);
+      assert.equal(drive(step,{...idle,...steer()}),0);
       measured+=Math.hypot(car.x-x,car.z-z);
       integral+=step*Math.abs(car.speed);ticks++;
     });
@@ -2194,7 +2210,7 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
-  for(const k of ['t5','golf3','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
+  for(const k of ['t5','golf3','golf3t','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);
 });
 test('Cars slide along the barriers and never get through them',()=>{
   const {walls,track,heading}=trackOf('klavs2');
@@ -2219,7 +2235,7 @@ test('The drawn track runs over the airfield and ends at the finish',()=>{
   assert.ok(Math.abs(s.time-t.time)<.02&&s.result.time===0);
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
-  for(const kind of ['t5','golf3','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
+  for(const kind of ['t5','golf3','golf3t','bora','s4','passat','tt','e39','classic','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){
    for(const id of ['eduards2','drifts1','drifts2']){
     const r=contest({id,snow,against:kind}),c={...far(),...r.grid,steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]};
     while(r.state!=='done'){if(r.state==='run')drive(.01,{forward:c.speed<4.2,back:false,left:false,right:true,hand:false},0,snow,c);r.step(.01,c)}

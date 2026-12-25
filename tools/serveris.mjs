@@ -43,6 +43,8 @@ async function guard(show){
           const r=spawnSync(process.execPath,[at+'/tools/izlaist.mjs',todo.commit,'--parbaudits','--atri'],{cwd:root,encoding:'utf8',timeout:600000});
           if(r.status)throw Error('Neizdevās, dzīvajā ir iepriekšējā versija:\n'+((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-8).join('\n'));
           console.log('DZĪVAJĀ '+todo.name);
+          // Citādi to pašu versiju izlaistu bez gala un iztērētu GitHub jautājumus.
+          if(git('rev-parse','refs/heads/main')!==todo.commit)throw Error(todo.name+' ir dzīvajā, bet main servera mapē nav pabīdīts. Pabīdi ar roku: git merge --ff-only '+todo.commit.slice(0,7));
           return; // systemd palaiž no jauna, un tad strādā arī jaunais šī faila kods
         }
         say(todo.wait);
