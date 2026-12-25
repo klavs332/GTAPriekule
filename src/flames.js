@@ -8,10 +8,10 @@ import {pick} from './device.js';
 // how high its lower edge is above the middle of the pipe.
 const round=.033,pipes={
  s4:[[-.456,.279,2.212,round,round],[-.374,.279,2.212,round,round]],
- audi80:[[-.42,.222,2.29,.027,.027]],audi80r:[[.22,.262,2.373,.042,.042]],passat:[[-.46,.225,2.33,.027,.027]],
+ audi80:[[-.42,.222,2.29,.027,.027]],audi80r:[[.22,.262,2.373,.042,.042]],passat:[[-.46,.268,2.24,.027,.027]],
  superb:[[-.504,.260,2.495,.062,.017],[.504,.260,2.495,.062,.017]],tt:[[-.298,.285,1.921,.040,.040],[.298,.285,1.921,.040,.040]],
  e39:[[-.505,.262,2.415,.031,.031],[-.425,.262,2.415,.031,.031]],cls500:[[-.61,.213,2.35,.066,.030],[.61,.213,2.35,.066,.030]]};
-const lips={audi80:[.05,.03],passat:[.09,.03]};
+const lips={audi80:[.05,.03],passat:[.03,.03]};
 const NEAR=160,MOST=10,INSIDE=.07,WIDE=.27; // INSIDE: it already burns that deep in the pipe
 const STEPS=pick(12,18,26,38),SPARKS=pick(24,50,90,140),DOTS=MOST+SPARKS*3;
 

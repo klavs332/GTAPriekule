@@ -6,6 +6,7 @@
 //   node tools/car_model.mjs .work/e39/e39.glb e39 && node tools/car_ao.mjs e39
 //   node tools/car_model.mjs .work/e91b/touring.glb e91 && node tools/car_ao.mjs e91
 //   node tools/car_model.mjs .work/b6/b6.glb b6 && node tools/car_ao.mjs b6
+//   node tools/car_model.mjs .work/b55/b55.glb passat && node tools/car_ao.mjs passat
 //   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import {tt,ttRole} from './tt.mjs';
 import {e91,e91Role} from './e91.mjs';
 import {e39,e39Role} from './e39.mjs';
 import {b6,b6Role} from './b6.mjs';
+import {b55,b55Role} from './b55.mjs';
 import {e90,e90Pieces,e90Role} from './e90.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
@@ -23,7 +25,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,e39,e91,b6,e90,
+ golf,bora,tt,e39,e91,b6,passat:b55,e90,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -41,7 +43,7 @@ const accessor=i=>{
  return out;
 };
 // Cars whose parts are sorted by name, each in its own file.
-const partRole={bora:boraRole,tt:ttRole,e39:e39Role,e91:e91Role,b6:b6Role,e90:e90Role}[kind];
+const partRole={bora:boraRole,tt:ttRole,e39:e39Role,e91:e91Role,b6:b6Role,passat:b55Role,e90:e90Role}[kind];
 const pieces=[];
 (function walk(i,parent,above){
  const n=j.nodes[i],m=new T.Matrix4();
