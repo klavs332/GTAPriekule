@@ -1,4 +1,6 @@
+import {light as weak,medium} from './device.js';
 import {brickWing} from './raina-brick.js';
+const rich=!weak&&!medium;
 
 // Original finish studies for the two drives. These are colour and joinery
 // choices, not measurements. Independent photo notes override the palettes.
@@ -141,6 +143,11 @@ export function elevation(parts,e,side,front){
     const room=Math.abs(Math.round(x*37+y*41+b.i%181))%10;
     const glass=slot>=10&&slot<=15?slot+(room===1||room===4?16:room<6?10:0):slot;
     panel(facade,x,y,.078,w,h,glass,[0xffffff,0xeee9db,0xd4dce1][Math.floor(x*6)%3]);
+    if(rich){ // the sashes and the depth of the opening are in the finish
+      box(near,x,y-.052,.012,w+.225,.032,.165,casement,true);
+      box(near,x,y+h+.076,.012,w+.205,.040,.098,casement);
+      return;
+    }
     box(near,x,y-.077,.012,w+.246,.084,.185,casement);
     box(near,x,y+h+.064,.02,w+.225,.077,.118,casement);
     if(slot===10||slot===12||slot===14){
