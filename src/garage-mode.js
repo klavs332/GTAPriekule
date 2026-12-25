@@ -153,10 +153,12 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   if(show.back.kind!==car.kind)return roll(car.kind,car.kind);
   const {back}=show;cancel();Object.assign(car,back);world.reset(false);sync();
  }
- /** A key while he looks round. True if it was used. */
- function key(code,again){
-  if(code==='ArrowLeft'||code==='KeyA'||code==='ArrowRight'||code==='KeyD'){if(!again||show.t>PAN*.6)turn(code==='ArrowLeft'||code==='KeyA'?-1:1);return true}
-  const act={Enter:take,NumpadEnter:take,Space:take,KeyE:take,KeyX:()=>sell(),Delete:()=>sell(),KeyG:more,Escape:leave,Backspace:leave,KeyK:leave,KeyP:leave}[code];
+ /** A key while he looks round, `what` is what it does on the road, see key-binds.js. True if it was used. */
+ function key(code,again,what){
+  const own={Enter:take,NumpadEnter:take,Space:take,KeyX:()=>sell(),Delete:()=>sell(),KeyG:more,Escape:leave,Backspace:leave}[code];
+  const way={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1}[code]||!own&&{left:-1,right:1}[what];
+  if(way){if(!again||show.t>PAN*.6)turn(way);return true}
+  const act=own||{enter:take,garage:leave,pause:leave}[what];
   if(act&&!again)act();return !!act;
  }
  /** The same for one frame of the gamepad: `way` is where it points, `hit` tells of a button. */

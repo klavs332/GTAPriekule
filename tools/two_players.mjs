@@ -86,7 +86,7 @@ try{
   }else if(!seasons){
     assert.equal(await phone.js("matchMedia('(pointer:coarse)').matches"),true);
     await sleep(1200);await phone.shot('2-gulus');say('fps',await phone.fps());
-    const spot=await phone.js("(()=>{const r=document.querySelector('[data-key=ArrowUp]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+    const spot=await phone.js("(()=>{const r=document.querySelector('[data-key=gas]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
     await phone.c('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:spot[0],y:spot[1]}]});
     await sleep(2500);const speed=Number(await phone.js("document.getElementById('speed').textContent"));
     await phone.c('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
