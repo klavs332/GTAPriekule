@@ -45,7 +45,8 @@ export function parkCrown(kind,lod,random,stick,spray){
       }
       if((lod||slim)&&j===3)continue;
       spray(...end,w,h,bearing,.36,gain,(i+j)%3);
-      spray(...tip,w*.86,h*.94,bearing+1.6,-.32,gain*1.14,(j+2)%3);
+      if(birch)spray(tip[0],tip[1]-h*.16,tip[2],w*.9,h*.82,bearing+1.6,-.05,gain*1.14,4,true);
+      else spray(...tip,w*.86,h*.94,bearing+1.6,-.32,gain*1.14,(j+2)%3);
       if(!lod){
         const tuft=vec(angle,.043,level+(j%2?.043:-.04),tip);
         spray(...tuft,w*.61,h*.57,bearing+2.6,.64,gain*1.23,(i+j+1)%3);

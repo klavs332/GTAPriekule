@@ -3,7 +3,7 @@ import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
 import {winter} from './season.js';
-import {light,medium} from './device.js';
+import {light,medium,calm} from './device.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
 // the wheel tracks clear and use the same positions in both seasons.
@@ -48,7 +48,7 @@ export const lawnColour=`
   // Old straw between the green, and deeper green where the soil stays damp.
   tone=mix(tone,vec3(.545,.505,.325),smoothstep(-.02,.42,broad*.8+patches*.75-.5*(local.g-local.r-.08))*.50);
   tone=mix(tone,vec3(.262,.345,.165),smoothstep(.0,.42,-broad*.7-patches*.7)*.55);
-  return tone*(1.+broad*.12+patches*.24);
+  return tone*(.87+broad*.12+patches*.22);
  }
 `;
 /** Two independent, seamless clouds of noise for the patches, in red and green. */
@@ -93,6 +93,33 @@ function wilderness(){
  };
 }
 
+// Where the mower does not reach: along roads, ditches and fences. Cells of two metres.
+const EDGE=2;
+function edges(){
+ const [x0,z0,x1,z1]=town.bounds,w=Math.ceil((x1-x0)/EDGE)+1,h=Math.ceil((z1-z0)/EDGE)+1,near=new Uint8Array(w*h);
+ const mark=(p,sides)=>{
+  for(let i=1;i<p.length;i++){
+   const [a,b]=p[i-1],[c,d]=p[i],len=Math.hypot(c-a,d-b);
+   if(len<.01)continue;
+   const dx=(c-a)/len,dz=(d-b)/len;
+   for(let m=0;m<=len;m+=1.4)for(const s of sides){
+    const u=Math.round((a+dx*m-dz*s-x0)/EDGE),v=Math.round((b+dz*m+dx*s-z0)/EDGE);
+    if(u>=0&&v>=0&&u<w&&v<h)near[v*w+u]=1;
+   }
+  }
+ };
+ for(const r of town.roads)if(r.w>=2.4){const s=r.w/2+1.1;mark(r.p,[-s,s])}
+ for(const [p,width] of town.streams){const s=width/2+.8;mark(p,[-s-1.6,-s,s,s+1.6])}
+ for(const p of town.fences)mark(p,[-.7,.7]);
+ for(const [,p] of town.streetYards.fences)mark(p,[-.7,.7]);
+ return (x,z)=>{const u=Math.round((x-x0)/EDGE),v=Math.round((z-z0)/EDGE);return u>=0&&v>=0&&u<w&&v<h&&near[v*w+u]===1};
+}
+/** Smooth noise between 0 and 1 with patches of about `size` metres. */
+function cloud(x,z,size){
+ const u=x/size,v=z/size,i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j,a=s*s*(3-2*s),b=t*t*(3-2*t);
+ return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;
+}
+
 /** Bent blades of a tuft, `parts` pieces each: x,z are metres, y is a share of the height. */
 function tuft(blades,spread,width,lean,parts){
  const pos=[],index=[];
@@ -122,7 +149,6 @@ function flowers(){
  return {pos,index,head};
 }
 
-const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
 
 /**
@@ -134,7 +160,14 @@ const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.im
  */
 export function grass(scene,lawn,uniforms){
  if(winter||light||medium)return {update(){},show(){}};
- const wild=wilderness(),middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
+ const open=wilderness(),edge=edges();
+ // Uneven patches of long grass: most along the edges, few on open ground, none on lawns kept short.
+ const wild=(x,z,kept)=>{
+  const patch=.62*cloud(x,z,6.3)+.38*cloud(x+91,z-37,1.9),byEdge=edge(x,z);
+  const start=byEdge?(kept?.60:.44):kept?2:.70;
+  return Math.max(kept?0:open(x,z)*(.35+.9*patch),Math.min(1,Math.max(0,(patch-start)/.16)));
+ };
+ const middle={value:new T.Vector2()},time={value:0},auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
   const HALF=N*STEP/2,at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
@@ -184,7 +217,7 @@ export function grass(scene,lawn,uniforms){
     changed=true;
     if(green===null){waiting=true;at[slot*4+3]=-1;cells[slot*2]=1<<30;continue} // tile not painted yet
     cells[slot*2]=i;cells[slot*2+1]=j;
-    const free=green===2?wild(u,v):0,grows=green&&(!keep||keep(u,v,r,free));
+    const free=green?Math.min(1,wild(u,v,green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
     at[slot*4]=u;at[slot*4+2]=v;at[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
     if(grows)at[slot*4+1]=H(u,v)-.012;
    }
@@ -195,7 +228,7 @@ export function grass(scene,lawn,uniforms){
  const stand=(wide,corners)=>`
      // Height varies in clumps as well as from tuft to tuft.
      float clump=texture2D(clumps,spot.xz*.11).r-.5;
-     tall=mix(.06+.06*r,.15+.19*r,meadow)*(1.+1.1*clump)*reach*step(bare,.25+.6*r);
+     tall=mix(.06+.06*r,.21+.27*r,meadow)*(1.+1.1*clump)*reach*step(bare,.25+.6*r);
      transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
      transformed.xz*=(${wide}+.5*meadow)*step(.012,tall);transformed.xz+=spot.xz;
      float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);

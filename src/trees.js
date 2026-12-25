@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { winter } from './season.js';
-import { pick } from './device.js';
+import { pick, calm } from './device.js';
 import {parkCrown} from './park-tree.js';
 const REACH = pick([36,85,250],[52,115,345],[75,153,454]);
 
@@ -15,12 +15,17 @@ function seeded(state = 918273) {
 
 function foliageAtlas() {
   const c = document.createElement('canvas');
-  c.width = 2048;
+  c.width = 2560; // five columns: three leaf sprays, spruce and bark, spruce bough and birch strands
   c.height = 1024;
   const g = c.getContext('2d'), random = seeded(),clusters=seeded(35834);
   function colour(shade) {
     const b = Math.floor(Math.max(0, Math.min(255, shade)));
     g.fillStyle = 'rgb(' + b + ',' + b + ',' + b + ')';
+  }
+  // Leaves differ in hue too: `warm` above zero is yellower, below zero deeper green.
+  function leafColour(shade,warm) {
+    const b = Math.max(0, Math.min(255, shade));
+    g.fillStyle = 'rgb(' + Math.min(255,b*(1+warm)) + ',' + b + ',' + b*(1-Math.abs(warm)*.8) + ')';
   }
   function line(x, y, X, Y, width, tint) {
     g.strokeStyle = tint;
@@ -30,10 +35,10 @@ function foliageAtlas() {
     g.lineTo(X,Y);
     g.stroke();
   }
-  function blade(x,y,len,angle,light) {
+  function blade(x,y,len,angle,light,warm=0) {
     const dx = Math.cos(angle)*len;
     const dy = Math.sin(angle)*len;
-    colour(light);
+    leafColour(light,warm);
     g.beginPath();
     g.moveTo(x-dx,y-dy);
     g.quadraticCurveTo(x-dy*.91,y+dx*.91,x+dx,y+dy);
@@ -74,29 +79,63 @@ function foliageAtlas() {
         }
         continue;
       }
-      if(random()<.18)continue;
+      if(random()<.12)continue;
       // Leave holes between groups of shoots. Give the leaves at the tip
       // of each branch the same exposure instead of uniform green noise.
-      const gap=clusters()<.29,exposure=.52+clusters()*.71;
-      for(let j=0;j<10;j++) {
+      const gap=clusters()<.22,exposure=.46+clusters()*.82,hue=clusters()*.22-.14;
+      for(let j=0;j<17;j++) {
         const beta=a+random()*4-2, spread=random()*36;
         const dx = Math.sin(beta)*spread, dy = Math.cos(beta)*spread;
-        const len=2.7+random()*5.6,angle=beta-1.6+random()-.5,value=light+dy*1.7+random()*66;
-        if(!gap)blade(x+dx,y-dy,len,angle,value*exposure);
+        const len=2.4+random()*4.3,angle=beta-1.6+random()-.5,value=light+dy*1.7+random()*66;
+        if(!gap)blade(x+dx,y-dy,len,angle,value*exposure,hue+(value>150?.07:0));
       }
     }
     g.restore();
   }
-  // Spruce boughs and the vertical strips of bark.
-  for(let j = 0; j<38; j++) {
-    const y = 425-j*10, width=(y-8)*(.26+random()*.26);
-    for(let k = -1;k<=1;k+=2) {
-      const light=98+random()*112;
-      for(let i=0;i<width;i+=2) {
-        const x=1792+i*k;
-        const Y=y+i*.16+10*Math.sin(i/width*3);
-        for(let q=0;q<7;q++) blade(x,Y+random()*23,4+random()*13,k*(.72+random()),light+random()*88);
-      }
+  // One spruce bough from above, its foot at the bottom. Fingers grow forward
+  // from the stem, needles close around them, and the fresh tips are lighter.
+  const conifer=seeded(5511);
+  function needles(x,y,X,Y,light) {
+    const len=Math.hypot(X-x,Y-y),dx=(X-x)/len,dy=(Y-y)/len;
+    line(x,y,X,Y,2.6,'#5e4a36');
+    for(let d=0;d<len;d+=1.5)for(const side of [-1,1]) {
+      const t=d/len,l=(6+conifer()*6)*(1-.35*t),fx=dx*.62-dy*side*.78,fy=dy*.62+dx*side*.78;
+      const px=x+dx*d,py=y+dy*d,b=light+t*64+conifer()*58;
+      g.lineWidth=1.9;leafColour(b,t>.72?.12:-.06);g.strokeStyle=g.fillStyle;
+      g.beginPath();g.moveTo(px,py);g.lineTo(px+fx*l,py+fy*l);g.stroke();
+    }
+  }
+  for(let i=0;i<21;i++)for(const side of [-1,1]) {
+    const t=i/21,y=486-t*440,l=(58+165*Math.sin(Math.PI*Math.min(1,.16+t*.86)))*(.72+.4*conifer())*(1-.35*t);
+    const a=.95-.25*t+conifer()*.2,X=2304+side*Math.sin(a)*l,Y=Math.max(14,y-Math.cos(a)*l);
+    needles(2304,y,X,Y,48+conifer()*46);
+    for(let k=1;k<4;k++) {
+      const f=k*.24+conifer()*.1,m=l*.30*(1-f*.6),px=2304+(X-2304)*f,py=y+(Y-y)*f;
+      for(const turn of [-.55,.6])needles(px,py,px+side*Math.sin(a+turn)*m,Math.max(12,py-Math.cos(a+turn)*m),54+conifer()*58);
+    }
+  }
+  needles(2304,500,2304,20,82);
+  // A whole spruce from the side for the distance, put together from boughs that sweep down and out.
+  line(1792,505,1792,40,9,'#5a4636');
+  for(let j=0;j<31;j++) {
+    const t=j/30,y=432-t*392,w=(1-t)**.86*205+13;
+    for(const [turn,share] of [[-1,1],[1,1],[-.35,.62],[.4,.62]]) {
+      const l=w*share*(.80+conifer()*.34),a=turn*(1.98-.75*t+conifer()*.14);
+      g.save();g.translate(1792,y);g.rotate(a);
+      g.drawImage(c,2048,0,512,512,-l*.36,-l,l*.72,l);
+      g.restore();
+    }
+  }
+  // Birch: thin shoots hang straight down from the ends of the branches.
+  for(let i=0;i<34;i++) {
+    let x=2100+conifer()*408,y=530+conifer()*90+Math.abs(x-2304)*.16;
+    const long=90+conifer()*conifer()*330,drift=(conifer()-.5)*.24,exposure=.62+conifer()*.6,hue=conifer()*.20-.10;
+    for(let d=0;d<long&&y<1002;d+=7) {
+      const X=x+drift*7+(conifer()-.5)*2.4,Y=y+7;
+      line(x,y,X,Y,1.7,winter?'#857d76':'#6b5646');
+      if(winter)line(x-.7,y,X-.7,Y,1.2,'#e6ebef');
+      else for(let k=0;k<3;k++)blade(x+(conifer()-.5)*17,y+conifer()*7,2.6+conifer()*3.6,1.57+(conifer()-.5)*1.7,(88+conifer()*112)*exposure,hue);
+      x=X;y=Y;
     }
   }
   for(let i=0; i<2; ++i) {
@@ -146,7 +185,7 @@ function treeGeometry(type, lod) {
   const p = [], n = [], colors = [], uv = [], indices = [];
   const bark = new THREE.Color(birch ? 0xd5cfc0 : winter ? 0x765d4a : 0x716153);
   const leaf = new THREE.Color((winter?[0xb3aca6,0xaaa39c,0xb0a8a0,0xa8a099,0xbcb4ae,0xb8b0aa,0x3f5f4a,0x47634d]:
-    [0x627f48,0x738647,0x537448,0x748849,0x879e5b,0x779453,0x41634b,0x50684c])[type]);
+    [0x5f7f42,0x6e8644,0x51733f,0x708743,0x819c55,0x73914d,0x465f38,0x52663a])[type]);
   const random = seeded(7340 + type*618);
   const detail = seeded(6767+type);
   function quad(vertices, rect, tint, low, high, angle, foliage) {
@@ -155,11 +194,13 @@ function treeGeometry(type, lod) {
       const top = i >= 2, right = i === 1 || i === 2;
       const [x,y,z] = vertices[i];
       p.push(x,y,z);
-      uv.push(rect[right ? 2 : 0],rect[top ? 3 : 1]);
+      uv.push(rect[right ? 2 : 0]*.8,rect[top ? 3 : 1]); // rects count four columns, the picture has five
       // Shade bark by height so a new trunk section does not start with
       // another dark band. The roots and the wood inside the canopy are dim.
       let mul = foliage||winter ? (top ? high : low) :
         .42+.55*THREE.MathUtils.smoothstep(y,-.006,.083)-.31*THREE.MathUtils.smoothstep(y,.16,.58);
+      // Little light reaches the inside and the underside of a crown.
+      if(foliage&&!winter&&lod<2)mul*=.50+.50*THREE.MathUtils.smoothstep(Math.hypot(x,z,(y-.42)*.55)/widthFactors[type],pine?.0:.05,pine?.15:.27);
       if(birch&&!foliage&&!winter)mul*=.22+.78*THREE.MathUtils.smoothstep(y,.012,.16);
       colors.push(tint.r * mul, tint.g * mul, tint.b * mul);
       // The light follows the crown volume rather than each flat leaf card.
@@ -168,7 +209,8 @@ function treeGeometry(type, lod) {
         // normal with the whole crown so that the two cards meet softly.
         const curl=winter||lod===2?0:.19;
         n.push(x*1.5+(right?1:-1)*curl*Math.cos(angle),
-          .15+(y-.45)*.82+(top?1:-1)*curl, z*1.5-(right?1:-1)*curl*Math.sin(angle));
+          // Snow lies on every bough of a spruce, not only near its top.
+          (winter&&pine?.62+(top?-.25:.25):.15+(y-.45)*.82)+(top?1:-1)*curl, z*1.5-(right?1:-1)*curl*Math.sin(angle));
       }
       else {
         const a = angle + (right ? .63 : -.63);
@@ -215,19 +257,31 @@ function treeGeometry(type, lod) {
       rect,leaf,.35*shade,1.46*shade,angle,true);
   }
   const w = widthFactors[type];
-  const girth = birch ? .012 : pine ? .018 : .017;
+  const girth = birch ? .012 : pine ? .013 : .017;
   if (lod===2) {
     for(let j=0;j<3;j++)spray(0,.485,0,.79*w,1.1,j*TAU/6,0,1.2,pine?2:birch?1:0,true);
   } else if (park>=0) {
     parkCrown(park,lod,random,stick,spray);
   } else if (pine) {
-    stick([0,-.04,0],[0,.94,0],girth,.003,lod ? 3 : 7);
-    for(let i=0;i<(lod ? 3 : 7);i++) {
-      const f=i/(lod?3:7),h=(lod?.63:.45)-f*.16;
-      for(let k=0;k<(lod?2:4);k++) {
-        spray(0,.36+f*.57,0,w*(.65-f*.51),h,k*Math.PI/(lod?2:4)+i*2.4,.04,.65+f*.68,3);
+    stick([0,-.04,0],[0,.96,0],girth,.002,lod ? 3 : 7);
+    // Whorls of boughs down to the grass: a flat one, and one hanging below it on edge.
+    const whorls=lod?7:17,round=lod?4:6;
+    for(let i=0;i<whorls;i++) {
+      const f=i/(whorls-1),y=.10+.84*f**.92;
+      for(let k=0;k<round;k++) {
+        const a=k*TAU/round+i*1.31+random()*.5,reach=w*(.44*(1-f)**.86+.026)*(.82+.32*random());
+        const u=Math.cos(a),v=Math.sin(a),half=reach*(lod?.52:.40),drop=reach*(.52-.95*f)*(.8+.4*random());
+        const shade=.74+.34*f+random()*.26,rect=[1.004,.505,1.246,.995];
+        const foot=y+.012,tip=y-drop,sag=half*.30;
+        // Narrow trees keep tall boughs, or the stem shows through between them.
+        const deep=Math.max(half,.052-.018*f);
+        quad([[-v*-half,foot-sag,u*-half],[-v*half,foot-sag,u*half],
+          [u*reach-v*half,tip-sag,v*reach+u*half],[u*reach-v*-half,tip-sag,v*reach+u*-half]],rect,leaf,.55*shade,1.5*shade,a,true);
+        quad([[0,foot-deep*1.1,0],[0,foot+deep*.6,0],[u*reach,tip+deep*.45,v*reach],[u*reach,tip-deep*1.1,v*reach]],
+          rect,leaf,.45*shade,1.25*shade,a,true);
       }
     }
+    if(lod)for(let j=0;j<2;j++)spray(0,.52,0,.72*w,1.0,j*1.57,0,.9,3);
   } else {
     const bend = (random()-.5)*.13;
     const lean = (random()-.5)*.16;
@@ -261,7 +315,8 @@ function treeGeometry(type, lod) {
           const Y=y+height*(.13+detail()*.22);
           const size=(winter?.68:.55)+detail()*.29;
           spray(X,Y,Z,width*size,height*size,b,tilt,shade,j);
-          spray(X,Y,Z,width*size,height*size,b+1.57,detail()*.77-.38,shade*1.02,(j+1)%3);
+          if(birch)spray(X,Y-height*.16,Z,width*size,height*size,b+1.57,.06,shade*1.05,4,true);
+          else spray(X,Y,Z,width*size,height*size,b+1.57,detail()*.77-.38,shade*1.02,(j+1)%3);
         }
       } else {
         if(!winter&&i%2===0)stick(start,end,girth*.48,.0025);
@@ -286,25 +341,34 @@ export function vegetation(scene, trees, trunks) {
   });
   // Treat both sides of each leafy spray as outward-facing foliage.
   if(winter)mat.defines={NO_SNOW:1};
+  const time={value:0};
   mat.onBeforeCompile = shader => {
+    // The crown leans with the wind, more towards the top, and its leaves tremble.
+    shader.uniforms.time=time;
+    shader.vertexShader='uniform float time;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      float phase=dot(instanceMatrix[3].xz,vec2(.13,.09));
+      transformed.xz+=vec2(.0026,.0018)*position.y*position.y*(sin(time*.8+phase)+.5*sin(time*1.9+phase*2.3));
+      if(uv.x<.6||uv.x>.8||uv.y>.5)transformed.xy+=.0011*sin(time*vec2(2.7,3.4)+phase+position.yz*41.+position.x*29.);
+      #endif`);
     // Unmultiply the dark mipmap fringes of the transparent leaf cards.
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
       vec4 leaves=texture2D(map,vMapUv,${winter?'-.35':'-.84'});
       float illumination=clamp(1.0+1.9*(leaves.g/max(.15,leaves.a)-.65),.24,1.53);
-      diffuseColor.rgb*=illumination;
+      diffuseColor.rgb*=illumination*clamp(leaves.rgb/max(leaves.g,.02),.55,1.45);
       diffuseColor.a*=leaves.a;
     `).replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\nnormal *= faceDirection;'+(winter?`
       // Rime on the twigs, thicker on the upper boughs.
       float rime=smoothstep(-.35,.95,dot(normalize(normal),viewMatrix[1].xyz));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.83),rime*.52);`:''));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.83),rime*clamp(.30+leaves.g*.62,.0,.80));`:''));
     if(!winter)shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
       #include <aomap_fragment>
       #if NUM_DIR_LIGHTS > 0
-      // Bark occupies the bottom right corner of the atlas. Leaves in
+      // Bark occupies the bottom of the fourth column of the atlas. Leaves in
       // shade catch cool skylight, while the lit side shows warmer tips.
-      float foliage=(vMapUv.x<.75||vMapUv.y>.5)?nightState[0].w:0.;
-      reflectedLight.indirectDiffuse*=1.+vec3(-.25,-.17,.05)*foliage;
+      float foliage=(vMapUv.x<.6||vMapUv.x>.8||vMapUv.y>.5)?nightState[0].w:0.;
+      reflectedLight.indirectDiffuse*=1.+vec3(-.20,-.12,-.06)*foliage;
       reflectedLight.directDiffuse*=1.+vec3(.12,.01,-.09)*foliage;
       float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
       totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.44)*(.02+.39*through*through*through)*leaves.g*foliage;
@@ -370,7 +434,7 @@ export function vegetation(scene, trees, trunks) {
       // Vary brightness independently of the shift from sage to olive.
       // Keep the same three random draws for every tree and every season.
       const warmth=gold?.63:(hue-.5)*.49;
-      tint.setRGB(1+warmth,1,.9+.28*silver-.46*warmth).multiplyScalar(.67+.33*value);
+      tint.setRGB(1+warmth,1,.86+.20*silver-.46*warmth).multiplyScalar(.67+.33*value);
       // Older leafy trees in the manor park cast a darker, cooler canopy.
       const shade=1-THREE.MathUtils.smoothstep(Math.hypot(x+365,z-81),63,123);
       tint.r*=1-.34*shade;tint.g*=1-.31*shade;tint.b*=1-.15*shade;
@@ -397,6 +461,7 @@ export function vegetation(scene, trees, trunks) {
   }
   let px = Infinity, pz = Infinity,generation=0;
   return (x,z) => {
+    if (!calm) time.value = performance.now()/1000%6283;
     if ((px-x)**2 + (pz-z)**2 < 9) {
       for(const tree of dirty)if(tree.generation===generation){
         const mesh=tree.mesh;
