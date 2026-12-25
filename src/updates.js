@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.117',date:'25.12.2026.',title:'Neons dienā vājāks, naktī spilgtāks',changes:[
+  ['Neons dienā un naktī',
+   'Dienā neons zem auto ir tikai viegls atspīdums',
+   'Naktī tas spīd spilgtāk nekā līdz šim']
+ ],numbers:[['Neona stiprums dienā','46 %','17 %'],['Neona stiprums naktī','50 %','62 %']]},
  {version:'1.116',date:'25.12.2026.',title:'Lielas, mīkstas kupenas gar ceļiem ziemā',changes:[
   ['Lielas kupenas ziemā',
    'Gar ceļiem ziemā ir lielas, mīkstas sniega kupenas',
