@@ -45,7 +45,7 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | A un D vai ← un → | Stūrēšana |
 | Atstarpe | Rokasbremze |
 | C | Skats aiz auto, salonā vai no augšas |
-| K | Auto (BMW E46, VW Golf 4, VW Golf 3 VR6, sarkanais) un gadalaiks (vasara vai ziema) |
+| K | Auto (BMW E46, VW Golf 4, VW Golf 3, sarkanais) un gadalaiks (vasara vai ziema) |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |
@@ -76,13 +76,13 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 Spēlētājiem redzamais saraksts “Kas jauns” ir failā `src/updates.js`. Pirms katras izlaišanas pievieno tam augšā jaunu versiju latviski. Kas spēlējis iepriekšējo versiju, vienreiz saņem paziņojumu.
 
 ### Auto un ziema
-Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav publicētas. VW Golf 3 VR6 veidots pēc rūpnīcas izmēriem un Wikimedia Commons fotogrāfijām, kas spēlē nav iekļautas. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
+Spied **K**. BMW E46 un VW Golf 4 veidoti pēc autora fotogrāfijām, kas nav publicētas. VW Golf 3 veidots pēc autora fotogrāfijas, rūpnīcas izmēriem un Wikimedia Commons attēliem, kas spēlē nav iekļauti. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.
 
 Ziemā ceļš ir slidens. BMW ir aizmugures piedziņa, tāpēc ar gāzi līkumā tas iet sānslīdē. Golfiem ir priekšas piedziņa, to aizmuguri palaiž rokasbremze (Atstarpe). Lai noturētu driftu, stūrē slīdes virzienā un turi gāzi. Punkti aug ar leņķi, ātrumu un ilgumu, sadursme tos dzēš. Trasei “Līgo” ziemā ir atsevišķs rekords.
 
 Ziemas fizika ir `src/slide.js`, sniegs un riepu pēdas `src/snow.js`, gadalaiks `src/season.js`, auto `src/cars.js` un `src/bodywork.js`. Pārlūka pārbaudi abos gadalaikos palaiž `node tools/smoke.mjs` un pēc tam `node tools/smoke_run.mjs`.
 
-BMW un Golfs ir jaudīgāki par sarkano auto: vasarā BMW sasniedz ap 160 km/h, Golf 4 ap 150 km/h, Golf 3 VR6 ap 157 km/h, sarkanais ap 130 km/h.
+BMW un Golfs ir jaudīgāki par sarkano auto: vasarā BMW sasniedz ap 160 km/h, Golf 4 ap 150 km/h, Golf 3 ap 157 km/h, sarkanais ap 130 km/h.
 
 ### Spēlēt kopā un no telefona
 
