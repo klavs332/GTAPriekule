@@ -29,7 +29,7 @@ import {atGetz} from './ditch.js';
 import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
-import {slide,drives} from './slide.js';
+import {slide,drives,meanOn} from './slide.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
 import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
@@ -40,6 +40,11 @@ import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
 import {cornerAt} from './corners.js';
+import {extraPaths,roadParts} from './road-surface.js';
+import {hardGround} from './forecourts.js';
+import {gateBays,gatePads} from './stops-gates.js';
+import {centrePads} from './stops-centre.js';
+import {gravelPads} from './stops-gravel.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -431,9 +436,9 @@ export function addressStart(name){
      const t=clamp(mid+offset*Math.sqrt(s.inv),0,1);
      const x=s.a[0]+s.dx*t,z=s.a[1]+s.dz*t;
      if(closest(x,z).s?.r!==s.r||blocked(x,z,2))continue;
-     const dir=s.dir,side=!s.r.one&&s.r.w>=5?s.r.w*.21:0;
+     const dir=s.dir,side=laneOffset(s.r);
      const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
-     if(carBlocked(u,v,dir,car.kind))continue;
+     if(groundType(u,v)===2||carBlocked(u,v,dir,car.kind))continue;
      return {x,z,dir,name};
    }
  }
@@ -449,7 +454,8 @@ export function streetStart(name){
  }
  return null;
 }
-const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'?r.w*.21:0;
+// The mapped road can narrow to a single pair of ruts.
+const laneOffset=r=>!r.one&&r.w>=5&&r.k!=='raceway'&&r.k!=='airfield'&&!roadLayers.get(r)?.[0]?.track?r.w*.21:0;
 export function spawn(place,head){
  const [u,v]=place.start||[place.x,place.z];
  let q=closest(u,v,true,place===places[6]?r=>r.k==='raceway':null);
@@ -472,7 +478,7 @@ export function lineUp(count){
    const dir=wrap(back?way+Math.PI:way),side=laneOffset(q.s.r);
    const u=x+Math.cos(dir)*side,v=z+Math.sin(dir)*side;
    if(Math.hypot(u-last[0],v-last[1])<6.4||line.some(p=>Math.hypot(u-p[0],v-p[1])<5))continue;
-   if(carBlocked(u,v,dir,car.kind))continue;
+   if(groundType(u,v)===2||carBlocked(u,v,dir,car.kind))continue;
    last=[u,v,dir];line.push(last);
   }
  }
@@ -484,8 +490,43 @@ export const airfieldBox=aabb(airfieldPads.flat());
 export function onAirfield(x,z){
  return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
 }
+// Index the actual strokes in reverse paint order. The widest street covers
+// the mouth of a side road. A narrow cart track lies below both of them.
+for(const r of extraPaths)r.box=aabb(r.p);
+export const roadLayers=new Map([...roads,...extraPaths].map(r=>[r,[roadParts(r,aabb)].flat()]));
+for(const o of town.corners){
+ o.layers=o.roads.map(r=>{
+   const parts=roadLayers.get(r);
+   return parts.find(q=>q.p.some(([x,z])=>x===o.node[0]&&z===o.node[1]))||parts[0];
+ });
+}
+const strokes=new Grid,pads=new Grid;
+const order=r=>r.track&&!winter?0:r.w;
+for(const r of [...roadLayers.values()].flat().sort((a,b)=>order(a)-order(b)).reverse()){
+ if(r.w<2)continue;
+ for(let i=1;i<r.p.length;i++){
+   const s=segment(r.p[i-1],r.p[i],r);
+   strokes.add([s.a,s.b],s,r.w/2);
+ }
+}
+for(const p of [...hardGround,...gateBays,...gatePads,...centrePads,...gravelPads,schoolLot].reverse()){
+ pads.add(p,{p,type:p===hardGround[7]||gravelPads.includes(p)?1:0},0);
+}
 /** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
 export const ICE=3;
+export function groundType(x,z){
+ if(onAirfield(x,z))return 0;
+ for(const s of strokes.at(x,z)){
+   if(dist2(x,z,s)>(s.r.w/2)**2)continue;
+   return s.r.dirt&&!pavedAt(x,z)?1:0;
+ }
+ if(pavedAt(x,z)||lotAt(x,z))return 0;
+ const bend=cornerAt(x,z);
+ if(bend&&bend.layers.every(Boolean))return bend.layers.some(r=>r.dirt)?1:0;
+ if(winter&&onPond(x,z))return ICE;
+ for(const {p,type} of pads.at(x,z))if(inside(x,z,p))return type;
+ return 2;
+}
 export function surface(c=car){
  let q=closest(c.x,c.z),r=q.s?.r;
  if(onAirfield(c.x,c.z)){
@@ -494,15 +535,25 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
- const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
- if(bend)return {q,r,type:bend.dirt&&!pavedAt(c.x,c.z)?1:0};
- const type=!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:winter&&onPond(c.x,c.z)?ICE:2:r.dirt?1:0;
- return {q,r,type:type&&pavedAt(c.x,c.z)?0:type};
+ return {q,r,type:groundType(c.x,c.z)};
 }
-/** Winter physics can be requested explicitly, which is how the tests run it. */
+// The model origin is midway between the axles, even when the centre
+// of mass is further forward. Front left, front right, rear left, rear right.
+export function wheelSurfaces(c=car){
+ const mass=(c.spec||specs[c.kind])?.mass;
+ const half=(mass?.length??2.66)/2,side=(mass?.track??1.56)/2;
+ const f=Math.sin(c.dir),g=Math.cos(c.dir);
+ const at=(d,w)=>groundType(c.x+d*f+w*g,c.z-d*g+w*f);
+ return [at(half,-side),at(half,side),at(-half,-side),at(-half,side)];
+}
+// A number forces one surface for tests. Opponents supply a cached set of contacts.
 /** `c.spec` is this car's own tune, or that of an opponent; without one it is the standard car. */
 export function drive(dt,input,type,snow=winter,c=car){
- if(!aloft(c)?.flying){const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit}
+ if(!aloft(c)?.flying){
+   type??=wheelSurfaces(c);
+   if(Array.isArray(type)&&type[0]===type[1]&&type[0]===type[2]&&type[0]===type[3])type=type[0];
+   const hit=roll(dt,input,type,snow,c);hop(c,dt);return hit;
+ }
  // In the air the wheels hold nothing: the engine revs up, and the car keeps its way and its turning.
  const [vx,vz]=world(c),turn=c.turn||0,abs=Math.abs(c.speed),sign=Math.sign(c.speed)||1,spec=c.spec||specs[c.kind];
  if(spec){c.locked=input.hand;move(c,dt,input,ICE,0,spec,true)}
@@ -528,11 +579,11 @@ function roll(dt,input,type,snow,c){
   const slope=type===ICE?0:incline(c);
   return advance(c,dt,slide(c,dt,input,type,slope,drives[c.kind]),abs,sign);
  }
- const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=type===2;
+ const abs=Math.abs(c.speed),sign=Math.sign(c.speed),grass=meanOn(type,[0,0,1]);
  const forward=input.forward,back=input.back,hand=input.hand;
  c.braking=hand||(forward&&c.speed<-.4)||(back&&c.speed>.4);
  c.gas=c.braking?0:forward||back?1:0;
- const grip=[1,.78,.665][type];
+ const grip=meanOn(type,[1,.78,.665]);
  let target=(+input.right- +input.left)*clamp(.65/(1+abs*abs*.0055),.09,.61);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(target?7:11)));
  const slope=incline(c);
@@ -541,7 +592,7 @@ function roll(dt,input,type,snow,c){
  if(c.braking)force=0;
  // Its wheels never lock and it always steers; the pedal gives what a road tyre with ABS can hold.
  c.abs=c.braking&&!hand&&abs>1.5&&(forward||back)>.8;
- const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*[.0053,.009,.011][type]+(grass?abs*.041:0);
+ const drag=(hand?12:c.braking?Math.max(1.55,9.3*grip*(forward||back)):c.gas?.18:1.55)+abs*abs*meanOn(type,[.0053,.009,.011])+grass*abs*.041;
  let speed=c.speed+dt*(force-7*slope*Math.min(1,abs));
  speed=Math.sign(speed)*Math.max(0,Math.abs(speed)-dt*drag);
  c.speed=clamp(speed,-9,48);

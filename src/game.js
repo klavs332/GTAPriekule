@@ -661,7 +661,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      smooth.before([car],passing.cars,mode.others());
-     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input,s.type);
+     let struck=mode.parked||story.rolling?0:drive(t,mode.held||story.held?mode.drag?{...braked,rev:travel(input.forward)}:braked:input);
      struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      struck=Math.max(struck,mode.step(t,struck,input.hand));
      hit=Math.max(hit,struck);sliding(t,struck);
