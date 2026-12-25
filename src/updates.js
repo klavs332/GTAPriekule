@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.49',date:'25.12.2026.',title:'Līgo trase Dārza ielā, VW Passat un Audi S4 turbīnu skaņa',changes:[
+  ['Autotrase “Līgo”',
+   'Starts ir pie angāriem Dārza ielā 24. No starta līdz finišam ir 930 m, ar Džokera loku 1020 m. Abus braucienus var izvēlēties arī kartē',
+   'Trasē ir divi tramplīni, riepu sienas, zemes vaļņi un astoņi tiesnešu posteņi. Vasarā aiz auto ceļas putekļi',
+   'Abiem braucieniem ir pa 12 kontrolpunktiem un atsevišķi rekordi vasarā un ziemā. Pa veco grants apli joprojām var braukt brīvajā režīmā'],
+  ['VW Passat B5.5',
+   'Sudrabains sedans ar 1,8 litru benzīna turbomotoru, 150 ZS, priekšpiedziņu un pieciem pārnesumiem. Naktī salonā instrumenti deg zili, rādītāji sarkani',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 3200 €. Var pārkrāsot un uzlabot līdz Stage 2'],
+  ['Audi S4',
+   'Turbīnas svilpj arvien augstāk līdz 6600 apgr./min. Kad atlaid gāzi vai pārslēdz pārnesumu, dzirdams īss gaisa šņāciens']
+ ],numbers:[['Laika brauciens no starta līdz finišam','884 m','930 m'],['Passat 0–100 km/h','–','9,4 s'],['Passat maksimālais ātrums','–','223 km/h']],
+ tip:'spied T, lai sāktu pamatbraucienu, vai Shift + T, lai brauktu ar Džokeru. R atsāk izvēlēto braucienu.'},
  {version:'1.48',date:'25.12.2026.',title:'Pilnpiedziņa slīd ar gāzi, un Audi S4 izskatās un skan īstāk',changes:[
   ['Pilnpiedziņa',
    'Audi S4 un Golfs vai Bora ar 4Motion ar gāzi līkumā iet slīpi arī bez rokasbremzes. Jo jaudīgāks auto, jo vairāk',
