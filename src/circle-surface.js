@@ -25,6 +25,8 @@ const corner=[-295.35,93.1,-293.32,85.05,-286.94,83.67,-277.45,86.03];
 const median=f=>[3.78+7.13*f,1.93-1.6*f,.66-.548*f];
 
 export const gateEdges=[verge,grassEdge];
+/** The paved walk between the railing and the hedge. */
+export const gateWalk=[...verge,[-269.9,76.97],[-277.32,71.95],[-281.4,67.2],[-284.81,61.55],[-286.77,55.94],[-287.59,50.59]];
 
 // Two scales of mip-filtered stone chips. Red only, 64 KiB before mipmaps.
 export function aggregate(){
@@ -81,7 +83,7 @@ export function junctionTexture(roads){
   ]){
     line(p);ctx.closePath();ctx.fillStyle='#840000';ctx.fill();
   }
-  line([...verge,[-269.9,76.97],[-277.32,71.95],[-281.4,67.2],[-284.81,61.55],[-286.77,55.94],[-287.59,50.59]]);
+  line(gateWalk);
   ctx.closePath();ctx.fillStyle='#7ed400';ctx.fill();
   line(verge);stroke('#350000a1',.48);stroke('#3b1200',.18);
   ctx.globalCompositeOperation='source-atop';

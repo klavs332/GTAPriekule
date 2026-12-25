@@ -20,6 +20,7 @@ import {wheel} from './wheel.js';
 import {wheelSetup} from './wheel-setup.js';
 import {ffb} from './ffb.js';
 import {feel} from './feel.js';
+import {seen} from './tread.js';
 import {gearbox} from './gearbox.js';
 import {grade,PACE} from './drag.js';
 import {specs,tachometer} from './specs.js';
@@ -670,7 +671,10 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    });
-   if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,s.type,material?Math.max(hit,5):hit));
+   // A paved or gravelled yard is off the road too, but it does not feel or sound like a lawn.
+   const under=winter?s.type:seen(s,car.x,car.z),rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
+   if(rig.on&&!away)force.push(now,mode.held||mode.parked||story.held?0:hands.step(dt,car,rig.value('steer')||0,under,material?Math.max(hit,5):hit));
+   if(!calm&&!winter&&!mode.held&&!mode.parked&&!story.held)pad.road(under,car.speed,rub);
    if(hit>1.4||material){
      const hard=Math.max(hit/18,material==='car'||material==='wall'?.14:material?.38:0);
      sound.bump(hard,material);if(!calm)pad.rumble(hard);
@@ -690,7 +694,7 @@ async function run(){
    setHour(mode.life.state.hour);errandPaint(dt);mode.paint(dt);story.step(dt);story.paint();
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,(car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0))*(winter?.16:1),s.type!==0&&s.type!==ICE,false);
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.type!==0&&s.type!==ICE:under,false);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]);
    // The accident moves the car while it is drawn, so there the car must not be put back.
