@@ -6,12 +6,13 @@
 //   node tools/race_check.mjs times          everyone alone on the road: quick, for balancing
 // Cells: seconds ahead of the best opponent, negative when beaten, for average / good.
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes} from './routes.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes} from './routes.js';export {tuned,peak} from './tuning.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 export const tools=T;
 export const players={average:{pace:.70,slip:.09},good:{pace:.86,slip:.03}};
-export function run(id,kind,scale,who,snow,seed){
- const base=T.specs[kind],spec=base&&{...base,engine:{...base.engine,torque:base.engine.torque.map(([n,t])=>[n,t*scale]),clutch:base.engine.clutch*scale}};
+/** `scale` multiplies the engine, `tune` are parts from the workshops. */
+export function run(id,kind,scale,who,snow,seed,tune=null){
+ const base=tune&&T.specs[kind]?T.tuned(T.specs[kind],tune):T.specs[kind],spec=base&&{...base,engine:{...base.engine,torque:base.engine.torque.map(([n,t])=>[n,t*scale]),clutch:base.engine.clutch*scale}};
  T.restoreObjects();
  const r=T.race({id,snow,against:kind,seed}),car={...T.car,...r.grid,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
  let n=seed;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
@@ -41,7 +42,7 @@ if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){
  for(const {id} of T.races)for(const snow of [false,true])for(const kind of ['bmw','golf']){
   if(args.includes(snow?'summer':'winter')||args.some(a=>T.routes[a])&&!args.includes(id))continue;
   const route=T.routes[id],base=T.specs[kind],cells=args.includes('rivals')?'':['average','good'].map(w=>w+' '+[1,1.12,1.2,1.27].map(k=>mean(i=>lap(route,kind,{...base,engine:{...base.engine,torque:base.engine.torque.map(([n,t])=>[n,t*k]),clutch:base.engine.clutch*k}},players[w],snow,i)).toFixed(1)).join(' ')).join(' | ');
-  console.log(id.padEnd(8),snow?'winter':'summer',kind.padEnd(4),cells,'|',T.rivals(id).map(b=>b.id+' '+mean(i=>lap(route,b.kind,T.rivalSpec(b.id,kind),T.driverOf(b,kind,snow),snow,i)).toFixed(1)).join(', '));
+  console.log(id.padEnd(8),snow?'winter':'summer',kind.padEnd(4),cells,'|',T.rivals(id).map(b=>b.id+' '+mean(i=>lap(route,b.kind,T.rivalSpec(b.id,kind,snow),T.driverOf(b,kind,snow),snow,i)).toFixed(1)).join(', '));
  }
  process.exit();
 }

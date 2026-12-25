@@ -5,6 +5,8 @@ import {blocked,drive,wrap} from './town.js';
 import {clamp} from './height.js';
 import {specs} from './specs.js';
 import {balance} from './balance.js';
+import {built} from './boss-cars.js';
+import {tuned,tyres,peak} from './tuning.js';
 import {routes} from './routes.js';
 import {winter} from './season.js';
 import {tree,gears,LIGHTS} from './drag.js';
@@ -28,19 +30,20 @@ const bases={...specs,classic:tune(specs.bmw,'classic',{torque:.72,mass:{...spec
 // how badly he misjudges a corner. `bold`, 0 to 1, is how he fights for a place: how close he follows, how late
 // he brakes, how fast he pulls out and whether he covers the side the player comes from. `miss` is how
 // often he gets the start or a gear wrong in a drag, see gears() in drag.js. Up the list everyone drives better.
-// His engine and pace against every car of the player's are in balance.js, made by tools/balance.mjs.
+// His pace against every car of the player's is in balance.js, made by tools/balance.mjs, and so is the engine of a
+// stranger. A boss of the career has `real`: his `tune` are the parts of boss-cars.js and the engine is what they make of it.
 export const bosses={
- arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',tune:{turbo:false,sprauslas:false,ecu:0}},
- velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',tune:{turbo:false,sprauslas:false,ecu:0}},
- barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',tune:{turbo:false,sprauslas:false,ecu:0}},
+ arvids:{name:'Arvīds',car:'Sarkanais',kind:'classic',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
+ velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',real:true,tune:built.velta},
+ barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',real:true,tune:built.barons},
  maiznieks:{name:'Maizes Aldis',car:'VW T5 Doka',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE',tune:{turbo:false,sprauslas:false,ecu:0}},
  lauksaimnieks:{name:'Uldis no Kalētiem',car:'Volvo XC60 D4',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI',tune:{turbo:true,sprauslas:false,ecu:5}},
- eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',tune:{turbo:false,sprauslas:false,ecu:4}},
- eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',tune:{turbo:true,sprauslas:false,ecu:6}},
- tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',tune:{turbo:false,sprauslas:true,ecu:7}},
- klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,tyres:{bmw:1.02,golf:1},plate:'KLĀVS',tune:{turbo:true,sprauslas:true,ecu:9}},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.6,tyres:{bmw:1.20,e46t:1.20,e91:1.20,classic:1.20,cls500:1.20,golf:1.04},boost:1.35,spool:.8,plate:'GATIS',tune:{turbo:true,sprauslas:true,ecu:15},
-  drag:{kind:'s4',car:'Audi S4 B5',color:undefined}},
+ eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
+ eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
+ tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',real:true,tune:built.tomass},
+ klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',real:true,tune:built.klavs},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.75,plate:'GATIS',real:true,tune:built.gatis,
+  drag:{kind:'s4',car:'Audi S4 B5',color:undefined,tune:built.gatisDrags}},
  vietejais:{name:'Klusais ar Golfu',car:'VW Golf 4',kind:'golf',color:'#24543a',pace:.76,slip:.07,bold:.35,night:true,plate:'KLUSAIS',tune:{turbo:false,sprauslas:true,ecu:8}},
  liepajnieks:{name:'Svešais no Liepājas',car:'BMW E46',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,bold:.45,night:true,plate:'LIEPĀJA',tune:{turbo:true,sprauslas:false,ecu:8}},
  vainodnieks:{name:'Vaiņodes Zibens',car:'BMW E91',kind:'e91',color:'#c25a12',pace:.77,slip:.06,bold:.6,night:true,plate:'ZIBENS',tune:{turbo:true,sprauslas:true,ecu:10}},
@@ -117,15 +120,23 @@ const share=(id,what,against)=>{
  return row?row[i]:what==='pace'?1:bosses[id][what]?.[against]??bosses[id][what]?.bmw??1;
 };
 for(const id in bosses)bosses[id].id=id;
-export function rivalSpec(id,against='bmw'){
- const b=bosses[id],k=share(id,'power',against);
- return tune(bases[b.kind],'rival-'+id,{torque:k,boost:b.boost||Math.max(1,k),spool:b.spool||1,grip:b.tyres?.[against]??1});
+/** The car of a boss with his own parts in it. */
+function fitted(b,name,grip=1,snow=winter){
+ const {riepas,torque=1,load=0,...parts}=b.tune,car=tuned(bases[b.kind],parts),kg=car.mass.kg+load;
+ return tune(car,name,{mass:{...car.mass,kg,yaw:car.mass.yaw*kg/car.mass.kg},torque,boost:Math.max(1,torque),grip:grip*(snow?1:tyres[riepas]?.dry[0]??1)});
+}
+export function rivalSpec(id,against='bmw',snow=winter){
+ const b=bosses[id];if(b.real)return fitted(b,'rival-'+id,1,snow);
+ const k=share(id,'power',against);
+ return tune(bases[b.kind],'rival-'+id,{torque:k,boost:Math.max(1,k)});
 }
 /** The same for a drag: his own engine and tyres, other tyres on snow. */
 export function dragSpec(id,against='bmw',snow=winter,[power,dry,white]=balance[id+'2']?.[against]||[1,1,1]){
- const b=bosses[id];
- return tune(bases[(dragCar(id)||b).kind],'drag-'+id,{torque:power,boost:b.boost||Math.max(1,power),spool:b.spool||1,grip:snow?white:dry});
+ const b=bosses[id],car={...b,...dragCar(id)};if(b.real)return fitted(car,'drag-'+id,snow?white:dry,snow);
+ return tune(bases[car.kind],'drag-'+id,{torque:power,boost:Math.max(1,power),grip:snow?white:dry});
 }
+/** What a boss brings to this race, for the player to read: {ps,tune}. Null for a stranger, whose engine depends on the player's. */
+export const brings=(id,drag=false)=>{const b=bosses[id];return b.real?{ps:Math.round(peak(drag?dragSpec(id):rivalSpec(id)).ps),tune:{...b,...drag&&dragCar(id)}.tune}:null};
 /** Nobody misjudges a straight. */
 export const SPRINT={pace:1,slip:0},LANE=-1.75; // metres from the middle, as on the grid
 const body=(kind,spec,place)=>({x:place.x,z:place.z,dir:place.dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec,phys:null,engine:null,body:null});
@@ -297,8 +308,8 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
 export function race({id,route=id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0}){
  const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=rivals(id),drag=!!events.find(e=>e.id===id).drag,places=road.grid(names.length+1);
  const cars=names.map((b,k)=>{
-  const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against),places[k+1]);
-  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
+  const car=body(b.kind,drag?dragSpec(b.id,against,snow):rivalSpec(b.id,against,snow),places[k+1]);
+  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null}),react:.12+random()*.25,bold:b.bold||0,
    gears:drag?gears(car,b.miss,random):null};
  });
  const me=tracker(road),lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
@@ -360,8 +371,8 @@ export function race({id,route=id,snow=winter,player=null,against=player?.kind||
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.map(({id,name,kind,color,plate,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
-   engine:c.engine,spec:c.spec,tune:bosses[id].tune}))
+  others:()=>cars.map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
+   engine:c.engine,spec:c.spec,tune}))
  };
  function roll(dt,player){
   let hit=0;
