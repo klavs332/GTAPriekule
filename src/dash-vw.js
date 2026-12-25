@@ -1,4 +1,4 @@
-// Driver's place of the Golf 4 and the Bora: a round hood over two dials, the high console with the
+// Driver's place of the Golf 4, the Bora and the Passat B6: a round hood over two dials, the high console with the
 // vents on top, blue print and red needles after dark.
 import * as T from 'three';
 import {cabinShell} from './cabin-shell.js';
@@ -62,5 +62,5 @@ export function vwDash(parent,spec,{kind='golf',revs=6000,redline=4800,paint}={}
   :[[-54,40],[54,40],[112,32],[172,20],[172,-16],[118,-22],[72,-40],[42,-78],[30,-120],[28,-172],[-28,-172],[-30,-120],[-42,-78],[-72,-40],[-118,-22],[-172,-16],[-172,20],[-112,32]];
  const wheel=steeringWheel(dash.group,look,m,sheet,{name:'VW wheel',radius:.186,rests:[[.34,.012],[pi-.34,.012]],spokes:arms,pad,badge:'vw',badgeSize:.025,badgeY:bora?.004:.002,horn:-.042,
   extra:w=>{if(!bora)w.add(plate(.020,.052,.008,.004),m.satin,[0,-.128,.0145])}});
- return complete(cabin,{name:bora?'Bora':'Golf 4',wheel,panel,shift,brake:pull});
+ return complete(cabin,{name:bora?'Bora':kind==='b6'?'Passat B6':'Golf 4',wheel,panel,shift,brake:pull});
 }

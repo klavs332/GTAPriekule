@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.142',date:'26.12.2026.',title:'Izkrišana, un VW Passat B6 universālis, kas vienmēr sarūsē no jauna',changes:[
+  ['Izkrišanas brīdinājums',
+   'Sarkanais brīdinājums pēdējam tagad ieslēdzas tikai no apļa puses'],
+  ['VW Passat B6 universālis',
+   'Sarūsējis universālis ar 2.0 TDI, 140 ZS un sešiem pārnesumiem',
+   'Sliekšņi un riteņu arkas izrūsējuši cauri, diski arī brūni',
+   'Pēc uzvaras pār Arvīdu to var nopirkt par 1700 €',
+   'Krāsotavā rūsu var izgriezt, bet pēc vienas dienas Passat atkal ir sarūsējis']
+ ],tip:'aizbrauc uz krāsotavu un paklausies, ko par to saka Gatis.'},
+ {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
+  ['Pils tornīti var nogāzt',
+   'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',
+   'Drupas paliek zālē, un auto tās var izstumt',
+   'Ar B vai pauzē ar “Atjaunot ceļmalas objektus” tornītis atkal stāv']
+ ],tip:'no apļa brauc pa zāli taisni tornītī.'},
+ {version:'1.140',date:'26.12.2026.',title:'BMW 320d vairs neskan pēc Golf 1.9 TDI un vēl 1 jaunums',changes:[
+  ['BMW E91 320d skaņa',
+   'BMW E91 320d vairs neskan pēc Golf 1.9 TDI: motors dūc gludāk un dobjāk, un klaudziena vietā ir smalks tikšķis',
+   'Ar gāzi grīdā skaidrāk dzirdama turbo svilpe'],
+  ['Jauna roka mūzika',
+   'Visas vecās dziesmas nomainītas pret sešām jaunām roka dziesmām',
+   'Četras ir ar vokālu un piedziedājumu, divas tikai ar ģitārām',
+   'Dziesmas ir garākas un skan tīrāk',
+   'Skaņu pultī izvēlies: viss, ar vokālu vai bez vokāla']
+ ],tip:'iesēdies BMW E91 un salīdzini to ar Golf. uzspied uz skaļruņa ikonas augšā un pagriez mūziku skaļāk.'},
  {version:'1.139',date:'26.12.2026.',title:'Izkrišana: viss vienā tabulā, un pēdējam tā pulsē',changes:[
   ['Izkrišanas tabula',
    'Vieta, aplis un laiks tagad ir labajā augšējā stūrī kopā ar braucējiem',

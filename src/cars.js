@@ -17,6 +17,7 @@ import {buildGolf3} from './golf3.js';
 import {buildTurquoise} from './golf3-turquoise.js';
 import {buildGetz} from './getz.js';
 import {buildTT} from './tt.js';
+import {buildB6} from './passat-b6.js';
 import {buildE39} from './bmw-e39.js';
 import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
@@ -29,7 +30,7 @@ import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,supe
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {underglow} from './underglow.js';
-import {rusty} from './rust.js';
+import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
@@ -44,6 +45,7 @@ export const garage=[
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
+ {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
@@ -473,6 +475,7 @@ const whole={bora:buildBora,tt:buildTT,
  golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
+ b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
@@ -490,7 +493,7 @@ function finishWhole(kind,remote,phone,color,number){
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
- if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
+ if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }
