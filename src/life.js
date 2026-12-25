@@ -1,0 +1,438 @@
+// The little that moves in a quiet town: once in a few minutes a car passes, now and then somebody
+// walks along the pavement. Only rules here, no drawing (life-models.js) and nothing for the other
+// parts of the game: these cars are no opponents, no friends and nothing the police or the radar know.
+//
+// Nothing of it exists while anything is being raced, timed or played together: see `quiet` in step().
+import {town,closest,blocked,wrap,onAirfield} from './town.js';
+import {clamp} from './height.js';
+import {bump} from './rivals.js';
+import {lotAt} from './places.js';
+import {cornerAt} from './corners.js';
+import {walks,visualRoads} from './sidewalks.js';
+import {crossings} from './road-markings.js';
+import {dimensions} from './vehicle-dimensions.js';
+import {winter} from './season.js';
+
+export const MOST=2,CAR_SEEN=380,WALK_SEEN=170; // cars at once, metres from which each is drawn
+const LOOK=.2,FRONT=2.15,WHEELS=1.28; // seconds between two decisions; metres from the middle to the bumper and to an axle
+const GAPS={car:[85,175],walk:[80,190],again:[50,110]}; // seconds of empty street
+
+// --- the streets as a graph ----------------------------------------------
+// Paved public streets only: no yards, no lots, no gravel, neither the race track nor the airfield.
+const street=r=>r.w>=4.7&&!r.dirt&&['primary','secondary','unclassified','residential'].includes(r.k);
+/** A house corner reaches into the lane, as in the narrowest part of Uguns iela. */
+function tight([a,b],[c,d],r,len){
+ const o=lane(r)/len,n=Math.ceil(len/2);
+ for(let i=0;i<=n;i++)for(const s of [-o,o])if(blocked(a+(c-a)*i/n-(d-b)*s,b+(d-b)*i/n+(c-a)*s,1,true,false))return true;
+ return false;
+}
+const strip=([a,b],[c,d],len)=>{const n=Math.ceil(len/6);for(let i=0;i<=n;i++){const x=a+(c-a)*i/n,z=b+(d-b)*i/n;if([0,1,2,3].some(k=>onAirfield(x+12*Math.sin(k*1.5708),z+12*Math.cos(k*1.5708))))return true}return false};
+const follows=(a,b)=>b.b!==a.a&&Math.abs(wrap(b.dir-a.dir))<1.8; // no turn tighter than this
+let nodes;
+function graph(){
+ if(nodes)return nodes;
+ const all=new Map(),at=p=>{const k=Math.round(p[0]*10)+','+Math.round(p[1]*10);if(!all.has(k))all.set(k,{p,out:[],in:[]});return all.get(k)};
+ for(const r of town.roads)if(street(r))for(let i=1;i<r.p.length;i++){
+  const a=at(r.p[i-1]),b=at(r.p[i]),len=Math.hypot(b.p[0]-a.p[0],b.p[1]-a.p[1]);if(a===b||len<.01)continue;
+  // One mapped road runs right across the runway.
+  if(r.w<6&&tight(a.p,b.p,r,len)||strip(a.p,b.p,len))continue;
+  const join=(a,b)=>{const e={a,b,r,len,dir:Math.atan2(b.p[0]-a.p[0],a.p[1]-b.p[1])};a.out.push(e);b.in.push(e)};
+  join(a,b);if(!r.one)join(b,a);
+ }
+ // Nobody can turn round in a dead end, so only the roads that leave the map may end.
+ const [X,Z,U,V]=town.bounds,leaves=n=>n.p[0]<X+70||n.p[0]>U-70||n.p[1]<Z+70||n.p[1]>V-70;
+ const around=n=>new Set([...n.out.map(e=>e.b),...n.in.map(e=>e.a)]);
+ let list=[...all.values()];
+ for(let cut=true;cut;){
+  cut=false;
+  for(const n of list)if(!n.gone&&around(n).size<2&&!leaves(n)){
+   n.gone=cut=true;
+   for(const e of n.out)e.b.in=e.b.in.filter(o=>o!==e);
+   for(const e of n.in)e.a.out=e.a.out.filter(o=>o!==e);
+  }
+  list=list.filter(n=>!n.gone);
+ }
+ for(const n of list)n.arms=around(n).size;
+ // Nor may a street lead only into a hairpin.
+ for(let cut=true;cut;){
+  cut=false;
+  for(const n of list)for(const e of n.out)if(!leaves(e.b)&&!e.b.out.some(o=>follows(e,o))){cut=true;n.out=n.out.filter(o=>o!==e);e.b.in=e.b.in.filter(o=>o!==e)}
+ }
+ return nodes=list;
+}
+/** Goes on from `edge` for so many metres, mostly straight ahead and along the bigger streets. */
+function walkOn(edge,metres,random,back=false){
+ const way=[];
+ while(metres>0){
+  const next=(back?edge.a.in.filter(e=>follows(e,edge)):edge.b.out.filter(e=>follows(edge,e))).map(e=>[e,Math.abs(wrap(e.dir-edge.dir))]);
+  if(!next.length)break;
+  const weight=([e,turn])=>(turn<.5?3:1)*(e.r.k==='residential'?1:2.2);
+  let pick=random()*next.reduce((s,n)=>s+weight(n),0),i=0;
+  while(i<next.length-1&&(pick-=weight(next[i]))>0)i++;
+  edge=next[i][0];way.push(edge);metres-=edge.len;
+ }
+ return back?way.reverse():way;
+}
+
+// --- the line a car follows ------------------------------------------------
+/** How far right of the middle one drives. */
+export const lane=r=>r.one?0:Math.max(0,Math.min(r.w*.23,r.w/2-1.2));
+/** A point every metre in the right-hand lane: {x,z,dir,w,limit,node}. */
+export function line(edges,cruise=12){
+ const mid=[];let left=0;
+ for(const e of edges){
+  const [a,b]=e.a.p,[c,d]=e.b.p;let t=left;
+  for(;t<e.len;t++)mid.push({x:a+(c-a)*t/e.len,z:b+(d-b)*t/e.len,o:lane(e.r),w:e.r.w,node:t<1&&e.a.arms>2,e});
+  left=t-e.len;
+ }
+ // Three passes of a moving average round the corners like a driver does.
+ for(let pass=0;pass<3;pass++)for(const k of ['x','z','o']){
+  const v=mid.map(p=>p[k]),K=4;
+  for(let i=1;i<v.length-1;i++){const n=Math.min(K,i,v.length-1-i);let s=0;for(let j=i-n;j<=i+n;j++)s+=v[j];mid[i][k]=s/(2*n+1)}
+ }
+ const side=mid.map((p,i)=>{
+  const a=mid[Math.max(0,i-1)],b=mid[Math.min(mid.length-1,i+1)],d=Math.hypot(b.x-a.x,b.z-a.z)||1;
+  return {...p,x:p.x-(b.z-a.z)/d*p.o,z:p.z+(b.x-a.x)/d*p.o};
+ });
+ const out=[];let rest=0;
+ for(let i=1;i<side.length;i++){
+  const a=side[i-1],b=side[i],d=Math.hypot(b.x-a.x,b.z-a.z);let t=rest;
+  for(;t<d;t++)out.push({x:a.x+(b.x-a.x)*t/d,z:a.z+(b.z-a.z)*t/d,w:a.w,o:a.o,e:a.e,node:false});
+  if(a.node&&out.length)out.at(-1).node=true;
+  rest=t-d;
+ }
+ const n=out.length;
+ out.forEach((p,i)=>{const a=out[Math.max(0,i-1)],b=out[Math.min(n-1,i+1)];p.dir=Math.atan2(b.x-a.x,a.z-b.z)});
+ out.forEach((p,i)=>{
+  const a=out[Math.max(0,i-3)],b=out[Math.min(n-1,i+3)];
+  p.bend=Math.abs(wrap(b.dir-a.dir))/6;p.limit=Math.min(cruise,Math.sqrt(1.9/Math.max(p.bend,.002)));
+ });
+ // Slower across every junction; from a side street into a bigger one almost to a stop.
+ for(let i=0;i<n;i++)if(out[i].node){
+  const wide=Math.max(...[...out[i].e.a.out,...out[i].e.a.in].map(e=>e.r.w)),from=out[Math.max(0,i-15)].w;
+  for(let k=Math.max(0,i-7);k<Math.min(n,i+4);k++)out[k].limit=Math.min(out[k].limit,wide>from+1&&k<i?3.6:9.2);
+ }
+ for(let i=n-2;i>=0;i--)out[i].limit=Math.min(out[i].limit,Math.sqrt(out[i+1].limit**2+3.2));
+ return out;
+}
+
+// --- pavements and paths -----------------------------------------------------
+const CLEAR=.5; // metres between a shoe and the asphalt
+/** Somebody may stand here: beside the road, clear of posts, benches, walls and water. */
+export function footing(x,z,r=.3){
+ const q=closest(x,z);
+ return !(q.s&&q.d<q.s.r.w/2+CLEAR)&&!cornerAt(x,z,CLEAR)&&!lotAt(x,z,2)&&!onAirfield(x,z)&&!blocked(x,z,r);
+}
+let ways;
+/** Height of the paving above the ground, lowered at crossings and drives just as sidewalks.js builds it. */
+function raised([x,z],[u,v],i,n){
+ let level=Math.min(i,n-1-i)*.5;
+ for(const [a,b,angle,w] of crossings){const dx=x-a,dz=z-b;if(dx*dx+dz*dz<(w/2+5)**2)level=Math.min(level,(Math.abs(dx*Math.sin(angle)-dz*Math.cos(angle))-1.75)/1.5)}
+ const X=(x+u)/2,Z=(z+v)/2;for(const [a,b,w] of drops)level=Math.min(level,(Math.hypot(X-a,Z-b)-w)/1.5);
+ return .025+.082*clamp(level,0,1);
+}
+const drops=[];
+/** Raw middle lines. They are looked at closely only when somebody is about to walk there. */
+function footways(){
+ if(ways)return ways;ways=[];
+ for(const {k,p} of visualRoads)if(k==='footway'&&p.length===3&&Math.hypot(p[0][0]-p[2][0],p[0][1]-p[2][1])<=20&&closest(...p[1]).d<=.1)drops.push([...p[0],1.05],[...p[2],1.05]);
+ for(const {p,w,kind} of town.frontPaths)if(kind==='drive')for(const q of p)drops.push([...q,w/2]);
+ for(const {p} of walks){
+  const n=p.length/2;
+  // The kerb is on the a side, people keep to the other one.
+  ways.push(Array.from({length:n},(_,i)=>{const a=p[i],b=p[2*n-1-i],w=Math.hypot(b[0]-a[0],b[1]-a[1]);return w<1.2?null:[a,b,.6,raised,i,n]}));
+ }
+ for(const r of visualRoads)if(r.w<2&&!r.bridge&&r.k!=='steps'&&!r.whole){
+  const list=[];
+  for(let i=1;i<r.p.length;i++){const [a,b]=r.p[i-1],[c,d]=r.p[i],len=Math.hypot(c-a,d-b)||1,n=Math.max(1,Math.round(len)),u=(d-b)/len*.6,v=(c-a)/len*.6;
+   for(let k=0;k<n;k++){const x=a+(c-a)*k/n,z=b+(d-b)*k/n;list.push([[x+u,z-v],[x-u,z+v],.5])}}
+  ways.push(list);
+ }
+ return ways;
+}
+/** The unbroken stretches of a footway, a point about every metre. They end where a street crosses. */
+export function stretches(way){
+ const done=[];let run=[];
+ const end=()=>{if(run.length>=22){
+  for(let pass=0;pass<2;pass++)for(let i=1;i<run.length-1;i++){const a=run[i-1],b=run[i],c=run[i+1],x=(a.x+2*b.x+c.x)/4,z=(a.z+2*b.z+c.z)/4;if(footing(x,z))Object.assign(b,{x,z})}
+  done.push(run)}run=[]};
+ for(const row of way){
+  if(!row){end();continue}
+  const [a,b,middle,high,i,n]=row,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const t=[middle,.75,.4].find(t=>footing(...at(t)));
+  if(t===undefined){end();continue}
+  const [x,z]=at(t),last=run.at(-1);
+  if(last){const d=Math.hypot(x-last.x,z-last.z);if(d<.4)continue;if(d>2.2)end()}
+  run.push({x,z,up:high?high(a,b,i,n):.01});
+ }
+ end();return done;
+}
+
+// --- what the player can see ---------------------------------------------------
+const ease=(a,b,s)=>{const t=clamp((s-a)/(b-a),0,1);return t*t*(3-2*t)};
+/** Is there no house between the two? Trees, fences and hills do not count. */
+function open(a,b){
+ const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/2.5);
+ for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.1,true,false))return false;
+ return true;
+}
+/** From the driver's seat and from the camera behind and above, which can also look around; `at` is as long as a car. */
+function seen(p,at){
+ const f=Math.sin(p.dir)*9,g=-Math.cos(p.dir)*9,u=Math.sin(at.dir||0)*2.6,v=-Math.cos(at.dir||0)*2.6;
+ for(const [a,b] of [[0,0],[-f,-g],[g,-f],[-g,f]])for(const k of [0,1,-1])if(open({x:p.x+a,z:p.z+b},{x:at.x+u*k,z:at.z+v*k}))return true;
+ return false;
+}
+
+/** `random` for the tests. step() returns how hard the player's car touched another one, like bump() does. */
+export function life({random=Math.random,snow=winter}={}){
+ const cars=[],people=[],between=([a,b])=>a+(b-a)*random();
+ const next={car:between(GAPS.car)*.6,walk:between(GAPS.walk)*.4};
+ let clock=0,asleep=false,X=NaN,Z=NaN,ids=0,tries=0;
+ const l={cars,people,
+  /** Does anything move that the player might see? Otherwise the picture may rest. */
+  lively(p){return cars.some(c=>Math.abs(c.speed)>.05&&Math.hypot(c.x-p.x,c.z-p.z)<CAR_SEEN)||people.some(o=>(o.pace>.02||o.fading)&&Math.hypot(o.x-p.x,o.z-p.z)<WALK_SEEN)},
+  /** Everyone is gone at once, and it stays quiet for a good while. */
+  clear(gap=GAPS.again){cars.length=people.length=0;next.car=between(gap);next.walk=between(gap)},
+  /** `quiet`: the player just drives about. `night` 0 to 1. */
+  step(dt,p,{quiet=true,night=0}={}){
+   if(!quiet){if(!asleep){asleep=true;l.clear()}return 0}
+   if(asleep){asleep=false;l.clear()}
+   // Put somewhere else on the map: there nothing may stand about already.
+   if(Math.hypot(p.x-X,p.z-Z)>25)l.clear([25,80]);
+   X=p.x;Z=p.z;clock+=dt;
+   const think=clock>=LOOK;
+   if(think){
+    clock=0;
+    if((next.car-=LOOK*(1-.6*night))<=0){if(cars.length<MOST&&sendCar(p)){next.car=between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)}
+    if((next.walk-=LOOK*(1-.7*night)*(snow?.8:1))<=0)next.walk=people.length||!sendWalker(p,night)?6:between(GAPS.walk);
+   }
+   let hit=0;
+   for(let i=cars.length-1;i>=0;i--){
+    const c=cars[i];if(think&&leave(c,p)){cars.splice(i,1);continue}
+    if(think&&!c.loose)decide(c,p);
+    if(c.loose)roll(c,dt,p);else follow(c,dt);
+    const {x,z}=c,knock=bump(p,c);
+    if(knock||c.x!==x||c.z!==z){c.loose=true;c.rest=5+4*random();c.braking=true;hit=Math.max(hit,knock)}
+   }
+   for(let i=people.length-1;i>=0;i--)if(!stroll(people[i],dt,p,think))people.splice(i,1);
+   return hit;
+  },
+  /** For pictures and tests. */
+  debug:{sendCar,sendWalker,setCar:put,setWalker}
+ };
+ return l;
+
+ // --- cars
+ function sendCar(p){
+  graph();
+  const q=closest(p.x,p.z,true,street);if(!q.s||q.d>160)return false;
+  // The street the player is on, or the nearest one, in either direction.
+  let edges=[],best=1e9;
+  for(const n of nodes)for(const e of n.out){
+   const [a,b]=e.a.p,[c,d]=e.b.p,t=clamp(((p.x-a)*(c-a)+(p.z-b)*(d-b))/e.len**2,0,1),off=Math.hypot(a+(c-a)*t-p.x,b+(d-b)*t-p.z);
+   if(off<best-.01){best=off;edges=[]}if(off<best+.01)edges.push(e);
+  }
+  if(!edges.length||best>160)return false;
+  const rolling=Math.abs(p.speed)>4,travel=p.dir+(p.speed<0?Math.PI:0);
+  const toward=e=>Math.cos(e.dir-travel)<0;
+  edges.sort((a,b)=>toward(b)-toward(a));
+  const e=edges[random()<(rolling?.7:.5)?0:edges.length-1],meet=toward(e)||!rolling;
+  const way=[...walkOn(e,560,random,true),e,...walkOn(e,rolling?1300:800,random)];
+  const cruise=(35+15*random())/3.6*(snow?.85:1),path=line(way,cruise);
+  let near=0,d0=1e9;path.forEach((o,i)=>{const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<d0){d0=d;near=i}});
+  // Out of sight: behind a house, or so far that it is no more than a dot. A car that the player
+  // is to meet comes towards him; one going his way must be in front, or he would never see it.
+  for(let k=100;k<560;k+=12){
+   const i=meet?near-k:near+k;if(i<6||i>path.length-160)break;
+   const o=path[i],d=Math.hypot(o.x-p.x,o.z-p.z);
+   if(d<100||blocked(o.x,o.z,1)||d<CAR_SEEN+15&&seen(p,o)||cars.some(c=>Math.hypot(c.x-o.x,c.z-o.z)<60))continue;
+   return !!put(way,path,i,cruise);
+  }
+  return false;
+ }
+ function put(way,path,i,cruise=11){
+  const c={id:'garam-'+(++ids),kind:'',look:Math.floor(random()*1e4),way,path,s:i,v:path[i].limit,goal:path[i].limit,cruise,round:null,off:null,wait:0,
+   x:0,z:0,dir:0,speed:0,slip:0,turn:0,steer:0,braking:false,spec:{mass:{kg:1250}},loose:false,rest:0};
+  pose(c);cars.push(c);return c;
+ }
+ function spot(c,s){
+  const side=c.round?c.round.left*ease(c.round.from,c.round.from+c.round.over,s)*(1-ease(c.round.to,c.round.to+9,s)):0;
+  const i=clamp(s,0,c.path.length-1.001),k=Math.floor(i),t=i-k,a=c.path[k],b=c.path[k+1];
+  // Left of its lane only when going round somebody.
+  return [a.x+(b.x-a.x)*t-Math.cos(a.dir)*side,a.z+(b.z-a.z)*t-Math.sin(a.dir)*side];
+ }
+ /** Both axles on the line: that is how a car goes round a corner. */
+ function pose(c){
+  const [a,b]=spot(c,c.s+WHEELS),[u,v]=spot(c,c.s-WHEELS),dir=Math.atan2(a-u,v-b),turned=wrap(c.path[Math.min(c.path.length-1,Math.floor(c.s)+4)].dir-dir);
+  c.x=(a+u)/2+(c.off?.x||0);c.z=(b+v)/2+(c.off?.z||0);c.dir=wrap(dir+(c.off?.dir||0));c.steer=clamp(turned*.8,-.5,.5);
+ }
+ function follow(c,dt){
+  const push=clamp((c.goal-c.v)/Math.max(dt,.3),c.goal<.2?-6.5:-4.5,1.5),ahead=c.v;
+  c.v=Math.max(0,c.v+push*dt);if(c.goal<=0&&c.v<.08)c.v=0;
+  // The lamps go on for the pedal, not for lifting off a little.
+  c.braking=c.v<.05||push<-.9;
+  const step=(ahead+c.v)/2*dt;
+  c.s=Math.min(c.path.length-3,c.s+step);
+  if(c.off){const k=Math.exp(-step/5);for(const n in c.off)c.off[n]*=k;if(Math.hypot(c.off.x,c.off.z)<.004&&Math.abs(c.off.dir)<.002)c.off=null}
+  if(step>1e-6)pose(c);
+  c.speed=c.v;c.slip=c.turn=0;
+ }
+ /** Metres along the line until the front bumper reaches `o`, or Infinity. */
+ function gap(c,o,reach){
+  const size=dimensions[o.kind],f=Math.sin(o.dir),g=-Math.cos(o.dir),a=(size?.front??2.2)-.8,b=(size?.rear??2.2)-.8;
+  for(let k=1;k<reach;k++){
+   if(c.s+k>c.path.length-2)return Infinity;
+   const [x,z]=spot(c,c.s+k),u=x-o.x,v=z-o.z,t=clamp(u*f+v*g,-b,a);
+   if(Math.hypot(u-f*t,v-g*t)<1.95)return Math.max(0,k-FRONT);
+  }
+  return Infinity;
+ }
+ function decide(c,p){
+  const {path}=c;let i=Math.floor(c.s);
+  if(path.length-i<170&&!c.round){
+   // Think of where to go next, long before the end of the line.
+   const more=walkOn(c.way.at(-1),700,random);
+   if(more.length){
+    const now=path[i].e,from=Math.max(0,c.way.indexOf(now)-14);
+    c.way=c.way.slice(from).concat(more);const fresh=line(c.way,c.cruise),[x,z]=spot(c,c.s);
+    let best=1e9,at=0;fresh.forEach((o,k)=>{const d=Math.hypot(o.x-x,o.z-z);if(d<best){best=d;at=k}});
+    if(best<1.2){
+     // The part of a metre between two points counts, or the car would jerk.
+     const o=fresh[at];c.path=fresh;c.s=at+clamp((x-o.x)*Math.sin(o.dir)-(z-o.z)*Math.cos(o.dir),-.5,.5);i=Math.floor(c.s);
+    }
+   }
+  }
+  const here=c.path[i],brake=c.v*c.v/4.4,reach=12+brake+c.v;
+  let goal=Math.min(here.limit,c.path[Math.min(c.path.length-1,i+2)].limit);
+  // The very end of the road: he pulls up and stays.
+  goal=Math.min(goal,Math.sqrt(3*Math.max(0,c.path.length-13-c.s)));
+  let blockedBy=null;
+  for(const o of [p,...cars])if(o!==c){
+   const d=gap(c,o,reach);
+   if(d<Infinity){
+    const along=Math.max(0,o.speed*Math.cos(o.dir-c.dir));
+    goal=Math.min(goal,Math.sqrt(4*Math.max(0,d-(along<1?6.4:2.6))+along*along*.96));
+    if(d>4.7&&d<9&&Math.abs(o.speed)<.4){blockedBy=o;c.gap=d}
+   }
+   // Somebody from the side: let him go first.
+   if(Math.abs(Math.sin(o.dir-c.dir))>.55&&Math.abs(o.speed)>1.5&&c.v>1)for(let t=.4;t<2.7;t+=.4){
+    const x=o.x+Math.sin(o.dir)*o.speed*t,z=o.z-Math.cos(o.dir)*o.speed*t,[u,v]=spot(c,c.s+c.v*t);
+    if(Math.hypot(x-u,z-v)<4.4){goal=Math.min(goal,Math.max(0,c.v*t-7)/t);break}
+   }
+  }
+  c.wait=blockedBy&&c.v<.3?c.wait+LOOK:0;
+  // A parked car on a wide straight street: carefully round it, when nobody else is about.
+  if(c.wait>5&&!c.round&&cars.length===1&&Math.abs(Math.sin(blockedBy.dir-c.dir))<.3){
+   const o=blockedBy,f=Math.sin(here.dir),g=-Math.cos(here.dir),dx=o.x-c.x,dz=o.z-c.z,left=dx*g-dz*f+2.35,to=c.s+dx*f+dz*g+5.2;
+   let room=left>.3;for(let k=i;room&&k<to+14;k++){const q=c.path[k];room=!!q&&!q.node&&q.bend<.02&&left<q.o+q.w/2-1.25&&!q.e.r.one}
+   if(room)c.round={left,over:Math.min(7.5,c.gap+.8),from:c.s+WHEELS,to};
+  }
+  if(c.round){goal=Math.min(goal,3.4);if(c.s>c.round.to+9+WHEELS)c.round=null}
+  c.goal=goal;
+ }
+ /** Struck: it slides to a stop as the contact sends it, and the driver takes a moment. */
+ function roll(c,dt,p){
+  const v=Math.abs(c.speed),d=c.dir+c.slip,x=c.x+Math.sin(d)*c.speed*dt,z=c.z-Math.cos(d)*c.speed*dt;
+  if(v>.02){
+   if([-1.12,0,1.12].every(o=>!blocked(x+o*Math.sin(c.dir),z-o*Math.cos(c.dir),.88))){c.x=x;c.z=z}else c.speed*=.2;
+   c.dir=wrap(c.dir+(c.turn||0)*dt);c.turn*=Math.exp(-3*dt);c.speed=Math.sign(c.speed)*Math.max(0,Math.abs(c.speed)-6.5*dt);c.rest=Math.max(c.rest,4);return;
+  }
+  c.speed=c.slip=c.turn=c.v=0;
+  if((c.rest-=dt)>0||c.lost)return;
+  // Back onto the line, if it is still at hand. Otherwise he waits there until nobody looks.
+  let best=1e9,at=0;for(let k=Math.max(2,Math.floor(c.s)-25);k<Math.min(c.path.length-3,c.s+40);k++){const o=c.path[k],e=Math.hypot(o.x-c.x,o.z-c.z);if(e<best){best=e;at=k}}
+  if(best>2.4||Math.abs(wrap(c.path[at].dir-c.dir))>.7||Math.hypot(p.x-c.x,p.z-c.z)<3){c.lost=best>2.4||Math.abs(wrap(c.path[at].dir-c.dir))>.7;c.rest=2;return}
+  const {x:X,z:Z,dir:D}=c;c.s=at;c.round=null;c.off=null;pose(c);
+  c.off={x:X-c.x,z:Z-c.z,dir:wrap(D-c.dir)};pose(c);c.loose=false;c.goal=0;c.wait=0;
+ }
+ /** Far away, or out of sight for a while. */
+ function leave(c,p){
+  const d=Math.hypot(c.x-p.x,c.z-p.z);
+  if(d>CAR_SEEN+40)return true;
+  if(d<150&&!(c.lost&&d>60)){c.gone=0;return false}
+  if((c.gone=(c.gone||0)+LOOK)<4)return false;
+  c.gone=2;return !seen(p,c);
+ }
+
+ // --- people
+ function sendWalker(p,night){
+  const f=Math.sin(p.dir),g=-Math.cos(p.dir),fast=Math.abs(p.speed)>4,list=[];
+  for(const way of footways()){
+   const at=way[way.length>>1]||way.find(Boolean);if(!at)continue;
+   const u=at[0][0]-p.x,v=at[0][1]-p.z,d=Math.hypot(u,v);if(d>240||d<30)continue;
+   // Somebody the player will pass, not somebody he has left behind.
+   if(fast&&(u*f+v*g)*Math.sign(p.speed)<d*.6)continue;
+   list.push(way);
+  }
+  for(let n=0;n<3&&list.length;n++){
+   const [way]=list.splice(Math.floor(random()*list.length),1),runs=stretches(way);if(!runs.length)continue;
+   const run=runs[Math.floor(random()*runs.length)],from=Math.floor(random()*(run.length-1));
+   for(let k=0;k<run.length;k+=6){
+    const i=(from+k)%(run.length-1),o=run[i],d=Math.hypot(o.x-p.x,o.z-p.z);
+    if(d<55||d>230||d<WALK_SEEN+5&&seen(p,o))continue;
+    // Along the longer part, so that he has somewhere to go.
+    const way=i<run.length/2?1:-1,first=setWalker(run,i,way);
+    if(first.look.dog===undefined&&random()<.3&&run.length>30&&!night)setWalker(run,clamp(i-way*1.1,0,run.length-1),way,first);
+    return true;
+   }
+  }
+  return false;
+ }
+ function setWalker(run,s,way,friend=null){
+  const kinds=['coat','jacket','jacket','granny','bag','coat'],kind=friend?'jacket':kinds[Math.floor(random()*kinds.length)];
+  const o={id:'gajejs-'+(++ids),run,s,way,up:.01,walk:friend?friend.walk:(kind==='granny'?.85:1.2+.25*random())*(snow?.9:1),pace:0,far:random()*2,x:0,z:0,dir:0,ax:0,az:0,wait:0,shown:1,fading:false,
+   look:{kind,seed:Math.floor(random()*1e6),tall:kind==='granny'?.92:.95+.12*random(),...(kind==='jacket'&&!friend&&random()<.25?{dog:true}:{})}};
+  const a=run[Math.floor(clamp(s,0,run.length-1.01))],b=run[Math.floor(clamp(s,0,run.length-1.01))+1];
+  o.dir=Math.atan2((b.x-a.x)*way,(a.z-b.z)*way);o.x=a.x;o.z=a.z;o.up=a.up;o.pace=o.walk;people.push(o);return o;
+ }
+ /** False when he is gone. */
+ function stroll(o,dt,p,think){
+  const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz);
+  if(think){
+   if(d>WALK_SEEN+50)return false;
+   if(d>100){if((o.gone=(o.gone||0)+LOOK)>4){o.gone=2;if(!seen(p,o))return false}}else o.gone=0;
+   // Will the car come here? Then away from its way, but never onto the asphalt.
+   o.flee=0;
+   if(d<45){
+    const vx=Math.sin(p.dir+p.slip)*p.speed,vz=-Math.cos(p.dir+p.slip)*p.speed,vv=vx*vx+vz*vz,t=vv>.2?clamp((dx*vx+dz*vz)/vv,0,2.4):0;
+    const u=dx-vx*t,v=dz-vz*t,miss=Math.hypot(u,v);
+    const roadside=closest(p.x,p.z),off=!(roadside.s&&roadside.d<roadside.s.r.w/2+.6);
+    if(miss<(off?4.2:2.1)&&(t<2.3||d<5)){
+     o.flee=1;const k=miss>.3?1/miss:0,sx=k?u*k:-vz/Math.sqrt(vv||1),sz=k?v*k:vx/Math.sqrt(vv||1);
+     o.fx=sx;o.fz=sz;
+    }
+   }
+  }
+  // Nobody is ever hit: before the car arrives, he is not there any more.
+  const reach=(dimensions[p.kind]?.front??2.2)+.9+Math.abs(p.speed)*.28;
+  if(d<reach&&(o.flee||d<3)){
+   const along=dx*Math.sin(p.dir)-dz*Math.cos(p.dir),across=Math.abs(dx*Math.cos(p.dir)+dz*Math.sin(p.dir));
+   if(across<1.9&&Math.abs(along)<reach)o.fading=true;
+  }
+  if(o.fading)return (o.shown-=dt*5)>0;
+  if(o.flee){
+   const X=o.x+o.fx*2.6*dt,Z=o.z+o.fz*2.6*dt;
+   if(footing(X,Z)){o.ax+=X-o.x;o.az+=Z-o.z;o.x=X;o.z=Z;o.up=Math.max(0,o.up-dt*.4);o.pace=2.6;o.far+=2.6*dt;face(o,Math.atan2(o.fx,-o.fz),dt*2)}else{o.pace=0}
+   return true;
+  }
+  if(o.wait>0){o.wait-=dt;o.pace=Math.max(0,o.pace-dt*3);return true}
+  o.pace+=(o.walk-o.pace)*(1-Math.exp(-4*dt));
+  const k=Math.floor(clamp(o.s,0,o.run.length-1.001)),a=o.run[k],b=o.run[k+1],len=Math.hypot(b.x-a.x,b.z-a.z)||1;
+  const heading=Math.atan2((b.x-a.x)*o.way,(a.z-b.z)*o.way),turn=Math.abs(wrap(heading-o.dir));
+  face(o,heading,dt);
+  // On the spot while turning round, so that nobody walks backwards.
+  const step=o.pace*dt*(turn>1?0:1);o.s+=o.way*step/len;o.far+=turn>1?o.pace*dt*.4:step;
+  // After stepping aside he comes back to the path bit by bit.
+  const back=Math.exp(-step/2.5),bx=o.ax*back,bz=o.az*back;
+  if(footing(a.x+bx,a.z+bz)){o.ax=bx;o.az=bz}else{o.ax*=.98;o.az*=.98}
+  if(o.s<=0||o.s>=o.run.length-1.001){o.s=clamp(o.s,0,o.run.length-1.001);o.way=-o.way;o.wait=2+5*random();return true}
+  const i=Math.floor(o.s),e=o.s-i,u=o.run[i],v=o.run[i+1];
+  o.up=(u.up+(v.up-u.up)*e)*Math.max(0,1-Math.hypot(o.ax,o.az)*1.3);o.x=u.x+(v.x-u.x)*e+o.ax;o.z=u.z+(v.z-u.z)*e+o.az;
+  return true;
+ }
+ function face(o,dir,dt){const w=wrap(dir-o.dir);o.dir=wrap(o.dir+clamp(w,-3.2*dt,3.2*dt))}
+}
+/** Ahead of the first car, while the town is loading anyway. */
+export function prepare(){graph();footways()}
+export const streets=graph;
+export {footways,walkOn};
