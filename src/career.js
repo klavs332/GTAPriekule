@@ -5,7 +5,7 @@ import {parts,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} 
 import {gatis,pick} from './dialogue.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='t5'; // the car everyone starts with
-export const FREE='bora'; // stands in everyone's garage as well, no boss drives it
+export const FREE=['bora','s4']; // stand in everyone's garage as well, no boss drives them
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
@@ -54,7 +54,7 @@ export const bossOf=e=>e.boss?e:ladder.find(b=>b.id===e.of);
 export const rank=e=>ladder.length-ladder.indexOf(e);
 /** Who has to be beaten for this car, or undefined for the first one. */
 export const keeper=kind=>ladder.find(e=>e.wins===kind);
-const garageOf=beaten=>[FIRST,FREE,...ladder.slice(0,beaten).map(e=>e.wins)];
+const garageOf=beaten=>[FIRST,...FREE,...ladder.slice(0,beaten).map(e=>e.wins)];
 // The first two bosses were added later. A save from before, without a version, has them
 // behind it as soon as it has beaten anyone.
 const VERSION=2,ADDED=2;
