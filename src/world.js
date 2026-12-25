@@ -151,13 +151,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
  const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
- let bays;
+ let bays,heaps;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>from('drifts',drifts(scene))]]){
+    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
@@ -408,7 +408,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460);
+  powder(dt,rolling||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,under.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
+  if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){
