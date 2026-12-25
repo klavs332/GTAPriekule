@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.123',date:'25.12.2026.',title:'Līgo trases boss tagad ir E.Z',changes:[
+  ['Līgo trases boss E.Z',
+   'Līgo trases bosu tagad sauc E.Z, agrāk viņš bija Zīvijs']
+ ]},
  {version:'1.122',date:'25.12.2026.',title:'Regulējama gaisa piekare, Lēciens pār apli un vēl 4 jaunumi',changes:[
   ['Regulējama gaisa piekare',
    'Servisā “Ašās riepas” savam auto var ielikt gaisa piekari par 800 €',
