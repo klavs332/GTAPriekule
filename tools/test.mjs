@@ -59,7 +59,7 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes} from './routes.js';
-    export {race,races,rivals,bump,warning} from './rivals.js';
+    export {race,races,rivals,bump,warning,racingLine} from './rivals.js';
     export {contest,score,nearness} from './drift.js';
     export {fansOf} from './drift-fans.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
@@ -75,7 +75,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,warning,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2162,8 +2162,9 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // The cars for sale appear on their bays one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis'))){
-    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.ok(n>=2);
-    for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.equal(n,7);
+    globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
+    try{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id)}finally{delete globalThis.document}
     const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
@@ -2258,6 +2259,21 @@ test('Every opponent finishes every route by himself, in summer and in winter',t
     t.diagnostic(id+(snow?' snow ':' ')+r.cars.map(c=>c.id+' '+c.track.time.toFixed(1)+' s').join(', ')+', '+((performance.now()-from)/steps*1000).toFixed(0)+' us a step');
   }
   restoreObjects();
+});
+test('Opponents cut the rounded corners: their line stays on the asphalt, never turns back and uses the inside of a junction',()=>{
+  for(const {id,drag} of races)if(!drag){
+    const r=routes[id],l=racingLine(r);let loose=0;
+    for(let i=r.first;i<=r.last;i++){
+      assert.ok(l.bend[i]<.2,id+' '+i+' bends '+l.bend[i]);
+      if([-.8,.8].some(s=>surface({x:l.x[i]+l.cx[i]*s,z:l.z[i]+l.cz[i]*s}).type))loose++;
+    }
+    assert.ok(loose<3,id+' '+loose); // a gravel drive may touch the very edge at a point
+  }
+  // The corner of Parka and Brīvības iela, once in each direction: metres from the junction to the line.
+  for(const id of ['diena1','gatis']){
+    const l=racingLine(routes[id]);let d=Infinity;for(let i=0;i<l.x.length;i++)d=Math.min(d,Math.hypot(l.x[i]-401.8,l.z[i]+1168.9));
+    assert.ok(d>8,id+' '+d);
+  }
 });
 test('Race rules: countdown, checkpoints in order, wrong way, double boss and time limit',()=>{
   // A ghost carried along the route point by point.

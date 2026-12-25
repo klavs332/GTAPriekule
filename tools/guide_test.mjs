@@ -61,7 +61,8 @@ test('They lead the way of the race through every corner, from the grid to the f
    const [a,b,m]=path[i-1],[x,z,n]=path[i];
    assert.ok(n>m&&Math.hypot(x-a,z-b)<2.2,r.id+' has a gap at '+m);
    const [u,v,half]=r.track[Math.min(r.track.length-1,Math.round(n/2)+r.first)];
-   assert.ok(Math.hypot(x-u,z-v)<half+1.5,r.id+' strays from the course at '+n.toFixed());
+   // On its own road, or on the asphalt of a rounded corner beside it.
+   const away=Math.hypot(x-u,z-v);assert.ok(away<half+1.5||away<half+9&&!surface({x,z}).type,r.id+' strays from the course at '+n.toFixed());
   }
   // Ten metres on, the arrows have moved the same way as the course.
   for(let m=0;m<r.length-20;m+=10){
