@@ -80,8 +80,11 @@ function surface(){
    vec3 clear=exp(-max(0.,depth)*mix(6.5,1.,pond)*vec3(2.6,2.3,3.4));
    vec3 water=mix(vec3(.020,.0245,.0135),mud,clear);
    ${december?'float weed=0.; // it has sunk to the bottom for the winter':`// Duckweed gathers in still corners, in mats that thin out into single leaves.
-   float mat_=pond*(smoothstep(.55,.80,texture2D(waves,at*.0137+.21).a+.42*(1.-smoothstep(.25,1.15,depth))+(silt.a-.5)*.5-.10));
-   float leaves=texture2D(waves,at*1.31).b*.55+texture2D(waves,at.yx*3.7).b*.45,weed=smoothstep(.0,.16,mat_-1.06+leaves*1.02)*smoothstep(60.,18.,away)+mat_*.42*smoothstep(18.,60.,away);
+   float mat_=pond*(smoothstep(.55,.80,texture2D(waves,at*.0137+.21).a+.42*(1.-smoothstep(.25,1.15,depth))+(silt.a-.5)*.5-.13));
+   // Turned by odd angles, so that the tiles of the picture do not line up.
+   float leaves=texture2D(waves,mat2(.83,.56,-.56,.83)*at*.27).b*.36+texture2D(waves,mat2(.39,-.92,.92,.39)*at*.71).b*.34+texture2D(waves,mat2(.97,-.26,.26,.97)*at*2.3).b*.30;
+   leaves=.5+(leaves-.5)*1.5;
+   float weed=smoothstep(.0,.16,mat_-1.06+leaves*1.02)*smoothstep(60.,18.,away)+mat_*.42*smoothstep(18.,60.,away);
    weed*=smoothstep(-.02,.05,depth)*(1.-smoothstep(6.,0.,length(at-jet.xy)-jet.z));
    // Single leaves of a few millimetres, seen from close by: pale ones on top, dark gaps between them.
    float dots=mix(.5,texture2D(waves,at*8.3).b*.6+texture2D(waves,at.yx*19.).b*.4,smoothstep(16.,3.,away));
