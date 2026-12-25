@@ -1,5 +1,5 @@
 // The lines of the story, spoken. Recorded once with ElevenLabs (model eleven_v4) as mono MP3, no key and
-// no request in the game. The voices: Gatis is Callum, Tomass Will (here through a phone), Vija from the shop Lily.
+// no request in the game, but start1 is Gatis himself. The voices: Gatis is Callum, Tomass Will (here through a phone), Vija from the shop Lily.
 // A changed line in story.js needs a new recording: the file is named after its scene and number there.
 import {talk} from './story.js';
 import start1 from './voices/start1.mp3';
