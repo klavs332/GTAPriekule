@@ -162,6 +162,9 @@ function test(){
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
      press('KeyO');check([...el('events').children].find(b=>b.textContent.startsWith('Pusnakts pa centru')).disabled,'night races come later');press('KeyO');
+     const word=()=>{for(const l of 'HESOYAM')press('Key'+l)},purse=saved().money,clean=el('hud').classList.contains('clean');word();run(1);
+     check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
+     press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
      press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
      const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
      finish('PASSED');return;

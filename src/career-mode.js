@@ -583,6 +583,11 @@ export function careerMode(host){
   get chasing(){return patrol.chasing},
   /** The way to the shop with this id, for the guide of tour-mode.js. */
   lead(id){lead(shops.find(p=>p.id===id),true)},
+  /** The word has been typed, see cheat.js. An open counter shows at once what he can pay for now. */
+  cheat(){
+   const got=life.cheat();sound.cash();notify('HESOYAM! +'+euro(got),3600);
+   if(host.paused()==='shop'&&shop)type(shop)==='placis'?sale(lotAt(shop),pick(talk.placis.hello)):counter(words);
+  },
   rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,
