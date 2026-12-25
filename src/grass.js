@@ -188,7 +188,7 @@ export function grass(scene,lawn,uniforms){
     vec3 transformed=vec3(0.,-1e4,0.);blade=vec3(0.);
     if(reach>.02){
      // The whole part tells how wild the place is, the fraction is random.
-     float meadow=floor(spot.w)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
+     float bent=step(16.,spot.w),meadow=(floor(spot.w)-16.*bent)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
      vec3 aerial=textureLod(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.),0.).rgb;
      float bare=lawnBare(aerial),tall=0.,y=position.y;
      vec3 tone=lawnColour(spot.xz,aerial);
@@ -196,6 +196,7 @@ export function grass(scene,lawn,uniforms){
      // Pressed flat under the car, so nothing comes through its floor.
      vec2 off=transformed.xz-carAt.xy;
      off=abs(vec2(off.x*carAt.w+off.y*carAt.z,off.x*carAt.z-off.y*carAt.w));
+     tall*=1.-.74*bent; // a wheel went over it
      tall*=1.-.8*(1.-smoothstep(.9,1.15,off.x))*(1.-smoothstep(2.25,2.6,off.y));
      float up=y*tall,gust=sin(time*.9+dot(spot.xz,vec2(.21,.13)))*.5+.7;
      transformed.xz+=vec2(.8,.6)*y*up*gust*(.10*sin(time*2.3+dot(spot.xz,vec2(.9,1.3))+r*4.)+.07);
@@ -205,9 +206,21 @@ export function grass(scene,lawn,uniforms){
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
   const mesh=new T.Mesh(geo,material);mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);
-  let ci=1e9,cj=1e9,retry=false;
-  return {mesh,update(x,z){
+  let ci=1e9,cj=1e9,retry=false,trodden=false;
+  // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
+  const down=new Map(),cell=(i,j)=>i*65536+j;
+  return {mesh,press(a,b,u,v,half,how){
+   const dx=u-a,dz=v-b,l=dx*dx+dz*dz||1e-6;
+   for(let j=Math.floor((Math.min(b,v)-half)/STEP);j<=Math.floor((Math.max(b,v)+half)/STEP);j++)for(let i=Math.floor((Math.min(a,u)-half)/STEP);i<=Math.floor((Math.max(a,u)+half)/STEP);i++){
+    const r=hash(i,j),x=(i+.1+.8*r)*STEP-a,z=(j+.1+.8*(r*17.3%1))*STEP-b,t=Math.min(1,Math.max(0,(x*dx+z*dz)/l)),k=cell(i,j);
+    if((x-dx*t)**2+(z-dz*t)**2>half*half||(down.get(k)||0)>=how)continue;
+    down.set(k,how);if(down.size>40000)down.delete(down.keys().next().value);
+    const slot=((j%N+N)%N)*N+(i%N+N)%N,w=at[slot*4+3];
+    if(cells[slot*2]===i&&cells[slot*2+1]===j&&w>=0){at[slot*4+3]=how===2?-1:w%16+16;trodden=true}
+   }
+  },update(x,z){
    const i0=Math.floor(x/STEP),j0=Math.floor(z/STEP);
+   if(trodden){trodden=false;spots.needsUpdate=true}
    if(i0===ci&&j0===cj&&!retry)return;
    ci=i0;cj=j0;
    let changed=false,waiting=false;
@@ -220,7 +233,7 @@ export function grass(scene,lawn,uniforms){
     cells[slot*2]=i;cells[slot*2+1]=j;
     const free=green?Math.min(1,wild(u,v,green===1)):0,grows=green&&(!keep||keep(u,v,r,free));
     at[slot*4]=u;at[slot*4+2]=v;at[slot*4+3]=grows?Math.floor(free*15)+Math.min(r,.999):-1;
-    if(grows)at[slot*4+1]=H(u,v)-.012;
+    if(grows){at[slot*4+1]=H(u,v)-.012;const how=down.get(cell(i,j));if(how)at[slot*4+3]=how===2?-1:at[slot*4+3]+16}
    }
    retry=waiting;
    if(changed)spots.needsUpdate=true;
@@ -268,6 +281,8 @@ export function grass(scene,lawn,uniforms){
  const all=bloom?[fine,coarse,bloom]:[fine,coarse];
  let shown=true;
  return {
+  /** A wheel of `half` a width went from [a,b] to [u,v]: the blades lie down, or are gone when `how` is 2. */
+  press(a,b,u,v,half,how){for(const l of all)l.press(a,b,u,v,half+(l===fine?.03:.10),how)},
   /** `quality` is the share of the full picture size this computer keeps up with. A slow one loses the fine blades first. */
   show(quality){shown=quality>.75;for(const l of all)l.mesh.visible=shown&&(l===coarse||quality>.87)},
   update(x,z){
