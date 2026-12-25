@@ -1,4 +1,5 @@
 import {town,inside,blocked,closest,H} from './town.js';
+import {cornerAt} from './corners.js';
 
 // A row is fitted to one marked parking polygon, on the side away from
 // the through lane. The occupancy, bay count and vehicle types are illustrative.
@@ -23,7 +24,7 @@ export function parkingPlan(){
        const test=[...edges,pt(0,0),pt(0,-1.7),pt(0,1.7)];
        if(test.some(([x,z])=>{
          const q=closest(x,z);
-         return blocked(x,z,.85)||(q.s&&q.d<q.s.r.w/2+.43);
+         return blocked(x,z,.85)||(q.s&&q.d<q.s.r.w/2+.43)||!!cornerAt(x,z,.43);
        }))continue;
        const levels=edges.map(([x,z])=>H(x,z));
        if(Math.max(...levels)-Math.min(...levels)>.31)continue;

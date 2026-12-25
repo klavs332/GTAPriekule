@@ -6,6 +6,7 @@ import {crossings} from './road-markings.js';
 import {byPond} from './road-wear.js';
 import {island} from './roundabout.js';
 import {lotAt} from './places.js';
+import {cornerAt} from './corners.js';
 
 // Illustrative ironwork only on built-up, kerbed streets. Keep the centre
 // line clear and stop before crossings, bridge decks and side streets.
@@ -30,7 +31,7 @@ export function drainSites(town){
         if((x-island.x)**2+(z-island.z)**2<45**2||lotAt(x,z,1))continue;
         if(crossings.some(([u,v])=>(x-u)**2+(z-v)**2<6**2))continue;
         const q=closest(X,Z,false,r=>r!==road);
-        if(q.s&&q.d<q.s.r.w/2+4)continue;
+        if(q.s&&q.d<q.s.r.w/2+4||cornerAt(x,z,.5))continue;
         if(!town.buildings.some(h=>(h.address||h.name||h.shop)&&(x-h.x)**2+(z-h.z)**2<53**2))continue;
         sites.push({x,z,dx,dz,road,grate});
       }

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
@@ -533,7 +534,7 @@ function shoulders(scene,town,material){
         const side=rand()<.5?-1:1,edge=r.w/2;
         const X=x+d*dx+side*dz*edge,Z=z+d*dz-side*dx*edge;
         if(baznicas&&inside(X,Z,loadingYard))continue;
-        if(!baznicas&&Z<255||closest(X,Z).s?.r!==r)continue;
+        if(!baznicas&&Z<255||closest(X,Z).s?.r!==r||cornerAt(X,Z,.6))continue;
         const key=Math.floor(X/150)*512+Math.floor(Z/150);
         if(!cells.has(key))cells.set(key,{xyz:[],rgb:[],uv:[]});
         const {xyz,rgb,uv}=cells.get(key);

@@ -34,6 +34,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard} from './baznicas.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
+import {cornerAt} from './corners.js';
 export {town,H,specs};
 export const streetLengths=streets.metres;
 // Nothing grows on the lots of the workshops.
@@ -296,7 +297,7 @@ export function blocked(x,z,r=.88,camera=false,includeMoving=true){
    // Props suppress rails where an OSM driveway crosses the fence.
    const t=nearestT(x,z,s);
    const q=closest(s.a[0]+s.dx*t,s.a[1]+s.dz*t);
-   if(!q.s||q.d>q.s.r.w*.5+.35)return true;
+   if(!q.s||q.d>q.s.r.w*.5+.35&&!cornerAt(s.a[0]+s.dx*t,s.a[1]+s.dz*t,.35))return true;
  }
  for(const b of solid.at(x,z))if(overlaps(b.box,x-r,z-r,x+r,z+r) && (inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<r*r))&&!archway(b,x,z,r))return true;
  if(!camera)for(const w of wet.at(x,z))if(w.p?inside(x,z,w.p):dist2(x,z,w)<(w.r*.45)**2){
@@ -404,6 +405,8 @@ export function surface(c=car){
  if(r?.k==='airfield'){
    q=closest(c.x,c.z,false,r=>r.k!=='airfield');r=q.s?.r;
  }
+ const bend=!r||q.d>r.w/2+.24?cornerAt(c.x,c.z,.24):null;
+ if(bend)return {q,r,type:bend.dirt?1:0};
  return {q,r,type:!r||q.d>r.w/2+.24?inside(c.x,c.z,schoolLot)||lotAt(c.x,c.z)?0:2:r.dirt?1:0};
 }
 /** Winter physics can be requested explicitly, which is how the tests run it. */
