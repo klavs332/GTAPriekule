@@ -3,7 +3,6 @@ import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden} from './roundabout.js';
 import {mound} from './jump.js';
-import {kerbStones} from './circle-surface.js';
 import { level, ultra } from './device.js';
 import { signArt } from './sign-art.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
@@ -773,7 +772,6 @@ export function props(scene,town) {
 
   const {x:cx,z:cz}=island;
   const garden=batch(cx,cz);
-  kerbStones(garden);
   garden.foliage=islandGarden(garden,box);
   for(const [x,z] of crossingSites){
     const yaw=Math.atan2(x-cx,z-cz),dx=Math.sin(yaw),dz=Math.cos(yaw);

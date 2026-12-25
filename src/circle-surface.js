@@ -1,8 +1,8 @@
 // Extra resolution where five roads, the stone apron and the pedestrian
 // islands meet. Red holds the dry road value, green the amount of paving,
 // blue the road paint. Alpha feathers into the normal terrain at the exits.
-import {CanvasTexture,Color,DataTexture,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three';
-import {pick} from './device.js';
+import {BufferGeometry,CanvasTexture,DataTexture,Float32BufferAttribute,Mesh,RedFormat,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three';
+import {pick,ultra} from './device.js';
 import {island} from './roundabout.js';
 import {roadHeight} from './height.js';
 
@@ -83,7 +83,7 @@ export function junctionTexture(roads){
   }
   line([...verge,[-269.9,76.97],[-277.32,71.95],[-281.4,67.2],[-284.81,61.55],[-286.77,55.94],[-287.59,50.59]]);
   ctx.closePath();ctx.fillStyle='#7ed400';ctx.fill();
-  line(verge);stroke('#350000a1',.48);stroke('#3b1200',.18);
+  line(verge);stroke('#48000078',.48);stroke('#421200',.18);
   ctx.globalCompositeOperation='source-atop';
   // Rubber darkens a broad, wandering band. The two wheel paths diverge
   // towards the approach and leave bare ground between them.
@@ -168,61 +168,69 @@ export function junctionTexture(roads){
   return map;
 }
 
-// Low, mountable kerbs. Build into the same opaque batch as the island,
-// sampling both edges on the actual road triangles, including on the bend.
-export function kerbStones({p,c}){
-  const ground=roadHeight(),tint=new Color();
-  function point(x,z,h){return [x,ground(x,z)+h,z]}
-  function quad(a,b,d,e,color,scale=1){
-    tint.setHex(color).multiplyScalar(scale);
-    for(const v of e?[a,b,d,d,e,a]:[a,b,d]){
-      p.push(...v);c.push(tint.r,tint.g,tint.b);
+// Low, mountable kerbs of the same concrete as along the streets, and the paving of the median between
+// them. They lie on the actual road triangles, including on the bend. `material` is that of the footways.
+export function gateKerbs(scene,material){
+  const ground=roadHeight(),xyz=[],uv=[],rgb=[],index=[];
+  // A strip over the rows of points. Neighbouring rows share their vertices, so the bend is smooth.
+  function strip(rows){
+    for(const [n,row] of rows.entries())for(const [i,[x,z,h,u,v,t]] of row.entries()){
+      const k=xyz.length/3,back=k-row.length;
+      if(n&&i)index.push(back-1,k,k-1,back-1,back,k);
+      xyz.push(x,ground(x,z)+h,z);uv.push(u,v);rgb.push(t,t,t);
     }
   }
   function kerb(path,height){
-    for(let i=1;i<path.length;i++){
-      const [x,z]=path[i-1],[u,v]=path[i];
-      const dx=u-x,dz=v-z,len=Math.hypot(dx,dz),n=Math.ceil(len/.93);
-      const at=(s,t,h)=>point(x+s*dx-dz*t/len,z+s*dz+dx*t/len,h);
-      for(let j=0;j<n;j++){
-        const a=(j+.004)/n,b=(j+.996)/n,shade=.87+.1*Math.sin(i*37+j*4);
-        const h=height+.005*Math.cos(j+3*i);
-        quad(at(a,-.08,h),at(b,-.08,h),at(b,.08,h),at(a,.08,h),0xaba7a0,shade);
-        for(const s of [-1,1]){
-          quad(at(a,s*.08,h),at(b,s*.08,h),at(b,s*.098,h-.02),at(a,s*.098,h-.02),0xbab5af,shade);
-          quad(at(a,s*.098,h-.02),at(b,s*.098,h-.02),at(b,s*.098,-.009),at(a,s*.098,-.009),0x706e68,shade);
-        }
-      }
+    // Stones of one metre, and a point on every corner of the line.
+    const at=[0];
+    for(let i=1;i<path.length;i++)at.push(at[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+    const stops=[...new Set([...at,...Array.from({length:Math.floor(at.at(-1))},(_,i)=>i+1)])].sort((a,b)=>a-b);
+    const line=stops.map(d=>{
+      let i=1;while(i<path.length-1&&at[i]<=d)i++;
+      const dir=k=>{const [a,b]=path[k-1],[u,v]=path[k],l=Math.hypot(u-a,v-b);return [(u-a)/l,(v-b)/l]};
+      let [dx,dz]=dir(i);
+      const [a,b]=path[i-1],x=a+dx*(d-at[i-1]),z=b+dz*(d-at[i-1]);
+      if(d===at[i-1]&&i>1){const [ex,ez]=dir(i-1),l=Math.hypot(dx+ex,dz+ez);dx=(dx+ex)/l;dz=(dz+ez)/l}
+      return {d,x,z,dx,dz};
+    });
+    for(let i=1;i<line.length;i++){
+      const n=Math.floor((line[i-1].d+line[i].d)/2),tone=.93+.07*Math.sin(n*37)+.05*Math.sin(n*5.3),h=height+.004*Math.cos(n*2.7);
+      const row=({d,x,z,dx,dz},list)=>list.map(([s,y,v,t])=>[x-dz*s,z+dx*s,y,d/4,v,t*tone]);
+      for(const list of [[[-.10,-.01,.99,.62],[-.10,h-.02,.91,.86]],[[-.10,h-.02,.91,1.02],[-.082,h,.895,1.05]],
+        [[-.082,h,.895,1],[.082,h,.82,1]],[[.082,h,.895,1.05],[.10,h-.02,.91,1.02]],[[.10,h-.02,.91,.86],[.10,-.01,.99,.62]]])
+        strip([row(line[i-1],list),row(line[i],list)]);
     }
   }
   const [x,z,yaw]=arms[0],cs=Math.cos(yaw),sn=Math.sin(yaw);
-  const xy=(s,t)=>[x+cs*s-sn*t,z+sn*s+cs*t];
-  const edge=[];
-  for(let i=0;i<30;i++){
-    const s=i/30,t=(i+1)/30;
-    const sample=(f,side,h)=>{
-      const [along,across,width]=median(f);
-      return point(...xy(along,across+side*width),h);
-    };
-    const left=sample(s,-1,.081),right=sample(s,1,.081);
-    edge.push([left[0],left[2]]);
-    quad(left,right,sample(t,1,.081),sample(t,-1,.081),0x797771);
-    for(let j=0;j<4;j++){
-      const a=j*.5-.992,b=a+.482;
-      quad(sample(s+.0006,a,.093),sample(s+.0006,b,.093),sample(t-.0006,b,.093),sample(t-.0006,a,.093),0x9f9991,.81+.12*Math.sin(i*437+j*7));
-    }
+  const xy=(s,t)=>[x+cs*s-sn*t,z+sn*s+cs*t],edge=[],blocks=[];
+  // Rows of blocks across the median, down in the picture of the footways.
+  const row=(f,side)=>{const [along,across,width]=median(f),q=xy(along,across+side*width);return [...q,.085,along/4,.40-(side*width+1)*.169,.94]};
+  for(let i=0;i<=30;i++){edge.push(xy(median(i/30)[0],median(i/30)[1]-median(i/30)[2]));blocks.push([-1,0,1].map(side=>row(i/30,side)))}
+  strip(blocks);
+  const [a,b,r]=median(0),[u,v,w]=median(1),centre=xy(a,b);
+  edge.push(xy(u,v+w),xy(a,b+r));
+  const round=[];
+  for(let j=0;j<=12;j++){
+    const t=j*Math.PI/12,s=a-r*Math.sin(t),n=b+r*Math.cos(t),q=xy(s,n);
+    if(j)edge.push(q);
+    round.push([[...centre,.085,a/4,.40-.169,.94],[...q,.085,s/4,.40-(n-b+1)*.169,.94]]);
   }
-  const [a,b,r]=median(0),[u,v,w]=median(1);
-  edge.push(xy(u,v-w),xy(u,v+w),xy(a,b+r));
-  for(let j=0;j<12;j++){
-    const theta=j*Math.PI/12,next=theta+Math.PI/12;
-    const outer=angle=>xy(a-r*Math.sin(angle),b+r*Math.cos(angle));
-    quad(point(...xy(a,b),.081),point(...outer(theta),.081),point(...outer(next),.081),null,0x85817d);
-    edge.push(outer(next));
-  }
+  strip(round);
   kerb(edge,.11);
   kerb(verge,.093);
   kerb(grassEdge,.114);
+  const geometry=new BufferGeometry();
+  for(const [name,list,size] of [['position',xyz,3],['uv',uv,2],['color',rgb,3]])geometry.setAttribute(name,new Float32BufferAttribute(list,size));
+  // The rounded end is walked the other way round. Everything flat faces the sky.
+  for(let i=0;i<index.length;i+=3){
+    const [p,q,o]=[index[i],index[i+1],index[i+2]].map(k=>xyz.slice(k*3,k*3+3)),up=(q[2]-p[2])*(o[0]-p[0])-(q[0]-p[0])*(o[2]-p[2]);
+    if(up<-1e-7)[index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+  }
+  geometry.setIndex(index);geometry.computeVertexNormals();
+  const mesh=new Mesh(geometry,material);
+  mesh.name='Priekule · apmales pie apļa';mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
+  scene.add(mesh);
+  return mesh;
 }
 
 export function onJunction(x,z,width){
@@ -237,19 +245,25 @@ export const asphaltDetail=`
   vec2 coord=q/float(${span})*vec2(1.,-1.)+.5;
   float radius=length(q);
   float close=1.-smoothstep(42.,60.,radius);
-  // Sun-browned verges on the exposed slope below the tower.
-  vec3 turf=color*vec3(1.0,.90,.86)+vec3(.105,.068,.026)*smoothstep(-.067,.14,patina+mottling);
+  // The exposed slope below the tower dries out first: a paler, strawy green in patches.
+  vec3 turf=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.10,1.05,.76),.40*smoothstep(-.10,.16,patina+mottling));
   color=mix(color,turf,grass*close);
   if(radius<30.){
     vec4 surf=texture2DGradEXT(junction,coord,gx*vec2(1.,-1.)/float(${span}),gy*vec2(1.,-1.)/float(${span}));
     float fines=texture2DGradEXT(dirt,world*1.08,gx*1.08,gy*1.08).g-.345;
     float chalk=surf.b*smoothstep(-.11,.009,grain+fines*.32+granules*.42+chips*.18);
     float coat=surf.r+grain*.2+mottling*.2+patina*.14+granules*.43+fines*.18+chips*.135;
-    vec3 pavement=vec3(coat)*vec3(.995,1.,1.003);
+    vec3 pavement=vec3(coat)*vec3(${ultra?'.985,.98,.968':'.995,1.,1.003'});
     pavement=mix(pavement,vec3(.854,.85,.82)+grain+granules+chips*.09,clamp(chalk*.88,0.,1.));
+    ${ultra?`// The same worn stones as on every other street, darker where everybody drives round.
+    pavement*=(1.+chips*.75*(1.-chalk*.6))*(1.03-.18*(1.-smoothstep(.02,.42,texture2DGradEXT(grit,world*.5263,gx*.5263,gy*.5263).a)))*.95;
+    trodden=max(trodden,clamp((.5-surf.r)*7.,0.,1.)*surf.a);`:''}
     if(surf.g>.002){
-      vec3 paving=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
-      pavement=mix(pavement,paving*vec3(1.38,1.49,1.61)+granules+mottling*.41,surf.g);
+      ${ultra?`vec2 set;
+      pavement=mix(pavement,pavers(world,gx,gy,0.,chips,mottling,set),surf.g);
+      slope=mix(slope,set,surf.g*surf.a);`
+      :`vec3 paving=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
+      pavement=mix(pavement,paving*vec3(1.38,1.49,1.61)+granules+mottling*.41,surf.g);`}
     }
     float fade=(1.-smoothstep(20.,27.,radius))*smoothstep(${apron.toFixed(2)}-.1,${apron.toFixed(2)},radius);
     color=mix(color,pavement,surf.a*fade);
