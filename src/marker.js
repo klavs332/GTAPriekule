@@ -3,7 +3,7 @@ import {H} from './height.js';
 import {blocked,closest} from './town.js';
 import {cornerAt} from './corners.js';
 import {label} from './peers.js';
-import {nightDeclare,nightUniforms} from './night.js';
+import {puffCloud} from './puffs.js';
 import {missions,NEAR} from './missions.js';
 
 /** Gatis with a glass, waiting beside the road at the last errand and at his workshop. */
@@ -45,13 +45,7 @@ export function markers(scene){
   }
  }
  let shown=-1,clock=0;
- const limit=36,puffs=[],at=new Float32Array(limit*3),data=new Float32Array(limit*2),geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.BufferAttribute(at,3).setUsage(T.DynamicDrawUsage));
- geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
- const cloud=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},...nightUniforms},
-  vertexShader:'attribute vec2 puff;uniform float scale;varying float a;void main(){a=puff.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(160.,puff.x*scale/-p.z);}',
-  fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.86,.88,.87)*mix(1.,.35,nightState[0].x),a*smoothstep(1.,.1,d));}'}));
- cloud.frustumCulled=false;cloud.renderOrder=4;cloud.visible=false;scene.add(cloud);
+ const haze=puffCloud(scene,{name:'Priekule · cigaretes dūmi',limit:36,tint:[.93,.95,.94],dark:[.30,.31,.31],largest:160,solid:.7,drag:0,wind:[0,0],grow:1,fade:1,soon:4,rise:0,clear:[.1,.5]});
  let owed=0;
  /** `i` is the current errand, another place {x,z} or -1, `act` the icon of what is going on at it. */
  function update(dt,i,act,car,height){
@@ -74,19 +68,11 @@ export function markers(scene){
   if(gatis.group.visible)gatis.arm.rotation.z=act?-.12+.1*Math.sin(clock*4):-.35+.3*Math.sin(clock*5);
   if(act==='cig')owed=Math.min(4,owed+dt*4);else owed=0;
   while(owed>=1){
-   owed--;if(puffs.length>=limit)puffs.shift();
+   owed--;
    const f=Math.sin(car.dir),g=-Math.cos(car.dir),x=car.x+g*.95+f*.1,z=car.z-f*.95+g*.1;
-   puffs.push({x,y:H(x,z)+1.25,z,vx:g*.35+(Math.random()-.5)*.25,vz:-f*.35+(Math.random()-.5)*.25,age:0,life:2.2+Math.random()*1.6});
+   haze.add(x,H(x,z)+1.25,z,g*.35+(Math.random()-.5)*.25,.5,-f*.35+(Math.random()-.5)*.25,2.2+Math.random()*1.6,.3,1.5,.34);
   }
-  if(!puffs.length){cloud.visible=false;return}
-  let n=0;
-  for(const p of puffs){
-   p.age+=dt;if(p.age>p.life)continue;
-   p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=dt*.5;
-   const k=p.age/p.life;at.set([p.x,p.y,p.z],n*3);data.set([.3+k*1.5,.34*(1-k)*Math.min(1,p.age*4)],n*2);puffs[n++]=p;
-  }
-  puffs.length=n;geo.setDrawRange(0,n);cloud.visible=n>0;cloud.material.uniforms.scale.value=height*1.1;
-  geo.attributes.position.needsUpdate=geo.attributes.puff.needsUpdate=true;
+  haze.update(dt,height);
  }
- return {update,hide(){group.visible=gatis.group.visible=cloud.visible=false;shown=-2}};
+ return {update,hide(){group.visible=gatis.group.visible=haze.cloud.visible=false;shown=-2}};
 }

@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {H} from './height.js';
+import {flecks} from './flecks.js';
 
 // One reusable draw call for short-lived splinters, leaves and hot flecks.
 export function fragments(scene){
- const limit=160,live=[],matrix=new T.Object3D(),colour=new T.Color();
+ const hot=flecks(scene),limit=160,live=[],matrix=new T.Object3D(),colour=new T.Color();
  const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),limit);
  batch.frustumCulled=false;batch.visible=false;batch.count=0;
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -12,6 +13,7 @@ export function fragments(scene){
  function emit({kind,x,z,dx,dz,speed}){
    const metal=['sign','lamp','rail'].includes(kind),grass=kind==='hedge'||kind==='tree';
    const n=Math.min(32,Math.round(9+speed*1.1)),floor=H(x,z);
+   if(metal||kind==='car'||kind==='wall')hot.sparks(Math.min(46,Math.round(speed*(metal?2.6:1.3))),x,floor+.5,z,dx*speed*.5,dz*speed*.5);
    for(let i=0;i<n;i++){
      if(live.length>=limit)live.shift();
      const side=(Math.random()-.5)*(metal?12:8),forward=(Math.random()-.13)*Math.min(10,speed*.7);

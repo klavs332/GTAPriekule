@@ -1,8 +1,10 @@
 import * as T from 'three';
 import {H} from './height.js';
-/** Flashing blue bars on the roofs of the patrol cars. Four meshes and one light sprite each. */
+import {blueLights} from './night.js';
+/** Flashing blue bars on the roofs of the patrol cars. Four meshes and one light sprite each. At night
+ * every flash also runs over the road and the houses (night.js). */
 export function policeLights(scene){
- const bars=[];let clock=0;
+ const bars=[],shine=[0,1].map(()=>({x:0,y:0,z:0,dx:0,dz:0,level:0})),lit=[];let clock=0;
  const c=document.createElement('canvas');c.width=c.height=64;
  const g=c.getContext('2d'),fade=g.createRadialGradient(32,32,0,32,32,32);
  fade.addColorStop(0,'#fff');fade.addColorStop(.2,'#5f8dff');fade.addColorStop(1,'#0030ff00');g.fillStyle=fade;g.fillRect(0,0,64,64);
@@ -17,7 +19,7 @@ export function policeLights(scene){
  }
  /** `list` is what the world draws; only entries with police:true get a bar. */
  return (dt,list,night=1)=>{
-  clock+=dt;let n=0;
+  clock+=dt;lit.length=0;let n=0;
   for(const o of list)if(o.police){
    const {group,lamps}=bars[n]||=make(),f=Math.sin(o.dir),k=-Math.cos(o.dir);n++;
    group.visible=true;group.position.set(o.x-f*.1,H(o.x,o.z)+1.53,o.z-k*.1);
@@ -26,8 +28,14 @@ export function policeLights(scene){
    lamps.forEach(({lens,glow},i)=>{
     const t=(clock*1.9+i*.5)%1,on=t<.11||t>.2&&t<.31;
     lens.material.color.setHex(on?0xbcd0ff:0x1238b8);glow.visible=on;glow.scale.setScalar(1.6+1.6*night);
+    // The mirror behind each lamp turns, so the light sweeps along the walls while it flashes.
+    if(on&&night>.2&&n<=2){
+     const l=shine[n-1],turn=clock*5.6*(i?1:-1)+i*Math.PI,s=(i?.28:-.28);
+     l.x=o.x-k*s;l.z=o.z+f*s;l.y=group.position.y+.1;l.dx=Math.sin(turn);l.dz=-Math.cos(turn);l.level=2.2*night;lit.push(l);
+    }
    });
   }
   for(let i=n;i<bars.length;i++)bars[i].group.visible=false;
+  blueLights(lit);
  };
 }

@@ -24,7 +24,8 @@ import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
 import {shops as lots,kings,spot} from './places.js';
 import {winter} from './season.js';
-import {light,medium,pick} from './device.js';
+import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
+import {light,medium,pick,ultra} from './device.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
@@ -143,17 +144,7 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
 }));
 // The low-frequency paint layer locates the road and verge. Sample the high
 // frequency material in metres so it stays sharp even in the driver's view.
-const SNOW=`
-    float crust=texture2D(dirt,world*.11).g-.345,drift=texture2D(asphalt,world*.013).g-.312;
-    vec3 fresh=vec3(.845,.875,.915)+crust*.16+drift*.34;
-    // Ploughed roads keep a polished, greyer lane; grit shows through the ruts.
-    float lane=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone);
-    vec3 packed=paint+crust*.55+grain*.30+mottling*.28;
-    vec3 ice=mix(vec3(.60,.68,.74),fresh,.42+.5*smoothstep(-.05,.1,drift+crust*.5));
-    color=mix(mix(fresh,packed,lane),ice,wet*(1.-lane));
-    // Dead grass tips where the cover is thin.
-    color=mix(color,vec3(.55,.52,.42),.30*grass*smoothstep(.10,.26,crust+grain*.6-drift*.6));
-`;
+const SNOW=groundSnow;
 // Every layer is read only where it is visible. Explicit gradients keep the
 // mipmaps right inside the branches.
 const SUMMER=`
@@ -287,7 +278,7 @@ const GLANCE=`
         *(sharp+8.)*.04*pow(max(0.,dot(rough,midway)),sharp)*max(0.,dot(geometryNormal,sun));
       if(nightState[0].x>0.){
         vec3 spot=vec3(world.x,(cameraPosition-vViewPosition*mat3(viewMatrix)).y,world.y),from=normalize(cameraPosition-spot);
-        float flat_=pow(1.-clamp(from.y,0.,1.),4.);
+        ${ultra?'reflectedLight.directDiffuse+=nightGloss(spot,from,normalize(rough*mat3(viewMatrix)),polish);':`float flat_=pow(1.-clamp(from.y,0.,1.),4.);
         // The lamp map brightens towards the nearest lamp: seen against it the road gleams.
         float here=lampsAt(spot);
         if(here>.002){
@@ -304,7 +295,7 @@ const GLANCE=`
             vec3 h=normalize(normalize(nightState[3+i*2].xyz-spot)+from);
             reflectedLight.directDiffuse+=vec3(1.,.94,.82)*e*polish*(.05+flat_)*2.4*pow(max(0.,h.y),60.);
           }
-        }
+        }`}
       }
     }
     #endif
@@ -318,7 +309,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;');
- shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?'':lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?groundSnowDeclare:lawnColour+lawnBare)+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':RAGGED}
@@ -337,6 +328,7 @@ function surfaceShader(shader){
     ${detail?asphaltDetail:''}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
+ if(winter)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
  shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
     #include <aomap_fragment>
     // The alpha of each tile stores sky visibility independently of the
@@ -344,7 +336,7 @@ function surfaceShader(shader){
     float cover=terrain.a;
     reflectedLight.indirectDiffuse*=mix(vec3(.21,.24,.31),vec3(1.),cover);
     reflectedLight.directDiffuse*=mix(.72,1.,cover);
-    ${winter?'':`
+    ${winter?iceGloss:`
     float angle=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);
     float sheen=angle*angle*angle;
     reflectedLight.indirectDiffuse*=1.+sheen*road*vec3(.14,.20,.27);
