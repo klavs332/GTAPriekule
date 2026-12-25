@@ -391,3 +391,15 @@ test('Drifts pay a little, less each time, and never as well as racing',()=>{
  d.step(DAY*.7,'golf',null);assert.ok(d.state.hour<10&&d.drift('golf',1e6)===DRIFT.most,'a new day starts afresh');
  assert.equal(career({saved:'{"drift":1e9}'}).drift('bmw',1e6),0);assert.equal(career({saved:'{"drift":"x"}'}).drift('bmw',1e6),DRIFT.most);
 });
+
+test('The paint shop: rust grows with the road, is cut out for money, and a colour belongs to one car',()=>{
+ let text='';const c=career({saved:'{"money":2000}',save:t=>text=t}),t=c.car('t5');
+ assert.equal(t.rusa,30);assert.equal(c.fitted('classic').rusa,55);assert.equal(c.look('t5').color,undefined);
+ c.corrode('t5',10000,false);const dry=t.rusa-30;c.corrode('t5',10000,true);assert.ok(Math.abs(dry-4)<1e-9&&Math.abs(t.rusa-46)<1e-9);
+ assert.equal(c.rustCost('t5'),46*6);assert.equal(c.derust('t5'),'ok');assert.equal(c.state.money,2000-276);assert.equal(c.derust('t5'),'have');assert.equal(c.look('t5').rust,0);
+ assert.equal(c.respray('t5','roza'),'ok');assert.equal(c.respray('t5','roza'),'have');assert.equal(c.respray('t5','nav'),'none');assert.equal(c.state.money,2000-576);
+ assert.match(c.look('t5').color,/^#/);assert.equal(c.look('golf').color,undefined);assert.equal(c.respray('classic','zelts'),'ok');
+ assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('t5',null),'ok');assert.equal(c.look('t5').color,undefined);
+ c.corrode('t5',1e9,true);assert.equal(t.rusa,100);c.state.money=10;assert.equal(c.derust('t5'),'money');assert.equal(c.respray('t5','melns'),'money');
+ const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
+});

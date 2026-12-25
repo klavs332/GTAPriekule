@@ -18,7 +18,9 @@ export const shops=[
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
  {id:'placis1',name:'Auto placis “Pie Kvantas”',short:'Pie Kvantas',x:166.45,z:-438.16,r:6.5,dir:-.2726,icon:'placis'},
  {id:'placis2',name:'Auto placis “Starp servisiem”',short:'Starp servisiem',x:200,z:25,r:6.5,dir:-2.3359,icon:'placis'},
- {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis'}
+ {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis'},
+ // Next door to the turbo workshop, on the same drive.
+ {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:369.02,z:-23.46,r:6.5,dir:1.2469,icon:'krasotava'}
 ];
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis');
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':s.id==='gatis'?'gatis':'garage';
