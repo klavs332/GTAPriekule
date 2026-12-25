@@ -5,6 +5,7 @@ import {roadQuad,roadMeshes} from './road-quad.js';
 import {island} from './roundabout.js';
 import {pick} from './device.js';
 import {gateBays} from './stops-gates.js';
+import {streetStyle} from './neighbourhoods.js';
 
 // Centre, angle across the road, width and any paved approaches on
 // either side. The two one-way approaches on Aizputes iela have
@@ -18,9 +19,13 @@ export function roadStripes(){
   const stripes=[];
   for(const [x,z,angle,w] of crossings){
     const dx=Math.cos(angle),dz=Math.sin(angle),n=Math.floor(w/.92);
+    const wide=w>5;
     for(let i=0;i<n;i++){
       const d=(i-(n-1)/2)*.92;
-      stripes.push({x:x+d*dx,z:z+d*dz,dx:-dz,dz:dx,length:3.4,width:.48});
+      // Tyres always cross at the same places and rub those bars away first.
+      const track=Math.min(...(wide?[-w/4,w/4]:[0]).flatMap(l=>[l-.76,l+.76]).map(t=>Math.abs(d-t)));
+      const wear=.12+.36*Math.exp(-((track/.3)**2))+.12*Math.abs(Math.sin(i*2.3+x));
+      stripes.push({x:x+d*dx,z:z+d*dz,dx:-dz,dz:dx,length:3.4,width:.48,wear});
     }
   }
   function solid(a,b,width){
@@ -86,12 +91,45 @@ export function roadStripes(){
            crossings.some(([a,b])=>(x-a)**2+(z-b)**2<4.2**2))continue;
         const q=closest(x,z,false,o=>o!==r&&o.w>=(byStops?3.5:5)&&(!r.name||o.name!==r.name));
         if(q.s&&q.d<q.s.r.w/2+1.6)continue;
-        stripes.push({x,z,dx,dz,length:2.8,width:.135});
+        // Repainted every few years on the state roads, forgotten elsewhere, and
+        // cut across by everybody where the street bends.
+        const turn=i>1?Math.abs(dx*(b-r.p[i-2][1])-dz*(a-r.p[i-2][0]))/(Math.hypot(a-r.p[i-2][0],b-r.p[i-2][1])||1):0;
+        const care=r.k==='primary'?.14:r.k==='secondary'?.24:r.k==='unclassified'?.42:.6;
+        const wear=Math.max(0,Math.min(1,care+.2*Math.sin(x*.041+z*.029)+.13*Math.sin(x*.61-z*.83)+Math.min(.3,turn)));
+        stripes.push({x,z,dx,dz,length:2.8,width:.135,wear});
       }
       d-=len;
     }
   }
+  giveWay(stripes);
   return stripes;
+}
+// A row of blocks across the mouth of each paved side street of the main roads,
+// only on the half that has to give way. Cars roll over it where they wait.
+function giveWay(stripes){
+  for(const main of town.roads){
+    if(main.k!=='primary'||!main.name.endsWith(' iela')||main.circle||main.one)continue;
+    for(const r of town.roads){
+      if(r===main||r.name===main.name||r.dirt||r.circle||r.one||r.bridge||r.w<5||r.k==='primary'||!r.name.endsWith(' iela')||streetStyle(r.name)?.dirt)continue;
+      for(const p of [r.p,r.p.slice().reverse()]){
+        const [a,b]=p[0],q=closest(a,b,false,o=>o===main);
+        if(!q.s||q.d>.6)continue;
+        const [u,v]=p[1],len=Math.hypot(u-a,v-b);
+        if(!len)continue;
+        // Coming out of the street the driver keeps to the right.
+        const dx=(a-u)/len,dz=(b-v)/len,cross=Math.abs(dx*q.s.dz-dz*q.s.dx)/Math.hypot(q.s.dx,q.s.dz);
+        const back=(main.w/2+r.w*.5*Math.sqrt(1-Math.min(1,cross*cross)))/Math.max(.5,cross)+1.5;
+        if(cross<.6||back>len-1)continue;
+        const x=a-dx*back,z=b-dz*back,lane=r.w/2;
+        if((x-island.x)**2+(z-island.z)**2<40**2||crossings.some(([a,b])=>(x-a)**2+(z-b)**2<7**2))continue;
+        const n=Math.floor((lane-.5)/.75);
+        for(let i=0;i<n;i++){
+          const s=.42+i*.75,wear=.35+.5*Math.exp(-(((Math.abs(s-lane/2)-.76)/.36)**2));
+          stripes.push({x:x-dz*s,z:z+dx*s,dx:-dz,dz:dx,length:.5,width:.25,wear});
+        }
+      }
+    }
+  }
 }
 
 // Painted stripes are narrower than two texels on a terrain tile. Clip
@@ -109,21 +147,27 @@ export function roadMarkings(scene,{asphalt,grit}){
       vec2 p=stripe.xy;
       float chip=texture2D(grit,p*.32).r-.5;
       float wear=texture2D(asphalt,p*.24).g-.312;
-      float edge=smoothstep(.76,1.,max(abs(stripe.z),abs(stripe.w)));
-      float fleck=smoothstep(-.075,.012,wear+.18*chip-.05*edge);
+      // The first texture coordinate also carries how worn the stripe is, in eighths.
+      float use=floor((stripe.z+2.)*.25)/8.,s=mod(stripe.z+2.,4.)-2.;
+      float edge=smoothstep(.76,1.,max(abs(s),abs(stripe.w)));
+      // Paint goes in patches as wide as a tyre, then stone by stone.
+      wear+=(texture2D(asphalt,p.yx*.071).g-.312)*.55;
       diffuseColor.rgb*=.93+wear*1.7+chip*.23;
       // Older paint near the two shops and along the park has worn
       // through in broad patches, as well as right at the edges.
       float worn=step(-225.,p.x)*step(p.x,-160.)*step(-865.,p.y)*step(p.y,-280.);
-      float opacity=mix(.40+.48*fleck,.11+.64*smoothstep(-.05,.05,wear+.13*chip-.065*edge),worn);
+      use=min(1.,use+.12*worn);
+      float limit=mix(-.095,.028,use);
+      float fleck=smoothstep(limit,limit+.085,wear+.16*chip-.055*edge);
+      float opacity=mix(.42,.05,use)+mix(.48,.66,use)*fleck;
       diffuseColor.a=opacity*(1.-smoothstep(${range-70}.,${range}.,length(cameraPosition.xz-p)));
     `);
   };
   const cells=new Map(),ground=roadHeight();
-  for(const {x,z,dx,dz,length,width} of roadStripes()){
+  for(const {x,z,dx,dz,length,width,wear=.4} of roadStripes()){
     const id=Math.floor(x/192)*512+Math.floor(z/192);
     if(!cells.has(id))cells.set(id,{xyz:[],uv:[],index:[]});
-    const pt=(s,t)=>[x+(s*dx*length-t*dz*width)/2,z+(s*dz*length+t*dx*width)/2,s,t];
+    const pt=(s,t)=>[x+(s*dx*length-t*dz*width)/2,z+(s*dz*length+t*dx*width)/2,s+4*Math.round(wear*8),t];
     roadQuad(ground,cells.get(id),pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1));
   }
   return roadMeshes(scene,cells,material,'Priekule · ceļa marķējums',range+15);

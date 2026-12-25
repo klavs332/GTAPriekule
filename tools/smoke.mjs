@@ -10,7 +10,9 @@ localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.str
 if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","tt"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
-window.requestAnimationFrame=f=>{captured=f;return 1};
+// Nobody unexpected in the way.
+ localStorage.setItem('priekule.satiksme','ne');
+ window.requestAnimationFrame=f=>{captured=f;return 1};
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){

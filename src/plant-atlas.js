@@ -1,0 +1,181 @@
+// Every weed, flower, fallen leaf and spray of a bush, drawn in code into one picture of 8 by 4 tiles.
+import * as T from 'three';
+import {winter} from './season.js';
+import {pick} from './device.js';
+
+const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskresins','usne',
+ 'gara zale','skarene','margrietina','cigorins','ugunspuke','skabene','vibotne','pelaskis',
+ 'berza lapas','lielas lapas','sausa zale','sausi cemuri','','','','',
+ 'cerini','piladzis','pluskoks','grimonis','mezroze','kaili zari','sarkani zari',''];
+/** Tile numbers by name. Those from 24 on are bushes. */
+export const tile=Object.fromEntries(names.map((n,i)=>[n,i]).filter(([n])=>n));
+const S=256,TAU=Math.PI*2;
+
+export function plantAtlas(){
+ const c=document.createElement('canvas'),size=pick(.5,.75,1);
+ c.width=8*S*size;c.height=4*S*size;
+ const g=c.getContext('2d');g.scale(size,size);g.lineCap='round';
+ let seed=4171,weed=true;
+ // The plain dice of the town repeat themselves in long rows of draws, which shows as combed leaves.
+ const R=()=>{let t=seed=seed+0x6D2B79F5|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296};
+ const r=(a,b)=>a+(b-a)*R();
+ const hsl=(h,s,l)=>`hsl(${h} ${s*.82}% ${l}%)`;
+ function line(p,width,color){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(p[0],p[1]);if(p.length>4)g.quadraticCurveTo(p[2],p[3],p[4],p[5]);else g.lineTo(p[2],p[3]);g.stroke()}
+ function dot(x,y,q,color,flat=1){g.fillStyle=color;g.beginPath();g.ellipse(x,y,q,q*flat,0,0,TAU);g.fill()}
+ // From its foot in the direction `a` (0 is up), one half lighter than the other. `teeth` cuts the edge.
+ function leaf(x,y,long,wide,a,h,s,l,teeth=0){
+  // Greens as in the meadow around them: warmer and paler than a leaf held in the hand.
+  if(weed&&h>70&&h<125){h=h*.72+20;l=l*.85+13}
+  g.save();g.translate(x,y);g.rotate(a);
+  for(const side of [-1,1]){
+   g.fillStyle=hsl(h,s,l+side*3.5);g.beginPath();g.moveTo(0,0);
+   const n=teeth||6;
+   for(let i=1;i<=n;i++){
+    const t=i/n,w=wide*Math.sin(Math.PI*Math.min(1,t**.8))**.8;
+    if(teeth)g.lineTo(side*wide*Math.sin(Math.PI*(t-.5/n)**.8)*1.15,-long*(t-.35/n));
+    g.lineTo(side*w*(teeth?.62:1),-long*t);
+   }
+   g.closePath();g.fill();
+  }
+  g.strokeStyle=hsl(h-8,s*.7,l+13);g.lineWidth=Math.max(.7,wide*.07);g.beginPath();g.moveTo(0,0);g.lineTo(0,-long*.9);g.stroke();
+  g.restore();
+ }
+ const at=(p,t)=>[(1-t)**2*p[0]+2*t*(1-t)*p[2]+t*t*p[4],(1-t)**2*p[1]+2*t*(1-t)*p[3]+t*t*p[5]];
+ /** A stem from the ground to (x,y), bent a little. */
+ function stem(x0,x,y,width,color){const p=[x0,254,x0+(x-x0)*.25,254-(254-y)*.6,x,y];line(p,width,color);return p}
+ // Stems of uneven height, the ones at the sides lean out: head x and y, foot x.
+ const heads=(n,wide,top,low,draw)=>{for(let i=0;i<n;i++){const u=(i+.5)/n-.5+r(-.42,.42)/n,y=i===n>>1?top:top+(low-top)*R()+Math.abs(u)*46;draw(128+u*wide,y,128+u*wide*.42+r(-7,7),i)}};
+ function umbel(x,y,w,color,centre){
+  for(let i=0;i<11;i++){
+   const u=(i/10-.5)*2,X=x+u*w,Y=y-(1-u*u)*w*.42+r(-2,2);
+   line([x,y+w*.75,X,Y],1.1,winter?hsl(32,14,44):hsl(82,26,34));
+   for(let k=0;k<11;k++)dot(X+r(-7,7),Y+r(-4,3.5),r(1.5,2.9),k%4?color():centre);if(winter)dot(X,Y-4,4.5,'#dfe5ea',.5);
+  }
+ }
+ function blades(n,h,s,l,wide=1.9,low=20){
+  for(let i=0;i<n;i++){
+   const x=128+r(-34,34),d=r(-1,1),X=x+d*r(20,88),y=r(low,175)+Math.abs(d)*42;
+   line([x,254,x+(X-x)*.22,y+(254-y)*.25,X,y],r(.7,1.25)*wide,hsl(h+r(-12,10),s+r(-8,8),l*r(.72,1.3)));
+  }
+ }
+ const paint={
+  pienene(){
+   for(let i=0;i<17;i++){const a=r(-1.45,1.45);leaf(128+a*14,252,r(75,112),r(11,17),a,96+r(-9,9),45,r(23,37),7)}
+   heads(5,190,46,140,(x,y,f,i)=>{
+    stem(f,x,y,3.4,hsl(76,32,47));
+    if(i%3===2){for(let k=0;k<60;k++){const a=r(0,TAU),d=r(6,19);dot(x+Math.cos(a)*d,y+Math.sin(a)*d,1.2,'#e6e6dd')}}
+    else{for(let k=0;k<26;k++){const a=k/26*TAU;leaf(x,y,r(15,20),2.6,a,48+r(-3,3),92,r(48,57))}dot(x,y,7,hsl(43,95,49))}
+   });
+  },
+  celmallapa(){
+   for(let i=0;i<14;i++){const a=r(-1.4,1.4);leaf(128+a*12,252,r(80,122),r(20,30),a,91+r(-8,8),37,r(24,39))}
+   heads(6,130,30,120,(x,y,f)=>{const p=stem(f,x,y,2.4,hsl(80,28,40));for(let t=.55;t<1;t+=.03){const [u,v]=at(p,t);dot(u+r(-1.5,1.5),v,4,hsl(r(48,78),25,r(24,36)))}});
+  },
+  abolins(){
+   for(let i=0;i<70;i++){const x=128+r(-108,108),y=250-r(0,72)*(1-Math.abs(x-128)/150);line([x,254,x,y],1.3,hsl(95,30,30));for(const a of [-1.5,0,1.5])leaf(x,y,r(12,17),7,a+r(-.3,.3),103+r(-8,8),40,r(24,41))}
+   heads(9,200,128,190,(x,y,f)=>{stem(x,x,y,2,hsl(88,30,36));const red=R()<.55;for(let k=0;k<42;k++){const a=r(0,TAU),d=r(0,11);dot(x+Math.cos(a)*d,y+Math.sin(a)*d*.9,2.3,red?hsl(326,44,r(45,68)):hsl(60,22,r(72,90)))}});
+  },
+  dadzis(){
+   stem(128,122,40,9,hsl(20,22,34));
+   for(let i=0;i<9;i++){const y=r(48,150),x=128+r(-66,66);line([127,y+42,x,y],3.5,hsl(24,20,34));for(let k=0;k<3;k++){const u=x+r(-10,10),v=y+r(-9,7);dot(u,v,8,hsl(82,24,32));for(let j=0;j<9;j++)line([u,v-5,u+r(-7,7),v-15],1.6,hsl(312,36,r(38,58)))}}
+   for(let i=0;i<15;i++){const a=r(-1.75,1.75),y=r(130,240);leaf(128,y,r(72,118),r(29,45),a,88+r(-8,8),32,r(24,39))}
+  },
+  natre(){
+   heads(4,150,12,130,(x,y,f)=>{
+    const p=stem(f,x,y,3,hsl(84,24,31));
+    for(let t=.12;t<1;t+=.075){const [u,v]=at(p,t),l=44*(1.12-t*.75);for(const s of [-1,1])leaf(u,v,l,l*.25,s*r(1.1,1.75),105+r(-7,7),36,r(18,34),8);if(t>.5&&t<.9)for(const s of [-1,1])line([u,v,u+s*13,v+3,u+s*15,v+15],2.2,hsl(72,28,46))}
+    leaf(x,y+6,18,6,0,98,40,35,5);
+   });
+  },
+  burkskis(){
+   for(let i=0;i<15;i++){const a=r(-1.35,1.35),l=r(66,128),x=128,y=252,X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line([x,y,X,Y],1.8,hsl(92,28,32));for(let t=.3;t<=1;t+=.1)for(const s of [-1,1]){const q=25*(1.15-t);leaf(x+(X-x)*t,y+(Y-y)*t,q,q*.27,a+s*1,101+r(-8,8),40,r(25,40),3)}}
+   heads(5,200,18,120,(x,y,f)=>{stem(f,x,y+20,2.6,hsl(86,28,37));umbel(x,y,r(19,29),()=>hsl(58,16,r(77,93)),hsl(76,28,62))});
+  },
+  biskresins(){
+   heads(4,170,18,110,(x,y,f)=>{
+    const p=stem(f,x,y+14,3,hsl(68,24,32));
+    for(let t=.08;t<.9;t+=.1){const [u,v]=at(p,t),l=34*(1.1-t*.6);for(const s of [-1,1]){const a=s*r(.95,1.5);line([u,v,u+Math.sin(a)*l,v-Math.cos(a)*l],1.4,hsl(96,30,28));for(let k=.3;k<1.05;k+=.15)for(const q of [-1,1])leaf(u+Math.sin(a)*l*k,v-Math.cos(a)*l*k,10,2.5,a+q*.95,99+r(-6,6),36,r(22,35))}}
+    for(let i=0;i<11;i++){const u=x+r(-21,21),v=y+r(-6,8);line([x,y+22,u,v],1.3,hsl(74,28,34));dot(u,v,5,hsl(46,86,r(43,54)),.72);dot(u,v+1.5,3.4,hsl(41,84,40),.5)}
+   });
+  },
+  usne(){
+   heads(3,130,14,110,(x,y,f)=>{
+    const p=stem(f,x,y,3.6,hsl(92,18,35));
+    for(let t=.06;t<.86;t+=.06){const [u,v]=at(p,t),l=50*(1.1-t*.75);leaf(u,v,l,l*.19,r(.7,1.6)*(R()<.5?-1:1),108+r(-8,8),20,r(26,42),7)}
+    for(let k=0;k<3;k++){const u=x+(k-1)*r(12,18),v=y+Math.abs(k-1)*17;line([x,y+34,u,v],2.2,hsl(92,18,34));dot(u,v+4,7,hsl(100,17,31),1.2);for(let j=0;j<18;j++)line([u,v,u+r(-10,10),v-r(9,17)],1.7,hsl(306,32,r(42,62)))}
+   });
+  },
+  'gara zale'(){blades(100,80,36,36);heads(7,200,6,90,(x,y,f)=>{const p=stem(f,x,y,1.4,hsl(64,30,45));for(let t=.76;t<=1;t+=.018){const [u,v]=at(p,t);dot(u+r(-2.6,2.6),v,2.5,hsl(r(46,70),30,r(43,60)),1.5)}})},
+  skarene(){blades(80,70,32,40,1.6,60);heads(8,210,4,90,(x,y,f)=>{const p=stem(f,x,y,1.2,hsl(52,34,50));for(let t=.68;t<=1;t+=.045)for(const s of [-1,1]){const [u,v]=at(p,t),l=27*(1.12-t);line([u,v,u+s*l,v-l*.5],.8,hsl(48,34,52));for(let k=.3;k<=1;k+=.2)dot(u+s*l*k+r(-2,2),v-l*k*.5+r(-2,2),1.7,hsl(r(28,52),32,r(48,64)))}})},
+  margrietina(){
+   blades(60,86,38,33,1.7,120);
+   heads(7,206,20,130,(x,y,f)=>{stem(f,x,y,2,hsl(88,30,35));const q=r(.55,1);for(let k=0;k<16;k++)leaf(x,y,17,3.6,k/16*TAU,60,10,r(84,95));g.save();dot(x,y+1,6.2,hsl(46,90,50),q);g.restore()});
+  },
+  cigorins(){
+   blades(26,88,30,31,2,150);
+   heads(4,190,14,100,(x,y,f)=>{const p=stem(f,x,y,2.6,hsl(88,17,34));for(let i=0;i<5;i++){const [u,v]=at(p,r(.35,.99)),s=R()<.5?-1:1,X=u+s*r(5,20),Y=v-r(4,16);line([u,v,X,Y],1.6,hsl(88,17,34));if(R()<.6){for(let k=0;k<14;k++)leaf(X,Y,13.5,2.8,k/14*TAU,224+r(-6,6),52,r(60,74));dot(X,Y,2.6,hsl(228,40,45))}else dot(X,Y,3.6,hsl(92,25,34))}});
+  },
+  ugunspuke(){
+   heads(4,150,8,110,(x,y,f)=>{
+    const p=stem(f,x,y,3.2,hsl(8,28,34));
+    for(let t=.08;t<.62;t+=.034){const [u,v]=at(p,t);for(const s of [-1,1])leaf(u,v,34*(1.15-t*.6),4.2,s*r(.8,1.5),98+r(-10,8),35,r(25,39))}
+    for(let t=.63;t<1;t+=.022){const [u,v]=at(p,t),l=17*(1.3-t);for(const s of [-1,1])dot(u+s*l+r(-2,2),v+r(-3,3),5.6*(1.5-t),hsl(320+r(-7,7),44,r(47,65)))}
+   });
+  },
+  skabene(){
+   for(let i=0;i<9;i++){const a=r(-1.2,1.2);leaf(128+a*10,252,r(92,140),r(14,22),a,86+r(-14,8),36,r(26,39))}
+   heads(4,130,8,100,(x,y,f)=>{const p=stem(f,x,y,3.4,hsl(16,36,32));for(let t=.42;t<=1;t+=.013){const [u,v]=at(p,t);for(let k=0;k<4;k++)dot(u+r(-9,9)*(1.35-t),v+r(-3,3),2.7,hsl(r(14,30),36,r(25,41)))}});
+  },
+  vibotne(){
+   heads(4,160,6,100,(x,y,f)=>{const p=stem(f,x,y,3,hsl(12,16,31));for(let t=.08;t<1;t+=.035){const [u,v]=at(p,t),l=30*(1.2-t);const s=R()<.5?-1:1;if(t<.6)for(const q of [-.45,0,.45])leaf(u,v,l,3.4,s*r(1,1.3)+q,98,24,r(24,38));else{line([u,v,u+s*l*.8,v-l],1.3,hsl(70,14,42));for(let k=.2;k<=1;k+=.13)dot(u+s*l*.8*k,v-l*k,2.4,hsl(66,17,r(42,56)))}}});
+  },
+  pelaskis(){
+   blades(38,92,30,32,1.7,140);
+   heads(6,196,30,120,(x,y,f)=>{const p=stem(f,x,y+8,2.2,hsl(92,18,36));for(let t=.1;t<.8;t+=.09){const [u,v]=at(p,t);leaf(u,v,24,3.2,r(.5,1)*(R()<.5?-1:1),98,25,r(28,40),6)}const pink=R()<.2;for(let k=0;k<34;k++){const d=r(-20,20);dot(x+d,y+r(-3,4)+d*d*.012,2.6,pink?hsl(334,30,r(68,82)):hsl(56,13,r(74,92)))}});
+  },
+  // Fallen leaves seen from above, thinning out towards the rim.
+  'berza lapas'(){for(let i=0;i<250;i++){const a=r(0,TAU),d=118*R()**.62;leaf(128+Math.cos(a)*d,128+Math.sin(a)*d,r(6.5,10),r(2.6,3.9),r(0,TAU),r(38,58),r(48,72),r(36,56))}},
+  'lielas lapas'(){for(let i=0;i<430;i++){const a=r(0,TAU),d=116*R()**.62,h=r(28,54),x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,t=r(0,TAU),l=r(26,50),s=r(34,58);
+   if(Math.sin(x*.07+2)*Math.sin(y*.06+x*.02)<r(-1,.35))continue; // drifts and gaps
+   if(i%3)leaf(x,y,r(8,12),r(3.4,5),t,h,s,l);else for(const q of [-1.1,-.5,0,.5,1.1])leaf(x,y,r(7,9.5)*(1.1-Math.abs(q)*.3),2.4,t+q,h,s,l)}},
+  'sausa zale'(){blades(46,44,20,60,1.7,50);heads(12,180,8,70,(x,y,f)=>{const p=stem(f,x,y,1.5,hsl(42,26,54));for(let t=.78;t<=1;t+=.02){const [u,v]=at(p,t);dot(u+r(-3,3),v,2.2,hsl(40,18,r(56,74)))}})},
+  'sausi cemuri'(){heads(7,190,20,90,(x,y,f)=>{stem(f,x,y+20,2.4,hsl(32,16,46));umbel(x,y,r(18,27),()=>hsl(32,14,r(44,64)),hsl(30,14,40))})}
+ };
+ // The end of a branch, longer than wide, with gaps between its twigs: wood first, then leaves and fruit.
+ function spray(draw,twig){
+  const tips=[],p=[128,254,128+r(-16,16),130,128+r(-22,22),30];
+  line(p,4,twig());
+  for(let i=0;i<15;i++){
+   const t=.10+.88*i/14,[x,y]=at(p,t),side=i%2?1:-1,l=(26+84*Math.sin(Math.PI*Math.min(1,.18+t*.80)))*r(.72,1.12),a=side*r(.75,1.15)*(1.1-.55*t),X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;
+   const q=[x,y,x+(X-x)*.5,y+(Y-y)*.5-6,X,Y+r(0,14)];line(q,1.8,twig());
+   for(let k=.2;k<=1.01;k+=13/l)tips.push([...at(q,k),a+side*r(-.2,.5)]);
+  }
+  for(let k=.3;k<=1;k+=.05)tips.push([...at(p,k),r(-.5,.5)]);
+  tips.sort(()=>R()-.5);
+  for(const [x,y,a] of tips)if(x>18&&x<238&&y>18)draw(x,y,a);
+ }
+ const wood=()=>hsl(28,16,r(24,34)),berries=(x,y,color,n,w)=>{for(let k=0;k<n;k++)dot(x+r(-w,w),y+r(-w,w)*.65,r(2.6,3.9),color())};
+ const dress={
+  cerini(){spray((x,y,a)=>{for(const s of [-1,1])leaf(x,y,r(15,24),r(6,9.5),a+s*r(.5,1.4),102+r(-10,8),33,r(24,45))},wood)},
+  piladzis(){let n=0;spray((x,y,a)=>{const s=R()<.5?-1:1,b=a+s*r(.3,1.2),l=r(24,38);if(R()<.35)return;for(let t=.2;t<=1;t+=.2)for(const q of [-1,1])leaf(x+Math.sin(b)*l*t,y-Math.cos(b)*l*t,12,3.4,b+q*1.05,92+r(-10,10),36,r(28,47),4);if(n++%26===0)berries(x,y,()=>hsl(r(8,22),78,r(38,50)),24,13)},wood)},
+  pluskoks(){let n=0;spray((x,y,a)=>{const b=a+r(-1,1);for(const q of [-1.2,-.6,0,.6,1.2])leaf(x,y,r(15,23),5.2,b+q,88+r(-9,9),36,r(26,47),6);if(n++%17===0)berries(x,y,()=>hsl(300,18,r(8,20)),30,15)},wood)},
+  grimonis(){let n=0;spray((x,y,a)=>{for(const s of [-1,1])leaf(x,y,r(15,22),r(6,8.5),a+s*r(.4,1.2),(R()<.06?30:92)+r(-9,8),36,r(29,49));if(n++%19===0)berries(x,y,()=>hsl(60,12,r(74,90)),11,9)},()=>hsl(4,46,r(26,36)))},
+  mezroze(){let n=0;spray((x,y,a)=>{for(let k=0;k<4;k++)leaf(x+r(-9,9),y+r(-9,9),r(9,13),4.2,r(0,TAU),94+r(-10,8),34,r(28,46),5);if(n++%7===0)berries(x,y,()=>hsl(r(4,14),76,r(38,48)),3,8)},wood)}
+ };
+ function bare(color){
+  (function grow(x,y,a,l,k){
+   const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line([x,y,X,Y],1.6+k*1.3,color());line([x-1,y-1.2,X-1,Y-1.2],.9+k*.3,'#d9e0e6');
+   if(k>0)for(let i=0;i<3;i++)grow(X,Y,a+(i-1)*r(.35,.7)+r(-.2,.2),l*r(.64,.86),k-1);
+  })(128,252,0,64,4);
+ }
+ const draw={...paint,...dress,'kaili zari':()=>bare(()=>hsl(26,12,r(28,42))),'sarkani zari':()=>bare(()=>hsl(4,42,r(30,42)))};
+ const cold=new Set(['sausa zale','sausi cemuri','kaili zari','sarkani zari']);
+ for(const [name,k] of Object.entries(tile)){
+  if(winter!==cold.has(name))continue;
+  weed=k<24;g.save();g.translate(k%8*S,Math.floor(k/8)*S);g.beginPath();g.rect(2,2,S-4,S-3);g.clip();draw[name]();g.restore();
+ }
+ const map=new T.CanvasTexture(c);
+ // Colour times cover, so that the small copies for the distance can be divided back without dark rims.
+ map.premultiplyAlpha=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(1,2,4);
+ return map;
+}
