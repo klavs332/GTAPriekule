@@ -12,8 +12,8 @@ export const BUS='t5'; // the van of that errand comes along with the first boss
 export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 2 all told
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
-export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the air suspension
-export const LEVELS=10; // steps of the air suspension, up as well as down
+export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
+export const LEVELS=10; // steps of the coilovers, up as well as down
 // Per cent of rust for a kilometre, and what each car already has when the player gets it.
 const RUST={dry:.4,salt:1.2,first:{t5:30,golf:45,golf3t:25,e91:20,e46t:15,bora:10,xc60:5,bmw:5,audi80:20,passat:5,e39:15}};
 const TEST=100000; // euros of a career that starts further on, for trying things out
@@ -177,7 +177,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
   // Saves from before that are known by less rust than the car came with.
   const first=RUST.first[id]||0,rusa=number(o.rusa,0,100,first),bezrusas=o.bezrusas===true||rusa<first;
   // `neons`: the tubes are paid for. `neonkrasa` is an id from paints.js, null while they are off.
-  // `gaiss`: the air suspension is fitted, `augstums` is its level, 0 as from the factory.
+  // `gaiss`: the coilovers are fitted (they were air suspension at first, and saves keep the name), `augstums` is its level, 0 as from the factory.
   const air=o.gaiss===true,body={gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
@@ -229,7 +229,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    if(t.krasa===id)return 'have';if(s.money<RESPRAY)return 'money';
    s.money-=RESPRAY;t.krasa=id;c.store();return 'ok';
   },
-  /** Fits the air suspension. From then on the height is changed anywhere, free of charge. */
+  /** Fits the coilovers. From then on the height is changed in the turbo workshop, free of charge. */
   fitAir(kind){
    const t=c.car(kind);if(!t)return 'none';if(t.gaiss)return 'have';if(s.money<AIR)return 'money';
    s.money-=AIR;t.gaiss=true;c.store();return 'ok';
