@@ -8,6 +8,7 @@ export const drives={
  e90:{rear:1,power:10.5,push:1.5,boost:1.65,a:1.36,b:1.40},
  golf:{rear:0,power:7,push:1.25,boost:1.35,a:1.02,b:1.49},
  bora:{rear:0,power:6.4,push:1.2,boost:1.3,a:1.06,b:1.498},
+ s4:{rear:0,power:8.2,push:1.45,boost:1.5,a:1.095,b:1.512},
  classic:{rear:1,power:5.6,push:1,boost:1,a:1.30,b:1.36}
 };
 const G=9.81,grips=[.50,.44,.36,.26]; // packed snow on asphalt, gravel road, deep snow, ice

@@ -1,0 +1,18 @@
+// The three car lots, plain data. Beating `boss` opens a lot, and each one sells better cars than
+// the one before. `tuned` is what is already fitted to a car. A car that a boss gives away is
+// never for sale: career.js takes it off these lists.
+export const plans=[
+ {id:'placis1',boss:'arvids',cars:[
+  {kind:'classic',price:700},
+  {kind:'bora',price:1400},
+  {kind:'bora',price:3200,name:'sataisīta',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
+ {id:'placis2',boss:'eduards',cars:[
+  {kind:'golf',price:2900},
+  {kind:'e91',price:3600},
+  {kind:'e91',price:5400,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
+ {id:'placis3',boss:'klavs',cars:[
+  {kind:'bmw',price:6500},
+  {kind:'bmw',price:8200,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:12}},
+  {kind:'bmw',price:10900,name:'Stage 2',tuned:{hibrids:true,lielsprauslas:true,stage2:38}},
+  {kind:'e90',price:14900}]}
+];

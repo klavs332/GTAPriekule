@@ -9,15 +9,15 @@
 // snow, so its double in rivals.js does that.) Below 1 it takes upgrades or a better drive.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
-const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,klavs:1.005,gatis:.985,barons:.998,
+const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,gatis:1.005,klavs:.985,barons:.998,
  maiznieks:1.10,vietejais:1.075,lauksaimnieks:1.055,liepajnieks:1.06,vainodnieks:1.04,pensionars:1.05,leisis:1.02,
- arvids2:1.06,velta2:1.045,gatis2:.99,barons2:1};
+ arvids2:1.06,velta2:1.045,gatis2:1.01,barons2:1};
 // Its driver loses little by being careful, so in the bus the later bosses are a little keener.
-const KEEN={t5:{eriks:.97,tomass:.97,klavs:.97,gatis:.98,barons:.98}};
-// The remapped 335d stands in every garage from the start, so against it the others may get more engine.
+const KEEN={t5:{eriks:.97,tomass:.97,gatis:.97,klavs:.98,barons:.98}};
+// Against the remapped 335d the others may get more engine.
 const MOST={e90:2.6};
 const SNOW={barons:1.015,gatis2:1.04,barons2:1.03}; // upgrades help little on snow, so there he gives a little away
-const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','e90'];
+const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','bora','cls500','e90','s4'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
@@ -27,7 +27,7 @@ if(only){
   if(done.has(who)||chosen.length&&!chosen.includes(who))continue;done.add(who);
   if(drag){
    // A straight: the engine alone decides, on snow the tyres.
-   const kind=T.bosses[name].kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,T.specs[only],T.SPRINT,snow,1,flat,true)));
+   const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,T.specs[only],T.SPRINT,snow,1,flat,true)));
    const his=(power,grip,snow)=>lap(route,kind,T.dragSpec(name,only,snow,[power,grip,grip]),T.SPRINT,snow,1);
    const find=(f,goal,low,high)=>{for(let k=0;k<11;k++){const m=(low+high)/2;f(m)>goal?low=m:high=m}return (low+high)/2};
    const goal=mine(false)*GOAL[who],white=mine(true)*GOAL[who]*(SNOW[who]??1);

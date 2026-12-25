@@ -92,7 +92,7 @@ function optics(lights){
 
 // Each row describes a closed cross section. Alongside position, store local
 // radial coordinates for a reflector or arc length for a ribbed lens.
-function loft(rows,tag){
+export function loft(rows,tag){
  const pos=[],coords=[],index=[],n=rows[0].length;
  for(const row of rows)for(const p of row){
   pos.push(p[0],p[1],p[2]);
