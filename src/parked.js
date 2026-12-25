@@ -3,7 +3,7 @@ import {H,roadHeight} from './height.js';
 import {getz,atGetz} from './ditch.js';
 import {parking} from './parking.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,pick,ultra} from './device.js';
 import {directionUV,probe} from './car-finish.js';
 import {townAir} from './facade-light.js';
 import {GETZ,parkedBody} from './parked-body.js';
@@ -40,6 +40,24 @@ function registrations(){
  return t;
 }
 
+// What is seen through a window: seats, headrests, the wheel and the dashboard as flat cards inside
+// the body, and through the windows of the other side whatever lies behind (alpha).
+const cabin=`
+vec4 cabin(vec3 p,vec3 d){
+ d+=vec3(1e-4);float best=1e3;vec3 c=vec3(.016,.017,.018);
+ // The way out of the passenger room.
+ vec3 far=(mix(vec3(-.66,.3,-1.62),vec3(.66,1.37,1.02),step(0.,d))-p)/d;float out_=min(far.x,min(far.y,far.z));
+ vec3 e=p+d*max(out_,0.);float open=step(.95,e.y)*step(e.y,1.33);
+ for(int i=0;i<3;i++){
+  float z=i==0?-.22:i==1?-1.12:.62,t=(z-p.z)/d.z;if(t<0.||t>best||t>out_)continue;
+  vec3 q=p+d*t;vec2 a=vec2(abs(q.x)-.36,q.y);bool hit=false;
+  if(i<2){float w=.235-.10*smoothstep(.84,1.02,a.y);hit=(a.y<1.02&&abs(a.x)<(i==1?.30:w))||(a.y>1.05&&a.y<1.21&&abs(a.x)<.125)||(a.y>=1.02&&a.y<=1.05&&abs(abs(a.x)-.05)<.008);}
+  else{float r=length(vec2(q.x-.36,(q.y-.93)*1.1));hit=a.y<.94-.05*q.x*q.x||abs(r-.17)<.016;}
+  if(hit){best=t;open=0.;c=vec3(.034,.036,.039)*(.55+.9*smoothstep(.55,1.2,q.y))*(i==2?.6:1.);}
+ }
+ return vec4(c,open);
+}
+`;
 // The depth of a lamp: how far the look moves sideways, in units of `uv`, on its way one metre in.
 const lamp=`
 vec2 sunk(vec2 uv,vec3 look,vec3 n,out vec3 across,out vec3 upward){
@@ -83,14 +101,22 @@ function coat(seed,car){
     #else
      vPlate=0.;
     #endif`);
-  shader.fragmentShader=pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
+  if(ultra)shader.vertexShader='varying vec3 vBody,vInto;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   vBody=position;
+   #ifdef USE_INSTANCING
+    mat4 stand=modelMatrix*instanceMatrix;
+   #else
+    mat4 stand=modelMatrix;
+   #endif
+   vInto=((stand*vec4(position,1.)).xyz-cameraPosition)*mat3(stand);`);
+  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
     #include <color_fragment>
     if(abs(role-5.)<.4)diffuseColor.rgb=texture2D(plates,vec2(vSurface.y,plateRow.x${home?`-floor(vPlate+.5)/${seeds.length}.`:''}+plateRow.y*vSurface.z)).rgb;
    `)
-   .replace('void main() {',townAir+lamp+'\nvoid main() {')
+   .replace('void main() {',townAir+lamp+(ultra?cabin:'')+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
     float rim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
@@ -122,8 +148,12 @@ function coat(seed,car){
     else if(role<1.5){
       float up=inverseTransformDirection(normal,viewMatrix).y;
       float shoulder=mix(.56,1.05,smoothstep(-.22,.21,up));
-      float mirror=.065+.75*coat;
-      outgoingLight=(lit*.8*shoulder+diffuseColor.rgb*env*.3)*(1.-mirror)+env*mirror+.3*flash+glint;
+      ${ultra?`// Flakes of metal under a hard, clear coat that mirrors the sky at a low angle.
+      float hard=.045+.955*pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),5.);
+      vec3 clean=townSky(ray,.02);
+      outgoingLight=lit*.74*shoulder*(1.-hard)+clean*hard*.92+.3*flash+glint+diffuseColor.rgb*mix(env,clean,.5)*.42;`
+      :`float mirror=.065+.75*coat;
+      outgoingLight=(lit*.8*shoulder+diffuseColor.rgb*env*.3)*(1.-mirror)+env*mirror+.3*flash+glint;`}
       // A shut line is a dark groove in the middle of its strip. It fades with distance instead of breaking up.
       if(role>1.1){
         float wide=max(fwidth(vSurface.z),.001),z=vSurface.z-.5;
@@ -132,7 +162,12 @@ function coat(seed,car){
     }else if(role<2.5){
       // Dark inside, a little lighter towards the headlining.
       vec3 tint=mix(vec3(.004,.006,.007),vec3(.017,.024,.027),smoothstep(.9,1.35,vHeight));
-      outgoingLight=tint*day+lit*.07+env*vec3(.95,1.,1.02)*(.085+.85*coat)+flash*.12+glint*.7;
+      ${ultra?`float hard=.05+.95*pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),5.);
+      vec3 onward=inverseTransformDirection(-geometryViewDir,viewMatrix);
+      vec4 inside=cabin(vBody,normalize(vInto));
+      vec3 back=mix(inside.rgb*(day*.9+.02)+tint*day*.4,townSky(onward,.05)*vec3(.40,.47,.44),inside.a);
+      outgoingLight=back*(1.-hard)+townSky(ray,.012)*hard*.95+flash*.2+glint*.7;`
+      :'outgoingLight=tint*day+lit*.07+env*vec3(.95,1.,1.02)*(.085+.85*coat)+flash*.12+glint*.7;'}
     }else if(role<3.5)outgoingLight=lit*.62+mix(env,vec3(dot(env,vec3(.29,.6,.11))),.6)*(mix(.2,.5,smoothstep(.5,.75,diffuseColor.r))+rim*.3)+.54*flash+glint*.3;
     else if(role<4.5){
       float ribs=.05*sin(vSurface.y*185.)*(1.-smoothstep(.005,.022,fwidth(vSurface.y)));
@@ -252,7 +287,7 @@ export function parked(scene){
    for(const obj of items){
      const d=(obj.position.x-x)**2+(obj.position.z-z)**2;
      obj.visible=d<260**2&&(lying||obj!==getzCar);obj.castShadow=d<85**2;
-     if(obj.visible)obj.geometry=shape(obj.userData.type,d>(light?24:48)**2);
+     if(obj.visible)obj.geometry=shape(obj.userData.type,d>pick(24,48,48,62)**2);
    }
  };
  /** Before its accident the Getz does not lie in the ditch yet. */

@@ -35,7 +35,7 @@ function materials(color,street,lights,fine){
   wheel:std(0xd0d0ce,94,0x777878),hardware:std(0x606265,74,0x505054),rotor:std(0x44484c,60,0x474849),caliper:std(0x383c40,20,0x333333)
  };
  m.paint.defines.GOLF_METALLIC=1;m.paint.userData.body='paint';
- for(const [role,as,local] of [['paint','paint',1],['gloss','black'],['mirror','mirror',1],['chrome','alloy',1],['black','hardware'],['trim','matte'],['seat','matte'],['wood','hardware'],
+ for(const [role,as,local] of [['paint','paint',1],['gloss','black'],['mirror','mirror',1],['chrome','alloy',1],['black','plastic'],['trim','matte'],['seat','matte'],['wood','hardware'],
   ['wheel','wheel'],['hardware','hardware'],['rotor','rotor'],['caliper','caliper']])finish(m[role],as,local?street:null);
  finishBrake(m.rotor,'rotor');finishBrake(m.caliper,'caliper');
  for(const [role,c,opacity,front] of [['glass',0x0a0f14,.8,false],['clear',0x9aa1a8,.17,false]]){
@@ -113,8 +113,7 @@ export function buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.finish();
  let dash=null;
  if(!remote){
-  const scuttle=new T.Mesh(new T.PlaneGeometry(1.5,.5),plain(0x25262a));scuttle.position.set(0,.71,-.60);chassis.add(scuttle);
-  dash=e46Interior(chassis,spec,emblem,medal);
+  dash=e46Interior(chassis,spec,{kind:'e39',paint:mats.paint});
  }
  contactShadow(group,[-2.26,2.48],.90,body);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};

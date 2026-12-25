@@ -1,3 +1,5 @@
+import {light as weak,medium} from './device.js';
+const rich=!weak&&!medium;
 // Dormer roofs come from the secondary LiDAR planes. Windows, flashing,
 // cladding and trim are an interpretation; the scan cannot resolve them.
 export function dormers({b,fit=b.fit,frame,shell,facade,near,ground,top,height,wall,wallTint,
@@ -190,8 +192,8 @@ export function dormers({b,fit=b.fit,frame,shell,facade,near,ground,top,height,w
       panel(facade,x,y-.038,.013,w+.106,h+.102,0,0x514c44);
       panel(facade,x,y,.033,w,h,tile,room===1?0xe3e9ee:0xfffdf5);
       for(const a of [-1,1])box(near,x+a*(w*.5+.031),y-.036,.018,.062,h+.083,.066,trim);
-      box(near,x,y+h,.022,w+.18,.077,.089,trim);
-      box(near,x,y-.069,.017,w+.205,.078,.152,trim,true);
+      box(near,x,y+h,.022,w+.18,rich?.062:.077,rich?.07:.089,trim);
+      box(near,x,y-(rich?.04:.069),.017,w+.205,rich?.03:.078,rich?.12:.152,trim,true);
     }
     if(wing){
       // The sampled lean-to at Aizputes 17 projects under the side of

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {finish} from './car-finish.js';
+import {ultra} from './device.js';
 
 // Golf IV smoked lenses. The flutes are moulded into the cover while the
 // bulbs and their reflectors sit behind it. Fade the small facets
@@ -70,8 +71,8 @@ const rear=`
 
 const highStop=`
  if(outerPane<0.)discard;
- diffuseColor.a=mix(diffuseColor.a,1.,.42);
- outgoingLight*=vec3(.53,.61,.66);
+ ${ultra?'':`diffuseColor.a=mix(diffuseColor.a,1.,.42);
+ outgoingLight*=vec3(.53,.61,.66);`}
  if(carPoint.z>1.46){
   // The ceramic border follows the taper and rounded corners of the glass.
   float s=abs(carPoint.x),y=carPoint.y;

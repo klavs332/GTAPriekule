@@ -2,56 +2,96 @@
 // A pole carries its wires at the heights in `lines`: [to the side, height].
 import * as T from 'three';
 import {kit} from './instances.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
+import {splitLog} from './yard-more.js';
+import {level,ultra} from './device.js';
+import {BOARD,CONCRETE,LOG,PAINT,PLAIN,ZINC} from './street-surface.js';
 
-const TAU=Math.PI*2,steel=0x7d868a,dark=0x3d4549,plank=0x86664a,grey=0x8b8374,concrete=0xaaa79d,white=0xece8dc;
-const round=(r,R,h,n=8)=>new T.CylinderGeometry(r,R,h,n);
+const phone=level!=='full',TAU=Math.PI*2,steel=0x7d868a,dark=0x3d4549,plank=0x86664a,grey=0x8b8374,concrete=0xaaa79d,white=0xece8dc;
+// Round things get more sides on a strong computer.
+const round=(r,R,h,n=8)=>new T.CylinderGeometry(r,R,h,ultra?Math.round(n*1.8):n);
 export const lines={wood:[[-.25,8.12],[.25,7.87],[-.25,7.55],[.25,7.3]],concrete:[[.17,7.95]]};
 
+/** A pin insulator of white porcelain on its hook, `u` to the side of the pole at the height `y`. */
+function insulator(k,u,y,z=0){
+ const s=Math.sign(u);
+ if(phone){k.rod(.012,[0,y-.12,z],[u,y-.1,z],dark,4).rod(.012,[u,y-.12,z],[u,y-.03,z],dark,4);return k.add(round(.026,.045,.1,7),0xe4e6df,[u,y-.01,z])}
+ // The hook is one bent bar: out of the wood, down a little and up into the bell.
+ k.as(PAINT);const bend=[[s*.06,y-.10],[u-s*.045,y-.105],[u-s*.012,y-.088],[u,y-.05],[u,y-.015]];
+ for(let i=1;i<bend.length;i++)k.rod(.0095,[...bend[i-1],z],[...bend[i],z],0x3a3d3c,5);
+ k.as(PLAIN).add(round(.034,.047,.045,9),0xe6e7e0,[u,y-.03,z]).add(round(.024,.031,.03,9),0xdadbd3,[u,y+.007,z]).add(round(.031,.026,.022,9),0xe9eae4,[u,y+.032,z]);
+ return k.as();
+}
+/** The yellow triangle with a flash that every pole and transformer carries. */
+function danger(k,x,y,z,size=.1){
+ if(phone)return k.add(new T.CylinderGeometry(size,size,.012,3),0xf0c419,[x,y,z],[Math.PI/2,0,0]);
+ k.as(PLAIN).add(new T.CylinderGeometry(size*1.14,size*1.14,.006,3),0x1b1c1a,[x,y,z-.002],[Math.PI/2,0,0]).add(new T.CylinderGeometry(size,size,.009,3),0xe9bd1d,[x,y,z],[Math.PI/2,0,0]);
+ const f=size*.5;
+ return k.box(f*.28,f*.75,.004,0x1b1c1a,[x+f*.1,y+f*.42,z+.006],[0,0,-.35]).box(f*.28,f*.8,.004,0x1b1c1a,[x-f*.06,y-f*.2,z+.006],[0,0,-.35]).box(f*.5,f*.18,.004,0x1b1c1a,[x+f*.02,y+f*.1,z+.006],[0,0,.25]).as();
+}
 /** A tarred pole tied to a concrete stub, with insulators on iron hooks. */
 function pole({strut=0,transformer=false}={}){
- const k=kit().add(round(.085,.125,8.1),0x7b7263,[0,4.3,0],[0,0,0],.8).box(.2,1.75,.17,concrete,[.17,.82,0],[0,0,0],.75);
- for(const y of [.62,1.42])k.box(.42,.05,.31,0x4c4a45,[.07,y,0]);
- for(const [u,y] of lines.wood){
-  k.rod(.012,[0,y-.12,0],[u,y-.1,0],dark,4).rod(.012,[u,y-.12,0],[u,y-.03,0],dark,4);
-  k.add(round(.026,.045,.1,7),0xe4e6df,[u,y-.01,0]);
+ const k=kit().as(LOG).add(round(.085,.125,8.1),0x7b7263,[0,4.3,0],[0,0,0],.8).as(CONCRETE).box(.2,1.75,.17,concrete,[.17,.82,0],[0,0,0],.75).as();
+ for(const y of [.62,1.42])if(phone)k.box(.42,.05,.31,0x4c4a45,[.07,y,0]);else{
+  // Three turns of thick wire, twisted tight.
+  k.as(ZINC);for(let i=0;i<3;i++)k.box(.40,.010,.285,0x5c5a55,[.075,y+i*.017,0]);k.rod(.011,[.07,y-.01,.142],[.07,y+.05,.150],0x5c5a55,4);k.as();
  }
- if(strut)k.rod(.085,[0,-.1,strut],[0,6.3,.06],0x756c5e,7).box(.24,.12,.3,0x4c4a45,[0,6.22,.08]);
+ for(const [u,y] of lines.wood)insulator(k,u,y);
+ if(!phone)k.as(ZINC).add(round(.088,.094,.05,8),0x868c8d,[0,8.35,0]).as(PLAIN).box(.105,.15,.008,0xe6e3d6,[0,2.55,.108],[-.005,0,0]).box(.06,.02,.004,0x2a2c2b,[0,2.585,.113]).box(.045,.02,.004,0x2a2c2b,[-.005,2.545,.113]).as();
+ if(strut)k.as(LOG).rod(.085,[0,-.1,strut],[0,6.3,.06],0x756c5e,7).as().box(.24,.12,.3,0x4c4a45,[0,6.22,.08]);
  if(transformer){
-  k.box(.12,.1,1.1,dark,[.12,4.1,0]).box(.74,.95,.62,0x8c9895,[.55,4.68,0],[0,0,0],.8).box(.8,.06,.68,0x717d7b,[.55,5.18,0]);
-  for(let i=0;i<5;i++)k.box(.07,.75,.74,0x7d8a87,[.29+i*.13,4.66,0]);
-  for(const z of [-.2,0,.2])k.rod(.03,[.55,5.18,z],[.55,5.42,z],0x6b4436,6).rod(.012,[.55,5.42,z],[z<0?-.25:.25,7.3,0],dark,3);
-  k.box(1.5,.08,.09,0x5b6260,[0,6.35,0]);
-  for(const x of [-.6,0,.6])k.rod(.03,[x,6.38,0],[x,6.6,0],0x6b4436,6);
-  k.add(new T.CylinderGeometry(.13,.13,.012,3),0xf0c419,[0,2.1,.12],[Math.PI/2,0,0]);
+  k.as(PAINT).box(.12,.1,1.1,dark,[.12,4.1,0]).box(.12,.1,1.1,dark,[.86,4.13,0]).box(.74,.95,.62,0x8c9895,[.55,4.68,0],[0,0,0],.8).box(.8,.06,.68,0x717d7b,[.55,5.18,0]);
+  const fins=phone?5:9;for(let i=0;i<fins;i++)k.box(phone?.07:.022,.75,.76,0x7d8a87,[.23+i*.64/(fins-1),4.66,0]);
+  if(!phone){k.rod(.05,[.25,5.32,.0],[.25,5.32,.0001],0x7d8a87).rod(.095,[.34,5.36,-.26],[.34,5.36,.26],0x87938f,8).rod(.02,[.34,5.2,.12],[.34,5.32,.12],0x7d8a87,5).box(.18,.12,.01,0xd8d8cf,[.62,4.85,.385]);for(const z of [-.45,.45])k.rod(.02,[.0,3.6,z*.5],[.86,4.1,z],dark,5)}
+  for(const z of [-.2,0,.2]){k.as(PLAIN).rod(.03,[.55,5.18,z],[.55,5.42,z],0x6b4436,6);if(!phone)for(const y of [5.25,5.32,5.39])k.add(round(.045,.05,.016,8),0x7a4d3c,[.55,y,z]);k.as().rod(.012,[.55,5.42,z],[z<0?-.25:.25,7.3,0],dark,3)}
+  k.as(PAINT).box(1.5,.08,.09,0x5b6260,[0,6.35,0]);
+  for(const x of [-.6,0,.6]){k.as(PLAIN).rod(.03,[x,6.38,0],[x,6.6,0],0x6b4436,6);if(!phone)for(const y of [6.43,6.5,6.57])k.add(round(.045,.05,.016,8),0x7a4d3c,[x,y,0])}
+  k.as();danger(k,0,2.1,.125,.12);
  }
  return k.done();
 }
 export const poleWood=()=>pole();
 export const poleStrut=()=>pole({strut:2.3});
 export const poleTransformer=()=>pole({transformer:true});
-export const poleFar=()=>kit().add(round(.09,.13,8.2,4),0x7b7263,[0,4.1,0]).box(.5,.5,.05,0x8d8b83,[0,7.7,0]).done();
+export const poleFar=()=>kit().as(LOG).add(round(.09,.13,8.2,4),0x7b7263,[0,4.1,0]).box(.5,.5,.05,0x8d8b83,[0,7.7,0]).done();
 /** The square, tapering concrete pole of the seventies with one bundled cable. */
 export function poleConcrete(){
- const k=kit().add(new T.CylinderGeometry(.11,.17,8.4,4,1).rotateY(Math.PI/4),concrete,[0,4.1,0],[0,0,0],.82);
- k.box(.09,.09,.3,dark,[.11,7.98,0]).rod(.02,[.1,7.95,0],[.2,7.95,0],dark,5).box(.13,.17,.012,0xe9e2c8,[0,2.3,.155]);
- return k.add(new T.CylinderGeometry(.1,.1,.012,3),0xf0c419,[0,1.95,.165],[Math.PI/2,0,0]).done();
+ const k=kit().as(CONCRETE).add(new T.CylinderGeometry(.11,.17,8.4,4,1).rotateY(Math.PI/4),concrete,[0,4.1,0],[0,0,0],.82).as();
+ if(phone)k.box(.09,.09,.3,dark,[.11,7.98,0]).rod(.02,[.1,7.95,0],[.2,7.95,0],dark,5);
+ else{
+  // Steel band, hook and the plastic clamp that holds the bundle.
+  for(const y of [7.86,8.06])k.as(ZINC).box(.185,.022,.185,0x8b9294,[0,y,0]);
+  k.box(.045,.26,.09,0x7d8486,[.105,7.96,0]).rod(.0105,[.12,8.0,0],[.17,8.0,0],0x6f7678,5).as(PLAIN).box(.05,.1,.15,0x1d2021,[.17,7.94,0]).rod(.021,[.17,7.95,-.14],[.17,7.95,.14],0x1d2021,6);
+  // The slots for climbing irons run up two of its sides.
+  k.as(CONCRETE);for(let i=0;i<9;i++)k.box(.05,.26,.006,0x7f7c73,[0,2.9+i*.55,.131-i*.0036]);k.as();
+  k.as(PAINT).rod(.006,[-.09,.02,-.125],[-.062,7.7,-.085],0x6a6f70,4).as();
+ }
+ k.as(PLAIN).box(.13,.17,.012,0xe4e1d3,[0,2.3,phone?.155:.139]).as();
+ return danger(k,0,1.95,phone?.165:.146,.1).done();
 }
 export const concreteFar=()=>kit().add(round(.11,.17,8.3,4),concrete,[0,4.1,0]).done();
 
 export function bench(){
- const k=kit();
+ const k=kit(),slat=phone?0:.012;
  for(const x of [-.72,.72]){
-  k.box(.09,.44,.42,concrete,[x,.2,.02],[0,0,0],.7).box(.06,.5,.05,dark,[x,.66,-.23],[-.17,0,0]);
+  k.as(CONCRETE).box(.09,.44,.42,concrete,[x,.2,.02],[0,0,0],.7);if(!phone)k.box(.13,.06,.48,0x9c998e,[x,.03,.02],[0,0,0],.7);
+  k.as(PAINT).box(.06,.5,phone?.05:.012,dark,[x,.66,phone?-.23:-.245],[-.17,0,0]);
  }
- for(let i=0;i<4;i++)k.box(1.85,.04,.095,i%2?plank:0x7c5d43,[0,.45,-.13+i*.108]);
- for(let i=0;i<3;i++)k.box(1.85,.095,.03,i%2?plank:0x7c5d43,[0,.6+i*.115,-.215-i*.02],[-.17,0,0]);
+ k.as(BOARD);
+ for(let i=0;i<4;i++)k.box(1.85+slat*(i%2),.04,.095,i%2?plank:0x7c5d43,[slat*(i-1.5)*.4,.45,-.13+i*.108]);
+ for(let i=0;i<3;i++)k.box(1.85,.095,.03,i%2?plank:0x7c5d43,[slat*(1-i)*.5,.6+i*.115,-.215-i*.02],[-.17,0,0]);
+ // Coach bolts through every board.
+ if(ultra){k.as(ZINC);for(const x of [-.72,.72]){for(let i=0;i<4;i++)k.add(new T.CylinderGeometry(.011,.013,.006,8),0x83898b,[x,.472,-.13+i*.108]);for(let i=0;i<3;i++)k.add(new T.CylinderGeometry(.011,.013,.006,8),0x83898b,[x,.6+i*.115,-.199-i*.02],[1.4,0,0])}}
  return k.done();
 }
 export const benchFar=()=>kit().box(1.85,.09,.44,plank,[0,.43,.02]).box(1.85,.32,.05,plank,[0,.71,-.23]).box(1.5,.4,.3,0x6c6a62,[0,.18,.02]).done();
 export function bin(){
- const k=kit().add(round(.24,.2,.62,8),concrete,[0,.3,0],[0,0,0],.72).add(round(.25,.25,.05,8),0x8f8c83,[0,.62,0]);
- return k.add(round(.2,.2,.02,8),0x1f2325,[0,.641,0]).done();
+ const k=kit().as(CONCRETE).add(round(.24,.2,.62,8),concrete,[0,.3,0],[0,0,0],.72);
+ if(phone)return k.add(round(.25,.25,.05,8),0x8f8c83,[0,.62,0]).as(PLAIN).add(round(.2,.2,.02,8),0x1f2325,[0,.641,0]).done();
+ // Washed gravel with ribs, and a zinc can hanging in it.
+ const n=ultra?20:10;for(let i=0;i<n;i++){const a=i/n*TAU;k.box(.026,.5,.03,0x9d9a90,[Math.sin(a)*.222,.33,Math.cos(a)*.222],[.063,a,0],.75)}
+ k.add(round(.262,.255,.055,10),0x99958a,[0,.61,0]).add(round(.23,.24,.04,10),0x8b887e,[0,.02,0]);
+ return k.as(ZINC).add(new T.TorusGeometry(.2,.011,5,ultra?22:12).rotateX(Math.PI/2),0x80878a,[0,.642,0]).as(PLAIN).add(round(.195,.195,.01,10),0x16191a,[0,.639,0]).done();
 }
 /** A steel bin on a post, by the stops. */
 export function binPost(){
@@ -60,9 +100,17 @@ export function binPost(){
 }
 /** The yellow letter box. */
 export function letterBox(){
- return kit().rod(.035,[0,0,0],[0,1.05,0],0x55595a,6).box(.44,.6,.3,0xf2b90f,[0,1.33,0],[0,0,0],.92).box(.48,.05,.35,0xd99f0a,[0,1.655,.01])
-  .box(.3,.028,.012,0x2a2414,[0,1.5,.152]).box(.24,.14,.01,0xf6f2e4,[0,1.26,.152]).box(.17,.012,.012,0x6a6558,[0,1.29,.153]).box(.17,.012,.012,0x6a6558,[0,1.25,.153])
-  .box(.05,.05,.014,0x57500f,[.15,1.12,.152]).done();
+ const k=kit(),yellow=0xf0b70f;
+ if(phone)return k.rod(.035,[0,0,0],[0,1.05,0],0x55595a,6).box(.44,.6,.3,yellow,[0,1.33,0],[0,0,0],.92).box(.48,.05,.35,0xd99f0a,[0,1.655,.01]).box(.3,.028,.012,0x2a2414,[0,1.5,.152]).box(.24,.14,.01,0xf6f2e4,[0,1.26,.152]).done();
+ k.as(CONCRETE).add(round(.12,.14,.1,10),concrete,[0,.0,0]).as(PAINT).rod(.032,[0,0,0],[0,1.1,0],0x4d5152,8);
+ // A sheet steel box with a rounded roof that keeps the rain off the slot.
+ k.box(.42,.52,.28,yellow,[0,1.33,0],[0,0,0],.93);
+ k.add(new T.CylinderGeometry(.152,.152,.44,ultra?22:12,1,false,0,Math.PI).rotateZ(Math.PI/2).scale(1,.62,1),0xe8ae0c,[0,1.588,.004]);
+ k.box(.31,.022,.02,0x201c12,[0,1.505,.139]).box(.34,.012,.045,0xd9a00b,[0,1.527,.155],[.35,0,0]).box(.40,.40,.008,0xf3bd18,[0,1.27,.143]);
+ k.as(PLAIN).box(.2,.13,.006,0xf4f1e6,[0,1.29,.149]);for(let i=0;i<4;i++)k.box(i?.15:.09,i?.006:.012,.004,0x3c3a33,[i?0:-.03,1.33-i*.024,.153]);
+ k.as(ZINC).add(new T.CylinderGeometry(.013,.013,.012,10).rotateX(Math.PI/2),0x8d9496,[.155,1.2,.149]);
+ for(const y of [1.12,1.45])k.box(.012,.05,.02,0xb98709,[-.205,y,.14]);
+ return k.done();
 }
 /** The letter boxes of a whole staircase, or of the farms at the end of a road, under a small roof. */
 export function boxRow(){
@@ -72,7 +120,8 @@ export function boxRow(){
  const tones=[0x4d6272,0x7b4238,0x4a6a55,0x6d6f6d,0x35505f,0x8a6d3d];
  for(let j=0;j<2;j++)for(let i=0;i<6;i++){
   const x=-.72+i*.288,y=.96+j*.36,c=tones[(i*5+j*3)%6];
-  k.box(.26,.32,.17,c,[x,y,.01],[0,0,0],.85).box(.17,.014,.008,0x1b1f21,[x,y+.1,.098]).box(.055,.045,.008,white,[x-.06,y+.02,.098]);
+  k.as(PAINT).box(.26,.32,.17,c,[x,y,.01],[0,0,0],.85);if(!phone)k.box(.236,.296,.008,c,[x,y,.097]).as(ZINC).box(.018,.022,.012,0x9aa0a1,[x+.09,y-.02,.1]).as(PAINT);
+  k.box(.17,.014,.008,0x1b1f21,[x,y+.1,.098]).box(.055,.045,.008,white,[x-.06,y+.02,.098]);
  }
  return k.done();
 }
@@ -108,16 +157,31 @@ export function bikeRack(bikes=false){
 }
 export const bikeRackUsed=()=>bikeRack(true);
 export function cabinet(){
- const k=kit().box(1.02,.16,.4,0x77746b,[0,.06,0]).box(.96,1.12,.34,0x9aa39b,[0,.7,0],[0,0,0],.85).box(1.03,.05,.42,0x848d86,[0,1.28,0]);
- k.box(.008,1.02,.01,0x5d655f,[0,.7,.172]).box(.03,.14,.03,dark,[.07,.74,.18]);
- for(const x of [-.25,.25])for(let j=0;j<3;j++)k.box(.26,.012,.008,0x6f7871,[x,1.08+j*.035,.172]);
- return k.box(.13,.1,.008,0xe8c62e,[-.3,.88,.174]).done();
+ const k=kit().as(CONCRETE).box(1.02,.16,.4,0x8a867c,[0,.06,0]).as(PAINT).box(.96,1.12,.34,0x9aa39b,[0,.7,0],[0,0,0],.85).box(1.03,.05,.42,0x848d86,[0,1.28,0]).as();
+ if(phone){k.box(.008,1.02,.01,0x5d655f,[0,.7,.172]).box(.03,.14,.03,dark,[.07,.74,.18]);for(const x of [-.25,.25])for(let j=0;j<3;j++)k.box(.26,.012,.008,0x6f7871,[x,1.08+j*.035,.172]);return k.box(.13,.1,.008,0xe8c62e,[-.3,.88,.174]).done()}
+ k.as(PAINT).box(1.0,.03,.38,0x8f988f,[0,1.315,0]);
+ for(const s of [-1,1]){
+  // Two doors with pressed ribs, hinges and rows of slots under the roof.
+  k.box(.455,1.04,.018,0x9da69e,[s*.235,.7,.176]).box(.36,.5,.008,0x949d95,[s*.235,.55,.188]);
+  for(let j=0;j<6;j++)k.box(.28,.008,.012,0x5b635d,[s*.235,1.03+j*.024,.186]);
+  for(const y of [.32,1.08])k.as(ZINC).rod(.011,[s*.468,y-.05,.186],[s*.468,y+.05,.186],0x858c8b,6).as(PAINT);
+ }
+ k.as(PLAIN).box(.026,.13,.014,0x23282a,[.045,.74,.192]).box(.018,.1,.016,0x3a4042,[.045,.76,.204]).as();
+ danger(k,-.3,.86,.196,.075);
+ // Somebody has stuck up a notice, half of it is torn away.
+ return k.as(PLAIN).box(.21,.16,.003,0xd9d6c8,[.27,.62,.194],[0,0,.03]).box(.15,.018,.003,0x7c3a34,[.27,.665,.196],[0,0,.03]).done();
 }
 /** A red plate that shows where the hydrant is. */
 export function hydrant(){
- const k=kit().rod(.024,[0,0,0],[0,1.9,0],steel,6).box(.3,.3,.02,0xc3272c,[0,1.74,.03]).box(.26,.26,.012,white,[0,1.74,.037]).box(.24,.24,.012,0xc3272c,[0,1.74,.04]);
- for(const x of [-.05,.05])k.box(.024,.13,.008,white,[x,1.76,.047]);
- return k.box(.1,.024,.008,white,[0,1.76,.047]).box(.14,.014,.008,white,[0,1.665,.047]).done();
+ const k=kit().as(ZINC).rod(.024,[0,-.05,0],[0,1.9,0],steel,8).as(PLAIN),red=0xb9242b;
+ if(!phone){k.add(round(.027,.027,.02,8),0x2b2f31,[0,1.905,0]).as(CONCRETE).add(round(.1,.12,.09,10),concrete,[0,.0,0]).as(ZINC);for(const y of [1.63,1.85])k.box(.07,.022,.062,0x747b7e,[0,y,.004]);k.as(PLAIN)}
+ k.box(.3,.3,.008,red,[0,1.74,.034]).box(.272,.272,.004,white,[0,1.74,.039]).box(.252,.252,.004,red,[0,1.74,.042]);
+ // H 100 and the distances to the lid.
+ for(const x of [-.092,-.044])k.box(.016,.088,.004,white,[x,1.785,.0455]);k.box(.04,.016,.004,white,[-.068,1.785,.0455]);
+ for(const [x,w] of [[.005,.012],[.045,.028],[.09,.028]])k.box(w,.084,.004,white,[x,1.785,.0455]);for(const x of [.045,.09])k.box(.010,.052,.004,red,[x,1.785,.0475]);
+ k.box(.2,.008,.004,white,[0,1.722,.0455]).box(.008,.07,.004,white,[0,1.682,.0455]);
+ for(const [x,y] of [[-.052,1.69],[.05,1.69]])k.box(.05,.034,.004,white,[x,y,.0455]);
+ return k.done();
 }
 export function stone(){
  const g=new T.IcosahedronGeometry(.23,1),p=g.attributes.position;
@@ -130,7 +194,8 @@ export function firewood(){
  k.box(2.2,1.02,.42,0x4a382a,[0,.62,0],[0,0,0],.7);
  for(let j=0;j<7;j++)for(let i=0;i<13;i++){
   const c=[0xc9a878,0xb99263,0xd3b88c,0xa87f55][Math.floor(r()*4)],w=.075+r()*.02,x=-1.02+i*.17+(j%2)*.05,y=.17+j*.15;
-  k.add(new T.CircleGeometry(w,5),c,[x,y,.225],[0,0,r()*3]); // only the cut ends that face away from the wall
+  if(ultra)splitLog(k,x,y,.23+.05*r(),w*1.12,r,c);
+  else k.add(new T.CircleGeometry(w,5),c,[x,y,.225],[0,0,r()*3]); // only the cut ends that face away from the wall
  }
  for(const x of [-1.15,1.15])k.box(.07,1.35,.07,0x6c5a46,[x,.64,0]);
  for(const z of [-.16,.16])k.box(2.3,.07,.08,0x6c5a46,[0,.05,z]);
@@ -164,7 +229,7 @@ export function nest(){
  k.add(round(.78,.5,.42,12),0x5f5040,[0,8.58,0],[0,0,0],.7).add(round(.62,.7,.1,12),0x86744f,[0,8.83,0]);
  let n=5;const r=()=>(n=(n*16807)%2147483647)/2147483647;
  for(let i=0;i<34;i++){const a=r()*TAU,h=8.45+r()*.36,R=.62+r()*.16,t=a+.9+r()*.7;k.rod(.012,[Math.cos(a)*R,h,Math.sin(a)*R],[Math.cos(t)*(R+.08),h+r()*.1,Math.sin(t)*(R+.08)],i%3?0x55473a:0x74644f,3)}
- if(!winter)for(const [x,z,turn] of [[-.2,.1,.5],[.28,-.12,-1.2]]){
+ if(!festive)for(const [x,z,turn] of [[-.2,.1,.5],[.28,-.12,-1.2]]){
   const c=Math.cos(turn),s=Math.sin(turn),at=(f,y,o=0)=>[x+s*f+c*o,8.87+y,z+c*f-s*o];
   const body=new T.IcosahedronGeometry(.17,1).scale(.85,.8,1.75);
   k.add(body,0xf4f2ea,at(0,.62),[0,turn,0]).add(new T.IcosahedronGeometry(.12,1).scale(1.35,.7,2.1),0x1f2124,at(-.17,.61),[0,turn,0]);
@@ -213,5 +278,37 @@ export function shed(){
 export function paddock(){
  const k=kit().add(round(.06,.07,1.3,6),0x82796a,[-1.5,.55,0]);
  for(const [y,t] of [[.55,.012],[1,-.01]])k.rod(.042,[-1.6,y,.06],[1.6,y+t,.06],0x91887a,5);
+ return k.done();
+}
+/** A folding board in front of a shop: a chalked list between two pine frames. */
+export function sandwichBoard(){
+ const k=kit(),lean=.2;
+ for(const s of [-1,1]){
+  // One leaf, leaning on the other at the top.
+  const at=(u,h,d=0)=>[u,h*Math.cos(lean),s*(.24-h*Math.sin(lean)+d)],turn=[-s*lean,0,0];
+  k.as(BOARD);for(const u of [-.3,.3])k.box(.045,1.12,.026,0xa77f50,at(u,.56),turn);
+  for(const h of [.16,1.09])k.box(.6,.05,.026,0xa77f50,at(0,h),turn);
+  k.as(PLAIN).box(.56,.88,.012,0x23292a,at(0,.625),turn);
+  if(phone)continue;
+  const out=.0085;
+  k.box(.34,.05,.003,0xd9c46a,at(0,.98,out),turn);
+  for(const [i,w] of [.38,.30,.42,.26,.35].entries())k.box(w,.016,.003,0xd6d9d4,at((w-.44)/2+.005,.86-i*.095,out),turn).box(.05,.016,.003,i%2?0xe08f86:0xd6d9d4,at(.215,.86-i*.095,out),turn);
+  for(const [u,h,q] of [[-.1,.32,.05],[.1,.33,.045]])k.add(new T.CircleGeometry(q,10).rotateX(-s*lean).rotateY(s>0?0:Math.PI),u<0?0xdd8f7c:0x8fbf8a,at(u,h,out+.002));
+ }
+ return k.as(ZINC).rod(.004,[-.28,.42,-.15],[-.28,.42,.15],0x8a9093,4).done();
+}
+/** A round concrete tub with what the town plants in it. */
+export function flowerTub(){
+ const n=phone?9:ultra?26:14,k=kit().as(CONCRETE).add(new T.CylinderGeometry(.42,.31,.46,n,1),0xa5a197,[0,.23,0],[0,0,0],.75).add(new T.TorusGeometry(.41,.035,phone?4:7,n).rotateX(Math.PI/2),0xb1ada2,[0,.455,0]).as(PLAIN).add(new T.CircleGeometry(.39,n).rotateX(-Math.PI/2),festive?0x6f655a:0x3a2e23,[0,.44,0]);
+ if(!phone)for(let i=0;i<12;i++){const a=i/12*TAU;k.as(CONCRETE).box(.055,.3,.02,0x979388,[Math.sin(a)*.362,.23,Math.cos(a)*.362],[.235,a,0])}
+ const spruce=festive,leaves=phone?14:ultra?120:46;k.as(PLAIN);
+ for(let i=0;i<leaves;i++){
+  const a=i*2.39996,t=(i+.5)/leaves,d=.4*Math.sqrt(t),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.46+(.24-.16*t)*(.75+.5*(i*.618%1));
+  if(spruce)k.box(.012,.26,.03,[0x31452f,0x3c5236,0x2b3d2c][i%3],[x*.8,h-.04,z*.8],[z*1.4,a,-x*1.4]);
+  else{
+   const w=.05+.03*(i*.37%1);k.add(new T.CircleGeometry(w,5).scale(.62,1,1).rotateX(-1.1+.5*(i*.71%1)),[0x4b6e31,0x5d8239,0x3f5e2b][i%3],[x,h,z],[0,a,0]);
+   if(i%3===0)k.add(new T.CircleGeometry(.034+.012*(i*.53%1),6).rotateX(-Math.PI/2),[0xc7363f,0xe58a9a,0xd8323a,0xf0e6e0][(i/3)%4],[x*1.04,h+.045,z*1.04],[.35*Math.sin(a),0,-.35*Math.cos(a)]);
+  }
+ }
  return k.done();
 }
