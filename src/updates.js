@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.105',date:'25.12.2026.',title:'Čipots quattro griež nulli uz sausa asfalta un vēl 1 jaunums',changes:[
+  ['Čipots quattro griež nulli',
+   'Audi S4 no 291 ZS un Audi TT no 260 ZS uz sausa asfalta griež ciešu nulli uz vietas',
+   'Izgriez stūri līdz galam un turi gāzi no vietas. Atlaid stūri, un auto aizbrauc taisni',
+   'Rūpnīcas Audi jaudas tam nepietiek'],
+  ['Savi taustiņi',
+   'Tagad vari pats izvēlēties, ar kuriem taustiņiem brauc un atver izvēlnes',
+   'Uzspied uz taustiņa sarakstā un nospied jaunu. Katrai darbībai var būt divi',
+   'Ja taustiņš jau ir aizņemts, abas darbības samainās ar taustiņiem',
+   'Uzraksti spēlē un Martas pamācība rāda tavus taustiņus']
+ ],numbers:[['Audi S4 427 ZS, apļa platums','115 m','7,4 m'],['Audi S4 427 ZS, viens aplis','16 s','4,4 s']],
+ tip:'uztaisi Audi S4 Stage 2 un pamēģini nulli lidlaukā. pauzē atver “Vadība un iestatījumi” un tur “Tastatūra un pele”.'},
  {version:'1.104',date:'25.12.2026.',title:'Bosi maina riepas: ziemā radzes, dragā sliki, aplī parastās',changes:[
   ['Bosi maina riepas',
    'Ziemā visi bosi brauc ar radžotām ziemas riepām',

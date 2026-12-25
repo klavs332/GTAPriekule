@@ -15,7 +15,7 @@ export const tips={
 };
 
 /**
- * The steps in their order. `keys` are [what, key, gamepad button of labels(), touch button].
+ * The steps in their order. `keys` are [what, the usual key, gamepad button of labels(), touch button].
  * `until` is what the player has to do; without it the step goes on when the line has been said:
  *  'fast' 30 km/h, 'still' to stop, 'camera' another view, 'open' the panel `panel`, 'close' that panel.
  * `inside` steps are told in that open panel. Whoever closes it early goes on after them.

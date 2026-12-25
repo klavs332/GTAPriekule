@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=new URL('../',import.meta.url),file=name=>fs.readFileSync(new URL(name,root),'utf8');
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('src/',root)),contents:`
- export * from './tour.js';export {drop} from './story.js';export {shops,row} from './places.js';export {places,car,spawn} from './town.js';export {labels} from './gamepad.js';
+ export * from './tour.js';export {drop} from './story.js';export {shops,row} from './places.js';export {places,car,spawn} from './town.js';export {labels} from './gamepad.js';export {actions} from './key-binds.js';
  export {missions} from './missions.js';export {fits} from './tuning.js';export {career,events,ladder,rounds,lots,FAVOUR} from './career.js'`},bundle:true,write:false,logLevel:'silent',format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {steps,tips,lines,tour}=T,index=id=>steps.findIndex(s=>s.id===id),long=()=>2;
@@ -112,7 +112,7 @@ test('What lights up, the pins, the panels and the keys are all in the game',()=
  }
  assert.ok(T.fits('golf3','turbo'),'the first car has something to buy there');
  for(const s of [...Object.values(tips),...steps])for(const [what,key,button] of s.keys||[]){
-  for(const k of key.split(' '))assert.ok(game.includes("'Key"+k+"'"),what+' '+k);
+  for(const k of key.split(' '))if(k)assert.ok(T.actions.some(a=>a.keys[0]==='Key'+k),what+' '+k);
   if(button in pad)assert.ok(['rt','lt'].includes(button)||game.includes("hit('"+button+"')"),what+' '+button);
   else assert.ok(['','Krusts ↑','Krusts ↓','Krusts ←','Krusts →','Kreisā svira'].includes(button),what+' '+button);
   // In an open panel the cross moves the mark. Only B closes any of them, and View the map.
