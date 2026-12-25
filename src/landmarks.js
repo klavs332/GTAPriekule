@@ -5,12 +5,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {winter} from './season.js';
 import {townFinish} from './facade-light.js';
+import {light,medium,ultra} from './device.js';
+import {litWindow} from './night.js';
+import {flagMesh} from './karogi.js';
+import {plasterFinish,tileFinish,brickFinish,TILES,BRICKS} from './landmark-finish.js';
 
 const pi = Math.PI, side = [-1, 1];
 const lime = 0xfff6df, plaster = 0xf6efde, chalk = 0xfffdf1, slate = 0x394252;
 const clay = 0xc16242, brick = 0xa4553f, iron = 0x343d3c, wood = 0x623321;
 const stone = 0x827974, sill = 0xbdb7a6, glass = 0x344354, gold = 0xe9b24c;
-const tiles = 0x6a3b33, white = 0xe6e9ed; // Zviedru vārti: brown tiles, white lime
+const tiles = 0x6a3b33, white = 0xecebe5; // Zviedru vārti: brown tiles, white lime
 const boards=[0x754533,0x663628,0x5b3126];
 // The station's lime plaster is partly worn away, especially at the plinth.
 const ochre=0xe7bd74,faded=0xe1d0a6,flaking=0xb3a38c;
@@ -30,6 +34,13 @@ export const sites = {
 // Finish maps shared by all the buildings. Distances are
 // measured in metres and the same mapping is used on details and façades.
 let finishes;
+// Metres that one repeat of the picture covers, in the order of the finishes. Worn plaster has
+// a picture of its own except on strong computers, where the wall itself can age.
+const METRES=ultra?[6,TILES,BRICKS,1.8,1,6,6]:[6,4,2.4,1.8,1,6.86,6];
+const DARK=82/255; // the number of a pane that never lights up
+const fine=!light&&!medium;
+// Painted and galvanized sheet: roofs, gutters, railings. It shines at a low angle and has no grain.
+const sheets=new Set([slate,iron,0x333e4b,0x525b65,0x67696b,0x6a7680,0x49535a,0x454444,0x798188,0x57504a,0x2c2927,0x54413b,0x53302f,0x6d6259,0xa7a59e,0x8f8d86,0x32353a,0x6a6e70,0x754133,0x43251e]);
 function materials() {
   if(finishes) return finishes;
   const N=512;
@@ -90,17 +101,29 @@ function materials() {
     map.anisotropy=4;
     map.needsUpdate=true;
     // Lime, tiles, brick, wood, glass, worn plaster.
-    return townFinish(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),k===4?{key:'landmark-glass',glass:'1.'}:
+    const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map});
+    if(ultra&&k===0)return plasterFinish(material,METRES[0]);
+    if(ultra&&k===1)return tileFinish(material);
+    if(ultra&&k===2)return brickFinish(material);
+    // Vertex alpha of a pane is its number, so that some rooms are lit in the evening.
+    if(k===4)material.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',litWindow('floor(vColor.a*255.+.5)/255.','1.'))};
+    return townFinish(material,k===4?{key:'landmark-glass',glass:'1.',tilt:'fract(vColor.a*7.3)'}:
       {key:'landmark'+k,depth:['.012','.045','.016','.014','0.','.018'][k],grime:k&&k!==5?'0.':'.22'});
   });
+  finishes.push(townFinish(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:finishes[0].map}),{key:'landmark-sheet',metal:'.9',grime:'.12'}));
   return finishes;
 }
 
 // Bake tint and local transformations into one opaque mesh per landmark.
 function kit() {
-  const parts = [[],[],[],[],[],[]];
-  const signs=[];
-  let base = new T.Matrix4();
+  const parts = [[],[],[],[],[],[],[]];
+  const signs=[],walls=[];
+  let base = new T.Matrix4(),age=.3,asleep=false,serial=1;
+  const random=()=>((serial=serial*16807%2147483647)/2147483647);
+  /** How weathered the render is that follows, 0 fresh to 1 with the bricks showing. */
+  const weathered=v=>{age=v};
+  /** Nobody is in here in the evening. */
+  const unlit=()=>{asleep=true};
   function label(text,x,y,z,w,h,bg,ink){
     const canvas=document.createElement('canvas');
     canvas.width=512;canvas.height=Math.round(512*h/w);
@@ -113,25 +136,33 @@ function kit() {
     const board=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map}));
     board.position.set(x,y,z);board.applyMatrix4(base);signs.push(board);
   }
+  /** A cloth flag whose upper corner at the staff is at (x,y,z). `turn` is the way it flies. */
+  function flag(x,y,z,turn,options){
+    const cloth=flagMesh(options);cloth.position.set(x,y,z);cloth.rotation.y=turn;
+    cloth.updateMatrix();cloth.applyMatrix4(base);signs.push(cloth);
+  }
   function local(x, z, angle, draw) {
     const saved = base;
     base = base.clone().multiply(new T.Matrix4().makeRotationY(angle).setPosition(x, 0, z));
     draw();
     base = saved;
   }
-  function put(g, color, x, y, z, rz = 0, rx = 0, ry = 0) {
-    const finish=color===ochre||color===faded||color===flaking?5:
+  function put(g, color, x, y, z, rz = 0, rx = 0, ry = 0, as = -1) {
+    const worn=color===ochre||color===faded||color===flaking;
+    const finish=as>=0?as:worn?ultra?0:5:
       color===glass?4:color===clay||color===tiles?1:color===brick?2:
-      (wood===color||boards.includes(color)||color===0x72442c)?3:0;
-    const wall=g.userData.wall;
+      (wood===color||boards.includes(color)||color===0x72442c)?3:sheets.has(color)?6:0;
+    const {wall,picture}=g.userData,shades=g.attributes.shade,centre=new T.Vector3(x,y,z).applyMatrix4(base);
+    const fract=v=>v-Math.floor(v),number=fract(Math.sin(centre.x*12.99+centre.y*78.23+centre.z*37.72)*43758.55);
     const cylinder=g.type==='CylinderGeometry'?g.parameters:null;
     if (g.index) g = g.toNonIndexed();
-    if (!g.attributes.normal) g.computeVertexNormals();
+    // A prism has edges, only a round one is smooth.
+    if(!g.attributes.normal||cylinder&&cylinder.radialSegments<=8&&cylinder.radiusBottom>1)g.computeVertexNormals();
     const {position:p,normal:n}=g.attributes;
-    const colors = new Float32Array(p.count * 3);
+    const colors = new Float32Array(p.count * 4);
     const uv = new Float32Array(p.count * 2);
     const tint = new T.Color(color);
-    const scale=[6,4,2.4,1.8,1,6.86][finish];
+    const scale=METRES[finish];
     if(color===glass)g.computeBoundingBox();
     const projection=new T.Vector3();
     for (let i=0;i<p.count;i++) {
@@ -143,38 +174,45 @@ function kit() {
         a=g.attributes.uv.getX(i)*Math.ceil(cylinder.radiusBottom*2*pi/scale)*scale;
         b=py+y;
       } else if (finish===1) {
-        b=py*1.3;
+        // Along the slope, whatever its pitch.
+        b=py/Math.max(.25,Math.sqrt(1-projection.y**2));
       } else if(finish===3&&boards.includes(color)) {
         a=py-.8*Math.abs(px);
         b=px;
       }
-      uv[i*2]=a/scale;
-      uv[i*2+1]=b/scale;
+      if(picture){uv[i*2]=g.attributes.uv.getX(i);uv[i*2+1]=g.attributes.uv.getY(i)}
+      else{uv[i*2]=a/scale;uv[i*2+1]=b/scale}
       // Dirt at the base, cool sky reflections on the upper panes.
-      let shade=finish===1?1.11:Math.min(1.04,.7+.19*Math.max(0,py+y));
+      let shade=(finish===1?1.11:Math.min(1.04,.7+.19*Math.max(0,py+y)))*(shades?shades.getX(i):1),wear=wall?age:age*.6;
       if(wall) {
-        const corner=Math.min(wall.w/2-Math.abs(px),wall.d/2-Math.abs(pz));
+        const joined=wall.joined?.[(px>0)+2*(pz>0)];
+        const corner=joined?9:Math.min(wall.w/2-Math.abs(px),wall.d/2-Math.abs(pz));
         const edge=Math.max(wall.w/2-Math.abs(px),wall.d/2-Math.abs(pz));
         if(corner<.01 && edge<.2) shade*=.83;
         if(py>wall.h/2-.21) shade*=.47;
-        if(py<.87-wall.h/2) shade*=.69;
+        if(py<.87-wall.h/2&&!wall.raised) shade*=.69;
+        // Rain and splashes wear the foot and the corners first.
+        wear=Math.min(1,age+(py<.95-wall.h/2&&!wall.raised?.26:0)+(corner<.01?.14:0)+(py>wall.h/2-.6?.08:0));
       }
       if(color===glass) {
         const {min,max}=g.boundingBox;
         uv[i*2]=(px-min.x)/(max.x-min.x)*.59+.1+Math.cos(x+z)*.15;
         uv[i*2+1]=.025+.94*(py-min.y)/(max.y-min.y);
         const level=.76+.13*Math.cos(x*13+z*2)+px*.13;
-        colors[i*3]=level*.19;
-        colors[i*3+1]=level*.295;
-        colors[i*3+2]=level*.37;
+        colors[i*4]=level*.19;
+        colors[i*4+1]=level*.295;
+        colors[i*4+2]=level*.37;
+        colors[i*4+3]=asleep?DARK:Math.floor(number*255)/255;
       } else {
-        colors[i*3]=tint.r*shade;
-        colors[i*3+1]=tint.g*shade;
-        colors[i*3+2]=tint.b*shade;
+        colors[i*4]=tint.r*shade;
+        colors[i*4+1]=tint.g*shade;
+        colors[i*4+2]=tint.b*shade;
+        colors[i*4+3]=wear;
       }
     }
     g.setAttribute('uv',new T.BufferAttribute(uv,2));
-    g.setAttribute('color', new T.BufferAttribute(colors, 3));
+    g.setAttribute('color', new T.BufferAttribute(colors, 4));
+    g.deleteAttribute('shade');
     g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz)).setPosition(x, y, z));
     g.applyMatrix4(base);
     parts[finish].push(g);
@@ -186,7 +224,13 @@ function kit() {
     put(new T.CylinderGeometry(top, r, h, n), color, x, y, z, 0, 0, ry);
   }
   function ball(x, y, z, r, color) {
-    put(new T.IcosahedronGeometry(r, 1), color, x, y, z);
+    put(new T.IcosahedronGeometry(r, fine&&r>.14?3:1), color, x, y, z);
+  }
+  /** Rounded limb or bar from one point to another, thicker or thinner towards the end. */
+  function limb([a,b,c],[d,e,f],r,color,end=r,n=10,as=-1){
+    const from=new T.Vector3(a,b,c),way=new T.Vector3(d,e,f).sub(from),g=new T.CylinderGeometry(end,r,way.length(),n);
+    g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),way.clone().normalize()));
+    from.addScaledVector(way,.5);put(g,color,from.x,from.y,from.z,0,0,0,as);
   }
   function shape(points, color, x, y, z, depth) {
     const s = new T.Shape(points.map(([a,b]) => new T.Vector2(a,b)));
@@ -197,7 +241,129 @@ function kit() {
     for(let i=0;i<=16;i++) pts.push([r*Math.cos(i*pi/16),h-r+r*Math.sin(i*pi/16)]);
     shape(pts,color,x,y,z,depth);
   }
+  // --- walls with real openings -----------------------------------------
+  // A wall is kept until the end. Every window that is set into it cuts its own hole
+  // and gets a reveal, so the frame stands back and the wall throws a shadow on it.
+  /** Upright box between `foot` and `foot+h` whose four sides can be cut. */
+  function wall(x,z,w,d,h,color,foot=0){
+    walls.push({frame:base.clone().multiply(new T.Matrix4().setPosition(x,foot,z)),w,d,h,color,age,raised:foot>.6,holes:[[],[],[],[]]});
+  }
+  const rise=(q,t)=>q.round?q.w/2*(1-Math.sqrt(Math.max(0,1-t*t))):q.rise*t*t;
+  /**
+   * Cuts an opening w by h with its sill in (x,y) on the wall near z. Returns the z of the wall's face and
+   * of the back of the reveal in the caller's frame, or null where there is no such wall. `rise` is
+   * the height of a segmental head, `round` a full half circle.
+   */
+  function cut(x,y,z,w,h,{deep=.15,rise=0,round=false}={}){
+    const middle=new T.Vector3(x,y+h/2,z).applyMatrix4(base),out=new T.Vector3(0,0,1).transformDirection(base);
+    for(const q of walls){
+      const inside=q.frame.clone().invert(),p=middle.clone().applyMatrix4(inside),n=out.clone().transformDirection(inside);
+      const side=n.z>.99?0:n.x>.99?1:n.z<-.99?2:n.x<-.99?3:-1;
+      if(side<0)continue;
+      const off=side===0?p.z-q.d/2:side===1?p.x-q.w/2:side===2?-p.z-q.d/2:-p.x-q.w/2;
+      const u=[p.x,-p.z,-p.x,p.z][side],width=side%2?q.d:q.w,v=p.y-h/2;
+      if(Math.abs(off)>.17||Math.abs(u)+w/2>width/2-.12||v<.02||v+h>q.h-.1)continue;
+      if(q.holes[side].some(o=>Math.abs(o.u-u)<(o.w+w)/2+.05&&v<o.v+o.h+.05&&o.v<v+h+.05))continue;
+      q.holes[side].push({u,v,w,h,deep,rise,round});
+      return {face:z-off,back:z-off-deep};
+    }
+    return null;
+  }
+  function raise({frame,w,d,h,color,age:worn,raised,holes}){
+    const saved=base,before=age;base=frame;age=worn;
+    // No corner shows where the next part of the same house carries on in line.
+    const joined=[0,1,2,3].map(k=>{
+      const p=new T.Vector3((k&1?1:-1)*(w/2+.12),0,(k&2?1:-1)*(d/2-.12)).applyMatrix4(frame);
+      return walls.some(o=>{if(o.frame===frame)return false;const q=p.clone().applyMatrix4(o.frame.clone().invert());return Math.abs(q.x)<o.w/2&&Math.abs(q.z)<o.d/2});
+    });
+    const at=[],norm=[],toneAt=[];
+    for(let side=0;side<4;side++){
+      const width=side%2?d:w,depth=(side%2?w:d)/2,cos=[1,0,-1,0][side],sin=[0,1,0,-1][side];
+      // u to the right along the face, v up and n outwards.
+      const vertex=(u,v,n,nu,nv,nn,k)=>{at.push(u*cos+n*sin,v,n*cos-u*sin);norm.push(nu*cos+nn*sin,nv,nn*cos-nu*sin);toneAt.push(k)};
+      const quad=(a,b,c,e,nu,nv,nn,ka=1,kb=1,kc=1,ke=1)=>{
+        for(const [q,k] of [[a,ka],[b,kb],[c,kc],[a,ka],[c,kc],[e,ke]])vertex(q[0],q[1],q[2],nu,nv,nn,k);
+      };
+      const lines=(from,to,extra)=>[from,to,...extra].filter(v=>v>=from&&v<=to).sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>1e-4);
+      const list=holes[side];
+      const us=lines(-width/2,width/2,[-width/2+.56,width/2-.56,...list.flatMap(o=>[o.u-o.w/2,o.u+o.w/2])]);
+      const vs=lines(0,h,[.8,h-.56,h-.2,...list.flatMap(o=>[o.v,o.v+o.h])]);
+      for(let i=1;i<us.length;i++)for(let j=1;j<vs.length;j++){
+        const a=us[i-1],b=us[i],c=vs[j-1],e=vs[j],mu=(a+b)/2,mv=(c+e)/2;
+        if(list.some(o=>Math.abs(mu-o.u)<o.w/2&&mv>o.v&&mv<o.v+o.h))continue;
+        quad([a,c,depth],[b,c,depth],[b,e,depth],[a,e,depth],0,0,1);
+      }
+      for(const o of list){
+        const l=o.u-o.w/2,r=o.u+o.w/2,top=o.v+o.h,back=depth-o.deep,steps=o.round||o.rise?fine?14:8:1,near=.82,far=.55;
+        const head=t=>top-rise(o,t),foot=head(1);
+        quad([l,o.v,depth],[l,o.v,back],[l,foot,back],[l,foot,depth],1,0,0,near,far,far,near);
+        quad([r,o.v,back],[r,o.v,depth],[r,foot,depth],[r,foot,back],-1,0,0,far,near,near,far);
+        quad([l,o.v,depth],[r,o.v,depth],[r,o.v,back],[l,o.v,back],0,1,0,near,near,far,far);
+        for(let i=0;i<steps;i++){
+          const a=-1+2*i/steps,b=-1+2*(i+1)/steps,ua=o.u+a*o.w/2,ub=o.u+b*o.w/2,va=head(a),vb=head(b);
+          if(steps>1)quad([ua,va,depth],[ub,vb,depth],[ub,top,depth],[ua,top,depth],0,0,1);
+          const len=Math.hypot(ub-ua,vb-va)||1;
+          quad([ua,va,back],[ub,vb,back],[ub,vb,depth],[ua,va,depth],(vb-va)/len,-(ub-ua)/len,0,far*.9,far*.9,near*.9,near*.9);
+        }
+      }
+    }
+    const g=new T.BufferGeometry(),half=h/2;
+    for(let i=1;i<at.length;i+=3)at[i]-=half;
+    g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+    g.setAttribute('shade',new T.Float32BufferAttribute(toneAt,1));
+    g.userData.wall={w,h,d,raised,joined};
+    put(g,color,0,half,0);
+    base=saved;age=before;
+  }
+  /** A moulding swept round a rectangle, mitred at the corners. `profile` lists [out,up] from the bottom. */
+  function ring(x,y,z,w,d,profile,color){
+    const at=[],shade=[];
+    for(let i=1;i<profile.length;i++){
+      const [a,b]=profile[i-1],[c,e]=profile[i];
+      // The underside lies in the shade of the moulding itself.
+      const dark=e-b<Math.abs(c-a)*.6&&c>a?.62:e-b<Math.abs(c-a)*2&&c>a?.82:1;
+      for(let s=0;s<4;s++){
+        const p=(out,up,t)=>{const X=w/2+out,Z=d/2+out,[px,pz]=[[-X,Z],[X,Z],[X,-Z],[-X,-Z]][(s+t)%4];return [px,up,pz]};
+        const l=p(a,b,0),r=p(a,b,1),m=p(c,e,1),n=p(c,e,0);
+        at.push(...l,...r,...m,...l,...m,...n);for(let k=0;k<6;k++)shade.push(dark);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('shade',new T.Float32BufferAttribute(shade,1));
+    put(g,color,x,y,z);
+  }
+  /** A dressed stone with its front edges taken off, its back at z. */
+  function ashlarBlock(x,y,z,w,h,d,color,rz=0,edge=.022){
+    if(!fine)return box(x,y,z+d/2,w,h,d,color,rz);
+    const a=w/2,b=h/2,i=a-edge,j=b-edge,f=d-edge,at=[];
+    const quad=(...p)=>{for(const k of [0,1,2,0,2,3])at.push(...p[k])};
+    quad([-i,-j,d],[i,-j,d],[i,j,d],[-i,j,d]);
+    const outer=[[-a,-b],[a,-b],[a,b],[-a,b]],inner=[[-i,-j],[i,-j],[i,j],[-i,j]];
+    for(let k=0;k<4;k++){
+      const n=(k+1)%4,o=outer[k],q=outer[n];
+      quad([...o,f],[...q,f],[...inner[n],d],[...inner[k],d]);quad([...o,0],[...q,0],[...q,f],[...o,f]);
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));
+    put(g,color,x,y,z,rz);
+  }
+  /** Flat band round an opening, standing `out` proud of the wall at z. */
+  function surround(x,y,z,w,h,band,out,color,{round=false,rise:up=0,foot=0}={}){
+    if(!round&&!up){
+      for(const s of side)box(x+s*(w/2+band/2),y+h/2-foot/2,z+out/2,band,h+foot,out,color);
+      box(x,y+h+band/2,z+out/2,w+band*2,band,out,color);
+      return;
+    }
+    const outer=[],inner=[],n=fine?18:10,r=w/2;
+    for(let i=0;i<=n;i++){
+      const t=-1+2*i/n,c=-Math.cos(i*pi/n),e=Math.sin(i*pi/n);
+      inner.push(round?[r*c,h-r+r*e]:[t*r,h-up*t*t]);
+      outer.push(round?[(r+band)*c,h-r+(r+band)*e]:[t*(r+band),h+band-up*t*t]);
+    }
+    shape([[-w/2,-foot],...inner,[w/2,-foot],[w/2+band,-foot],...outer.reverse(),[-w/2-band,-foot]],color,x,y,z,out);
+  }
   function window(x,y,z,w,h,rounded=false,bars=1) {
+    const seat=cut(x,y,z,w,h,{round:rounded});
+    if(seat)return recessed(x,y,seat,w,h,rounded,bars);
     const rim=.13, mid=y+h/2;
     if (rounded) {
       arch(x,y-rim,z-.04,w+rim*2,h+rim*2,0xa39a8b,.095);
@@ -221,7 +387,49 @@ function kit() {
     }
     for(let i=1;i<=(rounded?3:1);i++) box(x,y+h*(rounded?i/4:.67),z+.121,w,.058,.07,rounded?stone:lime);
   }
-  function roof(x,y,z,w,d,rise,color,hip=0) {
+  /** Casement at the back of its reveal, with a surround on the wall and a sill that carries the rain off. */
+  function recessed(x,y,{face,back},w,h,rounded,bars){
+    const mid=y+h/2,paint=rounded?stone:lime,b=.065;
+    if(rounded){
+      surround(x,y,face,w,h,.13,.035,0xb3aa9b,{round:true});
+      arch(x,y,back,w,h,glass,.02);
+      surround(x,y,back,w-b*2,h-b,b+.004,.062,paint,{round:true});
+      box(x,y+b/2,back+.034,w,b,.062,paint);
+    }else{
+      surround(x,y,face,w,h,.12,.03,chalk);
+      ring(x,y+h+.12,face,w+.26,.03,[[0,0],[.03,.02],[.05,.055],[.085,.07],[.085,.115],[0,.14]],lime);
+      box(x,mid,back+.012,w,h,.02,glass);
+      for(const s of side){
+        box(x+s*(w/2-b/2),mid,back+.036,b,h,.064,chalk);
+        box(x,mid+s*(h/2-b/2),back+.036,w-b*2,b,.064,chalk);
+      }
+    }
+    for(let i=1;i<=bars;i++){
+      const u=(i/(bars+1)-.5)*w,drop=rounded?w*.5-Math.sqrt(w*w*.25-u*u):0;
+      box(x+u,mid-drop/2,back+.045,rounded?.05:.072,h-drop,.068,paint);
+    }
+    for(let i=1;i<=(rounded?3:1);i++)box(x,y+h*(rounded?i/4:.67),back+.045,w-.02,.045,.062,paint);
+    // Sheet sill with a turned down edge.
+    const out=.075,run=face-back+out;
+    box(x,y+.012,back+run/2,w+.10,.02,run,0xa7a59e,0,.09);
+    box(x,y-.022,face+out,w+.10,.055,.014,0x8f8d86);
+    box(x,y-.10,face+.03,w+.24,.10,.09,sill);
+  }
+  /** Standing seams of a sheet roof, cut off along the hips. */
+  function seams(x,y,z,w,d,rise,hip,color){
+    const r=d/2,half=w/2,pitch=.62;
+    for(const s of side){
+      for(let i=-Math.floor((half-.05)/pitch);i<=(half-.05)/pitch;i++){
+        const u=pitch*i,k=hip?Math.min(1,(half-Math.abs(u))/hip):1;
+        if(k>.05)put(new T.BoxGeometry(.026,.036,k*Math.hypot(rise,r)),color,x+u,y+rise*k/2+.016,z+s*r*(1-k/2),0,s*Math.atan2(rise,r),0,6);
+      }
+      if(hip)for(let i=-Math.floor((r-.05)/pitch);i<=(r-.05)/pitch;i++){
+        const v=i*pitch,k=1-Math.abs(v)/r;
+        if(k>.05)put(new T.BoxGeometry(k*Math.hypot(hip,rise),.036,.026),color,x+s*(half-hip*k/2),y+rise*k/2+.016,z+v,-s*Math.atan2(rise,hip),0,0,6);
+      }
+    }
+  }
+  function roof(x,y,z,w,d,rise,color,hip=0,plain=false) {
     const a=w/2,b=d/2;
     box(x,y-.07,z,w,.16,d,0x514139);
     box(x,y-.15,z,w-.25,.12,d-.25,0x80695b);
@@ -229,12 +437,26 @@ function kit() {
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(
       [0,1,5,0,5,4,2,3,4,2,4,5,3,0,4,1,2,5].flatMap(i=>vertices[i]),3));
-    put(g,color,x,y,z);
-    box(x,y+rise,z,w-hip*2+.06,.13,.19,color);
+    const tiled=color===clay||color===tiles;
+    put(g,color,x,y,z,0,0,0,tiled?1:6);
+    if(tiled||!fine)box(x,y+rise,z,w-hip*2+.06,.13,.19,color);
+    else{
+      put(new T.CylinderGeometry(.075,.075,w-hip*2+.06,8),color,x,y+rise-.01,z,pi/2,0,0,6);
+      if(!plain){seams(x,y,z,w,d,rise,hip,new T.Color(color).multiplyScalar(.82).getHex());gutter(x,y-.03,z,w-.05,d-.05)}
+    }
     // Rounded caps along ridge and hips.
     if (color===clay||color===tiles) {
       const dark=color!==clay;
       const ridge=w-hip*2;
+      if(fine){
+        const v=(...p)=>new T.Vector3(x+p[0],y+p[1],z+p[2]),r=ridge/2;
+        capped(v(-r,rise+.02,0),v(r,rise+.02,0),color);
+        for(const s of side)for(const t of side)capped(v(t*a,.03,s*b),v(t*r,rise+.02,0),color);
+        const corners=[v(-a,0,b),v(a,0,b),v(a,0,-b),v(-a,0,-b)];
+        for(let i=0;i<4;i++)if(hip||!(i%2))firstCourse(corners[i],corners[(i+1)%4],i%2?v(i===1?a-hip:hip-a,rise,0):null,rise,b,color);
+        gutter(x,y-.02,z,w,d);
+        return;
+      }
       const tube=(p,q,r,c)=>{
         const delta=q.clone().sub(p);
         const g=new T.CylinderGeometry(r,r,delta.length(),8);
@@ -251,21 +473,74 @@ function kit() {
       }
     }
   }
-  function block(x,z,w,d,h,color,baseDepth=1.71) {
-    const wall=new T.BoxGeometry(w,h,d,4,4,4);
-    wall.userData.wall={w,h,d};
-    const p=wall.attributes.position;
-    // Shift the outer subdivisions to grade shading near corners and eaves.
-    for (let i=0;i<p.count;i++) {
-      const edge=(u,size)=>Math.abs(Math.abs(u)-size*.25)<.001?Math.sign(u)*(size/2-.56):u;
-      p.setXYZ(i,edge(p.getX(i),w),edge(p.getY(i),h),edge(p.getZ(i),d));
+  /** Half-round caps bedded one over the other from p up to q. */
+  function capped(p,q,color){
+    const way=q.clone().sub(p),long=way.length(),n=Math.max(1,Math.round(long/.33)),step=long/n;way.normalize();
+    const over=new T.Vector3(0,1,0).addScaledVector(way,-way.y).normalize(),across=new T.Vector3().crossVectors(way,over);
+    const arc=6,tint=new T.Color();
+    for(let k=0;k<n;k++){
+      const at=[],uv=[],shade=[],shift=(random()-.5)*.018,lift=(random()-.5)*.014,column=Math.floor(random()*16),row=Math.floor(random()*12);
+      // Wide at the foot, narrow where the next one covers it.
+      const spot=(i,e)=>{
+        const an=pi*(i/arc*1.08-.04),r=e?.112:.135,s=(k+(e?1.16:0))*step;
+        return p.clone().addScaledVector(way,s).addScaledVector(across,Math.cos(an)*r+shift).addScaledVector(over,Math.sin(an)*r-.035+lift+(e?.0:.018));
+      };
+      const point=(i,e,dark=1)=>{at.push(...spot(i,e).toArray());uv.push((column+.12+.76*i/arc)/16,(row+(e?.9:.12))/12.8);shade.push(dark)};
+      for(let i=0;i<arc;i++){
+        point(i,0);point(i+1,0);point(i+1,1,.8);point(i,0);point(i+1,1,.8);point(i,1,.8);
+        // The open end, bedded in mortar.
+        const c=p.clone().addScaledVector(way,k*step+.012).addScaledVector(over,-.04),f=spot(i+1,0),e=spot(i,0);
+        for(const q of [e,c,f]){at.push(...q.toArray());uv.push((column+.5)/16,(row+.05)/12.8);shade.push(.42)}
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setAttribute('shade',new T.Float32BufferAttribute(shade,1));g.userData.picture=true;
+      put(g,tint.setHex(color).multiplyScalar(.86+random()*.34).getHex(),0,0,0,0,0,0,1);
     }
-    put(wall,color,x,h/2,z);
+  }
+  /** The lowest course of pantiles, whose waves stand out against the sky along the eaves. */
+  function firstCourse(a,b,top,rise,half,color){
+    const way=b.clone().sub(a),long=way.length(),n=Math.round(long/(METRES[1]/16)),step=long/n;way.normalize();
+    const mid=a.clone().lerp(b,.5),up=(top||new T.Vector3(mid.x,mid.y+rise,mid.z).addScaledVector(new T.Vector3().crossVectors(new T.Vector3(0,1,0),way),half)).clone().sub(mid);
+    up.addScaledVector(way,-up.dot(way)).normalize();
+    const out=new T.Vector3().crossVectors(way,up);if(out.y<0)out.negate();
+    const at=[],uv=[],shade=[],wave=5,tint=[];
+    for(let k=0;k<n;k++){
+      const slip=(random()-.5)*.022,lift=random()*.008,column=k%16,row=Math.floor(random()*12);
+      const spot=(i,e)=>{
+        const t=i/wave,h=.020+.026*Math.sin(2*pi*(t-.12))+lift;
+        return a.clone().addScaledVector(way,(k+t)*step).addScaledVector(up,e?.36:-.075+slip).addScaledVector(out,e?h*.35:h+.012);
+      };
+      const point=(q,u,v,s)=>{at.push(q.x,q.y,q.z);uv.push(u,v);shade.push(s)};
+      for(let i=0;i<wave;i++){
+        const p=spot(i,0),q=spot(i+1,0),r=spot(i+1,1),s=spot(i,1),u=(column+.04+.92*i/wave)/16,w=(column+.04+.92*(i+1)/wave)/16,v=(row+.1)/12.8,e=(row+.95)/12.8;
+        point(p,u,v,1);point(q,w,v,1);point(r,w,e,.85);point(p,u,v,1);point(r,w,e,.85);point(s,u,e,.85);
+        const d=o=>o.clone().addScaledVector(out,-.019).addScaledVector(up,.004);
+        point(d(p),u,v,.45);point(d(q),w,v,.45);point(q,w,v,.7);point(d(p),u,v,.45);point(q,w,v,.7);point(p,u,v,.7);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    g.setAttribute('shade',new T.Float32BufferAttribute(shade,1));g.userData.picture=true;
+    put(g,color,0,0,0,0,0,0,1);
+  }
+  /** Half-round sheet gutter round the eaves. */
+  function gutter(x,y,z,w,d){
+    const r=.075,profile=[];
+    for(let i=0;i<=5;i++){const a=pi*(1+i/5);profile.push([r+.03+r*Math.cos(a),-.02+r*Math.sin(a)])}
+    ring(x,y,z,w,d,profile,0x57504a);
+    ring(x,y,z,w,d,[...profile].reverse().map(([a,b])=>[a,b+.006]),0x2c2927);
+  }
+  const eaves=[[0,-.33],[.035,-.32],[.04,-.27],[.075,-.25],[.10,-.17],[.105,-.13],[.135,-.12],[.14,-.045],[.105,-.04]];
+  const plinth=[[.075,-.09],[.095,-.08],[.10,-.02],[.03,.05],[0,.055]];
+  function block(x,z,w,d,h,color,baseDepth=1.71) {
+    wall(x,z,w,d,h,color);
     box(x,(.47-baseDepth)/2,z,w+.14,baseDepth+.47,d+.14,stone);
-    box(x,.49,z,w+.21,.13,d+.21,sill);
-    box(x,h-.16,z,w+.21,.22,d+.21,lime);
+    ring(x,.52,z,w,d,plinth,sill);
+    ring(x,h,z,w,d,eaves,lime);
   }
   function finish() {
+    for(const w of walls)raise(w);
     const g=mergeGeometries(parts.flat(),false);
     let start=0;
     parts.forEach((batch,idx)=>{
@@ -278,7 +553,7 @@ function kit() {
     mesh.castShadow=mesh.receiveShadow=true;
     return mesh;
   }
-  return {local,put,box,drum,ball,shape,arch,window,roof,block,label,finish};
+  return {local,put,box,drum,ball,limb,shape,arch,window,roof,seams,block,wall,cut,ring,surround,ashlarBlock,weathered,unlit,flag,label,finish};
 }
 
 // Galvenā 6. The L-shaped footprint comes from the current survey map.
@@ -349,18 +624,20 @@ function fireStation({local,box,drum}){
     box(11.9+i*2.85,7.77,14.5+3.45*j,2.7,.1,2.55,0x374963,0,.1);
 }
 
-function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
+function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:walling,cut,ring,ashlarBlock,weathered,label}) {
   // Local +Z looks out of the gate. The wing's inside corner and the
   // centreline of the arch are control points on the cadastral footprint.
   const ashlar=0xc6beb4,shadow=0x594e46,mortar=0x998e81,metal=0x454444;
-  const wall=0xe5edfa, stud=0x9b9186;
+  const wall=0xf1eee6, stud=0x9b9186;
+  weathered(.30);
   const jamb=1.97, spring=1.94;
   block(-6.085,-5.05,8.23,10.5,8.34,wall);
   block(4.835,-5.05,5.73,10.5,8.34,wall);
   // Keep the 3.94 m driving corridor clear all the way to the courtyard.
-  const curve=[[-jamb,spring],[-jamb,8.34],[jamb,8.34],[jamb,spring]];
+  const curve=[[-jamb,spring],[-jamb,4.2],[jamb,4.2],[jamb,spring]];
   for(let i=1;i<32;i++)curve.push([jamb*Math.cos(i*pi/32),spring+jamb*Math.sin(i*pi/32)]);
   shape(curve,wall,0,0,-10.3,10.5);
+  walling(0,-5.05,jamb*2,10.5,8.34-4.2,wall,4.2);
   // A shaded vault with alternating courses and an open, folded gate.
   for(let i=0;i<20;i++){
     const p=t=>[jamb*Math.cos(t*pi/20),spring+jamb*Math.sin(t*pi/20)];
@@ -377,15 +654,16 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
   function chimney(x,z,h){
     box(x,h-.63,z,.58,1.36,.71,brick);
     for(const [dy,w,c] of [[-.19,.64,0x71382e],[-.08,.725,0x8c4c42],[.02,.764,0x5b3931]])
-      box(x,h+dy,z,w,.095,w+.11,c);
+      put(new T.BoxGeometry(w,.095,w+.11),c,x,h+dy,z,0,0,0,2);
     box(x,h+.056,z,.48,.074,.53,iron);
   }
   for(const edge of [-2.46,2.46])chimney(edge,-4.73,12.58);
+  // Swept string course and main cornice. The coves catch the light and shade the wall below them.
+  const course=[[0,-.17],[.05,-.165],[.066,-.10],[.118,-.085],[.146,-.045],[.146,.058],[.168,.075],[.19,.10],[.19,.152],[0,.215]];
+  const cornice=[[0,-.62],[.052,-.612],[.066,-.548],[.092,-.533],[.108,-.47],[.15,-.442],[.15,-.352],[.182,-.336],[.192,-.268],[.232,-.226],[.262,-.196],[.262,-.112],[.286,-.098],[.286,-.03],[0,-.02]];
   function moulding(x,z,width,depth,mid,h){
-    for(const [y,b,r,c] of [[mid-.115,.065,.09,0xb6a48c],[mid,.18,.146,ashlar],[mid+.12,.064,.186,sill],
-     [h-.57,.075,.08,mortar],[h-.438,.19,.15,ashlar],[h-.306,.09,.19,0xc0ad96],[h-.17,.13,.255,ashlar]]){
-      box(x,y,z,width+r*2,b,depth+r*2,c);
-    }
+    ring(x,mid,z,width,depth,course,ashlar);
+    ring(x,h,z,width,depth,cornice,ashlar);
   }
   moulding(-1.25,-5.05,17.92,10.5,4.18,8.34);
   function downpipe(x,y,z){
@@ -397,16 +675,19 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
   downpipe(7.59,8.29,.43);
   downpipe(-6.24,8.29,.43);
   function sash(x,y,z,w,h,panes){
-    const mid=y+h*.5;
-    box(x,mid,z+.02,w+.12,h+.12,.068,0x665d54);
-    box(x,mid,z+.059,w,h,.025,glass);
+    const seat=cut(x,y,z,w,h,{deep:.17}),mid=y+h*.5,face=seat?seat.face:z,back=seat?seat.back:z,paint=0xe6e2d4,f=.055;
+    box(x,mid,back+.012,w,h,.02,glass);
     for(const s of side){
-      box(x+s*w/2,mid,z+.075,.066,h+.06,.089,0xd3cfc0);
-      box(x,mid+s*h/2,z+.076,w,.067,.088,0xd8d3c4);
+      box(x+s*(w-f)/2,mid,back+.045,f,h,.075,paint);
+      box(x,mid+s*(h-f)/2,back+.045,w-f*2,f,.075,paint);
     }
-    for(let i=1;i<panes;i++)box(x+(i/panes-.5)*w,mid,z+.09,i*2===panes?.061:.034,h,.05,0xe3e1cf);
-    for(let j=1;j<=(panes===4?7:1);j++)box(x,y+h*(panes===4?j/8:.705),z+.095,w,panes===4?.029:.053,.05,0xe3dfcd);
-    box(x,y-.057,z+.08,w+.24,.062,.27,shadow);
+    // Two leaves meet in the middle. Thin bars divide the panes.
+    if(panes>1)box(x,mid,back+.06,.075,h-f,.07,paint);
+    for(let i=1;i<panes;i++)if(i*2!==panes)box(x+(i/panes-.5)*w,mid,back+.045,.024,h-f,.045,paint);
+    for(let j=1;j<=(panes===4?7:1);j++)box(x,y+h*(panes===4?j/8:.705),back+.045,w-f,panes===4&&j!==5?.022:.05,panes===4&&j!==5?.045:.068,paint);
+    const run=face-back+.07;
+    box(x,y+.014,back+run/2,w+.09,.018,run,0x6d6259,0,.10);
+    box(x,y-.018,face+.07,w+.09,.05,.013,shadow);
   }
   function windowBox(x,y,z){
     if(winter)return;
@@ -454,40 +735,45 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
   for(const s of side)shape([[s*.106,.127],[0,.03],[s*.106,-.055]],0xe4e2d5,6.821,3.319,.225,.006);
   // Wooden guard on the left-hand side, with a raised sword.
   local(-4.27,.684,0,()=>{
-    const oak=0x422f23;
-    box(0,.39,0,.9,.159,.62,0x342c28);
+    // Carved from one trunk: soft rounded forms, the grain running up through them.
+    const oak=0x5a4130,darker=0x46311f,c=(...a)=>limb(...a,14,3),lump=(x,y,z,r,sx,sy,sz,color=oak)=>put(new T.IcosahedronGeometry(r,fine?3:1).scale(sx,sy,sz),color,x,y,z,0,0,0,3);
+    drum(0,.39,0,.47,.16,0x3a322b,.45,18);drum(0,.475,0,.40,.03,0x51463b,.39,18);
     for(const s of side){
-      drum(s*.136,.846,0,.096,.766,oak,.126,9);
-      box(s*.136,.514,.064,.214,.143,.314,0x31251c);
-      drum(s*.136,.877,0,.12,.089,0x291e18);
-      ball(s*.252,1.625,0,.13,oak);
-      box(s*.346,1.476,.01,.151,.428,.21,oak,s*.49);
+      c([s*.13,.49,.02],[s*.135,.86,0],.095,darker,.112);          // boots
+      lump(s*.14,.535,.10,.10,1.05,.62,1.75,darker);
+      drum(s*.135,.87,0,.128,.075,darker,.135,14);
+      c([s*.135,.88,0],[s*.115,1.12,0],.118,oak,.14);              // breeches
     }
-    drum(0,1.344,0,.292,.59,0x493122,.244,10);
-    drum(0,1.31,0,.303,.091,0x2f2118,.286,10);
-    box(0,1.32,.288,.128,.077,.034,0x836141);
-    drum(0,1.68,0,.237,.119,0x3c2b21,.17,10);
-    ball(0,1.859,.02,.173,0x68402b);
-    box(0,1.87,.182,.054,.083,.05,oak);
-    drum(0,2.016,0,.223,.201,oak,.138,10);
-    drum(0,1.961,0,.259,.056,0x30231d,.218,12);
-    box(-.49,1.59,.094,.149,.48,.19,oak,.19);
-    box(.295,1.29,.146,.436,.148,.168,oak,.16);
-    ball(-.55,1.814,.126,.113,0x654230);
-    box(-.565,1.952,.153,.351,.062,.075,0x211c19);
-    shape([[-.614,1.977],[-.712,2.694],[-.628,2.823],[-.531,1.977]],metal,0,0,.14,.05);
+    c([0,1.02,0],[0,1.33,0],.315,oak,.235);                          // skirts of the coat
+    c([0,1.33,0],[0,1.66,0],.232,oak,.262);
+    lump(0,1.665,0,.262,1.06,.46,.92);
+    drum(0,1.325,0,.247,.075,0x2f2118,.243,16);
+    box(0,1.325,.246,.11,.085,.02,0xa9874a);
+    for(let i=0;i<4;i++)ball(0,1.42+i*.075,.238+.006*i,.017,0xa9874a);
+    for(const s of side)limb([s*.235,1.70,.03],[-s*.12,1.35,.215],.030,0x3a2819,.030,6,3); // crossed belts
+    c([.25,1.67,0],[.385,1.42,.02],.092,oak,.080);c([.385,1.42,.02],[.17,1.335,.22],.078,oak,.062);lump(.15,1.33,.235,.062,1.1,.9,1,0x6b4a36);
+    c([-.25,1.67,0],[-.47,1.50,.06],.092,oak,.080);c([-.47,1.50,.06],[-.545,1.785,.13],.076,oak,.060);lump(-.55,1.825,.135,.066,1,1.1,1,0x6b4a36);
+    lump(0,1.875,.012,.135,.92,1.16,1,0x7a553d);                     // face, beard and nose
+    lump(0,1.80,.07,.105,.95,1.0,.8,darker);lump(0,1.885,.145,.026,.8,1.3,1.1,0x7a553d);
+    for(const s of side){lump(s*.047,1.918,.118,.015,1.2,.8,.7,0x1f1712);lump(s*.052,1.945,.115,.03,1.3,.4,.7,darker);lump(s*.05,1.845,.128,.035,1.5,.45,.7,darker)}
+    drum(0,1.985,0,.262,.028,darker,.235,20);drum(0,2.055,0,.158,.135,darker,.128,18);lump(0,2.115,0,.13,1,.32,1,darker);
+    box(-.555,1.945,.145,.27,.035,.05,0x4b4e4d,.06);
+    shape([[-.592,1.96],[-.665,2.62],[-.618,2.79],[-.535,1.96]],0x767b7c,0,0,.13,.022);
+    shape([[-.572,1.97],[-.638,2.62],[-.618,2.72],[-.553,1.97]],0x8b9091,0,0,.124,.034);
   });
   function portal(z,decorated){
     for(const s of side)for(let j=0;j<4;j++){
       const y=.228+j*.48;
-      box(s*2.276,y,z+.094,.619,.461,.17,white);
+      ashlarBlock(s*2.276,y,z+.009,.619,.462,.17+.012*((j+(s>0))%2),white,0,.03);
       box(s*2.286,y-.167,z+.203,.624,.091,.092,ashlar);
     }
     // Continuous pale arch with raised radial ribs and a carved keystone.
     const point=(a,r)=>[r*Math.cos(a),r*Math.sin(a)];
     for(let i=0;i<11;i++){
-      const a=i*pi/11,b=(i+1)*pi/11;
-      shape([point(a,jamb),point(a,2.607),point(b,2.607),point(b,jamb)],white,0,spring,z,.139);
+      // Eleven separate wedges, no two standing out quite alike, with an open joint between them.
+      const a=i*pi/11+.006,b=(i+1)*pi/11-.006,out=.139+.014*Math.sin(i*5.1),mid=(a+b)/2;
+      shape([point(a,jamb),point(a,2.607),point(mid,2.612),point(b,2.607),point(b,jamb),point(mid,jamb*.9995)],white,0,spring,z,out-.024);
+      shape([point(a+.011,jamb+.026),point(a+.011,2.583),point(mid,2.588),point(b-.011,2.583),point(b-.011,jamb+.026),point(mid,jamb+.026)],white,0,spring,z+out-.026,.026);
     }
     for(let i=0;i<=11;i++){
       const a=i*pi/11,reach=(i===5||i===6)?2.54:2.73;
@@ -496,13 +782,15 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
     }
     if(!decorated)return;
     shape([[-.5,.36],[-.367,-.24],[.367,-.24],[.5,.36]],ashlar,0,4.098,z+.12,.23);
-    ball(0,4.103,z+.354,.173,0x938776);
+    // Carved head: brow, cheeks, nose and an open mouth, with locks of hair on both sides.
+    const carve=(x,y,out,r,sx,sy,sz,color=0xa89c8a)=>put(new T.IcosahedronGeometry(r,fine?3:1).scale(sx,sy,sz),color,x,y,z+out,0,0,0,0);
+    carve(0,4.11,.36,.165,.92,1.14,.80);
     for(const s of side){
-      ball(.146*s,4.156,z+.347,.093,0x776b5e);
-      box(.068*s,4.128,z+.51,.093,.028,.027,shadow,.13*s);
+      for(let j=0;j<4;j++)carve(s*(.145+.018*Math.sin(j*2)),4.24-j*.082,.365,.058,1,.86,.9,0x8f8372);
+      carve(s*.062,4.075,.452,.055,1.1,.95,.8);carve(s*.058,4.155,.473,.024,1.3,.65,.6,0x5a5044);
+      carve(s*.06,4.19,.468,.045,1.35,.38,.8,0x9a8e7c);
     }
-    box(0,4.075,z+.52,.066,.094,.08,sill);
-    box(0,3.998,z+.48,.147,.03,.048,shadow);
+    carve(0,4.115,.505,.031,.85,1.6,1.1);carve(0,4.012,.468,.040,1.5,.55,.6,0x554b40);carve(0,3.968,.452,.046,1.2,.65,.8);
     // Moulded arc over the coat of arms. Draw as a single curved ribbon.
     for(const [y,w,d,c] of [[4.29,.165,.09,ashlar],[4.257,.047,.176,mortar],[4.366,.05,.156,sill]]){
       const edge=[];
@@ -513,7 +801,9 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
     box(0,4.749,z+.382,1.04,.71,.094,0x736c5c);
     for(const s of side)shape([[-.173,.132],[.173,.132],[.136,-.082],[0,-.196],[-.136,-.082]],0x998e78,s*.208,4.678,z+.419,.051);
     label('1688',0,4.962,z+.442,.439,.132,'#726a59','#cdbfa4');
-    ball(0,5.263,z+.344,.189,0x656359);
+    // Helmet with its plume above the two shields.
+    carve(0,5.245,.335,.135,1,1.05,.9,0x8d846f);box(0,5.232,z+.452,.15,.022,.02,0x40392f);
+    for(let j=-2;j<=2;j++)carve(j*.052,5.395-Math.abs(j)*.03,.33,.055,.6,1.35,.7,0x9a907b);
   }
   portal(.231,true);
   local(0,-10.3,pi,()=>{portal(.05,false);for(const s of side)for(const y of [1.32,5.51])window(4.7*s,y,0,1.13,1.45)});
@@ -580,7 +870,8 @@ function gate({local,box,drum,ball,arch,shape,window,roof,block,label}) {
   local(-13.67,-.69,pi,()=>{for(const x of [-5,-2,2,5])for(const y of [1.23,4.89])window(x,y,0,1.09,1.26)});
 }
 
-function church({local,box,drum,ball,arch,window,roof,block,put}) {
+function church({local,box,drum,ball,arch,window,roof,block,put,unlit,weathered,ring,surround,cut}) {
+  unlit();weathered(.12);
   block(1.2,.04,13.65,9.67,8.28,plaster);
   roof(1.2,8.36,.04,14.2,10.48,5.55,slate);
   // Polygonal apse and sacristy.
@@ -588,22 +879,53 @@ function church({local,box,drum,ball,arch,window,roof,block,put}) {
   drum(7.36,-.57,.04,4.78,2.23,stone,4.78,8,pi/8);
   drum(7.36,8.27,.04,4.86,.24,sill,4.94,8,pi/8);
   drum(7.36,11.11,.04,5.24,5.55,slate,.06,8,pi/8);
+  // The sheets of the apse and of the spire are folded along every edge.
+  const folds=(x,z,y0,r0,y1,r1,n,color)=>{
+    for(let j=0;j<8*n;j++){
+      const edge=j%n===0,a=pi/8+(Math.floor(j/n)+(j%n)/n)*pi/4,near=Math.cos(pi/8)/Math.cos(((j%n)/n-.5)*pi/4);
+      const k=edge?1:near*1.004,len=Math.hypot(y1-y0,(r0-r1)*k)*(edge?1:.80);
+      const at=edge?.5:.40,r=(r0+(r1-r0)*at)*k,w=edge?.06:.028;
+      local(x,z,a,()=>put(new T.BoxGeometry(w,len,w),color,0,y0+(y1-y0)*at,r,0,-Math.atan2((r0-r1)*k,y1-y0),0,6));
+    }
+  };
+  if(fine)folds(7.36,.04,8.335,5.24,13.885,.06,4,0x2f3944);
   for(const a of [pi/4,pi/2,3*pi/4])local(7.36,.04,a,()=>window(0,2.04,4.35,1.28,4.73,true,2));
   block(5.85,-6.79,4.23,4.27,5.36,lime);
   local(5.85,-8.93,pi,()=>window(0,1.43,0,1.27,2.2,true));
   roof(5.85,5.4,-6.79,4.85,4.89,2.3,slate,1.9);
   for(const s of side) local(1.2,.04,s===1?0:pi,()=>{
     for(const x of [-3.6,.89])window(x,2.22,4.84,1.76,4.12,true,3);
-    for(let i=0;i<14;i++)box(i-6.5,11.15,2.62,.043,.076,7.63,0x525b65,0,.814);
   });
+  /** Sound opening of the belfry with sloping boards. */
+  function louvre(x,y,z,w,h){
+    const {face,back}=cut(x,y,z,w,h,{round:true,deep:.24})??{face:z,back:z};
+    surround(x,y,face,w,h,.14,.05,chalk,{round:true});
+    arch(x,y,back,w,h,0x1d1b19,.01);
+    for(let j=0;j<Math.floor(h/.115)-1;j++){
+      const v=.07+j*.115,over=v-(h-w/2),half=over>0?Math.sqrt(Math.max(0,w*w/4-over*over)):w/2;
+      if(half>.06)box(x,y+v,back+.10,half*2,.016,.15,0x5d5348,0,.72);
+    }
+    box(x,y-.04,face+.05,w+.34,.09,.20,sill);
+  }
   block(-8.98,.14,6.65,6.57,17.02,lime);
   for(let j=0;j<4;j++)local(-8.98,.14,j*pi/2,()=>{
-    for (const y of [11.63,14.57]) window(0,y,3.336,.73,1.45,true);
+    for (const y of [11.63,14.57]) louvre(0,y,3.33,.73,1.45);
     for (const x of [-3.11,3.11]) box(x,8.2,3.326,.29,16.57,.14,chalk);
     if(j===3) {
-      arch(0,.01,3.34,3.21,4.38,sill,.15);
-      arch(0,.02,3.49,2.48,3.84,wood,.11);
-      box(0,1.89,3.61,.062,3.74,.043,iron);
+      // Stepped portal round a pair of boarded doors with long strap hinges.
+      surround(0,.01,3.32,2.86,4.05,.24,.20,sill,{round:true});
+      surround(0,.01,3.32,2.48,3.84,.21,.29,chalk,{round:true});
+      arch(0,.02,3.40,2.48,3.84,0x2c1a14,.02);
+      for(let i=0;i<12;i++){
+        const x=-1.24+(i+.5)*2.48/12,top=3.84-1.24+Math.sqrt(1.24**2-(Math.abs(x)+.09)**2);
+        box(x,.02+top/2,3.445,.196,top,.035,boards[(i*7+2)%3]);
+      }
+      box(0,1.93,3.475,.085,3.70,.045,boards[2]);
+      for(const s of side)for(const y of [.62,2.35]){
+        box(s*.72,y,3.475,.98,.075,.018,iron);ball(s*.27,y,3.48,.045,iron);
+        for(const k of [.4,.7,1])ball(s*k,y,3.485,.016,0x67696b);
+      }
+      box(.13,1.28,3.50,.035,.23,.03,iron);
       for(let i=0;i<3;i++) box(0,-.21-i*.14,3.86+i*.4,3.5,.58,.52,stone);
     }
     if(j!==1) {
@@ -612,16 +934,19 @@ function church({local,box,drum,ball,arch,window,roof,block,put}) {
       box(0,6.32,3.52,1.29,.064,.055,lime);
     }
   });
-  box(-8.98,16.84,.14,7.15,.42,7.15,sill);
+  ring(-8.98,17.05,.14,6.65,6.57,[[0,-.62],[.05,-.6],[.06,-.5],[.13,-.44],[.17,-.33],[.25,-.29],[.25,-.13],[.31,-.1],[.31,0],[0,.01]],sill);
+  ring(-8.98,10.72,.14,6.65,6.57,[[0,-.12],[.05,-.1],[.09,-.02],[.09,.06],[0,.13]],sill);
   drum(-8.98,18.34,.14,5.36,2.6,slate,3.39,4,pi/4);
   drum(-8.98,25.26,.14,3.48,11.4,0x333e4b,.08,8,pi/8);
+  if(fine){folds(-8.98,.14,19.56,3.48,30.96,.08,3,0x28323d);ring(-8.98,17.05,.14,7.42,7.42,[[.05,-.01],[.17,-.03],[.17,.05],[0,.06]],0x28323d)}
   drum(-8.98,31.72,.14,.057,2.18,iron);
   ball(-8.98,31.14,.14,.28,gold);
   box(-8.98,32.13,.14,1.74,.095,.105,gold);
   box(-8.42,32.28,.14,.58,.37,.066,gold);
 }
 
-function watchtower({local,box,drum,ball,window,arch}) {
+function watchtower({local,box,drum,ball,window,arch,flag,unlit}) {
+  unlit();
   const layer=(y,r,h,c)=>drum(0,y,0,r,h,c,r,8,pi/8);
   layer(2.42,2.88,8.42,plaster);
   layer(-.52,2.99,2.01,stone);
@@ -654,14 +979,11 @@ function watchtower({local,box,drum,ball,window,arch}) {
   });
   drum(0,16.78,0,.074,5.73,iron);
   ball(0,19.7,0,.112,gold);
-  for(let i=0;i<24;i++){
-    const z=.21*Math.sin(i*.29);
-    for(const [y,h,c] of [[18.8,.294,0xfffcf4],[19.24,.59,0x9d2037],[18.36,.59,0x9d2037]])
-      box(i*.13+.065,y-i*.009,z,.137,h+.009,.086,c);
-  }
+  flag(.075,19.52,0,0,{w:3,h:1.5,wind:.62,seed:4});
 }
 
-function school({local,box,window,roof,block,arch,drum}) {
+function school({local,put,box,window,roof,block,arch,drum,weathered}) {
+  weathered(.10);
   const facade=0xb6b8b2, copper=0x5b7972;
   block(-.8,0,51.8,22.3,10.2,facade,3.8);
   roof(-.8,10.29,0,52.7,23.1,5.37,copper,9.3);
@@ -681,7 +1003,18 @@ function school({local,box,window,roof,block,arch,drum}) {
     arch(0,6.2,15.27,3.93,4.11,glass);
     for(const x of [-1,0,1])box(x,8.02,15.34,.079,3.63,.092,chalk);
     for(const x of [-3.65,3.65]) window(x,6.69,15.2,1.25,2.57);
-    box(0,4.09,15.25,3.96,3.61,.31,wood);
+    // Four panelled leaves with glass above, in a deep timber frame.
+    box(0,4.09,15.20,3.96,3.61,.13,0x2c1b14);
+    for(const [x,w] of [[-1.90,.16],[-.95,.10],[0,.10],[.95,.10],[1.90,.16]])box(x,4.09,15.33,w,3.61,.15,wood);
+    for(const y of [2.36,4.86,5.84])box(0,y,15.325,3.96,.12,.14,wood);
+    for(let i=0;i<4;i++){
+      const x=(i-1.5)*.95;
+      box(x,5.35,15.285,.85,.86,.03,glass);box(x,4.08,15.285,.60,1.10,.03,glass);
+      for(const t of side)box(x+t*.36,3.60,15.29,.12,2.40,.05,wood);
+      for(const y of [2.55,3.40,4.70])box(x,y,15.29,.72,.16,.05,wood);
+      box(x,2.97,15.285,.62,.72,.03,0x55291a);
+      if(i===1||i===2)box(x+(i===1?.36:-.36),3.55,15.345,.03,.34,.05,0xa9a58f);
+    }
     box(0,6.06,15.81,6.09,.36,1.98,chalk);
     for (const x of [-2.63,2.63])drum(x,4.02,16.51,.21,4.16,lime);
     for(let i=-10;i<=10;i++) box(i*.28,6.68,16.72,.095,.86,.09,iron);
@@ -690,7 +1023,15 @@ function school({local,box,window,roof,block,arch,drum}) {
     for(let i=0;i<count;i++){
       const z=15.45+i*(s===1?.262:.36);
       box(0,1.16-i*.18,z,6,2.45,.42,stone);
-      for(const x of [-3,3])box(x,1.66-i*.18,z,.43,3.19,.43,chalk);
+      if(i%2===0||!fine)box(0,2.37-i*.18,z+(s===1?.13:.18),6,.03,.05,0x9a928c);
+    }
+    // Sloping cheek walls with a coping, following the flight.
+    {
+      const step=s===1?.262:.36,long=(count-1)*step+.43,drop=(count-1)*.18,a=Math.atan2(drop,long),len=Math.hypot(drop,long),mid=15.45+(count-1)*step/2;
+      for(const x of [-3,3]){
+        put(new T.BoxGeometry(.40,3.0,len),chalk,x,1.70-drop/2,mid,0,a);
+        put(new T.BoxGeometry(.50,.10,len+.1),sill,x,1.70-drop/2+1.5/Math.cos(a)+.04,mid,0,a);
+      }
     }
   });
   for(const s of side)local(-.8,0,s*pi/2,()=>{
@@ -716,11 +1057,12 @@ function segmental(shape,x,y,z,w,h,rise,color,depth=.065) {
 
 // Platform and yard have different elevations. The only nameboard is on
 // the platform side. See Commons, Priekules dzelzceļa stacija, photos 1–3.
-function station({local,box,drum,shape}) {
+function station({local,box,drum,shape,wall,cut,weathered}) {
   const trim=0xe6ddc9,plank=0x847165,frame=0x443d36,rail=0x363539;
   const eaves=7.65,low=4.37;
-  box(0,1.885,0,36,3.77,12.85,ochre);
-  box(-6.43,5.7,0,23.14,3.91,12.86,faded);
+  weathered(.70);
+  wall(0,0,36,12.85,3.77,ochre);
+  wall(-6.43,0,23.14,12.86,3.91,faded,3.745);
   box(11.57,3.99,0,12.86,.75,12.85,faded);
   box(0,-.685,0,36.16,2.08,13.01,0x736d63);
   box(0,.37,0,36.19,.093,13.04,flaking);
@@ -738,7 +1080,7 @@ function station({local,box,drum,shape}) {
     local(2.07,0,s*pi/2,()=>sheet(0,8.34,1.895,14.89,4.14,.36));
     local(0,0,s===1?0:pi,()=>{
       const bay=s*2.07;
-      box(bay,3.77,6.347,6.18,7.94,.823,faded);
+      wall(bay,6.347,6.18,.823,7.94,faded,-.2);
       box(bay,-.44,6.369,6.29,1.622,.846,flaking);
       shape([[-3.61,0],[3.61,0],[0,1.36]],s===1?faded:0x9f9076,bay,7.611,6.601,.16);
       box(bay,7.59,6.79,6.21,.171,.213,trim);
@@ -769,11 +1111,25 @@ function station({local,box,drum,shape}) {
     box(x,height,z,.728,.068,.766,0x796c59);
   }
   function upper(x,z){
-    box(x,5.839,z+.036,1.6,2.213,.124,trim);
-    box(x,5.824,z+.11,1.299,2.019,.098,0x322c26);
-    box(x,5.816,z+.167,1.154,1.886,.059,0x3e4543);
-    for(const y of [5.286,5.827,6.341])box(x,y,z+.213,1.183,.074,.068,frame);
-    box(x,5.821,z+.213,.069,1.967,.072,frame);
+    const seat=cut(x,4.815,z,1.299,2.019,{deep:.17});
+    if(seat){
+      // The upper floor has stood empty for years: dark rooms behind old sashes, one pane boarded up.
+      const {face,back}=seat;
+      for(const t of side)box(x+t*.735,5.839,face+.02,.17,2.213,.05,trim);
+      box(x,6.89,face+.02,1.64,.13,.05,trim);
+      box(x,5.824,back+.01,1.299,2.019,.02,0x23211e);
+      box(x,5.816,back+.022,1.154,1.886,.012,glass);
+      for(const t of side)box(x+t*.61,5.824,back+.04,.08,2.019,.07,frame);
+      for(const y of [4.855,5.286,5.827,6.341,6.79])box(x,y,back+.042,1.2,.06,.06,frame);
+      box(x,5.821,back+.045,.069,1.967,.066,frame);
+      if(Math.round(x*3)%4===0)box(x-.3,6.07,back+.05,.56,.46,.03,plank);
+    }else{
+      box(x,5.839,z+.036,1.6,2.213,.124,trim);
+      box(x,5.824,z+.11,1.299,2.019,.098,0x322c26);
+      box(x,5.816,z+.167,1.154,1.886,.059,0x3e4543);
+      for(const y of [5.286,5.827,6.341])box(x,y,z+.213,1.183,.074,.068,frame);
+      box(x,5.821,z+.213,.069,1.967,.072,frame);
+    }
     box(x,4.713,z+.095,1.697,.102,.331,0xcac0a8);
     box(x,7.112,z+.082,1.839,.144,.277,trim);
     box(x,7.226,z+.109,1.918,.081,.316,0xc0ad8e);
@@ -889,17 +1245,18 @@ function station({local,box,drum,shape}) {
 
 // Peldu iela 1. The entrance is recessed between the two former school
 // wings. The tall white casements have shallow segmental lintels.
-function cultureHouse({local,put,box,shape,roof,drum}) {
+function cultureHouse({local,put,box,shape,roof,drum,wall,cut,surround,ring,weathered}) {
+  weathered(.16);
   const cream=0xf5ebd8,steel=0x6a7680,trim=0x49535a,whiteFrame=0xf5f2ea;
   function wing(x,z,w,d,h) {
-    box(x,h/2,z,w,h,d,cream);
+    wall(x,z,w,d,h,cream);
     box(x,-.814,z,w+.096,2.16,d+.096,0x645c57);
     box(x,.274,z,w+.146,.087,d+.146,trim);
-    box(x,h-.16,z,w+.172,.143,d+.172,lime);
+    ring(x,h-.02,z,w,d,[[0,-.36],[.04,-.35],[.045,-.29],[.085,-.26],[.105,-.19],[.11,-.12],[.15,-.105],[.15,-.02],[0,0]],lime);
     for(const s of side)for(const t of side)box(x+s*(w/2-.085),h/2,z+t*(d/2-.088),.249,h,.271,0xfcf1df);
   }
   function sheetRoof(x,z,w,d,h,rise,hip) {
-    roof(x,h,z,w,d,rise,steel,hip);
+    roof(x,h,z,w,d,rise,steel,hip,true);
     const r=d*.5,half=w*.5,run=half-hip;
     for(const s of side){
       box(x,h-.102,z+s*r,w+.02,.145,.137,trim);
@@ -926,6 +1283,22 @@ function cultureHouse({local,put,box,shape,roof,drum}) {
     }
   }
   function light(x,y,z,w=1.16,h=2.49,blinds=false){
+    const seat=cut(x,y-.06,z,w+.06,h+.12,{rise:.119,deep:.16});
+    if(seat){
+      const {face,back}=seat;
+      surround(x,y-.06,face,w+.06,h+.12,.17,.045,chalk,{rise:.125,foot:.1});
+      segmental(shape,x,y-.06,back,w+.06,h+.12,.119,glass,.02);
+      surround(x,y,back+.01,w-.12,h-.06,.095,.075,whiteFrame,{rise:.112,foot:.055});
+      box(x,y-.03,back+.047,w,.075,.074,whiteFrame);
+      box(x,y+h/2,back+.06,.075,h,.07,whiteFrame);
+      for(const f of [.295,.681])box(x,y+h*f,back+.055,w,f>.5?.085:.05,.066,whiteFrame);
+      for(const s of side)box(x+s*w*.25,y+h*.835,back+.045,.026,h*.27,.045,chalk);
+      if(blinds)for(let j=0;j<7;j++)box(x,y+h*.71+j*.085,back+.026,w-.12,.05,.012,0xd6d1c4);
+      const run=face-back+.09;
+      box(x,y-.045,back+run/2,w+.24,.02,run,trim,0,.09);
+      box(x,y-.085,face+.09,w+.24,.06,.014,trim);
+      return;
+    }
     segmental(shape,x,y-.161,z-.034,w+.41,h+.345,.155,chalk,.122);
     segmental(shape,x,y-.036,z+.101,w+.139,h+.147,.128,0x797670,.046);
     segmental(shape,x,y,z+.155,w,h,.119,glass,.042);
@@ -1006,7 +1379,8 @@ function cultureHouse({local,put,box,shape,roof,drum}) {
   });
 }
 
-function townHall({local,box,window,block,drum,ball}) {
+function townHall({local,box,window,block,drum,ball,flag,weathered}) {
+  weathered(.14);
   block(0,0,39.6,13.3,7.45,0xc1b8a8);
   box(0,7.54,0,40,.25,13.7,slate);
   for(const s of side) local(0,0,s===1?0:pi,()=>{
@@ -1018,18 +1392,21 @@ function townHall({local,box,window,block,drum,ball}) {
       if(i<6) box(x+1.5,3.91,6.76,.31,6.85,.34,chalk);
     }
     box(0,1.76,6.71,2.64,2.98,.16,iron);
-    for(const x of [-.61,.61])window(x,.73,6.8,.92,2.42);
+    // Glazed entrance: two leaves with side lights and a transom, all in dark frames.
+    for(const [x,w] of [[-.98,.42],[-.36,.70],[.36,.70],[.98,.42]]){
+      box(x,1.62,6.796,w,2.18,.02,glass);box(x,3.0,6.796,w,.34,.02,glass);
+      for(const s of side)box(x+s*(w/2+.02),1.70,6.82,.05,2.94,.05,0x3a4144);
+    }
+    for(const y of [.42,2.76,3.20])box(0,y,6.82,2.5,.09,.05,0x3a4144);
+    for(const s of side)drum(s*.09,1.52,6.89,.017,.9,0xb5b7b3,.017,8);
+    box(0,3.42,7.4,.9,.05,.16,0xf3efe2);
     box(0,3.69,7.86,7.19,.46,2.53,lime);
     for(const x of [-3.21,3.21])box(x,1.93,8.75,.42,3.4,.42,chalk);
     for(let i=0;i<5;i++)box(0,.17-i*.11,7.89+i*.35,7,.6,2.81,stone);
   });
   drum(-5.3,4,9,.056,8.5,sill);
   ball(-5.3,8.26,9,.077,gold);
-  for(let i=0;i<16;i++){
-    const z=9+.18*Math.sin(i*.47);
-    for(const [y,h,c] of [[7.42,.24,0xfffcf4],[7.78,.48,0x97263e],[7.06,.48,0x97263e]])
-      box(i*.15-5.22,y-i*.009,z,.16,h+.005,.095,c);
-  }
+  flag(-5.24,8.02,9,0,{w:2.2,h:1.1,wind:.5,seed:7});
 }
 
 // A 95th-percentile laser measurement describes the effective roofline.
