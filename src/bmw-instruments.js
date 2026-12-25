@@ -26,7 +26,7 @@ export function navigation(){
  function update(dt,car,sky,radar){
   elapsed+=dt;
   if(!display.map||elapsed<.1)return;
-  elapsed=0;
+  elapsed=dt?0:Infinity; // drawn ahead behind the loading screen, before there is a map: once more in the next frame
   const c=display.map.image.getContext('2d');
   c.fillStyle='#152641';c.fillRect(0,0,384,216);
   const time=String(Math.floor(sky.hour)).padStart(2,'0')+':'+String(Math.floor(sky.hour%1*60)).padStart(2,'0');

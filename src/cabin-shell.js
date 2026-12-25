@@ -257,7 +257,11 @@ export function cabinShell(parent,kind,{tints={},cloth='cloth',strip=null,crank=
    uv.setX(i,(left?1:.56)-u*.56);
   }
   uv.needsUpdate=true;
-  const mat=glass.m;mat.map?.dispose();mat.map=texture;mat.color.setHex(0xe4f0ff);mat.needsUpdate=true;
+  const mat=glass.m;mat.map?.dispose();mat.map=texture;mat.color.setRGB(.894,.941,1);
+  // The picture already has the colours of the screen (see world.js), so they are not converted once more.
+  mat.customProgramCacheKey=()=>'spogulis';
+  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','')};
+  mat.needsUpdate=true;
  }
  /** Call when everything is in: merges the parts and works out the daylight. */
  function finish(){
