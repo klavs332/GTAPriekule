@@ -232,7 +232,7 @@ export function artwork(w,h,fromX,toX,fromY,toY,paint){
 /** Clear-coated paint, plastic, lamps and glass share a program per layer. */
 export function coachwork([map,mask],{flake=0,coat=.05,shine=70,arches=null,glass=false,lights}){
  const m=new T.MeshPhongMaterial({map,shininess:shine,specular:shine>100?0x303030:0x777777,side:T.DoubleSide,transparent:glass,depthWrite:!glass});
- m.defines={NO_SNOW:1};m.userData.finish=mask;
+ m.defines={NO_SNOW:1};m.userData.finish=mask;if(!glass)m.userData.body='art';
  m.customProgramCacheKey=()=>'coachwork'+(glass?'g':'')+(arches?'a':'');
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{clouds:{value:radiance},finish:{value:mask},flake:{value:flake},coat:{value:coat},lamps:lights,

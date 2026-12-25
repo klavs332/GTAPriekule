@@ -63,7 +63,7 @@ function gates(scene){
   group.rotation.y=Math.atan2(a[0]-b[0],a[1]-b[1]);
  };
 }
-export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false}={}){
+export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({})}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -107,7 +107,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const smoke=exhaust(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene);
  function setCar(kind){
   if(body){scene.remove(body);auto.dispose()}
-  auto=makeCar(kind);body=auto.group;car.kind=kind;size=dimensions[kind];
+  auto=makeCar(kind,dressed(kind));body=auto.group;car.kind=kind;size=dimensions[kind];
   settleShadow=terrainShadow(body,asphaltHeight);
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
   speedFx.protect(body);
@@ -399,5 +399,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
  }
- return {warm,resize,reset,cycle,inspect,show,setCar,setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+ return {warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

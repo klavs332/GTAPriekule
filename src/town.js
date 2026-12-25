@@ -115,6 +115,8 @@ town.buildings.push(...annexes,medicalWing,...infill);
 }
 // The drive from the dirt road to the injector workshop beside Dambja iela 4.
 town.roads.push({i:-1,k:'track',w:3.7,name:'',ref:'',circle:false,dirt:true,bridge:false,one:false,p:[[4.99,-11.79],[6.5,3],[9.5,17],[16,23.5],[26,24]]});
+// The drive past the turbo workshop goes on to the paint shop next to it.
+town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
 for(const b of town.buildings){
  b.survey=facadeSurvey[b.i]||b.survey||{role:'public',vzd:true};
  b.entry=entrances[b.i];b.stacks=chimneys[b.i];b.visual=extraPhotos[b.i]||corridorPhotos[b.i]||visualMatches[b.i];
