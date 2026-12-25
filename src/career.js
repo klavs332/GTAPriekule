@@ -41,7 +41,7 @@ export const events=[
  {id:'nakts1',night:true,name:'Pusnakts pa centru',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Klusā iela vairs nav klusa',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
  {id:'nakts3',night:true,name:'Pēdējais dīzelis',level:'Nakts · nelegāli',talk:'nakts',after:6,prize:900,again:600,lost:90},
- {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:6,prize:3000,again:700,lost:90},
+ {id:'ligo',name:'Līgo trases boss',level:'Ļoti grūts · 3 apļi pa granti',talk:'ligo',after:2,prize:3000,again:700,lost:90},
  {id:'drags1',type:'drags',name:'Ciemiņš no Durbes',level:'Drags · dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'drags2',type:'drags',night:true,name:'Pusnakts četrsimt',level:'Drags · nakts · nelegāli',talk:'dragi',after:1,prize:350,again:200,lost:40},
  {id:'drags3',type:'drags',name:'Lietuvas taisne',level:'Drags · dienā un naktī',talk:'dragi',after:2,prize:450,again:250,lost:50},
