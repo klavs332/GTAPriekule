@@ -41,12 +41,15 @@ function draft(){
  const dense=p=>p.flatMap(([x,z],i)=>{const [u,v]=p[(i+1)%p.length],n=Math.max(1,Math.round(Math.hypot(u-x,v-z)/.4));return Array.from({length:n},(_,k)=>[x+(u-x)*k/n,z+(v-z)*k/n])});
  const wobble=(p,k)=>dense(p).map(([x,z])=>[x+k*(Math.sin(z*1.7+x*.6)+.7*Math.sin(x*3.1-z*2.3)+.6*Math.sin(z*6.1+x*4.7)),z+k*(Math.sin(x*1.9-z*.7)+.7*Math.sin(z*2.9+x*2.1)+.6*Math.sin(x*5.7-z*6.6))]);
  for(const a of yardAreas){
+  // Sand over grass would read as brick in the shader, so the worn rim is earth and lies underneath.
+  if(a.kind==='grants'||a.kind==='zeme')line([...a.p,a.p[0]],EARTH+'a0',1.2);
   if(a.kind!=='smiltis')fill(wobble(a.p,a.kind==='betons'||a.kind==='zale'?.04:.13),tone[a.kind]);
-  if(a.kind==='grants'||a.kind==='zeme')line([...a.p,a.p[0]],MUD+'38',1.3);
  }
  // Where the traced asphalt ends on a road of the map, one year's work runs out over the other.
  for(const [x,z,u,v,w] of ends)for(let d=0;d<9;d+=.5)for(let k=0;k<3;k++)spot(x+u*d-v*(r()-.5)*w,z+v*d+u*(r()-.5)*w,span(.5,1.3),'#94918c'+Math.round(150*(1-d/9)).toString(16).padStart(2,'0'),{fine:0});
  const within=(a,tries=30)=>{for(let i=0;i<tries;i++){const x=span(a.box[0],a.box[2]),z=span(a.box[1],a.box[3]);if(yardAt(x,z)===a)return [x,z]}return null};
+ const lawn=(x,z)=>{const a=yardAt(x,z);return !a||a.kind==='zale'};
+ const inland=([x,z],R)=>[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].every(([u,v])=>!lawn(x+u*R,z+v*R));
  const size=a=>{let s=0;a.p.forEach(([x,z],i)=>{const q=a.p[(i+1)%a.p.length];s+=x*q[1]-q[0]*z});return Math.abs(s)/2};
  for(const a of yardAreas){
   const m2=size(a);
@@ -76,9 +79,9 @@ function draft(){
     const R=span(.22,.6),turn=r()*3;spot(...q,R*1.35,'#6f6b6590',{turn});spot(...q,R,r()<.6?GRAVEL:MUD,{turn,flat:.8});
    }
   }else if(a.kind==='grants'||a.kind==='zeme'){
-   for(let i=m2/16;i>0;i--){const q=within(a);if(q)spot(...q,span(.7,2.6),['#c9ac8c50','#a6866750','#b3947540'][Math.floor(r()*3)],{fine:0,flat:span(.3,.9),n:11})}
+   for(let i=m2/16;i>0;i--){const q=within(a),R=span(.7,2.6);if(q&&inland(q,R))spot(...q,R,['#c9ac8c50','#a6866750','#b3947540'][Math.floor(r()*3)],{fine:0,flat:span(.3,.9),n:11})}
    // Hollows where the rain stands longest, dark long after it has dried.
-   for(let i=m2/75;i>r();i--){const q=within(a);if(!q)continue;const R=span(.6,1.7),flat=span(.4,.75),turn=r()*3;spot(...q,R,'#8f6e5178',{flat,turn,n:12});spot(...q,R*.62,'#7b5c4390',{flat,turn,n:12})}
+   for(let i=m2/75;i>r();i--){const q=within(a),R=span(.6,1.7);if(!q||!inland(q,R))continue;const flat=span(.4,.75),turn=r()*3;spot(...q,R,'#8f6e5178',{flat,turn,n:12});spot(...q,R*.62,'#7b5c4390',{flat,turn,n:12})}
    for(let i=m2/45;i>0;i--){const q=within(a);if(q&&Math.min(...a.p.map(p=>Math.hypot(p[0]-q[0],p[1]-q[1])))<2.6)spot(...q,span(.2,.6),GRASS+'c0',{flat:.7})} // grass comes back from the side
    // Turning wheels.
    for(let i=m2/60;i>0;i--){
@@ -116,9 +119,8 @@ function draft(){
   }});
   step(p,1.3,(x,z,u,v)=>{if(r()<.4){const s=r()<.5?-1:1;spot(x-v*s*w*.52,z+u*s*w*.52,span(.1,.24),GRASS)}});
  };
- const lawn=(x,z)=>{const a=yardAt(x,z);return !a||a.kind==='zale'};
- /** The pieces of a line that lie on grass. */
- const onLawn=p=>{const out=[];let run=[];for(const q of p){if(lawn(...q))run.push(q);else{if(run.length>1)out.push(run);run=[]}}if(run.length>1)out.push(run);return out};
+ /** The pieces of a line where `test` holds, and those on grass. */
+ const pieces=(p,test)=>{const out=[];let run=[];for(const q of p){if(test(...q))run.push(q);else{if(run.length>1)out.push(run);run=[]}}if(run.length>1)out.push(run);return out},onLawn=p=>pieces(p,lawn);
  const fineLine=p=>{const out=[p[0]];for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[u,v]=p[i],n=Math.ceil(Math.hypot(u-a,v-b)/.3);for(let k=1;k<=n;k++)out.push([a+(u-a)*k/n,b+(v-b)*k/n])}return out};
  const trodden=(p,w)=>{for(const q of onLawn(fineLine(p)))tread(q,w)},tread=(p,w)=>{line(p,EARTH+'70',w+.7);line(p,EARTH,w*.8);line(p,'#9b8a66',w*.3);step(p,.9,(x,z)=>spot(x+(r()-.5)*w*.8,z+(r()-.5)*w*.8,span(.1,.3),r()<.6?GRASS+'b0':'#a98a6b90'))};
  for(const [w,kind,...p] of yardPaths)kind==='taka'?trodden(p,w):slabs(p,w);
@@ -128,7 +130,7 @@ function draft(){
   const l=p.map(([x,z],i)=>{const [a,b]=p[Math.max(0,i-1)],[u,v]=p[Math.min(p.length-1,i+1)],k=Math.hypot(u-a,v-b);return [x-(v-b)/k*s,z+(u-a)/k*s]}),q=[];
   for(let i=1;i<l.length;i++)for(let t=0;t<1;t+=.125)q.push([l[i-1][0]+(l[i][0]-l[i-1][0])*t+(r()-.5)*.07,l[i-1][1]+(l[i][1]-l[i-1][1])*t+(r()-.5)*.07]);
   for(const e of onLawn(q))rut(e,deep);
-  line(q,'#b0987a48',.3,1); // and the mud they leave on the asphalt
+  for(const e of pieces(q,(x,z)=>yardAt(x,z)?.type===0))line(e,'#b0987a48',.3,1); // and the mud they leave on the asphalt
  }
  function rut(q,deep){
   line(q,EARTH+'66',.62);line(q,EARTH+(deep>.6?'ff':'b0'),.4);

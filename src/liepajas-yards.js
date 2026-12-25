@@ -55,10 +55,10 @@ export function liepajasYards(scene){
   if(room('paklāji',x,z,yaw,2.4,.7))put('frame',shape.carpetFrame,x,z,yaw,{...lean(x,z,yaw,2.2),solid:bar(x,z,yaw,1.1,.05,1.6)});
 
  // ---- playgrounds round the three patches of sand ----
- const play=[['swing',thing.swing,-372,-847.6,.7,3.1,1.7,2.2],['climber',thing.climber,-358,-845.4,-.5,3,1,1.7],['slide',thing.slide,-370.2,-840.4,1.4,.9,3.8,2.2],['seesaw',thing.seesaw,-361.6,-837.6,.1,2.8,.6,.8],
+ const play=[['swing',thing.swing,-372,-847.6,.7,3.1,1.7,2.2],['climber',thing.climber,-376.6,-843,1.2,3,1,1.7],['slide',thing.slide,-370.2,-840.4,1.4,.9,3.8,2.2],['seesaw',thing.seesaw,-361.6,-837.6,.1,2.8,.6,.8],
   ['sand',shape.sandbox,-365,-844,.2,1.9,1.9,.3],['sand',shape.sandbox,-331,-889.5,.5,1.9,1.9,.3],['swing',thing.swing,-328,-895.6,.1,3.1,1.7,2.2],
   ['climber',thing.climber,-361.4,-792,1.5,3,1,1.7],['sand',shape.sandbox,-355.4,-791.4,.1,1.9,1.9,.3],['seesaw',thing.seesaw,-349.4,-793.6,1.2,2.8,.6,.8]];
- for(const [name,make,x,z,yaw,w,d,h] of play)if(room(name,x,z,yaw,w,d,'path'))
+ for(const [name,make,x,z,yaw,w,d,h] of play)if(room(name,x,z,yaw,w,d,name==='sand'?'path':''))
   put(name,make,x,z,yaw,{...lean(x,z,yaw,w),solid:w>=d?bar(x,z,yaw,w/2-.15,name==='sand'?.85:.12,h,h>1.5?'rail':'fence'):bar(x,z,yaw+P/2,d/2-.2,.2,h,'rail')});
  for(const [x,z,yaw] of [[-362,-849.4,-.5],[-369.6,-836.6,2.9],[-333.4,-885.6,2],[-353.4,-795.6,-.1],[-321.4,-884.6,-1.2],[-410.6,-951.2,-1.4]])
   if(room('sols',x,z,yaw,1.9,.6))put('bench',model.bench,x,z,yaw,{solid:bar(x,z,yaw,.75,.22,.85)});
@@ -108,7 +108,6 @@ export function liepajasYards(scene){
   }
   if(n%2===0&&list[1]){const [x,z,u,w]=list[1],yaw=Math.atan2(u,w),[a,d]=at(x,z,yaw,-1.9,.42);if(room('ritenis',a,d,yaw,1.6,.3,'path,claim'))put('bike'+n%3,()=>thing.bicycle([0x8c2f2c,0x2f5d7c,0x3f6a4a][n%3]),a,d,yaw,{solid:bar(a,d,yaw,.5,.12,1)})}
  }
- for(const [x,z,yaw,j] of [[-365.4,-849.8,.6,1]])if(room('ritenis',x,z,yaw,1.6,.4,'path'))put('bike'+j,()=>thing.bicycle([0x8c2f2c,0x2f5d7c,0x3f6a4a][j]),x,z,yaw,{roll:0,solid:bar(x,z,yaw,.5,.12,1)});
 
  // ---- kerbs between the drives and the lawns in front of the doors ---- sunk, tipped, some gone; the slabs run through
  const walks=yardWalks(),near=(x,z)=>walks.some(({p})=>{const [a,b]=p[0],[c,d]=p.at(-1),t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(a+(c-a)*t-x,b+(d-b)*t-z)<1.15});
@@ -127,7 +126,7 @@ export function liepajasYards(scene){
   put(name,make,x,z,yaw,{y:H(...at(x,z,yaw,0,d/2))});
   if(name==='ramp')for(const s of [-1,1])rigid(...at(x,z,yaw,s*.8,.6),yaw,.42,5);else rigid(x,z,yaw,w,d);
  }
- for(const [x,z,yaw] of [[-282.4,-822.6,1.3],[-283.6,-826.2,1.5],[-433.6,-880.6,0],[-546,-1092,1.44],[-545.6,-1089.4,1.44],[-545.3,-1086.8,1.44],[-447.4,-861.8,.1],[-543.6,-1064.2,-.7]])if(room('malka',x,z,yaw,2.4,.7,'hard'))put('wood',shape.firewood,x,z,yaw,{...lean(x,z,yaw,2.3),solid:bar(x,z,yaw,1.15,.22,1.1)});
+ for(const [x,z,yaw] of [[-282.4,-822.6,1.3],[-283.6,-826.2,1.5],[-433.6,-880.6,0],[-546,-1092,1.44],[-545.6,-1089.4,1.44],[-545.3,-1086.8,1.44],[-447.4,-861.8,.1],[-543.6,-1064.2,-.7]])if(room('malka',x,z,yaw,2.4,.7,'hard'))put('wood',light?model.firewoodFar:shape.firewood,x,z,yaw,{...lean(x,z,yaw,2.3),solid:bar(x,z,yaw,1.15,.22,1.1)});
  for(const [x,z] of [[-430.4,-894],[-424,-869],[-434.6,-869.4],[-279.2,-820]])if(room('muca',x,z,0,.6,.6))put('barrel',shape.barrel,x,z,r()*6,{solid:{kind:'sign',radius:.3,height:.88}});
  for(const [x,z] of [[-420.6,-873],[-445,-891]])if(room('komposts',x,z,0,1.1,1.1))put('compost',shape.compost,x,z,.2,{solid:{kind:'fence',radius:.55,height:1}});
  // The row of bushes north of 5B and lilacs at the corners.
@@ -135,7 +134,7 @@ export function liepajasYards(scene){
   if(!room('krūms',x,z,0,.9*k,.9*k,'hard'))continue;
   put('bush'+k,()=>shape.currant(light||k!==2.2).scale(k,k*.95,k),x,z,r()*6,{solid:{kind:'hedge',radius:.42*k,height:.95*k}});
  }
- if(!winter)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=0;i<3;i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
+ if(!winter)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=light?1:0;i<(light?2:3);i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
 
  // Nobody else puts a bench in front of a door.
  for(const {list} of yardDoors())for(const [x,z,u,v] of list)claim(x+u*.4,z+v*.4,.9,x+u*2.8,z+v*2.8);
@@ -158,6 +157,6 @@ export function liepajasYards(scene){
   c.list=null;shown.push({mesh,...g.boundingSphere});
  }
  for(const g of cache.values())g.dispose();
- const far=pick(95,150,230),shade=pick(0,45,70);
+ const far=pick(40,130,230),shade=pick(0,45,70);
  return (x,z)=>{for(const {mesh,center,radius} of shown){const d=Math.hypot(center.x-x,center.z-z)-radius;mesh.visible=d<far;mesh.castShadow=d<shade}};
 }
