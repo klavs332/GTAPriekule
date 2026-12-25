@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.150',date:'26.12.2026.',title:'Mežpils korķi un sacīkstes brīvajā braukšanā',changes:[
+  ['Mežpils korķi',
+   'Priekulē tagad ir 24 Mežpils korķi, nevis 25',
+   'Jau savāktie paliek savākti'],
+  ['Sacīkstes brīvajā braukšanā',
+   'Visas parastās sacīkstes tagad atradīsi arī uz ielas: apstājies gaismas aplī un spied E',
+   'Kartē uzspied uz sacīkstes zīmes, atzīmē to kā mērķi vai teleportējies uz startu',
+   'Katram sacīkšu veidam ir sava zīme: aplis, drags, drifts, radari, Līgo un izkrišana',
+   'Naktī apļi maigi izgaismo ceļu, un nakts sacīkstes iedegas tikai tumsā']
+ ],tip:'atver karti un uzspied uz kādas krāsainās zīmes.'},
  {version:'1.149',date:'26.12.2026.',title:'Garāžas var izbūvēt par naudu',changes:[
   ['Garāžas var izbūvēt',
    'Par naudu garāžās var izbūvēt vietu vēl auto, pavisam līdz 20',
