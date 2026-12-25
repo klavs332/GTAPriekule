@@ -455,7 +455,7 @@ function kit() {
         capped(v(-r,rise+.02,0),v(r,rise+.02,0),color);
         for(const s of side)for(const t of side)capped(v(t*a,.03,s*b),v(t*r,rise+.02,0),color);
         const corners=[v(-a,0,b),v(a,0,b),v(a,0,-b),v(-a,0,-b)];
-        for(let i=0;i<4;i++)if(hip||!(i%2))firstCourse(corners[i],corners[(i+1)%4],i%2?v(i===1?a-hip:hip-a,rise,0):null,rise,b,color);
+        if(ultra)for(let i=0;i<4;i++)if(hip||!(i%2))firstCourse(corners[i],corners[(i+1)%4],i%2?v(i===1?a-hip:hip-a,rise,0):null,rise,b,color);
         gutter(x,y-.02,z,w,d);
         return;
       }
@@ -928,7 +928,12 @@ function church({local,box,drum,ball,arch,window,roof,block,put,unlit,weathered,
         for(const k of [.4,.7,1])ball(s*k,y,3.485,.016,0x67696b);
       }
       box(.13,1.28,3.50,.035,.23,.03,iron);
-      for(let i=0;i<3;i++) box(0,-.21-i*.14,3.86+i*.4,3.5,.58,.52,stone);
+      // The hill falls away from the door: the flight goes on down to the grass.
+      for(let i=0;i<7;i++){
+        const top=.08-i*.17,z=3.62+i*.15;
+        box(0,(top-1.75)/2,z,3.5+i*.006,top+1.75,.62+i*.30,stone);
+        box(0,top-.02,z+.32+i*.15,3.54,.05,.05,0x9a928c);
+      }
     }
     if(j!==1) {
       for(const [r,z,c] of [[.84,3.32,sill],[.65,3.43,glass]]) put(new T.CylinderGeometry(r,r,.13,20),c,0,6.32,z,0,pi/2);
