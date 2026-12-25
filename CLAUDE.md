@@ -16,6 +16,8 @@ Testi vienam darbam iet vienu reizi, mākonī pie PR. Datorā tos pirms tam nela
 Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
 
 1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR.
+   - Zaru sauc īsi pēc darba, bez `claude/` priekšā: `bosu-riepas`, nevis `claude/friendly-dirac-4zjzns`. GitHub ir zars `claude`, tāpēc `claude/...` nevar aizsūtīt (`directory file conflict`). Ja mākoņa sesijai iedots `claude/...` vārds, tā bez jautāšanas uztaisa savu: `git switch --no-track -c <zars> origin/main`. Lietotājs to ir atļāvis.
+   - Ja vārds vai mape jau aizņemta, ņem citu (`bosu-riepas-2`) un turpini. Neapstājies, nejautā un svešu zaru nepārraksti (nekad `--force`).
 2. Labojums. `npm test` datorā nelaiž, to izdara mākonis. Datorā pārbauda tikai to, ko mākonis nevar:
    - fizika, vadība: `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`
    - ātrdarbība: `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju (ap 56 FPS testā ir pilns ātrums)
@@ -47,7 +49,7 @@ Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītai
 ## Klava dators
 GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) neviens nestrādā, no tās tikai taisa darba mapes. Izlaiž mapē `priekule-izlaide`.
 - Jauns darbs, mapē `priekule`: `git fetch github`, tad `git worktree add --no-track -b <zars> ../priekule-<zars> github/main` un tur `npm ci`. Kad PR savienots, mapi noņem ar `git worktree remove`.
-- `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Cita rīka vai sesijas mapi nemaini.
+- `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Ja tajā jau kāds strādā, taisi savu mapi kā jaunam darbam. Cita rīka vai sesijas mapi nemaini.
 
 ## Cits dators (Gatis)
 `git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks. Izlaist no turienes nevar, to dara Klavs.

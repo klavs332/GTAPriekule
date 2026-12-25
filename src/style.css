@@ -134,6 +134,12 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .blur-setting{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;margin-top:14px}
 .blur-setting output{text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 .blur-setting input{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#volumeSetting{margin:0 0 10px}
+nav:has(#volumeBox:not([hidden])){z-index:5}
+#volumeBox{position:absolute;right:60px;top:calc(100% + 8px);display:flex;align-items:center;gap:12px;padding:6px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;pointer-events:auto}
+#volumeBox[hidden]{display:none}
+#volumeBox input{width:170px;height:38px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
+#volumeBox output{width:44px;text-align:right;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #graphicsNote{margin:10px 2px 0;font-size:13px;line-height:1.45;color:#c3c4ca}
 #graphicsNow{width:100%;min-height:46px;margin-top:10px;font-weight:700}
 #settings .gold{color:#fff;background:#d81f35}#settings .gold:hover{background:#e3253b}
@@ -391,6 +397,15 @@ h1{font:600 32px Bahnschrift,"Segoe UI",sans-serif;margin:3px 0 0}
 .keys span{padding-right:10px}
 .keys>*{padding-block:8px;border-top:1px solid #ffffff14}
 .keys b{color:#ff939b;text-align:right;font-size:14px}
+/* The keys the player can change, see key-setup.js. */
+#keySay{position:sticky;top:-26px;z-index:1;margin:0;padding:12px 0;font-size:14px;line-height:1.4;color:#fff;background:#212226}
+#keyList h2{font:600 15px Bahnschrift,"Segoe UI",sans-serif;margin:14px 0 6px}
+#keyList div{display:grid;grid-template-columns:1fr repeat(2,minmax(74px,auto));gap:8px;align-items:center;padding:5px 0;border-top:1px solid #ffffff14;font-size:14px;line-height:1.3}
+#keyList button{min-height:36px;padding:4px 9px;font-size:14px;font-weight:600;white-space:nowrap;color:#ff939b}
+#keyList .none{color:#ffffff80}
+#keyList .waits{color:#fff;background:#d81f35}
+#keyReset{width:100%;min-height:44px;margin:12px 0;font-weight:600}
+kbd:empty{display:none}
 .actions{margin-top:24px;display:flex;gap:8px}
 .actions button,.stops button,.zoom button{font-weight:600;font-size:14px;min-height:42px}
 .actions button{flex:1}
