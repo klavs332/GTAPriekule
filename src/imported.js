@@ -9,6 +9,7 @@ import {bmwRims} from './bmw-rims.js';
 import {bmwTyres,finishRubber,wheelCentre} from './bmw-tyres.js';
 import {bmwBrakes,finishBrake} from './bmw-brakes.js';
 import {bmwDetails,bmwPlate,shapeFront} from './bmw-details.js';
+import {fitGolfHatch} from './golf-hatch.js';
 import golf from '../data/cars/golf.bin';
 import golfVisibility from '../data/cars/golf.ao.bin';
 import bmw from '../data/cars/bmw.bin';
@@ -42,6 +43,7 @@ function shape(d,p,lod){
   g.setAttribute('cavity',new T.BufferAttribute(p.cavity,1,true));
   if(p.uv!=null)g.setAttribute('uv',new T.BufferAttribute(cut(d,Float32Array,p.uv,p.count*2),2));
   g.setIndex(new T.BufferAttribute(cut(d,bytes===2?Uint16Array:Uint32Array,at,n),1));
+  if(d.kind==='golf')fitGolfHatch(g,p.role,p.group);
   if(d.kind==='bmw'&&p.group==='body'){
    // The two LODs share packed normals in the source file. Do not write
    // through to the source buffer when fitting a new panel.

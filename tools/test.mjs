@@ -828,7 +828,11 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
       assert.equal(points.length,position.count/2);
       const edge=points.filter(i=>tailUV.getX(i)===1);
       const bottom=edge.find(i=>tailUV.getY(i)===0),top=edge.find(i=>tailUV.getY(i)===1);
-      assert.ok(position.getZ(bottom)<1.58&&position.getZ(top)>1.68);
+      assert.ok(Math.abs(position.getZ(bottom)-1.592)<.005&&Math.abs(position.getZ(top)-1.695)<.005);
+      const inner=points.filter(i=>tailUV.getX(i)===0);
+      const sill=inner.find(i=>tailUV.getY(i)===0),shoulder=inner.find(i=>tailUV.getY(i)===1);
+      assert.ok(Math.abs(sign*position.getX(sill)-.565)<.005);
+      assert.ok(Math.abs(sign*position.getX(shoulder)-.626)<.005);
       assert.ok(sign*position.getX(bottom)>.80);
       const y=points.map(i=>position.getY(i));
       assert.ok(Math.abs(Math.max(...y)-Math.min(...y)-.217)<.002);
@@ -841,6 +845,26 @@ test('Golf panels, lenses and wheelbase survive both levels of detail',()=>{
   assert.notEqual(full.paint,peer.paint);
   assert.notEqual(full.paint.getHex(),dressed[1].paint.getHex());
   assert.equal(dressed[1].paint.getHex(),0x101113);
+});
+test('Golf split rims turn on the axle while the calipers only steer',()=>{
+  for(const list of [fleet,remote]){
+    const car=list.find(([id])=>id==='golf')[1],rims=[];
+    car.group.traverse(o=>{if(o.material?.name==='Golf rim')rims.push(o)});
+    assert.equal(rims.length,4);
+    car.update(.02,8,.27,false,false);
+    for(const rim of rims){
+      const axle=rim.parent,knuckle=axle.parent;
+      const brake=knuckle.getObjectByName('Golf caliper');
+      assert.equal(brake.parent,knuckle);
+      assert.ok(Math.abs(axle.rotation.x)>.1);
+      assert.equal(knuckle.rotation.y,knuckle.position.z<0?-.27:0);
+      const p=rim.geometry.attributes.position;
+      let radius=0;
+      for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)));
+      assert.ok(radius>.236&&radius<.242);
+    }
+    car.update(.02,-8,0,false,false);
+  }
 });
 test('Golf and PR-1905 headlights, brake lights and reversing lights switch independently',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};

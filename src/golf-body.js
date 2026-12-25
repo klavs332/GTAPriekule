@@ -34,16 +34,16 @@ function panel(rows,stations=null){
  g.setIndex(index);g.computeVertexNormals();return g;
 }
 
-// Sections measured at the sill, shoulder and top of the original lamp
-// opening, in mm. Follow the steel around the corner as the lens narrows.
+// The hatch is wider above the running light. Follow the return of
+// the wing with three independent horizontal sections, in millimetres.
 const sections=[
- [[538,1885],[594,1871],[648,1856],[692,1839],[725,1815],[752,1773],[771,1708],[792,1632],[809,1563]],
- [[518,1886],[581,1873],[640,1856],[689,1833],[724,1801],[750,1755],[767,1699],[785,1627]],
- [[509,1869],[574,1850],[632,1826],[680,1796],[712,1768],[732,1731],[746,1694]]
+ [[565,1879],[605,1868],[652,1854],[692,1838],[722,1817],[747,1781],[767,1723],[787,1657],[802,1592]],
+ [[595,1868],[632,1857],[674,1840],[708,1819],[733,1792],[753,1756],[768,1706],[781,1646]],
+ [[626,1837],[654,1824],[680,1809],[703,1790],[722,1765],[737,1731],[746,1695]]
 ].map(row=>new T.CatmullRomCurve3(row.map(([x,z])=>new T.Vector3(x,0,z))));
 
 function tail(parts,mats,s){
- const low=detail.grid<1,cols=low?12:24,rows=low?6:10;
+ const low=detail.grid<1,cols=low?10:17,rows=low?5:8;
  // Arc-length coordinates let each horizontal row of prisms continue over
  // the wing. Ease the ends over a small radius, then return into the seal.
  const stations=[0,.006,.02,...Array.from({length:cols-1},(_,i)=>(i+1)/cols),.98,.994,1];
@@ -54,7 +54,7 @@ function tail(parts,mats,s){
   const a=.5*t*(t-1),b=1-t*t,c=.5*t*(t+1);
   const x=a*lo.x+b*mid.x+c*hi.x;
   const z=a*lo.z+b*mid.z+c*hi.z;
-  const y=692+215*v-u*2-t*corner*(i?9:7);
+  const y=692+215*v-u*2-t*corner*(i?8:6);
   return [s*x/1000,y/1000,z/1000];
  }));
  parts.add(panel(lens,stations),mats.tail);
@@ -69,12 +69,12 @@ function tail(parts,mats,s){
 // across the sill and its upper corners turn out under the rear window.
 function hatch(parts,mats,s){
  const seam=(path,r)=>parts.line(mats.black,path.map(([x,y,z])=>[s*x*.001,y*.001,z*.001]),r,5);
- seam([[0,655,1923],[180,655,1921],[280,655,1919],[350,655,1916],[420,655,1910],
-  [460,656,1906],[486,658,1902],[506,663,1896],[519,672,1891],[530,686,1885],[537,700,1883]],.0023);
- seam([[510,903,1867],[519,919,1861],[538,934,1853],[561,950,1841],[600,978,1819],
-  [626,998,1797],[643,1018,1772],[649,1035,1753],[650,1050,1738],[648,1070,1720],
-  [638,1100,1696],[623,1130,1672],[600,1174,1640],[573,1226,1603],[545,1276,1566],
-  [520,1317,1537],[502,1345,1515],[485,1368,1502],[465,1381,1498]],.0021);
+ seam([[0,647,1927],[172,647,1926],[264,647,1923],[352,647,1919],[441,648,1912],
+  [491,650,1906],[516,654,1899],[536,662,1892],[552,675,1884],[565,697,1879]],.0026);
+ seam([[626,902,1837],[632,923,1820],[639,947,1807],[645,975,1793],[648,1006,1776],
+  [649,1035,1753],[650,1050,1738],[648,1070,1720],[638,1100,1696],[623,1130,1672],
+  [600,1174,1640],[573,1226,1603],[545,1276,1566],[520,1317,1537],[502,1345,1515],
+  [485,1368,1502],[465,1381,1498]],.0021);
 }
 
 // Raised chrome lettering. Build the letters in millimetres and bend
@@ -103,22 +103,22 @@ function lettering(parts,mats){
    const p=geo.attributes.position;
    for(let i=0;i<p.count;i++){
     const u=Math.abs(x+p.getX(i)),v=p.getY(i)-15;
-    const z=1902-.124*(u-350)-.00038*(u-350)**2-.22*v;
+    const z=1902-.118*(u-350)-.00024*(u-350)**2-.211*v;
     const base=geo===backing;
-    p.setXYZ(i,(x+p.getX(i)-(base?1:0))*.001,(862+v-(base?2.2:0))*.001,
-      (z+(base?1.6:p.getZ(i)+.045*v))*.001);
+    p.setXYZ(i,(x+p.getX(i)-(base?1:0))*.001,(862+v-(base?2.6:0))*.001,
+      (z+(base?1.7:p.getZ(i)+.045*v))*.001);
    }
    geo.computeVertexNormals();
    parts.add(geo,geo===g?chrome:mats.dark);
   }
  }
- letter(-458,[...arc(15,.57,5.61),[29,4],[29,16],[16,16],[16,11],[23,11],...arc(9,5.61,.57)]);
- letter(-419,arc(15),arc(9));
- letter(-380,[[0,0],[24,0],[24,5],[6,5],[6,30],[0,30]]);
- letter(-347,[[0,0],[6,0],[6,12],[22,12],[22,17],[6,17],[6,25],[24,25],[24,30],[0,30]]);
- letter(358,[[11,0],[18,0],[18,24],[29,24],[29,30],[0,30],[0,24],[11,24]]);
- letter(394,d(15),d(9));
- letter(433,[[0,0],[7,0],[7,30],[0,30]]);
+ letter(-501,[...arc(15,.57,5.61),[29,4],[29,16],[16,16],[16,11],[23,11],...arc(9,5.61,.57)]);
+ letter(-462,arc(15),arc(9));
+ letter(-423,[[0,0],[24,0],[24,5],[6,5],[6,30],[0,30]]);
+ letter(-390,[[0,0],[6,0],[6,12],[22,12],[22,17],[6,17],[6,25],[24,25],[24,30],[0,30]]);
+ letter(409,[[11,0],[18,0],[18,24],[29,24],[29,30],[0,30],[0,24],[11,24]]);
+ letter(445,d(15),d(9));
+ letter(484,[[0,0],[7,0],[7,30],[0,30]]);
 }
 
 // Both plates share the same lettering and draw call. Only the rear
@@ -146,6 +146,20 @@ function plateLights(plates,lights){
  };
 }
 
+// Painted mirror caps return into the existing black seal. Their back
+// edge follows the angled mirror glass, with the stalk left uncovered.
+function mirrorCap(top,paint,s){
+ const rings=[[0,-.11],[.35,-.10],[.68,-.08],[.9,-.055],[1,-.027],[1,0],[.96,.004],[.89,.004]];
+ const n=detail.grid<1?12:24;
+ const rows=rings.map(([r,d])=>Array.from({length:n+1},(_,i)=>{
+  const a=i*2*Math.PI/n;
+  const corner=v=>Math.sign(v)*Math.pow(Math.abs(v),.62);
+  const x=r*corner(Math.cos(a)),y=r*corner(Math.sin(a));
+  return [s*(.87+.094*x),.99+.053*y-.005*x,.028*x-.597+d];
+ }));
+ top.add(panel(rows),paint);
+}
+
 // Dark radiator behind the body-colour slats. The lower intakes sit a
 // little deeper and follow the curvature of the nose.
 function grille(parts,mats,s){
@@ -158,7 +172,7 @@ function grille(parts,mats,s){
   parts.add(panel([row(.285,.023),row(.407,.023)]),mats.dark);
   for(const y of [.309,.342,.375])parts.add(panel([row(y-.009,.021),row(y-.006,-.006),row(y+.001,-.007),row(y+.01,.021)]),mats.black);
  }
- const lip=[[0,-2.076],[.36,-2.049],[.55,-2.007],[.66,-1.964],[.71,-1.909],[.749,-1.816],[.788,-1.701],[.81,-1.63]];
+ const lip=[[0,-2.076],[.36,-2.049],[.55,-2.007],[.66,-1.964],[.71,-1.909],[.749,-1.816],[.788,-1.701],[.823,-1.619],[.82,-1.608],[.8,-1.609]];
  parts.add(panel([[.19,.025],[.198,0],[.215,-.005],[.246,0],[.253,.016]].map(([y,d])=>
   lip.map(([x,z])=>[s*x,y,z+d]))),mats.black);
 }
@@ -171,6 +185,7 @@ export function golfTrim({outside,cabin,mats,lights,number}){
   parts.box(mats.black,[0,y,z],[.536,.128,.018],.006,rot);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.010],rot);
  }
+ parts.box(mats.black,[0,.479,-2.127],[.522,.12,.064],.008,[-.09,0,0]);
  for(const x of [-.209,.209]){
   // Recessed plate lights under the upper lip of the bumper.
   parts.box(mats.black,[x,.584,1.948],[.081,.008,.031],.003);
@@ -185,22 +200,26 @@ export function golfTrim({outside,cabin,mats,lights,number}){
  parts.rod(mats.steel,[.068,.775,1.933],[.068,.775,1.934],.009,16);
  parts.box(mats.dark,[.068,.775,1.935],[.002,.013,.002]);
  for(const s of [-1,1]){
+  mirrorCap(top,mats.paint,s);
   tail(parts,mats,s);hatch(parts,mats,s);grille(parts,mats,s);
   parts.add(new T.SphereGeometry(1,12,6).scale(.011,.016,.034),mats.alloy,[s*.817,.755,-.854]);
-  const arc=Array.from({length:25},(_,i)=>-.32+i*(Math.PI+.64)/24);
-  const front=x=>arc.map(a=>[s*x,.313+.39*Math.sin(a),-1.2555+.387*Math.cos(a)]);
-  parts.strip(mats.floor,front(.742),front(.46));
+  // Liners follow the rolled edges of the wings and the bumper returns.
+  function liner(lip){
+   const section=inside=>lip.map(([x,y,z])=>[s*(inside?.46:(x+3)*.001),y*.001,z*.001]);
+   parts.strip(mats.floor,section(false),section(true));
+  }
+  liner([[800,209,-1611],[817,251,-1599],[819,313,-1609],[822,398,-1596],
+   [823,476,-1572],[825,544,-1531],[828,584,-1491],[835,629,-1415],
+   [842,657,-1332],[846,668,-1261],[853,665,-1179],[858,630,-1068],
+   [858,602,-1028],[858,566,-995],[853,522,-968],[848,474,-945],
+   [842,422,-928],[834,373,-916],[825,318,-908],[820,269,-903],[812,205,-900]]);
   for(const z of [-1.2555,1.2555])parts.box(mats.floor,[s*.31,.465,z],[.35,.44,.78]);
-  // The rear liner follows the rolled arch lip, then runs down the
-  // inside of the bumper. A circular liner exposed silver bodywork.
-  const lip=[[771,218,1594],[792,320,1596],[790,406,1589],[800,462,1568],
+  liner([[771,218,1594],[792,320,1596],[790,406,1589],[800,462,1568],
    [811,536,1534],[818,591,1497],[825,631,1430],[830,667,1339],[834,674,1220],
    [836,648,1101],[834,596,1018],[829,518,961],[824,421,926],[821,370,917],
-   [816,318,912],[815,247,907],[815,206,908]];
-  const liner=inside=>lip.map(([x,y,z])=>[s*(inside?.46:(x+3)*.001),y*.001,z*.001]);
-  parts.strip(mats.floor,liner(false),liner(true));
+   [816,318,912],[815,247,907],[815,206,908]]);
  }
- parts.box(mats.floor,[0,.256,1.32],[1.23,.112,.95]);
+ parts.box(mats.floor,[0,.346,1.29],[1.23,.106,.89]);
  parts.rod(mats.dark,[-.69,.251,1.25],[.69,.251,1.25],.045,10);
  // Fuel flap on the right quarter. The panel curves in both directions.
  const flap=Array.from({length:28},(_,i)=>{
