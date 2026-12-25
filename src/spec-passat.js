@@ -42,11 +42,11 @@ export const passat={
   samples:null,
   // The straight pipe: a hard metallic four with the whistle on top.
   straight:{
-   level:.36,exhaust:1,even:.16,idleFuel:.18,dark:5600,drive:[1.05,2.2],rasp:.46,release:.4,
+   level:.37,exhaust:1,even:.16,idleFuel:.18,dark:5600,drive:[1.05,2.2],rasp:.46,release:.4,
    pulse:{fall:[42,68],rise:[10,6],pump:.33},
    uneven:{force:[1,.82,.94,.78],cycle:.08},
-   pipe:{closed:.5,open:.73,dull:1700,turbo:3000,lowcut:48,steepen:.95},
-   formants:[[86,1.2,1.6],[160,1.4,1.9],[290,1.6,1.5],[560,1.8,1.6],[1100,2.0,1.4],[1900,2.2,.7]],
+   pipe:{closed:.5,open:.73,dull:1700,turbo:3000,lowcut:42,steepen:.95},
+   formants:[[86,1.2,2.0],[160,1.4,2.3],[290,1.6,1.5],[560,1.8,1.6],[1100,2.0,1.4],[1900,2.2,.7]],
    turbo:{level:.12}
   }
  }
