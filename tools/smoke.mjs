@@ -308,7 +308,7 @@ function test(){
      // The Mercedes at the turbo workshop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|'),last=()=>[...el('offers').children].at(-1);
      press('KeyN');run(2);press('KeyE');check(!el('shop').hidden,'the workshop takes the Mercedes without a drive: '+el('toast').textContent);
-     check(names()==='Rūpnīcas kompresors|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
+     check(names()==='Rūpnīcas kompresors|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
      press('Escape');press('KeyO');check(el('careerCar').textContent.includes('kompresors ✓')&&!el('careerCar').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');

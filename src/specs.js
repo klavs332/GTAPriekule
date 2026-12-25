@@ -72,6 +72,9 @@ const cls500={
    pipe:{closed:.5,open:.72,dull:1100,turbo:2200,lowcut:36,steepen:.8},
    formants:[[56,1.2,1.8],[98,1.4,2.1],[165,1.5,1.7],[310,1.7,1.2],[620,1.9,.9],[1150,2.2,.4]]
   },
+  // The open air filter: how loud the engine breathes in, the notes of the pipe to it [Hz, Q, level], the
+  // hiss of the air [Hz, level], and how many times louder what else sits on the inlet side gets.
+  konuss:{cone:{level:.42,light:.07,top:5800,rise:1.0,gulp:[62,20],modes:[[135,1.6,1],[270,2.2,1.1],[540,2.6,.7],[1080,3,.3]],hiss:[1900,.25]},louder:{whine:1.5}},
   // The belt-driven screw compressor. Its rotor makes about 23000 rpm at 6500 of the engine
   // (3.54:1) and has `lobes` lobes, so `ratio`, its tone per turn of the crank, is 3 x 3.54.
   // `tones` are [times that tone, level]: the lobes, two overtones, and one rotor turn below
@@ -110,6 +113,7 @@ const e39={
   {level:.34,exhaust:.68,dark:6000,rasp:.18,drive:[1.15,2.6],pulse:{fall:[44,68],rise:[10,6]},
    uneven:{force:[1,.84,.97,.82,.80,1,.85,.96],time:[0,.02,0,.02,.025,0,.02,.005]},
    pipe:{length:3.3,dull:2100,turbo:3000,lowcut:95,steepen:.9},
+   konuss:{cone:{level:.38,light:.07,top:5700,rise:1.0,gulp:[62,20],modes:[[170,1.6,.8],[340,2.2,1.2],[680,2.6,.9],[1350,3,.4]],hiss:[2200,.35]}},
    formants:[[90,1.2,.4],[180,1.4,.7],[370,1.6,1.1],[780,1.8,1.6],[1600,2,1.4],[2900,2.4,.8]]},
   {level:.36,dark:9000,rasp:.22,drive:[1.2,2.8],pulse:{fall:[40,62],rise:[7,4]},
    uneven:{force:[1,.80,.96,.78,.76,1,.81,.95]},

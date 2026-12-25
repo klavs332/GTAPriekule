@@ -8,7 +8,7 @@ import {LayerPlayer,renderLayers,loadSamples} from './engine-layers.js';
 
 /** True with the straight pipe bought and on the car; `klusais` means the old one is back on. */
 export const piped=t=>!!t?.izputejs&&!t.klusais;
-/** The same car with parts that change its voice: `straight` (the pipe) and `kompresors`.
+/** The same car with parts that change its voice: `straight` (the pipe), `kompresors` and `konuss` (the open air filter).
  *  Null when its spec knows no such sound. The same parts give the same object. */
 const made=new Map();
 export function voiced(spec,...parts){
@@ -16,10 +16,12 @@ export function voiced(spec,...parts){
  if(!made.has(spec))made.set(spec,{});
  const own=made.get(spec),key=parts.join();
  if(!own[key]){
-  const {straight,kompresors,...sound}=spec.sound;
+  const {straight,kompresors,konuss,...sound}=spec.sound;
   for(const p of parts)for(const [k,v] of Object.entries(spec.sound[p]))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...sound[k],...v}:v;
   // Over an open exhaust the compressor has to be louder to be heard as well as before.
   if(sound.whine&&parts.includes('straight'))sound.whine={...sound.whine,level:sound.whine.level*sound.whine.open};
+  // Without the filter box everything on the inlet side is louder too: `louder` says how many times.
+  if(sound.louder){for(const [k,n] of Object.entries(sound.louder))if(sound[k]!==undefined)sound[k]=typeof sound[k]==='object'?{...sound[k],level:sound[k].level*n}:sound[k]*n;delete sound.louder}
   own[key]={...spec,sound};
  }
  return own[key];
