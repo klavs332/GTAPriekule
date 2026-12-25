@@ -89,7 +89,7 @@ function gates(scene){
  }
  // Over the flags where a radar measures hangs the sign of a speed camera, and the road shows through it.
  const sheet=document.createElement('canvas');sheet.width=384;sheet.height=240;
- {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffffffa8';g.strokeStyle='#0d1215';
+ {const g=sheet.getContext('2d');g.scale(4,4);g.lineJoin='round';g.fillStyle='#ffb52cb0';g.strokeStyle='#0d1215';
   g.beginPath();g.roundRect(1,1,94,58,6);g.fill();g.lineWidth=3;g.beginPath();g.roundRect(4,4,88,52,4);g.stroke();
   g.lineWidth=4.4;g.stroke(new Path2D('M19 20h15l4-8h20l4 8h15v28H19z'));g.beginPath();g.arc(48,33,9.5,0,7);g.stroke();g.fillStyle='#0d1215';g.beginPath();g.arc(48,33,3.6,0,7);g.fill();g.fillRect(66,25.5,6,3.5)}
  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
