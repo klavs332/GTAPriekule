@@ -4,7 +4,7 @@
 import {Color,IcosahedronGeometry} from 'three';
 import {roadHeight} from './height.js';
 import {winter} from './season.js';
-import {light} from './device.js';
+import {light,ultra} from './device.js';
 
 export const island={x:-298.6,z:73,kerb:5.77,apron:8.32};
 const tau=2*Math.PI;
@@ -34,7 +34,14 @@ export function islandGarden({p,c},box){
        const a=a0+prev+.004/r,b=a0+next-.004/r;
        const h=.016+rand()*.015,edge=rand()*.009;
        tint.setHex(stones[Math.floor(rand()*stones.length)]).multiplyScalar((.73+rand()*.21)*(j<2?.69+j*.17:1));
-       quad(polar(a,r+.003,h),polar(a,r+width-.003,h+edge),polar(b,r+width-.007,h+.006),polar(b,r+.004,h),.74);
+       if(ultra){
+         // A worn cube: the top is a little domed, its four edges are rounded off into the joint.
+         const lift=.012+.008*rand(),s=.021+rand()*.012,low=-.012;
+         const rim=[[a,r+.004],[a,r+width-.004],[b,r+width-.006],[b,r+.005]].map(([v,q])=>polar(v,q,h+low));
+         const mid=[[a+s/r,r+s],[a+s/r,r+width-s],[b-s/r,r+width-s],[b-s/r,r+s]].map(([v,q],k)=>polar(v,q,h+lift+(k===1?edge:k===2?.006:0)));
+         for(let k=0;k<4;k++){const m=(k+1)%4;quad(rim[k],rim[m],mid[m],mid[k],.55)}
+         quad(...mid,.94);
+       }else quad(polar(a,r+.003,h),polar(a,r+width-.003,h+edge),polar(b,r+width-.007,h+.006),polar(b,r+.004,h),.74);
        prev=next;
      }
    }
