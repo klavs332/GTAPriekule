@@ -9,7 +9,7 @@ import {calm,touch} from './device.js';
 const $=id=>document.getElementById(id),seen=e=>!!e?.getClientRects().length;
 const put=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 
-/** `host`: {map, sound, read, save, notify, metres, story, labels(), now(), open(name), lead(id), key(letter)}. `now` is what tour.step() wants to know. */
+/** `host`: {map, sound, read, save, notify, metres, story, button(name), now(), open(name), lead(id), key(letter)}. `now` is what tour.step() wants to know. */
 export function tourMode(host){
  const {map,sound,story}=host,body=document.body.dataset;
  let t=null,tip=null,shown=false,lit=null,led=null,last=0,kept=-1;
@@ -33,13 +33,13 @@ export function tourMode(host){
  }
  /** What to press: one chip for the keys or the screen, one for the gamepad. style.css shows the right one. */
  function chips(keys=[]){
-  const pad=host.labels(),chip=(what,signs,kind)=>{
+  const chip=(what,signs,kind)=>{
    const e=document.createElement('span');e.className=kind;e.append(what+' ');
    for(const s of signs)if(s){const k=document.createElement('kbd');k.textContent=s;e.append(k)}
    return e;
   };
   $('tourKeys').replaceChildren(...keys.flatMap(([what,key,button,finger])=>[
-   ...((touch?finger:key)?[chip(what,touch?finger.split(' '):key.split(' ').map(host.key),'onkey')]:[]),...(button?[chip(what,[pad[button]||button],'onpad')]:[])]));
+   ...((touch?finger:key)?[chip(what,touch?finger.split(' '):key.split(' ').map(host.key),'onkey')]:[]),...(button?[chip(what,[host.button(button)],'onpad')]:[])]));
   $('tourKeys').hidden=!keys.length;
  }
  /** The card, at the place that suits what is open: 'race' and 'van' for the tips, else the panel or 'drive'. */

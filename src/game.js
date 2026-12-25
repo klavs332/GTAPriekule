@@ -29,6 +29,7 @@ import {specs,tachometer} from './specs.js';
 import {padMenu} from './pad-menu.js';
 import {actions,keyBinds} from './key-binds.js';
 import {keySetup} from './key-setup.js';
+import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {network,newRoom,roomCode} from './net.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
@@ -230,9 +231,12 @@ async function run(){
  silence(read('mute')==='yes');
  function mute(){silence(!sound.muted);save('mute',sound.muted?'yes':'no');notify(sound.muted?'Skaņa izslēgta':'Skaņa ieslēgta')}
  // Which key does what: key-binds.js. The list in the settings where the player changes it: key-setup.js.
- const binds=keyBinds({saved:read('taustini'),save:text=>save('taustini',text)}),keyList=keySetup(binds);
+ const binds=keyBinds({saved:read('taustini'),save:text=>save('taustini',text)});
  // The gamepad. Reading it is in gamepad.js, moving about in the panels in pad-menu.js.
- const pad=gamepad();let away=false,onPad=false;
+ // Which button does what on the road: pad-binds.js.
+ const pad=gamepad(undefined,id=>padBinds.keys(id));let away=false,onPad=false;
+ const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
+ const pressFor=id=>(onPad?padBinds:binds).label(id);
  const menus=padMenu({close:()=>panel(''),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),zoom:closer=>$(closer?'plus':'minus').click()});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
@@ -248,7 +252,7 @@ async function run(){
    $('gearState').textContent=box.manual?'Manuālā':'Automātiskā';
    document.body.classList.toggle('manual',box.manual);
  }
- function shifting(){box.set(!box.manual);showBox();notify(box.manual?['Manuālā pārnesumkārba',[['up','augstāk'],['down','zemāk']].filter(([id])=>binds.label(id)).map(([id,way])=>binds.label(id)+' '+way).join(', ')].filter(Boolean).join(': '):'Automātiskā pārnesumkārba')}
+ function shifting(){box.set(!box.manual);showBox();notify(box.manual?['Manuālā pārnesumkārba',[['up','augstāk'],['down','zemāk']].filter(([id])=>pressFor(id)).map(([id,way])=>pressFor(id)+' '+way).join(', ')].filter(Boolean).join(': '):'Automātiskā pārnesumkārba')}
  showBox();$('gearMode').onclick=shifting;$('goWheel').onclick=()=>panel('wheel');
  function readRig(now){
    const {pressed,lost,took}=rig.poll(now),hit=n=>pressed.has(n);
@@ -287,35 +291,38 @@ async function run(){
    onPad=on;document.body.classList.toggle('pad',on);
    if(!on)return menus.hide();
    $('padHelp').open=true;$('padLost').hidden=true;
-   const text=labels(pad.id);
-   document.querySelectorAll('[data-pad]').forEach(e=>e.textContent=e.dataset.pad.split(' ').map(n=>text[n]).join(' / '));
-   $('dynoClose').dataset.hint=text.b;
+   keyList.paint();$('dynoClose').dataset.hint=labels(pad.id).b;
  }
  function readPad(now){
    // A click into the panorama also takes the focus away, but the game is still in front.
    if(away&&document.activeElement?.tagName!=='IFRAME'){rig.sleep();return pad.sleep()}
    readRig(now);
-   const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n);
+   const {pressed,found,lost,strange}=pad.poll(),hit=n=>pressed.has(n),does=id=>padBinds.keys(id).some(hit);
    if(strange&&!rig.known)tell('Atrasta stūre vai cita vadība. Iestati to pauzes izvēlnē',4200);
    if(found)tell('Pults pievienota. Vadība: '+labels(pad.id).menu,3400);
    if(pressed.size||pad.busy){wake();sound.unlock()}
    if(lost){showPad(false);if(!paused){panel('menu');$('padLost').hidden=false}}
    showPad(pad.active);
+   // The button that is being given away does nothing else until it is let go.
+   if(keyList.waitsPad){if(pressed.size){keyList.button(pressed);pad.release()}return}
    if(mode.scene&&!paused)return menus.step(now,'win',pad,pressed); // the prize of a beaten boss
    if(story.talking&&!paused&&!hit('menu'))return menus.step(now,'talk',pad,pressed);
    if(mode.choosing&&!paused&&!hit('menu')){menus.step(now,'',pad,pressed);return mode.garagePad(now,pad.way,hit)}
    if(hit('menu'))panel(paused?'':'menu');
    else if(story.held&&!paused);
-   else if(hit('view'))toggleMap();
+   else if(padBinds.keys('map').some(n=>hit(n)&&!(paused&&inMenus(n))))toggleMap();
    else if(!paused){
-     if((box.manual||mode.drag)&&(hit('rb')||hit('lb')))shift=hit('rb')?1:-1;
+     if((box.manual||mode.drag)&&(does('up')||does('down')))shift=does('up')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
-     else if(hit('x'))mode.enter();
-     else if(hit('y'))camera();
-     else if(hit('up'))mode.toggle();
-     else if(hit('left'))toggleErrands();
-     else if(hit('right'))toggleGarage();
-     else if(hit('down'))reset();
+     else if(does('enter'))mode.enter();
+     else if(does('camera'))camera();
+     else if(does('career'))mode.toggle();
+     else if(does('missions'))toggleErrands();
+     else if(does('garage'))toggleGarage();
+     else if(does('reset'))reset();
+     else if(does('gears'))shifting();
+     else if(does('look'))notify(world.inspect());
+     else if(does('clean'))$('hud').classList.toggle('clean');
    }else return menus.step(now,paused,pad,pressed);
    menus.step(now,paused,pad,new Set());
  }
@@ -544,7 +551,7 @@ async function run(){
  }
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
@@ -558,7 +565,7 @@ async function run(){
    tip:id=>guide.tip(id),ended:()=>guide.first()});
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
- const guide=tourMode({map,sound,read,save,notify,metres,story:()=>story,labels:()=>labels(pad.id),key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),
+ const guide=tourMode({map,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
     busy:loading||story.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});

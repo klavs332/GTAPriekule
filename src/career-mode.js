@@ -138,7 +138,7 @@ export function careerMode(host){
   $('lights').hidden=!on||l.launched&&race.time>1.4;
   if(!on){$('shifts').hidden=true;return}
   $('lights').dataset.on=l.light;$('lights').dataset.start=l.launched&&how||'';
-  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?'A':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!';
+  $('lightsText').textContent=l.light==='wait'?(l.early?'Par agru! Vēlreiz turi':'Turi')+' rokasbremzi ('+(onPad()?host.button('hand')||'?':coarse?'P':host.key('hand')||'?')+')':l.light!=='green'?'Turi...':l.launched?'Reakcija '+l.reaction.toFixed(2).replace('.',',')+' s'+(how?{green:' · zaļš starts!',red:' · sarkans starts, par daudz apgriezienu',early:' · par maz apgriezienu'}[how]:''):'Atlaid!';
   const e=car.engine,z=e&&car.spec&&l.launched?zone(car.spec,e.gear):null;
   $('shifts').hidden=!car.spec||!e;$('shifts').toggleAttribute('data-start',!l.launched);if($('shifts').hidden)return;
   if(!l.launched){

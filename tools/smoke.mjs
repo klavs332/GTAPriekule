@@ -334,6 +334,13 @@ function test(){
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
      hit('down','down','down','down');for(let i=0;i<3&&aim()!==el('goSettings');i++)hit('left');check(aim()===el('goSettings'),'settings with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
+     const slot=(id,n=0)=>el('padList').querySelector('[data-action='+id+']').querySelectorAll('button')[n];
+     for(let i=0;i<40&&aim()!==slot('camera');i++)hit(aim().closest('#padList')?'left':'down','down');check(aim()===slot('camera'),'the list of buttons can be reached '+aim()?.textContent);
+     hit('a');check(slot('camera').textContent==='…','waits for a button');hit('x');check(slot('camera').textContent==='X'&&slot('enter').textContent==='Y'&&aim()===slot('camera')&&text('padSay').includes('tagad: Y')&&document.querySelector('#prompt .onpad').textContent==='Y','they change places '+text('padSay'));
+     slot('map').click();hit('a');check(slot('map').textContent==='A'&&slot('hand').textContent==='View'&&!el('settings').hidden,'A for the map');slot('gas',1).click();hit('menu');check(slot('gas',1).textContent==='+'&&!el('settings').hidden,'Menu only stops the waiting');
+     hit('menu');check(el('overlay').hidden,'on the road');hit('x');check(text('toast')==='Vadītāja vieta'&&el('shop').hidden,'the camera is on X '+text('toast'));hit('x','x');
+     hit('a');check(!el('map').hidden,'A opens the map');hit('b');check(el('map').hidden,'and B closes it');
+     hit('menu');el('goSettings').click();run(1);el('padReset').click();check(slot('camera').textContent==='Y'&&slot('map').textContent==='View'&&el('padReset').hidden,'the usual buttons again');
      hit('b','down');check(aim()===el('goGarage'),'back to the pause menu and down');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='t5','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='t5'&&el('stalls').dataset.car==='t5','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='t5','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');

@@ -78,7 +78,7 @@
   <div class="talkFoot"><button id="talkSkip">Izlaist sākumu</button><small id="talkCount"></small><button id="talkNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
  </div>
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
- <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-pad="rb">RB</kbd></button></div>
+ <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
  <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i></div>
  <div id="win" hidden>
   <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
@@ -94,7 +94,7 @@
    <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
   </div>
  </div>
- <button id="prompt" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-pad="x">X</kbd><b id="promptText"></b></button>
+ <button id="prompt" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
   <canvas id="dynoGraph" width="880" height="440" aria-label="Jaudas un griezes momenta grafiks"></canvas>
@@ -109,7 +109,7 @@
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onpad"><kbd data-pad="rt">RT</kbd> Gāze</div><div class="onpad"><kbd data-pad="lt">LT</kbd> Bremzes</div><div class="onpad"><kbd data-pad="a">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-pad="y">Y</kbd> Kamera</div><div class="onpad"><kbd data-pad="view">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
   <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
@@ -196,26 +196,25 @@
     <small>Liektam ekrānam izvēlies to pašu skaitli, kas ir ekrāna aprakstā, piemēram, 1500R. Tad malās nekas nav izstiepts.</small>
    </details>
    <details id="keyHelp"><summary>Tastatūra un pele: mainīt taustiņus</summary>
-    <p id="keySay" role="status"></p>
-    <div id="keyList"></div>
-    <button id="keyReset" hidden>Atjaunot parastos taustiņus</button>
+    <p id="keySay" class="bindSay" role="status"></p>
+    <div id="keyList" class="binds"></div>
+    <button id="keyReset" class="bindReset" hidden>Atjaunot parastos taustiņus</button>
     <div class="keys">
      <span>Skatiens</span><b>Velc ar peli</b><span>Pauze</span><b>Esc</b>
      <span>Izvēlnē: pārvietoties</span><b>← ↑ ↓ → / W A S D</b><span>Izvēlnē: izvēlēties, atpakaļ</span><b>Enter / Backspace</b>
     </div>
    </details>
-   <details id="padHelp"><summary>Spēļu pults</summary>
+   <details id="padHelp"><summary>Spēļu pults: mainīt pogas</summary>
+    <p id="padSay" class="bindSay" role="status"></p>
+    <div id="padList" class="binds"></div>
+    <button id="padReset" class="bindReset" hidden>Atjaunot parastās pogas</button>
     <div class="keys">
-     <span>Stūre</span><b>Kreisā svira</b><span>Gāze</span><b><i data-pad="rt">RT</i></b>
-     <span>Bremzes un atpakaļgaita</span><b><i data-pad="lt">LT</i></b><span>Rokasbremze</span><b><i data-pad="a rb">A / RB</i></b>
-     <span>Kamera</span><b><i data-pad="y">Y</i></b><span>Darbnīca vai uzpilde</span><b><i data-pad="x">X</i></b>
-     <span>Manuālā kārba: zemāk, augstāk</span><b><i data-pad="lb rb">LB / RB</i></b>
-     <span>Karjera un sacīkstes</span><b>Krusts ↑</b><span>Atpakaļ uz ceļa</span><b>Krusts ↓</b>
-     <span>Misijas</span><b>Krusts ←</b><span>Garāžas un gadalaiks</span><b>Krusts →</b>
-     <span>Karte</span><b><i data-pad="view">View</i></b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
+     <span>Stūre</span><b>Kreisā svira</b><span>Pauze</span><b><i data-pad="menu">Menu</i></b>
+     <span>Izvēlnē: pārvietoties</span><b>Krusts / kreisā svira</b>
      <span>Izvēlnē: izvēlēties, atpakaļ</span><b><i data-pad="a b">A / B</i></b><span>Izvēlnē: ritināt</span><b>Labā svira</b>
      <span>Kartē: tālināt, tuvināt</span><b><i data-pad="lb rb">LB / RB</i></b>
     </div>
+    <small>Viena poga var būt rokasbremze un pārnesums: ar manuālo kārbu tā slēdz pārnesumu.</small>
    </details>
    <div class="settingsGrid">
     <button id="rebuild">Atjaunot ceļmalas objektus<kbd data-bind="rebuild">B</kbd></button>
