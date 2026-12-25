@@ -95,9 +95,12 @@ function lay(plan,list){
  const first=12,last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length/STEP):Infinity);
  const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- const count=Math.max(4,Math.round(length/180)),gates=Array.from({length:count},(_,k)=>{const i=Math.round(first+(last-first)*(k+1)/count),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half}});
+ const count=Math.max(4,Math.round(length/180)),at=Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
- const radars=(plan.radars||[]).map(([m,worth])=>{const i=first+Math.round(m/STEP),[x,z,half]=track[i];return {i,x,z,dir:heading(i),half,worth}});
+ const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
+ // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
+ for(const r of radars)at[at.reduce((b,i,k)=>k<count-1&&Math.abs(i-r.i)<Math.abs(at[b]-r.i)?k:b,0)]=r.i;
+ const gates=at.map(i=>({...spot(i),radar:radars.some(r=>r.i===i)}));
  return {id:plan.id,name:plan.name,about:plan.about,night:!!plan.night,p:track.slice(first,last+1).map(([x,z])=>[x,z]),length,gates,radars,start,track,first,last,heading,
   /** `n` places in rows of two, the first on the right of the front row. */
   grid(n){
