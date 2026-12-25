@@ -22,7 +22,8 @@ import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
 import {reeds} from './reeds.js';
 import {shops as lots,kings,spot} from './places.js';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
+import {soak,groundWater} from './rain.js';
 import {light,medium,pick} from './device.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
@@ -375,7 +376,7 @@ function surfaceShader(shader){
       reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);
     #endif
     ${gravelLight}
-    ${GLANCE}
+    ${rainy?'':GLANCE}
     `}
  `);
 }
@@ -749,6 +750,7 @@ function tile(X,Z,high,tex){
    roadOverlay??={junction:{value:junctionTexture(town.roads)}};
    mat.defines.AT_GATE=1;
  }
+ soak(mat,groundWater);
  const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2);
  const {position:pos,normal}=geo.attributes;
  // A ring of extra samples gives matching normals across shared edges.

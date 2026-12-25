@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {light,pick} from './device.js';
-import {winter,december} from './season.js';
+import {winter,december,rainy} from './season.js';
 import {dimensions} from './vehicle-dimensions.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
@@ -26,9 +26,9 @@ lampMap.magFilter=lampMap.minFilter=T.LinearFilter;
 export const nightUniforms={nightState:{value:state},lampMap:{value:lampMap}};
 
 /** Horizon colour, also used for the haze, in linear light. */
-const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
+const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:rainy?0xaeb7be:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:rainy?[.019,.021,.028]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
 export function air(target){
- return target.copy(dayAir).lerp(nightAir,sky.night).lerp(duskAir,sky.warm*(winter?.35:.55));
+ return target.copy(dayAir).lerp(nightAir,sky.night).lerp(duskAir,sky.warm*(winter?.35:rainy?.12:.55));
 }
 
 export function setHour(h){
@@ -39,7 +39,7 @@ export function setHour(h){
  const evening=h<12?26.5-h:h;
  sky.sunset=Math.min(1.15,Math.max(0,(evening-17.5)/3));sky.moonrise=smooth(20.95,21.4,h<12?h+24:h)*(h<12?1-smooth(4.8,5.3,h):1);
  state[0]=night;state[2]=smooth(.45,.7,night);state[3]=sky.ambient;
- state[8]=sky.warm;state[10]=winter?0:smooth(.6,1,night);
+ state[8]=sky.warm;state[10]=winter||rainy?0:smooth(.6,1,night);
  // Most people are at home in the evening and asleep after midnight.
  const late=h<12?h+24:h;
  state[9]=state[2]*(late<22?.42:mix(.42,.10,smooth(22,25,late))+.12*smooth(29,30,late));
@@ -230,7 +230,7 @@ export function glows(scene){
   if(town.mesh.visible){
    if(drawn!==burning){
     drawn=burning;let n=0;
-    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set([1,.72,.42,2.1],n*4);n++}
+    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set([1,.72,.42,rainy?3.4:2.1],n*4);n++}
     town.geo.setDrawRange(0,n);town.geo.attributes.position.needsUpdate=town.geo.attributes.look.needsUpdate=true;
    }
    town.material.uniforms.level.value=state[2];town.material.uniforms.scale.value=height*1.05;
