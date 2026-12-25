@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.163',date:'26.12.2026.',title:'Martas runātais teksts vairs nav rakstīts uz ekrāna',changes:[
+  ['Marta tikai runā',
+   'Pamācībā Martas teiktais vairs nav rakstīts uz ekrāna, viņu var tikai dzirdēt',
+   'Kartīte ir mazāka un mazāk aizsedz ceļu, taustiņi tajā paliek',
+   'Ja skaņa ir izslēgta, teksts parādās']
+ ]},
  {version:'1.162',date:'26.12.2026.',title:'Telefonā sākuma aina un auto plači aizņem mazāk atmiņas',changes:[
   ['Telefonā spēlei vajag mazāk atmiņas',
    'Sākuma aina ar Gati un auto plači telefonā aizņem mazāk atmiņas, lai spēle retāk nokristu',
