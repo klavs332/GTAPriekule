@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.114',date:'25.12.2026.',title:'Neons zem auto un Audi S4: taisnāks jumts',changes:[
+  ['Neons zem auto',
+   'Gata krāsotavā “Pulveris” zem jebkura sava auto var uzlikt neonu par 400 €',
+   'Deviņas krāsas: sarkans, oranžs, dzeltens, zaļš, ciāna, zils, violets, rozā un balts',
+   'Krāsu pēc tam maina vai gaismu izslēdz bez maksas',
+   'Tavu neonu redz arī draugi istabā'],
+  ['Audi S4',
+   'Jumts vairs nesašaurinās V burtā, no priekšas līdz aizmugurei tas ir gandrīz taisns']
+ ],numbers:[['Jumta platums aizmugurē','96 cm','108 cm']],
+ tip:'vislabāk neons izskatās naktī.'},
  {version:'1.113',date:'25.12.2026.',title:'Quattro pēc slīdes mazāk met čuskā',changes:[
   ['Audi S4 un Audi TT',
    'Pēc slīdes aizmugure mazāk met čuskā uz otru pusi']
