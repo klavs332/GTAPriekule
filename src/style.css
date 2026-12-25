@@ -336,7 +336,7 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #race:not([hidden])~#trap:not([hidden])~#drift{top:calc(var(--pad) + 166px)}
 /* The points of the radars, under the buttons and beside the pin. */
 #board{position:absolute;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);list-style:none;margin:0;padding:8px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-size:15px;line-height:1.5;color:#c3d3db;font-variant-numeric:tabular-nums}
-#board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}#board .out{opacity:.55;text-decoration:line-through}#board .out b{font-weight:400}
+#board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}
 #raceOrder:empty{display:none}
 #wallet{position:absolute;left:var(--pad);top:calc(var(--pad) + 70px);display:flex;gap:10px;align-items:baseline;padding:5px 12px;border-radius:8px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 #wallet b{color:var(--gold);font-size:17px}#wallet span{font-size:14px;color:#d4dde2}#fps{font-size:12px;color:#aebcc4;white-space:nowrap}
@@ -551,6 +551,18 @@ footer{margin-top:13px;font-size:12px;color:#a8bac4}a{color:inherit}
 @media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& #trap{top:198px}& #chat{top:198px}&:has(#trap:not([hidden])) #chat{top:252px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
 /* On a phone lying down the bar would hide the signs over the flags. */
 @media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& #trap{top:calc(var(--pad) + 54px)}& #chat{top:calc(var(--pad) + 134px)}}}
+/* A knock-out: place, lap, time and everybody in one card under the buttons. The last one is warned at the foot of it. */
+#race.knock{left:auto;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);transform:none;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;gap:0 18px;padding:8px 14px;min-width:206px;
+ & div,& b:has(#raceTimer){display:contents}& #racePlace{font-size:28px;line-height:1.15}& #raceLap,& #raceTimer{font-size:17px;justify-self:end}& #raceTimer{font-family:Bahnschrift,"Segoe UI",sans-serif;font-weight:600;color:#fff;order:2}& #raceInfo{order:1}
+ & #raceOrder{display:block;order:3;grid-column:1/-1;margin-top:5px;padding:5px 0 0;border-left:0;border-top:1px solid #ffffff2a;font-size:15px;line-height:1.5}
+ & li{display:flex;justify-content:space-between;gap:18px;max-width:none}& li b{display:inline;font:inherit}& .me{color:var(--gold);font-weight:600}& .out{opacity:.55;text-decoration:line-through}
+ & #raceGap{order:4;grid-column:1/-1;font:600 15px Bahnschrift,"Segoe UI",sans-serif;text-align:center}& #raceGap:empty{display:none}}
+#race.knock.last{animation:lastRing .9s ease-in-out infinite;& #racePlace{color:#ff9a86}& #raceGap{margin-top:6px;padding:5px 8px;border-radius:7px;background:#d8321f;color:#fff;animation:lastText .9s ease-in-out infinite}&.near,&.near #raceGap{animation-duration:.5s}}
+@keyframes lastRing{0%,100%{box-shadow:0 0 0 1px #ff523a99}50%{box-shadow:0 0 0 4px #ff523a,0 0 26px #ff523aaa}}
+@keyframes lastText{0%,100%{background:#a3200f}50%{background:#ff4a30}}
+@media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
+@media(max-width:660px){#race.knock:not([hidden])~#chat{top:236px}}
+@media(prefers-reduced-motion:reduce){#race.knock.last,#race.knock.last #raceGap{animation:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
 @media(max-width:660px){#shifts{width:calc(100vw - 24px)}#lights{padding:10px 14px}#lights i{width:30px;height:30px}#lights b{font-size:14px}}
