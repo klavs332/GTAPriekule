@@ -7,6 +7,7 @@ import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {FAST,screenWatch} from './quality.js';
+import {frameMeter} from './fps.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,seasonLink} from './season.js';
 import {touch,level} from './device.js';
@@ -131,6 +132,14 @@ async function run(){
    notify(!fast?'Svarīgāks ir ass attēls':rate&&rate<=66?`Tavs ekrāns tagad rāda ${rate} kadrus sekundē. Lai būtu vairāk, datora ekrāna iestatījumos izvēlies lielāku Hz`
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
+ // The frame rate and the graphics level beside the clock, off until somebody wants to know.
+ let fps=null;
+ function showRate(on){
+   fps=on?frameMeter(level,text=>{$('fps').textContent=text}):null;
+   $('fps').textContent='';$('fps').hidden=!on;$('fpsState').textContent=on?'Rāda':'Nerāda';$('showFps').setAttribute('aria-pressed',String(on));
+ }
+ const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
+ showRate(read('fps')==='ja');$('showFps').onclick=switchRate;
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
@@ -617,7 +626,7 @@ async function run(){
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!(e.target===blur&&e.code==='KeyP'))return;
    const k=e.code;
    if(!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
-   if(k==='F2')e.preventDefault();
+   if(k==='F2'||k==='F3')e.preventDefault();
    if(e.repeat)return;
    wake();sound.unlock();
    if(mode.scene&&!paused&&k!=='KeyN'&&k!=='KeyF')return; // first the prize
@@ -630,6 +639,7 @@ async function run(){
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||k==='KeyP')return panel(paused?'':'menu');
    if(k==='F2')return reportPlace();
+   if(k==='F3')return switchRate();
    if(k==='KeyM')return toggleMap();
    if(k==='KeyK')return toggleGarage();
    if(k==='KeyL')return toggleLobby();
@@ -673,10 +683,10 @@ async function run(){
  function frame(now){
    readPad(now);
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(fast)frames()}fps?.rest();requestAnimationFrame(frame);return}
    screen.rest();
-   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){requestAnimationFrame(frame);return}
-   lastPaint=now;
+   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
+   lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const input=controls({forward:down('KeyW','ArrowUp'),back:down('KeyS','ArrowDown'),left:down('KeyA','ArrowLeft'),
     right:down('KeyD','ArrowRight'),hand:keys.has('Space')});
