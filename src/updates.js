@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.90',date:'25.12.2026.',title:'Visi auto izskatās labāk: laka, diski, lukturi',changes:[
+  ['Visi auto izskatās labāk',
+   'Krāsā un stiklos spoguļojas iela un debesis',
+   'Diski ir metāliski, un braucot spieķi izplūst',
+   'Golf 3, BMW E91, Audi S4 un Passat ir jauni lukturi, logu rāmji un durvju spraugas',
+   'Stāvošie auto un ielu Getz ir gludāki un spīdīgāki',
+   'Melni auto ziemā vairs nav pelēki']
+ ],numbers:[['Stāvošo auto krāsas','9','13']],
+ tip:'garāžā apskati Audi S4 no visām pusēm.'},
  {version:'1.89',date:'25.12.2026.',title:'Bosiem īstas detaļas un zirgi, Gata Golfs grūtākais no visiem',changes:[
   ['Bosiem īsti zirgi un detaļas',
    'Bosu jauda vairs nepielāgojas tavam auto. Detaļas ir tās pašas, ko vari nopirkt pats',
