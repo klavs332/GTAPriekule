@@ -70,6 +70,7 @@ export function films(host){
  const lens={uniforms,glsl:GRADE};
  let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,left=null,at0=null;
  let words=host.read('subtitri')!=='ne';
+ let waited=0;const PATIENCE=6; // seconds
  // --- the sound
  let buffers=null,wanted=null,stop=null,began=0;
  function load(){
@@ -118,7 +119,8 @@ export function films(host){
   if(!post.bends)$('scene').style.filter=v.grade>.01?`contrast(${mix(1,1.16,v.grade)}) saturate(${mix(1,.72,v.grade)}) sepia(${mix(0,.24,v.grade)})${on?' grayscale(.8) contrast(1.5)':''}`:'';
  }
  /** The browser lets nobody hear anything before the first key or tap: the scene waits for it. */
- const locked=()=>!!sound&&!sound.ctx&&!sound.failed&&!sound.muted;
+ // A gamepad or the start of a touch does not count for it: the sound is there but stands still. It gets a few seconds to begin.
+ const locked=()=>!!sound&&!sound.failed&&!sound.muted&&(!sound.ctx||sound.ctx.state!=='running'&&waited<PATIENCE);
  function end(skipped){
   if(!now)return;
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
@@ -146,7 +148,7 @@ export function films(host){
   },
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
-   now=scenes[name];t=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
+   now=scenes[name];t=0;waited=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
    world.film(film);$('film').hidden=false;document.body.classList.add('filming');load();return true;
   },
   skip(){if(now)end(true)},
@@ -163,7 +165,7 @@ export function films(host){
   step(dt){
    if(!now||held)return;
    load();
-   if(!running){if(locked()||sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers)return;running=true;seen=performance.now()}
+   if(!running){if(sound?.ctx&&sound.ctx.state!=='running')waited+=dt;if(locked()||sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers)return;running=true;seen=performance.now()}
    t+=dt;
    if(buffers&&sound.ctx.state==='running'){
     if(!stop)hear();

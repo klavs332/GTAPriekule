@@ -52,7 +52,7 @@ function theatre({fits=true,breaks=false,ctx=true}={}){
  const world={reel:null,film(f){world.reel=f},seat:()=>({group:new T.Group()}),bend:[0,0,0,0],debug:{renderer:{},scene:new T.Scene(),camera:new T.PerspectiveCamera(),post:{bends:false}}},saved={};
  const log=[],play={id:'proba',length:2,hour:9,clips:{},cues:[],speech:[{t:.5,end:1,who:'x',text:'Vārdi',clip:'x'}],crowd:()=>1,view:()=>({left:0,down:0,roll:0,x:0,y:0,z:0,fov:40,focus:1,open:0,steady:0,grade:1,bars:1}),pose:t=>log.push(t),
   async build(){if(breaks)throw Error('no model');return {set:new T.Group(),star:[],fix(){},leave(){log.push('leave')},dispose(){log.push('dispose')}}}};
- const sound={ctx:ctx?{state:'suspended',decodeAudioData:async()=>null}:null,muted:false,failed:false};
+ const sound={ctx:ctx?{state:'suspended',decodeAudioData:async()=>null}:null,muted:ctx,failed:false};
  const film=films({world,sound,$,fits,save:(k,v)=>saved[k]=v,read:k=>saved[k]??null,floor:()=>0,golf:()=>null,scenes:{proba:play}});
  return {film,world,el:$,body,log,saved,sound,play};
 }
@@ -74,6 +74,10 @@ test('It can be skipped, but not by the key that woke it up',async()=>{
 test('Before the first gesture it waits, because the browser is silent until then',async()=>{
  const o=theatre({ctx:false});await o.film.prepare('proba');o.film.play('proba');for(let i=0;i<300;i++)o.film.step(.02);assert.equal(o.film.time,0);
  o.sound.muted=true;o.film.step(.02);assert.ok(o.film.time>0,'with the sound off there is nothing to wait for');
+});
+test('A sound that stands still gets a few seconds to begin, then the scene goes on without it',async()=>{
+ const o=theatre();o.sound.muted=false;await o.film.prepare('proba');o.film.play('proba');for(let i=0;i<200;i++)o.film.step(.02);assert.equal(o.film.time,0,'after a gamepad the browser still waits for a key');
+ for(let i=0;i<120;i++)o.film.step(.02);assert.ok(o.film.time>0);
 });
 test('A weak phone or a missing model leaves the talk',async()=>{
  for(const how of [{fits:false},{breaks:true}]){const o=theatre(how),{warn}=console;console.warn=()=>{};try{assert.equal(await o.film.prepare('proba'),false)}finally{console.warn=warn}assert.equal(o.film.play('proba'),false);assert.equal(o.world.reel,null)}
