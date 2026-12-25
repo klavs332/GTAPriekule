@@ -8,6 +8,7 @@ export const plans=[
   {kind:'bora',price:3200,name:'sataisīta',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis2',boss:'eduards',cars:[
   {kind:'golf',price:2900},
+  {kind:'passat',price:3200},
   {kind:'e91',price:3600},
   {kind:'e91',price:5400,name:'sataisīts',tuned:{turbo:true,sprauslas:true,ecu:10}}]},
  {id:'placis3',boss:'klavs',cars:[
