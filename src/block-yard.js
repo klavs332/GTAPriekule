@@ -11,7 +11,7 @@ import {claim,patch,keep,dice} from './clear.js';
 import {instances,kit,plainMaterial} from './instances.js';
 import {hedges} from './hedge.js';
 import {addObstacle} from './impacts.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {pick,light} from './device.js';
 
 /** Colours of the ground: [fill, rim]. The shader takes red well above green for loose gravel and earth, the rest for paving. Mapped roads and paths are painted over it afterwards. */
@@ -31,8 +31,8 @@ function rack(){ // hoops for bicycles or a low pipe rail at a parking place
  const k=kit();for(const x of [-1,1])k.rod(.03,[x,-.2,0],[x,.55,0],0x8b9192,6);k.rod(.03,[-1.03,.55,0],[1.03,.55,0],0x8b9192,6);return k.done();
 }
 function flowers(){
- const k=kit(),r=dice(19);k.box(1.6,.12,.8,winter?0x5a5046:0x51463a,[0,.02,0]);
- if(!winter)for(let i=0;i<46;i++){const x=(r()-.5)*1.5,z=(r()-.5)*.7,h=.18+.3*r();k.box(.05,h,.05,0x55773a,[x,h/2,z],[r()*.3,r()*3,r()*.3],.6);k.box(.09,.07,.09,[0xc9423f,0xe9b33c,0xe7dfe2,0xb0589a,0xe07b39][i%5],[x,h+.03,z],[r(),r(),0])}
+ const k=kit(),r=dice(19);k.box(1.6,.12,.8,festive?0x5a5046:0x51463a,[0,.02,0]);
+ if(!festive)for(let i=0;i<46;i++){const x=(r()-.5)*1.5,z=(r()-.5)*.7,h=.18+.3*r();k.box(.05,h,.05,0x55773a,[x,h/2,z],[r()*.3,r()*3,r()*.3],.6);k.box(.09,.07,.09,[0xc9423f,0xe9b33c,0xe7dfe2,0xb0589a,0xe07b39][i%5],[x,h+.03,z],[r(),r(),0])}
  return k.done();
 }
 let own;
@@ -105,7 +105,7 @@ export function blockYards(scene,yards,shared){
     w>d*1.3?bar(x,z,dx,dz,w/2-.1,Math.min(.4,d/2-.03),name==='line'?1.9:1.1):{kind:name==='currant'?'hedge':'fence',radius:Math.min(w,d)/2-.05,height:.9,x,z};
    const free=place(name,x,z,2.1,(u,v)=>clear(u,v,dx,dz,w*scale,d*scale,solidAt(u,v)));if(!free)return;[x,z]=free;
    const o={...lay(x,z,dx,dz,w,d),scale};if(color!==null)o.color=color;
-   if(/^(potatoes|greens)$/.test(name)&&winter)return;
+   if(/^(potatoes|greens)$/.test(name)&&festive)return;
    if(/^(shed|brick|plank|carport|tunnel)$/.test(name)){o.pitch=o.roll=0;o.y=H(x+dx*d/2,z+dz*d/2);rigid(x,z,dx,dz,w,d)}
    else if(!/^(potatoes|greens|flowers)$/.test(name)){if(/^(frame|line|swing|bin|rail)$/.test(name))o.pitch=0;
     o.solid=solidAt(x,z);bars.push(o.solid)}

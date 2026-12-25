@@ -7,7 +7,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle,obstacles} from './impacts.js';
 import {addLamp} from './night.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {light,pick} from './device.js';
 import {free,claim,dice} from './clear.js';
 import {registerFences} from './town.js';
@@ -135,7 +135,7 @@ export function liepajasYards(scene){
   if(!room('krūms',x,z,0,.9*k,.9*k,'hard'))continue;
   put('bush'+k,()=>shape.currant(light||k!==2.2).scale(k,k*.95,k),x,z,r()*6,{solid:{kind:'hedge',radius:.42*k,height:.95*k}});
  }
- if(!winter)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=light?1:0;i<(light?2:3);i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
+ if(!festive)for(const [p] of yardSoil){const [a,b]=p[0],[c,d]=p[2];for(let i=light?1:0;i<(light?2:3);i++){const t=.25+i*.25,x=a+(c-a)*t,z=b+(d-b)*t;if(free(x,z,.8)){claim(x,z,.8);put('potatoes',()=>shape.bed(true),x,z,.1)}}}
 
  claim(yardStop.x,yardStop.z,yardStop.r);
  // Nobody else puts a bench in front of a door.

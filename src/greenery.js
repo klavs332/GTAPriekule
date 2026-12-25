@@ -12,7 +12,7 @@ import {lotAt} from './places.js';
 import {instances} from './instances.js';
 import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
 import {bedRuns} from './verges.js';
-import {winter,festive} from './season.js';
+import {festive} from './season.js';
 import {light,medium,pick} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 
@@ -239,7 +239,7 @@ function meadow(scene,town,material){
  for(const p of town.fences)line(p,.32,'fence');
  for(const [,p] of town.streetYards.fences)line(p,.32,'fence');
  for(const b of town.buildings)if(b.shed)line([...b.p,b.p[0]],.45,'fence');
- if(!winter)for(const o of trunks)if(o.tree&&o.tree.type%8<6||o.tree?.type>=12)into(trees,o.x,o.z,o);
+ if(!festive)for(const o of trunks)if(o.tree&&o.tree.type%8<6||o.tree?.type>=12)into(trees,o.x,o.z,o);
 
  const pose=new T.Object3D();pose.rotation.order='YXZ';
  // A generator, so that one tile can be spread over several frames.

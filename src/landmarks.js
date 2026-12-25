@@ -4,7 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {rainaShop} from './raina-shop.js';
-import {winter,december} from './season.js';
+import {winter,december,festive} from './season.js';
 import {townFinish} from './facade-light.js';
 import {light,medium,ultra} from './device.js';
 import {litWindow} from './night.js';
@@ -694,13 +694,12 @@ function gate({local,put,limb,box,drum,ball,arch,shape,window,roof,block,wall:wa
     box(x,y-.018,face+.07,w+.09,.05,.013,shadow);
   }
   function windowBox(x,y,z){
-    if(winter)return;
+    if(festive)return;
     box(x,y,z,.91,.142,.248,0x684135);
     for(let j=0;j<13;j++){
       const u=x+(j-6)*.071;
-      ball(u,y+.064*Math.sin(j*4),z+.122,.12,j%3?0x2e4926:december?0x3b4a30:0x586032);
-      // In December the boxes hold fir twigs with a few red berries.
-      if(!december||j%4===1)ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,december?.032:.055,december||j%4?0xbb304c:0xed7893);
+      ball(u,y+.064*Math.sin(j*4),z+.122,.12,j%3?0x2e4926:0x586032);
+      ball(u+.019,y+.05+.075*Math.cos(j*2.7),z+.183,.055,j%4?0xbb304c:0xed7893);
     }
   }
   sash(0,5.53,.2,1.17,1.48,4);

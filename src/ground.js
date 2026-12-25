@@ -432,8 +432,8 @@ const DAMP=`
     vec2 sight=cameraPosition.xz-world;
     float along=length(sight);
     vec2 ray=sight/max(.01,along);
-    vec3 shine=vec3(.59,.65,.73)*smoothstep(0.,14.,along);
-    color=mix(color,(.48*color+.37*paint)+shine*(.14+.15*gloss)*nightState[0].w,dampRoad);
+    vec3 shine=vec3(.655,.65,.645)*smoothstep(0.,14.,along);
+    color=mix(color,((.48*color+.37*paint)+shine*(.14+.15*gloss)*nightState[0].w)*mix(vec3(1.),vec3(1.04,1.,.945),nightState[0].w),dampRoad); // grey under the bluish light of the sky
     if(dampRoad>.02&&along<52.){
       for(int i=0;i<3;i++){
         vec2 d=world-(i==0?vec2(-148.7,-878.7):i==1?vec2(-174.8,-821.7):vec2(90.,-625.));
