@@ -13,6 +13,7 @@ export async function render(q){
     canvas=document.createElement('canvas');document.body.append(canvas);
     world=await makeWorld(canvas);
   }
+  world.debug.post.enable(q.get('post')!=='0'); // post=0 is without contact shadows and glow
   const n=(key,fallback)=>q.has(key)?Number(q.get(key)):fallback;
   if(q.has('view')){
     const shot=document.createElement('canvas');
@@ -49,6 +50,7 @@ export async function render(q){
   // The same view at any speed: kmh=150&blur=0 is without the motion blur.
   if(q.has('kmh')){car.speed=n('kmh')/3.6;world.reset(false)}
   world.setMotionBlur(n('blur',100)/100);
+  if(q.has('inspect'))world.inspect(); // the parked car from the side, with the street mirrored in it
   const keys={forward:false,back:false,left:false,right:false,hand:false};
   let t=0;
   for(const step of (q.get('drive')||'').split(',').filter(Boolean)){ // e.g. w3,wd1.5

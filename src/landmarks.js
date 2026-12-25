@@ -4,6 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {localSites} from './local-buildings.js';
 import {winter} from './season.js';
+import {townFinish} from './facade-light.js';
 
 const pi = Math.PI, side = [-1, 1];
 const lime = 0xfff6df, plaster = 0xf6efde, chalk = 0xfffdf1, slate = 0x394252;
@@ -80,7 +81,7 @@ function materials() {
     paint(5,i,(exposed?138:edge?239:214)+grain*1.35+mottling+streak*36,
       exposed?-45:edge?-16:wear*9);
   }
-  finishes=buffers.map(data=>{
+  finishes=buffers.map((data,k)=>{
     const map=new T.DataTexture(data,N,N);
     map.wrapS=map.wrapT=T.RepeatWrapping;
     map.generateMipmaps=true;
@@ -88,7 +89,9 @@ function materials() {
     map.minFilter=T.LinearMipmapLinearFilter;
     map.anisotropy=4;
     map.needsUpdate=true;
-    return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map});
+    // Lime, tiles, brick, wood, glass, worn plaster.
+    return townFinish(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map}),k===4?{key:'landmark-glass',glass:'1.'}:
+      {key:'landmark'+k,depth:['.012','.045','.016','.014','0.','.018'][k],grime:k&&k!==5?'0.':'.22'});
   });
   return finishes;
 }
