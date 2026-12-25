@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.42',date:'25.12.2026.',title:'Poga “Ziņot par vietu”',changes:[
+  ['Ziņot par vietu',
+   'Braucot augšējā labajā stūrī ir jauna poga, uz tastatūras F2. Tā aptur spēli un parāda bildi',
+   'Uzspied uz vietas, kas nav labi, un, ja gribi, pieraksti, kas par vainu. Bildē parādās aplis, adrese un koordinātas',
+   'Bildi vari saglabāt vai kopēt, un datus var kopēt atsevišķi. Spēle pati neko nenosūta, tāpēc aizsūti tos draugam, kas labo spēli']
+ ],tip:'pie mājas, kas neizskatās pareizi, nospied F2 un uzspied uz tās.'},
  {version:'1.41',date:'25.12.2026.',title:'Stūre pēc atiestatīšanas vairs negriežas pati',changes:[
   ['Spēks stūrē',
    'Spēks stūrē vienreiz jāieslēdz no jauna, ja tas tev bija ieslēgts, jo vecais virziens varēja būt nepareizs',
