@@ -357,7 +357,7 @@ export function props(scene,town) {
   function rails(points,offset,bridge,kind){
     const atGate=!bridge&&points.some(([x,z])=>Math.hypot(x-island.x,z-island.z)<19);
     const rail=atGate||bridge||kind==='railing';
-    const h=bridge?1.12:rail?.99:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
+    const h=bridge?1.12:rail?.99:kind==='panels'?1.91:.87, tint=atGate?0x818b8c:rail?0xa2a9ae:0x736658;
     const key=p=>Math.round(p.x*10)+','+Math.round(p.z*10);
     function upright(p,id){
       if(railPosts.has(id))return;
@@ -372,6 +372,13 @@ export function props(scene,town) {
       const pivot=a.clone().lerp(b,.5);
       obstacle({kind:rail?'rail':'fence',x:a.x,z:a.z,x2:b.x,z2:b.z,
           radius:rail?.097:.054,height:h},pivot,()=>{
+        if(kind==='panels'){
+          const yaw=Math.atan2(a.z-b.z,b.x-a.x),width=a.distanceTo(b);
+          box(pivot.x,pivot.y+.86,pivot.z,width+.015,1.97,.103,0x292d36,yaw);
+          box(pivot.x,pivot.y+1.86,pivot.z,width+.03,.053,.141,0x535356,yaw);
+          box(a.x,a.y+.92,a.z,.099,2.045,.159,0x72787d,yaw);
+          return;
+        }
         if(kind==='wall'){
           const angle=Math.atan2(a.z-b.z,b.x-a.x);
           box(pivot.x,pivot.y+.36,pivot.z,a.distanceTo(b),1.04,.26,0x928d82,angle);
@@ -458,17 +465,28 @@ export function props(scene,town) {
   gateStops({site,stop,beam});
   gravelStops({site,stop,beam});
   airfieldProps({batch,vec,obstacle});
-  // The crossing in front of the florist has yellow backing boards.
-  // The signs around the corner on Galvenā have just the blue face.
+  // Both crossings at Galvenā / Aizputes. The backing boards stand
+  // beyond the paved apron so a falling post takes both faces with it.
   for(const [x,z,yaw,bright] of [
-    [-188.83,-843.11,-.04,true],[-180.18,-847.17,-.04,true],
-    [-172.1,-860.3,1.49,false],[-176.15,-853.1,1.49,false]
+    [-193.86,-843.48,-.04,true],[-179.55,-846.86,-.04,true],
+    [-171,-862.77,1.49,false],[-176.2,-849.31,1.49,false]
   ]){
-    if(!free(x,z,.24)||!reserve(x,z))continue;
-    signpost(x,z,2.77,3.01,y=>{
-      if(bright)box(x,y+2.55,z,.92,.92,.067,0xd7e347,yaw);
-      sign(x,y+2.55,z,.76,.76,yaw,'crossing');
+    if(!free(x,z,1)||!reserve(x,z))continue;
+    signpost(x,z,2.83,2.96,y=>{
+      box(x,y+2.52,z,bright?.92:.82,bright?.92:.82,.079,bright?0xe8c631:0x384c65,yaw);
+      sign(x,y+2.52,z,.777,.777,yaw,'crossing');
     });
+  }
+  // The straight kerbs are part of the walks in sidewalks.js. Fill the
+  // missing turn on the forecourt, lowering it at the two crossings.
+  const turn=town.corners.find(c=>c.node[0]===-184.18&&c.node[1]===-857.48&&c.c[1]>-857.48);
+  if(turn){
+    const edge=turn.arc(turn.R-.08);
+    const lip=([x,z])=>{
+      const low=Math.abs(x+174)<1.86||Math.abs(z+845.04)<1.86;
+      return vec(x,H(x,z)+(low?-.057:.027),z);
+    };
+    for(let i=1;i<edge.length;i++)beam(lip(edge[i-1]),lip(edge[i]),.148,.161,i%3?0x989893:0x888884);
   }
   // Bench and notice column on the lawn opposite the old post office.
   {
@@ -551,6 +569,9 @@ export function props(scene,town) {
       cell.u.push(u<0?u0:u1,v<0?v0:v1);
     }
   }
+  // Keep the new braced support and the spans clear of generated lamps.
+  const poles=[[36.55,-637.64,-1.34,.4],[59.35,-670.51,0,0]];
+  for(const [x,z] of poles)reserve(x,z);
   const posted=new Map();
   for (const road of town.roads) {
     if(!road.name.endsWith(' iela')||road.bridge||road.circle||road.w<3.8)continue;
@@ -599,6 +620,32 @@ export function props(scene,town) {
       }
       last=node;
     });
+  }
+  // Braced utility pole and the single sagging cable across the yard.
+  const support=[];
+  // Trunk beside the brace, pollarded right down to short old limbs.
+  const stump=vec(36.98,H(36.98,-637.67),-637.67);
+  obstacle({kind:'tree',x:stump.x,z:stump.z,radius:.26,height:2.55},stump,()=>{
+    const end=stump.clone().add(vec(.19,1.76,.04));
+    beam(stump,end,.271,.271,0x413734,true);
+    for(let i=0;i<6;i++)beam(end,end.clone().add(vec(.29*Math.cos(i),.48+.067*i,.33*Math.sin(i))),.115,.115,0x493930,true);
+  });
+  for(const [x,z,dx,dz] of poles){
+    const y=H(x,z),node={x:x+dx,z:z+dz,y:y+7.86,down:false,spans:[]};
+    support.push(node);
+    obstacle({kind:'lamp',x,z,radius:.125,height:7.96,node},vec(x,y,z),()=>{
+      const top=vec(node.x,node.y+.2,node.z);
+      beam(vec(x,y-.11,z),top,.132,.132,0x493834,true);
+      if(dx)beam(vec(x-3.72,y-.18,z+.92),top,.12,.12,0x403734,true);
+      box(node.x,node.y,node.z,.24,.14,.23,0x212b34);
+    },1,0);
+  }
+  {
+    const [a,b]=support,start=wire.length;
+    const pt=t=>[a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-3.12*t*(1-t),a.z+(b.z-a.z)*t];
+    for(let k=0;k<12;k++)wire.push(...pt(k/12),...pt((k+1)/12));
+    const span={start,count:wire.length-start,ends:support};
+    for(const node of support)node.spans.push(span);
   }
   if(wire.length){
     const geo=new THREE.BufferGeometry(),attr=new THREE.Float32BufferAttribute(wire,3);

@@ -7,7 +7,7 @@ let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","tt","e39"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","passat","e91","bmw","tt","e39"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // Nobody unexpected in the way.
@@ -38,6 +38,19 @@ function test(){
    const mode=opened.slice(1);
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
+   if(mode==='december'){
+     press('KeyK');
+     for(const id of ['summer','december','winter'])
+       check(el(id).getAttribute('aria-pressed')===String(id==='december'),'December view '+id);
+     press('KeyK');
+     for(const [name,street] of [['Raiņa 3/5','Raiņa iela'],['Galvenā 1','Galvenā iela'],['Aizputes 14A','Aizputes iela']]){
+       press('KeyM');el('address').value=name;el('find').requestSubmit();captured(1);
+       check(el('overlay').hidden&&el('street').textContent===street,'December address '+name);
+     }
+     key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');
+     check(+el('speed').textContent>0&&el('drift').hidden,'drive in December');
+     finish('PASSED');return;
+   }
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
