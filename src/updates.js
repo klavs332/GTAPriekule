@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.121',date:'25.12.2026.',title:'Radaru skrējiens, un Zīvijs jau pēc otrā bosa un vēl ātrāks',changes:[
+  ['Radaru skrējiens',
+   'Jauna sacīkste karjerā: 5,5 km cauri visai pilsētai un 9 radari',
+   'Katrs km/h pie radara ir 1 punkts, bet pēc līkuma 1,25 punkti',
+   'Kad pirmais finišē, pārējie zaudē 5 punktus sekundē',
+   'Uzvar lielākā punktu summa, nevis pirmais finišā',
+   'Pie radara nozibsnī ekrāns un parādās tavs ātrums'],
+  ['Līgo trases boss Zīvijs',
+   'Zīvijs tevi gaida Līgo trasē jau pēc otrā uzvarētā bosa, agrāk tikai pēc sestā',
+   'Viņš brauc vēl ātrāk un mazāk kļūdās, noķert viņu ir riktīgi grūti']
+ ],numbers:[['Zīvija trīs apļi vasarā','151,5 s','144,9 s']],
+ tip:'Radaru skrējiens ir karjeras parasto sacīkšu sarakstā, un tas ir atvērts uzreiz. atbrauc ar ātrāko pilnpiedziņas auto, kāds tev ir.'},
  {version:'1.120',date:'25.12.2026.',title:'Audi 80 kantaināks, Līgo boss ir Zīvijs',changes:[
   ['Audi 80 un Līgo trases boss',
    'Audi 80 ir kantaināks: plakanāks jumts, taisnāki stikli un kantaini lukturi, kā īstajam',

@@ -44,6 +44,7 @@ import {ACTS} from './story.js';
 import {tourMode} from './tour-mode.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
+import {leaderPanel} from './leaders.js';
 import {setHour,sky} from './night.js';
 import {life} from './life.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
@@ -232,6 +233,22 @@ async function run(){
  let trial=trials[0];
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
  const personal=t=>Number(read(bestKey(t)))||0;
+ // The shared leaderboard. Whoever plays from the server first says what he is called.
+ let nameless=false,named=null;
+ const leaders=leaderPanel({read,save,trials,winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>start(t)});
+ function askName(then){
+   named=then;$('nameInput').value=read('name')||'';$('nameSay').textContent='';
+   panel('named');$('nameInput').focus();
+ }
+ function called(name){save('name',name);$('playerName').value=name;return leaders.sync()}
+ $('nameForm').onsubmit=async e=>{
+   e.preventDefault();const name=$('nameInput').value.trim();
+   if(!/[\p{L}\p{N}]/u.test(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
+   const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
+   if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
+ };
+ $('leaderName').onclick=()=>askName(()=>showLeaders());
+ function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const slideRun={...chain(),best:Number(read('drift'))||0};
  let hints=true,idleSince=0,lastPaint=-1;
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
@@ -353,6 +370,7 @@ async function run(){
      else if(does('reset'))reset();
      else if(does('gears'))shifting();
      else if(does('look'))notify(world.inspect());
+     else if(does('higher')||does('lower'))mode.level(does('higher')?1:-1);
      else if(does('clean'))$('hud').classList.toggle('clean');
    }else return menus.step(now,paused,pad,pressed);
    menus.step(now,paused,pad,new Set());
@@ -361,6 +379,7 @@ async function run(){
    keys.clear();pad.release();document.querySelectorAll('#touch button').forEach(b=>b.classList.remove('on'));
  }
  function panel(name){
+   if(nameless&&name!=='named')return $('nameInput').focus();
    if(!name&&newsPending)name='updates';
    if(story.active&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(paused==='compare'&&name!=='compare')pair.close();
@@ -385,7 +404,7 @@ async function run(){
    }
    if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -586,11 +605,12 @@ async function run(){
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,told:()=>!story.active,waiting:()=>story.waiting,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
+   raised(now=false){world.raise(looks(car.kind).height,now);net.car(car.kind,shownLook(car.kind));if(now)still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0];
  const story=storyMode({mode,world,map,sound,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
@@ -608,6 +628,7 @@ async function run(){
  const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
    reload(){location.hash='';location.reload()}}); // a link to a car or a place is done with
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
+ $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  $('goSaves').onclick=()=>{showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
@@ -638,7 +659,7 @@ async function run(){
    const name=$('playerName').value.trim();
    if(!name){$('playerName').focus();return notify('Ieraksti savu vārdu')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
-   save('name',name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
+   if(name!==read('name'))called(name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
  }
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
@@ -715,7 +736,10 @@ async function run(){
      if(next===trial.gates.length-1){
        if((car.x-u)*Math.sin(dir)-(car.z-v)*Math.cos(dir)>=0){
          const best=personal(trial),record=!best||lap<best;
-         if(record)save(bestKey(trial),lap);
+         if(record){
+           save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
+           leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
+         }
          const key=binds.label('trial')&&(trial===trials[1]?'Shift+':'')+binds.label('trial');
          stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+(key?' · '+key+' vēlreiz':''),6000);return;
        }
@@ -810,6 +834,7 @@ async function run(){
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
    if(act==='look')return notify(world.inspect());
+   if(act==='higher'||act==='lower'){e.preventDefault();return mode.level(act==='higher'?1:-1)}
    if(act==='clean')return $('hud').classList.toggle('clean');
    keys.add(k);
  });
@@ -853,7 +878,7 @@ async function run(){
      const hits=freshHits(takeHits(),now);
      material??=hits[0]?.kind;
      world.fragments(t,hits);
-   });
+   },world.rate);
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
    // The rim shakes by the rougher ground of the two front wheels, the gamepad by that of all four.
    const [fl,fr,rl,rr]=wheelGround(car,true);
@@ -936,6 +961,7 @@ async function run(){
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
+ nameless=!read('name')&&await leaders.ready;
  await world.warm();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
@@ -943,14 +969,17 @@ async function run(){
  if(!story.active&&mode.life.waiting.length)tell('Garāžas tagad ir četras. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', ko pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
  newsPending=hasNews(read,save);
- // The guide goes on after a reload, but not in a room or where a link has led to.
- if(!story.active&&!invited&&location.hash.length<=1)guide.resume();
- if(invited&&net.available){
-   if(read('name'))enter(invited);else panel('lobby');
- }else if(newsPending)panel('updates');
- else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
-   setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
+ function opening(){
+   // The guide goes on after a reload, but not in a room or where a link has led to.
+   if(!story.active&&!invited&&location.hash.length<=1)guide.resume();
+   if(invited&&net.available){
+     if(read('name'))enter(invited);else panel('lobby');
+   }else if(newsPending)panel('updates');
+   else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
+     setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
+   }
  }
+ if(nameless)askName(opening);else opening();
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;

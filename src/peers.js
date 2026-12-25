@@ -93,8 +93,10 @@ export function peers(scene,prepare=()=>()=>true){
      built=true;model=make(o);
     }
     p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,tag:label(o.name)};
+    p.height=o.height||0;p.auto.raise(p.height,true);
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
+   if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    // Nor does the network tell heights: over the roundabout they follow from the way it goes.
    Object.assign(p.fly,{x,z,dir,speed:o.speed});hop(p.fly,Math.min(dt,.1));

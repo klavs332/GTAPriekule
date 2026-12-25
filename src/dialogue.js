@@ -58,7 +58,7 @@ export const bosses={
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Redzēji, cik tuvu sienai es biju? Es ne, dūmi traucēja.']},
  ligo:{
-  intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.'],
+  intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],
   lose:['Pēc putekļiem redzēji, kur es braucu?','Mazgātava ir pilsētā. Tev tagad noderēs.','Brauc vēlreiz. Man dubļusargi vēl sausi.']},
  nakts:{
@@ -138,7 +138,7 @@ export const shops={
  stikli:{sold:['Plastmasa vietā. Ar sniega lāpstiņu gan neskrāpē.']},
  karbons:{sold:['Karbons uzlikts. Pārsegu tagad var pacelt ar vienu pirkstu, bet vējā turi ar abām rokām.']},
  atsperes:{sold:['Atsperes iekšā. Muguru pie ārsta pieraksti pats.']},
- amortizatori:{sold:['Regulējamie ielikti. Tagad līkumā krīt tikai kafija, nevis auto.']},
+ amortizatori:{sold:['Sporta piekare ielikta. Tagad līkumā krīt tikai kafija, nevis auto.']},
  stabilizatori:{sold:['Stabilizatori pievilkti. Tagad auto līkumā stāv taisni, šūpojies tikai tu.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
@@ -146,7 +146,8 @@ export const shops={
   sold:['Gatis: Gatavs! Divas stundas nepieskaries. Un nelaid klāt baložus.','Gatis: Spīd tā, ka kaimiņš prasīs, cik dabūji par veco.','Gatis: Trīs kārtas krāsas un viena muša. Muša par brīvu.'],
   rust:['Gatis: Rūsu izgriezu, dzelzi iemetināju. Tagad magnēts atkal turas.','Gatis: Caurums bija tik liels, ka atradu tur savu desmitnieku.','Gatis: Slīpēju, līdz sākās gaiss. Tad ieliku jaunu skārdu.'],
   neon:['Gatis: Gatavs! Tagad bedres redzēsi vismaz krāsās.','Gatis: Naktī spīdēs kā diskotēka Paplakā.','Gatis: Vadus notinu ar zilo lenti. Tā tur visu.']},
- riepas:{hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],
+ riepas:{air:['Spilveni ielikti! Ja šņāc, tad strādā.','Tagad vari iet zemāk par kaķi. Pār sliekšņiem gan pacel.'],
+  hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],
   sold:['Uzmontēts un nobalansēts. Tagad līkumi paši lūdzas.','Gatavs! Bremzē vēlāk, bet ne vēlāk par grāvi.'],have:['Šitās tev vēl labas. Bet plauktā man ir arī citas.','Atkal tu? Riepas taču nav bulciņas.'],
   snow:['Radzes iekšā! Uz dīķa ledus tagad turies labāk nekā pīle.','Radzes stāv. Pa virtuves grīdu gan nebrauc.'],off:['Pārliku. Otras stāv plauktā, neviens neaiztiks.','Pārmests! Naudu neņemu, bet kafiju gan.']},
  degviela:{hello:['Dīzelis, kafija, hotdogs. Hotdogu neiesaku.','Pilnu? Pilnu, saprotu.'],

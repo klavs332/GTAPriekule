@@ -14,6 +14,10 @@ test('Nobody else drives his car, and every other Audi 80 is cherry red',()=>{
  assert.deepEqual(rivals('ligo').map(b=>b.kind),['audi80r']);assert.ok(!specs.audi80r&&specs.audi80);
  assert.ok(!Object.entries(bosses).some(([id,b])=>b.kind==='audi80r'&&id!=='ligonis'));
 });
+test('The card before the race shows his 2.2 turbo and the engine he really has',()=>{
+ const [b]=rivals('ligo'),{ps}=T.brings('ligonis');assert.ok(b.car.includes('2.2 turbo')&&b.fit);
+ assert.ok(T.rivalSpec('ligonis').engine.displacement>2.2&&T.rivalSpec('ligonis').engine.boost&&ps>400&&ps<460,ps+' ZS');
+});
 test('He starts first, the player follows the laps round to the finish and is never told to turn round',()=>{
  const r=race({id:'ligo',snow:false,seed:3,player:me()}),p={...me(),...r.grid},f=road.heading(road.first),[c]=r.cars;
  assert.ok((c.car.x-p.x)*Math.sin(f)-(c.car.z-p.z)*Math.cos(f)>2,'he stands in front');
