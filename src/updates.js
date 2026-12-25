@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.48',date:'25.12.2026.',title:'Pilnpiedziņa slīd ar gāzi, un Audi S4 izskatās un skan īstāk',changes:[
+  ['Pilnpiedziņa',
+   'Audi S4 un Golfs vai Bora ar 4Motion ar gāzi līkumā iet slīpi arī bez rokasbremzes. Jo jaudīgāks auto, jo vairāk',
+   'Pa sausu izmet pakaļu nedaudz, pa granti krietni vairāk. Atlaid stūri, un auto pats iztaisnojas',
+   'Ziemā ar pilnu gāzi un izgrieztu stūri riteņi griežas un apgriezieni kāpj uzreiz. Slīdot automāts pārslēdz lejā'],
+  ['Audi S4',
+   'Aizmugure ir kā īstam: citi lukturi, bamperis, jumta spoileris un divas izpūtēja caurules',
+   'V6 skan īstāk, dzird abas turbīnas, un, atlaižot gāzi vai pārslēdzot, nošņāc blow-off vārsts'],
+  ['Degviela un izvēlnes',
+   'Kad bākā paliek maz, tahometrā iedegas dzeltena lampiņa. Tukšai bākai tā ir sarkana un mirgo',
+   'Izvēlnēs var staigāt ar bultiņām, izvēlēties ar Enter un iet atpakaļ ar Backspace']
+ ],numbers:[['Audi S4 pa sausu, lielākais slīdes leņķis, grādi','4','10'],['Audi S4 pa granti, grādi','16','23'],['Golfs 4Motion Stage 2 pa granti, grādi','9','26']],
+ tip:'paņem pilnpiedziņas auto, izgriez stūri uz grants un spied gāzi.'},
  {version:'1.47',date:'25.12.2026.',title:'Gata krāsotava blakus Svilpei',changes:[
   ['Krāsotava “Pulveris”',
    'Blakus turbo darbnīcai “Svilpe” ir Gata krāsotava. Tur stāv trīs metrus augsts krāsas baloniņš, un kartē tā ir atzīmēta ar K',
