@@ -17,7 +17,7 @@ export function roadQuad(ground,{xyz,uv,index},a,b,c,d,lift=.003){
     }
     if(index.length===start)return;
     for(const [x,z,u,v] of p){
-      xyz.push(x,ground(x,z)+lift,z);
+      xyz.push(x,ground(Math.fround(x),Math.fround(z))+lift,z); // the height at the place the buffer can hold
       uv.push(u,v);
     }
   }
