@@ -110,6 +110,20 @@ export function strike(car,x,z){
  }
  return peak;
 }
+/** The nearest place where the car no longer cuts into what stands. */
+export function partFrom(car,x,z,dir){
+ const size=dimensions[car.kind],offsets=size?.offsets??[1.23,0,-1.23],ux=Math.sin(dir),uz=-Math.cos(dir);
+ for(let n=0;n<4;n++){
+  let deep=0,ox=0,oz=0;
+  for(const o of cells.get(key(cell(x),cell(z)))||[])if(!o.down)for(const off of offsets){
+   const cx=x+off*ux,cz=z+off*uz,t=foot(o,cx,cz),nx=cx-o.x-o.vx*t,nz=cz-o.z-o.vz*t,d=Math.hypot(nx,nz)||1e-6,over=(size?.half??.89)+o.radius-d;
+   if(over>deep){deep=over;ox=nx/d;oz=nz/d}
+  }
+  if(!deep)return [x,z];
+  x+=ox*(deep+.002);z+=oz*(deep+.002);
+ }
+ return null;
+}
 export function advanceImpacts(dt){
  for(const o of moving){
    let settled=false;
@@ -131,6 +145,16 @@ export function advanceImpacts(dt){
  }
 }
 export function takeHits(){return events.splice(0)}
+/** One crash of two cars, or into a wall, touches for several steps: only the first, or a clearly harder one, throws splinters. */
+export function onlyFresh(){
+ const last={};
+ return (hits,now)=>hits.filter(h=>{
+  if(h.kind!=='car'&&h.kind!=='wall')return true;
+  const was=last[h.kind];
+  if(was&&now-was.now<300&&h.speed<was.speed*1.3)return false;
+  last[h.kind]={now,speed:h.speed};return true;
+ });
+}
 export function restoreObjects(){
  const count=damaged.size;
  for(const o of damaged){

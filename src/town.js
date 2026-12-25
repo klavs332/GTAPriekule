@@ -26,7 +26,7 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike,report} from './impacts.js';
+import {addObstacle,occupied,strike,report,partFrom} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {slide,drives} from './slide.js';
@@ -524,10 +524,19 @@ function advance(c,dt,turn,abs,sign){
    // Out of the wall if there is room, otherwise it stays where it was. That place is always free.
    const spot=[[u,v,c.dir],[u,v,dir],[u,v,before],[px,pz,dir],[px,pz,before]].find((p,i)=>i===4||standsAt(...p));
    turnTo(c,spot[2]);[x,z,dir]=spot;
+   // Wedged in where nothing fits: it does not keep a speed it cannot use.
+   if(x===px&&z===pz&&dir===before&&hit<.5)c.speed*=.5;
  }
  const impact=strike(c,x,z);
  if(c.dir!==dir&&!standsAt(x,z,c.dir))c.dir=dir; // the red car is turned by the blow itself
  if(impact<0){
+   // Beside what stands there it slides on. Without room it stays where it was.
+   for(const way of [dir,before]){
+    const to=partFrom(c,x,z,way);
+    if(!to||Math.hypot(to[0]-x,to[1]-z)>=.6||!standsAt(...to,way))continue;
+    turnTo(c,way);[c.x,c.z]=to;c.km+=Math.hypot(c.x-px,c.z-pz)*.001;
+    return Math.max(-impact,hit);
+   }
    if(standsAt(px,pz,before))turnTo(c,before);else{c.x=x;c.z=z}
    return Math.max(-impact,hit);
  }

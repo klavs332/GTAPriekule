@@ -186,7 +186,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  resize();
  /** A fresh start: the car is whole again and the camera behind it. */
- function reset(start=false){dents.repair();if(car.blows)car.blows.length=0;recentre(start)}
+ function reset(start=false){straighten();recentre(start)}
+ function straighten(){dents.repair();if(car.blows)car.blows.length=0}
  function recentre(start=false){
   accident.stop();
   envelope.reset(car.speed);
@@ -463,5 +464,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.traverse(o=>{if(o.isDirectionalLight)o.shadow.needsUpdate=true});
  }
  return {crash,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
-  warm,resize,reset,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  warm,resize,reset,straighten,cycle,inspect,show,setCar,rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

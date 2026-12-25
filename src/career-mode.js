@@ -255,7 +255,7 @@ export function careerMode(host){
   $('shopKind').textContent=jobs[k][0];$('shopName').textContent=shop.name;$('shopSay').textContent=say;box.replaceChildren();
   const rows=[['Tavā makā',euro(s.money)]];
   const repair=()=>choice(box,{title:'Apkope un sadauzītā labošana',text:cost?'Auto stāvoklis '+Math.round(t.shape)+' %. Jauda nemainās, bet Gatim patīk vesels auto':'Auto ir kārtībā',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
-   act:()=>{if(life.repair(car.kind)==='ok')sound.wrench();counter('Gatavs. Nākamreiz skaties, kur brauc.')}});
+   act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();sound.wrench()}counter('Gatavs. Nākamreiz skaties, kur brauc.')}});
   if(parts[k]){
    if(own())rows.push(['Papildu jauda kopā',percent(gain(t))]);
    // Only what goes on the car that stands here. Bought parts stay on the list with a tick.

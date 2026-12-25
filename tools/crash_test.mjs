@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const SRC=process.env.CRASH_SRC||'src',numbers=process.argv[2]==='numbers';
 const out=await build({stdin:{resolveDir:SRC,contents:`export {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield} from './town.js';export {bump} from './rivals.js';
- export {addObstacle,takeHits,breakSpeed} from './impacts.js'`},
+ export {addObstacle,takeHits,breakSpeed,onlyFresh} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,addObstacle,takeHits,breakSpeed}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {town,car,drive,carBlocked,blocked,specs,airfieldBox,onAirfield,bump,addObstacle,takeHits,breakSpeed,onlyFresh}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const idle={forward:false,back:false,left:0,right:0,hand:false},deg=a=>a*180/Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const make=(kind,x,z,dir,speed)=>({x,z,dir,speed,slip:0,steer:0,turn:0,spin:0,km:0,kind,spec:kind==='classic'?undefined:specs[kind],blows:[]});
 const energy=c=>{const M=specs[c.kind]?.mass||{kg:1500,yaw:2400};return M.kg*c.speed**2/2+M.yaw*c.turn**2/2};
@@ -93,6 +93,23 @@ test('A tree beside the middle spins the car towards it, a thick one stops it',(
  // The van fells what stops the hatchback.
  const v=breakSpeed({kind:'tree',height:20})*.9;assert.ok(intoTree('t5',v,20,0).o.down&&!intoTree('golf',v,20,0).o.down);
  
+});
+test('A glancing touch slides on along a rail, a fence or a trunk, never frozen with its speed kept',()=>{
+ const [x,z]=open;
+ for(const what of ['rail','fence','tree'])for(const kind of ['bmw','golf','t5','classic'])for(const kmh of [20,50,90])for(const angle of [5,15,30]){
+  const a=angle*Math.PI/180,long=what!=='tree';
+  const o=addObstacle(long?{kind:what,x:x-40,z,x2:x+40,z2:z,height:1}:{kind:what,x,z,height:26,radius:.35});
+  const c=long?make(kind,x-14-Math.cos(a)*2,z+1.6+Math.sin(a)*2,Math.PI/2-a,kmh/3.6):make(kind,x-Math.sin(a)*4+Math.cos(a)*.85,z+Math.cos(a)*4+Math.sin(a)*.85,a,kmh/3.6);
+  let still=0,most=0;
+  for(let t=0;t<300&&!o.down;t++){const u=c.x,v=c.z;drive(.01,{...idle,forward:true},0,false,c);still=Math.hypot(c.x-u,c.z-v)<.0005&&Math.abs(c.speed)>1?still+1:0;most=Math.max(most,still)}
+  o.down=true;takeHits();
+  assert.ok(most<20,[what,kind,kmh,angle,most].join(' '));
+ }
+});
+test('One crash throws splinters once, unless a clearly harder blow follows',()=>{
+ const fresh=onlyFresh(),car=speed=>[{kind:'car',speed}];
+ assert.equal(fresh(car(10),0).length,1);assert.equal(fresh(car(11),20).length,0);assert.equal(fresh(car(20),40).length,1);
+ assert.equal(fresh(car(5),400).length,1);assert.equal(fresh([{kind:'tree',speed:1},{kind:'tree',speed:1}],401).length,2);
 });
 test('A push at the tail spins the other car',()=>{
  const l=nudge(-1),r=nudge(1);
