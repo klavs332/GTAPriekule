@@ -18,12 +18,12 @@ export const s4Body={
  color:'#131a4c',flake:.5,coat:.06,shine:300,dome:.013,fold:[.33,.24],lip:.05,crown:6,nose:.36,flare:.017,crease:0,plate:'QUATTRO',dial:280,badge:'S4',
  axles:[-1.3035,1.3035],radius:.317,arch:.357,track:.747,
  plan:[[0,-2.205],[.35,-2.183],[.58,-2.120],[.70,-2.03],[.775,-1.88],[.826,-1.55],[.848,-1.1],[.8665,-.2],[.8665,.6],[.861,1.3],[.846,1.55],[.816,1.78],[.780,1.95],[.738,2.06],[.660,2.148],[.52,2.208],[.30,2.246],[0,2.262]],
- front:[[.16,.085],[.21,.022],[.30,.004],[.42,0],[.52,.004],[.552,.018],[.575,.042],[.655,.052],[.75,.080]],
+ front:[[.15,.070],[.180,.020],[.23,.004],[.42,0],[.52,.004],[.552,.018],[.575,.042],[.655,.052],[.75,.080]],
  side:[[.16,.055],[.235,.026],[.28,.010],[.45,.003],[.58,0],[.70,.004],[.80,.011],[.88,.024],[.98,.046]],
  rear:[[.16,.04],[.40,.022],[.57,.026],[.66,.048],[.80,.066],[.90,.088],[.99,.140]],
  shoulder:[[-2.205,.732],[-2.05,.750],[-1.85,.796],[-1.5,.856],[-1,.903],[-.7,.918],[-.4,.926],[.3,.940],[1.2,.960],[1.8,.974],[2.1,.974],[2.262,.964]],
  deck:[[-2.205,.732],[-2.10,.790],[-1.85,.862],[-1.5,.920],[-1.2,.950],[-.9,.972],[-.5,.99],[1.9,.99],[2.15,.980],[2.262,.964]],
- sill:[[-2.1,.18],[-1.7,.195],[1.62,.195],[1.80,.33],[2.262,.36]],lean:.50,cowl:-.62,boot:1.97,
+ sill:[[-2.1,.158],[-1.9,.166],[-1.7,.195],[1.62,.195],[1.80,.33],[2.262,.36]],lean:.50,cowl:-.62,boot:1.97,
  // The roof runs almost level to a small spoiler, then the glass falls at some 45 degrees.
  silhouette:[[-1.02,.968,-.75,.918],[-.67,1.137,-.49,1.097],[-.33,1.310,-.18,1.275],[-.06,1.367,.07,1.328],[.36,1.390,.40,1.350],[.95,1.384,.95,1.345],[1.46,1.365,1.44,1.327],[1.74,1.340,1.69,1.300],[1.872,1.214,1.822,1.180],[2.008,1.080,1.960,1.052],[2.108,.980,2.056,.968]],
  // The house narrows only slightly from the rear doors to the tail: from above the roof is almost straight.
@@ -114,10 +114,12 @@ export function trimKit(parts,over,body,roofEdge){
 function openings(body){
  const {F,R,Z,B}=ruler(body);
  return {
-  head:[[F(.386),.578],[F(.375),.588],[F(.388),.64],[F(.402),.711],[F(.413),.722],[F(.55),.732],[F(.68),.743],[Z(-1.93),.753],[Z(-1.888),.753],[Z(-1.876),.742],[Z(-1.885),.675],[Z(-1.913),.616],[Z(-1.930),.606],[F(.66),.590],[F(.52),.581]],
+// Flat along the top, a slanted inner edge, and an outer end that rounds off down to the bumper.
+  head:[[F(.388),.579],[F(.374),.584],[F(.380),.612],[F(.404),.704],[F(.415),.717],[F(.55),.727],[F(.66),.729],[Z(-2.02),.722],[Z(-1.955),.702],[Z(-1.912),.668],[Z(-1.890),.632],[Z(-1.888),.612],[Z(-1.905),.603],[F(.66),.588],[F(.52),.580]],
   grille:[[-.290,.580],[0,.577],[.290,.580],[.304,.592],[.327,.706],[.316,.723],[0,.729],[-.316,.723],[-.327,.706],[-.304,.592]],
-  middle:[[-.250,.236],[0,.234],[.250,.236],[.262,.248],[.262,.362],[.250,.375],[0,.377],[-.250,.375],[-.262,.362],[-.262,.248]],
-  duct:[[F(.302),.250],[F(.302),.362],[F(.315),.375],[F(.55),.376],[F(.69),.368],[F(.712),.350],[F(.700),.290],[F(.66),.252],[F(.52),.240],[F(.315),.237]],
+  middle:[[-.246,.206],[0,.204],[.246,.206],[.262,.220],[.262,.364],[.252,.375],[0,.377],[-.252,.375],[-.262,.364],[-.262,.220]],
+  // The outer intakes end before the corner of the car, and their lower outer corner is well rounded.
+  duct:[[F(.302),.222],[F(.302),.364],[F(.312),.375],[F(.50),.376],[F(.640),.373],[F(.656),.360],[F(.657),.325],[F(.646),.275],[F(.620),.234],[F(.585),.213],[F(.50),.207],[F(.316),.207]],
   tail:[[R(.5415),.625],[R(.5445),.68],[R(.5535),.76],[R(.568),.82],[R(.588),.866],[R(.618),.889],[R(.655),.898],[R(.70),.902],[B(2.04),.904],[B(1.990),.904],[B(1.982),.9025],[B(1.9805),.896],[B(1.976),.75],[B(1.9735),.625],[B(1.975),.6185],[B(1.982),.617],[R(.70),.6165],[R(.55),.616],[R(.5435),.6165],[R(.5415),.619]],
   // A wide shallow recess, for the long European plate.
   plate:[[-.310,.655],[0,.655],[.310,.655],[.322,.666],[.326,.840],[.315,.852],[0,.854],[-.315,.852],[-.326,.840],[-.322,.666]]
@@ -133,7 +135,12 @@ export function s4Wall(body){
  gap([...f([[0,.566],[.30,.566],[.62,.572]]),[Z(-1.92),.592],[Z(-1.72),.594],[Z(-1.545),.588]]);
  line(f([[0,.548],[.4,.548],[.66,.552]]),'#ffffff20',.012,.6,{soft:true});
  // The three intakes share one dark lower edge.
- line([...f([[0,.205],[.5,.206],[.70,.214]]),[Z(-1.80),.222]],'#07090c',.022,.1,{soft:true});
+ line([...f([[0,.166],[.5,.167],[.70,.174]]),[Z(-1.80),.186]],'#07090c',.016,.1,{soft:true});
+ // The panel with the intakes is a part of its own: a fine joint runs round each frame.
+ for(const m of [open.duct,open.middle]){
+  const xs=m.map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs),c=(a+b)/2;
+  line(m.map(([x,y])=>[Math.max(-.02,c+(x-c)*(1+.038/(b-a))),y+(y>.29?.019:-.019)]),'#05070b',.0030,.1,{soft:true,close:true});
+ }
  // Doors, sill and filler flap.
  gap(z([[-.665,.915],[-.70,.76],[-.695,.46],[-.665,.27],[-.58,.236]]));
  gap(z([[.280,.938],[.280,.5],[.274,.27],[.21,.236]]));
@@ -233,7 +240,39 @@ export const bezel=(bowls,outer,[bx,by],tone=.17)=>`
     float wall=exp(-abs(p.x+.10*(p.y-.65)-${outer.toFixed(3)})*420.);
     outgoingLight=mix(smoked,corner,outer)*(1.-.75*wall)+vec3(1.,.95,.86)*beam*.05;
 `;
-const s4Look={key:'s4-optics',floor:bezel([[.578,.656,.056],[.462,.650,.054]],.742,[.83,.668]),tail:`
+// The facelift lamp of 1999: bright metal all over. From the inside: a faceted main beam reflector,
+// a plate round the xenon ball, and a clear ribbed indicator with an amber bulb. Below .5 m it is the fog lamp.
+const s4Lamp={ball:[.612,.655],main:[.482,.650],turn:.722,fog:.632};
+const s4Floor=`
+    vec2 c=p-vec2(${s4Lamp.main[0]},${s4Lamp.main[1]}),a=p-vec2(${s4Lamp.ball[0]},${s4Lamp.ball[1]});
+    float soft=max(fwidth(p.x),.0008),lean=p.x-.10*(p.y-.65);
+    float plate=smoothstep(.548-soft,.548+soft,lean),turn=smoothstep(${s4Lamp.turn}-soft,${s4Lamp.turn}+soft,lean);
+    // Facets: broad steps across the reflector, each with its own piece of sky.
+    vec2 cell=vec2(floor(c.x*62.),floor(c.y*34.+.5));float chance=fract(sin(dot(cell,vec2(12.99,78.23)))*43758.5);
+    float sharp=1.-smoothstep(.004,.012,soft);chance=mix(.5,chance,sharp);
+    float hollow=smoothstep(.0,.085,length(c*vec2(1.,1.25)));
+    vec3 mirror=vec3(.93,.97,1.)*day;
+    // What the curved metal shows: dark road in the lower half of a hollow, sky in the upper one.
+    vec3 bent=incident(normalize(ray+vec3((chance-.5)*1.1-c.x*9.,-c.y*16.+(chance-.5)*.7,.3)),2.4);
+    float curve_=smoothstep(.055,-.045,c.y+.018*sin(c.x*55.));
+    vec3 main=mirror*(.05+.16*hollow+.62*curve_*curve_*(.45+.75*chance))+.62*bent;
+    main=mix(main,mirror*.62+.2*bent,.85*(1.-smoothstep(.013,.013+soft,length(c))));main*=1.-.6*exp(-pow((length(c)-.017)*260.,2.));
+    main*=1.-.55*(1.-smoothstep(.0015,.004+soft,abs(abs(c.y)-.052)));
+    vec3 round_=mirror*(.30+.34*smoothstep(.06,-.06,a.y))*mix(.35,1.,smoothstep(.052,.070,length(a)))+.35*scene;
+    vec2 bulb=(p-vec2(.795,.655))*vec2(30.,34.);
+    float ribs=mix(.5,.5+.5*cos(p.x*420.),1.-smoothstep(.002,.006,fwidth(p.x)));
+    vec3 side=mix(mirror*(.22+.36*ribs*(.6+.5*smoothstep(.70,.61,p.y)))+.28*scene,vec3(.95,.36,.03)*day*.75,.85*exp(-dot(bulb,bulb)));
+    vec3 all=mix(mix(main,round_,plate),side,turn);
+    all*=1.-.65*(1.-smoothstep(.001,.0025+soft,abs(lean-.548)))-.65*(1.-smoothstep(.001,.0025+soft,abs(lean-${s4Lamp.turn})));
+    all+=vec3(1.,.96,.88)*beam*(.10+.55*exp(-dot(c,c)*420.)*(1.-plate));
+    // The fog lamp: a small ribbed bowl.
+    if(p.y<.5){
+     vec2 o=p-vec2(${s4Lamp.fog},.3395);float d=length(o)/.0225;
+     all=mix(mirror*(.10+.50*smoothstep(.25,1.,d)*(.6+.4*smoothstep(.02,-.02,o.y)))+.35*scene+mirror*.5*exp(-d*d*22.),vec3(.012)*day+.12*scene,smoothstep(.93,1.02,d))+vec3(1.,.95,.84)*beam*.5*exp(-d*d*2.);
+    }
+    outgoingLight=all;
+`;
+const s4Look={key:'s4-optics',floor:s4Floor,tail:`
     // Two chambers. The one at the back holds a red lamp, a smoky indicator, a clear reversing lamp
     // and a ribbed red foot; the one round the corner is a red mosaic. p.x runs from the lowest inner
     // corner outwards in metres, p.y is the height, and lens.z grows from 3 at the rim inwards.
@@ -383,13 +422,15 @@ function s4Lamps(parts,mats,body,lights){
  const grille=form(open.grille,1);
  grille([[-.008,-4],[-.007,5],[-.002,10],[.003,9],[.006,3],[.007,-9]],frame);
  grille([[.006,-4],[.014,-32],[1,-34]],dark);
- for(let i=0;i<8;i++){
-  const y=.592+i*.0170,edge=.300+(y-.578)*.19;
-  bar(mats.rail,-edge,edge,y,.0017,.003,.02);
+ // Bright uprights in front of thin black slats.
+ for(let i=0;i<9;i++){
+  const y=.590+i*.0153,edge=.300+(y-.578)*.19;
+  bar(black,-edge,edge,y,.0014,-.004,.018);
  }
- for(let i=-8;i<=8;i++){
-  const s=i*.0365,line=d=>[.582,.65,.724].map(y=>at(s,y,d));
-  parts.strip(mats.rail,line(-.001).map(([x,y,z])=>[x-.0015,y,z]),line(-.001).map(([x,y,z])=>[x+.0015,y,z]));
+ for(let i=-7;i<=7;i++){
+  const s=i*.0405,line=d=>[.582,.60,.625,.65,.675,.70,.724].map(y=>at(s,y,d));
+  parts.strip(mats.rail,line(.004).map(([x,y,z])=>[x-.0021,y,z]),line(.004).map(([x,y,z])=>[x+.0021,y,z]));
+  if(!low)for(const m of [-1,1])parts.strip(black,line(m<0?-.012:.0038).map(([x,y,z])=>[x+m*.0017,y,z]),line(m<0?.0038:-.012).map(([x,y,z])=>[x+m*.0017,y,z]));
  }
  // The number plate sits in a shallow recess of the tailgate, lit by two small lamps under its upper edge.
  const pocket=form(open.plate,1,true);
@@ -402,20 +443,30 @@ function s4Lamps(parts,mats,body,lights){
   parts.add(new T.TorusGeometry(.0390,.0056,low?5:8,low?20:40),mats.chrome,p,[-.10,0,0]);
  }
  const middle=form(open.middle,1);
- middle([[-.010,-6],[-.006,4],[.003,3],[.010,-9]],paint);middle([[.006,-6],[.012,-40],[1,-44]],dark);
- bar(paint,-.258,.258,.306,.010,.001,.03);
- for(const y of [.258,.280,.332,.354])bar(black,-.255,.255,y,.0022,-.012,.012);
+ // Every intake has a raised painted frame, a bar across the middle and a black mesh.
+ const collar=[[-.015,-5],[-.012,4],[-.006,7],[.001,6],[.005,0],[.008,-12]],slats=[.226,.246,.266,.322,.341,.360];
+ const mesh=(from,to,ys)=>{
+  for(const y of ys)bar(black,from,to(y),y,.0018,-.014,.012);
+  if(!low)for(let i=1,n=Math.round(Math.abs(to(.34)-from)/.030);i<n;i++){const s=from+(to(.34)-from)*i/n;for(const [a,b] of [[.212,.286],[.306,.372]]){if(a<.3&&Math.abs(s)>Math.abs(to(.226)))continue;const l=w=>[a,b].map(y=>{const p=at(s,y,-.016);return [p[0]+w,p[1],p[2]]});parts.strip(black,l(-.0016),l(.0016))}}
+ };
+ middle(collar,paint);middle([[.006,-6],[.012,-40],[1,-44]],dark);
+ bar(paint,-.260,.260,.296,.009,.003,.03);
+ mesh(-.256,()=>.256,slats);
  for(const sign of [-1,1]){
   const lamp=form(open.head,sign);
   lamp([[-.002,-8],[-.001,1.5],[.001,2],[.004,-12]],dark);
   lamp([[.002,-2],[.006,-16],[.010,-52],[.024,-66],[1,-68]],lens,2);
   lamp([[0,2],[.007,6],[.022,9],[.05,10],[1,10]],clear);
   const duct=form(open.duct,sign);
-  duct([[-.010,-6],[-.006,4],[.003,3],[.010,-9]],paint);duct([[.006,-6],[.012,-40],[1,-44]],dark);
-  bar(paint,sign*F(.300),sign*F(.702),.306,.010,.001,.03);
-  for(const y of [.260,.282,.332,.354])bar(black,sign*F(.308),sign*F(y>.3?.592:.688),y,.0022,-.012,.012);
-  const bowls=[[0,F(.570),.656,.053,.055],[1,F(.455),.651,.050,.054],[1,F(.640),.343,.036,.024]];
-  for(const b of bowls)bowl(lens,sign,...b);
+  duct(collar,paint);duct([[.006,-6],[.012,-40],[1,-44]],dark);
+  bar(paint,sign*F(.300),sign*F(.652),.296,.009,.003,.03);
+  mesh(sign*F(.308),y=>sign*F(y>.3?.560:y>.24?.622:.600),slats);
+  // The xenon ball in its ring, and a fog lamp in a black housing at the outer end of the intake.
+  bowl(lens,sign,0,s4Lamp.ball[0],s4Lamp.ball[1],.050,.052);
+  const fog=(a,b,c,d)=>form(rounded([[F(a),c],[F(b),c],[F(b),d],[F(a),d]],.014),sign);
+  fog(.562,.650,.308,.371)([[0,-30],[.001,-7],[.004,-6],[1,-8]],black);
+  const eye=fog(.592,.640,.317,.362);
+  eye([[-.002,-9],[0,-3],[.002,-3],[.004,-6]],mats.dark);eye([[.003,-5],[.007,-5.5],[1,-6]],lens,2);eye([[0,-3],[.008,1],[1,2]],clear);
   const tail=form(open.tail,sign,true);
   tail([[-.003,-8],[-.0015,1.5],[.001,2],[.003,-8]],dark);
   cover(lens,open.tail,sign,{out:.011,edge:.020,inner:true});
@@ -533,7 +584,7 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
   moulding(paint,S(-.655),S(.266),.458,.504,.013,sign,.003);moulding(paint,S(.294),S(.893),.462,.508,.013,sign,.002);
   band(paint,S(-.90),S(.90),.198,.244,.016,sign);
   // Headlamp washers in the bumper.
-  box(paint,(p=>[sign*p[0],p[1],p[2]])(body.surf(F(.50),.532,.004)),[.066,.028,.022],.009,[0,-sign*.24,0]);
+  box(paint,(p=>[sign*p[0],p[1],p[2]])(body.surf(F(.50),.530,-.002)),[.084,.030,.018],.008,[0,-sign*.24,-sign*.05]);
   const rail=[];
   for(let i=0;i<=16;i++){const e=roofEdge(3.0+i*.242),lift=Math.min(1,i/1.6,(16-i)/1.6);rail.push(new T.Vector3(sign*(e.x-.030),e.ye+.006+.040*Math.sin(lift*pi/2),e.ze))}
   over.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(56),.0155,sides(10)<7?5:9),mats.rail);
