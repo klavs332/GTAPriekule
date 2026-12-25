@@ -20,11 +20,24 @@ const state=uniforms.wetState.value;
 
 // ---- wet surfaces ----
 
+/** Shader code of the rings that drops leave on water. `clock` is the time in seconds there. */
+export const rings=clock=>`float wetHash(vec2 i){vec3 p=fract(vec3(i.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+/** Slope of the rings that drops leave on it. */
+vec2 wetRings(vec2 p){
+ vec2 sum=vec2(0.);
+ for(int k=0;k<${pick(1,2,3)};k++){
+  vec2 q=p*(2.6+float(k)*1.3)+float(k)*17.3,i=floor(q),f=q-i-.5;
+  float t=${clock}*(1.5+.3*float(k))+wetHash(i)*9.,age=fract(t),h=wetHash(i+floor(t)*3.17);
+  vec2 d=f-(vec2(h,fract(h*57.31))-.5)*.4;float r=length(d),front=r-age*.34;
+  sum+=d/max(r,.01)*sin(front*62.)*smoothstep(.09,0.,abs(front))*(1.-age)*(1.-age)*step(h,.8);
+ }
+ return sum;
+}
+`;
 // Everything follows from the place alone, so the asphalt, the lines painted on it and its repairs carry one unbroken sheet of water.
 const water=`
 uniform vec4 wetGlint[${GLINTS}];uniform vec3 wetHue[${GLINTS}];uniform vec4 wetState;uniform sampler2D wetView;uniform mat4 wetMatrix;
-float wetHash(vec2 i){vec3 p=fract(vec3(i.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float wetNoise(vec2 p){
+${rings('wetState.x')}float wetNoise(vec2 p){
  vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
  return mix(mix(wetHash(i),wetHash(i+vec2(1.,0.)),f.x),mix(wetHash(i+vec2(0.,1.)),wetHash(i+1.),f.x),f.y);
 }
@@ -32,17 +45,6 @@ float wetNoise(vec2 p){
 float wetPool(vec2 p){
  float low=wetNoise(p*.17)*.52+wetNoise(p*.46+19.)*.33+wetNoise(p*1.9)*.15;
  return smoothstep(.565,.635,low);
-}
-/** Slope of the rings that drops leave on it. */
-vec2 wetRings(vec2 p){
- vec2 sum=vec2(0.);
- for(int k=0;k<${pick(1,2,3)};k++){
-  vec2 q=p*(2.6+float(k)*1.3)+float(k)*17.3,i=floor(q),f=q-i-.5;
-  float t=wetState.x*(1.5+.3*float(k))+wetHash(i)*9.,age=fract(t),h=wetHash(i+floor(t)*3.17);
-  vec2 d=f-(vec2(h,fract(h*57.31))-.5)*.4;float r=length(d),front=r-age*.34;
-  sum+=d/max(r,.01)*sin(front*62.)*smoothstep(.09,0.,abs(front))*(1.-age)*(1.-age)*step(h,.8);
- }
- return sum;
 }
 ${light||medium?'':`/** What stands in the way of the ray in the previous picture of the town: colour, and how sure that is. */
 vec4 wetScene(vec3 at,vec3 way,float blur,float dither){

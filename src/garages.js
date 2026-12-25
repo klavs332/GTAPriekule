@@ -5,6 +5,8 @@ import {row,atRow,spot} from './places.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {H} from './height.js';
 import {garage,makeCar} from './cars.js';
+import * as K from './surfaces.js';
+import {row as richRow} from './workshop-parts.js';
 // The four garages by the turbo workshop: the building, its glazed doors and the cars behind them.
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
 const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
@@ -20,6 +22,7 @@ const headroom=ground=>Math.max(...[-end,0,end].flatMap(u=>[ground(u,door),groun
 
 /** What never moves: walls, roof, floor and a shelf in every garage. */
 export function rowLot(b,shop,look){
+ if(K.rich)return richRow(b,look,headroom(b.ground),OPEN);
  const top=headroom(b.ground),W=look.wall,mid=(door+back)/2,low=-.35,roof=top+.62;
  const fixed={fixed:true},wall=(u,v,w,d)=>b.box(W,u,(roof+low)/2,v,w,roof-low,d,fixed);
  for(let i=0;i<=count;i++)wall((i-count/2)*wide,mid,.14,depth);

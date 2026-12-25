@@ -5,6 +5,29 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.92',date:'25.12.2026.',title:'Mājas un veikali ar īstām virsmām, Ultra grafika datoriem',changes:[
+  ['Ultra grafika datoriem',
+   'Datoros ar spēcīgu videokarti bilde ir asāka, ar smalkākām ēnām, atspulgiem un virsmām',
+   'Auto krāsā, stiklos un hromā atspoguļojas īstā iela: mājas, koki un debesis',
+   'Zem auto, soliem un gar apmalēm ir maigas ēnas, un ātrumā izplūst tikai tuvās malas',
+   'Dīķos spoguļojas koki un debesis, un naktī lukturu gaismā redzami putekļi un migla'],
+  ['Stūre un liektais ekrāns',
+   'Platā ekrānā skats no kabīnes malās vairs nav izstiepts',
+   'Iestatījumos ir “Vadītāja vieta un ekrāns”: redzeslauks, sēdekļa augstums un attālums līdz stūrei',
+   'Liektam ekrānam var izvēlēties 1800R, 1500R vai 1000R',
+   'Katram no 15 auto ir savs salons, un zīmētā stūre griežas tieši līdzi īstajai'],
+  ['Priekule kā dzīvē',
+   'Katrai koku sugai ir sava forma un miza, ziemā zari ir kaili un sarmoti, un dzīvžogi, dobes un zāle ir biezāki',
+   'Mājām ir ķieģeļu, dēļu un apmetuma reljefs, dziļi logi ar istabām aiz stikla un vakarā iedegtas gaismas',
+   'Zviedru vārtiem, stacijai, baznīcai, skolai un veikaliem ir daudz jaunu detaļu, un karogi plīvo vējā',
+   'Pagalmos ir šūpoles, batuti, bišu stropi, piekabes un traktoriņi, un gājēji staigā dabiskāk'],
+  ['Ceļi, debesis un “Līgo” trase',
+   'Asfaltam redzami akmentiņi un riepu sliedes, bruģim dziļas šuves, un zemā saulē ceļš viegli spīd',
+   'Debesīs peld mākoņi, un tālumā ir dabiska dūmaka',
+   '“Līgo” trasē ir riepu kaudzes, zemes vaļņi, reklāmas, torņi, teltis un skatītāji',
+   'Dīķu krastos ir niedres, ūdensrozes, laipas, pīles un gulbji']
+ ],numbers:[['Lielākais bildes asums','2,35 milj. pikseļu','8,4 milj. pikseļu']],
+ tip:'iestatījumos pogai “Grafika” vari izvēlēties Auto, Ultra vai Parasta.'},
  {version:'1.91',date:'25.12.2026.',title:'Četras garāžas: K aizved pie saviem auto, pilnās jāpārdod',changes:[
   ['Četras garāžas',
    'Spied K, un tu uzreiz esi pie savām garāžām, kur stāv visi tavi auto',

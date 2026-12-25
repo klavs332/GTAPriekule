@@ -5,6 +5,9 @@ import * as T from 'three';
 import road from '../data/cars/tief_etz.jpg';
 import {winter} from './season.js';
 import {townAir} from './facade-light.js';
+import {ultra} from './device.js';
+import {streetShader,streetUniforms} from './street-mirror.js';
+import {surfaceShader,withSun} from './car-paint.js';
 
 export const probe=new T.Texture();
 probe.wrapS=T.RepeatWrapping;
@@ -23,7 +26,7 @@ export const directionUV=`
  }
 `;
 
-const reflection=`
+const still=`
  uniform sampler2D roadside;
  #ifdef LOCAL_REFLECTIONS
   uniform samplerCube townView;
@@ -62,6 +65,8 @@ const reflection=`
   if(ours>0.)c=mix(c,townSky(r,.05*blur)*1.12,ours);
   return c;
  }
+`;
+const shoulder=`
  // Shoulder for sun glints. Compress the peak and retain the hue.
  vec3 rollOff(vec3 c){
   float peak=max(max(c.r,c.g),c.b);
@@ -69,6 +74,10 @@ const reflection=`
  }
 `;
 
+// With ultra graphics the street itself is in the mirror, and the panorama stands in for it until its first pictures are taken.
+const reflection=(ultra?streetShader+still.replace('vec3 incident(','vec3 panorama(')+`
+ vec3 incident(vec3 r,float blur){return streetOn>.5?streetLight(r,blur):panorama(r,blur);}
+`:still)+shoulder+(ultra?surfaceShader:'');
 /** Paint and window glass in layers, shared with the drawn bodies in bodywork.js. Directions are in view space, p is metres in the car. */
 const layers=`
  vec3 mirrored; // what the coat reflects here, for trim painted on the same panel
@@ -109,7 +118,7 @@ const layers=`
  }
 `;
 /** The same light for materials with a shader of their own: put `shader` before main and set the uniform `roadside`. */
-export const surface={shader:reflection+layers,map:probe};
+export const surface={shader:reflection+(ultra?'':layers),map:probe};
 
 const coating={
  paint:`
@@ -220,32 +229,66 @@ const coating={
  tail:'outgoingLight=outgoingLight*.91+env*(.019+.1*fresnel);',
  blinker:'outgoingLight=outgoingLight*.67+env*(.051+.16*fresnel);'
 };
-const blur={glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:2.6,rubber:5.7,hardware:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
+const dusty=(share='1.')=>`
+   {float dust=roadDust(carPoint)*${share};outgoingLight=mix(outgoingLight,DUST*daylightHere(face),dust);}`;
+if(ultra){
+ const heated=coating.glass.match(/#ifndef TOURING[^]*?#endif/)[0];
+ Object.assign(coating,{
+  paint:'outgoingLight=paintwork(diffuseColor.rgb,reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,carPoint,face,eye,occluded);',
+  glass:`
+   vec3 dye=vec3(.004,.007,.008);
+   ${heated}
+   vec4 pane=windowpane(dye*nightState[0].w,face,eye,gl_FrontFacing?.46:.82);
+   outgoingLight=pane.rgb;diffuseColor.a=pane.a;
+  `,
+  chrome:coating.chrome.replace(/outgoingLight=outgoingLight\*\.19[^;]*;/,'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;'),
+  bright:'outgoingLight=outgoingLight*.08+env*vec3(.80,.815,.83)*(.84+.16*fresnel)+sunGlint(face,eye,.05)*.2;',
+  gloss:'outgoingLight=outgoingLight*.9+env*(.045+.955*fresnel)+sunGlint(face,eye,.03)*.02;',
+  alloy:'outgoingLight=outgoingLight*.46+env*(.30+.40*fresnel)+sunGlint(face,eye,.18)*.09;',
+  clear:'vec4 pane=windowpane(vec3(0.),face,eye,.9);outgoingLight=pane.rgb;diffuseColor.a=pane.a;',
+  tail:'outgoingLight=outgoingLight*.91+env*(.06+.72*fresnel*fresnel)+sunGlint(face,eye,.03)*.02;',
+  plastic:coating.hardware+dusty('.8'),
+  black:coating.black+dusty()
+ });
+}
+const blur={bright:.8,gloss:.5,glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:2.6,rubber:5.7,hardware:3.9,plastic:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
+
+/** For materials with a shader of their own (bodywork.js): the same surfaces and light, null unless the graphics are ultra. */
+export const ultraSurface=ultra?{
+ declare:reflection,uniforms:{roadside:{value:probe},...streetUniforms},withSun,
+ begin:`streetSpot=cameraPosition-vViewPosition*mat3(viewMatrix);skyBeam=irradiance;
+   vec3 face=inverseTransformDirection(normal,viewMatrix),eye=normalize(cameraPosition-streetSpot);`
+}:null;
 
 /** Add the part's baked ambient visibility and its surface response. Meshes
  * added by hand can use the same material with the default zero cavity. */
 export function finish(m,role,street){
+ if(role==='plastic'&&!ultra)role='hardware'; // the dust on it is only drawn with ultra graphics
  const layer=coating[role],before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.defaultAttributeValues={cavity:[0]};
+ if(ultra)street=null;
  if(street)m.defines={...m.defines,LOCAL_REFLECTIONS:1};
  m.customProgramCacheKey=()=>key+'-finish-'+(layer?role:'matte');
  m.onBeforeCompile=(shader,renderer)=>{
   before.call(m,shader,renderer);
   if(layer)shader.uniforms.roadside={value:probe};
   if(street)Object.assign(shader.uniforms,street);
+  if(ultra&&layer)Object.assign(shader.uniforms,streetUniforms);
   shader.vertexShader='attribute float cavity; varying float occluded; varying vec3 carPoint;\n'+shader.vertexShader
    .replace('#include <begin_vertex>','#include <begin_vertex>\n occluded=cavity; carPoint=position;');
-  shader.fragmentShader='varying float occluded; varying vec3 carPoint;\n'+shader.fragmentShader
-   .replace('void main() {',(layer?reflection+(role==='paint'?layers:''):'')+'\nvoid main() {')
+  shader.fragmentShader='varying float occluded; varying vec3 carPoint;\n'+(ultra&&layer?withSun(shader.fragmentShader):shader.fragmentShader)
+   .replace('void main() {',(layer?reflection+(role==='paint'&&!ultra?layers:''):'')+'\nvoid main() {')
    .replace('#include <opaque_fragment>',`
     {
-     ${layer?`
+     ${layer?`${ultra?`
+      streetSpot=cameraPosition-vViewPosition*mat3(viewMatrix);skyBeam=irradiance;
+      vec3 face=inverseTransformDirection(normal,viewMatrix),eye=normalize(cameraPosition-streetSpot);`:''}
       vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix);
       float fresnel=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
-      ${blur[role]?`vec3 env=incident(ray,${blur[role].toFixed(2)});`:''}
+      ${!blur[role]||ultra&&['paint','glass','clear'].includes(role)?'':`vec3 env=incident(ray,${blur[role].toFixed(2)});`}
       ${layer}
       outgoingLight=rollOff(max(vec3(0.),outgoingLight));`:''}
-     outgoingLight*=1.-.81*occluded;
+     outgoingLight*=1.-${ultra&&role==='paint'?'.45':'.81'}*occluded;
     }
     #include <opaque_fragment>`);
  };

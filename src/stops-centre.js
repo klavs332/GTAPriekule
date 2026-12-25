@@ -1,3 +1,4 @@
+import {BOARD,CONCRETE} from './street-surface.js';
 // The paved bay and kiosk approach on Aizputes, the two corners on
 // Raiņa, and the extension of the old station square under its shelter.
 export const centrePads=[
@@ -14,8 +15,8 @@ export const centrePads=[
 function seat({part,object},bin){
   object(-.86,1.22,.25,.56,()=>{
     for(const x of [-.774,.774]){
-      part(x,.176,0,.172,.538,.424,0x817c70);
-      part(x,.406,0,.224,.082,.448,0x918b82);
+      part(x,.176,0,.172,.538,.424,0x817c70,CONCRETE);
+      part(x,.406,0,.224,.082,.448,0x918b82,CONCRETE);
     }
     for(let i=0;i<3;i++)part(0,.462,(i-1)*.142,1.97,.071,.133,i===1?0x604536:0x503b32);
     part(1.206,.197,.014,.361,.525,.375,bin);
@@ -66,7 +67,7 @@ function stationShelter({part,object}){
   const steel=0x27483a;
   object(-1.728,1.728,.58,2.535,()=>{
     // The forecourt slopes down at the northern corner of the slab.
-    part(0,-.061,0,4.298,.394,1.873,0x938e82);
+    part(0,-.061,0,4.298,.394,1.873,0x938e82,CONCRETE);
     part(0,2.482,0,4.305,.084,1.823,0x899387);
     for(const d of [-.851,.851])part(0,2.428,d,4.292,.117,.072,0xb8b8ac);
     for(const u of [-1.873,-.624,.624,1.873]){
@@ -78,7 +79,7 @@ function stationShelter({part,object}){
       part(u,.53,0,.056,.787,1.374,0x24583e);
     }
     part(0,.546,-.704,3.756,.839,.053,0x24583e);
-    for(let i=0;i<24;i++)part((i-11.5)*.156,1.653,-.707,.152,1.426,.046,i%3?0x493b32:0x514539);
+    for(let i=0;i<24;i++)part((i-11.5)*.156,1.653,-.707,.149,1.426,.046,[0x493b32,0x574839,0x514539,0x443831][(i*5+(i>>2))%4],BOARD);
     for(const y of [.943,2.3])part(0,y,-.673,3.763,.073,.068,steel);
     for(const u of [-1.27,0,1.27])part(u,.337,-.295,.074,.412,.071,steel);
     for(let j=0;j<3;j++)part(0,.537,-.465+j*.146,3.31,.071,.134,0x705543);

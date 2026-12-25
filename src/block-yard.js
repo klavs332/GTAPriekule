@@ -9,6 +9,8 @@ import {cornerAt,near as grid,foot} from './corners.js';
 import {lotAt} from './places.js';
 import {claim,patch,keep,dice} from './clear.js';
 import {instances,kit,plainMaterial} from './instances.js';
+import {hedges} from './hedge.js';
+import {addObstacle} from './impacts.js';
 import {winter,festive} from './season.js';
 import {pick,light} from './device.js';
 
@@ -16,15 +18,6 @@ import {pick,light} from './device.js';
 export const GROUND={asphalt:['#85837e','#8f8a72'],oldAsphalt:['#8d8a83','#8f8a63'],gravel:['#bc9d7e','#8f8a63'],dirt:['#ab855f','#8f8a63'],slabs:['#b8b0a0','#857f73'],
  cobble:['#a39a8b','#857f73'],concrete:['#aaa69c','#857f73'],soil:['#59392a','#838a55'],sand:['#d2ad82','#a5936c'],worn:['#8f8a5c',null]};
 
-function hedge(far){ // one metre of clipped hedge, 1 m high
- const k=kit(),r=dice(61),tone=festive?[0x7a7064,0x857b6d,0x6e655a]:[0x4a6b33,0x567a3a,0x618844,0x43612f];
- k.box(1.04,.94,.62,festive?0x6b6257:0x3b5729,[0,.47,0],[0,0,0],.5);
- for(let i=0;i<(far?16:84);i++){
-  const s=r(),q=(far?.2:.09)+.08*r(),top=s<.36,x=(r()-.5)*1.04,y=top?.95+.04*r():.06+.88*r(),z=top?(r()-.5)*.64:(r()<.5?-1:1)*(.31+.03*r());
-  k.add(new T.PlaneGeometry(q,q),tone[Math.floor(r()*tone.length)],[x,y,z],[top?-1.3+r()*.5:(r()-.5)*.9,(z<0&&!top?Math.PI:0)+(r()-.5)*.9,r()*3],1);
- }
- return k.done();
-}
 function container(){ // 1100 litres on wheels
  const k=kit();k.box(1.32,1,.95,0xffffff,[0,.68,0],[0,0,0],.72);k.box(1.4,.08,1.05,0xe4e4e4,[0,1.22,0]);k.box(1.36,.13,.6,0xd2d2d2,[0,1.3,-.14],[.2,0,0]);
  for(const x of [-.5,.5])for(const z of [-.34,.34])k.add(new T.CylinderGeometry(.1,.1,.06,9),0x26282a,[x,.1,z],[0,0,Math.PI/2]);
@@ -48,7 +41,7 @@ export const refused=[];
 /** `shared` are the kinds of yards.js: {things, car(x,z,dx,dz,rand,type,color)}. Returns the kinds made here. */
 export function blockYards(scene,yards,shared){
  const reach=pick(75,100,130),kind=(name,near,o={})=>instances(scene,{name,near,reach,shadow:light?0:60,...o});
- own={hedge:kind('dzīvžogs pie mājām',hedge(false),{far:hedge(true),lod:pick(12,17,24),reach:reach*1.6,shadow:light?0:55}),bin:kind('atkritumu konteiners',container()),swing:kind('šūpoles',swing()),
+ own={bin:kind('atkritumu konteiners',container()),swing:kind('šūpoles',swing()),
   rail:kind('zema margas caurule',rack()),flowers:kind('puķu dobe pie mājas',flowers(),{reach:pick(40,60,80),shadow:0})};
  const solos=[],rad=a=>a*Math.PI/180;
  const facing=head=>[Math.sin(rad(head)),-Math.cos(rad(head))];
@@ -60,7 +53,7 @@ export function blockYards(scene,yards,shared){
   return {x,z,yaw:Math.atan2(dx,dz),pitch:-Math.atan2(n,d),roll:Math.atan2(m,w)};
  }
  const bar=(x,z,dx,dz,half,radius,height,kind='fence')=>({kind,radius,height,x:x-dz*half,z:z+dx*half,x2:x+dz*half,z2:z-dx*half});
- const rand=dice(4711);
+ const rand=dice(4711),green=hedges(scene);
  // The aerial photograph is good to a metre or so and the roads of the game are a little wider than the real ones:
  // what would reach a road, a rounded corner or another thing moves to the nearest free place, or is left out.
  const lanes=grid(24),bars=[],parked=[];
@@ -92,12 +85,15 @@ export function blockYards(scene,yards,shared){
    const [dx,dz]=facing(head),discs=(u,v)=>[-1.4,0,1.4].map(s=>[u+dx*s,v+dz*s]);
    const at=place('auto',x,z,1.8,(u,v,r)=>clear(u,v,dx,dz,2,4.7)&&(!r||discs(u,v).every(([a,b])=>parked.every(([c,d])=>Math.hypot(a-c,b-d)>1.95))));
    if(!at)return false;parked.push(...discs(...at));shared.car(...at,dx,dz,rand,type,color);return true},
-  /** Clipped hedge along the points. Falls when hit. */
+  /** Clipped hedge along the points. Falls when hit, a metre at a time. */
   hedge(points,{h=1.1,color=0xffffff}={}){
    for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i],L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L)),dx=(c-a)/L,dz=(d-b)/L;
-    for(let j=0;j<n;j++){const x=a+(c-a)*(j+.5)/n,z=b+(d-b)*(j+.5)/n,q=closest(x,z);if(q.s&&q.d<q.s.r.w/2+(q.s.r.w<2?.75:1.05))continue;
-     const solid=bar(x,z,-dz,dx,.5,.3,h,'hedge');if(!clear(x,z,-dz,dx,1.15,.8,solid)){refused.push(['dzīvžogs',x,z]);continue}bars.push(solid);
-     own.hedge.put({x,z,yaw:-Math.atan2(dz,dx),scale:1,sy:h*(.95+.1*rand()),color,solid});claim(x,z,.55)}}
+    const metres=Array.from({length:n},(_,j)=>{const x=a+(c-a)*(j+.5)/n,z=b+(d-b)*(j+.5)/n,q=closest(x,z);if(q.s&&q.d<q.s.r.w/2+(q.s.r.w<2?.75:1.05))return null;
+     const solid=bar(x,z,-dz,dx,.5,.3,h,'hedge');if(!clear(x,z,-dz,dx,1.15,.8,solid)){refused.push(['dzīvžogs',x,z]);return null}return {x,z,solid}});
+    const pt=(s,v=0)=>[a+dx*s-dz*v,b+dz*s+dx*v],seed=Math.abs(Math.round(a*7+b*13))%4099;
+    metres.forEach((o,j)=>{if(!o)return;
+     const lean=green.bay({X:o.x,Z:o.z,pt,from:L*j/n,to:L*(j+1)/n,height:h,width:.34,colour:color,wild:.12,seed,first:!metres[j-1],last:!metres[j+1]});
+     bars.push(o.solid);addObstacle({...o.solid,pose:lean});claim(o.x,o.z,.55)})}
   },
   /** One of the common things: frame (carpet frame), line (washing line, 5 m), bench, sandbox, barrel, shed, brick and plank (garages),
    *  carport, tunnel (plastic greenhouse), potatoes, greens, currant, compost, wood, barrow, and from here bin, swing, rail, flowers. */
@@ -130,5 +126,6 @@ export function blockYards(scene,yards,shared){
   const m=new T.Mesh(mergeGeometries(list.map(q=>q[2])),plainMaterial());m.name='Priekule · sētas pie mājām';m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
   return {m,x:list.reduce((s,q)=>s+q[0],0)/list.length,z:list.reduce((s,q)=>s+q[1],0)/list.length};
  });
- return {all:Object.values(own),update(x,z){for(const o of meshes){const d=Math.hypot(x-o.x,z-o.z);o.m.visible=d<300;o.m.castShadow=d<80}}};
+ const leaves=green.finish();
+ return {all:Object.values(own),update(x,z){leaves.update(x,z);for(const m of leaves.meshes){const {center,radius}=m.geometry.boundingSphere,d=Math.hypot(x-center.x,z-center.z)-radius;m.visible=d<300;m.castShadow=!light&&d<55}for(const o of meshes){const d=Math.hypot(x-o.x,z-o.z);o.m.visible=d<300;o.m.castShadow=d<80}}};
 }

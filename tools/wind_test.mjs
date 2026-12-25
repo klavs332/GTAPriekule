@@ -18,11 +18,11 @@ test('nothing jumps when the clock of the wind starts again',()=>{
  for(let i=0;i<200;i++)assert.ok(Math.abs(field([i*11,i*5],6283.185)-field([i*11,i*5],0))<.01)});
 test('one clock and one field for everything that grows',()=>{
  blow();assert.ok(windTime.value>0);
- for(const f of ['trees','grass','greenery','reeds','verges']){
+ for(const f of ['trees','grass','greenery','reeds','verges','hedge']){
   const text=fs.readFileSync(new URL('../src/'+f+'.js',import.meta.url),'utf8');
   assert.ok(/blow\(\)/.test(text)&&/from '\.\/wind\.js'/.test(text),f);assert.ok(!/gust=\.55/.test(text),f)}});
-test('front gardens bend only where the picture of verges.js has an upper edge',()=>{
+test('on the shoulders only the tips of the tufts bend, and nothing else is painted with their place in the picture',()=>{
  const m={},s={uniforms:{},vertexShader:'#include <begin_vertex>'};swayingYards(m);m.onBeforeCompile(s);
- assert.equal(s.uniforms.time,windTime);assert.match(s.vertexShader,/\.478/);
+ assert.equal(s.uniforms.time,windTime);assert.match(s.vertexShader,/\.285/);
  const text=fs.readFileSync(new URL('../src/verges.js',import.meta.url),'utf8');
- assert.ok(text.includes('u,.478,x,.478')&&text.includes('tip?.285:.25'))});
+ assert.ok(text.includes('tip?.285:.25'));assert.equal(text.split('.285').length,2)});

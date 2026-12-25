@@ -2,8 +2,8 @@
 // town is a few huge merged meshes, so the triangles behind the drawing are picked out once for all of them.
 import * as T from 'three';
 
-/** `skip()` is the player's own car: one looks through it. */
-export function looker(scene,camera,skip){
+/** `skip()` is the player's own car: one looks through it. `aim(u,v)` is the direction of a point, as three.js wants it. */
+export function looker(scene,camera,skip,aim){
  // Leaves and railings are cut out of their texture, so a ray must pass through the holes.
  let pixel;
  function hole(material,uv){
@@ -26,8 +26,9 @@ export function looker(scene,camera,skip){
   };
   collect(scene);return meshes;
  }
- /** The part of the view that holds all the points. */
- function beam(points){
+ /** The part of the view that holds all the directions. */
+ function beam(aims){
+  const points=aims.map(({x,y})=>[(x+1)/2,(1-y)/2]);
   const side=k=>{const all=points.map(p=>p[k]),from=Math.min(...all)-.002;return [from,Math.max(...all)+.002-from]};
   const [x,w]=side(0),[y,h]=side(1),eye=camera.clone(false),{aspect}=camera;
   eye.setViewOffset(aspect,1,x*aspect,y,w*aspect,h);
@@ -95,9 +96,9 @@ export function looker(scene,camera,skip){
   */
  return points=>{
   if(!points.length)return [];
-  const list=near(points),ray=new T.Raycaster(),turn=new T.Matrix3();ray.far=camera.far;
-  return points.map(([u,v])=>{
-   ray.setFromCamera(new T.Vector2(2*u-1,1-2*v),camera);
+  const aims=points.map(p=>aim(...p)),list=near(aims),ray=new T.Raycaster(),turn=new T.Matrix3();ray.far=camera.far;
+  return aims.map(to=>{
+   ray.setFromCamera(to,camera);
    for(const {point,distance,object,face,uv} of ray.intersectObjects(list,false)){
     const material=[].concat(object.material)[face?.materialIndex??0]||[].concat(object.material)[0];
     if(hole(material,uv))continue;

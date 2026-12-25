@@ -4,16 +4,19 @@
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {closest,inside,aabb,trunks} from './town.js';
-import {free,claim,dice} from './clear.js';
-import {near} from './corners.js';
+import {free,claim,patch,dice} from './clear.js';
+import {near,cornerAt} from './corners.js';
 import {fit} from './in-view.js';
+import {island} from './roundabout.js';
+import {lotAt} from './places.js';
 import {instances} from './instances.js';
-import {plantAtlas,tile} from './plant-atlas.js';
+import {plantAtlas,tile,BUSH,GARDEN,ROWS,U0,V0,DU,DV} from './plant-atlas.js';
+import {bedRuns} from './verges.js';
 import {festive} from './season.js';
 import {light,medium,pick} from './device.js';
 import {gusts,windTime,blow} from './wind.js';
 
-const BUSH=24,KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82),NEAR=pick(0,22,36),HOUSE=16;
+const KEPT=['pitch','stadium','cemetery','park','grass'],CELL=24,REACH=pick(0,46,82,112),NEAR=pick(0,22,36,44),HOUSE=16,FLOWERS=pick(0,45,70,115);
 const hash=(i,j)=>{let r=Math.imul(i,374761393)+Math.imul(j,668265263);r=Math.imul(r^r>>>13,1274126177);return ((r^r>>>16)>>>0)/4294967296};
 /** Smooth noise between 0 and 1 with patches of about `size` metres. */
 function cloud(x,z,size){
@@ -28,7 +31,7 @@ function cards(list,shade){
   const k=p.length/3,cs=Math.cos(a),sn=Math.sin(a);
   for(const [s,h,wide,off] of [[-1,y,w,o],[1,y,w,o],[1,Y,W,O],[-1,Y,W,O]]){
    const x=cs*s*wide-sn*off,z=sn*s*wide+cs*off;p.push(x,h,z);
-   n.push(x*.55,1,z*.55);uv.push((s*.5+.5)*.121+.002,.752+.246*(h===Y?1:0));
+   n.push(x*.55,1,z*.55);uv.push((s*.5+.5)*DU+U0,V0+DV*(h===Y?1:0));
    const m=h===Y?1:shade;c.push(m,m,m);
   }
   index.push(k,k+1,k+2,k,k+2,k+3);
@@ -40,6 +43,8 @@ function shape(p,n,uv,c,index){
  for(const [name,data,size] of [['position',p,3],['normal',n,3],['uv',uv,2],['color',c,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
  g.setIndex(index);g.normalizeNormals();return g;
 }
+/** A garden plant one metre high: cards through its middle that lean apart, so that no two show the same outline. */
+const clump=n=>cards(Array.from({length:n},(_,i)=>[i*2.05+.3,.46,.54,(i%3-1)*.12,(i%3-1)*.30+(i%2?-.08:.08),0,1-.09*(i%4)]),.62);
 /** A bush one metre high and in radius: a few stems of their own height, each with sprays growing outwards, dark inside. */
 function crown(n,upright,seed){
  const p=[],nn=[],uv=[],c=[],index=[],R=dice(seed);R();
@@ -57,7 +62,7 @@ function crown(n,upright,seed){
   for(const [s,q] of [[-1,0],[1,0],[1,1],[-1,1]]){
    v.set(x,y,z).addScaledVector(across,s*size*(few?.46:.38)).addScaledVector(up,q*size);
    v.y=Math.max(-.02,v.y-q*size*.06);p.push(v.x,v.y,v.z);
-   nn.push(v.x,.35+v.y*.9,v.z);uv.push(((flip?-s:s)*.5+.5)*.121+.002,.752+.246*q);
+   nn.push(v.x,.35+v.y*.9,v.z);uv.push(((flip?-s:s)*.5+.5)*DU+U0,V0+DV*q);
    const m=own*(.42+.88*Math.min(1,Math.hypot(v.x,v.z)*.5+Math.max(0,v.y)*.62));c.push(m,m,m);
   }
   index.push(k,k+1,k+2,k,k+2,k+3);
@@ -76,7 +81,7 @@ function plantMaterial(time){
     float kind=0.;
     #ifdef USE_INSTANCING_COLOR
     kind=floor(instanceColor.r+.5);
-    vMapUv+=vec2(mod(kind,8.)*.125,-floor(kind/8.)*.25);
+    vMapUv+=vec2(mod(kind,8.)*.125,-floor(kind/8.)*${(1/ROWS).toFixed(7)});
     #endif`)
    .replace('#include <color_vertex>',`#include <color_vertex>
     #ifdef USE_INSTANCING_COLOR
@@ -86,9 +91,10 @@ function plantMaterial(time){
     #ifdef USE_INSTANCING
     {
      vec2 from=instanceMatrix[3].xz;
-     float high=max(0.,position.y)*length(instanceMatrix[1].xyz),bush=step(${BUSH-.5},kind);
+     float high=max(0.,position.y)*length(instanceMatrix[1].xyz),garden=step(${GARDEN-.5},kind),bush=step(${BUSH-.5},kind)-garden;
      // Weeds come up out of the ground at the end of their reach instead of appearing.
-     if(bush<.5)transformed*=1.-smoothstep(${(REACH*.74).toFixed(1)},${(REACH*.97).toFixed(1)},distance(cameraPosition.xz,from));
+     float end=mix(${REACH.toFixed(1)},${FLOWERS.toFixed(1)},garden);
+     if(bush<.5)transformed*=1.-smoothstep(end*.74,end*.97,distance(cameraPosition.xz,from));
      // The gusts of the trees, a fast nod of each plant and, in a bush, of each spray.
      float gust=.2+1.1*gusts(from,time),own=dot(from,vec2(.9,1.3));
      float nod=sin(time*mix(2.3,1.5,bush)+own+bush*dot(position,vec3(3.,1.7,-2.6)));
@@ -102,7 +108,12 @@ function plantMaterial(time){
     diffuseColor.rgb*=min(vec3(1.),leaves.rgb/max(leaves.a,.08));
     // Thin stems must not dissolve in the distance.
     diffuseColor.a*=leaves.a*(1.+.022*vViewPosition.z);`)
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+   // Thin leaves and petals glow against the sun.
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+    {float against=max(0.,-dot(geometryViewDir,directionalLights[0].direction));reflectedLight.directDiffuse*=1.+vec3(.75,.85,.35)*against*against;}
+    #endif`);
  };
  return material;
 }
@@ -201,7 +212,7 @@ function plantBushes(town,put){
 // ---- Weeds, flowers and leaves ----
 
 /** Height from and to in metres, width as a share of the height, brightness. */
-const weeds={pienene:[.20,.34,1.35,1.05],celmallapa:[.18,.32,1.25,1],abolins:[.17,.28,1.6,1],dadzis:[.7,1.35,1.05,1],natre:[.6,1.15,.85,1],burkskis:[.6,1.1,.95,1],
+const weeds={pienene:[.12,.21,1.25,1],celmallapa:[.13,.24,1.25,1],abolins:[.12,.20,1.6,1],dadzis:[.7,1.35,1.05,1],natre:[.6,1.15,.85,1],burkskis:[.6,1.1,.95,1],
  biskresins:[.6,1.0,.8,1],usne:[.6,1.15,.75,1],'gara zale':[.45,.95,.95,1],skarene:[.5,.95,1,1],margrietina:[.35,.6,1.05,1],cigorins:[.5,.9,.95,1],ugunspuke:[.8,1.4,.75,1],
  skabene:[.55,.95,.75,1],vibotne:[.7,1.2,.8,1],pelaskis:[.35,.6,1,1],'sausa zale':[.35,.8,1,1],'sausi cemuri':[.6,1.1,.9,1]};
 const low=['pienene','celmallapa','abolins','pienene','celmallapa'];
@@ -209,8 +220,8 @@ const low=['pienene','celmallapa','abolins','pienene','celmallapa'];
 const company=festive?[['sausa zale','sausi cemuri'],['sausi cemuri','sausa zale']]:[
  ['biskresins','pelaskis','vibotne'],['cigorins','margrietina','pelaskis'],['burkskis','natre','dadzis'],['usne','skabene','margrietina'],
  ['margrietina','abolins','pelaskis'],['ugunspuke','vibotne','biskresins'],['skabene','pelaskis','cigorins']];
-const grasses=festive?['sausa zale']:['gara zale','skarene','gara zale'];
-const damp=festive?company[0]:['natre','burkskis','ugunspuke'],nook=festive?company[1]:['natre','dadzis','burkskis'];
+const grasses=festive?['sausa zale']:['gara zale','skarene','gara zale','skarene','sausa zale'];
+const damp=festive?company[0]:['natre','burkskis','sausa zale','ugunspuke','natre'],nook=festive?company[1]:['natre','dadzis','burkskis'];
 
 function meadow(scene,town,material){
  const open=wilderness(town),yard=zone(town,'industrial'),kept=zone(town,...KEPT),ground=roadHeight(),pieces=new Map(),trees=new Map(),cells=new Map(),queue=[];
@@ -254,17 +265,24 @@ function meadow(scene,town,material){
     const o=p.off+(tight?a*.45:a*a*(1.5+7*w)),x=X-p.dz*o*side,z=Z+p.dx*o*side;
     // Overgrown stretches, the company that grows in them, and drifts of one kind.
     const patch=.6*cloud(x,z,9)+.4*cloud(x+50,z-70,2.6),group=cloud(x-300,z+90,38),drift=cloud(x+700,z+20,5);
-    const set=tight?nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
+    const set=tight?lawn?grasses:nook:kind==='water'?damp:company[Math.floor(Math.min(.999,Math.max(0,(group-.15)/.7))*company.length)];
     const flower=set[Math.floor(Math.min(.999,Math.max(0,(drift-.2)/.6+(c-.5)*.35))*set.length)],grass=grasses[Math.floor(c*grasses.length)];
     // Old factory yards are drawn as worn paving. A little comes up between the stones.
     if(yard(x,z)){if(!festive&&b<.10)sow(x,z,low[Math.floor(c*3)],R,.8);continue}
     if(kind==='road'||kind==='lane'){
      const edge=o-p.off<.9;
-     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){sow(x,z,low[Math.floor(c*low.length)],R);continue}
+     if((edge||w<.4)&&!festive&&b<(edge?.24:.10)*(patch>.4?1:.4)+.10*w){
+      // Rosettes come up in small families, never one alone.
+      const name=low[Math.floor(c*low.length)];sow(x,z,name,R);
+      for(let i=0,n=1+Math.floor(e*3.4);i<n;i++){const q=R()*6.283,l=.22+.5*R();sow(x+Math.cos(q)*l,z+Math.sin(q)*l,name,R,.7+.4*R())}
+      continue;
+     }
      // On a mown street lawn only the forgotten corners grow tall.
-     if(lawn||patch<.585-.265*w||festive&&b>.42)continue;
-     // Mown now and then by the houses, never out of town.
-     sow(x,z,e<.42+.5*cloud(x,z,4)*w?grass:flower,R,(edge?.62:.75)+.28*w+.1*e);
+     // By the houses it is mown every other week: hardly anything but grass gets tall there.
+     if(lawn||patch<.70-.38*w||festive&&b>.42)continue;
+     const flowers=w<.3?e>.90:e>=.42+.5*cloud(x,z,4)*w;
+     sow(x,z,flowers?flower:grass,R,(edge?.50:.60)+.45*w+.1*e);
+     if(w<.3)continue;
      // Few plants come up alone.
      if(c<.55){const q=a*40;sow(x+Math.cos(q)*.42,z+Math.sin(q)*.42,c<.2?grass:flower,R,.7+.3*w);if(c<.25)sow(x-Math.sin(q)*.5,z+Math.cos(q)*.5,flower,R,.6+.3*w)}
     }else if(patch>(tight?.46:.36)&&b<.8)sow(x,z,e<.4?grass:flower,R,tight?.55+.35*e:.85);
@@ -274,12 +292,13 @@ function meadow(scene,town,material){
   for(const o of trees.get(id)||[]){
    const {tree}=o,R=dice(Math.round(o.x*911+o.z*353));R();
    const m=tree.matrix.elements,crown=Math.min(5,Math.hypot(m[0],m[2])*.42),birch=tree.type===4||tree.type===5||tree.type===14;
-   // Not under every tree, and most of them to one side, where the wind left them.
-   if(R()<.66){
-    const n=1+Math.floor(R()*3.6);
+   // A few single leaves and twigs under every tree, thinner outwards and most of them to one side, where
+   // the wind left them. Each tile has two dozen leaves with grass between them, so no heap has an outline.
+   if(R()<.85){
+    const n=2+Math.floor(crown*(birch?.9:1.3)*(.5+R())),side=R()*6.283;
     for(let i=0;i<n;i++){
-     const a=R()*6.283,d=.5+crown*.75*Math.sqrt(R()),s=1.1+1.5*R(),x=o.x+Math.cos(a)*d+.8,z=o.z+Math.sin(a)*d*.8+.5,yaw=R()*6.283,tone=.75+.4*R();
-     if(free(x,z,s*.47,'fence hedge claim'))add(leaves,x,ground(x,z)+.045,z,yaw,s,1,tile[birch?'berza lapas':'lielas lapas'],tone,0,true);
+     const a=R()*6.283,d=.3+crown*1.25*Math.pow(R(),.8),s=.85+.5*R(),x=o.x+Math.cos(a)*d+Math.cos(side)*crown*.35,z=o.z+Math.sin(a)*d+Math.sin(side)*crown*.35,yaw=R()*6.283,tone=.7+.35*R();
+     if(cloud(x,z,1.7)>.30&&free(x,z,s*.45,'fence hedge claim'))add(leaves,x,ground(x,z)+.028,z,yaw,s,1,tile[birch?'berza lapas':'lielas lapas'],tone,0,true);
     }
    }
    if(R()<.22){const a=R()*6.283,d=o.radius+.22;sow(o.x+Math.cos(a)*d,o.z+Math.sin(a)*d,['gara zale','burkskis','natre','gara zale'][Math.floor(R()*4)],R,.6)}
@@ -295,7 +314,7 @@ function meadow(scene,town,material){
   cells.set(id,cell);
  }
 
- const flat=shape([-.5,0,-.5,.5,0,-.5,.5,0,.5,-.5,0,.5],[0,1,0,0,1,0,0,1,0,0,1,0],[.002,.998,.123,.998,.123,.752,.002,.752],Array(12).fill(1),[0,2,1,0,3,2]);
+ const flat=shape([-.5,0,-.5,.5,0,-.5,.5,0,.5,-.5,0,.5],[0,1,0,0,1,0,0,1,0,0,1,0],[U0,V0+DV,U0+DU,V0+DV,U0+DU,V0,U0,V0],Array(12).fill(1),[0,2,1,0,3,2]);
  const third=Math.PI/3,layer=(name,geometry,most)=>{
   const mesh=new T.InstancedMesh(geometry,material,most);
   mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(most*3),3);
@@ -303,8 +322,8 @@ function meadow(scene,town,material){
   mesh.name='Priekule · '+name;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.count=0;scene.add(mesh);
   return {mesh,most,n:0};
  };
- const close=layer('nezāles',cards([[0,.42,.52,-.10,-.20],[third,.42,.52,-.10,-.22],[third*2,.42,.52,-.10,-.18]],.66),pick(1,1400,3200));
- const distant=layer('nezāles tālumā',cards([[.3,.5,.55,0,0],[1.9,.5,.55,0,0]],.70),pick(1,1200,3600)),fallen=layer('nobirušas lapas',flat,pick(1,300,900));
+ const close=layer('nezāles',cards([[0,.42,.52,-.10,-.20],[third,.42,.52,-.10,-.22],[third*2,.42,.52,-.10,-.18]],.66),pick(1,1400,3200,5200));
+ const distant=layer('nezāles tālumā',cards([[.3,.5,.55,0,0],[1.9,.5,.55,0,0]],.70),pick(1,1200,3600,8000)),fallen=layer('nobirušas lapas',flat,pick(1,300,900,1500));
  if(!pieces.size)return ()=>{};
  function pour(l,part,share=1){
   const n=Math.min(Math.ceil(part.n*share),l.most-l.n);if(n<=0)return;
@@ -347,12 +366,97 @@ function meadow(scene,town,material){
  };
 }
 
+// ---- Gardens ----
+
+const beds=[['peonija','lupina','samtene'],['floksis','rudbekija','samtene'],['hosta','astilbe','floksis'],['rudbekija','klingerite','floksis'],['rozu krums','klingerite','samtene'],['lupina','peonija','hosta'],['peonija','floksis','hosta']];
+/** Metres that a tile is high, from and to (low plants fill only half of theirs), its width as a share of that, metres between two plants. */
+const flowers={peonija:[.68,.90,1,.62],floksis:[.70,.95,.72,.40],samtene:[.44,.56,1,.32],hosta:[.42,.55,1.2,.58],'rozu krums':[.66,.95,.95,.66],lupina:[.74,1.02,.72,.46],rudbekija:[.56,.76,.9,.42],klingerite:[.46,.60,1,.38],astilbe:[.55,.76,.85,.44],salvija:[.36,.46,.95,.3],begonija:[.40,.48,.95,.3]};
+/**
+ * Flower beds as people here have them: along the wall of the house that looks to the street and inside
+ * the front hedge. Earth, groups of one kind, tall ones at the back and an edging of low ones in front.
+ */
+function plantBeds(town,put){
+ const own=new Set(['house','detached','residential','yes']);
+ function bed(at,from,to,deep,seed){
+  const R=dice(seed);R();
+  // The longest stretch where everything fits.
+  let best=null,start=null;
+  for(let s=from;s<=to+.01;s+=.32){
+   const ok=s<=to-.2&&free(...at(s,0),deep*.42);
+   if(ok)start??=s;
+   if((!ok||s+.32>to+.01)&&start!==null){const end=ok?s:s-.32;if(!best||end-start>best[1]-best[0])best=[start,end];start=null}
+  }
+  if(!best||best[1]-best[0]<1.9)return;
+  let [a,b]=best;const most=2.2+R()*4.2;if(b-a>most){a+=(b-a-most)*R();b=a+most}
+  const rim=(s,v)=>at(s+(R()-.5)*.16,v+(R()-.5)*.12),front=[],back=[];
+  for(let s=a-.25,n=Math.ceil((b-a+.5)/.55),i=0;i<=n;i++){s=a-.25+(b-a+.5)*i/n;front.push(rim(s,-deep*.52-(i&&i<n?.05:-.1)));back.unshift(at(s,deep*.50))}
+  patch([...front,...back],['#5f4f3c','#66543f','#5a4a38'][Math.floor(R()*3)],'#7a7a4c');
+  for(let s=a;s<=b;s+=.4)claim(...at(s,0),deep*.5);
+  const [tall,mid,low]=beds[Math.floor(R()*beds.length)];
+  function row(name,v,spread){
+   const [low_,high,share,step]=flowers[name];
+   for(let s=a+step*.3*R();s<=b;s+=step*(.82+.36*R())){
+    // Now and then a gap, or a different one.
+    if(R()<.10)continue;
+    const h=low_+(high-low_)*R(),[x,z]=at(s,v+(R()-.5)*spread);
+    put({x,z,yaw:R()*6.283,r:h*share*(.9+.25*R()),h,kind:tile[name],tone:.9+.2*R(),warm:(R()-.5)*.05});
+   }
+  }
+  // Not one kind from end to end: two groups share the back.
+  row(R()<.5?tall:mid,deep*.20,deep*.2);row(low,-deep*.27,.06);
+ }
+ for(const b of town.buildings){
+  if(!b.address||b.name||b.shop||b.shed||!own.has(b.kind)||b.l>24||b.n>2)continue;
+  const R=dice(b.i^40961);R();if(R()>.62)continue;
+  const q=closest(b.x,b.z,false,r=>r.w>=3);if(!q.s||q.d>45)continue;
+  const X=(q.x-b.x)/q.d,Z=(q.z-b.z)/q.d;let best=null;
+  for(const e of b.edges||[]){
+   const l=Math.hypot(e.dx,e.dz);if(l<3.2)continue;
+   let n=[e.dz/l,-e.dx/l];const m=[e.a[0]+e.dx/2,e.a[1]+e.dz/2];
+   if((m[0]-b.x)*n[0]+(m[1]-b.z)*n[1]<0)n=[-n[0],-n[1]];
+   const face=n[0]*X+n[1]*Z+R()*.35;if(!best||face>best.face)best={face,l,n,e};
+  }
+  if(!best||best.face<.4)continue;
+  const {l,n,e}=best,deep=.75+.35*R(),door=b.doorPoint,t=[e.dx/l,e.dz/l],at=(s,v)=>[e.a[0]+t[0]*s+n[0]*(.30+deep/2-v),e.a[1]+t[1]*s+n[1]*(.30+deep/2-v)];
+  const cut=door?(door[0]-e.a[0])*t[0]+(door[1]-e.a[1])*t[1]:-9,near=door&&Math.abs((door[0]-e.a[0])*n[0]+(door[1]-e.a[1])*n[1])<1.5&&cut>0&&cut<l;
+  if(near){bed(at,.35,cut-1.25,deep,b.i^7);bed(at,cut+1.25,l-.35,deep,b.i^8)}else bed(at,.35,l-.35,deep,b.i^9);
+ }
+ for(const {pt,a,b,seed} of bedRuns)if(dice(seed^5)()<.45){const from=Math.min(a,b),to=Math.max(a,b);bed((s,v)=>pt(s,1.18+v*(from<0?-1:1)*-1),from+.4,to-.3,.8,seed^11)}
+}
+/** The round bed at Zviedru vārti: gold in the middle and two red rings along the kerb, between the low cushions of roundabout.js. */
+function plantIsland(put){
+ const R=dice(5521);R();
+ const one=(a,r,name,size)=>{const [low,high,share]=flowers[name],h=(low+(high-low)*R())*size;put({x:island.x+Math.sin(a)*r,z:island.z+Math.cos(a)*r,yaw:R()*6.283,r:h*share*(.95+.2*R()),h,kind:tile[name],tone:.86+.24*R(),warm:(R()-.5)*.04,lift:.13+Math.max(0,.33-.075*r)})};
+ for(let r=.4;r<4.5;r+=.62)for(let i=0,n=Math.round(6.283*r/.56);i<n;i++)one(6.283*(i+.4*R())/n+r,r+R()*.2,r>3.9||R()<.72?'samtene':'rudbekija',r>3.9?.9:1.15);
+ for(const [r,name] of [[4.92,'salvija'],[5.24,'begonija']])for(let i=0,n=Math.round(6.283*r/.30);i<n;i++)one(6.283*(i+.35*R())/n,r+R()*.05,name,.85);
+}
+/** The shrubs that the survey found in the streets and yards. A car brushes through them as before. */
+function surveyedShrubs(town,put){
+ for(const [x,z,h,r] of town.streetYards.shrubs){
+  const R=dice(Math.round(x*417+z*633));R();
+  // The scan sees the crown of a shrub, not where the asphalt begins below it.
+  if(cornerAt(x,z,.9))continue;
+  const q=closest(x,z);let most=q.s?Math.max(.4,(q.d-q.s.r.w/2-.1)/1.6):9;
+  if(lotAt(x,z,r*1.6+.6))most=Math.min(most,.55); // beside a paved lot
+  if(lotAt(x,z,1.5))continue;
+  const tall=['cerini','pluskoks','jasmins','cerini','grimonis'],low=['spireja','hortenzija','grimonis','jasmins','spireja'],name=(h>1.7?tall:low)[Math.floor(R()*5)];
+  put({x,z,yaw:R()*6.283,r:Math.min(most,r*(.92+.2*R())),h:h*(.9+.18*R()),up:h>1.7?1:0,kind:tile[festive?name==='grimonis'?'sarkani zari':'kaili zari':name],tone:.88+.22*R(),warm:(R()-.5)*.05});
+ }
+}
+
 export function greenery(scene,town){
- const material=plantMaterial(windTime),tone=new T.Color(),reach=pick(80,130,190);
- const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,80),i*.6,41+i),far:light?null:far[i],material,lod:pick(80,30,45),reach,shadow:pick(0,30,45)}));
+ const material=plantMaterial(windTime),tone=new T.Color(),reach=pick(80,130,190,240);
+ const far=[crown(20,0,41),crown(20,.6,42)],kinds=['zemie krūmi','augstie krūmi'].map((name,i)=>instances(scene,{name,near:light?far[i]:crown(pick(20,50,80,110),i*.6,41+i),far:light?null:far[i],material,lod:pick(80,30,45,60),reach,shadow:pick(0,30,45,60)}));
  plantBushes(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm),
   // As wide as its leaves are thick; the tips of the sprays brush past.
   solid:{kind:'hedge',radius:r*.78,height:h}}));
+ surveyedShrubs(town,({x,z,yaw,r,h,up,kind,tone:t,warm})=>kinds[up].put({x,z,y:H(x,z)-.05,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)}));
+ if(!light&&!festive){
+  const garden=instances(scene,{name:'puķes dobēs',near:clump(pick(3,3,4,6)),far:clump(2),material,lod:pick(1,16,26,38),reach:FLOWERS,shadow:pick(0,0,0,24)});
+  const put=({x,z,yaw,r,h,kind,tone:t,warm,lift=-.03})=>garden.put({x,z,y:H(x,z)+lift,yaw,scale:r,sy:h,color:tone.setRGB(kind,t,warm)});
+  plantBeds(town,put);plantIsland(put);
+  kinds.push(garden);
+ }
  const soft=light?()=>{}:meadow(scene,town,material);
  return (x,z)=>{
   blow();
