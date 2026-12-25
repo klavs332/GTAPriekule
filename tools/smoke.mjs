@@ -92,7 +92,10 @@ function test(){
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
-     press('KeyO');check(el('events').children[2].disabled,'night races come later');finish('PASSED');return;
+     press('KeyO');check(el('events').children[2].disabled,'night races come later');press('KeyO');
+     press('Escape');el('goSaves').click();const games=()=>[...el('saveList').children];check(!el('saves').hidden&&games().length===3&&games()[0].className==='save mine'&&games()[1].textContent.includes('Tukša')&&el('saveFromRow').hidden,'saved games');
+     const kept=localStorage.getItem('priekule.karjera'),again=()=>games()[0].querySelector('button');again().click();check(again().textContent==='Tiešām dzēst progresu?'&&localStorage.getItem('priekule.karjera')===kept,'asks before clearing');
+     finish('PASSED');return;
    }
    if(mode==='boss'){
      // Everything the first boss asks for is done. The race itself is cut short below.

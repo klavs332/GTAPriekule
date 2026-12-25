@@ -132,7 +132,9 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 - **Darbnīcā:** apstājies aplī un nospied `E`.
 - **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
 - **Diena:** 24 minūtes braukšanas.
-- **Progress:** glabājas tikai šajā pārlūkā (`priekule.karjera`, spoki atsevišķi). Vecā karjera saglabā naudu un pārspētos bosus. Divi jaunie bosi tai skaitās uzvarēti.
+- **Saglabātās spēles:** pauzē, trīs vietas (`src/saves.js`). Katrā ir sava karjera, auto, rekordi un spoki, iestatījumi ir kopīgi. **Sākt no jauna** notīra tikai to vienu.
+- **Testēšanai:** atver spēli vienreiz ar `Priekule.html#testi`. Tad saglabātajās spēlēs var izvēlēties, no kurienes sākt jauno: pie jebkura bosa vai ar visiem pārspētiem, ar 100 000 €.
+- **Progress:** glabājas tikai šajā pārlūkā (`priekule.karjera`, otrajai un trešajai spēlei `priekule.s2.karjera` un `priekule.s3.karjera`). Vecā karjera saglabā naudu un pārspētos bosus. Divi jaunie bosi tai skaitās uzvarēti.
 
 Pārbaudes: `node tools/race_check.mjs` izbrauc visas sacīkstes bez ekrāna, `node tools/police_test.mjs show` parāda pakaļdzīšanās. Vājā datorā pārlūka testu paātrina `SMOKE_FAST=1`.
 

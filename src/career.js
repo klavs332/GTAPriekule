@@ -7,6 +7,7 @@ import {gatis,pick} from './dialogue.js';
 export const FIRST='t5'; // the car everyone starts with
 export const FREE='bora'; // stands in everyone's garage as well, no boss drives it
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
+const TEST=100000; // euros of a career that starts further on, for trying things out
 export const DAY=1440; // seconds of driving in one day of the game
 /**
  * The blacklist: bosses in this order, the last one is number 1. A boss races only someone
@@ -70,6 +71,18 @@ function sheet(r){
  if(!whole(r?.ps,2000)||!whole(r.nm,5000)||!Array.isArray(p)||p.length<2||p.length>60)return null;
  if(!p.every((q,i)=>Array.isArray(q)&&q.length===3&&whole(q[0],10000)&&whole(q[1],2000)&&whole(q[2],5000)&&(!i||q[0]>p[i-1][0])))return null;
  return {ps:r.ps,nm:r.nm,points:p.map(q=>[...q])};
+}
+
+/**
+ * The text of a new career. 0 is the real beginning; the rest is for testing: 1 to 7 stand
+ * right before that boss with everything he asks for done, 8 has beaten them all.
+ */
+export function fresh(from=0){
+ if(!from)return JSON.stringify(career().state);
+ const beaten=clamp(from-1,0,ladder.length),won=ladder.slice(0,beaten),next=ladder[beaten]?.need;
+ return JSON.stringify(career({saved:JSON.stringify({version:VERSION,money:TEST,beaten,races:next?.races,points:next?.points,
+  wins:Object.fromEntries(won.flatMap(rounds).map(e=>[e.id,1])),
+  cars:Object.fromEntries(won.filter(e=>e.tuned).map(e=>[e.wins,e.tuned]))})}).state);
 }
 
 /** `saved` is the text from storage, `save` stores a new one, `random` is for the tests. */
