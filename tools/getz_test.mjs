@@ -119,3 +119,37 @@ test('The view of the accident reports each blow once and holds the camera clear
  }
 });
 function PerspectiveCameraOf(){return new g.PerspectiveCamera(51,16/9,.05,700)}
+
+test('The three blows buckle the Getz in order, even at low frame rates, and a replay starts whole',()=>{
+ const scene=new g.Scene(),view=g.crashView(scene),car=g.makeCar('getz',{remote:true});
+ const body=car.group,hull=body.getObjectByName('Hyundai Getz'),whole=hull.geometry,camera=PerspectiveCameraOf();
+ const show=g.parked(scene);show(getz.x,getz.z);
+ const parked=scene.getObjectByName('Hyundai Getz 2008').geometry.attributes.position;
+ const p=whole.attributes.position;
+ for(const rate of [15,60]){
+  view.begin(begin(starts[0]));
+  const stages=[];
+  for(let i=0;i<rate*6&&view.progress<1;i++){
+   const dt=1/rate,pose=view.step(dt);
+   body.position.set(pose.x,pose.y,pose.z);body.rotation.set(pose.pitch,-pose.dir,pose.roll,'YXZ');body.updateMatrixWorld(true);
+   view.film(dt,camera,720,body);
+   for(const hit of view.hits())if(hit.stage)stages.push(hit.stage);
+   assert.equal(hull.material.userData.wear.value,stages.at(-1)??0);
+   if(!stages.length)assert.equal(hull.geometry,whole);
+  }
+  assert.equal(view.progress,1);assert.deepEqual(stages,[1,2,3]);
+  // The upper panels precede the wheels in both meshes. The roof folds down,
+  // and it has the same shape when seen again after the story.
+  const bent=hull.geometry.attributes.position;
+  let drop=0;
+  for(let i=0;i<p.count;i++)if(p.getY(i)>1.3){
+   drop=Math.max(drop,p.getY(i)-bent.getY(i));
+   assert.ok(Math.abs(bent.getY(i)-parked.getY(i))<1e-5);
+  }
+  assert.ok(drop>.19);
+  view.stop();
+  assert.equal(hull.geometry,whole);assert.equal(hull.material.userData.wear.value,0);
+  assert.ok(!scene.getObjectByName('Priekule · tvaiks').visible);
+ }
+ car.dispose();
+});

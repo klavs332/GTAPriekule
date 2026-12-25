@@ -171,7 +171,8 @@ export function parkedBody(type,far,part=''){
   // Windscreen and tailgate seals.
   const height=steps(far?2:8);
   // The glass ends under its frame. An edge shared with the paint would shine through as a broken line.
-  grid(glass,sections,height,(q,t)=>pane(s,.96*q,.02+.96*t,-.002));
+  // Distinct glass roles keep the Getz crack patterns attached to each pane.
+  grid(getz&&s<0?[2.1,glass[1]]:glass,sections,height,(q,t)=>pane(s,.96*q,.02+.96*t,-.002));
   for(const edgeOfGlass of [0,1]){
    const sign=edgeOfGlass? -1:1;
    strip(gap,sections,(q,k)=>pane(s,.94*q,edgeOfGlass+sign*k*.041,.003));
@@ -193,7 +194,7 @@ export function parkedBody(type,far,part=''){
   const rearWindow=t=>aft(t)+[.224,.134,.116,.255][type]+.105*t**5+.05*step(-t,-.17,0);
   const frontWindow=t=>fore(t)-.069-.076*t**6;
   bay(aft,rearWindow,paint,0,1,0,true);
-  bay(rearWindow,frontWindow,glass,.01,.96);
+  bay(rearWindow,frontWindow,getz?[s<0?2.2:2.3,glass[1]]:glass,.01,.96);
   bay(frontWindow,fore,paint,0,1,0,true);
   bay(rearWindow,frontWindow,rubber,0,.055,.003);
   bay(rearWindow,frontWindow,paint,.917,1,.005,true);
@@ -217,7 +218,8 @@ export function parkedBody(type,far,part=''){
  }
  function doors(s,pillar){
   const outer=(z,y,d)=>[s*(skin(y,z)+d),y,z];
-  const molding=[rear+.372,frontAxle-.374];
+  // The Getz door mouldings have to fold with the dented panels in the ditch.
+  const molding=steps(getz?12:1,rear+.372,frontAxle-.374);
   if(!far){
    for(const z of [rear+.255,pillar,frontAxle-.452]){
     const bottom=z<-.8?.614:.194;

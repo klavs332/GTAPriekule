@@ -8,9 +8,9 @@ import {puffCloud} from './puffs.js';
 import {runUp,tumble,hullPoints} from './tumble.js';
 import {strandedPose} from './parked.js';
 import {getzBody} from './getz.js';
+import {wreckShell} from './getz-wreck.js';
 
-// What is seen of the accident in src/tumble.js: the dust and clods it throws up and the camera
-// that watches it from the roadside.
+// The Getz accident in src/tumble.js, seen from the road and the far bank.
 const smooth=(t,a,b)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)};
 
 /** Dust of the gravel road, or snow. */
@@ -22,66 +22,129 @@ function dust(scene){
  return {throwUp,clear,update};
 }
 
+// Pick the blows from the actual fall. On a slow approach there can be several
+// light taps on the way round, on a fast one the car can miss the bank entirely
+// for most of a turn.
+function impacts(run){
+ let side,slam,roof;
+ for(const hit of run.hits){
+  const turn=Math.abs(run.at(hit.t).roll)/(2*Math.PI);
+  if(turn>=1.375)roof??=hit;
+  else if(turn>=1){if(!slam||hit.strength>slam.strength)slam=hit}
+  else if(turn>1/6)side??=hit;
+ }
+ roof??=run.hits.at(-1);
+ if(side)side.stage=1;
+ if(slam)slam.stage=2;
+ roof.stage=3;
+ const first=side?.t??run.trip+.45,second=slam?.t??roof.t;
+ // Stretch the two short moments around contact. Both ramps return to normal
+ // speed, and the same clock drives the body, dust and flying glass.
+ return age=>age-.74*smooth(age,first-.37,first+1.11)-.32*smooth(age,second+.58,second+1.22);
+}
+
 /** The accident on screen. `begin` with the pose and speed of the car; `step` moves it on and returns the pose. */
 export function crashView(scene,{reducedMotion=false}={}){
  const cloud=dust(scene),bits=fragments(scene),ground=roadHeight(),aim=new T.Vector3(),look=new T.Vector3();
- let run=null,points=null,t=0,next=0,owed=0,shake=0,eye=null,hits=[],end=null,age=0;
- // Open spots around the wreck, [along the road, across it], best first. The car must be in sight all the way.
- function stand(){
-  const c=Math.cos(end.dir),s=Math.sin(end.dir),mid=run.at(run.time*.45),from=run.at(0);
-  // Positive along is the side it comes from.
+ let run=null,points=null,t,next,owed,shake,end,age,elapsed,clock,road,bank,eye,damage,stage,shown,steam;
+ const vapour=puffCloud(scene,{name:'Priekule · tvaiks',limit:42,tint:[.83,.88,.95],dark:[.18,.21,.24],
+  solid:.35,calm:.8,wind:[.54,.18],lift:.25,floor:H});
+ const hits=[];
+ // Open spots around the wreck, [along the road, across it], best first.
+ function stand(spots,early){
+  const c=Math.cos(end.dir),s=Math.sin(end.dir),from=run.at(0);
   const side=Math.sign((from.x-end.x)*c+(from.z-end.z)*s)||1;
-  const spots=[[-8.5,-6.6],[-8,7.5],[-10,-9],[-9,10],[7,-9],[3,-11]].map(([u,v])=>[end.x+side*u*c+v*s,end.z+side*u*s-v*c]);
   const clear=([x,z],p)=>{for(let k=1;k<=24;k++)if(blocked(x+(p.x-x)*k/28,z+(p.z-z)*k/28,.3,true))return false;return !blocked(x,z,.5,true)};
-  const [x,z]=spots.find(p=>clear(p,end)&&clear(p,mid)&&clear(p,run.at(.5)))||spots.find(p=>clear(p,end))||spots[0];
-  return new T.Vector3(x,Math.max(H(x,z)+1.25,end.y+.35),z);
+  const options=spots.map(([u,v])=>[end.x+side*u*c+v*s,end.z+side*u*s-v*c]);
+  const [x,z]=options.find(o=>[early,run.trip+.45,run.over-.4,run.time].every(t=>clear(o,run.at(t))))||options.find(o=>clear(o,end))||options[0];
+  return new T.Vector3(x,H(x,z)+1.15,z);
+ }
+ function stop(){
+  if(!run)return;
+  damage?.(0);damage=null;run=null;hits.length=0;cloud.clear();vapour.clear();bits.reset();
  }
  return {
-  runUp,
+  runUp,stop,
   get progress(){return run?Math.min(1,t/run.time):null},
   begin(start){
+   stop();
    points??=hullPoints(getzBody(true,''));end=strandedPose();
-   run=tumble(start,end,ground,points);t=next=owed=shake=age=0;hits=[];eye=stand();cloud.clear();bits.reset();
+   run=tumble(start,end,ground,points);clock=impacts(run);
+   t=next=owed=shake=age=stage=shown=steam=elapsed=0;eye=null;
+   road=stand([[-8.5,-6.6],[-8,7.5],[-10,-9],[-9,10],[7,-9],[3,-11]],.45);
+   road.y=Math.max(road.y,end.y+.35);
+   if(!reducedMotion)bank=stand([[-5.8,5.3],[-7,6],[-4,7],[-7,-1]],run.trip+.2);
   },
-  stop(){if(run){run=null;cloud.clear();bits.reset()}},
-  /** Strengths 0..1 of the blows since the last call, for the sound. */
+  /** One sound per contact, with the type of damage it did. */
   hits(){return hits.splice(0)},
   step(dt){
-   const before=run.at(t);t=Math.min(run.time,t+dt);age+=dt;
+   age+=dt;
+   const now=reducedMotion?age:clock(age);
+   elapsed=now-t;t=now;
    const p=run.at(t),dx=Math.sin(p.way),dz=-Math.cos(p.way),blows=[];
    while(next<run.hits.length&&run.hits[next].t<=t){
-    const h=run.hits[next++],much=.6+h.strength;hits.push(h.strength);shake=Math.max(shake,h.strength);
-    for(let i=0;i<Math.round(pick(7,11,17)*much);i++)cloud.throwUp(h.x+(Math.random()-.5)*2.4,h.z+(Math.random()-.5)*2.4,dx*before.v*.35,dz*before.v*.35,much);
+    const h=run.hits[next++],at=run.at(h.t),much=.6+h.strength;
+    const dx=Math.sin(at.way),dz=-Math.cos(at.way);
+    hits.push(h);shake=Math.max(shake,h.strength);
+    for(let i=0;i<Math.round(pick(7,11,17)*much);i++)cloud.throwUp(h.x+(Math.random()-.5)*2.4,h.z+(Math.random()-.5)*2.4,dx*at.v*.35,dz*at.v*.35,much);
     blows.push({kind:'soil',x:h.x,z:h.z,dx,dz,speed:6+14*h.strength});
-    if(!winter)blows.push({kind:'hedge',x:h.x,z:h.z,dx,dz,speed:4+6*h.strength}); // torn grass
+    if(!winter)blows.push({kind:'hedge',x:h.x,z:h.z,dx,dz,speed:4+6*h.strength});
+    if(h.stage){
+     stage=h.stage;
+     if(stage<3)blows.push({kind:'getz',x:h.x,z:h.z,dx,dz,speed:6+at.v*.54});
+    }
    }
-   bits.update(dt,blows);
+   bits.update(elapsed,blows);
    // Broadside on the gravel all four wheels plough.
-   owed=Math.min(9,owed+dt*pick(28,45,75)*p.slide*Math.min(1,p.v/9));
+   owed=Math.min(9,owed+elapsed*pick(28,45,75)*p.slide*Math.min(1,p.v/9));
    const f=Math.sin(p.dir),g=-Math.cos(p.dir);
    for(;owed>=1;owed--){
     const s=Math.random()<.5?-.71:.71,z=Math.random()<.35?-1.185:1.27;
     cloud.throwUp(p.x-f*z-g*s,p.z-g*z+f*s,dx*p.v*.4,dz*p.v*.4,.8);
    }
+   p.elapsed=elapsed;
    return p;
   },
-  /** After `step`: dust for the current picture and, once the tail is out, the camera. Returns true if it took the camera. */
+  /** After the suspension and ordinary collision dents have been applied. */
   film(dt,camera,height,body){
-   cloud.update(dt,height*.955*Math.min(4,.477/Math.tan(camera.fov*Math.PI/360)));
-   if(t<.45)return false;
-   look.set(0,.7,0).applyMatrix4(body.matrixWorld);
-   // The first look is exact, then the operator follows with a little delay.
-   if(t-dt<.45)aim.copy(look);else aim.lerp(look,1-Math.exp(-dt*(reducedMotion?5:11)));
-   shake*=Math.exp(-dt*6);
-   camera.position.copy(eye);
-   if(!reducedMotion)camera.position.lerp(aim,.13*smooth(age,run.trip,run.time+4)); // a slow step closer
-   const away=camera.position.distanceTo(aim),wide=2*Math.atan(Math.max(2.75,3.9/camera.aspect)/away)*180/Math.PI;
-   camera.fov=reducedMotion?clamp(wide,20,70):clamp(wide,13,70);
-   camera.lookAt(aim);
-   if(!reducedMotion&&shake>.02){
-    const k=shake*.011;camera.rotateX(k*Math.sin(age*61));camera.rotateZ(k*Math.sin(age*47+1));
+   if(stage!==shown){
+    damage??=wreckShell(body);damage(stage);shown=stage;
    }
-   return true;
+   if(stage===3){
+    look.set(-.58,.42,-1.69).applyMatrix4(body.matrixWorld);
+    steam+=elapsed*pick(8,12,16);
+    for(;steam>=1;steam--)vapour.add(look.x,look.y,look.z,.42+Math.random()*.38,1.05+Math.random(),Math.random()*.42,
+     1.6+Math.random(),.16,1.6,.24);
+   }
+   const close=!reducedMotion&&t>run.trip+.2;
+   if(t>=.45){
+    look.set(0,.69,0).applyMatrix4(body.matrixWorld);
+    const spot=close?bank:road;
+    if(eye!==spot){eye=spot;aim.copy(look)}
+    else aim.lerp(look,1-Math.exp(-dt*(reducedMotion?5:close?15:11)));
+    camera.position.copy(eye);
+    const settle=smooth(t,run.over-.48,run.time+.95);
+    if(close){
+     // Follow the bank around the nose to see the folded roof as the dust clears.
+     camera.position.x-=3.1*Math.sin(end.dir)*settle;
+     camera.position.z+=3.1*Math.cos(end.dir)*settle;
+     camera.position.y+=.88*settle;
+     camera.position.lerp(aim,.13*settle);
+    }
+    const half=reducedMotion?Math.max(2.75,3.9/camera.aspect):
+     Math.max(close?2.26-.29*settle:1.94,(close?3.1-.34*settle:3.1)/camera.aspect);
+    const wide=2*Math.atan(half/camera.position.distanceTo(aim))*180/Math.PI;
+    camera.fov=clamp(wide,reducedMotion?20:9,70);
+    camera.lookAt(aim);
+    if(!reducedMotion){
+     shake*=Math.exp(-dt*7);
+     camera.rotateX(shake*.029*Math.sin(age*61));
+     camera.rotateZ(shake*.042*Math.sin(age*47+1)+(close?.061*(1-settle):0));
+    }
+   }
+   const zoom=height*.955*Math.min(4,.477/Math.tan(camera.fov*Math.PI/360));
+   cloud.update(elapsed,zoom);vapour.update(elapsed,zoom);
+   return t>=.45;
   }
  };
 }

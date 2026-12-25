@@ -126,3 +126,16 @@ test('More power is heard: the engine is told of more than the factory load',()=
  go();go();s.tune({ecu:15},.15);go();s.tune({turbo:true,sprauslas:true,ecu:15},.27);go();
  assert.ok(seen[0]===1&&seen[1]>1.05&&seen[2]>seen[1]&&seen[2]<1.3);for(const v of Object.values(s.voices))clearTimeout(v.timer);
 });
+
+test('The Getz engine cuts out, each rollover contact sounds once and the next car can be heard',()=>{
+ const s=fresh(),car={kind:'getz',speed:14,gas:0,engine:{events:[],time:1,rpm:2200,gear:2,load:0,boost:0}};
+ s.tune(null);s.update(.016,car,0,1,false,true);assert.equal(s.diesel.gain.goal,0);
+ for(const stage of [undefined,1,2,3]){
+  live=[];s.rollover({strength:.68,stage});
+  assert.ok(live.length>0&&live.every(n=>reaches(n,s.bus)&&n.end<s.ctx.currentTime+3));
+ }
+ s.update(.016,{...car,kind:'golf'},0,1,false);assert.equal(s.diesel.gain.goal,.8);
+ live=[];s.setMuted(true);s.rollover({strength:1,stage:2});
+ s.setMuted(false);s.paused=true;s.rollover({strength:1,stage:3});assert.equal(live.length,0);
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+});
