@@ -99,4 +99,4 @@ export async function render(q){
   }
   return canvas;
 }
-export {car};
+export {car,world};
