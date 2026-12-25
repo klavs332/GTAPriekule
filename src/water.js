@@ -70,19 +70,21 @@ function surface(){
     // Streams slide along slowly and wrinkle over what lies in them.
     vec2 way=vFlow.yz/max(.01,speed),run=vec2(dot(at,way),dot(at,vec2(-way.y,way.x)));
     vec2 w=(texture2D(waves,run*vec2(.23,.42)-vec2(time*.09,0.)).rg-.5)*.075+(texture2D(waves,run*vec2(.61,.9)-vec2(time*.21,.3)).rg-.5)*.05;
-    slope=way*w.x+vec2(-way.y,way.x)*w.y;rough=.6;
+    slope=(way*w.x+vec2(-way.y,way.x)*w.y)*1.7;rough=.6;
    }
    // Peat brown over dark mud, clear only in the shallows.
    vec4 silt=texture2D(waves,at*.043+.37);
    vec3 mud=mix(vec3(.150,.118,.070),vec3(.082,.070,.043),clamp(depth*1.6+silt.a-.5,0.,1.));
    mud*=.72+.56*texture2D(waves,at*.53).b;
-   vec3 clear=exp(-max(0.,depth)*vec3(2.6,2.3,3.4));
+   vec3 clear=exp(-max(0.,depth)*mix(6.5,1.,pond)*vec3(2.6,2.3,3.4));
    vec3 water=mix(vec3(.020,.0245,.0135),mud,clear);
    // Duckweed gathers in still corners, in mats that thin out into single leaves.
    float mat_=pond*(smoothstep(.55,.80,texture2D(waves,at*.0137+.21).a+.42*(1.-smoothstep(.25,1.15,depth))+(silt.a-.5)*.5-.10));
    float leaves=texture2D(waves,at*1.31).b*.55+texture2D(waves,at.yx*3.7).b*.45,weed=smoothstep(.0,.16,mat_-1.06+leaves*1.02)*smoothstep(60.,18.,away)+mat_*.42*smoothstep(18.,60.,away);
    weed*=smoothstep(-.02,.05,depth)*(1.-smoothstep(6.,0.,length(at-jet.xy)-jet.z));
-   water=mix(water,vec3(.128,.172,.046)*(.62+.72*leaves),weed);
+   // Single leaves of a few millimetres, seen from close by: pale ones on top, dark gaps between them.
+   float dots=mix(.5,texture2D(waves,at*8.3).b*.6+texture2D(waves,at.yx*19.).b*.4,smoothstep(16.,3.,away));
+   water=mix(water,mix(vec3(.040,.062,.018),vec3(.150,.192,.056),smoothstep(.22,.62,dots*.7+leaves*.42))*(.70+.55*silt.a),weed*mix(1.,smoothstep(.26,.42,dots+weed*.2),smoothstep(12.,3.,away)));
    slope*=1.-.85*weed;
    diffuseColor.rgb*=water;
   `).replace('#include <opaque_fragment>',`
@@ -105,7 +107,7 @@ function surface(){
     share=min(.93,mix(share,.5,rough*.32))*(1.-.86*weed)*smoothstep(-.02,.045,depth);
     vec3 up=normalize(bounce+vec3(0.,blur,0.)),image=outdoors(up);
     // The far bank without a mirror: trees with an uneven top, higher above narrow water.
-    float turned=atan(bounce.z,bounce.x),top=mix(.52,.15,pond)*(.72+.75*texture2D(waves,vec2(turned*1.9,.31)).a*texture2D(waves,vec2(turned*.53,.77)).a*2.2);
+    float turned=atan(bounce.z,bounce.x),top=mix(.36,.15,pond)*(.72+.75*texture2D(waves,vec2(turned*1.9,.31)).a*texture2D(waves,vec2(turned*.53,.77)).a*2.2);
     float shore=1.-smoothstep(top*(.72-blur),top*(1.12+blur*2.),bounce.y+(texture2D(waves,vec2(turned*7.,bounce.y*2.)).b-.5)*.07);
     vec3 trees=mix(vec3(.030,.042,.017),vec3(.055,.068,.026),texture2D(waves,vec2(turned*4.,bounce.y*4.)).b)*(.06+.94*nightState[0].w);
     image=mix(image,mix(trees,image,.10),shore);
