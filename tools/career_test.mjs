@@ -564,7 +564,11 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  assert.equal(c.respray('t5','roza'),'ok');assert.equal(c.respray('t5','roza'),'have');assert.equal(c.respray('t5','nav'),'none');assert.equal(c.state.money,2000-576);
  assert.match(c.look('t5').color,/^#/);assert.equal(c.look('golf').color,undefined);assert.equal(c.respray('classic','zelts'),'ok');
  assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('t5',null),'ok');assert.equal(c.look('t5').color,undefined);
- c.corrode('t5',1e9,true);assert.equal(t.rusa,100);c.state.money=10;assert.equal(c.derust('t5'),'money');assert.equal(c.respray('t5','melns'),'money');
+ // Once repaired it stays so, also after loading and in winter. Another car goes on rusting.
+ c.corrode('t5',1e9,true);assert.equal(t.rusa,0);assert.equal(c.rustCost('t5'),0);
+ const later=career({saved:text});later.corrode('t5',1e9,true);assert.equal(later.look('t5').rust,0);
+ const repaired=career({saved:'{"cars":{"t5":{"rusa":12},"golf":{"rusa":60}}}'});assert.equal(repaired.look('t5').rust,0,'repaired before that was remembered');assert.equal(repaired.look('golf').rust,.6);
+ c.corrode('golf',1e9,true);assert.equal(c.car('golf').rusa,100);c.state.money=10;assert.equal(c.derust('golf'),'money');assert.equal(c.respray('golf','melns'),'money');
  const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
 });
 
