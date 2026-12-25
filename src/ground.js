@@ -365,7 +365,7 @@ function surfaceShader(shader){
     float grain=(texture2D(asphalt,world*.29).g-.312)*1.45;
     float field=smoothstep(.22,.29,paint.g-paint.b)*smoothstep(.028,.052,paint.r-paint.g);
     float wet=smoothstep(.078,.145,paint.b-paint.r);
-    ${hollow?'paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks':''}
+    ${hollow?`paint=mix(paint,vec3(${december?'.62,.66,.42':'.60,.73,.35'}),smoothstep(.09,.15,paint.g-paint.r)*smoothstep(-.15,-.03,paint.b-paint.r)); // no blue in the grass along the banks`:''}
     vec3 color=paint;
     ${winter?SNOW:SUMMER}
     ${detail?asphaltDetail:''}
