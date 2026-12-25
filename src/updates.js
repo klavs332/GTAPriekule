@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[
+  ['Vienmērīgāks sacīkstes sākums',
+   'Sacīkstes un bosa cīņas sākumā spēle vairs tik ilgi nesastingst',
+   'Arī pārcelšanās uz trasi “Līgo” ir ātrāka'],
+  ['Sākumā Gatis un Tomass strīdas par alu',
+   'Gatim no ledusskapja pazudis 21 alus, un Tomass saka, ka tas izgaroja. Tu piebrauc pēc maizes, un strīdu izšķir tava sacīkste',
+   'Strīds turpinās pie grāvja, pie T5 ar 20 kastēm alus un pie Gaismas Vijas. Beigās uzzini, kāpēc Tomass brauc kopā ar Ēriku',
+   'Visas jaunās replikas ir ierunātas. Tomasam tagad ir sava balss: viņš ir mierīgs un vainīgs, bet Gatis kliedz']
+ ],tip:'lai to noklausītos vēlreiz, pauzē atver “Saglabātās spēles” un spied “Vēlreiz izbraukt sākumu ar Getzu”.'},
  {version:'1.60',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
