@@ -1,74 +1,14 @@
 // What a tyre does to the ground under it, without anything drawn: marks.js draws it, feel.js, gamepad.js and
 // audio.js let it be felt and heard. Types as in surface(): 0 paved, 1 gravel, 2 grass and earth, 3 ice.
-import {surface,town,aabb} from './town.js';
-import {near} from './corners.js';
-import {gravelAt} from './neighbourhoods.js';
-import {pavedAt} from './paving.js';
-import {hardGround} from './forecourts.js';
-import {centrePads} from './stops-centre.js';
-import {gatePads,gateBays} from './stops-gates.js';
-import {gravelPads} from './stops-gravel.js';
-import {groundPatches} from './clear.js';
-import {walks,visualRoads} from './sidewalks.js';
-import {gateWalk} from './circle-surface.js';
+import {surface} from './town.js';
 const clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v;
 
-/** What a painted colour is, by the same differences as in the shader of ground.js. */
-export function groundOf(fill){
- const [r,g,b]=[1,3,5].map(i=>parseInt(fill.slice(i,i+2),16));
- if(g-r>5&&g-b>18)return 2;
- if(r-g>=24&&r>125)return 1;
- return r<125&&r-b>28?2:0; // dug earth
-}
-// surface() knows the roads. Yards, drives and paths are only painted, and nobody tears turf out of a paved yard.
-let yards=null;
-function survey(){
- yards=near(24);
- const area=(p,type,box=aabb(p))=>yards.add([box[0],box[1]],[box[2],box[3]],0,{p,type,box});
- const line=(p,half,type)=>{for(let i=1;i<p.length;i++)yards.add(p[i-1],p[i],half,{a:p[i-1],b:p[i],half,type})};
- // In the order in which ground.js paints them: the last one shows.
- for(const [k,p] of town.zones)if(k==='parking'||k==='industrial')area(p,0);
- hardGround.forEach((p,i)=>area(p,i===7?1:0));
- for(const p of [...gateBays,...gatePads,...centrePads])area(p,0);
- for(const p of gravelPads)area(p,1);
- for(const {p,w,kind,i} of town.frontPaths)line(p,w/2,kind==='drive'&&i%2===0?1:0);
- for(const {p,fill,box} of groundPatches)area(p,groundOf(fill),box);
- for(const b of town.buildings)if(b.path&&!b.approach)line(b.path,.6,0);
- for(const {p} of walks)area(p,0);
- for(const r of visualRoads)if(r.w<2.4)line(r.p,r.w/2,r.dirt&&!r.paving?1:0);
- area(gateWalk,0);
-}
-function within(x,z,p){
- let yes=false;
- for(let i=0,j=p.length-1;i<p.length;j=i++){const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)&&x<(p[j][0]-p[i][0])*(z-b)/(v-b)+p[i][0])yes=!yes}
- return yes;
-}
-/** What is off the road at this point: 2 on a lawn, 0 or 1 in a yard. */
-export function yardAt(x,z){
- if(!yards)survey();
- let type=2;
- for(const o of yards.at(x,z)){
-  if(o.p){const [a,b,c,d]=o.box;if(x>=a&&x<=c&&z>=b&&z<=d&&within(x,z,o.p))type=o.type;continue}
-  const dx=o.b[0]-o.a[0],dz=o.b[1]-o.a[1],t=clamp(((x-o.a[0])*dx+(z-o.a[1])*dz)/(dx*dx+dz*dz||1));
-  if((o.a[0]+dx*t-x)**2+(o.a[1]+dz*t-z)**2<o.half**2)type=o.type;
- }
- return type;
-}
-/**
- * What is really seen at [x,z], where surface() said `s`. Many a side street is painted as gravel after what was
- * seen there, although the map, and with it the grip, has it down as asphalt.
- */
-export function seen({type,r,q},x,z){
- if(type===2)return yardAt(x,z);
- if(type>2||!r||q.d>r.w/2+.24||r.k==='airfield')return type;
- return gravelAt(r,z)&&!pavedAt(x,z)?1:type&&!gravelAt(r,z)?0:type;
-}
 const spot={x:0,z:0};
-/** The ground under one wheel: its type, and .5 more on the red gravel of the race track. */
+/** The ground that is seen under one wheel, and .5 more on the red gravel of the race track. */
 export function footing(x,z){
  spot.x=x;spot.z=z;
- const s=surface(spot),type=seen(s,x,z);
- return type===1&&s.r?.k==='raceway'?1.5:type;
+ const {look,r}=surface(spot);
+ return look===1&&r?.k==='raceway'?1.5:look;
 }
 
 /**

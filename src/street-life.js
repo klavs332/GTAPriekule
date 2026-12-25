@@ -10,7 +10,7 @@ import {near,foot} from './corners.js';
 import {instances} from './instances.js';
 import {obstacles} from './impacts.js';
 import {closest,inside,registerFences} from './town.js';
-import {blocks} from './flats.js';
+import {blocks,houses} from './flats.js';
 import * as model from './street-models.js';
 
 const span2=(a,b,c,d)=>(a-c)**2+(b-d)**2;
@@ -222,7 +222,7 @@ export function streetLife(scene,town){
  const wings={627441577:[[-24.7,1.45,57.56,12.58,3],[26.85,-1.55,50.9,13.13,3]],627441578:[[-21.39,-6.2,15.95,18.55,1],[11.29,3.3,50.54,11.12,3]]}; // as in flats.js
  const doors=[]; // [x,z,out x,out z,building]
  for(const [id,[,,stairs,side]] of blocks){
-  const b=byId.get(id);if(!b)continue;const c=Math.cos(b.a),s=Math.sin(b.a);
+  const b=byId.get(id);if(!b)continue;if(houses.has(id)){for(const d of houses.get(id).doors)doors.push([...d,b]);continue}const c=Math.cos(b.a),s=Math.sin(b.a);
   for(const [u,v,l,w,n] of wings[id]||[[0,0,b.l,b.w,stairs]])for(let i=0;i<n;i++){
    const e=u-l/2+l/n*(i+.5),f=v+side*w/2;
    doors.push([b.x+e*c-f*s,b.z+e*s+f*c,-side*s,side*c,b]);

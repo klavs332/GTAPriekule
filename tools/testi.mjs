@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),only=process.argv.slice(2);
 // Garākie pirmie, lai beigās viens nav jāgaida.
-const all=['test','izlaid_test','town_test','getz_test','police_test','guide_test','crash_test','gamepad_test','career_sound_test','life_test','career_test','stasts_test','place_test','saves_test','ghost_test','wheel_test','quality_test','device_test','news_test','makonis_test','apraksts_test','ice_test','jump_test','sound_check','tyre_smoke_test','marks_test'];
+const all=['test','izlaid_test','town_test','getz_test','police_test','guide_test','crash_test','gamepad_test','career_sound_test','life_test','career_test','stasts_test','place_test','saves_test','ghost_test','wheel_test','quality_test','device_test','news_test','makonis_test','apraksts_test','ice_test','jump_test','sound_check','tyre_smoke_test','segums_test','marks_test'];
 const list=all.filter(t=>!only.length||only.some(o=>t.includes(o)));
 if(!list.length){console.error('Tādu testu nav. Ir: '+all.join(', '));process.exit(1)}
 let bad=0;const began=Date.now(),secs=t=>((Date.now()-t)/1000).toFixed(0)+' s';

@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export * from './tread.
  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){},data:[]})})})};
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const {imprint,rubbing,carry,footing,groundOf,car,specs}=G,{RUBBER,GRAVEL,TURF,CARRIED}=G;
+const {imprint,rubbing,carry,footing,car,specs}=G,{RUBBER,GRAVEL,TURF,CARRIED}=G;
 test('Rolling presses the grass, a spinning or sliding wheel tears it down to the soil',()=>{
  const roll=imprint(2,.02,.2),slide=imprint(2,.5,6,0,{}),spin=imprint(2,8,6,0,{});
  assert.equal(roll.sort,TURF);assert.ok(roll.press>.3&&roll.dig===0&&roll.wide===0);
@@ -35,7 +35,6 @@ test('Each axle rubs by itself: spinning, locked and sliding wheels',()=>{
  const drift=rubbing({...still,slip:-.5},axles,specs.bmw);assert.ok(Math.abs(drift[3])>4.5);
 });
 test('Yards are not lawns',()=>{
- assert.deepEqual(['#a5ba64','#9bb260','#bc9d7e','#b9946e','#8b8984','#c3b9a2','#bdb59c'].map(groundOf),[2,2,1,1,0,0,0]);
  assert.equal(footing(-277,77),0,'the walk at the roundabout');assert.equal(footing(200,-520),2,'a lawn');assert.equal(footing(...G.route[40]),1.5,'the race track');
  const r=G.town.roads.find(r=>r.name==='Parka iela'&&r.k==='residential'),i=r.p.length>>1,at=[(r.p[i][0]+r.p[i-1][0])/2,(r.p[i][1]+r.p[i-1][1])/2];assert.equal(footing(...at),1,'a street that is painted as gravel');
 });
@@ -81,4 +80,9 @@ test('Opponents and friends near the camera leave marks as well, those far away 
  const go=(id,far)=>{camera.position.set(x+far,2,z);for(let i=0;i<60;i++)m.others(.02,[{id,kind:'golf',x,z:z-i*.2,dir:0,speed:10,steer:0,slip:.4,hand:false}],()=>shape,camera,700);return m.count};
  assert.equal(go(1,500),0);assert.ok(go(2,10)>20);
  const n=m.count;m.others(.02,[{id:3,kind:'golf',ghost:true,x,z,dir:0,speed:10,steer:0,slip:.4}],()=>shape,camera,700);assert.equal(m.count,n);
+});
+test('The ground of each wheel can be handed over as a list',()=>{
+ const m=G.marks(new G.Scene(),{look:{}}),shape={axles:[-1.36,1.36],track:.744};
+ for(let i=0;i<40;i++)m.add({kind:'bmw',x:200,z:-520-i*.2,dir:0,speed:10,steer:0,slip:0,hand:false},shape,[3,3,3,3],.02);assert.equal(m.count,0);
+ for(let i=0;i<40;i++)m.add({kind:'bmw',x:200,z:-528-i*.2,dir:0,speed:10,steer:0,slip:0,hand:false},shape,[0,1,0,1],.02);assert.ok(m.count>5);
 });

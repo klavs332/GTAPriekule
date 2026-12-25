@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
 import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
-import {town,aabb,schoolLot,airfieldBox,overlaps} from './town.js';
+import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
@@ -15,13 +15,11 @@ import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
-import {hardGround} from './forecourts.js';
+import {strip,WALK} from './soil.js';
+import {squares,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
 import {visualRoads,walks,sidewalks} from './sidewalks.js';
 import {reeds} from './reeds.js';
-import {centrePads} from './stops-centre.js';
-import {gatePads,gateBays} from './stops-gates.js';
-import {gravelPads} from './stops-gravel.js';
 import {shops as lots,kings,spot} from './places.js';
 import {winter,december} from './season.js';
 import {light,medium,pick} from './device.js';
@@ -50,7 +48,8 @@ function index(kind,items,bounds,padding){
      }
  }
 }
-index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>(a.k==='water')-(b.k==='water')),a=>aabb(a.p),1);
+const above=k=>k==='water'?2:+(k==='parking'); // a car park on the lawn of a housing estate stays in sight
+index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>above(a.k)-above(b.k)),a=>aabb(a.p),1);
 index('streams',town.streams.map(([p,w])=>({p,w})),r=>aabb(r.p),6);
 // Surface observations apply only to the paint layer. Retain the original
 // road network for driving, including the out-of-town namesakes.
@@ -62,6 +61,7 @@ const paths=[
    [617.8,-1111.5],[601.94,-1123.3],[590.8,-1129.4],[574.55,-1144.05]]],
  [-100363941,'Kanālu iela',[[127.09,-1416.6],[131.3,-1421.7],[137.74,-1427.6],[152.9,-1452.65]]]
 ].map(([i,name,p])=>({i,name,p,box:aabb(p),w:2.55,track:true,dirt:true}));
+for(const {p,w} of paths)strip(p,w,1,WALK);
 // Dambja iela has a grey block-paved entrance and a red walk on its
 // north side. Beyond no. 1 only the red pedestrian path continues.
 function damPath(r){
@@ -133,7 +133,7 @@ index('fences',town.fences.concat(town.streetYards.fences.map(([,p])=>p)),aabb,1
 index('buildings',town.buildings,b=>b.box,5);
 index('trees',town.trees,([x,z])=>[x,z,x,z],18);
 index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
-const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#b3ad90',parking:'#8c8a83',farmland:'#cdbc6a'};
+const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#a2b266',parking:'#8c8a83',farmland:'#cdbc6a'};
 const uniforms=winter?{}:{grit:{value:aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
   const tex=await new T.TextureLoader().loadAsync(url);
@@ -406,7 +406,7 @@ function standingIn(X,Z){
 // Plain tiles also tell where the lawns are: one pixel is half a metre. They are painted in
 // ordinary memory, because reading from the graphics card makes the whole picture wait.
 const MASK=320,lawns=!light&&!medium&&!winter;
-function surface(X,Z,high,stamp){
+export function surface(X,Z,high,stamp){
  const x=X*W,z=Z*W,res=high?pick(768,1024,1536):pick(192,256,320),canvas=document.createElement('canvas');
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
@@ -421,13 +421,23 @@ function surface(X,Z,high,stamp){
      c.closePath();stroke('#69794c',.76);stroke('#55736d',.29);
    }
  }
- // Worn paved squares on the open aerial map. Keep the centre island
- // between the two Peldu iela accesses and the lawn by the station.
+ // Yards of the workshops, worn bare.
+ for(const rings of gravelYards)if(rings[0].some(([u,v])=>u>x-160&&u<x+W+160&&v>z-160&&v<z+W+160)){
+   c.beginPath();for(const ring of rings){ring.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}
+   // Blended straight into grass the edge would have the colour of red pavers.
+   if(!winter)stroke('#8c8069',.42);c.fillStyle=winter?'#c9ced3':'#c6a68a';c.fill('evenodd');
+   if(winter)continue;
+   // Packed dark where lorries turn, pale and loose where nobody drives.
+   for(let i=Math.floor(x/7)-1;i<=(x+W)/7+1;i++)for(let j=Math.floor(z/7)-1;j<=(z+W)/7+1;j++){
+     const k=Math.sin(i*127.1+j*311.7)*43758.5,t=k-Math.floor(k),u=i*7+9*t,v=j*7+4*Math.sin(k),R=2+4.5*t;
+     if(t<.3||[[0,0],[R,0],[-R,0],[0,R],[0,-R]].some(([a,b])=>!inside(u+a,v+b,rings[0])||rings.slice(1).some(h=>inside(u+a,v+b,h))))continue;
+     for(const r of [1,.7,.45]){c.beginPath();c.ellipse(u,v,R*r,(1+2.4*t)*r,k%3,0,Math.PI*2);c.fillStyle=t<.62?'#6e533a14':'#f3dcc418';c.fill()}
+   }
+ }
  function forecourt(p,fill){
    if(p.every(([a,b])=>a<x-95||a>x+W+95||b<z-95||b>z+W+95))return;
    path(p);c.closePath();c.fillStyle=fill;c.fill();
  }
- forecourt(hardGround[0],'#98948d');
  // Short furrows and the grass strip around a kitchen garden beside the
  // Smilšu iela stop. Paint both sides of the tile boundary in world metres.
  if(!winter&&x<1298&&x+W>1279&&z< -270&&z+W> -302){
@@ -440,56 +450,8 @@ function surface(X,Z,high,stamp){
      path([row(s+.25,begin+.19),row(s+.21,end-.18)]);stroke(i%3?'#7b8b45':'#88914f',.21);
    }
  }
- for(const p of gateBays)forecourt(p,'#9b9691');
- for(const p of gatePads)forecourt(p,'#b1aa9d');
- for(const p of centrePads)forecourt(p,'#afa89b');
- for(const p of gravelPads)forecourt(p,'#bc9d7e');
- // The widened approach on Raiņa meets the two Aizputes branches.
- forecourt(hardGround[1],'#9b9691');
- forecourt(hardGround[2],'#9a9691');
- forecourt(hardGround[3],'#a59f94');
- forecourt(hardGround[4],'#948f87');
- // The car park at Aizputes 7 leaves a small planted island at the charger.
- forecourt(hardGround[5],'#a69d91');
- forecourt(hardGround[6],'#9c9993');
- forecourt(hardGround[7],'#bb936d');
- forecourt(hardGround[8],'#9c9b95');
- // The apron in front of the former post office broadens at the parcel
- // locker. Leave a tapering lawn between the two paths by the florist.
- forecourt(hardGround[9],'#a59f96');
- forecourt([[-180,-848],[-170,-847.6],[-170.3,-838.6],[-171.3,-836.6],
-   [-171.3,-828.8],[-174,-827.6],[-177.6,-826.8],[-180,-826.2]],'#9bb260');
- // Galvenā / Aizputes: the lawn continues behind the crossing to the parcel locker.
- forecourt([[-180.6,-854],[-153,-853],[-153,-849.3],[-176,-849.3],[-178.4,-847],
-   [-179,-823],[-180.9,-823]],'#bdb59c');
- forecourt([[-168,-850],[-164,-850],[-164,-823],[-169,-824]],'#bdb59c');
- forecourt([[-181,-826.8],[-165.5,-828],[-159,-822],[-159,-811],[-181,-809]],'#bdb59c');
- forecourt([[-162,-863],[-128,-860],[-122,-874],[-160,-877]],winter?'#c9ced3':'#908e89');
- forecourt([[-179,-862.4],[-165,-861.3],[-159,-861],[-158,-858.4],[-178,-859.8]],'#aeaa99');
- forecourt([[-191.4,-872.6],[-201.2,-879.9],[-201.2,-886.1],[-189,-884],[-189,-872.6]],winter?'#c9ced3':'#87827b');
- // The shop apron is grey block paving, with red blocks under the portico.
- // Keep the gravel pull-off on the rail side outside the asphalt colour range.
- forecourt([[0,-672],[8,-680],[31,-669],[44,-657],[48,-646],[53,-642],[46,-638],[-3,-665]],winter?'#c9ced3':'#898580');
- forecourt([[6,-640],[20,-649],[34,-642],[40,-638],[39,-634],[25,-633]],'#9ba55e');
- forecourt([[58,-631.6],[61,-643],[80,-640],[121,-624],[130,-616],[129,-612.7],
-   [101,-619.6],[76,-625.1],[62,-628.1]],winter?'#c2c6c8':'#bdb59c');
- forecourt([[86.5,-625.9],[93.7,-623.9],[92.7,-621.2],[85.3,-622.98]],winter?'#bdbec1':'#b6ae7e');
- forecourt([[52,-621],[65,-620.1],[91,-614],[127,-605],[150,-595],[142,-589],
-   [109,-597],[78,-608],[62,-613]],winter?'#b7babc':'#b49179');
- // School car park beside the stadium, from the LĢIA orthophoto.
- forecourt(schoolLot,winter?'#c9ced3':'#8b8984');
- // Follow the inside of the L-shaped school wing. The paved court
- // continues through the arch and joins the drive on the west side.
+ for(const [p,fill,snow] of squares)forecourt(p,winter&&snow||fill);
  const junction=x<=-252&&x+W>=-350&&z<=112&&z+W>=37;
- if(junction){
-   const paving=winter?'#c9ced3':'#c3b9a2';
-   forecourt(hardGround[10],paving);
-   forecourt(hardGround[11],paving);
-   forecourt(hardGround[12],paving);
-   forecourt(hardGround[13],paving);
- }
- // Local yard access between the shop, warehouse and the main carriageway.
- forecourt(hardGround[14],'#95928a');
  for(const bay of parking){
    if(bay.x<x-4||bay.x>x+W+4||bay.z<z-4||bay.z>z+W+4)continue;
    c.save();c.translate(bay.x,bay.z);c.rotate(Math.atan2(bay.s,bay.c));
@@ -509,7 +471,9 @@ function surface(X,Z,high,stamp){
      // Disused rail through the lawn at Aizputes 12. Grass has grown
      // back between the two rails, leaving a few exposed sleeper ends.
      if(!r.p.some(([u,v])=>Math.abs(u+190)<14&&Math.abs(v+609)<5)){
-       stroke('#998371',2.3);stroke('#4d4848',1.2);
+       // The rails were lifted long ago. Rusty ballast, with grass creeping in from both sides.
+       stroke(winter?'#d3d8dc':'#8c8069',2.5);stroke(winter?'#c3c9ce':'#b08c74',2.1);
+       if(!winter){for(const [w,dash] of [[.36,[.6,5.3,1.9,3.7,.1,4.3]],[.95,[.4,12.3,1.7,21.1,.1,8.3]]]){c.setLineDash(dash);stroke('#8c8069',w+.3);stroke('#8f9a58',w)}c.setLineDash([])}
        continue;
      }
      if(winter||!high)continue;

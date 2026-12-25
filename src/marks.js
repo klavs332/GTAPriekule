@@ -118,7 +118,7 @@ export function marks(scene,land){
   data[o+5]=across;data[o+6]=along;data[o+7]=press;data[o+8]=dig;data[o+9]=sort;data[o+10]=half;data[o+11]=tone;
  }
  /** One wheel at [x,z], heading [f,g]: carries its last quad on to here, or begins another one. */
- function wheel(w,x,z,f,g,dt,along,across,tyre,shown,all){
+ function wheel(w,x,z,f,g,dt,along,across,tyre,shown,all,type){
   const speed=Math.hypot(along,across);
   if(!w.on||(x-w.x)**2+(z-w.z)**2>36){
    const load=w.load;Object.assign(w,fresh(),{on:true,x:x-f*.12,z:z-g*.12,load:w.on?0:load});
@@ -127,7 +127,7 @@ export function marks(scene,land){
   w.work+=speed*dt;
   if(d<.05&&w.work<.12)return 0;
   if(w.type===null){ // looked up once for each piece
-   w.type=footing(x,z);
+   w.type=type??footing(x,z);
    w.nx=ground(x-1,z)-ground(x+1,z);w.nz=ground(x,z-1)-ground(x,z+1);w.nx/=2;w.nz/=2;
   }
   const slide=w.work/Math.max(.34,d),p=imprint(w.type,slide,dt>0?speed:0,w.load,print);
@@ -156,14 +156,14 @@ export function marks(scene,land){
    }
    if(d>=long)Object.assign(w,{lx,lz,rx,rz,half:wide,press:p.press,dig:sideways});
   }else if(d>=long)w.sort=-1;
-  const type=w.type;
+  const on=w.type;
   if(d>=long){
-   w.load=carry(w.load,type,dig,d);
+   w.load=carry(w.load,on,dig,d);
    w.x=x;w.z=z;w.along+=d;w.work=0;w.open=-1;w.type=null;w.bent=0;w.most=0;
   }
-  return type>=2&&type<3?dig:0;
+  return on>=2&&on<3?dig:0;
  }
- function car(id,c,shape,spec,dt,mine){
+ function car(id,c,shape,spec,dt,mine,types){
   let wheels=cars.get(id);if(!wheels)cars.set(id,wheels=[fresh(),fresh(),fresh(),fresh()]);
   if(Math.abs(c.speed)<.02&&!c.spin)return;
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),back=c.speed<0?-1:1;
@@ -173,12 +173,13 @@ export function marks(scene,land){
   for(let i=0;i<4;i++){
    const rear=i>>1,s=i&1?1:-1,k=shape.axles[rear],x=c.x-f*k-g*s*shape.track,z=c.z-g*k+f*s*shape.track;
    const along=rub[rear*2],across=rub[rear*2+1];
-   const dig=wheel(wheels[i],x,z,f*back,g*back,dt,along,across,.105,rear===(back>0?1:0)||wide,mine||!light);
+   const dig=wheel(wheels[i],x,z,f*back,g*back,dt,along,across,.105,rear===(back>0?1:0)||wide,mine||!light,types?.[i]);
    if(dig>.08)dirt.thrown(dt,x,z,f,g,along,across,dig,wheels[i]);
   }
  }
  return {
-  add(c,shape,type,dt=.016){if(shape?.axles)car('me',c,shape,c.spec||specs[c.kind],dt,true)},
+  /** `type` is one for the car, then each wheel looks for itself, or a list: front left, front right, rear left, rear right. */
+  add(c,shape,type,dt=.016){if(shape?.axles)car('me',c,shape,c.spec||specs[c.kind],dt,true,Array.isArray(type)?type:null)},
   /** Opponents and friends near the camera. `shapeOf(id)` gives the model with its axles. */
   others(dt,list,shapeOf,camera,size){
    for(const o of list){
