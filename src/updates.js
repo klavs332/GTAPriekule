@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.71',date:'25.12.2026.',title:'Riepu pēdas zālē, grantī un uz asfalta',changes:[
+  ['Riepu pēdas zālē, grantī un uz asfalta',
+   'Spolējot vai slīdot pa zāli, riepas izrauj brūnas vagas un pa gaisu lido velēnas',
+   'Mierīgi braucot pa zāli, stiebri noliecas un paliek gaišas sliedes',
+   'Grantī paliek riepu līnijas, bet slīdot tiek izartas vagas',
+   'No zāles uz asfalta riepas aiznes dubļus, kas pēc dažiem desmitiem metru nodilst',
+   'Pēdas atstāj arī pretinieki un draugi',
+   'Stūre, pults un skaņa tagad atšķir zāli, granti un asfaltu']
+ ],tip:'lidlaukā izgriez loku pa zāli un tad uzbrauc uz asfalta.'},
  {version:'1.70',date:'25.12.2026.',title:'Jauna misija: Olas Veltai no Kiwi Market',changes:[
   ['Jauna misija: Olas Veltai',
    'Velta cep torti, bet nav nevienas olas. Paņem Kiwi Market 30 olas un aizved uz pagalmu Liepājas ielā, kamēr nav beidzies laiks',
