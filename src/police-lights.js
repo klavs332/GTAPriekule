@@ -31,7 +31,7 @@ export function policeLights(scene){
     // The mirror behind each lamp turns, so the light sweeps along the walls while it flashes.
     if(on&&night>.2&&n<=2){
      const l=shine[n-1],turn=clock*5.6*(i?1:-1)+i*Math.PI,s=(i?.28:-.28);
-     l.x=o.x-k*s;l.z=o.z+f*s;l.y=group.position.y+.1;l.dx=Math.sin(turn);l.dz=-Math.cos(turn);l.level=2.2*night;lit.push(l);
+     l.x=o.x-k*s;l.z=o.z+f*s;l.y=group.position.y+.1;l.dx=Math.sin(turn);l.dz=-Math.cos(turn);l.level=1.6*night;lit.push(l);
     }
    });
   }

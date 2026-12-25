@@ -43,10 +43,10 @@ export function beamHaze(scene){
  const up=new T.Vector3(0,1,0),side=new T.Vector3(),ahead=new T.Vector3(),basis=new T.Matrix4(),above=new T.Vector3(),back=new T.Vector3();
  /** `state` is the first beam in nightState, or null; `ground` the height of the road under the lamps. */
  return (state,ground,night)=>{
-  mesh.visible=!!state&&night>.3;if(!mesh.visible)return;
+  mesh.visible=!!state&&night>.45;if(!mesh.visible)return;
   ahead.fromArray(state,16);side.crossVectors(ahead,up).normalize();above.crossVectors(side,ahead);
   basis.makeBasis(side,above,back.copy(ahead).negate());mesh.quaternion.setFromRotationMatrix(basis);mesh.position.fromArray(state,12);
-  uniforms.level.value=(night-.3)*(winter?.030:.020);
+  uniforms.level.value=(night-.45)*(winter?.022:.015);
   uniforms.road.value.set(above.x,above.y,above.z,above.x*state[12]+above.y*ground+above.z*state[14]);
  };
 }

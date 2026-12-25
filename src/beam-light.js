@@ -27,8 +27,8 @@ float headlight(vec3 p,int i){
   float wide=exp(-u*u*(u<0.?4.6:3.6)),near=smoothstep(-.62,-.10,v);
   float streaks=1.+.10*sin(u*41.+2.*sin(u*17.+float(k)*2.4))*near;
   float carpet=wide*mix(.34,1.,near)*streaks;
-  float spot=exp(-(u-.035)*(u-.035)*62.-(v+.017)*(v+.017)*1050.)+.42*exp(-(u-.02)*(u-.02)*15.-(v+.045)*(v+.045)*260.);
-  sum+=(carpet*.50+spot*1.95)*cut+.010*exp(-u*u*2.6-max(0.,v)*3.);
+  float spot=.8*exp(-(u-.035)*(u-.035)*62.-(v+.017)*(v+.017)*1050.)+.40*exp(-(u-.02)*(u-.02)*15.-(v+.045)*(v+.045)*260.);
+  sum+=(carpet*.54+spot*1.75)*cut+.010*exp(-u*u*2.6-max(0.,v)*3.);
   beamRim+=spot*exp(-edge*edge/(soft*soft*6.));
  }
  return a.w*sum/(1.+f*f*.0017)*(1.-smoothstep(80.,135.,f));

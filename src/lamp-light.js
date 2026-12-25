@@ -24,7 +24,7 @@ function wallsNear(lamp,buildings,reach){
  for(const b of buildings){
   const [x,z,X,Z]=b.box;
   if(lamp.x<x-reach||lamp.x>X+reach||lamp.z<z-reach||lamp.z>Z+reach)continue;
-  const top=(b.h||4)+.6;
+  const top=(b.measure?.eaves??(b.measure?.height||5)*.8)+.4;
   for(let i=1;i<b.p.length;i++)out.push([...b.p[i-1],...b.p[i],top]);
  }
  return out;
@@ -52,6 +52,28 @@ export function lampShade(heads,grid,buildings,reach){
   if(walls.length)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)open[(j-j0)*w+i-i0]=seen(walls,l,grid.x+(i+.5)*grid.sx,grid.z+(j+.5)*grid.sz,tall);
   return {i0,j0,w,open};
  });
+}
+/**
+ * Texels under a house, each with the ones next to it that lie outside: [texel, neighbour, neighbour, …].
+ * Between the dark inside and the lit street the card would blend, and every wall would get a blotchy foot.
+ */
+export function indoors(grid,buildings){
+ const {x:X,z:Z,w,h,sx,sz}=grid,inside=new Uint8Array(w*h);
+ for(const b of buildings){
+  const [x,z,U,V]=b.box,p=b.p;
+  for(let j=Math.max(0,Math.floor((z-Z)/sz));j<=Math.min(h-1,(V-Z)/sz);j++)for(let i=Math.max(0,Math.floor((x-X)/sx));i<=Math.min(w-1,(U-X)/sx);i++){
+   const u=X+(i+.5)*sx,v=Z+(j+.5)*sz;let odd=false;
+   for(let k=0,l=p.length-1;k<p.length;l=k++){const [a,c]=p[k],[d,e]=p[l];if(c>v!==e>v&&u<(d-a)*(v-c)/(e-c)+a)odd=!odd}
+   if(odd)inside[j*w+i]=1;
+  }
+ }
+ const out=[];
+ for(let j=2;j<h-2;j++)for(let i=2;i<w-2;i++){
+  const k=j*w+i;if(!inside[k])continue;
+  const near=[];for(let v=-1;v<2;v++)for(let u=-1;u<2;u++)if(!inside[k+v*w+u])near.push(k+v*w+u);
+  if(near.length)out.push([k,...near]);
+ }
+ return out;
 }
 /** Light that falls out of the windows onto the lawn: the fourth channel. One window in every three metres of wall, about half of them lit. */
 export function windowGlow(grid,buildings){

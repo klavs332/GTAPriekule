@@ -3,7 +3,7 @@ import {light,medium,pick,ultra} from './device.js';
 import {winter} from './season.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {town} from './town.js';
-import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,writeLists} from './lamp-light.js';
+import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,indoors,writeLists} from './lamp-light.js';
 import {frostCode} from './frost.js';
 import {beamCode,beamTint,glowCode,headlightShadow} from './beam-light.js';
 // Day, dusk and night. Every lit material reads one small shared uniform block:
@@ -98,7 +98,7 @@ export function bakeLamps(around=null){
   if(ultra){
    lampLists(grid,lampHeads.length);grid.whole=new Float32Array(w*h);
    state.set([grid.across,grid.cellsAt,grid.lampsAt,h/grid.rows],LISTS*4);
-   shades=lampShade(lampHeads,grid,town.buildings,REACH);grid.homes=windowGlow(grid,town.buildings);
+   shades=lampShade(lampHeads,grid,town.buildings,REACH);grid.homes=windowGlow(grid,town.buildings);grid.rims=indoors(grid,town.buildings);
   }
   grid.data=new Uint16Array(w*grid.rows*DEEP);
   lampMap.image={data:grid.data,width:w,height:grid.rows};
@@ -130,6 +130,10 @@ export function bakeLamps(around=null){
  if(ultra){
   const {homes}=grid;
   for(let j=J0;j<=J1;j++)for(let k=j*w+I0;k<=j*w+I1;k++){if(whole[k])data[k*4+2]=half(glow[k]/whole[k]);if(homes[k])data[k*4+3]=half(homes[k])}
+  for(const [k,...near] of grid.rims){
+   let sum=0,lamp=0,n=0;for(const m of near){lamp+=homes[m];if(whole[m]){sum+=glow[m]/whole[m];n++}}
+   if(n)data[k*4+2]=half(sum/n);data[k*4+3]=half(lamp/near.length);
+  }
   writeLists(grid,lampHeads,REACH);
  }
  return grid;
@@ -224,11 +228,10 @@ float lampsAt(vec3 p){
 ${ultra?lampCode({lists:LISTS,reach:REACH}):''}
 ${RICH?glowCode({tails:TAILS,police:POLICE,count:BEAMS}):''}
 ${GLOSS}
-${winter?frostCode:''}
 #endif
 `;
 const LAMP='vec3(1.,.64,.32)';
-T.ShaderChunk.lights_pars_begin+=nightDeclare;
+T.ShaderChunk.lights_pars_begin+=nightDeclare+(winter?frostCode:'');
 T.ShaderChunk.lights_fragment_begin+=`
 #ifdef RE_Direct
  if(nightState[0].x>0.){
@@ -237,13 +240,13 @@ T.ShaderChunk.lights_fragment_begin+=`
   vec2 lampAt;vec4 lampIds;
   vec3 facing=geometryNormal*mat3(viewMatrix);
   float homes=nightState[2].y*lampHere(spotted+facing*.6).a;
-  if(homes>.002)reflectedLight.directDiffuse+=homes*vec3(1.,.60,.27)*3.4*(.22+.78*max(0.,facing.y))*BRDF_Lambert(material.diffuseColor);
+  if(homes>.002)reflectedLight.directDiffuse+=homes*vec3(1.,.60,.27)*${winter?'1.5':'3.4'}*(.22+.78*max(0.,facing.y))*BRDF_Lambert(material.diffuseColor);
   if(lampSquare(spotted,lampAt,lampIds)){
    // How much of the lamps the houses leave over, a step in front of a wall.
    float open=textureLod(lampMap,lampAt+facing.xz*1.3*nightState[1].zw,0.).b;
    if(open>.01)for(int k=0;k<${KEEP};k++){
     if(lampIds[k]<0.)break;
-    vec3 way,e=lampRay(lampIds[k],spotted,way)*open*4.4;
+    vec3 way,e=lampRay(lampIds[k],spotted,way)*open*${winter?'2.3':'4.2'};
     if(e.r>.004){
      directLight.direction=normalize((viewMatrix*vec4(way,0.)).xyz);
      directLight.color=e;directLight.visible=true;
@@ -274,12 +277,12 @@ T.ShaderChunk.lights_fragment_begin+=`
     e*=1.+clamp(dot(normal-nonPerturbedNormal,(viewMatrix*vec4(to,0.)).xyz)*4.,-.7,1.);`:''}
     to+=vec3(0.,.42,0.);
     directLight.direction=normalize((viewMatrix*vec4(to,0.)).xyz);
-    directLight.color=e*${ultra?'6.4*mix(beamColour(i),vec3(.62,.82,1.3),min(.55,rim*.35)*nightState['+LOOK+'][i])':'5.2*beamColour(i)'};
+    directLight.color=e*${ultra?(winter?'2.4':'5.6')+'*mix(beamColour(i),vec3(.62,.82,1.3),min(.55,rim*.35)*nightState['+LOOK+'][i])':(winter?'3.6':'5.2')+'*beamColour(i)'};
     directLight.visible=true;
     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
    }
   }
-  ${RICH?'reflectedLight.directDiffuse+=carGlow(spotted,geometryNormal*mat3(viewMatrix))*3.2*BRDF_Lambert(material.diffuseColor);':''}
+  ${RICH?`reflectedLight.directDiffuse+=carGlow(spotted,geometryNormal*mat3(viewMatrix))*${winter?'1.3':'2.8'}*BRDF_Lambert(material.diffuseColor);`:''}
  }
 #endif
 `;

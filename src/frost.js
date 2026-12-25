@@ -1,6 +1,6 @@
 import {light,medium,ultra} from './device.js';
 // Snow as a surface, shared by everything that lies under it: how it settles on things, its soft unevenness, the
-// blue in its shade and the glitter of single crystals. Only used in winter. nightDeclare brings it to every shader.
+// blue in its shade and the glitter of single crystals. Only used in winter, by every lit material.
 const RICH=!light&&!medium;
 export const frostCode=`
 float frostHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -8,20 +8,22 @@ float frostNoise(vec2 p){
  vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
  return mix(mix(frostHash(i),frostHash(i+vec2(1.,0.)),f.x),mix(frostHash(i+vec2(0.,1.)),frostHash(i+1.),f.x),f.y);
 }
+/** The height of settled snow: two layers turned against each other, so that no rows show. */
+float softSnow(vec2 p){return frostNoise(p*1.9)*.6+frostNoise(mat2(.8,.6,-.6,.8)*p*4.3+5.)*.4;}
 /** How much brighter crystals make this spot, for the final step of the light. */
 float snowGlint=0.;
 ${RICH?`
 /** Crystals that flash and go out as the eye moves. "p" lies in the plane of the snow, in metres. */
 float crystals(vec2 p,vec3 eye,float away){
  // The grains keep the size of about two pixels, so that they neither swim nor flicker in the distance.
- float foot=max(.0045,max(length(dFdx(p)),length(dFdy(p)))*1.5),level=log2(foot/.0045),step_=floor(level),sum=0.;
+ float foot=max(.004,sqrt(length(dFdx(p))*length(dFdy(p)))*1.5),level=log2(foot/.004),step_=floor(level),sum=0.;
  for(int k=0;k<2;k++){
-  float size=.0045*exp2(step_+float(k)),share=k==0?1.-fract(level):fract(level);
+  float size=.004*exp2(step_+float(k)),share=k==0?1.-fract(level):fract(level);
   vec2 cell=floor(p/size),r=vec2(frostHash(cell),frostHash(cell+91.7));
   float flash=fract(r.x*17.+dot(eye,vec3(r.x-.5,r.y,r.x*r.y*2.-.5))*9.);
-  sum+=share*smoothstep(.984,1.,flash)*r.y;
+  sum+=share*smoothstep(.988,1.,flash)*r.y;
  }
- return sum*smoothstep(${ultra?'42.,8.':'24.,6.'},away);
+ return sum*smoothstep(${ultra?'30.,7.':'20.,5.'},away);
 }`:''}
 `;
 /** For the end of <normal_fragment_maps>: snow on every upward face. */
@@ -41,9 +43,9 @@ export const settledSnow=`
    // A thick, rounded blanket instead of a painted face.
    float dent=smoothstep(26.,9.,away);
    if(dent>0.){
-    vec2 e=vec2(.06,0.);float here=frostNoise(lie*3.1);
-    vec3 lean=vec3(frostNoise((lie+e)*3.1)-here,0.,frostNoise((lie+e.yx)*3.1)-here);
-    normal=normalize(normal-mat3(viewMatrix)*lean*1.1*dent*cover);
+    vec2 e=vec2(.09,0.);float here=softSnow(lie);
+    vec3 lean=vec3(softSnow(lie+e)-here,0.,softSnow(lie+e.yx)-here);
+    normal=normalize(normal-mat3(viewMatrix)*lean*.42*dent*cover);
    }
    snowGlint=cover*crystals(lie,normalize(vViewPosition)*mat3(viewMatrix),away);
   }`:`

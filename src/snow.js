@@ -145,6 +145,7 @@ export function snowfall(scene){
     for(int i=0;i<${light?2:pick(2,2,3)};i++){if(i>=cars)break;lit+=headlight(world,i)*beamColour(i)*.95;}
     ${ultra?`vec2 g;vec4 ids;vec3 way;if(lampSquare(world,g,ids))for(int k=0;k<4;k++){if(ids[k]<0.)break;lit+=lampRay(ids[k],world,way)*.75;}`:'lit+=lampsAt(world)*vec3(.95,.66,.38)*.8;'}
     ${light?'':pick('','','lit+=carGlow(world,vec3(0.,1.,0.))*.8;')}
+    v.x*=mix(1.,min(1.,.25+dot(lit,vec3(.45))),nightState[0].x); // what no lamp reaches is hardly seen
    }
   }`,
   fragmentShader:`varying vec4 v;varying vec3 lit;varying vec2 along;

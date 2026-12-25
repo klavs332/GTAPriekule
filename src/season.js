@@ -11,7 +11,7 @@ if(winter){
  // Crystals flash in whatever light has arrived, by day, under the lamps and in the headlights.
  T.ShaderChunk.lights_fragment_end+=`
 #ifdef RE_Direct
- reflectedLight.directDiffuse*=1.+snowGlint*9.;
+ reflectedLight.directDiffuse*=1.+snowGlint*6.;
 #endif
 `;
 }
