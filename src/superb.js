@@ -267,7 +267,7 @@ export function superbWheel(wheel,side,mats){
 superbWheel.whole=.334; // brings its own tyre: the height of the hub
 
 /** A sheet of lettering that lies on the body: `at(u,v)` gives its points. */
-function film(at,[u0,v0,u1,v1],cols,rows=4){
+export function film(at,[u0,v0,u1,v1],cols,rows=4){
  const g=new T.PlaneGeometry(1,1,cols,rows),p=g.getAttribute('position'),uv=g.getAttribute('uv');
  for(let i=0;i<p.count;i++){const u=uv.getX(i),v=uv.getY(i);p.setXYZ(i,...at(u,v));uv.setXY(i,u0+(u1-u0)*u,v0+(v1-v0)*v)}
  g.computeVertexNormals();return g;

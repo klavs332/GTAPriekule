@@ -1,6 +1,7 @@
 import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
 import {getz} from './spec-getz.js';
+import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
@@ -180,7 +181,7 @@ const golf3={
 const golf3t={...golf3,id:'golf3t'};
 
 // The red coupe still uses its original driving and sound model.
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,passat,tt,superb,e39,golf3,golf3t,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,tt,superb,e39,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. The red coupe has no engine model. */
 export function tachometer(kind){

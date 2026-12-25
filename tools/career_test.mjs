@@ -251,7 +251,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
 test('Each car is offered only what goes on it',()=>{
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','tt','superb'])assert.equal(offers(id),'hibrids,izputejs,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The supercharger is for the two V8s only: power at once from low revs, a little weight, and it is kept',t=>{

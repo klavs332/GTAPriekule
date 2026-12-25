@@ -27,7 +27,7 @@ const AIM={arvids:['golf3',{},1.1],velta:['golf3',{...one,ecu:12},1.04],eduards:
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: SLOW for a boss, whose strong car makes up for his corners
 // Every boss has studs on snow. The first two are met before the player can pay for his own, from then on the goal is his time with them.
 const BARE=['arvids','velta'],studded=(T,spec,name)=>!spec||BARE.includes(name)?spec:T.tune(spec,spec.id,{grip:T.tyres.radzes.snow[0]});
-const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','passat','tt','superb','e39'];
+const kinds=['t5','golf3','golf3t','classic','xc60','e91','e46t','bmw','golf','bora','cls500','s4','audi80','passat','tt','superb','e39'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL||a in AIM);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');

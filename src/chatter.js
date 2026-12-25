@@ -76,7 +76,16 @@ export const lines={
   side:['Dzirdi? Tā skan īsta turbīna.','Neraust, man durvis ar stiepli piesietas!'],
   last:['Tagad es ieslēdzu otro programmu!','Finišs! Turbīna, turies!'],
   ahead:['Es paspēšu pusdienas paēst.','Nu līdz manam golfam vēl tālu!'],
-  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']}
+  behind:['Man palika pāri divas skrūves. Tagad zinu, no kā!','Pagaidi, kaut kas atskrūvējās!']},
+ // The boss of the Līgo track.
+ Ziedonis:{
+  passed:['Ko?! Uz manas trases?','Labi, vienu līkumu tev uzdāvināju!'],
+  passing:['Ķer mālu!','Quattro sveicina!'],
+  crash:['Riepu siena ir mīksta, es pārbaudīju!','Šis nav autobusu parks!'],
+  side:['Te vieta ir tikai vienam!','Iekšpuse ir mana, vienmēr bijusi!'],
+  last:['Vēl pēdējais līkums, turies!','Finišs, un tad kafija!'],
+  ahead:['Tu vēl pirmajā aplī?','Putekļi jau nosēdās. Kur tu esi?'],
+  behind:['Kas tev tur zem pārsega?!','Pagaidi, es te taču esmu boss!']}
 };
 export const locals={
  passed:['Hei, kas tas bija?','Labi, labi, redzēju!'],

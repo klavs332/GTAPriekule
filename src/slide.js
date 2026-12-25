@@ -10,6 +10,8 @@ export const drives={
  golf3:{rear:0,power:5.2,push:1.15,boost:1.1,a:.955,b:1.52},
  golf3t:{rear:0,power:5.2,push:1.15,boost:1.1,a:.955,b:1.52},
  s4:{rear:0,power:8.2,push:1.45,boost:1.5,a:1.095,b:1.512},
+ audi80:{rear:0,power:6.6,push:1.3,boost:1.35,a:1.115,b:1.482},
+ audi80r:{rear:0,power:12,push:1.5,boost:1.5,a:1.115,b:1.482},
  passat:{rear:0,power:6.5,push:1.2,boost:1.3,a:1.10,b:1.603},
  tt:{rear:0,power:8,push:1.4,boost:1.45,a:.98,b:1.442},
  superb:{rear:0,power:8.8,push:1.45,boost:1.5,a:1.24,b:1.601},
