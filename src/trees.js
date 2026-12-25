@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { H } from './height.js';
 import { winter, festive, december } from './season.js';
-import { pick, calm, light } from './device.js';
+import { pick, light } from './device.js';
+import { gusts, windTime, blow } from './wind.js';
 import {parkCrown} from './park-tree.js';
 // Where the detailed tree, the simpler one and the far picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
@@ -399,7 +400,7 @@ export function vegetation(scene, trees, trunks) {
   });
   // Treat both sides of each leafy spray as outward-facing foliage.
   if(winter)mat.defines={NO_SNOW:1};
-  const time={value:0},eye={value:new THREE.Vector2()},relief=light?null:{value:barkRelief()};
+  const time=windTime,eye={value:new THREE.Vector2()},relief=light?null:{value:barkRelief()};
   // Furrows up close, lichen and moss near the ground. Phones get only the colours.
   const barkShade=`
       ${relief?'vec3 along=trunk.xyz*vec3(1.25,.625,1.25),alongX=dFdx(along),alongY=dFdy(along);':''}
@@ -426,7 +427,7 @@ export function vegetation(scene, trees, trunks) {
     // place in the tree, so every level of detail moves alike. The roots stay put.
     shader.uniforms.time=time;shader.uniforms.eye=eye;
     if(relief)shader.uniforms.relief=relief;
-    shader.vertexShader='uniform float time;uniform vec2 eye;attribute vec4 span;varying vec4 trunk;varying vec2 shown;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+    shader.vertexShader=gusts+'uniform float time;uniform vec2 eye;attribute vec4 span;varying vec4 trunk;varying vec2 shown;\n'+shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
       trunk=vec4(0.);shown=vec2(1.,0.);
       #ifdef USE_INSTANCING
       float away=distance(instanceMatrix[3].xz,eye);
@@ -443,7 +444,7 @@ export function vegetation(scene, trees, trunks) {
       #ifdef USE_INSTANCING
       vec2 from=instanceMatrix[3].xz;
       float phase=dot(from,vec2(.13,.09)),own=fract(phase*3.7)*6.283,tall=length(instanceMatrix[1].xyz);
-      float gust=.55+.45*sin(time*.37-dot(from,vec2(.031,.022)));
+      float gust=.2+1.1*gusts(from,time);
       // Metres in the world, turned back into the frame of the tree.
       vec2 lean=(vec2(.80,.60)*(.35+sin(time*.95+phase)+.4*sin(time*2.1+own))+vec2(-.60,.80)*.45*sin(time*.71+own))*gust*tall*.0036*position.y*position.y;
       if(trunk.w==0.){
@@ -578,7 +579,7 @@ export function vegetation(scene, trees, trunks) {
   }
   let px = Infinity, pz = Infinity,generation=0;
   return (x,z) => {
-    if (!calm) time.value = performance.now()/1000%6283;
+    blow();
     eye.value.set(x,z);
     if ((px-x)**2 + (pz-z)**2 < STEP**2) {
       for(const tree of dirty)if(tree.generation===generation){
