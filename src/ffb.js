@@ -3,7 +3,7 @@
 // The numbers of the reports differ between wheels and Windows does not tell their names, so every
 // report is recognised by the fields it has.
 const P=0x0f0000,U={block:P|0x22,duration:P|0x50,gain:P|0x52,directed:P|0x56,magnitude:P|0x70,period:P|0x72,phase:P|0x71,offset:P|0x6f,
- constant:P|0x26,start:P|0x79,stop:P|0x7b,loops:P|0x7c,power:P|0x7e,enable:P|0x97,halt:P|0x99,reset:P|0x9a,loaded:P|0x8c};
+ constant:P|0x26,start:P|0x79,stop:P|0x7b,loops:P|0x7c,power:P|0x7e,enable:P|0x97,halt:P|0x99,reset:P|0x9a,loaded:P|0x8c,pool:P|0x80};
 // More than this and a wheel let go could start to swing: found by simulating one whose push arrives 40 to 60 ms late.
 export const MOST=.55;
 const X=0x010030,ORDINAL=0x0a,LAST=2000,AGAIN=800,sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -45,7 +45,7 @@ export function reports(collections){
   force:out.find(r=>r.has(U.block)&&r.has(U.magnitude)&&!r.has(U.period)&&!r.has(U.phase)&&!r.has(U.offset)),
   run:out.find(r=>r.has(U.block)&&r.has(U.start)),
   control:out.find(r=>r.has(U.enable)),power:out.find(r=>r.has(U.power)),
-  create:feature.find(kinds),loaded:feature.find(r=>r.has(U.block)&&r.has(U.loaded))};
+  pool:feature.find(r=>r.has(U.pool)),create:feature.find(kinds),loaded:feature.find(r=>r.has(U.block)&&r.has(U.loaded))};
  if(!set.effect||!set.force||!set.run||!set.create||!set.loaded)return null;
  return set.force.get(U.magnitude).min<0?set:null;
 }
@@ -54,7 +54,8 @@ export function bytes(report,values){
  const data=new Uint8Array(report.bytes);
  for(const [u,value] of values){
   const f=report.get(u);if(!f)continue;
-  put(data,f,f.choice?f.min+f.choice.indexOf(u):Math.max(f.min,Math.min(f.max,value===true?1:value)));
+  // A switch is one bit. MOZA gives it the range 0 to 0, so held to its range it could never be turned on.
+  put(data,f,f.choice?(f.min||(f.max?0:1))+f.choice.indexOf(u):f.size===1?(value?1:0):Math.max(f.min,Math.min(f.max,value===true?1:value)));
  }
  return data;
 }
@@ -89,9 +90,10 @@ export function ffb({hid=globalThis.navigator?.hid,turned=()=>null,saved=null,sa
    for(const u of [U.reset,U.halt,U.enable]){await send(r.control,[[u,true]]);await wait(60)}
   }
   if(r.power)await send(r.power,[[U.power,r.power.get(U.power).max]]);
+  // Working drivers ask how much room there is before they create an effect.
+  if(r.pool)await device.receiveFeatureReport(r.pool.id).catch(()=>{});
   const kind=r.create.get(U.constant)||r.create.fields.find(f=>f.choice);
-  const data=new Uint8Array(r.create.bytes);put(data,kind,kind.min+Math.max(0,kind.choice.indexOf(U.constant)));
-  await device.sendFeatureReport(r.create.id,data);
+  await device.sendFeatureReport(r.create.id,bytes(r.create,[[kind.choice.includes(U.constant)?U.constant:kind.choice[0],true]]));
   block=0;
   for(let n=0;n<20&&!block;n++){
    await wait(15);

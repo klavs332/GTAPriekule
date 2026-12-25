@@ -102,26 +102,28 @@ test('Rolling back from a bump, first gear still takes the car forward',()=>{
 const u=n=>0x0f0000|n,field=(usages,size,min,max,o={})=>({usages:[].concat(usages),isRange:false,isArray:false,isConstant:false,reportSize:size,reportCount:1,logicalMinimum:min,logicalMaximum:max,unitExponent:0,unitFactorTimeExponent:0,...o});
 const pick=(usages,o={})=>field(usages,8,1,usages.length,{isArray:true,...o}),pad=n=>({usages:[],isConstant:true,reportSize:n,reportCount:1,logicalMinimum:0,logicalMaximum:0}),report=(reportId,...items)=>({reportId,items});
 const types=[0x26,0x27,0x30,0x31,0x32,0x33,0x34,0x40,0x41,0x42,0x43].map(u);
-/** As Windows shows it: one collection, no names of reports, lists back to front. */
-function hidWheel({way=1,free=true,signed=true}={}){
- const log=[],listeners={};let axis=0,level=0,running=false,gain=0;
+/** As Windows shows a MOZA: one collection, no names of reports, lists back to front, switches of one bit with the
+ * range 0 to 0 and a switch for every command. `listed`: a wheel that takes its commands from a list. */
+function hidWheel({way=1,free=true,signed=true,listed=false}={}){
+ const log=[],listeners={};let axis=0,level=0,running=false,gain=0,awake=false,aimed=false;
  const d={vendorId:0x346e,productId:5,opened:false,log,get axis(){return axis},get level(){return level},get running(){return running},
-  // Like a real wheel: without the gain of the effect (usage 0x52 of the standard) it does not move at all.
+  // Like a real wheel it does not move without the gain of the effect, a direction and its motor switched on.
   collections:[{usagePage:1,usage:4,children:[],inputReports:[],outputReports:[
    report(1,field(u(0x22),8,1,40),pick(types.toReversed()),field(u(0x50),16,0,32767,{unitExponent:-3,unitFactorTimeExponent:1}),field(u(0x54),16,0,32767),field(u(0x52),8,0,255),field(u(0x53),8,1,8),
-    field(0x010030,1,0,1),field(0x010031,1,0,1),field(u(0x56),1,0,1),pad(5),field(0x0a0001,16,0,35999),field(0x0a0002,16,0,35999)),
+    field(0x010030,1,0,0),field(0x010031,1,0,0),field(u(0x56),1,0,0),pad(5),field(0x0a0001,16,0,35999),field(0x0a0002,16,0,35999)),
    report(4,field(u(0x22),8,1,40),field(u(0x70),16,0,32767),field(u(0x6f),16,-32767,32767),field(u(0x71),16,0,35999),field(u(0x72),16,0,32767)),
    report(5,field(u(0x22),8,1,40),field(u(0x70),16,signed?-32767:0,32767)),
    report(10,field(u(0x22),8,1,40),pick([0x7b,0x7a,0x79].map(u)),field(u(0x7c),8,0,255)),
-   report(11,field(u(0x22),8,1,40)),report(12,pick([0x9c,0x9b,0x9a,0x99,0x98,0x97].map(u))),report(13,field(u(0x7e),8,0,255))],
+   report(11,field(u(0x22),8,1,40)),report(12,...(listed?[pick([0x9c,0x9b,0x9a,0x99,0x98,0x97].map(u))]:[0x97,0x98,0x99,0x9a,0x9b,0x9c].map(n=>field(u(n),1,0,0)))),report(13,field(u(0x7e),8,0,255))],
    featureReports:[report(17,pick(types),field(0x01003b,16,0,511)),report(18,field(u(0x22),8,1,40),pick([0x8e,0x8d,0x8c].map(u)),field(u(0xac),16,0,65535))]}],
   async open(){d.opened=true},async close(){d.opened=false},
   async sendReport(id,data){
    log.push([id,...data]);
-   if(id===1)gain=data[6]/255;
+   if(id===1){gain=data[6]/255;aimed=!!(data[8]&4)&&data[1]===1}
    if(id===5)level=new DataView(data.buffer).getInt16(1,true)/32767;
-   if(id===10)running=data[1]===1;if(id===12&&(data[0]===3||data[0]===4))running=false;
-   if(id===5||id===10){if(running&&free)axis+=level*gain*way*.2}
+   if(id===10)running=data[1]===1;
+   if(id===12){const does=listed?data[0]:Math.log2(data[0])+1;assert.ok(does>=1&&does<=6,'a command was given');if(does===3||does===4)running=false;if(does===1)awake=true;if(does===2||does===4)awake=false}
+   if(id===5||id===10){if(running&&free&&awake&&aimed)axis+=level*gain*way*.2}
   },
   async sendFeatureReport(id,data){log.push([id,...data])},
   async receiveFeatureReport(id){return new DataView(Uint8Array.of(id,3,1,0,1).buffer)}};
@@ -130,10 +132,10 @@ function hidWheel({way=1,free=true,signed=true}={}){
 }
 const soon=()=>new Promise(r=>setTimeout(r,5)),quick=async()=>{};
 test('Force feedback starts a constant force that ends by itself, and finds out which way it pushes',async()=>{
- for(const way of [1,-1]){
-  const {d,hid}=hidWheel({way});let text=null;const f=ffb({hid,turned:()=>d.axis,save:t=>text=t,wait:quick});
+ for(const way of [1,-1])for(const listed of [false,true]){
+  const {d,hid}=hidWheel({way,listed});let text=null;const f=ffb({hid,turned:()=>d.axis,save:t=>text=t,wait:quick});
   await f.connect();assert.equal(f.state,'on');assert.equal(f.way,way);
-  assert.deepEqual(d.log.filter(l=>l[0]===12).map(l=>l[1]),[4,3,1],'reset, stop all, enable: by place in the standard list');
+  assert.deepEqual(d.log.filter(l=>l[0]===12).map(l=>l[1]),listed?[4,3,1]:[8,4,1],'reset, stop all, enable');
   assert.deepEqual(d.log.find(l=>l[0]===17).slice(0,2),[17,1],'a constant force');
   const e=d.log.find(l=>l[0]===1);assert.equal(e[1],3,'the block the wheel gave');assert.equal(e[2],1);assert.equal(e[3]|e[4]<<8,2000,'two seconds at most');
   assert.equal(e[7],255,'gain');assert.equal(e[9],4,'direction is given');near(e[10]|e[11]<<8,9000,2);
