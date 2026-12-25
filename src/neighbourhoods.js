@@ -13,3 +13,9 @@ for(const section of surveys){
 }
 export const streetStyle=name=>streets.get(name)||empty;
 export const houseStyle=b=>houses.get(b.i)||empty;
+
+/** Is this street unpaved at the height `z` on the map, by what the pictures of it show? */
+export function gravelAt(r,z){
+ const all=streetStyle(r.name),style={...all,...all.sections?.[r.i]},cut=style.gravelNorth??style.gravelSouth;
+ return cut===undefined?!!(style.track||(style.dirt??r.dirt)):style.gravelNorth!==undefined?z<=cut:z>=cut;
+}

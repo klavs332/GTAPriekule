@@ -3,6 +3,7 @@
 // back to, its real width, which is in `r.real`. A road in pieces has its full line in `r.whole`.
 import {island} from './roundabout.js';
 import {getz} from './ditch.js';
+import {foot,near,roundCorners,cornerAt} from './corners.js';
 
 /** Metres for each kind of road. Yards, tracks, the circle and the race track stay as they are. */
 const target={primary:9.4,secondary:9,unclassified:7.4,residential:7.4,living_street:5.4};
@@ -15,23 +16,6 @@ const fixed=[[island.x,island.z,50],[getz.x,getz.z,16],[-174,-856.65,6],[403,849
 const posts=[[-216.93,-308.42],[-192.92,-395.15],[-194.61,-768.95],[-195.01,-770.56],[-133.24,-701.37],[-148.58,-716.62],
  [469.17,-442.38],[1272.95,-254.43],[1268.59,-274.82],[1273.1,-272.27],[-1086.55,1055.25],[-1059.22,1032.79]];
 
-function foot(x,z,[a,b],[u,v]){
- const dx=u-a,dz=v-b,t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
- return [a+dx*t,b+dz*t];
-}
-/** Line pieces in a grid, for "what is near this point". */
-function near(size){
- const cells=new Map(),key=(i,j)=>i*4096+j;
- return {
-  add(a,b,pad,item){
-   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/size);i<=Math.floor((Math.max(a[0],b[0])+pad)/size);i++)
-    for(let j=Math.floor((Math.min(a[1],b[1])-pad)/size);j<=Math.floor((Math.max(a[1],b[1])+pad)/size);j++){
-     const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
-    }
-  },
-  at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[]
- };
-}
 const wanted=r=>r.circle||r.bridge?r.w:Math.max(r.w,target[r.k]||0);
 
 /** Sets the width of every road, in pieces where something stands close to it. */
@@ -75,10 +59,17 @@ export function widenRoads(town){
   }
   return out.map(({l,p})=>({...r,p,whole:r.p,w:r.w+(wide-r.w)*l/steps}));
  });
+ // Corners are rounded once the widths are known. They keep the same distance from walls and posts.
+ roundCorners(town,(x,z)=>{
+  let d=Infinity;
+  for(const {a,b,own} of solid.at(x,z)){const [u,v]=foot(x,z,a,b);d=Math.min(d,Math.hypot(u-x,v-z)-own-.55)}
+  for(const [u,v] of posts)d=Math.min(d,Math.hypot(u-x,v-z)-.4);
+  return d;
+ });
  const lanes=near(32);
  for(const r of town.roads)if(r.w>r.real)for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],6,{r,a:r.p[i-1],b:r.p[i]});
  /** [x,z] moved straight away from the asphalt until `gap` metres from it, or null if already clear. */
- clear=(x,z,gap,least=0)=>{
+ clear=(x,z,gap,least=0,round=true)=>{
   let X=x,Z=z;
   for(let n=0;n<4;n++){
    let worst=.004,to=null;
@@ -86,13 +77,19 @@ export function widenRoads(town){
     const [u,v]=foot(X,Z,a,b),d=Math.hypot(X-u,Z-v),miss=r.w/2+gap-d;
     if(d>=Math.max(.3,r.real/2+least)&&miss>worst){worst=miss;to=[(X-u)/d,(Z-v)/d]}
    }
+   const c=cornerAt(X,Z,gap);
+   if(c&&round){
+    // Towards the centre of the arc, away from its asphalt.
+    const d=Math.hypot(c.c[0]-X,c.c[1]-Z),m=d-c.R+gap;
+    if(m>worst){worst=m;to=[(c.c[0]-X)/d,(c.c[1]-Z)/d]}
+   }
    if(!to)break;X+=to[0]*worst;Z+=to[1]*worst;
   }
   return X===x&&Z===z?null:[X,Z];
  };
  // Footpaths beside the road move out with its edge. Where they cross it they stay.
  for(const r of town.roads)if(r.w<2&&!r.bridge)r.p=r.p.map(p=>{
-  const q=clear(...p,PATH/2+.1,-.5);
+  const q=clear(...p,PATH/2+.1,-.5,false); // round a corner the paving follows the kerb
   return q&&!solid.at(...q).some(({a,b,own})=>{const [u,v]=foot(...q,a,b);return Math.hypot(u-q[0],v-q[1])<own+PATH/2+.1})?q:p;
  });
 }

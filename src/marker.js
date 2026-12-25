@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {blocked,closest} from './town.js';
+import {cornerAt} from './corners.js';
 import {label} from './peers.js';
 import {nightDeclare,nightUniforms} from './night.js';
 import {missions,NEAR} from './missions.js';
@@ -39,7 +40,7 @@ export function markers(scene){
   const m=missions.at(-1);
   search:for(let r=5;r<10;r+=1)for(let a=0;a<12;a++){
    const x=m.x+Math.sin(a*.524)*r,z=m.z-Math.cos(a*.524)*r,q=closest(x,z);
-   if(blocked(x,z,.8)||q.s&&q.d<q.s.r.w/2+.8)continue;
+   if(blocked(x,z,.8)||q.s&&q.d<q.s.r.w/2+.8||cornerAt(x,z,.8))continue;
    gatis.group.position.set(x,H(x,z),z);gatis.group.rotation.y=Math.atan2(x-m.x,z-m.z)+Math.PI;break search;
   }
  }

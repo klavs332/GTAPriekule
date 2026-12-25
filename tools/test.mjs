@@ -28,6 +28,7 @@ const bundle=await build({
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
     export {roadWear} from './road-wear.js';
+    export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
     export * as nightSky from './night.js';
     export {vegetation} from './trees.js';
@@ -61,7 +62,7 @@ const {
   town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
   registerFences,frontages,sites,shops,blocks,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,kerbStones,arms,onJunction,aggregate,terrainShadow,
-  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,roadWear,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
@@ -1287,6 +1288,26 @@ test('Roads are wider than surveyed, except beside houses, on bridges and at the
       assert.ok(!blocked(...at(r.w)),(r.name||r.k)+' '+at(r.w));
     }
   }
+});
+test('Corners of junctions and sharp bends are round, paved, clear and kerbed',t=>{
+  const {corners}=town,at=(x,z)=>corners.filter(c=>Math.hypot(c.node[0]-x,c.node[1]-z)<1.5);
+  assert.equal(at(383.7,-698).length,4,'all four corners of Galvenā and Tirgoņu');
+  assert.ok(corners.filter(c=>!c.bend).length>880&&corners.filter(c=>c.bend).length>350);
+  const wasX=car.x,wasZ=car.z,dirX=car.dir;let kerbs=0,checked=0;
+  for(const c of corners){
+    // Tangent to both roads and nowhere inside another one.
+    for(const p of [c.edge[0],c.edge.at(-1)]){const q=closest(...p);assert.ok(Math.abs(q.d-q.s.r.w/2)<.35,'touches the road at '+p)}
+    const m=c.edge[c.edge.length>>1],out=d=>[m[0]+(m[0]-c.c[0])/c.R*d,m[1]+(m[1]-c.c[1])/c.R*d];
+    assert.ok(cornerAt(...out(.1)),'asphalt at '+m);
+    [car.x,car.z]=out(.1);assert.ok(surface().type<2,'no grass under the wheels at '+m);checked++;
+    if(walks.some(w=>w.box[0]<m[0]+1&&w.box[2]>m[0]-1&&w.box[1]<m[1]+1&&w.box[3]>m[1]-1&&w.p.slice(0,w.p.length/2).some(p=>Math.hypot(p[0]-m[0],p[1]-m[1])<.6)))kerbs++;
+  }
+  Object.assign(car,{x:wasX,z:wasZ,dir:dirX});
+  for(const o of obstacles)if(['tree','lamp','sign'].includes(o.kind)){const c=cornerAt(o.x,o.z);assert.ok(!c,o.kind+' on a corner at '+o.x.toFixed(1)+', '+o.z.toFixed(1))}
+  for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!cornerAt(x,z),'parked car '+x+', '+z);
+  // No footway folds back where the straight part meets the bend.
+  for(const {p} of walks){const n=p.length/2;for(const f of [i=>p[i],i=>p[p.length-1-i]])for(let i=2;i<n;i++){const [a,b,c]=[f(i-2),f(i-1),f(i)];assert.ok((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1])>=0,'fold at '+b)}}
+  assert.ok(kerbs>150);t.diagnostic(checked+' corners, '+kerbs+' with a kerb');
 });
 test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   const wide=r=>r.w>r.real,on=(x,z,pad)=>{const q=closest(x,z,false,wide);return q.s&&q.d<q.s.r.w/2+pad};

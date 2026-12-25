@@ -32,7 +32,7 @@ const key=(x,z)=>1000*x+z;
 // Bucket static vector work once. Include adjacent tiles when a stroke or
 // shadow reaches beyond its source geometry so edges agree on both tiles.
 const paintCells=new Map();
-const bucket=()=>({areas:[],streams:[],roads:[],buildings:[],trees:[],shrubs:[],walks:[],fences:[],wear:[]});
+const bucket=()=>({areas:[],streams:[],roads:[],buildings:[],trees:[],shrubs:[],walks:[],fences:[],wear:[],corners:[]});
 const empty=bucket();
 function index(kind,items,bounds,padding){
  for(const item of items){
@@ -84,7 +84,9 @@ function roadPaint(r,{road,roadWidth,gravel,edge,track=r.track},dirt){
  return {...r,dirt,edge,shade,track,real:!dirt&&roadWidth||r.real,
    w:track?2.55:!dirt&&roadWidth?roadWidth+r.w-(r.real||r.w):r.w};
 }
-const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
+const dressed=new Map();
+const paintedRoads=visualRoads.concat(paths).flatMap(r=>{const out=[dress(r)].flat();dressed.set(r,out);return out});
+function dress(r){
  // Both station lanes share one continuous paved surface.
  if(kings.drives.includes(r.i))return [];
  if(!r.name||r.outside||r.w<3.4&&!r.track)return r;
@@ -110,7 +112,14 @@ const paintedRoads=visualRoads.concat(paths).flatMap(r=>{
    }
  }
  return roadPaint(r,style,style.dirt??r.dirt);
+}
+// A rounded corner takes the look of the smaller of its two streets, or of the gravel one.
+const corners=town.corners.flatMap(o=>{
+ const [r,s]=o.roads.map(r=>{const parts=dressed.get(r)||[];return parts.find(q=>q.p.some(p=>p[0]===o.node[0]&&p[1]===o.node[1]))||parts[0]});
+ if(!r||!s||r.track||s.track)return [];
+ return {...o,look:r.dirt!==s.dirt?r.dirt?r:s:r.real<s.real||r.real===s.real&&!kerbed(r)?r:s,kerb:!r.dirt&&!s.dirt&&(kerbed(r)||kerbed(s))};
 });
+index('corners',corners,o=>o.box,1);
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
@@ -269,7 +278,7 @@ function surface(X,Z,high,stamp){
  canvas.width=canvas.height=res;
  const c=canvas.getContext('2d',{alpha:true,willReadFrequently:!high&&lawns});
  c.scale(res/W,res/W);c.translate(-x,-z);
- const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear}=paintCells.get(key(X,Z))||empty;
+ const {areas,streams,roads,buildings,trees,shrubs,walks,fences,wear,corners}=paintCells.get(key(X,Z))||empty;
  const path=p=>{c.beginPath();for(const [u,v] of p)c.lineTo(u,v)};
  const stroke=(color,width)=>{c.lineWidth=width;c.strokeStyle=color;c.stroke()};
  c.fillStyle='#a5ba64';c.fillRect(x,z,W,W);c.lineJoin=c.lineCap='round';
@@ -413,6 +422,13 @@ function surface(X,Z,high,stamp){
  for(const {p} of walks){
    path(p);c.closePath();c.fillStyle='#c2baa4';c.fill();
  }
+ // The edge of the asphalt round a corner, in the colours of the straight one.
+ if(!winter)for(const {fill,look,kerb} of corners){
+   path(fill());c.closePath();
+   for(const [color,width] of kerb?[['#948d82',.48],['#a39b90',.31],['#77746e',.14]]
+     :look.edge==='grass'?[['#776c5478',.26],['#8c8069c2',.085]]:[['#8278667e',.53],['#928376de',.28],['#746e63',.13]])stroke(color,width);
+   if(kerb){c.fillStyle='#8f8b83';c.fill()}
+ }
  if(!winter)for(const r of roads){
    path(r.p);
    if(r.w<2){stroke('#746e60',r.w+.17);continue}
@@ -428,12 +444,16 @@ function surface(X,Z,high,stamp){
    }
  }
  paintWear(c,wear,path,stroke,true,high);
+ const asphalt=r=>winter?'#c9ced3':r.shade||(r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
+   r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78');
+ const round=()=>{for(const {fill,R,look,kerb} of corners){path(fill(kerb&&!winter?R+.18:R));c.closePath();c.fillStyle=asphalt(look);c.fill()}};
+ let rounded=false;
  for(const [n,r] of roads.entries()){
+   // Over the footpaths, under the roads.
+   if(!rounded&&r.w>=2){round();rounded=true}
    path(r.p);
    if(r.w<2&&!r.paving){stroke(!winter&&r.dirt?'#ba9871':'#c5bca4',r.w);continue}
-   const base=r.dirt?'#b9946e':r.name==='Galvenā iela'?'#96938e':r.name==='Aizputes iela'?'#989692':
-     r.name==='Baznīcas iela'?'#a29e99':r.k==='residential'?'#898782':r.w<4?'#85837e':'#7a7a78';
-   stroke(winter?'#c9ced3':r.shade||base,!winter&&kerbed(r)?r.w-.36:r.w);
+   stroke(asphalt(r),!winter&&kerbed(r)?r.w-.36:r.w);
    const real=r.real||r.w;
    if(winter&&real>=3.4){
      // Two pressed wheel paths in each lane. A road in pieces gets them once, along its full line.

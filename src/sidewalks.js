@@ -6,6 +6,9 @@ import {lotAt} from './places.js';
 import {pick} from './device.js';
 import {roadMeshes} from './road-quad.js';
 import {crossings} from './road-markings.js';
+import {cornerAt} from './corners.js';
+import {shouldered} from './road-wear.js';
+import {gravelAt} from './neighbourhoods.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
@@ -68,6 +71,8 @@ function section([x,z],dx,dz,half){
   const a=at(0),b=at(width),mid=at(width/2);
   // Keep the entire section clear of intersecting streets and driveways.
   if(lotAt(...mid,.9))return;
+  // Past the point where a corner begins its own curved footway takes over.
+  if(cornerAt(...mid,.8)||cornerAt(...a)||cornerAt(...b))return;
   for(const p of [a,mid,b]){
     const {d,s}=closest(...p);
     if(s&&d<s.r.w*.5+.035)return;
@@ -111,9 +116,35 @@ function outlines(){
   }
   finish();
  }
+ // Kerbs follow the rounded corners. Where a footway leads up to one it goes round with it,
+ // narrowing to the bare kerb if nothing carries on at the other end.
+ const CURB=.32,LEAD=2.2;
+ for(const c of town.corners){
+  if(c.roads.some(r=>r.dirt||r.k==='track'||gravelAt(r,c.node[1]))||!c.roads.some(r=>street(r)&&!r.outside&&r.name.endsWith(' iela')))continue;
+  if(c.edge.some(([x,z])=>lotAt(x,z,.9)))continue;
+  let edge=c.arc(c.R-.08).map(p=>({p,x:(c.c[0]-p[0])/(c.R-.08),z:(c.c[1]-p[1])/(c.R-.08)}));
+  const [s,t]=[edge[0],edge[1]];
+  if((t.p[0]-s.p[0])*s.z-(t.p[1]-s.p[1])*s.x<0)edge.reverse();
+  const first=edge[0].p,last=edge.at(-1).p;
+  const before=runs.findIndex(r=>distance(r.at(-1).a,first)<LEAD),after=runs.findIndex(r=>distance(r[0].a,last)<LEAD);
+  if(before<0&&after<0&&(c.bend||c.roads.some(r=>shouldered(r,...c.c,c.node))))continue;
+  const wide=q=>Math.min(c.R-.4,distance(q.a,q.b)),w0=before<0?CURB:wide(runs[before].at(-1)),w1=after<0?CURB:wide(runs[after][0]);
+  const name=runs[before]?.[0].street||runs[after]?.[0].street||(c.roads.find(street)||c.roads[0]).name,n=edge.length-1;
+  const bent=edge.map(({p,x,z},i)=>{const w=w0+(w1-w0)*i/n;return {a:p,b:[p[0]+x*w,p[1]+z*w],side:1,street:name}});
+  if(bent.some(({a,b})=>[a,b].some(p=>{const {d,s}=closest(...p);return s&&d<s.r.w*.5+.035||cornerAt(...p)})))continue;
+  const left=before<0?null:runs[before],right=after<0||after===before?null:runs[after];
+  // Rows of the straight part that reach past the start of the bend would fold back there.
+  const past=(q,from,to)=>['a','b'].some(k=>(q[k][0]-from[k][0])*(to[k][0]-from[k][0])+(q[k][1]-from[k][1])*(to[k][1]-from[k][1])>-.3*distance(from[k],to[k]));
+  while(left?.length>1&&past(left.at(-1),bent[0],bent[1]))left.pop();
+  while(right?.length>1&&past(right[0],bent.at(-1),bent.at(-2)))right.shift();
+  runs.push([...left||[],...bent,...right||[]]);
+  for(const r of [left,right])if(r)runs.splice(runs.indexOf(r),1);
+ }
  return runs.map(run=>{
    const p=run.map(q=>q.a).concat(run.map(q=>q.b).reverse());
-   return {p,box:aabb(p),street:run[0].street};
+   // A run round a corner is on two streets. The longer part gives it its paving.
+   const rows={};for(const q of run)rows[q.street]=(rows[q.street]||0)+1;
+   return {p,box:aabb(p),street:Object.keys(rows).reduce((a,b)=>rows[b]>rows[a]?b:a)};
  });
 }
 

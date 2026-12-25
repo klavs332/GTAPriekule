@@ -232,7 +232,7 @@ Spēles laukumā ietilpst Priekule un neliela apkārtnes daļa. Kartes ceļi un 
 
 Fasādes, logi, žogi, apstādījumi, ceļa zīmes un pagalmi ir interpretācijas. Pēc adresēm un ielu malām izveidoti 113 priekšdārzi 13 ielās. Stāvlaukumu robežas ņemtas no kartes, bet stāvvietu līnijas un 21 novietots auto ir modelēti. Dati iegūti dažādos gados, tāpēc var atšķirties no šodienas. Auto spoguļos izmantots kopīgs platleņķa skats uz aizmuguri. Street View panorāmas ir atsevišķs tiešsaistes skats. Spēles failos Google fotoattēli nav saglabāti. Spēle nav paredzēta navigācijai.
 
-Pēc OpenStreetMap gājēju ceļu līnijām 13 ielās izveidoti 68 paceltu ietvju posmi. Apmaļu kopgarums ir 5,46 km. Aizputes ielā gar dīķi un Galvenajā ielā pie depo vienā pusē ir ietve, otrā grants nomale. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 28 aku vāki un 53 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
+Pēc OpenStreetMap gājēju ceļu līnijām ielās izveidoti pacelti ietvju posmi. Apmaļu kopgarums ar stūriem ir 6,85 km. Krustojumu stūri un asie līkumi ir noapaļoti (`src/corners.js`, rādiuss ielām 8 m, līkumiem līdz 14 m, pie mājām un stabiem mazāk): asfalts, saķere, apmales un karte lieto vienu un to pašu loku, un ietve apiet stūrim apkārt. Aizputes ielā gar dīķi un Galvenajā ielā pie depo vienā pusē ir ietve, otrā grants nomale. Apmales pielāgotas spēles brauktuves platumam un reljefam. Bruģis, apmaļu pazeminājumi, asfalta ielāpi, 28 aku vāki un 53 lietusūdens restes ir ilustratīvi. Tie nemaina auto saķeri vai sadursmes.
 
 Misijas ir izdomātas.
 
