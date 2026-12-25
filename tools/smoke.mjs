@@ -477,7 +477,9 @@ function test(){
        press('Enter');check(el('stallSay').textContent.includes('kuru auto pārdot'),'which one to sell for car '+i);
        while(el('stalls').dataset.car!==last)press('ArrowRight');
        press('Enter');check(el('stallGo').textContent.includes('Tiešām')&&boxes().includes(last),'asks first');
-       press('Enter');check(el('stalls').dataset.car===ids[i]&&boxes().includes(ids[i])&&!boxes().includes(last)&&boxes().length===4,'sold and replaced '+boxes());
+       // The new car is made first, for a few seconds at most.
+       press('Enter');for(const end=performance.now()+9000;boxes().includes(last)&&performance.now()<end;)captured(2310+i);
+       check(el('stalls').dataset.car===ids[i]&&boxes().includes(ids[i])&&!boxes().includes(last)&&boxes().length===4,'sold and replaced '+boxes());
      }
      press('Enter');if(ids[i]!=='golf3t'||last!=='golf3t')press('KeyE');captured(2311+i);last=ids[i];
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
