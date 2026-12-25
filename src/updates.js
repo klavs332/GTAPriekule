@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.141',date:'26.12.2026.',title:'Pils tornītis sabrūk, ja tajā iebrauc',changes:[
+  ['Pils tornīti var nogāzt',
+   'Iebrauc tornītī pie apļa ar vismaz 30 km/h, un tas sagāžas ar visu karogu',
+   'Drupas paliek zālē, un auto tās var izstumt',
+   'Ar B vai pauzē ar “Atjaunot ceļmalas objektus” tornītis atkal stāv']
+ ],tip:'no apļa brauc pa zāli taisni tornītī.'},
  {version:'1.140',date:'26.12.2026.',title:'BMW 320d vairs neskan pēc Golf 1.9 TDI un vēl 1 jaunums',changes:[
   ['BMW E91 320d skaņa',
    'BMW E91 320d vairs neskan pēc Golf 1.9 TDI: motors dūc gludāk un dobjāk, un klaudziena vietā ir smalks tikšķis',
