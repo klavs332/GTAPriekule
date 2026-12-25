@@ -51,7 +51,7 @@ function openings(body){
   middle:[[-.345,.232],[0,.228],[.345,.232],[.362,.246],[.362,.336],[.345,.352],[0,.354],[-.345,.352],[-.362,.336],[-.362,.246]],
   duct:[[F(.405),.246],[F(.405),.336],[F(.425),.352],[F(.62),.350],[F(.70),.338],[F(.715),.312],[F(.70),.262],[F(.66),.238],[F(.43),.232]],
   // Taller than wide: the inner edge leans outwards and turns over in one large curve.
-  tail:[[R(.543),.622],[R(.546),.68],[R(.555),.76],[R(.568),.82],[R(.588),.866],[R(.618),.889],[R(.655),.898],[R(.70),.902],[B(2.02),.904],[B(1.966),.903],[B(1.951),.893],[B(1.947),.86],[B(1.943),.75],[B(1.940),.64],[B(1.947),.620],[R(.70),.617],[R(.56),.616]],
+  tail:[[R(.5415),.625],[R(.5445),.68],[R(.5535),.76],[R(.568),.82],[R(.588),.866],[R(.618),.889],[R(.655),.898],[R(.70),.902],[B(2.02),.904],[B(1.960),.904],[B(1.952),.9025],[B(1.9505),.896],[B(1.943),.75],[B(1.9385),.625],[B(1.940),.6185],[B(1.947),.617],[R(.70),.6165],[R(.55),.616],[R(.5435),.6165],[R(.5415),.619]],
   // A wide shallow recess, for the long European plate.
   plate:[[-.310,.655],[0,.655],[.310,.655],[.322,.666],[.326,.840],[.315,.852],[0,.854],[-.315,.852],[-.326,.840],[-.322,.666]]
  };
@@ -81,7 +81,7 @@ export function s4Wall(body){
  // Joint between wing and bumper, from the lamp to the wheel arch.
  line(z([[1.60,.615],[1.70,.617],[1.95,.617]]),'#05070b',.008,.05);
  // The tailgate goes round the lamp: over its top, down its inner edge and across above the bumper.
- gap([...r([[0,.572],[.455,.573],[.500,.580],[.524,.600],[.533,.64],[.543,.76],[.556,.826],[.578,.876],[.612,.901],[.655,.911]]),[Z(2.02),.916],[Z(1.96),.917],[Z(1.945),.930],[Z(1.945),.985]]);
+ gap([...r([[0,.572],[.455,.573],[.500,.578],[.527,.594],[.5385,.620],[.5415,.68],[.5505,.76],[.565,.821],[.5855,.868],[.617,.8915],[.655,.901],[.70,.905]]),[Z(2.02),.907],[Z(1.962),.907],[Z(1.951),.9085],[Z(1.949),.920],[Z(1.947),.985]]);
  // The lamps, the grille and the intakes are openings: what is behind them is real.
  for(const [name,back] of [['head'],['grille'],['middle'],['duct'],['tail',true],['plate',true]]){
   const p=open[name].map(([s,y])=>[back?Math.min(L+.02,L-s):Math.max(-.02,s),y]);
@@ -160,29 +160,60 @@ const s4Look={key:'s4-optics',floor:`
     vec3 corner=mix(silver*1.1+day*.16,vec3(.95,.42,.08)*day,.75*exp(-dot(bulb,bulb)));
     outgoingLight=mix(.95*silver+.05*day,corner*(.66+.45*cut),outer);
 `,tail:`
-    // All red but for two windows at the inner end: a clear reversing lamp and a smoky indicator
-    // over it. p.x runs from the inner edge outwards in metres, p.y is the height.
-    float fw=max(.0008,max(fwidth(p.y),fwidth(p.x)));
-    vec2 uv=vec2(p.x*150.,p.y*170.),cut=cos(uv*6.283)*(1.-smoothstep(vec2(.12),vec2(.51),fwidth(uv)));
-    vec2 q=abs(p-vec2(.124,.7265))-vec2(.096,.0180);
-    float clearLamp=1.-smoothstep(-fw,fw,length(max(q,0.))+min(max(q.x,q.y),0.)-.004);
-    vec2 o=abs(p-vec2(.128,.7805))-vec2(.092,.0245);
-    float smoky=1.-smoothstep(-fw,fw,length(max(o,0.))+min(max(o.x,o.y),0.)-.004);
-    float rim=exp(-abs(length(max(q,0.))+min(max(q.x,q.y),0.)-.004)*650.)+.6*exp(-abs(length(max(o,0.))+min(max(o.x,o.y),0.)-.004)*650.);
-    float seam=exp(-abs(p.y-.7035)*800.)+exp(-abs(p.y-.811)*800.);
-    // The bowls behind the lens shine through as brighter pools.
-    vec2 a=(p-vec2(.150,.855))*vec2(9.,26.),b=(p-vec2(.145,.660))*vec2(8.,24.);
-    float pool=.55*exp(-dot(a,a))+.45*exp(-dot(b,b));
-    float light=day*(.26+.42*pool+.10*cut.x*cut.y+.09*cut.y);
-    vec3 ruby=vec3(.78,.008,.012)*light+vec3(.030,0.,.001)*day;
-    ruby+=vec3(1.,.028,.014)*(beam*(.12+.55*exp(-dot(b,b)))+brake*(.14+1.9*exp(-dot(a,a))+.35*exp(-dot(b,b))));
-    vec2 t=(p-vec2(.132,.780))*vec2(26.,42.);
-    vec3 dusk=mix(vec3(.34,.022,.012),vec3(.72,.17,.025),.85*exp(-.6*dot(t,t)))*day*(.58+.16*cut.x+.08*cut.y)+vec3(.9,.03,.01)*(beam*.08+brake*.16);
-    float flute=.5+.5*cos(p.x*820.)*(1.-smoothstep(.002,.006,fwidth(p.x)));
-    vec2 w=(p-vec2(.118,.7265))*vec2(24.,60.);
-    vec3 clear=vec3(.78,.77,.76)*day*(.16+.34*flute*(.6+.4*cut.y)+.42*exp(-dot(w,w)))+.22*silver+vec3(1.,.98,.93)*s4Lights.z*1.9;
-    outgoingLight=mix(mix(ruby,dusk,smoky),clear,clearLamp)*(1.-.42*min(1.,rim)-.28*min(1.,seam)*(1.-smoky)*(1.-clearLamp));
-    outgoingLight+=.045*scene+.50*scene*pow(1.-abs(dot(normal,normalize(geometryViewDir))),3.);
+    // Two chambers. The one at the back holds a red lamp, a smoky indicator, a clear reversing lamp
+    // and a ribbed red foot; the one round the corner is a red mosaic. p.x runs from the lowest inner
+    // corner outwards in metres, p.y is the height, and lens.z grows from 3 at the rim inwards.
+    float rim=(k-3.)*.05,fw=max(.0006,max(fwidth(p.y),fwidth(p.x)));
+    // What lies behind the lens shifts with the point of view: m is what the eye meets 45 mm further in.
+    vec3 ax=dFdx(-vViewPosition),ay=dFdy(-vViewPosition),ca=cross(ay,normal),cb=cross(normal,ax);
+    float area=dot(ax,ca);vec3 eyeward=normalize(geometryViewDir);
+    vec3 alongX=(ca*dFdx(p.x)+cb*dFdy(p.x))/area,alongY=(ca*dFdx(p.y)+cb*dFdy(p.y))/area;
+    vec2 m=p-clamp(vec2(dot(eyeward,alongX),dot(eyeward,alongY))/max(.35,abs(dot(eyeward,normal))),-1.6,1.6)*.045;
+    // The inner edge leans outwards and turns over at the top; the windows follow it.
+    float bend=max(0.,p.y-.80),x=p.x-.084*(p.y-.617)-6.3*bend*bend,y=p.y;
+    float across=p.x-.084*(p.y-.617);
+    float side=smoothstep(-fw,fw,across-.226),foot=1.-smoothstep(-fw,fw,y-.704),top=smoothstep(-fw,fw,y-.814);
+    float inside=smoothstep(-fw,fw,x-.011)*(1.-side);
+    float clearLamp=inside*smoothstep(-fw,fw,y-.708)*(1.-smoothstep(-fw,fw,y-.751));
+    float smoky=inside*smoothstep(-fw,fw,y-.762)*(1.-smoothstep(-fw,fw,y-.811));
+    // Prisms: fine squares, long ribs in the foot, broken streaks in the reversing lamp.
+    vec2 size=mix(vec2(205.,205.),vec2(26.,150.),foot*(1.-side));size=mix(size,vec2(58.,265.),clearLamp);size=mix(size,vec2(188.,180.),side);
+    vec2 uv=vec2(x,y)*size;
+    float ribbed=step(.5,foot*(1.-side)+clearLamp);
+    uv.x+=ribbed*fract(sin(floor(uv.y)*91.7)*437.5)*3.;
+    vec2 cell=floor(uv),f=abs(fract(uv)-.5)*2.;
+    vec2 blur=fwidth(vec2(x,y))*size;float sharp=1.-smoothstep(.22,.75,max(blur.x,blur.y));
+    float chance=fract(sin(dot(cell,vec2(12.99,78.23)))*43758.5),other=fract(chance*57.3);
+    // Along a rib the light flows on from one piece to the next instead of stopping at a joint.
+    float next=fract(sin(dot(cell+vec2(1.,0.),vec2(12.99,78.23)))*43758.5),flow=fract(uv.x);
+    chance=mix(chance,mix(chance,next,flow*flow*(3.-2.*flow)),ribbed);
+    other=mix(other,1.-chance,ribbed);f.x*=1.-ribbed;
+    float groove=mix(.80,(1.-.42*smoothstep(.35,1.,f.y))*(1.-.32*smoothstep(.5,1.,f.x)),sharp);
+    chance=mix(.5,chance,sharp);other=mix(.5,other,sharp);
+    // Every prism mirrors a piece of the surroundings of its own.
+    vec3 glint=incident(normalize(ray+vec3(chance-.5,other-.35,.5-chance*other)*.9*sharp),2.4);
+    float sky=clamp(dot(glint,vec3(.35)),0.,1.4);
+    vec2 a=(m-vec2(.120,.862))*vec2(8.,24.),b=(m-vec2(.115,.655))*vec2(8.,22.),c=(m-vec2(.115,.786))*vec2(17.,30.),w=(m-vec2(.110,.730))*vec2(11.,34.);
+    float bowlA=exp(-dot(a,a)),bowlB=exp(-dot(b,b)),bulb=exp(-dot(c,c)),bowlC=exp(-dot(w,w));
+    // A bright ring of the upper reflector shows as an arc.
+    float arc=exp(-pow((length((m-vec2(.115,.835))*vec2(1.,1.9))-.085)*48.,2.));
+    float upper=day*(.22+.34*bowlA+.26*arc+.20*chance)+.20*sky;
+    float lower=day*(.10+.52*bowlB*(.25+1.3*chance)+.12*chance)+.07*sky;
+    float flank=day*(.13+.34*smoothstep(.66,.87,y)+.34*chance*chance)+.16*sky*smoothstep(.62,.82,y);
+    float light=mix(mix(mix(day*.20,upper,top),lower,foot),flank,side)*groove;
+    vec3 ruby=mix(vec3(.86,.004,.022),vec3(.94,.022,.060),max(top,side*smoothstep(.70,.86,y)))*light+vec3(.022,0.,.001)*day;
+    ruby+=vec3(1.,.020,.012)*groove*(beam*(.07+.55*bowlB+.16*side*(.5+chance))+brake*(.07+1.9*bowlA+.16*bowlB+.24*side*(.5+chance)));
+    vec3 dusk=mix(vec3(.50,.085,.055),vec3(.95,.27,.03),clamp(bulb*1.1,0.,1.))*(day*(.20+.42*bulb+.26*chance)+.15*sky)*groove+vec3(.9,.03,.01)*(beam*.06+brake*.14);
+    float streak=mix(.42,.06+1.35*chance*chance,sharp);
+    vec3 clear=vec3(.80,.80,.78)*day*streak*(.42+.75*bowlC)*groove+mix(glint,vec3(sky),.8)*(.08+.30*other)+vec3(1.,.98,.93)*s4Lights.z*(.45+1.6*bowlC)*(.6+.8*chance)*groove;
+    vec3 lamp=mix(mix(ruby,dusk,smoky),clear,clearLamp);
+    // Welded seams between the chambers, and a plain smooth border all round.
+    float seams=exp(-abs(y-.7575)*420.)*(1.-side)*.45+exp(-abs(y-.7055)*900.)*(1.-side)*.4+exp(-abs(y-.8125)*900.)*(1.-side)*.35+exp(-abs(across-.226)*650.)*.40;
+    lamp*=1.-min(.55,seams)*(1.-clearLamp);
+    float border=1.-smoothstep(.0055,.0085,rim);
+    lamp=mix(lamp,vec3(.40,.012,.024)*day*.42+vec3(.5,.01,.008)*(beam*.10+brake*.22)+.05*scene,border);
+    // The polished outer skin.
+    outgoingLight=lamp+.035*scene+.62*scene*pow(1.-abs(dot(normal,eyeward)),3.5);
 `};
 export function optics(lights,look=s4Look){
  const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:110}),'alloy');
@@ -258,11 +289,11 @@ export function lampKit(parts,body){
    const y0=Math.min(...cut),y1=Math.max(...cut);
    mesh.push(Array.from({length:rows+1},(_,j)=>{
     const v=j/rows,e=v*v*(3-2*v)*.5+v*.5,y=y0+(y1-y0)*e,rim=Math.min(s-u0,u1-s,y-y0,y1-y);
-    return [...at(sign*s,y,.001+out*Math.sqrt(1-(1-Math.min(1,rim/soft))**2),true),inner?s-u0:s,y];
+    return [...at(sign*s,y,.001+out*Math.sqrt(1-(1-Math.min(1,rim/soft))**2),true),inner?s-u0:s,y,inner?3+Math.min(.02,Math.max(0,rim))*20:3];
    }));
   }
   const pos=[],coords=[],index=[],n=rows+1;
-  for(const column of mesh)for(const q of column){pos.push(q[0],q[1],q[2]);coords.push(q[3],q[4],3)}
+  for(const column of mesh)for(const q of column){pos.push(q[0],q[1],q[2]);coords.push(q[3],q[4],q[5])}
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=i*n+j;index.push(...(sign>0?[a,a+n,a+1,a+1,a+n,a+n+1]:[a,a+1,a+n,a+1,a+n+1,a+n]))}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('optic',new T.Float32BufferAttribute(coords,3));
   g.setIndex(index);g.computeVertexNormals();parts.add(g,lens);
@@ -310,7 +341,7 @@ function s4Lamps(parts,mats,body,lights){
   const bowls=[[0,F(.580),.654,.053,.054],[1,F(.440),.650,.072,.056],[1,F(.655),.318,.030,.021]];
   for(const b of bowls)bowl(lens,sign,...b);
   const tail=form(open.tail,sign,true);
-  tail([[-.004,-8],[-.002,2],[.002,3],[.005,-8]],dark);
+  tail([[-.003,-8],[-.0015,1.5],[.001,2],[.003,-8]],dark);
   cover(lens,open.tail,sign,{out:.011,edge:.020,inner:true});
  }
 }
@@ -370,9 +401,9 @@ function s4Bumper(parts,mats,body){
  const {sz}=body,low=detail.grid<1,axle=body.spec.axles[1],edge=body.spec.arch+.004;
  const path=new T.CatmullRomCurve3(bumperPlan.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');path.arcLengthDivisions=600;
  // [how far in from the widest line, height above the upper edge or an absolute height].
- const profile=[[.085,.005],[.052,.004],[.034,.001],[.026,-.002],[.019,-.0055],[.013,-.0105],[.008,-.017],[.0035,-.026],[.001,-.036],[0,0,.525],[.003,0,.492],[.011,0,.458],[.024,0,.424],[.032,0,.406],[.034,0,.4025],[.041,0,.3995],[.041,0,.3965],[.0365,0,.3935],[.048,0,.370],[.066,0,.345],[.088,0,.322],[.112,0,.303],[.136,0,.291],[.160,0,.285],[.24,0,.292]];
+ const profile=[[.085,.005],[.052,.004],[.034,.001],[.026,-.002],[.019,-.0055],[.013,-.0105],[.008,-.017],[.0035,-.026],[.001,-.036],[0,0,.525],[.003,0,.492],[.011,0,.458],[.024,0,.424],[.032,0,.406],[.034,0,.4025],[.041,0,.3995],[.041,0,.3965],[.0365,0,.3935],[.048,0,.370],[.066,0,.345],[.088,0,.322],[.112,0,.303],[.136,0,.291],[.160,0,.285],[.24,0,.292]].filter((_,i)=>!low||[0,2,4,6,8,9,11,12,18,20,22,23,24].includes(i));
  // Even steps, and a few more where the edge of the cut-out is steep.
- const steps=Array.from({length:(low?22:52)+1},(_,i)=>i/(low?22:52)),find=x=>{let a=0,b=1;for(let i=0;i<20;i++){const m=(a+b)/2;path.getPointAt(m).x>x?a=m:b=m}return a};
+ const steps=Array.from({length:(low?18:52)+1},(_,i)=>i/(low?18:52)),find=x=>{let a=0,b=1;for(let i=0;i<20;i++){const m=(a+b)/2;path.getPointAt(m).x>x?a=m:b=m}return a};
  for(const d of low?[-1,-.9,0,.9,1]:[-1.01,-1,-.99,-.96,-.9,-.8,-.6,.6,.8,.9,.96,.99,1,1.01])steps.push(find(-outlet.x+d*outlet.w));
  steps.sort((a,b)=>a-b);
  const shelf=profile.findIndex(p=>p[2]),column=(u,sign)=>{
