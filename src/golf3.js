@@ -7,6 +7,7 @@ import {artwork,coachwork,deckGeometry,deckHeight,deckZ,detail,roofGrid,shell,si
 import {wheelMesh} from './bmw-rims.js';
 import {rubberMap} from './bmw-tyres.js';
 import {finish} from './car-finish.js';
+import {behind} from './touring-lamps.js';
 
 const pi=Math.PI,RADIUS=.289,TRACK=.732,AXLES=[-1.2375,1.2375];
 const step=T.MathUtils.smoothstep;
@@ -36,7 +37,7 @@ const bounds=loop=>{const x=loop.map(p=>p[0]),y=loop.map(p=>p[1]),a=Math.min(...
 
 function wallArt(body){
  const {length:L,sz,spec}=body,A=artwork(4096,1024,0,L,...wallY,spec.color);
- const {fill,line,sketch,gap,gradient,rect}=A,Z=l=>l.map(([z,y])=>[sz(z),y]),R=l=>l.map(([x,y])=>[L-x,y]);
+ const {fill,line,sketch,gap,gradient}=A,Z=l=>l.map(([z,y])=>[sz(z),y]),R=l=>l.map(([x,y])=>[L-x,y]);
  A.ctx.fillStyle=gradient(0,.16,0,1,[[0,'#00000080'],[.14,'#00000030'],[.34,'#00000000'],[.72,'#ffffff08'],[.80,'#ffffff16'],[.86,'#00000010'],[1,'#ffffff10']]);
  A.ctx.fillRect(0,.1,L,1);
  // Unpainted plastic along the foot of both bumpers.
@@ -63,7 +64,7 @@ function wallArt(body){
  line(Z([[-.88,.330],[0,.318],[.88,.330]]),'#ffffff24',.016,.55,{soft:true});line(Z([[-.88,.304],[0,.292],[.88,.304]]),'#00000048',.018,.4,{soft:true});
  // Tailgate, its plate recess and the handle strip above.
  gap(R([[0,.592],[.44,.592],[.474,.606],[.485,.64],[.487,.78],[.494,.895],[.515,.96]]));
- rect(L-.30,.688,L+.1,.808,'#00000058',.35);line([[L-.30,.812],[L,.812]],'#00000080',.012,.25);
+ fill([[L-.335,.665],[L-.315,.835],[L+.1,.835],[L+.1,.665]],'#0000004c',.17);line([[L+.1,.835],[L-.315,.835],[L-.335,.665]],'#00000090',.008,.12);line([[L-.335,.660],[L+.1,.660]],'#ffffff30',.005,.5);
  for(const [loop,,rear] of LAMPS){const p=rear?R(loop):loop;fill(p,'#07090d',1,{soft:true});line(p,'#06080a',.007,.12,{soft:true,close:true})}
  return A.textures();
 }
@@ -80,11 +81,14 @@ function deckArt(body){
 }
 function sideArt(body){
  const A=artwork(2048,512,...sideZ,...sideY,body.spec.color),{fill,line,gap}=A;
- // Painted door frames with a black seal round each pane; behind them the broad C-pillar.
- const pane=p=>{fill(p,'#0a0f12',1);line(p,'#0a0b0d',.017,.12,{close:true})};
- pane([[-.590,.922],[-.500,.985],[-.370,1.092],[-.240,1.196],[-.150,1.256],[-.04,1.296],[.09,1.314],[.176,1.316],[.186,1.300],[.186,.932],[.172,.922]]);
- pane([[.326,.936],[.326,1.302],[.338,1.318],[.82,1.324],[.955,1.316],[1.012,1.286],[1.085,1.150],[1.160,1.005],[1.166,.968],[1.140,.946],[1.08,.940],[.338,.926]]);
- fill([[.862,.95],[.884,.95],[.884,1.318],[.862,1.318]],'#0a0b0d',.12);
+ // Black frames and centre pillar, a scraper along the waist and the mirror's plastic corner; behind them the broad C-pillar.
+ const black='#08090b',front=[[-.700,.930],[-.560,1.052],[-.430,1.160],[-.310,1.240],[-.200,1.288],[-.07,1.312],[.09,1.322],[.172,1.322],[.184,1.306],[.184,.940],[.170,.930]];
+ const back=[[.330,.942],[.330,1.308],[.344,1.324],[.82,1.328],[.965,1.320],[1.022,1.290],[1.098,1.150],[1.172,1.005],[1.176,.968],[1.150,.950],[1.08,.945],[.344,.932]];
+ fill([[.17,.918],[.35,.918],[.35,1.338],[.17,1.336]],black,.09);
+ for(const p of [front,back]){line(p,black,.040,.09,{close:true});fill(p,'#0a0f12',1);line(p,black,.012,.09,{close:true})}
+ fill([[-.735,.915],[-.735,.932],[-.560,1.066],[-.545,.915]],black,.11);
+ fill([[.868,.94],[.894,.94],[.894,1.328],[.868,1.328]],black,.09);
+ line([[-.74,.916],[.25,.920],[1.17,.932]],black,.018,.09);line([[-.74,.925],[.25,.929],[1.17,.941]],'#30353a',.003,.3);
  gap([[.252,.88],[.252,1.37]],false);
  gap([[1.246,.91],[1.236,1.02],[1.155,1.190],[1.090,1.310],[1.05,1.345]]);
  gap([[-.86,.90],[-.56,1.120],[-.30,1.300],[-.12,1.336],[.25,1.347],[.80,1.351],[1.05,1.345]]);
@@ -92,60 +96,67 @@ function sideArt(body){
 }
 function roofArt(body,n){
  const A=artwork(1024,512,0,n,0,1,body.spec.color),{fill,line,gap}=A;
- fill([[-.02,-.02],[-.02,.955],[1.0,.945],[2.55,.915],[2.62,.80],[2.66,-.02]],'#090b0e',.2);
+ fill([[-.02,-.02],[-.02,.955],[1.0,.945],[2.55,.915],[2.62,.80],[2.66,-.02]],'#08090b',.1);
  fill([[.10,-.02],[.10,.90],[.2,.915],[2.30,.875],[2.40,.80],[2.44,-.02]],'#0a0f12',1);
  // Black drip mouldings, then the hatch: a wide upright pane in a black surround.
  line([[2.75,.93],[6.7,.93]],'#0b0c0e',.022,.15);
  gap([[6.82,-.02],[6.82,.90],[7.0,.955],[9.96,.965]]);
- fill([[7.12,-.02],[7.12,.865],[7.28,.895],[9.42,.905],[9.56,.88],[9.60,-.02]],'#090b0e',.2);
+ fill([[7.12,-.02],[7.12,.865],[7.28,.895],[9.42,.905],[9.56,.88],[9.60,-.02]],'#08090b',.1);
  fill([[7.26,-.02],[7.26,.80],[7.36,.835],[9.26,.855],[9.36,.82],[9.36,-.02]],'#0a0f12',1);
  for(let i=0;i<11;i++)line([[7.52+i*.155,0],[7.52+i*.155,.79]],'#4a332780',.012,1);
  return A.textures();
 }
 
-/** Fluted headlamp, amber indicator and the two-colour tail lamp share one material. */
+/** Twin reflectors behind fluted glass, amber indicators and the chambered tail lamp share one material.
+ * The lens is a thin skin; `behind` finds what lies some centimetres deeper along the line of sight. */
 function optics(lights){
  const m=finish(new T.MeshPhongMaterial({side:T.DoubleSide,shininess:112}),'alloy'),before=m.onBeforeCompile;
+ const half=loop=>`vec2(${bounds(loop).slice(2).map(v=>v.toFixed(4))})`;
  m.defines={NO_SNOW:1};m.name='Golf 3 lamps';m.customProgramCacheKey=()=>'golf3-optics';
  m.onBeforeCompile=(sh,r)=>{
   before.call(m,sh,r);sh.uniforms.golfLights=lights;
   sh.vertexShader='attribute vec3 optic;varying vec3 lens;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlens=optic;');
-  sh.fragmentShader='varying vec3 lens;uniform vec3 golfLights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`{
-   vec2 p=lens.xy;float k=lens.z;
+  sh.fragmentShader='varying vec3 lens;uniform vec3 golfLights;\n'+sh.fragmentShader.replace('void main() {',`${behind}
+  // Ribs of the given pitch, gone before they are finer than a pixel.
+  float ribs(float v,float pitch){return cos(v*6.2832/pitch)*(1.-smoothstep(.15,.5,fwidth(v)/pitch));}
+  // A concave mirror shows the bright sky in its lower half and the dark road in the upper one.
+  float bowl(vec2 u){
+   float d=length(u);
+   return (mix(.13,1.,smoothstep(.62,-.62,u.y))*mix(.38,1.,smoothstep(.14,.36,d))+.5*exp(-d*d*60.)+.35*exp(-abs(d-.96)*26.))*(1.-smoothstep(.97,1.05,d));
+  }
+  void main() {`).replace('#include <opaque_fragment>',`{
+   vec2 p=lens.xy;float k=lens.z,rim=max(abs(p.x),abs(p.y));
    float beam=smoothstep(.13,.96,golfLights.y),brake=smoothstep(.35,1.,golfLights.x),day=clamp(irradiance.g*.6,.025,1.);
    vec3 ray=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix),scene=incident(ray,2.6);
-   float sky=smoothstep(-.25,.35,ray.y);
+   float sky=smoothstep(-.25,.35,ray.y),skim=pow(1.-clamp(dot(geometryViewDir,normal),0.,1.),4.);
    if(k<.5){
-    // Vertical flutes over a deep round reflector, darker towards the brow, with the bulb's image in the middle.
-    float fw=fwidth(p.x)*3.2,flute=.5+.5*cos(p.x*76.);flute=mix(.5,flute,1.-smoothstep(.10,.42,fw*4.));
-    float bowl=dot(p*vec2(.86,.95)-vec2(-.05,-.05),p*vec2(.86,.95)-vec2(-.05,-.05));
-    float cross=exp(-abs(p.y+.02)*7.)*.5+exp(-abs(p.x+.05)*5.)*.32;
-    vec3 silver=vec3(.86,.93,1.)*day*(.26+.30*sky+.24*flute+cross*.5);
-    silver*=.36+.64*(1.-smoothstep(.34,1.02,bowl));
-    silver*=1.-.45*smoothstep(.42,.95,p.y);
-    float bulb=exp(-bowl*26.);
-    silver+=day*vec3(.40,.39,.36)*bulb;
-    vec2 g=vec2(p.x+.05,p.y+.02);
-    silver+=vec3(1.,.93,.78)*beam*(.55+2.6*exp(-dot(g,g)*2.3))*(.75+.25*flute);
-    outgoingLight=silver+scene*.20;
+    vec2 q=p*${half(head)},deep=q+behind(q,.055);
+    float flute=ribs(q.x,.0105);deep.x+=.006*ribs(q.x+.0026,.0105);
+    vec2 low=(deep-vec2(.082,-.002))/.078,high=(deep-vec2(-.096,-.002))/.070;
+    float mirror=bowl(low)*.86+bowl(high)*.74,cup=max(1.-smoothstep(.97,1.05,length(low)),1.-smoothstep(.97,1.05,length(high)));
+    vec3 c=vec3(.84,.92,1.)*day*(.76*mirror+(1.-cup)*mix(.26,.07,smoothstep(-.05,.05,deep.y)));
+    c*=(.90+.10*flute)*(1.-.55*smoothstep(.80,1.,rim));
+    c+=vec3(1.,.93,.78)*beam*(.30+2.8*exp(-dot(low,low)*1.6)+.9*exp(-dot(high,high)*2.4))*(.8+.2*flute);
+    outgoingLight=c+scene*(.07+.4*skim);
    }else if(k<1.5||k>2.5){
-    float cut=.5+.5*cos(p.x*58.);cut=mix(.5,cut,1.-smoothstep(.1,.5,fwidth(p.x)*9.));
-    vec3 tint=k<2.?vec3(.92,.34,.035):vec3(.62,.66,.68);
-    outgoingLight=tint*day*(.46+.30*cut+.25*sky)+tint*beam*.10+scene*.10;
+    vec2 q=p*vec2(.085,.03),deep=q+behind(q,.03);
+    vec3 tint=k<2.?vec3(.95,.31,.02):vec3(.70,.76,.80);
+    outgoingLight=tint*day*(.20+.62*bowl(deep/vec2(.074,.034)))*(.88+.12*ribs(q.x,.007))*(1.-.5*smoothstep(.8,1.,rim))+tint*beam*.10+scene*(.06+.3*skim);
    }else{
-    // Amber on top, the clear reversing lamp at the inner edge below it, the rest ruby.
-    vec2 f=p*vec2(28.,44.),fade=1.-smoothstep(vec2(.10),vec2(.45),fwidth(f)*.35);
-    float cut=.86+.14*cos(f.x)*fade.x+.16*cos(f.y)*fade.y,aa=max(.008,fwidth(p.y));
-    float amber=smoothstep(.36-aa,.36+aa,p.y);
-    float white=(1.-smoothstep(-.10-aa,-.10+aa,p.x))*smoothstep(-.06-aa,-.06+aa,p.y)*(1.-amber);
-    float seam=max(exp(-abs(p.y-.36)*70.),(1.-amber)*(1.-smoothstep(-.08,-.06,p.x))*max(exp(-abs(p.y+.06)*70.),0.));
-    seam=max(seam,exp(-abs(p.x+.10)*60.)*step(-.06,p.y)*(1.-amber));
-    vec2 hot=(p-vec2(.10,-.52))*vec2(1.7,2.1),low=(p-vec2(.40,.12))*vec2(2.2,3.);
-    vec3 ruby=vec3(.62,.012,.014)*day*(.62+.34*sky);
-    ruby+=vec3(1.,.02,.006)*(beam*(.16+.40*exp(-dot(low,low)))+brake*(.42+1.7*exp(-dot(hot,hot))));
-    vec3 c=mix(ruby,vec3(.82,.27,.03)*day*(.60+.30*sky),amber);
-    c=mix(c,vec3(.66,.66,.63)*day*(.62+.4*sky)+vec3(1.,.96,.86)*golfLights.z*1.7,white);
-    outgoingLight=c*cut*(1.-.55*seam)+scene*.085;
+    // Amber on top, the clear reversing lamp at the inner edge below it, then ruby with the reflector strip at its foot.
+    vec2 q=p*${half(tail)},deep=q+behind(q,.040);
+    float aa=max(.0012,fwidth(q.y)),top=.040,mid=-.010,foot=-.088,part=-.030;
+    float amber=smoothstep(top-aa,top+aa,q.y),white=(1.-smoothstep(part-aa,part+aa,q.x))*smoothstep(mid-aa,mid+aa,q.y)*(1.-amber),strip=1.-smoothstep(foot-aa,foot+aa,q.y);
+    float seam=max(1.-smoothstep(.0012,.0034+aa,abs(q.y-top)),1.-smoothstep(.001,.003+aa,abs(q.y-foot)));
+    seam=max(seam,(1.-smoothstep(.001,.003+aa,abs(q.y-mid)))*step(q.x,part));seam=max(seam,(1.-smoothstep(.001,.003+aa,abs(q.x-part)))*step(mid,q.y)*step(q.y,top));
+    float cut=1.+.13*ribs(q.y,.0085)+.07*ribs(q.x,.012);
+    vec2 stop=(deep-vec2(.045,-.030))/.066,turn=(deep-vec2(.03,.076))/vec2(.10,.042),back=(deep-vec2(-.105,.015))/vec2(.075,.032);
+    vec3 ruby=vec3(.62,.006,.011)*day*(.26+.36*bowl(stop)+.12*sky);
+    ruby+=vec3(1.,.016,.006)*(beam*(.13+.42*exp(-dot(stop,stop)*1.5))+brake*(.40+2.*exp(-dot(stop,stop)*1.1)));
+    ruby=mix(ruby,vec3(.34,.004,.008)*day*(.55+.55*sky+.3*ribs(q.x,.006)*ribs(q.y,.006))+vec3(.35,.004,.002)*(beam*.25+brake*.5),strip);
+    vec3 c=mix(ruby,vec3(.94,.27,.012)*day*(.30+.36*bowl(turn)+.12*sky),amber);
+    c=mix(c,vec3(.80,.82,.80)*day*(.30+.55*bowl(back))+vec3(1.,.96,.86)*golfLights.z*1.7,white);
+    outgoingLight=c*cut*(1.-.72*seam)*(1.-.5*smoothstep(.90,1.,rim))+scene*(.045+.35*skim);
    }
    outgoingLight=rollOff(outgoingLight);
   }
@@ -180,26 +191,29 @@ function tyre(low){
  tread.sweep(n,crown.map(([x,r,ao])=>[x,r,ao,(x+81)/162]),9);
  return [wall.geometry(),tread.geometry()];
 }
-/** The full-width plastic cover: a dished disc with nine slots, right-hand side. */
+/** The full-width plastic cover: nine raised spokes run out from the dished centre to a rolled rim, right-hand side. */
 function cover(low){
- const holes=9,per=low?6:10,n=holes*per,open=low?2:4;
- const rings=[[0,.0705],[.030,.0705],[.036,.066],[.072,.0635],[.100,.066],[.106,.067],[.147,.071],[.153,.0715],[.166,.077],[.176,.0805],[.1835,.078],[.185,.068]];
- const pos=[],index=[];
- const slot=j=>{const k=((j%per)+per)%per;return k<open};
- const point=(r,x,j)=>{const a=2*pi*j/n;pos.push(x,r*Math.cos(a),r*Math.sin(a));return pos.length/3-1};
+ const holes=9,per=low?6:12,n=holes*per,open=low?3:7,A=.094,B=.160;
+ const rings=[[0,.0705],[.030,.0705],[.035,.065],[.060,.0625],[.086,.0665],[A,.0675],[.127,.0700],[B,.0725],[.167,.0785],[.177,.0815],[.1835,.078],[.185,.066]];
+ const pos=[],index=[],slot=j=>((j%per)+per)%per<open;
+ // Spokes are domed across, so that each catches the light on one flank.
+ const point=(r,x,j)=>{
+  const a=2*pi*j/n,k=((j%per)+per)%per,u=(k-open)/(per-open)*2-1,rise=k>=open||k===0?.0075*Math.sqrt(Math.max(0,1-(k?u*u:1)))*step(r,.050,.10)*(1-step(r,.150,.176)):0;
+  pos.push(x+rise,r*Math.cos(a),r*Math.sin(a));return pos.length/3-1;
+ };
  for(const [r,x] of rings)for(let j=0;j<n;j++)point(r,x,j);
  for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){
-  if(rings[i-1][0]>=.1&&rings[i][0]<=.1531&&slot(j))continue;
+  if(rings[i-1][0]>=A&&rings[i][0]<=B&&slot(j))continue;
   const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n,c=a+n,d=b+n;index.push(a,b,c,b,d,c);
  }
  // The slots have depth.
  for(let h=0;h<holes;h++){
   const j0=h*per,j1=j0+open,edge=[];
-  for(let j=j0;j<=j1;j++)edge.push([.100,.066,j]);
-  for(const [r,x] of rings.slice(5,7))edge.push([r,x,j1]);
-  for(let j=j1;j>=j0;j--)edge.push([.153,.0715,j]);
-  for(const [r,x] of rings.slice(5,7).reverse())edge.push([r,x,j0]);
-  const ring=edge.map(([r,x,j])=>[point(r,x,j),point(r,x-.014,j)]);
+  for(let j=j0;j<=j1;j++)edge.push([A,.0675,j]);
+  edge.push([.127,.0700,j1]);
+  for(let j=j1;j>=j0;j--)edge.push([B,.0725,j]);
+  edge.push([.127,.0700,j0]);
+  const ring=edge.map(([r,x,j])=>[point(r,x,j),point(r,x-.020,j)]);
   ring.forEach(([a,b],i)=>{const [c,d]=ring[(i+1)%ring.length];index.push(a,c,b,c,d,b)});
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index);g.computeVertexNormals();return g;
@@ -281,7 +295,7 @@ export function buildGolf3({remote,color,number,tucked,emblem,medal}){
   band(mats.black,0,S(-1.585),.462,.552,.020,sign);band(mats.black,S(1.585),L,.462,.552,.020,sign);
   band(mats.black,S(-.862),S(.238),.488,.545,.015,sign);band(mats.black,S(.264),S(.915),.488,.545,.015,sign);
   band(mats.black,0,S(-1.60),.196,.222,.016,sign,.006);band(mats.black,S(-.88),S(.88),.200,.226,.004,sign);
-  for(const y of [.630,.664,.698])band(mats.slat,0,.405,y-.005,y+.005,.010,sign);
+  for(const y of [.618,.645,.672,.699,.724])band(mats.slat,0,.405,y-.0045,y+.0045,.015,sign);
   band(mats.amber,S(-1.00),S(-.925),.690,.722,.010,sign);
   // Door handles and mirrors in bare plastic.
   for(const z of [-.005,.955]){band(mats.dark,S(z-.005),S(z+.205),.748,.796,.006,sign);band(mats.black,S(z+.01),S(z+.19),.762,.788,.026,sign)}
