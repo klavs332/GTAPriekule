@@ -112,6 +112,14 @@ test('Drags against strangers open along the way, count as ordinary races and wa
  const won=c.finish(list[0].id,true,20);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,19).record,true,'less is better');assert.equal(c.finish(list[0].id,true,21).record,false);
 });
+test('Drifts against strangers open along the way, count as ordinary races, and more points are better',()=>{
+ const list=events.filter(e=>e.type==='drifts'&&!e.boss),c=career();assert.ok(list.length===5&&list.some(e=>e.night)&&list.some(e=>!e.night));
+ assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
+ assert.equal(rivals(list.at(-1).id).length,3);for(const [i,e] of list.entries())assert.ok(!i||e.prize>list[i-1].prize&&e.after>list[i-1].after);
+ const won=c.finish(list[0].id,true,900);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
+ assert.equal(c.finish(list[0].id,true,800).record,false);assert.equal(c.finish(list[0].id,true,1000).record,true);
+ assert.equal(c.finish(list[0].id,false,0).money,0,'standing still pays nothing');assert.equal(c.finish(list[0].id,false,300).money,list[0].lost);
+});
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','classic','xc60','e91']],[3,['t5','classic','xc60','e91','e46t','bmw']],[4,['t5','classic','xc60','e91','e46t','bmw','golf']]]){
   const saved=JSON.stringify({money:777,beaten,cars:{bmw:{turbo:true,ecu:9},golf:{ecu:4}}});let text=null;const c=career({saved,save:s=>text=s});

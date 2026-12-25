@@ -1,5 +1,5 @@
-// The three drift tracks on the old airfield: walls of concrete barriers and the way between them.
-// They stand only while a boss waits for the points, see drift.js. No drawing here, that is in drift-walls.js.
+// The drift tracks on the old airfield: walls of concrete barriers and the way between them.
+// They stand only during a contest, see drift.js. No drawing here, that is in drift-walls.js.
 // Drawn in metres along the runway and across it, like airfield.js.
 import {runwayPoint} from './airfield.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -38,6 +38,25 @@ function eight(){
   way:[...along(44,140,low,4),[148,-9.8],[155.6,-7],[160,0],[160.2,11],[159,26],[158.6,42],[158.7,56],[161,65],[167.5,71.6],[177,75.4],...arc(B,T,r,-1.5,PI-beta),...arc(A,T,r,-beta,-2*PI),
    [144.6,78],[147.4,69],[148.5,58],[148.5,42],[148.5,28],[146.5,17.5],[139.5,11.4],...along(130,28,d=>10.6+4*s(d),4),...westWay,...along(28,40,low,4)]};
 }
+/** For beginners: round the half of the runway beyond the taxiway, two wide turns and a gentle swing between them. */
+function loop(){
+ const from=END+180,s=swing(from,FAR,1),mid=d=>2.6*s(d),low=d=>-10.6+1.8*s(d),high=d=>10.6+1.8*s(d),out=(a,b,side)=>along(a,b,()=>side*EDGE);
+ return {id:'cilpa',name:'Skrejceļa cilpa',time:60,
+  walls:[along(from,FAR,mid),post(from,0,2),post(FAR,0,2),out(from,FAR,-1),east(),out(FAR,from,1),tyres(arc(from,0,EDGE,PI/2,PI*1.5))],
+  way:[...along(from+30,FAR-6,low,4),...arc(FAR,0,10.2,-PI/2,PI/2),...along(FAR-6,from+6,high,4),...arc(from,0,10.2,PI/2,PI*1.5),...along(from+6,from+26,low,4)]};
+}
+/** Small and tight: only the apron, an eight round its two stacks. */
+function hangar(){
+ const r=9.2,beta=Math.acos(r/((B-A)/2));
+ return {id:'angars',name:'Angāra astotnieks',time:60,
+  walls:[along(A,B,()=>70.5),tyres(arc(B,T,15,-PI/2,PI/2)),along(B,A,()=>100.5),tyres(arc(A,T,15,PI/2,PI*1.5)),post(A,T,3),post(B,T,3)],
+  way:[...arc(B,T,r,beta-PI,PI-beta),...arc(A,T,r,-beta,beta-2*PI)]};
+}
+/** The whole airfield the other way round, from the near end of the runway. */
+function reversed(){
+ const {walls,way}=both(),back=[...way].reverse(),i=back.findIndex(([d,t],k)=>t>5&&t<16&&d>36&&d<60&&back[k+1][0]>d);
+ return {id:'otradi',name:'Viss lidlauks otrādi',time:120,walls,way:[...back.slice(i),...back.slice(0,i)]};
+}
 function both(){
  // Everything there is: the runway from end to end, the taxiway and round the apron.
  const s=swing(TIP,400-TIP,5),mid=d=>3*s(d),low=d=>-10.4+4.8*s(d),high=d=>10.6+3.6*s(d);
@@ -71,7 +90,8 @@ function build({id,name,time,walls,way,closed=true}){
   /** The arrows on the road need a little more than a lap, see guide.js. */
   path:Array.from({length:closed?n+Math.min(n,90):n},(_,i)=>[...p[i%n],marks[i%n]+(i>=n?marks[n]:0)])};
 }
-const made={},plans={eduards2:bends,dubults2:eight,klavs2:both};
+const made={},plans={eduards2:bends,dubults2:eight,klavs2:both,
+ drifts1:loop,drifts2:hangar,drifts3:bends,drifts4:eight,drifts5:reversed};
 /** The track of a contest. */
 export const trackOf=id=>made[id]??=build((plans[id]||bends)());
 

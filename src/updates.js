@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.85',date:'25.12.2026.',title:'Pieci drifta eventi ar svešiniekiem un trīs jaunas trases',changes:[
+  ['Pieci jauni drifti karjerā',
+   'Pie parastajām sacīkstēm lidlaukā gaida drifteri no Grobiņas, Aizputes, Nīcas, Saldus, Ventspils, Talsiem un Kuldīgas',
+   'Trīs jaunas trases: Skrejceļa cilpa iesācējiem, šaurais Angāra astotnieks un Viss lidlauks otrādi',
+   'Divi drifti notiek tikai naktī, un policija tur nebrauc',
+   'Lidlauka finālā jāpārspēj trīs pretinieki uzreiz, balva 1000 €',
+   'Uzvara driftā skaitās, lai izaicinātu nākamo bosu']
+ ],numbers:[['Drifti karjerā','3','8'],['Drifta trases','3','6']],
+ tip:'sāc ar “Pirmie dūmi”, tas ir vaļā uzreiz.'},
+ {version:'1.84',date:'25.12.2026.',title:'Izpūtēja šāvieni: mazāk basa un arvien lēnāk',changes:[
+  ['Izpūtēja šāvieni',
+   'Vairs nav dobji: gandrīz bez basa, toties asāki un sausāki',
+   'Krītot apgriezieniem, arī šāvieni nāk arvien lēnāk']
+ ]},
  {version:'1.83',date:'25.12.2026.',title:'Čips: Gatis pajautā, liesmas vai hardcut',changes:[
   ['Hardcut vai liesmas',
    'Pēc čipa Gatis pajautā, ko gribi: benzīna auto liesmas vai hardcut, dīzelim hardcut vai gludu griešanos',
