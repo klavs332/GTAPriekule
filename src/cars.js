@@ -29,7 +29,7 @@ import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,supe
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
 import {underglow} from './underglow.js';
-import {rusty} from './rust.js';
+import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
@@ -490,7 +490,7 @@ function finishWhole(kind,remote,phone,color,number){
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
- if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)));
+ if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }

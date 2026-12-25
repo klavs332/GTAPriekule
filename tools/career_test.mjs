@@ -660,6 +660,27 @@ test('The paint shop: rust grows with the road, is cut out for money, and a colo
  const bad=career({saved:'{"cars":{"t5":{"krasa":"<b>","rusa":900}}}'}).car('t5');assert.ok(bad.krasa===null&&bad.rusa===100);
 });
 
+test('The rotten Passat: repaired today, rusted through again after one day, whichever car is driven',()=>{
+ let text='';const c=career({saved:'{"version":4,"money":9000,"story":2,"beaten":1,"owned":["b6"]}',save:t=>text=t}),t=c.car('b6'),near=(a,b)=>assert.ok(Math.abs(a-b)<.01,a+' '+b);
+ const drive=(c,kind,seconds)=>{const through=[];for(let i=0;i<seconds*20;i++)through.push(...c.step(.05,kind,null));return through};
+ assert.ok(c.owns('b6')&&c.rustsBack('b6')&&!c.rustsBack('t5'));assert.equal(t.rusa,100);assert.equal(c.look('b6').rust,1);assert.equal(c.rustCost('b6'),600);
+ assert.deepEqual(drive(c,'b6',30),[],'it was through already');
+ assert.equal(c.derust('t5'),'ok');assert.equal(c.derust('b6'),'ok');assert.ok(t.rusa===0&&t.bezrusas===false);assert.equal(c.look('b6').rust,0);assert.equal(c.derust('b6'),'have');
+ // Stored right after the repair it is clean, but goes on rusting.
+ assert.deepEqual(career({saved:text}).state,c.state);const fresh=career({saved:text});assert.equal(fresh.look('b6').rust,0);assert.deepEqual(drive(fresh,'b6',DAY),['b6']);assert.equal(fresh.car('b6').rusa,100);
+ c.corrode('b6',1e9,true);assert.equal(t.rusa,0,'the kilometres add nothing, only the time');
+ assert.deepEqual(drive(c,'golf3',DAY/2),[]);near(t.rusa,50);c.flush();
+ const later=career({saved:text});near(later.car('b6').rusa,50);assert.equal(later.car('b6').bezrusas,false);
+ assert.deepEqual(drive(later,'b6',DAY/2-5),[]);assert.ok(later.car('b6').rusa<100);assert.deepEqual(drive(later,'b6',10),['b6'],'told once');assert.equal(later.car('b6').rusa,100);assert.deepEqual(drive(later,'b6',DAY),[]);
+ later.corrode('t5',1e9,true);assert.equal(later.car('t5').rusa,0,'the others stay repaired');
+ // Waiting for the night is time as well. The old marks of a save cannot stop it either.
+ later.derust('b6');later.state.hour=10;assert.deepEqual(later.wait(22),[]);near(later.car('b6').rusa,50);assert.equal(later.state.hour,22);
+ assert.equal(career({saved:'{"cars":{"b6":{"rusa":12,"bezrusas":true}}}'}).car('b6').rusa,12);assert.equal(career({saved:'{"cars":{"b6":{"rusa":"x"}}}'}).car('b6').rusa,100);
+ // Nobody hears about one that is not his.
+ assert.deepEqual(drive(career({saved:'{"cars":{"b6":{"rusa":99.9}}}'}),'golf3',10),[]);
+ for(const list of ['rotten','again','back'])assert.ok(shops.krasotava[list].length>1&&shops.krasotava[list].every(l=>l.length<80));
+});
+
 test('Neon is bought once for a car, then its colour changes free of charge',()=>{
  let text='';const c=career({saved:'{"money":1000}',save:t=>text=t});
  assert.equal(c.look('t5').neon,undefined);assert.equal(c.light('t5',null),'none');assert.equal(c.light('t5','nav'),'none');

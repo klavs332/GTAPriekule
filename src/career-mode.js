@@ -1,5 +1,5 @@
 import {car,surface,spawn} from './town.js';
-import {career,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
+import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
@@ -43,7 +43,7 @@ const AWAY={x:0,z:0,dir:0,speed:0,slip:0,spec:null};
 export function careerMode(host){
  const {panel,notify,clock,sound,map,world}=host;
  const life=career({saved:host.read('karjera'),driving:host.read('car'),save:text=>host.save('karjera',text)}),s=life.state;
- let boxes=null,race=null,event=null,test=null,shop=null,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false;
+ let boxes=null,race=null,event=null,test=null,shop=null,contact=0,empty=null,low=null,shown='',finished=0,asked=null,said=0,starting=false,rotted=false;
  const own=()=>life.has(car.kind)?life.car(car.kind):null,player=()=>nameOf(car.kind);
  const isLow=()=>own().fuel<tanks[car.kind]*.15;
  function fit(){
@@ -264,7 +264,7 @@ export function careerMode(host){
   tab='motors';
   // What the shop talks about: its own part, or whatever it has for this car.
   const about=k==='turbo'?['turbo','kompresors','izputejs'].find(p=>fits(kind,p)):k==='sprauslas'?['sprauslas','lielsprauslas'].find(p=>fits(kind,p)&&!covered(own(),p))||'lielsprauslas':k;
-  counter(pick(k==='gatis'?s.busy>0?gatis.still:gatis.hello:suits(own()[about]&&talk[about].have||talk[about].hello,specs[kind]?.engine)));panel('shop');
+  counter(pick(k==='gatis'?s.busy>0?gatis.still:gatis.hello:k==='krasotava'&&own()&&life.rustsBack(kind)?talk.krasotava.rotten:suits(own()[about]&&talk[about].have||talk[about].hello,specs[kind]?.engine)));panel('shop');
  }
  /** The cars for sale. Whoever buys one drives off in it. */
  function sale(lot,say){
@@ -302,8 +302,8 @@ export function careerMode(host){
   const t=own(),cost=life.rustCost(car.kind);let tone=t.krasa;
   rows.push(['Rūsa',Math.round(t.rusa)+' %'],['Krāsa',paintOf(t.krasa)?.name||'rūpnīcas']);
   const done=lines=>{sound.spray();const say=pick(lines);host.repainted();notify(say,5200)};
-  choice(box,{title:'Salabot virsbūvi no rūsas',text:cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
-   act(){if(life.derust(car.kind)==='ok')done(talk.krasotava.rust)}});
+  choice(box,{title:'Salabot virsbūvi no rūsas',text:life.rustsBack(car.kind)?(cost?'Izgriezt, iemetināt, nošpaktelēt. Bet godīgi: pēc vienas dienas ('+DAY/60+' min braukšanas) šis auto atkal būs sarūsējis':'Rūsas nav, bet pēc dienas tā būs atpakaļ'):cost?'Izgriezt, iemetināt, nošpaktelēt. Rūsa pazūd un vairs neatgriežas, ātrums nemainās':t.bezrusas?'Rūsas nav un vairs nebūs':'Rūsas vēl nav. Ziemā sāls to atradīs',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
+   act(){if(life.derust(car.kind)==='ok')done(talk.krasotava[life.rustsBack(car.kind)?'again':'rust'])}});
   const row=document.createElement('div');row.className='swatches';
   for(const p of [{id:null,name:'Rūpnīcas krāsa'},...paints]){
    const b=document.createElement('button');b.title=p.name;b.setAttribute('aria-label',p.name);b.setAttribute('aria-pressed',String(p.id===tone));
@@ -562,7 +562,7 @@ export function careerMode(host){
  $('introBack').onclick=()=>{panel('');toggle()};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
  $('introGo').onclick=()=>start(asked);
- $('introWait').onclick=()=>{s.hour=22.5;host.hour(s.hour);life.store();show(asked)};
+ $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');notify('Sacīkste pārtraukta')};
  addEventListener('pagehide',()=>life.flush());
@@ -622,12 +622,12 @@ export function careerMode(host){
    if(scene)return 0;
    if(boxes.step(dt))return 0;
    if(test){
-    test.step(dt);life.step(dt,car.kind,test.engine);car.engine=test.engine;car.spin=test.wheel;car.gas=0;
+    test.step(dt);if(life.step(dt,car.kind,test.engine).length)rotted=true;car.engine=test.engine;car.spin=test.wheel;car.gas=0;
     if(test.phase==='done')car.spin=0;
     return 0;
    }
    life.corrode(car.kind,Math.abs(car.speed)*dt,winter);
-   life.step(dt,car.kind,car.engine);life.hit(car.kind,struck);
+   if(life.step(dt,car.kind,car.engine).length)rotted=true;life.hit(car.kind,struck);
    if(low===false&&own()&&isLow()){low=true;notify('Degviela beidzas! Brauc uz uzpildi',4200)}
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=race?.state==='countdown'?0:chased(dt,struck);
@@ -668,6 +668,7 @@ export function careerMode(host){
    world.rust(life.look(car.kind).rust);
    if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing)handOver();
    const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
+   if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
    shop=busy?null:box?.shop||nearShop(car.x,car.z)||null;
    const ok=ready();
    const waits=race?.state==='home';$('prompt').hidden=!waits&&(!shop||!!test);
