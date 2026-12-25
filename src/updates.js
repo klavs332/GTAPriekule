@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.57',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.56',date:'25.12.2026.',title:'Audi S4: īstā bagāžnieka forma un priekša',changes:[
   ['Audi S4: īstā bagāžnieka forma un priekša',
    'Bagāžnieks: aizmugures stikls ir taisns un slīps, spoilers īss (izvirzījums bija 11 cm, ir 4,5 cm), vāks sašaurinās uz augšu, un buferis izvirzās zem lukturiem',
