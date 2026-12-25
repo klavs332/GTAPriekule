@@ -1,9 +1,12 @@
 // Reporting a place: the picture is taken where the car stands, the player taps what looks wrong,
-// and gets one picture and one text to hand to whoever repairs it. Nothing is sent anywhere.
+// and sends one picture and one text to whoever repairs it (the Draudzība page), or keeps them.
+// Nothing leaves the game before the player presses the button.
 import {describe} from './place-report.js';
 import {touch} from './device.js';
 const $=id=>document.getElementById(id);
 const LONG=1600; // the longer side of the saved picture
+// Where a report goes. A copy of the game opened from a file has nowhere to send it.
+export const inbox=host=>host==='priekule.autobums.lv'?'https://draudziba.autobums.lv/api/zinojums':/^(localhost|127\.0\.0\.1)$/.test(host)?'http://'+host+':3091/api/zinojums':'';
 
 /** A ring that shows on snow, on asphalt and on grass. */
 function ring(g,x,y,r){
@@ -46,10 +49,10 @@ export function sheet(shot,mark,{title,lines,link},note){
  return canvas;
 }
 
-/** `host`: {world, car, facts(): {version,hour,winter,level,origin}}. */
-export function placePanel({world,car,facts}){
+/** `host`: {world, car, facts(): {version,hour,winter,level,origin}, to: address of the inbox or ''}. */
+export function placePanel({world,car,facts,to=''}){
  const picture=$('spotPicture'),note=$('spotNote');
- let shot=null,seen=null,mark=null,target=null,report=null,image=null,timer=0;
+ let shot=null,seen=null,mark=null,target=null,report=null,image=null,timer=0,sent=false,busy=false;
  function say(text){$('spotSay').textContent=text}
  const words=()=>note.value.trim();
  function show(){
@@ -73,9 +76,28 @@ export function placePanel({world,car,facts}){
   return mine;
  }
  function update(){
-  report=image=null;clearTimeout(timer);timer=setTimeout(make,300);
+  report=image=null;sent=false;button();clearTimeout(timer);timer=setTimeout(make,300);
  }
  const fresh=()=>image||make();
+ function button(){const b=$('spotSend');b.disabled=busy||sent;b.textContent=busy?'Sūta…':sent?'Nosūtīts':'Nosūtīt'}
+ /** One tap: the picture with the ring, the note and the data. The same report does not go twice. */
+ async function send(){
+  if(busy||sent)return;
+  settle();
+  const what=report,said=words(),picture=sheet(shot,mark,what,said).toDataURL('image/jpeg',.85);
+  busy=true;button();say('');
+  const stop=new AbortController(),late=setTimeout(()=>stop.abort(),30000);
+  let text='Nosūtīts. Paldies!';
+  try{
+   // With the cookie a friend who is signed in there keeps the report under his own name.
+   const r=await fetch(to,{method:'POST',credentials:'include',signal:stop.signal,headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({vieta:what.title.slice(0,60),piezime:said,dati:what.text.slice(0,12000),bilde:picture.slice(picture.indexOf(',')+1)})});
+   if(!r.ok)text=(await r.json().catch(()=>({}))).error||'Neizdevās nosūtīt. Mēģini vēlreiz vai saglabā bildi';
+   // Something else may be marked by now, and that has not been sent.
+   else if(report===what)sent=true;
+  }catch{text='Neizdevās nosūtīt. Pārbaudi internetu vai saglabā bildi'}
+  clearTimeout(late);busy=false;button();say(text);
+ }
  function download(blob,name){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download=name;a.click();
@@ -120,6 +142,8 @@ export function placePanel({world,car,facts}){
  note.oninput=()=>{say('');update()};
  note.onchange=()=>{if(!report){settle();timer=setTimeout(make,50)}};
  note.onkeydown=e=>{if(e.key==='Enter')note.blur()};
+ $('spotSend').hidden=!to;$('spotSend').onclick=send;$('spotSave').classList.toggle('gold',!to);
+ $('spotTold').textContent=to?'“Nosūtīt” aizsūta bildi, piezīmi un datus spēles labotājiem. Tavs vārds klāt ir tikai tad, ja esi ienācis Draudzības lapā.':'Nekas netiek nosūtīts. Bildi un datus iedod tam, kas labo spēli.';
  $('spotSave').onclick=save;$('spotCopy').onclick=copyText;$('spotCopyImage').onclick=copyImage;
  $('spotCopyImage').hidden=!(window.ClipboardItem&&navigator.clipboard?.write);
  return {

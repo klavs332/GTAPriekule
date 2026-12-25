@@ -161,6 +161,33 @@ try {
   assert.equal(fs.readdirSync(path.join(DATA, 'bildes')).length, 0)
   is(await go(a, 'POST', 'iziet', {}), 200)
   is(await go(a, 'GET', 'stavoklis'), 401)
+  // Ziņojums par vietu no spēles, arī bez uzaicinājuma
+  const G = 'https://priekule.autobums.lv', from = {Origin: G}, link = G + '/?ziema#skats=1.5,-2,0.3'
+  const told = {vieta: 'Raiņa iela 5', piezime: 'Žogs par augstu', dati: 'Piezīme: žogs\nAtvērt spēlē: ' + link, bilde: Buffer.from(jpg).toString('base64')}
+  is(await go(null, 'POST', 'zinojums', told), 403)
+  is(await go(null, 'POST', 'zinojums', told, {Origin: 'https://cits.lv'}), 403)
+  is(await go(null, 'POST', 'zinojums', {...told, bilde: 'PHN2Zz4='}, from), 415)
+  is(await go(null, 'POST', 'zinojums', {...told, dati: ''}, from), 400)
+  const pre = await fetch(B + '/api/zinojums', {method: 'OPTIONS', headers: from})
+  assert.deepEqual([pre.status, pre.headers.get('access-control-allow-origin'), pre.headers.get('access-control-allow-credentials')], [204, G, 'true'])
+  assert.equal((await fetch(B + '/api/stavoklis', {headers: {...from, Cookie: boss.c}})).headers.get('access-control-allow-origin'), null)
+  const spot = is(await go(null, 'POST', 'zinojums', told, from), 201).id
+  let r = (await see(boss)).items.find(i => i.id === spot)
+  assert.deepEqual([r.title, r.kind, r.user, r.stage, r.saite, r.vieta, r.dati, r.images.length], ['Raiņa iela 5: Žogs par augstu', 'vietas', 'spele', 'jauns', link, true, undefined, 1])
+  assert.equal(is(await go(boss, 'GET', `ieteikumi/${spot}/dati`), 200).dati, told.dati)
+  is(await go(null, 'GET', `ieteikumi/${spot}/dati`), 401)
+  assert.equal((await go(boss, 'GET', 'bildes/' + r.images[0])).v.byteLength, 500)
+  const bad = is(await go(boss, 'POST', 'zinojums', {...told, dati: 'Atvērt spēlē: https://cits.lv/#skats=1,2,3'}, from), 201).id
+  r = (await see(boss)).items.find(i => i.id === bad)
+  assert.deepEqual([r.user === 'spele', r.saite], [false, undefined])
+  is(await go(boss, 'POST', `ieteikumi/${spot}/darbs`, {prompt: 'Salabo'}), 201)
+  assert.match(is(await worker(K, 'POST', 'nem', {}), 200).prompt, /^Salabo\n\n[^]*Piezīme: žogs/)
+  is(await worker(K, 'POST', spot + '/beidz', {ok: false}), 200)
+  for (const x of [spot, bad]) is(await go(boss, 'DELETE', 'ieteikumi/' + x), 200)
+  assert.equal(fs.readdirSync(path.join(DATA, 'bildes')).length, 0)
+  let many
+  for (let n = 0; n < 12; n++) many = await go(null, 'POST', 'zinojums', {...told, bilde: ''}, from)
+  assert.equal(many.s, 429)
   let last
   for (let n = 0; n < 25; n++) last = await go({}, 'POST', 'ieiet', {kods: 'min' + n, vards: 'Bots'})
   assert.equal(last.s, 429)
