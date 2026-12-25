@@ -3,12 +3,13 @@ import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
 import {closest,inside} from './town.js';
 import {addObstacle} from './impacts.js';
-import {winter} from './season.js';
+import {festive} from './season.js';
 import {shops as lots} from './places.js';
 import {houseStyle,streetStyle} from './neighbourhoods.js';
 import {surveyedYards,ironwork} from './survey-yards.js';
 import {loadingYard} from './baznicas.js';
 import {woodenBay} from './fence-parts.js';
+import {hedges,HORNBEAM,SPRUCE,LILAC} from './hedge.js';
 
 // Inferred details only. OSM fence outlines remain in props.js. Work from
 // the address and the public frontage, without inferring entire parcels.
@@ -157,7 +158,7 @@ export function frontages(town,excluded){
   return yards;
 }
 
-// Paint three original materials into one cutout atlas. Narrow spaces
+// Paint the original materials of the fences into one cutout atlas. Narrow spaces
 // between weathered slats show the garden beyond, including in shadows.
 function atlas(){
   const c=document.createElement('canvas');
@@ -185,17 +186,8 @@ function atlas(){
     }
     g.restore();
   }
-  // The actual leaf hue comes from the survey. Keep this mask light so
-  // it adds dappled contrast without shading the entire hedge twice.
-  gray(winter?141:182);g.fillRect(0,256,512,256);
-  for(let i=0;i<12000;i++){
-    const x=rand()*512,y=256+rand()*256;
-    const patch=Math.sin(.082*x+.04*y)+Math.cos(.07*y-.05*x)+.55*Math.cos(.18*x+.17*y);
-    gray(Math.round((winter?99:146)+rand()*106+patch*16));
-    g.beginPath();g.ellipse(x,y,2+rand()*4,1+rand()*2,rand()*3.14,0,Math.PI*2);g.fill();
-  }
   gray(255);g.fillRect(525,274,480,214);
-  // Fine welded wire between the two plant swatches. The centre of the
+  // Fine welded wire. The centre of the
   // white tile stays solid for posts, rails and the gravel shoulders.
   g.clearRect(684,264,165,94);
   gray(196);
@@ -207,36 +199,6 @@ function atlas(){
     gray(211+Math.floor(rand()*39));g.fillRect(x,416,9,74);
     gray(134);g.fillRect(x,416,1,74);
     gray(255);g.fillRect(x+1,416,.65,74);
-  }
-  // Two isolated parts of the white swatch hold a shrub and flowering stems.
-  for(let mode=0;mode<2;mode++){
-    g.save();g.translate(mode?860:524,267);g.clearRect(0,0,150,240);
-    g.beginPath();g.rect(0,0,150,240);g.clip();
-    const r=random(813+mode),shrub=!winter&&!mode;
-    function petal(x,y,w,h,t,col){
-      g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,t,0,Math.PI*2);g.fill();
-    }
-    for(let i=0;i<46;i++){
-      const a=2*r()-1,x=75+62*a,y=11+68*Math.abs(a)**2+104*r(),base=75+a*13;
-      g.strokeStyle=shrub?'#4f4e32':'#4e5e20';g.lineWidth=shrub?1.05:1.6;
-      g.beginPath();g.moveTo(base,242);g.lineTo(x,y);g.stroke();
-      for(let j=0;j<36;j++){
-        const t=r(),u=base*(1-t)+x*t,v=240*(1-t)+y*t;
-        const side=j%2?1:-1;
-        const light=Math.floor(21+23*r()+18*t-11*y/140);
-        // The shrub swatch covers a much wider area than the flowers.
-        const px=u+side*r()*(shrub?7:10),ry=(2+3*r())*(shrub?.70:1),angle=-side*(.29+r());
-        const leaf=winter?'hsl('+(22+16*r())+',14%,'+(light+12+(r()<.3?34:0))+'%)':
-          'hsl('+(93+25*r()-16*t)+',33%,'+light+'%)';
-        petal(px,v,shrub?4.8:mode?6:9,ry,angle,leaf);
-      }
-      if(mode)for(let k=0;k<8;k++){
-        const t=k*.7854;
-        petal(x+Math.cos(t)*3,y+Math.sin(t)*3,3,2,t,winter?'#dfe6ec':r()>.27?'#ffced2':'#c65470');
-      }
-      if(mode&&!winter)petal(x,y,1.8,1.8,0,'#ffb541');
-    }
-    g.restore();
   }
   const tex=new T.CanvasTexture(c);
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
@@ -250,10 +212,12 @@ function registerPanels(geo,panels){
   position.setUsage(T.DynamicDrawUsage);
   normal.setUsage(T.DynamicDrawUsage);
   const pivot=new T.Vector3(),v=new T.Vector3(),rotation=new T.Quaternion();
-  for(const {first,last,kind,x,z,x2,z2,radius,height} of panels){
+  for(const {first,last,kind,x,z,x2,z2,radius,height,lean} of panels){
     const cx=(x+x2)*.5,cz=(z+z2)*.5,cy=H(cx,cz);
     let rest,restNormals;
     function pose(angle,dx,dz,shift,lift){
+      lean?.(angle,dx,dz,shift,lift);
+      if(last===first)return;
       if(!angle&&!shift&&!lift){
         if(!rest)return;
         position.array.set(rest,first);
@@ -297,6 +261,17 @@ export function plantRows(town){
     const p=town.fences[id];
     for(let i=1;i<p.length;i++)row(...p[i-1],...p[i],h,.41,town.lowPlants.barriers[id]==='retaining_wall');
   }
+  // Rows that touch are one hedge round a bend: the same plant from end to end.
+  const ends=new Map(),key=(x,z)=>x*8192+z,root=g=>{while(g.like!==g)g=g.like;return g};
+  for(const g of groups){
+    g.like=g;
+    for(const s of g.wings[0]){
+      const [x,z]=g.pt(s),a=Math.round(x),b=Math.round(z);
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [o,u,v] of ends.get(key(a+i,b+j))||[])if(Math.hypot(u-x,v-z)<.9)root(g).like=root(o);
+      const k=key(a,b);if(!ends.has(k))ends.set(k,[]);ends.get(k).push([g,x,z]);
+    }
+  }
+  for(const g of groups)g.like=root(g);
   return groups;
 }
 function streetGardens({streetYards}){
@@ -311,26 +286,34 @@ function streetGardens({streetYards}){
       list.push({X,Z,pt,seed,wings:[[0,len]],parcel:true,corner:i>1,finish});
     }
   }
-  for(const [X,Z,h,r] of streetYards.shrubs){
-    list.push({X,Z,r,shrub:h,seed:Math.round(X*417+Z*633)});
-  }
   return list;
 }
-function build(list,material){
+// What a hedge is made of. The low clipped ones are mostly hornbeam, hawthorn and spruce. The tall
+// rows from the terrain scan are lilac and hawthorn that nobody cuts any more.
+function plant(roll,bush,r,paint,like){
+  const free=(bush,r)=>bush?Math.min(1,Math.max(0,(bush-1.45)/1.1))*Math.min(1,Math.max(0,((r||.4)-.45)/.3)):0,wild=free(bush,r);
+  if(like)roll=random(like.seed^91)();
+  const kind=(like?free(like.bush,like.r):wild)>.3?(roll<.5?LILAC:HORNBEAM):roll<.52?HORNBEAM:roll<.86?SPRUCE:LILAC;
+  // The surveyed colour of a hedge, as a shade of the leaves.
+  const colour=paint&&!festive?new T.Color(paint).multiply(new T.Color(4.6,2.9,8.2)):new T.Color().setScalar(1);
+  const tone=.88+.24*(roll*7.3%1),most=Math.max(colour.r,colour.g,colour.b);
+  colour.multiplyScalar(1/most).lerp(new T.Color(1,1,1),.55).multiplyScalar(tone);
+  return {kind,wild,colour:colour.getHex()};
+}
+function build(list,material,green){
   const xyz=[],rgb=[],uv=[],indices=[],panels=[],color=new T.Color();
-  const shoots=new T.Color(0xa6b968);
   const styles={pickets:0,boards:1,hedge:2,mesh:6};
   const hex=value=>Number.parseInt(value.slice(1),16);
   for(const yard of list){
-    const {pt,wings,beds=wings,seed,bush,r,retaining,X,Z,shrub,parcel,corner,finish={},leaf,iron,cabinet,stone}=yard;
+    const {pt,wings,seed,bush,r,retaining,X,Z,parcel,corner,finish={},leaf,iron,cabinet,stone}=yard;
     const rand=random(seed^374011),pick=a=>a[Math.floor(rand()*a.length)];
     const fallback=bush||seed===659223427?2:pick(parcel?[0,0,0,1,1]:[0,0,0,1,1,2,2]);
     const fence=styles[finish.fence]??fallback;
     const style=yard.vertical?7:leaf&&fence===2?6:fence,hedge=style===2,mesh=style===6;
     const wood=pick([0x98846f,0xaaa799,0x897260,0x72594c,0x856353,0x668178,0xb79b80]);
-    const leaves=hedge?pick(winter?[0x8d867c,0x857d74,0x7a746c,0x928a80]:[0x788d50,0x788e60,0x607e51,0x869254]):0;
+    const growth=hedge?plant(rand(),bush,r,finish.paint,yard.like):null;
     const paint=leaf&&finish.gate||finish.paint;
-    const tint=paint&&!(hedge&&winter)?hex(paint):hedge?leaves:mesh?0x586862:wood;
+    const tint=paint&&!hedge?hex(paint):hedge?0x9b9686:mesh?0x586862:wood;
     const height=bush||finish.height||(fence===2?1.05+rand()*.43:.91+rand()*.31);
     const post=finish.pier?hex(finish.pier):hedge||rand()<.32?0x9b9686:tint;
     const mailbox=!corner&&rand()<(parcel?.42:.74)?pick([0x47585d,0x773f32,0x38594b,0x53504c]):0;
@@ -343,13 +326,8 @@ function build(list,material){
       xyz.push(...a,...b,...c,...d);
       indices.push(i,i+1,i+2,i,i+2,i+3);
       color.setHex(hex);
-      if(tile===2&&!winter)color.lerp(shoots,.19);
       for(const m of [lo,lo,hi,hi])rgb.push(color.r*m,color.g*m,color.b*m);
       if(tile.length){const [u,x,U,X]=tile;uv.push(u,x,U,x,U,X,u,X);return}
-      if(tile===4||tile===5){
-        const x=(tile===4?524:860)/1024,u=x+150/1024;
-        uv.push(x,.011,u,.011,u,.478,x,.478);return;
-      }
       if(tile===6||tile===7){
         const x=694/1024,u=838/1024,z=(tile===6?166:23)/512,v=z+72/512;
         uv.push(x,z,u,z,u,v,x,v);return;
@@ -400,22 +378,10 @@ function build(list,material){
       quad(top[3],top[4],top[5],top[0],0x908679);
       continue;
     }
-    if(shrub){
-      const y=H(X,Z)-.09,tint=pick([0xd4dea8,0xb5c7a6,0xc0c298,0xbacce0,0xdecea8]);
-      for(let j=0;j<7;j++){
-        const a=j*2.4+rand()*.32,c=Math.cos(a),s=Math.sin(a);
-        const offset=j<3?0:r*.36,px=X-s*offset,pz=Z+c*offset;
-        const w=r*(j<3?1.26:.87),h=shrub*(j<3?.91+rand()*.16:.62+rand()*.21);
-        const lean=rand()*.46-.23;
-        quad([px-c*w*.89,y,pz-s*w*.89],[px+c*w*.89,y,pz+s*w*.89],
-             [px+c*w-s*lean,y+h,pz+s*w+c*lean],[px-c*w-s*lean,y+h,pz-s*w+c*lean],tint,4,.32,1.14);
-      }
-      continue;
-    }
     for(const [a,b] of wings){
       const steps=Math.max(1,Math.round(Math.abs(b-a)/2.28)),span=(b-a)/steps;
       for(let j=0;j<steps;j++){
-        const first=xyz.length,s=a+j*span,t=a+(j+1)*span;
+        const first=xyz.length,s=a+j*span,t=a+(j+1)*span;let lean;
         // The post nearest the drive belongs to this bay, as does the
         // terminal post of the final bay. The mailbox moves with its post.
         if(!leaf&&!bush&&!cabinet&&(!j||!hedge))support(s,!j);
@@ -469,53 +435,12 @@ function build(list,material){
             }
             box((start+end)/2,0,foot-.054,end-start,.085,r*2+.16,0xb4afa0);
           }
-          // A slightly bellied side above a narrower foot. Sample the
-          // same profile at a shared post even when the next bay falls.
-          const phase=seed%41,width=r||.38;
-          const cross=u=>{
-            const w=retaining?r-.037:width*(1+.072*Math.sin(2.07*u+phase));
-            const h=height+.049*Math.sin(1.71*u+phase)+.027*Math.sin(5.28*u);
-            const mid=foot+(h-foot)*.49,shoulder=Math.min(.23,(h-foot)*.28);
-            return [point(u,foot-.14,-w*.83),point(u,mid,-w),point(u,h-shoulder,-w*.91),point(u,h,-w*.48),
-                    point(u,h,w*.48),point(u,h-shoulder,w*.91),point(u,mid,w),point(u,foot-.14,w*.83)];
-          };
-          const A=cross(s),B=cross(t);
-          const light=[.36,.79,.99,1.18,1.18,.99,.79,.36];
-          for(let k=0;k<7;k++)quad(A[k],B[k],B[k+1],A[k+1],tint,2,light[k],light[k+1]);
-          function cap(P){
-            for(let k=0;k<3;k++)quad(P[k],P[7-k],P[6-k],P[k+1],tint,2,light[k],light[k+1]);
-          }
-          // A neighbouring bay can fall independently and reveal either end.
-          cap(A);cap(B);
-          quad(A[7],B[7],B[0],A[0],tint,2,.33,.33);
-          for(let n=0;n<8;n++){
-            const mid=s+span*(n+rand())/8,a=.17+rand()*.23,side=n%2?1:-1;
-            const v=side*width*(.69+.22*rand()),h=height+rand()*.2-.055;
-            const bottom=Math.max(foot,h-.38-rand()*.21),angle=rand()*.23-.115;
-            quad(point(mid-a,bottom,v-angle),point(mid+a,bottom,v+angle),
-                 point(mid+a,h,v+angle+side*.08),point(mid-a,h,v-angle+side*.08),
-                 winter?0xc0b8a2:0xf0f6ca,4,.77,1.28);
-          }
+          lean=green.bay({X,Z,pt,from:s,to:t,height,width:retaining?r-.037:r||.38,foot,seed:Math.abs(seed%4099),...growth,
+            first:!j,last:j===steps-1});
         }
         const [x,z]=pt(s),[x2,z2]=pt(t);
-        panels.push({first,last:xyz.length,kind:hedge?'hedge':'fence',x,z,x2,z2,
+        panels.push({first,last:xyz.length,lean,kind:hedge?'hedge':'fence',x,z,x2,z2,
           radius:r||(hedge?.35:j?.068:.11),height:height+(bush?.047:!j?.218:hedge?.047:.093)});
-      }
-    }
-    for(const [a,b] of beds){
-      if(leaf||bush||rand()<.18)continue;
-      const tile=rand()<.52?4:5;
-      const n=2+Math.floor(rand()*5),outside=rand()<.42;
-      const step=Math.min(.79,Math.abs(b-a)/(n+1));
-      for(let i=0;i<n;i++){
-        const s=a+Math.sign(b-a)*(.58+i*step),v=(outside?-1:1)*(.58+rand()*.3);
-        const size=(outside?.49:1.04)+rand()*.75;
-        const [px,pz]=pt(s,v),py=H(px,pz)-.055;
-        const hue=pick([0xfffaf0,0xe9f3c7,0xf2f9d1,0xe1ecf5]);
-        for(let angle=rand()*.56;angle<Math.PI;angle+=Math.PI/2){
-          const dx=Math.cos(angle)*size*.42,dz=Math.sin(angle)*size*.42;
-          quad([px-dx,py,pz-dz],[px+dx,py,pz+dz],[px+dx,py+size,pz+dz],[px-dx,py+size,pz-dz],hue,tile,.39,1.16);
-        }
       }
     }
   }
@@ -525,6 +450,7 @@ function build(list,material){
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.setIndex(indices);geo.computeVertexNormals();geo.computeBoundingSphere();
   registerPanels(geo,panels);
+  if(!indices.length)return null; // nothing but hedges here
   const mesh=new T.Mesh(geo,material);
   mesh.name='Priekule · privātmāju priekšdārzi';
   mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;
@@ -570,7 +496,7 @@ function shoulders(scene,town,material){
         const offset=.68+rand()*.84;
         for(let j=0;j<14;j++){
           const a=rand()*.42,b=offset+rand()*.18;
-          color.setHex(rand()<.45?winter?0xb3a88a:0xb7af65:winter?0x9d937b:0x899846);
+          color.setHex(rand()<.45?festive?0xb3a88a:0xb7af65:festive?0x9d937b:0x899846);
           vertex(a,-.08,b,.34);vertex(a+.05,-.08,b+.02,.34);
           vertex(a+rand()*.27-.13,.09+rand()*.19,b+rand()*.18-.09,1);
         }
@@ -590,11 +516,14 @@ function shoulders(scene,town,material){
   return meshes;
 }
 
+/** Where the front gardens have room for a flower bed inside the fence, for greenery.js: {pt,a,b,seed}. */
+export const bedRuns=[];
 export function verges(scene,town,excluded=new Set()){
   const groups=new Map(),meshes=[],fences=[];
   const material=new T.MeshLambertMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,alphaTest:.49});
   for(const yard of [...frontages(town,excluded),...plantRows(town),...streetGardens(town),...surveyedYards()]){
     const {pt,gate,apron,building}=yard;
+    if(yard.building)for(const [a,b] of yard.beds)bedRuns.push({pt,a,b,seed:Math.abs(yard.seed)});
     if(building)building.gate=[pt(gate,-apron-.45),pt(gate),pt(gate,.96)];
     const key=Math.floor(yard.X/150)*512+Math.floor(yard.Z/150);
     if(!groups.has(key))groups.set(key,[]);
@@ -605,12 +534,15 @@ export function verges(scene,town,excluded=new Set()){
       fences.push([leaf.pt(0),leaf.pt(leaf.wings[0][1])]);
     }
   }
+  const green=hedges(scene);
   for(const list of groups.values()){
-    const m=build(list,material);
-    scene.add(m);meshes.push(m);
+    const m=build(list,material,green);
+    if(m){scene.add(m);meshes.push(m)}
   }
-  const gravel=shoulders(scene,town,material);
+  const gravel=shoulders(scene,town,material),foliage=green.finish();
+  meshes.push(...foliage.meshes);
   function update(x,z){
+    foliage.update(x,z);
     for(const mesh of meshes){
       const {center,radius}=mesh.geometry.boundingSphere;
       const d=(x-center.x)**2+(z-center.z)**2;

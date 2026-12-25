@@ -4,7 +4,7 @@
 import {Color,IcosahedronGeometry} from 'three';
 import {roadHeight} from './height.js';
 import {mound} from './jump.js';
-import {winter} from './season.js';
+import {winter,festive} from './season.js';
 import {light,ultra} from './device.js';
 
 export const island={x:-298.6,z:73,kerb:5.77,apron:8.32};
@@ -67,7 +67,7 @@ export function islandGarden({p,c},box){
  function crown(a,r,radius,h,color,bloom,count){
    const [x,y,z]=polar(a,r,.14),turn=rand()*tau,cs=Math.cos(turn),sn=Math.sin(turn);
    const pos=(radius>.37&&!light?dense:geo).attributes.position;
-   tint.setHex(winter?0x756b56:color).multiplyScalar(.66+rand()*.35);
+   tint.setHex(festive?0x756b56:color).multiplyScalar(.66+rand()*.35);
    for(let i=0;i<pos.count;i++){
      const u=pos.getX(i),v=pos.getZ(i),w=pos.getY(i);
      const size=radius*(1+.094*Math.sin(9*u+7*v+turn));
@@ -75,7 +75,7 @@ export function islandGarden({p,c},box){
      vertex([x+dx*size,y+w*h+.036,z+dz*size],.66+.48*w);
      normals.push(dx,w,dz);
    }
-   if(winter)return;
+   if(festive)return;
    for(let k=0;k<count;k++){
      const angle=rand()*tau,f=Math.sqrt(rand())*.985;
      const u=Math.sin(angle)*f,v=Math.cos(angle)*f,w=Math.sqrt(1-f*f);
@@ -100,7 +100,7 @@ export function islandGarden({p,c},box){
    const a=i*tau/85;
    crown(a,4.52,.245,.21,0x425526,0xcea83f,light?4:11);
  }
- if(!winter)for(let j=0;j<2;j++)for(let i=0;i<114;i++){
+ if(!festive)for(let j=0;j<2;j++)for(let i=0;i<114;i++){
    crown((i+j*.5)*tau/114,4.95+j*.333+rand()*.046,.218,.073+rand()*.054,i%5?0x702e31:0x455b21,0xd53546,light?4:11);
  }
  geo.dispose();dense.dispose();
