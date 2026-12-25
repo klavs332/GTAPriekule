@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.62',date:'25.12.2026.',title:'Avārijas kā pa īstam: sienas, koki, citi auto un buktes',changes:[
+  ['Avārijas kā pa īstam',
+   'Pa slīpam trāpot sienai, auto slīd gar to tālāk, nevis atlec atpakaļ',
+   'Trāpot kokam vai citam auto ar stūri, auto sagriežas',
+   'Tavam auto paliek buktes, un pēc trieciena lido stikli un lauskas',
+   'Smags busiņš nogāž koku vieglāk nekā mazs auto',
+   'https://claude.ai/code/session_01UTKi8QShQf4EvxYWLgPh8z']
+ ],numbers:[['Ātrums pēc sienas, 50 km/h un 15°','-8 km/h','42 km/h'],['Ātrums pēc sienas, 90 km/h un 20°','-10 km/h','71 km/h'],['Pagrieziens, 60 km/h, kokam ar stūri','0°','19°']],
+ tip:'buktes izlabo Gatis, vai arī atiestati auto.'},
  {version:'1.61',date:'25.12.2026.',title:'Sacīkstes un bosa sākums vairs nesastingst un vēl 1 jaunums',changes:[
   ['Vienmērīgāks sacīkstes sākums',
    'Sacīkstes un bosa cīņas sākumā spēle vairs tik ilgi nesastingst',
