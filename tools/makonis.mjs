@@ -22,3 +22,14 @@ export function verdict(own,before=[]){
 
 /** Savienojot PR, mākonis atzīmē main komitu, kura faili jau ir pārbaudīti pie PR. Tas ir tikpat labi kā zaļi testi. */
 export const marked=statuses=>statuses.find(s=>s.context==='testi-pr')?.state==='success'?[{event:'savienots',status:'completed',conclusion:'success'}]:[];
+
+/**
+ * Vai komita spēles kods ir pārbaudīts. Versijas komits un tā ievienošana ir tikpat labi kā iepriekšējais.
+ * `git` atdod izvadi, `api` GitHub atbildi par repozitoriju. Atbilde kā `verdict`, bet 'iepriekš' vietā ir 'zaļi'.
+ */
+export const tester=(git,api)=>function tested(commit,runs,depth=0){
+  const state=verdict([...runs.filter(r=>r.head_sha===commit),...marked(api('commits/'+commit+'/statuses'))]);
+  if(state!=='nav'||depth>5)return state;
+  let before;try{before=git('rev-parse','--verify','--quiet',commit+'^1')}catch{return state}
+  return onlyVersion(git('diff','--name-only',before,commit).split('\n').filter(Boolean))?tested(before,runs,depth+1):state;
+};

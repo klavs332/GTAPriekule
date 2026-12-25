@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
  export {specs} from './specs.js';export {rivals} from './rivals.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,collection,rank,keeper,carsIn,stage2,missing,covered,program}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=spec=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<100&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -455,6 +455,38 @@ test('Drifts pay a little, less each time, and never as well as racing',()=>{
  assert.equal(career({saved:'{"drift":1e9}'}).drift('bmw',1e6),0);assert.equal(career({saved:'{"drift":"x"}'}).drift('bmw',1e6),DRIFT.most);
 });
 
+test('“Ašās riepas”: every set costs once, is swapped for free, belongs to one car and only adds grip',()=>{
+ let text='';const c=career({save:s=>text=s}),again=()=>career({saved:text}),{sporta,trases,radzes}=tyres;
+ c.state.money=sporta.price-1;assert.equal(c.buyTyres('golf3','sporta'),'money');assert.ok(!c.car('golf3').sporta&&c.spec('golf3')===tuned(specs.golf3,stock()),'nothing for free');
+ c.state.money=sporta.price+trases.price+radzes.price;
+ assert.equal(c.wearTyres('golf3','trases'),false,'not his yet');
+ assert.equal(c.buyTyres('golf3','sporta'),'ok');assert.equal(c.buyTyres('golf3','sporta'),'have');assert.equal(c.car('golf3').riepas,'sporta','fitted at once');
+ assert.equal(c.buyTyres('golf3','trases'),'ok');assert.equal(c.buyTyres('golf3','radzes'),'ok');assert.ok(c.state.money===0&&c.car('golf3').riepas==='trases','the studs leave the summer set alone');
+ assert.ok(c.wearTyres('golf3','sporta')&&!c.wearTyres('golf3','sporta')&&!c.wearTyres('golf3','radzes')&&c.state.money===0);assert.equal(again().car('golf3').riepas,'sporta','survives a restart');
+ assert.ok(c.wearTyres('golf3')&&again().car('golf3').riepas===null&&again().car('golf3').trases&&again().car('golf3').radzes,'the factory set, the others wait on the shelf');
+ // Whoever finds a set in a broken save does not get it.
+ const odd=career({saved:JSON.stringify({version:3,cars:{golf3:{riepas:'trases',sporta:1},t5:{riepas:'radzes',radzes:true}}})});
+ assert.ok(odd.car('golf3').riepas===null&&!odd.car('golf3').sporta&&odd.car('t5').riepas===null&&odd.car('t5').radzes);
+ assert.equal(rich().buyTyres('classic','sporta'),'none');
+ for(const id in tanks){
+  const one=rich();for(const set in tyres)assert.equal(one.buyTyres(id,set),'ok');
+  for(const other in tanks)if(other!==id&&one.car(other))assert.ok(!one.car(other).riepas&&!one.car(other).radzes,other);
+ }
+});
+test('Better tyres stop sooner and corner faster on asphalt, studs do it only in winter, and the engine gains nothing',t=>{
+ const stop=(spec,type,snow,from)=>{const c={speed:from/3.6,slip:0,steer:0,turn:0,dir:0};let m=0;for(let i=0;c.speed>.2&&i<4000;i++){move(c,.01,{...keys,forward:false,back:true},type,0,spec,snow);m+=c.speed*.01}return m};
+ const corner=(spec,type,snow)=>{const c={speed:70/3.6,slip:0,steer:0,turn:0,dir:0};let turned=0;for(let i=0;i<150;i++){move(c,.01,{...keys,forward:false,right:true},type,0,spec,snow);turned+=Math.abs(c.turn)*.01}return turned};
+ for(const id in tanks){
+  const of=o=>tuned(specs[id],{...stock(),...o}),plain=of({}),sport=of({sporta:true,riepas:'sporta'}),slick=of({trases:true,riepas:'trases'}),studs=of({radzes:true});
+  assert.equal(peak(slick).kw,peak(plain).kw,id);
+  const [a,b,c,d]=[plain,sport,slick,studs].map(s=>stop(s,0,false,100));t.diagnostic(`${id} 100-0: ${a.toFixed(1)} -> ${b.toFixed(1)} -> ${c.toFixed(1)} m`);
+  assert.ok(b<a-1.5&&c<b-.3&&d===a,id+' asphalt '+[a,b,c,d]);
+  assert.ok(corner(sport,0,false)>corner(plain,0,false)&&corner(slick,0,false)>corner(plain,0,false)&&corner(studs,0,false)===corner(plain,0,false),id+' corner');
+  assert.equal(stop(slick,1,false,60),stop(plain,1,false,60),id+' semi-slicks are nothing special on gravel');
+  const [e,f,g]=[plain,slick,studs].map(s=>stop(s,0,true,50));assert.ok(f===e&&g<e*.9,id+' snow '+[e,f,g]);
+  const [h,i]=[plain,studs].map(s=>stop(s,3,true,30));assert.ok(i<h*.85,id+' ice '+[h,i]);
+ }
+});
 test('The paint shop: rust grows with the road, is cut out for money, and a colour belongs to one car',()=>{
  let text='';const c=career({saved:'{"money":2000}',save:t=>text=t}),t=c.car('t5');
  assert.equal(t.rusa,30);assert.equal(c.fitted('classic').rusa,55);assert.equal(c.look('t5').color,undefined);

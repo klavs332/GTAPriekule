@@ -23,18 +23,18 @@ export const on=(b,u,v,ry=0)=>{
 /** A bar from one point to another. */
 export function rod(b,color,[u,y,v],[U,Y,V],r=.02,o={}){
  const a=new T.Vector3(u,y,-v),c=new T.Vector3(U,Y,-V),d=c.clone().sub(a),l=d.length();
- const g=new T.CylinderGeometry(r,r,l,o.n||6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));
+ const g=new T.CylinderGeometry(r,r,l,ultra?o.n||6:Math.min(o.n||4,6));g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));
  b.add(g,color,(u+U)/2,(y+Y)/2,(v+V)/2,{...fixed,...o});
 }
 const tyre=(b,u,y,v,o={})=>{
- b.add(new T.TorusGeometry(.225,.094,ultra?9:6,ultra?26:16),rubber,u,y,v,{...fixed,rx:pi/2,...o});
- b.add(new T.CylinderGeometry(.19,.19,.10,ultra?20:14),o.rim??0x2a2c2f,u,y,v,{...fixed,...(o.rx===0?{rx:pi/2,ry:o.ry||0}:{})});
+ b.add(new T.TorusGeometry(.225,.094,ultra?9:5,ultra?26:13),rubber,u,y,v,{...fixed,rx:pi/2,...o});
+ b.add(new T.CylinderGeometry(.19,.19,.10,ultra?20:9),o.rim??0x2a2c2f,u,y,v,{...fixed,...(o.rx===0?{rx:pi/2,ry:o.ry||0}:{})});
 };
 /** Stacked tyres, a little out of line. */
 export function pile(b,u,v,n){for(let i=0;i<n;i++)tyre(b,u+Math.sin(i*2.7+u)*.035,b.ground(u,v)+.1+i*.19,v+Math.cos(i*3.1)*.03)}
 export function barrel(b,u,v,color){
  const g=b.ground(u,v);
- b.cyl(color,u,g+.44,v,.285,.87,{...fixed,n:24});for(const y of [.03,.30,.59,.87])b.add(new T.TorusGeometry(.287,.014,ultra?6:4,ultra?24:16),color,u,g+y,v,{...fixed,rx:pi/2});
+ b.cyl(color,u,g+.44,v,.285,.87,{...fixed,n:24});for(const y of ultra?[.03,.30,.59,.87]:[.30,.59])b.add(new T.TorusGeometry(.287,.014,ultra?6:3,ultra?24:14),color,u,g+y,v,{...fixed,rx:pi/2});
  b.cyl(0x35393b,u,g+.862,v,.268,.02,{...fixed,n:24});b.cyl(0xc7a13a,u+.15,g+.885,v,.035,.03,{...fixed,n:8});
 }
 export function pallet(b,u,v,ry=0,n=1){
@@ -57,7 +57,7 @@ export function extinguisher(b,u,v,front=-1){
 /** Gas bottles behind bars. */
 export function bottles(b,u,v,n=4){
  const g=b.ground(u,v),w=n*.34;b.box(0x8d9294,u,g+.03,v,w+.2,.05,.62,fixed);
- for(let i=0;i<n;i++){const x=u+(i-(n-1)/2)*.34,c=[0xb8322b,0x3f6f8e,0xb8322b,0xb9b9b2][i%4];b.cyl(c,x,g+.42,v,.14,.72,{...fixed,n:18});b.add(new T.SphereGeometry(.14,16,6,0,pi*2,0,pi/2),c,x,g+.78,v,fixed);b.cyl(zinc,x,g+.95,v,.055,.09,{...fixed,n:10})}
+ for(let i=0;i<n;i++){const x=u+(i-(n-1)/2)*.34,c=[0xb8322b,0x3f6f8e,0xb8322b,0xb9b9b2][i%4];b.cyl(c,x,g+.42,v,.14,.72,{...fixed,n:18});b.add(new T.SphereGeometry(.14,ultra?16:8,ultra?6:3,0,pi*2,0,pi/2),c,x,g+.78,v,fixed);b.cyl(zinc,x,g+.95,v,.055,.09,{...fixed,n:10})}
  for(const s of [-1,1])for(const d of [-.3,.3])b.box(steel,u+s*(w/2+.08),g+.65,v+d,.04,1.3,.04,fixed);
  for(const y of [.3,.7,1.1,1.3])for(const d of [-.3,.3])b.box(steel,u,g+y,v+d,w+.18,.025,.02,fixed);
 }
@@ -167,7 +167,7 @@ export function shell(b,{u,v,U,V,h,color,trim,openings=[],surface=K.SHEET,inside
 export function tubes(b,u,y,v,l=1.6,inside=.8){b.box(0xe3e5e1,u,y+.035,v,.2,.05,l,{...fixed,inside});for(const s of [-.05,.05])b.glow(u+s,y-.005-b.ground(u,v),v,.035,.035,l-.1)}
 /** A flue with a hat, and a round fan. */
 export function flue(b,u,y,v,h=1.1){b.cyl(zinc,u,y+h/2,v,.11,h,{...fixed,n:14});b.cyl(zinc,u,y+h+.1,v,.19,.1,{...fixed,top:.03,n:14});b.cyl(0x44494b,u,y+.04,v,.17,.08,{...fixed,n:14})}
-export function vent(b,u,y,v){b.cyl(zinc,u,y+.15,v,.22,.3,{...fixed,n:16});b.add(new T.SphereGeometry(.31,14,6,0,pi*2,0,pi/2),zinc,u,y+.28,v,{...fixed})}
+export function vent(b,u,y,v){b.cyl(zinc,u,y+.15,v,.22,.3,{...fixed,n:16});b.add(new T.SphereGeometry(.31,ultra?14:8,ultra?6:3,0,pi*2,0,pi/2),zinc,u,y+.28,v,{...fixed})}
 
 // ---- oil, rubber and cracks on the ground ----
 let marks=null;
@@ -245,6 +245,7 @@ export function garage(b,shop,look){
  const p=pallet(b,7.6,8.6,.2,2);p.box(0xb39468,-.25,.47,0,.5,.36,.5,{ry:.2});p.box(0x8b9092,.3,.44,.05,.4,.3,.5,{ry:.5});p.cyl(0x7b8082,.3,.44,-.3,.19,.22,{rx:pi/2});
  extinguisher(b,-1.03,F-.14);
 }
+export const tyreStains=[[1,-5.3,3.8,2.2,2.6,.4],[0,-.8,3.4,2.4,2.4],[2,-3.4,-2.6,7,7,.3],[2,3.6,-4.8,7,7,2.2],[3,-4.5,.2,7,5,.2],[1,-.8,6.4,1.8,2]];
 export const garageStains=[[0,.2,.4,3,3],[1,-2.8,2.4,2.2,2.6,.4],[0,3.2,-1.2,2.4,2.4,1],[2,-3.8,-3,7,7,.3],[2,4.4,-5.6,7,7,2.2],[3,-5,-1,7,5,.2],[3,3,2,6,4,1.4],[1,1,3.8,2,1.4]];
 
 /** Gatis' place: his open bay stays as it was, but it is a real shed now, with everything a tuner hoards. */
@@ -421,7 +422,7 @@ export function fuel(b){
  {const v=6.35,h=wall(v);b.box(0xf0f0ec,9.72,h+.44,v,.66,.80,1.4,fixed);b.box(0x2f6a8c,9.38,h+.46,v,.012,.44,1.3,fixed);b.box(0xc5d5da,9.72,h+.87,v,.62,.05,1.34,fixed);b.box(0x4a5052,9.72,h+.03,v,.6,.06,1.3,fixed)} // ice cream
  {const v=8.35,h=wall(v),w=1.5;for(const u of [9.45,9.98])for(const s of [-1,0,1])b.box(0x5f686c,u,h+.8,v+s*w/2,.04,1.6,.04,fixed);for(const e of [.05,.82,1.58])b.box(0x5f686c,9.71,h+e,v,.58,.04,w+.04,fixed);
   for(let i=0;i<(ultra?13:0);i++)b.box(0x7f878a,9.45,h+.8,v-w/2+(i+.5)*w/13,.012,1.5,.012,fixed);
-  for(let r=0;r<2;r++)for(let i=0;i<4;i++){const z=v-w/2+.2+i*.365;b.cyl([0xb8322b,0x3f6f8e][r],9.72,h+.32+r*.77,z,.135,.46,{...fixed,n:16});b.add(new T.SphereGeometry(.135,14,5,0,pi*2,0,pi/2),[0xb8322b,0x3f6f8e][r],9.72,h+.55+r*.77,z,fixed)}} // gas bottles
+  for(let r=0;r<2;r++)for(let i=0;i<4;i++){const z=v-w/2+.2+i*.365;b.cyl([0xb8322b,0x3f6f8e][r],9.72,h+.32+r*.77,z,.135,.46,{...fixed,n:16});b.add(new T.SphereGeometry(.135,ultra?14:8,ultra?5:3,0,pi*2,0,pi/2),[0xb8322b,0x3f6f8e][r],9.72,h+.55+r*.77,z,fixed)}} // gas bottles
  {const h=wall(5.15),p=pallet(b,9.66,5.15,0,1);void h;for(let r=0;r<3;r++)for(let i=0;i<3;i++)for(let k=0;k<2;k++){const [u,y0,v]=p.at(-.2+k*.38,.27+r*.27,-.36+i*.36);b.box([0x3d5fb0,0x5a48a8][(i+r)%2],u,y0,v,.17,.25,.30,fixed);b.cyl(0xe8e8e4,u,y0+.135,v-.08,.022,.03,{...fixed,n:8})}} // screen wash
  cooler(b,13.2,3.4,-4.2,0);cooler(b,14.3,3.4,-4.2,0);b.paper(K.VOLTS,18.2,2.3,-4.38,.2,.2,0);
  wheelie(b,9.68,-3.55,0x3f5a78,-pi/2);

@@ -5,6 +5,7 @@ import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {ultra} from './device.js';
+import {festive} from './season.js';
 import * as K from './surfaces.js';
 const {rich}=K;
 
@@ -450,7 +451,7 @@ function model(b,spec,material,plaque){
       }
       if(!ultra)return;
       const life=r();
-      if(life<.30){ // washing on two lines
+      if(life<(festive?.08:.30)){ // washing on two lines
         for(const z of [front-.18,front-.44])rod(l,y+1.62,z,t,y+1.62,z,.004,0xd9d6cc,0,3);
         for(let x=l+.12;x<t-.35;){
           const long=.35+r()*.5,wide=.26+r()*.34,z=r()<.6?front-.18:front-.44,col=choose([0xf0efe9,0xdfe5ea,0x8c3440,0x3f5a78,0xcfc6a8,0x55606a,0xa9b9a4,0xe6cfd2]);
@@ -459,8 +460,8 @@ function model(b,spec,material,plaque){
         }
       }else if(life<.52){ // a flower box
         const x=u+(r()-.5)*(w-1.2);box(x,y+.80,front+.055,.86,.16,.17,choose([0x8b5a3c,0x5d6b52,0xd9d4c6]),0,true);
-        for(let i=0;i<26;i++){const a=x+(r()-.5)*.84,b=y+.95+r()*.2-(r()<.3?.2:0),c=front+.07+r()*.19,s=.035+r()*.05,m=r()*3;
-          face([p(a-s*Math.cos(m),b-s,c-s*Math.sin(m)),p(a+s*Math.cos(m),b-s*.6,c+s*Math.sin(m)),p(a+s*.5,b+s,c)],i%3?choose([0x3e5b2a,0x527236,0x33502a]):choose([0xc23444,0xe08aa0,0xe8d9d2,0xd98a2f]))}
+        for(let i=0;i<(festive?9:26);i++){const a=x+(r()-.5)*.84,b=y+.95+r()*.2-(r()<.3?.2:0),c=front+.07+r()*.19,s=.035+r()*.05,m=r()*3;
+          face([p(a-s*Math.cos(m),b-s,c-s*Math.sin(m)),p(a+s*Math.cos(m),b-s*.6,c+s*Math.sin(m)),p(a+s*.5,b+s,c)],festive?0x5b4d38:i%3?choose([0x3e5b2a,0x527236,0x33502a]):choose([0xc23444,0xe08aa0,0xe8d9d2,0xd98a2f]))}
       }else if(life<.62)dish(t-.3,y+1.05,front);
       else if(life<.8){ // boxes and a cupboard that did not fit indoors
         box(l+.42,y+.03,.12,.6,1.25+r()*.4,.42,choose([0x7d6146,0xcfcabd,0x5f6b70]),12);box(l+1.0,y+.03,.2,.4,.62,.36,0xa08a66);
