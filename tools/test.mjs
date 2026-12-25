@@ -881,7 +881,7 @@ test('BMW 540i E39 has the factory size, lamps that work and wheels that turn wh
     // The mirrors are painted as well, so the width is theirs.
     assert.ok(Math.abs(hi[2]-lo[2]-4.775)<.03&&Math.abs(hi[1]-1.42)<.02&&lo[1]>.1,'length and height');
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.e39.mass.length)<1e-6);
-    car.group.traverse(o=>{if(o.name==='E39 wheel')rims.push(o);if(['tail','stop','reverse','headlight'].includes(o.material?.name))lamps.set(o.material.name,o.material)});
+    car.group.traverse(o=>{if(o.name==='E39 wheel')rims.push(o);if(['tail','stop','lens','headlight'].includes(o.material?.name))lamps.set(o.material.name,o.material)});
     assert.equal(rims.length,4);assert.equal(lamps.size,4);assert.equal(!!car.street,!remoteCar);
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
     lamps.get('tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
@@ -1030,7 +1030,8 @@ test('E46 saloon and Touring have a working M wheel, gauges and 16:9 monitor onl
       ray.setFromCamera(target,camera);
       assert.ok(ray.intersectObject(dash)[0]?.object===screen,id+' monitor obstruction');
     }
-    assert.equal(part('rpm').rotation.z,0);
+    // 3000 is the middle of a diesel's dial; the V8 has one up to 8000.
+    assert.ok(Math.abs(part('rpm').rotation.z-(id==='e39'?4.68/8:0))<1e-6);
     assert.equal(part('fuel').rotation.z,0);
     assert.ok(Math.abs(part('speed').rotation.z-(2.34-4.68*72/260))<1e-6);
     const version=texture.version;

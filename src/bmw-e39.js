@@ -49,9 +49,9 @@ function materials(color,street,lights,fine){
   outgoingLight+=vec3(.16,.17,.18)*day+vec3(1.,.9,.7)*beam*1.5;`);
  m.tail=lit(finish(std(0x340b0e,150,0x6a6a6a),'tail'),'tail',lights,cover);
  m.lens=lit(finish(std(0x8d9092,150,0x6a6a6a),'tail'),'lens',lights,`
-  float rib=cos(carPoint.y*1050.)*(1.-smoothstep(.0012,.004,fwidth(carPoint.y)));outgoingLight*=.82+.18*rib;`);
+  float rib=cos(carPoint.y*1050.)*(1.-smoothstep(.0012,.004,fwidth(carPoint.y)));outgoingLight*=.82+.18*rib;
+  outgoingLight+=vec3(1.,.95,.84)*boraLights.z*(1.-step(.80,carPoint.y));`); // the small window in the red is the reversing lamp
  m.stop=lit(finish(std(0x4a0a0c,60,0x444444),'tail'),'stop',lights,'outgoingLight+=vec3(1.4,.03,.006)*smoothstep(.35,1.,boraLights.x);');
- m.reverse=lit(finish(std(0xb9bdc0,60,0x555555),'tail'),'reverse',lights,'outgoingLight+=vec3(1.,.95,.84)*boraLights.z;');
  return m;
 }
 /** "540i" for the boot lid in chrome letters. */

@@ -7,7 +7,7 @@ let captured;
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // The scripted crash was recorded with the original red car.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":2,"beaten":7}');
+if(location.hash==='#test'||location.hash==='#snow')localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["classic","bora","golf","e91","bmw","e39"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'classic':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -76,7 +76,7 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera'));
      const offer=(name)=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
      run(2);check(!el('prompt').hidden&&text('promptText').includes('Gatis'),'prompt at the workshop');
-     check(!el('fuel').hidden&&text('fuelText').endsWith(' l'),'fuel gauge');
+     check(!el('fuel').hidden&&text('fuelText').endsWith(' l')&&el('fuelLamp').hidden,'fuel gauge');
      press('KeyE');check(!el('shop').hidden&&offer('Čipot')&&!offer('Uzlabota'),'workshop opens');check(offer('Stage 2').disabled&&offer('Stage 2').textContent.includes('hibrīdturbīna un'),'Stage 2 is locked');
      for(let i=0;i<3&&!saved().cars?.t5.ecu;i++){offer('Čipot').click();if(saved().busy){const s=saved();check(s.money===5000,'no charge when busy');press('KeyE');for(let k=0;k<100&&saved().busy>0;k++)run(20);press('KeyE')}}
      const tune=saved().cars.t5.ecu;check(tune>=4&&tune<=15&&saved().money===4550&&!saved().cars.golf.ecu,'remap '+tune);
@@ -229,6 +229,20 @@ function test(){
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      plugged=true;set('rt',0);pad.axes[0]=0;run(1);hit('y');check(document.body.classList.contains('pad'),'plugged in again');
      key('KeyW');run(1);check(!document.body.classList.contains('pad'),'the keyboard takes over');release('KeyW');
+     // The same panels with the keys alone.
+     const keysTo=(...l)=>{for(const k of l){press(k);run(1)}};
+     keysTo('Escape');check(aim()?.matches('#menu [data-close]'),'the keyboard marks resume');
+     keysTo('ArrowDown','ArrowRight');check(aim()===el('goGarage'),'arrows move the mark');
+     keysTo('Enter');check(!el('garage').hidden&&aim()?.dataset.car==='t5','Enter opens the garage');
+     keysTo('Backspace');check(!el('menu').hidden,'Backspace goes one step back');
+     el('goSettings').click();run(1);for(let i=0;i<9&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider');keysTo('ArrowRight');
+     keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
+     keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
+     keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
+     keysTo('Escape');check(el('streets').selectedIndex===0&&!el('map').hidden,'Escape gives the list up');keysTo('KeyM');
+     window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
+     window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',repeat:true}));run(1);check(kept&&aim()===kept,'a key held since the drive does nothing');keysTo('KeyO');
      finish('PASSED');return;
    }
    if(mode==='sture'){
@@ -287,7 +301,7 @@ function test(){
    const ids=['t5','classic','bora','xc60','golf','e91','e46t','s4','bmw','e39','cls500'];
    press('KeyK');check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
-   for(const i of [0,1,2,3,4,5,6,7,8,10,9]){
+   for(const i of [0,1,2,3,4,5,6,7,9,10,8]){
      if(el('garage').hidden)press('KeyK');
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);

@@ -229,10 +229,21 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
   assert.ok(b<a*share,name+' '+a+' '+b);
  }
  // On the throttle through a bend it pulls round and does not throw the tail out.
- for(const [type,snow,kmh] of [[0,false,58],[1,false,50]]){
-  const c=go(both,kmh,type,snow)[2];let most=0;for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,both,snow);most=Math.max(most,Math.abs(c.slip))}
-  assert.ok(most<.21,'slides '+(most*57.3).toFixed(0)+' degrees');
+ // The more power, the more the tail comes out: hardly on dry asphalt with the factory engine, a little with a strong
+ // one, clearly on gravel. It holds there, straightens when the steering is let go, and a tap does not start it.
+ const factoryFour=tuned(factory,{...stock(),pilnpiedzina:true}),strong=tuned(factory,{...stock(),hibrids:true,lielsprauslas:true,stage2:40,pilnpiedzina:true});
+ for(const [spec,type,low,high] of [[factoryFour,0,0,8],[both,0,2,12],[strong,0,7,16],[factoryFour,1,14,25],[strong,1,18,30]])for(const kmh of [40,58,80]){
+  const c=go(spec,kmh,type,false)[2],what=peak(spec).ps.toFixed(0)+' PS, ground '+type+', '+kmh+' km/h: ';let most=0;
+  for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,spec);most=Math.max(most,Math.abs(c.slip)*57.3)}
+  assert.ok(most>low&&most<high,what+'slides '+most.toFixed(0));for(let i=0;i<300;i++)move(c,.01,keys,type,0,spec);assert.ok(Math.abs(c.slip)<.03,what+'still sideways');
+  const tap=go(spec,kmh,type,false)[2];most=0;for(let i=0;i<400;i++){move(tap,.01,{...keys,right:i<25},type,0,spec);most=Math.max(most,Math.abs(tap.slip)*57.3)}
+  assert.ok(most<8&&Math.abs(tap.slip)<.02,what+'a tap slides '+most.toFixed(0));
  }
+ // Full throttle and full lock from a standstill on snow: the wheels spin and the engine revs out within a second.
+ for(const spec of [factoryFour,strong]){const c={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<100;i++)move(c,.01,{...keys,right:true},0,0,spec,true);
+  assert.ok(c.engine.rpm>spec.engine.limiter.cut*.8,'only '+c.engine.rpm.toFixed(0)+' rpm')}
+ // And at speed he takes a lower gear for it: no labouring along sideways.
+ {const c=go(strong,68,0,true)[2];for(let i=0;i<300;i++)move(c,.01,{...keys,right:true},0,0,strong,true);assert.ok(c.engine.rpm>strong.engine.limiter.cut*.75,'only '+c.engine.rpm.toFixed(0)+' rpm in the slide')}
  // On snow the throttle does bring the tail out, but it neither spins round nor stays out once the steering is let go.
  for(const spec of [tuned(factory,{...stock(),pilnpiedzina:true}),both])for(const kmh of [30,40,50,60,70,90]){
   const c=go(spec,kmh,0,true)[2],deg=()=>Math.abs(c.slip)*57.3;let most=0;

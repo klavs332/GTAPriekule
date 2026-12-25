@@ -4,7 +4,7 @@
 // The body, lamps and what shows of the cabin through the glass are kept. The M5 badge, its
 // four tailpipes, the wheels and the brakes are left out: src/bmw-e39.js has those of a 540i.
 const roles={body:'paint',window:'glass',glass:'clear',detail_glass_clear:'clear',detail_glass_red:'tail',lights_glass:'lens',
- tail_light_lod0:'stop',reverse_light_lod0:'reverse',head_light:'headlight',reflector:'reflector',textured_reflector:'reflector',
+ tail_light_lod0:'stop',head_light:'headlight',reflector:'reflector',textured_reflector:'reflector',
  chrome:'chrome',chrome_2:'chrome',black_chrome:'black',mirrorRight:'mirror',mirrorMiddle:'mirror',
  black:'black',black_glass:'gloss',bumper_frame:'black',bottom:'black',frame:'black',misc:'black',matte_colors:'black',plastic2:'black',
  rubber_trim:'black',weatherstrip:'black',undercarriage:'black','matte_colors.002':'black',
@@ -27,6 +27,6 @@ export function e39Role({name:n,material}){
 export const e39={
  belt:.945,cabin:[-1.0,1.90],pictures:{},scale:[1,1,1],drop:-.166,radius:.323,track:.759,hub:/brakedisc/,
  // Share of the triangles to keep nearby and far away, and the error allowed in metres.
- ease:{paint:[.70,.0006,.24,.009],glass:[1,0,.5,.008],gloss:[1,0,.3,.01],clear:[1,0,.3,.01],tail:[.8,.001,.12,.012],lens:[1,0,.15,.012],trim:[.2,.01,.05,.05],seat:[.45,.006,.06,.05],wood:[.6,.004,.1,.03],
-  reflector:[.5,.002,.08,.02],headlight:[.8,.002,.1,.02],black:[.36,.003,.1,.02],chrome:[.8,.0015,.1,.012]}
+ ease:{paint:[.70,.0006,.21,.011],glass:[1,0,.5,.008],gloss:[1,0,.3,.01],clear:[1,0,.3,.01],tail:[.8,.001,.12,.012],lens:[1,0,.15,.012],trim:[.2,.01,.03,.08],seat:[.45,.006,.06,.05],wood:[.6,.004,.1,.03],
+  reflector:[.5,.002,.04,.03],headlight:[.8,.002,.1,.02],black:[.36,.003,.07,.03],chrome:[.8,.0015,.1,.012]}
 };
