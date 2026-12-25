@@ -47,6 +47,7 @@ import {shops} from './shops.js';
 import {verges} from './verges.js';
 import {parking} from './parking.js';
 import {parked} from './parked.js';
+import {yardE46} from './e46-yard.js';
 import {fragments} from './debris.js';
 import {towerFall} from './tower-fall.js';
 import {crashView} from './crash-view.js';
@@ -171,13 +172,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
  const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
- let bays,heaps;
+ let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks,renderer))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>centre],[.55,()=>yards],
     [.56,()=>bays=from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))],
     [.66,()=>from('holiday',decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
-    [.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
+    [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>from('liepajas-yards',liepajasYards(scene))],[.66,()=>from('yards',gardens(scene,town,excluded))],[.67,()=>from('street-life',streetLife(scene,town))],[.67,()=>from('greenery',greenery(scene,town))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
   updates.push(make());await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
@@ -552,7 +553,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    // A second view of our own geometry. The Google iframe stays completely separate.
    const w=Math.max(1,target.clientWidth||target.width),h=Math.max(1,target.clientHeight||target.height);
    resize(w,h,Math.min(1.5,devicePixelRatio));
-   land.gently(false);for(const f of updates)f(x,z);land.gently(gentle);
+   land.gently(false);saloons.finish(x,z);for(const f of updates)f(x,z);land.gently(gentle);
    for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
    thin(x,z);
    body.visible=false;company.hide(true);if(life)passers.update(0,life,{x,z});else passers.hide();errand.hide();arrows.hide();barriers(null);crowd(null);services.update(0,x,z,0);services.hide();starts.hide();checkpoint(0);
@@ -607,6 +608,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!light){track.build();await step(.68)}
   // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
   if(!light)for(const _ of services.boxes.ahead())await step(.68);
+  saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
