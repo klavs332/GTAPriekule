@@ -1,7 +1,7 @@
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
 import {plans,worth} from './lots.js';
@@ -183,6 +183,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    izputejs:o.izputejs===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
+  for(const p of [...lighter,...rides])t[p]=fits(id,p)&&o[p]===true;
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
   t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;

@@ -38,7 +38,8 @@ export function padMenu(host){
   if(e){e.classList.add('aim');e.scrollIntoView({block:'nearest'});at=box(e)}
  }
  function begin(){
-  const all=targets();
+  // The categories of a workshop are one step up: the mark starts at what is for sale.
+  const every=targets(),wares=every.filter(e=>!e.closest('#shopTabs')),all=wares.some(e=>!e.closest('.head'))?wares:every;
   point(all.find(e=>e.matches(first[panel]||'[aria-pressed=true]'))||all.find(e=>e.matches('.gold:not(form *)'))||all.find(e=>!e.closest('.head'))||all[0]||null);
  }
  /** The panel was redrawn, as after buying: stay at the same place. */
