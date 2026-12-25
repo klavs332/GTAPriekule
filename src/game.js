@@ -308,6 +308,8 @@ async function run(){
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
  const music=new Music();
+ // Server-streamed songs from the muzika/ folder: fetch the list and add them.
+ fetch('/api/muzika').then(r=>r.ok?r.json():[]).then(list=>{if(list.length)music.addServerSongs(list)}).catch(()=>{});
  function wakeSound(){sound.unlock();music.unlock(sound.ctx,sound.master)}
  // The levels of the music, the engine, the road and the rest, and the style of the music: mixer.js.
  mixer({sound,music,read,save,quiet:()=>!!paused});

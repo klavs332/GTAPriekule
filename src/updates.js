@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.163',date:'26.12.2026.',title:'Martas runātais teksts vairs nav rakstīts uz ekrāna',changes:[
+  ['Marta tikai runā',
+   'Pamācībā Martas teiktais vairs nav rakstīts uz ekrāna, viņu var tikai dzirdēt',
+   'Kartīte ir mazāka un mazāk aizsedz ceļu, taustiņi tajā paliek',
+   'Ja skaņa ir izslēgta, teksts parādās']
+ ]},
+ {version:'1.162',date:'26.12.2026.',title:'Telefonā sākuma aina un auto plači aizņem mazāk atmiņas',changes:[
+  ['Telefonā spēlei vajag mazāk atmiņas',
+   'Sākuma aina ar Gati un auto plači telefonā aizņem mazāk atmiņas, lai spēle retāk nokristu',
+   'Ja spēle telefonā nokrīt sākuma ainas laikā, nākamreiz tā sākas ar parasto sarunu']
+ ],numbers:[['Atmiņa telefonā pēc sākuma ainas','815 MB','683 MB']]},
  {version:'1.161',date:'26.12.2026.',title:'Garāža Dambja ielā 4 kā dabā',changes:[
   ['Garāža Dambja ielā 4 kā dabā',
    'Pelēkā garāža ar diviem vārtiem un balto ķieģeļu tornīti izskatās kā īstā',
