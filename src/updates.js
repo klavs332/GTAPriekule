@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.160',date:'26.12.2026.',title:'Telefonā izvēlies, kā stūrēt: pogas, stūre ekrānā vai svēršana',changes:[
+  ['Izvēlies, kā stūrēt telefonā',
+   'Pirms pirmā brauciena izvēlies vienu no trim: divas pogas, stūre ekrānā vai pats telefons kā stūre',
+   'Stūri ekrānā satver ar īkšķi un griez tieši tik, cik vajag',
+   'Sverot telefonu, īkšķi paliek gāzei un bremzei. Vidu nostāda ar pogu “Vidus”']
+ ],numbers:[['Stūrēšanas veidi telefonā','1','3']],
+ tip:'stūrēšanu var mainīt pauzē pie “Vadība un iestatījumi”.'},
  {version:'1.159',date:'26.12.2026.',title:'Ainas balsis un trokšņi ir dzirdami spēlē',changes:[
   ['Ainā beidzot dzird balsis',
    'Sākuma ainā “Pie Getza loga” tagad dzird Gati, Tomasu un visus trokšņus',
