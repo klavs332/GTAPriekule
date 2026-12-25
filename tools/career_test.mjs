@@ -35,7 +35,7 @@ test('Bosses open one after another, each wants only ordinary races won first, a
   assert.equal(c.state.beaten,i+1,'a repeated win does not skip a boss');
   const boss=ladder_(id);assert.ok(second.beat&&(boss.wins?second.car===boss.wins&&c.owns(boss.wins)&&!second.lot:second.lot===lotOf(boss)&&!second.car)&&again.car===null&&more.car===null&&!more.lot&&second.champion===(id==='barons')&&!more.champion&&c.state.races===0);
  });
- assert.ok(c.done&&c.next()===null&&events.every(e=>c.open(e.id)));
+ assert.ok(c.done&&c.next()===null&&events.every(e=>e.needs||c.open(e.id)));
  for(const e of events)assert.ok(bosses[e.talk].intro.length&&bosses[e.talk].win.length&&bosses[e.talk].lose.length);
 });
 test('It starts with the Golf 3, and every boss gives his own car or opens a car lot',()=>{
@@ -165,6 +165,11 @@ test('The knock-out counts as an ordinary race with three opponents, and the sho
  const [e]=events.filter(e=>e.type==='izkrisana'),c=career();assert.ok(c.open(e.id)&&rivals(e.id).length===3&&!byPoints(e)&&typeName(e)==='Izkrišana');
  const won=c.finish(e.id,true,160);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
+});
+test('The final of the festival opens after its other three races',()=>{
+ const list=events.filter(e=>e.fest),last=list.at(-1),c=career();assert.equal(list.length,4);assert.deepEqual(last.needs,list.slice(0,3).map(e=>e.id));
+ for(const e of list.slice(0,3)){assert.ok(c.open(e.id)&&!c.open(last.id));c.finish(e.id,false,100);assert.ok(!c.open(last.id));var told=c.finish(e.id,true,100)}
+ assert.ok(c.open(last.id)&&told.unlocked.includes(last));
 });
 test('A save from before keeps every boss, car, part and euro',()=>{
  for(const [beaten,cars] of [[0,['t5']],[1,['t5','xc60','e91']],[3,['t5','xc60','e91','e46t','bmw']],[4,['t5','xc60','e91','e46t','bmw','golf']]]){

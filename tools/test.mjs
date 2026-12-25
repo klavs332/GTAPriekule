@@ -39,6 +39,7 @@ const bundle=await build({
     export {vegetation} from './trees.js';
     export {simulationClock} from './timing.js';
     export * from './impacts.js';
+    export {closed,guard} from './street-fest.js';
     export {Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3} from 'three';
     export {meshCell,roadVectors} from './buildings.js';
     export {sites,landmark} from './landmarks.js';
@@ -73,7 +74,7 @@ const {
   ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
-  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
+  streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,closed,guard,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,specs,move,routes,race,races,rivals,bump,warning,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
@@ -2295,6 +2296,29 @@ test('Race rules: countdown, checkpoints in order, wrong way, double boss and ti
   [r,p]=start('eduards');Object.assign(p,far());for(let i=0;i<40000&&r.state!=='done';i++)r.step(.01,p);
   assert.equal(r.state,'done');assert.deepEqual([r.result.won,r.result.place,r.result.time],[false,2,null]);
 });
+test('Festival: every side street is closed by tyres off the course, people stand behind them, and a car bounces off',()=>{
+ const crosses=(a,b,w)=>{const s=(p,q,x,z)=>(q[0]-p[0])*(z-p[1])-(q[1]-p[1])*(x-p[0]),c=[w.x,w.z],d=[w.x+w.dx,w.z+w.dz];return s(a,b,...c)*s(a,b,...d)<=0&&s(c,d,...a)*s(c,d,...b)<=0};
+ for(const id of ['svetki1','svetki2','svetki3','svetki4']){
+  const road=routes[id],{walls,fans,flags,gates}=closed(road),edge=(x,z)=>Math.min(...road.track.map(([u,v,half])=>Math.hypot(u-x,v-z)-half));let left=0;
+  for(const r of town.roads){
+   if(r.w<2.4||r.k==='raceway')continue;
+   const p=[];for(let i=1;i<r.p.length;i++){const [a,b]=[r.p[i-1],r.p[i]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2);for(let k=i>1?1:0;k<=n;k++)p.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+   if(!p.some(([x,z])=>Math.hypot(x-road.start.x,z-road.start.z)<1100))continue;
+   const e=p.map(q=>edge(...q));
+   for(const way of [1,-1])for(let i=way>0?0:p.length-1;p[i+way];i+=way)if(e[i]<=0&&e[i+way]>0){
+    let k=i,shut=false;for(;p[k+way]&&e[k]<25&&!shut&&(k===i||e[k]>0);k+=way)shut=walls.some(w=>crosses(p[k],p[k+way],w));
+    if(!shut&&e[k]>=25)assert.fail(id+' is open at '+p[i]);left+=shut;
+   }
+  }
+  assert.ok(left>=8&&gates.length===walls.length,id+' '+left);assert.ok(fans.length>100&&flags.length>5&&flags[0].sign);
+  for(const w of walls)for(const t of [0,.25,.5,.75,1])assert.ok(edge(w.x+w.dx*t,w.z+w.dz*t)>1,id+' has a wall on the course');
+  for(const f of fans)assert.ok(edge(f.x,f.z)>1.5&&walls.every(w=>Math.hypot(f.x-w.x-w.dx/2,f.z-w.z-w.dz/2)>.6));
+  const g=gates[0],c={...far(),kind:'golf',x:g.x-g.u*4,z:g.z-g.v*4,dir:Math.atan2(g.u,-g.v),speed:15,slip:0,turn:0},hold=guard(closed(road));let hit=0;
+  for(let i=0;i<60;i++){c.x+=Math.sin(c.dir+c.slip)*c.speed*.01;c.z-=Math.cos(c.dir+c.slip)*c.speed*.01;hit=Math.max(hit,hold(c))}
+  assert.ok(hit>13&&(c.x-g.x)*g.u+(c.z-g.z)*g.v<-1,'a car goes through the tyres');
+ }
+ assert.equal(race({id:'diena1',snow:false,player:far()}).shut,null);assert.equal(race({id:'svetki1',snow:false,player:far()}).shut.walls.length,closed(routes.svetki1).walls.length);
+});
 test('Knock-out: three laps of one road, the last one over the line is out, and whoever does not come round is out as well',()=>{
   const road=routes.izkrit1,N=476;assert.deepEqual([road.laps,road.length,road.gates.length],[3,2856,15]);assert.deepEqual([2856,1905,1904,952,0].map(road.lapAt),[1,1,2,3,3]);
   for(let i=road.first;i+N<road.track.length;i++)assert.equal(road.track[i],road.track[i+N]);
@@ -2320,7 +2344,7 @@ test('Knock-out: three laps of one road, the last one over the line is out, and 
 });
 test('Radars: a km/h is a point, more after a bend, and whoever comes home late loses some',()=>{
   const road=routes.radars1;assert.ok(road.radars.length>=8&&road.radars.every((q,i,a)=>q.i>road.first&&q.i<=road.last&&(!i||q.i-a[i-1].i>50)));
-  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,2);
+  assert.deepEqual([...new Set(road.radars.map(q=>q.worth))].sort(),[1,1.25]);assert.equal(Object.values(routes).filter(r=>r.radars.length).length,3);
   assert.deepEqual([warning(301,90),warning(290,85),warning(160,50),warning(90,50),warning(40,50)],[0,1,1,2,3],'the detector grows denser in steps');
   assert.deepEqual([warning(240,10),warning(120,20),warning(65,20),warning(120,10,true),warning(301,10,true)],[0,0,2,1,0],'near the start it waits, and once begun it goes on through a slow corner');
   assert.deepEqual(road.gates.filter(g=>g.radar).map(g=>g.i),road.radars.map(q=>q.i),'every radar has its flags');assert.ok(road.gates.every((g,i,a)=>!i||g.i-a[i-1].i<180));assert.ok(Object.values(routes).every(r=>r.gates.filter(g=>g.radar).length===r.radars.length));

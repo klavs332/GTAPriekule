@@ -572,6 +572,10 @@ function test(){
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
+     press('KeyO');check(el('festival').children.length===4&&[...el('festival').children].map(b=>b.disabled).join()==='false,false,false,true','the festival');[...el('festival').children][0].click();
+     check(!el('intro').hidden&&el('introFacts').textContent.includes('riepu barjer'),'the card of the festival');
+     el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/2'&&el('raceOrder').children.length===4,'the festival race '+el('raceInfo').textContent);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the festival is off');
    }
    finish('PASSED');
   }catch(err){finish(err.stack)}

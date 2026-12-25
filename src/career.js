@@ -28,7 +28,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out. `fest` marks the races of the town's festival, and `needs` the races that have to be won before this one. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -54,6 +54,10 @@ export const events=[
  {id:'radars1',type:'radars',name:'Radaru skrējiens',level:'Radari · dienā un naktī',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'radars2',type:'radars',name:'Radaru skrējiens (R)',level:'Radari · dienā un naktī · pretējā virzienā',talk:'radari',after:0,prize:350,again:230,lost:40},
  {id:'izkrit1',type:'izkrisana',name:'Izkrišana - Apkārt depo',level:'Izkrišana · dienā un naktī',talk:'izkrisana',after:0,prize:300,again:200,lost:40},
+ {id:'svetki1',fest:true,name:'Svētku loks',level:'Ikara svētki · 2 apļi slēgtās ielās',talk:'svetki',after:0,prize:350,again:220,lost:40},
+ {id:'svetki2',fest:true,type:'radars',name:'Svētku radari',level:'Ikara svētki · radari slēgtās ielās',talk:'svetki',after:0,prize:350,again:220,lost:40},
+ {id:'svetki3',fest:true,type:'izkrisana',name:'Svētku izkrišana',level:'Ikara svētki · izkrišana slēgtās ielās',talk:'svetki',after:0,prize:350,again:220,lost:40},
+ {id:'svetki4',fest:true,name:'Ikara fināls',level:'Ikara svētki · 3 apļi par svētku kausu',talk:'svetkufinals',after:0,needs:['svetki1','svetki2','svetki3'],prize:1200,again:450,lost:80},
  {id:'drifts1',type:'drifts',name:'Pirmie dūmi',level:'Drifts · dienā un naktī',talk:'drifti',after:0,prize:250,again:170,lost:35},
  {id:'drifts2',type:'drifts',night:true,name:'Pusnakts astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Svešais Eduarda līkločos',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
@@ -320,7 +324,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    own(offer.kind);if(swap)c.sell(instead,offer.kind);
    s.money-=offer.price;deliver(offer.kind,offer.tuned);house();c.store();return 'ok';
   },
-  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after},
+  open(id){const e=find(id),i=ladder.indexOf(bossOf(e));return i>=0?i<s.beaten||i===s.beaten&&c.ready:s.beaten>=e.after&&(e.needs||[]).every(id=>s.wins[id])},
   /** The race against this boss that still has to be won, the first one when none is left. */
   round:boss=>rounds(boss).find(e=>!s.wins[e.id])||boss,
   /** The race that has to be won before this one, for a boss who insists on the order. Null when there is none. */

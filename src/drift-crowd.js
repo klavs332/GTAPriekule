@@ -32,7 +32,7 @@ export function driftCrowd(scene){
   drawn=true;
   if(track!==shown){
    shown=track;from=null;const height=roadHeight();
-   list=fansOf(track).filter((_,i)=>i%EVERY===0).map(({x,z,dir,kind},i)=>{
+   list=(track.fans||fansOf(track)).filter((_,i)=>i%EVERY===0).map(({x,z,dir,kind},i)=>{
     pose.position.set(x,height(x,z),z);pose.rotation.set(0,dir,0);pose.scale.setScalar(.94+.11*(i*.618%1));pose.updateMatrix();return {x,z,kind,matrix:pose.matrix.clone()};
    });
   }

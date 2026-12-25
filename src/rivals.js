@@ -7,6 +7,7 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
+import {closed,guard} from './street-fest.js';
 import {routes,ligoRoute} from './routes.js';
 import {audi80r} from './spec-audi80.js';
 import {gripOn} from './dynamics.js';
@@ -124,7 +125,10 @@ const sliders=[
 const trapped=[{id:'radars1',route:'radars1',rivals:['ilze','ivo','zane']},{id:'radars2',route:'radars2',rivals:['ilze','ivo','zane']}];
 /** The knock-out: `out`, the last one of every lap leaves the race. */
 const knockouts=[{id:'izkrit1',route:'izkrit1',rivals:['lauksaimnieks','ilze','maiznieks'],out:true}];
-events.push(...seconds,...strangers,...trapped,...knockouts,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
+/** The town's festival: races of every kind on closed streets, see street-fest.js. */
+const festival=[{id:'svetki1',route:'svetki1',rivals:['maiznieks','lauksaimnieks','ilze'],fest:true},{id:'svetki2',route:'svetki2',rivals:['ilze','lauksaimnieks','maiznieks'],fest:true},
+ {id:'svetki3',route:'svetki3',rivals:['lauksaimnieks','ilze','maiznieks'],fest:true,out:true},{id:'svetki4',route:'svetki4',rivals:['zane','ivo','donats'],fest:true}];
+events.push(...seconds,...strangers,...trapped,...knockouts,...festival,...sliders,{id:'sakums',rivals:['spainis'],story:true},{id:'ligo',rivals:['ligonis'],track:ligoRoute});
 /** Everything that is driven on a route; drift contests have none. */
 export const races=events.filter(e=>!e.drift&&!e.story&&!e.track);
 export const rivals=id=>{const e=events.find(e=>e.id===id);return e.rivals.map(key=>({id:key,...bosses[key],...e.drag&&dragCar(key)}))};
@@ -380,6 +384,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
  const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
+ const shut=events.find(e=>e.id===id).fest?closed(road):null,walls=shut&&guard(shut);
  const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?tree(random):null;let wrongFor=0,after=0,rest=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
@@ -413,7 +418,9 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    }};
   return k;
  }
- const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
+ const s={id,drag,lights,foul:false,route:road,
+  /** The closed streets around it at the festival, or null. */
+  shut,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
@@ -473,7 +480,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
     for(const c of cars)if(drag)drive(dt,c.gears.hold(lights.light!=='wait'),0,snow,c.car);else c.pilot.step(dt,1,[],false);
     return 0;
    }
-   const hit=roll(dt,player);
+   const hit=Math.max(roll(dt,player),walls?walls(player):0);
+   if(walls)for(const c of cars)if(!c.gone)walls(c.car);
    if(s.state==='done')return hit;
    s.time+=dt;
    if(traps)for(const c of cars)if(c.track.time===null||c.pilot.index<=road.last+2)traps.get(c).update(c.car,c.pilot.index);

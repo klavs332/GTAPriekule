@@ -57,6 +57,14 @@ export const bosses={
   intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
   win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
   lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
+ svetki:{
+  intro:['Ielas ciet, policija ēd cukurvati. Brauc!','Pirmo reizi pa Galveno ielu var braukt ātri, un tante no loga vēl māj.','Aiz riepām stāv puse Priekules. Otra puse stāv rindā pēc šašlika.'],
+  win:['Publika kliedz! Laikam par tevi, bet varbūt beidzās alus.','Skaisti! Ikars būtu lidojis lēnāk.','Uzvara! Pašvaldība solīja ziedus, bet naudu iedevām mēs.'],
+  lose:['Arī Ikars krita. Viņam vismaz bija skats.','Skatītāji tevi mierina. Tas ir vēl sliktāk.','Nekas, loterijā vēl vari vinnēt tosteri.']},
+ svetkufinals:{
+  intro:['Fināls! Trīs apļi, viens kauss un neviena luksofora.','Šie trīs atbrauca no trim pilsētām. Lai brauc mājās bez kausa.'],
+  win:['Kauss paliek Priekulē! Tajā ietilpst tieši litrs dīzeļa.','Svētku karalis! Kronis ir no riepas, bet no sirds.'],
+  lose:['Kauss aizbrauca uz citu pilsētu. Pa to pašu slēgto ielu.','Tuvu saulei biji, tuvu kausam ne tik ļoti.']},
  drifti:{
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
