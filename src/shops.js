@@ -696,7 +696,7 @@ function grocery(k,b){
   if(ultra){
     const {note,lamp,board,bin,level}=k;
     note(K.HOURS,9.42,1.62,.012,.36);note(K.CAMERA,9.42,2.05,.012,.24);note(K.PULL,12.0,1.7,.268,.13);note(K.PULL,11.1,1.7,.268,.13);
-    board(13.62,1.62,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.STAIRNOTE,K.BREAD]);bin(9.15,.42);bin(12.98,.42);
+    board(13.62,1.62,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.STAIRNOTE,K.BREAD]);bin(9.15,.42);
     for(const x of [10.5,12.6]){box(x,h-.345,1.7,.62,.05,.24,0xb9bdbc);lamp(x,h-.375,1.7,.56,.016,.18)}
     // Briquettes and firewood in nets on pallets under the wall, as every shop has them in autumn.
     for(const [x,c] of [[4.55,0xb08a5a],[5.55,0xc9b48c]]){
@@ -851,7 +851,7 @@ export const sites=new Map([
 
 // ---- the shops whose walls belong to corridor.js ----
 // Only what hangs and stands around their doors, on strong computers. x runs along the wall from the middle of
-// the door, z out of the wall the door is in; `out` is how far that wall stands in front of the main one.
+// the door, z out of the wall. The last two numbers place it by the shop sign instead: its height and its depth.
 const doors=new Map([
   [659613547,(k)=>{ // Kvanta, the porch at the long store
     const {note,lamp,bin,rod,box,stand,board}=k,main=-1.7;
@@ -863,19 +863,18 @@ const doors=new Map([
     stand(-5.6,main+1.0,4,2);bin(-3.1,main+.35);
     cooler(k,-4.1,1.72,main);cooler(k,4.7,1.72,main);
   }],
-  [659613549,(k)=>{ // Kvanta, the green house
-    const {note,lamp,bin,rod,box,board}=k;
-    note(K.HOURS,-.92,1.6,.012,.3);note(K.PUSH,.33,1.35,.10,.13);note(K.CAMERA,-.92,2.0,.012,.2);board(-2.05,1.55,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.SALE]);
-    for(const x of [-.75,.4,1.55]){rod([x,3.05,.02],[x,3.2,.5],.013,iron);box(x,3.15,.54,.2,.07,.14,iron);lamp(x,3.112,.54,.17,.016,.11)}
-    box(0,.02,.5,.95,.02,.6,0x37332e);bin(-1.25,.4);cooler(k,-3.4,2.35,0);
-  }],
-  [627441602,(k)=>{ // Gaisma 2
-    const {note,lamp,bin,rod,box}=k;
-    note(K.HOURS,1.14,1.72,.012,.27);note(K.CAMERA,1.14,2.08,.012,.18);note(K.BREAD,-1.14,1.72,.012,.27);note(K.PULL,.2,1.4,.10,.13);note(K.PULL,-.2,1.4,.10,.13);
-    for(const x of [-1.6,0,1.6]){rod([x,3.12,.05],[x,3.28,.5],.013,iron);box(x,3.23,.54,.2,.07,.14,iron);lamp(x,3.192,.54,.17,.016,.11)}
-    bin(1.35,.42,0x6d4b3c);
-  }]
-]);
+  [659613549,(k)=>{ // Kvanta, the green house: x from the middle of the sign, the door is a little to the left
+    const {note,lamp,bin,box,board,level}=k;
+    note(K.HOURS,.53,1.55,.012,.25);note(K.CAMERA,.53,1.94,.012,.16);note(K.PUSH,-.08,1.25,.10,.12);board(-2.05,1.55,.03,[K.WANTED,K.CONCERT,K.POTATOES,K.VACANCY,K.SALE]);
+    box(0,2.262,.1,3.24,.04,.07,iron);lamp(0,2.236,.1,3.14,.014,.03); // a tube under the sign
+    box(-.38,level(-.38,.42)+.02,.42,.95,.03,.6,0x37332e);bin(-1.32,.4);cooler(k,-3.7,2.2,0);
+  },2.61,.17],
+  [627441602,(k)=>{ // Gaisma 2, the door is under the middle of the sign
+    const {note,lamp,rod,box}=k;
+    note(K.HOURS,1.2,1.62,.04,.24);note(K.CAMERA,1.2,1.98,.04,.16);note(K.BREAD,-1.2,1.62,.04,.24);note(K.PULL,.24,1.4,.10,.12);note(K.PULL,-.24,1.4,.10,.12);
+    for(const x of [-1.6,0,1.6]){rod([x,3.12,0],[x,3.28,.5],.013,iron);box(x,3.23,.54,.2,.07,.14,iron);lamp(x,3.192,.54,.17,.016,.11)}
+  },2.784,.224]
+].map(([id,...how])=>[id,how]));
 /** The outside part of an air conditioner, with its pipe. */
 function cooler({box,tube,rod},x,y,z){
   box(x,y,z+.2,.8,.56,.28,0xe3e4df);tube(x-.12,y,z+.345,.21,.012,0x24282a,.21,pi/2);
@@ -885,15 +884,23 @@ function cooler({box,tube,rod},x,y,z){
 function shopDoors(scene,town){
   const made=[];
   for(const b of town.buildings){
-    const draw=doors.get(b.i),at=b.doorPoint;if(!draw||!at)continue;
-    let best=null;
-    b.p.forEach((q,i)=>{
-      const o=b.p.at(i-1),dx=q[0]-o[0],dz=q[1]-o[1],l=Math.hypot(dx,dz)||1,t=Math.min(1,Math.max(0,((at[0]-o[0])*dx+(at[1]-o[1])*dz)/l/l)),d=Math.hypot(at[0]-o[0]-dx*t,at[1]-o[1]-dz*t);
-      if(l>4&&(!best||d<best.d))best={d,nx:dz/l,nz:-dx/l,x:o[0],z:o[1]};
-    });
-    const c=b.p.reduce((s,p)=>[s[0]+p[0]/b.p.length,s[1]+p[1]/b.p.length],[0,0]);
-    if((c[0]-best.x)*best.nx+(c[1]-best.z)*best.nz>0){best.nx*=-1;best.nz*=-1}
-    const kit=building({maps:[],art:()=>[0,0,1,1],rng:Math.random},at,Math.atan2(best.nx,best.nz),H(...at)+(b.i===659613547?.35:0));
+    if(!doors.has(b.i))continue;
+    const [draw,high,deep]=doors.get(b.i),plate=b.shopPlate;let at=b.doorPoint,angle,ground;
+    if(high){
+      if(!plate)continue;
+      angle=plate[3];at=[plate[0]-Math.sin(angle)*deep,plate[2]-Math.cos(angle)*deep];ground=plate[1]-high;
+    }else{
+      if(!at)continue;
+      let best=null;
+      b.p.forEach((q,i)=>{
+        const o=b.p.at(i-1),dx=q[0]-o[0],dz=q[1]-o[1],l=Math.hypot(dx,dz)||1,t=Math.min(1,Math.max(0,((at[0]-o[0])*dx+(at[1]-o[1])*dz)/l/l)),d=Math.hypot(at[0]-o[0]-dx*t,at[1]-o[1]-dz*t);
+        if(l>4&&(!best||d<best.d))best={d,nx:dz/l,nz:-dx/l,x:o[0],z:o[1]};
+      });
+      const c=b.p.reduce((s,p)=>[s[0]+p[0]/b.p.length,s[1]+p[1]/b.p.length],[0,0]);
+      if((c[0]-best.x)*best.nx+(c[1]-best.z)*best.nz>0){best.nx*=-1;best.nz*=-1}
+      angle=Math.atan2(best.nx,best.nz);ground=H(...at)+.35;
+    }
+    const kit=building({maps:[],art:()=>[0,0,1,1],rng:Math.random},at,angle,ground);
     draw(kit);const mesh=kit.finish();mesh.name='Veikala durvis '+b.i;scene.add(mesh);made.push(mesh);
   }
   return made;
