@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.59',date:'25.12.2026.',title:'Dragā starts atkarīgs no apgriezieniem',changes:[
+  ['Dragā starts atkarīgs no apgriezieniem',
+   'Kamēr turi rokasbremzi, ar gāzi vari celt apgriezienus. Josla ekrānā rāda, kur ir zaļā un kur sarkanā zona',
+   'Atlaid rokasbremzi zaļajā, un auto aizrauj. Sarkanajā ir par daudz: riteņi izgriežas vai slīd sajūgs, un starts ir lēns',
+   'Pilnpiedziņai zaļā zona ir visplatākā. Aizmugures piedziņai tā ir šaurāka, priekšpiedziņai visšaurākā',
+   'Uz tastatūras apgriezienus noturi, gāzi piespiežot un atlaižot. Ar pulti vai pedāli pietiek to turēt līdz pusei']
+ ],numbers:[['BMW, 402 m ar zaļo startu','15,3 s','14,9 s'],['Audi S4, 402 m ar zaļo startu','14,2 s','13,9 s'],['VW T5, 402 m ar zaļo startu','21,0 s','20,6 s']],
+ tip:'karjerā izvēlies dragu, turi rokasbremzi un ar gāzi noturi adatu zaļajā.'},
  {version:'1.58',date:'25.12.2026.',title:'Pieci dragi ar svešiniekiem un 0–100 km/h finišā',changes:[
   ['Pieci dragi ar svešiniekiem un 0–100 km/h finišā',
    'Karjerā pie parastajām sacīkstēm ir pieci jauni dragi, 402 m, katrs uz savas taisnes: Durbes ceļš, Brīvības iela (naktī), Uzvaras iela, Vaiņodes šoseja (naktī) un Aizputes šoseja',
