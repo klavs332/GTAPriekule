@@ -25,20 +25,15 @@ export function run(id,kind,scale,who,snow,seed){
  const best=Math.min(...r.result.order.filter(o=>!o.me).map(o=>o.time??999));
  return {time:r.result.time,best,margin:r.result.time===null?-99:best-r.result.time,won:r.result.won,hits,top:top*3.6};
 }
-/** Up as soon as the needle is well into the green. */
-const shifter=car=>{
- const e=car.engine,g=car.want??=0,z=e&&e.gear===g&&!e.shift?T.zone(car.spec,g):null;
- if(z&&e.rpm>z.low+(z.high-z.low)*.4)car.want=g+1;
- return {gear:car.want+1,pace:T.PACE.green};
-};
-/** Seconds one driver needs alone, with `flat` never off the throttle, with `sharp` changing up in the green as in a drag. `spec` as in the race. */
+/** Seconds one driver needs alone, with `flat` never off the throttle, with `sharp` starting and changing up in the green as in a drag. `spec` as in the race. */
 export function lap(route,kind,spec,driver,snow,seed,flat=false,sharp=false){
  T.restoreObjects();
  const start=route.grid(1)[0],car={...T.car,...start,speed:0,slip:0,turn:0,steer:0,kind,spec:spec||T.bases.classic,phys:null};
  let n=seed*7919+1,t=0,type=0;const random=()=>(n=(n*16807)%2147483647)/2147483647;random();
- const me=T.pilot(car,route,driver,{snow,random,at:route.first});
+ const me=T.pilot(car,route,driver,{snow,random,at:route.first}),lever=sharp&&spec?T.gears(car,0,()=>.5):null;
  car.spec=spec; // the red coupe has none of its own, only its driver needs one
- for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});if(sharp&&spec)Object.assign(input,shifter(car));T.drive(.01,input,type,snow,car)}
+ if(lever)for(let i=0;i<200;i++)T.drive(.01,lever.hold(true),0,snow,car);
+ for(;me.index<route.last&&t<400;t+=.01){if(Math.round(t*100)%5===0)type=T.surface(car).type;const input=me.step(.01,1,[],true);if(flat)Object.assign(input,{forward:true,back:false});if(lever)Object.assign(input,lever.step(.01));T.drive(.01,input,type,snow,car)}
  T.takeHits();return t;
 }
 if(process.argv.includes('times')&&process.argv[1].endsWith('race_check.mjs')){
