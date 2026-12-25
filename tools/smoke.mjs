@@ -319,7 +319,17 @@ function test(){
    check(el('timer').textContent!=='0:00,00','timer');
    press('KeyM');el('exitRace').click();check(el('clock').hidden,'exit');
    press('KeyN');check(el('speaker').getAttribute('aria-pressed')==='false','sound');
-   press('KeyN');check(el('load').hidden,'webgl');finish('PASSED');
+   press('KeyN');check(el('load').hidden,'webgl');
+   {
+     // A drift between the barriers of the second field, straight into the first wall.
+     let t=1000;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     press('KeyO');el('blacklist').children[4].click();el('introRounds').children[1].click();
+     check(el('introCar').textContent.includes('Abi laukumi')&&el('introFacts').textContent.includes('jo tuvāk sienai'),'what a drift is about');
+     el('introGo').click();run(70);check(!el('race').hidden&&el('raceInfo').textContent.includes('jāpārspēj'),'the drift');
+     key('KeyW');run(80);release('KeyW');const far=el('distance').textContent;check(!el('race').hidden&&el('street').textContent.includes('lidlauks'),'the walls hold him '+far);
+     press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the walls are gone');
+   }
+   finish('PASSED');
   }catch(err){finish(err.stack)}
 }
 function checkBlur(){

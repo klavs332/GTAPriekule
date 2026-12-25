@@ -141,7 +141,7 @@ export function guide(scene){
   // The very first frame, still behind the loading screen, draws an empty triangle: the
   // shader is then ready and the start of a race does not freeze.
   mesh.visible=!!course||!drawn;drawn=true;if(!course)return;
-  const {path}=course;
+  const {path,plain=false}=course;
   if(path!==shown){
    shown=path;tyres=null;mesh.geometry.dispose();
    const {pos,along,index}=ribbon(path),geo=mesh.geometry=new T.BufferGeometry();
@@ -150,12 +150,13 @@ export function guide(scene){
   // Another car stops and corners differently. The colours themselves are worked out on the graphics card.
   const spec=car.spec||specs[car.kind]||specs.bmw;
   if(spec!==tyres){
-   tyres=spec;const own=paces(path,spec),pace=new Float32Array(path.length*ACROSS*2);
+   // In a drift nobody brakes for the bends, so there the arrows only show the way.
+   tyres=spec;const own=plain?new Float32Array(path.length*2).fill(TOP):paces(path,spec),pace=new Float32Array(path.length*ACROSS*2);
    for(let i=0;i<path.length;i++)for(let j=0;j<ACROSS;j++)pace.set([own[i*2],own[i*2+1]],(i*ACROSS+j)*2);
    mesh.geometry.setAttribute('pace',new T.BufferAttribute(pace,2));
   }
   speed.value=Math.max(0,car.speed);
-  const at=progress(path,car.x,car.z,course.from,course.to),far=reach(car.speed);
+  const at=progress(path,car.x,car.z,course.from,course.to),far=course.far||reach(car.speed);
   view.value.set(at,far);
   // Only the visible stretch goes to the graphics card.
   let a=0,b=path.length-1;while(a<b&&path[a][2]<at)a++;while(b>a&&path[b][2]>at+far)b--;

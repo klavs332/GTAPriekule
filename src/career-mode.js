@@ -10,7 +10,8 @@ import {routes} from './routes.js';
 import {raceCourse} from './guide.js';
 import {zone,grade} from './drag.js';
 import {race as newRace,rivals,bump} from './rivals.js';
-import {contest,strip,score,TIME} from './drift.js';
+import {contest,score,TIME} from './drift.js';
+import {trackOf} from './drift-tracks.js';
 import {specs} from './specs.js';
 import {garage} from './cars.js';
 import {winter} from './season.js';
@@ -80,7 +81,7 @@ export function careerMode(host){
  }
 
  // --- races
- const route=e=>e.type==='drifts'?strip:routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>e.type==='drifts'?points(n):clock(n);
+ const route=e=>e.type==='drifts'?trackOf(e.id):routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>e.type==='drifts'?points(n):clock(n);
  function stop(){
   if(!race)return false;
   patrol.finish();ghost.stop();talkers=null;$('chat').hidden=true;
@@ -96,7 +97,7 @@ export function careerMode(host){
   }));
   $('introCar').textContent=(boss?e.car:rivals(e.id).map(x=>x.name).join(', '))+' · '+r.name;
   $('introSay').textContent=pick(lines.intro);
-  facts('introFacts',[...(drift?[['Laiks',TIME+' sekundes'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind))))]]:[['Garums',e.type==='drags'?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km']]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(e.type==='drags'?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']].filter(([k])=>k!=='Pārnesumi'||car.kind!=='classic'):[]),...(boss&&boss===life.next()?[['Uzvari abās un iegūsti',nameOf(boss.wins)]]:[]),['Par piedalīšanos',euro(e.lost)],
+  facts('introFacts',[...(drift?[['Laiks',TIME+' sekundes'],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind))))]]:[['Garums',e.type==='drags'?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km']]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(e.type==='drags'?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']].filter(([k])=>k!=='Pārnesumi'||car.kind!=='classic'):[]),...(boss&&boss===life.next()?[['Uzvari abās un iegūsti',nameOf(boss.wins)]]:[]),['Par piedalīšanos',euro(e.lost)],
    ...(s.best[e.id]?[[drift?'Tavs rekords':'Tavs labākais laiks',result(e,s.best[e.id])]]:[]),['Tavs auto',player()+(own()?' · '+percent(gain(own())):'')]]);
   $('introWait').hidden=dark;$('introGo').hidden=!dark;
   $('ghostChoice').hidden=drift||!own()||!ghost.has(e.id,car.kind,winter,r.length);$('ghostOn').checked=ghost.on;
@@ -380,9 +381,12 @@ export function careerMode(host){
   get shop(){return shop?.id||''},
   get gate(){return race?.gate||null},
   /** The arrows on the road, until the finish. */
-  get course(){return race?.drift||race?.drag?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
+  get course(){return race?.drift?race.course:race?.drag?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
   /** The drift of a contest that is going on, and whether there is a contest at all. */
   get slide(){return race?.drift?race.run:null},
+  /** The walls round a contest, and {gap,worth} at the car. */
+  get walls(){return race?.drift?race.route.walls:null},
+  get beside(){return race?.drift?race:null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;

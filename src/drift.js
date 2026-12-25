@@ -1,69 +1,80 @@
-// A drift contest: a minute on the old runway, most points win. The opponent has already
-// been and stands beside the strip. No drawing here. race() in rivals.js has the same shape,
+// A drift contest: a minute between the walls on the old airfield, most points win. The closer to
+// a wall the more they are worth. The opponent has already been and stands outside. No drawing here. race() in rivals.js has the same shape,
 // so career-mode.js runs both the same way.
-import {runwayPoint,runwayLength,runwayWidth} from './airfield.js';
-import {onAirfield} from './town.js';
+import {runwayPoint} from './airfield.js';
+import {trackOf,clearance,scrape} from './drift-tracks.js';
 import {rivals,rivalSpec,body,bump} from './rivals.js';
 import {winter} from './season.js';
-import {clamp} from './height.js';
 import {par} from './drift-par.js';
 
 export const TIME=60,REST=1.2; // seconds of a contest; seconds without a slide that end a drift
 /** One unbroken drift. Points grow with angle, speed and its length. */
 export const chain=()=>({points:0,time:0,rest:0,factor:1});
 /** Adds one step to it. True when the drift has just come to its end. */
-export function slip(s,dt,car,angle=Math.abs(car.slip)*180/Math.PI,least=3.4){
+export function slip(s,dt,car,angle=Math.abs(car.slip)*180/Math.PI,least=3.4,worth=1){
  if(car.speed>least&&angle>9){
   s.time+=dt;s.rest=0;s.factor=Math.min(5,1+Math.floor(s.time/2.5));
-  s.points+=dt*Math.min(angle,55)*car.speed*.32*s.factor;
+  s.points+=dt*Math.min(angle,55)*car.speed*.32*s.factor*worth;
  }else if(s.points&&(s.rest+=dt)>REST)return true;
  return false;
 }
 
 /**
- * How far the rear wheels slide sideways, in degrees. A car that only turns tightly at walking
- * pace also points away from where its middle goes, but its rear wheels roll: that is no drift.
+ * How far the car slides sideways, in degrees. A car that only turns tightly at walking pace also points
+ * away from where its middle goes, but its rear wheels roll. And one that turns hard without sliding
+ * swings its tail out while its middle goes straight on. A drift is both, so the smaller one counts.
  */
-export const rear=car=>Math.abs(Math.atan2(car.speed*Math.sin(car.slip)-1.35*(car.turn||0),Math.max(1,car.speed*Math.cos(car.slip))))*180/Math.PI;
+export const rear=car=>Math.min(Math.abs(car.slip),Math.abs(Math.atan2(car.speed*Math.sin(car.slip)-1.35*(car.turn||0),Math.max(1,car.speed*Math.cos(car.slip)))))*180/Math.PI;
 const SLOW=5; // m/s, below this nothing counts in a contest
-const [a,b]=[runwayPoint(0),runwayPoint(runwayLength)],along=Math.atan2(b[0]-a[0],a[1]-b[1]),half=runwayWidth/2;
-/** The strip as a route: its outline for the maps, and where everybody starts. */
-export const strip={id:'skrejcels',name:'Priekules lidlauks',length:runwayLength,
- p:[[0,-half],[runwayLength,-half],[runwayLength,half],[0,half],[0,-half]].map(q=>runwayPoint(...q)),
- grid(){const [x,z]=runwayPoint(25);return [{x,z,dir:along}]}};
+const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder one costs the drift
+/** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
+export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
+/** Where the beaten ones stand, along the runway and across it. */
+const parked={cuska:[150,-21],astotnieks:[176,62],abi:[196,-21]};
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
 // this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
-export const SHARE={eduards:[1.2,.8],eriks:[1.4,.85],tomass:[1.6,.9],klavs:[2,1]};
-export const score=(id,against,snow=winter)=>{
- const [good,rare]=(par[against]||par.bmw)[snow?1:0],[times,most]=SHARE[id];
- return Math.round(Math.min(rare*most,good*times)/10)*10;
+// The last figure is the least: the computer hardly slides the front-driven cars and the red one on dry
+// asphalt, while short pulls on the handbrake alone give more than this.
+export const SHARE={eduards:[1.2,.8,250],eriks:[1.4,.85,600],tomass:[1.6,.9,700],klavs:[2,1,450]};
+const TRACK={eduards:'cuska',eriks:'astotnieks',tomass:'astotnieks',klavs:'abi'};
+export const score=(id,against,snow=winter,track=TRACK[id])=>{
+ const [good,rare]=(par[track][against]||par[track].bmw)[snow?1:0],[times,most,least]=SHARE[id];
+ return Math.round(Math.max(least,Math.min(rare*most,good*times))/10)*10;
 };
 
 export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}){
+ const track=trackOf(id),{walls,marks}=track,n=track.track.length,near=i=>track.track[(i%n+n)%n];
+ const [first]=track.grid(),[d,t]=parked[track.id],out=track.id==='astotnieks'?0:Math.PI/2;
  const cars=rivals(id).map((r,i)=>{
-  const [x,z]=runwayPoint(runwayLength/2+i*7,-half-5);
-  return {...r,points:score(r.id,against,snow),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:along+Math.PI/2})};
+  const [x,z]=runwayPoint(d+i*7,t),[u,v]=runwayPoint(d+i*7+10,t);
+  return {...r,points:score(r.id,against,snow,track.id),car:body(r.kind,rivalSpec(r.id,against),{x,z,dir:Math.atan2(u-x,z-v)+out})};
  });
- let run=chain(),points=0;
- const s={id,drift:true,route:strip,grid:strip.grid()[0],state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,gate:null,left:Infinity,
+ // `at` counts points of the way since the start, `most` is the farthest so far. Points are only for new
+ // road, so nobody collects them by going round in circles. `fresh` is how long ago there was some.
+ let run=chain(),points=0,at=0,most=0,fresh=9,lost=0,back=0,touch=0,around=[],from=[Infinity,Infinity];
+ // Only the walls about him matter; look again every two metres.
+ const beside=c=>{if(Math.hypot(c.x-from[0],c.z-from[1])>2){from=[c.x,c.z];around=walls.filter(w=>Math.hypot(w.x-c.x,w.z-c.z)<14)}return around};
+ const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,gate:null,left:Infinity,
+  /** Metres to the nearest wall and what the points are worth there. */
+  gap:Infinity,worth:1,
   /** Points that are safe, and the drift that is still going on. */
-  get points(){return Math.round(points)},get run(){return run},
+  get points(){return Math.round(points)},get run(){return run},get at(){return at},
   get field(){return [{me:true,name:'Tu',points:s.points},...cars.map(c=>({name:c.name,points:c.points}))].sort((p,q)=>q.points-p.points||!!p.me-!!q.me)},
-  /** Back on the middle of the strip. The drift is lost. */
-  back(car){
-   const d=clamp((car.x-a[0])*Math.sin(along)-(car.z-a[1])*Math.cos(along),25,runwayLength-25);
-   run=chain();return [...runwayPoint(d),d<runwayLength/2?along:along+Math.PI];
-  },
+  /** For the arrows on the road. */
+  get course(){if(s.state==='done')return null;const m=marks[(at%n+n)%n];return {path:track.path,from:m-8,to:m+8,far:42,plain:true}},
+  /** Back on the way, facing along it. The drift is lost. */
+  back(){run=chain();return [...near(at),track.heading((at%n+n)%n)]},
   step(dt,car,struck=0){
    if(s.state==='countdown'){s.count=Math.max(0,s.count-dt);if(s.count<1e-9){s.count=0;s.state='run'}return 0}
-   let hit=0;
+   let hit=scrape(beside(car),car);if(hit)touch=.25;else touch=Math.max(0,touch-dt);
    for(const c of cars){hit=Math.max(hit,bump(car,c.car));Object.assign(c.car,{speed:0,slip:0,turn:0})}
    if(s.state==='done')return hit;
-   s.time+=dt;
-   // Off the strip or into something: this drift does not count.
-   if(Math.max(hit,struck)>1.4||!onAirfield(car.x,car.z))run=chain();
-   else if(slip(run,dt,car,rear(car),SLOW))bank();
+   s.time+=dt;follow(dt,car);
+   s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
+   if(Math.max(hit,struck)>KNOCK)run=chain();
+   // Along the wall and touching it the drift lives on, but earns nothing.
+   else if(slip(run,dt,car,fresh<1.2?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);
    if(s.time>=TIME-1e-6){
     bank();s.state='done';const order=s.field;s.place=1+order.findIndex(o=>o.me);
@@ -74,5 +85,14 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw'}
   others:()=>cars.map(({id,name,kind,color,plate,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:0,steer:0,slip:0,braking:false,hand:true,spin:0,gas:0}))
  };
  function bank(){points+=run.points;run=chain()}
+ function follow(dt,car){
+  const find=(from,to,ok=()=>true)=>{let best=Infinity,i=at;for(let k=from;k<=to;k++){const [x,z]=near(k),d=(x-car.x)**2+(z-car.z)**2;if(d<best&&ok(k)){best=d;i=k}}return [i,Math.sqrt(best)]};
+  const way=car.dir+car.slip+(car.speed<0?Math.PI:0),facing=i=>Math.cos(track.heading((i%n+n)%n)-way);
+  let [i,far]=find(at-9,at+12);
+  // He took another way, over a wide place perhaps: look for him on the whole lap.
+  lost=far>8.5?lost+dt:0;if(lost>.6&&Math.abs(car.speed)>2){[i]=find(at-(n>>1),at+(n>>1),k=>facing(k)>.4);lost=0}
+  at=i;if(at>most){most=at;fresh=0}else fresh+=dt;
+  back=Math.abs(car.speed)>3&&facing(at)<-.35?back+dt:0;s.wrong=back>1.2;
+ }
  return s;
 }
