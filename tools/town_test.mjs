@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 const load=async more=>{
  const out=await build({stdin:{resolveDir:'src',contents:`export * from './town.js';export * from './clear.js';export {kinds} from './instances.js';export {routes} from './routes.js';
   export {obstacles} from './impacts.js';export {cornerAt,near,foot} from './corners.js';export {lotAt} from './places.js';export {verges} from './verges.js';export {props} from './props.js';export {schoolyard} from './schoolyard.js';
-  export {yards} from './yards.js';export {liepajasYards,refused} from './liepajas-yards.js';export * as yard from './liepajas-map.js';export {yardDoors} from './liepajas-doors.js';export {streetLife} from './street-life.js';export {greenery} from './greenery.js';export {Scene,Matrix4,Vector3,Euler,Quaternion} from 'three';${more}`},
+  export {yards} from './yards.js';export {liepajasYards,refused} from './liepajas-yards.js';export * as yard from './liepajas-map.js';export {yardDoors} from './liepajas-doors.js';export {yardE46,e46Cars} from './e46-yard.js';export {H} from './height.js';export {missions} from './missions.js';export {streets} from './life.js';export {streetLife} from './street-life.js';export {greenery} from './greenery.js';export {Scene,Matrix4,Vector3,Euler,Quaternion} from 'three';${more}`},
   bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
  return import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 };
@@ -16,7 +16,7 @@ globalThis.document??={createElement:()=>({width:0,height:0,style:{},getContext:
 const G=await load("export {soilAt} from './soil.js'"),{town}=G,scene=new G.Scene(),excluded=new Set();
 G.verges(scene,town,excluded);G.props(scene,town);
 const old=G.obstacles.length,updates=[];
-const time={};for(const [name,make] of [['liepajasYards',G.liepajasYards],['yards',G.yards],['streetLife',G.streetLife],['greenery',G.greenery]]){const t=performance.now();updates.push(make(scene,town,excluded));time[name]=Math.round(performance.now()-t)}
+const time={};for(const [name,make] of [['yardE46',s=>G.yardE46(s)],['liepajasYards',G.liepajasYards],['yards',G.yards],['streetLife',G.streetLife],['greenery',G.greenery]]){const t=performance.now();updates.push(make(scene,town,excluded));time[name]=Math.round(performance.now()-t)}
 
 const lanes=G.near(24);
 for(const r of town.roads)if(r.w>=2)for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],r.w/2+4,{a:r.p[i-1],b:r.p[i],half:r.w/2,r});
@@ -122,4 +122,49 @@ test('Driving on costs next to nothing and never overfills a buffer',t=>{
  scene.traverse(o=>{if(o.isInstancedMesh&&o.visible){assert.ok(o.count<=o.instanceMatrix.count);calls++;triangles+=o.count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3}});
  t.diagnostic(`${(all/n).toFixed(2)} ms vidēji, ${worst.toFixed(1)} ms ilgākais, ${calls} instanču izsaukumi, ${Math.round(triangles)} trijstūri trases beigās`);
  assert.ok(all/n<4,'mean '+all/n);
+});
+test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything and solid',t=>{
+ const cars=G.e46Cars,[show]=updates;
+ assert.deepEqual(cars.map(c=>c.kind).sort(),['bmw','bmw','e46t']);
+ const shade=c=>{const n=parseInt(c.color.slice(1),16);return [n>>16,n>>8&255,n&255]},black=c=>Math.max(...shade(c))<32,blue=c=>{const [r,g,b]=shade(c);return b>100&&b>1.6*Math.max(r,g)};
+ assert.ok(cars.find(c=>c.kind==='bmw'&&black(c))&&cars.find(c=>c.kind==='bmw'&&blue(c))&&black(cars.find(c=>c.kind==='e46t')));
+ // Points every 20 cm along the outline of each car.
+ const rim=({outline:p})=>p.flatMap(([x,z],i)=>{const [u,v]=p[(i+1)%4],n=Math.ceil(Math.hypot(u-x,v-z)/.2);return Array.from({length:n},(_,k)=>[x+(u-x)*k/n,z+(v-z)*k/n])});
+ const house=town.buildings.filter(b=>Math.hypot(b.x-48,b.z+368)<40),toRim=(p,x,z)=>Math.min(...p.map(([a,b],i)=>{const [u,v]=G.foot(x,z,[a,b],p[(i+1)%p.length]);return Math.hypot(u-x,v-z)}));
+ for(const c of cars){
+  const others=cars.filter(o=>o!==c),name=c.kind+' '+c.color;
+  for(const [x,z] of rim(c)){
+   for(const o of others)assert.ok(!G.inside(x,z,o.outline)&&toRim(o.outline,x,z)>.5,name+' touches another');
+   for(const b of house)assert.ok(!G.inside(x,z,b.p)&&toRim(b.p,x,z)>.6,name+' in '+b.address);
+   for(const o of G.obstacles){if(Math.hypot(o.x-x,o.z-z)>12)continue;const [u,v]=G.foot(x,z,[o.x,o.z],[o.x2,o.z2+1e-6]);assert.ok(Math.hypot(u-x,v-z)>o.radius+.3,`${name} in ${o.kind} ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`)}
+   assert.equal(G.surface({x,z}).type,0,name+' off the asphalt');
+   for(const r of town.roads)if(r.name)for(let i=1;i<r.p.length;i++){const [u,v]=G.foot(x,z,r.p[i-1],r.p[i]);assert.ok(Math.hypot(u-x,v-z)>r.w/2+3,name+' on '+r.name)}
+   for(const [id,r] of Object.entries(G.routes))for(const [u,v,half] of r.track)assert.ok(Math.hypot(u-x,v-z)>half+5,name+' on '+id);
+  }
+  for(const m of G.missions)assert.ok(Math.hypot(m.x-c.x,m.z-c.z)>30);
+  // The drive is a road of its own there: an ordinary fence would be open on it.
+  for(const [x,z] of rim(c))assert.ok(G.blocked(x,z,.2),name+' is open at '+x.toFixed(1)+', '+z.toFixed(1));
+  assert.ok(G.carBlocked(c.x,c.z,c.dir,'golf'),name);
+ }
+ // Baznīcas iela and the way in from it stay open, and a car starts at the address as before.
+ const at=G.addressStart('Baznīcas iela 16');assert.ok(!G.carBlocked(at.x,at.z,at.dir,'bmw'));assert.ok(!G.blocked(45.3,-377.6,1));
+ for(const a of G.streets())for(const e of a.out)for(const c of cars){const [u,v]=G.foot(c.x,c.z,e.a.p,e.b.p);assert.ok(Math.hypot(u-c.x,v-c.z)>7,'traffic')}
+ // The finished models are only there close by, and are built when somebody comes near.
+ const near=()=>scene.getObjectByName('BMW E46 pagalmā'),far=()=>scene.children.filter(o=>o.name==='BMW E46 tālumā');
+ show(cars[1].x-500,cars[1].z);assert.ok(!near()&&far().every(m=>!m.visible));
+ show(cars[1].x-120,cars[1].z);assert.ok(!near()&&far().every(m=>m.visible));
+ for(let i=0;i<9;i++)show(cars[1].x-10,cars[1].z);
+ const shown=near();assert.ok(shown.visible&&far().every(m=>!m.visible));
+ assert.deepEqual(shown.children.map(g=>[g.name,g.userData.color]),cars.map(c=>[c.kind==='bmw'?'BMW E46':'BMW E46 Touring',c.color]));
+ const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=o.geometry.index.count/3}});return {calls,triangles}},close=weigh();
+ for(const g of shown.children){
+  const paint=[];g.traverse(o=>{if(o.isMesh&&o.material.name==='paint')paint.push('#'+o.material.color.getHexString())});assert.deepEqual([...new Set(paint)],[g.userData.color]);
+  const {x,z}=cars[shown.children.indexOf(g)],y=g.matrixWorld.elements;assert.ok(Math.abs(y[12]-x)+Math.abs(y[14]-z)<.01&&Math.abs(y[13]-G.H(x,z))<.12,'height');
+ }
+ const [one,two]=shown.children;assert.ok(one.children.find(o=>o.material.name==='paint').geometry===two.children.find(o=>o.material.name==='paint').geometry,'both saloons share their shapes');
+ show(cars[1].x-50,cars[1].z);const away=weigh();
+ let distant=0;for(const m of far())distant+=m.count*m.geometry.index.count/3;
+ t.diagnostic(`blakus ${close.calls} izsaukumi un ${close.triangles} trijstūri, 50 m ${away.calls} un ${away.triangles}, tālumā ${far().length} un ${distant}`);
+ assert.ok(close.calls<165&&close.triangles<100000&&away.calls<110&&far().length===2);
+ show(cars[1].x-90,cars[1].z);assert.ok(!near().visible&&far().every(m=>m.visible));
 });

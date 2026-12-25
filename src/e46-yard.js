@@ -1,0 +1,160 @@
+// Three BMW E46 in the drive of Baznīcas iela 16: a black saloon, a blue saloon and a black touring, one
+// behind the other, as the drive is only 3.7 m wide. Close by they are the finished models of cars.js, put
+// together anew: whatever never moves on a car is one mesh a material, and all share shapes and materials.
+// Farther away the shapes of the other cars in the yards stand in for them.
+import * as T from 'three';
+import {makeCar} from './cars.js';
+import {bmwPlate} from './bmw-details.js';
+import {homeCar,homeFinish} from './parked.js';
+import {stance} from './cushion.js';
+import {registerFences} from './town.js';
+import {claim} from './clear.js';
+import {winter} from './season.js';
+import {pick,poor} from './device.js';
+
+const BLACK='#0b0c0e',BLUE='#1c4384',HALF=.8665,FRONT=2.11;
+// Metres along the drive from the middle of Baznīcas iela and to the west of its axis. `turn` is how
+// crooked the car stands. The touring was backed in, so that its tailgate opens towards the shed.
+const [X,Z]=[44.36,-383.48],WAY=Math.PI-Math.atan2(48.06-44.36,383.48-361.06);
+export const e46Cars=[
+ {kind:'bmw',color:BLACK,plate:'E46-1',along:10.2,west:.25,turn:.02},
+ {kind:'bmw',color:BLUE,plate:'E46-2',along:15.55,west:.6,turn:-.025},
+ {kind:'e46t',color:BLACK,plate:'E46-3',along:20.9,west:.5,turn:Math.PI+.015}
+].map(({along,west,turn,...c})=>{
+ const x=X+Math.sin(WAY)*along+Math.cos(WAY)*west,z=Z-Math.cos(WAY)*along+Math.sin(WAY)*west,dir=WAY+turn;
+ const rear=c.kind==='e46t'?2.418:2.36,f=Math.sin(dir),g=-Math.cos(dir),at=(s,a)=>[x-g*s+f*a,z+f*s+g*a];
+ return {...c,x,z,dir,outline:[at(-HALF,FRONT),at(HALF,FRONT),at(HALF,-rear),at(-HALF,-rear)],front:FRONT,rear};
+});
+const middle=e46Cars[1],SEEN=pick(110,150,200),NEAR=poor?16:pick(26,45,60,80),FINE=pick(8,14,18,26),AHEAD=45; // metres; AHEAD of being seen they are built
+
+/** One geometry of many: [[geometry,matrix,colour]]. Missing attributes become zero, as cars.js expects of them. */
+function join(parts){
+ let n=0,m=0;for(const [g] of parts){n+=g.attributes.position.count;m+=(g.index||g.attributes.position).count}
+ const some=name=>parts.some(([g])=>g.attributes[name]),tinted=parts.some(p=>p[2]);
+ const pos=new Float32Array(n*3),nor=new Int16Array(n*3),uv=some('uv')&&new Float32Array(n*2),cavity=some('cavity')&&new Uint8Array(n),rgb=tinted&&new Float32Array(n*3);
+ const index=n>65535?new Uint32Array(m):new Uint16Array(m),v=new T.Vector3(),turn=new T.Matrix3();let o=0,k=0;
+ for(const [g,matrix,colour] of parts){
+  const {position:p,normal:q,uv:t,cavity:c}=g.attributes;turn.getNormalMatrix(matrix);
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i).applyMatrix4(matrix).toArray(pos,(o+i)*3);
+   v.fromBufferAttribute(q,i).applyMatrix3(turn).normalize();for(let j=0;j<3;j++)nor[(o+i)*3+j]=Math.round(v.getComponent(j)*32767);
+   if(uv&&t){uv[(o+i)*2]=t.getX(i);uv[(o+i)*2+1]=t.getY(i)}
+   if(cavity&&c)cavity[o+i]=Math.round(c.getX(i)*255);
+   if(rgb)colour.toArray(rgb,(o+i)*3);
+  }
+  for(let i=0,all=(g.index||p).count;i<all;i++)index[k++]=o+(g.index?g.index.getX(i):i);
+  o+=p.count;
+ }
+ const r=new T.BufferGeometry();r.setIndex(new T.BufferAttribute(index,1));
+ r.setAttribute('position',new T.BufferAttribute(pos,3));r.setAttribute('normal',new T.BufferAttribute(nor,3,true));
+ if(uv)r.setAttribute('uv',new T.BufferAttribute(uv,2));
+ if(cavity)r.setAttribute('cavity',new T.BufferAttribute(cavity,1,true));
+ if(rgb)r.setAttribute('color',new T.BufferAttribute(rgb,3));
+ return r;
+}
+/** The same material with a paint of its own and the very same program. */
+function repaint(m,color){
+ const own=m.clone();own.color.set(color);own.defines=m.defines;own.onBeforeCompile=m.onBeforeCompile;
+ own.customProgramCacheKey=m.customProgramCacheKey;own.defaultAttributeValues=m.defaultAttributeValues;return own;
+}
+/** Only on the roof, the bonnet and the boot: the flanks lean in so little that they stay clean and show the paint. */
+function snowed(m){
+ const {NO_SNOW,...rest}=m.defines,build=m.onBeforeCompile,key=m.customProgramCacheKey();m.defines=rest;
+ m.customProgramCacheKey=()=>key+'-overnight';
+ m.onBeforeCompile=(shader,renderer)=>{
+  build.call(m,shader,renderer);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace('smoothstep(.22,.50,','smoothstep(.62,.86,').replace('smoothstep(.26,.56,','smoothstep(.62,.86,'));
+ };
+}
+let cloth;
+/** Seats, dashboard and other dull parts whose materials differ in little but the colour. */
+const dull=()=>cloth??=Object.assign(new T.MeshPhongMaterial({vertexColors:true,shininess:12,specular:0x161616,side:T.DoubleSide}),{defines:{NO_SNOW:1}});
+const isDull=m=>m.isMeshPhongMaterial&&!m.name&&!m.map&&!m.transparent&&!m.vertexColors&&m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
+const SMALL=/hardware|rotor|badge|caliper/;
+
+/** A finished car taken apart: [{geometry,material,...}] for the body and [{geometry,material,matrix,small}] for the wheels. */
+function pieces(kind,color){
+ const auto=makeCar(kind,{remote:true,color,plate:'BEMBIS'}),{group,wheels,chassis}=auto,back=new T.Matrix4();
+ group.updateMatrixWorld(true);back.copy(group.matrixWorld).invert();
+ const bins=new Map(),shapes=new Map(),rolling=[],own=new Map(wheels.map(w=>[w.pivot,w]));
+ const walk=(o,wheel)=>{
+  if(!o.visible)return;
+  wheel=own.get(o)||wheel;
+  if(o.isMesh){
+   const m=o.material,matrix=back.clone().multiply(o.matrixWorld);
+   if(wheel){
+    // The shaders of tyres and rims measure from the middle of the wheel, so these stay apart and share their shape.
+    const key=wheel.front+o.name;if(!shapes.has(key))shapes.set(key,o.geometry);
+    rolling.push({geometry:shapes.get(key),material:m,matrix,shadow:o.castShadow,small:SMALL.test(o.name)});
+   }else{
+    const number=o.geometry.type==='PlaneGeometry'&&!o.userData.contactShadow,key=number?'plate':isDull(m)?dull():m;
+    if(!bins.has(key))bins.set(key,{parts:[],order:o.renderOrder,shadow:false});
+    const bin=bins.get(key);bin.shadow||=o.castShadow;
+    bin.parts.push([o.geometry,matrix,key===cloth?m.color:null]);
+   }
+  }
+  for(const c of o.children)walk(c,wheel);
+ };
+ walk(group);
+ // Wheels that turn in are cut off where the wing begins. These stand straight: every place counts as the middle of the car.
+ chassis.matrixWorld.makeScale(1e6,1e6,1e6);for(const {material:m} of rolling)m.userData.follow?.();
+ const body=[...bins].map(([material,{parts,order,shadow}])=>({geometry:join(parts),material,order,shadow}));
+ // Snow lies on a car that has stood overnight.
+ if(winter)for(const {material:m} of body)if(m.name==='paint'||m.name==='black')snowed(m);
+ return {body,rolling};
+}
+function stand({x,z,dir}){
+ const {y,pitch,bank}=stance(x,z,dir);
+ return new T.Matrix4().compose(new T.Vector3(x,y+.027,z),new T.Quaternion().setFromEuler(new T.Euler(pitch,-dir,bank,'YXZ')),new T.Vector3(1,1,1));
+}
+function assemble(car,{body,rolling}){
+ const group=new T.Group(),small=[];group.name=car.kind==='bmw'?'BMW E46':'BMW E46 Touring';group.userData={kind:car.kind,color:car.color,plate:car.plate};
+ const put=(geometry,material,matrix,shadow,order=0)=>{
+  const m=new T.Mesh(geometry,material);m.castShadow=shadow;m.receiveShadow=true;m.renderOrder=order;if(matrix)m.matrix.copy(matrix);m.matrixAutoUpdate=false;group.add(m);return m;
+ };
+ for(const {geometry,material:m,order,shadow} of body)
+  put(geometry,m==='plate'?bmwPlate(car.plate).material:m.name==='paint'&&'#'+m.color.getHexString()!==car.color?repaint(m,car.color):m,null,shadow,order);
+ for(const {geometry,material,matrix,shadow,small:tiny} of rolling){const m=put(geometry,material,matrix,shadow);if(tiny)small.push(m)}
+ group.matrix.copy(stand(car));group.matrixAutoUpdate=false;
+ return {group,small};
+}
+
+/**
+ * `prepare(group)` starts building the shaders of the models and returns a function that tells whether they are there.
+ * Returns update(x,z) for every frame; update.finish(x,z) builds the models at once if they can be seen from there.
+ */
+export function yardE46(scene,prepare=()=>()=>true){
+ for(const {x,z,dir,outline:p,front,rear} of e46Cars){
+  // Firm, or the drive would open a gap in them as it does in fences. The barrier itself is 5.5 cm thick.
+  const inner=p.map(([a,b])=>{const u=a-x,v=b-z,l=Math.hypot(u,v);return [a-u/l*.07,b-v/l*.07]});
+  registerFences([[...inner,inner[0]]],true);
+  const f=Math.sin(dir),g=-Math.cos(dir),a=front-HALF,b=rear-HALF;claim(x+f*a,z+g*a,HALF+.15,x-f*b,z-g*b);
+ }
+ const far=[1,2].map(type=>{
+  const cars=e46Cars.filter(c=>(c.kind==='e46t')===(type===2)),m=new T.InstancedMesh(homeCar(type,true),homeFinish(),cars.length);
+  cars.forEach((c,i)=>{m.setMatrixAt(i,stand({...c,dir:c.dir+Math.PI}));m.setColorAt(i,new T.Color(c.color))});
+  m.name='BMW E46 tālumā';m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.computeBoundingSphere();scene.add(m);return m;
+ });
+ const near=new T.Group(),small=[],made={};near.name='BMW E46 pagalmā';near.visible=near.matrixAutoUpdate=false;
+ // One step a frame, so that the picture never stops for all of them.
+ let ready=null,step=0;
+ const steps=[()=>{made.bmw=pieces('bmw',BLACK)},()=>{made.e46t=pieces('e46t',BLACK)},
+  ()=>{for(const c of e46Cars){const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}near.updateMatrixWorld(true);made.bmw=made.e46t=null}];
+ const enter=()=>{scene.add(near);step++};
+ function build(){
+  if(step<steps.length){steps[step++]();return}
+  ready??=prepare(near);if(ready())enter();
+ }
+ function update(x,z){
+  const d=Math.hypot(middle.x-x,middle.z-z);
+  if(step<=steps.length&&d<NEAR+AHEAD)build();
+  near.visible=step>steps.length&&d<NEAR;
+  for(const m of far)m.visible=d<SEEN&&!near.visible;
+  if(near.visible)for(const m of small)m.visible=d<FINE+6;
+ }
+ update.finish=(x,z)=>{
+  if(Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD||step>steps.length)return;
+  while(step<steps.length)steps[step++]();enter();
+ };
+ return update;
+}
