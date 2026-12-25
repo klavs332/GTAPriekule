@@ -57,6 +57,22 @@ test('Hands and feet get where they are sent, however the body leans',()=>{
  const eye=rig.eyes();assert.ok(eye.distanceTo(new T.Vector3(...e))<.01,'the eyes '+eye.toArray());
 });
 
+test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{
+ const group=()=>new T.Group(),person=()=>{
+  const actor={...bones(),face(){},look(){}};
+  return {actor,rig:M.puppet(actor)};
+ };
+ const men={gatis:person(),tomass:person()},stage={men,door(){},floor:()=>0,fans:[],legs:group(),mobile:group(),
+  beer:{group:group(),cap:group()},loose:group(),fire:{group:group()},shades:[group(),group(),group()]};
+ let last;
+ for(let frame=0;frame<24*scene.length;frame++){
+  const t=frame/24;scene.pose(t,stage);
+  const {rig:g}=men.gatis,rotations=[g.skull(),men.tomass.rig.skull(),g.turn('Left'),g.turn('Right')];
+  if(last)rotations.forEach((q,i)=>assert.ok(q.angleTo(last[i])<(i<2?.36:.7),'joint '+i+' at '+t.toFixed(2)));
+  last=rotations;
+ }
+});
+
 /** As much of a page and of the world as the player of films touches. */
 function theatre({fits=true,breaks=false,ctx=true}={}){
  const el={},make=()=>({hidden:true,style:{setProperty(){},filter:''},textContent:'',clientWidth:1280,clientHeight:720,classList:{toggle(){}},replaceChildren(){}}),$=id=>el[id]||=make(),body=new Set();

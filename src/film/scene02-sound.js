@@ -30,13 +30,15 @@ import pulis2 from './voices/pulis2.mp3';
 /** name -> bytes of an MP3 */
 export const clips={aiznemos,sarunats,alu,masinu,solis1,solis2,solis3,solis4,durvis,cirtiens,roka,skiltavas,korkis,korkis_kabata,klepi,plauka,drebes,pudele,elpa,ieelpa,klikskis,pulis1,pulis2};
 
-const walk=(times,gain)=>times.map((t,i)=>({t,clip:'solis'+(i%4+1),gain,at:'gatis'}));
+// The footsteps and the pose use the same heel strikes, including the shorter steps around Tomass.
+export const approach=[1.90,2.30,2.70,3.10,3.50,3.90,4.30],away=[23.08,23.46,23.84],returning=[24.55,24.93,25.31,25.69,26.07,26.43];
+const walk=(times,gain)=>times.map((t,i)=>({t:t-.06,clip:'solis'+(i%4+1),gain:gain*(i%2?.92:1),at:'gatis'}));
 /** A step lands .06 s after its cue, everything else strikes at once. The crowd clips fade in and out over 1.3 s and overlap. */
 export const cues=[
  {t:0,clip:'pulis1',gain:.7,at:'crowd'},{t:12.7,clip:'pulis2',gain:.7,at:'crowd'},{t:25.4,clip:'pulis1',gain:.7,at:'crowd'},
  // out of the Golf, with the bottle from the seat
  {t:.35,clip:'durvis',gain:.7,at:'golf'},{t:1,clip:'drebes',gain:.5,at:'golf'},{t:1.6,clip:'pudele',gain:.5,at:'golf'},
- ...walk([1.95,2.5,3.05,3.6,4.15],.5),
+ ...walk(approach,.5),
  // down to the window, freeze
  {t:4.35,clip:'drebes',gain:.8,at:'gatis'},{t:5,clip:'roka',gain:.8,at:'door'},{t:5.6,clip:'klikskis',gain:.8,at:'dash'},
  // the lighter and the beer
@@ -44,8 +46,8 @@ export const cues=[
  // closer
  {t:15.6,clip:'drebes',gain:.6,at:'gatis'},{t:15.55,clip:'elpa',gain:.9,at:'gatis'},{t:17.9,clip:'ieelpa',gain:.7,at:'gatis'},
  // and away
- {t:22.4,clip:'plauka',gain:.8,at:'door'},{t:22.6,clip:'drebes',gain:.7,at:'gatis'},...walk([23.05,23.6],.5),{t:24.1,clip:'pudele',gain:.6,at:'tomass'},
- ...walk([24.75,25.25,25.75,26.25],.45),{t:26.5,clip:'drebes',gain:.4,at:'golf'},{t:27.6,clip:'cirtiens',gain:.9,at:'golf'}
+ {t:22.4,clip:'plauka',gain:.8,at:'door'},{t:22.6,clip:'drebes',gain:.7,at:'gatis'},...walk(away,.5),{t:24.1,clip:'pudele',gain:.6,at:'tomass'},
+ ...walk(returning,.45),{t:26.5,clip:'drebes',gain:.4,at:'golf'},{t:27.6,clip:'cirtiens',gain:.9,at:'golf'}
 ].sort((a,b)=>a.t-b.t);
 
 /** `t` starts the clip, a breath before the first sound; `end` is where the voice has died away. */

@@ -17,13 +17,13 @@ export {all as scenes};
 export const FPS=24,WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 
-/** The colours of 2005: dirty amber lights, cold green shadows, a burnt sky, grain, and a lens that is sharp in one place. */
+/** The colours of 2005: warm light, cool shadows, fine grain, and a lens that is sharp in one place. */
 const GRADE=LENS+`
  #define FILM
  uniform float lensGrade,lensTime,lensStop;uniform vec4 lensFocus,lensSight;uniform highp sampler2D lensDepth;uniform sampler2D lensCut; // lensFocus: metres, how shallow, height of the picture 0..1, width
  float filmDice(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  float filmFar(vec2 at){return lensSight.x*lensSight.y/(lensSight.y-texture2D(lensDepth,at).r*(lensSight.y-lensSight.x));}
- float filmSoft(float z){return clamp(abs(1./max(z,.12)-1./lensFocus.x)*.0085*lensFocus.y*lensFocus.z,0.,.017);}
+ float filmSoft(float z){return clamp((abs(1./max(z,.12)-1./lensFocus.x)-.055)*.012*lensFocus.y*lensFocus.z,0.,.019);}
  float filmCut(vec2 at,float wide){ // the figure, cut out with blunt scissors
   float m=0.;vec2 h=vec2(textureSize(image,0));h=vec2(h.y/h.x,1.);
   vec2 cell=floor(at/h*34.);at+=(vec2(filmDice(cell),filmDice(cell+7.))-.5)*.010*h;
@@ -43,12 +43,12 @@ const GRADE=LENS+`
    }
    c=mix(c,sum/weight,min(1.,lensGrade*4.));
   }
-  float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.74);
-  g*=mix(vec3(.74,1.,.84),vec3(1.13,1.01,.74),smoothstep(.10,.68,l));
-  g=max(vec3(0.),(g-.030)*1.16);g=mix(g,g*g*(3.-2.*g),.42);
-  g+=vec3(1.,.95,.80)*smoothstep(.60,.96,l)*.30;
-  vec2 q=at*2.-1.;g*=1.-.20*dot(q,q)*.5;
-  float n=filmDice(floor(gl_FragCoord.xy*(720./whole.y))+floor(lensTime*24.)*vec2(17.3,9.1))-.5;g+=n*(.085-.055*smoothstep(.2,.9,l));
+  float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.90);
+  g*=mix(vec3(.85,.96,1.03),vec3(1.055,1.01,.92),smoothstep(.08,.70,l));
+  // Keep the detail on the lit cheek and in the dark folds of the overalls.
+  g=clamp(g,0.,1.);g=mix(g,g*g*(3.-2.*g),.26)+vec3(.016,.022,.024)*(1.-g);
+  vec2 q=(at*2.-1.)/lensFocus.wz;g*=1.-.17*smoothstep(.34,1.85,dot(q,q));
+  float n=filmDice(floor(gl_FragCoord.xy*(720./whole.y))+floor(lensTime*24.)*vec2(17.3,9.1))-.5;g+=n*(.040-.022*smoothstep(.2,.9,l));
   c=mix(c,g,lensGrade);
   if(lensStop>0.){
    float ink=dot(c,vec3(.3,.59,.11)),in0=filmCut(at,.0045),rim=filmCut(at,.019);
@@ -123,7 +123,7 @@ export function films(host){
   const line=words?now.speech.find(l=>t>=l.t&&t<l.end+.15)?.text||'':'';if($('filmText').textContent!==line)$('filmText').textContent=line;
   $('filmSkip').classList.toggle('quiet',running&&performance.now()-seen>3200);
   $('filmStart').hidden=running||!locked();
-  if(!post.bends)$('scene').style.filter=v.grade>.01?`contrast(${mix(1,1.16,v.grade)}) saturate(${mix(1,.72,v.grade)}) sepia(${mix(0,.24,v.grade)})${on?' grayscale(.8) contrast(1.5)':''}`:'';
+  if(!post.bends)$('scene').style.filter=v.grade>.01?`contrast(${mix(1,1.10,v.grade)}) saturate(${mix(1,.90,v.grade)}) sepia(${mix(0,.09,v.grade)})${on?' grayscale(.8) contrast(1.5)':''}`:'';
  }
  /** The browser lets nobody hear anything before the first key or tap: the scene waits for it. */
  // A gamepad or the start of a touch does not count for it: the sound is there but stands still. It gets a few seconds to begin.
@@ -193,7 +193,7 @@ export function films(host){
    // 24 pictures a second, until the last moments, which must flow into the game.
    const s=t>now.length-1.3?t:Math.floor(t*FPS+.001)/FPS,v=now.view(s),m=seat.group.matrixWorld;
    if(!at0||m.elements.some((e,i)=>Math.abs(e-at0.elements[i])>1e-4)){at0=m.clone();stage.fix(m)}
-   now.pose(s,stage);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
+   now.pose(s,stage,v);skyTime.hold((now.clouds||0)+(film.sky||0)+s*.2); // hardly any drift: the sun stays on the faces
    const k=v.steady,free=1-k;
    away=!!v.away;
    if(v.eye){ // a camera of its own, in the metres of the scene
