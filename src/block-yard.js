@@ -17,7 +17,7 @@ export const GROUND={asphalt:['#85837e','#8f8a72'],oldAsphalt:['#8d8a83','#8f8a6
 function hedge(far){ // one metre of clipped hedge, 1 m high
  const k=kit(),r=dice(61),tone=winter?[0x7a7064,0x857b6d,0x6e655a]:[0x4a6b33,0x567a3a,0x618844,0x43612f];
  k.box(1.04,.94,.62,winter?0x6b6257:0x3b5729,[0,.47,0],[0,0,0],.5);
- for(let i=0;i<(far?26:110);i++){
+ for(let i=0;i<(far?16:84);i++){
   const s=r(),q=(far?.2:.09)+.08*r(),top=s<.36,x=(r()-.5)*1.04,y=top?.95+.04*r():.06+.88*r(),z=top?(r()-.5)*.64:(r()<.5?-1:1)*(.31+.03*r());
   k.add(new T.PlaneGeometry(q,q),tone[Math.floor(r()*tone.length)],[x,y,z],[top?-1.3+r()*.5:(r()-.5)*.9,(z<0&&!top?Math.PI:0)+(r()-.5)*.9,r()*3],1);
  }
@@ -43,8 +43,8 @@ function flowers(){
 let own;
 /** `shared` are the kinds of yards.js: {things, car(x,z,dx,dz,rand,type,color)}. Returns the kinds made here. */
 export function blockYards(scene,yards,shared){
- const reach=pick(75,100,130),kind=(name,near,o={})=>instances(scene,{name,near,reach,shadow:light?0:reach,...o});
- own={hedge:kind('dzīvžogs pie mājām',hedge(false),{far:hedge(true),lod:pick(18,26,40),reach:reach*1.8,shadow:light?0:reach}),bin:kind('atkritumu konteiners',container()),swing:kind('šūpoles',swing()),
+ const reach=pick(75,100,130),kind=(name,near,o={})=>instances(scene,{name,near,reach,shadow:light?0:60,...o});
+ own={hedge:kind('dzīvžogs pie mājām',hedge(false),{far:hedge(true),lod:pick(12,17,24),reach:reach*1.6,shadow:light?0:55}),bin:kind('atkritumu konteiners',container()),swing:kind('šūpoles',swing()),
   rail:kind('zema margas caurule',rack()),flowers:kind('puķu dobe pie mājas',flowers(),{reach:pick(40,60,80),shadow:0})};
  const solos=[],rad=a=>a*Math.PI/180;
  const facing=head=>[Math.sin(rad(head)),-Math.cos(rad(head))];
