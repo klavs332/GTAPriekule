@@ -2,6 +2,7 @@ import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {terrainShadow} from './car.js';
 import {car,town,wrap,blocked,points,route,registerFences,trunks} from './town.js';
+import {ligoScene} from './ligo-scene.js';
 import {ground,ready} from './ground.js';
 import {lights} from './light.js';
 import {landmark} from './landmarks.js';
@@ -89,7 +90,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
- const updates=[from('light',lights(scene,renderer)),land];
+ const updates=[from('light',lights(scene,renderer)),land,from('ligo-scene',ligoScene(scene))];
  // In parts, so that the loading bar moves and the page keeps answering.
  for(const [part,make] of [[.54,()=>from('trees',vegetation(scene,town.trees,trunks))],[.55,()=>businesses],[.55,()=>apartments],[.55,()=>yards],
     [.56,()=>from('parked',parked(scene))],[.62,()=>from('buildings',architecture(scene,town,excluded))],[.63,()=>from('wall-photos',photoWalls(scene,town))],[.65,()=>from('props',props(scene,town))],[.66,()=>from('schoolyard',schoolyard(scene))]]){
@@ -238,7 +239,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   settleShadow();
   auto.update(dt,speed,steer,braking,cockpit(),car.spin,lampGlass(),car.engine?.rpm,car.spinRear);
-  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height);
+  marks.add(car,auto,type);powder(dt,car,auto,renderer.domElement.height,type===1&&x>1890&&x<2250&&z< -1160&&z> -1460);
   if(inspecting&&v>.15)reset();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){

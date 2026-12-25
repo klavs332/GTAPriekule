@@ -15,7 +15,7 @@ test('What a player already has is the first saved game, under the same keys',()
  s.save('drift',5);assert.equal(m['priekule.drift'],'5');
 });
 test('Progress is kept apart, settings are shared',()=>{
- for(const k of ['karjera','car','drift','best','best.ziema','misija.0','misija.abas.ziema','spoks.arvids.t5'])assert.ok(progress(k),k);
+ for(const k of ['karjera','car','drift','best','best.ziema','ligo.main','ligo.joker.ziema','misija.0','misija.abas.ziema','spoks.arvids.t5'])assert.ok(progress(k),k);
  for(const k of ['spoki','mute','sture','name','versija','resume','spoks','vieta','testi','motionBlur'])assert.ok(!progress(k),k);
  const m=memory(),one=saves(m);one.save('car','bmw');one.save('mute','yes');assert.ok(one.open(2));
  one.save('karjera','late');assert.equal(m['priekule.karjera'],'late','the page that closes still writes to its own game');

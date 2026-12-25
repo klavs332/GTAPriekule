@@ -253,6 +253,7 @@ export function workshops(scene){
    const he=friend();gatis=he.group;arm=he.arm;gatis.position.set(4.9,b.ground(4.9,-5)+.01,5);gatis.traverse(o=>{o.userData.moves=false});group.add(gatis);
   }
   // The cars for sale are built one by one when someone comes near: at the start nobody sees them.
+  // Every kind has a bay first; the same car done up gets what is left.
   const sold=isLot(shop)?lots.find(l=>l.id===shop.id).cars.map(c=>c.kind):[],first=new Set(sold);
   const wait=[...first,...sold.filter((k,i)=>sold.indexOf(k)<i)].slice(0,bays.length).map((k,i)=>[k,...bays[i]]);
   scene.add(group);sites.push({shop,group,ring,ground:b.ground,wait});

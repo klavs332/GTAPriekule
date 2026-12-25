@@ -58,7 +58,8 @@ Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji 
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
 | J | Atiestatīt brauciena skaitītāju |
-| T | Laika brauciens trasē “Līgo” |
+| T | Līgo pamatbrauciens (930 m) |
+| Shift + T | Līgo ar Džokera loku (1020 m) |
 | N | Ieslēgt vai izslēgt skaņu |
 | F2 | Ziņot par vietu, kas nav labi |
 | Esc vai P | Pauze un vadības izvēlne |
@@ -109,7 +110,13 @@ Spēku saņem stūres ar USB standarta spēku (PID), piemēram, MOZA, un Logitec
 
 **Manuālā pārnesumkārba** strādā arī ar taustiņiem un pulti. To ieslēdz ar **Y** vai pauzes izvēlnē: **Q** vai RB (R1) ir augstāk, **Z** vai LB (L1) zemāk, zem pirmā ir N un R. Bremze tad tikai bremzē. Sajūga pedālis nav obligāts, bez tā sajūgu spēle spiež pati, un motors nenoslāpst. Ja pārnesums ātrumam neder, sajūgs paliek vaļā. Sarkanajam auto ir tikai automātiskā.
 
-Laika braucienā taimeris sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Nākamo rāda dzelteni karogi un atzīme mazajā kartē. Kad esi pabeidzis apli, **T** sāk jaunu braucienu. Lai izbrauktu no trases ātrāk, atver karti un izvēlies citu vietu. Labākais rezultāts un skaņas iestatījums tiek saglabāti šajā pārlūkā, ja tas ļauj saglabāt lokālo failu datus.
+### Autotrase “Līgo”
+
+Spied **T** vai atver [pamatbraucienu](Priekule.html#ligo). Ar **Shift + T** var sākt [braucienu pa Džokera loku](Priekule.html#dzokers). Abi starti pieejami arī kartē ar **M**. Laiks sākas līdz ar auto kustību. Izbrauc 12 kontrolpunktus secīgi. Seko bultām un dzeltenajiem karogiem. Pie sadalījuma pamataplis ved pa kreisi, Džokers turpinās pa ārējo loku. Spied **R**, lai atsāktu izvēlēto braucienu. Katram maršrutam, gadalaikam un saglabātajai spēlei ir savs rekords.
+
+Dārza ielā 24 starta taisne pievienojas trasei aiz finiša. Slēgtā apļa ass spēlē ir 871 m, no starta vietas līdz rūtotajai līnijai ir 930 m. Ar ārējo loku kopējā distance pieaug par 90 m. Iepriekš spēlē atzīmētais grants aplis tālāk uz ziemeļiem paliek brīvi izbraucams.
+
+Trases kontūras un dīķi pārzīmēti pēc © LĢIA 8. cikla ortofoto (LVM GEO, EPSG:3059). Izmantots [Extempas drona video](https://youtu.be/UH4EWXmnoBU) un [LAF trases apraksts ar 2021. gada shēmu](https://www.laflicences.lv/track/5274). Reljefs balstās uz spēles augstuma datiem. Abu tramplīnu augstumi, vaļņi, riepas, tiesnešu posteņi, finiša vārti un sacensību iekārtojums ir aptuveni modelēti. Video kadri spēlē nav iekļauti.
 
 ### Misijas
 
@@ -127,7 +134,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 `O` vai kausa poga atver karjeru. Tā sākas ar VW T5 Doka. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz tos nopērc auto placī vai laimē no bosa.
 
 - **Melnais saraksts:** 7. Arvīds, 6. Velta, 5. Eduards, 4. Ēriks un Tomass (jāpārspēj abi), 3. Gatis, 2. Klāvs, 1. Barons. Katram bosam ir divas gonkas, un jāuzvar abas, secība nav svarīga: Eduardam, Ērikam ar Tomasu un Klāvam aplis un drifts, pārējiem aplis un drags. Tad atveras auto placis vai iegūsti bosa auto, un klāt ir viena no divām slēgtām balvām: nauda vai detaļa.
-- **Auto plači:** trīs, katrā nākamajā labāki auto (`src/lots.js`). "Pie Kvantas" atver Arvīds (Sarkanais 700 €, Bora 1400 € vai sataisīta 3200 €), "Starp servisiem" atver Eduards (Golfs 4 2900 €, BMW E91 3600 € vai sataisīts 5400 €), "Ziemeļu vārti" pie Gata servisa atver Klāvs (BMW E46 6500 €, sataisīts 8200 €, Stage 2 10 900 €, Audi TT 1.9T 7600 €).
+- **Auto plači:** trīs, katrā nākamajā labāki auto (`src/lots.js`). "Pie Kvantas" atver Arvīds (Sarkanais 700 €, Bora 1400 € vai sataisīta 3200 €), "Starp servisiem" atver Eduards (Golfs 4 2900 €, VW Passat B5.5 3200 €, BMW E91 3600 € vai sataisīts 5400 €), "Ziemeļu vārti" pie Gata servisa atver Klāvs (BMW E46 6500 €, sataisīts 8200 €, Stage 2 10 900 €, Audi TT 1.9T 7600 €).
 - **Laimējamie auto:** Volvo XC60 (Velta), BMW E46 Touring (Ēriks un Tomass), Audi S4 B5 (Gatis) un Mercedes CLS 500 (Barons). Tos nopirkt nevar. Aplī Gatis brauc ar savu Golfu 4, dragā ar Audi.
 - **Lai izaicinātu bosu,** jāuzvar parastās sacīkstēs un jāsakrāj punkti par aizmukšanu no policijas. Prasības, balvas un secība ir `src/career.js`.
 - **Sacīkstes:** trases atrodas `src/routes.js`, pretinieki `src/rivals.js`, un viņu auto kustina tas pats `drive()`, kas spēlētāja auto. Pretinieka ātrums katram spēlētāja auto ir `src/balance.js`. To raksta `node tools/balance.mjs`, ar rokām failu nemaina. Ja mainās auto fizika vai trase, to palaiž no jauna (visam ap 9 minūtēm, vienam bosam: `node tools/balance.mjs barons`).
@@ -159,6 +166,8 @@ Spēlē apskatāmi arī [Volvo XC60 D4](Priekule.html#auto=xc60), [Mercedes-Benz
 Tumši zilo Audi S4 B5 Avant laimē no Gata, ar viņa turbīnu, sprauslām un čipu. Virsbūve, lukturi, *Avus* diski un salons ir zīmēti spēlei ar kodu (`src/audi-s4.js`, `src/audi-interior.js`) tāpat kā BMW E91, bez gatava modeļa. Izmēri ir rūpnīcas: 4,488 × 1,733 × 1,396 m, garenbāze 2,607 m. Krāsa ir *Santorin* zilā (LZ5K), tonis pieskaņots pēc fotogrāfijām. Dzinējs, pārnesumi un pilnpiedziņa ir `src/spec-s4.js`: 2,7 l V6 ar divām turbīnām, 265 ZS, 400 Nm, seši pārnesumi, *quattro* ar Torsen. Dati ņemti no [km77](https://www.km77.com/coches/audi/a4/1999/avant/s4/s4-avant-27-biturbo-quattro-6-vel/datos) un [auto-data](https://www.auto-data.net/en/audi-s4-avant-8d-b5-2.7-biturbo-v6-265hp-quattro-4263).
 
 Sudrabaino Audi TT 1.9T pārdod "Ziemeļu vārtos". Virsbūve un diski ir no ngmodels modeļa [3D AUDI TT 2001](https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), pārveidoti ar `tools/tt.mjs`. Lukturi, salons, bremzes un riepas ir zīmēti spēlei (`src/tt.js`). Dzinējs, sešu pārnesumu kārba un *Haldex* pilnpiedziņa ir `src/spec-tt.js`: 1,9 l benzīna turbo, 230 ZS, 320 Nm. Griezes momenta līkne, saķere, atsperes un bremzes ir aplēses.
+
+Sudrabaino VW Passat B5.5 sedanu ar 1.8 T dzinēju pērk placī "Starp servisiem" tādu, kādu to izlaida rūpnīca. Virsbūve, lukturi, diski un salons ir zīmēti spēlei ar kodu (`src/passat.js`, `src/audi-interior.js`), bez gatava modeļa. Izmēri ir rūpnīcas: 4,703 × 1,746 × 1,462 m, garenbāze 2,703 m. Dzinējs un pārnesumi ir `src/spec-passat.js`: 1,8 l ar turbīnu, 150 ZS, 210 Nm, pieci pārnesumi, priekšpiedziņa. Dati ņemti no [auto-data](https://www.auto-data.net/en/volkswagen-passat-b5.5-1.8-turbo-20v-150hp-43080) un [kārbas 01W tabulas](https://workshop-manuals.com/skoda/superb/power_transmission/gearbox_01w/012/technical_data/identification_of_the_gearbox/identification_characters_aggregate_assignment_ratios_capacities/). Tur minētais ieskrējiens līdz 100 km/h ir 9,2 s, spēlē iznāk 9,4 s.
 
 #### Auto apskate
 

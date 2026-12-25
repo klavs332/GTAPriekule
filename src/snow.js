@@ -53,23 +53,24 @@ export function tracks(scene){
  return {add,reset,clear};
 }
 
-/** Snow thrown up by sliding or spinning wheels. One small additive-free point cloud. */
+/** Snow in winter, airborne dirt at Līgo in summer. One small point cloud. */
 export function spray(scene){
- const limit=winter?light?90:230:0,live=[];
- if(!limit)return ()=>{};
+ const limit=light?90:230,live=[];
  const pos=new Float32Array(limit*3),data=new Float32Array(limit*2);
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
  geo.setAttribute('puff',new T.BufferAttribute(data,2).setUsage(T.DynamicDrawUsage));
- const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},...nightUniforms},
+ const points=new T.Points(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{scale:{value:600},tint:{value:winter?new T.Vector3(.88,.92,.96):new T.Vector3(.81,.59,.403)},...nightUniforms},
   vertexShader:'attribute vec2 puff;uniform float scale;varying float a;void main(){a=puff.y;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(130.,puff.x*scale/-p.z);}',
-  fragmentShader:nightDeclare+'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.88,.92,.96)*mix(1.,.38,nightState[0].x),a*smoothstep(1.,.15,d));}'}));
- points.frustumCulled=false;points.renderOrder=4;scene.add(points);
+  fragmentShader:nightDeclare+'uniform vec3 tint;varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(tint*mix(1.,.38,nightState[0].x),a*smoothstep(1.,.15,d));}'}));
+ points.frustumCulled=false;points.visible=false;points.renderOrder=4;scene.add(points);
  let owed=0;
- return (dt,car,shape,height)=>{
+ return (dt,car,shape,height,dirt)=>{
+  if(!winter&&!dirt&&!live.length)return;
   points.material.uniforms.scale.value=height*1.1;
   const v=Math.abs(car.speed),energy=Math.min(1,Math.abs(Math.sin(car.slip))*v*.13+Math.min(1,Math.abs(car.spin||0)*.10)*(car.gas?1:0)+Math.max(0,v-11)*.012);
-  owed=Math.min(14,owed+dt*energy*150);
+  const amount=winter?energy:dirt?Math.min(1,energy*.64+Math.max(0,v-3)*.035):0;
+  owed=Math.min(14,owed+dt*amount*150);
   const fx=Math.sin(car.dir),fz=-Math.cos(car.dir),tx=Math.sin(car.dir+car.slip)*car.speed,tz=-Math.cos(car.dir+car.slip)*car.speed;
   while(owed>=1){
    owed--;if(live.length>=limit)live.shift();
@@ -81,10 +82,10 @@ export function spray(scene){
   let n=0;
   for(const p of live){
    p.age+=dt;if(p.age>p.life)continue;
-   const k=Math.exp(-dt*1.9);p.vx*=k;p.vz*=k;p.vy-=dt*3.6;
+   const k=Math.exp(-dt*1.9);p.vx*=k;p.vz*=k;p.vy-=dt*(winter?3.6:1.16);
    p.x+=p.vx*dt;p.z+=p.vz*dt;p.y=Math.max(H(p.x,p.z)+.05,p.y+p.vy*dt);
    pos.set([p.x,p.y,p.z],n*3);const f=p.age/p.life;
-   data.set([p.size*(1+f*2.1),.38*(1-f)*Math.min(1,p.age*14)],n*2);live[n++]=p;
+   data.set([p.size*(winter?1+f*2.1:1.4+f*6),(winter?.38:.16)*(1-f)*Math.min(1,p.age*14)],n*2);live[n++]=p;
   }
   live.length=n;geo.setDrawRange(0,n);points.visible=n>0;
   if(n)geo.attributes.position.needsUpdate=geo.attributes.puff.needsUpdate=true;

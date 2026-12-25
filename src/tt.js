@@ -8,7 +8,7 @@ import {golfCaliper} from './golf-brakes.js';
 import {finish} from './car-finish.js';
 import {boraPanels} from './imported.js';
 import {materials} from './bora.js';
-import {audiInterior} from './audi-interior.js';
+import {ttInterior} from './audi-interior.js';
 import {tt} from './spec-tt.js';
 
 const pi=Math.PI,RADIUS=.317,TRACK=.758,AXLES=[-1.211,1.211],ARCH=.352;
@@ -135,7 +135,7 @@ export function buildTT({remote,phone,low,color,number,tucked}){
  let dash=null;
  if(!remote){
   const scuttle=new T.Mesh(new T.PlaneGeometry(1.26,.5),plain(0x25262a));scuttle.position.set(0,.66,-.88);chassis.add(scuttle);
-  dash=audiInterior(chassis,spec,{letters:'TT',cut:tt.engine.limiter.cut,round:true});
+  dash=ttInterior(chassis,spec);
  }
  contactShadow(group,[-2.08,1.94],.87,model);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.05,paint:m.paint.color,street};
