@@ -103,16 +103,19 @@ test('A short excursion onto a soft shoulder under hard braking stays controllab
 test('Each tyre leaves its own trail and loose material stays on its side',()=>{
  const shape={axles:[-1.36,1.36],track:.74};
  for(const T of [summer,winter]){
-  const scene=new T.Scene(),marks=T.tracks(scene),spray=T.spray(scene),[mesh,cloud]=scene.children;
+  const scene=new T.Scene(),spray=T.spray(scene),[cloud]=scene.children;
   const car={x:0,z:0,dir:0,speed:14,slip:0,steer:0,spin:0,kind:'bmw'};
   const hard=T===winter?T.ICE:0,ground=[hard,1,hard,2];
-  marks.add(car,shape,ground);
-  car.z-=.5;marks.add(car,shape,ground);
-  const print=mesh.geometry.attributes.imprint;
-  assert.equal(print.getX(8),0);
-  assert.ok(print.getX(12)>0);
-  assert.equal(print.getY(12),2);
-  marks.clear();assert.ok(print.array.every(v=>v===0));
+  if(T===winter){
+   const marks=T.tracks(scene),mesh=scene.children[1];
+   marks.add(car,shape,ground);
+   car.z-=.5;marks.add(car,shape,ground);
+   const print=mesh.geometry.attributes.imprint;
+   assert.equal(print.getX(8),0);
+   assert.ok(print.getX(12)>0);
+   assert.equal(print.getY(12),2);
+   marks.clear();assert.ok(print.array.every(v=>v===0));
+  }
   for(let i=0;i<8;i++)spray(.025,car,shape,720,ground);
   assert.ok(cloud.visible&&cloud.geometry.drawRange.count>0);
   for(let i=0;i<cloud.geometry.drawRange.count;i++)assert.ok(cloud.geometry.attributes.position.getX(i)>0);

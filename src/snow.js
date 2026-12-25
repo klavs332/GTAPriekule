@@ -6,17 +6,17 @@ import {specs} from './specs.js';
 import {ICE} from './town.js';
 import {nightDeclare,nightUniforms} from './night.js';
 
-/** Marks left by the four wheels: rubber, loose earth, bent grass or snow. */
+/** Snow pressed by the four wheels in winter. The marks of summer are in marks.js. */
 export function tracks(scene){
- const limit=winter?640:260,lanes=4;
+ const limit=640,lanes=4;
  const pos=new Float32Array(limit*lanes*12),print=new Float32Array(limit*lanes*16),index=[];
  for(let i=0;i<limit*lanes;i++)index.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3);
  const geo=new T.BufferGeometry();
  const P=new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage),A=new T.BufferAttribute(print,4).setUsage(T.DynamicDrawUsage);
  geo.setAttribute('position',P);geo.setAttribute('imprint',A);geo.setIndex(index);
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
-  uniforms:{tints:{value:(winter?[0x667990,0x897d70,0x8294aa,0xb4ccd9]:[0x101113,0x634731,0x394621]).map(c=>new T.Color(c))},...nightUniforms},
-  vertexShader:`attribute vec4 imprint;uniform vec3 tints[${winter?4:3}];varying vec4 ink;varying vec2 tread;
+  uniforms:{tints:{value:[0x667990,0x897d70,0x8294aa,0xb4ccd9].map(c=>new T.Color(c))},...nightUniforms},
+  vertexShader:`attribute vec4 imprint;uniform vec3 tints[4];varying vec4 ink;varying vec2 tread;
    void main(){
     ink=vec4(tints[int(imprint.y)],imprint.x);tread=imprint.zw;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
@@ -36,9 +36,7 @@ export function tracks(scene){
  function add(car,shape,ground){
   const f=[Math.sin(car.dir),-Math.cos(car.dir)],g=[-f[1],f[0]],slip=Math.abs(car.slip);
   const churn=Math.min(1,slip*2+Math.abs(car.spin||0)*.10);
-  const skid=slip>.13||car.locked||car.scrub>.75?Math.min(.5,slip*1.7+.12):0;
-  const strength=winter?[.28+.22*churn,.33+.23*churn,.52+.24*churn,.08*churn]:
-    [skid,.14+.32*churn,.19+.23*churn];
+  const strength=[.28+.22*churn,.33+.23*churn,.52+.24*churn,.08*churn];
   const mark=ground.some(t=>strength[t]>0);
   const width=.1+Math.min(.12,slip*.16);
   // Rear wheels retrace the front ones unless the car turns or slides.
