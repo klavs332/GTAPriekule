@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.98',date:'25.12.2026.',title:'Stiprās sadursmēs plīst auto stikli un atdalās bamperi',changes:[
+  ['Plīstoši stikli un krītoši bamperi',
+   'Stiprā sadursmē vējstikls saplaisā. No izsista sānu vai aizmugures loga izbirst lauskas',
+   'Ļoti spēcīgs trieciens var noraut priekšējo vai aizmugurējo bamperi. Tas nokrīt uz ceļa ar visām buktēm',
+   'Pēc remonta stikli atkal ir veseli un bamperi savā vietā']
+ ],tip:'brīvajā braucienā ar R vari atjaunot auto un nolikt to atpakaļ uz ceļa.'},
  {version:'1.97',date:'25.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
