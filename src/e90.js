@@ -21,7 +21,7 @@ function materials(color,street,lights){
   trim:std(0x141517,8,0x101010),seat:std(0x1b1a1c,8,0x121212),rim:std(0xb2b6ba,120,0x9a9a9a),floor:plain(0x070809),dark:std(0x0b0c0d,6,0x080808),
   rotor:std(0x44484c,60,0x474849),caliper:std(0x383c40,20,0x333333)
  };
- m.paint.defines.GOLF_METALLIC=1;
+ m.paint.defines.GOLF_METALLIC=1;m.paint.userData.body='paint';
  finish(m.paint,'paint',street);finish(m.mirror,'mirror',street);finish(m.chrome,'alloy',street);finish(m.black,'hardware');
  finish(m.trim,'matte');finish(m.seat,'matte');finish(m.rim,'alloy');
  for(const k of ['rotor','caliper'])finishBrake(finish(m[k],k),k);
