@@ -23,10 +23,10 @@ import {buildE90} from './e90.js';
 import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {audi80Interior,passatInterior,s4Interior,superbInterior} from './audi-interior.js';
+import {audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel,audi80rBody,audi80rWheel} from './audi80.js';
 import {vwDash} from './dash-vw.js';
-import {passatBody,passatDeck,passatRoof,passatSide,passatTrim,passatWall,passatWheel} from './passat.js';
+import {buildPassat,passatLook} from './passat.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
 import {fitVehicle,models} from './vehicle-fit.js';
 import {paints} from './paints.js';
@@ -45,7 +45,7 @@ export const garage=[
  {id:'bora',name:'VW Bora',detail:'Melns sedans · 1.9 TDI · nosēdināts',color:'#0b0c0e',plate:'BORA'},
  {id:'s4',name:'Audi S4 B5 Avant',detail:'Universālis · 2,7 V6 biturbo · quattro',color:s4Body.color,plate:s4Body.plate},
  {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
- {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatBody.color,plate:passatBody.plate},
+ {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
@@ -197,8 +197,6 @@ const drawn={
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
- passat:{name:'VW Passat',spec:passatBody,wall:passatWall,deck:passatDeck,side:passatSide,roof:passatRoof,trim:passatTrim,seat:0x3b3e43,bolster:0x26282c,
-  cabin:passatInterior,emblem:()=>vw('PASSAT','1.8T'),wheel:passatWheel},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
   cabin:superbInterior,emblem:()=>superbEmblem(paintedLabel),wheel:superbWheel}
 };
@@ -260,7 +258,7 @@ function build(kind,remote=false,{color,plate:number}={}){
    m.color.set(0x484b4e);finish(m,'rubber');finishRubber(m,role,1);
   }
   finish(mats.alloy,'alloy');finish(mats.disc,'rotor');
-  if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Passat do it themselves
+  if(ultra&&!touring.cabin)finish(mats.mirror,'mirror'); // the Audi and the Škoda do it themselves
  }
  if(touring){
  const {surf,sz,length:L}=body;
@@ -477,6 +475,7 @@ const whole={bora:buildBora,tt:buildTT,
  golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
+ passat:options=>buildPassat({...options,emblem:vw('PASSAT','1.8T'),medal}),
  b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
