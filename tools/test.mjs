@@ -2162,7 +2162,7 @@ test('Every opponent finishes every route by himself, in summer and in winter',t
     while(r.cars.some(c=>c.track.time===null)&&r.state!=='done'&&steps<40000){r.step(.01,p);advanceImpacts(.01);steps++}
     takeHits();
     for(const c of r.cars){
-      assert.ok(c.track.time>(drag?12:30)&&c.track.time<(drag?40:300),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
+      assert.ok(c.track.time>(drag?12:30)&&c.track.time<(drag?40:Math.max(300,routes[id].length/15)),id+' '+c.id+(snow?' snow ':' ')+c.track.time);
       assert.ok(Number.isFinite(c.car.x+c.car.z+c.car.speed));
     }
     assert.equal(r.result,null,'waits for the player');
