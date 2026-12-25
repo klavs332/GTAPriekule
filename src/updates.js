@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.131',date:'25.12.2026.',title:'Liepājas iela 7A bez būdas un pastkastītēm',changes:[
+  ['Liepājas iela 7A kā dzīvē',
+   'Mājas galā vairs nav betona būdas, un pie durvīm nav pastkastīšu rindas']
+ ]},
  {version:'1.130',date:'25.12.2026.',title:'Tapojot gāzi driftā, riteņi griežas ilgāk un vēl 1 jaunums',changes:[
   ['Gāze driftā',
    'Tapojot gāzi driftā, riteņi griežas ilgāk un auto vieglāk noturēt slīdē',
