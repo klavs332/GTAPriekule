@@ -17,7 +17,12 @@ export const plans=[
  {id:'diena2',name:'Caur apli uz P135',about:'Aizputes iela, aplis un P135',via:[[-167,-1300],[-190,-612],[-257,-87],[508,195],[1022,180]]},
  {id:'nakts1',name:'Brīvības nakts sprints',about:'Brīvības iela no viena gala līdz otram',night:true,via:[[1549,-1099],[1111,-830],[782,-869],[402,-1169],[-167,-1681]]},
  {id:'nakts2',name:'Kluso ielu cilpa',about:'Dārza, Raiņa, Galvenā un Parka iela',night:true,via:[[1080,-317],[863,-249],[-187,-714],[-184,-857],[168,-779],[635,-606],[323,-527]]},
- {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]}
+ {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]},
+ // The drags: a quarter of a mile, and as much again to slow down.
+ {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
+ {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
+ {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
+ {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402}
 ];
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);

@@ -2,6 +2,7 @@
 //   node tools/balance.mjs          all cars, one process each
 //   node tools/balance.mjs gatis    only this opponent (or several), the others stay
 //   node tools/balance.mjs t5       only this car, printed
+//   node tools/balance.mjs arvids2  the drag against him. Its row is [power, grip, grip on snow]
 // A row is [power, pace, snow]: engine torque, corner pace in summer and in winter. They are
 // searched so that alone on the road the opponent needs GOAL times what a good player
 // needs in that car as it left the factory. (The computer cannot slide the red coupe on
@@ -9,17 +10,30 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 const GOAL={arvids:1.09,velta:1.075,eduards:1.06,eriks:1.03,tomass:1.035,klavs:1.005,gatis:.985,barons:.998,
- maiznieks:1.10,vietejais:1.075,lauksaimnieks:1.055,liepajnieks:1.06,vainodnieks:1.04,pensionars:1.05,leisis:1.02};
+ maiznieks:1.10,vietejais:1.075,lauksaimnieks:1.055,liepajnieks:1.06,vainodnieks:1.04,pensionars:1.05,leisis:1.02,
+ arvids2:1.06,velta2:1.045,gatis2:.975,barons2:.985};
 // Its driver loses little by being careful, so in the bus the later bosses are a little keener.
 const KEEN={t5:{eriks:.97,tomass:.97,klavs:.97,gatis:.98,barons:.98}};
-const SNOW={barons:1.015}; // upgrades help little on snow, so there he gives a little away
+const SNOW={barons:1.015,gatis2:1.04,barons2:1.03}; // upgrades help little on snow, so there he gives a little away
 const known=['bmw','golf'],kinds=['t5','classic','xc60','e91','e46t','bmw','golf','cls500'];
 const file='src/balance.js',only=kinds.includes(process.argv[2])?process.argv[2]:null,chosen=process.argv.slice(2).filter(a=>a in GOAL);
 if(only){
  const {lap,tools:T}=await import('./race_check.mjs');
  const good={pace:.86,slip:.03},rows={},mean=f=>(f(1)+f(2))/2,done=new Set(),times={};
- for(const {id,rivals} of T.races)for(const who of rivals){
+ for(const {id,rivals,drag} of T.races)for(const name of rivals){
+  const who=drag?name+'2':name;
   if(done.has(who)||chosen.length&&!chosen.includes(who))continue;done.add(who);
+  if(drag){
+   // A straight: the engine alone decides, on snow the tyres.
+   const kind=T.bosses[name].kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,T.specs[only],T.SPRINT,snow,1,flat)));
+   const his=(power,grip,snow)=>lap(route,kind,T.dragSpec(name,only,snow,[power,grip,grip]),T.SPRINT,snow,1);
+   const find=(f,goal,low,high)=>{for(let k=0;k<11;k++){const m=(low+high)/2;f(m)>goal?low=m:high=m}return (low+high)/2};
+   const goal=mine(false)*GOAL[who],white=mine(true)*GOAL[who]*(SNOW[who]??1);
+   // Too much engine only spins the wheels, so past half as much again he gets better tyres.
+   const power=find(p=>his(p,1,false),goal,.3,1.5),tyres=his(power,1,false)>goal*1.004?find(g=>his(power,g,false),goal,1,1.6):1,grip=find(g=>his(power,g,true),white,.3,2.5);
+   rows[who]=[power,tyres,grip].map(v=>Math.round(v*1000)/1000);
+   console.log('#',only,who,rows[who].join(' '),'goal',goal.toFixed(2),'has',his(power,tyres,false).toFixed(2),'snow',white.toFixed(2),his(power,grip,true).toFixed(2));continue;
+  }
   // The BMW and the Golf keep the figures that were set by hand.
   if(known.includes(only)&&T.bosses[who].power)continue;
   const b=T.bosses[who],route=T.routes[id],base=b.pace.bmw??b.pace;
