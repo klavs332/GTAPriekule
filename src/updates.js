@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.36',date:'25.12.2026.',title:'4Motion pilnpiedziņa arī Borai',changes:[
+  ['VW Bora',
+   'Turbo darbnīcā par 2500 € var uzlikt 4Motion, tāpat kā Golfam. Velk visi četri riteņi, jauda nemainās, auto kļūst 110 kg smagāks',
+   'Sniegā ar gāzi drifts turas, nevis izslīd taisni']
+ ],numbers:[['Bora 0-50 km/h apsnigušā ielā, s','7,2','4,1'],['Bora 0-50 km/h dziļā sniegā, s','19,6','6,9']],
+ tip:'ziemā aizbrauc ar Boru uz turbo darbnīcu un pēc tam izmēģini startu sniegā.'},
  {version:'1.35',date:'25.12.2026.',title:'Dragi ar luksoforu un pārslēgšanu, grūtāks drifts',changes:[
   ['Dragi',
    'Turi rokasbremzi, līdz iedegas zaļā, tad atlaid un brauc. Ekrānā redzi savu reakciju. Ja atlaid par agru, jāsāk no jauna, otrajā reizē diskvalifikācija',
