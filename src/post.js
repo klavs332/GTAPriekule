@@ -18,7 +18,8 @@
 // The ultra graphics have finer shaders for all of it, in post-fine.js.
 import * as T from 'three';
 import {sky} from './night.js';
-import {ultra} from './device.js';
+import {temporal} from './temporal.js';
+import {ultra,plus} from './device.js';
 import {fineEffects,softEdges} from './post-fine.js';
 import {masked} from './cabin-mask.js';
 
@@ -157,21 +158,25 @@ export function postEffects(renderer,scene,supported=true){
  };
 
  const best=ultra&&supported&&renderer.extensions.has('EXT_color_buffer_float')?fineEffects({renderer,shader,paint,depth,view,shift,image,texel}):null;
+ const taa=plus&&best?temporal({shader,paint,image,depth}):null;
  if(best){pass.material.dispose();pass.material=best.multiply;softEdges(scene,renderer)}
  let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
- function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free()}
+ function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free();taa?.free()}
  function prepare(){
-  renderer.getDrawingBufferSize(size);const {x:w,y:h}=size;
-  if(main?.width===w&&main.height===h)return;
+  const {width,height}=renderer.domElement;
+  const w=Math.max(1,Math.floor(width*api.scale)),h=Math.max(1,Math.floor(height*api.scale));
+  if(main?.width===w&&main.height===h&&size.x===width&&size.y===height)return;
+  size.set(width,height);
   free();
-  main=new T.WebGLRenderTarget(w,h,{samples:Math.min(4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace,resolveDepthBuffer:false,
+  main=new T.WebGLRenderTarget(w,h,{samples:Math.min(4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace,resolveDepthBuffer:!!taa,
    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});
   // three then gives every material the very programs and colours of the canvas.
   main.isXRRenderTarget=true;
   main.texture.internalFormat='RGBA8'; // the colours are already as the screen wants them
   if(best)best.prepare(w,h);
-  else half=[0,1].map(()=>{const t=plain(Math.ceil(w/2),Math.ceil(h/2));t.texture.minFilter=t.texture.magFilter=T.NearestFilter;return t});
+  taa?.prepare(width,height);
+  if(!best)half=[0,1].map(()=>{const t=plain(Math.ceil(w/2),Math.ceil(h/2));t.texture.minFilter=t.texture.magFilter=T.NearestFilter;return t});
   if(!best)rings=[4,8,16,32].map(k=>plain(Math.ceil(w/k),Math.ceil(h/k)));
   renderer.setRenderTarget(main);
   const whole=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
@@ -220,6 +225,9 @@ export function postEffects(renderer,scene,supported=true){
  const api={
   /** The rain keeps the town as drawn so far for its mirrors, see rain.js. */
   keep:null,
+  // With TAA the canvas stays at display resolution while the 3D scene gets cheaper.
+  scale:1,
+  get reconstruct(){return !!taa&&on},
   /** Slower computers go without. */
   enable(value){on=supported&&!failed&&value;if(!on&&!bend)free()},
   /** Bends the finished picture, see the top of this file. */
@@ -245,21 +253,25 @@ export function postEffects(renderer,scene,supported=true){
    if(through)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=through=false;free();renderer.setRenderTarget(null)}
    if(!through)return renderer.render(scene,camera);
    busy=true;pass.visible=on;cabin.value=masked.near;
-   try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{busy=pass.visible=false;renderer.setRenderTarget(null)}
+   const temporalPass=on?taa:null;
+   temporalPass?.begin(camera,main.width,main.height);
+   try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{temporalPass?.restore(camera);busy=pass.visible=false;renderer.setRenderTarget(null)}
    if(!on){level.value=0;best?.rest()}
    else if(best){
     const towards=best.aim(camera);
-    if(towards){settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null)} // now with the player's car
+    if(towards&&!taa){settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null)} // now with the player's car
     best.shine(main.texture,towards);
    }else shine();
    // A lens that asks for the distances gets them with everything in the picture.
-   if(bend?.uniforms.lensDepth){sight(camera);settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null);bend.uniforms.lensDepth.value=main.depthTexture;bend.uniforms.lensSight.value.copy(view.value)}
-   image.value=main.texture;paint(finish(),null);
+   if(bend?.uniforms.lensDepth){sight(camera);if(!taa)settle(gl.DEPTH_BUFFER_BIT);renderer.setRenderTarget(null);bend.uniforms.lensDepth.value=main.depthTexture;bend.uniforms.lensSight.value.copy(view.value)}
+   image.value=temporalPass?taa.combine(camera,main.texture):main.texture;
+   paint(finish(),null);
   },
   /** Builds the shaders ahead of the first frame. */
   compile(){
    if(!on)return;
    try{prepare();renderer.setRenderTarget(best?best.sample:half[0]);for(const m of best?.materials??[look,smooth,bright,spread,widen]){quad.material=m;renderer.compile(stage,still)}
+    if(taa){quad.material=taa.resolve;renderer.compile(stage,still)}
     renderer.setRenderTarget(null);quad.material=finish();renderer.compile(stage,still)}catch{renderer.setRenderTarget(null)}
   }
  };

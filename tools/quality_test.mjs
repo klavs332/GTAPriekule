@@ -6,6 +6,7 @@ import * as T from 'three';
 import {packNormals,packSky} from '../src/memory.js';
 import {bladeView,fit} from '../src/in-view.js';
 import {hazeEnd} from '../src/haze.js';
+import {temporal} from '../src/temporal.js';
 import {Casters} from '../src/shadow-parts.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
@@ -196,3 +197,28 @@ test('the haze comes nearer only when fewer pixels do not help, and no farther t
  const r=look(v,cost,600);assert.ok(r.changes<=14,'changes '+r.changes);
  look(v,()=>1/60,900);assert.equal(v.value,1,'back when the load is gone')});
 test('a screen of 30 frames keeps the far view',()=>{const r=look(viewShare(),()=>1/30,900);assert.ok(r.average>.95,'average '+r.average)});
+test('Ultra+ keeps its own render scale and reconstructs until the computer needs a bigger saving',()=>{
+ assert.notEqual(pictureFor('full',0,true,true,true).key,pictureFor('full',0,true).key);
+ const enabled=effectSwitch(.68);
+ assert(enabled(.75));assert(!enabled(.6));assert(enabled(1));
+});
+test('temporal samples reproject the previous view, leave the camera intact and reset on cuts and resizing',()=>{
+ const camera=new T.PerspectiveCamera(54,16/9,.05,705),projection=camera.projectionMatrix.clone();
+ const taa=temporal({shader:u=>u,paint:(u,t)=>assert.notEqual(u.history.value,t.texture),image:{},depth:{}});
+ const render=use=>{
+  taa.begin(camera,960,540);
+  assert.equal(taa.resolve.reuse.value,use);
+  assert.equal(camera.projectionMatrix.equals(projection),!use);
+  taa.restore(camera);assert(camera.projectionMatrix.equals(projection));
+  return taa.combine(camera,null);
+ };
+ taa.prepare(1280,720);
+ const a=render(false);assert.equal(a.image.width,1280);
+ camera.position.x=1;const b=render(true);
+ assert.notEqual(a,b);assert.equal(taa.resolve.history.value,a);
+ const here=new T.Vector3(1,0,-10).project(camera).applyMatrix4(taa.resolve.previous.value);
+ assert(Math.abs(here.x-projection.elements[0]/10)<1e-8);
+ camera.position.x=20;render(false);
+ camera.rotation.y=1;render(false);
+ taa.free();taa.prepare(800,450);assert.equal(render(false).image.width,800);taa.free();
+});
