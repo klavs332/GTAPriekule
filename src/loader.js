@@ -38,5 +38,6 @@ window.loadFailure=()=>{
  let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
  if(again)return location.reload();
  document.body.classList.add('failed');
+ document.getElementById('load').hidden=false; // it waits behind the start page
  document.getElementById('status').textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
 };

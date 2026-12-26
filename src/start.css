@@ -98,3 +98,4 @@
  #startDock h1{display:block;font-size:26px;line-height:1}
  #front #startDockGo{min-height:96px}
 }
+.failed #front{display:none} /* the message is on the loading screen */
