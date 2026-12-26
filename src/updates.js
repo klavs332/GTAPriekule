@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.264',date:'26.12.2026.',title:'Pilsēta un šeideri top jau sākuma lapā',changes:[
+  ['Īsāks ielādes ekrāns datorā',
+   'Pilsēta un grafika datorā sagatavojas jau sākuma lapā',
+   'Kad redzi “Gatavs braukšanai”, pēc “Spēlēt” jāgaida daudz mazāk',
+   'Iestatījumos pie grafikas redzams ielādes laiks pa posmiem']
+ ],tip:'pagaidi, līdz lapā parādās “Gatavs braukšanai”, un tad spied “Spēlēt”.'},
  {version:'1.263',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
