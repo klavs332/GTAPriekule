@@ -5,6 +5,7 @@ import {festive} from './season.js';
 import {puffCloud} from './puffs.js';
 // Diesel smoke of every car near the camera in one point cloud, and in the cold the white breath of a warm
 // engine. Where a car's tailpipe ends: sideways, height, back from the middle.
+const avantPipes=[[-.49,.263,2.26],[.49,.263,2.26]];
 const pipes={bmw:[-.43,.25,2.34],golf:[-.444,.221,1.826],bora:[-.35,.19,2.2],golf3:[-.42,.232,1.92],golf3t:[-.42,.232,1.92],e91:[-.474,.309,2.359],s4:[-.415,.279,2.27],audi80:[-.42,.21,2.30],audi80r:[.22,.262,2.40],passat:[-.46,.25,2.27],b6:[-.495,.206,2.35],superb:[-.50,.255,2.51],tt:[-.32,.285,1.95],e90:[-.505,.295,2.34],m4:[-.38,.317,2.49],g63:[-1.04,.40,.80],e36:[-.367,.258,2.32],e39:[-.465,.262,2.45],e46t:[-.43,.25,2.30],xc60:[-.55,.27,2.42],t5:[-.55,.30,3.05]};
 const NEAR=140;
 export function exhaust(scene){
@@ -16,7 +17,7 @@ export function exhaust(scene){
  /** `cars`: [{id,kind,x,z,dir,speed,soot}], soot from tuning.js. `pipesOf(id)`: the tailpipes of a body kit, if there is one. */
  return (dt,cars,camera,height,pipesOf=()=>null,chassisOf=()=>null)=>{
   for(const c of cars){
-   const kit=pipesOf(c.id),count=kit?.length||1,stock=pipes[c.kind],black=c.soot>.02;
+   const kit=pipesOf(c.id)??(c.kind==='a4'?avantPipes:null),count=kit?.length||1,stock=pipes[c.kind],black=c.soot>.02;
    if(c.ghost||(!kit?.length&&(!stock||!(black||festive)))||Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>=NEAR){
     owed.delete(c.id);continue;
    }

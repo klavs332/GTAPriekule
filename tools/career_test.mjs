@@ -347,7 +347,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -426,6 +426,18 @@ test('The BMW 540i is sold as it left the factory, is as quick as BMW says, and 
  // What the shop says of the Mercedes is not said to the BMW, but there is something for it everywhere.
  for(const shop of Object.values(shops))for(const list of Object.values(shop)){const own=suits(list,plain.engine);assert.ok(own.length);if(own.length<list.length)assert.ok(!own.some(l=>/mersedes|štutgart/i.test(l)))}
  assert.ok(suits(shops.kompresors.hello,plain.engine).length&&!suits(shops.kompresors.hello,plain.engine).some(l=>/Mersedes/.test(l))&&suits(shops.kompresors.hello,specs.cls500.engine).some(l=>/Mersedes/.test(l)));
+});
+test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2',()=>{
+ const lot=lotWith('a4'),offer=lot.cars.find(x=>x.kind==='a4'),c=career({random:()=>.5});
+ assert.equal(lot.boss,'eduards');assert.equal(offer.price,5900);
+ for(const e of ladder.slice(0,3)){prove(c);beat(c,e.id)}
+ c.state.money=1e5;assert.equal(c.buyCar(lot,offer),'ok');
+ const plain=c.spec('a4'),p=peak(plain);
+ assert.ok(Math.abs(p.ps-190)<1&&p.nm===240&&plain.coupling===specs.s4.coupling);
+ assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
+ assert.equal(c.price('a4'),c.price('tt'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
+ for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('a4',id),'ok',id);
+ assert.equal(c.stage2('a4').result,'ok');assert.ok(peak(c.spec('a4')).ps>p.ps*1.45&&c.spec('a4').coupling===plain.coupling);
 });
 test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
  const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='eduards'&&lotWith('bmw').boss==='eduards');

@@ -21,7 +21,7 @@ export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800,WHEELS=350; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers; for a set of wheels of another size
 // Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
-export const ROOM={first:1000,step:250,most:21};
+export const ROOM={first:1000,step:250,most:22};
 export const LEVELS=10; // steps of the coilovers, up as well as down
 export const CHEAT=15000; // euros for the word in cheat.js
 export const DAY=1440; // seconds of driving in one day of the game
