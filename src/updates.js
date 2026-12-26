@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.231',date:'26.12.2026.',title:'Vienmērīgi kadri: mazāk raustīšanās braucot',changes:[
+  ['Vienmērīgāka braukšana',
+   'Spēle mazāk raustās, kad ātri brauc pa pilsētu',
+   'Zeme, radara karte un sacīkšu apļi tiek sagatavoti jau pirms tu tur nonāc']
+ ]},
  {version:'1.230',date:'26.12.2026.',title:'Ašās riepas — Gata reakcija pēc kameras kritiena',changes:[
   ['Ašās riepas',
    'Kad riepa nogāž kameru, Gatis paskatās objektīvā, pagriež galvu un pamāj, sakot “Dzīvs”']
