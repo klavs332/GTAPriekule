@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.215',date:'26.12.2026.',title:'Sajūgs izkustoties vairs neraustās, Stage 2 vienmēr ir ātrāks',changes:[
+  ['Vienmērīgāka izkustēšanās',
+   'Izkustoties sajūgs vairs neraustās, un riteņi satver vienmērīgāk',
+   'BMW M4 ar Stage 2 tagad vienmēr ir ātrāks nekā no rūpnīcas']
+ ],numbers:[['BMW M4 ar Stage 2, 0-100 km/h','4,5 līdz 4,9 s','4,6 s']]},
  {version:'1.214',date:'26.12.2026.',title:'Kopīgās sacīkstes: visi startē reizē',changes:[
   ['Kopīgās sacīkstes',
    'Sacenties ar īstiem spēlētājiem: 2 līdz 8 auto, un visi startē reizē',
