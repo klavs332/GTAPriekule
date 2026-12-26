@@ -203,6 +203,10 @@ export function careerMode(host){
   if(patrol.chasing){panel('');return notify('Vispirms tiec vaļā no policijas',3200)}
   const first=(BEFORE[e.id]||[]).filter(([,when])=>!s.wins[e.id]&&when(s)).map(([name])=>name);
   if(first.length&&host.act(first,()=>start(e)))return;
+  launch(e);
+ }
+ // Restart the active event directly, even if dawn has broken since the start.
+ function launch(e){
   boxes.cancel();starting=true;host.leave();starting=false;stop();
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
@@ -844,6 +848,7 @@ export function careerMode(host){
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
   told:id=>id==='asas-riepas'||id==='hades-garage'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
+  restartRace(){if(race&&!group&&!event.story)launch(event)},
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */

@@ -77,6 +77,7 @@ export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
    c.setLineDash([17+j*2.3,6+j%4*2.1,8+j%3*3,11-j*.4]);c.lineDashOffset=j*13.7;
    for(const line of ridges){path(line);stroke(pale+'48',.2)}
    path(rut);stroke(dark+'38',.34);path(rut);stroke(dark+'48',.17);
+   if(j%4===3)yield;
   }
   c.setLineDash([]);c.lineDashOffset=0;yield;
   if(!high)continue;

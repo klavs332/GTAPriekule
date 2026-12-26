@@ -137,11 +137,14 @@ export function groundSheets(renderer,spare=6){
   }
   const map=new T.ExternalTexture(own.texture);let gone=false;
   map.addEventListener('dispose',()=>{if(gone)return;gone=true;if(free.length<spare)free.push(own);else gl.deleteTexture(own.texture)});
-  return {map,put({from,rows,data,last}){
+  return {map,put({from,rows,data,canvas,last}){
    bind(own.texture);
-   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,!!canvas);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
    gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-   gl.texSubImage2D(gl.TEXTURE_2D,0,0,from,size,rows,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(data.buffer));
+   // Canvas rows start at the top. With FLIP_Y, SKIP_ROWS counts from the bottom as it does for the worker's strips.
+   if(canvas)gl.pixelStorei(gl.UNPACK_SKIP_ROWS,from);
+   try{gl.texSubImage2D(gl.TEXTURE_2D,0,0,from,size,rows,gl.RGBA,gl.UNSIGNED_BYTE,canvas||new Uint8Array(data.buffer))}
+   finally{if(canvas)gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0)}
    if(last)gl.generateMipmap(gl.TEXTURE_2D);
   }};
  };

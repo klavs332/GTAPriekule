@@ -48,7 +48,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | F2 | Ziņot par vietu, kas nav labi |
 | Tab | Kas tagad spēlē: īsi nospiežot, saraksts paliek, turot tas redzams, kamēr tur |
 | Enter | Raksti čatā visiem, kas spēlē, arī citās istabās. Enter nosūta, Esc aizver |
-| Esc vai P | Pauze un vadības izvēlne |
+| Esc vai P | Pauze un vadības izvēlne. Sacīkstēs un laika braucienos vari sākt no jauna vai iziet no gonkas. Kopīgā gonkā vari iziet, pārējie turpina. |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
 ### Dīķi
