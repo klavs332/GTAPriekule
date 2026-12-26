@@ -468,7 +468,7 @@ class Cards:
         pts = np.stack(pts, 1); along = unit(np.gradient(pts, axis=1)); side = unit(np.cross(along, nrm[:, None])); ang = rng.normal(0, twist, n)[:, None, None]
         side = side * np.cos(ang) + np.cross(along, side) * np.sin(ang); w = np.broadcast_to(width, n)[:, None, None] * np.linspace(1, .8, segments + 1)[None, :, None] / 2
         cell = rng.choice(cells, n); u0 = (cell % 8) / 16; v0 = np.where(cell < 8, .5, 0); flip = rng.random(n) < .5
-        shade = rng.uniform(.92, 1.28, (n, 1)); col = np.broadcast_to(color, (n, 3)) * shade * (1 + rng.normal(0, .014, (n, 3)))
+        shade = rng.uniform(.96, 1.13, (n, 1)); col = np.broadcast_to(color, (n, 3)) * shade * (1 + rng.normal(0, .014, (n, 3)))
         self.rows.append(dict(pts=pts, side=side * w, nrm=nrm, u0=u0, v0=v0, flip=flip, col=col, r=r, c=c, dark=dark, full=np.broadcast_to(full, n), soft=np.where(np.broadcast_to(full, n) < .8, 2, np.broadcast_to(soft, n))))
     def mesh(self):
         P, N, U, C, T, S, K, F, base = [], [], [], [], [], [], {}, [], 0
@@ -855,7 +855,7 @@ def build(who):
     if man.get('wig'): pass
     elif g:
         put(inner * ytop, 560, 1, comb, lambda q: .011 + .010 * crown(q), .012, [0, 1, 2, 3, 4], np.array(H['top']) * .85, .25, .22, hug=.002, cap=.005, segments=2)
-        put(scalp * ytop, 1060, 2, comb, lambda q: .012 + .026 * crown(q), .0086, [0, 1, 2, 3, 5, 6], H['top'], lambda q: .2 + .42 * crown(q) + .2 * smooth(1.0, 1.4, q[:, 2]), .17, hug=lambda q: .002 + .008 * crown(q), cap=lambda q: .004 + .013 * crown(q), segments=2, gravity=.12)
+        put(scalp * ytop, 1060, 2, comb, lambda q: .013 + .027 * crown(q), .0074, [0, 1, 2, 5, 6, 7], H['top'], lambda q: .2 + .42 * crown(q) + .2 * smooth(1.0, 1.4, q[:, 2]), .17, hug=lambda q: .002 + .008 * crown(q), cap=lambda q: .004 + .013 * crown(q), segments=2, gravity=.12)
         put(scalp * smooth(8.95, 9.2, y), 170, 3, comb, .032, .006, [5, 6, 7, 12, 13], np.array(H['top']) * 1.15, .55, .2, soft=True, hug=.009, cap=.017, segments=2, gravity=.2)
         put(scalp * (1 - ytop * .8) * smooth(8.1, 8.6, y), 1450, 4, comb, lambda q: .0045 + .0065 * smooth(8.4, 8.85, q[:, 1]), .0058, [8, 9, 10, 11, 12, 13], H['side'], .14, .2, soft=True, hug=.001, segments=1)
         if hairy > .5: put(beard, 2700, 5, beardflow, lambda q: .0042 + .0055 * smooth(.95, 1.4, q[:, 2]) * (1 - smooth(7.25, 7.5, q[:, 1])), .0052, [8, 9, 10, 11], H['beard'], lambda q: .36 + .15 * smooth(1.0, 1.4, q[:, 2]), .3, soft=True, twist=.7, segments=1)
