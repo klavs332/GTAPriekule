@@ -157,6 +157,12 @@ test('Drags against strangers open along the way, count as ordinary races and wa
  const won=c.finish(list[0].id,true,20);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,19).record,true,'less is better');assert.equal(c.finish(list[0].id,true,21).record,false);
 });
+test('Whoever waits beside the road pays by the power of his car, from the first day on, and counts for no boss',()=>{
+ const list=events.filter(e=>e.type==='ielas'),c=career();assert.ok(list.length>=6&&list.every(e=>c.open(e.id)&&e.whom&&rivals(e.id).length===1));
+ for(let i=1;i<list.length;i++)assert.ok(list[i].ps>list[i-1].ps&&list[i].prize>list[i-1].prize&&list[i].again>list[i-1].again,list[i].name);
+ const [e]=list,had=c.state.money;assert.equal(c.finish(e.id,true,20).money,e.prize);assert.equal(c.finish(e.id,true,20).money,e.again);assert.equal(c.finish(e.id,false,20).money,e.lost);
+ assert.equal(c.state.money,had+e.prize+e.again+e.lost);assert.equal(c.state.races,0);
+});
 test('Drifts against strangers open along the way, count as ordinary races, and more points are better',()=>{
  const list=events.filter(e=>e.type==='drifts'&&!e.boss),c=career();assert.ok(list.length===5&&list.some(e=>e.night)&&list.some(e=>!e.night));
  assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);

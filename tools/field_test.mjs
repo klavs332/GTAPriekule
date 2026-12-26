@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from '.
 const {rating,field,fit,FAIR,specs,tuned,fits,parts,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
-const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'),cars=['golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','tt','cls500','e39','e90','m4','g63'];
+const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'),cars=['golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','tt','cls500','e39','e90','m4','g63'];
 
 test('The rating follows what is done to a car: power, tyres and less weight make it quicker',()=>{
  for(const kind of cars)for(const drag of [false,true]){
@@ -51,6 +51,14 @@ test('The card and the race agree, and every win brings other cars',()=>{
  assert.deepEqual(r.cars.map(c=>c.kind),entries.map(b=>b.kind));
  r.cars.forEach((c,i)=>assert.deepEqual(c.car.spec.engine.torque,fit(entries[i].kind,entries[i].tune).engine.torque));
  assert.ok(entries.every(b=>powerOf(b)>80));
+});
+test('Whoever waits beside the road has his own car, whoever comes, and only the tyres follow the player',()=>{
+ const list=events.filter(e=>e.type==='ielas');assert.ok(list.length>=6);
+ for(const e of list){
+  const seen=new Set();
+  for(const kind of ['golf3','bmw','g63'])for(const snow of [false,true]){const [b]=lineup(e.id,specs[kind],{snow});assert.equal(powerOf(b),e.ps);seen.add(b.kind+rivalSpec(b,kind,snow).mass.kg)}
+  assert.equal(seen.size,1,e.id);assert.equal(lineup(e.id,tuned(specs.bmw,{radzes:true}),{snow:true})[0].tune.radzes,true);
+ }
 });
 test('The bosses, the Līgo track and the story do not care what the player drives',()=>{
  for(const id of [...events.filter(e=>e.boss).flatMap(e=>[e.id,e.second.id]),'ligo','sakums'])assert.deepEqual(lineup(id,tuned(specs.bmw,wild),{snow:false}),rivals(id));
