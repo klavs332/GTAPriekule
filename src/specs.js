@@ -8,6 +8,7 @@ import {b6} from './spec-b6.js';
 import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
 import {m4} from './spec-m4.js';
+import {g63} from './spec-g63.js';
 import {superb} from './spec-superb.js';
 
 // The same kind of engine in another car: its own pipe length, block and body, and with
@@ -205,7 +206,7 @@ const golf3t={...golf3,id:'golf3t'};
 const jet={most:.75,spin:[330,900],rise:1.5,light:.42,tones:[[1,1],[1.0016,.7],[.62,.75],[2,.22]],roar:1.5,low:[160,780]};
 const e90={...saloon,sound:voice(bmw.sound,{level:.46,exhaust:.68,dark:2700,pipe:{length:4.4},clatter:{level:1.6},turbo:{full:1.8,hz:[420,3300],level:.42,air:.45,tone:.2,width:.12,jet}},{pipe:{length:4.4},turbo:{full:1.8,hz:[420,3300],level:.6,air:.45,tone:.2,width:.12,jet}})};
 
-export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,e90,m4,golf3,golf3t,getz};
+export const specs={golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,tt,superb,e39,e90,m4,g63,golf3,golf3t,getz};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
