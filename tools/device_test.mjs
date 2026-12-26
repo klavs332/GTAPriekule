@@ -111,7 +111,8 @@ test('Xbox keeps a working WebGL 2 context and retries refused attributes only o
  let attempts=0;
  assert.equal(gameContext({getContext(){attempts++;return gl}},{antialias:false,xbox:true}),gl);
  assert.equal(attempts,1);
- assert.throws(()=>gameContext({getContext(){throw Error()}},{antialias:false,xbox:true}),/Xbox Edge.*WebGL 2/);
+ assert.equal(gameContext({getContext(){throw Error()}},{antialias:false,xbox:true}),null);
+ assert.equal(gameContext({getContext:()=>null},{antialias:false,xbox:true}),null);
 });
 test('iOS 17 in Safari, on the home screen and on an iPad in desktop mode',()=>{
  const phone='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';

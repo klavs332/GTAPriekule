@@ -2,11 +2,19 @@
 
 Šo lasi, kad vajag zināt, no kurienes ir kāda ēka, karte vai materiāls. Jaunu avotu ar licenci ieraksti šeit. Auto modeļu autori ir [auto.md](auto.md).
 
+## Vaiņode
+
+Vaiņodes 4 × 4 km kartē iekļautas 1268 ēku kontūras, 1235 no tām piesaistīti VZD kadastra dati. 1261 ēkai augstums mērīts ar lāzeru, septiņām aplēsts. 749 jumtu formas pielāgotas lāzera punktiem, 1062 jumtu krāsas ņemtas no ortofoto. Pēc vainagu virsotnēm atrastas 9954 iespējamās koku vietas.
+
+Ielas, apkaimes, ūdeņi, bijušais dzelzceļš un daļa ēku ņemti no © OpenStreetMap dalībniekiem (ODbL 1.0). Ēkām izmantoti arī © VZD dati. Reljefam, ēku mērījumiem, kokiem un zemes attēlam izmantoti © LĢIA lāzerskenēšanas dati un 6. cikla ortofoto lapas 3141-24_1, 3141-24_2, 3141-14_3 un 3141-14_4. VZD un LĢIA dati apstrādāti saskaņā ar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Stacijas perona puse veidota pēc [Vaiņodes stacijas foto](https://commons.wikimedia.org/wiki/File:Vai%C5%86odes_stacija.JPG). Pagalma pusē atkārtotas redzamās detaļas. Pārējo ēku fasādes ir aptuvenas. Starp abu karšu malām izveidots īsāks P135 posms ar divām izdomātām viensētām.
+
 ## Precizitāte
 
 Priekules pilsētas robežās atrodas 1204 ēku kontūru centri. 224 no tiem ir pievienoti no Valsts zemes dienesta (VZD) datiem un apstiprināti ar neatkarīgu lāzera mērījumu. 967 pilsētas kontūrām piesaistīti kadastra dati, bet 1105 ir izmērīts augstums. Atsevišķus vienas ēkas korpusus skaitām kā atsevišķas kontūras.
 
-Visā braukšanas laukumā, ieskaitot apkārtni, ir 1395 ēku kontūras. 1017 ēkām ir OpenStreetMap identifikatori un 378 pievienotas no VZD datiem. Līdz Baznīcas ielas 13 papildinājumam kontūras atlasītas, izslēdzot pārklāšanos ar iepriekšējām ēkām un ceļiem, un pārbaudot jumta punktu blīvumu un augstumu virs reljefa. 1291 kontūrai ir lāzera augstuma mērījums. Baznīcas ielā 13 izmantots VZD reģistrētais 4,9 m augstums. Pārējām 103 ēkām augstums ir aplēsts. Spēlē izmantotas 56 369 iespējamās koku vietas pēc ceļu un ēku pārbaudes. Koka vainagam var būt vairākas virsotnes, un zemāki koki var būt paslēpti zem citiem vainagiem.
+Priekulē un tās apkārtnē ir 1395 ēku kontūras. 1017 ēkām ir OpenStreetMap identifikatori un 378 pievienotas no VZD datiem. Līdz Baznīcas ielas 13 papildinājumam kontūras atlasītas, izslēdzot pārklāšanos ar iepriekšējām ēkām un ceļiem, un pārbaudot jumta punktu blīvumu un augstumu virs reljefa. 1291 kontūrai ir lāzera augstuma mērījums. Baznīcas ielā 13 izmantots VZD reģistrētais 4,9 m augstums. Pārējām 103 ēkām augstums ir aplēsts. Spēlē izmantotas 56 369 iespējamās koku vietas pēc ceļu un ēku pārbaudes. Koka vainagam var būt vairākas virsotnes, un zemāki koki var būt paslēpti zem citiem vainagiem.
 
 Kadastrā piesaistītas 1147 kontūras, 1047 no tām zināms sienu konstrukcijas materiāls un 768 ir ziņas par jumta segumu. Nesošā konstrukcija vienmēr nenosaka redzamo apdari. Reģistrētais otrais stāvs var būt mansardā. No lāzera punktiem 685 kontūrām izdevās aprēķināt jumta plaknes, ieskaitot kores virzienu slīpiem jumtiem. 668 gadījumos šīs plaknes ir pamatā ģenerētajiem modeļiem, bet individuālajiem modeļiem saglabātas atsevišķi veidotās jumta detaļas. Jumta toņa aplēse pēc ortofoto ir 1343 kontūrām. Datu pārklājumu katrai kontūrai var pārbaudīt failā [Eku_parbaude.csv](parskati/Eku_parbaude.csv). Tukšs lauks nozīmē, ka attiecīgā avota šim rādītājam nav.
 
