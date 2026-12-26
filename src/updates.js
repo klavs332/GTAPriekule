@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.174',date:'26.12.2026.',title:'Līnijas bultas kļūst biežākas līdz bremzēšanas punktam',changes:[
+  ['Bultas pasaka, kad bremzēt',
+   'Zaļās līnijas bultas ir retas uz brīva ceļa un kļūst biežākas, jo tuvāk bremzēšanas vietai',
+   'Katram auto bremzēšanas vieta ir sava',
+   'Paziņojums augšā rāda, pēc cik metriem jābremzē']
+ ],numbers:[['Attālums starp bultām, brīvs ceļš','5 m','14 m'],['Attālums starp bultām, bremzējot','5 m','2,2 m']],
+ tip:'kad bultas kļūst biežas, gatavojies bremzēt.'},
  {version:'1.173',date:'26.12.2026.',title:'Līnija sacīkstēs vairs nepazūd, ja nogriež līkumu',changes:[
   ['Līnija sacīkstēs vairs nepazūd',
    'Ja nogriez līkumu un palaid garām karogus, sarkanas bultas un uzraksts pasaka, ka jāgriežas atpakaļ',
