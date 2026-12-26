@@ -168,7 +168,7 @@ export function plantAtlas(){
  const wood=()=>hsl(28,16,r(24,34)),berries=(x,y,color,n,w)=>{for(let k=0;k<n;k++)dot(x+r(-w,w),y+r(-w,w)*.65,r(2.6,3.9),color())};
  // A little light reaches a leaf edge and its branching veins, even deep in the shrub.
  function foliage(x,y,a,h,l,w,teeth=0,heart=false){
-  const long=l*r(.76,1.18),wide=w*r(.58,1.14),lum=r(23,43)+5*(1-y/S),hue=h+r(-10,10);
+  const long=l*r(.76,1.18),wide=w*r(.58,1.14),lum=r(22,41)+8*(1-y/S)+Math.abs(x-S*.5)*.030,hue=h+r(-10,10)+.022*(y-117);
   leaf(x,y,long,wide,a,hue,36,lum,teeth,heart);
   if(wide>5)for(let i=1;i<=3;i++)for(const side of [-1,1]){
    const t=i*.18,u=wide*side*(.91-.12*i),b=Math.sin(a),d=Math.cos(a);
@@ -185,7 +185,7 @@ export function plantAtlas(){
  }
  // Clusters on opposite sides of a curved stalk. The shaded florets at
  // the base open first. The buds at the tip are smaller and darker.
- function lilac(x,y,long,lean,hue){
+ function lilac(x,y,long,lean,hue,pale=0){
   const stalk=[x,y,x+lean*long*.28,y-long*.47,x+lean*long,y-long];
   line(stalk,long*.024,hsl(85,31,34));
   for(let i=0;i<11;i++)for(const side of [-1,1]){
@@ -195,14 +195,14 @@ export function plantAtlas(){
    line([a,b,X,Y],long*.011,hsl(308,26,38));
    for(let j=0;j<8;j++){
     const f=r(.02,1.15),u=a+(X-a)*f+r(-.06,.06)*long,v=b+(Y-b)*f+r(-.05,.05)*long;
-    const w=long*r(.023,.046)*(1-.35*t),light=46+16*t-10*f+r(-7,8);
+    const w=long*r(.023,.046)*(1-.35*t),light=50+pale+19*t-9*f+r(-8,9);
     if(t>.76&&R()<.60)dot(u,v,w*1.35,hsl(hue+12,38,light-12),1.3);
-    else floret(u,v,w,hue+r(-8,8),r(26,51),light);
+    else floret(u,v,w,hue+r(-8,8),r(23,47)-pale*.55,light);
    }
   }
  }
  const leaves={
-  'cerinu lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.5,1.5),99,19,10,0,true)},wood),
+  'cerinu lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.5,1.5),99,16.5,8.5,0,true)},wood),
   'jasminu lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.45,1.5),94,17,7)},wood),
   'spirejas lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.45,1.35),86,15,4.7)},wood),
   'hortenziju lapas':()=>spray((x,y,a)=>foliage(x,y,a+r(-1.3,1.3),99,31,11,8),wood)
@@ -218,14 +218,14 @@ export function plantAtlas(){
   },
   cerini(){
    leaves['cerinu lapas']();
-   lilac(124,92,72,.19,267);lilac(76,158,56,-.39,282);lilac(167,125,62,.30,274);
+   lilac(124,92,72,.19,267);lilac(76,158,56,-.39,282,13);lilac(167,125,62,.30,274);
   },
   'cerinu ziedi'(){
    line([128,255,124,206,132,161],7,wood());
    for(const s of [-1,1])foliage(128,217,s*1.21,100,95,42,0,true);
    lilac(131,188,153,.14,276);
-   lilac(128,212,105,-.62,261);
-   lilac(130,205,88,.78,283);
+   lilac(128,212,105,-.62,261,8);
+   lilac(130,205,88,.78,283,15);
   },
   'jasminu ziedi'(){
    for(const s of [-1,1])foliage(128,244,s*.98,94,115,41);
@@ -320,11 +320,22 @@ export function plantAtlas(){
    heads(8,184,14,92,(x,y,f,i)=>{const p=stem(f,x,y,2.2,hsl(10,24,38)),h=[338,350,330,8][i%4];for(let t=.55;t<=1;t+=.02){const [u,v]=at(p,t),w=20*(1.12-t);for(let k=0;k<5;k++)dot(u+r(-w,w),v+r(-4,2),2.1,hsl(h+r(-6,6),36,r(56,78)))}});
   }
  });
+ // The woody axis runs through the centre of the tile so that the smaller 3D shoots join it.
  function bare(color){
-  (function grow(x,y,a,l,k){
-   const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;line([x,y,X,Y],1.6+k*1.3,color());if(winter)line([x-1,y-1.2,X-1,Y-1.2],.9+k*.3,'#d9e0e6');
-   if(k>0)for(let i=0;i<3;i++)grow(X,Y,a+(i-1)*r(.35,.7)+r(-.2,.2),l*r(.64,.86),k-1);
-  })(128,252,0,64,4);
+  function stem(x,y,u,v,w){
+   line([x,y,u,v],w,color());
+   if(winter)line([x-1,y-1.2,u-1,v-1.2],w*.42,'#d9e0e6');
+  }
+  function fork(x,y,a,l,k){
+   const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l;
+   stem(x,y,X,Y,1.3+k*1.1);
+   if(k)for(let i=-1;i<=1;i++)fork(X,Y,a+i*r(.38,.84)+r(-.19,.19),l*r(.51,.81),k-1);
+  }
+  for(let i=0;i<10;i++){
+   const y=254-23*i,t=i/10;
+   stem(128,y,128,y-23,6-4.1*t);
+   if(i)fork(128,y,(i%2?1:-1)*r(.67,1.3),r(40,61)*(1.08-t*.64),2);
+  }
  }
  const draw={...paint,...dress,'kaili zari':()=>bare(()=>hsl(26,12,r(28,42))),'sarkani zari':()=>bare(()=>hsl(4,42,r(30,42)))};
  const cold=new Set(['sausa zale','sausi cemuri','kaili zari','sarkani zari']);

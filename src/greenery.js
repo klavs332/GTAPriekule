@@ -49,100 +49,155 @@ const clump=n=>cards(Array.from({length:n},(_,i)=>[i*2.05+.3,.46,.54,(i%3-1)*.12
  * carry the lowest sprays. The two forms share a metre of height and a metre of radius. */
 function crown(n,upright,seed){
  const p=[],nn=[],uv=[],c=[],index=[],R=dice(seed),few=n===20;
- const stems=Array.from({length:10},(_,i)=>{
+ const stems=[];
+ for(let i=0;i<10;i++){
   const a=i*2.39996+R()*.38,d=i<3?.06+.17*R():.41+.22*R(),y=.64+.13*R()-d*(.45-.18*upright);
   const x=Math.cos(a),z=Math.sin(a),s=(R()-.5)*.24;
+  // Old wood forks close to the soil. New shoots enter the ground separately.
+  const leader=i<4||i===7,foot=leader?new T.Vector3(x*.08,-.045,z*.08):stems[i%3].at(.12+.18*hash(i,seed));
+  const bow=.75*(hash(seed+14,i)-.35),steps=leader?4:3;
+  const points=Array.from({length:steps+1},(_,j)=>{
+   const t=j/steps,k=t*(1-t),r=(.09+d)*t*(1+bow*(1-t)),turn=s*k*4+.064*Math.sin(t*7+a)*k*4;
+   return new T.Vector3((1-t)*foot.x+x*r-z*turn,foot.y+(y-foot.y)*t*(1+.34*k),(1-t)*foot.z+z*r+x*turn);
+  });
   const at=t=>{
-   const r=.09+d*t*(1.34-.34*t),bow=s*t*(1-t)*4;
-   return new T.Vector3(x*r-z*bow,-.045+(y+.045)*t*(1+.34*t*(1-t)),z*r+x*bow);
+   const j=Math.min(steps-1,Math.floor(t*steps));
+   return points[j].clone().lerp(points[j+1],t*steps-j);
   };
-  return {a,at,d};
- });
- // A tapered, three-sided stem. The bottom is buried and the tip disappears amongst the leaves.
- if(!few)for(const {at} of stems){
-  const r=.011+.012*R();
-  for(let i=0;i<4;i++){
-   const t=i/3,v=at(t),k=p.length/3,m=.44+.22*t;
+  stems.push({a,at,d,points});
+ }
+ // Draw tapered stems and start every fork exactly on its parent's centre line.
+ if(!few)for(const {points} of stems){
+  const r=.008+.015*R();
+  points.forEach((v,i)=>{
+   const t=i/(points.length-1),k=p.length/3,m=.53+.22*t;
    for(let j=0;j<3;j++){
-    const a=2.0944*j,x=Math.cos(a),z=Math.sin(a),w=r*(1-.82*t);
+    const a=2.0944*j,x=Math.cos(a),z=Math.sin(a),w=r*(1-.82*t)*(i?1:1.28);
     p.push(v.x+x*w,v.y,v.z+z*w);nn.push(x,.12,z);c.push(m,m,m);
     uv.push(1+U0+j*.5*DU,V0+t*DV);
     if(i){const a=k+j,b=k+(j+1)%3;index.push(a-3,a,b,b,b-3,a-3)}
    }
-  }
+  });
  }
  const up=new T.Vector3(),across=new T.Vector3(),face=new T.Vector3(),v=new T.Vector3();
  const fitRadius=v=>{
   const r=Math.max(1,Math.hypot(v.x,v.z));v.x/=r;v.z/=r;
  };
- for(let i=0;i<n;i++){
-  const {a,at,d}=stems[i%10],row=Math.floor(i/10),t=.25+.75*(row+.2+.8*R())/(n/10);
-  const base=at(few?row*.47:t),turn=a+(R()-.5)*(d<.3?6.28:3.4),rise=.43+upright*.28+1.48*t**3+.46*R()-.77*d;
-  up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
-  // Rotate each spray around its own axis. A slight twist at its tip breaks the straight edge.
-  const roll=(R()-.5)*(2.8-upright);
-  across.set(-Math.sin(turn),0,Math.cos(turn)).applyAxisAngle(up,roll);
-  face.crossVectors(up,across);
-  if(face.y<0)face.negate();
-  const length=(few?.78:.48)*(.78+.46*R()),width=length*(.40+.22*R()+upright*.16),flip=R()<.5?-1:1;
-  const lum=.83+.30*R(),warm=(R()-.45)*.26,twist=(R()-.5)*.32,flowers=R()<(few?.42:.38)&&t>.54;
-  // Give the outer flower heads their own stems. Use part of the detail
-  // of the bent sprays for these forks, keeping the distant bush simple.
-  const fork=!few&&!festive&&flowers&&hash(i,seed+7)<.58;
-  const bent=!few&&row%2===0&&!fork;
-  let last;
-  for(const q of bent?[0,.52,1]:[0,1]){
-   const k=p.length/3;
-   for(const side of [-1,1]){
-    if(few){
-     // Two broad overlapping sprays replace each stem. The first must
-     // reach the soil because this model has no separate wooden stalks.
-     const r=q*(row?.51:.22+.84*d),w=side*width*(row?1.38:1.44);
-     v.set(base.x+Math.cos(turn)*r-Math.sin(turn)*w,base.y,base.z+Math.sin(turn)*r+Math.cos(turn)*w);
-     if(q)v.y=(row?1.16:.76)-d*(.52-.30*upright)+.33*(length-.78)+twist*side*.48;
-    }else{
-     v.copy(base).addScaledVector(up,q*length).addScaledVector(across,width*side).addScaledVector(face,twist*side*q*width);
-     // The tall species are stretched vertically when planted. Keep their leaves
-     // compact, particularly on the low, nearly horizontal fans.
-     const lift=v.y-base.y+length*q*(.28-.37*q);
-     v.y=Math.max(-.014,base.y+lift*(1-upright*(.62-.45*t)));
-    }
-    // Keep even the outermost tips inside the measured outline, clear of the street.
+ function foliage(q,side,flip,flowers,lum,warm,normal){
+  fitRadius(v);
+  p.push(v.x,v.y,v.z);
+  nn.push(v.x+.24*normal.x,.12+v.y*.84+.30*normal.y,v.z+.24*normal.z);
+  uv.push((flowers?1:-1)*(U0+(.5+.5*side*flip)*DU),V0+DV*q);
+  const open=Math.min(1,.53*Math.hypot(v.x,v.z)+.68*v.y+.22*q);
+  const m=lum*(.39+1.04*open*open),hue=warm+.28*(open-.64);
+  c.push(m*(1+hue),m,m*(1-.56*hue));
+ }
+ const connect=k=>index.push(k-2,k-1,k+1,k+1,k,k-2);
+ if(few){
+  // Two overlapping sprays replace each stem. The first reaches the soil.
+  for(let i=0;i<n;i++){
+   const {a,at,d}=stems[i%10],row=Math.floor(i/10),t=.25+.75*(row+.2+.8*R())/2;
+   const base=at(row*.47),turn=a+(R()-.5)*(d<.3?6.28:3.4),rise=.43+upright*.28+1.48*t**3+.46*R()-.77*d;
+   up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
+   across.set(-Math.sin(turn),0,Math.cos(turn)).applyAxisAngle(up,(R()-.5)*(2.8-upright));
+   face.crossVectors(up,across);if(face.y<0)face.negate();
+   const length=.78*(.78+.46*R()),width=length*(.40+.22*R()+upright*.16),flip=R()<.5?-1:1;
+   const lum=.83+.30*R(),warm=(R()-.45)*.26,twist=(R()-.5)*.32,flowers=R()<.42&&t>.54;
+   for(const q of [0,1])for(const side of [-1,1]){
+    const r=q*(row?.51:.22+.84*d),w=side*width*(row?1.38:1.44);
+    v.set(base.x+Math.cos(turn)*r-Math.sin(turn)*w,row?base.y:-.045,base.z+Math.sin(turn)*r+Math.cos(turn)*w);
+    if(q)v.y=(row?1.16:.76)-d*(.52-.30*upright)+.33*(length-.78)+twist*side*.48;
     fitRadius(v);
-    // The upper sprays curve inward, leaving an uneven dome rather than a flat top.
     const tuck=1-.36*T.MathUtils.smoothstep(v.y,.53,1.14);
     v.x*=tuck;v.z*=tuck;
     if(v.y>.73)v.y=.73+.30*Math.tanh((v.y-.73)/.30);
-    p.push(v.x,v.y,v.z);
-    nn.push(v.x+.24*face.x,.14+v.y*.96+.36*face.y,v.z+.24*face.z);
-    uv.push((flowers&&!fork?1:-1)*(U0+(.5+.5*side*flip)*DU),V0+DV*q);
-    // Cooler towards the foot, warm new leaves on the tips that see the sky.
-    const open=Math.min(1,.53*Math.hypot(v.x,v.z)+.68*v.y+.22*q);
-    const m=lum*(.39+1.04*open*open),hue=warm+.28*(open-.64);
-    c.push(m*(1+hue),m,m*(1-.56*hue));
+    foliage(q,side,flip,flowers,lum,warm,face);
    }
-   if(q)index.push(last,last+1,k+1,k+1,k,last);
-   last=k;
+   connect(p.length/3-2);
   }
-  if(fork){
-   // Start on the middle of the actual leaf surface, after bending it.
-   const tip=new T.Vector3().fromArray(p,last*3).lerp(v,.5),root=base.clone().lerp(tip,.77);
-   const high=Math.min(1.02-root.y,length*(.24+.12*hash(i,seed)));
-   for(let j=0;j<2;j++){
-    const a=turn+j*1.67+.40*flip,k=p.length/3,dx=Math.cos(a),dz=Math.sin(a);
-    const w=length*(j?.17:.24),h=high*(j?.70:1);
-    for(const [side,q] of [[-1,0],[1,0],[1,1],[-1,1]]){
-     const reach=q*(j?.10:.17);
-     v.set(root.x+dx*reach-dz*w*side,root.y+h*q,root.z+dz*reach+dx*w*side);
-     fitRadius(v);p.push(v.x,v.y,v.z);
-     nn.push(v.x+dx*.32-dz*side*.34,.40+.62*q,v.z+dz*.32+dx*side*.34);
-     uv.push(.5+U0+(.5+.5*side*flip)*DU,V0+DV*q);
-     const m=lum*(.60+.56*q)*(j?.84:1);
-     c.push(m*(1+warm),m,m*(1-warm));
+  return shape(p,nn,uv,c,index);
+ }
+ // The bud at the tip of a side branch usually grows two smaller shoots on either side.
+ // Work in units of the radius; the tall species are stretched vertically when planted.
+ const scale=.64-upright*.30,centres=[],firstLeaf=p.length;
+ // The forks sit exactly on the bent leaf surface, including where the crown was clipped to its radius.
+ const centre=k=>new T.Vector3().fromArray(p,k*3).lerp(v.fromArray(p,(k+1)*3),.5);
+ function shoot(base,turn,rise,length,roll,arch,lum,warm,flowers){
+  up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
+  across.set(-Math.sin(turn),0,Math.cos(turn)).applyAxisAngle(up,roll);
+  face.crossVectors(up,across);if(face.y<0)face.negate();
+  const width=length*(.43+.19*R()),flip=R()<.5?-1:1,twist=(R()-.5)*.58;
+  for(const q of arch?[0,.5,1]:[0,1]){
+   const k=p.length/3;
+   for(const side of [-1,1]){
+    v.copy(base).addScaledVector(up,q*length).addScaledVector(across,width*side).addScaledVector(face,twist*side*q*width);
+    // Even low, tilted leaves must stay joined to their stem at the root.
+    const lift=(v.y-base.y+arch*q*(1-q)*4)*scale;
+    v.y=q?Math.max(-.014,base.y+lift):base.y+T.MathUtils.clamp(lift,-base.y-.014,base.y+.014);
+    if(v.y>.87)v.y=.87+.16*Math.tanh((v.y-.87)/.16);
+    foliage(q,side,flip,flowers,lum,warm,face);
+   }
+   if(q)connect(k);
+  }
+  if(!festive){
+   const tip=centre(p.length/3-2);
+   centres.push(arch?centre(p.length/3-4).lerp(tip,.21):base.clone().lerp(tip,.62));
+  }
+ }
+ const many=n/stems.length,groups=Math.ceil(many/3);
+ for(let i=0;i<stems.length;i++){
+  const {a,at,d}=stems[i],own=.85+.25*R(),tint=(R()-.45)*.28;
+  for(let j=0;j<groups;j++){
+   const t=.18+.80*(j+.45+.54*R())/groups,turn=a+(j%2?1:-1)*(.18+.97*R())*(d<.3?2.45:1);
+   const rise=.03+.15*upright+.77*R()+t*t*(1.74-1.41*d)-.57*d;
+   const length=(.47+.18*R())*(1.24-.41*t),lum=own*(.83+.31*R()),warm=tint+.15*(R()-.5);
+   const flowers=!festive&&t>.51&&R()<.58,base=at(t*(.60+.40*t));
+   shoot(base,turn,rise,length,(R()-.5)*2.65,length*(.08+.20*R()),lum,warm,false);
+   const tip=centre(p.length/3-2),knee=centre(p.length/3-4);
+   for(let k=1;k<Math.min(3,many-3*j);k++){
+    const side=k===1?-1:1,root=knee.clone().lerp(tip,.43*R());
+    const slope=rise*.34+(R()-.5)*1.28+.50*t-.03;
+    shoot(root,turn+side*(.66+.94*R()),slope,length*(.55+.24*R()),side*(.18+R()*1.42),0,
+     lum*(.91+.26*R()),warm+.09*(R()-.5),flowers&&k===1);
+   }
+   if(flowers){
+    const root=knee.clone().lerp(tip,.79);
+    const high=Math.min(1.03-root.y,length*(.24+.12*R()));
+    for(let k=0;k<2;k++){
+     const a=turn+k*1.67+.40*(R()-.5),dx=Math.cos(a),dz=Math.sin(a);
+     const w=length*(k?.12:.17),h=high*(k?.68:1),flip=R()<.5?-1:1;
+     for(const q of [0,1])for(const side of [-1,1]){
+      const reach=q*(k?.07:.13);
+      v.set(root.x+dx*reach-dz*w*side,root.y+h*q,root.z+dz*reach+dx*w*side);
+      fitRadius(v);p.push(v.x,v.y,v.z);
+      nn.push(v.x+dx*.32-dz*side*.34,.40+.62*q,v.z+dz*.32+dx*side*.34);
+      uv.push(.5+U0+(.5+.5*side*flip)*DU,V0+DV*q);
+      const m=lum*(.68+.72*q)*(k?.91:1);
+      c.push(m*(1+warm),m,m*(1-warm));
+     }
+     connect(p.length/3-2);
     }
-    index.push(k,k+1,k+2,k,k+2,k+3);
    }
   }
+ }
+ // Small shoots between the forks break up the bare lower outline.
+ if(many>=10)for(let i=0;i<stems.length;i++){
+  const {a,at}=stems[i];
+  shoot(at(.14+.24*R()),a+R()*1.64-.82,R()*.85+.12,.46+.15*R(),(R()-.5)*2.8,.064,.89,.04,false);
+ }
+ // Bake the shade between branches. The sky is mostly blocked just below a clump.
+ // Push the normals out of the densest parts, into the gaps between neighbouring shoots.
+ if(!festive)for(let i=firstLeaf;i<p.length;i+=3){
+  let cover=0,x=0,z=0;
+  for(const a of centres){
+   const dx=a.x-p[i],dy=(a.y-p[i+1])/scale,dz=a.z-p[i+2];
+   const w=1-(dx*dx+dz*dz+(dy-.14)**2)*4.3;
+   if(w>0){cover+=w*w;x-=dx*w*w;z-=dz*w*w}
+  }
+  const sky=1/(1+cover*(14/n));
+  const shade=.49+.67*sky;
+  c[i]*=shade*(.92+.08*sky);c[i+1]*=shade;c[i+2]*=shade;
+  nn[i]+=.65*x;nn[i+2]+=.65*z;
  }
  return shape(p,nn,uv,c,index);
 }
@@ -174,7 +229,8 @@ const plantUV=`#include <uv_vertex>
 const plantPose=`#include <begin_vertex>
  ${light?'':`#ifdef USE_INSTANCING_COLOR
  if(kind>=${BUSH}.&&kind<${GARDEN}.){
-  float turn=.34*position.y*sin(dot(instanceMatrix[3].xz,vec2(.73,.41)));
+  float lean=sin(dot(instanceMatrix[3].xz,vec2(.73,.41))),turn=.36*position.y*lean;
+  transformed.y+=.32*lean*(position.x-.46*position.z)*position.y*(1.-position.y);
   float c=cos(turn),s=sin(turn);
   transformed.xz=mat2(c,s,-s,c)*transformed.xz;
  }
@@ -194,10 +250,10 @@ function plantMaterial(time){
  material.defines={NO_SNOW:1};
  material.onBeforeCompile=shader=>{
   shader.uniforms.time=time;
-  const facing=light?'':'varying float spray;\n';
+  const facing=light||festive?'':'varying float spray;\n';
   shader.vertexShader=facing+'uniform float time;\n'+gusts+plantVertex(shader.vertexShader)
    .replace('#include <color_vertex>',`#include <color_vertex>
-    ${light?'':`spray=step(${BUSH-.5},kind)*step(kind,${GARDEN-.5})*step(uv.x,1.);`}
+    ${light||festive?'':`spray=step(${BUSH-.5},kind)*step(kind,${GARDEN-.5})*step(uv.x,1.);`}
     #ifdef USE_INSTANCING_COLOR
     vColor.rgb=color*instanceColor.g*vec3(1.+instanceColor.b,1.,1.-instanceColor.b);
     #endif`)
@@ -223,7 +279,7 @@ function plantMaterial(time){
     diffuseColor.rgb*=min(vec3(1.),leaves.rgb/max(leaves.a,.08));
     // Thin stems must not dissolve in the distance.
     diffuseColor.a*=leaves.a*(1.+.022*vViewPosition.z);
-    ${light?'':`// A spray seen edge-on would be a hard line. Only thin the ones in the foreground.
+    ${light||festive?'':`// A spray seen edge-on would be a hard line. Only thin the ones in the foreground.
     if(spray>.5){
      vec3 sheet=cross(dFdx(vViewPosition),dFdy(vViewPosition));
      float face=abs(dot(sheet,vViewPosition))*inversesqrt(max(1.e-14,dot(sheet,sheet)*dot(vViewPosition,vViewPosition)));

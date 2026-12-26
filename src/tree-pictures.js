@@ -31,8 +31,12 @@ export function leafAtlas(){
   // Both halves meet at a bowed midrib. Vary the tilt as well as the
   // brightness, so turning towards the sun lights up different leaves.
   const curve=(tilt-.5)*.38,detail=size>18;
+  // Sometimes the wind has rolled an edge up or turned the pale underside to the sky.
+  const curl=detail&&Math.abs(turn)>.14?Math.sign(turn):0;
+  if(tilt<.22){lum*=1.13;hue-=.09}
   const point=(u,v)=>{
-   const p=(u*narrow+curve*v*v)*size,q=(v+.10*u*turn)*size;
+   const width=u*curl>0?narrow*.68:narrow;
+   const p=(u*width+curve*v*v)*size,q=(v+.10*u*turn)*size;
    return [x+p*k+q*s,y+p*s-q*k];
   };
   for(const side of [-1,1]){
@@ -43,7 +47,7 @@ export function leafAtlas(){
     const wash=g.createLinearGradient(x,y,...point(0,1));
     wash.addColorStop(0,ink(light*.64,hue-.05,lean-.10));
     wash.addColorStop(.64,ink(light*1.04,hue,lean));
-    wash.addColorStop(1,ink(light*1.17,hue+.05,lean+.09));
+    wash.addColorStop(1,ink(light*(side===curl?1.32:1.17),hue+.05,lean+.09));
     g.fillStyle=wash;
    }else g.fillStyle=ink(light,hue,lean);
    g.beginPath();
@@ -65,6 +69,35 @@ export function leafAtlas(){
     g.moveTo(...point(0,v));g.quadraticCurveTo(...point(side*r*.33,v+.05),...point(side*r*(1-.23*i),v+.19));
    }
    g.lineWidth=size*.021;g.strokeStyle=ink(lum*1.33,hue+.07,tilt);g.stroke();
+  }
+ }
+ // The exposed spray. Leaves grow on petioles along bowed twigs,
+ // opposite on a maple and in alternating ranks on a lime or oak.
+ // Paint the shaded branches first so gaps stay open between lit ones.
+ function branch(kind,size){
+  const paired=kind===1,len=S*size,parts=kind===4?14:11;
+  const bow=S*(R()-.5)*.12,axis=t=>[S*.5+bow*sin(3.2*t),S*(.985-t*.88)];
+  for(let i=0;i<10;i++)line(...axis(i/10),...axis((i+1)/10),S*(.010-.0008*i),ink(.47,WOOD));
+  for(const front of [0,1])for(let i=0;i<parts;i++){
+   const t=(i+.28+.43*R())/parts,side=(i+front)%2?1:-1;
+   const sweep=side*(1.12-.72*t+.40*(R()-.5)),dist=S*(.49-.34*t)*(.78+.36*R());
+   const steps=max(3,Math.round(dist/(len*(paired?.74:.46))));
+   const light=(front?.97:.66)*(.82+.34*R()),hue=.36+.14*R(),roll=(R()-.5)*.42;
+   let [x,y]=axis(t*.91);
+   for(let j=1;j<=steps;j++){
+    const f=j/steps,a=sweep*(1-.46*f)+.43*(R()-.5);
+    const X=x+sin(a)*dist/steps,Y=y-cos(a)*dist/steps;
+    if(Y<len*.92||Math.abs(X-S*.5)>S*.47-len*.38)break;
+    line(x,y,X,Y,S*(.006-.003*f),ink(.42+.15*f,WOOD));x=X;y=Y;
+    for(let k=0;k<(paired?2:1);k++){
+     const angle=a+(j===steps&&!k?0:((j+k)%2?1:-1)*(.68+.62*R()));
+     const l=len*(.76+.47*R())*(1-.18*f*f),petiole=l*(.13+.28*R());
+     const u=X+sin(angle)*petiole,v=Y-cos(angle)*petiole;
+     if(v-l<.018*S||Math.abs(u-.5*S)+l>.48*S)continue;
+     line(X,Y,u,v,max(.9,l*.046),ink(.66,.53));
+     leaf(kind,u,v,angle+(R()-.5)*.56,l,.62+.42*R(),light*(.67+.40*f+.31*R()),hue+(R()-.5)*.14+.09*f,roll);
+    }
+   }
   }
  }
  /**
@@ -194,7 +227,8 @@ export function leafAtlas(){
  for(let kind=0;kind<8;kind++){
   if(kind===5){tile(5,false,bough);tile(5,true,fringe);continue}
   if(kind===6){tile(6,false,()=>tufts(.185,14,.135,110));tile(6,true,()=>tufts(.125,30,.085,70));continue}
-  tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
+  tile(kind,false,festive?()=>bare(kind,S*.5,S*.985,0,S*.90,S*.0062,2):
+   S>=384&&kind!==3?()=>branch(kind,sizes[kind]*1.09):()=>shoot(kind,kind===4?.150:.165,kind===4?20:17,sizes[kind],counts[kind]));
   if(kind===4)tile(4,true,strands);
   // A whole bunch of shoots from farther away.
   else tile(kind,true,festive?()=>{for(let i=0;i<3;i++){const a=(i-1)*.42+(R()-.5)*.14;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.88-.12*Math.abs(i-1)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));

@@ -191,7 +191,14 @@ function grow(kind,seed){
    const dir=unit(add(add(add(T,out,leader?.42:.18),side,Math.tan(swing)),[0,1,0],lift));
    const size=max(.045,half*kind.side*(.68+.46*rand())*(1.12-.58*t)*(.54+.46*outline(f)));
    const tip=add(add(o,dir,size),[0,1,0],kind.strands?-.012:0);
-   if(count)tip[1]=max(kind.from+.01,tip[1]-.035*f);
+   if(count){
+    // Clip only the highest shoots to the rounded shoulder of the
+    // crown. Spread surplus growth sideways along that surface.
+    const ceiling=.958-.21*(hypot(tip[0],tip[2])/half)**2;
+    const excess=max(0,tip[1]-.035*f-ceiling);
+    tip[0]+=side[0]*sign*excess*.48;tip[2]+=side[2]*sign*excess*.48;
+    tip[1]=max(kind.from+.01,tip[1]-.035*f-excess*.79);
+   }
    const elbow=mixed(o,tip,.49);
    if(ultra){
     const bend=-sign*(.04+rand()*.10)*size;
