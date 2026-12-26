@@ -175,17 +175,18 @@ function blanked(parts,mats,body){
 
 export const audi80rWheel=Object.assign(spoked(true),{whole:.319}); // the height of the hub
 
-export function audi80rTrim(tools){
+export function*audi80rTrim(tools){
  const {lights,parts,mats,body,roofEdge,over,sides,label}=tools,{sz:S,length:L,spec}=body,{low,frame,grip,mirror}=trimKit(parts,over,body,roofEdge),noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
  finish(mats.mirror,'mirror');
  const stop=brakeStrip(mats,lights);
  mats.blank=noSnow(enamel(0x101113,40,0x333333));mats.block=noSnow(enamel(0x17181a,6,0x0c0c0c));mats.yellow=noSnow(enamel(0xe0920c,90,0x404040));mats.white=noSnow(enamel(0xd9dbda,90,0x404040));
- blanked(parts,mats,body);
+ yield;blanked(parts,mats,body);yield;
  const {blank,white,yellow,black}=mats,print=letters(label);
  for(const sign of [-1,1]){
   mirror(mats,blank,[.940,.945,-.560],[.098,.064],sign);
   if(!low)for(const pane of glass.panes)frame(black,rounded(pane),.011,.0025,sign);
   for(const c of [.075,.945])grip(black,S(c),.826+.010*(c>.5),sign);
+  yield;
  }
  for(const sign of [-1,1]){
   // Wide arches of glass fibre, riveted over the wings.
@@ -199,6 +200,7 @@ export function audi80rTrim(tools){
    for(let k=1;k<profile.length;k++)parts.strip(white,Array.from({length:m+1},(_,i)=>at(i,profile[k-1])),Array.from({length:m+1},(_,i)=>at(i,profile[k])));
    if(!low)for(let i=2;i<m;i+=4){const p=at(i,[.088,.024]);parts.box(blank,p,[.010,.014,.014],.003)}
   }
+  yield;
   // Rubber flaps behind the wheels.
   parts.box(blank,[sign*.79,.245,-.855],[.20,.23,.010],.003,[-.10,0,0]);parts.box(blank,[sign*.79,.250,1.745],[.24,.26,.010],.003,[-.12,0,0]);
   // The number is read towards the nose on the right side and towards the tail on the left one.
@@ -209,10 +211,12 @@ export function audi80rTrim(tools){
   // Feet of the wing.
   parts.box(white,[sign*.50,1.020,2.09],[.030,.10,.16],.010,[-.10,0,0]);
  }
+ yield;
  // A yellow lip right across the bonnet throws the air and the gravel over the windscreen.
  const lip=(z,h,w)=>Array.from({length:13},(_,i)=>{const t=i/6-1,x=t*w;return [x,deckHeight(body,x,z)+h*(1-Math.abs(t)**6),z]});
  const rows=[[-1.945,.050,.405],[-1.965,.000,.400],[-1.915,.052,.410],[-1.78,.026,.420],[-1.62,.000,.430]].map(q=>lip(...q));
  for(const [a,b] of [[2,0],[3,2],[4,3],[0,1]])parts.strip(yellow,rows[a],rows[b]);
+ yield;
  // The wing across the boot, in one rising blade.
  const blade=(z,y)=>Array.from({length:11},(_,i)=>{const t=i/5-1;return [t*.685,y-.055*Math.abs(t)**4,z-.075*t*t]});
  const wing=[[1.99,1.040],[2.03,1.061],[2.16,1.085],[2.245,1.105],[2.250,1.091],[2.16,1.063],[2.03,1.035],[1.99,1.040]].map(q=>blade(...q));
@@ -221,6 +225,7 @@ export function audi80rTrim(tools){
  for(const s of [-1,1])parts.box(white,[s*.685,1.010,2.05],[.016,.140,.24],.006,[-.10,0,0]);
  parts.box(stop,[0,1.073,2.238],[.30,.012,.014],.004);
  rings(parts,mats.steel,body,.905,.034,.0050,.006,true,.10);
+ yield;
  // The banner over the windscreen, to be read from the front, and the hatch on the roof that lets in air.
  const strip=roofEdge(1.94),up=roofEdge(1.75);
  over.add(film((u,v)=>{const x=(.5-u)*.80,w=(x/strip.x)**2,e=v;return [x,up.yc+(strip.yc-up.yc)*e+(up.ye-up.yc)*.5*w+.006,up.zc+(strip.zc-up.zc)*e+(up.ze-up.zc)*w-.006]},banner,low?6:14,2),print);

@@ -1,7 +1,7 @@
 import {loadCar} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
-import {ligoStart,trials} from './ligo.js';
+import {gonka,ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound,ahead as waves} from './audio.js';
 import {write} from './text.js';
@@ -348,7 +348,14 @@ async function run(){
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
- const leaders=leaderPanel({read,save,trials,winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>start(t)});
+ const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?meets.open('ligo5'):start(t)});
+ /** Keeps a time on Līgo if it is the player's best there, and says which place it gets among everyone's. True for a record. */
+ function ligoRecord(t,time){
+   const best=personal(t),board=bestKey(t);if(best&&time>=best)return false;
+   save(board,time);save(board+'.auto',car.kind);
+   leaders.sync(true).then(got=>{const b=got?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
+   return true;
+ }
  function askName(then){
    named=then;$('nameInput').value=read('name')||'';$('nameSay').textContent='';
    panel('named');$('nameInput').focus();
@@ -618,7 +625,7 @@ async function run(){
    if(name==='team')closeTeam??=teamView(()=>panel('story'));
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
-     $('best').textContent=trials.filter(personal).map(t=>t.name+' '+clock(personal(t))).join(' · ');
+     $('best').textContent=[...trials,gonka].filter(personal).map(t=>t.name+' '+clock(personal(t))).join(', ');
      $('exitRace').hidden=!race;map.open();
    }
    if(name)sound.update(0,car,0,false,true);
@@ -882,7 +889,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
@@ -990,7 +997,8 @@ async function run(){
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
  const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
-   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n)});
+   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
    const name=$('playerName').value.trim();
@@ -1092,11 +1100,7 @@ async function run(){
    if(d<8&&running){
      if(next===trial.gates.length-1){
        if((car.x-u)*Math.sin(dir)-(car.z-v)*Math.cos(dir)>=0){
-         const best=personal(trial),record=!best||lap<best;
-         if(record){
-           save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
-           leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
-         }
+         const record=ligoRecord(trial,lap);
          stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
      }else next++;

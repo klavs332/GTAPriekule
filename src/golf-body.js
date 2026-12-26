@@ -173,7 +173,7 @@ function grille(parts,mats,s){
   lip.map(([x,z])=>[s*x,y,z+d]))),mats.black);
 }
 
-export function golfTrim({outside,cabin,mats,lights,number}){
+export function*golfTrim({outside,cabin,mats,lights,number}){
  const parts=assembly(outside),top=assembly(cabin),plates=plate(number);
  plateLights(plates,lights);
  for(const [y,z,turn,tilt] of [[.476,-2.163,Math.PI,-.09],[.509,1.94,0,-.294]]){
@@ -181,6 +181,7 @@ export function golfTrim({outside,cabin,mats,lights,number}){
   parts.box(mats.black,[0,y,z],[.536,.128,.018],.006,rot);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.010],rot);
  }
+ yield;
  parts.box(mats.black,[0,.479,-2.127],[.522,.12,.064],.008,[-.09,0,0]);
  for(const x of [-.209,.209]){
   // Recessed plate lights under the upper lip of the bumper.
@@ -195,9 +196,10 @@ export function golfTrim({outside,cabin,mats,lights,number}){
  parts.rod(mats.dark,[.068,.775,1.926],[.068,.775,1.933],.014,16);
  parts.rod(mats.steel,[.068,.775,1.933],[.068,.775,1.934],.009,16);
  parts.box(mats.dark,[.068,.775,1.935],[.002,.013,.002]);
+ yield;
  for(const s of [-1,1]){
-  mirrorCap(top,mats.paint,s);
-  tail(parts,mats,s);hatchSill(parts,mats,s);grille(parts,mats,s);
+  mirrorCap(top,mats.paint,s);yield;
+  tail(parts,mats,s);yield;hatchSill(parts,mats,s);yield;grille(parts,mats,s);yield;
   parts.add(new T.SphereGeometry(1,12,6).scale(.011,.016,.034),mats.alloy,[s*.817,.755,-.854]);
   // Liners follow the rolled edges of the wings and the bumper returns.
   function liner(lip){
@@ -217,17 +219,18 @@ export function golfTrim({outside,cabin,mats,lights,number}){
  }
  parts.box(mats.floor,[0,.346,1.29],[1.23,.106,.89]);
  parts.rod(mats.dark,[-.69,.251,1.25],[.69,.251,1.25],.045,10);
+ yield;
  // Fuel flap on the right quarter. The panel curves in both directions.
  const flap=Array.from({length:28},(_,i)=>{
   const a=2*Math.PI*i/28,y=.073*Math.sin(a),z=.074*Math.cos(a);
   return new T.Vector3(.8045-.213*y-.059*z-.35*y*y-.18*z*z,.82+y,1.32+z);
  });
  parts.add(new T.TubeGeometry(new T.CatmullRomCurve3(flap,true),28,.0017,4,true),mats.black);
- lettering(parts,mats);
- golfBumper(parts,mats,panel);
+ yield;lettering(parts,mats);
+ yield;golfBumper(parts,mats,panel);yield;
  top.rod(mats.black,[0,1.426,1.27],[0,1.718,1.61],.0045,6);
  top.box(mats.black,[0,1.43,1.27],[.045,.032,.07],.012);
- golfWiper(top,mats);
- golfReflectors(parts,lights,detail.grid<1);
- parts.finish();top.finish();
+ golfWiper(top,mats);yield;
+ golfReflectors(parts,lights,detail.grid<1);yield;
+ yield*parts.steps();yield*top.steps();
 }

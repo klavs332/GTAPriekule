@@ -7,7 +7,7 @@
 - Buferu komplekti: saraksts un cenas `src/kits.js`, izskats `src/bodykits.js`, virsbūves mērīšana un vecā bufera nogriešana `src/kit-shape.js`
 - Importētos modeļus reģistrē `src/car-assets.js`. Viena auto `.bin` un `.ao.bin` lejupielādē kopā. Pirms modeļa izveides sagaidi `loadCar(kind)` vai zīmēšanas ciklā pārbaudi `available(kind, true)`. Golf 3 un E46 varianti izmanto pamata auto failus.
 - Saloni: `src/dash-*.js`, `src/cabin-*.js`
-- Sadursmes `src/contact.js`, `src/impacts.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
+- Sadursmes `src/contact.js`, `src/impacts.js`, ar citiem spēlētājiem `src/group-contact.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
 - Pēdas `src/marks.js` un `src/snow.js`, segums zem riteņa `src/soil.js`, dūmi `src/smoke.js` un `src/tyre-smoke.js`
 
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).

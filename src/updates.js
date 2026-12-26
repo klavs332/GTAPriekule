@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.290',date:'26.12.2026.',title:'Līgo gonka: līdz 8 spēlētāji, 5 apļi, Džokers, sadursmes un līderu tabula',changes:[
+  ['Līgo gonka ar draugiem',
+   'Līdz 8 spēlētāji brauc 5 apļus pa Līgo trasi, un auto saduras',
+   'Vienā no apļiem katram jāizbrauc Džokers. Kurā, to izvēlies pats',
+   'Piecu apļu laiks nonāk kopīgā līderu tabulā, vasarai un ziemai atsevišķi',
+   'Jauna zīme ar Džokera cepuri kartē un pie iebrauktuves Līgo trasē']
+ ],tip:'piebrauc pie Džokera zīmes pie Līgo trases un aicini citus.'},
  {version:'1.289',date:'26.12.2026.',title:'Baznīcas iela 16: īstie logi',changes:[
   ['Īstie logi Baznīcas ielā 16',
    'Logi ir iedziļināti sienā, ar baltiem rāmjiem un skārda palodzēm',

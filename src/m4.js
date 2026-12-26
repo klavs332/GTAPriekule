@@ -1,4 +1,5 @@
 // BMW M4 F82 coupe. Adapted from Bmw M4 F82 by 3D Cars Studio (3DC_STUDIO), CC BY 4.0. The conversion is in tools/m4.mjs.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
 import {rubberMap} from './bmw-tyres.js';
@@ -66,13 +67,14 @@ function twoTone(parts){
 }
 
 /** Everything cars.js needs to finish the car. `badge` is the maker's emblem, `medal` its round plate. */
-export function buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='BMW M4';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
- const {model,part}=carPanels('m4',{chassis,cabin,lod,mats});
+ yield;
+ const {model,part}=yield*carPanels('m4',{chassis,cabin,lod,mats});
  chassis.traverse(o=>{if(o.isMesh&&o.material===mats.carbon)o.userData.hull=true});
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'rear',revs:8000,dial:330};
  const rubber=['rubber','tread'].map(k=>{
@@ -81,8 +83,9 @@ export function buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
  });
  // Low 19 inch tyres around the model's own rims, wider behind.
  const grow=r=>267+(r-217)*(RADIUS*1000-267)/(305-217),shoes=[tyre(low,grow,1.32),tyre(low,grow,1.38)];
+ yield;
  const rim=twoTone([[part('wheel','rim'),.10],[part('wheel','face'),.70]]);
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const rear=z>0,pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0],[wall,crown]=shoes[+rear];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   wheel.add(new T.CylinderGeometry(.262,.262,.005,low?20:40),mats.dark,[side*-.062,0,0],[0,0,pi/2]);
@@ -97,7 +100,8 @@ export function buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
   const caliper=put('caliper',part('still',rear?'caliperRear':'caliper'),mats.caliper,pivot);if(side<0)caliper.rotation.x=pi;
   pivot.traverse(o=>{if(o.material?.userData.follow)o.onBeforeRender=o.material.userData.follow});
   return {pivot,rolling,front:!rear};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.440,-2.206,pi,0],[.775,2.372,0,-.10]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -113,9 +117,10 @@ export function buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.box(mats.floor,[0,.20,0],[1.50,.05,1.95]);parts.box(mats.floor,[0,.30,-1.52],[.86,.2,.9]);parts.box(mats.floor,[0,.40,1.56],[.86,.2,1.2]);
  // Behind the kidneys and the intakes.
  parts.box(mats.floor,[0,.42,-1.90],[1.20,.36,.03]);
- parts.finish();
+ yield*parts.steps();
  let dash=null;
  if(!remote)dash=m4Cabin(chassis,{inside:(role,group='dash')=>part(group,role),paint:mats.paint,spec,emblem,medal});
- contactShadow(group,[-2.21,2.48],.92,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.53,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.21,2.48],.92,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.53,paint:mats.paint.color,street};
 }

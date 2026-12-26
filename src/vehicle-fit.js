@@ -26,9 +26,10 @@ function reversingLamps(material){
 
 // Where the painted plates of a model are covered by the name of its owner: height, z, turn, tilt.
 const NAMED={cls500:[[.362,-2.466,Math.PI,-.03],[.684,2.515,0,-.10]]};
-export function fitVehicle(kind,remote,phone,color,number){
+export function*fitVehicle(kind,remote,phone,color,number){
  const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
- const {root:group,nodes,materials,wheels,info,lights}=threeVehicle(T,index,remote?2:phone?1:0);
+ const {root:group,nodes,materials,wheels,info,lights}=yield*threeVehicle(T,index,remote?2:phone?1:0);
+ yield;
  const chassis=new T.Group(),cabin=new T.Group();
  // Seats, pillars and mirror housings also occur in Body. Switch the entire
  // exterior off in first person so none can obscure the working dashboard.
@@ -48,7 +49,7 @@ export function fitVehicle(kind,remote,phone,color,number){
   if(o.material.transparent)o.material.forceSinglePass=true;
  });
  const spec={track:info.track/2,axles:info.axles,radius:info.wheelRadius,drive,dial,revs:tachometer(kind).top};
- contactShadow(group,[-front,rear],half,spec);
+ yield;yield*contactShadow(group,[-front,rear],half,spec);yield;
  // The supplied cabin is for exterior views. Match the game's working gauges,
  // wheel and mirrors to the driver's eye instead of looking through the seats.
  const cockpit=new T.Vector3(-.355,...eye);

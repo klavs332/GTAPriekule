@@ -1,5 +1,6 @@
 // BMW E90 335d saloon. Adapted from BMW 3 Series (E90) 2004-2012 by DEMON_SCARY1235
 // (szymonpasterczyk), CC BY 4.0. The conversion is in tools/e90.mjs.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
 import {rubberMap} from './bmw-tyres.js';
@@ -54,13 +55,14 @@ function materials(color,street,lights){
 }
 
 /** Everything cars.js needs to finish the car. `badge` is the maker's emblem, `medal` its round plate. */
-export function buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='BMW E90';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
- const {model,rim,inside}=e90Panels({chassis,cabin,lod,mats});
+ yield;
+ const {model,rim,inside}=yield*e90Panels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:.362,track:TRACK,drive:'rear',revs:6000,dial:280};
  const rubber=['rubber','tread'].map(k=>{
   const m=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
@@ -68,7 +70,7 @@ export function buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
  });
  // 18 inch tyres around the model's own rims, 255 mm wide behind.
  const grow=r=>232+(r-217)*(RADIUS*1000-232)/(305-217),shoes=[tyre(low,grow,1.06),tyre(low,grow,1.16)];
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const rear=z>0,pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0],[wall,crown]=shoes[+rear];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   wheel.add(new T.CylinderGeometry(.20,.20,.005,low?20:40),mats.dark,[side*-.05,0,0],[0,0,pi/2]);
@@ -80,7 +82,8 @@ export function buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
   }
   pivot.traverse(o=>{if(o.material?.userData.follow)o.onBeforeRender=o.material.userData.follow});
   return {pivot,rolling,front:!rear};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.462,-2.139,pi,0],[.757,2.274,0,-.118]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -99,9 +102,10 @@ export function buildE90({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.box(mats.floor,[0,.20,0],[1.50,.05,1.95]);parts.box(mats.floor,[0,.30,-1.50],[.86,.2,.9]);parts.box(mats.floor,[0,.40,1.52],[.86,.2,1.2]);
  // The intakes beside the plate have a wall behind them that follows the bumper.
  parts.box(mats.floor,[0,.32,-1.90],[.60,.16,.03]);for(const s of [-1,1])parts.box(mats.floor,[s*.47,.325,-1.945],[.42,.13,.012],0,[0,s*-.27,0]);
- parts.finish();
+ yield*parts.steps();
  let dash=null;
  if(!remote)dash=e90Cabin(chassis,{inside,paint:mats.paint,spec,emblem,medal});
- contactShadow(group,[-2.13,2.38],.9,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.42,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.13,2.38],.9,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.42,paint:mats.paint.color,street};
 }

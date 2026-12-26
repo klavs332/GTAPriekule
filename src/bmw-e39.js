@@ -1,5 +1,6 @@
 // BMW 540i E39 with the M Sport package. Adapted from BMW E39 Free by Black Snow (BlackSnow02),
 // CC BY 4.0. The conversion is in tools/e39.mjs; wheels, badges, tailpipes and plates are made here.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,paintedLabel,plain,plate} from './car.js';
 import {bmwRims} from './bmw-rims.js';
@@ -66,17 +67,19 @@ const model=()=>{
 };
 
 /** Everything cars.js needs to finish the car. `emblem` and `medal` are its BMW badge, `tucked` hides what a steered tyre would push through the wing. */
-export function buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='BMW 540i';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)},lod=low?1:0;
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
- const mats=materials(color,street,lights),body=e39Panels({chassis,cabin,lod,mats});
+ const mats=materials(color,street,lights);yield;
+ const body=yield*e39Panels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:.372,track:TRACK[1],drive:'rear',revs:8000,redline:6100,dial:260};
  const rubber=(c,shine,key)=>{const m=tucked(noSnow(enamel(c,shine,0x19191b)),spec,chassis);m.name=key;finish(m,'rubber');finishRubber(m,key,lod);return m};
  const tyres=[rubber(0x4c5052,23,'tyre'),rubber(0x4c5052,23,'rear')],tread=rubber(0x43484b,14,'tread');
- const made=[false,true].map(rear=>({...bmwRims(rear,lod),...bmwTyres(rear,lod),...bmwBrakes(rear,lod),cap:medal(.031,low?16:32).rotateY(pi/2).translate(.0975,0,0)}));
- const wheels=[-1,1].flatMap(side=>[0,1].map(rear=>{
+ yield;
+ const made=yield*each([false,true],rear=>({...bmwRims(rear,lod),...bmwTyres(rear,lod),...bmwBrakes(rear,lod),cap:medal(.031,low?16:32).rotateY(pi/2).translate(.0975,0,0)}));
+ const wheels=yield*each([-1,1].flatMap(side=>[0,1].map(rear=>[side,rear])),([side,rear])=>{
   const pivot=new T.Group(),rolling=new T.Group(),turned=new T.Group(),still=new T.Group();
   group.add(pivot);pivot.position.set(side*TRACK[rear],RADIUS,AXLES[rear]);pivot.add(rolling,still);rolling.add(turned);
   if(side<0)turned.rotation.y=still.rotation.y=pi;
@@ -88,7 +91,8 @@ export function buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
    (fixed?still:turned).add(mesh);
   }
   return {pivot,rolling,front:!rear};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.445,-2.277,pi,-.06],[.745,2.415,0,-.10]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -110,11 +114,12 @@ export function buildE39({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.strip(mats.floor,arc(.82),arc(.46));parts.box(mats.floor,[s*.46,.44,z],[.03,.48,.78]);
  }
  parts.box(mats.floor,[0,.21,0],[1.52,.05,2.0]);parts.box(mats.floor,[0,.31,-1.5],[.88,.2,1.0]);parts.box(mats.floor,[0,.32,1.55],[.88,.2,1.3]);
- parts.finish();
+ yield*parts.steps();
  let dash=null;
  if(!remote){
   dash=e46Interior(chassis,spec,{kind:'e39',paint:mats.paint});
  }
- contactShadow(group,[-2.26,2.48],.90,body);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.26,2.48],.90,body);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};
 }

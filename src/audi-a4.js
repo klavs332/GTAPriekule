@@ -164,7 +164,7 @@ const look={key:'a4-b6-xenon',reflector:`
     outgoingLight=mix(vec3(.096,.001,.005)*day,inner,border)+scene*(.068+.32*pow(max(0.,1.-abs(dot(normal,geometryViewDir))),3.));
 `};
 
-function lamps(parts,mats,body,lights){
+function*lamps(parts,mats,body,lights){
  const {chrome,dark,black,paint}=mats,{F}=ruler(body),o=openings(body);
  const {form,bar,bowl,cover,clear,at,low}=lampKit(parts,body),lens=optics(lights,look);
  const grille=form(o.grille,1),mouth=form(o.mouth,1);
@@ -184,14 +184,17 @@ function lamps(parts,mats,body,lights){
  const pocket=form(o.plate,1,true);
  pocket([[-.004,-3],[0,1],[.009,-7],[.021,-17],[1,-17]],paint);
  for(const sign of [-1,1]){
+  yield;
   const lamp=form(o.head,sign);
   lamp([[-.002,-6],[-.001,2],[.001,2],[.003,-6]],dark);
   lamp([[.002,-3],[.004,-2],[.006,-5]],mats.frame);
   lamp([[.004,-6],[.009,-20],[.016,-50],[.030,-74],[1,-78]],lens,2);
+  yield;
   reflector(parts,lens,at,sign,.503,.687,.069,.057,low);
   bowl(lens,sign,0,.646,.689,.059,.055);
   reflector(parts,lens,at,sign,.813,.695,.055,.041,low,true);
   lamp([[0,2],[.009,6],[.032,10],[1,11]],clear);
+  yield;
   const duct=form(o.duct,sign);
   duct([[-.006,-5],[0,3],[.008,0],[.014,-29],[1,-32]],black);
   for(let i=0;i<5;i++){
@@ -209,6 +212,7 @@ function lamps(parts,mats,body,lights){
   })),1);
   parts.add(cup,lens,fog,[0,-sign*.38,0]);
   parts.add(new T.SphereGeometry(.041,low?12:24,low?6:12).scale(1,1,.29),clear,fog,[0,-sign*.38,0]);
+  yield;
   const tail=form(o.tail,sign,true);
   tail([[-.003,-6],[-.001,2],[.002,2],[.004,-9]],dark);
   cover(lens,o.tail,sign,{inner:true,out:.0095,edge:.018});
@@ -217,20 +221,23 @@ function lamps(parts,mats,body,lights){
  rings(parts,chrome,body,.908,.0275,.004,.006,true,.21);
 }
 
-export function a4Trim(args){
+export function*a4Trim(args){
  const {lights,parts,mats,body,band,decal,plate,roofEdge,sides,over}=args;
  const {sz:S,length:L}=body,{paint,black}=mats,{low,frame,moulding,grip,mirror}=trimKit(parts,over,body,roofEdge);
  mats.rail.color.set(0xabb1b6);finish(mats.rail,'alloy');finish(mats.mirror,'mirror');
- lamps(parts,mats,body,lights);
+ yield;yield*lamps(parts,mats,body,lights);yield;
  for(const sign of [-1,1]){
   mirror(mats,paint,[.977,1.008,-.586],[.104,.068],sign);
+  yield;
   frame(mats.rail,surround,.013,.0045,sign);
   if(!low)for(const pane of panes)frame(black,pane,.010,.0025,sign);
+  yield;
   for(const z of [.107,.964])grip(paint,S(z),.823+(z+.2)*.021,sign,.086,.022);
   moulding(paint,S(-.71),S(.247),.315,.367,.014,sign,.004);
   moulding(paint,S(.267),S(.927),.319,.371,.014,sign,.003);
   band(black,S(-.938),S(.94),.194,.229,.013,sign);
   band(black,S(1.72),L,.224,.305,.005,sign);
+  yield;
   const x=sign*.49;
   parts.add(new T.CylinderGeometry(.036,.036,.16,sides(28),1,true),mats.steel,[x,.245,2.175],[Math.PI/2,0,0]);
   parts.add(new T.TorusGeometry(.034,.003,low?4:8,sides(32)),mats.chrome,[x,.245,2.255]);
@@ -241,5 +248,5 @@ export function a4Trim(args){
  mats.emblem.userData.old=[.62,.54,.88,.96];
  decal(mats.emblem,true,-.427,.687,.098,.043,.005,mats.emblem.userData.old);
  decal(mats.emblem,true,.424,.687,.126,.037,.006,[.55,.10,.95,.38]);
- avantRoof({...args,aerial:false});
+ yield;yield*avantRoof({...args,aerial:false});
 }
