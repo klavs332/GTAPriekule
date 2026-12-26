@@ -6,11 +6,11 @@
 - Darbnīcas: ko tās dara ar auto `src/tuning.js`, kur stāv `src/places.js`, izskats `src/workshops.js` un `src/workshop-parts.js`, jaudas mērījums `src/dyno.js`
 - Garāžas `src/garages.js` un `src/garage-mode.js`, krāsas `src/paints.js`, neons `src/underglow.js`
 - Policija `src/police.js`, korķi `src/caps.js`, olas `src/eggs.js`
-- Saglabātās spēles `src/saves.js` un `src/saves-menu.js`
+- Saglabātās spēles `src/saves.js` un `src/saves-menu.js`, konts `src/account.js` un `src/account-menu.js`
 
 Sacīkstes ir [sacikstes.md](sacikstes.md), ainas un Marta ir [stasts.md](stasts.md).
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `career_test`, `police`, `caps`, `olas`, `saves`, `jump`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `career_test`, `police`, `caps`, `olas`, `saves`, `account`, `jump`.
 
 ## Karjera
 
@@ -37,6 +37,7 @@ Sākumā ir vieta četriem auto, katram sava garāža pie turbo darbnīcas “Sv
 - **Diena:** 24 minūtes braukšanas.
 - **Saglabātās spēles:** pauzē, trīs vietas (`src/saves.js`). Katrā ir sava karjera, auto, rekordi un spoki, iestatījumi ir kopīgi. **Sākt no jauna** notīra tikai to vienu.
 - **Testēšanai:** atver spēli vienreiz ar `Priekule.html#testi`. Tad saglabātajās spēlēs var izvēlēties, no kurienes sākt jauno: pie jebkura bosa vai ar visiem pārspētiem, ar 100 000 €.
-- **Progress:** glabājas tikai šajā pārlūkā (`priekule.karjera`, otrajai un trešajai spēlei `priekule.s2.karjera` un `priekule.s3.karjera`). Vecā karjera saglabā naudu, pārspētos bosus un visus auto, arī Boru. Divi jaunie bosi tai skaitās uzvarēti. Kas Eduardu jau bija pārspējis un ticis tālāk, tam uzvarēta skaitās arī Anda, un viņas Audi 80 ir klāt.
+- **Konts:** pauzē “Vēl” un “Konts”, arī pie pirmā jautājuma par vārdu. Pietiek ar e-pastu un paroli (vismaz 8 zīmes). E-pastu nepārbauda un neko uz to nesūta, aizmirstu paroli atjaunot nevar. Bez konta spēlē kā viesis, viss paliek pārlūkā. Spēle vienmēr lasa un raksta pārlūkā, kontā ik minūti un aizejot no lapas nonāk kopija: visas trīs spēles, rekordi, vārds un vieta tabulā (`travels` failā `src/account.js`). Spoki un iestatījumi paliek ierīcē. Jauns konts sāk ar viesa progresu. Ieejot esošā kontā, viesa progress paliek malā (`priekule.viesis`) un atgriežas, kad iziet. Ja spēlēts divās ierīcēs un abās ir kas jauns, spēlētājs izvēlas, neko klusi nepārraksta. Jaunu atslēgu, kas pieder progresam, pieliek `progress` failā `src/saves.js` vai `ALSO` failā `src/account.js`.
+- **Progress:** viesim glabājas tikai šajā pārlūkā, ar kontu arī serverī (`priekule.karjera`, otrajai un trešajai spēlei `priekule.s2.karjera` un `priekule.s3.karjera`). Vecā karjera saglabā naudu, pārspētos bosus un visus auto, arī Boru. Divi jaunie bosi tai skaitās uzvarēti. Kas Eduardu jau bija pārspējis un ticis tālāk, tam uzvarēta skaitās arī Anda, un viņas Audi 80 ir klāt.
 
 Pārbaudes: `node tools/race_check.mjs` izbrauc visas sacīkstes bez ekrāna, `node tools/police_test.mjs show` parāda pakaļdzīšanās. Vājā datorā pārlūka testu paātrina `SMOKE_FAST=1`.
