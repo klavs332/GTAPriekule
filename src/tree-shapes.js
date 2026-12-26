@@ -33,7 +33,9 @@ export const kinds=[
  {...linden,across:.757},{...maple,across:.877},{...oak,across:.652},{...ash,across:.81},
  {...birch,across:.54},{...birch,across:.607,strands:.135,arch:.12,from:.24},{...spruce,across:.585},{...pine,across:.465},
  {...linden,across:.757,from:.055,limbs:27},{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
- {...linden,across:.89,from:.12,wide:.44,foot:.66,tip:2.6,rise:.62,arch:.045,limbs:28,uneven:.26,card:.094,girth:.0195,kink:.03},{...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
+ // Open-grown lime by the ponds. Six leaders carry a broad, rounded crown.
+ {...linden,across:.89,from:.14,wide:.44,foot:.60,tip:2.15,rise:.64,arch:.034,limbs:32,uneven:.15,card:.106,girth:.021,kink:.026,side:.54,leaders:6,seed:14931},
+ {...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
  {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.031,card:.16,shoots:19}
 ];
 /** The limes at the kerb of Raiņa iela are cut back every few years. */
@@ -112,7 +114,7 @@ function grow(kind,seed){
   }
   const out=unit([at[0],(at[1]-.5)*.4,at[2]]),up=unit(add(add(add(dir,some(),.72),out,.32),[0,1,0],kind.bare?.42:.14));
   const face=unit(add(add(out,[0,1,0],.66),some(),1.28)),side=unit(cross(up,face)),h=size*(.81+.40*R());
-  const w=h*((kind.bare?.93:1.04)+.26*R()),start=add(at,up,-h*.13);
+  const w=h*((kind.bare?.93:1.04)+.26*R()),start=add(at,up,-h*(kind.bare?.13:.028));
   const c={at:start,up,side,w,h,tile:kind.leaf,lum:lum*(.88+.24*R()),warm:(R()-.5)*.27,root:at};
   // The exposed ends arch over under their own weight. The middle of
   // the shoot rises first, with more droop on the trailing birches.
@@ -125,7 +127,7 @@ function grow(kind,seed){
  // An old spreading tree divides into several rising stems. The outside
  // limbs fork from these stems at different heights. Keep the central
  // leader of a pine or birch and the slender form of a street lime.
- const leaders=[],count=kind.strands||kind.bare||kind.across<.60?0:kind.limbs>=24?5:4;
+ const leaders=[],count=kind.leaders??(kind.strands||kind.bare||kind.across<.60?0:kind.limbs>=24?5:4);
  const spreading=kind.leaf===OAK||kind.leaf===APPLE;
  if(count){
   // The trunk loses girth as its leaders take over. Ease the transition
@@ -287,7 +289,7 @@ function point(c,u,v){
 
 /** The skeleton of a tree with the light in its crown. */
 function skeleton(type){
- const kind=kinds[type],half=kind.across/2,leafless=festive&&kind.leaf!==SPRUCE&&kind.leaf!==PINE,{wood,cards}=grow({...kind,leafless},7340+type*618);
+ const kind=kinds[type],half=kind.across/2,leafless=festive&&kind.leaf!==SPRUCE&&kind.leaf!==PINE,{wood,cards}=grow({...kind,leafless},kind.seed??(7340+type*618));
  // The width of the crown on the map is measured, so whatever grew is brought to it.
  const far=cards.map(c=>{const q=point(c,0,.9);return hypot(q[0],q[2])}).sort((a,b)=>a-b),fit=half/far[Math.floor(far.length*.94)];
  const top=max(...cards.map(c=>max(point(c,0,1)[1],point(c,0,.5)[1]))),tall=1.01/top,squeeze=([x,y,z])=>{const k=1+(fit-1)*min(1,max(0,y*6));return [x*k,y>.02?.02+(y-.02)*tall:y,z*k]};
@@ -315,9 +317,9 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
    u=u?unit(add(u,T,-dot(u,T))):unit(cross(Math.abs(T[2])>.9?[1,0,0]:[0,0,1],T));const v=cross(T,u);
    if(before)away+=hypot(...add(line[i],before,-1));before=line[i];
    const y=line[i][1],g=glow(line[i]),base=p.length/3,tint=kind.leafless&&side?kind.leaf===BIRCH?[.185,.130,.112]:[kind.tint[0]*1.06,kind.tint[1]*.95,kind.tint[2]*.86]:barkTint(kind,y,main);
-   // A leafy twig tapers to a point under the last spray. Spend the
-   // three triangles saved here on its curved silhouette instead.
-   if(side&&ultra&&!kind.leafless&&i===line.length-1){
+   // Close each leafy bough with a single point hidden in the last
+   // spray. Keep the taper of the longer exposed wood in winter.
+   if(!main&&!kind.leafless&&i===line.length-1&&(!side||ultra)){
     corner(line[i],T,.5,away+first,[kind.bark+min(.9,r0*18),...tint],g);
     for(let j=0;j<sides;j++)index.push(base-sides-1+j,base,base-sides+j);
     return;
@@ -353,7 +355,11 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
   let last=null;
   for(const v of rows){
    const pair=[-.5,.5].map((u,k)=>{
-    const q=add(point(big,u,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5),g=glow(q);
+    // Narrow the foot of the spray next to its twig. Do not bend the
+    // base away from the stem when the blade twists towards its tip.
+    const broad=!kindOf&&!kind.leafless&&!mass&&c.tile!==BIRCH+8;
+    const width=broad?.74+.26*v:1;
+    const q=add(point(big,u*width,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5*(broad?v:1)),g=glow(q);
     // Shade the spray as a tuft. Its edges fan out and the outermost,
     // youngest leaves face away from the stem.
     const around=unit(add(add(add(face,[g[1],g[2],g[3]],1.95),c.side,u*1.52),along,(v-.33)*1.18));

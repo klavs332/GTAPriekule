@@ -235,9 +235,9 @@ function shapeMaterial(leaves,bark,thin=false){
      ${light||festive?'':`// Close broad leaves show the distortion first. A far crown needs its full cover.
      if(vLook.x<.5){
       float close=1.-smoothstep(12.,34.,vViewPosition.z);
-      angle*=1.-.49*close;
+      angle*=1.-.32*close;
       // A thin twig must still join the leaves to the wood behind them.
-      a*=1.+.72*close*smoothstep(.72,.93,t.g);
+      a*=1.+.82*close*smoothstep(.67,.92,t.g);
      }`}
      a*=smoothstep(.06,.30,angle);${alphaRule(soft,'vLook.w*.618',thin)}
     }
