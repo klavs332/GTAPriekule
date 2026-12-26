@@ -62,13 +62,13 @@ export const lines={
   ahead:['Mēs tev atstāsim kādu aliņu.','Tomas, vai viņš vispār brauc?'],
   behind:['Tomas, tā ir tava vaina!','Viņš mūs abus... Tomas, tu guli?']},
  Tomass:{
-  passed:['Ēriks mani aizšķērsoja!','Nu nē, es taču skatījos spogulī!'],
+  passed:['Tas neskaitās, es laboju kaklasaiti!','Nu nē, es taču skatījos spogulī!'],
   passing:['Melnais universālis nāk cauri!','Es pa priekšu, kā solīts!'],
-  crash:['Ēri, tu redzēji? Vēlreiz!','Krūms bija nevainīgs!'],
+  crash:['Ēri, tu nofilmēji? Vēlreiz!','Krūms bija nevainīgs!'],
   side:['Ēri, tas esi tu? Nē? Tad pamet malā!','Spoguli neaiztiec, tas ir jauns!'],
   last:['Gāzi grīdā, Ēri! Man vēl bagāžnieks pilns!','Es jau redzu finišu un alu!'],
   ahead:['Es tevi pagaidīšu mājās.','Var jau arī kājām, ja ātrāk.'],
-  behind:['Ēri, dari kaut ko!','Man Ēriks traucē braukt!']},
+  behind:['Ēri, dari kaut ko!','Kāds par šito atbildēs!']},
  Klāvs:{
   passed:['Ko? Kā? Vēlreiz!','Baudi, tas uz īsu brīdi.','Pie Gata biji, ja? Dzirdu!'],
   passing:['Mācies, kamēr rāda.','Sešas pannas sveicina!','Paldies, ka palaidi.'],
@@ -128,7 +128,7 @@ export function chatter({random=Math.random,speaks=voice}={}){
   let left=list.filter(l=>!used.includes(l));
   if(!left.length){left=list.filter(l=>l!==used.at(-1));used.length=0}
   const text=left[Math.min(left.length-1,Math.floor(random()*left.length))];
-  told.set(key,[...used,text]);quiet=QUIET;pending=null;return {name,text};
+  told.set(key,[...used,text]);quiet=QUIET;pending=null;return {name,text,moment};
  }
  /**
   * `field`: race.field in the current order, `cars`: race.others(), `player`: the car,

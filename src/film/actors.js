@@ -1,4 +1,4 @@
-// The two men of the film scenes, built by tools/film_actors.py (sources and licences: src/film/actors/LICENSE.txt).
+// The people of the film scenes, built by tools/film_actors.py (sources and licences: src/film/actors/LICENSE.txt).
 //
 // Rest pose: standing, feet on y=0, face to +Z, arms hanging about 40 degrees out from the body with the palms in, elbows a little bent.
 // Every bone keeps that pose in userData.rest (local quaternion) and userData.at (local position).
@@ -9,7 +9,8 @@
 import * as T from 'three';
 import {light} from '../device.js';
 
-const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin')};
+const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin'),
+ vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin')};
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','press','sneer','browDown','browUp','browInner','squint','blink'];
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
@@ -135,6 +136,7 @@ function materials(pic,info){
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
+  ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
   mouth:std({map:pic.mouth,roughness:.28,color:0xd8d0cc,envMapIntensity:.35}),
   cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
   leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),

@@ -5,8 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as T from 'three';
- export {career,fresh,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
+ export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
 
@@ -29,18 +29,29 @@ test('The view moves without jumps and ends as the view of the driver',()=>{
 test('A foot on the ground stands still',()=>{
  for(const s of [1,-1])for(let t=.5;t<27;t+=.02){const a=scene.feet(s,t),b=scene.feet(s,t+.02);if(!a.lift&&!b.lift)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.02,'slides at '+t.toFixed(2))}
 });
-for(const [s,cuts] of [[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
+for(const [s,cuts] of [...M.scenes.map(s=>[s,s.cuts]),[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
  test('“'+s.title+'” keeps its times, and nobody slides or jumps',()=>{
   let last=0;for(const l of s.speech){assert.ok(l.t>=last&&l.end>l.t&&l.end<=s.length&&s.clips[l.clip]&&l.text,l.clip);last=l.end}
   last=0;for(const c of s.cues){assert.ok(c.t>=last&&c.t<s.length&&s.clips[c.clip]?.length>200&&(!c.at||c.at in s.where),c.clip);last=c.t}
   let a=s.view(0);for(let t=1/60;t<=s.length;t+=1/60){const b=s.view(t);
    if(a.eye&&b.eye&&!cuts.some(c=>Math.abs(c-t)<.02)){for(const k of ['eye','at'])assert.ok(Math.hypot(...a[k].map((v,i)=>v-b[k][i]))<.5,k+' jumps at '+t.toFixed(2));assert.ok(Math.abs(a.fov-b.fov)<2&&Math.abs(a.roll-b.roll)<.1,'jump at '+t.toFixed(2))}a=b}
-  for(const side of [1,-1])for(let t=.5;t<s.length;t+=.02){const p=s.feet(side,t),q=s.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2))}
+  for(const side of [1,-1])for(let t=.5;t<s.length;t+=.02){if(cuts.some(c=>Math.abs(c-t-.01)<.025))continue;const p=s.feet(side,t),q=s.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2))}
   for(const {who} of s.speech)if(s.mouth)assert.ok(s.mouth(who,s.length-.01));
   assert.deepEqual(s.view(7.3),s.view(7.3));
  });
 }
-test('The ditch ends in black under the title',()=>{assert.equal(ditch.view(ditch.sign.from).veil,1);assert.equal(ditch.view(ditch.length).veil,1);assert.ok(ditch.sign.text&&ditch.sign.to<=ditch.length)});
+test('The ditch ends in black, without a word on it',()=>{assert.equal(ditch.view(ditch.length).veil,1);assert.equal(ditch.sign,undefined)});
+test('Every boss with a scene has it, and each of them can be seen again',()=>{
+ const ids=M.scenes.map(s=>s.id),wired=[...Object.values(M.AFTER).flat(),...Object.values(M.BEFORE).flat().map(([id])=>id),'atlikums','atlikums-golfs','pirma-vizite'];
+ assert.deepEqual([...new Set(wired)].sort(),[...ids].sort());assert.equal(new Set(ids).size,ids.length);
+ for(const id of [...Object.keys(M.AFTER),...Object.keys(M.BEFORE).map(k=>k.replace(/2$/,''))])assert.ok(M.ladder.some(e=>e.id===id),id);
+ const first=s=>M.BEFORE.barons.filter(([,when])=>when(s)).length;assert.equal(first({wins:{}}),0);assert.equal(first({wins:{barons2:1}}),1);
+});
+test('The calls of a race: his face at the start, a laugh when he passes, and Tomass does not give himself away too early',()=>{
+ const g=M.script('gatis');assert.equal(g({what:'start'}),'g_iet');assert.deepEqual([1,2,3].map(()=>g({what:'passing',who:'Gatis'})),['g_garam1','g_garam2','g_garam1']);assert.equal(g({what:'side',who:'Gatis'}),null);
+ assert.equal(M.script('velta'),null);const d=M.script('dubults');assert.equal(d({what:'passed',who:'Ēriks'}),null);for(let i=0;i<3;i++)assert.equal(d({what:'passed',who:'Tomass'}),'t_aiz2');
+ assert.equal(M.script('barons')({what:'passed',who:'Barons'}),'t_aiz1');for(const [clip,[who,text,,reply]] of Object.entries(M.said))assert.ok(text&&/^(Gatis|Tomass)$/.test(who)&&(!reply||M.said[reply]),clip);
+});
 /** A skeleton with the names of actors.js. */
 function bones(){
  const J={Hips:[null,0,1,0],Spine:['Hips',0,1.1,0],Spine1:['Spine',0,1.22,0],Spine2:['Spine1',0,1.34,0],Neck:['Spine2',0,1.52,0],Head:['Neck',0,1.62,0]};

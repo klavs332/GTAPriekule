@@ -459,7 +459,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
@@ -526,7 +526,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(body.visible&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
+    if(body.visible&&!reel?.outside&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{

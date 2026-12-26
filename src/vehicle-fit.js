@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {threeVehicle} from './vehicles.mjs';
 import {specs,tachometer} from './specs.js';
-import {contactShadow} from './car.js';
+import {plate,contactShadow} from './car.js';
 import {clsDash,t5Dash,xc60Dash} from './dash-more.js';
 import {finish} from './car-finish.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -24,7 +24,9 @@ function reversingLamps(material){
  };
 }
 
-export function fitVehicle(kind,remote,phone,color){
+// Where the painted plates of a model are covered by the name of its owner: height, z, turn, tilt.
+const NAMED={cls500:[[.362,-2.466,Math.PI,-.03],[.684,2.515,0,-.10]]};
+export function fitVehicle(kind,remote,phone,color,number){
  const {index,eye,dial}=models[kind],{engine,drive}=specs[kind],{front,rear,half}=dimensions[kind];
  const {root:group,nodes,materials,wheels,info,lights}=threeVehicle(T,index,remote?2:phone?1:0);
  const chassis=new T.Group(),cabin=new T.Group();
@@ -56,6 +58,7 @@ export function fitVehicle(kind,remote,phone,color){
   if(o.material)o.material.defines={...o.material.defines,NO_SNOW:1};
   if(o.castShadow)o.userData.moves=true;
  });
+ if(number&&NAMED[kind]){const m=plate(number);for(const [y,z,turn,tilt] of NAMED[kind]){const o=new T.Mesh(new T.PlaneGeometry(.525,.118),m);o.position.set(0,y,z);o.rotation.set(tilt,turn,0,'YXZ');o.userData.moves=true;o.name='numurs';cabin.add(o)}}
  function illuminate(brake,head,reverse){
   lights(head>=1,brake);
   materials.facet.emissiveIntensity=reverse?1.8:0;

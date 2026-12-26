@@ -8,7 +8,7 @@ import {tanks} from './tuning.js';
 // The beginning of the game on the screen. What happens when is in story.js, the race itself is
 // one of career-mode.js. game.js calls step() while driving, paint() with every frame.
 const $=id=>document.getElementById(id);
-export const OPENING=['tomasa-leciens','pie-gaismas','getza-logs'],DITCH='gravis'; // acted instead of the talk, see film/
+export const OPENING=['tomasa-leciens','pie-gaismas','getza-logs'],DITCH='gravis',MORNING='atlikums',PAID='atlikums-golfs'; // acted instead of the talk, see film/
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
 
@@ -29,9 +29,11 @@ export function storyMode(host){
  function scene(act){
   world.wreck(act>0);world.sit(false);
   if(act===0){swap(ACTS[0]);mode.tale()}
-  else if(act===1){swap(ACTS[1]);host.spawn();goal(true)}
+  else if(act===1){swap(ACTS[1]);host.spawn();goal(true);acted(MORNING)}
   else{goal(false);swap(home());host.chosen(home());host.place(car);world.show(true)}
  }
+ /** Vija hands him the load and later the keys. What she says is then heard in the scene, not in the talk. */
+ const acted=name=>host.act?.([name],(_,shown)=>{if(shown)s?.pass()});
  const filming=()=>!!host.film?.active;
  /** The scene at the window. Whether he saw all of it or not, the race is next. */
  function show(){
@@ -58,11 +60,12 @@ export function storyMode(host){
  }
  function end(told){
   host.film?.drop();
-  const act=s.act,bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
+  const act=s.act,missed=!told&&!OPENING.concat(DITCH).every(mode.life.seen),bus=mode.life.car(ACTS[1]);s=null;Object.assign(bus,{fuel:tanks[ACTS[1]],shape:100});shown=null;unsaid=false;sound.say(null);$('talk').hidden=$('skipStory').hidden=true;$('curtain').style.opacity=0;
   $('hud').classList.remove('tale','talking');goal(false);world.wreck(true);mode.life.tell(TOLD);
   if(told)world.show(false);
   else{mode.quit();if(act<2){swap(home());host.chosen(home());host.spawn()}else world.show(false)}
-  if(!host.ended())host.notify(steps.end,6500);
+  if(missed)host.notify(steps.recap,11000);
+  else if(!host.ended())host.notify(steps.end,6500);
  }
  $('talkNext').onclick=()=>{if(performance.now()-began>450)next()};$('talkSkip').onclick=$('skipStory').onclick=()=>{if(!s)return;host.panel('');end(false)};
  return {
@@ -86,14 +89,14 @@ export function storyMode(host){
    if(what==='race'){host.notify(steps.race,3400);host.tip('race')}
    else if(what==='slip'){sound.snap();world.crash()}
    else if(what==='crashed'){mode.life.tell(1);lie()}
-   else if(what==='unloaded'){sound.win();goal(false)}
+   else if(what==='unloaded'){goal(false);if(!acted(PAID))sound.win()}
    else if(what==='swap'){mode.quit();scene(s.act)}
    else if(what==='over')end(true);
    if(s?.act===1&&s.scene==='drive'&&!van){van=true;host.tip('van')}
   },
   paint(){
    if(!s)return;
-   $('curtain').style.opacity=s.black.toFixed(2);
+   if(!filming())$('curtain').style.opacity=s.black.toFixed(2);
    const line=filming()?null:s.line;$('hud').classList.toggle('talking',!!line||s.scene!=='drive');
    if(unsaid&&sound.ctx)speak();
    if(line!==shown){
