@@ -1,5 +1,6 @@
 // Body kits: new bumpers, sills, spoilers, tailpipes and badges, drawn by code over the measured body of any car. The old bumper is
 // cut off along its seam, the new one starts there. Which car takes which kit is in kits.js.
+import {each} from './steps.js';
 import * as T from 'three';
 import {enamel,paintedLabel,plain,plate} from './car.js';
 import {finish} from './car-finish.js';
@@ -385,27 +386,29 @@ badges.golf3t=badges.golf3;
  * Dresses a finished car from cars.js in a kit by its id. Does nothing for a kit the car does not have. The parts hang on the
  * springs like the old ones, so they lean, dent and fall off with them. Returns the new tailpipes for flames.js, or null.
  */
-export function fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
+export function*fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
  const look=kitOf(kind,id)&&looks[kind]?.[id];if(!look)return null;
  let paint=null,art=false;car.group.traverse(o=>{if(!paint&&o.material?.userData?.body==='paint')paint=o.material;if(o.material?.userData?.body==='art')art=true});
  // The panels of these cars are pictures without flakes in them. Their colour never changes on the finished car.
  if(art&&paint){const plain=enamel(paint.color.getHex(),460,0x303030);plain.defines={NO_SNOW:1,GOLF_METALLIC:1};plain.name='paint';plain.userData.body='paint';paint=finish(plain,'paint')}
- const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
+ yield;const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
  // Badges, spoilers and sills are measured on the untouched car.
- const ends=[-1,1].map(sign=>endOf(kind,list,car.axles,sign));
+ yield;const ends=yield*each([-1,1],sign=>endOf(kind,list,car.axles,sign));
  if(look.sills)sillsOf(out,mat,sideOf(kind,list,car.axles),look.sills,fine);
- for(const roof of [false,true]){const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
+ for(const roof of [false,true]){yield;const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
  const mats={};if(look.badge)badges[kind]?.forEach((at,i)=>{if(at[1])badge(out,mats,list,i?1:-1,at,look.badge)});
  for(const end of ends){
   const part=end.sign<0?look.front:look.rear;if(!part)continue;
+  yield;
   const numbers=platesAt(list,end),made=bumperOf(out,mat,end,part,end.sign<0?numbers||[end.top(0)-.155,end.top(0)-.04]:null,fine);
+  yield;
   if(!part.keep){
-   strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));
+   strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));yield;
    carry(list,end,numbers,made,out,mat,number);
   }
   if(end.sign>0&&made.pipes.length)pipes=made.pipes;
  }
- const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
+ yield;const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
  for(const [m,g] of out.made()){
   const mesh=new T.Mesh(g,m);mesh.name='kit '+(m===paint?'paint':m.name);mesh.receiveShadow=true;mesh.castShadow=mesh.userData.hull=m===paint||m.name==='kit-black';mesh.userData.moves=true;parent.add(mesh);
  }

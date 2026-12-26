@@ -134,7 +134,7 @@ function splitRim(casting,n,low){
 
 // Dimensions in mm. Both sides use one mirrored casting. The local y/z
 // coordinates remain centred on the axle for the brushed rotor finish.
-export function golfWheel(wheel,side,z,mats){
+export function*golfWheel(wheel,side,z,mats){
  const low=detail.grid<1,n=low?26:56;
  const casting=wheelMesh(),wall=wheelMesh(),tread=wheelMesh();
  const tyre=[[95,231,144,0],[102,241,34,.10],[105,248,9,.21],[107,269,1,.51],[105,285,3,.78],[95,300,0,1]];
@@ -145,9 +145,9 @@ export function golfWheel(wheel,side,z,mats){
  const arc=low?[grooves[0],grooves[1],grooves[2],[0,317]]:grooves;
  const crown=[...arc,...arc.slice(0,-1).reverse().map(([x,...t])=>[-x,...t])];
  tread.sweep(n,crown.map(([x,r,ao])=>[x,r,ao,(x+95)/190]),9);
- splitRim(casting,n,low);
+ yield;splitRim(casting,n,low);yield;
  for(const [piece,material] of [[wall,mats.rubber],[tread,mats.tread],[casting,mats.rim]]){
-  wheel.add(piece.geometry(),material,null,[0,side<0?Math.PI:0,0]);
+  wheel.add(piece.geometry(),material,null,[0,side<0?Math.PI:0,0]);yield;
  }
  const disc=z<0?.144:.116;
  wheel.add(new T.CylinderGeometry(disc,disc,.016,low?20:40),mats.disc,[side*.027,0,0],[0,0,Math.PI/2]);

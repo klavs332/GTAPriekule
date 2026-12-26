@@ -41,7 +41,7 @@ const bulbs=`
  outgoingLight+=vec3(.16,.17,.18)*day+vec3(1.,.9,.7)*beam*(.25+2.3*exp(-1100.*dot(low,low))+.5*exp(-1100.*dot(high,high)));`;
 
 /** 205/55 R16 on the factory's seven-spoke alloy. */
-function passatWheel(wheel,side,mats){
+function*passatWheel(wheel,side,mats){
  const low=detail.grid<1,R=.2135,n=low?30:60,{alloy,dark,disc,chrome}=mats;
  // Millimetres: across, radius, shade, place on the picture.
  const wall=wheelMesh(),tread=wheelMesh(),flank=[[90,212,150,0],[96,221,40,.12],[105,232,9,.25],[108,256,1,.52],[105,280,3,.78],[94,301,0,1]];
@@ -60,12 +60,13 @@ function passatWheel(wheel,side,mats){
   hole.quadraticCurveTo(...P(.196,0),...P(.1925,-.13));hole.quadraticCurveTo(...P(.190,-.225),...P(.168,-.225));
   hole.bezierCurveTo(...P(.14,-.215),...P(.11,-.19),...P(.079,-.12));face.holes.push(hole);
  }
+ yield;
  const g=new T.ExtrudeGeometry(face,{depth:.018,bevelEnabled:true,bevelThickness:.006,bevelSize:.0045,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),out=p.getZ(i)-.018+.088;
   p.setXYZ(i,side*out,y,side*-x);
  }
- wheel.add(toCreasedNormals(g,.7),alloy);
+ yield;wheel.add(toCreasedNormals(g,.7),alloy);yield;
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
  ring([[R-.017,.088],[R-.022,.06],[R-.03,-.08]],mats.barrel);ring([[R-.004,.084],[R+.003,.098],[R-.003,.105],[R-.012,.100],[R-.018,.082]],alloy);
  wheel.add(new T.CylinderGeometry(.144,.144,.012,n),disc,[side*.03,0,0],[0,0,pi/2]);
@@ -82,11 +83,13 @@ function passatWheel(wheel,side,mats){
 
 // The shapes of a wheel are worked out once for each side and level: they were more than half of the work of a Passat.
 const made=new Map();
-function passatRim(side,mats){
+function*passatRim(side,mats){
  const names=Object.keys(mats),key=[side,detail.grid<1,...names.map(n=>!!mats[n].map)].join();
  if(!made.has(key)){
-  const wheel=assembly(new T.Group());passatWheel(wheel,side,mats);
-  made.set(key,wheel.finish().children.map(o=>{if(o.material===mats.alloy)resurface(o.geometry);return [names.find(n=>mats[n]===o.material),o.geometry]}));
+  const wheel=assembly(new T.Group());yield*passatWheel(wheel,side,mats);
+  const {children}=yield*wheel.steps();
+  for(const o of children)if(o.material===mats.alloy){yield*resurface(o.geometry);yield}
+  made.set(key,children.map(o=>[names.find(n=>mats[n]===o.material),o.geometry]));
  }
  const rim=new T.Group();
  for(const [name,geometry] of made.get(key)){const mesh=new T.Mesh(geometry.clone(),mats[name]);mesh.castShadow=mesh.receiveShadow=!mats[name].isMeshBasicMaterial;rim.add(mesh)}
@@ -96,24 +99,27 @@ function passatRim(side,mats){
 const PLATES=[[.462,-2.314,pi,0],[.802,2.252,0,-.19]];
 const BADGES=[[.047,[0,.945,2.257],-.22]];
 /** Everything cars.js needs to finish the car. `emblem` and `medal` are the VW badge, `tucked` hides what a steered tyre would push through the wing. */
-export function buildPassat({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildPassat({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group(),lod=low?1:0;
  group.name='VW Passat';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights,{id:'passat',cover,bulbs,seat:0x3b3e43});
  mats.fittings=mats.paint;
- const model=passatPanels({chassis,cabin,lod,mats});
+ yield;
+ const model=yield*passatPanels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'front',revs:8000,dial:260};
  const [rubber,tread]=['tyre','tread'].map(role=>{const m=tucked(noSnow(enamel(0x484b4e,role==='tyre'?8:6,0x111111)),spec,chassis);m.name=role;finish(m,'rubber');finishRubber(m,role,1);return m});
  const own={rubber,tread,emblem,dark:mats.dark,alloy:finish(noSnow(enamel(0x8f9395,55,0x9a9a9a)),'alloy'),barrel:noSnow(enamel(0x25282a,14,0x222222)),
   disc:finish(noSnow(enamel(0x1d1f21,16,0x1c1c1c)),'rotor'),chrome:noSnow(lacquer(0xcfd5da))};
  const caliper=noSnow(enamel(0x54585b,24,0x2a2a2a));
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
-  const pivot=new T.Group(),rolling=passatRim(side,own);group.add(pivot);pivot.add(rolling);pivot.position.set(side*TRACK,HUB,z);
+ const wheels=[];
+ for(const side of [-1,1])for(const z of AXLES){
+  const pivot=new T.Group(),rolling=yield*passatRim(side,own);group.add(pivot);pivot.add(rolling);pivot.position.set(side*TRACK,HUB,z);
   const brake=new T.Mesh(golfCaliper(side,z<0,low),caliper);brake.position.x=-side*.015;brake.name='Passat caliper';brake.receiveShadow=true;pivot.add(brake);
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
-  return {pivot,rolling,front:z<0};
- }));
+  wheels.push({pivot,rolling,front:z<0});yield;
+ }
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of PLATES){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -137,8 +143,9 @@ export function buildPassat({remote,phone,low,color,number,tucked,emblem,medal})
  parts.box(mats.floor,[0,.205,0],[1.46,.05,1.92]);parts.box(mats.floor,[0,.31,-1.5],[.86,.2,1.0]);parts.box(mats.floor,[0,.40,1.50],[.86,.2,1.3]);
  // The radiator closes the grille and the lower intake.
  parts.box(mats.dark,[0,.50,-2.02],[.90,.50,.02]);
- parts.finish();
+ yield*parts.steps();
  const dash=remote?null:passatInterior(chassis,spec,{paint:mats.paint});
- contactShadow(group,[-2.2,2.32],.87,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.2,2.32],.87,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.45,paint:mats.paint.color,street};
 }

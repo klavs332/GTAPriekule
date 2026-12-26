@@ -23,8 +23,8 @@ function curve(rows) {
   return mix(a[j],b[j],sm(t)) + l*t*(1-t)*((1-t)*d[i-1][j]-t*d[i][j]);
  };
 }
-function carModel(id,lod=0){
- if(id===2)return transporter(2,lod);
+function*carModel(id,lod=0){
+ if(id===2)return yield*transporter(2,lod);
  if(id!==0&&id!==1)throw new RangeError('Nezināms auto');
  const lite=lod>0;
  const V=id===0,M=id===1,T=id===2, parts=new Map(),origins={}, paint=V?'#716460':M?'#10151c':'#e8e9e9';
@@ -236,6 +236,7 @@ function carModel(id,lod=0){
    })
   }
   grid('dark',n,1,(u,t)=>{let P=end(b,2*u-1,b?rb:fb);return lerp(P,[P[0]*.91,P[1]+.014,b?zr:zf],t)})
+  yield;
  }
  for(let s of signs){
   const n=Z.length-1, span=(q,t)=>{
@@ -295,6 +296,7 @@ function carModel(id,lod=0){
    line(V?'chrome':'paint',32,t=>side(s,mix(a+.03,b-.049,t),sk+(V?.132:.102)+.026*t,.005),V?.014:.011);
    if(V)line('dark',30,t=>side(s,mix(a+.042,b-.046,t),sk+.118+.026*t,.005),.007);
   }
+  yield;
  }
  box('black',[0,sk+.071,(zr+zf)*.5],[1.255,.115,zr-zf-.013]);
 
@@ -374,6 +376,7 @@ function carModel(id,lod=0){
    const p=V?front(s*.817,.952,.009):front(s*.801,.818,.013);
    line('seam',4,u=>lerp(a,p,u),.0024)
   }
+  yield;
  }
  if(M){
   for(let [m,r,d] of [['chrome',.039,.003],['dark',.031,.006],['silver',.024,.008]]){
@@ -461,6 +464,7 @@ function carModel(id,lod=0){
     for(let k of signs)line('seam',16,t=>glassAt(paneZ(j,t)+h*k,t,.007),.004);
     line('dark',10,t=>glassAt(paneZ(j,t),t,.008),.003);
    }
+   yield;
   }
   for(let k of [0,n]){
    const z=k?B:A;
@@ -476,6 +480,7 @@ function carModel(id,lod=0){
    }
    line('black',18,t=>glassAt(paneZ(k,t),t,.001),.013);
    if(M)line('chrome',18,t=>glassAt(paneZ(k,t),t,.011),.005)
+   yield;
   }
   if(!T){
    const z=M?1.648:1.425,y=M?.862:.987;
@@ -523,6 +528,7 @@ function carModel(id,lod=0){
     ball(T?'black':'paint',add(o,[s*.027,.006,0]),[.024,.023,.103],16,7);
     if(!T)line('chrome',11,t=>side(s,z+(t-.5)*.172,y+.01,.046-.009*(2*t-1)**2),M?.007:.005)
    }
+   yield;
   }
   let mirrorZ=V?-.801:M?-.692:-1.598,mirrorY=belt(mirrorZ)+(T?.144:M?.079:.097);
   let o=[s*(T?1.042:1.006),mirrorY,mirrorZ];
@@ -541,6 +547,7 @@ function carModel(id,lod=0){
     line('black',20,t=>indicator(t,-.002),.012);
     grid('facet',19,2,(u,v)=>add(indicator(.16+.818*u,.017*v-.011),[s*.011,0,-.008]));
    }
+  yield;
  }
 
  if(V){
@@ -571,6 +578,7 @@ function carModel(id,lod=0){
   line('tail',20,u=>add(ends((u-.5)*1.043,1),[0,-.007,.004]),.0095);
   for(let s of signs)grid('paint',8,5,(u,t)=>add(ends(s,u),[s*.009*sin(t*PI),-.038*t,-.012*t*t]));
  }
+ yield;
  if(M){
   const sun=(u,t,high=0)=>add(roof(mix(-.074,.607,t),.707*u),[0,.01+high,0]);
   grid('black',22,12,(u,v)=>sun(2*u-1,v));
@@ -582,6 +590,7 @@ function carModel(id,lod=0){
   }
   let fin=roof(1.172,0,.005);ball('paint',fin,[.019,.044,.036],8,5)
  }
+ yield;
  if(T){
   for(let s of signs){
    line('seam',20,t=>side(s,mix(zf+.028,-1.64,t),.937+.109*t,.004),.003);
@@ -591,6 +600,7 @@ function carModel(id,lod=0){
    line('shade',22,high,.0027);
    for(let z of [-.584,.201])for(let y of [.455,.952])box('paint',side(s,z,y,.008),[.018,.07,.032]);
    line('black',12,t=>side(s,-.592+.034*t,1.183+t*.094,.005),.0035);
+   yield;
   }
   for(let s of signs)beam('dark',[s*.723,1.904,-.664],[s*.715,2.032,-.65],.033,.049);
   box('dark',[0,2.038,-.65],[1.513,.037,.139]);
@@ -598,6 +608,7 @@ function carModel(id,lod=0){
    const o=[s*.584,2.074,-.65];box('amber',o,[.21,.06,.113]);box('black',add(o,[0,.032,0]),[.216,.017,.119]);
   }
  }
+ yield;
 
  part('Cabin');
  const upholstered=M?'leather':'fabric',cush=V?'#282622':M?'#af865f':'#27272a';
@@ -629,12 +640,14 @@ function carModel(id,lod=0){
     return add(center,[.135*superQ(cos(a)*cos(b)),.106*superQ(sin(b)),.086*superQ(sin(a)*cos(b))])
    });
    for(let i of signs)line(cush,14,t=>add(center,[i*.1,.099*superQ(sin(t*TAU)),.081*superQ(cos(t*TAU))]),.0028,4)
+   yield;
   }
   for(let k=0;k<2;k++){
    let c=k?backseat:seatPos;
    box(cush,[s*.796,belt(c)-.071,c-.25],[.048,.214,T?.832:.938]);
    box('liner',[s*.792,belt(c)+.008,c-.25],[.057,.042,.844])
   }
+  yield;
  }
  const steeringOrigin=[-.414,dashY+.008,A+(T?.484:.636)];
  const ster=(t,r=.183)=>add(steeringOrigin,[r*cos(t),r*sin(t)*.916,-r*sin(t)*.393]);
@@ -645,7 +658,7 @@ function carModel(id,lod=0){
  part('Body');
 
  const trim={box,ball,tube,grid,poly,plate,write,beam,part,front,rear,line,rw};
- if(V)volvoTrim(trim);else clsTrim(trim);
+ yield;if(V)yield*volvoTrim(trim);else yield*clsTrim(trim);
  for(let s of signs)for(let [n,z] of ax.entries()){
   let O=[s*track,radi,z];part('Wheel_'+(n?'R':'F')+(s<0?'L':'R'),O);
   const a=aw*.5,r=radi,ri=M?.237:V?.24:.207;
@@ -730,11 +743,12 @@ function carModel(id,lod=0){
    const nz=n[i+2]/(1+dz),nx=n[i]-dx*nz,ny=n[i+1]-dy*nz,k=hypot(nx,ny,nz)||1;
    n[i]=nx/k;n[i+1]=ny/k;n[i+2]=nz/k;p[i+2]+=shift;
   }
+  yield;
  }
  return {id,paint,origins,batches:[...parts.values()],ax,radi,track}
 }
 
-function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
+function*volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
   // Surface coordinates follow the body into the return of each wing.
   const F=front,R=rear,PI=Math.PI,TAU=2*PI;
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -835,7 +849,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
       grid('chrome',11,3,(u,v)=>f(u*end,y-.006*u*u+.011*(v-.5),.011+.003*Math.sin(PI*v)));
       strip('reflector',f,line.map(([x,y])=>[x,y+.001]),.004,.0145,5);
     }
+   yield;
   }
+  yield;
   band('black',F,[[.139,.753,.821],[.145,.75,.826],[.282,.75,.826],[.288,.753,.821]],.015,false,.001,2,2);
   band('glass',F,[[.149,.786,.821],[.278,.786,.821]],.017,false,.002,4,2);
   span('silver',F,[.171,.811],[.252,.811],.003,.02,3);
@@ -884,7 +900,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
       [.566,.439,.039,.05,.016],[.696,.445,.023,.04,.016],[.791,.464,.033,.046,.014],
       [.829,.474,.046,.043,.004],[.881,.492,.05,.058,0]]);
     sensor(f,.674,.421);
+   yield;
   }
+  yield;
 
   // Swept cover and seal. The continuous eyebrow folds around the
   // repeater and returns in a finer line under the main projector.
@@ -990,7 +1008,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
       span('silver',cheek,[l,y],[r,y+.002],.0018,.012,1);
     }
     band('clear',cheek,guide,.013,true,.002,3,3);
+   yield;
   }
+  yield;
 
   // Rear glass and V-shaped lamp shoulders share their rubber gasket.
   const windowEdge=[[1.104,.684],[1.113,.698],[1.149,.707],[1.228,.701],[1.31,.69],[1.438,.655],[1.539,.632],[1.575,.624]];
@@ -1064,7 +1084,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
     strip('rubber',r,[[.914,.489],[.85,.499],[.728,.504],[.49,.513],[0,.515]],.004,.011,4);
     sensor(r,.223,.541);
     sensor(r,.746,.444);
+   yield;
   }
+  yield;
 
   // Number plate bay. The upper overhang, folded sides and lower lip
   // are one chamfered perimeter around a nearly flush number plate.
@@ -1087,7 +1109,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
     strip('silver',r,handle.map(([x,y])=>[x,y+.003]),.005,.020,3);
     strip('reflector',r,handle.map(([x,,y])=>[x,y-.004]),.004,.020,3);
     span('white',r,[.07,.954],[.139,.954],.005,.021,2);
+   yield;
   }
+  yield;
   mount(R,1,.852,-.004);
 
   // The model badges use slanted cast strokes fitted to the convex hatch.
@@ -1117,6 +1141,7 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
     });
   }
   badge(0,1.054,'VOLVO',.124,.043,.031,0,.008);
+  yield;
   badge(-.51,.786,'XC60',.045,.036,.03,.24,.006);
   badge(.551,.788,'D4',.045,.036,.031,.24,.006);
   // One-piece arm and the sweeping rubber edge share a blade carrier.
@@ -1148,7 +1173,9 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
     strip('dark',r,outline(outlet),.019,.019,3);
     strip('chrome',r,outline(outlet),.01,.022,3);
     strip('reflector',r,outlet.slice(1,6).map(([x,lo])=>[x,lo+.004]),.004,.024);
+   yield;
   }
+  yield;
   const hitch=R(0,.271,.029)[2];
   box('black',[0,.258,hitch],[.159,.063,.056]);
   beam('black',[0,.26,hitch],[0,.245,hitch+.106],.057,.05);
@@ -1156,7 +1183,7 @@ function volvoTrim({front,rear,rw,box,ball,tube,grid,poly,plate,write,beam}){
   ball('rubber',[0,.334,hitch+.13],[.033,.036,.034],10,6);
 }
 
-function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
+function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
   // C219. All inset faces follow the actual bumper/quarter-panel curvature.
   // Local coordinates describe stamped apertures in elevation, in metres.
   const PI=Math.PI,TAU=2*PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,{sqrt,max}=Math;
@@ -1238,6 +1265,7 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     return front(a*w,y,d+.012*(1-abs(a))+.005*(1-a*a));
   }
   grid('black',26,8,(u,v)=>grille(2*u-1,v,.003));
+  yield;
   for(let i=-12;i<=12;i++){
     const a=i/13;
     grid('#1b242e',1,5,(u,v)=>grille(a+(u-.5)*.008,v,.006));
@@ -1260,7 +1288,9 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     blade('silver',[[.024,.021],[.05,.0185]]);
     blade('#8ca3b8',[[.05,.0185],[.077,.014]]);
     blade('#506175',[[.077,.014],[.098,.009],[.117,.001]]);
+   yield;
   }
+  yield;
   star((x,y,d)=>[x,.596+y,-2.464+.158*y-d],.096,true,40);
 
   // Swept low-beam housing. The bottom and the outboard wing of the lens
@@ -1384,6 +1414,7 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     return front(a*w,.173+.123*b+(.012+.014*b)*a*a,d);
   }
   grid('black',22,6,(u,v)=>intake(u*2-1,v,.005));
+  yield;
   // Shallow crossing ribs on the perforated air dam, clipped by its sides.
   for(const s of [-1,1])for(let i=-22;i<=22;i++){
     const a=i/20,b=s*.13;
@@ -1442,6 +1473,7 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     rule(F,'#11161e',[[.276,.407],[.333,.407],[.427,.409],[.527,.411],[.62,.414],[.694,.417],[.763,.426],[.811,.446],[.848,.463],[.87,.483],[.887,.509]],.0023,.0036);
     rule(F,'rubber',[[.398,.523],[.415,.527],[.437,.534],[.454,.541],[.482,.55]],.003,.004);
   }
+  yield;
   registration(front,-1,.353,-2.476);
 
   // The lens runs from the cut edge of the decklid to the body crease
@@ -1526,6 +1558,7 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     [.265,.603,.775],[.279,.621,.776],[.294,.655,.776],[.314,.71,.777],[.336,.768,.778]
   ]);
   skin(rear,'#11161b',cove,.005,0,1,6,2);
+  yield;
   skin(rear,'black',cove,.009,.886,1,1,2);
   skin(rear,'paint',cove,(x,v)=>.009+.004*sin(PI*v/.12),0,.12,3,2);
   rule(rear,'#2b3038',cove.map(([x,y])=>[x,y]),.004,.012);
@@ -1564,12 +1597,13 @@ function clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
     for(const x of [.307,.756])rings(R,x,.426,.012,.012,10,[[1,.004],[.82,.006,'rubber'],[.001,.006,'paint']]);
     rule(R,'rubber',[[.448,.228],[.485,.254],[.512,.264],[.56,.268],[.628,.268],[.678,.257],[.71,.241],[.728,.22]],.004,.006);
   }
+  yield;
   across(rear,'dark',(a,v)=>[a*.508,.203+.01*a*a+(.038+.015*a*a)*v,.009+.005*sin(PI*v)],26,4);
   across(rear,'paint',(a,v)=>[a*.525,.246+.026*a*a+.027*v,.006+.012*sin(PI*v)],26,4);
   across(rear,'black',(a,v)=>[a*.508,.24+.025*a*a+.004*v,.011],26,1);
 }
 
-function transporter(id,lod,extra=.30){
+function*transporter(id,lod,extra=.30){
  const lite=lod>0;
  const V=id===0,M=id===1,T=id===2, parts=new Map(),origins={}, paint=V?'#716460':M?'#10151c':'#e8e9e9';
  let current='Body';
@@ -1708,7 +1742,7 @@ function transporter(id,lod,extra=.30){
  }
 
  const radi=.337,aw=.215,track=.816,ax=[-1.725,1.675];
- transporterCab(get,part,lod);
+ yield;yield*transporterCab(get,part,lod);yield;
  plate(-1,[0,.444,-2.62],'TP-505');
  const cabOutline=curve([[-3.2,2.452],[-3,2.453],[-2.63,2.512],[-2,2.61],[-1.28,2.725],[-1.15,2.766],[-.81,2.83],[-.627,2.851],[-.42,2.916],[-.26,2.95],[.391,2.97],[.92,2.95],[1.08,2.942],[1.431,2.977],[1.81,2.947],[1.922,2.93]]);
  const roofLine=curve([[0,-3.583],[1.69,-3.577],[1.93,-3.54],[2.12,-3.492],[2.25,-3.43],[2.36,-3.34],[2.455,-3.19]]);
@@ -1780,6 +1814,7 @@ function transporter(id,lod,extra=.30){
    convex('mirror',add(o,[-s*.016,0,.07]),[.092,.133,.012],.433);
    beam('dark',[s*.723,1.853,-.664],[s*.715,1.99,-.65],.033,.049);
    const beacon=[s*.584,2.043,-.65];box('amber',beacon,[.21,.06,.113]);box('black',add(beacon,[0,.032,0]),[.216,.017,.119]);
+  yield;
  }
  box('dark',[0,2.007,-.65],[1.513,.037,.139]);
  box('black',[0,.344,-.794],[1.24,.088,2.1]);
@@ -1817,8 +1852,9 @@ function transporter(id,lod,extra=.30){
     const x=.235+j*.202;
     beam('dark',vwP(s*x,.63,-7.481+.062*x*x),vwP(s*x,1.017,-7.48+.062*x*x),.009,.017);
    }
+  yield;
  }
- t5Bed({box,ball,tube,grid,poly,plate,write,beam,part});
+ yield*t5Bed({box,ball,tube,grid,poly,plate,write,beam,part});
 
  for(let s of signs)for(let [n,z] of ax.entries()){
   let O=[s*track,radi,z];part('Wheel_'+(n?'R':'F')+(s<0?'L':'R'),O);
@@ -1878,7 +1914,7 @@ function transporter(id,lod,extra=.30){
 
  return lengthenCab({id,paint,origins,batches:[...parts.values()],ax,radi,track},extra)
 }
-function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
+function*t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
  const pi=Math.PI,sides=[-1,1],mix=(a,b,t)=>a+(b-a)*t;
  let seed=50548;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -1899,6 +1935,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
    beam('#565b59',[x,.681,z],[side*.913,.822,z],.05,.045);
   }
   bx('#535854',side*.88,.817,1.514,.071,.104,2.168);
+  yield;
  }
  rod(iron,[-.726,.361,1.675],[.726,.361,1.675],.054,9);
  for(const z of [.465,.843,1.208,1.632,2.029,2.356,2.565])
@@ -1928,6 +1965,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
    const x=s*(.681+.048*i);
    beam('#323434',[x,.133,2.103],[x,.282,2.087],.004,.003);
   }
+  yield;
  }
  const rounded=(m,p,w,h,r,z0,z1)=>{
   const corners=[];
@@ -1979,6 +2017,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
    }
    beam('#565754',[s*1.014,1.121,z],[s*1.008,1.022,z],.017,.009);
    rod('silver',[s*1.013,1.126,z-.014],[s*1.013,1.126,z+.014],.006,6);
+   yield;
   }
   for(const z of [.537,1.346,2.473]){
    rod('#959990',[s*.98,.877,z-.074],[s*.98,.877,z+.074],.017,7);
@@ -1992,7 +2031,9 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
     rod('#666b68',[s*.98,.877,zz-.009],[s*.98,.877,zz+.009],.019,7);
     bx('#737875',s*.988,.898,z+k*.02,.013,.012,.014);
    }
+   yield;
   }
+  yield;
  }
  for(const z of [.426,2.623]){
   bx(skin,0,1.105,z,1.956,.431,.039);
@@ -2033,6 +2074,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
     bx('#747872',h+.068*t,.853,2.634,.024,.044,.022);
    }
   }
+  yield;
  }
  // Compact, slightly inclined tailgate lettering cut from black vinyl.
  function badge(text,left,width){
@@ -2121,6 +2163,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
    const x=s*.60+.028*a,y=.741+.014*b;
    poly('reflector',Array.from({length:8},(_,i)=>[x+.011*Math.cos(i*pi/4),y+.011*Math.sin(i*pi/4),2.638]));
   }
+  yield;
  }
  bx('black',0,.532,2.63,.544,.148,.026);
  plate(1,[0,.534,2.646],'TP-505');
@@ -2212,8 +2255,10 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
     stamp(.060,-.027,.060,-.008);stamp(.078,.003,.078,.029);stamp(.045,.016,.079,.016);
    }
    y+=h;
+   yield;
   }
   towers.push(y);
+  yield;
  }
 
  // FIBC sacks. A continuous folded section wraps the front and returns
@@ -2355,7 +2400,9 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
     handle(at(-s*.76,.969,.42),0,.063,.17,.12,.064,.043,.6);
     handle(at(s*.83,.925,.48),s,.14,.123,.158,.062,.047,.35);
    }
+   yield;
   }
+  yield;
  }
 
  // Tension the webbing over the highest points of the compressed fabric.
@@ -2437,6 +2484,7 @@ function t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
   bx('#3b3d34',s*1.031,1.093,.52,.013,.081,.033);
   tube('#84512e',[[s*1.004,1.351,woodZ-.061],[s*.952,1.393,woodZ-.018],
    [s*.949,1.382,woodZ+.043],[s*.996,1.353,woodZ+.069]],.016,6);
+  yield;
  }
  part('Body');
 }
@@ -2457,7 +2505,7 @@ function vwP(x,y,z){
   Y+=.018*sm((1.87-y)/.33)*sm((y-1.63)/.24)*sm((z+4.9)/1.66);
   return [X,Y,Z]
 }
-function transporterCab(get,part,lod){
+function*transporterCab(get,part,lod){
  const lite=lod>0;
  const a=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(cabMesh):Uint8Array.from(atob(cabMesh),c=>c.charCodeAt(0));
  const buf=new DataView(a.buffer);let off=0;
@@ -2476,6 +2524,7 @@ function transporterCab(get,part,lod){
    const code=b(),n=w(),count=w();
    let data=Array.from({length:n},()=>[s()/7000,s()/7000,s()/4000,b()/127,b()/127,b()/127]);
    if(lite&&(code===9||code===16)){ off+=count*6; continue }
+   yield;
    if(code===29)for(let p of data){
     if(abs(p[0])>2.66&&p[2]>-.57&&p[2]<.252&&p[1]>-1.108&&p[1]<-.691){
      let side=sign(p[0]);p[0]=side*(2.81+(p[1]+.897)*.166);p[3]=side*125;p[4]=-20;p[5]=0
@@ -2498,6 +2547,7 @@ function transporterCab(get,part,lod){
    part(code===9?'Cabin':'Body');
    const maps=new Map();
    for(let l=0;l<count;l++){
+    if(l%300===299)yield;
     let I=[w(),w(),w()];
     if(lite&&new Set(I.map(i=>data[i])).size<3)continue;
     if(I.every(i=>data[i][2]>=limit)||code===13&&data[I[0]][1]>.6)continue;
@@ -2561,12 +2611,12 @@ function material(name,paint){
 
 // The shape of a model is the same for every car of its kind and takes a tenth of a second, so a street full of them works it out once.
 const grouped=new Map();
-function groupedModel(id,lod=0){
- const key=id+' '+lod;if(!grouped.has(key))grouped.set(key,group(id,lod));
+function*groupedModel(id,lod=0){
+ const key=id+' '+lod;if(!grouped.has(key))grouped.set(key,yield*group(id,lod));
  const {info,groups}=grouped.get(key);return {info:{...info},groups};
 }
-function group(id,lod){
- const car=carModel(id,lod),groups=new Map();
+function*group(id,lod){
+ const car=yield*carModel(id,lod),groups=new Map();yield;
  const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
  const simplified={opticGlass:'opticGlass',facet:'facet',reflector:'reflector',led:'led',redLens:'redLens',projector:'projector',clear:'clear',bumper:'bumper',rubber:'rubber',chrome:'chrome',silver:'alloy',disc:'alloy',mirror:'chrome',wind:'windscreen',glass:'glass',tinted:'tinted',paint:'paint',tail:'tail',lamp:'lamp',amber:'lens',red:'lens'};
  for(let b of car.batches){
@@ -2602,13 +2652,14 @@ function group(id,lod){
    if(hypot(...cross(ab,ac))<1e-10)continue;
    g.indices.push(put(ia),put(ib),put(ic))
   }
+  yield;
  }
  const dimensions={axles:car.ax,wheelRadius:car.radi,track:2*car.track};
  const info=id===2?{...vehicle,lod,cabExtension:car.extension,wheelbase:car.ax[1]-car.ax[0],...dimensions}:{...vehicles[id],lod,...dimensions};
  return {info,groups:[...groups.values()].filter(g=>g.indices.length)}
 }
-function threeVehicle(THREE,id,lod=0){
- const {groups,info}=groupedModel(id,lod);
+function*threeVehicle(THREE,id,lod=0){
+ const {groups,info}=yield*groupedModel(id,lod);
  const root=new THREE.Group(),nodes={},materials={};
  root.name=info.key;root.userData=info;
  for(let g of groups){
@@ -2632,7 +2683,7 @@ function threeVehicle(THREE,id,lod=0){
    }
   }
   let mesh=new THREE.Mesh(geo,materials[token]);
-  mesh.name=token;mesh.castShadow=a===1;mesh.receiveShadow=true;nodes[g.name].add(mesh)
+  mesh.name=token;mesh.castShadow=a===1;mesh.receiveShadow=true;nodes[g.name].add(mesh);yield
  }
  const wheels=['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].map(name=>nodes[name]);
  function lights(head,brake){

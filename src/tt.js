@@ -1,5 +1,6 @@
 // Audi TT 8N quattro. The body and the rims are adapted from 3D AUDI TT 2001 by ngmodels, CC BY 4.0,
 // converted by tools/tt.mjs. That model is an empty shell: lamps, seats, brakes and tyres are drawn here.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plate} from './car.js';
 import {wheelMesh} from './bmw-rims.js';
@@ -63,7 +64,7 @@ function headlamps(parts,m,low){
 }
 
 /** Seats, dash and wheel as they show through the glass. */
-function furnish(cabin,m,low){
+function*furnish(cabin,m,low){
  const inside=assembly(cabin),{box,add,rod}=inside,n=low?12:32;
  for(const x of [-.355,.355]){
   box(m.seat,[x,.52,.14],[.44,.16,.50],.06);
@@ -90,24 +91,25 @@ function furnish(cabin,m,low){
  add(new T.TorusGeometry(.050,.004,6,n),m.chrome,[-.355,.904,-.156],[-.36,0,0]);
  rod(m.chrome,[0,.60,.02],[0,.685,.0],.008,8);add(new T.SphereGeometry(.026,low?8:18,low?6:12),m.chrome,[0,.70,-.003]);
  box(m.trim,[0,1.195,-.36],[.22,.06,.022],.01);
- inside.finish();
+ yield*inside.steps();
 }
 
 /** Same contract as buildBora. */
-export function buildTT({remote,phone,low,color,number,tucked}){
+export function*buildTT({remote,phone,low,color,number,tucked}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='Audi TT';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const m=materials(color,street,lights,{id:'tt',cover,bulbs,rim:0xc3c7cb,seat:0x3a2a22}),lod=low?1:0;
- const {model,rim}=boraPanels({chassis,cabin,lod,mats:m},'tt');
+ yield;
+ const {model,rim}=yield*boraPanels({chassis,cabin,lod,mats:m},'tt');
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'front',revs:8000,dial:260};
  const rubber=['rubber','tread'].map(k=>{
   const r=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
   r.map=rubberMap(k==='tread'?'tread':'tyre');return finish(r,'rubber');
  });
  const [wall,crown]=tyre(low),caliper=noSnow(enamel(0xffffff,44,0x272324));caliper.vertexColors=true;
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   const disc=z<0?.156:.128;
@@ -117,25 +119,27 @@ export function buildTT({remote,phone,low,color,number,tucked}){
   const brake=new T.Mesh(golfCaliper(side,z<0,low),caliper);brake.position.x=-side*.015;brake.name='TT caliper';brake.receiveShadow=true;pivot.add(brake);
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
   return {pivot,rolling,front:z<0};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.475,-2.070,pi,0],[.697,1.876,0,-.40]]){
   parts.box(m.black,[0,y,z],[.536,.122,.012],.005,[tilt,turn,0,'YXZ']);
   const e=new T.Euler(tilt,turn,0,'YXZ'),o=new T.Vector3(0,0,.0072).applyEuler(e);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y+o.y,z+o.z],[tilt,turn,0,'YXZ']);
  }
- headlamps(parts,m,low);
+ yield;headlamps(parts,m,low);yield;
  // Dark liners over the wheels and a floor, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of AXLES){
   const arc=x=>Array.from({length:15},(_,i)=>{const a=-.15+(pi+.3)*i/14;return [s*x,RADIUS+.012+ARCH*Math.sin(a),z+ARCH*Math.cos(a)]});
   parts.strip(m.floor,arc(.80),arc(.45));parts.box(m.floor,[s*.45,.42,z],[.03,.46,.74]);
  }
  parts.box(m.floor,[0,.21,0],[1.46,.05,1.70]);parts.box(m.floor,[0,.31,-1.40],[.86,.2,.8]);parts.box(m.floor,[0,.31,1.40],[.86,.2,.86]);
- parts.finish();furnish(cabin,m,low);
+ yield*parts.steps();yield*furnish(cabin,m,low);
  let dash=null;
  if(!remote){
   dash=ttInterior(chassis,spec,{paint:m.paint});
  }
- contactShadow(group,[-2.08,1.94],.87,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.05,paint:m.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.08,1.94],.87,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.05,paint:m.paint.color,street};
 }
