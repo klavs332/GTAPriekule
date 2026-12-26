@@ -34,7 +34,7 @@ Spied **M** un kartē izvēlies **Baznīcas iela vai centrs → aplis**. Pieejam
 - [No centra uz apli](../Priekule.html#posms=7) pa Aizputes ielu. No Galvenās ielas krustojuma centra līdz apļa pieslēgumam ir 934,1 m pa spēles ceļa asi. Auto sāk nedaudz aiz krustojuma un līdz aplim nobrauc ap 921 m.
 - Uz līdzenas zāles Golfs 4 piecās sekundēs sasniedz aptuveni 26 km/h un 40 sekundēs 99 km/h. Uz asfalta 40 sekundēs tas sasniedz 201 km/h, uz grants 191 km/h.
 
-[Māju galerijā](../Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus mapi `bildes`. [Pārskatā](../Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](../bildes/Priekule-majas.png) ir kadri no spēles.
+[Māju galerijā](../Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus mapi `bildes`. [Pārskatā](parskati/Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](../bildes/Priekule-majas.png) ir kadri no spēles.
 
 Abos posmos aplūkoti Google Street View skati un spēles modeļi. Pie Baznīcas 23A un 30 izvēlētajos punktos panorāmu nebija. Daļai adreses skatu priekšā ir cits nams vai koki. Baznīcas 3 nav atjaunota pēc vecā ieraksta, bet 17 saglabāts lāzerskenējumā redzamais apjoms. Baznīcas 13 VZD uzmērījums ir jaunāks par ielas skatu. Pie 26A reģistrā ir tikai 8,94 m² kontūra bez norādīta lietojuma un stāvu skaita. Tai nav piešķirts mājas modelis.
 
@@ -52,7 +52,7 @@ Kartes kreisajā apakšējā stūrī ir mēroga josla. Ielu izvēlnē pie nosauk
 
 Ar **J** sāc mērīt attālumu no pašreizējās vietas. Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts Golfs 4 pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 114,29 s ar vidējo ātrumu 31,50 km/h.
 
-Skatīt [visu 46 ielu garumus pēc labojumiem](../Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](../Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
+Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](parskati/Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
 
 ## Priekules lidlauks
 

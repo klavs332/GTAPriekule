@@ -7,7 +7,7 @@ const out=await build({stdin:{resolveDir:process.cwd(),contents:`
  export {sites} from './src/landmarks.js';
  export {sites as shops} from './src/shops.js';
  export {blocks} from './src/flats.js';export {designs} from './src/centre-blocks.js';
- export {frontages} from './src/verges.js';`},bundle:true,loader:{'.bin':'binary'},format:'esm',platform:'node',write:false});
+ export {frontages} from './src/verges.js';`},bundle:true,loader:{'.bin':'binary','.jpg':'dataurl'},format:'esm',platform:'node',write:false});
 const {town,sites,shops,blocks,designs,frontages,roadVectors,meshCell}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const special=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys()]);
 const yards=frontages(town,special);
@@ -39,7 +39,7 @@ for(const b of ordered){
   b.entry?.source,b.entryMatched&&b.doorPoint?'Jā':'',b.appliedStacks||'',src?'Jā':'',src,b.visual?.address||(photo&&sites[b.i][0]),b.visual?.note||photo?.[1],
   b.dormers?.length,b.projections?.length,registered?decimal(b.measure.height):'']);
 }
-fs.writeFileSync('Eku_parbaude.csv','\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n')+'\r\n');
+fs.writeFileSync('docs/parskati/Eku_parbaude.csv','\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n')+'\r\n');
 for(const [group,list] of Object.entries({osm:ordered.filter(b=>b.i>0),vzd:ordered.filter(b=>b.i<0),all:ordered})){
  const n=fn=>list.filter(fn).length;
  console.log(group,list.length,{cad:n(b=>b.cad),wall:n(b=>b.cad?.wall),roof:n(b=>b.cad?.roof),fit:n(b=>b.fit),col:n(b=>b.roofColor),height:n(b=>b.measure),use:n(b=>b.cad?.use==='1110'),realFit:n(b=>b.fit&&!special.has(b.i)),affected:n(b=>b.fit||b.cad||b.roofColor||b.measure)});

@@ -3,7 +3,7 @@
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
 ## Kur kas ir
-`src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `bildes/` attēli README un galerijām, `draudziba/` Draudzības lapa. Bildes galvenajā mapē neliek.
+`src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `bildes/` attēli README un galerijām, `docs/parskati/` rīku izveidotas tabulas, `draudziba/` Draudzības lapa. Bildes un tabulas galvenajā mapē neliek.
 
 Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie faili, noteikumi un testi. Visus nelasi.
 
