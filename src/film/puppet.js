@@ -142,8 +142,9 @@ export function puppet(actor){
   * also in f, palm and pole. The metres are those of a man whose hips are 1 m high. `pole` is where the elbow points from the shoulder.
   */
  function resolve(side,h,o){
-  if(!h.on)return h;
-  const s=side==='Left'?1:-1,chest=o.chest,joint=armOf[side].clone().applyQuaternion(chest).add(now.Spine2.p),turnOf={head:o.head||chest,hips:o.hips||chest}[h.on];
+  const s=side==='Left'?1:-1,chest=o.chest,joint=armOf[side].clone().applyQuaternion(chest).add(now.Spine2.p);
+  if(!h.on)return {...h,joint:joint.toArray()};
+  const turnOf={head:o.head||chest,hips:o.hips||chest}[h.on];
   let q=turnOf||chest,from,unit=size;
   if(h.on==='arm'){const x=X.clone().applyQuaternion(chest);q=turned(Math.atan2(-x.z,x.x));from=joint;unit=armLong}
   else if(h.on==='head')from=now.Head.p.clone().add(api.brow.clone().applyQuaternion(q));

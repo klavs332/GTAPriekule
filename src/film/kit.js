@@ -42,10 +42,10 @@ const lid=t=>during(t,0,.07,.095,.235);
 
 /**
  * The face of one man through a scene. feelings [[from,name|weights,strength]]; mouth and who as from mouths() of voice.js; blinks: the seconds of
- * his blinks, without them he blinks by himself. `stare` [[from,to]] holds the lids open. `jaw`: the widest he opens for a word.
+ * his blinks, without them he blinks by himself. `own`: t => weights that a scene has worked out itself, on top of the feelings. `stare` [[from,to]] holds the lids open. `jaw`: the widest he opens for a word.
  * Returns (t,{gaze}) => weights, with .nod(t) and .beat(t): how he stresses his words with the head and with a hand, and .talks(t) 0..1.
  */
-export function acting({feelings=[[0,'miers']],blinks,seed=0,mouth,who,stare=[],jaw=.48,micro=1,until=90}={}){
+export function acting({feelings=[[0,'miers']],own:base,blinks,seed=0,mouth,who,stare=[],jaw=.48,micro=1,until=90}={}){
  const keys=feelings.map(([t,name,strength=1])=>{
   const w=typeof name==='string'?feeling(name):name;if(!w)throw Error('Nezināma izjūta: '+name);
   return {t,w,strength,pace:SPEED[name]||1,hard:plain(name)==='dusmas'&&strength>.7};
@@ -98,11 +98,12 @@ export function acting({feelings=[[0,'miers']],blinks,seed=0,mouth,who,stare=[],
    }
    w[name]=x;
   }
+  if(base){const more=base(t);for(const n in more)w[n]=(w[n]||0)+more[n]}
   for(const k of keys)if(k.hard&&t>=k.t)hard=rise(t,k.t,k.t+.3);else if(t>=k.t)hard*=1-rise(t,k.t,k.t+.3);
   for(const [a,b] of stare)hard=Math.max(hard,during(t,a,a+.2,b-.1,b));
   // Nothing on a living face stands still.
   const alive=micro*(1-.6*hard);
-  for(const name of names)if(name!=='jaw'&&name!=='blink')w[name]*=1+.09*alive*drift(t*.55,seed+name.length*1.7);
+  for(const name in w)if(name!=='jaw'&&name!=='blink')w[name]*=1+.09*alive*drift(t*.55,seed+name.length*1.7+name.charCodeAt(0));
   if(alive>0){
    const every=2.3,i=Math.floor(t/every);
    for(let j=i-1;j<=i;j++){const at=(j+.75*dice(j,seed+11))*every,k=alive*(.55+.45*dice(j,seed+13))*during(t,at,at+.13,at+.30,at+.85)*(1-.7*e);
@@ -185,10 +186,11 @@ const numbers=(f,n)=>typeof f==='function'?t=>{const x=f(t);return typeof x==='n
 /**
  * A man on his feet. path: t => [x,z,yaw,half the stance,how far the left foot is ahead] or one such place; facing: t => yaw, when it is not in the path;
  * lands: when his soles come down, left and right in turn; lean: t => [forward,turned,to his right] or [..]; low: t => metres (hips 1 m high) he goes down;
- * energy 0 tired .. 1 .. 1.6 upset. Returns (t,{gaze,nod}) => {chest,hips,head,at,drop,feet,breath,gait,left,right} for rig.pose().
+ * fold: how much of the lean the hips take, more when he bends down; tilt: t => [turned,down,to his right], what the head does on top; energy 0 still .. 1 .. 1.6 upset,
+ * a number or t => number. Returns (t,{gaze,nod}) => {chest,hips,head,at,drop,feet,breath,gait,left,right} for rig.pose().
  */
-export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,seed=0,energy=1}={}){
- const way=typeof path==='function'?path:()=>path,face=facing===undefined?null:numbers(facing),bend=numbers(typeof lean==='number'?[lean]:lean),sink=typeof low==='function'?low:()=>low;
+export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,fold=.36,tilt,seed=0,energy=1}={}){
+ const way=typeof path==='function'?path:()=>path,face=facing===undefined?null:numbers(facing),bend=numbers(typeof lean==='number'?[lean]:lean),sink=typeof low==='function'?low:()=>low,share=typeof fold==='function'?fold:()=>fold,vigour=typeof energy==='function'?energy:()=>energy,rate=.25+.07*(typeof energy==='number'?energy:1);
  const heading=t=>face?face(t)[0]??face(t):way(t)[2]||0,ground=t=>{const p=way(t);return [p[0],p[1],heading(t),p[3]??.105,p[4]??.03]},feet=footwork(ground,lands);
  /** Half turns of the legs, whole when the left sole lands. In a long wait they stand and only the last step counts. */
  const phase=t=>{let i=0;while(i<lands.length-2&&t>=lands[i+1])i++;const a=lands[i],b=lands[i+1],takes=Math.min(b-a,.62);return (i+clamp((t-b+takes)/takes))/2};
@@ -198,17 +200,17 @@ export function body({path=[0,0,0],facing,lands=[-2,-1],lean=[0,0,0],low=0,seed=
   const ahead=u=>{const w=speed(u);return w[0]*sy+w[1]*cy};
   // He falls into the first step before he takes it, leans back to stop, and comes to rest a moment after.
   const was=ahead(t-.22),rush=clamp(ahead(t+.14)-was,-1.4,1.4),rest=clamp(ahead(t-.34)-ahead(t-.68),-1.4,1.4),push=clamp(ahead(t-.06)-ahead(t-.30),-1.4,1.4);
-  const p=2*PI*phase(t),c=Math.cos(p),s=Math.sin(p),air=breathing(t,seed,.25+.07*energy),leg=still*leaning(t,seed)*clamp(energy+.3),away=still*(.6+.4*energy);
+  const force=vigour(t),p=2*PI*phase(t),c=Math.cos(p),s=Math.sin(p),air=breathing(t,seed,rate),leg=still*leaning(t,seed)*clamp(force*1.3),away=still*Math.min(1.3,.15+.85*force);
   const bent=fwd+.05*rush-.022*rest+.02*pace+away*.010*drift(t*.5,seed+1)-.012*air;
   // The hip over the carrying leg stands out and higher, the shoulders tip the other way.
   const shift=.022*leg+pace*.020*Math.sin(p-.25)+away*.005*drift(t*.8,seed+2),roll=side+.034*leg+pace*.050*s;
-  const hips=turned(heading(t-.05)+.35*twist-.10*pace*c+.05*leg,.36*bent,roll);
+  const hips=turned(heading(t-.05)+.35*twist-.10*pace*c+.05*leg,share(t)*bent,roll);
   const e=gaze?v(x+sy*(.10+.5*fwd),1.60-.22*fwd*fwd-sink(t),z+cy*(.10+.5*fwd)):null,[follow]=gaze?gaze.chest(e,yaw):[0];
   const chest=turned(yaw+twist+.22*follow+.105*pace*Math.cos(p-.12)+away*.018*drift(t*.45,seed+3),bent,side*1.15-.035*leg-pace*.020*s);
   // The head stays level and calm over all of it.
-  const [turn,pitch]=gaze?gaze.head(e,yaw):[twist*.8,fwd*.25];
-  const head=turned(yaw+turn+away*.012*drift(t*.7,seed+4),pitch+nod+.010*pace*Math.cos(2*p)+away*.012*drift(t*.6,seed+5),.35*side+.02*leg+away*.028*drift(t*.38,seed+6)+.05*turn*still);
-  return {chest,hips,head,at:{x:x+cy*shift-sy*.12*fwd,z:z-sy*shift-cy*.12*fwd},drop:sink(t)+.010+.034*pace+.016*pace*Math.cos(2*p-.35)+.004*Math.abs(leg),feet:[feet(1,t),feet(-1,t)],knees:.16+.06*still,breath:air*(.6+.5*energy),
+  const [turn,pitch]=gaze?gaze.head(e,yaw):[twist*.8,fwd*.25],[sideways=0,down=0,cocked=0]=tilt?tilt(t):[];
+  const head=turned(yaw+turn+sideways+away*.012*drift(t*.7,seed+4),pitch+nod+down+.010*pace*Math.cos(2*p)+away*.012*drift(t*.6,seed+5),.35*side+.02*leg+away*.028*drift(t*.38,seed+6)+.05*turn*still+cocked);
+  return {chest,hips,head,at:{x:x+cy*shift-sy*.12*fwd,z:z-sy*shift-cy*.12*fwd},drop:sink(t)+.010+.034*pace+.016*pace*Math.cos(2*p-.35)+.004*Math.abs(leg),feet:[feet(1,t),feet(-1,t)],knees:.16+.06*still,breath:air*(.6+.5*force),
    gait:{phase:p,pace,push,t,seed},left:free,right:free};
  };
  pose.feet=feet;pose.phase=phase;return pose;
@@ -240,6 +242,7 @@ export const GESTURES={
  'mājiens':t=>{const a=Math.sin(t*8.6),b=Math.sin(t*8.6-.7);return {on:'chest',at:[.29+.055*a,.10,.23],pole:[.62,-.6,.05],f:[.10+.38*b,1,.10],palm:[-.10,-.08,1],curl:[.05,.05,.07,.10,.14],spread:.7}},
  'pirksts gaisā':{on:'chest',at:[.10,-.09,.31],pole:[.5,-.72,-.1],f:[-.08,.98,.18],palm:[-.55,-.10,.83],curl:[[.6,.7,.6],[.0,.04,.02],[.88,.95,.8],[.92,.98,.8],[.95,1,.8]],thumb:.7,beats:1.2},
  'dūre':{on:'chest',at:[.02,-.20,.34],pole:[.45,-.75,-.15],f:[-.15,.45,.88],palm:[-.93,.10,-.25],curl:FIST,thumb:.9,beats:1},
+ 'sakostas dūres':(t,side,o)=>({...swinging(t,side,o),curl:FIST,thumb:.9}),
  'roka pie zoda':{on:'head',at:[.045,-.215,.060],pole:[.30,-.85,.25],f:[-.50,.80,.28],palm:[-.62,-.10,-.76],curl:[.15,[.35,.45,.3],[.75,.8,.6],[.85,.9,.6],[.9,.9,.6]],thumb:.2},
  'klusā stāja':(t,side)=>side==='Left'?{on:'hips',at:[.088,-.095,.205],pole:[.42,-.55,-.62],f:[-.80,-.58,.12],palm:[-.10,-.12,-1],curl:[.2,.34,.40,.45,.50]}:{on:'hips',at:[.080,-.070,.170],pole:[.42,-.55,-.62],f:[-.80,-.58,.10],palm:[-.10,-.12,-1],curl:[.3,.42,.46,.5,.52]},
 };
@@ -252,6 +255,8 @@ export const pointAt=place=>(t,side,o,resolve)=>{
 const X=v(1,0,0),Y=v(0,1,0),many=c=>Array.isArray(c)?c:[c,c,c,c,c],three=c=>Array.isArray(c)?c:[c,c,c];
 // Turn the whole hand together. Blending the two axes separately can flip the palm.
 const frameOf=h=>{const x=v(...h.f).normalize(),z=x.clone().cross(v(...h.palm)).normalize(),y=z.clone().cross(x);return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))};
+/** Where the elbow points, seen along the arm: carried over from the arm to `at` onto one that goes along `way`. */
+const elbow=(h,j,way)=>{const w=v(...h.at).sub(j).normalize(),out=v(...h.pole).sub(j);out.addScaledVector(w,-out.dot(w)).normalize();return out.applyQuaternion(new T.Quaternion().setFromUnitVectors(w,way))};
 const line=(a,b,k)=>a.map((n,i)=>mix(n,b[i],k));
 /** From one pose of a hand to another. u 0..1: the elbow leads, the wrist turns later and the fingers come last. `start` and `end` hold the turn of moving hands. */
 export function between(a,b,u,{start=a,end=b,easy=0}={}){
@@ -264,7 +269,12 @@ export function between(a,b,u,{start=a,end=b,easy=0}={}){
  }
  const Q=frameOf(start).slerp(frameOf(end),turn),ca=many(a.curl??.25),cb=many(b.curl??.25);
  const some=(n,k)=>mix(a[n]||0,b[n]||0,k);
- return {at,pole:line(a.pole,b.pole,lead),f:X.clone().applyQuaternion(Q).toArray(),palm:Y.clone().applyQuaternion(Q).toArray(),
+ let pole;
+ if(b.joint||a.joint){ // the elbow goes round the line from the shoulder to the hand, never through it
+  const j=v(...(b.joint||a.joint)),way=v(...at).sub(j).normalize(),p=elbow(a,j,way),q=elbow(b,j,way),turn=Math.atan2(p.clone().cross(q).dot(way),p.dot(q));
+  pole=p.applyAxisAngle(way,turn*lead).add(j).addScaledVector(way,.2).toArray();
+ }else pole=line(a.pole,b.pole,lead);
+ return {at,pole,joint:b.joint||a.joint,f:X.clone().applyQuaternion(Q).toArray(),palm:Y.clone().applyQuaternion(Q).toArray(),
   curl:ca.map((c,i)=>{const p=three(c),q=three(cb[i]);return [mix(p[0],q[0],grip),mix(p[1],q[1],grip),mix(p[2],q[2],grip)]}),
   spread:some('spread',grip),thumb:some('thumb',grip),shrug:some('shrug',lead),reach:some('reach',lead),hang:some('hang',k)};
 }
@@ -334,7 +344,7 @@ export const MOTIONS={
  'smejas':motion(5,()=>{const ha=t=>during(t,.7,1.1,3.2,4.2)*Math.max(0,Math.sin(t*21))**1.5;
   const play=talk({seed:9,feelings:[[0,'smaids',.7],[.6,'smejas'],[3.5,'smaids']],lean:t=>[-.05*during(t,.5,1,1.6,2.1)+.16*during(t,1.7,2.3,3.1,3.9)+.022*ha(t),0,.03]});
   return (t,s)=>{play(t,s)}}),
- 'dusmojas':motion(6,()=>talk({seed:11,energy:1.5,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[.4,'dusmas']],lean:keyed([[0,0,0,0],[.5,0,0,0],[1.1,.10,0,0],[6,.10,0,0]]),path:keyed([[0,0,0,0],[2.35,0,0,0],[2.85,.03,.30,0]]),lands:[-2,-1,2.8,3.15],hands:{right:[[.3,.7,'pirksts gaisā'],[2.45,2.8,'rādīt'],[4.7,5.2,'dūre']],left:[[.5,1.0,'dūre']]}})),
+ 'dusmojas':motion(6,()=>talk({seed:11,energy:1.5,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[.4,'dusmas']],lean:keyed([[0,0,0,0],[.5,0,0,0],[1.1,.10,0,0],[6,.10,0,0]]),path:keyed([[0,0,0,0],[2.35,0,0,0],[2.85,.03,.30,0]]),lands:[-2,-1,2.8,3.15],hands:{right:[[.3,.7,'pirksts gaisā'],[2.45,2.8,'rādīt'],[4.7,5.2,'dūre']],left:[[.5,1.0,'sakostas dūres']]}})),
  iet:motion(4.4,()=>{const w=stroll({from:[0,-2.0],to:[0,1.4],start:.5,every:.50,step:.68});return talk({seed:3,...w})}),
  skrien:motion(2.6,()=>{const w=stroll({from:[0,-3.2],to:[0,1.6],start:.2,every:.33,step:.96});return talk({seed:3,energy:1.5,lean:[.14,0,0],...w})}),
  'apgriežas':motion(4.5,()=>talk({seed:4,path:[0,0],facing:keyed([[0,0],[1.05,0],[1.75,1.7,'go'],[2.45,PI]]),lands:[-2,-1,1.45,1.8,2.15,2.5],glances:[[0,FRONT],[.8,[3,1.5,-1.2]],[1.7,[0,1.6,-4]]]})),
