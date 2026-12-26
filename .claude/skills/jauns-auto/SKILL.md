@@ -36,7 +36,7 @@ node tools/car_ao.mjs m4
 ```
 Otro (ap 2 minūtēm) palaid pēc **katra** pirmā, citādi virsotņu skaits nesakrīt un auto neielādējas. Kamēr meklē formu, `data/cars/<id>.ao.bin` var aizpildīt ar 255 (viens baits uz virsotni).
 
-Robežas (tās pārbauda `tools/test.mjs`): ārpuse kopā ar riteņiem zem 140 000 trijstūru, salons un vadītāja vieta kopā zem 50 000, tālais modelis ap 30 000. Ja par daudz, samazini `ease` pirmo skaitli tur, kur to neredz.
+Robežas (tās pārbauda `tools/test.mjs`): ārpuse kopā ar riteņiem zem 140 000 trijstūru, salons un vadītāja vieta kopā zem 50 000, tālais modelis ap 30 000. Ja par daudz, samazini `ease` pirmo skaitli tur, kur to neredz. Ja tālajā modelī sietu vai melnās detaļas tā nevar samazināt, dod `ease` piekto skaitli (kā `tools/g63.mjs`): tas sapludina tuvus stūrus.
 
 **Atspīdumi.** `node tools/shot.mjs tools/car_look.js .work/skats "zebra=m4"` rāda svītras krāsā. Tām pāri panelim jāiet gludi. Ja tās lūst, gabalu laid caur `sleek`.
 

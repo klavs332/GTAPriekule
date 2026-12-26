@@ -22,10 +22,12 @@ export const g63={
  // A centre differential in the gearbox, 40 to the front and 60 to the rear, and a clutch that holds it together.
  drive:'front',
  coupling:{...s4.coupling,split:.4,bias:.35,preload:40,gain:240,time:.04,calm:1.4,
+  // Held back on snow: with 1000 Nm in all four wheels at once two and a half tonnes would leave every bend.
+  snow:{...golf.haldex.snow,spin:.2,slide:1.6,rev:2},
   gravel:{...s4.coupling.gravel,eager:.06,far:.45,feel:.5},
   dry:{...golf.haldex.dry,eager:.05,deep:2.6,far:.22,castor:.5}},
  // Heavy, tall and square: it leans in every bend and dives when it brakes.
- mass:{kg:2585,length:2.890,a:1.37,b:1.52,height:.72,track:1.71,yaw:5900},
+ mass:{kg:2585,length:2.890,a:1.37,b:1.52,height:.72,track:1.71,yaw:5200},
  wheel:{radius:.399,inertia:3.1},
  // 305/35 R23 all round, wide but under far more weight than they like.
  tyre:{grip:1.03,balance:[.96,1.04],front:.150,rear:.132,along:.056,slide:.85,loss:.115,relax:.40},

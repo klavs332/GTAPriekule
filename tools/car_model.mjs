@@ -170,9 +170,15 @@ for(const [key,o] of bins){
  // distort sharp reflections. Keep their source triangles for the driver.
  const polished=role==='paint'||role==='glass'||role==='alloy'||role==='chrome'||role==='rim'||role==='carbon';
  const ease=(target,error)=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.4,.4,.4],null,Math.floor(full.length*target/3)*3,error/MeshoptSimplifier.getScale(P,3))[0];
- const [near,slack,far,loose]=recipe.ease?.[role]||[1,0,.2,.012];
+ const [near,slack,far,loose,grid]=recipe.ease?.[role]||[1,0,.2,.012];
  // Far away the many loose panel edges may move and tiny pieces go.
- const crude=()=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.08,.08,.08],null,Math.floor(full.length*far/3)*3,loose/MeshoptSimplifier.getScale(P,3),['Prune'])[0];
+ // Parts made of thousands of loose slats stop simplifying: there all corners within one cell of `grid` metres become one.
+ const merged=()=>{
+  const cells=new Map(),seen=new Set(),to=full.map(i=>{const k=[...P.subarray(i*3,i*3+3)].map(v=>Math.round(v/grid)).join();if(!cells.has(k))cells.set(k,i);return cells.get(k)}),out=[];
+  for(let i=0;i<to.length;i+=3){const t=[to[i],to[i+1],to[i+2]],k=[...t].sort((a,b)=>a-b).join();if(new Set(t).size===3&&!seen.has(k)){seen.add(k);out.push(...t)}}
+  return Uint32Array.from(out);
+ };
+ const crude=()=>grid?merged():MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.08,.08,.08],null,Math.floor(full.length*far/3)*3,loose/MeshoptSimplifier.getScale(P,3),['Prune'])[0];
  const lods=byPart?[near<1?ease(near,slack):full,crude()]:isGolf?[
   role==='paint'||role==='glass'||role==='clear'?full:ease(.45,.0015),
   ease(role==='paint'?.4:.24,role==='paint'?.007:.014)
