@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.234',date:'26.12.2026.',title:'Izņemta aina “Kurš filmēja?”',changes:[
+  ['Karjeras ainas',
+   'Pēc uzvaras pār Eduardu vairs nav ainas ar telefona video, balva nāk uzreiz']
+ ]},
  {version:'1.233',date:'26.12.2026.',title:'Ātrāka ielāde: par trešdaļu mazāk jālejupielādē',changes:[
   ['Ātrāka ielāde',
    'Pirms brauciena jālejupielādē par trešdaļu mazāk, tāpēc spēle atveras ātrāk',
