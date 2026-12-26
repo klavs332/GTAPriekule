@@ -156,7 +156,7 @@ export function postEffects(renderer,scene,supported=true){
 
  const best=ultra&&supported&&renderer.extensions.has('EXT_color_buffer_float')?fineEffects({renderer,shader,paint,depth,view,shift,image,texel}):null;
  if(best){pass.material.dispose();pass.material=best.multiply;softEdges(scene,renderer)}
- let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null;
+ let main=null,half=[],rings=[],failed=!supported,on=supported,busy=false,bend=null,late=false;
  const plain=(w,h)=>new T.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{depthBuffer:false});
  function free(){for(const t of [main,...half,...rings]){t?.depthTexture?.dispose();t?.dispose()}main=null;half=[];rings=[];best?.free()}
  function prepare(){
@@ -206,6 +206,8 @@ export function postEffects(renderer,scene,supported=true){
   api.keep?.(main,paint,camera);
   renderer.setRenderTarget(main);
  };
+ // Smoke melts into the player's car as well, see puffs.js: once in a frame, and only when there is any.
+ if(best)pass.userData.withCar=()=>{if(!late){late=true;settle(gl.DEPTH_BUFFER_BIT)}return true};
  function shine(){
   // By day only the sun itself and its glints, at night every lamp.
   const dark=Math.max(sky.night,sky.warm*.6);
@@ -242,7 +244,7 @@ export function postEffects(renderer,scene,supported=true){
    let through=on||bend&&!failed&&supported;
    if(through)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=through=false;free();renderer.setRenderTarget(null)}
    if(!through)return renderer.render(scene,camera);
-   busy=true;pass.visible=on;
+   busy=true;late=false;pass.visible=on;
    try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{busy=pass.visible=false;renderer.setRenderTarget(null)}
    if(!on){level.value=0;best?.rest()}
    else if(best){

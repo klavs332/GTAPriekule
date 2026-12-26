@@ -58,6 +58,7 @@ import {attachPhotos,photoWalls} from './wall-photos.js';
 import {exhaust} from './smoke.js';
 import {flames} from './flames.js';
 import {tyreSmoke} from './tyre-smoke.js';
+import {softCar} from './puffs.js';
 import {marks as tyreMarks} from './marks.js';
 import {policeLights} from './police-lights.js';
 import {guide} from './guide.js';
@@ -455,6 +456,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
+  softCar(body,sizeOf(car));
   damage.hit(dt,car.blows);
   if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
