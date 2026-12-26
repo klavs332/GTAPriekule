@@ -1077,7 +1077,7 @@ test('G63 has the factory size, a steering wheel on the left and lamps that foll
     assert.ok(Math.abs(car.axles[1]-car.axles[0]-specs.g63.mass.length)<1e-6);
     car.group.traverse(o=>{if(o.name==='G63 rim')rims++;if(/^g63-(tail|strip|reverse|headlight|carbon)$/.test(o.material?.name))lamps.set(o.material.name,o.material)});
     assert.equal(rims,4);assert.equal(lamps.size,5);assert.equal(!!car.street,!remoteCar);
-    const wheel=car.group.getObjectByName('G63 wheel');assert.equal(!!wheel,!remoteCar);if(wheel)assert.ok(wheel.position.x<-.3);
+    const wheel=car.group.getObjectByName('G63 wheel');assert.equal(!!wheel,!remoteCar);if(wheel){car.group.updateMatrixWorld(true);assert.ok(wheel.matrixWorld.elements[12]<-.3)}
     const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'void main() {\n#include <opaque_fragment>\n}'};
     lamps.get('g63-tail').onBeforeCompile(shader);const v=shader.uniforms.boraLights.value;
     car.update(.01,-1,.2,true,false,0,1);assert.deepEqual(v.toArray(),[1.15,1,1]);

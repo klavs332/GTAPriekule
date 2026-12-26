@@ -80,7 +80,7 @@ function monoblock(wheel,side,mats,[wall,crown],low){
   hole.quadraticCurveTo(...P(.275,.255),...P(.276,.21));hole.lineTo(...P(.277,0));hole.lineTo(...P(.276,-.21));hole.quadraticCurveTo(...P(.275,-.255),...P(.262,-.262));hole.lineTo(...P(.17,-.235));hole.closePath();
   face.holes.push(hole);
  }
- const g=new T.ExtrudeGeometry(face,{depth:.020,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:low?1:2,curveSegments:low?2:5}),p=g.getAttribute('position');
+ const g=new T.ExtrudeGeometry(face,{depth:.020,bevelEnabled:true,bevelThickness:.006,bevelSize:.004,bevelSegments:1,curveSegments:low?2:4}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y);p.setXYZ(i,side*(p.getZ(i)-.020+.118-.052*(1-Math.min(1,r/.27))),y,side*-x)}
  wheel.add(toCreasedNormals(g,.6),mats.rim);
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
@@ -117,7 +117,7 @@ export function buildG63({remote,phone,low,color,number,tucked}){
   return {pivot,rolling,front:!rear};
  }));
  const parts=assembly(outside),over=assembly(cabin),plates=plate(number); // `over`: on the roof and in the cabin, away in the driver's view
- const slab=(a,mat,at,size,r,turn)=>a.add(low?new T.BoxGeometry(...size):new RoundedBoxGeometry(...size,2,r),mat,at,turn);
+ const slab=(a,mat,at,size,r,turn)=>a.add(low?new T.BoxGeometry(...size):new RoundedBoxGeometry(...size,1,r),mat,at,turn);
  for(const [y,z,turn] of [[.612,-2.338,pi],[.603,2.236,0]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[0,turn,0]);parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[0,turn,0]);
  }

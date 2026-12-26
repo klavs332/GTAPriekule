@@ -91,7 +91,7 @@ export const g63={
  // 1.984 m wide without the arches, 1.95 high, on the factory's wheelbase of 2.890 m.
  belt:1.235,cabin:[-.90,2.12],pictures:{},scale:[1.795,1.772,1.79246],drop:.017,radius:.399,
  // Share of the triangles kept and the error allowed, near and far.
- ease:{paint:[.20,.0009,.035,.020],carbon:[.5,.0006,.12,.012],black:[.15,.0035,.03,.024],gloss:[.5,.001,.1,.02],glass:[.9,.0004,.25,.012],clear:[.5,.0008,.1,.012],
+ ease:{paint:[.17,.0011,.035,.020],carbon:[.5,.0006,.12,.012],black:[.09,.010,.03,.024],gloss:[.5,.001,.1,.02],glass:[.9,.0004,.25,.012],clear:[.5,.0008,.1,.012],
   tail:[.25,.001,.05,.014],bed:[.5,.001,.1,.014],strip:[.35,.0008,.08,.012],ring:[.8,.0004,.2,.01],headlight:[1,0,.2,.01],reflector:[.4,.0015,.06,.02],
-  signal:[.5,.0008,.08,.014],chrome:[.6,.0006,.12,.014],mesh:[.28,.004,.03,.03]}
+  signal:[.5,.0008,.08,.014],chrome:[.6,.0006,.12,.014],mesh:[.15,.022,.03,.03]}
 };
