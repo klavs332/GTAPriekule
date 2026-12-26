@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.277',date:'26.12.2026.',title:'VW Golf 4 zilais paneļa un radio apgaismojums',changes:[
+  ['VW Golf 4',
+   'Tumsā skalas spīd koši zilā krāsā, bet bultiņas un pogas paliek sarkanas',
+   'Radio ir zils displejs ar gaišiem burtiem']
+ ]},
  {version:'1.276',date:'26.12.2026.',title:'Rāvienu skaitītājs: kur un kāpēc spēle raustās',changes:[
   ['Palīdzi padarīt spēli gludāku',
    'Spēle bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
