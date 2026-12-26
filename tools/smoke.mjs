@@ -7,6 +7,21 @@ const ACTED=[1,2,3].flatMap(n=>[...fs.readFileSync('src/film/career'+n+'.js','ut
 if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
+// The start page decides whether to offer touch steering before the game script runs.
+const early=`
+// Exercise the iPhone startup path in Chrome, including a refused WebGL power preference.
+if(location.search==='?ios17'){
+ localStorage.setItem('priekule.name','Tests');
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
+ const match=window.matchMedia.bind(window);
+ window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
+ const fetchFile=window.fetch;
+ window.fetch=(url,options)=>{
+  if(String(url).startsWith('/d/')&&options?.priority==='low')window.prefetched=true;
+  return fetchFile(url,options);
+ };
+}
+`;
 const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
@@ -14,7 +29,7 @@ localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.str
 if(location.hash!=='#sakums'&&location.search!=='?xbox')localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e36","e39","e90","m4","g63"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","a4","tt","superb","e36","e39","e90","m4","g63"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
@@ -81,6 +96,12 @@ function test(){
    if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
    try{
     if(location.search==='?xbox')return xboxStart().catch(e=>finish(String(e)));
+    if(location.search==='?ios17'){
+     const scene=el('scene'),create=scene.getContext.bind(scene);
+     scene.getContext=(kind,options)=>options?.powerPreference?null:create(kind,options);
+     document.querySelector('#startBody [data-set=sturesana][data-value=pogas]').click();
+     el('startGo').click();setTimeout(test,100);return;
+    }
     el('startName').value='Lapa';el('startName').dispatchEvent(new Event('input',{bubbles:true}));
     for(const b of el('startTabs').children){b.click();check(el('startBody').textContent.length>20,'start page '+b.textContent)}
     el('startTabs').children[7].click();document.querySelector('#startBody [data-value=gruti]').click();
@@ -104,6 +125,16 @@ function test(){
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
+     if(location.search==='?ios17'){
+      check(!window.prefetched,'no speculative file downloads on iOS 17');
+      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','iPhone starts with light graphics');
+      const gas=document.querySelector('[data-key=gas]');
+      gas.setPointerCapture=()=>{}; // synthetic pointer
+      gas.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}));
+      for(let i=1;i<=21;i++)captured(i*48);
+      gas.dispatchEvent(new PointerEvent('lostpointercapture',{pointerType:'touch'}));
+      check(+el('speed').textContent>0&&!gas.classList.contains('on'),'iPhone accelerator and release');finish('PASSED');return;
+     }
      if(location.search==='?xbox'){
       check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','light graphics, ready to drive');
       const pad=navigator.getGamepads()[0];pad.buttons[0]={pressed:false,value:0};pad.buttons[7]={pressed:true,value:1};
@@ -246,21 +277,21 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-90*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     garages();const cars=[...el('cars').children];check(cars.length===20&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
+     garages();const cars=[...el('cars').children];check(cars.length===21&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
      check(cars[1].textContent.includes('Kvantas')&&cars[1].textContent.includes('Arvīdu')&&cars[3].dataset.car==='b6'&&cars[3].textContent.includes('Arvīdu')&&cars[4].textContent.includes('Uzvari: Velta'),'who has the key');press('KeyK');
-     {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();el('goRaces').click();check(seen('events')&&!seen('blacklist'),'one screen at a time');press('Escape');check(seen('nextBoss')&&!seen('events'),'back to the boss');press('Escape');check(seen('blacklist'),'back to the nine')}
-     check(!el('career').hidden&&el('blacklist').children.length===9&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===8)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
-     check(text('nextRaces')==='0 / 1','what he wants');
-     el('events').children[0].click();check(!el('intro').hidden&&text('introName')==='Pirmais izaicinājums'&&text('introSay').length>9,'introduction');
+     {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the nine')}
+     check(!el('career').hidden&&el('blacklist').children.length===9&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
+     check(text('nextRaces')==='0 no 4 uzvarētas','what he wants');
+     el('events').children[2].click();check(!el('intro').hidden&&text('introName')==='Dzirnavu līkumi'&&text('introSay').length>9,'introduction');
      el('introGo').click();run(2);check(!el('race').hidden&&!el('count').hidden,'countdown');
      key('KeyW');run(20);check(text('speed')==='0','held on the grid');run(120);release('KeyW');
      check(Number(text('speed'))>5&&text('raceTimer')!=='0:00,00','race runs');press('KeyR');run(1);check(!el('race').hidden,'R keeps the race');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'quit the race');
-     {const here=text('street');press('KeyO');el('blacklist').children[0].click();
-      [...el('events').children].find(b=>b.textContent.startsWith('Vecpils autokross')).click();
+     {const here=text('street');press('KeyO');el('blacklist').children[1].click();
+      [...el('others').children].find(b=>b.textContent.includes('Vecpils autokross')).click();
       el('introGo').click();run(3);check(text('street')==='Vecpils autokross'&&text('raceLap')==='Aplis 1/3','on the closed circuit');
       press('KeyO');el('quitRace').click();run(3);check(el('race').hidden&&text('street')===here,'back from Vecpils');}
-     press('KeyO');el('blacklist').children[1].click();check([...el('events').children].find(b=>b.textContent.startsWith('Pusnakts sprints')).disabled,'night races come later');press('KeyO');
+     press('KeyO');el('blacklist').children[1].click();check([...el('others').children].find(b=>b.textContent.includes('Pusnakts sprints')).disabled,'night races come later');press('KeyO');
      const word=()=>{for(const l of 'HESOYAM')press('Key'+l)},purse=saved().money,clean=el('hud').classList.contains('clean');word();run(1);
      check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
@@ -303,7 +334,7 @@ function test(){
      press('KeyQ');run(2);check(text('shiftText')==='Precīzi!','a good change '+text('shiftText'));run(12);check(text('gear')==='2','second');
      press('KeyQ');run(2);check(el('shifts').dataset.mark==='early','too soon');release('KeyW');
      press('KeyO');el('quitRace').click();run(1);check(el('lights').hidden&&el('shifts').hidden,'the lights are gone');
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Pusnakts sprints')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
+     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pusnakts sprints')).click();check(el('introGo').hidden&&!el('introWait').hidden,'night race by day');
      el('introWait').click();check(!el('introGo').hidden,'after dark');el('introGo').click();run(90);check(!el('race').hidden,'night race');
      finish('PASSED');return;
    }
@@ -476,13 +507,13 @@ function test(){
      hit('down');check(aim().textContent.startsWith('Jaudas stends')&&getComputedStyle(aim()).outlineStyle==='solid','the mark moves and shows');
      hit('a');run(30);check(!el('dyno').hidden,'dyno');hit('b');check(el('dyno').hidden,'leaves the dyno');
      hit('up');check(!el('career').hidden&&aim()===el('blacklist').children[0],'career');
-     hit('a');run(1);check(aim()===el('goRaces'),'the boss, who wants races first');hit('b');run(1);check(!el('career').hidden&&aim()===el('blacklist').children[0],'back to the nine');
-     hit('a','a');run(1);check(aim()===el('events').children[0],'his races');
+     hit('a');run(1);check(aim()===el('events').children[0],'the boss, who wants his races first');hit('b');run(1);check(!el('career').hidden&&aim()===el('blacklist').children[0],'back to the nine');
+     const course=()=>{for(let i=0;i<4&&aim()!==el('events').children[2];i++)hit('down')};hit('a');run(1);course();check(aim()===el('events').children[2],'the third of his races');
      hit('a');check(!el('intro').hidden&&aim()===el('introGo'),'introduction');
      hit('b');check(!el('career').hidden&&el('intro').hidden,'one step back');
      // Always the same race: with other dice an opponent now and then pushes the car off the road, and nobody steers here.
      const dice=Math.random;Math.random=()=>.5;
-     hit('a','a');Math.random=dice;check(!el('race').hidden&&!el('count').hidden,'countdown');
+     course();hit('a','a');Math.random=dice;check(!el('race').hidden&&!el('count').hidden,'countdown');
      set('rt',1);run(20);check(text('speed')==='0','held on the grid');
      // Both cars he may sit in here have a leak from the start. Where it is repaired is told once, but not in a race.
      const free=()=>{el('toast').classList.remove('visible');run(2);return text('toast').includes('Pirmais bojājums')},told=()=>JSON.parse(localStorage.getItem('priekule.karjera')).remonts===true;
@@ -590,12 +621,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0,0 km','trip reset after collision');
-   const ids=['golf3','golf3t','bora','b6','xc60','passat','golf','e91','e36','bmw','tt','audi80','e46t','s4','e39','e90','superb','m4','g63','cls500'];
+   const ids=['golf3','golf3t','bora','b6','xc60','passat','golf','e91','e36','a4','bmw','tt','audi80','e46t','s4','e39','e90','superb','m4','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
    const boxes=()=>JSON.parse(localStorage.getItem('priekule.karjera')).boxes?.map(b=>b?.kind)||[last];let last='golf3t';
-   for(const i of [1,0,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,8]){
+   for(const i of [1,0,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,8]){
      if(el('garage').hidden)garages();
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
@@ -661,7 +692,7 @@ function test(){
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.grutiba')==='gruti','harder ones');el('levels').children[1].click();
-   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===20&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
+   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===21&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;
    slot('map').click();check(slot('map').textContent==='…','waits for a key');press('F5');check(slot('map').textContent==='…'&&el('keySay').textContent.includes('Nospied citu'),'not a key of the browser');
@@ -708,22 +739,22 @@ function test(){
      // The last of the contests against strangers: three of them, on the same field the other way round.
      // Every boss has his own races on his screen. Once all are beaten, the first on the list has them all.
      check(!el('career').hidden&&el('nextTitle').textContent==='E.Z','back at his screen');el('blacklist').children[8].click();
-     [...el('events').children].find(b=>b.textContent.startsWith('Lielais fināls')).click();
+     [...el('others').children].find(b=>b.textContent.includes('Lielais fināls')).click();
      check(['Marks','Sintija','Donāts','otrādi'].every(x=>el('introCar').textContent.includes(x))&&el('introFacts').textContent.includes('Jāpārspēj'),'three to beat');
      el('introGo').click();run(70);check(!el('race').hidden&&el('racePlace').textContent==='4/4','the final');
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden,'the final is off');
      // The radars: the next one in the bar, points instead of the clock, and the card only once a radar has caught him.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Radaru zona')).click();
+     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Radaru zona')).click();
      check(['5 taisnēs, 4 pēc līkumiem','×1,25','−5 punkti'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the radars');
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceTimer').textContent==='0 p.'&&el('raceInfo').textContent.startsWith('Radars 1 no 9')&&el('trap').hidden&&!el('board').hidden&&el('board').children.length===4&&!el('raceOrder').children.length,'the radars '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the radars are off');
      // The knock-out: the laps, the line instead of the finish, and all four on the board.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Pēdējais paliek ārā')).click();
+     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Pēdējais paliek ārā')).click();
      check(['3, katrs 952 m','izkrīt'].every(x=>el('introFacts').textContent.includes(x)),'the rules of the knock-out');
      el('introGo').click();run(90);check(el('racePlace').textContent.endsWith('/4')&&el('raceLap').textContent==='Aplis 1/3'&&el('raceInfo').textContent.startsWith('Līdz līnijai')&&el('raceOrder').children.length===4&&el('board').hidden&&getComputedStyle(el('race')).right!=='auto'&&el('race').getBoundingClientRect().right>innerWidth*.8,'the knock-out '+el('raceInfo').textContent);
      press('KeyO');el('quitRace').click();run(1);check(el('race').hidden&&el('board').hidden,'the knock-out is off');
      // Follow the leader: no course and no checkpoint, only the gap and the points of both.
-     press('KeyO');[...el('events').children].find(b=>b.textContent.startsWith('Līdera duelis')).click();
+     press('KeyO');[...el('others').children].find(b=>b.textContent.includes('Līdera duelis')).click();
      check(['nav','izlozē','dedzina','200 m'].every(x=>el('introFacts').textContent.includes(x))&&el('ghostChoice').hidden,'the rules of the duel '+el('introFacts').textContent);
      el('introGo').click();run(90);const lead=el('racePlace').textContent==='1/2',rows=[...el('raceOrder').children].map(o=>o.textContent);check(/^[12]\\/2$/.test(el('racePlace').textContent)&&/^\\d+ m$/.test(el('raceTimer').textContent)&&/^1:5\\d$/.test(el('raceLap').textContent)&&el('raceInfo').textContent==='1. brauciens · '+(lead?'krāj!':'seko!')&&rows.length===2&&!el('duelBar').hidden&&/p\\.$/.test(rows[0])&&(lead?rows[0].startsWith('1. Tu')&&!/p\\.$/.test(rows[1]):rows[1]==='2. Tu'),'the duel '+el('race').textContent);
      press('KeyR');run(3);check(!el('race').hidden,'put back in a duel');
@@ -768,7 +799,7 @@ function finish(report){
 setTimeout(test,120);
 </script>`;
 fs.mkdirSync('.work',{recursive:true});
-const page=html.replace('<script>',()=>prep+'<script>');
+const page=html.replace('<script id="loader">',tag=>tag+early).replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 // The story: the race begins just before the ditch, and the shop waits where the van stands.
 let shorter=0;const count=(s,by)=>{shorter++;return by};
@@ -808,7 +839,7 @@ if(!row)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-garazas.html',career.replace('{"version":3,"money":5000}','{"version":3,"money":5000,"owned":["golf","bora"],"cars":{"golf":{"krasa":"laims","turbo":true},"bora":{"ecu":7}},"boxes":[{"kind":"bora"}]}').replace("localStorage.setItem('priekule.car','golf3')","localStorage.setItem('priekule.car','bora')").replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${x+5.4*g+7.9*f},${z-5.4*f+7.9*g},${dir}]'`))}
 fs.writeFileSync('.work/smoke-izputejs.html',turboPage(career,'golf','{"version":2,"beaten":6,"money":3600}'));
 fs.writeFileSync('.work/smoke-kompresors.html',turboPage(career,'cls500','{"version":2,"beaten":7,"money":7800,"cars":{"cls500":{"ecu":0}},"boxes":[null,{"kind":"golf"}]}'));
-// The gamepad: the same page as the career, with the first race cut down to a straight.
-let cut=0;const short=career.replace(/id:"diena1",name:"Parka loks"/g,s=>{cut++;return s+',length:60'});
+// The gamepad: the same page as the career, with a race of the first boss cut down to a straight.
+let cut=0;const short=career.replace(/(id:"dzirnavas",name:[^}]*?length:)2342/g,(s,a)=>{cut++;return a+'60'});
 if(cut!==1)throw Error('Race data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-pults.html',short);

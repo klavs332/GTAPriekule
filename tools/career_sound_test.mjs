@@ -183,7 +183,7 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
 });
 test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
  const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
- s.tune({konuss:true});for(const id of ['s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ s.tune({konuss:true});for(const id of ['s4','audi80','passat','a4','tt','superb','e36','e39','cls500','m4','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
  for(const id of ['golf','bora','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
  s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
  assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');
@@ -206,4 +206,15 @@ test('The Getz engine cuts out, each rollover contact sounds once and the next c
  live=[];s.setMuted(true);s.rollover({strength:1,stage:2});
  s.setMuted(false);s.paused=true;s.rollover({strength:1,stage:3});assert.equal(live.length,0);
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
+});
+
+test('Police transmissions replace one another on the police channel without cutting off speech',async()=>{
+ const s=fresh();
+ s.ctx.decodeAudioData=async data=>data;
+ s.say(new Uint8Array([0]));s.radio(new Uint8Array([1]));s.radio(new Uint8Array([2]));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(live.length,2);
+ const radio=live.find(n=>reaches(n,s.police)),actor=live.find(n=>reaches(n,s.actors));
+ assert.equal(new Uint8Array(radio.buffer)[0],2);
+ s.radio(null);assert.equal(radio.end,0);assert.equal(actor.end,undefined);
 });

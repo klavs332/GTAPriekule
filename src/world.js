@@ -31,7 +31,9 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {xbox,xboxContext} from './xbox.js';
+import {xbox} from './xbox.js';
+import {ios17} from './graphics-choice.js';
+import {gameContext} from './webgl.js';
 import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
@@ -134,7 +136,7 @@ function gates(scene){
  };
 }
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
- const context=xbox?xboxContext(canvas,!light):null;
+ const context=xbox||ios17?gameContext(canvas,{antialias:!light,xbox}):null;
  const renderer=new T.WebGLRenderer({canvas,context,antialias:!light,powerPreference:'high-performance'});
  quietShaders(renderer.getContext());
  perf.attach(renderer);

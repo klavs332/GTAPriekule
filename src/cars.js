@@ -29,7 +29,8 @@ import {buildG63,g63Color} from './g63.js';
 import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
-import {audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
+import {a4Body,a4Deck,a4Side,a4Trim,a4Wall} from './audi-a4.js';
+import {a4Interior,audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
 import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
 import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
@@ -56,6 +57,7 @@ export const garage=[
  {id:'audi80',name:'Audi 80 quattro',detail:'Ķiršsarkans sedans · 2,3 benzīns · 133 ZS · quattro',color:audi80Body.color,plate:audi80Body.plate},
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
+ {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 1,8 turbo · 190 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e36',name:'BMW 328i E36',detail:'Violets sedans · 2,8 l rindas sešnieks · 193 ZS · aizmugures piedziņa',color:e36Color,plate:'BMW 328'},
@@ -220,6 +222,8 @@ const drawn={
  audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
  audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,wall:audi80rWall,deck:audi80rDeck,side:audi80rSide,roof:audi80rRoof,trim:audi80rTrim,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
+ a4:{name:'Audi A4 B6 Avant',spec:a4Body,wall:a4Wall,deck:a4Deck,side:a4Side,roof:s4Roof,trim:a4Trim,seat:0x343338,bolster:0x19191c,
+  cabin:a4Interior,emblem:()=>audi80Emblem(paintedLabel,'A4'),wheel:avus},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,

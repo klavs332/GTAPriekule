@@ -64,7 +64,9 @@ Zem bildes ir katras atzīmes tuvplāns. Datu sākumā ir saraksts **KO LABOT**:
 
 ### Xbox konsole
 
-Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox). Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
+Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/x](https://priekule.autobums.lv/x). Šī saite un `/xbox` ieslēdz Xbox režīmu ar grafiku “Ātra”. Automātiskai grafikas izvēlei atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox).
+
+Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
 
 Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
 

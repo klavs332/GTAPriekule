@@ -101,7 +101,7 @@
  </div>
  <div id="lights" hidden role="status"><i></i><i></i><i></i><b id="lightsText"></b></div>
  <div id="shifts" hidden><b id="shiftText"></b><div class="bar"><i id="shiftGreen"></i><i id="shiftRed"></i><u id="shiftNow"></u></div><button id="shiftUp">Pārslēdz<kbd class="onkey" data-bind="up">Q</kbd><kbd class="onpad" data-button="up">RB</kbd></button></div>
- <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i></div>
+ <div id="police" hidden><b>Policija</b><em id="policeLevel"></em><span id="policeText"></span><i><u id="policeBar"></u></i><div id="dispatch" hidden><strong>Rācija</strong><span id="transmission"></span></div></div>
  <div id="win" hidden>
   <div class="winHead"><svg><use href="#key-icon"/></svg><div><div class="city" id="winRank"></div><h1 id="winName"></h1><p id="winSay"></p></div></div>
   <div id="winCards"><button><b></b><span></span></button><button><b></b><span></span></button></div>
@@ -447,14 +447,16 @@
    <div id="careerSide">
     <div id="blacklist" data-on="list" role="group" aria-label="Melnais saraksts"></div>
     <div id="nextBoss" data-on="boss">
-     <i id="bossRank"></i><b id="nextTitle"></b><p id="bossCar"></p><p id="bossPrize"></p><div id="bossRounds"></div>
+     <i id="bossRank"></i><b id="nextTitle"></b><p id="bossCar"></p><p id="bossPrize"></p>
+     <h2>Cīņa ar bosu<span id="bossDone"></span></h2><div id="bossRounds" class="races"></div>
      <button id="bossGo" class="gold"></button>
-     <button id="goRaces"><b>Sacīkstes</b><strong id="nextRaces"></strong><i id="bossNeed"><u id="barRaces"></u></i><small id="racesSay"></small></button>
+     <h2 id="racesHead">Sacīkstes<span id="nextRaces"></span></h2><div id="bossNeed"></div><p id="eventsTitle"></p><div id="events" class="races"></div>
+     <button id="toRaces"><svg><use href="#flag-icon"/></svg>Izvēlēties sacīksti</button>
     </div>
-    <div data-on="races"><p id="eventsTitle"></p><div id="events" class="choice"></div></div>
+    <div data-on="races"><p id="othersTitle"></p><div id="others" class="races"></div></div>
     <div data-on="shops"><p id="careerParts"></p><div id="shopList" class="choice"></div></div>
    </div>
-   <div id="careerFoot"><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
+   <div id="careerFoot"><button id="goRaces"><svg><use href="#flag-icon"/></svg>Citas sacīkstes<em id="othersOpen"></em></button><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
  </div>
  <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
    <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -467,8 +469,8 @@
    <div id="howNext"><small>Tavs nākamais solis</small><b id="howTitle"></b><p id="howText"></p><button id="howGo" class="gold"></button></div>
    <h2>Kā tas strādā</h2>
    <ol id="howSteps">
-    <li>Karjerā uzvari parastās sacīkstēs. Pēc tām tevi pieņem nākamais boss.</li>
-    <li>Katru bosu uzvari divreiz: aplī un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
+    <li>Melnajā sarakstā izvēlies bosu un uzvari sacīkstēs zem viņa. Pēc tām viņš tevi pieņem.</li>
+    <li>Katru bosu uzvari divreiz: sprintā vai apļos un vēl dragā vai driftā. Tad dabū auto vai atveras auto placis.</li>
     <li>Naudu dod sacīkstes un drifts. Par to placī pērc auto un darbnīcās detaļas.</li>
     <li>Garāžās ir vieta četriem auto. Par naudu tur izbūvē vēl vietas, pavisam līdz 20. Vai arī kādu auto pārdod.</li>
     <li>Nevari uzvarēt? Uzlabo auto vai iestatījumos izvēlies vieglākus pretiniekus.</li>
