@@ -2,19 +2,22 @@
 // shafts, soft leaf edges and a sharp last step. post.js calls it, every other level goes without.
 //
 // Extra work for each point of the screen, beside what the full level does as well:
-//   depth in 1/2, 1/4 and 1/8 size   1.3 reads        shade, half size   (36+13)/4 = 12 reads
+//   depth in 1/2, 1/4 and 1/8 size   1.3 reads        shade, half size   (48+13)/4 = 15 reads
 //   smoothing of it, half size       2*9/4 = 4.5      onto the town      6 reads
 //   glow, six sizes from 1/4 down    about 2.5        shafts, 1/4 size   (4+8+8)/16 = 1.3, only towards the sun
 //   last step                        6 to 8 reads
-// Together some 30 reads, 150 million at 3440x1440: near 1.5 ms on an RTX 2070, a sixth of a frame at 100 a second.
+// Together some 33 reads, 165 million at 3440x1440: near 1.7 ms on an RTX 2070, a sixth of a frame at 100 a second.
 import * as T from 'three';
-import {SUN,nightUniforms,sky} from './night.js';
+import {SUN,gloom,nightUniforms,sky} from './night.js';
 import {ultra} from './device.js';
 import {winter,december} from './season.js';
+import {cloudOver} from './ultra-clouds.js';
 import {outlineShader} from './cabin-mask.js';
 
 const REACH=230;              // metres: the shade fades out before this
 const RADIUS=4.2;             // metres around each point that can take light from it
+const TOUCH=.6;               // and those for the narrow, dark line where two things meet
+const SUNNY=.08;              // the part of the fourth channel that tells of the sun, see below
 
 // HOW BRIGHT a thing is beyond white is lost in an ordinary picture, because light.js rolls the tones off in each
 // material. The spare fourth channel keeps it: 1 for ordinary things, less for glints on paint and glass and for lamps.
@@ -37,7 +40,8 @@ if(ultra){
    #ifdef USE_FOG
     beyondWhite*=1.-fogFactor;
    #endif
-   gl_FragColor.a=1.-beyondWhite/(beyondWhite+3.);
+   // By day its last steps tell how much of the sun arrives: only the light of the sky is lost in a corner.
+   gl_FragColor.a=(1.-beyondWhite/(beyondWhite+3.))*(1.-${SUNNY}*sunShare*(1.-nightState[0].x)*${december?'.2':`(1.-${gloom})`});
   #endif
  }
 `;
@@ -112,11 +116,16 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    if(away<60.){p>>=1;return spot(p*2,texelFetch(near1,p,0).r);}
    p>>=2;return spot(p*4,texelFetch(near2,p,0).r);
   }
+  /** The share of the sky between the two horizons, for a surface that leans by tilt. */
+  float arc(float top0,float top1,float tilt,float slant){
+   float h0=-acos(clamp(top1,-1.,1.)),h1=acos(clamp(top0,-1.,1.)),s=sin(tilt);
+   return (slant+2.*h0*s-cos(2.*h0-tilt)+slant+2.*h1*s-cos(2.*h1-tilt))*.25;
+  }
   void main(){
    edge=textureSize(near0,0)-1;
    ivec2 p=ivec2(gl_FragCoord.xy);
    vec3 c=at(p);float far=-c.z;
-   if(far>${REACH-2}.){gl_FragColor=vec4(.75,1.,1.,1.);return;}
+   if(far>${REACH-2}.){gl_FragColor=vec4(.75,1.,1.,.75);return;}
    // The surface goes on to that side on which the next two points lie in one line with this one.
    // Without the second point every kerb gets a black seam.
    ivec2 x=ivec2(1,0),y=ivec2(0,1);
@@ -124,29 +133,36 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    float tall=float(edge.y+1),scale=lens.w*far*2./tall; // metres in a point of the half picture
    float pixels=min(${RADIUS.toFixed(1)}/scale,.30*tall),reach=pixels*scale;
    float turn=grain(floor(gl_FragCoord.xy)),shift=fract(turn*7.13+grain(floor(gl_FragCoord.yx)+37.)),open=0.;
+   float close=min(${TOUCH}/scale,pixels*.5),opened=0.;
    for(int i=0;i<SLICES;i++){
     float angle=(float(i)+turn)*${Math.PI.toFixed(7)}/float(SLICES);
     vec2 way=vec2(cos(angle),sin(angle));
     vec3 flatWay=vec3(way,0.),ortho=flatWay-dot(flatWay,v)*v,axis=normalize(cross(ortho,v)),across=n-axis*dot(n,axis);
     float size=length(across),slant=clamp(dot(across,v)/max(size,1e-4),0.,1.);
     float tilt=sign(dot(ortho,across))*acos(slant);
-    float low0=cos(tilt+1.5707963),low1=cos(tilt-1.5707963),top0=low0,top1=low1;
+    float low0=cos(tilt+1.5707963),low1=cos(tilt-1.5707963),top0=low0,top1=low1,tip0=low0,tip1=low1;
     for(int j=0;j<STEPS;j++){
-     float t=(float(j)+shift)/float(STEPS),away=1.2+t*t*pixels;
+     // Three steps for the line of contact, the others for the wide shade.
+     float t=j<3?(float(j)+shift)/3.:(float(j-3)+shift)/float(STEPS-3),away=1.2+(j<3?t*close:close+t*t*(pixels-close));
      vec2 step_=way*away;
      vec3 a=around(gl_FragCoord.xy+step_,away)-c,b=around(gl_FragCoord.xy-step_,away)-c;
      float da=length(a),db=length(b);
      // Beyond the reach nothing counts. A thin post in front of a far wall lets the light pass behind it.
      float wa=clamp((reach-da)/(reach*.62),0.,1.),wb=clamp((reach-db)/(reach*.62),0.,1.);
-     float ha=mix(low0,dot(a,v)/da,wa),hb=mix(low1,dot(b,v)/db,wb);
+     float ca=dot(a,v)/da,cb=dot(b,v)/db,ha=mix(low0,ca,wa),hb=mix(low1,cb,wb);
+     if(j<3){
+      tip0=max(tip0,mix(low0,ca,clamp((${TOUCH}-da)/${(TOUCH*.6).toFixed(2)},0.,1.)));
+      tip1=max(tip1,mix(low1,cb,clamp((${TOUCH}-db)/${(TOUCH*.6).toFixed(2)},0.,1.)));
+     }
      top0=ha>top0?ha:mix(top0,ha,.14*wa);top1=hb>top1?hb:mix(top1,hb,.14*wb);
     }
-    float h0=-acos(clamp(top1,-1.,1.)),h1=acos(clamp(top0,-1.,1.)),s=sin(tilt);
-    open+=size*(slant+2.*h0*s-cos(2.*h0-tilt)+slant+2.*h1*s-cos(2.*h1-tilt))*.25;
+    open+=size*arc(top0,top1,tilt,slant);opened+=size*arc(tip0,tip1,tilt,slant);
    }
    // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.
-   gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),pack(far),1.);
-  }`,{defines:{SLICES:3,STEPS:6}});
+   // Where the contact is only a few points wide, far away, it fades out.
+   float fine_=smoothstep(1.5,4.,${TOUCH}/scale);
+   gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),pack(far),min(1.,mix(1.,opened/float(SLICES),fine_)*.75));
+  }`,{defines:{SLICES:3,STEPS:8}});
  // Along the surface itself: a road seen at a grazing angle is smoothed as well as a wall.
  const smooth=shader({shade,direction,lens:view},`
   uniform sampler2D shade;uniform vec2 direction;${common}
@@ -155,54 +171,60 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    vec4 c=texelFetch(shade,p,0),f=texelFetch(shade,min(p+way,edge),0),b=texelFetch(shade,max(p-way,ivec2(0)),0);
    float z=unpack(c.gb),up=unpack(f.gb)-z,down=z-unpack(b.gb),slope=down==0.||up!=0.&&abs(up)<abs(down)?up:down;
    slope=clamp(slope,-.05*z,.05*z);
-   float sum=c.r,weight=1.,room=.03+.012*z;
+   vec2 sum=vec2(c.ra),weight=vec2(1.);float room=.03+.012*z;
    for(int i=-4;i<=4;i++){
     if(i==0)continue;
     vec4 s=i==1?f:i==-1?b:texelFetch(shade,clamp(p+way*i,ivec2(0),edge),0);
-    float k=float(i),w=(1.-abs(k)*.16)*max(0.,1.-abs(unpack(s.gb)-z-slope*k)/room);
-    sum+=s.r*w;weight+=w;
+    // The line of contact is smoothed less wide, so that it stays a line.
+    float k=float(i);vec2 w=max(vec2(0.),1.-abs(k)*vec2(.16,.24))*max(0.,1.-abs(unpack(s.gb)-z-slope*k)/room);
+    sum+=s.ra*w;weight+=w;
    }
-   gl_FragColor=vec4(sum/weight,c.gb,1.);
+   sum/=weight;gl_FragColor=vec4(sum.x,c.gb,sum.y);
   }`);
  // Back to full size along the edges of things and onto the town. Only the light of the sky is shaded, so
  // sunlit surfaces lose less, and bright ones throw part of the light back into their own corners.
- const multiply=shader({depth,shade,image,lens:view},`
-  uniform highp sampler2D depth;uniform sampler2D shade,image;${common}${outlineShader}
+ const plain={value:1}; // the fourth channel of a thing in full sun
+ const multiply=shader({depth,shade,image,plain,lens:view},`
+  uniform highp sampler2D depth;uniform float plain;uniform sampler2D shade,image;${common}${outlineShader}
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy);
    vec4 seen=texelFetch(image,p,0);if(outline(seen.rgb))discard;
    float z=metres(texelFetch(depth,p,0).r);
    if(z>${REACH-3}.)discard;
    vec2 q=gl_FragCoord.xy*.5-.5,f=fract(q);ivec2 o=ivec2(floor(q)),edge=textureSize(shade,0)-1;
-   float sum=0.,weight=0.;
+   vec2 sum=vec2(0.);float weight=0.;
    for(int i=0;i<4;i++){
     ivec2 k=ivec2(i&1,i>>1);vec4 s=texelFetch(shade,clamp(o+k,ivec2(0),edge),0);
     float w=(k.x==1?f.x:1.-f.x)*(k.y==1?f.y:1.-f.y)/(.01+abs(unpack(s.gb)-z)/z)+1e-4;
-    sum+=s.r*w;weight+=w;
+    sum+=s.ra*w;weight+=w;
    }
+   sum/=weight;
    vec3 c=seen.rgb,own=clamp(c*c*1.15,0.,.9);
    // The first bit is only the roughness of what is flat, more so far away.
-   float open=min(1.,sum/weight*(1.375+.0008*z)),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)));
+   float open=min(1.,sum.x*(1.375+.0008*z)),touch=min(1.,sum.y*1.42),lit=smoothstep(.42,.86,dot(c,vec3(.3,.59,.11)))*.6;
+   if(plain<1.)lit=mix(lit,clamp((1.-seen.a)/(1.-plain),0.,1.),clamp((1.-plain)*${(1/SUNNY).toFixed(1)},0.,1.));
    vec3 back=max(vec3(open),((open*(2.0404*own-.3324)+(-4.7951*own+.6417))*open+(2.7552*own+.6903))*open);
-   // Leaves and grass let some of it through.
-   lit=max(lit,min(1.,(c.g-max(c.r*.95,c.b))*12.)*.7);
-   back=mix(vec3(1.),pow(back,vec3(POWER)),(1.-.55*lit)*(1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z)));
+   // Leaves let much of it through and know their place in the crown already (trees.js). Their green has little blue in it.
+   float most=max(c.g,.02),leaf=smoothstep(.28,.48,1.-c.b/most)*smoothstep(-.02,.06,(c.g-.95*c.r)/most);
+   lit=max(lit,leaf*.85);
+   back=pow(max(back,.02),vec3(mix(1.35,.42,lit)))*mix(1.,touch,mix(.55,.2,lit));
+   back=mix(vec3(1.),back,1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z));
    if(min(back.r,min(back.g,back.b))>.996)discard;
    gl_FragColor=vec4(back,1.);
-  }`,{defines:{POWER:'1.'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
+  }`,{blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
 
  // --- glow --------------------------------------------------------------
  // From everything beyond white, the sun in the gaps of the crowns, and at night from every lamp as on the other levels.
  // [0] the darkest tone that counts, its strength, the strength of what is beyond white, the strength of the sun
  const glare={value:new T.Vector4()},sun={value:new T.Vector4()},tint={value:new T.Color()};
- const bright=shader({image,depth,texel,glare,sun,lens:view,shift},`uniform vec2 shift;
-  uniform sampler2D image;uniform highp sampler2D depth;uniform vec2 texel;uniform vec4 glare,sun;${common}
+ const bright=shader({image,depth,texel,glare,sun,plain,lens:view,shift},`uniform vec2 shift;
+  uniform sampler2D image;uniform highp sampler2D depth;uniform vec2 texel;uniform vec4 glare,sun;uniform float plain;${common}
   void main(){
    vec3 sum=vec3(0.);float weight=0.;vec2 size=vec2(textureSize(image,0));
    for(int i=0;i<4;i++){
     vec2 at=(gl_FragCoord.xy+vec2(i&1,i>>1)*.5-.25)*texel;
     vec4 c=texture2D(image,at);
-    float h=1.-c.a,much=min(8.,3.*h/max(.05,1.-h));
+    float h=max(0.,1.-c.a/plain),much=min(8.,3.*h/max(.05,1.-h));
     vec3 e=c.rgb*(smoothstep(glare.x,1.,max(c.r,max(c.g,c.b)))*glare.y+much*glare.z);
     if(glare.w>0.&&texelFetch(depth,ivec2(at*size),0).r>=.99999){
      vec3 way=normalize(vec3((at*2.-1.+shift)*lens.zw,-1.));float off=1.-dot(way,sun.xyz);
@@ -323,6 +345,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   free(){for(const t of [...flats,...half,...rings,...beams])t.dispose();flats=[];half=[];rings=[];beams=[]},
   measure(){paint(flatten,flats[0])},
   shade(){
+   plain.value=1-SUNNY*(1-sky.night);
    paint(flatten,flats[0]);
    const {value}=image;
    for(const i of [1,2]){image.value=flats[i-1].texture;paint(halve,flats[i])}
@@ -333,7 +356,9 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   /** Whether the light is ahead, so that the distances of the finished picture are needed. */
   aim(camera){
-   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.25:1-sky.rain);
+   const s=nightUniforms.nightState.value;let up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.25:1-sky.rain);
+   // Behind a cloud there are neither shafts nor glare.
+   if(up>0){const {x,y,z}=camera.position;up*=1-.75*cloudOver(x,y,z,s,SUN*4,s[11])}
    away.fromArray(s,SUN*4);camera.getWorldDirection(ahead);
    const facing=away.dot(ahead);
    away.transformDirection(camera.matrixWorldInverse);

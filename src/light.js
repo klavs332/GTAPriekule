@@ -103,7 +103,9 @@ export const skyTime={held:null,ahead:0,now:()=>skyTime.held??performance.now()/
 // On a summer day the shadows of single clouds drift over the town, about a hundred metres wide and soft
 // at the edges. A few sines instead of a texture, because the cars have no texture unit to spare.
 // They follow the slope of the light, so that a wall and the street before it darken together.
-const CLOUDS=winter||december||poor?'':`
+const CLOUDS=ultra&&!december?`
+ if(${showers?`${gloom}<1.&&`:''}nightState[0].x<1.)
+  directLight.color*=1.-cloudShade(cameraPosition-vViewPosition*mat3(viewMatrix),nightState[${SUN}].xyz,nightState[2].w)*(1.-nightState[0].x)*(1.-${gloom});`:winter||december||poor?'':`
  ${showers?`if(${gloom}<1.)`:''}{
   vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix),high=nightState[${SUN}].xyz;
   vec2 c=at.xz-at.y*high.xz/max(high.y,.3)-vec2(.86,.5)*nightState[2].w;
@@ -129,7 +131,25 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
   directLight.color*=${ultra?'softShadow':'sunShadow'}(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,vDirectionalShadowCoord[0],${ultra?'shadowLean,':''}beyond)
    *sunShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,directionalLightShadows[1].shadowBias,vDirectionalShadowCoord[1],1.);
  }
- #endif
+ #endif${ultra?`
+ sunShare=directLight.color.g/max(directionalLights[0].color.g,1e-4)*smoothstep(0.,.3,dot(geometryNormal,directLight.direction));
+ #if defined( FAR_SUN ) && defined( USE_SHADOWMAP ) && ! defined( NO_SKY_SHEEN )
+ {
+  // Eight looks around a spot two metres in front of a wall or below the eaves: is the air there full of sun? Then
+  // the ground near by throws it back. Leaves have their own light and the ground gets it from nowhere.
+  vec3 facing=geometryNormal*mat3(viewMatrix);float far=length(vViewPosition);
+  if(facing.y<.7&&far<150.&&nightState[0].x<1.${showers?`&&${gloom}<1.`:''}){
+   vec3 from=cameraPosition-vViewPosition*mat3(viewMatrix)+facing*2.2+vec3(0.,.4,0.);
+   float turn=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),sum=0.;
+   for(int i=0;i<8;i++){
+    float a=turn+float(i)*2.39996,r=.4+.27*float(i);
+    vec3 q=(farMatrix*vec4(from+vec3(cos(a)*r,(float(i&1)-.5)*.9,sin(a)*r),1.)).xyz;
+    sum+=texture(farMap,q);
+   }
+   sunNear=mix(sum*.125,sunNear,smoothstep(110.,150.,far));
+  }
+ }
+ #endif`:''}
  RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #elif ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )`);
 const grey=december; // a closed, even layer of cloud. The rain brings one, too
@@ -141,7 +161,9 @@ const summery=(dry,rain,cold)=>grey?rain:winter?cold:veer(dry,rain);
 T.ShaderChunk.lights_pars_begin+=`
 #ifndef SKY_LIGHT
 #define SKY_LIGHT
-vec3 skyLight(vec3 n){
+${ultra?`// How much of the light of the sun arrives here, for post-fine.js, and how sunny it is around.
+float sunShare=0.,sunNear=.6;
+`:''}vec3 skyLight(vec3 n){
  float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
  vec3 day=mix(mix(${summery('vec3(.92,.84,.70)','vec3(.67,.70,.74)','vec3(.84,.85,.88)')},${summery('vec3(.74,.765,.80)','vec3(.74,.79,.86)','vec3(.79,.83,.89)')},min(1.,up*2.)),${summery('vec3(.71,.742,.78)','vec3(.78,.83,.90)','vec3(.73,.795,.89)')},max(0.,up*2.-1.));
  day*=(1.+${summery('.15','.04','.15')}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
@@ -157,7 +179,7 @@ if(mirrors)T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.repla
   vec3 above=mix(skyAir[1].rgb,skyAir[0].rgb,.45),around=mix(skyAir[2].rgb,skyAir[3].rgb,.5+.5*side),sky=mix(around,above,max(0.,n.y)*.7);
   float grey=max(.02,dot(sky,vec3(.3,.59,.11)));
   day*=mix(vec3(1.),sky/grey,.10*(1.-nightState[2].x));
-  float down=1.-max(0.,n.y),sunny=(1.-nightState[0].x)*(1.-nightState[2].x)*(1.-${gloom});
+  float down=1.-max(0.,n.y),sunny=(1.-nightState[0].x)*(1.-nightState[2].x)*(1.-${gloom})*(.35+1.15*sunNear);
   day+=vec3(.23,.19,.115)*down*sunny*${winter||december?'.35':'1.'};
  }
  day*=(1.+`);
@@ -177,7 +199,9 @@ vec3 townGrade(vec3 c){
  // No plant is as green as a lamp: the green neon under a car stays green.
  leaf*=1.-smoothstep(.2,.4,c.g-max(c.r,c.b));
  float vivid=1.+${ultra?'.10':winter?'.20':'.26'}*smoothstep(.015,.16,hue)*(1.-.75*smoothstep(.35,.85,hue))-leaf*${winter?'.3':ultra?'.62':'1.1'};
- c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);
+ c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,vivid);${ultra&&!winter&&!december?`
+ // What is bright leans a trace towards the sun, the shade stays neutral.
+ c*=mix(vec3(1.),vec3(1.007,1.001,.986),smoothstep(.35,.85,dot(c,vec3(.3,.59,.11))));`:''}
  return clamp(c,0.,1.);
 }
 `;
@@ -306,7 +330,7 @@ export function lights(scene,renderer){
  const {near:NEAR,far:END}=scene.fog,rainEnd=pick(215,280,330,360);
  const dome=december?new T.HemisphereLight(0xcedbf4,0xb6adb2,1.83):
    winter?new T.HemisphereLight(0xe3ecfa,0xb9c3cf,2.25):new T.HemisphereLight(0xe4eeff,0xb5b3ab,2.05);scene.add(dome);
- const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:ultra?0xffe6c4:0xffebd0,december?.49:winter?1.95:ultra?4.7:3.55),near=new T.DirectionalLight(0,1);
+ const sun=new T.DirectionalLight(december?0xdfe7ee:winter?0xffe9d0:ultra?0xffe4c0:0xffebd0,december?.49:winter?1.95:ultra?4.95:3.55),near=new T.DirectionalLight(0,1);
  scene.add(sun,sun.target,near,near.target);
  sun.castShadow=true;sun.shadow.mapSize.setScalar(SIZE);
  near.castShadow=true;near.shadow.mapSize.setScalar(pick(512,1024,1024,2048));
@@ -461,7 +485,7 @@ export function lights(scene,renderer){
  return (x,z)=>{
    if(seen!==time.version)daylight();
    const now=skyTime.now();drift(now);
-   if(!calm)nightUniforms.nightState.value[11]=now*5; // metres the clouds have drifted
+   if(!calm)nightUniforms.nightState.value[11]=ultra&&skyTime.held!==null?-1:now*5; // metres the clouds have drifted
    sky.position.set(x,H(x,z),z);
    const y=H(x,z),fallen=inMotion()?-1:damageCount(),strays=Math.hypot(X-x,Z-z),stirs=fallen<0||fallen!==stirred;
    stirred=fallen; // something falls, settles or is put back
