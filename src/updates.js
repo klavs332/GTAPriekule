@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.191',date:'26.12.2026.',title:'Citu auto motori dzirdami, no muguras arvien skaļāk',changes:[
+  ['Dzirdi citus auto',
+   'Pretinieku, draugu, policijas un garāmbraucēju motori tagad ir dzirdami, katrs no savas puses',
+   'Kad kāds tuvojas no muguras, viņš skan arvien skaļāk un skaidrāk',
+   'Pabraucot garām, motora skaņa nokrīt zemāk kā dzīvē',
+   'Skaļumu maina slīdnis “Motors”']
+ ],tip:'palaid pretinieku sev aiz muguras un klausies austiņās.'},
  {version:'1.190',date:'26.12.2026.',title:'Seko līderim: pretinieks cīnās par vietu un pielāgojas tev',changes:[
   ['Seko līderim: pretinieks cīnās',
    'Kad viņš ved un tu seko cieši aiz viņa, viņš pirms līkuma aizsedz iekšpusi',
