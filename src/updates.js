@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.260',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.259',date:'26.12.2026.',title:'Sākuma lapa: iestati spēli, kamēr tā fonā ielādējas',changes:[
   ['Sākuma lapa',
    'Spēle ielādējas fonā, kamēr tu raksti vārdu un visu iestati',
