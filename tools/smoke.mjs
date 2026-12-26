@@ -59,6 +59,11 @@ function test(){
    if(el('status').textContent.includes('Neizdevās'))return finish(el('status').textContent);
    setTimeout(test,100);return;
   }
+  // The sale of his own car needs the Golf 3, which comes after the first frame. Nothing can arrive during the test, as it never lets go of the page.
+  if(opened==='#garazas'&&!test.golf3){
+   const id=document.querySelector('.dati[data-files*="cars/golf3.bin"]').dataset.id;
+   test.golf3=performance.getEntriesByName(location.origin+'/d/'+id).some(e=>e.responseEnd>0);setTimeout(test,100);return;
+  }
   try{
    const mode=opened.slice(1);
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
