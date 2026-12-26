@@ -476,6 +476,12 @@ body.filming #tour{display:none}
 #count{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:600 clamp(80px,15vw,190px)/1 Bahnschrift,"Segoe UI",sans-serif;color:#fff;text-shadow:0 5px 40px #000a}
 #count.go{color:var(--gold);font-size:clamp(44px,8vw,110px)}
 #prompt{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:17px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff6570aa;border-radius:4px;white-space:nowrap}
+#meetCall{position:absolute;left:50%;top:calc(var(--pad) + 64px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(92vw,680px);padding:8px 8px 8px 16px;border-radius:6px;background:#1e1e21f2;box-shadow:inset 0 0 0 1px #f0b7d299,0 6px 24px #0106;pointer-events:auto}
+#meetCall b{font-weight:600;font-size:15px;line-height:1.3}#meetGo{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#meetGo:disabled{opacity:1;background:none;color:#d0d0d2}#meetGo.keyless kbd{display:none}
+#meet{width:min(92vw,560px)}#meet p{margin:0 0 12px;line-height:1.5;color:#dcdcde}#meetCourses{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin-bottom:12px}#meetMap{display:block;width:100%;height:auto;border-radius:4px;background:#151518}#goMeet{width:100%;min-height:46px;font-weight:600;margin:0 0 14px}
+#meet .actions{position:sticky;bottom:-26px;margin:0 -26px -26px;padding:14px 26px 26px;background:#1c1d20}
+@media(max-height:480px) and (min-width:661px){#meetCall{top:var(--pad);left:auto;right:76px;transform:none;max-width:calc(100vw - 326px)}}
+@media(max-width:660px){#meetCall{top:108px;padding-left:12px;gap:8px}#meetCall b{font-size:14px}}
 #prompt:hover{background:#2c2c2fee}
 #prompt.far{pointer-events:none;box-shadow:inset 0 0 0 1px #ffffff30}#prompt.far kbd{display:none}#prompt.far b{font-weight:500;color:#d0d0d2}
 #fuel{position:absolute;bottom:-9%;display:flex;align-items:center;gap:7px;font-size:12px;font-variant-numeric:tabular-nums}
@@ -815,7 +821,7 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 #hud.scene:has(#stalls:not([hidden])) #toast{top:calc(var(--pad) + 74px);bottom:auto}
 @media(max-width:620px){#stallPrev,#stallNext{width:50px;height:74px}.stallCard{padding:10px 12px 12px}.stallCard h1{font-size:23px}.stallCard p{font-size:13px}#stallSay{font-size:14px;padding:8px 12px}}
 @media(max-width:620px) and (min-height:481px){.stallCard .actions{flex-wrap:wrap}#stallGo{flex-basis:100%;order:-1}}
-@media(pointer:coarse){#stalls .onkey{display:none}}
+@media(pointer:coarse){#stalls .onkey,#meetGo .onkey{display:none}}
 @media(max-height:480px){.stallCard{padding:7px 14px 9px;text-align:left}.stallCard h1{font-size:20px;margin:0 0 2px}.stallCard p{font-size:12px}#stallDots{position:absolute;right:14px;top:9px;margin:0;max-width:52%}.stallCard h1{max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stallCard .actions{margin-top:6px}.stallCard .actions button{min-height:40px}#stallSay{font-size:13px;padding:7px 12px}}
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}

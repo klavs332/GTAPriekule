@@ -101,6 +101,7 @@
    <div class="actions"><button id="stallSell"><span></span><kbd class="onkey">X</kbd><kbd class="onpad" data-pad="x">X</kbd></button><button id="stallMore"><span>Gadalaiks</span><kbd class="onkey">G</kbd><kbd class="onpad" data-pad="y">Y</kbd></button><button id="stallGo" class="gold"><span></span><kbd class="onkey">Enter</kbd><kbd class="onpad" data-pad="a">A</kbd></button></div>
   </div>
  </div>
+ <div id="meetCall" hidden role="status"><b id="meetTitle"></b><button id="meetGo" class="gold"><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><span id="meetText"></span></button></div>
  <button id="prompt" hidden><kbd class="onkey" data-bind="enter">E</kbd><kbd class="onpad" data-button="enter">X</kbd><b id="promptText"></b></button>
  <div id="dyno" hidden>
   <div class="dynoHead"><b>Jaudas stends</b><span id="dynoState"></span></div>
@@ -336,6 +337,7 @@
    <div class="head"><div><div class="city">NFS Priekule</div><h1>Spēlēt kopā</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <p id="offline">Kopā var spēlēt, kad spēle atvērta no servera, nevis no faila datorā.</p>
    <div id="online">
+    <button id="goMeet">Kopīgās sacīkstes: aicini visus</button>
     <div id="joinRoom">
      <p id="townSay" hidden></p>
      <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
@@ -398,6 +400,13 @@
    </ol>
    <h2>Visi auto</h2>
    <div id="howCars" class="choice"></div>
+ </div>
+ <div id="meet" hidden class="card">
+   <div class="head"><div><div class="city">Ar citiem spēlētājiem</div><h1>Kopīgās sacīkstes</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p>Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. Auto brauc cits citam cauri.</p>
+   <div id="meetCourses" class="choice"></div>
+   <canvas id="meetMap" width="840" height="190" aria-label="Trase"></canvas>
+   <div class="actions"><button data-close>Atpakaļ</button><button id="meetInvite" class="gold">Aicināt visus</button></div>
  </div>
  <div id="intro" hidden class="card">
    <div class="head"><div><div class="city" id="introLevel"></div><h1 id="introName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
