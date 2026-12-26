@@ -23,6 +23,14 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 - Ko vecāks Safari (līdz iOS 16) neprot, pieliek `src/old-browser.js`.
 - Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
 
+### Xbox pārlūkā Edge
+
+Ja pārlūks sevi piesaka kā Xbox, Windows Edge rāda rupju rādītāju bez skārienpunktiem vai saitē ir `?xbox`, spēle izmanto pults vadību bez telefona stūrēšanas izvēles. Automātiskā grafika sāk ar līmeni “Viegla”. Spēlētāja izvēle un saitē prasītais līmenis joprojām ir spēkā. Atpazīšana ir `src/xbox.js`, pogas un izvēlnes aprakstītas [vadiba.md](vadiba.md).
+
+Pēc “Spēlēt” Xbox atbrīvo sākuma lapas attēlus, tad būvē to pašu 3D pilsētu kā datorā. Ja Edge atsaka prasītos WebGL 2 iestatījumus, spēle mēģina vēlreiz ar pārlūka noklusētajiem iestatījumiem. Ja 3D skats pazūd ielādējoties, spēle vienreiz pārlādējas ar grafiku “Ātra”. Bez WebGL 2 spēli palaist nevar.
+
+Xbox režīmā `src/loader.js` izvēlas `/manifest.webmanifest?xbox`. Ja pārlūks atļauj instalēt tīmekļa lietotni, tā atver `/?xbox` un prasa pilnekrānu. Abiem manifestiem ir viens lietotnes identifikators. Pārlūka pārbaude `?xbox` izmanto imitētu pulti un instalēšanas piedāvājumu. Tā arī pārbauda braukšanu, ja pārlūks atsaka pilnekrānu un pirmo WebGL 2 pieprasījumu.
+
 ## Veiktspējas žurnāls
 
 Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
@@ -41,6 +49,8 @@ Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ra
 
 Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
+Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
+
 ## Pakāpeniska ielāde
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
@@ -56,6 +66,8 @@ Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs
 Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Telefonā šie baiti paliek tikai pārlūka krātuvē, nevis atmiņā (`background(false)`). Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
 
 `tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Jauniem failiem serveris vispirms lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
+
+**Ielādes ekrāns spēles vidū** ir `src/cover.js`. Pēc teleportācijas vai starta, kas ir tālāk par 250 m, tas stāv 0,45 līdz 2,5 s, līdz trīs kadri pēc kārtas ir ātrāki par 70 ms. Tikmēr auto un sacīkstes laiks stāv. Kopīgajās sacīkstēs tā nav, jo tur visi startē pēc viena pulksteņa. Tests: `node tools/testi.mjs cover`.
 
 ## Telefona atmiņa
 
@@ -88,6 +100,8 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
 - Pilsētas ēnu karti pārzīmē ik pēc 7-9 m un tālo ik pēc 30 m. Visos līmeņos to dara fonā, pa vienai no 4 daļām kadrā (`PARTS` failā `src/light.js`, dalījums pēc trijstūriem `src/shadow-parts.js`), un gatavo apmaina ar redzamo. Tāpēc katrai ir divas tekstūras.
 - Telefonā ar 120 Hz ekrānu, kas netiek līdzi, `evenPace()` (`src/quality.js`) rāda katru otro kadru: vienmērīgi 60 ir gludāki nekā 60-120 pamīšus. Vieglajā un vidējā līmenī telefons tiecas uz 60 kadriem un tāpēc izšķirtspēju drīkst samazināt līdz 70 %. Ātrajā arī mērķis ir 60, un zemākā izšķirtspēja ir 55 %.
+- Daudziem Samsung ekrāns rāda 90 kadrus. Agrāk tur 70 nevienmērīgi kadri skaitījās labi, un katrs ceturtais kavējās. Tagad telefons vispirms mazina izšķirtspēju līdz 70 %, lai būtu visi 90, un, ja nepietiek, rāda katru otro (45), asu un vienmērīgu. Vai ekrāns šobrīd rāda 90 vai 60, `evenPace()` nosaka no pašiem kadriem, jo telefons to maina pats. Katram solim ir sava izšķirtspēja un tālums (`pace()` failā `src/world.js`).
+- Ātrajā grafikā gaisa dūmaku rēķina virsotnēs (`vAir` failā `src/light.js`), jo tur bremzē tieši pikseļi. Ja maini dūmaku, maini abus variantus. Darbs, kas visai bildei ir vienāds, šeiderī jāraksta tā, lai tajā nav nekā no pikseļa: tad videokarte to izdara vienreiz.
 - Ja ar mazāko izšķirtspēju nepietiek, `viewShare()` (`src/quality.js`) pa solim pievelk miglu un ar to redzamības tālumu līdz 68 %. Migla kustas lēni (`sight` failā `src/haze.js`), tāpēc lēcienu neredz. Ja tas kadrus nepaātrina, vaina ir citur un tālums atgriežas.
 
 No vadītāja vietas auto aizsedz vairāk nekā pusi bildes, tāpēc pilsētu aiz tā nezīmē. Telefonā auto zīmē pirmo (`early()` failā `src/speed-view.js`), tāpēc tur salonā nav kustības izplūduma. Datorā vispirms uzzīmē tikai salona siluetu (`src/cabin-mask.js`), jo kontaktēnas un izplūdums nāk pirms auto. Slēptu grupu matricas nerēķina (`scene.updateMatrixWorld` failā `src/world.js`): kas vajag slēpta priekšmeta vietu, pats sauc `updateWorldMatrix`.

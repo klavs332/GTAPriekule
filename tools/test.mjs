@@ -1397,7 +1397,28 @@ test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',(
       car.rims(n);
       car.wheels.forEach((w,i)=>{const [out,rim,wall]=measure(w),[o,r,h]=stock[i];assert.ok(Math.abs(out-o)<.0005,id+' '+n+' wheel '+out+' '+o);assert.ok(Math.abs(rim-r-n*.0127)<.0005,id+' '+n+' rim '+rim+' '+r);assert.ok(wall>.025&&Math.abs(wall-h+n*.0127)<.001,id+' '+n+' rubber '+wall);assert.equal(w.pivot.position.y,y[i])});
     }
+    const centers=car.wheels.map(w=>w.pivot.position.x);
+    for(const cm of [-4,4,0]){
+      car.rims(1,'siets','zelts',cm);
+      car.wheels.forEach((w,i)=>assert.ok(Math.abs(Math.abs(w.pivot.position.x)-Math.abs(centers[i])-cm/100)<1e-8,id+' offset '+cm));
+    }
+    for(const w of car.wheels){
+      const rim=w.rolling.getObjectByName('Pulveris');
+      assert.ok(rim&&rim.position.x*w.pivot.position.x>0&&rim.scale.x>0,id+' has outward facing custom rims');
+    }
     car.rims(0);car.wheels.forEach((w,i)=>{const l=[];w.pivot.traverse(o=>l.push(o.geometry));assert.deepEqual(l.map((g,k)=>g===shapes[i][k]),l.map(()=>true),id);assert.equal(w.pivot.scale.y,1)});
+  }
+});
+test('Neon lights the ground without exposed bars under a jumping car',()=>{
+  for(const lightModel of [false,true]){
+    const car=makeCar('bmw',{remote:lightModel}),group=car.group,n=group.children.length;
+    car.neon('#ff3377');
+    const light=group.children.find(o=>o.userData.underglow);
+    assert.ok(light?.visible);assert.equal(group.children.length,n+1);
+    light.userData.rise=0;light.onBeforeRender();assert.equal(light.material.opacity,0);
+    light.userData.rise=1;light.onBeforeRender();assert.ok(light.material.opacity>0);
+    car.neon();assert.equal(light.visible,false);
+    car.dispose();
   }
 });
 test('Cars of other players are light and need no dashboard',t=>{
@@ -2639,8 +2660,14 @@ test('A drift contest pays for sliding along the track, more beside a wall, and 
   // The closer the wall, the more.
   const middle=go('dubults2',{seconds:5}),close=go('dubults2',{seconds:5,aside:2.2});assert.ok(close.run.points>middle.run.points*1.15,[middle.run.points,close.run.points].join(' '));
   assert.deepEqual([9,5,0].map(nearness),[1,1,4]);assert.ok(nearness(1)>2.5&&nearness(1)>nearness(2)&&nearness(2)>nearness(3));
+  // The live bonus is separate until the slide ends, then moves into the total exactly once.
+  const gain=middle.pending,banked=middle.points;
+  assert.ok(gain>0);
+  const stopped={...far(),...middle.grid,slip:0,speed:0,turn:0};
+  middle.step(1.3,stopped);assert.equal(middle.pending,0);assert.equal(middle.points,banked+gain);
+  middle.step(.1,stopped,5);assert.equal(middle.points,banked+gain);
   // A knock costs the drift that is going on, and a light touch does not.
-  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
+  r=go('dubults2',{seconds:5,hit:t=>t>4.99?5:0});assert.ok(r.run.points<50);assert.equal(r.pending,0);r=go('dubults2',{seconds:5,hit:t=>t>4.9?1:0});assert.ok(r.run.points>300);
   r=contest({id:'dubults2',snow:true,player:far()});assert.equal(r.field.length,3);assert.equal(r.place,3);
   const [x,z]=r.back();assert.ok(onAirfield(x,z)&&gapAt(r.route.walls,x,z)>3);
   for(const k of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true])for(const id of ['eduards','eriks','tomass','klavs','janka','madara','rolands','justs','marks','sintija','donats'])assert.ok(score(id,k,snow)>=100,id+' '+k);

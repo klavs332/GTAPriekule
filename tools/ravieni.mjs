@@ -14,7 +14,7 @@ export const newer=(a,b)=>{const [x,y]=[a,b].map(v=>v.split('.').map(Number));re
 /** Adds up the rows of the server. */
 export function total(rows){
   const all={s:0,n:0,lapas:0,h:Array(EDGES.length+1).fill(0),c:new Map(),p:new Map(),k:new Map()};
-  const add=(map,list,largest)=>{for(const [key,v] of list){const o=map.get(key);map.set(key,o?v.map((x,i)=>largest&&i===v.length-1?Math.max(o[i],x):o[i]+x):[...v])}};
+  const add=(map,list,largest)=>{for(const [key,v] of list){const o=map.get(key);map.set(key,o?(o.length>v.length?o:v).map((_,i)=>largest&&i===v.length-1?Math.max(o[i],v[i]):(o[i]||0)+(v[i]||0)):[...v])}};
   for(const r of rows){all.s+=r.s;all.n+=r.n;all.lapas+=r.lapas;r.h.forEach((v,i)=>{all.h[i]+=v});add(all.c,r.c,true);add(all.p,r.p);add(all.k,r.k)}
   all.ravieni=sum([...all.c.values()],v=>v[0]);all.zuda=sum([...all.c.values()],v=>v[1]);
   return all;
@@ -50,7 +50,9 @@ export function report(rows,{least=600}={}){
     if(spots.length)say('Vietas (x, z, kvadrāts 60 m): '+spots.map(([k,[n]])=>k.replace(',',', ')+': '+n+' x').join('; '));
   }
   say('\nVideokartes, kam rāvienos zūd visvairāk:');
-  say(table(['','zudis laiks','rāvieni/min','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12).map(([k,[s,n,lost]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),long(s)])));
+  const share=(v,s)=>s?Math.round(v/s)+' %':'-';
+  say(table(['','zudis laiks','rāvieni/min','asums','tālums','katrs otrais','spēles kods','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12)
+    .map(([k,[s,n,lost,told,own,sharp,far,half]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),share(sharp,told),share(far,told),share(half,told),share(own/10,told),long(s)])));
   return out.join('\n');
 }
 const GAME='https://priekule.autobums.lv';

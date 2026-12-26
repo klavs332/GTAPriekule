@@ -57,7 +57,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(),eye=new T.Vector3(); // spare: looks -> [model]
  let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
  function*make(o){
-  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police,height:o.height,rims:o.rims});
+  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};
@@ -130,7 +130,7 @@ export function peers(scene,prepare=()=>()=>true){
      if(model){
       if(p)drop(o.id);
       p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
-      p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
+      p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0);
       scene.add(p.auto.group);shown.set(o.id,p);
      }
      if(!p)continue;
@@ -141,7 +141,7 @@ export function peers(scene,prepare=()=>()=>true){
     named=true;untag(p);p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
-   if(p.rims!==(o.rims||0))p.auto.rims(p.rims=o.rims||0);
+   if(p.rims!==(o.rims||0)||p.rimStyle!==o.rimStyle||p.rimColor!==o.rimColor||p.offset!==(o.offset||0))p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0);
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    // Nor does the network tell heights: over the roundabout they follow from the way it goes.
    Object.assign(p.fly,{x,z,dir,speed:o.speed});hop(p.fly,Math.min(dt,.1));
@@ -164,7 +164,7 @@ export function peers(scene,prepare=()=>()=>true){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
-    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch,0);
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);

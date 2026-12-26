@@ -158,7 +158,7 @@ export function cartography(go,host){
    const button=(text,run,cls)=>{const b=el('button',text,cls);b.onclick=run;pop.append(b)};
    if(goal?.mine&&goal.x===t.x&&goal.z===t.z)button('Noņemt mērķi',()=>{mark(null);pick(null)},'gold');
    else button('Atzīmēt kā mērķi',()=>host.aim({x:t.x,z:t.z,r:t.r||12,name:t.name}),'gold');
-   button('Braukt uzreiz',t.run);
+   button('Teleportēties',t.run);
  }
  /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
  function apart(gap){

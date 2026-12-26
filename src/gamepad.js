@@ -53,10 +53,11 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
   /** The game is not in front: let go of everything, the browser no longer renews what the pad says. */
   sleep(){pad=null;index=-1;down=new Set();muted=new Set()},
   /**
+   * The start page can accept the button that first reveals a pad. On the road it must be released first.
    * One look at the pad. Returns {pressed: names pressed since the last look, found, lost, strange}.
    * `lost`: the pad in use disappeared. `strange`: a pad the browser cannot name the buttons of.
    */
-  poll(){
+  poll(acceptFirst=false){
    const out={pressed:new Set(),found:false,lost:false,strange:false};
    let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
    const known=all.filter(p=>p.mapping==='standard');
@@ -68,7 +69,7 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
     pad=null;index=-1;down=new Set();muted=new Set();return out;
    }
    const next=held(now);
-   if(now.index!==index){index=now.index;out.found=met!==now.id;met=now.id;down=next;muted=new Set(next)}
+   if(now.index!==index){index=now.index;out.found=met!==now.id;met=now.id;down=acceptFirst?new Set():next;muted=new Set(down)}
    pad=now;
    for(const n of next)if(!down.has(n))out.pressed.add(n);
    for(const n of muted)if(!next.has(n))muted.delete(n);
@@ -83,6 +84,8 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
    if(Math.max(Math.abs(x),Math.abs(y))<.55)return '';
    return Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down';
   },
+  /** Whether a button of the action is held down now. */
+  holds:id=>!!pad&&keys(id).some(n=>down.has(n)&&!muted.has(n)),
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
   drive(typed,speed=0,manual=false){

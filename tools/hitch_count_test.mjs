@@ -43,15 +43,27 @@ test('The page sends sums and nothing about the player',()=>{
   sendHitches(count,()=>M,{page,screen,nav,place,every(){}});
   run(500);heard.pagehide();assert.equal(sent.length,0,'too short');
   run(1500);page.hidden=true;heard.visibilitychange();heard.pagehide();assert.equal(sent.length,1);
-  assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','karte','n','p','s','telefons','versija','ziema']);
+  assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','j','karte','n','p','s','telefons','versija','ziema']);
   assert.equal(hitchSums().put(sent[0][1],''),true)});
+test('The sums tell how much of the time was the work of the game itself',()=>{
+  const {count,run}=bench();run(1500);const {s,j}=count.take();assert.ok(j>0&&j<s*1000,j+' of '+s);assert.equal(count.take(),null);run(1500);assert.ok(Math.abs(count.take().j-j)<j*.1,'it begins again')});
+test('The server adds up how sharp the picture was, also next to reports of older versions',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ravieni-'));
+  try{
+    const day=new Date().toISOString().slice(0,10),old={diena:day,versija:M.versija,grafika:M.grafika,telefons:M.telefons,ziema:M.ziema,parluks:'cits',lapas:1,s:50,n:3000,h:EDGES.map(()=>0).concat(0),c:[],p:[],k:[['RTX 3060',[50,1,20]]]};
+    fs.writeFileSync(path.join(dir,'ravieni.json'),JSON.stringify({rows:[old]}));const a=hitchSums(dir);
+    assert.equal(a.put({...sums(),j:30000,b:[70,88,100]},''),true);assert.equal(a.put({...sums(),j:10000,b:[90,100,0]},''),true);
+    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000]);
+    assert.match(report(a.show()),/RTX 3060 .*80 %\s+94 %\s+50 %\s+20 %/);
+    for(const bad of [{j:-1},{j:1e9},{j:'x'},{b:[70,88]},{b:[70,88,101]},{b:[.5,1,1]},{b:{}}])assert.equal(a.put({...sums(),...bad},''),false,JSON.stringify(bad));
+  }finally{fs.rmSync(dir,{recursive:true})}});
 const sums=(s=100,c=[['satiksme',2,60,48]])=>({...M,s,n:s*60,h:EDGES.map((_,i)=>i===5?s*60:0).concat(0),c,p:[[120,-180,2,60]]});
 test('The server adds the reports up, keeps them and refuses what did not come from the game',()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ravieni-')),agent='Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36';let now=Date.parse('2026-12-26T10:00:00Z');
   try{
     const a=hitchSums(dir,{clock:()=>now});assert.equal(a.put(sums(),agent),true);assert.equal(a.put(sums(50,[['satiksme',1,40,70],['skaņa',1,9,25]]),agent),true);
     const [row]=a.show();assert.equal(a.show().length,1);assert.deepEqual([row.s,row.n,row.lapas,row.parluks,row.diena],[150,9000,2,'Chrome','2026-12-26']);
-    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109]]]);
+    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0]]]);
     a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
     now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
     for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);

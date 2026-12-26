@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {isXbox,xboxContext} from '../src/xbox.js';
 import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
@@ -79,4 +80,34 @@ test('Ultra+ is opt-in on computers and falls back to Ultra',()=>{
   assert(ultra&&plus);assert.equal(nameOf({level,ultra,plus}),choice);
  }
  assert.equal(below(choice),'ultra');
+});
+test('Xbox Edge starts light unless the player picked a level',()=>{
+ const agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) Chrome/133.0 Edg/133.0';
+ assert.equal(levelFor({agent}),'light');
+ assert.equal(levelFor({query:'?ziema&xbox'}),'light');
+ assert.equal(levelFor({query:'?istaba=XBOX'}),'full');
+ assert.equal(levelFor({agent,choice:'videja'}),'medium');
+ assert.equal(levelFor({agent,query:'?xbox&pilns'}),'full');
+});
+
+test('Edge can see the Xbox pointer as coarse without a touch screen',()=>{
+ const edge='Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/133.0 Edg/133.0';
+ assert.equal(isXbox(edge,'',true,0),true);
+ assert.equal(isXbox(edge,'',true,5),false);
+ assert.equal(isXbox(edge,'',false,0),false);
+ assert.equal(isXbox(edge,'',false,0,'Xbox'),true);
+ assert.equal(isXbox(android.agent,'',true,0),false);
+ assert.equal(isXbox(edge,'?istaba=XBOX'),false);
+ assert.equal(isXbox(edge,'?Xbox'),true);
+ assert.equal(levelFor({agent:edge,consoleMode:true}),'light');
+});
+test('Xbox keeps a working WebGL 2 context and retries refused attributes only once',()=>{
+ const gl={},calls=[];
+ const canvas={getContext(kind,options){calls.push([kind,options]);return options?null:gl}};
+ assert.equal(xboxContext(canvas,true),gl);
+ assert.deepEqual(calls,[['webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'}],['webgl2',undefined]]);
+ let attempts=0;
+ assert.equal(xboxContext({getContext(){attempts++;return gl}},false),gl);
+ assert.equal(attempts,1);
+ assert.throws(()=>xboxContext({getContext(){throw Error()}},false),/Xbox Edge.*WebGL 2/);
 });

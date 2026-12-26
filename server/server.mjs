@@ -16,6 +16,14 @@ import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63']);
+// The server ships without the game's car models or career saves. Validate
+// possible drivetrains here. The garage checks ownership and fitted 4Motion.
+const AWD=new Set(['s4','audi80','tt','superb','g63']),RWD=new Set(['bmw','e91','e46t','cls500','e36','e39','e90','m4']);
+export function raceCar(kind,drive){
+ if(!KINDS.has(kind)||kind==='t5')return false;
+ if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
+ return drive===(AWD.has(kind)?'AWD':RWD.has(kind)?'RWD':'FWD');
+}
 const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
@@ -26,7 +34,7 @@ export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 /** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most.
  * `ask`: how long somebody may think about a stake in a drag, `again`: how long he has peace from the same player after a no,
  * `close`: how long after the first finish of a drag the other one's time may still be on its way here. */
-export const MEET={gather:20000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
+export const MEET={gather:20000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 /** The smallest delay of the last five to ten seconds, which marks how far apart two clocks are (also in src/net.js). A phone that slept has another one. */
@@ -54,8 +62,8 @@ export const cleanTitle=s=>plain(s,24);
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
 /** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const cleanTail=(neon,height,rims,kit)=>kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]))]:[null,0];
+const cleanTail=(neon,height,rims,kit,style,color,offset)=>offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
@@ -158,7 +166,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
   function add(map,key,most,values,largest=false){
     if(!map.has(key)&&map.size>=most)key='pārējais';
     const old=map.get(key);
-    map.set(key,old?values.map((v,i)=>largest&&i===values.length-1?Math.max(old[i],v):Math.round((old[i]+v)*10)/10):values);
+    map.set(key,old?values.map((v,i)=>largest&&i===values.length-1?Math.max(old[i],v):Math.round(((old[i]||0)+v)*10)/10):values);
   }
   return {
     flush,show,
@@ -169,12 +177,14 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,40}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
       if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&r.slice(0,2).every(v=>Number.isInteger(v)&&Math.abs(v)<=6000)&&whole(r[2],n)&&whole(r[3],ms)))return false;
+      // The game's own milliseconds, and the picture when it was sent: how sharp, how far one sees and whether every second frame is left out, in per cent.
+      const {j=0,b=[]}=m,told=Array.isArray(b)&&b.length===3;if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0)]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0),...told?[s,j,...b.map(v=>v*s)]:[0,0,0,0,0]]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);
@@ -399,9 +409,10 @@ function load(game,folder){
 }
 const accepts=(header,name)=>(header||'').split(',').some(e=>{const [n,q]=e.split(';').map(s=>s.trim());return n.toLowerCase()===name&&!/^q=0(\.0*)?$/i.test(q||'')});
 
-// Lets phones keep the game on the home screen and open it without the browser around it.
-const MANIFEST=JSON.stringify({id:'/',start_url:'/',scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display:'standalone',background_color:'#131417',theme_color:'#131417',
+// The same app, including when Edge needs the explicit console link on every launch.
+const manifest=(start_url,display)=>JSON.stringify({id:'/',start_url,scope:'/',name:'NFS Priekule',short_name:'NFS Priekule',lang:'lv',display,background_color:'#131417',theme_color:'#131417',
   icons:[{src:'/icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]});
+const MANIFEST=manifest('/','standalone'),XBOX_MANIFEST=manifest('/?xbox','fullscreen');
 
 /** The MP3 files in `muzika/` next to the game. Rescanned every minute, so new files appear without a restart. */
 function muzika(game){
@@ -549,7 +560,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
     if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
-    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
+    if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(req.url==='/manifest.webmanifest?xbox'?XBOX_MANIFEST:MANIFEST);return}
     const file=page.files?.get(url);
     if(file){
       if(!accepts(req.headers['accept-encoding'],'br')){res.writeHead(406).end();return}
@@ -595,9 +606,10 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   // Races with each other. A room gathers one at a time, `room.meet`, and any number of them are on the way, `room.runs`.
   // `in`: number of the player -> {c,name,kind,time}, the time undefined on the way and null when he has given up.
   let races=1;
-  const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+  const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,
+    ...g.drive&&{drive:g.drive},...g.picking&&{pick:true,cars:[...g.in.values()].map(p=>p.kind)},left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
   const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
-  const enlist=(g,c)=>{if(c.asked)settle(c.asked,'aiznemts');c.meet=g;g.in.set(c.id,{c,name:c.name,kind:c.kind,time:undefined})};
+  const enlist=(g,c,kind=c.kind)=>{if(c.asked)settle(c.asked,'aiznemts');c.meet=g;g.in.set(c.id,{c,name:c.name,kind,time:undefined})};
   /** Who has won a drag of two and with it the stake, 0 for nobody. */
   function winner(g){
     if(g.won!==undefined)return g.won;
@@ -630,12 +642,17 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     enlist(g,c);to.asked=g;(room.asks??=new Set()).add(g);offer(g,m.e,to);
   }
   function begin(g){
+    // Everyone gets the whole garage window, even the last person to join.
+    if(g.drive&&!g.picking&&g.in.size>=2){
+      g.picking=true;g.at=performance.now()+(meet.pick??MEET.pick);
+      return all(g.room,calling(g));
+    }
     if(g.room.meet===g)g.room.meet=null;
     if(g.in.size<2){for(const p of g.in.values())p.c.meet=null;return all(g.room,{t:'rx',no:g.no,why:'viens'})}
     g.start=performance.now()+meet.count;g.end=g.start+meet.most;(g.room.runs??=new Set()).add(g);
     // The places on the grid are drawn by lot.
     const order=[...g.in];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,...(g.to?{e:g.euro}:{}),left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
+    (g.to?m=>those(g,m):m=>all(g.room,m))({t:'rs',no:g.no,r:g.r,...g.drive&&{drive:g.drive},...(g.to?{e:g.euro}:{}),left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
   }
   /** He does not come along, or has given up. */
   function drop(c,time=null){
@@ -648,6 +665,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     if(g.to)return settle(g,'');
     g.in.delete(c.id);
+    if(g.picking&&g.in.size<2)return begin(g);
     if(!g.in.size){g.room.meet=null;return all(g.room,{t:'rx',no:g.no})}
     if(g.by===c.id)g.by=g.in.keys().next().value;
     all(g.room,calling(g));
@@ -666,11 +684,26 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     }
     if(m.t==='rn'){
       if(g||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r))return;
-      if(room.meet)return racing(c,{t:'rj',no:room.meet.no}); // two have called at the same time
-      const next=room.meet={no:races++,room,r:m.r,by:c.id,at:now+meet.gather,start:0,end:0,in:new Map()};enlist(next,c);all(room,calling(next));
-    }else if(m.t==='rj'){const next=room.meet;if(g||next?.no!==m.no||next.in.size>=LIMIT.grid)return;enlist(next,c);all(room,calling(next))}
-    else if(!g||g.no!==m.no)return;
-    else if(m.t==='rg'){if(!g.start&&g.by===c.id&&g.in.size>1)begin(g)}
+      const circuit=m.r==='ligo5'||m.r==='vecpils';
+      if(circuit&&!raceCar(m.kind,m.drive))return;
+      if(room.meet){
+        if(!room.meet.drive&&!circuit)return racing(c,{t:'rj',no:room.meet.no});
+        return send(c,calling(room.meet));
+      }
+      const next=room.meet={no:races++,room,r:m.r,drive:circuit?m.drive:null,by:c.id,at:now+meet.gather,start:0,end:0,in:new Map()};
+      enlist(next,c,circuit?m.kind:c.kind);all(room,calling(next));
+    }else if(m.t==='rj'){
+      const next=room.meet;
+      if(g||!next||next.no!==m.no||next.picking||now>=next.at||next.in.size>=LIMIT.grid)return;
+      if(next.drive&&!raceCar(m.kind,next.drive))return;
+      enlist(next,c,next.drive?m.kind:c.kind);all(room,calling(next));
+    }else if(!g||g.no!==m.no)return;
+    else if(m.t==='rg'){if(!g.start&&!g.picking&&g.by===c.id&&g.in.size>1)begin(g)}
+    else if(m.t==='rv'){
+      if(!g.picking||g.start||now>=g.at||!raceCar(m.kind,g.drive))return;
+      g.in.get(c.id).kind=m.kind;
+      send(c,{t:'rv',no:g.no,kind:m.kind});
+    }
     else if(m.t==='rq')drop(c);
     else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m},c)}
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
@@ -715,6 +748,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       if(room.meet)send(c,calling(room.meet));
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
+      if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
     }
