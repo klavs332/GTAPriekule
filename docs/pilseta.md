@@ -71,6 +71,8 @@ Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neat
 
 Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizbraukt līdz Knīveru krustojumam, gar Dobeļu dīķi un pa Durbes ceļu līdz Judu kapiem. Kartē (**M**) tās ir apskates vietas 9 līdz 11, un ar **−** var redzēt visu apkārtni. Robežas ir `src/extent.js`, dati `data/north.json`, ko no OpenStreetMap un LĢIA datiem uztaisa `python tools/north.py`. Ceļi, reljefs, koki, dīķis un mājas ir no kartes un lāzerskenējuma. Māju sienas, jumti un stāvi ir no kadastra. Deviņām mājām lāzerā augstuma nav, tas ir aplēsts pēc līdzīgām un datos atzīmēts ar `guess`. Ceļazīmes krustojumā (`src/north-signs.js`) un kapu kopiņas (`src/judu-kapi.js`) ir brīvi modelētas, un uz tām nav vārdu.
 
+No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
+
 ## Priekules lidlauks
 
 Spied **M** un izvēlies **8. Priekules lidlauks**. Auto nostāsies skrejceļa dienvidaustrumu galā ar skatu uz ziemeļrietumiem. Uz lidlauku vari aizbraukt arī no pilsētas. No ceļa Priekule — Purmsāti — Kalēti nogriezies uz angāru, tad no laukuma pie angāra pa šauro asfaltēto ceļu izbrauc uz skrejceļa. Angāra iekšpuse nav pieejama.

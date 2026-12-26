@@ -2,6 +2,7 @@ import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
 import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import north from '../data/north.json';
+import paplaka from '../data/paplaka.json';
 import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -132,6 +133,8 @@ for(const r of north.roads)if(r.i===251801677)r.name='';
 town.roads.find(r=>r.i===251816374&&r.p[0].join()===r.p.at(-1).join()).one=true;
 for(const k of ['roads','buildings','streams'])town[k].push(...north[k]);
 for(const z of north.zones)town.zones.push(z);
+// The two gravel roads from the north join V1210 west of the town (tools/paplaka.py).
+for(const k of ['roads','zones','streams'])town[k].push(...paplaka[k]);
 for(const b of town.buildings){
  b.measure=survey.buildings[b.i]||north.heights[b.i];
  b.roofColor=fineColours[b.i]||roofs[b.i];
@@ -214,7 +217,7 @@ for(const b of town.buildings){
 }
 if(survey.tiles.length){
  const remaining=town.trees.filter(([x,z])=>!survey.tiles.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d));
- town.trees=survey.trees.concat(remaining,north.trees);
+ town.trees=survey.trees.concat(remaining,north.trees,paplaka.trees);
 }
 // The open terrain data predates the new fire station.
 town.trees=town.trees.filter(([x,z])=>{

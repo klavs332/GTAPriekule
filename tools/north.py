@@ -18,7 +18,7 @@ Sources
 Outputs
   data/heights.json                      341 x 321 at 20 m, x -3800..2600, z -4200..2600
   data/materials/priekule_ziemeli.jpg    6200 x 1600 at 1 m, x -3700..2500, z -4100..-2500
-  data/materials/priekule_rietumi.jpg    2200 x 1300 at 1 m, x -3700..-1500, z -2500..-1200
+  See paplaka.py for the western orthophoto and the roads south of Judu kapi.
   data/north.json                        shapes as in town.json, plus "heights" of the buildings
 """
 import io
@@ -61,7 +61,7 @@ WIDTH = {"primary": 7.4, "secondary": 7, "secondary_link": 7, "unclassified": 5.
          "living_street": 4.8, "service": 3.7, "track": 3.5}
 DIRT = {"unpaved", "compacted", "gravel", "fine_gravel", "grass", "dirt", "ground"}
 # These have no surface in OSM, but are plainly gravel on the orthophoto.
-GRAVEL_WAYS = {251801677, 251816351, 256949608, 256949609, 256949615, 256949618, 87253356, 1257222095}
+GRAVEL_WAYS = {251801677, 251816351, 256949608, 256949609, 256949615, 256949617, 256949618, 87253356, 1257222095}
 # A point in every pond that OSM lacks, picked by eye on the orthophoto, some with their own range of colour.
 WATER = [(26, -3559), (1852, -3525), (164, -3384), (975, -3387), (1674, -3310), (999, -3287), (262, -3190),
          (1762, -3076), (1726, -3110), (1706, -3142), (1680, -2900), (1600, -3044), (1630, -3031), (1444, -2823),
@@ -191,14 +191,17 @@ def photo():
         print(f"{'RGB'[c]}: gain {gain:.3f} offset {offset:.1f}, left over +- {left.std():.2f}, north seam "
               f"{left[:10].mean():.2f}, west seam {left[:, :10].mean():.2f}")
     img = np.clip(img + .5, 0, 255).astype(np.uint8)
-    for name, part, size in (("ziemeli", img[:1600], 2.4e6), ("rietumi", img[1600:, :2200], 1e6)):
-        for quality in range(90, 40, -2):
-            f = io.BytesIO()
-            Image.fromarray(part).save(f, "JPEG", quality=quality, optimize=True, progressive=True)
-            if f.tell() <= size:
-                break
-        Path(f"data/materials/priekule_{name}.jpg").write_bytes(f.getvalue())
-        print(name, part.shape, "quality", quality, f.tell())
+    save_photo("ziemeli", img[:1600], 2.4e6)
+
+
+def save_photo(name, part, size):
+    for quality in range(90, 40, -2):
+        f = io.BytesIO()
+        Image.fromarray(part).save(f, "JPEG", quality=quality, optimize=True, progressive=True)
+        if f.tell() <= size:
+            break
+    Path(f"data/materials/priekule_{name}.jpg").write_bytes(f.getvalue())
+    print(name, part.shape, "quality", quality, f.tell())
 
 
 # ------------------------------------------------------------------ lidar
@@ -268,12 +271,12 @@ def rings(g, least=3):
     return out
 
 
-def outline(mask, simplify):
+def outline(mask, simplify, x0=X0, z0=Z0):
     """Mask at 1 m -> smooth polygons in game metres."""
     rows = []
     for r, row in enumerate(mask):
         edge = np.flatnonzero(np.diff(np.concatenate(([0], row, [0]))))
-        rows += [s.box(X0 + a, Z0 + r, X0 + b, Z0 + r + 1) for a, b in zip(edge[::2], edge[1::2])]
+        rows += [s.box(x0 + a, z0 + r, x0 + b, z0 + r + 1) for a, b in zip(edge[::2], edge[1::2])]
     return s.union_all(rows).buffer(1.5).buffer(-1.5).simplify(simplify)
 
 
@@ -328,22 +331,18 @@ def osm():
     return ways, holes
 
 
-def roads_of(ways, town):
+def roads_of(ways, town, area=AREA):
     roads = []
     south = {}
     for r in town["roads"]:
         south.setdefault(r["i"], []).append(r)
-    p = ways[ENTRY_ROAD][1]
-    k = min(range(1, len(p)), key=lambda k: s.LineString(p[k - 1:k + 1]).distance(s.Point(ENTRY[0])))
-    p.insert(k, ENTRY[0])
-    ways[-4000] = {"highway": "track"}, ENTRY
     for ident, (t, p) in ways.items():
         kind = t.get("highway")
-        if not kind or not AREA.intersects(s.LineString(p)):
+        if not kind or not area.intersects(s.LineString(p)):
             continue
-        for g in parts(s.line_merge(AREA.intersection(s.LineString(p))), "LineString"):
+        for g in parts(s.line_merge(area.intersection(s.LineString(p))), "LineString"):
             q = line(g)
-            if g.length < 60 and all(s.Point(e).distance(AREA.exterior) < .01 for e in (q[0], q[-1])):
+            if g.length < 60 and all(s.Point(e).distance(area.exterior) < .01 for e in (q[0], q[-1])):
                 continue  # a corner of a road that is outside
             width = WIDTH.get(kind, 1.55)
             name, ref, surface = t.get("name", ""), t.get("ref", ""), t.get("surface")
@@ -353,7 +352,7 @@ def roads_of(ways, town):
             for old in south.get(ident, []):  # continue exactly where the town stops
                 for i in (0, -1):
                     for j in (0, -1):
-                        if (q[i][1] == -2500 or q[i][0] == -1500) and math.dist(q[i], old["p"][j]) < .05:
+                        if math.dist(q[i], old["p"][j]) < .05:
                             q[i] = [*old["p"][j]]
                             kind, width, name, ref = (old[k] for k in ("k", "w", "name", "ref"))
             roads.append(dict(i=ident, p=q, k=kind, w=width, name=name, ref=ref, circle=False, dirt=dirt,
@@ -425,6 +424,10 @@ def trees_of(found, roads, buildings, wet, crowns):
 def town():
     old = json.loads(Path("data/town.json").read_text(encoding="utf-8"))
     ways, holes = osm()
+    p = ways[ENTRY_ROAD][1]
+    k = min(range(1, len(p)), key=lambda k: s.LineString(p[k - 1:k + 1]).distance(s.Point(ENTRY[0])))
+    p.insert(k, ENTRY[0])
+    ways[-4000] = {"highway": "track"}, ENTRY
     roads = roads_of(ways, old)
     buildings = buildings_of()
     footprints = [(b["i"], s.Polygon([(E0 + x, N0 - z) for x, z in b["p"]]).buffer(0)) for b in buildings]
