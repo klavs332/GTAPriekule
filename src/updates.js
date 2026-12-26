@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.279',date:'26.12.2026.',title:'BMW oranžais nakts apgaismojums un vēl 1 jaunums',changes:[
+  ['BMW saloni',
+   'Krēslā mērinstrumenti un pogas iedegas siltā oranžā krāsā. Paneļa gaisma atspīd arī ap stūri',
+   'Katram BMW saglabāts tā salona dizains'],
+  ['Tūninga buferi',
+   'Izpūtēju galiem ir atstarojošas tērauda malas un tumša iekšpuse',
+   'Difuzorā ir izgriezumi atbilstoši apaļajiem un ovālajiem uzgaļiem. Blakus esošiem izpūtēju galiem ir kopīgs izgriezums']
+ ]},
  {version:'1.278',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
