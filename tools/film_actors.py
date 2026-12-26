@@ -852,8 +852,9 @@ def own_locks(who, F, put, scalp, beard, beardflow, H, NP, wig):
     elif who == 'domis':    # short sides, the top combed up and a little aside
         w = way(lambda q: (.55 + 0 * q[:, 0], .30 * fore(q), -.75), .40)
         put(scalp * ytop, 430, 1, w, lambda q: .018 + .008 * crown(q), .014, ribbon, top * .85, .16, .08, hug=.002, cap=.005, segments=2)
-        put(scalp * ytop, 900, 2, w, lambda q: .022 + .016 * crown(q), .0100, ribbon + thin_, top, lambda q: .14 + .22 * crown(q) + .30 * fore(q), .10, hug=lambda q: .003 + .005 * crown(q), cap=lambda q: .006 + .008 * crown(q), segments=3, gravity=.14)
-        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.5, y), 1500, 4, w, lambda q: .006 + .007 * smooth(8.4, 8.85, q[:, 1]), .0064, wisp, top * 1.05, .1, .12, soft=True, hug=.001, segments=1)
+        put(scalp * ytop, 1000, 2, w, lambda q: .022 + .016 * crown(q), .0078, thin_ + ribbon[:2], top, lambda q: .14 + .22 * crown(q) + .16 * fore(q), .10, hug=lambda q: .003 + .005 * crown(q), cap=lambda q: .006 + .008 * crown(q), segments=3, gravity=.14)
+        put(scalp * (1 - ytop * .8) * smooth(8.0, 8.5, y), 1500, 4, w, lambda q: .006 + .007 * smooth(8.4, 8.85, q[:, 1]), .0056, wisp, top * 1.05, .1, .12, soft=True, hug=.001, segments=1)
+        put(scalp * ytop * smooth(.75, 1.15, z), 420, 3, w, .012, .0048, wisp, top * 1.1, .10, .16, soft=True, hug=.001, segments=1)   # a soft hairline
     else:                   # klavs: long on top and swept back, shaved sides
         w = way(lambda q: (.28 + 0 * q[:, 0], .45 * fore(q), -1.), .45)
         put(scalp * ytop, 430, 1, w, lambda q: .022 + .012 * crown(q), .015, ribbon, top * .85, .20, .07, hug=.002, cap=.006, segments=2)
