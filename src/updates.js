@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.304',date:'27.12.2026.',title:'Pagalmu zemi pie Liepājas ielas sagatavo pa daļām un vēl 1 jaunums',changes:[
+  ['Gludāks ceļš uz centru',
+   'Braucot no starta uz Liepājas ielu, bilde vairs nesastingst'],
+  ['Vienmērīgāka braukšana',
+   'Braucot gar kokiem, spēle tos atjauno mazākās grupās',
+   'Sacīkšu starta zīmes spēle sagatavo jau pa ceļam, lai to parādīšanās mazāk aizkavētu kadru']
+ ]},
  {version:'1.303',date:'27.12.2026.',title:'Pauzē var sākt no jauna vai iziet no gonkas',changes:[
   ['Gonkas vadība pauzē',
    'Atver pauzi ar Esc vai telefona pauzes pogu. Zem “Turpināt” vari sākt to pašu sacīksti no jauna vai iziet no gonkas',
