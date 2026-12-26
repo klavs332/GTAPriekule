@@ -457,7 +457,6 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  const smear=yield*castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[]},lean=leaner(chassis,ride,spec.axles);
  function settle(h){
   ride.h=group.userData.ride=h;lean(...ride.pose);
-  const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
  }
  /** Metres for a level of the coilovers, -10 to 10: down to just above the road, whatever the car. */
  function rideOf(level){
