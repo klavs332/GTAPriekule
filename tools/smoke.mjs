@@ -75,7 +75,7 @@ function test(){
    if(mode==='snow'){
      // Winter build of the world: accelerate, throw the car sideways, score.
      garages();check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
-     press('KeyT');let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
+     el('start').click();let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26);
      const before=Number(el('speed').textContent);check(before>5,'moving on snow');
      check(!el('drift').hidden&&Number(el('driftPoints').textContent)>=25,'drift points');
@@ -461,7 +461,7 @@ function test(){
      check(text('teachName').startsWith('1. pārnesums'),'asks for the lever');el('teachSkip').click();run(1);check(text('teachName')==='Rokasbremze','no lever, no more gears');el('teachSkip').click();run(1);
      check(!el('wheelList').hidden&&text('gearState')==='Manuālā'&&localStorage.getItem('priekule.sture').includes('"b":12'),'remembered, manual gearbox on');
      base.axes[0]=-.5;run(1);check(el('wheelParts').querySelector('u').style.transform.includes('-25'),'the bar follows the wheel');base.axes[0]=0;
-     check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');press('KeyT');base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
+     check(text('forceGo')==='Ieslēgt spēku'&&el('forceRow').hidden,'force is off at first');press('Escape');el('start').click();base.axes[2]=1;run(50);check(text('gear')==='1'&&Number(text('speed'))>5,'drives in first '+text('speed'));
      push(12,1);run(2);push(12,0);run(12);check(text('gear')==='2','paddle up '+text('gear'));
      push(13,1);run(2);push(13,0);run(12);check(text('gear')==='1','paddle down '+text('gear'));
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden,'unplugged: pause');
@@ -585,7 +585,7 @@ function test(){
    el('goSettings').click();el('rebuild').click();check(el('overlay').hidden,'resume');
    press('KeyJ');check(el('distance').textContent==='0 m','zero trip');
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
-   press('KeyC');press('KeyT');captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
+   press('KeyC');el('start').click();captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
    key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
    check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');

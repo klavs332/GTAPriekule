@@ -1032,8 +1032,7 @@ async function run(){
            save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
            leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
          }
-         const key=binds.label('trial')&&(trial===trials[1]?'Shift+':'')+binds.label('trial');
-         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+(key?' · '+key+' vēlreiz':''),6000);return;
+         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
      }else next++;
    }
@@ -1124,7 +1123,6 @@ async function run(){
     if(act==='career')return mode.toggle();
     if(act==='news')return toggleUpdates();
    if(act==='mute')return mute();
-   if(act==='trial')return start(trials[e.shiftKey&&!k.startsWith('Shift')?1:0]);
    if(act==='reset')return reset();
    if(!paused||paused==='menu'||paused==='settings'){
      if(act==='rebuild')return rebuild();

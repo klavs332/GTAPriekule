@@ -13,8 +13,8 @@ const sound=b=>{const all=actions.flatMap(a=>b.keys(a.id).filter(Boolean).map(co
 
 test('Without changes everything is where it always was',()=>{
  const b=fresh(null);sound(b);
- for(const [code,id] of Object.entries({KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowLeft:'left',KeyD:'right',Space:'hand',KeyQ:'up',KeyZ:'down',KeyE:'enter',KeyM:'map',KeyO:'career',KeyP:'pause',KeyT:'trial',F2:'spot',F3:'fps'}))assert.equal(b.action(code),id);
- assert.ok(!b.changed);assert.equal(b.action('Escape'),undefined);for(const a of actions)assert.ok(free(a.keys[0]),a.id);
+ for(const [code,id] of Object.entries({KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowLeft:'left',KeyD:'right',Space:'hand',KeyQ:'up',KeyZ:'down',KeyE:'enter',KeyM:'map',KeyO:'career',KeyP:'pause',F2:'spot',F3:'fps'}))assert.equal(b.action(code),id);
+ assert.ok(!b.changed);assert.equal(b.action('Escape'),undefined);assert.equal(b.action('KeyT'),undefined,'no key throws the car onto the race track');for(const a of actions)assert.ok(free(a.keys[0]),a.id);
 });
 test('A key that is in use changes places, one put into an empty place is taken away',()=>{
  const b=fresh(null);
