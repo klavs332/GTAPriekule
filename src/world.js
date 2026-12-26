@@ -1,5 +1,5 @@
 import {perf} from './perf-log.js';
-import {available} from './car-assets.js';
+import {available,loadCar} from './car-assets.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
 import {aloft,mound} from './jump.js';
@@ -730,11 +730,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
+ const blind=!renderer.extensions.has('KHR_parallel_shader_compile'); // see fleet()
  /** What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame. A weak phone has no memory for cars nobody sees. */
  let chores=null,quiet=0,last=0;
  function*errands(){
   if(light)return;
-  const kinds=level==='full'?Object.keys(specs).filter(kind=>available(kind)):[];
+  const kinds=level==='full'&&!blind?Object.keys(specs).filter(kind=>available(kind)):[];
   // His own, so that the garages open at once.
   for(const _ of services.boxes.ahead()){yield;while(!services.boxes.finish())yield true}
   // The shaders of the others: they stay, the cars themselves have then done their part.
@@ -790,6 +791,23 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  /**
+  * Where the browser cannot build shaders beside the game (Firefox), each one that is new while driving stops the picture for a third of a second.
+  * So there every model that can come along is made once before the drive, and its shaders stay. One at a time, on the start page if there is time.
+  */
+ const cars=[],known=new Set();
+ async function fleet(enough,step){
+  if(!blind||touch||light)return;
+  const kinds=Object.keys(specs);
+  for(const [i,kind] of kinds.entries()){
+   if(enough())return;
+   if(known.has(kind))continue;
+   await Promise.race([loadCar(kind).catch(()=>{}),new Promise(done=>setTimeout(done,10000))]);
+   if(!available(kind))continue;
+   const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});known.add(kind);cars.push(auto);
+   renderer.compile(auto.group,camera,scene);await step((i+1)/kinds.length);
+  }
+ }
+ /**
   * While the start page is open: hands the shaders of the town to the graphics card, a part at a time, and waits for them. On a
   * computer that is most of the whole loading, and the card does it by itself. `at` is where he will begin. `step` as for makeWorld, 0..1; true from `enough()` ends it.
   */
@@ -801,7 +819,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.updateMatrixWorld(true);
   await compileParts(renderer,scene,camera,part=>step(.15+.2*part));
   if(enough())return;
-  post.compile();
+  post.compile();await fleet(enough,part=>step(.35+.6*part));
   const {programs}=renderer.info;
   while(!enough()){
    const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)return;
@@ -822,6 +840,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const handing=performance.now(); // the shaders begin here
   if(touch)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
   else renderer.compile(scene,camera);
+  await fleet(()=>false,part=>step(.76+.02*part));
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
@@ -836,8 +855,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
-  if(!light)firstDraws();
-  took.first=performance.now()-drawing;prepare.keep();
+  if(!light)firstDraws(cars);
+  took.first=performance.now()-drawing;prepare.keep();for(const auto of cars)auto.dispose();cars.length=0;
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
   await sitInside();unveiled=true;

@@ -19,7 +19,9 @@ export function study(log){
     const near=[i-1,i,i+1].flatMap(k=>events.get(k)||[]),heavy=row?row[PARTS].reduce((l,v,k,a)=>(k%2?l:[...l,[log.sections[v],a[k+1]-(parts[v]||0)]]),[]).sort((a,b)=>b[1]-a[1]):[];
     const freed=row&&next?row[C.heapMB]-next[C.heapMB]:0,late=next?next[C.late]-usual.late:0,busy=(events.get(i)||[]).reduce((n,e)=>n+(e[2]==='garš darbs'?parseInt(e[3]):0),0);
     let cause;
-    if(cpu>=over*.4)cause='spēles kods: '+(heavy[0]?.[0]||'nav sīkāk');
+    // The browser may stop for a new shader in the frame it came in, in the next one, or wherever something else waits for the card.
+    if(over>30&&near.some(e=>e[2]==='šeideris'))cause='jauns šeideris';
+    else if(cpu>=over*.4)cause='spēles kods: '+(heavy[0]?.[0]||'nav sīkāk');
     else if(late>=over*.4||busy>=over*.4)cause='cits darbs galvenajā pavedienā';
     else if(timed&&gpu>=over*.4)cause='videokarte';
     else cause=timed?'ārpus spēles koda':'ārpus spēles koda vai videokarte (nav mērīta)';
