@@ -21,7 +21,7 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {plainMemory,quietShaders,shaderWork} from './shader-work.js';
+import {quietShaders,shaderWork} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -703,7 +703,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(done===programs.length||performance.now()-from>60000)break;
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
-  for(const [i,p] of [...programs].entries()){if(p.isReady())plainMemory(p);if(i%20===19)await step(.98)}
+  for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
   // The shaders of those cars stay, the cars themselves have done their part.
   prepare.keep();for(const auto of fleet)auto.dispose();
   // The first look at a wood or a workshop would otherwise wait for its pictures.
