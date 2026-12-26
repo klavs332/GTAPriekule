@@ -246,7 +246,8 @@ async function run(){
  let trial=trials[0];
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
  const personal=t=>Number(read(bestKey(t)))||0;
- // The shared leaderboard. Whoever plays from the server first says what he is called.
+ // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
+ const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
  const leaders=leaderPanel({read,save,trials,winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>start(t)});
  function askName(then){
@@ -256,7 +257,7 @@ async function run(){
  function called(name){save('name',name);$('playerName').value=name;return leaders.sync()}
  $('nameForm').onsubmit=async e=>{
    e.preventDefault();const name=$('nameInput').value.trim();
-   if(!/[\p{L}\p{N}]/u.test(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
+   if(!isName(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
    const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
    if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
  };
@@ -446,9 +447,10 @@ async function run(){
  }
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
-   else if(nameless&&name!=='named')return $('nameInput').focus();
+   else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if(name)showWho(false);
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    adjust(name==='settings'&&$('seat').open);
@@ -469,7 +471,7 @@ async function run(){
      showNews();
      if(newsPending){save('versija',updates[0].version);newsPending=false}
    }
-   if(name==='menu'||name==='settings')$(name).querySelector('button').focus({preventScroll:true});
+   if(name==='menu'||name==='settings')$(name).querySelector('button:not(.live)').focus({preventScroll:true});
  }
  const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
@@ -753,10 +755,26 @@ async function run(){
  });
  function enter(code){
    const name=$('playerName').value.trim();
-   if(!name){$('playerName').focus();return notify('Ieraksti savu vārdu')}
+   if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
    if(name!==read('name'))called(name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
  }
+ // Everyone who plays right now, in any room or alone. It does not stop the car.
+ let playing=[0,[]],askOften=null,whoSince=0;
+ function drawWho(){
+   const [n,who]=playing,say=!net.available?'Spēlētājus redz, kad spēle atvērta no servera, nevis no faila datorā.':!n?'Serveris neatbild.':n>who.length&&who.length?'un vēl '+(n-who.length):'';
+   $('whoHead').textContent=n?'Tagad spēlē: '+n:'Kas tagad spēlē';$('whoSay').textContent=say;$('whoSay').hidden=!say;
+   $('whoRows').replaceChildren(...who.map(([name,kind,me])=>{
+     const li=document.createElement('li'),b=document.createElement('b'),small=document.createElement('small');
+     b.textContent=name+(me?' · tu':'');small.textContent=garage.find(g=>g.id===kind)?.name||'';li.classList.toggle('me',!!me);li.append(b,small);return li;
+   }));
+ }
+ function showWho(open){
+   if(open===!$('who').hidden)return;
+   $('who').hidden=!open;$('live').setAttribute('aria-expanded',String(open));if(open)drawWho();askOften?.(open);
+ }
+ $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
+ $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
@@ -901,6 +919,11 @@ async function run(){
    if(act||!paused&&(k.startsWith('Arrow')||k==='Space'))e.preventDefault();
    // In the garages the arrows go from car to car. A button reached with Tab answers for itself.
    if(mode.choosing&&!paused&&!(['Enter','NumpadEnter','Space'].includes(k)&&document.activeElement?.closest('#stalls'))&&mode.garageKey(k,e.repeat,act)){e.preventDefault();wake();wakeSound();return}
+   // Tab shows who is playing: a tap leaves the list open, a long press only while it lasts. In the panels it belongs to the browser.
+   if(k==='Tab'&&!e.shiftKey&&!paused&&!mode.scene&&!mode.choosing&&!film.active&&!story.held){
+     e.preventDefault();if(e.repeat)return;
+     wake();wakeSound();whoSince=$('who').hidden?e.timeStamp:0;return showWho($('who').hidden);
+   }
    if(e.repeat)return;
    wake();wakeSound();
    if(mode.scene&&!paused&&act!=='mute'&&act!=='full')return; // first the prize
@@ -914,6 +937,7 @@ async function run(){
    }
    if(act==='full')return fullscreen();
    if(mode.choosing&&!paused&&act!=='mute'&&act!=='fps')return;
+   if(k==='Escape'&&!paused&&!$('who').hidden)return showWho(false);
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
    if(k==='Escape'&&paused==='settings')return panel('menu');
    if(k==='Escape'||act==='pause')return panel(paused?'':'menu');
@@ -945,7 +969,7 @@ async function run(){
    if(act==='clean')return $('hud').classList.toggle('clean');
    keys.add(k);
  });
- window.addEventListener('keyup',e=>keys.delete(e.code));
+ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Tab'&&whoSince){if(e.timeStamp-whoSince>400)showWho(false);whoSince=0}});
  window.addEventListener('focus',()=>{away=false});
  window.addEventListener('blur',()=>{away=true;release();letGo();if(!paused&&Math.abs(car.speed)>.05)panel('menu')});
  document.addEventListener('visibilitychange',()=>{music.setHidden(document.hidden);if(document.hidden)letGo();if(document.hidden&&!paused&&!loading)panel('menu')});
@@ -1088,7 +1112,7 @@ async function run(){
  if(preview||model)world.inspect();
  const installable=setupInstall(()=>{if(paused==='install')panel('')});
  $('goInstall').onclick=()=>panel('install');
- nameless=!read('name')&&await leaders.ready;unsteered=touch&&(!steer.way||steer.way==='svere');
+ nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
    // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
@@ -1114,9 +1138,13 @@ async function run(){
      setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
    }
  }
- const meet=()=>{if(nameless)askName(opening);else opening()};
+ function watchWho(){
+   askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
+   if(!$('who').hidden)askOften?.(true);
+ }
+ // Whoever is still at the question does not play yet, so the list of players waits as well.
+ const begin=()=>{opening();watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
- watchPlayers(n=>{for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}});
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;

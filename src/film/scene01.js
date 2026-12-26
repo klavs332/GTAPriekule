@@ -44,7 +44,7 @@ export const cues=[{t:0,clip:'garam',gain:.8,at:'dash'},{t:STOP,clip:'klikskis',
  {t:KEY+.15,clip:'starteris',gain:.9,at:'dash'}].sort((a,b)=>a.t-b.t);
 export const speech=[
  {t:.15,end:3.0,who:'puika',text:'Gati, bļāviens, tas tak ir Getzs!',clip:'video',gain:1.2},
- {t:5.6,end:7.75,who:'gatis',text:'Tu ko, viņam alu pizģī?',clip:'pizgi'},
+ {t:5.6,end:7.6,who:'gatis',text:'Tu ko, viņam alu pizģī?',clip:'pizgi'},
  {t:9.25,end:12.65,who:'tomass',text:'A tu zini citu veidu, kā viņu šovakar dabūt uz starta?',clip:'cits'}];
 export const crowd=()=>0;
 export const mouth=mouths(speech,{cits:[.75,'a.07 t.19 u.23 z.39 i.45 n.49 i.53 c.73 i.81 t.85 u.97 v1.07 e1.15 i1.23 d1.31 u1.35 _1.41 k1.67 ā1.69 v1.87 i1.89 ņ1.93 u1.97 š2.09 o2.17 v2.25 a2.27 k2.35 a2.37 r2.43 d2.53 a2.57 b2.63 ū2.69 t2.73 u2.83 z2.89 s3.03 t3.07 a3.15 r3.21 t3.31 a3.33 _3.45']});

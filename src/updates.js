@@ -5,6 +5,31 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.168',date:'26.12.2026.',title:'Bez vārda spēlēt nevar',changes:[
+  ['Spēlē ar savu vārdu',
+   'Pirms braukšanas jāieraksta savs vārds, bez tā spēlēt vairs nevar',
+   'Sarakstā “Kas tagad spēlē” redzami tikai tie, kas vārdu jau ierakstījuši']
+ ]},
+ {version:'1.167',date:'26.12.2026.',title:'Gata balss arī ainās “Pie veikala Gaisma” un “Grāvis”',changes:[
+  ['Gata īstā balss visās ainās',
+   'Arī ainās “Pie veikala Gaisma” un “Grāvis” Gatis tagad runā pats']
+ ]},
+ {version:'1.166',date:'26.12.2026.',title:'Dzīvā cīņa, un Izteiksmīgākas Gata, Tomasa un skatītāju sejas',changes:[
+  ['Dzīvā cīņa sacīkstēs',
+   'Pretinieki pielāgojas tam, kā tu brauc: atpalikuši viņi spiež stiprāk un mazāk kļūdās',
+   'Ja atpaliec tu, viņi mazliet pagaida, bet režīmā Grūti negaida neviens',
+   'Kad esat blakus, palīdzības nav, un finišs jāizcīna pašam'],
+  ['Gata un Tomasa sejas tuvplānā',
+   'Gata acīs atspīd auto logs, un smaidot viens mutes kaktiņš paceļas augstāk',
+   'Gata un Tomasa sejās labāk redzamas vaigu, uzacu un acu kustības',
+   'Skatītājiem ceļmalā ir dažādas sejas, frizūras, ūsas un saulesbrilles. Arī vieglajā grafikas režīmā viņiem tagad redzamas acis un mute']
+ ],numbers:[['Vidējā starpība finišā','7,2 s','3,8 s'],['Finišs ar starpību zem 5 s','36 %','73 %']],
+ tip:'iestatījumos izvēlies grūtību, no tās atkarīgs, cik stipri viņi spiež.'},
+ {version:'1.165',date:'26.12.2026.',title:'Kas tagad spēlē: saraksts ar vārdiem',changes:[
+  ['Kas tagad spēlē',
+   'Redzi, cik spēlētāju ir tiešsaistē, kā viņus sauc un ar ko viņi brauc, arī tad, ja neesat vienā istabā',
+   'Datorā spied Tab, telefonā pieskaries skaitlim “spēlē” pie naudas']
+ ],tip:'turi Tab, un saraksts pazudīs, tiklīdz atlaidīsi.'},
  {version:'1.164',date:'26.12.2026.',title:'VW Passat B5.5 ar īstu virsbūvi un vēl 3 jaunumi',changes:[
   ['VW Passat B5.5 beidzot izskatās pēc Passat',
    'Jauna virsbūve ar īsto resti, lukturiem un aizmuguri',

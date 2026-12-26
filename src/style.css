@@ -10,7 +10,7 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 #hud{pointer-events:none;width:auto;height:auto;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #hud::before{content:"";position:fixed;inset:0;background:linear-gradient(transparent 74%,#0b15221a 84%,#0b152257)}
 #hud.clean::before{display:none}
-#hud.clean>:not(#touch,.credits,#toast,#spotButton){display:none}
+#hud.clean>:not(#touch,.credits,#toast,#spotButton,#who){display:none}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:8px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
@@ -389,7 +389,19 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #wallet b{color:var(--gold);font-size:17px}#wallet span{font-size:14px;color:#d4dde2}#fps{font-size:12px;color:#aebcc4;white-space:nowrap}
 .live{font-size:12px;color:#d4dde2;white-space:nowrap}
 .live:not([hidden])::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#5fd38a;vertical-align:1px}
-#menuLive{display:inline-block;letter-spacing:0;text-transform:none}#menu .city span:first-child{margin-right:8px}#menuLive[hidden]{display:none}
+/* The count opens the list of names. It looks small, a finger may miss it by 12 px. */
+button.live{position:relative;display:inline-block;padding:2px 8px;border-radius:99px}
+button.live::after{content:"";position:absolute;inset:-12px -8px}
+#who{position:absolute;z-index:2;left:50%;top:calc(var(--pad) + 60px);transform:translateX(-50%);width:min(88vw,360px);max-height:min(56vh,480px);display:flex;flex-direction:column;padding:10px 14px;border-radius:12px;background:#0f1e28f2;box-shadow:0 8px 40px #0107;pointer-events:auto}
+.whoTop{display:flex;align-items:center;gap:10px;font-size:17px}.whoTop b{flex:1}#whoClose{width:40px;height:40px}#whoClose svg{width:18px}
+#whoRows{list-style:none;margin:6px 0 0;padding:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#whoRows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 6px;border-top:1px solid #ffffff19}
+#whoRows b,#whoRows small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#whoRows b{flex:none;max-width:65%}#whoRows small{color:#c3d3db}
+#whoRows .me b{color:var(--gold)}#whoSay{margin:8px 0 4px;color:#c3d3db;font-size:14px}
+@media(pointer:coarse){.whoTop kbd{display:none}}
+@media(max-width:660px){#who{top:104px}}
+#menu #menuLive{width:auto;height:auto}
+#menuLive{letter-spacing:0;text-transform:none}#menu .city span:first-child{margin-right:8px}#menuLive[hidden]{display:none}
 #race{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-variant-numeric:tabular-nums;white-space:nowrap}
 #racePlace{font:600 34px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #race b{display:block;font:600 20px Bahnschrift,"Segoe UI",sans-serif}

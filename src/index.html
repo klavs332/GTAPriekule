@@ -79,7 +79,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><small id="live" class="live" title="Tik cilvēku tagad spēlē" hidden></small></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -119,10 +119,14 @@
  <div id="trap" hidden role="status"><i></i><svg viewBox="0 0 96 60" aria-hidden="true"><rect x="1" y="1" width="94" height="58" rx="6" fill="#fff"/><rect x="4" y="4" width="88" height="52" rx="4" fill="none" stroke="#111" stroke-width="2.4"/><path d="M19 20h15l4-8h20l4 8h15v28H19z" fill="none" stroke="#111" stroke-width="3.4" stroke-linejoin="round"/><circle cx="48" cy="33" r="9.5" fill="none" stroke="#111" stroke-width="3.4"/><circle cx="48" cy="33" r="3.6" fill="#111"/><path d="M66 25.500h6v3.500h-6z" fill="#111"/></svg><div><strong><b id="trapSpeed"></b> km/h</strong><span><b id="trapPoints"></b><span id="trapMore"></span></span></div></div>
  <div id="drift" hidden><small>DRIFTS</small><strong id="driftPoints"></strong><span id="driftInfo"></span></div>
  <div id="capGot" hidden role="status"><canvas id="capIcon"></canvas><strong id="capCount"></strong><b id="capPay"></b></div>
+ <div id="who" hidden role="region" aria-labelledby="whoHead">
+  <div class="whoTop"><b id="whoHead"></b><kbd class="onkey">Tab</kbd><button id="whoClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+  <ol id="whoRows"></ol><p id="whoSay" hidden></p>
+ </div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
   <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
@@ -143,7 +147,7 @@
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
    <div class="head">
     <svg class="logo"><use href="#gate"/></svg>
-    <div><div class="city"><span>NFS Priekule</span> <span id="menuLive" class="live" hidden></span></div><h1 id="menuTitle">Pauze</h1></div>
+    <div><div class="city"><span>NFS Priekule</span> <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
    <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>

@@ -49,7 +49,7 @@ const c=(m,p)=>call(m,p,sessionId),js=async e=>(await c('Runtime.evaluate',{expr
 await c('Page.enable');
 await c('Emulation.setDeviceMetricsOverride',phone?{width:844,height:390,deviceScaleFactor:software?.5:3,mobile:true}:{width:software?480:1600,height:software?270:900,deviceScaleFactor:1,mobile:false});
 if(phone&&!software)await c('Emulation.setCPUThrottlingRate',{rate:4});
-await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{localStorage.setItem('priekule.sturesana','pogas')}catch{}window.__long=[];${software?`let last,time=0;const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(now=>{if(now!==last){last=now;time+=1000/60}f(time)});`:''}new PerformanceObserver(l=>{for(const e of l.getEntries())__long.push(e.duration)}).observe({type:'longtask',buffered:true})`});
+await c('Page.addScriptToEvaluateOnNewDocument',{source:`try{localStorage.setItem('priekule.sturesana','pogas');localStorage.setItem('priekule.name','Tests')}catch{}window.__long=[];${software?`let last,time=0;const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(now=>{if(now!==last){last=now;time+=1000/60}f(time)});`:''}new PerformanceObserver(l=>{for(const e of l.getEntries())__long.push(e.duration)}).observe({type:'longtask',buffered:true})`});
 const t0=Date.now();await c('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/page?'+query});
 while(!await js("document.getElementById('load')?.hidden===true"))await sleep(100);
 const load=(Date.now()-t0)/1000;await sleep(300);

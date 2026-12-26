@@ -32,7 +32,7 @@ export const cues=[{t:0,clip:'tvaiks',gain:.8,at:'dash'},{t:.1,clip:'stikls',gai
  ...LANDS.slice(2).map((t,i)=>({t:t-.06,clip:'solis'+(1+i%4),gain:.75+.07*i,at:'door'})),{t:6.35,clip:'drebes',gain:.8,at:'door'},...ticks,{t:12.35,clip:'pagrieziens',gain:.9,at:'dash'},{t:13.0,clip:'pagrieziens',gain:.9,at:'dash'}].sort((a,b)=>a.t-b.t);
 export const speech=[{t:7.75,end:8.6,who:'gatis',text:'Dzīvs.',clip:'dzivs'},{t:9.55,end:11.5,who:'tomass',text:'Es par mašīnu prasīju.',clip:'prasiju'}];
 export const crowd=()=>0;
-export const mouth=mouths(speech,{dzivs:[.8,'d.12 z.18 ī.28 v.40 s.50 _.64']});
+export const mouth=mouths(speech,{dzivs:[.8,'d.08 z.14 ī.26 v.44 s.52 _.68']});
 
 // --- Gatis comes to the driver's window
 const spot=keyed([[3.0,3.6,1.5],[4.05,2.75,.95,'go'],[5.05,1.92,.38,'go'],[5.75,1.62,.16]]),facing=keyed([[3,-1.05-PI/2+PI/2],[5.6,-1.35],[6.3,-1.50]]);

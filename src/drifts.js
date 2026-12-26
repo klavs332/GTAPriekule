@@ -4,7 +4,7 @@ import {blocked,surface,town} from './town.js';
 import {winter} from './season.js';
 import {pick} from './device.js';
 // Snow that has gathered: soft drifts along house walls and fences, and the banks that the plough leaves on both
-// sides of a street. Nothing here stops a car: the snow is loose, gives way under it and stays pressed down.
+// sides of a street. The snow is loose, gives way under a car and stays pressed down. What the car moves slows it, see wade() in contact.js.
 // A square of the town gets its snow when the car first comes near.
 const CELL=120,key=(i,j)=>i*4096+j;
 const noise=(x,z)=>.5+.25*Math.sin(x*.71+Math.sin(z*.37)*2)+.25*Math.sin(z*.83+Math.sin(x*.29)*2.3);
@@ -154,13 +154,21 @@ function* build(cell){
  const geo=new T.BufferGeometry();
  // Dynamic: a car presses it down.
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3).setUsage(T.DynamicDrawUsage));geo.setIndex(index);geo.computeBoundingSphere();
+ // The ground each point stands for, so that the same bank weighs the same with a coarse and with a fine mesh.
+ const area=cell.area=new Float32Array(pos.length/3);
+ for(let i=0;i<index.length;i+=3){
+  const [a,b,c]=[index[i]*3,index[i+1]*3,index[i+2]*3],third=Math.abs((pos[b]-pos[a])*(pos[c+2]-pos[a+2])-(pos[c]-pos[a])*(pos[b+2]-pos[a+2]))/6;
+  area[a/3]+=third;area[b/3]+=third;area[c/3]+=third;
+ }
  cell.pieces=pieces;cell.fresh=Float32Array.from({length:pos.length/3},(_,i)=>pos[i*3+1]);
  return geo;
 }
 const LEFT=.05,HALF=.86,SOFT=.6; // what stays under a car, half its width, and how far the snow slumps beside it
-/** Presses the snow of a square down under a car. Returns by how many metres all its points sank. */
+/** What a car has just pressed down: metres all points sank, cubic metres of snow, and their mean distance to the right of its middle. */
+const moved={sunk:0,volume:0,side:0};
+/** Presses the snow of a square down under a car and adds it to `moved`, `side` still times the volume. */
 function press(cell,x,z,f,g,half){
- const P=cell.mesh.geometry.attributes.position,N=cell.mesh.geometry.attributes.normal,p=P.array,m=N.array,far=half+SOFT;let sum=0;
+ const P=cell.mesh.geometry.attributes.position,N=cell.mesh.geometry.attributes.normal,p=P.array,m=N.array,far=half+SOFT;
  for(const {first,ground,box} of cell.pieces){
   if(x<box[0]-far||z<box[1]-far||x>box[2]+far||z>box[3]+far)continue;
   let lo=1e9,hi=-1;
@@ -169,18 +177,17 @@ function press(cell,x,z,f,g,half){
    const floor=ground[i]+LEFT,tall=cell.fresh[v]-floor;if(tall<=0)continue;
    const w=smooth(0,SOFT,Math.hypot(Math.max(0,l),Math.max(0,s))),y=floor+tall*w;
    if(y>p[o+1]-.004)continue;
-   sum+=p[o+1]-y;p[o+1]=y;
+   const sank=p[o+1]-y,much=sank*cell.area[v];moved.sunk+=sank;moved.volume+=much;moved.side+=much*(dz*f-dx*g);p[o+1]=y;
    // Trodden snow is nearly level, the slope beside it leans towards the car.
    const lean=Math.min(.7,tall)*4*w*(1-w)*(s>l?Math.sign(dx*g-dz*f):0),k=1/Math.hypot(1,lean);m[o]=-g*lean*k;m[o+1]=k;m[o+2]=f*lean*k;
    lo=Math.min(lo,o);hi=Math.max(hi,o);
   }
   if(hi>=0)for(const a of [P,N]){a.addUpdateRange(lo,hi-lo+3);a.needsUpdate=true}
  }
- return sum;
 }
 /** Returns what world.js calls with the place of the car. */
 export function drifts(scene){
- if(!winter)return Object.assign(()=>{},{press:()=>0});
+ if(!winter)return Object.assign(()=>{},{press:()=>moved});
  sort();
  const material=new T.MeshLambertMaterial({color:0xdfe6ee}),reach=pick(70,90,130,210),shown=new Set();
  let I=null,J=null,waiting=[];
@@ -211,13 +218,14 @@ export function drifts(scene){
   waiting.sort((a,b)=>b.away-a.away);
   for(const m of shown)if(!seen.has(m)){m.visible=false;shown.delete(m)}
  }
- /** The snow gives way to a car at `c`, so long from its middle to both ends. Returns how much of it, for the powder that flies up. */
+ /** The snow gives way to a car at `c`, so long from its middle to both ends. Returns `moved`, for the powder that flies up and for what it costs the car. Read at once. */
  update.press=(c,{front,rear})=>{
-  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;let sum=0;
+  const f=Math.sin(c.dir),g=-Math.cos(c.dir),half=(front+rear)/2,r=half+SOFT+3;moved.sunk=moved.volume=moved.side=0;
   for(let u=Math.floor((c.x-r)/CELL-.2);u<=Math.floor((c.x+r)/CELL+.2);u++)for(let v=Math.floor((c.z-r)/CELL-.2);v<=Math.floor((c.z+r)/CELL+.2);v++){
-   const cell=cells.get(key(u+2000,v+2000));if(cell?.mesh)sum+=press(cell,c.x,c.z,f,g,half);
+   const cell=cells.get(key(u+2000,v+2000));if(cell?.mesh)press(cell,c.x,c.z,f,g,half);
   }
-  return sum;
+  if(moved.volume)moved.side/=moved.volume;
+  return moved;
  };
  return update;
 }

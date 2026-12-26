@@ -10,7 +10,7 @@ export const POSES=[[[.06,.12],[.06,.10]],[[.55,1.75,-.28],[.50,1.70,-.30]],[[.1
 export const COLOURS=[0xb93321,0x27323a,0xd5d1ba,0x475782,0x638445,0xc0ad40,0x607590,0x3a3f44];
 /** A person who stands: shape of the town's walkers with the arms bent, and another colour for the jacket. */
 export function standing(kind,seed,[lift,bend,spread=.1],[lift2,bend2,spread2=.1],top){
- const g=personShape({kind,seed}),{position:p,skinIndex:s,skinWeight:w,color:c}=g.attributes,v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),euler=new T.Euler(),X=new T.Vector3(1,0,0);
+ const g=personShape({kind,seed,spectator:true}),{position:p,skinIndex:s,skinWeight:w,color:c}=g.attributes,v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),euler=new T.Euler(),X=new T.Vector3(1,0,0);
  const JACKETS=['#4a5866','#545c4e','#7e4a42','#2e3540','#6a6d70','#94835a','#4a5653'].map(q=>new T.Color(q)),mine=JACKETS[seed%7],paint=top&&new T.Color(top);
  const arm=(o,side,up,fold,wide)=>{ // the forearm first, then all of it from the shoulder
   if(o){v.set(side*.225,1.11,0);a.sub(v).applyAxisAngle(X,-fold).add(v)}

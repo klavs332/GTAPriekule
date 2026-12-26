@@ -83,7 +83,7 @@ export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',s
    else if(s.time>=DUEL.time)finish(me.points>he.points?me:he);
    return hit;
   },
-  others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune}]
+  others:()=>[{id:'rival-'+c.id,name:c.name,kind:c.kind,color:c.color,plate:c.plate,x:car.x,z:car.z,dir:car.dir,speed:car.speed,steer:car.steer,slip:car.slip,braking:car.braking,hand:car.locked,spin:car.spin,gas:car.gas,engine:car.engine,spec:car.spec,tune:c.tune,real:car}]
  };
  /** The second one is past the first and goes the same way: now he chooses. */
  function overtaken(dt,first,second){

@@ -59,7 +59,8 @@ const bundle=await build({
     export {updates} from './updates.js';
     export {platform} from './install.js';
     export {routes} from './routes.js';
-    export {race,races,rivals,bump,warning,racingLine} from './rivals.js';
+    export {race,races,rivals,bump,warning,racingLine,pushOf} from './rivals.js';
+    export {levels} from './difficulty.js';
     export {contest,score,nearness} from './drift.js';
     export {fansOf} from './drift-fans.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
@@ -75,7 +76,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,levels,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2274,6 +2275,21 @@ test('Opponents cut the rounded corners: their line stays on the asphalt, never 
     const l=racingLine(routes[id]);let d=Infinity;for(let i=0;i<l.x.length;i++)d=Math.min(d,Math.hypot(l.x[i]-401.8,l.z[i]+1168.9));
     assert.ok(d>8,id+' '+d);
   }
+});
+test('A rival drives by how the player does: far behind he gets engine, grip and calm, far ahead he waits, close to him nothing',()=>{
+  assert.deepEqual([0,-8,-50,-400,25,120].map(m=>Math.abs(pushOf(m,1000))),[0,0,1,1,0,1]);assert.ok(pushOf(-400,1000)>0&&pushOf(400,1000)<0);
+  assert.equal(pushOf(-400,0),0,'the finish is decided without help');assert.ok(pushOf(400,0)>-1e-9);
+  const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
+  // The player is carried along the road at a steady distance from the opponent.
+  const at=(id,metres,level)=>{
+    restoreObjects();const r=race({id,snow:false,seed:7,player:car,level}),p={...car,...r.grid,speed:0},c=r.cars[0],from=[power(c.car),c.car.spec.tyre.grip];
+    for(let i=0;i<2500;i++){const k=Math.max(r.route.first,Math.min(r.route.last,c.pilot.index+metres/2)),[x,z]=r.route.track[k];if(r.state==='run')Object.assign(p,{x,z,dir:r.route.heading(k),speed:20});r.step(.01,p)}
+    takeHits();return [power(c.car)/from[0],c.car.spec.tyre.grip/from[1],c.pilot.push];
+  };
+  const near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,a+' / '+b));
+  for(const level of ['viegli','normali','gruti']){const {chase}=levels[level];near(at('barons',100,level),[1+chase.power,1+chase.grip,1])}
+  assert.ok(at('barons',-200,'normali')[0]<1);near(at('barons',-200,'gruti').slice(0,2),[1,1]);
+  near(at('ligo',100,'normali'),[1,1,0]);restoreObjects();
 });
 test('Race rules: countdown, checkpoints in order, wrong way, double boss and time limit',()=>{
   // A ghost carried along the route point by point.

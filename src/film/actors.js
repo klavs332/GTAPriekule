@@ -39,7 +39,7 @@ function pointNormals(p,tris,pair,out=new Float32Array(p.length)){
  for(let i=0;i<out.length;i+=3){const l=Math.hypot(out[i],out[i+1],out[i+2])||1;out[i]/=l;out[i+1]/=l;out[i+2]/=l}
  return out;
 }
-function geometry(row,read,names){
+function geometry(row,read,info){
  const {points:n,vertices:v,span,at}=row,q=read(Uint16Array,n,3,true),bones=read(Uint8Array,n,4),shares=read(Uint8Array,n,4);
  const pair=read(Uint16Array,v,1,true),st=read(Uint16Array,v,2,true),tris=read(Uint16Array,row.triangles*3,1,true);
  const own=row.normal&&read(Int8Array,v,3),tint=row.color,color=tint&&read(Uint8Array,v,tint);
@@ -58,10 +58,16 @@ function geometry(row,read,names){
   const moves={},pos=[],nor=[],bent=new Float32Array(n*3),moved=new Float32Array(n*3);
   for(const [name,count,big] of row.morphs){
    const use=read(Uint16Array,count,1,true),d=read(Int16Array,count,3,true),full=new Float32Array(n*3);
-   for(let i=0;i<count;i++)for(let k=0;k<3;k++)full[use[i]*3+k]=d[i*3+k]/32000*big;
+   // The smile pulls to one side. Work on the beard, lashes and brows as well as
+   // the face beneath, before computing the normals for the moving skin.
+   const bias=(info.name==='gatis'?1:-1)*({smile:.27,browUp:-.39,browDown:.13,sneer:.21}[name]||0);
+   for(let i=0;i<count;i++){
+    const at=use[i]*3,scale=big/32000*(1+bias*clamp(p[at]/.028,-1,1));
+    for(let k=0;k<3;k++)full[at+k]=d[i*3+k]*scale;
+   }
    moves[name]=full;
   }
-  g.userData.shapes=names.filter(n=>moves[n]);
+  g.userData.shapes=info.morphs.filter(n=>moves[n]);
   for(const name of g.userData.shapes){
    const d=moves[name];pos.push(new T.BufferAttribute(wide(d,3),3));
    if(own||light)continue; // a weak phone lights a moving face as if it were at rest, for half the memory
@@ -74,6 +80,27 @@ function geometry(row,read,names){
 }
 
 // --- looks ---------------------------------------------------------------------
+// Soft shadows where daylight cannot reach. Paint the rest pose once so the colour
+// follows the moving skin. All distances are relative to the centres of the eyes.
+function complexion(g,eyes,beard){
+ if(g.hasAttribute('color'))return;
+ const [a,b]=eyes.map(e=>e.getWorldPosition(new T.Vector3())),half=a.distanceTo(b)*.5,mid=a.lerp(b,.5);
+ const p=g.attributes.position,rgb=new Uint8Array(p.count*3).fill(255);
+ for(let i=0;i<p.count;i++){
+  const y=(p.getY(i)-mid.y)/half,z=(p.getZ(i)-mid.z)/half,x=Math.abs(p.getX(i)-mid.x)/half;
+  if(y>3||y< -4.5||x>2.8||z< -2.6)continue;
+  const spot=(u,v,w,h)=>Math.exp(-(((x-u)/w)**2+((y-v)/h)**2));
+  const front=T.MathUtils.smoothstep(z,-1.3,.12),socket=spot(1,.15,.65,.41),nose=spot(.24,-1.54,.35,.15);
+  const smile=spot(.78,-2.16,.19,.4),lip=spot(0,-2.69,.55,.19),temple=spot(1.95,.5,.5,1.08);
+  const shade=front*(.35*socket+.41*nose+.14*smile+.21*lip)+.19*temple;
+  const flush=front*(.85*spot(1.28,-.88,.59,.56)+.6*spot(0,-1.26,.39,.33))+.7*spot(2.35,-.67,.31,.66);
+  const jaw=beard?front*.31*spot(1.12,-2.97,1.24,.86):0;
+  rgb[i*3]=255*clamp(1-shade-jaw);
+  rgb[i*3+1]=255*clamp(1-1.11*shade-.17*flush-jaw);
+  rgb[i*3+2]=255*clamp(1-1.05*shade-.13*flush-jaw*.86);
+ }
+ g.setAttribute('color',new T.BufferAttribute(rgb,3,true));
+}
 const chunk=(shader,name,edit)=>{shader.fragmentShader=shader.fragmentShader.replace(`#include <${name}>`,edit(T.ShaderChunk[name]))};
 /** Marks a material as ours: no settled snow, and a shader of its own. */
 function own(m,key,edit){m.defines={...m.defines,NO_SNOW:1};if(edit){m.onBeforeCompile=edit;m.customProgramCacheKey=()=>'actor-'+key}return m}
@@ -104,7 +131,7 @@ function materials(pic,info){
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
-  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
+  skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.004,roughnessMap:pic.detail,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'skin',neckShade(info.headAt)),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'hair',bothSides),
@@ -120,8 +147,9 @@ function materials(pic,info){
 function glint(strength){
  return own(new T.MeshPhysicalMaterial({color:0,roughness:.04,specularIntensity:strength,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,envMapIntensity:strength}),'glint'+strength,s=>{
   // a small bright sky in the wet, so that eyes live in the shade too
-  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec3 sky=reflect(-normalize(vViewPosition),normal),up=normalize(vec3(-.30,.44,.85));
-  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.968,.996,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.52);
+  // The bright edge of the car window is low enough to show beneath the upper lid.
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec3 sky=reflect(-normalize(vViewPosition),normal),up=normalize(vec3(-.27,.13,.95));
+  outgoingLight+=vec3(${(strength*.9).toFixed(3)})*smoothstep(.977,.997,dot(sky,up))*min(1.,dot(ambientLightColor,vec3(.4))+.64);
   #include <opaque_fragment>`);
  });
 }
@@ -130,7 +158,7 @@ function pictureOf(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpa
 function irisPicture([r,g,b]){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),rgb=(k,a=1)=>`rgba(${[r,g,b].map(v=>Math.round(clamp(v*k)*255))},${a})`;
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- x.fillStyle='#ded4ca';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
+ x.fillStyle='#d2c8bf';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
  for(let i=0;i<70;i++){let a=rnd()*512,y=256;x.strokeStyle=`rgba(190,70,60,${.05+rnd()*.13})`;x.lineWidth=.5+rnd();x.beginPath();x.moveTo(a,y);while(y>125+rnd()*70){y-=9;a+=(rnd()-.5)*12;x.lineTo(a,y)}x.stroke()}
  const pink=x.createLinearGradient(0,256,0,110);pink.addColorStop(0,'rgba(214,130,115,.75)');pink.addColorStop(.5,'rgba(224,165,150,.22)');pink.addColorStop(1,'rgba(230,220,215,0)');x.fillStyle=pink;x.fillRect(0,100,512,156);
  const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(1.12));h.addColorStop(.8,rgb(.85));h.addColorStop(.93,rgb(.38));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
@@ -200,6 +228,9 @@ export async function castActor(id){
  function paint(){
   const w={...now},j=w.jaw||0,shut=w.closed||0;
   w.seal=j*shut;w.lidDown=clamp(-gaze/.45)*(1-(w.blink||0));w.lidUp=clamp(gaze/.45)*(1-(w.blink||0));w.squint=(w.squint||0)*(1-(w.blink||0)*.8);
+  // A small extension of the lid's existing arc opens the resting eye about 1.5 mm.
+  // The full blink still closes it, and looking down relaxes the upper lid.
+  w.blink-=.13*(1-w.blink)*(1-w.lidDown);
   look3.mouth.color.setScalar(.16+.76*clamp(j*2+(w.wide||0)*.6+(w.smile||0)*.5+(w.sneer||0)*.5+(w.tongue||0)*.6-shut*.6)); // little light gets between closed lips
   for(const m of faces)m.userData.shapes.forEach((n,i)=>{if(!/^(hang|raise)/.test(n))m.morphTargetInfluences[i]=w[n]||0});
  }
@@ -237,7 +268,8 @@ export async function castActor(id){
   const fold=G.copy(pole).negate(),thigh=v().subVectors(joint,from),shin=v().subVectors(goal,joint);
   aim(up,thigh,arm?fold:pole.clone());aim(low,shin,fold.clone());
  }
- group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;face();look();
+ group.updateMatrixWorld(true);info.headAt.value=bones.Head.getWorldPosition(v()).y;
+ complexion(parts.find(p=>p.row.material==='skin').geometry,eyes,id==='gatis');face();look();
  return {group,bones,face,look,height:info.height,pose,limb,aim,sit:()=>pose('sit'),dispose(){if(gone)return;gone=true;release(id,made);for(const m of Object.values(look3))m.dispose();glass.dispose();for(const e of eyes)for(const m of e.children){m.geometry.dispose();if(m.material!==glass)m.material.dispose()}skeleton.dispose()}};
 }
 async function unpack(id){
@@ -249,6 +281,6 @@ async function unpack(id){
   const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
- const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info.morphs)}));
+ const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));
  await Promise.all(jobs);return {info,parts,pic};
 }

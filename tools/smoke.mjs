@@ -6,6 +6,8 @@ const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
+// A new game has no name yet, and #sakums is asked for it.
+if(location.hash!=='#sakums')localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90"]}');
@@ -107,6 +109,11 @@ function test(){
      // A new game: the race, the ditch, the van, and the Golf 3 as the pay.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')||'{}');
      const until=(f,n,what)=>{for(let i=0;i<n&&!f();i++)run(1);check(f(),what+' '+text('distance')+' '+text('missionInfo')+' '+text('talkText'))},hear=()=>{for(let i=0;i<9&&!el('talk').hidden;i++){press('Enter');run(1)}};
+     // Nobody plays without a name, and no key leads past the question. This server has no leaderboard at all.
+     const asked=()=>!el('overlay').hidden&&!el('named').hidden,answer=name=>{el('nameInput').value=name;el('nameForm').requestSubmit()};
+     check(asked(),'asked for a name');for(const code of ['Escape','KeyM','KeyL','KeyK','KeyO']){el('nameInput').blur();press(code);check(asked(),'the name cannot be passed by with '+code)}
+     for(const name of ['','   ','...']){answer(name);check(asked()&&!localStorage.getItem('priekule.name'),'not a name: "'+name+'"')}
+     answer('Tests');check(el('overlay').hidden&&localStorage.getItem('priekule.name')==='Tests','the name lets in');
      // It opens with the acted scene. Nothing of the game is seen or moves, and it can be skipped.
      const acted=()=>document.body.classList.contains('filming');
      run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
