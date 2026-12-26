@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.233',date:'26.12.2026.',title:'Ātrāka ielāde: par trešdaļu mazāk jālejupielādē',changes:[
+  ['Ātrāka ielāde',
+   'Pirms brauciena jālejupielādē par trešdaļu mazāk, tāpēc spēle atveras ātrāk',
+   'Visvairāk to jutīs telefonā un ar lēnāku internetu']
+ ],numbers:[['Lejupielāde datorā','16,9 MB','10,9 MB'],['Lejupielāde telefonā','16,9 MB','10,5 MB']]},
  {version:'1.232',date:'26.12.2026.',title:'Mercedes-Benz G63 Brabus',changes:[
   ['Mercedes-Benz G63 Brabus',
    'Tumši pelēks džips ar 800 ZS un pilnpiedziņu',
