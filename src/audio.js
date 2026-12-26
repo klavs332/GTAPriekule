@@ -225,10 +225,12 @@ export class Sound {
         this.diesel = ctx.createGain();
         this.diesel.gain.value = .8;
         const engine = channel('motors', motor);
-        this.diesel.connect(engine);
+        const own = ctx.createGain();
+        this.diesel.connect(own).connect(engine);
         engine.connect(wet).connect(echo).connect(bus);
         // Past `diesel`, which falls silent when the player's own car rolls over.
         this.nearby = new Nearby(ctx, engine);
+        this.nearby.own = own;
         this.road = loop(ctx, noise, wheels, 320, .78);
         // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
         this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), wheels, 420, .5, 1, 'highpass');

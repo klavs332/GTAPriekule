@@ -24,6 +24,14 @@ test('A car that closes in from behind grows louder and clearer all the way',()=
  assert.ok(heard(me,at(0,15)).level>heard(me,at(0,-15)).level*1.4,'behind is louder than in front');
  assert.equal(heard(me,at(0,RANGE+1)).level,0);
 });
+test('One that follows is heard over the own engine from 30 m, which steps back for it and comes back',()=>{
+ assert.ok(heard(me,at(0,30)).level>.8*1.5,'the own engine plays at .8');
+ const s=set(2),own=s.n.own=node();
+ s.step([at(0,12)]);assert.ok(own.gain.goal<.65&&own.gain.goal>.5);
+ s.step([at(0,-12)]);assert.equal(own.gain.goal,1,'not for one in front');
+ s.step([at(0,12,{dir:Math.PI})]);assert.equal(own.gain.goal,1,'not for one that has passed the other way');
+ s.step([at(0,12)]);s.step([]);assert.equal(own.gain.goal,1);s.end();
+});
 test('It comes from its own side, whichever way the player drives',()=>{
  assert.ok(heard(me,at(6,0)).side>.8&&heard(me,at(-6,0)).side<-.8&&Math.abs(heard(me,at(0,9)).side)<1e-9);
  assert.ok(heard({...me,dir:Math.PI},at(6,0)).side<-.8);
