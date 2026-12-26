@@ -324,9 +324,8 @@ async function run(){
  // Where the time of every frame goes, saved as a file for those who work on it.
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
- // Why the frames of all players are uneven, in sums without a name. Everybody can say no.
- {const counter=hitchCount(),sends=()=>read('ravieni')!=='nē',show=()=>{const yes=sends();perf.count(yes?counter:null);$('hitchState').textContent=yes?'Sūta':'Nesūta';$('hitchSend').setAttribute('aria-pressed',String(yes))};
-  if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card}),sends)){$('hitchSend').hidden=false;$('hitchSend').onclick=()=>{save('ravieni',sends()?'nē':'ja');show()};show()}}
+ // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card})))perf.count(counter)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){

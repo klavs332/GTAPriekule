@@ -20,6 +20,9 @@ Strādā arī savā datorā: `git clone https://github.com/klavs332/GTAPriekule.
 2. Codex mākonī beigās pats nospied **Create PR**. Claude PR parasti atver pats, ja ne, pasaki "atver PR".
 3. Gribi vispirms apskatīt? Pasaki "taisi melnrakstu". Tas nesavienosies, kamēr PR lapā nenospiedīsi **Ready for review**.
 
+## Kā spēle iet spēlētājiem
+Pasaki savam AI: "parādi, kur spēlētājiem raustās" vai "kāpēc raustās iPhone". Tas palaiž `node tools/ravieni.mjs` un parāda, kam un no kā rausta. Pirmajā reizē mākonis palūdz atļaut adresi `priekule.autobums.lv`. Codex to atļauj vides iestatījumos.
+
 ## Ja kaut kas neiet
 | Redzi | Dari |
 |---|---|

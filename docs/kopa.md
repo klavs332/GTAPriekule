@@ -25,7 +25,7 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 
 ## Veiktspējas žurnāls
 
-Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** vai sarkanā poga pie pulksteņa atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
+Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
 
 `node tools/zurnals.mjs <fails> [<fails>...]` sadala rāvienus pēc iemesla un parāda smagākās daļas. Videokartes laiku dod tikai pārlūki ar `EXT_disjoint_timer_query_webgl2` (Chrome un Edge datorā). "Ārpus spēles koda" ir tas, kas paliek pāri: pārlūks, draiveris, atmiņas tīrīšana vai cita programma.
 
@@ -35,9 +35,9 @@ Galvenais pavediens vienmēr ir vienā daļā: `perf.to('nosaukums')` aizver iep
 
 Vienmēr ieslēgts, visiem spēlētājiem: cik kadru bija gari, ko spēle tajos darīja un kurā 60 m kvadrātā. Tas lieto tos pašus `perf.to`, tāpēc jauna `perf.to` daļa parādās arī te. Maksā ap 8 µs kadrā ar 90 daļām un neatstāj atkritumus: tā tam jāpaliek. Kamēr iet pilnais žurnāls, skaitītājs gaida.
 
-Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ravieni`. Vārda, konta, istabas un adreses tur nav, un serveris (`hitchSums`) no pārlūka un videokartes patur tikai īso nosaukumu. Spēlētājs to izslēdz **Iestatījumi** → **Grafika** → **Palīdzēt uzlabot ātrumu**. Serveris summas glabā 21 dienu failā `/var/lib/priekule/ravieni.json`. Tās var nolasīt jebkurš, tāpēc tur neliek neko privātu. Katru vārdu no lapas serveris pārbauda, jo sūtīt var jebkas.
+Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ravieni`. Vārda, konta, istabas un adreses tur nav, un serveris (`hitchSums`) no pārlūka un videokartes patur tikai īso nosaukumu. Tas ir ieslēgts visiem, un izslēgt to nevar: citādi nezinātu, kā iet visiem. Serveris summas glabā 21 dienu failā `/var/lib/priekule/ravieni.json`. Tās var nolasīt jebkurš, tāpēc tur neliek neko privātu. Katru vārdu no lapas serveris pārbauda, jo sūtīt var jebkas.
 
-`node tools/ravieni.mjs` parāda, kur zūd visvairāk laika un vai jaunākā versija ir gludāka. Klava datorā tas nolasa serveri pats, citur vajag adresi galā vai mainīgajā `PRIEKULE_ADRESE`. Adresi repozitorijā neliek. Kā pēc tā uzlabot spēli, ir prasmē `gludi-kadri` (`.claude/skills/gludi-kadri/SKILL.md`).
+`node tools/ravieni.mjs` parāda, kur zūd visvairāk laika un vai jaunākā versija ir gludāka. Klava datorā tas nolasa serveri pa SSH, citur no spēles publiskās adreses. Atslēgu nevajag. Mākonī adresei `priekule.autobums.lv` jābūt atļautai vides tīklā: ja rīks saka, ka netiek klāt, Claude to palūdz ar `update_environment`. Kā pēc tā uzlabot spēli, ir prasmē `gludi-kadri` (`.claude/skills/gludi-kadri/SKILL.md`).
 
 Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
