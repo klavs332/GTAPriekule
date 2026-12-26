@@ -381,8 +381,12 @@ function test(){
      tab('Neons');card('Neons: violets').click();pay();check(saved().money===3450&&saved().cars.golf3t.neonkrasa==='violets'&&!el('shop').hidden,'neon fitted '+saved().money);
      card('Neons: zils').click();pay();check(saved().money===3450&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
      tab('Diski');card('Dizains: Siets').click();run(1);check(!saved().cars.golf3t.dizains&&el('shopBill').textContent.includes('Siets'),'preview only');
-     card('Diski: +2 collas').click();pay();check(saved().money===3100&&saved().cars.golf3t.dizains==='siets'&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
-     card('Dizains: Duets').click();card('Diski: rūpnīcas').click();el('shopUndo').click();check(el('shopBuy').hidden&&card('Dizains: Siets').getAttribute('aria-pressed')==='true'&&card('Diski: +2 collas').getAttribute('aria-pressed')==='true','taken back');
+     card('Diski: Krāsa').click();card('Disku krāsa: Bronza').click();
+     card('Diski: Iznesums').click();const offset=card('Riteņu iznesums');offset.value=-2;offset.dispatchEvent(new Event('input'));
+     card('Diski: Izmērs').click();card('Diski: +2 collas').click();pay();
+     check(saved().cars.golf3t.diskukrasa==='bronza'&&saved().cars.golf3t.iznesums===-2,'finish and offset saved');
+     check(saved().money===3100&&saved().cars.golf3t.dizains==='siets'&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
+     card('Dizains: Duets').click();card('Diski: Izmērs').click();card('Diski: rūpnīcas').click();el('shopUndo').click();check(el('shopBuy').hidden&&card('Dizains: Siets').getAttribute('aria-pressed')==='true'&&card('Diski: +2 collas').getAttribute('aria-pressed')==='true','taken back');
      tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3100,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;

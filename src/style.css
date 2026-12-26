@@ -582,6 +582,13 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers span{grid-column:1}#offers em{grid-area:1/2/3/3;font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 #offers button:disabled{opacity:.5;cursor:default}
 #offers .height{display:block;margin:10px 0}#offers .height input{display:block;width:100%;height:38px;margin:4px 0 0;accent-color:var(--gold);cursor:pointer;touch-action:pan-y}
+#offers .rimTabs,#offers .rimColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#offers .rimTabs button,#offers .rimColors button{display:grid;grid-template-columns:1fr;justify-items:center;min-height:38px;font:600 13px "Segoe UI",sans-serif;padding:2px;border:1px solid #ffffff24}
+#offers .rimTabs [aria-pressed=true]{color:var(--gold);border-bottom:2px solid currentColor}
+#offers .rimColors{grid-template-columns:repeat(6,1fr)}
+#offers .rimColors button{font-size:21px;min-height:43px;background:var(--tone,#383636);border-radius:8px}
+#offers .rimColors [aria-pressed=true]{box-shadow:inset 0 0 0 2px #191919,inset 0 0 0 4px white,0 0 0 1px var(--gold)}
+#shop:has(.rimTabs) blockquote{display:none}
 #offers .rimStyles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 10px}
 #offers .rimStyles button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:5px 1px;min-height:60px;font-size:12px;font-weight:600}
 #offers .rimStyles svg{width:39px;height:39px;stroke:none}

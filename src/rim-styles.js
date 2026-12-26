@@ -28,3 +28,14 @@ export function rimIcon(s){
  else for(let i=0;i<5;i++)paths+='<path transform="rotate('+i*72+')" d="M.12 -.1L.9 -.2V.2L.12 .1Z"/>';
  return '<svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true" style="fill:'+(s.color||'#bbb')+'"><circle r="1" fill="#dbe1ec"/><circle r="'+(1-(s.lip||.08))+'" fill="#17181d"/>'+paths+'<circle r=".24"/><circle r=".1" fill="#15171b"/></svg>';
 }
+
+// A wheel finish is independent of the body paint and the machined outer lip.
+export const OFFSET=4; // centimetres either way from the factory track, on each side
+export const validOffset=n=>Number.isInteger(n)&&Math.abs(n)<=OFFSET;
+export const finishes=[
+ ['sudrabs','Sudrabs','#cbd4e2'],['grafits','Grafīts','#535965'],['melns','Melns','#25272c'],
+ ['balts','Balts','#f6f7fa'],['zelts','Zelts','#edb545'],['bronza','Bronza','#b17141'],
+ ['vars','Varš','#d96a3d'],['sarkans','Sarkans','#c72836'],['zils','Zils','#2856bd'],
+ ['violets','Violets','#9951d1'],['tirkizs','Tirkīzs','#19b9ac']
+].map(([id,name,color])=>({id,name,color}));
+export const finishOf=id=>finishes.find(f=>f.id===id);

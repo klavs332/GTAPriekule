@@ -1,6 +1,6 @@
 // Connection to server/server.mjs. Every player simulates their own car and
 // sends its pose; other cars are shown slightly in the past, between two poses.
-import {styleOf} from './rim-styles.js';
+import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {wrap} from './town.js';
 import {paintOf,neonOf} from './paints.js';
 import {RUST_STEPS} from './rust.js';
@@ -133,10 +133,10 @@ export function trail({least=100,most=450}={}){
  };
 }
 
-/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, body kit, rim style], as makeCar takes it. How strong the car is nobody is told. */
+/** The look another player sent, [colour id, tenths of rust, neon id, height, inches of the wheels, body kit, rim style, rim colour, offset], as makeCar takes it. How strong the car is nobody is told. */
 export function seen(look){
  const p=paintOf(look?.[0]);
- return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rimStyle:styleOf(look?.[6])?.id,kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
+ return {color:p?.color,neon:neonOf(look?.[2])?.color,height:Number.isInteger(look?.[3])?Math.max(-10,Math.min(10,look[3])):0,rims:Number.isInteger(look?.[4])?Math.max(-2,Math.min(2,look[4])):0,rimStyle:styleOf(look?.[6])?.id,rimColor:finishOf(look?.[7])?.id,offset:validOffset(look?.[8])?look[8]:0,kit:typeof look?.[5]==='string'?look[5]:undefined,rust:Math.min(1,Math.max(0,(look?.[1]||0)/RUST_STEPS))};
 }
 /** The quickest delivery of the last five to ten seconds marks the clock of the other side. A phone that slept has another one. */
 export function quickest(){
@@ -256,7 +256,7 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
    list=[];listAt=now;
    for(const p of players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
     const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
-    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }
