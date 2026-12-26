@@ -16,9 +16,11 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch,cardName} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
+import {perf} from './perf-log.js';
+import {perfPanel} from './perf-panel.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -287,6 +289,9 @@ async function run(){
  }
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
+ // Where the time of every frame goes, saved as a file for those who work on it.
+ const recorder=perfPanel({find:$,read,save,query:location.search,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+   parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -1183,20 +1188,20 @@ async function run(){
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
  function frame(now){
    if(recovering)return;
-   readPad(now);guide.step(now);mode.prepare();
+   const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
     // stationary town at the refresh rate of a gaming monitor.
     const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
-    if(now-lastPaint<interval){fps?.rest();steady.rest();requestAnimationFrame(frame);return}
+    if(now-lastPaint<interval){fps?.rest();perf.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
-   lastPaint=now;fps?.frame(now);
+   lastPaint=now;perf.begin(now,came);fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
@@ -1204,6 +1209,7 @@ async function run(){
    const v=car.speed;
    let s=surface(),hit=0;let gone=false,tin=-1;
    let material;
+   perf.to('fizika');
    const dt=simulation.tick(now,t=>{
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
      if(film.active){if(!film.scene?.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
@@ -1216,8 +1222,8 @@ async function run(){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
      }
-     struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
-     struck=Math.max(struck,mode.step(t,struck,input.hand));
+     perf.to('satiksme');struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
+     perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
      if(tin<0&&roaming()&&!gone&&!sinking(car))tin=touched(car,mode.life.state.korki);
      s=surface();timing(t);if(!mode.choosing)errandStep(t,s.type);advanceImpacts(t);
@@ -1227,6 +1233,7 @@ async function run(){
      material??=hits[0]?.kind;
      world.fragments(t,hits);
    },world.rate);
+   perf.to('spēles gaita');
    net.drawn(now-simulation.share*10);
    if(gone&&!paused){pulledOut(towed);s=surface()}
    const rub=car.engine?car.scrub:Math.abs(car.slip)*2+(input.hand?.42:0);
@@ -1256,15 +1263,17 @@ async function run(){
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
+   perf.to('skaņa');
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
    sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
-   world.services.setGatis(errand.i!==1&&!mode.away);
+   perf.to('spēles gaita');world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
    bend.paint(film.active||mode.scene?null:course,car);
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   map.radar(target,net.town?around().concat(rivals):others);
+   if(perf.on)perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
+   perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
@@ -1272,9 +1281,9 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   meters(s,sound);driftMeter();timed();
+   perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
    $('load').hidden=true;
-   world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());
+   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
    requestAnimationFrame(frame);
  }
  dial(car.kind);

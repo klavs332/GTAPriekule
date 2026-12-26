@@ -1,3 +1,4 @@
+import {perf} from './perf-log.js';
 import {available} from './car-assets.js';
 import * as T from 'three';
 import {H,clamp,roadHeight} from './height.js';
@@ -129,6 +130,7 @@ function gates(scene){
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
  const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
  quietShaders(renderer.getContext());
+ perf.attach(renderer);
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
@@ -147,8 +149,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const prepare=shaderWork({renderer,scene,camera,upload,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
- let tagged=0;
- const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';return made};
+ let tagged=0;const madeBy=new Map();
+ const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';if(typeof made==='function')madeBy.set(made,file+'.js');return made};
  for(const b of town.buildings){
   const m=landmarkOf(b);
   if(!m)continue;
@@ -475,7 +477,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   for(const s of dots)s.value/=smaller;
  }
  const pipesOf=id=>(id==='me'?auto:company.shape(id))?.pipes;
+ const sources=[];
  function draw(dt,type,next,hit,change,others=[],task={i:-1,act:'',mood:0},smoking=[],course=null,drift=null,life=null){
+  perf.to('kamera un auto');
   const fall=accident.progress===null?null:accident.step(dt);
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
@@ -486,10 +490,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(Math.abs(speed)>1&&!spared)watch(real,shows);
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   resize();land.grass(quality.value);post.enable(effects(quality.value));
+   perf.event('izšķirtspēja',quality.value.toFixed(2));resize();land.grass(quality.value);post.enable(effects(quality.value));
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
-  for(const f of updates)f(x,z);
+  if(perf.on)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}
+  else for(const f of updates)f(x,z);
+  perf.to('kamera un auto');
   for(const obj of sites)obj.visible=Math.hypot(obj.position.x-x,obj.position.z-z)<495;
   thin(x,z);
   checkpoint(next);arrows.update(course,car);barriers(drift?.walls,car);crowd(drift,car);
@@ -517,7 +523,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     auto.lean(car.body.roll,car.body.pitch,bump*.5+sag);
   }else body.rotation.set(pitch+acc*.0019,-dir,bank+clamp(steer*v*v*.00072,-.043,.043),'YXZ');
   if(under){body.position.y-=under.depth;body.rotation.x+=under.pitch;body.rotation.z+=under.roll}
-  damage.hit(dt,car.blows);
+  perf.to('auto un pēdas');damage.hit(dt,car.blows);
   if(!fall||fall.upright){settleShadow();layNeon?.()}
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
@@ -545,13 +551,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   if(spare?.ready?.())spare.ready=null;
-  cabinWork(inside&&unveiled?Infinity:2);
+  perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
-  patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis,pipesOf);
+  perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis,pipesOf);
   marks.others?.(dt,others,company.shape,camera,tall);
   burn(dt,car,auto,others,company.shape,camera,tall,sky.night);
   tornitis.paint(dt,tall);splash(dt,car,tall);envelope.update(dt,speed,inside);
+  perf.to('kamera un auto');
   let filmed=false,scenic=0;
   if(fall&&!inside){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
@@ -591,7 +598,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
     if(body.visible&&!reel?.outside&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
-      mirrorTime=0;mirrors();
+      mirrorTime=0;perf.to('spoguļi');mirrors();perf.to('kamera un auto');
     }
   }else{
     const angle=yaw+orbit,dx=Math.sin(angle),dz=-Math.cos(angle);
@@ -626,15 +633,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   if(scenic){fit(scenic,scenic);reel.frozen()}
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
-  flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
+  perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
   rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(studio)return studio.draw(shape);
-  water.reflect(renderer,scene,camera,dt);
+  perf.to('ūdens spogulis');water.reflect(renderer,scene,camera,dt);perf.to('zīmēšana');
   mask(inside&&post.masks);
   // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
   speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip,pitch,body,auto.cabinGroup);
   mask(false);
-  if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
+  perf.to('slapja iela');if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
  }
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day

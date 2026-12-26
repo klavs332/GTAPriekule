@@ -42,7 +42,7 @@ export function poorFor({query='',level='light',touch=false,agent='',memory,core
 }
 function tooSlowAt(key=KEY){try{return Number(localStorage.getItem(key))||0}catch{return 0}}
 let asked;
-function cardName(){
+export function cardName(){
  if(asked!==undefined)return asked;
  try{
   const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),info=gl.getExtension('WEBGL_debug_renderer_info');

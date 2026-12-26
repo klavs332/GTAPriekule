@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.260',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.259',date:'26.12.2026.',title:'Sākuma lapa: iestati spēli, kamēr tā fonā ielādējas',changes:[
+  ['Sākuma lapa',
+   'Spēle ielādējas fonā, kamēr tu raksti vārdu un visu iestati',
+   'Turpat ir laiks, saglabātās spēles, istabas, līderi, grafika, skaņa, grūtība un konts',
+   'Poga “Spēlēt” sāk būvēt pilsētu, un ielādes ekrāns ir īsāks',
+   'Telefonā poga un sadaļas ir ekrāna apakšā']
+ ],numbers:[['Pilsētas būve ielādes ekrānā (testa datorā)','8,7 s','5,1 s']],
+ tip:'pagaidi, līdz lapā parādās “Gatavs braukšanai”, un tad spied “Spēlēt”.'},
  {version:'1.258',date:'26.12.2026.',title:'Ātrāka ielāde datorā un telefonā',changes:[
   ['Spēle ielādējas ātrāk',
    'Pilsētu uzbūvē ātrāk gan datorā, gan telefonā',
