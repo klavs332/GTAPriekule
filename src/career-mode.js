@@ -94,7 +94,7 @@ export function careerMode(host){
  const free=()=>host.told()&&!race&&!test&&!scene&&!patrol.chasing&&!boxes.moving&&!host.errand();
  function openRaces(){
   const now=free()?s.beaten+':'+life.ready+':'+spots.filter(p=>s.wins[p.id]).length:'';if(now===known)return;
-  known=now;for(const p of spots){p.shut=!p.event.together&&!life.open(p.id);p.won=s.wins[p.id]>0}
+  known=now;for(const p of spots){p.shut=!p.event.together&&!life.open(p.id);p.won=s.wins[p.id]>0;p.pay=p.event.together?'':euro(p.won?p.event.again:p.event.prize)}
   map.races(now?spots:[],tellRace);
  }
  /** The card of a race on the map. */
@@ -102,7 +102,7 @@ export function careerMode(host){
   const e=p.event,r=e.together?null:route(e),head=document.createElement('div'),words=document.createElement('div'),b=document.createElement('b'),small=document.createElement('small'),dl=document.createElement('dl');
   head.className='raceHead';head.innerHTML=signSVG(p.kind,{shut:p.shut,chosen:!p.shut,night:p.night,won:p.won});
   b.textContent=e.name;small.textContent=r?typeName(e)+' · '+r.name:'Ar citiem spēlētājiem, visi startē reizē';words.append(b,small);head.append(words);
-  for(const [k,v] of [...!r?[['Trase','izvēlies pats'],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',euro(p.won?e.again:e.prize)]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
+  for(const [k,v] of [...!r?[['Trase','izvēlies pats'],['Brauc','2 līdz 8']]:[e.type==='drifts'?['Laiks',r.time+' s']:r.free?['Trase','nav']:['Garums',(r.laps?r.laps+' × ':'')+host.metres(r.length/(r.laps||1))],['Balva',p.pay]],...(e.ps?[['Auto',nameOf(racerOf(e.id).kind)+', '+e.ps+' ZS']]:[]),...(p.night?[['Kad','tikai naktī']]:[]),['Līdz startam',host.metres(Math.hypot(p.x-car.x,p.z-car.z))]]){const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=k;d.textContent=v;dl.append(t,d)}
   box.replaceChildren(head,dl);
   if(p.shut){const t=document.createElement('p');t.textContent=shutBy(e);box.append(t);return}
   const button=(text,act,gold)=>{const x=document.createElement('button');x.textContent=text;x.classList.toggle('gold',!!gold);x.onclick=act;box.append(x)};
@@ -723,7 +723,7 @@ export function careerMode(host){
   $('events').replaceChildren();
   for(const x of list){
    const open=life.open(x.id),wins=s.wins[x.id];
-   choice($('events'),{sign:signSVG(kindOf(x),{shut:!open,night:!!x.night,won:wins>0}),title:x.name,text:open?x.level:'Atvērsies '+waits(x),
+   choice($('events'),{sign:signSVG(kindOf(x),{shut:!open,night:!!x.night,won:wins>0}),title:x.name,text:open?x.level+(wins?' · vēlreiz '+euro(x.again):''):'Atvērsies '+waits(x),
     side:wins?s.best[x.id]?'✓ '+result(x,s.best[x.id]):'✓':open?euro(x.prize):'',disabled:!open||!!race,won:wins>0,act:()=>show(x)});
   }
  }
