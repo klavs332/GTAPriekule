@@ -31,6 +31,8 @@ const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['gatis','riepas
 // Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and one at the side.
 export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9]];
 export const LOT=12;
+// The fence of a lot that is still shut, in lot axes: half its width, the side to the road, the far side, half the gate. See lot-shut.js.
+export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
 // The row of garages in lot axes: how many, the width of one, the doors and the back wall.
 export const row={count:4,wide:3.6,door:4.2,back:11.6,middle:i=>(i-1.5)*3.6};
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards

@@ -48,6 +48,8 @@
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
  <symbol id="news-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+ <symbol id="call-icon" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+ <symbol id="stop-icon" viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></symbol>
  <symbol id="talk-icon" viewBox="0 0 24 24"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8m-8 3h5"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
@@ -137,8 +139,9 @@
 <div id="tour" hidden role="region" aria-label="Pamācība">
  <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
  <p id="tourText" role="status"></p>
+ <div id="tourAbout" hidden><svg viewBox="0 0 24 24"><use href="#call-icon"/></svg><b id="tourTopic"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i></div>
  <div id="tourKeys"></div>
- <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd></button></div>
+ <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-button="enter">X</kbd></button></div>
 </div>
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
@@ -170,7 +173,7 @@
      <button id="goLeaders">Līderi</button>
      <button id="goSaves">Saglabātās spēles</button>
      <button id="goHowto">Kā dabūt auto</button>
-     <button id="goTour"><span id="goTourText">Pamācība ar Martu</span></button>
+     <button id="goTour"><span id="goTourText">Zvanīt Martai</span></button>
     </div>
    </details>
  </div>
@@ -347,6 +350,12 @@
     <div id="events" class="choice"></div>
     <details id="shopMore"><summary>Darbnīcas un auto placi</summary><div id="shopList" class="choice"></div></details>
    </div>
+ </div>
+ <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
+   <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <button id="martaTour"><svg><use href="#car-icon"/></svg>Izbraukt pamācību no sākuma</button>
+   <div id="martaList" class="choice"></div>
+   <label class="martaCalls"><input type="checkbox" id="martaCalls"> Marta pati zvana un sūta ziņas</label>
  </div>
  <div id="howto" hidden class="card">
    <div class="head"><div><div class="city">Ceļvedis</div><h1>Kā dabūt auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

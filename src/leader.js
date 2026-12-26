@@ -1,7 +1,8 @@
 import {drive,blocked,wrap} from './town.js';
 import {winter} from './season.js';
+import {specs} from './specs.js';
 import {clamp} from './height.js';
-import {rivals,rivalSpec,driverOf,body,bump} from './rivals.js';
+import {lineup,rivalSpec,driverOf,body,bump} from './rivals.js';
 import {follower} from './police.js';
 import {roam,onStreet} from './roam.js';
 // Follow the leader: two cars, no course and no checkpoints. Whoever is in front chooses the way. A lot decides
@@ -49,9 +50,9 @@ export function trail(first){
 /** The same calls as a race of rivals.js. `duel` is what the screen shows: {run,mine,gap,leads,points,most,far,left,hold}:
  * the `points` of the one who led first, how many they were after the first run, and whether they are `mine`, the player's.
  * Before the second run `grid` is another place and `run` 2. `hold`: seconds until the one who overtook
- * has won, or null. `first` says who leads first, without it the lot does. */
-export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first}){
- const place=arenas[id],[b]=rivals(id),random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b.id,against,snow,level),his);
+ * has won, or null. `first` says who leads first, without it the lot does. `entries`: the opponent, from lineup() in rivals.js. */
+export function leader({id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,first,entries=lineup(id,player?.spec||specs[against],{snow})}){
+ const place=arenas[id],[b]=entries,random=dice(seed),starts=first?first==='me':random()<.5,[mine,his]=starts?place.grid().reverse():place.grid(),him=driverOf(b,against,snow,level),car=body(b.kind,rivalSpec(b,against,snow,level),his);
  const c={id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car};
  // `front` leads.
  const me={me:true,name:'Tu'},he={me:false,name:b.name},owner=starts?me:he,other=starts?he:me;let run=1,points=0,most=0,total=0,pause=0,held=0;

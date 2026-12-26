@@ -553,6 +553,14 @@ export class Sound {
     }, () => {});
   }
 
+  /** The phone of the guide: two rings of a `call`, or the short sign of a message. Heard past the road like her voice. */
+  ring(call) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime + .02;
+    if (!call) return [1174.7, 1568].forEach((hz, i) => tone(this.ctx, this.guide, now + i * .13, .5, .16, [hz]));
+    for (const at of [0, .75]) for (let i = 0; i < 6; i++) tone(this.ctx, this.guide, now + at + i * .08, .12, .15, [i % 2 ? 1318.5 : 1046.5]);
+  }
+
   win() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
