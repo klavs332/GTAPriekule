@@ -787,6 +787,15 @@ test('Neon is bought once for a car, then its colour changes free of charge',()=
  const bad=career({saved:'{"cars":{"golf3":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('golf3').neons&&bad.car('golf3').neonkrasa===null&&bad.car('golf').neonkrasa===null);
 });
 
+test('A rim design and size cost one set together, persist per car and reset for free',()=>{
+ let text='';const c=career({saved:'{"money":350}',save:v=>text=v});
+ assert.equal(c.rims('golf3',1,'unknown'),'none');
+ assert.equal(c.rims('golf3',1,'siets'),'ok');assert.equal(c.state.money,0);
+ assert.equal(c.rims('golf3',1,'stars'),'money');
+ const again=career({saved:text});
+ assert.equal(again.look('golf3').rimStyle,'siets');assert.equal(again.look('golf3').rims,1);
+ assert.equal(again.rims('golf3',0,null),'ok');assert.equal(again.look('golf3').rimStyle,undefined);
+});
 test('Bigger or smaller rims leave the wheel as tall as it was, and the factory ones go back on for nothing',()=>{
  let text='';const c=career({saved:'{"money":1000}',save:t=>text=t}),stock=c.spec('golf3');
  assert.equal(c.look('golf3').rims,undefined);assert.equal(c.rims('golf3',3),'none');assert.equal(c.rims('golf3',.5),'none');assert.equal(c.rims('golf3',0),'have');

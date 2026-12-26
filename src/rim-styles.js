@@ -1,0 +1,30 @@
+// Each spoke runs from the hub to the barrel. Widths and offset are fractions of the rim radius.
+export const styles=[
+ {id:'siets',name:'Siets',color:'#e4ae59',count:14,split:.175,root:.038,tip:.026,lip:.17,depth:.19,bolts:28},
+ {id:'stars',name:'Stars',color:'#b37a4d',count:6,root:.21,tip:.13,lip:.09,depth:.13},
+ {id:'duets',name:'Duets',color:'#d7dce5',count:6,split:.105,root:.065,tip:.065,lip:.08,depth:.07},
+ {id:'muskulis',name:'Muskulis',color:'#868991',count:5,root:.29,tip:.16,lip:.18,depth:.21},
+ {id:'daksa',name:'Dakša',color:'#656d7b',count:5,split:.32,fork:true,root:.115,tip:.061,lip:.09,depth:.12},
+ {id:'turbina',name:'Turbīna',color:'#efeee5',count:11,sweep:.19,root:.12,tip:.075,lip:.12,depth:.1,bolts:22}
+];
+export const styleOf=id=>styles.find(s=>s.id===id);
+export function spokes(s,draw){
+ for(let i=0;i<s.count;i++){
+  const a=i*2*Math.PI/s.count,end=1-s.lip+.025;
+  if(s.fork)draw(a,.15,0,.51,0,s.root,.09);
+  for(const sign of s.split?[-1,1]:[1]){
+   const offset=sign*(s.split||0);
+   draw(a,s.fork?.46:.16,s.fork?0:offset*(s.id==='siets'?-.49:.52),end,offset+(s.sweep||0),s.fork?.075:s.root,s.tip);
+  }
+ }
+}
+
+// Same spoke pattern as the 3D model, seen straight on in the shop.
+export function rimIcon(s){
+ let paths='';
+ if(s.id)spokes(s,(a,x,y,u,v,w,h)=>{
+  paths+='<path transform="rotate('+a*180/Math.PI+')" d="M'+x+' '+(y-w/2)+' L'+u+' '+(v-h/2)+' V'+(v+h/2)+' L'+x+' '+(y+w/2)+' Z"/>';
+ });
+ else for(let i=0;i<5;i++)paths+='<path transform="rotate('+i*72+')" d="M.12 -.1L.9 -.2V.2L.12 .1Z"/>';
+ return '<svg viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true" style="fill:'+(s.color||'#bbb')+'"><circle r="1" fill="#dbe1ec"/><circle r="'+(1-(s.lip||.08))+'" fill="#17181d"/>'+paths+'<circle r=".24"/><circle r=".1" fill="#15171b"/></svg>';
+}
