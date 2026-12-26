@@ -299,7 +299,9 @@ ${july?`     // Many of the slender blades stay short. Cocksfoot stands in tusso
      tall*=(1.25-.10*meadow)*(1.+.42*tussocky)*(1.+.38*stalk*meadow);
 `:''}     // Here and there a coarser grass has shot up above the rest.
      tall*=1.+.65*step(.86,fract(r*43.7))*(.25+.75*meadow);
-     transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
+${july?`     // All of that together never makes a wire of a metre.
+     if(tall>.30)tall=.30+.24*(1.-exp((.30-tall)/.24));
+`:''}     transformed=vec3(position.x*cs-position.z*sn,0.,position.x*sn+position.z*cs);
      transformed.xz*=(${wide}+.5*meadow)*${july?'(1.-.35*tussocky)*':''}(1.-.18*dry)*step(.012,tall);transformed.xz+=spot.xz;
      float one=fract(r*17.9+floor(float(gl_VertexID)/${corners}.)*.37);
      // Long blades hang over, each its own way.
