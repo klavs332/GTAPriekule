@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.195',date:'26.12.2026.',title:'Auto aiz muguras skan skaļāk',changes:[
+  ['Auto aiz muguras skan skaļāk',
+   'Pretinieku, kas brauc tev aizmugurē, tagad skaidri dzird pāri tavam motoram',
+   'Viņu dzird jau no lielāka attāluma',
+   'Kad kāds seko cieši, tavs motors mazliet pieklust']
+ ],tip:'palaid pretinieku sev aiz muguras un klausies, kā viņš tuvojas.'},
  {version:'1.194',date:'26.12.2026.',title:'Audi 80 izskatās kā īstais B4',changes:[
   ['Audi 80 izskatās kā īstais',
    'Plats melns buferis priekšā un aizmugurē, zem tā trīs gaisa spraugas',
