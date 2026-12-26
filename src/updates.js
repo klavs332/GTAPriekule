@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.307',date:'27.12.2026.',title:'Ielādes ekrāns teleportācijai un ainu gatavošanai',changes:[
+  ['Ielādes ekrāni',
+   'Teleportējoties tālu vai dodoties uz sacīkstes startu, sastingušas bildes vietā redzams ielādes ekrāns',
+   'Kamēr gatavojas aina, melna ekrāna vietā redzams “Sagatavo ainu…”',
+   'Sacīkstes laiks sākas tikai tad, kad starts ir redzams']
+ ]},
  {version:'1.306',date:'27.12.2026.',title:'Piedziņas klase, garāžas auto un uzpilde pirms Līgo un Vecpils kopīgā…',changes:[
   ['Izvēlies klasi un auto pirms kopīgajām sacīkstēm',
    'Līgo gonkā un Vecpils autokrosā aicinātājs izvēlas AWD, RWD vai FWD',
