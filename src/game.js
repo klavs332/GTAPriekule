@@ -1,3 +1,4 @@
+import {loadCar} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {ligoStart,trials} from './ligo.js';
@@ -156,7 +157,7 @@ async function run(){
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
  // The links above only show a car. Otherwise it must have been won, see career.js.
- const mine=read('car'),wanted=preview?'bmw':model?.id??carsIn(read('karjera'),mine).find((k,i,all)=>k===mine||!all.includes(mine))??FIRST;
+ const mine=read('car'),owned=carsIn(read('karjera'),mine),wanted=preview?'bmw':model?.id??owned.find((k,i,all)=>k===mine||!all.includes(mine))??FIRST;
  if(garage.some(g=>g.id===wanted))car.kind=wanted;
  // A new game begins with its story, see story.js. A link to a place, a car or a room goes straight there.
  // #sakums tells it again to someone who has heard it.
@@ -165,6 +166,12 @@ async function run(){
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
  const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
  if(act<TOLD)car.kind=ACTS[act];else if(BEGINNING.has(reel))car.kind='getz';
+ // The workshop, the E46 yard, the driver's car and the car he can
+ // immediately return to by skipping the introduction.
+ const needed=new Set(['golf','bmw',car.kind]);
+ if(act<TOLD)needed.add(owned.includes(FIRST)?FIRST:owned[0]);
+ try{await Promise.all([...needed].map(loadCar))}
+ catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
@@ -338,7 +345,7 @@ async function run(){
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
- const music=new Music();
+ const music=new Music();music.setActed(true); // even an early tap waits for the first frame
  // Server-streamed songs from the muzika/ folder: fetch the list and add them.
  fetch('/api/muzika').then(r=>r.ok?r.json():[]).then(list=>{if(list.length)music.addServerSongs(list)}).catch(()=>{});
  function wakeSound(){sound.unlock();music.unlock(sound.ctx,sound.master)}
@@ -1258,6 +1265,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const home=()=>{location.hash='';location.reload()};
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
+ globalThis.loadBackground?.();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);

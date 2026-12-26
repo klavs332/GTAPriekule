@@ -1,3 +1,4 @@
+import {available,loadCar} from './car-assets.js';
 import {car,gates} from './town.js';
 import {shops,isRow,row,atRow,spot} from './places.js';
 import {garage} from './cars.js';
@@ -20,7 +21,7 @@ const blend=(a,b,k)=>({from:mix(a.from,b.from,k),to:mix(a.to,b.to,k)});
 export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  const doors=world.services.boxes,{notify}=host,boxes=life.state.boxes;
  const top=Array.from({length:count},(_,i)=>i),doorOf=i=>i%count;
- let film=null;
+ let film=null,selection=0;
  // While he looks round: `at` is the garage, past the last one a car that waits outside, and at the very end the garage he can have built. `back` is the car as it
  // was before, `swap` the waiting car that needs a garage, `sure` what the next press sells.
  let show=null;
@@ -48,6 +49,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function shut(){if(!show)return;show=null;doors.wait(null);world.ahead(null);world.visit(false);$('stalls').hidden=true;$('hud').classList.remove('scene')}
  /** Whatever was on is over; the car stays where it is, or goes where the caller puts it. */
  function cancel(){
+  selection++;
   if(show){shut();fill()}
   if(film){film=null;car.speed=0;car.phys=null;world.visit(false)}
   doors.hold=doors.shot=null;
@@ -115,6 +117,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  }
  /** Opens the door here and shuts the others. */
  function point(){
+  selection++;
   if(bring()){fill();stand()}
   const n=garageAt(show.at),i=n<0?-1:doorOf(n),kind=kindAt(show.at);
   if(i>=0)doors.now(i);else doors.wait({kind,nose:false,...look(kind)});
@@ -213,6 +216,16 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  /** Out of one car and into another. The first one is shut into its garage, the other rolls out of its own. */
  function drive(kind){
   const old=car.kind;if(kind===old||!life.has(kind))return;
+  const token=++selection;
+  if(!available(kind)){
+   const view=show;
+   loadCar(kind).then(()=>{
+    if(token!==selection||view!==show||old!==car.kind)return;
+    const p=where();
+    if(show||p&&!p.inside&&boxes[p.i]?.kind===kind)drive(kind);
+   },()=>{if(token===selection)notify('Neizdevās ielādēt auto. Mēģini vēlreiz.',3500)});
+   return;
+  }
   if(show)host.quietGoal(); // he goes on from here
   host.choose(kind);
   if(car.kind!==kind)return sync();
@@ -242,6 +255,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function prepare(){
   if(!show)return;
   const {heir,due}=show;
+  if(heir&&!available(heir,true))return;
   if(heir){show.heir=null;if(show.made!==heir){show.made=heir;world.ahead(heir)}}
   else if(due&&world.finished(show.made)){show.due=null;sell(due)}
  }
@@ -251,7 +265,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
    show.t+=dt;doors.shot=view();
    // The car he stays at is built and its shaders made while nothing on the screen moves.
    const kind=show.t>PAN+READY&&!show.swap&&show.at<boxes.length&&kindAt(show.at);
-   if(kind&&kind!==car.kind&&show.made!==kind){show.made=kind;world.ahead(kind)}
+   if(kind&&kind!==car.kind&&show.made!==kind&&available(kind,true)){show.made=kind;world.ahead(kind)}
    if(show.sure&&!show.due&&(show.left-=dt)<=0){show.sure=null;write()}
    return true;
   }

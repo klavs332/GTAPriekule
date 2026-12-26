@@ -9,6 +9,10 @@
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `stasts`, `film`, `tour`, `marta`, `ghost` (arī pretinieku teiktais).
 
+## Ainu ielāde
+
+Tēlus, portretus, ainu attēlus un balsis spēlē no servera ielādē pa daļām. Importēta faila saturu iegūst ar `await asset(fails)` no `src/stream.js`. Tas darbojas arī bezsaistes lapā un ainu veidošanas rīkos. Ainas atskaņotājs sagaida skaņas atkodēšanu. Videozvanam attēlu un balsi sagatavo kopā.
+
 ## Karjeras stāsts
 
 - **Sākums:** Jaunu spēli ievada “Tomasa lēciens” (17 s). Tomass izlec no airBaltic lidmašīnas, ar izpletni nolaižas pie veikala ALKO LATS, aiziet līdz dzeltenajam Hyundai Getz un aizbrauc. Ainā “Pie veikala Gaisma” (19 s) telefona video redzams, kā Getz apdzen Golfu. Tomass pārceļ spēlētāja alus kasti uz Gata Golfu. Ainā “Pie Getza loga” (29 s) Gatis ar spēlētāja šķiltavām attaisa viņa alu, apsola kasti uzvarētājam un piedraud. Tad ir sacīkste pret Gati (Golf 4 spaiņu krāsā) no Gaismas caur apli un gar skolu. Pie grāvja Getzs izmet kūleni (pirmo sitienu redz no salona, pārējo no malas) un paliek tur uz visu spēli. Ainā “Grāvis” (40 s) Gatis pietupstas pie loga ar Tomasu telefonā, aplej spēlētāju ar viņa paša alu, lai visi domā, ka viņš brauca pilnā, nofilmē un aiziet. Gaismas Vija lūdz ar T5 no apļa aizvest kravu uz Gaismu Aizputes ielā, un par piegādi dod Golf 3. Kārtība un dialogi ir `src/story.js`, ierunātās balsis `src/voices/` (ElevenLabs; ja maina repliku, jāieraksta no jauna), ekrāns `src/story-mode.js`, kūlenis `src/tumble.js`. Sākumu var izlaist. Vēlreiz to izbrauc no pauzes, **Saglabātās spēles**, vai ar saiti `#sakums`.

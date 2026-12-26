@@ -1,3 +1,4 @@
+import {asset} from './stream.js';
 import {specs} from './specs.js';
 import {bang} from './bang.js';
 import {rainy,showers} from './season.js';
@@ -554,8 +555,10 @@ export class Sound {
     this.speech = null;
     const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
     if (!bytes || !ctx) return;
-    ctx.decodeAudioData(bytes.slice().buffer).then(buffer => {
-      if (turn !== this.turn) return; // the next one has begun already
+    Promise.resolve(asset(bytes)).then(data => {
+      if (turn === this.turn) return ctx.decodeAudioData(data.slice().buffer);
+    }).then(buffer => {
+      if (!buffer || turn !== this.turn) return; // the next one has begun already
       const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.guide : this.actors);
       gain.gain.value = 1.5;
       src.buffer = buffer;

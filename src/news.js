@@ -55,8 +55,8 @@ async function pageTag(){
 // Jauno kodu lejupielādē jau brauciena laikā. Pēc pārlādes atliek tikai palaist.
 async function fetchAhead(){
  try{
-   const page=await (await fetch(location.pathname)).text(),shell=page.length<3e6;
-   if(shell)for(const [name] of page.matchAll(/(?<=data-id=")[\w-]+(?=" )|(?<=loadGame\("\/d\/)[\w.-]+/g))await (await fetch('/d/'+name)).arrayBuffer();
+   const code=codeOf(await (await fetch(location.pathname)).text());
+   if(code)await (await fetch(code,{priority:'low'})).arrayBuffer();
  }catch{} // Tad to lejupielādē pēc pārlādes.
 }
 // Pārlūks, atjaunojot vecu cilni, mēdz paņemt lapu no savas krātuves. Tad tā ir veca jau no paša sākuma.

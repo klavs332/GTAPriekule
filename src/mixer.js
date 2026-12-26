@@ -45,5 +45,5 @@ export function mixer({sound,music,read,save,quiet}){
  const level=Number(read('muzika')??60);set('muzika',level>=0&&level<=100?level:60);
  for(const [id] of channels)set(id,mix[id]);
  music.onsong=name=>{for(const t of tracks)t.textContent=name?'Skan: '+name:''};
- style(read('stils'));music.prepare();
+ style(read('stils'));
 }

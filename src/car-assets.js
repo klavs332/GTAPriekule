@@ -1,0 +1,51 @@
+import golf from '../data/cars/golf.bin';
+import golfVisibility from '../data/cars/golf.ao.bin';
+import bora from '../data/cars/bora.bin';
+import boraVisibility from '../data/cars/bora.ao.bin';
+import e91 from '../data/cars/e91.bin';
+import e91Visibility from '../data/cars/e91.ao.bin';
+import e39 from '../data/cars/e39.bin';
+import e39Visibility from '../data/cars/e39.ao.bin';
+import b6 from '../data/cars/b6.bin';
+import b6Visibility from '../data/cars/b6.ao.bin';
+import passat from '../data/cars/passat.bin';
+import passatVisibility from '../data/cars/passat.ao.bin';
+import tt from '../data/cars/tt.bin';
+import ttVisibility from '../data/cars/tt.ao.bin';
+import golf3 from '../data/cars/golf3.bin';
+import golf3Visibility from '../data/cars/golf3.ao.bin';
+import e90 from '../data/cars/e90.bin';
+import e90Visibility from '../data/cars/e90.ao.bin';
+import m4 from '../data/cars/m4.bin';
+import m4Visibility from '../data/cars/m4.ao.bin';
+import bmw from '../data/cars/bmw.bin';
+import visibility from '../data/cars/bmw.ao.bin';
+export const files={e91:{raw:e91,visibility:e91Visibility},bmw:{raw:bmw,visibility},golf:{raw:golf,visibility:golfVisibility},bora:{raw:bora,visibility:boraVisibility},tt:{raw:tt,visibility:ttVisibility},e39:{raw:e39,visibility:e39Visibility},b6:{raw:b6,visibility:b6Visibility},passat:{raw:passat,visibility:passatVisibility},e90:{raw:e90,visibility:e90Visibility},golf3:{raw:golf3,visibility:golf3Visibility},m4:{raw:m4,visibility:m4Visibility}};
+
+// The two variants share the body of the original model. Other cars
+// (including the Getz) are built entirely from code.
+function model(kind){
+ return files[kind==='golf3t'?'golf3':kind==='e46t'?'bmw':kind];
+}
+export function loadCar(kind){
+ const file=model(kind);
+ if(!file?.raw?.load)return Promise.resolve();
+ return file.pending??=Promise.all([file.raw.load(),file.visibility.load()]).then(([raw,visibility])=>{
+  file.raw=raw;file.visibility=visibility;
+ }).finally(()=>{file.pending=null});
+}
+
+// Called by the drawing loop. Never make a promise on every frame, or
+// start a second request if the player catches up with the background.
+export function available(kind,request=false){
+ const file=model(kind);
+ if(!file?.raw?.load)return true;
+ if(file.raw.ready&&file.visibility.ready){
+  file.raw=file.raw.value;file.visibility=file.visibility.value;
+  return true;
+ }
+ if(request&&!file.pending&&(!file.retry||performance.now()>=file.retry)){
+  loadCar(kind).catch(()=>{file.retry=performance.now()+5000});
+ }
+ return false;
+}

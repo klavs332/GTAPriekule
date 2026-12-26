@@ -1,3 +1,4 @@
+import {asset} from './stream.js';
 // The video calls of a race against Gatis or Tomass: a small picture with his face at the wheel comes up while he talks, at the
 // start and when one of the two overtakes the other. The pictures are made by tools/film_calls.js, 12 a second, 8 in a row.
 import {clips as voices} from './film/clips.js';
@@ -48,9 +49,21 @@ export function script(talk){
 /** `host`: {$, sound, words()} . */
 export function calls({$,sound,words}){
  const sheets=new Map();let ask=null,now=null,t=0,drawn=-1,after=null,wait=0;
- function load(clip){if(!sheets.has(clip)){const i=new Image();i.src=pictures[clip];i.decode?.().catch(()=>{});sheets.set(clip,i)}return sheets.get(clip)}
+ function load(clip){
+  if(sheets.has(clip))return sheets.get(clip);
+  const sheet={image:new Image(),waiting:true};sheets.set(clip,sheet);
+  // Start the video clock only once both the voice and the frames
+  // have arrived. A missed call cannot interrupt the next race.
+  Promise.all([asset(pictures[clip]),asset(voices[clip])]).then(([url])=>{
+   if(sheets.get(clip)!==sheet)return;
+   sheet.image.src=url;return sheet.image.decode?.();
+  }).catch(()=>{}).finally(()=>{sheet.waiting=false});
+  return sheet;
+ }
  function ring(clip){
-  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;$('chat').hidden=true;load(clip);if(after)load(after);sound.say(voices[clip]);
+  if(load(clip).waiting){hang();after=clip;wait=0;return}
+  $('callFace').getContext('2d').clearRect(0,0,WIDE,HIGH);
+  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;$('chat').hidden=true;if(after)load(after);sound.say(voices[clip]);
  }
  function hang(){if(now)sound.say(null);now=after=null;$('call').hidden=true}
  return {
@@ -63,9 +76,9 @@ export function calls({$,sound,words}){
   },
   get busy(){return !!(now||after)},
   step(dt){
-   if(!now){if(after&&(wait-=dt)<=0){const c=after;after=null;ring(c)}return}
-   t+=dt;const n=Math.min(Math.floor(t*FPS),Math.ceil((said[now][2]+.25)*FPS)-1),sheet=sheets.get(now);
-   if(n!==drawn&&sheet.complete&&sheet.naturalWidth){drawn=n;$('callFace').getContext('2d').drawImage(sheet,n%ROW*WIDE,Math.floor(n/ROW)*HIGH,WIDE,HIGH,0,0,WIDE,HIGH)}
+   if(!now){if(after&&(wait-=dt)<=0&&!load(after).waiting){const c=after;after=null;ring(c)}return}
+   t+=dt;const n=Math.min(Math.floor(t*FPS),Math.ceil((said[now][2]+.25)*FPS)-1),sheet=sheets.get(now)?.image;
+   if(n!==drawn&&sheet?.complete&&sheet.naturalWidth){drawn=n;$('callFace').getContext('2d').drawImage(sheet,n%ROW*WIDE,Math.floor(n/ROW)*HIGH,WIDE,HIGH,0,0,WIDE,HIGH)}
    if(t>said[now][2]+.3){const reply=after;hang();if(reply){after=reply;wait=.25}}
   },
   end(){ask=null;hang();sheets.clear()}

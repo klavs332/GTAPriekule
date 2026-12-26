@@ -1,3 +1,4 @@
+import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned} from './tuning.js';
@@ -150,10 +151,12 @@ export function careerMode(host){
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
  const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],own()):specs[car.kind]),{snow:winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
+ let gridCars=[],entering=null;
  function getReady(e){
   const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate,livery})=>({kind,color,plate,livery}));
   if(e.night&&!drift)list.push(patrolCar);
   if(!drift&&!route(e).free&&ghost.on&&own()&&ghost.has(e.id,car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
+  gridCars=list;
   world.expect(list);
   setTimeout(()=>drift?fansOf(route(e)):route(e).free?onStreet(car.x,car.z,car.dir):e.type==='drags'?racingLine(route(e)):racePath(route(e)),30);
  }
@@ -296,6 +299,8 @@ export function careerMode(host){
  const inside=c=>c.money?euro(c.money):c.part==='ecu'?'Gata čips +'+c.n+' % · '+nameOf(c.kind):part[c.part][0].toUpperCase()+part[c.part].slice(1)+' · '+nameOf(c.kind);
  function handOver(){
   const e=ladder.find(x=>x.id===s.prize),lot=e.wins?null:lotOf(e),full=life.waiting.includes(e.wins);
+  // A saved game may open directly on the prize presentation.
+  if(e.wins&&!full&&!available(e.wins,true))return;
   if(e.wins&&!full)host.choose(e.wins);host.place({x:car.x,z:car.z,dir:car.dir});scene={e,open:null,lot,full};
   $('winRank').textContent=life.done?'Priekules karalis':'Melnais saraksts · '+rank(e)+'. vieta ir tava';
   $('winName').textContent=lot?placeOf(lot).name:e.wins?nameOf(e.wins):e.name+' ir pārspēts';$('winSay').textContent=(lot?'Placis ir vaļā, tur var pirkt auto.':full?'Auto ir tavs, bet garāžas ir pilnas: pēc balvas izbūvē jaunu vai izvēlies, kuru auto pārdot.':e.wins?'Atslēgas tavas.':'Savu auto viņš neatdod, bet nauda jau ir tavā makā.')+' Izvēlies vienu no divām balvām.';
@@ -380,12 +385,21 @@ export function careerMode(host){
  function bought(lot,c,instead,first){
   for(const b of $('offers').querySelectorAll('button'))b.disabled=true;
   $('shopSay').textContent='Brīdi, pabraucam '+nameOf(c.kind)+' priekšā…';
-  order={kind:c.kind,made:false,act(){if(!first||first())pay(lot,c,instead)}};
+  const pending=order={kind:c.kind,made:false,act(){if(!first||first())pay(lot,c,instead)}};
+  if(!available(c.kind)){
+   pending.loading=true;
+   loadCar(c.kind).then(()=>{pending.loading=false},()=>{
+    if(order!==pending)return;
+    order=null;
+    if(host.paused()==='shop')sale(lot,'Neizdevās ielādēt auto. Mēģini vēlreiz.');
+   });
+  }
  }
  /** Every frame, also behind an open panel. */
  function prepare(){
   if(!order)return host.paused()?undefined:boxes.prepare();
   if(host.paused()!=='shop'){order=null;return world.ahead(null)}
+  if(order.loading)return;
   if(!order.made){order.made=true;return world.ahead(order.kind)}
   if(world.finished(order.kind)){const {act}=order;order=null;act()}
  }
@@ -701,7 +715,20 @@ export function careerMode(host){
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
  $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
- $('introGo').onclick=()=>start(asked);
+ $('introGo').onclick=async()=>{
+  // The player can press start faster than a slow connection can
+  // deliver the grid. Never start a timed race with invisible cars.
+  const list=gridCars;
+  if(entering===list)return;
+  if(!list.every(o=>available(o.kind))){
+   entering=list;notify('Ielādē pretinieku auto…',1700);
+   try{await Promise.all(list.map(o=>loadCar(o.kind)))}
+   catch{if(list===gridCars&&host.paused()==='intro')notify('Neizdevās ielādēt auto. Mēģini vēlreiz.',3500);return}
+   finally{if(entering===list)entering=null}
+   if(list!==gridCars||host.paused()!=='intro')return;
+  }
+  start(asked);
+ };
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
  $('resultsAgain').onclick=()=>show(asked);$('resultsCareer').onclick=()=>{panel('');toggle()};
  $('quitRace').onclick=()=>{stop();panel('');notify('Sacīkste pārtraukta')};
