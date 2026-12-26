@@ -69,6 +69,13 @@ test('A still picture shows its cars at once',()=>{
  for(let i=0;i<5;i++)go(list); // one of them is begun
  go(list,0);go(list,0);assert.ok(company.shape('a')&&company.shape('b'));
 });
+test('With a new colour or rust the old car drives on until the new one is there',()=>{
+ const {scene,company,go,until}=street(),was=o('a',-30);until([was],()=>company.shape('a'));
+ const old=company.shape('a'),now={...was,x:5,rust:.3},cars=()=>scene.children.filter(c=>c.isGroup).length;
+ go([now]);assert.equal(company.shape('a'),old);assert.equal(old.group.position.x,5,'and still moves');
+ const n=until([now],()=>{assert.ok(company.shape('a'));assert.equal(cars(),1);return company.shape('a')!==old});assert.ok(n>5,n+' frames');
+ const next=company.shape('a');go([{...now,name:'Cits'}]);assert.equal(company.shape('a'),next,'a new name needs no new car');
+});
 test('Height and rims are those of the player, also when a car is used again',()=>{
  const {company,go,until}=street(),low=o('a',-30,{height:-8,rims:2});
  until([low],()=>company.shape('a'));const car=company.shape('a'),ride=car.group.userData.ride;

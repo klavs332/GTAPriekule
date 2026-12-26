@@ -55,7 +55,7 @@ const CALM=3,NEAR=5,STILL=10,CLOSE=90;
  */
 export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(),eye=new T.Vector3(); // spare: looks -> [model]
- let expected=[],timer=0,making=null; // the one car being built, {key,work}
+ let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
  function*make(o){
   const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police,height:o.height,rims:o.rims});
   if(o.ghost)haunt(auto.group);
@@ -68,13 +68,13 @@ export function peers(scene,prepare=()=>()=>true){
   const {key,work}=making;
   // A car that cannot be built must not be tried again and again as the same broken work.
   try{if(!work.work(ms))return false}catch(e){making=null;throw e}
-  making=null;put(key,work.made);return true;
+  making=null;fresh=key;put(key,work.made);return true;
  }
  function put(key,model){if(!spare.has(key))spare.set(key,[]);spare.get(key).push(model)}
- function take(key){const list=spare.get(key),model=list?.pop();if(list&&!list.length)spare.delete(key);return model}
+ function take(key){const list=spare.get(key),model=list?.pop();if(list&&!list.length)spare.delete(key);if(key===fresh)fresh='';return model}
  /** Throws away the oldest models that nobody waits for. */
  function trim(){
-  const wanted=new Set(expected.map(looks));let n=0;for(const list of spare.values())n+=list.length;
+  const wanted=new Set(expected.map(looks)).add(fresh);let n=0;for(const list of spare.values())n+=list.length;
   for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){const old=take(key);old.far?.dispose();old.auto.dispose();n--}
  }
  /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one after the other while a menu is open. */
@@ -114,20 +114,27 @@ export function peers(scene,prepare=()=>()=>true){
   let built=false,named=false,next=null,near=Infinity;
   for(const o of list){
    let p=shown.get(o.id);
-   if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit)){drop(o.id);p=null}
-   if(!p){
-    const key=looks(o);let model=take(key);
-    if(!model){
-     if(!available(o.kind,true))continue;
-     const away=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
-     if(away<near){near=away;next=o} // the closest one first
-     // A still picture has no later frame to finish it in.
-     if(dt||built)continue;
-     built=true;while(making?.key!==key&&making)build(null,Infinity);build(o,Infinity);model=take(key);
+   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
+    const key=looks(o);
+    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
+    else{
+     let model=take(key);
+     if(!model&&available(o.kind,true)){
+      const away=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
+      if(away<near){near=away;next=o} // the closest one first
+      // A still picture has no later frame to finish it in.
+      if(!dt&&!built){built=true;while(making&&making.key!==key)build(null,Infinity);build(o,Infinity);model=take(key)}
+     }
+     // Rust, a new colour or another car: the old one drives on until the new one can be seen.
+     if(p&&model?.ready){if(model.ready())model.ready=null;else{put(fresh=key,model);model=null}}
+     if(model){
+      if(p)drop(o.id);
+      p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
+      p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
+      scene.add(p.auto.group);shown.set(o.id,p);
+     }
+     if(!p)continue;
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
-    p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
-    scene.add(p.auto.group);shown.set(o.id,p);
    }
    // One name a frame: each is a picture of its own. A still picture gets all of them.
    if((!named||!dt)&&(!p.tag||p.doing!==(o.doing||0))){
