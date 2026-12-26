@@ -156,7 +156,7 @@ Gatis pagaidām stāv pie bijušās stacijas. Lai pārceltu viņu vai citu misij
 
 ### Karjera
 
-`O` vai kausa poga atver karjeru. Pirmais auto ir tirkīzzaļais VW Golf 3. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz tos nopērc auto placī vai laimē no bosa. VW T5 Doka nāk līdzi pirmajam bosam. Kas spēlēja jau agrāk, tam tas paliek.
+`O` vai kausa poga atver karjeru. Pirmais auto ir tirkīzzaļais VW Golf 3. Pārējie auto garāžā ir slēgti arī brīvajā braukšanā un ar draugiem, līdz tos nopērc auto placī vai laimē no bosa. VW T5 Doka ir tikai aizņemts sākuma kravai, garāžā tas nenonāk. Kam tas bija agrāk, tam tajā ieliktās detaļas atmaksā.
 
 Sākumā ir vieta četriem auto, katram sava garāža pie turbo darbnīcas “Svilpe”. Par naudu var izbūvēt vēl, pavisam līdz 20 (`ROOM` failā `src/career.js`): piektā maksā 1000 €, katra nākamā par 250 € vairāk. Durvis paliek četras, un izbūvētās garāžas ir zem tām: 5. zem 1., 6. zem 2. un tā tālāk, augšā auto paceļ lifts. **K** uzreiz aizved uz garāžām: ar bultiņām ej no auto uz auto, un katrai garāžai atveras durvis. `Enter` izbrauc ar izvēlēto auto, `X` to pārdod (jāapstiprina ar otru spiedienu), `G` atver gadalaikus un visu auto sarakstu, `Esc` atgriež turp, kur brauci. Ja garāžas ir pilnas, laimētais auto gaida ārā, līdz izbūvē jaunu garāžu vai kādu pārdod, un auto placī var izbūvēt garāžu vai atdot veco auto jaunā vietā. Pārdota auto cena ir puse no tā vērtības un daļa no detaļu cenas, atņemot rūsas un bojājumu labošanu. Auto, ko neviens placis nepārdod, sarakstā var atpirkt.
 
