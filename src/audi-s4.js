@@ -221,7 +221,7 @@ export function s4Emblem(label){
   c.restore();
   c.font='italic bold 104px Arial';for(const [d,col] of [[4,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.fillText('quattro',566+d,420+d,390)}
  });
- m.transparent=true;m.side=T.DoubleSide;return m;
+ m.transparent=true;m.side=T.DoubleSide;m.userData.old=picture.s4;return m;
 }
 export const picture={rings:[0,.32,.5,.68],s4:[.52,.56,.99,.98],quattro:[.53,.09,.98,.45]};
 

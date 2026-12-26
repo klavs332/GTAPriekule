@@ -37,12 +37,39 @@ function climate(c){
  for(const [i,t] of ['A/C','MAX','▽','△','⟳','OFF'].entries())key(56+i*24.5,72,22,13,t,6);
 }
 
+/** The cover behind the inner mirror is as broad as half the mirror in the model. */
+function slimStem(g){
+ const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(Math.abs(x)<.06&&y>1.226&&z<-.198&&z>-.40)p.setX(i,x*(1-.45*T.MathUtils.smoothstep(y,1.226,1.262)))}
+ return g;
+}
+/** The last ten centimetres of the bonnet belong to the cabin, which is hidden from the driver's seat. */
+function bonnetEnd(g){
+ const p=g.attributes.position,ix=g.index.array,keep=[];
+ for(let i=0;i<ix.length;i+=3)if([0,1,2].every(k=>p.getZ(ix[i+k])<-.74&&p.getY(ix[i+k])<1.02))keep.push(ix[i],ix[i+1],ix[i+2]);
+ g.setIndex(keep);return g;
+}
+// The model has no trim between the frame of the side window and the headliner: [x,y,z] of both edges, from the pillar back.
+const RAIL=[[-.634,1.236,-.160],[-.622,1.264,-.100],[-.606,1.284,-.030],[-.592,1.306,.060],[-.583,1.325,.194],[-.576,1.335,.388],[-.572,1.336,.560],[-.572,1.332,.690],[-.590,1.313,.830],[-.598,1.294,.900]],
+ ROOF=[[-.566,1.262,-.205],[-.546,1.296,-.150],[-.541,1.330,-.040],[-.532,1.350,.060],[-.522,1.367,.194],[-.514,1.379,.388],[-.511,1.379,.560],[-.512,1.371,.690],[-.519,1.358,.830],[-.524,1.350,.900]];
+function rail(side){
+ const [a,b]=[RAIL,ROOF].map(l=>new T.CatmullRomCurve3(l.map(([x,y,z])=>new T.Vector3(-side*x,y,z)))),n=36,m=6,g=new T.PlaneGeometry(1,1,m,n),p=g.attributes.position,at=new T.Vector3();
+ for(let i=0;i<=n;i++){
+  const u=a.getPoint(i/n),v=b.getPoint(i/n);u.x-=side*.006;u.y-=.006;
+  // Rounded, a little up and out.
+  for(let j=0;j<=m;j++){at.lerpVectors(u,v,j/m);const h=.010*Math.sin(Math.PI*j/m);p.setXYZ(i*(m+1)+j,at.x+side*h*.6,at.y+h*.8,at.z)}
+ }
+ g.computeVertexNormals();return g;
+}
+
 /** Takes the panels of the model by role from `inside`. */
 export function m4Cabin(parent,{inside,paint,spec,emblem,medal}){
  const look=cabinFinish(shell),m=cabinMaterials(look,{charcoal:0x222325,leather:0x1f1f21,black:0x171819,trim:0x202123,pillar:0x3a3b3e,satin:0x9a9ea3}),dash=assembly(parent),{group,box,add}=dash;
  const mirror=mirrorGlass();dash.add(wholePicture(inside('lens').toNonIndexed()),mirror);
  const put=(role,mat,to=group)=>{const o=new T.Mesh(inside(role),mat);o.name='M4 '+role;to.add(o);return o};
- for(const [role,mat] of [['dash',m.charcoal],['panel',m.black],['console',m.black],['satin',m.satin],['inlay',m.satin],['door',m.leather],['leather',m.leather],['carpet',m.black],['lining',m.pillar],['frame',m.black],['housing',paint]])put(role,mat);
+ for(const [role,mat] of [['dash',m.charcoal],['panel',m.black],['console',m.black],['satin',m.satin],['inlay',m.satin],['door',m.leather],['leather',m.leather],['carpet',m.black],['frame',m.black],['housing',paint]])put(role,mat);
+ slimStem(put('lining',m.pillar).geometry);for(const side of [-1,1])add(rail(side),m.pillar);
+ const end=new T.Mesh(bonnetEnd(inside('paint','cabin')),paint);end.name='M4 bonnet';group.add(end);
  const wheel=new T.Group();group.add(wheel);wheel.position.set(...AXIS);wheel.rotation.x=-TILT;wheel.name='M4 wheel';
  const turn=new T.Group();wheel.add(turn);
  for(const [role,mat] of [['steer',m.leather],['pad',m.black],['spoke',m.satin],['keys',m.black]])put(role,mat,turn).geometry.translate(...AXIS.map(v=>-v)).rotateX(TILT);

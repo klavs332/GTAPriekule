@@ -378,7 +378,7 @@ looks.golf3t=looks.golf3;
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
- audi80:[[.185,.640],[-.24,.90]],s4:[[-.19,.640],[-.45,.90]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
+ audi80:[[.185,.640],[-.24,.90]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
 badges.golf3t=badges.golf3;
 
 /**
@@ -395,6 +395,7 @@ export function fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
  const ends=[-1,1].map(sign=>endOf(kind,list,car.axles,sign));
  if(look.sills)sillsOf(out,mat,sideOf(kind,list,car.axles),look.sills,fine);
  for(const roof of [false,true]){const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
+ if(look.badge)bare(car);
  const mats={};if(look.badge)badges[kind]?.forEach((at,i)=>{if(at[1])badge(out,mats,list,i?1:-1,at,look.badge)});
  for(const end of ends){
   const part=end.sign<0?look.front:look.rear;if(!part)continue;
@@ -410,6 +411,16 @@ export function fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
   const mesh=new T.Mesh(g,m);mesh.name='kit '+(m===paint?'paint':m.name);mesh.receiveShadow=true;mesh.castShadow=mesh.userData.hull=m===paint||m.name==='kit-black';mesh.userData.moves=true;parent.add(mesh);
  }
  return pipes;
+}
+/** Takes the maker's letters off that the badge of the kit replaces: the triangles that show this part of the emblem picture. */
+function bare(car){
+ car.group.traverse(o=>{
+  const old=o.material?.userData?.old;if(!old||!o.geometry?.attributes.uv)return;
+  const g=o.geometry.index?o.geometry.clone():o.geometry.clone().setIndex(Array.from({length:o.geometry.attributes.position.count},(_,i)=>i)),{uv}=g.attributes,ix=g.index.array,[u0,v0,u1,v1]=old,e=.004,keep=[];
+  const shown=i=>uv.getX(i)>u0-e&&uv.getX(i)<u1+e&&uv.getY(i)>v0-e&&uv.getY(i)<v1+e;
+  for(let i=0;i<ix.length;i+=3)if(!(shown(ix[i])&&shown(ix[i+1])&&shown(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
+  if(keep.length<ix.length){g.setIndex(keep);o.geometry=g}
+ });
 }
 /** The numbers that are part of these two models. */
 const painted={xc60:'XC-60',cls500:'CL-500'};
