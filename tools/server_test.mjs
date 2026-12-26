@@ -45,6 +45,18 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
 });
+test('Short Xbox links open the game with the lightest graphics',async()=>{
+  const at='http://'+host;
+  for(const path of ['/x','/xbox','/X/','/Xbox/']){
+    const r=await fetch(at+path,{method:'HEAD',redirect:'manual'});
+    assert.equal(r.status,302);
+    assert.equal(r.headers.get('location'),'/?xbox=1&atrs=1');
+  }
+  const gamePage=await fetch(at+'/x');
+  assert.equal(gamePage.url,at+'/?xbox=1&atrs=1');
+  assert.equal(await gamePage.text(),fs.readFileSync(game,'utf8'));
+  assert.equal((await fetch(at+'/xbox/test')).status,404);
+});
 test('Adds up the long frames that pages report',async()=>{
   const at='http://'+host,url=at+'/api/ravieni',h=Array(HITCH.columns).fill(0);h[5]=6000;
   const sums={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
