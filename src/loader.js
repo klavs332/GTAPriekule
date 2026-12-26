@@ -1,4 +1,14 @@
 import {guess,library} from './stream.js';
+import {skipStart,startPage} from './start-page.js';
+
+// tools/build.mjs puts the facts here. The page is null when the game starts at once, see start-page.js.
+const start=startPage(START_FACTS);
+window.skipStart=skipStart;
+if(start){
+ window.startPage=start;
+ const bar=window.loadProgress;
+ window.loadProgress=part=>{bar(part);start.progress(part/.35)};
+}
 
 // The inline script runs before the list of parts has been parsed.
 let files;
@@ -18,6 +28,8 @@ window.loadGame=async code=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
    return files.background();
   };
+  // Running the code holds the page up for a moment, so not while the player is typing.
+  await start?.quiet();start?.running();
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
  }catch{window.loadFailure()}
 };

@@ -1425,8 +1425,9 @@ function townHall({local,box,window,block,drum,ball,flag,weathered}) {
 // The church spire and the mast on the watchtower project above it.
 const referenceHeight=new Map([[gate,11.86],[church,19.64],[watchtower,14.95],
   [school,16.2],[station,9.1],[cultureHouse,9.78],[townHall,7.67],[fireStation,7.46]]);
+export const isLandmark=id=>Object.hasOwn(sites,id);
 export function landmark(id,measurement) {
-  if (!Object.hasOwn(sites,id)) return null;
+  if (!isLandmark(id)) return null;
   const [name, x, z, rotation, model]=sites[id];
   const group=new T.Group();
   const parts=kit();
