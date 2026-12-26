@@ -777,7 +777,7 @@ function races(){
  $('preset').innerHTML='<option value="">spēles trases…</option>'+[mode,...Object.keys(MODES).filter(k=>k!==mode)].filter(k=>!MODES[k].finds&&k!=='starti').map(group).join('')+'<optgroup label="Ikara svētki: sagatavots">'+FESTIVAL.map((f,i)=>'<option value="fest '+i+'">'+f.name+'</option>').join('')+'</optgroup><optgroup label="Cits"><option value="-">'+(mode==='ligo'?'bez barjerām':'tukša karte')+'</option>'+(mode==='radari'?'<option value="loks">paraugs “Radaru loks”</option>':'')+'</optgroup>'}
 // The blacklist as it is planned: what has to be won before each boss and the races against the boss. This is only the plan, the
 // game does not read it. `m` is the mode it is drawn in, `as` what kind of race it is, `n` its name. `of` is the race whose road
-// it takes, `rev` the other way round. `game`: the road is in the game already, a sample of its mode or a plan of routes.js. `there`: so is this one, which takes the road of another. `plan`: drawn, but not in the game yet.
+// it takes, `rev` the other way round. `game`: the road is in the game already, a sample of its mode or a plan of routes.js. `there`: so is this one, which takes the road of another. `plan`: drawn, but not in the game yet. A boss with `open` has no place on the list yet: he has no number and the others keep theirs.
 const BOSSES=[
  {id:'arvids',name:'Arvīds',likes:'Drags',need:2,races:[
   {id:'drags1',m:'drags',as:'Drags',n:'Drags 1',game:{via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,len:402},say:'Liepājas iela no Aizputes ielas prom no centra.'},
@@ -845,7 +845,16 @@ const BOSSES=[
   {id:'priekule',m:'sprints',as:'Pret laiku',n:'Cauri visai Priekulei'}],fight:[
   {id:'barons-1',m:'radari',as:'1. posms: Radari',n:'Andas radari',of:'andas'},
   {id:'barons-2',m:'drags',as:'2. posms: Drags',n:'Drags 2',of:'drags2'},
-  {id:'barons-3',m:'sprints',as:'3. posms: Sprints',n:'Cauri visai Priekulei (R)',of:'priekule',rev:true}]}];
+  {id:'barons-3',m:'sprints',as:'3. posms: Sprints',n:'Cauri visai Priekulei (R)',of:'priekule',rev:true}]},
+ {id:'eriks',name:'Ēriks',open:true,likes:'Apļi, tikai pa asfaltu',need:3,races:[
+  {id:'tirgonu',m:'aplis',as:'Apļi',n:'Tirgoņu aplis',laps:4,plan:{via:[[36.41,-626.16],[359.78,-634.73],[36.41,-626.16],[291.29,-533.66]],skip:76,len:918},say:'Ķieģeļu, Raiņa, Tirgoņu un Galvenā iela, viss asfalts. Īss, četri asi stūri.'},
+  {id:'raina',m:'aplis',as:'Apļi, naktī',n:'Raiņa aplis',laps:3,night:true,plan:{via:[[9.77,-829.58],[322.57,-526.68],[-180.46,-857.17],[249.03,-747.12]],skip:26,len:1468},say:'Galvenā, Tirgoņu, Raiņa un Aizputes iela, viss asfalts.'},
+  {id:'uzvaras',m:'aplis',as:'Apļi',n:'Uzvaras aplis',laps:2,plan:{via:[[-231.33,98.45],[412.19,832.45],[-46.84,135.13]],skip:18,len:2472},say:'Vaiņodes iela, Lietuvas šoseja un Uzvaras iela, viss asfalts. Ātrākais no visiem.'},
+  {id:'berzu',m:'aplis',as:'Apļi',n:'Bērzu aplis',laps:2,plan:{via:[[-192.4,-857.56],[-1034.3,-1006.72],[-319.92,-996.94]],skip:22,len:2566},say:'Liepājas, Bērzu, Paplakas un Aizputes iela, viss asfalts.'}],fight:[
+  {id:'eriks-1',m:'aplis',as:'Apļi',n:'Raiņa aplis (R)',laps:3,of:'raina',rev:true},
+  {id:'eriks-2',m:'aplis',as:'Apļi',n:'Bērzu aplis (R)',laps:2,of:'berzu',rev:true}]}];
+/** The number of a boss on the list, if he has one, and his name. */
+const RANKED=BOSSES.filter(b=>!b.open),numbered=b=>(b.open?'':RANKED.length-RANKED.indexOf(b)+'. ')+b.name;
 for(const b of BOSSES)for(const r of [...b.races,...b.fight]){r.boss=b;r.last=b.fight.includes(r)}
 const RACES=BOSSES.flatMap(b=>[...b.races,...b.fight]),raceOf=id=>RACES.find(r=>r.id===id);
 const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r.n;
@@ -892,10 +901,10 @@ function listing(){
  told2=marksOfAll();shown();const el=$('bosses'),b=cur?.boss,row=r=>{const [t,ok]=stands(r);return '<button class="race" data-r="'+r.id+'" aria-current="'+(r===cur)+'"><canvas width="68" height="68" aria-hidden="true"></canvas><span>'+r.as+'<b>'+(drawn[r.id]?.name||r.n).replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')+'</b></span><i'+(ok?' class="ok"':'')+'>'+t+'</i></button>'};
  $('of').value=b?.id||'';el.hidden=!b||small()&&!wide;if(!b){others=[];return}
  const all=[...b.races,...b.fight];
- el.innerHTML='<h2>'+(BOSSES.length-BOSSES.indexOf(b))+'. '+b.name+'</h2><p>Mīļākais režīms: '+b.likes+'</p><p>Gatavas '+all.filter(r=>stands(r)[1]).length+' no '+all.length+' trasēm</p><h3>'+(b.need===b.races.length?'Jāuzvar visas '+b.need:'Jāuzvar jebkuras '+b.need+' no '+b.races.length)+'</h3>'+b.races.map(row).join('')+'<h3>Cīņa ar bosu: jāuzvar '+(b.fight.length===2?'abas':'visi '+b.fight.length+' posmi pēc kārtas')+'</h3>'+b.fight.map(row).join('');
+ el.innerHTML='<h2>'+numbered(b)+'</h2>'+(b.open?'<p>Vieta sarakstā vēl nav izvēlēta</p>':'')+'<p>Mīļākais režīms: '+b.likes+'</p><p>Gatavas '+all.filter(r=>stands(r)[1]).length+' no '+all.length+' trasēm</p><h3>'+(b.need===b.races.length?'Jāuzvar visas '+b.need:'Jāuzvar jebkuras '+b.need+' no '+b.races.length)+'</h3>'+b.races.map(row).join('')+'<h3>Cīņa ar bosu: jāuzvar '+(b.fight.length===2?'abas':'visi '+b.fight.length+' posmi pēc kārtas')+'</h3>'+b.fight.map(row).join('');
  for(const q of el.querySelectorAll('.race')){const r=raceOf(q.dataset.r);SIGN.drawSign(q.firstChild.getContext('2d'),34,34,33,r.m==='radari'?'radars':r.m,{chosen:r===cur,night:r.night})}}
 let wide=false;const small=()=>matchMedia('(max-width:640px)').matches; // on a phone the list lies over the map while it is `wide`
-$('of').append(...BOSSES.map((b,i)=>new Option((BOSSES.length-i)+'. '+b.name,b.id)));
+$('of').append(...BOSSES.map(b=>new Option(numbered(b),b.id)));
 $('of').onchange=e=>{const b=BOSSES.find(b=>b.id===e.target.value);e.target.blur();if(!b)return turnTo(mode);
  wide=true;enter(b.races.find(r=>stands(r)[1])||b.races[0]);if(others.length)fit(true)};
 $('bosses').onclick=e=>{const q=e.target.closest('button');if(!q)return;wide=false;enter(raceOf(q.dataset.r))};
