@@ -40,7 +40,7 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | U | Stāsts, redzēto ainu atkārtojumi un «Mūsu komanda». Tēlu pagriež velkot. Ar pogu «Tuvplāns» var apskatīt seju, ar + un − vai peles ritenīti maina attālumu. Dubultklikšķis atjauno sākuma skatu. Ar «Smaids» maina sejas izteiksmi. Tērpu un seju izmēģināšanai ir atsevišķa saite `#komanda&pielagot` |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
-| M | Karte pa visu ekrānu, tumša ar oranžu kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Braukt uzreiz**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir oranža līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
+| M | Karte pa visu ekrānu, tumša ar oranžu kā izvēlnes (krāsas `src/map.js`, izkārtojums `src/style.css` pie `#map`), ar 43 ielām, 520 adresēm un 11 apskates vietām. Klikšķis izvēlas vietu vai ceļu un atver kartīti (`pick()`): attālums pa ceļu, **Atzīmēt kā mērķi** un **Teleportēties**; dubultklikšķis uzreiz aizved turp. Līdz mērķim lielajā un mazajā kartē ir oranža līnija (`wayTo()` failā `src/routes.js`), un paša izvēlēts mērķis pazūd, kad esi klāt. Leģendā atver veidu (sacīkstes, darbnīcas, vietas…), tad kartē ir tikai tas, un ar ‹ › kartītē pāriet uz nākamo. Augšā meklē ielu, adresi, darbnīcu vai sacīksti. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
 | J | Atiestatīt brauciena skaitītāju |
@@ -66,6 +66,8 @@ Zem bildes ir katras atzīmes tuvplāns. Datu sākumā ir saraksts **KO LABOT**:
 Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/?xbox](https://priekule.autobums.lv/?xbox). Ja svira kustina kursoru, turi nospiestu **Menu ☰** un ieslēdz spēles vadību (**Use game controls**). Vajadzīgs WebGL 2 un pārlūka piekļuve pultij.
 
 Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
+
+Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā. Ja pēc palaišanas parādās kļūda par WebGL 2, aizver citas cilnes un pārstartē Edge.
 
 Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Instalēt spēli**. Ja šīs iespējas nav, ar zvaigznīti Edge adreses joslā saglabā saiti izlasē. Izlase ir saīsne pārlūkā. Atsevišķas spēles Xbox veikalā nav.
 

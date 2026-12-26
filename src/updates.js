@@ -5,6 +5,20 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.310',date:'27.12.2026.',title:'Atkal redzami punkti slīdes laikā drifta sacensībās',changes:[
+  ['Drifta punkti slīdes laikā',
+   'Drifta sacensībās blakus ieskaitītajiem punktiem zaļā krāsā redzi, cik punktu krājas pašreizējā slīdē un kāds ir reizinātājs',
+   'Pēc 1,2 sekundēm bez slīdes vai finišā punkti pāriet kopējā rezultātā. Spēcīgs trieciens atņem tikai neieskaitītos punktus']
+ ]},
+ {version:'1.309',date:'27.12.2026.',title:'Dabiskāka atraušanās un piezemēšanās Vecpilī un vēl 1 jaunums',changes:[
+  ['Dabiskāks lēciens Vecpilī',
+   'Uz tramplīna piekare izstiepjas. Auto slīpums gaisā atkarīgs no ieskrējiena un nogāzes, to mazliet vari mainīt ar gāzi un bremzēm',
+   'Priekšējie un aizmugurējie riteņi var piezemēties katrs savā brīdī. Piekare uzņem triecienu un atgriežas vietā'],
+  ['Plašāka Vecpils trase',
+   'Aplis tagad ir 13 metrus plats. Katrā malā ir par pusmetru vairāk vietas',
+   'Abās pusēs ir zemes vaļņi kā Līgo trasē. Uzbraucot uz nogāzes, auto sasveras un zaudē ātrumu',
+   'Uz vaļņiem aug zāle, aiz tiem ir koku puduri un starp tiem var redzēt nākamos līkumus']
+ ]},
  {version:'1.308',date:'27.12.2026.',title:'Xbox pults sākuma lapā un spēles palaišana no Edge',changes:[
   ['Xbox pults jau sākuma lapā',
    'Ar LB un RB pārslēdz sadaļas, ar A izvēlies un ar B atgriezies pie “Spēlēt”',

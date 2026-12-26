@@ -30,7 +30,7 @@ window.loadGame=async code=>{
   await catalog().start(f=>window.loadProgress(.35*f),soon());
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
-   return files.background(!touch);
+   return files.background(!touch&&!xbox);
   };
   // Running the code holds the page up for a moment, so not while the player is typing.
   await start?.quiet();start?.running();
