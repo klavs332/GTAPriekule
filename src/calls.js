@@ -50,7 +50,7 @@ export function calls({$,sound,words}){
  const sheets=new Map();let ask=null,now=null,t=0,drawn=-1,after=null,wait=0;
  function load(clip){if(!sheets.has(clip)){const i=new Image();i.src=pictures[clip];i.decode?.().catch(()=>{});sheets.set(clip,i)}return sheets.get(clip)}
  function ring(clip){
-  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;load(clip);if(after)load(after);sound.say(voices[clip]);
+  now=clip;t=0;drawn=-1;after=said[clip][3]||null;$('callName').textContent=said[clip][0];$('callText').textContent=words()?said[clip][1]:'';$('call').hidden=false;$('chat').hidden=true;load(clip);if(after)load(after);sound.say(voices[clip]);
  }
  function hang(){if(now)sound.say(null);now=after=null;$('call').hidden=true}
  return {
@@ -61,7 +61,7 @@ export function calls({$,sound,words}){
    if(!ask)return false;if(now&&said[now][0]===who&&t<1.2)return true;
    const clip=ask({what,who});if(!clip)return false;ring(clip);return true;
   },
-  get busy(){return !!now},
+  get busy(){return !!(now||after)},
   step(dt){
    if(!now){if(after&&(wait-=dt)<=0){const c=after;after=null;ring(c)}return}
    t+=dt;const n=Math.min(Math.floor(t*FPS),Math.ceil((said[now][2]+.25)*FPS)-1),sheet=sheets.get(now);

@@ -310,7 +310,7 @@ async function run(){
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
- const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
+ const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
