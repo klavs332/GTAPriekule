@@ -78,5 +78,5 @@ sudo certbot --nginx -d spele.mansdomens.lv
 - Stāvoklis un spēlētāju skaits: `curl http://127.0.0.1:8080/health`
 - Noņemt: `sudo systemctl disable --now priekule`, tad izdzēs `/opt/priekule` un `/etc/systemd/system/priekule.service`
 
-Vienā istabā ir līdz 16 spēlētājiem. Istabas nav ar paroli: iebraukt var ikviens, kam ir saite vai kods.
+Vienā istabā ir līdz 16 spēlētājiem. Istabas nav ar paroli: atvērtā iebraukt var ikviens no saraksta, pārējās ikviens, kam ir saite vai kods.
 Lapa pirmoreiz lejupielādē ap 10 MB (bez HTTPS ap 12 MB), pēc tam pārlūks to glabā pats.
