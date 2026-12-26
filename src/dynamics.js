@@ -343,7 +343,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    const q=Math.hypot(kx,ky),k=g.mu*N*(q>1e-6?hold(q,T.slide*Math.min(1.12,ground.slide))/q:1.5);
    // An open differential passes on only what the unladen inner wheel can hold.
    const open=power&&kx*u>0?1-B.open*g.d/(N/2):1;
-   return {fx:k*kx*open,fy:-k*ky,stiff:k*open/(fast*T.along*ground.soft)*W.radius};
+   // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
+   const longitudinal=K.boost&&p.brake&&kx*u<0&&!input.hand?open*(1+K.boost*p.brake):open;
+   return {fx:k*kx*longitudinal,fy:-k*ky,stiff:k*longitudinal/(fast*T.along*ground.soft)*W.radius};
   };
   const f=axle(p.wf,p.af,peakF,groundF,Nf,F,spec.drive==='front'),q=axle(p.wr,p.ar,peakR,groundR,Nr,R,spec.drive==='rear'||!!spec.coupling);
   // --- wheels. Solved implicitly, the tyre is far stiffer than the time step.
