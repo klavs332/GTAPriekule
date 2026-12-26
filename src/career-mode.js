@@ -36,9 +36,10 @@ import {signSVG,kindOf} from './race-kinds.js';
 import {raceSpots,nearRace,RING} from './race-spots.js';
 import {racerOf} from './street-racers.js';
 import {streetFolk} from './street-stand.js';
+import {write as words} from './text.js';
 // The career on the screen: races, workshops, fuel and the rolling road. The rules
 // are in career.js, the opponents in rivals.js. game.js calls step() and paint().
-const $=id=>document.getElementById(id),write=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text}, // the same text again would still cost the browser a new layout
+const $=id=>document.getElementById(id),write=(id,text)=>words($(id),text),
  nameOf=kind=>garage.find(g=>g.id===kind).name;
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10?1:0).replace('.',',')+' l';
 const percent=n=>'+'+Math.round(n*100)+' %';

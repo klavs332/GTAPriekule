@@ -1,5 +1,6 @@
 // The next bend of a race in words and a picture: which way, how sharp and how far.
 import {nextBend} from './guide.js';
+import {write} from './text.js';
 const WORDS=['','Viegls līkums','Līkums','Ass līkums'];
 /** The arrow of a bend: the more it turns, the more the arrow does. Drawn to the right, mirrored for the left. */
 export function arrowPath(angle){
@@ -16,8 +17,8 @@ export function bendNote($){
   const b=nextBend(course,car,true);box.hidden=!b;if(!b){was=null;return}
   if(b.apex!==was){
    was=b.apex;box.dataset.level=b.level;$('bendArrow').setAttribute('d',arrowPath(b.angle));
-   $('bendIcon').style.transform=b.way<0?'scaleX(-1)':'';$('bendText').textContent=bendText(b);
+   $('bendIcon').style.transform=b.way<0?'scaleX(-1)':'';write($('bendText'),bendText(b));
   }
-  const text=b.late?'Bremzē!':b.stop&&b.left>=8?'Bremzē pēc '+bendMetres(b.left):bendMetres(b.left);if(text!==said)$('bendLeft').textContent=said=text;
+  const text=b.late?'Bremzē!':b.stop&&b.left>=8?'Bremzē pēc '+bendMetres(b.left):bendMetres(b.left);if(text!==said)write($('bendLeft'),said=text);
  }};
 }

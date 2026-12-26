@@ -24,12 +24,13 @@ export function lean(beta,gamma,turned=0){
 
 /** `rim` is the drawn wheel. `saved` is what the player chose before, `save` keeps it. */
 export function touchSteer({rim,saved,save,host=globalThis}){
- let way=ways.some(w=>w.id===saved)?saved:'',finger=null,from=0,angle=0,last=null,smooth=0,middle=0,tilt=null,listens=false;
+ let way=ways.some(w=>w.id===saved)?saved:'',finger=null,from=0,box=null,shown='',angle=0,last=null,smooth=0,middle=0,tilt=null,listens=false;
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const at=e=>{const r=rim.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return {angle:Math.atan2(y,x),near:Math.hypot(x,y)<r.width*.1}};
+ // Where the wheel stands is asked once for each touch, not for every movement of it: that would lay out the page each time.
+ const at=e=>{const r=box,x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return {angle:Math.atan2(y,x),near:Math.hypot(x,y)<r.width*.1}};
  const off=e=>{if(!e||e.pointerId===finger)finger=null};
  if(rim){
-  rim.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;try{rim.setPointerCapture(finger)}catch{}from=at(e).angle};
+  rim.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;try{rim.setPointerCapture(finger)}catch{}box=rim.getBoundingClientRect();from=at(e).angle};
   rim.onpointermove=e=>{
    if(e.pointerId!==finger)return;
    const now=at(e);
@@ -62,7 +63,8 @@ export function touchSteer({rim,saved,save,host=globalThis}){
    const dt=last===null?0:clamp((now-last)/1000,0,.1);last=now;
    if(way==='sture'){
     if(finger===null)angle-=clamp(angle,-WHEEL.back*WHEEL.full*dt,WHEEL.back*WHEEL.full*dt);
-    if(rim)rim.style.transform='rotate('+angle.toFixed(1)+'deg)';
+    const picture='rotate('+angle.toFixed(1)+'deg)';
+    if(rim&&picture!==shown)rim.style.transform=shown=picture;
     return lock(angle,WHEEL);
    }
    if(way!=='svere'||tilt===null)return 0;
