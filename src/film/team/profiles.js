@@ -68,3 +68,15 @@ export const team=[
   }
  }
 ];
+
+// A story role on the portrait rig, separate from the six gallery outfits.
+export const svilpe={
+ name:'Svilpe',index:6,map:()=>import('./svilpe.jpg'),skin:0,eyes:4,
+ face:{press:.14,browInner:.08,squint:.035,smile:.02},
+ shape:{
+  lift:[1.2,2.4,4.1],outline:[1.1,-.8,-1.85,-.6],cheek:[1.7,2.9,-.35,3.8],
+  contour:[1.42,.65,3.8,2.4,3.2,4.2],
+  nose:[.2,.7,.95,.62,-.51,.35],lips:[.9,.45,.87,-.33,1.1,.19],slant:-.041,
+  brow:[1.15,-1.35,-.3],skull:[2.2,-1.1,.7],detail:[1.24,.8,.42]
+ }
+};

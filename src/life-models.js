@@ -178,8 +178,9 @@ function spectatorHead(s,seed,face,mechanic=false){
  if(long)s.skin([ring(1.46,-.064,.066,.032),ring(1.57,-.047,.091,.065),ring(1.67,-.026,.088,.087)],hair,9);
  if(mechanic){
   // The workshop's long beard and backwards cap, on the same skeleton as the other people in town.
-  s.skin([ring(1.425,.064,.021,.022),ring(1.473,.049,.059,.059),ring(1.518,.035,.075,.069),ring(1.546,.014,.078,.078)],hair,12);
-  for(const u of [-1,1])oval(u*.064,1.555,.034,.013,.047,.034,hair,8,-1);
+  s.skin([ring(1.394,.085,.032,.027,.75),ring(1.416,.077,.066,.048),ring(1.468,.057,.086,.073),
+   ring(1.518,.035,.082,.078),ring(1.546,.014,.078,.078)],hair,12);
+  for(const u of [-1,1])oval(u*.061,1.545,.043,.019,.058,.044,hair,8,-1);
   s.ball(0,1.66,-.006,.095,.105,.117,'#17191e',HEAD,12,-.06,1);
   s.ball(0,1.655,-.15,.087,.007,.072,'#17191e',HEAD,12);
   s.box(-.018,1.661,.112,.016,.014,.003,'#71777c',HEAD);
