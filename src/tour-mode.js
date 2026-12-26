@@ -3,15 +3,16 @@ import {clamp} from './height.js';
 import {shops} from './places.js';
 import {SEEN,steps,tips,tour} from './tour.js';
 import {lasts,spokenTour} from './tour-voices.js';
+import {martaPhone} from './marta-phone.js';
 import {calm,touch} from './device.js';
 // The guide on the screen: the card of Marta, what lights up, the places on the map and her voice. What she
 // says and when it goes on is in tour.js. game.js calls step() with every frame, also while a panel is open.
 const $=id=>document.getElementById(id),seen=e=>!!e?.getClientRects().length;
 const put=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 
-/** `host`: {map, sound, read, save, notify, metres, story, button(name), now(), open(name), lead(id), key(letter)}. `now` is what tour.step() wants to know. */
+/** `host`: {map, sound, read, save, notify, metres, story, button(name), now(), open(name), lead(id), key(letter), picture(), reveal(element)}. `now` is what tour.step() wants to know. */
 export function tourMode(host){
- const {map,sound,story}=host,body=document.body.dataset;
+ const {map,sound,story}=host,body=document.body.dataset,phone=martaPhone(host);
  let t=null,tip=null,shown=false,lit=null,led=null,last=0,kept=-1;
  // As in the story: before the first key or tap there is no sound, and that key only starts the line.
  let unsaid=false,began=-1e9,line='';
@@ -26,7 +27,7 @@ export function tourMode(host){
   if(e===lit)return;
   lit?.classList.remove('lit');lit=e||null;
   if(!lit)return;
-  lit.classList.add('lit');
+  lit.classList.add('lit');host.reveal(lit);
   // In a long panel it has to be found first. The button that closes it is at the very top.
   const card=lit.closest('.card'),smooth={behavior:calm?'auto':'smooth'};
   if(card&&seen(lit))lit.matches('[data-close]')?card.scrollTo({top:0,...smooth}):lit.scrollIntoView({block:'start',...smooth});
@@ -54,7 +55,7 @@ export function tourMode(host){
  }
  function lose(){if(led&&map.goal?.x===led.x&&map.goal.z===led.z)map.mark(null);led=null}
  function over(){t=null;hide();lose();host.save('pamaciba',SEEN);menu()}
- function begin(from){tip=null;hide();t=tour(lasts,from);kept=-1;menu()}
+ function begin(from){phone.cut();tip=null;hide();t=tour(lasts,from);kept=-1;menu()}
  function skip(){over();host.notify('Martu vienmēr atradīsi pauzes izvēlnē',3600)}
  /** The button "Tālāk". Where a panel has to be opened or closed it does just that. */
  function next(){
@@ -64,7 +65,7 @@ export function tourMode(host){
   const {until,panel,go}=t.now;
   if(until==='open'&&!go)host.open(panel);else if(until==='close')host.open('');else t.next();
  }
- function menu(){$('goTour').hidden=story().active;$('goTourText').textContent=t?'Beigt pamācību':'Pamācība ar Martu'}
+ function menu(){$('goTour').hidden=story().active;$('goTourText').textContent=t?'Beigt pamācību':'Zvanīt Martai'+(phone.unheard?' · '+phone.unheard:'')}
  function tipStep(dt,now){
   if(story().talking||!story().active){tip=null;return hide(!story().talking)}
   if(story().held){tip=null;return hide()}
@@ -76,9 +77,12 @@ export function tourMode(host){
  let tabbed=false;addEventListener('keydown',e=>{if(e.code==='Tab')tabbed=true},true);addEventListener('pointerdown',()=>{tabbed=false},true);
  // A button that is only tapped must not take the keys away from the car.
  for(const id of ['tourSkip','tourNext'])$(id).onmousedown=e=>e.preventDefault();
- $('tourNext').onclick=next;$('tourSkip').onclick=skip;
+ $('tourNext').onclick=()=>phone.on?phone.yes():next();$('tourSkip').onclick=()=>phone.on?phone.no():skip();
  $('goTour').onclick=()=>{
   if(t){host.open('');return skip()}
+  host.open('marta');phone.list();
+ };
+ $('martaTour').onclick=()=>{
   begin(0);host.open('');if(host.now().busy)host.notify('Marta sāks, kad brauksi brīvi un viens',3600);
  };
  return {
@@ -89,12 +93,18 @@ export function tourMode(host){
   /** Goes on where the last visit ended. Nobody who has never begun gets it here. */
   resume(){const at=host.read('pamaciba');if(at&&at!==SEEN)begin(at)},
   /** One of `tips`, during the story. It begins with the next frame, when the last line of the story is off. */
-  tip(id){if(!t&&host.read('pamaciba')!==SEEN)tip={...tips[id]}},
+  tip(id){phone.cut();if(!t&&host.read('pamaciba')!==SEEN)tip={...tips[id]}},
   /** Enter while driving. True if it was meant for the card; a button reached with Tab answers for itself. */
-  enter(){if(!t||!shown||tabbed&&document.activeElement?.matches('button'))return false;next();return true},
+  enter(){
+   if(tabbed&&document.activeElement?.matches('button'))return false;
+   if(phone.asks){phone.yes();return true}
+   if(!t||!shown)return false;next();return true;
+  },
+  /** The gamepad's button for E, when no workshop or race wants it. */
+  answer(){if(!phone.asks)return false;phone.yes();return true},
   step(at){
    const dt=clamp((at-last)/1000,0,.1),now=host.now();last=at;
-   $('tour').classList.toggle('mute',!!(sound.muted||sound.failed)); // style.css writes her words only then
+   if(!phone.on)$('tour').classList.toggle('mute',!!(sound.muted||sound.failed)); // style.css writes her words only then
    if(unsaid&&(sound.ctx||sound.muted||sound.failed))speak();
    if(tip)tipStep(dt,now);
    else if(t){
@@ -119,6 +129,7 @@ export function tourMode(host){
      }
     }
    }
+   else phone.step(dt,now);
    if(now.panel==='map')map.follow(shown&&t?.now.pins||null,dt);
   }
  };

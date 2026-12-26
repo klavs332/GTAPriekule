@@ -27,6 +27,7 @@ export const plans=[
  {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
  {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
  {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
+ {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},
@@ -125,7 +126,9 @@ function lay(plan,list){
    return places;
   }};
 }
-const nodes=graph(),lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
+/** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
+export const streets=graph();
+const nodes=streets,lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
 /** `laps` rounds of the track at Līgo, from its grid. `lapAt` tells which one it is with `left` metres to the finish. Not among the routes of the town, as the story's is not: it runs on gravel. */
 export const ligoRoute=(laps=>{
  const w=tracks[0].w,round=oval.slice(1).map(p=>({p,w})),{path}=trials[0];

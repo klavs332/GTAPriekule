@@ -40,9 +40,9 @@ function sees(a,b){
 }
 const free=(x,z,dir,r=.95)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(dir),z-d*Math.cos(dir),r,false,true,winter));
 
-/** Drives a car along `trail`, a growing list of points two metres apart. */
+/** Drives a car along `trail`, a growing list of points two metres apart, or `side` metres to the right of it. */
 export function follower(car,trail,{snow=winter,at=0}={}){
- const input={forward:false,back:false,left:0,right:0,hand:false,patrol:true},f={at,stuck:0,tries:0,reverse:0,limit:0,input};
+ const input={forward:false,back:false,left:0,right:0,hand:false,patrol:true},f={at,stuck:0,tries:0,reverse:0,limit:0,side:0,input};
  let tick=0;
  const heading=i=>{const a=trail[Math.max(0,i-2)],b=trail[Math.min(trail.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
  f.heading=heading;
@@ -63,7 +63,7 @@ export function follower(car,trail,{snow=winter,at=0}={}){
   const away=target?Math.hypot(target.x-car.x,target.z-car.z):Infinity;
   const j=Math.min(n-1,f.at+Math.round((4+speed*.46+speed*speed*.004)/STEP));
   // At the end of the trail he heads for the player himself.
-  const [tx,tz]=target&&away<14?[target.x,target.z]:trail[j];
+  const h=f.side&&heading(j),[tx,tz]=f.side?[trail[j][0]+f.side*Math.cos(h),trail[j][1]+f.side*Math.sin(h)]:target&&away<14?[target.x,target.z]:trail[j];
   const d=Math.max(2,Math.hypot(tx-car.x,tz-car.z)),angle=wrap(Math.atan2(tx-car.x,car.z-tz)-car.dir);
   if(f.reverse>0){
    f.reverse-=dt;const s=clamp(-angle*2,-1,1);
@@ -88,7 +88,7 @@ export function follower(car,trail,{snow=winter,at=0}={}){
 }
 
 /** How a patrol car looks, for peers.js. */
-export const patrolCar={kind:'superb',color:'#f2f4f5',plate:'VP-0110'};
+export const patrolCar={kind:'superb',color:'#f2f4f5',plate:'VP-0110',police:true};
 /**
  * One night out. step() returns '', 'call' (a patrol appears), 'seen', 'escaped' or
  * 'caught'. `bump` parts two touching cars and returns the strength, see rivals.js.
@@ -112,7 +112,7 @@ export function police({snow=winter,bump=()=>0}={}){
   /** The race is over; only a chase that is already on goes on. */
   finish(){p.race=null;p.heat=cars.length?Math.min(p.heat,LEVELS[0]):0;if(cars.length)calls=cars.length},
   end(){clear();p.race=null;p.heat=0},
-  others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',...patrolCar,police:true,real:c.car,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
+  others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',...patrolCar,real:c.car,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
    steer:c.car.steer,slip:c.car.slip,braking:c.car.braking,hand:c.car.locked,spin:c.car.spin,gas:c.car.gas,engine:c.car.engine,spec:c.car.spec,tune:{turbo:false,sprauslas:false,ecu:0}})),
   /**
    * `struck` is what the player hit in this step, `felled` whether something fell by it,

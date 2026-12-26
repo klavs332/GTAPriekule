@@ -1,18 +1,18 @@
 // The video calls of a race against Gatis or Tomass: a small picture with his face at the wheel comes up while he talks, at the
 // start and when one of the two overtakes the other. The pictures are made by tools/film_calls.js, 12 a second, 8 in a row.
 import {clips as voices} from './film/clips.js';
-import g_iet from './film/frames/zvans-g_iet.webp';
-import g_garam1 from './film/frames/zvans-g_garam1.webp';
-import g_garam2 from './film/frames/zvans-g_garam2.webp';
-import g_aiz1 from './film/frames/zvans-g_aiz1.webp';
-import g_aiz2 from './film/frames/zvans-g_aiz2.webp';
-import g_sef from './film/frames/zvans-g_sef.webp';
-import t_iet from './film/frames/zvans-t_iet.webp';
-import t_garam1 from './film/frames/zvans-t_garam1.webp';
-import t_garam2 from './film/frames/zvans-t_garam2.webp';
-import t_aiz1 from './film/frames/zvans-t_aiz1.webp';
-import t_aiz2 from './film/frames/zvans-t_aiz2.webp';
-import t_gati from './film/frames/zvans-t_gati.webp';
+import g_iet from './film/frames/zvans-g_iet.jpg';
+import g_garam1 from './film/frames/zvans-g_garam1.jpg';
+import g_garam2 from './film/frames/zvans-g_garam2.jpg';
+import g_aiz1 from './film/frames/zvans-g_aiz1.jpg';
+import g_aiz2 from './film/frames/zvans-g_aiz2.jpg';
+import g_sef from './film/frames/zvans-g_sef.jpg';
+import t_iet from './film/frames/zvans-t_iet.jpg';
+import t_garam1 from './film/frames/zvans-t_garam1.jpg';
+import t_garam2 from './film/frames/zvans-t_garam2.jpg';
+import t_aiz1 from './film/frames/zvans-t_aiz1.jpg';
+import t_aiz2 from './film/frames/zvans-t_aiz2.jpg';
+import t_gati from './film/frames/zvans-t_gati.jpg';
 const pictures={g_iet,g_garam1,g_garam2,g_aiz1,g_aiz2,g_sef,t_iet,t_garam1,t_garam2,t_aiz1,t_aiz2,t_gati};
 export const FPS=12,ROW=8,WIDE=160,HIGH=200;
 /** clip: [who, words, seconds, who answers]. */

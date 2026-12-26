@@ -6,6 +6,8 @@ export function gearbox({manual=false,save=()=>{}}={}){
  return {
   get manual(){return on},
   set(value){on=!!value;save(on);gear=1;lever=false},
+  /** The car rolled up to its start by itself: the player goes on in the gear it is in. */
+  follow(phys,n){seen=phys;gear=n;lever=false},
   /**
    * One frame. `step` is +1, -1 or 0 from paddles, bumpers or keys, `held` the gear an H-pattern
    * shifter stands in (0 between the gears, null without one). Returns {gear, refused}.

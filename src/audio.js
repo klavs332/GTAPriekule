@@ -2,6 +2,7 @@ import {specs} from './specs.js';
 import {bang} from './bang.js';
 import {rainy,showers} from './season.js';
 import {EngineVoice,SimClock,voiced,piped} from './engine-sound.js';
+import {Nearby} from './nearby.js';
 // All audio is synthesized locally. The long loops are made once, on a gesture.
 const rand = (low, high) => low + Math.random() * (high - low);
 const clamp = (x, max = 1) => Math.min(max, Math.max(0, x));
@@ -224,8 +225,12 @@ export class Sound {
         this.diesel = ctx.createGain();
         this.diesel.gain.value = .8;
         const engine = channel('motors', motor);
-        this.diesel.connect(engine);
+        const own = ctx.createGain();
+        this.diesel.connect(own).connect(engine);
         engine.connect(wet).connect(echo).connect(bus);
+        // Past `diesel`, which falls silent when the player's own car rolls over.
+        this.nearby = new Nearby(ctx, engine);
+        this.nearby.own = own;
         this.road = loop(ctx, noise, wheels, 320, .78);
         // Grit that patters all the time and single larger stones. The lengths differ, so the two never repeat together.
         this.grit = loop(ctx, stones(ctx, 3.1, 75, .2), wheels, 420, .5, 1, 'highpass');
@@ -281,6 +286,7 @@ export class Sound {
     if (this.paused !== !!paused) {
       this.paused = !!paused;
       this.fade();
+      if (this.paused) this.nearby?.update(0, car, []); // nobody hears them behind a panel
     }
     const kind = car.kind, e = this.paused ? null : car.engine, edges = e ? e.events.splice(0) : null;
     if (e) {
@@ -333,6 +339,11 @@ export class Sound {
         tone(this.ctx, this.events, t + i * .213, .19, .018, [pitch, pitch * 1.32, pitch * 1.14, pitch * 1.31]);
       }
     }
+  }
+
+  /** The engines of the other cars around the player's, see nearby.js. Call every frame after update(). */
+  others(dt, car, list) {
+    if (this.nearby && !this.paused && this.ctx.state === 'running') this.nearby.update(dt, car, list);
   }
 
   diesels(dt, e, edges, t) {
@@ -551,6 +562,14 @@ export class Sound {
       src.connect(gain);
       src.start();
     }, () => {});
+  }
+
+  /** The phone of the guide: two rings of a `call`, or the short sign of a message. Heard past the road like her voice. */
+  ring(call) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime + .02;
+    if (!call) return [1174.7, 1568].forEach((hz, i) => tone(this.ctx, this.guide, now + i * .13, .5, .16, [hz]));
+    for (const at of [0, .75]) for (let i = 0; i < 6; i++) tone(this.ctx, this.guide, now + at + i * .08, .12, .15, [i % 2 ? 1318.5 : 1046.5]);
   }
 
   win() {

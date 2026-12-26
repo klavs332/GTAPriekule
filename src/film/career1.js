@@ -19,7 +19,7 @@ export function listOn(stage,x=.0,z=-3.86){
 }
 
 let B5,stick5,bit5;
-const ring5=(t,a,b,q=0)=>{const k=clamp((t-a)/(b-a)),w=-2.2+6.5*k;return [.402+(q*.006)+(.144+q*.013)*Math.cos(w),.397+(.054+q*.01)*Math.sin(w)]};
+const ring5=(t,a,b,q=0)=>{const k=clamp((t-a)/(b-a)),w=-2.2+6.5*k;return [.402+(q*.006)+(.144+q*.013)*Math.cos(w),.368+(.054+q*.01)*Math.sin(w)]};
 const mark5=t=>{const [u,w]=t<6.2?ring5(t,3.7,4.75):ring5(t,7.35,8.1,1),p=B5?B5.point(u,w,.02):V(0,1.2,-3.9);return p.toArray()};
 const septita=staged({
  id:'septita-vieta',length:14.4,title:'Septītā vieta',lift:.32,place:LOTS.garages,clouds:3,
@@ -35,7 +35,7 @@ const septita=staged({
   {t:8.3,eye:[-.30,1.60,-2.25],at:'arvids',fov:25,hand:1.2,open:.8,to:{fov:22}},
   {t:12.15,eye:[-.35,1.30,-2.75],at:[-.10,1.09,-3.9],fov:34,to:{eye:[-.22,1.18,-3.05]}}],
  cast:{arvids:{high:[[0,-.34],[1.75,-.34],[2.3,0],[15,0]],walk:[[0,.80,-3.36,-2.35],[1.9,.80,-3.36,-2.35],[2.6,.72,-3.12,-.95],[15,.72,-3.12,-.95]],
-  hands:{right:[[0,'wipe',t=>B5?B5.point(.45+.13*Math.sin(t*9.5)*during(t,.3,.5,1.8,2),.905,.0).toArray():[0,.9,-3.8],.4],[2.05,'hang'],[2.45,'give',[.12,1.22,-2.62],.4],[3.3,'pocket',null,.5]],left:[[0,'hang'],[5.1,'chin',null,.6],[7.0,'pocket'],[9.8,'point',()=>B5?B5.point(.40,.40,.04).toArray():[0,1,-3.9],.5],[12.1,'hang']]},
+  hands:{right:[[0,'wipe',t=>B5?B5.point(.45+.13*Math.sin(t*9.5)*during(t,.3,.5,1.8,2),.913,.0).toArray():[0,.9,-3.8],.4],[2.05,'hang'],[2.45,'give',[.12,1.22,-2.62],.4],[3.3,'pocket',null,.5]],left:[[0,'hang'],[5.1,'chin',null,.6],[7.0,'pocket'],[9.8,'point',()=>B5?B5.point(.40,.40,.04).toArray():[0,1,-3.9],.5],[12.1,'hang']]},
   gaze:[[0,()=>[.0,.75,-3.9]],[2.3,'lens'],[3.5,()=>[-.1,1.1,-3.9]],[4.85,'lens'],[7.1,()=>[-.1,1.1,-3.9]],[8.3,'lens'],[9.9,()=>[-.1,1.1,-3.9]],[10.7,'lens']],
   lean:[[0,.42,0],[1.8,.42,0],[2.6,.05,0],[4.9,.05,.02],[6.5,.09,.05],[15,.08,.03]],
   face:[[0,{browDown:.3}],[2.4,{smile:.35,squint:.4}],[5,{smile:.5,browUp:.5,squint:.35}],[8.2,{browDown:.35,squint:.45}],[11,{smile:.35,squint:.5}]]}},

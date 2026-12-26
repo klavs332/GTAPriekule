@@ -1,5 +1,5 @@
 // The pictures of the calls during a race: Gatis and Tomass film themselves at the wheel while they talk.
-// Not part of the game. The frames in src/film/frames/zvans-*.webp were taken from these two scenes, 12 a second.
+// Not part of the game. The frames in src/film/frames/zvans-*.jpg were taken from these two scenes, 12 a second.
 import {staged} from '../src/film/stage.js';
 import {startOf} from '../src/film/career2.js';
 const PI=Math.PI,GAP=.55,SPEED=8;

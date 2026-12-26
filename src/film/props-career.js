@@ -9,7 +9,7 @@ export function picture(w,h,draw,glow=true){
  const redraw=(...a)=>{const now=JSON.stringify(a);if(now===was)return;was=now;g.clearRect(0,0,w,h);draw(g,w,h,...a);map.needsUpdate=true};
  return {map,redraw,material:glow?new T.MeshBasicMaterial({map}):null};
 }
-export const NAMES=['BARONS','KLĀVS','GATIS','ĒRIKS + TOMASS','ANDA','EDUARDS','VELTA','ARVĪDS'];
+export const NAMES=['BARONS','KLĀVS','GATIS','E.Z','ĒRIKS + TOMASS','ANDA','EDUARDS','VELTA','ARVĪDS'];
 /** The list on an old bonnet, 1.30 m wide and .95 high, facing +z. show({wiped,rings,crossed}): how far Arvīds is wiped off, the rings round Gatis, the line through Klāvs. */
 export function board(){
  const group=new T.Group(),p=picture(1040,760,(g,w,h,wiped,rings,crossed,stage)=>{
@@ -19,10 +19,10 @@ export function board(){
   const chalk=(f)=>{for(const [dx,dy,a] of [[0,0,.85],[1.6,.8,.35],[-1.2,1.4,.3]]){g.save();g.translate(dx,dy);g.globalAlpha=a;f();g.restore()}};
   g.fillStyle=g.strokeStyle='#e9e7de';g.lineCap='round';g.textBaseline='middle';
   chalk(()=>{g.font='italic bold 58px "Segoe Print","Comic Sans MS",cursive';g.textAlign='center';g.fillText('MELNAIS SARAKSTS',w/2,58);g.lineWidth=4;g.beginPath();g.moveTo(180,94);g.lineTo(w-190,90);g.stroke()});
-  NAMES.forEach((n,i)=>{const y=146+i*78,gone=n==='ARVĪDS'?wiped:0,out=stage>=2?i>1:false;chalk(()=>{g.globalAlpha*=(1-gone)*(out?.30:1);g.font='bold '+(i===0?60:52)+'px "Segoe Print","Comic Sans MS",cursive';g.textAlign='left';g.fillText('#'+(i+1),200+((i*13)%9),y);g.fillText(n,320+((i*7)%11),y+((i*5)%6)-3)});
+  NAMES.forEach((n,i)=>{const y=142+i*69,gone=n==='ARVĪDS'?wiped:0,out=stage>=2?i>1:false;chalk(()=>{g.globalAlpha*=(1-gone)*(out?.30:1);g.font='bold '+(i===0?60:52)+'px "Segoe Print","Comic Sans MS",cursive';g.textAlign='left';g.fillText('#'+(i+1),200+((i*13)%9),y);g.fillText(n,320+((i*7)%11),y+((i*5)%6)-3)});
    if(gone){g.globalAlpha=.16*gone;g.beginPath();g.ellipse(470,y,230,34,.02,0,7);g.fill();g.globalAlpha=1}
    if(out||n==='KLĀVS'&&crossed>0){const k=out?1:crossed;chalk(()=>{g.lineWidth=out?5:9;g.globalAlpha*=out?.35:1;g.beginPath();g.moveTo(190,y+6);g.lineTo(190+(n.length*36+170)*k,y-7*k+2);g.stroke()})}});
-  for(let r=0;r<2;r++){const k=Math.max(0,Math.min(1,rings-r));if(k>0)chalk(()=>{g.lineWidth=8;g.beginPath();g.ellipse(418+r*6,146+2*78+r*3,150+r*14,41+r*8,-.03-r*.03,-2.2,-2.2+6.5*k);g.stroke()})}
+  for(let r=0;r<2;r++){const k=Math.max(0,Math.min(1,rings-r));if(k>0)chalk(()=>{g.lineWidth=8;g.beginPath();g.ellipse(418+r*6,142+2*69+r*3,150+r*14,41+r*8,-.03-r*.03,-2.2,-2.2+6.5*k);g.stroke()})}
  },false);
  const shape=new T.Shape();shape.moveTo(-.65,-.47);shape.quadraticCurveTo(0,-.53,.65,-.47);shape.lineTo(.57,.40);shape.quadraticCurveTo(0,.50,-.57,.40);shape.closePath();
  const g=new T.ExtrudeGeometry(shape,{depth:.028,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2,curveSegments:14}),q=g.attributes.position,uv=g.attributes.uv;

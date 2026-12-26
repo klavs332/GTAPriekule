@@ -45,9 +45,12 @@
  <symbol id="egg-icon" viewBox="0 0 24 24"><path d="M12 2.5c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11zM8.5 13.5c0-2.5 1-4.8 2-6"/></symbol>
  <symbol id="play-icon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
  <symbol id="return-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/><path d="m9 16 1.5-8m3 0 1.5 8"/></symbol>
+ <symbol id="back-icon" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
  <symbol id="save-icon" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/></symbol>
  <symbol id="news-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3"/></symbol>
+ <symbol id="call-icon" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+ <symbol id="stop-icon" viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></symbol>
  <symbol id="talk-icon" viewBox="0 0 24 24"><path d="M4 4h16v12h-9l-5 4v-4H4zM8 8.5h8m-8 3h5"/></symbol>
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
 </svg>
@@ -67,21 +70,12 @@
 <main id="hud" inert>
  <div class="location"><svg class="logo"><use href="#gate"/></svg><div><div class="city">Priekule</div><b id="street">Vaiņodes iela</b></div><span id="road">P135</span></div>
  <nav>
-  <button id="compareButton" data-tip="compare" title="Salīdzināt ar Google Street View (V)" aria-label="Salīdzināt ar Google Street View"><svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6-14h6v14h-6M3 15l4-5 2 2m6 1 2-2 4 5"/><circle cx="17" cy="8" r="1"/></svg></button>
-  <button id="lobbyButton" data-tip="lobby" title="Spēlēt kopā (L)" aria-label="Spēlēt kopā"><svg><use href="#people-icon"/></svg><i id="people"></i></button>
-  <button id="missionButton" data-tip="missions" title="Misijas (U)" aria-label="Misijas"><svg><use href="#flag-icon"/></svg></button>
-  <button id="careerButton" data-tip="career" title="Karjera (O)" aria-label="Karjera"><svg><use href="#cup-icon"/></svg></button>
-  <button id="garageButton" data-tip="garage" title="Tavas garāžas (K)" aria-label="Tavas garāžas"><svg><use href="#car-icon"/></svg></button>
-  <button id="openMap" data-tip="map" title="Karte (M)" aria-label="Atvērt karti"><svg><use href="#map-icon"/></svg></button>
-  <button id="camera" data-tip="camera" title="Mainīt kameru (C)" aria-label="Mainīt kameru"><svg><use href="#cam-icon"/></svg></button>
-  <button id="speaker" data-tip="mute" title="Skaļums, izslēgt skaņu (N)" aria-label="Skaņas skaļums" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg></button>
-  <button id="pause" title="Pauze un vadība (Esc)" aria-label="Pauze un vadība"><svg><use href="#pause-icon"/></svg></button>
-  <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
+  <button id="pause" title="Izvēlne (Esc)" aria-label="Pauze un izvēlne"><svg><use href="#pause-icon"/></svg></button>
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button></div>
- <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><ol id="raceOrder"></ol></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button></div>
+ <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
  <div id="chat" hidden><b id="chatName"></b><span id="chatText"></span></div>
@@ -126,10 +120,20 @@
   <div class="whoTop"><b id="whoHead"></b><kbd class="onkey">Tab</kbd><button id="whoClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
   <ol id="whoRows"></ol><p id="whoSay" hidden></p>
  </div>
+ <div id="cats" hidden role="region" aria-label="Čats ar visiem">
+  <div class="catsTop"><b>Čats ar visiem</b><button id="catsQuiet"></button><button id="catsClose" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+  <ol id="catsRows" aria-live="polite"></ol>
+  <form id="catsForm"><input id="catsInput" maxlength="160" autocomplete="off" enterkeyhint="send" placeholder="Raksti visiem" aria-label="Ziņa visiem"><button class="gold">Sūtīt</button></form>
+ </div>
+ <div id="outdated" hidden role="status">
+  <div><b>Pieejama jaunāka versija</b><span>Tu spēlē vecāku versiju. Pilnvērtīgai spēlei iesakām atjaunot lapu.</span></div>
+  <button id="outdatedMore">Pieejama jaunāka versija</button>
+  <button id="outdatedGo">Atjaunot</button><button id="outdatedClose" aria-label="Samazināt paziņojumu"><svg><use href="#close"/></svg></button>
+ </div>
  <div id="toast" role="status"></div>
  <button id="radar" data-tip="map" aria-label="Atvērt Priekules karti" title="Karte (M)"><canvas id="mini" width="424" height="424"></canvas></button>
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
- <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Karjera</div><div class="onkey"><kbd data-bind="missions">U</kbd> Misijas</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
+ <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
   <svg id="dial" viewBox="0 0 220 204"></svg>
   <div id="fuelLamp" hidden><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></div>
@@ -143,8 +147,9 @@
 <div id="tour" hidden role="region" aria-label="Pamācība">
  <div class="tourWho"><b>Marta</b><small id="tourCount"></small><strong id="tourAway"></strong></div>
  <p id="tourText" role="status"></p>
+ <div id="tourAbout" hidden><svg viewBox="0 0 24 24"><use href="#call-icon"/></svg><b id="tourTopic"></b><i aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i></div>
  <div id="tourKeys"></div>
- <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd></button></div>
+ <div class="tourDo"><button id="tourSkip">Izlaist</button><button id="tourNext" class="gold">Tālāk<kbd class="onkey">Enter</kbd><kbd class="onpad" data-button="enter">X</kbd></button></div>
 </div>
 <section id="overlay" hidden>
  <div id="menu" hidden class="card" role="dialog" aria-labelledby="menuTitle">
@@ -153,25 +158,32 @@
     <div><div class="city"><span>NFS Priekule</span> <button id="menuLive" class="live" title="Kas tagad spēlē" hidden></button></div><h1 id="menuTitle">Pauze</h1></div>
     <button data-close class="gold"><svg><use href="#play-icon"/></svg>Turpināt<kbd class="onkey">Esc</kbd><kbd class="onpad" data-pad="menu">Menu</kbd></button>
    </div>
-   <button id="refreshGame" hidden><b>Pieejama jauna versija</b><span>Beigt braucienu un atjaunināt spēli</span></button>
+   <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
-   <div class="menuGrid">
-    <button id="goCareer"><svg><use href="#cup-icon"/></svg>Karjera<kbd data-bind="career">O</kbd></button>
-    <button id="goGarage"><svg><use href="#car-icon"/></svg>Garāžas un gadalaiks<kbd data-bind="garage">K</kbd></button>
-    <button id="goMissions"><svg><use href="#flag-icon"/></svg>Misijas<kbd data-bind="missions">U</kbd></button>
-    <button id="goMap"><svg><use href="#map-icon"/></svg>Karte<kbd data-bind="map">M</kbd></button>
-    <button id="goLobby"><svg><use href="#people-icon"/></svg>Spēlēt kopā<kbd data-bind="lobby">L</kbd></button>
-    <button id="reset"><svg><use href="#return-icon"/></svg>Atpakaļ uz ceļa<kbd data-bind="reset">R</kbd></button>
+   <div class="menuBig">
+    <button id="goCareer"><svg><use href="#cup-icon"/></svg><b>Melnais saraksts</b><small id="menuBoss"></small><kbd data-bind="career">O</kbd></button>
+    <button id="goGarage"><svg><use href="#car-icon"/></svg><b>Garāža</b><small id="menuCar"></small><kbd data-bind="garage">K</kbd></button>
    </div>
    <button id="skipStory" hidden>Izlaist sākumu un braukt ar savu auto</button>
-   <div class="menuGrid menuMore">
-    <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
-    <button id="goUpdates"><svg><use href="#news-icon"/></svg>Kas jauns<span id="menuVersion"></span><kbd data-bind="news">I</kbd></button>
-    <button id="goLeaders"><svg><use href="#cup-icon"/></svg>Līderi</button>
-    <button id="goSaves"><svg><use href="#save-icon"/></svg>Saglabātās spēles</button>
-    <button id="goHowto"><svg><use href="#car-icon"/></svg>Kā dabūt auto</button>
-    <button id="goTour"><svg><use href="#talk-icon"/></svg><span id="goTourText">Pamācība ar Martu</span></button>
+   <div class="menuGrid">
+    <button id="goMap"><svg><use href="#map-icon"/></svg>Karte<kbd data-bind="map">M</kbd></button>
+    <button id="goMissions"><svg><use href="#flag-icon"/></svg>Misijas<kbd data-bind="missions">U</kbd></button>
+    <button id="goLobby"><svg><use href="#people-icon"/></svg><span>Spēlēt kopā <i id="people"></i></span><kbd data-bind="lobby">L</kbd></button>
+    <button id="camera"><svg><use href="#cam-icon"/></svg>Kamera<kbd data-bind="camera">C</kbd></button>
+    <button id="speaker" aria-expanded="false" aria-controls="volumeBox"><svg><use href="#sound-icon"/></svg>Skaņa<kbd data-bind="mute">N</kbd></button>
+    <button id="reset"><svg><use href="#return-icon"/></svg>Uz ceļa<kbd data-bind="reset">R</kbd></button>
    </div>
+   <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
+   <button id="goSettings"><svg><use href="#settings-icon"/></svg>Vadība un iestatījumi</button>
+   <details id="menuMore"><summary>Vēl</summary>
+    <div>
+     <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
+     <button id="goLeaders">Līderi</button>
+     <button id="goSaves">Saglabātās spēles</button>
+     <button id="goHowto">Kā dabūt auto</button>
+     <button id="goTour"><span id="goTourText">Zvanīt Martai</span></button>
+    </div>
+   </details>
  </div>
  <div id="steerPick" hidden class="card" role="dialog" aria-labelledby="steerTitle">
    <h1 id="steerTitle">Kā gribi stūrēt?</h1>
@@ -327,19 +339,31 @@
    <div class="actions"><button id="stopMission" hidden>Beigt misiju</button><button id="allMissions" class="gold">Abas pēc kārtas</button></div>
    <small id="roundBest"></small>
  </div>
- <div id="career" hidden class="card">
-   <div class="head"><div><div class="city">NFS Priekule</div><h1>Karjera</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <p id="careerCar"></p>
-   <button id="quitRace" hidden>Beigt sacīksti</button>
-   <div id="nextBoss"><b id="nextTitle"></b>
-    <div class="need"><span>Uzvarētas sacīkstes</span><strong id="nextRaces"></strong><i><u id="barRaces"></u></i></div>
+ <div id="career" hidden class="card" data-screen="list" role="dialog" aria-labelledby="careerTitle">
+   <div class="head">
+    <button id="careerBack" aria-label="Atpakaļ"><svg><use href="#back-icon"/></svg></button>
+    <div><h1 id="careerTitle"></h1><p id="careerCar"></p></div>
+    <button id="quitRace" hidden>Beigt sacīksti</button>
+    <button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
    </div>
-   <h2>Melnais saraksts</h2>
-   <div id="blacklist" class="choice"></div>
-   <h2>Sacīkstes</h2>
-   <div id="events" class="choice"></div>
-   <h2>Kur aizbraukt</h2>
-   <div id="shopList" class="choice"></div>
+   <div id="careerSpace"></div>
+   <div id="careerSide">
+    <div id="blacklist" data-on="list" role="group" aria-label="Melnais saraksts"></div>
+    <div id="nextBoss" data-on="boss">
+     <i id="bossRank"></i><b id="nextTitle"></b><p id="bossCar"></p><p id="bossPrize"></p><div id="bossRounds"></div>
+     <button id="bossGo" class="gold"></button>
+     <button id="goRaces"><b>Sacīkstes</b><strong id="nextRaces"></strong><i id="bossNeed"><u id="barRaces"></u></i><small id="racesSay"></small></button>
+    </div>
+    <div data-on="races"><p id="eventsTitle"></p><div id="events" class="choice"></div></div>
+    <div data-on="shops"><p id="careerParts"></p><div id="shopList" class="choice"></div></div>
+   </div>
+   <div id="careerFoot"><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
+ </div>
+ <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
+   <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <button id="martaTour"><svg><use href="#car-icon"/></svg>Izbraukt pamācību no sākuma</button>
+   <div id="martaList" class="choice"></div>
+   <label class="martaCalls"><input type="checkbox" id="martaCalls"> Marta pati zvana un sūta ziņas</label>
  </div>
  <div id="howto" hidden class="card">
    <div class="head"><div><div class="city">Ceļvedis</div><h1>Kā dabūt auto</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -383,7 +407,7 @@
    <blockquote id="resultsSay"></blockquote>
    <ol id="resultsOrder"></ol>
    <dl id="resultsFacts"></dl>
-   <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Karjera</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
+   <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Melnais saraksts</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
  </div>
  <div id="updates" hidden class="card" role="dialog" aria-labelledby="updateTitle">
    <div class="head">

@@ -57,6 +57,10 @@ export const bosses={
   intro:['Trīs apļi, četri auto. Kas pēdējais pār līniju, tas brauc mājās.','Te nevajag būt pirmajam. Vajag nebūt pēdējam. Līdz trešajam aplim.','Depo vilcieni vairs nestāv. Toties pēdējais te vienmēr izkāpj.'],
   win:['Visi izkrita, tu paliki. Nauda tava.','Labi, tu esi pēdējais. Šoreiz tas skaitās labi.'],
   lose:['Pēdējais vagons atkabināts.','Tev bija jāapdzen tikai viens. Tikai viens!','Pietura “Izkrišana”. Lūdzu, izkāpiet.']},
+ lideris:{
+  intro:['Trases nav. Kur es griežu, tur tu brauc. Ja redzi.','Kurš ved pirmais, to izlozēsim. Ko viens sakrāj, to otrs dedzina.','Karti vari mest ārā. Skaties uz maniem lukturiem.'],
+  win:['Labi, tu brauc, es sekoju. Nauda tava.','Kur tu pazudi? Es vēl meklēju to pagriezienu.'],
+  lose:['Es pagriezos, tu ne. Tā arī viss beidzās.','Spogulī tevi vairs neredzēju. Pat gaismas ne.','Nākamreiz ņem līdzi navigāciju.']},
  drifti:{
   intro:['Te neviens nesteidzas. Te visi brauc sāņus.','Punktus dod par dūmiem pie sienas. Par sienu punktus nedod.','Riepas vecas? Labi. Pēc šitā būs vēl vecākas.'],
   win:['Labi, nauda tava. Man tāpat jābrauc pēc riepām.','Tu brauc sāņus labāk nekā es taisni.','Skaisti! Siena vēl kūp, un tiesnesis arī.'],
@@ -65,6 +69,10 @@ export const bosses={
   intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],
   lose:['Pēc putekļiem redzēji, kur es braucu?','Mazgātava ir pilsētā. Tev tagad noderēs.','Brauc vēlreiz. Man dubļusargi vēl sausi.']},
+ ligoDrags:{
+  intro:['Uz asfalta braucu ar parasto astoņdesmitnieku. Pat to tev pietiks.','Četrsimt metri bez neviena akmens. Garlaicīgi, bet ātri.','Grants riepas atstāju mājās. Quattro gan paņēmu līdzi.'],
+  win:['Asfalts! Es taču teicu, ka tas nav priekš cilvēkiem.','Labi, taisni tu māki. Balva tava.'],
+  lose:['Visi četri riteņi velk, visi četri smejas.','Taisni braukt ir viegli. Redzi, kā to dara?']},
  nakts:{
   intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],
   win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],

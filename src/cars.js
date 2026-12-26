@@ -24,7 +24,8 @@ import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {audi80Interior,s4Interior,superbInterior} from './audi-interior.js';
-import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel,audi80rBody,audi80rWheel} from './audi80.js';
+import {audi80Body,audi80Deck,audi80Emblem,audi80Roof,audi80Side,audi80Trim,audi80Wall,audi80Wheel} from './audi80.js';
+import {audi80rBody,audi80rDeck,audi80rRoof,audi80rSide,audi80rTrim,audi80rWall,audi80rWheel} from './audi80r.js';
 import {vwDash} from './dash-vw.js';
 import {buildPassat,passatLook} from './passat.js';
 import {superbBody,superbDeck,superbEmblem,superbRoof,superbSide,superbTrim,superbWall,superbWheel} from './superb.js';
@@ -33,6 +34,7 @@ import {paints} from './paints.js';
 import {underglow} from './underglow.js';
 import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
+import {dress} from './livery.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -48,7 +50,7 @@ export const garage=[
  {id:'passat',name:'VW Passat B5.5',detail:'Sudraba sedans · 1.8 T · 150 ZS',color:passatLook.color,plate:passatLook.plate},
  {id:'b6',name:'VW Passat B6',detail:'Sarūsējis universālis · 2.0 TDI · 140 ZS',color:'#7d858c',plate:'RŪSA'},
  {id:'tt',name:'Audi TT 1.9T',detail:'Kupeja · 1,9 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.9T'},
- {id:'superb',name:'Škoda Superb Policija',detail:'Valsts policija · 2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
+ {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'e90',name:'BMW E90 335d',detail:'Sedans · 3,0 dīzelis ar divām turbīnām · 377 ZS · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
@@ -190,11 +192,11 @@ function wheelAt(parent,kind,side,z,spec,mats,own){
 
 // Cars drawn from a plan outline instead of a finished model, each from its own file. Those with a
 // `cabin` of their own are front-driven petrol cars with their own badges and wheels as well.
-const eighty={wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
+const eighty={cabin:audi80Interior,emblem:()=>audi80Emblem(paintedLabel)};
 const drawn={
- audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
+ audi80:{...eighty,name:'Audi 80 quattro',spec:audi80Body,wall:audi80Wall,deck:audi80Deck,side:audi80Side,roof:audi80Roof,trim:audi80Trim,seat:0x3f4144,bolster:0x26282b,wheel:audi80Wheel},
  // Only the boss of the Līgo track drives it, so it is never in the garage.
- audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
+ audi80r:{...eighty,name:'Audi 80 rallijkross',spec:audi80rBody,wall:audi80rWall,deck:audi80rDeck,side:audi80rSide,roof:audi80rRoof,trim:audi80rTrim,seat:0x1c1d1f,bolster:0x26282b,wheel:audi80rWheel},
  s4:{name:'Audi S4 Avant',spec:s4Body,wall:s4Wall,deck:s4Deck,side:s4Side,roof:s4Roof,trim:s4Trim,seat:0x4b4e52,bolster:0x191a1c,
   cabin:s4Interior,emblem:()=>s4Emblem(paintedLabel),wheel:avus},
  superb:{name:'Škoda Superb',spec:superbBody,wall:superbWall,deck:superbDeck,side:superbSide,roof:superbRoof,trim:superbTrim,seat:0x35383c,bolster:0x222427,
@@ -204,16 +206,16 @@ const drawn={
 const shared=new Map();
 // `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
 // `estate` is the E46 touring: the saloon model with another rear, from estate.js.
-function build(kind,remote=false,{color,plate:number}={}){
+function build(kind,remote=false,{color,plate:number,patrol=false}={}){
  const touring=drawn[kind],own=kind,estate=kind==='e46t';if(estate)kind='bmw';
  const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
- const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin?8000:6000};
+ const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin?8000:6000,patrol}; // `patrol`: the Superb with its livery and blue lights
  if(color!=null)spec.color='#'+new T.Color(color).getHexString();
  if(number)spec.plate=number;
  const art=(name,draw)=>{
   if(!remote)return draw();
-  const key=(touring?own:kind)+spec.color+name;
+  const key=(touring?own:kind)+spec.color+(patrol?'patrol':'')+name;
   if(!shared.has(key)){const maps=draw();for(const m of maps)m.userData.shared=true;shared.set(key,maps)}
   return shared.get(key);
  };
@@ -491,17 +493,19 @@ function finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
+ * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
+ if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }
-function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
+function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,patrol}={}){
  if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return finishCar({...buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
- try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}
+ try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,patrol})}finally{detail.grid=detail.art=1}
 }

@@ -155,5 +155,5 @@ export const noteikums=staged({
   B12.group.visible=true;B12.show(1,2,rise(t,10.85,11.8),t>=10.55?2:1);C12.visible=t>10.55;if(t>10.55){if(t<12.4){C12.position.set(...chalkAt(t)).add(V(.012,-.018,.024));C12.rotation.set(.8,0,-.6)}else stage.hold('me','Right',C12,.09,.03,spin(0,0,1.35))}
  }
 });
-function chalkAt(t){const k=rise(t,10.85,11.8),p=B12?B12.point(.18+.36*k,(152+78-7*k)/760,.02):V(0,1.2,-3.9);return p.toArray()}
+function chalkAt(t){const k=rise(t,10.85,11.8),p=B12?B12.point(.18+.36*k,(148+69-7*k)/760,.02):V(0,1.2,-3.9);return p.toArray()}
 export const second=[prieksnieks,parklajs,godigi,parGati,noteikums];

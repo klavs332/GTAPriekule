@@ -52,7 +52,7 @@ const bundle=await build({
     export {between,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
-    export {seat} from './garages.js';export {shops as services,row,inRow,atRow,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
+    export {seat} from './garages.js';export {shops as services,baysOf,row,inRow,atRow,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
     export {inside} from './town.js';
     export {workshops} from './workshops.js';
     export {move,letGo} from './dynamics.js';export {tuned,stock} from './tuning.js';
@@ -71,7 +71,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  baysOf,lotFences,ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
@@ -98,7 +98,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
 const remote=garage.map(({id})=>[id,makeCar(id,{remote:true})]);
-const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),rotten=makeCar('b6',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),rotten=makeCar('b6',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),chase=makeCar('superb',{remote:true,patrol:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
 // The driving tests below are measured with this car.
 car.kind='golf';
@@ -2150,13 +2150,28 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // The cars for sale appear on their bays one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis'))){
-    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.equal(n,7);
+    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?3:7));
+    if(n<7)assert.ok(!blocked(...spot(s,-1.45,8.4),.9),'nothing stops a car in an empty bay');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
     try{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id)}finally{delete globalThis.document}
     const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
   yard.setDyno(true,30);yard.update(.1,services[1].x,services[1].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
+});
+test('A car lot is fenced off with its cars covered until its boss is beaten',t=>{
+  const s=services.find(s=>s.id==='placis2'),site=yard.sites.find(x=>x.shop===s),lamps=()=>site.lights.material,lit=lamps(),fence=lotFences.find(f=>f.shop===s);
+  globalThis.document={createElement:()=>({getContext:()=>context})};t.after(()=>delete globalThis.document);
+  const has=n=>{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,'');return site.cars.length===n};
+  yard.setShut(['placis2']);assert.ok(site.barred&&lamps()!==lit&&has(0)&&!site.ring.visible,'covered, dark and without a ring');
+  let triangles=0;for(const {geometry:g} of site.barred){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}
+  t.diagnostic('fence and covers '+triangles);assert.ok(triangles<30000);
+  // From every side the fence stops a car; whoever is put down inside may leave, and then it is shut behind him.
+  const at=(u,v)=>spot(s,u,v),line=[[0,-11],[8,-11],[11.6,0],[-11.6,-5],[0,11.75]];
+  assert.ok(!blocked(...at(0,-11),.9));fence.shut=true;fence.step(...at(0,-16));for(const p of line)assert.ok(blocked(...at(...p),.9),p.join());
+  fence.step(...at(0,0));assert.ok(!blocked(...at(0,-11),.9));fence.step(...at(0,-12));assert.ok(!blocked(...at(0,-11),.9));fence.step(...at(0,-15));assert.ok(blocked(...at(0,-11),.9));
+  fence.shut=false;fence.step(...at(0,-15));for(const p of line.slice(0,4))assert.ok(!blocked(...at(...p),.9),'open again');
+  yard.setShut([]);assert.ok(!site.barred&&lamps()===lit&&has(7),'the cars stand there');yard.hide();
 });
 test('The four garages let every car in and stop one that is taken',()=>{
   const s=services.find(s=>s.id==='garazas');
@@ -2188,8 +2203,9 @@ for(const [kind,model,name,[width,height,length],base] of [
   ['audi80',eighty,'Audi 80 quattro',[1.695,1.408,4.482],2.597],
   ['passat',saloon,'VW Passat',[1.746,1.462,4.703],2.703],
   ['b6',rotten,'VW Passat B6',[1.820,1.497,4.774],2.709],
-  // As high as the bar on its roof.
-  ['superb',liftback,'Škoda Superb',[1.864,1.563,4.869],2.841]])
+  // The one for sale has a bare roof, the one of the police is as high as the bar on it.
+  ['superb',liftback,'Škoda Superb',[1.864,1.469,4.869],2.841],
+  ['superb',chase,'Škoda Superb',[1.864,1.563,4.869],2.841]])
 test(`${name}: a ${{audi80:'saloon',passat:'saloon',superb:'liftback'}[kind]||'touring'} of the right size`,t=>{
   assert.ok(garage.some(g=>g.id===kind));assert.equal(model.group.name,name);
   let triangles=0,behind=0;const lo=[9,9,9],hi=[-9,-9,-9],v=model.group.position.clone();

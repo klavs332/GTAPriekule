@@ -26,8 +26,8 @@ export const steps=[
  {id:'hello',text:'Beidzot savs auto! Es esmu Marta, tava navigatore. Dod man divas minūtes, un es parādīšu, kas Priekulē kur atrodas.'},
  {id:'gas',text:'Sākam ar vienkāršo. Ieskrienies līdz trīsdesmit.',until:'fast',keys:[['Gāze','W','rt','↑'],['Stūre','A D','','‹ ›']],light:'speed'},
  {id:'brake',text:'Labi! Tagad bremzē, līdz auto stāv.',until:'still',keys:[['Bremze','S','lt','↓']]},
- {id:'camera',text:'Ar kameras pogu vari sēsties pie stūres vai skatīties no augšas. Pamēģini!',until:'camera',keys:[['Kamera','C','y','']],light:'camera'},
- {id:'map',text:'Tagad pats svarīgākais: karte. Atver to.',until:'open',panel:'map',keys:[['Karte','M','view','']],light:'openMap'},
+ {id:'camera',text:'Ar kameras pogu vari sēsties pie stūres vai skatīties no augšas. Pamēģini!',until:'camera',keys:[['Kamera','C','y','Pauze']],light:'pause'},
+ {id:'map',text:'Tagad pats svarīgākais: karte. Atver to.',until:'open',panel:'map',keys:[['Karte','M','view','']],light:'radar'},
  {id:'garages',inside:'map',text:'Šeit ir tavas garāžas. Vietas pietiek četriem auto, par naudu var izbūvēt vēl.',pins:pin('garazas')},
  {id:'turbo',inside:'map',text:'Turpat blakus ir turbo darbnīca “Svilpe” un krāsotava “Pulveris”. Turbīna, izpūtējs, jauna krāsa, un rūsas vairs nav.',pins:pin('turbo','krasotava')},
  {id:'parts',inside:'map',text:'Arī sprauslas liek “Svilpe”, bet riepas maina “Ašās riepas” Baznīcas ielā.',pins:pin('turbo','riepas')},
@@ -35,9 +35,9 @@ export const steps=[
  {id:'gatis',inside:'map',text:'Ziemeļos strādā Gatis Čipotājs. Viņš čipo auto un mēra jaudu uz stenda.',pins:pin('gatis')},
  {id:'lots',inside:'map',text:'Un šie trīs ir auto plači. Tos tev atvērs uzvaras pār bosiem.',pins:pin('placis1','placis2','placis3')},
  {id:'mapEnd',inside:'map',text:'Mazs triks: uzspied kartē uz ceļa, un auto uzreiz būs tur. Tagad karti aizver.',until:'close',panel:'map',keys:[['Aizvērt','M','view','×']]},
- {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Karjera','O','up','']],light:'careerButton'},
+ {id:'career',text:'Nauda nāk no sacīkstēm. Atver karjeru.',until:'open',panel:'career',keys:[['Melnais saraksts','O','up','Pauze']],light:'pause'},
  {id:'next',inside:'career',text:'Šeit redzi, cik sacīkstes vēl jāuzvar, lai nākamais boss ar tevi vispār runātu.',light:'nextBoss'},
- {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Astoņi bosi, un katrs jāuzvar divreiz. Balvā ir auto vai jauns auto placis.',light:'blacklist'},
+ {id:'bosses',inside:'career',text:'Tas ir melnais saraksts. Deviņi bosi, un katrs jāuzvar divreiz. Balvā ir auto, jauns auto placis vai nauda.',light:'blacklist'},
  {id:'races',inside:'career',text:'Te ir parastās sacīkstes. Sāc ar Maizes braucienu, par pirmo uzvaru dod divsimt piecdesmit eiro.',light:'events'},
  {id:'shops',inside:'career',text:'Un šeit ir visas darbnīcas. Uzspied uz vienas, un kartē parādīsies zilgans punkts.',light:'shopList'},
  {id:'careerEnd',inside:'career',text:'Aizver karjeru, un aizbrauksim uz vienu no tām kopā.',until:'close',panel:'career',keys:[['Aizvērt','O','b','×']]},
@@ -45,8 +45,8 @@ export const steps=[
   gatis:'Brauc uz zilgano punktu mazajā kartē. Tur ir Gata darbnīca. Apstājies aplī un nospied pogu ekrānā.',
   turbo:'Brauc uz zilgano punktu mazajā kartē. Tur ir “Svilpe”. Apstājies aplī un nospied pogu ekrānā.'}},
  {id:'shop',inside:'shop',text:'Lūk, šeit par naudu auto kļūst ātrāks. Apskaties cenas un brauc tālāk.',until:'close',panel:'shop',keys:[['Aizvērt','E','b','×']]},
- {id:'missions',text:'Te ir misijas. Aizved Veltai olas, un viņa samaksās. Tikai brauc maigi!',light:'missionButton'},
- {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Ziemā naudu dod arī par driftu.',light:'garageButton'},
+ {id:'missions',text:'Te ir misijas. Aizved Veltai olas, un viņa samaksās. Tikai brauc maigi!',keys:[['Misijas','U','','Pauze']],light:'pause'},
+ {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Ziemā naudu dod arī par driftu.',keys:[['Garāža','K','','Pauze']],light:'pause'},
  {id:'end',text:'Tas arī viss! Sāc ar Maizes braucienu. Ja kaut kas aizmirstas, mani atradīsi pauzes izvēlnē. Laimīgu ceļu!'}
 ];
 

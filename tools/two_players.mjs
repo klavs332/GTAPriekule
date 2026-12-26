@@ -69,7 +69,7 @@ try{
   await phone.until(count(many?12:2));if(!many)assert.deepEqual(room.map(p=>p[1]),['Jānis','Līga']);
   if(many){
     await sleep(4000);await phone.shot('6-divpadsmit');say('fps',await phone.fps());
-    await phone.js("document.getElementById('missionButton').click()");await sleep(300);await phone.shot('7-misijas');
+    await phone.js("document.getElementById('goMissions').click()");await sleep(300);await phone.shot('7-misijas');
     await phone.js("document.getElementById('allMissions').click()");await sleep(1500);await phone.shot('8-misija-gulus');
     await phone.size(390,760);await sleep(900);await phone.shot('9-misija-stavus');
     // An iPhone web app may keep telling the old window size after a turn.
@@ -79,12 +79,12 @@ try{
     await phone.size(390,760);await phone.until(fits.replace('c.clientWidth>c','c.clientWidth<c'),3000);
     assert.equal(await phone.js("getComputedStyle(document.querySelector('#touch button')).webkitUserSelect"),'none');
     assert.ok(await phone.js("document.querySelector('style').textContent.includes('-webkit-user-select:none')"));
-    await phone.js("document.getElementById('missionButton').click()");await sleep(300);await phone.shot('10-misijas-stavus');
-    await phone.js("document.getElementById('stopMission').click();document.getElementById('lobbyButton').click()");
+    await phone.js("document.getElementById('goMissions').click()");await sleep(300);await phone.shot('10-misijas-stavus');
+    await phone.js("document.getElementById('stopMission').click();document.getElementById('goLobby').click()");
     host.send(JSON.stringify({t:'m',i:0,s:83.4}));
     await phone.until("document.getElementById('players').textContent.includes('misijas 1/2')",5000);
     assert.equal(await phone.js("document.getElementById('players').children.length"),12);await phone.shot('11-istaba');
-    await phone.js("document.getElementById('lobbyButton').click();document.getElementById('goUpdates').click()");await sleep(300);await phone.shot('12-kas-jauns');
+    await phone.js("document.getElementById('goLobby').click();document.getElementById('goUpdates').click()");await sleep(300);await phone.shot('12-kas-jauns');
   }else if(!seasons){
     assert.equal(await phone.js("matchMedia('(pointer:coarse)').matches"),true);
     await sleep(1200);await phone.shot('2-gulus');say('fps',await phone.fps());
@@ -95,8 +95,8 @@ try{
     const first=seen[0],last=seen.at(-1);say('speed',speed,'km/h, received',seen.length,'positions, moved',Math.hypot(last[1]-first[1],last[2]-first[2]).toFixed(1),'m');
     assert.ok(speed>8,'touch gas works');assert.ok(Math.hypot(last[1]-first[1],last[2]-first[2])>3,'others see it move');
     await phone.size(390,760);await sleep(900);await phone.shot('3-stavus');
-    await phone.js("document.getElementById('lobbyButton').click()");await sleep(300);await phone.shot('4-istaba');
-    await phone.js("document.getElementById('lobbyButton').click();document.getElementById('garageButton').click()");await sleep(300);await phone.shot('5-garaza');
+    await phone.js("document.getElementById('goLobby').click()");await sleep(300);await phone.shot('4-istaba');
+    await phone.js("document.getElementById('goLobby').click();document.getElementById('goGarage').click()");await sleep(300);await phone.shot('5-garaza');
   }else{
     host.send(JSON.stringify({t:'season',snow:false}));
     await phone.until("!/ziema/.test(location.search)&&"+count(2),40000);assert.equal(room.length,2);say('phone followed to summer');

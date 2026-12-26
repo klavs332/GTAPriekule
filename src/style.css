@@ -10,7 +10,7 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 #hud{pointer-events:none;width:auto;height:auto;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #hud::before{content:"";position:fixed;inset:0;background:linear-gradient(transparent 74%,#0b15221a 84%,#0b152257)}
 #hud.clean::before{display:none}
-#hud.clean>:not(#touch,.credits,#toast,#spotButton,#who){display:none}
+#hud.clean>:not(#touch,.credits,#toast,#spotButton,#who,#cats.open){display:none}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:8px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
@@ -147,21 +147,32 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 :is(#menu,#updates) .gold:focus-visible{outline-color:#fff}
 :is(#menu,#updates) .gold.aim{box-shadow:0 0 0 7px #ffffff30}
 :is(#menu,#settings,#updates) .aim:not(.gold){background:#ff344323;box-shadow:0 0 0 7px #ff34431f}
-#menu .head{margin-bottom:24px}
 #menu .logo{width:50px;height:50px;stroke-width:1.55}
 #menu .gold{width:auto;height:48px;display:flex;gap:9px;margin-left:auto;padding:0 18px;font-weight:700}
 #menu .gold svg{width:17px}
 #menu .gold kbd{background:#6600104d;box-shadow:none;margin:0}
-.menuGrid,.settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.menuGrid button,.settingsGrid button{display:flex;gap:12px;padding:12px 16px;text-align:left;border:1px solid #ffffff1a;border-radius:12px;font-weight:600;line-height:1.25}
-.menuGrid button{min-height:68px;font-size:17px}
-.menuGrid button:hover,.menuGrid button:focus-visible{border-color:#ff65708c}
-.menuGrid svg{width:25px;height:25px;flex:none;color:var(--gold)}
-.menuGrid kbd,.settingsGrid kbd{margin:0 0 0 auto;min-width:24px;text-align:center;background:#08080a52;color:#e5e5e6;box-shadow:inset 0 0 0 1px #ffffff30}
-.menuMore{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff26}
-.menuMore button{font-size:15px;min-height:48px;border-color:transparent;background-color:transparent}
-.menuMore button:hover,.menuMore button:focus-visible{background:#ffffff12}
-.menuMore svg{width:22px;height:22px;color:#dddde1}
+.settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settingsGrid button{display:flex;gap:12px;padding:12px 16px;text-align:left;border:1px solid #ffffff1a;border-radius:12px;font-weight:600;line-height:1.25}
+.settingsGrid kbd{margin:0 0 0 auto;min-width:24px;text-align:center;background:#08080a52;color:#e5e5e6;box-shadow:inset 0 0 0 1px #ffffff30}
+/* The menu, the blacklist and the card of a race stand at the side, the player's own car fills the rest, see setStage() in game.js. */
+#overlay:has(:is(#menu,#intro):not([hidden])){justify-content:start;padding-left:calc(env(safe-area-inset-left,0px) + var(--pad))}
+#overlay.stage{backdrop-filter:none!important;background:linear-gradient(90deg,#07080cd9,#07080c59 38%,transparent 62%)!important}
+#overlay>#menu{width:min(460px,calc(100vw - 2*var(--pad)));padding:20px 5px}#overlay.stage>#menu{border:0;border-radius:0;box-shadow:none;background:none}#menuTitle{font-size:clamp(30px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic}#menu button{border-radius:3px}
+#menu .head{margin-bottom:14px}
+#menu kbd{margin:0;min-width:22px;text-align:center;background:#08080a52;color:#c9c9ce;box-shadow:inset 0 0 0 1px #ffffff24}
+.menuBig{display:grid;gap:9px}
+.menuBig button{display:grid;grid-template-columns:40px 1fr auto;column-gap:14px;text-align:left;justify-items:start;padding:16px;border:0;border-left:4px solid #ffffff40;background:linear-gradient(90deg,#15161bf2,#15161ba6)}
+.menuBig #goCareer{background:linear-gradient(90deg,#d81f35,#7d1022cc);border-color:#fff;padding-block:20px}
+.menuBig svg{width:34px;height:34px;grid-row:span 2}.menuBig kbd{grid-area:1/3/3/4}
+.menuBig b{font:italic 700 24px/1.15 Bahnschrift,"Segoe UI",sans-serif}.menuBig small{grid-column:2;font-size:14px;color:#dcdce0}#goCareer small{color:#ffdfe2}
+.menuBig button:hover,.menuGrid button:hover{border-color:#ff65708c}#menu #goCareer.aim{outline-color:#fff!important;background:linear-gradient(100deg,#ec2b43,#a3142b)}
+.menuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
+.menuGrid button{position:relative;align-content:center;gap:5px;min-height:74px;padding:8px 4px;font-size:14px;font-weight:600;line-height:1.2;text-align:center;border:1px solid #ffffff14;background:#15161bd9}
+.menuGrid svg{width:24px;height:24px;color:#ff6570}.menuGrid kbd{position:absolute;right:6px;top:6px;font-size:10px;line-height:14px;min-width:0}
+#goLobby.live{border-color:#ff6570}#people{font-style:normal;color:#ff8790}
+#goSettings{display:flex;justify-content:start;gap:12px;width:100%;min-height:46px;margin-top:9px;padding:0 16px;font-weight:600;background:#15161bd9}#goSettings svg{color:#dddde1}
+#menuMore summary{padding:12px 16px 4px;font-size:14px;font-weight:600;color:#c3c4ca;cursor:pointer;border-radius:8px}
+#menuMore>div{display:flex;flex-wrap:wrap;gap:7px;padding-top:8px}#menuMore button{display:flex;gap:7px;min-height:40px;padding:0 13px;font-size:14px}
 #menuVersion,#updateVersion{font-size:12px;color:#ff8790;background:#ff35451c;border-radius:5px;padding:3px 6px}
 #settings .head button{flex:none}
 #settingsTitle{font-size:clamp(18px,4.7vw,25px);margin:0 auto 0 0}
@@ -169,8 +180,7 @@ kbd{font:600 12px/20px "Segoe UI",sans-serif;border-radius:4px;box-shadow:0 1px 
 .blur-setting output{text-align:right;color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 .blur-setting input{grid-column:1/-1;width:100%;margin:0;height:34px;accent-color:var(--gold);cursor:pointer;touch-action:none}
 #volumeSetting{margin:0 0 10px}
-nav:has(#volumeBox:not([hidden])){z-index:5}
-#volumeBox{position:absolute;right:60px;top:calc(100% + 8px);display:grid;grid-template-columns:auto minmax(90px,170px) 44px;align-items:center;gap:0 12px;width:max-content;max-width:calc(100vw - 76px);max-height:calc(100dvh - 90px);overflow-y:auto;padding:8px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;pointer-events:auto;font-size:14px}
+#volumeBox{display:grid;grid-template-columns:auto minmax(90px,1fr) 44px;align-items:center;gap:0 12px;margin-top:9px;padding:8px 14px;border-radius:12px;background:#ffffff0d;font-size:14px}
 #volumeBox[hidden]{display:none}
 #volumeBox input{width:100%;height:34px;margin:0;accent-color:var(--gold);cursor:pointer;touch-action:none}
 #volumeBox output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -215,44 +225,32 @@ nav:has(#volumeBox:not([hidden])){z-index:5}
 .save span{font-size:13px;color:#c3d3db}
 .save .actions{margin-top:9px}
 .save .sure{color:#fff;background:#d81f35}
-body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
-@media(pointer:coarse),(max-width:570px){
- #menu .onkey,.menuGrid kbd,.settingsGrid kbd{display:none}
+body.pad :is(#menu button:not(.gold),.settingsGrid) kbd{display:none}
+@media(pointer:coarse),(max-width:570px){#menu .onkey,#menu button:not(.gold) kbd,.settingsGrid kbd{display:none}}
+@media(max-width:570px),(max-height:620px){
+ #menu .head,#settings .head{margin-bottom:10px;gap:9px}
+ #menu .logo{width:32px;height:32px}
+ #menuTitle{font-size:22px}
+ #menu .gold{height:42px;font-size:15px;padding:0 13px;gap:6px}
+ #overlay>#menu{padding:13px}
+ .menuBig,.menuGrid{gap:6px}.menuGrid,#goSettings,#volumeBox{margin-top:6px}
+ .menuBig button,.menuBig #goCareer{padding:9px 12px;grid-template-columns:28px 1fr auto}.menuBig svg{width:26px;height:26px}.menuBig b{font-size:18px}.menuBig small{font-size:13px}
+ .menuGrid button{min-height:56px;font-size:13px;gap:2px}.menuGrid svg{width:20px;height:20px}
+ #goSettings{min-height:42px}#menuMore summary{padding:9px 12px 2px}
+ .settingsGrid{gap:7px}.settingsGrid button{gap:9px;font-size:15px;padding:8px 11px;min-height:48px}
 }
-@media(max-width:570px),(max-height:460px){
- #menu .head,#settings .head{margin-bottom:12px;gap:9px}
- #menu .logo{width:35px;height:35px}
- #menuTitle{font-size:24px}
- #menu .gold{height:44px;font-size:15px;padding:0 13px;gap:6px}
- .menuGrid,.settingsGrid{gap:7px}
- .menuGrid button,.settingsGrid button{gap:9px;font-size:15px;padding:8px 11px;min-height:48px}
- .menuGrid svg{width:21px;height:21px}
- .menuMore{margin-top:12px;padding-top:10px}
+@media(max-width:500px){.settingsGrid{grid-template-columns:1fr}#menuVersion{margin-left:auto}}
+/* A phone lying down: the two big ones side by side, so that nothing has to be scrolled. */
+@media(max-height:440px) and (min-width:501px){
+ #overlay>#menu{width:min(54vw,460px)}
+ .menuBig{grid-template-columns:1fr 1fr}.menuBig button,.menuBig #goCareer{padding:7px 9px;column-gap:8px;grid-template-columns:24px 1fr}.menuBig svg{width:22px;height:22px}.menuBig b{font-size:15px}.menuBig small{font-size:12px}
+ .menuGrid button{min-height:46px}#goSettings{min-height:38px}#menu .head{margin-bottom:7px}
 }
-@media(max-width:500px){
- .menuGrid:not(.menuMore) button{flex-direction:column;justify-content:center;text-align:center;min-height:83px}
- .menuGrid:not(.menuMore) svg{width:25px;height:25px}
- .menuMore,.settingsGrid{grid-template-columns:1fr}
- #menuVersion{margin-left:auto}
-}
-@media(max-width:350px){
- #menu .logo{display:none}
- .menuGrid button{font-size:14px}
-}
-@media(max-height:530px) and (max-width:500px){
- .menuGrid:not(.menuMore) button{min-height:64px;gap:5px;padding:5px}
- .menuGrid:not(.menuMore) svg{width:20px;height:20px}
-}
-@media(max-height:360px) and (min-width:501px){
- #menu{padding:10px 14px}
- #menu .head{margin-bottom:8px}
- .menuGrid button{min-height:44px}
- .menuMore{margin-top:7px;padding-top:6px}
-}
-@media(max-height:300px) and (min-width:501px){
- #menu{padding-block:6px}
- .menuGrid{row-gap:4px}
- .menuMore{margin-top:4px;padding-top:4px}
+/* Upright the car stands above the panel. */
+@media(max-aspect-ratio:1/1){
+ #overlay:has(:is(#menu,#intro):not([hidden])){justify-content:center;align-content:end;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
+ #overlay.stage{background:linear-gradient(0deg,#07080cd9,#07080c59 55%,transparent 75%)!important}
+ #overlay.stage>#intro{max-height:66dvh}
 }
 #install{width:min(92vw,440px)}
 #install p{margin:0 0 4px;line-height:1.5;color:#d4dde2}
@@ -306,9 +304,6 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #players{list-style:none;margin:0;padding:0;font-size:15px;max-height:34vh;overflow:auto}
 #players li{padding:9px 0;border-top:1px solid #ffffff19;color:#c3d3db}
 #players b{color:#fff}
-#lobbyButton{position:relative}
-#lobbyButton.live{color:var(--gold)}
-#people{position:absolute;right:3px;top:3px;font:700 11px "Segoe UI",sans-serif}
 #garage,#missions{width:min(92vw,560px)}
 #cars{grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
 /* Jaunākā versija un poga paliek redzamas, kamēr ritina aprakstu. */
@@ -350,6 +345,20 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #refreshGame{width:100%;margin-bottom:14px;padding:12px;gap:4px;background:#ff354517;border:1px solid var(--gold)}
 #refreshGame b{color:#ff8790}
 #refreshGame span{font-size:14px}
+/* Paziņojums par vecu versiju. Redzams vienmēr, bet sacīkstē, misijā un pamācībā tikai viena rinda. */
+#outdated{position:absolute;left:var(--pad);top:calc(var(--pad) + 112px);width:min(calc(100vw - 2*var(--pad)),390px);display:flex;align-items:center;gap:10px;padding:9px 8px 9px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff30;pointer-events:auto}
+#outdated div{flex:1;min-width:0}
+#outdated b{display:block;font:600 15px Bahnschrift,"Segoe UI",sans-serif}
+#outdated span{display:block;margin-top:3px;font-size:13px;line-height:1.35;color:#c3d3db}
+#outdatedGo{min-height:40px;padding:0 13px;font-size:14px;font-weight:600;background:#ffffff24}
+#outdatedGo:hover{background:#ffffff3a}
+#outdatedClose{width:36px;height:40px;background:none}#outdatedClose svg{width:16px}
+#outdatedMore{display:none;padding:7px 12px;font-size:13px;background:none}
+:is(#outdated.small,#hud:has(:is(#race,#clock,#mission,#count,#who,#dyno):not([hidden])) #outdated,#hud:has(#cats.open) #outdated,body:has(#tour:not([hidden])) #outdated){
+ width:auto;padding:0;border-radius:8px;
+ &>*{display:none}
+ &>#outdatedMore{display:block}
+}
 #pause{position:relative}
 #pause.news::after{content:"";position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff4658}
 #missions .actions button{min-height:48px}
@@ -406,6 +415,21 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #whoRows .me b{color:var(--gold)}#whoSay{margin:8px 0 4px;color:#c3d3db;font-size:14px}
 @media(pointer:coarse){.whoTop kbd{display:none}}
 @media(max-width:660px){#who{top:104px}}
+/* The chat with everyone, src/world-chat.js. Closed, it only shows what has just been said, above the round map. */
+#catsButton:not([hidden])::before{display:none}#catsButton svg{width:16px;height:16px;vertical-align:-3px}#catsButton i{font-style:normal;margin-left:4px}#catsButton i:empty{display:none}#catsButton.news{color:var(--gold)}
+#cats{position:absolute;left:var(--pad);bottom:calc(var(--pad) + clamp(155px,15vw,260px) + 24px);width:min(32vw,340px);font-size:15px;line-height:1.35;pointer-events:none}
+#cats ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}
+#cats li{max-width:100%;padding:4px 10px;border-radius:8px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#8fdcf0;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#aebcc4}
+#cats:not(.open) :is(.catsTop,form,time,li:not(.fresh)){display:none}
+#cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:12px;background:#0f1e28f2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}
+#cats.open ol{max-height:min(30vh,240px);overflow-y:auto;justify-items:stretch;overscroll-behavior:contain}#cats.open li{padding:2px 0;background:none}
+.catsTop{display:flex;align-items:center;gap:8px;margin-bottom:6px}.catsTop b{flex:1;font:600 16px Bahnschrift,"Segoe UI",sans-serif}.catsTop button{min-height:30px;padding:0 9px;font-size:13px}.catsTop svg{width:16px;height:16px}
+#catsForm{display:flex;gap:6px;margin-top:8px}#catsForm input{flex:1;min-width:0;min-height:38px;padding:0 10px;font:inherit;font-size:16px;color:#fff;background:#ffffff14;border:1px solid #ffffff3a;border-radius:8px}#catsForm input::placeholder{color:#aebcc4}#catsForm input:focus{outline:2px solid var(--gold);outline-offset:-1px}#catsForm button{min-height:38px;padding:0 14px}
+@media(max-height:590px){#cats:not(.open) li:not(:last-child){display:none}}
+@media(max-width:1450px){#controls .catsKey{display:none}}
+:is(#chat,#call):not([hidden])~#cats:not(.open),body:has(#tour:not([hidden])) #cats:not(.open){display:none}
+@media(pointer:coarse){#cats{bottom:calc(108px + min(28vw,24vh));width:min(60vw,340px)}body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 32px)}@media(max-width:660px){body[data-steer=sture]:not(.pad) #cats{bottom:calc(var(--rim) + 46px + min(28vw,24vh))}}
+ #cats.open#cats{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;transform:translateX(-50%);width:min(94vw,460px)}#cats.open ol{max-height:22vh}}
 #menu #menuLive{width:auto;height:auto}
 #menuLive{letter-spacing:0;text-transform:none}#menu .city span:first-child{margin-right:8px}#menuLive[hidden]{display:none}
 #race{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -474,19 +498,18 @@ body.filming #tour{display:none}
 .dynoNow i{display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 6px 3px 0;background:#e0962b}.dynoNow i.nm{background:#3a9ad9}
 #dynoSay{margin:12px 0 0;font-size:17px;min-height:1.4em;color:var(--gold)}
 #dyno .actions{margin-top:10px}
-#career,#intro,#shop,#results,#howto{width:min(92vw,560px)}
-:is(#career,#howto) h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
-#careerCar,#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
-#quitRace{width:100%;min-height:44px;margin-bottom:12px;font-weight:600}
-#events button,#blacklist button,#shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
-#events .sign{width:34px;height:34px}#blacklist svg,#shopList svg,#howCars svg{justify-self:center}#events svg,#blacklist svg,#shopList svg,#howCars svg{grid-row:span 2}
-#events span,#blacklist span,#shopList span,#howCars span{grid-column:2}
-#events em,#blacklist em,#shopList em,#howCars em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
-#events .won svg,#blacklist .won svg,#howCars .won svg{color:var(--gold)}
+#intro,#shop,#results,#howto{width:min(92vw,560px)}
+#howto h2{font:600 17px Bahnschrift,"Segoe UI",sans-serif;margin:20px 0 8px}
+#introCar{margin:0 0 14px;font-size:15px;line-height:1.5;color:#d4dde2}
+#events button,#shopList button,#howCars button{grid-template-columns:34px 1fr auto;column-gap:14px;align-items:center;width:100%;padding:9px 14px}
+#events .sign{width:34px;height:34px}#shopList svg,#howCars svg{justify-self:center}#events svg,#shopList svg,#howCars svg{grid-row:span 2}
+#events span,#shopList span,#howCars span{grid-column:2}
+#events em,#shopList em,#howCars em{grid-area:1/3/3/4;font:600 15px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);text-align:right}
+#events .won svg,#howCars .won svg{color:var(--gold)}
 #howCars button:disabled{cursor:default;background:#ffffff08}#howCars .locked{opacity:.68}
 #howSteps{margin:0;padding-left:22px;font-size:15px;line-height:1.5;color:#d4dde2}#howSteps li{padding:3px 0}
-#events button:disabled,#blacklist button:disabled{opacity:.5;cursor:default;background:#ffffff08}
-#events button:disabled svg,#blacklist button:disabled svg{color:inherit}
+#events button:disabled{opacity:.5;cursor:default;background:#ffffff08}
+#events button:disabled svg{color:inherit}
 #capGot{position:absolute;top:calc(var(--pad) + 78px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 18px 7px 9px;border-radius:12px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #capGot canvas{width:50px;height:50px}#capGot strong{font-size:30px;line-height:1}#capGot b{font-size:18px;color:var(--gold)}
 :is(#drift,#police):not([hidden])~#capGot{top:calc(var(--pad) + 200px)}
@@ -593,7 +616,6 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  #which{display:none}
  #subjects{font-size:14px}
 }
-@media(max-width:560px){#speaker,#compareButton,#missionButton{display:none}}
 @media(min-height:950px){.credits{bottom:11px}}
 @media(max-width:850px),(max-height:590px){
  :root{--pad:12px}
@@ -601,13 +623,14 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  .location .logo{width:27px;height:27px}
  .city{font-size:9px;letter-spacing:2px}
  #street{font-size:15px}#road{font-size:11px;margin:0}
- nav button{width:36px;height:36px}
+ nav button{width:38px;height:38px}
  #radar{width:min(25vw,28vh);bottom:26px}
  #meter{width:min(28vw,35vh)}
  #speed{font-size:min(10vw,12vh)}
  #distance,.line{font-size:11px}
  #controls{font-size:11px;gap:10px;padding:8px}
  #clock,#mission,#race{top:74px;font-size:12px}
+ #outdated{top:96px;width:min(calc(100vw - 2*var(--pad)),310px);gap:4px;padding:7px 4px 7px 11px}#outdated b{font-size:14px}#outdated span{font-size:12px}
  #wallet{top:62px;padding:3px 9px}#wallet b{font-size:14px}#wallet span{font-size:12px}
  #race{padding:6px 12px;gap:10px}#racePlace{font-size:24px}#race b,#race #raceLap{font-size:16px}
  #raceOrder{display:none}
@@ -663,6 +686,9 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @keyframes lastText{0%,100%{background:#a3200f}50%{background:#ff4a30}}
 @media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
 @media(max-width:660px){#race.knock:not([hidden])~:is(#chat,#call){top:236px}}
+/* Follow the leader: the same card, and a bar that is full once the leader has got away. */
+#duelBar{display:none}#race.duel #duelBar{order:2;grid-column:1/-1;display:block;height:6px;margin-top:4px;border-radius:3px;background:#ffffff24;overflow:hidden;& b{display:block;height:100%;border-radius:3px;background:#ff9a86;transform-origin:left;transform:scaleX(0)}}
+#race.duel{min-width:230px;& #raceGap{margin-top:5px}}#race.duel.burn #raceOrder b{color:#ff8a3d;font-weight:600}#race.duel.leads{& #duelBar b{background:#8fe3a4}& #raceGap{color:#8fe3a4}}
 @media(prefers-reduced-motion:reduce){#race.knock.last,#race.knock.last #raceGap{animation:none}#race.knock.last{box-shadow:0 0 0 3px #ff523a}}
 @media(pointer:coarse){#shifts{bottom:96px;width:min(44vw,420px)}#shifts kbd{display:none}}
 @media(max-height:590px){#lights{top:132px;padding:8px 14px}#lights i{width:30px;height:30px}#lights b{font-size:15px}}
@@ -672,14 +698,75 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 @media(pointer:coarse) and (max-height:590px){#toast{bottom:28%}}
 /* The blacklist, locked cars and the keys of a beaten boss. */
 #introRounds{display:flex;gap:8px;margin:0 0 10px}#introRounds[hidden]{display:none}#introRounds button{flex:1;justify-content:center;min-height:44px;border:1px solid #ffffff26}#introRounds [aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
-#nextBoss,#howNext{padding:14px 16px;border-radius:10px;background:#ffbf5614;box-shadow:inset 0 0 0 1px #ffbf5655}
+#howNext{padding:14px 16px;border-radius:10px;background:#ffbf5614;box-shadow:inset 0 0 0 1px #ffbf5655}
 #howNext small{display:block;color:#d4dde2;margin-bottom:3px}#howNext p{margin:6px 0 0;font-size:15px;line-height:1.5}#howGo{margin-top:12px;min-height:44px;padding:0 18px;font-weight:600}
-#nextBoss>b,#howNext>b{font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+#howNext>b{font:600 18px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
 .need{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin-top:10px;font-size:15px}
 .need strong{font-variant-numeric:tabular-nums}
 .need i{grid-column:1/-1;height:7px;border-radius:4px;background:#ffffff26;overflow:hidden}
 .need u{display:block;height:100%;background:var(--gold);transform-origin:0 0}
-#blacklist .next{border-color:#ffbf56aa}#blacklist .next:disabled{opacity:.85}
+/* The career: one screen at a time at the left, the car beside it. `data-on` names the screen a part belongs to. */
+#overlay:has(#career:not([hidden])){place-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#overlay.stage:has(#career:not([hidden])){background:linear-gradient(90deg,#07080cf0,#07080cb3 30%,#07080c26 58%,transparent)!important}
+#overlay>#career{--gold:#ff6570;color:#fff;width:100%;max-height:none;min-height:0;overflow:hidden;margin:0;padding:var(--pad);border:0;border-radius:0;background:none;box-shadow:none;display:grid;gap:14px 24px;grid-template:auto minmax(0,1fr) auto/minmax(0,480px) minmax(0,1fr)}
+#overlay>#career[hidden],#career [hidden]{display:none!important}
+#career[data-screen=list] [data-on]:not([data-on=list]),#career[data-screen=boss] [data-on]:not([data-on=boss]),#career[data-screen=races] [data-on]:not([data-on=races]),#career[data-screen=shops] [data-on]:not([data-on=shops]),#career:not([data-screen=list]) #careerFoot{display:none!important}
+#career .head{grid-area:1/1/2/-1;align-items:center;gap:14px;margin:0}#career .head>div{margin-right:auto;min-width:0}
+#career h1{font-size:clamp(23px,3.4vw,50px);line-height:1;text-transform:uppercase;font-style:italic;letter-spacing:.01em;margin:0}
+#careerCar{margin:6px 0 0;font-size:15px;color:#dcdce0;font-variant-numeric:tabular-nums}
+#career .head button{flex:none;border-radius:4px;background:#15161bd9;border:1px solid #ffffff24}#career .head #quitRace{width:auto;padding:0 16px;font-weight:600;white-space:nowrap;background:#d81f35}
+#careerSide{grid-area:2/1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
+#careerSpace{grid-area:1/2/-1/3;pointer-events:none}
+#careerFoot{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px}
+#careerFoot button{display:flex;justify-content:center;gap:10px;min-height:48px;border-radius:4px;font-weight:600;background:#15161bd9;border:1px solid #ffffff24}#careerFoot button:hover{background:#2a2b32f0}#careerFoot svg{color:#ff6570}
+/* 1: the nine. */
+#blacklist{display:flex;flex-direction:column;gap:6px;height:100%}
+#blacklist button{flex:0 1 80px;min-height:46px;display:grid;grid-template-columns:58px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:12px;justify-items:start;text-align:left;padding:4px 16px 4px 6px;background:linear-gradient(90deg,#15161bf2,#15161ba6);border-radius:3px;border-left:4px solid #ffffff26}
+#blacklist i{grid-row:span 2;justify-self:center;font:italic 700 38px/1 Bahnschrift,"Segoe UI",sans-serif;color:#ffffff9c;font-variant-numeric:tabular-nums}
+#blacklist b{font:italic 600 20px/1.2 Bahnschrift,"Segoe UI",sans-serif}#blacklist :is(b,span){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#blacklist span{grid-area:2/2;font-size:13px;color:#c9c9ce}#blacklist svg{grid-area:1/3/3/4;width:22px;height:22px;color:#ffffff70}
+#blacklist .won svg{color:#7fd8a0}#blacklist .won b{color:#c9c9ce;text-decoration:line-through 2px #d81f35}
+#blacklist button:hover{background:#2a2b32e6}#blacklist [aria-pressed=true],#blacklist .aim{background:linear-gradient(90deg,#d81f35,#7d1022cc);border-left-color:#fff}#blacklist :is([aria-pressed=true],.aim) :is(i,b,span,svg){color:#fff}
+#career:has(#blacklist .aim) [aria-pressed=true]:not(.aim){background:linear-gradient(90deg,#15161bf2,#15161ba6);border-left-color:#d81f35}
+/* 2: the one that was chosen. */
+#nextBoss{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:center}
+#bossRank{grid-row:span 3;font:italic 700 clamp(96px,17vh,170px)/.8 Bahnschrift,"Segoe UI",sans-serif;color:#d81f35;padding:12px 12px 12px 0;font-variant-numeric:tabular-nums}
+body[data-tour=career] #nextBoss{background:#0c0d12d9}
+#nextTitle{align-self:end;font:italic 700 clamp(30px,3.6vw,50px)/1.02 Bahnschrift,"Segoe UI",sans-serif;text-transform:uppercase}
+#nextBoss p{align-self:start;margin:5px 0 0;font-size:16px;line-height:1.35;color:#dcdce0}#nextBoss #bossPrize{color:#fff;font-weight:600}
+#nextBoss>:is(#bossRounds,button){grid-column:1/-1}
+#bossRounds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0 8px;font-size:16px;font-weight:600}#bossRounds span{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:3px;background:#15161bd9}#bossRounds svg{width:36px;height:36px}
+#bossGo{min-height:64px;border-radius:3px;font:italic 700 22px Bahnschrift,"Segoe UI",sans-serif;color:#fff;background:linear-gradient(90deg,#d81f35,#a3142b)}#bossGo:hover{background:#e3253b}#bossGo:disabled{font-size:18px;background:#15161bd9;color:#a9aab1;cursor:default}
+#goRaces{display:grid;grid-template-columns:1fr auto;gap:7px 12px;justify-items:start;text-align:left;margin-top:8px;padding:14px 16px;border-radius:3px;background:#15161bf2;border-left:4px solid #ff4658}#goRaces:hover{background:#2a2b32f0}#goRaces.aim{background:#4a1a22f2}
+#goRaces b,#goRaces strong{font:italic 700 22px/1 Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}#goRaces small{grid-column:1/-1;font-size:14px;color:#dcdce0}
+#bossNeed{grid-column:1/-1;width:100%;height:7px;background:#ffffff26;overflow:hidden}#bossNeed u{display:block;height:100%;background:var(--gold);transform-origin:0 0}
+#bossGo:disabled+#goRaces:not(.aim){background:linear-gradient(90deg,#d81f35,#7d1022e6);border-left-color:#fff;--gold:#fff}#bossGo:disabled+#goRaces small{color:#fff}
+/* 3: his races, and the workshops. */
+#careerParts{margin:2px 2px 12px;font-size:14px;line-height:1.45;color:#dcdce0}
+#eventsTitle{margin:2px 2px 12px;font:600 18px/1.3 Bahnschrift,"Segoe UI",sans-serif}
+#career .choice button{min-height:62px;border-radius:3px;background:#15161be6;border-color:#ffffff1c}#career .choice button:hover:enabled{background:#2a2b32f0}#career .choice .aim{background:#4a1a22f2}
+#career #events button:disabled{opacity:.72}
+@media(max-height:590px){
+ #overlay>#career{gap:7px 14px;grid-template-columns:minmax(0,56vw) minmax(0,1fr)}#careerCar{margin-top:3px;font-size:13px}
+ #careerFoot button{min-height:40px}
+ #bossRank{font-size:76px;padding-block:4px}#nextTitle{font-size:28px}#nextBoss p{margin-top:2px;font-size:14px}
+ #bossRounds{margin:8px 0 6px}#bossRounds span{padding:4px 10px;font-size:14px}#bossRounds svg{width:26px;height:26px}
+ #bossGo{min-height:46px;font-size:18px}#bossGo:disabled{font-size:15px}#goRaces{margin-top:6px;padding:9px 12px;gap:5px 12px}#goRaces :is(b,strong){font-size:18px}#goRaces small{font-size:13px}
+ #career .choice button{min-height:52px}#eventsTitle{font-size:15px;margin-bottom:7px}
+}
+/* A phone lying down: the nine three by three, so that all of them are seen. */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ #blacklist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr)}
+ #blacklist button{grid-template-columns:30px minmax(0,1fr);column-gap:6px;padding:4px 6px 4px 3px}#blacklist svg{display:none}#blacklist i{font-size:27px}#blacklist b{font-size:15px;white-space:normal;line-height:1.1}#blacklist span{font-size:11px}
+}
+/* Upright: the car on top, the screen below it. */
+@media(max-width:760px) and (max-aspect-ratio:1/1){
+ #overlay>#career{gap:8px;grid-template:auto minmax(110px,22dvh) minmax(0,1fr) auto/minmax(0,1fr)}
+ #careerSpace{grid-area:2/1}#careerSide{grid-area:3/1;padding:2px}#careerFoot{grid-area:4/1;padding:0 2px}
+ #blacklist{gap:4px}#blacklist button{min-height:44px;grid-template-columns:44px minmax(0,1fr) auto}#blacklist i{font-size:28px}#blacklist b{font-size:17px}#blacklist span{font-size:12px}
+ #bossRank{font-size:104px}#nextTitle{font-size:32px}#bossRounds{margin-top:12px}
+ #overlay.stage:has(#career:not([hidden])){background:linear-gradient(0deg,#07080cf2 48%,#07080c66 66%,transparent 78%,#07080cb3)!important}
+}
 #cars button{position:relative}
 #cars svg{position:absolute;right:12px;top:12px;width:20px;height:20px;color:inherit}
 #cars .locked{background:#050b0fb0;border-color:#ffffff12;cursor:default}
@@ -732,7 +819,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
 /* The story of the beginning: who speaks, and the dark between two cars. */
 #curtain{position:fixed;inset:0;background:#05080b;opacity:0;pointer-events:none}
 #hud.talking>:not(#talk,#toast){display:none}
-#hud.tale :is(#wallet,#compareButton,#lobbyButton,#missionButton,#careerButton,#garageButton,#openMap),#hud.tale #controls .onkey:nth-child(n+2):not(:nth-child(5)){display:none}
+#hud.tale :is(#wallet),#hud.tale #controls .onkey:nth-child(n+2):not(:nth-child(5)){display:none}
 #talk{position:absolute;left:50%;bottom:calc(var(--pad) + 8px);transform:translateX(-50%);width:min(92vw,680px);padding:18px 22px 14px;border-radius:14px;background:var(--glass);box-shadow:0 6px 30px #0005,inset 0 0 0 1px #ffffff18;pointer-events:auto}
 #talkName{display:block;font:600 17px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);margin-bottom:4px}
 #talkText{margin:0;min-height:2.7em;font-size:19px;line-height:1.35;user-select:none}
@@ -813,9 +900,27 @@ body[data-tour=van] #tour:not(.mute){display:none} /* nothing to press: an empty
 .tourDo button:not(.gold){background:#ffffff1c}
 #tourNext{grid-auto-flow:column;gap:8px}#tourNext kbd{margin:0}
 .tourDo button::after{content:"";position:absolute;inset:-6px -3px} /* a finger needs more than what is drawn */
-body:is([data-tour=race],[data-tour=van]) .tourDo,body:not([data-tour=drive]) #tourNext kbd{display:none}
-body:is([data-tour=drive],[data-tour=race],[data-tour=van]):has(#hud.clean) #tour{display:none}
+body:is([data-tour=race],[data-tour=van]) .tourDo,body:not([data-tour=drive],[data-tour=phone]) #tourNext kbd,body:not([data-tour=phone]) #tourNext .onpad{display:none}
+body:is([data-tour=drive],[data-tour=phone],[data-tour=race],[data-tour=van]):has(#hud.clean) #tour{display:none}
 @media(pointer:coarse){#tourNext kbd{display:none}#tour{bottom:calc(env(safe-area-inset-bottom,0px) + 108px + min(28vw,24vh))}}
+/* Her phone: ringing, a voice message, or she talks. The bars move while she does. */
+#tourAbout{grid-area:keys;display:flex;align-items:center;gap:10px;font-size:15px}
+#tourAbout svg{flex:none;width:20px;height:20px;color:#24dcc9;fill:none;stroke:currentColor;stroke-width:1.8}
+#tourAbout.rings svg{animation:ringing .8s ease-in-out infinite}
+#tourAbout b{font-weight:600}
+#tourAbout i{display:flex;align-items:center;gap:3px;height:18px;margin-left:auto}
+#tourAbout u{width:3px;height:100%;border-radius:2px;background:#24dcc9;transform:scaleY(.25)}
+#tourAbout.talks u{animation:talking .7s ease-in-out infinite alternate}
+#tourAbout u:nth-child(2){animation-delay:-.45s!important}#tourAbout u:nth-child(3){animation-delay:-.2s!important}#tourAbout u:nth-child(4){animation-delay:-.6s!important}#tourAbout u:nth-child(5){animation-delay:-.33s!important}
+@keyframes ringing{0%,60%,to{transform:none}10%,30%,50%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
+@keyframes talking{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+#marta{width:min(92vw,520px)}#martaList{gap:6px}
+#martaList button{grid-template-columns:24px 1fr auto;align-items:center;gap:4px 12px;width:100%;padding:10px 16px}
+#martaList svg{width:20px;height:20px}#martaList span{grid-column:2/-1;font-size:15px;line-height:1.4}
+#martaList em{font:600 14px Bahnschrift,"Segoe UI",sans-serif;color:#b7c5cc;font-variant-numeric:tabular-nums}
+#martaList .new em{color:var(--gold)}#martaList .talks{border-color:#24dcc9}#martaList .talks em{color:#24dcc9}
+.martaCalls{display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-size:15px}
+#martaTour{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:10px 0 12px;min-height:44px;font-weight:600}
 /* What she speaks of. Not golden: that is where the keys or the gamepad stand. */
 .lit{outline:3px solid #24dcc9!important;outline-offset:3px;border-radius:10px;scroll-margin-top:52px;animation:lit 1.1s ease-in-out infinite}
 @keyframes lit{50%{outline-color:#24dcc966;box-shadow:0 0 0 9px #24dcc93d}}
@@ -824,17 +929,18 @@ body:is([data-tour=drive],[data-tour=race],[data-tour=van]):has(#hud.clean) #tou
 #rings i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:3px solid var(--gold);animation:ring 1.3s ease-out infinite}
 #rings b{position:absolute;left:21px;top:-14px;padding:0 9px;border-radius:7px;background:var(--gold);color:var(--ink);font:600 14px/28px "Segoe UI",sans-serif;white-space:nowrap}
 @keyframes ring{from{transform:scale(.75)}70%,to{transform:scale(1.5);opacity:0}}
-@media(prefers-reduced-motion:reduce){.lit,#rings i{animation:none}}
+@media(prefers-reduced-motion:reduce){.lit,#rings i,#tourAbout *{animation:none!important}}
 /* A panel moves aside for her where there is no room beside it. */
 @media(min-width:661px) and (max-width:1249px){
- body:is([data-tour=career],[data-tour=shop]) #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside) + 12px)}
- body:is([data-tour=career],[data-tour=shop]) :is(#career,#shop){width:min(560px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - var(--pad) - var(--beside) - 24px))}
+ body[data-tour=shop] #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside) + 12px)}
+ body[data-tour=shop] #shop{width:min(560px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - var(--pad) - var(--beside) - 24px))}
 }
 @media(min-width:661px) and (max-width:1909px){
  body[data-tour=map] #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside) + 12px)}
  body[data-tour=map] #map{width:min(1150px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - var(--pad) - var(--beside) - 24px))}
 }
 body{--beside:320px}
+@media(min-width:661px){body[data-tour=career] #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside))}}
 @media(max-height:590px) and (orientation:landscape),(min-width:661px) and (max-width:850px){
  body{--beside:290px}
  #tour{--wide:290px;top:calc(env(safe-area-inset-top,0px) + 92px);bottom:auto;grid-template:"who do" var(--said) "keys keys" / minmax(0,1fr) auto;gap:4px 6px;padding:7px 10px 8px 12px}
@@ -856,17 +962,13 @@ body{--beside:320px}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
  body[data-tour=race] #count{top:44%}body[data-tour=race] :is(#chat,#call){display:none}body[data-tour=race]:not(:has(#tour[hidden])) #bend{display:none}
- body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
- body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
+ body:is([data-tour=drive],[data-tour=phone]) :is(#drift,#police,#capGot){top:290px}
  /* Her card lies under the panel here. */
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #tour{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #overlay{place-content:start center;padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #overlay>.card{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 178px)}
+ body[data-tour=career] #overlay>#career{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 178px);grid-template-rows:auto 0 minmax(0,1fr) auto}
 }
-/* The pause menu does not scroll on a phone or in a low window either. */
-@media(max-height:610px) and (min-width:501px){.menuMore{grid-template-columns:repeat(3,minmax(0,1fr))}.menuMore button{padding-inline:11px}.menuMore kbd{display:none}}
-@media(max-height:460px) and (min-width:501px){.menuGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:500px) and (max-height:740px){.menuMore{grid-template-columns:repeat(2,minmax(0,1fr))}.menuMore button{padding:6px 8px;font-size:14px}#menuVersion{display:none}}
 /* A very wide screen. The map and the dials stand beside the road instead of in the far corners. */
 @media(min-aspect-ratio:21/10) and (min-height:700px) and (pointer:fine){
  #hud{left:max(0px,calc(50vw - 108vh));right:max(0px,calc(50vw - 108vh))}

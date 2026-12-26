@@ -5,6 +5,117 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.197',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.196',date:'26.12.2026.',title:'Izvēlnes kā Most Wanted',changes:[
+  ['Izvēlnes kā Most Wanted',
+   'Augšējās pogu joslas vairs nav, viss ir izvēlnē: spied Esc vai pauzes pogu telefonā',
+   'Melnais saraksts, boss un viņa sacīkstes tagad ir katrs savā ekrānā',
+   'Pie bosa redzi balvu un cik sacīkstes vēl jāuzvar, lai viņu izaicinātu',
+   'Fonā visu laiku redzams tavs auto',
+   'No saraksta ar vienu pogu tiec garāžā un pie darbnīcām']
+ ],tip:'nospied O un izvēlies nākamo bosu.'},
+ {version:'1.195',date:'26.12.2026.',title:'Auto aiz muguras skan skaļāk',changes:[
+  ['Auto aiz muguras skan skaļāk',
+   'Pretinieku, kas brauc tev aizmugurē, tagad skaidri dzird pāri tavam motoram',
+   'Viņu dzird jau no lielāka attāluma',
+   'Kad kāds seko cieši, tavs motors mazliet pieklust']
+ ],tip:'palaid pretinieku sev aiz muguras un klausies, kā viņš tuvojas.'},
+ {version:'1.194',date:'26.12.2026.',title:'Audi 80 izskatās kā īstais B4',changes:[
+  ['Audi 80 izskatās kā īstais',
+   'Plats melns buferis priekšā un aizmugurē, zem tā trīs gaisa spraugas',
+   'Priekšā caurspīdīgi pagriezieni oranžo vietā un platāks, melns režģis',
+   'Aizmugurē sarkani lukturi un starp tiem melns panelis ar numuru',
+   'Taisnāki stikli, augstāks priekšgals, melni spoguļi un rokturi']
+ ],tip:'garāžā apskati Audi 80 no visām pusēm.'},
+ {version:'1.193',date:'26.12.2026.',title:'Katram bosam savs zīmējums uz auto',changes:[
+  ['Bosiem savi auto zīmējumi',
+   'Katram melnā saraksta bosam uz auto tagad ir savs zīmējums',
+   'Arvīdam retro svītras, Veltai rozes, Eduardam egļu mežs, Andai ķiršu ziedi',
+   'Ērikam un Tomasam viens raksts divās krāsās, lai redz, ka viņi ir komanda',
+   'Gatim vara celiņi kā čipam, Klāvam līkumu karte, Baronam zelta līnija un kronis',
+   'E.Z Audi paliek tāds, kāds bija']
+ ],tip:'atver melno sarakstu un izaicini Andu, lai redzētu ķiršu ziedus.'},
+ {version:'1.192',date:'26.12.2026.',title:'Paziņojums uz ekrāna, ja spēlē vecāku versiju',changes:[
+  ['Paziņojums par jaunāku versiju',
+   'Ja spēlē vecāku versiju, uz ekrāna visu laiku ir paziņojums ar pogu “Atjaunot”',
+   'Pēc atjaunošanas auto paliek tur, kur to atstāji']
+ ]},
+ {version:'1.191',date:'26.12.2026.',title:'Citu auto motori dzirdami, no muguras arvien skaļāk',changes:[
+  ['Dzirdi citus auto',
+   'Pretinieku, draugu, policijas un garāmbraucēju motori tagad ir dzirdami, katrs no savas puses',
+   'Kad kāds tuvojas no muguras, viņš skan arvien skaļāk un skaidrāk',
+   'Pabraucot garām, motora skaņa nokrīt zemāk kā dzīvē',
+   'Skaļumu maina slīdnis “Motors”']
+ ],tip:'palaid pretinieku sev aiz muguras un klausies austiņās.'},
+ {version:'1.190',date:'26.12.2026.',title:'Seko līderim: pretinieks cīnās par vietu un pielāgojas tev',changes:[
+  ['Seko līderim: pretinieks cīnās',
+   'Kad viņš ved un tu seko cieši aiz viņa, viņš pirms līkuma aizsedz iekšpusi',
+   'Kad viņš seko tev, viņš mēģina iespraukties iekšpusē vai izejā krustot tavu līniju',
+   'Atpalicis viņš spiež stiprāk, tāpēc atrauties ir grūtāk. Tālu priekšā viņš mazliet pagaida',
+   'Ziemā viņš uzbrūk reti']
+ ],tip:'ja viņš ir tev cieši aiz muguras, līkumā neatstāj brīvu iekšpusi.'},
+ {version:'1.189',date:'26.12.2026.',title:'Audi TT un BMW E46 jau pēc Eduarda, Superb bez policijas krāsojuma',changes:[
+  ['Audi TT un BMW E46 jau pēc Eduarda',
+   'Audi TT un BMW E46 tagad pērk placī “Starp servisiem”, tiklīdz uzvari Eduardu',
+   'Škoda Superb placī “Ziemeļu vārti” ir parasts balts auto, bez policijas krāsojuma un bākugunīm']
+ ],numbers:[['Audi TT un BMW E46','pēc Klāva','pēc Eduarda']],
+ tip:'uzvari Eduardu un aizbrauc uz placi “Starp servisiem”.'},
+ {version:'1.188',date:'26.12.2026.',title:'Marta zvana un sūta balss ziņas',changes:[
+  ['Marta zvana un sūta balss ziņas',
+   'Pēc pamācības Marta pati piezvana vai atsūta balss ziņu un pastāsta, kā pelnīt naudu, kur uzlabot un kur pirkt auto',
+   'Viņa pasaka arī par bosiem, degvielu, garāžām, remontu, policiju un ziemu, tieši tad, kad to vajag',
+   'Poga “Rādīt ceļu” kartē uzreiz atzīmē vietu, par kuru viņa stāsta',
+   'Neatbildētie zvani gaida pauzē, un tur visu var noklausīties vēlreiz vai zvanus izslēgt']
+ ],tip:'pauzē nospied “Zvanīt Martai” un izvēlies jautājumu.'},
+ {version:'1.187',date:'26.12.2026.',title:'Līdzvērtīgi pretinieki: slēpts auto reitings',changes:[
+  ['Līdzvērtīgi pretinieki',
+   'Parastajās sacīkstēs pretinieki atbrauc ar auto, kas ir apmēram tikpat ātrs kā tavējais',
+   'Uztaisi savu auto, un arī viņi būs uztaisījuši savējos. Vājāku auto neviens netaisa',
+   'Pēc katras uzvaras viņi var atbraukt ar citu auto',
+   'Pirms starta redzi, ar ko kurš brauc un cik tur zirgspēku',
+   'Tas pats attiecas uz dueli “Seko līderim”',
+   'Bosi paliek tādi paši kā līdz šim']
+ ],numbers:[['Drags pret Laumu ar 90 ZS Golf 3','viņa priekšā par 2,9 s','vienādi'],['Pusnakts pa centru ar 324 ZS BMW E46','pretinieks aizmugurē par 5 s','aizmugurē par 0,7 s']],
+ tip:'nomaini auto garāžā un paskaties, ar ko pretinieki atbrauks tagad.'},
+ {version:'1.186',date:'26.12.2026.',title:'Taisnais izpūtējs dod +8 ZS',changes:[
+  ['Taisnais izpūtējs dod zirgus',
+   'Taisnais izpūtējs tagad ir ne tikai skaļāks, bet dod arī +8 ZS jebkuram auto',
+   'Ja tev tas jau ir uzlikts, zirgus dabū uzreiz un bez maksas',
+   'Ar kluso izpūtēju jauda ir kā iepriekš']
+ ],numbers:[['Golf jauda ar taisno izpūtēju','150 ZS','158 ZS'],['Golf 0-100 km/h','8,7 s','8,4 s']],
+ tip:'taisno izpūtēju par 500 € uzliek turbo darbnīcā “Svilpe”.'},
+ {version:'1.185',date:'26.12.2026.',title:'Auto plači ir aiz žoga, līdz uzvarēts to boss',changes:[
+  ['Slēgtie auto plači',
+   'Auto placis ir aiz žoga, un auto ir zem pārvalkiem, līdz uzvari tā bosu',
+   'Uz vārtiem rakstīts, kurš boss jāuzvar',
+   'Pēc uzvaras žogs pazūd, iedegas gaismas un redzami visi auto',
+   'Kartē slēgtam placim ir zīme ar atslēgu']
+ ],tip:'aizbrauc līdz “Ziemeļu vārtiem” un paskaties, kas slēpjas aiz žoga.'},
+ {version:'1.184',date:'26.12.2026.',title:'E.Z melnajā sarakstā 4. vietā, kopā deviņi bosi',changes:[
+  ['E.Z melnajā sarakstā',
+   'Melnajā sarakstā tagad ir deviņi bosi, un E.Z ir 4. vietā, tieši pirms Gata',
+   'Viņu jāuzvar divreiz: trīs apļi pa Līgo granti un drags pa Durbes ceļu',
+   'E.Z līkumos brauc lēnāk nekā agrāk, tāpēc viņu var pārspēt',
+   'Par abām uzvarām ir 3600 € un viena no divām slēgtām balvām',
+   'Ja Gati jau esi pārspējis, E.Z skaitās uzvarēts']
+ ],tip:'grants aplim ņem auto ar pilnpiedziņu.'},
+ {version:'1.183',date:'26.12.2026.',title:'Kopējs čats visiem spēlētājiem',changes:[
+  ['Kopējs čats',
+   'Raksti visiem, kas tagad spēlē, arī ja esat dažādās istabās vai brauc viens',
+   'Datorā spied Enter, telefonā pieskaries čata pogai pie naudas',
+   'Jaunās ziņas redzamas virs mazās kartes, un tās var izslēgt čata logā']
+ ],tip:'nospied Enter un pasveicini pārējos.'},
+ {version:'1.182',date:'26.12.2026.',title:'Seko līderim: jauns duelis bez trases',changes:[
+  ['Seko līderim',
+   'Jauns duelis bez trases: kurš priekšā, tas izvēlas ceļu',
+   'Divi braucieni pa 2 minūtēm, abi sākas kustībā ar 50 km/h, un pirmo līderi izlozē',
+   'Pirmajā līderis krāj punktus par starpību, otrajā otrs tos dedzina',
+   'Kurš atraujas par 200 m, tas uzvar uzreiz',
+   'Apdzen līderi un noturies priekšā 10 sekundes, un uzvara ir tava']
+ ],tip:'starts ir Galvenajā ielā, kartē tirkīza zīme ar diviem auto.'},
  {version:'1.181',date:'26.12.2026.',title:'Golf 3: pelēkas arkas pāri spārniem',changes:[
   ['VW Golf 3',
    'Golfam 3 no placa “Pie Kvantas” riteņu arkas tagad ir pelēkas, ne melnas']
