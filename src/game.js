@@ -1160,8 +1160,11 @@ async function run(){
  watchRelease(()=>{
    $('pause').classList.add('news');
    $('refreshGame').hidden=false;
-   $('refreshGame').onclick=()=>location.reload();
-   tell('Pieejama jauna versija! Atjaunini spēli pauzes izvēlnē.',6500);
+   $('outdated').hidden=false;
+   $('outdatedClose').onclick=()=>$('outdated').classList.add('small'); // one line stays on the screen
+   $('outdatedMore').onclick=()=>$('outdated').classList.remove('small');
+   // The car comes back to the same place.
+   $('refreshGame').onclick=$('outdatedGo').onclick=()=>{if(!story.active&&!film.active)save('resume',JSON.stringify([car.x,car.z,car.dir]));home()};
  });
 }
 function fail(error){
