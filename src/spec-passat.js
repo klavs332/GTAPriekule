@@ -1,5 +1,5 @@
-import {bmw} from './spec-bmw.js';
 import {golf} from './spec-golf.js';
+import {t18} from './sound-18t.js';
 
 // VW Passat B5.5 saloon, 1.8 T 20V (AWT): 150 PS, five-speed manual, front-wheel drive, as it left
 // the factory. Read by src/dynamics.js and src/engine-sound.js like the other specs, SI units.
@@ -31,27 +31,11 @@ export const passat={
  suspension:{roll:.0094,pitch:.0054,hz:1.5,damp:.36,delay:.09,frontRoll:.53},
  // Cd 0.28 on 2.2 square metres.
  aero:{area:.615,roll:.0115,soil:.055},
- // A small petrol four behind a turbo: quiet and even, a dry rasp higher up and a soft whistle.
+ // The same engine as the TT's with a smaller turbo, further away behind longer pipes and a saloon's silencers.
  sound:{
-  level:.54,exhaust:.60,even:.30,idleFuel:.16,dark:2500,body:.9,drive:[1.0,1.9],rasp:.34,air:460,intake:.11,release:.24,wind:.5,
-  pulse:{fall:[50,80],rise:[16,10],pump:.31},
-  uneven:{force:[1,.88,.96,.85],time:[0,.008,-.003,.006],cycle:.06},
-  pipe:{length:4.5,speed:550,closed:.42,open:.56,dull:700,turbo:1500,lowcut:60,steepen:.42},
-  formants:[[92,1.3,.9],[160,1.5,1.3],[290,1.6,1.25],[560,1.8,.9],[1100,2.2,.45]],
-  clatter:{...bmw.sound.clatter,level:0,mech:0},
-  turbo:{full:.6,hz:[1300,3900],level:.07,air:.55,tone:.2,width:.07},
-  samples:null,
-  // The open air filter: how loud the engine breathes in, the notes of the pipe to it [Hz, Q, level], the
-  // hiss of the air [Hz, level], and how many times louder what else sits on the inlet side gets.
-  konuss:{cone:{level:.23,light:.07,top:6000,rise:.9,gulp:[62,20],modes:[[195,1.6,1],[390,2.2,1.1],[800,2.6,.6],[1600,3,.25]],hiss:[2800,1.2]},louder:{turbo:2,release:2}},
-  // The straight pipe: a hard metallic four with the whistle on top.
-  straight:{
-   level:.37,exhaust:1,even:.16,idleFuel:.18,dark:5600,drive:[1.05,2.2],rasp:.46,release:.4,
-   pulse:{fall:[42,68],rise:[10,6],pump:.33},
-   uneven:{force:[1,.82,.94,.78],cycle:.08},
-   pipe:{closed:.5,open:.73,dull:1700,turbo:3000,lowcut:42,steepen:.95},
-   formants:[[86,1.2,2.0],[160,1.4,2.3],[290,1.6,1.5],[560,1.8,1.6],[1100,2.0,1.4],[1900,2.2,.7]],
-   turbo:{level:.12}
-  }
+  ...t18,
+  level:.77,rasp:.27,dark:3600,release:.15,
+  turbo:{...t18.turbo,full:.6,level:.14},valve:{...t18.valve,level:.20},
+  straight:{...t18.straight,level:1.18,turbo:{level:.22},valve:{level:.32}}
  }
 };

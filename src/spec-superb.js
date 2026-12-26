@@ -1,5 +1,5 @@
 import {golf} from './spec-golf.js';
-import {tt} from './spec-tt.js';
+import {s4} from './spec-s4.js';
 
 // Škoda Superb III 2.0 TSI 4x4, the car of the State Police, with a workshop's bigger turbo: 400 PS where the
 // factory gives 280, seven-speed double clutch and four driven wheels. Read by src/dynamics.js and
@@ -33,8 +33,8 @@ export const superb={
  aero:{area:.69,roll:.0115,soil:.053},
  // A modern direct-injected four: smooth and deep, more air than whistle.
  sound:{
-  ...tt.sound,
-  level:.62,exhaust:.72,even:.38,dark:2700,rasp:.22,release:.50,
+  ...s4.sound,
+  level:.62,exhaust:.72,even:.38,idleFuel:.18,dark:2700,drive:[1.0,2.0],rasp:.22,air:430,intake:.12,release:.50,
   pulse:{fall:[54,84],rise:[17,10],pump:.33},
   uneven:{force:[1,.93,.98,.90],time:[0,.005,-.002,.004],cycle:.05},
   pipe:{length:4.7,speed:565,closed:.43,open:.58,dull:760,turbo:1700,lowcut:52,steepen:.46},
@@ -42,9 +42,10 @@ export const superb={
   turbo:{full:1.65,hz:[1100,4100],level:.11,air:.72,tone:.15,width:.09},
   konuss:{cone:{level:.3,light:.07,top:6000,rise:.9,gulp:[62,20],modes:[[150,1.6,1],[300,2.2,1.1],[610,2.6,.6],[1250,3,.2]],hiss:[2500,1.0]},louder:{turbo:1.8,valve:1.4,release:1.7}},
   straight:{
-   ...tt.sound.straight,
-   level:.60,even:.22,
+   level:.60,exhaust:1,even:.22,idleFuel:.2,dark:5200,drive:[1.05,2.25],rasp:.38,release:.6,
+   pulse:{fall:[44,70],rise:[10,6],pump:.33},
    uneven:{force:[1,.87,.97,.82],cycle:.07},
+   pipe:{closed:.5,open:.73,dull:1700,turbo:2900,lowcut:46,steepen:.9},
    formants:[[74,1.2,2.1],[138,1.4,2.3],[250,1.5,1.8],[480,1.7,1.6],[980,1.9,1.2],[1800,2.2,.5]],
    turbo:{level:.17}
   }
