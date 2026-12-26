@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.300',date:'26.12.2026.',title:'Vairāk dziļuma visos grafikas līmeņos',changes:[
+  ['Vairāk dziļuma Priekules ielās',
+   'Ēku saulainā puse labāk izceļas pret ēnā esošo pusi',
+   'Tālākie koki un mājas pamazām iekrāsojas debesu tonī. Lietū dūmaka kļūst biezāka',
+   'Izmaiņas redzamas visos grafikas līmeņos']
+ ]},
  {version:'1.299',date:'26.12.2026.',title:'Vecpils autokross tikai karjeras un kopīgajās sacīkstēs',changes:[
   ['Vecpils autokross',
    'Izbrauc trīs apļus pa granti ar pauguriem, riepu sienām un zemes vaļņiem',
