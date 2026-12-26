@@ -1,3 +1,5 @@
+import {light} from '../../device.js';
+import {contours} from './contours.js';
 import {castActor} from '../actors.js';
 import {shape} from './shape.js';
 import {hair} from './hair.js';
@@ -18,7 +20,9 @@ export async function portrait(index){
  const style=hair(index,actor),shirt=clothes(index),arms=sleeves(index,actor);
  const legs=trousers(index,actor),ground=shadow(feet);
  // Match the palms and exposed forearms to the colour of the new face.
- const {position,color}=actor.group.getObjectByName('gatis skin').geometry.attributes;
+ const skin=actor.group.getObjectByName('gatis skin').geometry;
+ if(!light)contours(skin);
+ const {position,color}=skin.attributes;
  for(let i=0;i<position.count;i++){
   if(position.getY(i)<1.50&&Math.abs(position.getX(i))>.22)color.setXYZ(i,.64,.59,.56);
  }
