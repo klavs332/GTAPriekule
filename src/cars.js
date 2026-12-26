@@ -33,6 +33,7 @@ import {paints} from './paints.js';
 import {underglow} from './underglow.js';
 import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
+import {dress} from './livery.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -491,11 +492,13 @@ function finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
+ * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
 export function makeCar(kind,options={}){
  const car=assemble(kind,options),rust=car.rust={value:options.rust||0};
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
+ if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
  car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
  return car;
 }

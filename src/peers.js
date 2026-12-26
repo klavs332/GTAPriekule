@@ -30,7 +30,7 @@ export function haunt(group){
   }
  });
 }
-const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,!!o.police].join('|');
+const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,o.livery,!!o.police].join('|');
 // Finished models kept for the next race. A weak phone has no memory to spare.
 const KEEP=pick(0,3,6);
 /**
@@ -41,7 +41,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(); // spare: looks -> [model]
  let expected=[],timer=0;
  function make(o){
-  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,patrol:!!o.police});
+  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,livery:o.livery,patrol:!!o.police});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};
@@ -53,7 +53,7 @@ export function peers(scene,prepare=()=>()=>true){
   const wanted=new Set(expected.map(looks));let n=0;for(const list of spare.values())n+=list.length;
   for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){take(key).auto.dispose();n--}
  }
- /** Cars that will soon be on the road, {kind,color,plate,rust,ghost}: built one by one while a menu is open. */
+ /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one by one while a menu is open. */
  function expect(list){
   expected=list;clearTimeout(timer);trim();
   const missing=[],count=new Map();
