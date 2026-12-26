@@ -92,8 +92,15 @@ function fourWheels(spec,locked){
 export const INCHES=2,INCH=.04;
 export const wheelScale=level=>1+INCH*(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0);
 const made=new Map();
+// Asked for in every step of the drive, so the last answer for a tune waits with all it was made of.
+const ASKED=['diski','turbo','sprauslas','ecu','pilnpiedzina','blokets','kompresors','hibrids','lielsprauslas','konuss','izputejs','klusais','stage2','riepas','radzes','raksturs',...lighter,...rides],answers=new WeakMap();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
+ const last=answers.get(t);
+ if(last&&last.spec===spec&&last.empty===empty){let i=0;while(i<ASKED.length&&t[ASKED[i]]===last.had[i])i++;if(i===ASKED.length)return last.result}
+ const result=make(spec,t,empty);answers.set(t,{spec,empty,had:ASKED.map(p=>t[p]),result});return result;
+}
+function make(spec,t,empty){
  const key=[spec.id,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t,spec),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
