@@ -291,7 +291,8 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
   }
   if(!film)return false;
   const {start,nose}=film,length=SHUT+LIFT+ROLL,way=t=>ease((t-SHUT-LIFT)/ROLL)*(start-OUT),before=way(film.t);
-  film.t+=dt;
+  // The next door stays shut until the car behind it can be drawn.
+  film.t=world.changing&&film.t<=SHUT?Math.min(film.t+dt,SHUT-.001):film.t+dt;
   if(film.t>=length){film.t=length;frame(0);cancel();return true}
   frame((way(film.t)-before)/dt*(nose?-1:1));return true;
  }
