@@ -5,4 +5,4 @@ Vispirms izlasi CLAUDE.md. Projekta apraksts, darba gaita ar PR, pārbaudes, izl
 - Klava datorā tava pastāvīgā mape ir `priekule-codex`. Claude Code mapes un zarus nemaini.
 - PR taisi un savienotu darbu ar zaļiem testiem izlaid bez jautāšanas, kā rakstīts CLAUDE.md.
 - Citur (Gata datorā vai Codex mākonī) strādā pēc CLAUDE.md sadaļas "Cits dators vai mākonis". Klava datora mapes un serveris uz to neattiecas.
-- Codex mākonī PR atver lietotājs ar pogu "Create PR". Darbu iekomitē, atbildi beidz ar gatavu PR aprakstu, kurā ir `## Kas jauns`, un atgādini nospiest pogu.
+- Arī Codex mākonī vienmēr pats iekomitē darbu, aizsūti zaru uz GitHub un atver PR ar sadaļu `## Kas jauns`. Seko testiem un izlabo kļūdas. Lietotājam iedod PR saiti. Pogas "Create PR" nospiešanu atstāj lietotājam tikai tad, ja PR tehniski nevari atvērt pats.
