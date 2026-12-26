@@ -64,7 +64,14 @@ async function xboxStart(){
  await hit(5);check(el('startBody').dataset.tab==='saves','RB changes section');
  await hit(1);check(document.querySelector('#front .aim')===el('startGo'),'B goes back to Play');
  await hit(13);check(document.querySelector('#front .aim')?.dataset.set==='laiks','down to weather');
+ // The browser may reject a gamepad click for fullscreen and refuse high-performance WebGL.
+ let requests=0;
+ Object.defineProperty(document,'fullscreenEnabled',{value:true});
+ document.documentElement.requestFullscreen=async()=>{requests++;throw Error('Requires activation')};
+ const scene=el('scene'),create=scene.getContext.bind(scene);
+ scene.getContext=(kind,options)=>options?.powerPreference==='high-performance'?null:create(kind,options);
  await hit(1);await poll(0);
+ check(requests===1,'fullscreen on Play');
  check(el('front').hidden&&localStorage.getItem('priekule.name')===guest,'A starts without a keyboard');
  setTimeout(test,100);
 }

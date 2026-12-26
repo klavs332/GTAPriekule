@@ -6,7 +6,7 @@
 // sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
 // can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
 // ?ultra and ?ultraplus force a level.
-import {isXbox} from './xbox.js';
+import {isXbox,xbox} from './xbox.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
 export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
@@ -25,12 +25,12 @@ const override=(query,touch=false)=>{
 };
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
  * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
-export function levelFor({query='',touch=false,agent='',memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
+export function levelFor({query='',touch=false,agent='',consoleMode=isXbox(agent,query),memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
  const forced=override(query,touch);
  if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
-  if(isXbox(agent,query)||slower&&now-slower<WEEK)return 'light';
+  if(consoleMode||slower&&now-slower<WEEK)return 'light';
   return slow&&now-slow<WEEK||oldCard(card())?'medium':'full';
  }
  if(choice)return choice==='videja'?'medium':'light';
@@ -98,7 +98,7 @@ const nav=typeof navigator==='undefined'?{}:navigator;
 /** The address has the last word, then nothing here may change the level. */
 const forced=!!override(query,touch);
 function decide(){
- const now=Date.now(),device={query,touch,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
+ const now=Date.now(),device={query,touch,consoleMode:xbox,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
  return {level,plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
