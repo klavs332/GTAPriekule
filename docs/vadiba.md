@@ -10,7 +10,9 @@
 
 **Izskats:** visi logi un rādītāji ir tumši pelēki ar oranžu, taisniem stūriem un slīpu virsrakstu. Krāsas ir `src/style.css` sākumā (`--glass`, `--gold` uzrakstiem un rāmjiem, `--red` pogām), jauns logs ar klasi `card` un poga ar klasi `gold` tās dabū paši. Zilu un dzeltenu logos neliek. Dzintara un sarkanā krāsa ir tikai brīdinājumiem (avārija, tukša bāka, sarkanā gaisma, dzēšana).
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `keys`, `gamepad`, `wheel`, `touch_steer`, `view_test`, `place`.
+**FPS (F3):** pirmā reize rāda FPS blakus pulkstenim, otrā detalizēto logu (10 % un 1 % zemākie pēdējās 30 braukšanas sekundēs un pēdējo 180 kadru laiks, virs 25 ms oranžs), trešā paslēpj. Kods ir `src/fps.js`, izvēlnes kadrus neskaita.
+
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `fps`, `keys`, `gamepad`, `wheel`, `touch_steer`, `view_test`, `place`.
 
 ## Vadība
 

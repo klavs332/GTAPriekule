@@ -15,7 +15,7 @@ import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall,sceneWatch} from './device.js';
-import {frameMeter} from './fps.js';
+import {frameMeter,framePanel} from './fps.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -259,13 +259,16 @@ async function run(){
  for(const b of tabs)b.onclick=()=>settingsTab(b.dataset.tab);
  fitView();
  // The frame rate and the graphics level beside the clock, off until somebody wants to know.
- let fps=null;
- function showRate(on){
-   fps=on?frameMeter(ultra?'ultra':poor?'poor':level,text=>{$('fps').textContent=text}):null;
-   $('fps').textContent='';$('fps').hidden=!on;$('fpsState').textContent=on?'Rāda':'Nerāda';$('showFps').setAttribute('aria-pressed',String(on));
+ // 'ja' is that line, 'viss' the panel below it with the lows and the graph.
+ const rateKinds=['nē','ja','viss'];let fps=null,rateKind;
+ function showRate(kind){
+   rateKind=rateKinds.includes(kind)?kind:'nē';const on=rateKind!=='nē',all=rateKind==='viss',name=ultra?'ultra':poor?'poor':level;
+   fps=all?framePanel(name,$):on?frameMeter(name,text=>{$('fps').textContent=text}):null;
+   $('fps').textContent='';$('fps').hidden=!on||all;$('fpsPanel').hidden=!all;
+   for(const [button,state,yes] of [['showFps','fpsState',on],['showFpsAll','fpsAllState',all]]){$(state).textContent=yes?'Rāda':'Nerāda';$(button).setAttribute('aria-pressed',String(yes))}
  }
- const switchRate=()=>{showRate(!fps);save('fps',fps?'ja':'nē')};
- showRate(read('fps')==='ja');$('showFps').onclick=switchRate;
+ const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
+ showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
