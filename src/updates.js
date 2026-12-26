@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.205',date:'26.12.2026.',title:'Lietus, nakts gaismas un sausa zāle izskatās labāk',changes:[
+  ['Lietus, nakts un zāle izskatās labāk',
+   'Lietū slapjais asfalts spoguļo gludi, bez punktiņu raksta, un peļķēs redzami koki un debesis',
+   'Naktī tuvās gaismas izgaismo arī ceļa malu, krūmus un koku stumbrus',
+   'Aizmugures lukturu sarkanā gaisma uz ceļa ir maigāka un izdziest pakāpeniski',
+   'Sausos zālienos aug salmu krāsas ciņi']
+ ],tip:'izbrauc naktī lietū pa Uzvaras ielu.'},
  {version:'1.204',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
