@@ -1,5 +1,6 @@
 import {light as weak,medium} from './device.js';
 import {brickWing} from './raina-brick.js';
+import {porch18,gable18} from './baznicas-18.js';
 const rich=!weak&&!medium;
 
 // Original finish studies for the two drives. These are colour and joinery
@@ -112,9 +113,14 @@ export function extensions({b,frame,shell,facade,near,ground,wall,wallTint,baseS
     for(let i of [0,1,3]){
       const f=frame(poly[i],poly[(i+1)%4]),L=f.length;
       const start=i===3?-d:0,end=i===1?-d:0;
-      const point=(s,v)=>f.pt(s,v,0,s/3.5,(ground-v)/3.5);
+      const unit=b.i===659613544?1.67:3.5;
+      const point=(s,v)=>f.pt(s,v,0,s/unit,(ground-v)/unit);
       f.box(shell,L/2,ground-1,-.12,L,1,.125,baseStone);
       shell.face([point(0,ground),point(L,ground),point(L,y(end)),point(0,y(start))],wall,wallTint);
+      if(b.i===659613544){
+        porch18({b,facade,near,ground,baseStone,trim},f,i,y(0));
+        continue;
+      }
       const n=porch||L<3?1:2;
       for(let j=0;j<n;j++){
         const x=(j+.5)*L/n;
@@ -333,6 +339,10 @@ export function elevation(parts,e,side,front){
       for(const u of [.168,.447,.801])light(u*L,g+.81,1.16,1.58,10,ivory);
       pipe(.193);number();
     }
+    return true;
+  }
+  if(id===659613544&&side===0){
+    gable18(parts,e);
     return true;
   }
   // Single-storey street elevations, counted from the road. Keep the
