@@ -1,7 +1,7 @@
 // Moving about in the panels with a gamepad or the keyboard. It works on whatever buttons, lists and
 // boxes the open panel has, so new ones need nothing here.
 // Where to begin, if not at the chosen or the golden button. The top of a long panel stays in view.
-const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
+const first={menu:'.head button',updates:'#updateGo',install:'.head button',map:'#destinations button',settings:'#settingsBody :is(button,input,summary)',story:'#storyGo',career:'#blacklist [aria-pressed=true],#bossGo,#goRaces,#events button'};
 
 /**
  * The best box to go to from `from`, or -1. Boxes are {left,top,right,bottom}. Prefers what lies
@@ -56,10 +56,10 @@ export function padMenu(host){
  function enter(name){
   const from=panel;hide();
   const known=trail.indexOf(name);
-  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto'].includes(from))trail.push(from);
+  if(known>=0)trail.length=known;else if(['menu','settings','career','map','howto','story'].includes(from))trail.push(from);
   panel=name;at=null;fresh=true;since=performance.now();held.clear();
  }
- const scroller=()=>document.getElementById({updates:'updateList',career:'careerSide'}[panel]||panel);
+ const scroller=()=>document.getElementById({updates:'updateList',career:'careerSide',settings:'settingsBody'}[panel]||panel);
  function back(){
   if(list){aim.selectedIndex=list.index;aim.classList.remove('picking');list=null;return}
   if(document.activeElement?.matches('input'))return document.activeElement.blur();
@@ -153,6 +153,7 @@ export function padMenu(host){
    if(pad.scroll)scroller().scrollTop+=pad.scroll*dt*1100;
    if(panel==='map'&&pressed.has('rb'))host.zoom(true);
    if(panel==='map'&&pressed.has('lb'))host.zoom(false);
+   if(panel==='settings'&&(pressed.has('rb')||pressed.has('lb'))){host.tab(pressed.has('rb')?1:-1);point(null);begin()}
    if(pressed.has('a'))choose();
    else if(pressed.has('b'))back();
   }

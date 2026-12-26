@@ -7,7 +7,7 @@ export const padGroups=[
   ['up','Manuālā kārba: augstāk','rb'],['down','Manuālā kārba: zemāk','lb'],['gears','Automātiskā vai manuālā kārba'],
   ['enter','Darbnīca vai uzpilde','x'],['camera','Kamera','y'],['reset','Atpakaļ uz ceļa','down'],['look','Apskatīt stāvošu auto']]],
  ['Izvēlnes',[
-  ['map','Karte','view'],['career','Karjera un sacīkstes','up'],['missions','Misijas','left'],
+  ['map','Karte','view'],['career','Karjera un sacīkstes','up'],['missions','Stāsts','left'],
   ['garage','Garāžas un gadalaiks','right'],['clean','Paslēpt rādītājus']]]
 ];
 export const padActions=padGroups.flatMap(([,list])=>list).map(([id,name,...keys])=>({id,name,keys:[keys[0]??null,keys[1]??null]}));

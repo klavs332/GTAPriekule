@@ -7,6 +7,8 @@ import {tray,EGGS} from './eggs.js';
 // are kept under `key`, so it stays with the errand when the list changes.
 // `pickup` is a place to call at first. What is loaded there has to arrive, see eggs.js, within `limit` seconds
 // of driving in all, summer or winter. `who` waits there (marker.js), first looked for in the direction `side`.
+/** Whether the player is offered them. Off for now: the story has their place in the menu. */
+export const MISSIONS=false;
 export const missions=[
  {key:'0',name:'Klusuma brīdis',task:'Aizbrauc uz brāļu kapiem uzpīpēt',doing:'Uzpīpē',done:'Uzpīpēts pie brāļu kapiem',
   news:'uzpīpēja pie brāļu kapiem',icon:'cig',x:654.8,z:938.2,seconds:6,mood:0},

@@ -10,7 +10,7 @@ export const groups=[
   ['camera','Kamera','KeyC'],['reset','Atpakaļ uz ceļa','KeyR'],['look','Apskatīt stāvošu auto','KeyX']]],
  ['Izvēlnes',[
   ['pause','Pauze (arī Esc)','KeyP'],['map','Karte un vietas','KeyM'],['career','Karjera un sacīkstes','KeyO'],
-  ['missions','Misijas','KeyU'],['garage','Garāžas un gadalaiks','KeyK'],['lobby','Spēlēt kopā','KeyL'],
+  ['missions','Stāsts','KeyU'],['garage','Garāžas un gadalaiks','KeyK'],['lobby','Spēlēt kopā','KeyL'],
   ['trial','Līgo aplis (ar Shift: Džokers)','KeyT'],['news','Kas jauns','KeyI']]],
  ['Pārējais',[
   ['mute','Izslēgt vai ieslēgt skaņu','KeyN'],['full','Pilnekrāns','KeyF'],['clean','Paslēpt rādītājus','KeyH'],

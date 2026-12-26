@@ -118,7 +118,7 @@ export function cartography(go){
  }
  raceList.onchange=()=>{
    const s=races.find(s=>s.id===raceList.value)||null;
-   if(s){followed=null;zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=s)}
+   if(s){followed=null;shown.races=true;chips[0].setAttribute('aria-pressed','true');zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=s)}
    choose(s);
  };
  /** Beside its sign, and inside the map. On a narrow map it lies along the lower edge. */
@@ -195,8 +195,14 @@ export function cartography(go){
    c.save();c.scale(2,2);player(c,106,106,0);c.restore();
  }
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;
+ // What the big map shows: the chips above it. The guide and a new opening bring everything back.
+ const shown={races:true,shops:true,places:true},chips=[...$('layers').children];let standAt=[];
  function paint(){
    if($('map').hidden)return;
+   const all=[pins,races];if(!followed){if(!shown.shops)pins=[];if(!shown.races)races=[]}
+   try{draw()}finally{[pins,races]=all}
+ }
+ function draw(){
    const dpr=Math.min(devicePixelRatio,2);
    w=big.clientWidth;h=big.clientHeight;
    big.width=Math.round(w*dpr);big.height=Math.round(h*dpr);
@@ -205,11 +211,12 @@ export function cartography(go){
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
    c.fillStyle='#343437';c.fillRect(X0,Z0,X1-X0,Z1-Z0);
+   {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ffffff0d';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);c.restore();
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
-   const size=zoom<1.6?12:15,stand=apart(size*2.2);taken.push(...stand);
+   const size=zoom<1.6?12:15,stand=standAt=apart(size*2.2);taken.push(...stand);
    const around=followed?[]:signsAt=beside(taken.slice(),size*2.35);if(followed)signsAt=[];taken.push(...around);
    if(zoom>1.3){
      const named=new Set();
@@ -220,7 +227,7 @@ export function cartography(go){
        c.strokeText(r.name,u,v);c.fillText(r.name,u,v);named.add(r.name);taken.push([u,v]);
      }
    }
-   for(let i=0;i<places.length;i++){
+   if(shown.places||followed)for(let i=0;i<places.length;i++){
      const [a,b]=taken[i];
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
      c.fillStyle='#d81f35';c.strokeStyle='#1b1c20';c.lineWidth=2;c.fill();c.stroke();
@@ -270,16 +277,48 @@ export function cartography(go){
  }
  $('plus').onclick=()=>enlarge(1.6);$('minus').onclick=()=>enlarge(1/1.6);
  big.onwheel=e=>{e.preventDefault();enlarge(e.deltaY<0?1.32:1/1.32,e.offsetX-w/2,e.offsetY-h/2)};
- big.onpointerdown=e=>{if(e.button)return;big.setPointerCapture(e.pointerId);drag={u:e.offsetX,v:e.offsetY,x,z}};
+ // One finger moves the map, two bring it nearer. `drag.pan`: this was no click.
+ const fingers=new Map(),tip=$('mapTip');let pinch=null;
+ const spread=()=>{const [a,b]=[...fingers.values()];return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,u:(a[0]+b[0])/2,v:(a[1]+b[1])/2}};
+ big.onpointerdown=e=>{
+   if(e.button)return;big.setPointerCapture(e.pointerId);tip.hidden=true;
+   fingers.set(e.pointerId,[e.offsetX,e.offsetY]);drag={u:e.offsetX,v:e.offsetY,x,z,pan:fingers.size>1};
+   pinch=fingers.size===2?spread():null;
+ };
  big.onpointermove=e=>{
-   if(!drag)return;
+   if(!drag)return hover(e);
+   if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.offsetX,e.offsetY]);
+   if(pinch){
+     const now=spread();x=clamp(x-(now.u-pinch.u)/scale,X0,X1);z=clamp(z-(now.v-pinch.v)/scale,Z0,Z1);
+     enlarge(now.d/pinch.d,now.u-w/2,now.v-h/2);pinch=now;return;
+   }
    const du=e.offsetX-drag.u,dv=e.offsetY-drag.v;
    if(Math.hypot(du,dv)>4)drag.pan=true;
    if(drag.pan){fly=null;x=clamp(drag.x-du/scale,X0,X1);z=clamp(drag.z-dv/scale,Z0,Z1);paint()}
  };
- big.onpointercancel=()=>drag=null;
+ /** The finger that stays goes on moving the map from where it is. */
+ const lift=e=>{fingers.delete(e.pointerId);pinch=null;const rest=[...fingers.values()][0];if(rest)drag={u:rest[0],v:rest[1],x,z,pan:true};return !!rest};
+ big.onpointercancel=e=>{if(!lift(e))drag=null};
+ big.onpointerleave=()=>{tip.hidden=true};
+ /** What lies under the mouse, in words beside it. */
+ function hover(e){
+   if(e.pointerType==='touch')return;
+   const a=e.offsetX-w/2,b=e.offsetY-h/2,near=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i};
+   const r=shown.races?near(signsAt,18):-1,p=near(standAt,16),q=shown.places?near(places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]),11):-1;
+   let name='',what='';
+   if(r>=0){name=races[r].event.name;what=races[r].shut?'Sacīkste, vēl slēgta':'Sacīkste'}
+   else if(p>=0&&shown.shops){name=pins[p].name;what=pins[p].shut?'Vēl slēgts':'Braukt turp'}
+   else if(q>=0){name=places[q].name;what='Braukt turp'}
+   else{const c=closest(x+a/scale,z+b/scale,true);if(c.d*scale<14){name=c.s?.r?.name||'Ceļš';what='Sākt šeit'}}
+   tip.hidden=!name;big.style.cursor=name?'pointer':'';if(!name)return;
+   tip.innerHTML='<b></b><small></small>';tip.firstChild.textContent=name;tip.lastChild.textContent=what;
+   tip.style.transform='translate('+Math.round(clamp(e.offsetX+16,6,w-tip.offsetWidth-6))+'px,'+Math.round(clamp(e.offsetY+18,6,h-tip.offsetHeight-6))+'px)';
+ }
+ for(const b of chips)b.onclick=()=>{const k=b.dataset.layer;shown[k]=!shown[k];b.setAttribute('aria-pressed',String(shown[k]));if(k==='races'&&chosen)choose(null);else paint()};
+ const layersOn=()=>{for(const b of chips){shown[b.dataset.layer]=true;b.setAttribute('aria-pressed','true')}};
+ $('locate').onclick=()=>{fly=null;x=clamp(car.x,X0,X1);z=clamp(car.z,Z0,Z1);zoom=Math.max(zoom,4);paint()};
  big.onpointerup=e=>{
-   if(!drag)return;
+   if(!drag||lift(e))return;
    const pan=drag.pan;drag=null;if(pan)return;
    // The nearest sign under the finger. With a card open a click elsewhere only closes it.
    {
@@ -288,7 +327,7 @@ export function cartography(go){
      if(near||chosen)return choose(near===chosen?null:near);
    }
    const u=x+(e.offsetX-w/2)/scale,v=z+(e.offsetY-h/2)/scale;
-   const spot=places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
+   const spot=shown.places&&places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
    if(spot)return go(spot);
    if(onAirfield(u,v))return go({x:u,z:v,name:airfieldStart.name});
    const q=closest(u,v,true);
@@ -309,20 +348,41 @@ export function cartography(go){
  for(const name of [...addresses.keys()].sort(sort.compare)){
    $('houses').append(new Option(name,name));namesByKey.set(normalize(name),name);
  }
- address.oninput=()=>address.setCustomValidity('');
+ // One box for everything there is on the map. Names that begin with the words come first.
+ const hits=$('hits'),near=p=>{const q=closest(p.x,p.z,true);return {x:q.x,z:q.z}};
+ function search(text){
+   const want=normalize(text);if(!want)return [];
+   const found=[],add=(name,kind,run)=>{const n=normalize(name),i=n.indexOf(want);if(i>=0)found.push({name,kind,run,rank:i===0?0:n[i-1]===' '?1:2})};
+   for(const p of places)add(p.name,'Vieta',()=>go(p));
+   for(const p of pins)add(p.name,p.shut?'Darbnīca, slēgta':'Darbnīca',()=>go(near(p)));
+   for(const s of races)add(s.event.name,s.shut?'Sacīkste, slēgta':'Sacīkste',()=>{raceList.value=s.id;raceList.onchange()});
+   for(const name of names)if(streetStart(name))add(name,'Iela',()=>go(streetStart(name)));
+   found.sort((a,b)=>a.rank-b.rank);
+   if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
+   return found.slice(0,7);
+ }
+ function list(){
+   const found=search(address.value);hits.hidden=!found.length;
+   hits.replaceChildren(...found.map(f=>{const b=document.createElement('button'),n=document.createElement('b'),k=document.createElement('small');b.type='button';n.textContent=f.name;k.textContent=f.kind;b.append(n,k);b.onclick=()=>{address.value='';hits.hidden=true;f.run()};return b}));
+ }
+ address.oninput=()=>{address.setCustomValidity('');list()};
  $('find').onsubmit=e=>{
    e.preventDefault();
-   const name=namesByKey.get(normalize(address.value));
+   const name=namesByKey.get(normalize(address.value)),first=name?null:search(address.value)[0];
+   if(first){address.value='';hits.hidden=true;return first.run()}
+   drive(name);
+ };
+ function drive(name){
    const spot=addressStart(name);
    if(!spot){
-     address.setCustomValidity(name?'Tuvumā nav drošas starta vietas.':'Izvēlies adresi no saraksta, piemēram, Aizputes iela 16.');
+     address.setCustomValidity(name?'Tuvumā nav drošas starta vietas.':'Tāda nav. Pamēģini, piemēram, Aizputes iela 16.');
      address.reportValidity();return;
    }
-   address.value='';go(spot);
- };
+   address.value='';hits.hidden=true;go(spot);
+ }
  places.forEach((p,i)=>{
    const b=document.createElement('button');
-   b.innerHTML='<span>'+(i+1)+'</span>'+p.name;
+   b.innerHTML='<span>'+(i+1)+'</span><b>'+p.name+'</b><em></em>';
    b.onclick=()=>go(p);$('destinations').append(b);
  });
  /** A small picture of a race course that fills the canvas, or of the streets round a single point. `start` is for an outline, which has no ends. */
@@ -364,7 +424,9 @@ export function cartography(go){
    races=list;told=tell;marked=-1;
    raceList.hidden=!list.length;raceList.replaceChildren(new Option('Sacīkstes · '+list.filter(s=>!s.shut).length+' no '+list.length+' vaļā',''),...list.map(s=>new Option(s.event.name+(s.shut?' · slēgta':s.won?' · uzvarēta':''),s.id)));
  },course(p){course=p;mx=Infinity;marked=-1},open(){
-   ({x,z,zoom}=whole());followed=fly=chosen=null;pop.hidden=true;raceList.value='';rings.replaceChildren();
+   ({x,z,zoom}=whole());followed=fly=chosen=drag=pinch=null;fingers.clear();layersOn();address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
+   [...$('destinations').children].forEach((b,i)=>{const d=Math.hypot(places[i].x-car.x,places[i].z-car.z);b.querySelector('em').textContent=d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km'});
+   pop.hidden=true;raceList.value='';rings.replaceChildren();
    paint();
  }};
 }
