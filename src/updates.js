@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.178',date:'26.12.2026.',title:'T5 ir tikai aizņemts un garāžā nepaliek',changes:[
+  ['VW T5 bija tikai aizņemts',
+   'Pēc alus kravas T5 vairs nepaliek tavā garāžā, arī jau iesāktā spēlē',
+   'Ja biji T5 ielicis detaļas, neonu vai krāsu, nauda par tām ir atpakaļ tavā makā']
+ ]},
  {version:'1.177',date:'26.12.2026.',title:'Vasarā reizēm uznāk lietus, un slapjā ceļā atspīd laternas',changes:[
   ['Lietus un slapjš ceļš',
    'Vasarā reizēm uznāk lietus: katrā spēles stundā ir 10 % iespēja',
