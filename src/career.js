@@ -44,7 +44,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  */
 export const events=[
  {id:'arvids',boss:true,place:10,name:'Mārtiņš',whom:'Mārtiņu',car:'VW Golf 3',likes:'Drags',need:{races:2},type:'sprints',level:'Iesācējam',talk:'arvids',prize:400,again:160,lost:50},
- {id:'velta',boss:true,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Sprints',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
+ {id:'velta',boss:true,place:9,name:'Velta',whom:'Veltu',car:'Volvo XC60 D4',wins:'xc60',likes:'Apļi',need:{races:3},type:'sprints',level:'Viegls',talk:'velta',prize:500,again:180,lost:60},
  {id:'eduards',boss:true,name:'Eduards',whom:'Eduardu',car:'BMW E91',need:{races:2},level:'Viegls',talk:'eduards',prize:600,again:220,lost:60},
  {id:'anda',boss:true,name:'Anda',whom:'Andu',wins:'audi80',tuned:given('anda'),need:{races:2},car:'Audi 80 quattro',level:'Vidējs',talk:'anda',prize:800,again:280,lost:70},
  {id:'dubults',boss:true,name:'Ēriks un Tomass',whom:'Ēriku un Tomasu',wins:'e46t',tuned:given('tomass'),need:{races:2},car:'BMW E91 un melns BMW E46 universālis',level:'Vidējs · jāpārspēj abi',talk:'dubults',prize:1000,again:350,lost:90},
@@ -55,8 +55,8 @@ export const events=[
  {id:'arvids-drags1',by:'arvids',type:'drags',name:'Drags 1',level:'Dienā un naktī',talk:'dragi',after:0,prize:250,again:170,lost:35},
  {id:'arvids-drags3',by:'arvids',type:'drags',night:true,name:'Drags 3',level:'Nakts · nelegāli',talk:'dragi',after:0,prize:300,again:190,lost:35},
  {id:'dzirnavas',by:'arvids',type:'sprints',name:'Dzirnavu līkumi',level:'Dienā un naktī',talk:'diena',after:0,prize:350,again:230,lost:40},
- {id:'frizieris',by:'velta',type:'sprints',name:'Līdz frizierim',level:'Dienā un naktī',talk:'diena',after:0,prize:350,again:230,lost:40},
- {id:'frizieris-n',by:'velta',type:'sprints',night:true,name:'Līdz frizierim',level:'Nakts · nelegāli',talk:'nakts',after:0,prize:400,again:250,lost:40},
+ {id:'parka',by:'velta',type:'izkrisana',name:'Parka kvartāls',level:'3 apļi · dienā un naktī',talk:'parka',after:0,prize:350,again:230,lost:40},
+ {id:'piecas',by:'velta',type:'sprints',night:true,name:'Piecas ielas',level:'Nakts · nelegāli',talk:'nakts',after:0,prize:400,again:250,lost:40},
  {id:'kiwi',by:'velta',type:'aplis',name:'Kiwi aplis',level:'3 apļi · dienā un naktī',talk:'diena',after:0,prize:400,again:250,lost:40},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
  {id:'vecpils',type:'aplis',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},

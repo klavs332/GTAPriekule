@@ -50,7 +50,7 @@ test('Mārtiņš wants any two different ones of his four races, and nothing els
  }
 });
 test('Velta wants any three of her four, and one who could race her before still can',()=>{
- const own=racesOf(ladder[1]).map(e=>e.id);assert.deepEqual(own,['frizieris','frizieris-n','kiwi','iela2']);assert.deepEqual(rounds(ladder[1]).map(typeName),['Sprints','Apļi']);
+ const own=racesOf(ladder[1]).map(e=>e.id);assert.deepEqual(own,['parka','piecas','kiwi','iela2']);assert.deepEqual(rounds(ladder[1]).map(typeName),['Sprints','Apļi']);
  for(const out of own){
   const c=career();for(const id of own)if(id!==out){assert.ok(!c.ready);c.finish(id,true,90)}
   assert.ok(!c.ready&&c.asks(ladder[1]).left===0,'Mārtiņš comes first');for(const e of racesOf(ladder[0]).slice(1,3))c.finish(e.id,true,90);
@@ -77,7 +77,7 @@ test('It starts with the Golf 3, and every boss but E.Z and Klāvs gives his own
   }else if(['ligo','klavs'].includes(e.id)){const n=c.cars.length+c.waiting.length;assert.equal(lotOf(e),undefined);assert.ok(beat(c,e.id).beat&&c.cars.length+c.waiting.length===n,e.id+' keeps his car')}
   else{const lot=lotOf(e),all=()=>c.cars.length+c.waiting.length,had=all();assert.ok(!c.lotOpen(lot));beat(c,e.id);assert.ok(c.lotOpen(lot)&&all()===had)}
  }
- assert.deepEqual(ladder.map(rank),[10,8,7,6,5,4,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
+ assert.deepEqual(ladder.map(rank),[10,9,7,6,5,4,3,2,1]);assert.deepEqual([rank(ladder_('gatis')),rank(ladder_('klavs'))],[3,2]);
  const g=c.car(ladder_('gatis').wins);assert.ok(g.turbo&&g.sprauslas&&g.ecu===15,'Gatis fits the parts before he hands it over');
  assert.ok(c.car('cls500').kompresors&&c.car('cls500').ecu===15&&c.car('e46t').turbo&&c.car('e46t').ecu===10,'the others come as they were driven');
  assert.deepEqual([...collection].sort(),Object.keys(tanks).filter(k=>k!=='t5').sort(),'every car can be had but the van');assert.ok(!c.owns('t5'),'the van was only borrowed');
@@ -211,7 +211,7 @@ test('The radars count as an ordinary race, and there more points are better',()
  assert.equal(career({saved:text}).state.best[e.id],1000);
 });
 test('The knock-out counts as an ordinary race with three opponents, and the shortest time is the record',()=>{
- const [e]=events.filter(e=>e.type==='izkrisana'),c=career();assert.ok(c.open(e.id)&&rivals(e.id).length===3&&!byPoints(e)&&typeName(e)==='Izkrišana');
+ const [e]=events.filter(e=>e.type==='izkrisana'&&!e.by),c=career();assert.ok(c.open(e.id)&&rivals(e.id).length===3&&!byPoints(e)&&typeName(e)==='Izkrišana');
  const won=c.finish(e.id,true,160);assert.ok(won.first&&won.record&&won.money===e.prize&&c.state.races===1);
  assert.equal(c.finish(e.id,true,150).record,true);assert.equal(c.finish(e.id,false,60).money,e.lost);assert.equal(c.finish(e.id,false,0).money,0);
 });

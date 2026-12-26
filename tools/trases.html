@@ -786,13 +786,13 @@ const BOSSES=[
   {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',game:{via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,len:2342},say:'Aizputes iela, aplis, Vaiņodes iela, Dambja iela pa granti, Dzirnavu iela un atkal Vaiņodes iela.'}],fight:[
   {id:'arvids-1',m:'drags',as:'Drags',n:'Drags 1',of:'drags1',there:true},
   {id:'arvids-2',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi (R)',of:'dzirnavas',rev:true,there:true}]},
- {id:'velta',name:'Velta',likes:'Sprints',need:3,races:[
-  {id:'frizieris',m:'sprints',as:'Sprints',n:'Līdz frizierim',game:{via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,len:1830},say:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela līdz frizētavai.'},
-  {id:'frizieris-n',m:'sprints',as:'Sprints, naktī',n:'Līdz frizierim',night:true,game:{via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:40,len:1790},say:'Tas pats ceļš, starts 40 m tālāk.'},
+ {id:'velta',place:9,name:'Velta',likes:'Apļi',need:3,races:[
+  {id:'parka',m:'izkrisana',as:'Izkrišana',n:'Parka kvartāls',game:{via:[[372,-522],[541,-442],[635,-606],[384,-698],[323,-527],[372,-522],[541,-442]],skip:0,len:876},say:'Raiņa, Parka, Galvenā un Tirgoņu iela, trīs apļi.'},
+  {id:'piecas',m:'sprints',as:'Sprints, naktī',n:'Piecas ielas',night:true,game:{via:[[1111,-830],[974,-479],[635,-606],[541,-442],[36,-626],[-187,-714],[-184,-857],[-167,-1300]],skip:0,len:1830},say:'Skolas, Galvenā, Parka, Raiņa un Aizputes iela.'},
   {id:'kiwi',m:'aplis',as:'Apļi',n:'Kiwi aplis',game:{via:[[36.41,-626.16],[134.25,-601.75],[323,-527],[384,-698],[137,-740],[36.41,-626.16],[134.25,-601.75]],skip:0,len:920},say:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela, trīs apļi.'},
   {id:'elina',m:'drags',as:'Drags',n:'Drags 5',game:{via:[[257,-887],[1063,-590]],skip:74,len:402},more:' Pretinieks: Elīna.'}],fight:[
-  {id:'velta-1',m:'sprints',as:'Sprints',n:'Līdz frizierim (R)',of:'frizieris',rev:true,there:true},
-  {id:'velta-2',m:'aplis',as:'Apļi',n:'Kiwi aplis (R)',of:'kiwi',rev:true,there:true}]},
+  {id:'velta-1',m:'sprints',as:'Sprints',n:'Piecas ielas (R)',of:'piecas',rev:true,there:true},
+  {id:'velta-2',m:'aplis',as:'Apļi',n:'Veltas loks',there:true,game:{via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,len:1230},say:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela, trīs apļi.'}]},
  {id:'eduards',name:'Eduards',likes:'Drifts',need:3,races:[
   {id:'drifts1',m:'drifts',as:'Drifts',n:'Drifts 1'},
   {id:'drifts2',m:'drifts',as:'Drifts',n:'Drifts 2'},
