@@ -48,7 +48,7 @@ const TALE={id:'sakums',name:'Pirmā gonka',story:true}; // the race of story-mo
 const MEET={together:true};
 const AWAY={x:0,z:0,dir:0,speed:0,slip:0,spec:null};
 /** The acted scenes of the career, see film/scenes-career.js: what follows the victory over a boss, before his prize. */
-export const AFTER={arvids:['septita-vieta'],velta:['veltas-ieraksts'],eduards:['kurs-filmeja'],dubults:['prieksnieks'],gatis:['tresa-vieta-pec'],klavs:['klava-noteikums'],barons:['priekules-karalis','pec-titriem']};
+export const AFTER={arvids:['septita-vieta'],velta:['veltas-ieraksts'],dubults:['prieksnieks'],gatis:['tresa-vieta-pec'],klavs:['klava-noteikums'],barons:['priekules-karalis','pec-titriem']};
 /** What comes before a race, when `when(state)` holds. */
 export const BEFORE={gatis:[['tresa-vieta',s=>s.wins.gatis2>0]],klavs:[['par-gati',()=>true]],barons:[['visa-priekule',s=>s.wins.barons2>0]],barons2:[['visa-priekule',s=>s.wins.barons>0]]};
 /** Which boss must be beaten before a scene can be seen again by somebody who has not come across it, null for the beginning. */

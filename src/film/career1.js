@@ -1,5 +1,5 @@
 // The acted scenes between the ditch and the first free drive with Gatis: what Vija saves, the list, the dashcam of Velta, the first visit
-// to Gatis and the video of Eduards. How such a scene is written is told in stage.js.
+// to Gatis. How such a scene is written is told in stage.js.
 import {staged,clamp,mix,rise,during,keyed,drift,T} from './stage.js';
 import {board,chalkStick,keys,stool,table,money,picture,own,screen,frameOf,phoneWith} from './props-career.js';
 import {crate,lighter,phone,bottle,shade} from './props.js';
@@ -198,37 +198,4 @@ const vizite=staged({
  }
 });
 
-// ---------------------------------------------------------------------------------------------------------
-// Whose phone it was. Under the lamps of the petrol station, late.
-let D8,P8;
-const filmeja=staged({
- id:'kurs-filmeja',length:16.4,title:'Kurš filmēja?',place:LOTS.kings,hour:20.9,clouds:6,lift:.10,
- veil:[[-1,0,0,.5],[15.95,16.35,99,100]],
- lines:[[1.7,'eduards','To video es filmēju. Tomass palūdza atsūtīt. Pateica, ka grib redzēt, kurš pirmais izkustējās.','s08a'],[9.75,'eduards','Re, ko viņš izgrieza. Ņem. Te ir viss.','s08b']],
- cues:[[.4,'klikskis',.25],[1.1,'klikskis',.25],[1.5,'klikskis',.25],[4.5,'klikskis',.3],[8.35,'masinu',.55,'dash'],[12.2,'roka',.6],[14.0,'klikskis',.6]],
- shots:[
-  {t:0,eye:[7.0,1.5,5.6],at:[4.4,1.15,1.2],fov:40,to:{eye:[6.4,1.5,5.0]}},
-  {t:1.6,eye:[4.05,1.62,3.65],at:'eduards',fov:31,hand:1.2,open:.7,to:{fov:29}},
-  {t:4.75,eye:[4.35,1.52,2.95],at:[4.36,1.40,2.62],fov:23,hand:1.2},
-  {t:6.55,eye:[4.05,1.62,3.65],at:'eduards',fov:28,hand:1.2,open:.8},
-  {t:8.3,eye:[4.35,1.52,2.95],at:[4.36,1.40,2.62],fov:19,hand:1.2},
-  {t:9.65,eye:[4.05,1.62,3.65],at:'eduards',fov:29,hand:1.2,open:.8,to:{fov:26}},
-  {t:13.75,eye:[4.1,1.60,3.75],at:[4.02,1.23,3.42],fov:30,hand:1.5}],
- cast:{eduards:{walk:[[0,4.45,2.15,.05],[20,4.45,2.15,.05]],
-  hands:{right:[[0,'phone'],[4.7,'show',[4.36,1.40,2.62]],[6.6,'phone'],[8.2,'show',[4.36,1.40,2.62]],[9.7,'phone'],[11.7,'give',[4.25,1.25,2.95],.4],[12.9,'hang']],left:[[0,'pocket'],[2.9,'talk'],[4.4,'pocket'],[8.0,'point',[4.36,1.40,2.6],.4],[9.6,'pocket']]},
-  gaze:[[0,[4.36,1.40,2.6]],[1.6,'lens'],[4.6,[4.36,1.40,2.6]],[6.6,'lens'],[8.2,[4.36,1.40,2.6]],[9.8,'lens'],[11.5,[4.36,1.40,2.6]],[12.4,'lens']],lean:[[0,-.05,.05],[4.5,.05,.02],[9.6,.08,0],[20,.02,0]],
-  face:[[0,{press:.2}],[1.7,{browInner:.5}],[4.3,{browInner:.6,press:.3}],[9.7,{browDown:.4,squint:.3}],[12.2,{browInner:.4,press:.4}]]}},
- cars:{e91:{kind:'e91',color:'#5d6a72',plate:'EDUARDS',path:[[0,4.5,-.55,0]]}},
- me:{show:[[13.75,99]],right:[[0,'phone']]},
- async props(stage){
-  D8=await screen(640,320,(g,W,H,frame,n,note)=>{frame(n);g.fillStyle='#fff8';g.fillRect(20,H-16,W-40,4);g.fillStyle='#ff3b30';g.fillRect(20,H-16,(W-40)*(n%56)/56,4);g.fillStyle='#fff';g.font='bold 20px Arial';g.fillText('0:'+String(n%56).padStart(2,'0'),20,H-26);
-   if(note){g.fillStyle='rgba(6,8,10,.55)';g.fillRect(0,0,W,H);g.fillStyle='#f3f4f2';g.beginPath();g.roundRect(28,60,W-56,170,24);g.fill();g.fillStyle='#10131a';g.font='bold 32px Arial';g.fillText('Ēriks',56,108);g.fillStyle='#5b6168';g.font='22px Arial';g.fillText('tagad',W-120,106);g.fillStyle='#10131a';g.font='34px Arial';g.fillText('Atbrauc uz lidlauku.',56,156);g.fillText('Būsim divatā.',56,200)}});
-  D8.material.color.setScalar(1.9);P8=phoneWith(phone,D8,'E91');P8.scale.setScalar(1.2);stage.set.add(P8);
- },
- act(t,stage){
-  D8.redraw(t<8.3?frameOf('window',t<4.75?.2:mix(.2,5.5,clamp((t-4.75)/1.8))):t<13.75?frameOf('window',3.4+Math.max(0,t-8.3)*.95):frameOf('window',6),t>13.95);
-  if(t<12.35)stage.hold('eduards','Right',P8,.10,.04);else{stage.hold('me','Right',P8,.11,.055)}
-  const e=t<4.75||t>=6.55&&t<8.3||t>=9.65&&t<13.75?stage.eyesOf('eduards',t):filmeja.view(t).eye;P8.lookAt(V(...e).applyMatrix4(stage.set.matrixWorld));if(t>=12.35&&t<13.75)P8.visible=t<12.9;
- }
-});
-export const first=[rits,samaksa,septita,veltas,vizite,filmeja];
+export const first=[rits,samaksa,septita,veltas,vizite];
