@@ -191,7 +191,7 @@ export function grass(scene,lawn,uniforms){
  };
  const middle={value:new T.Vector2()},time=windTime,auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
-  const HALF=N*STEP/2,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
+  const HALF=N*STEP/2,FAR=N*4096,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
@@ -241,9 +241,9 @@ export function grass(scene,lawn,uniforms){
   // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
   const down=new Map(),cell=(i,j)=>i*65536+j;
   function fill(i,j){
-   const slot=((j%N+N)%N)*N+(i%N+N)%N;
+   const slot=(j+FAR)%N*N+(i+FAR)%N;
    if(cells[slot*2]===i&&cells[slot*2+1]===j)return;
-   const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP,green=lawn(u,v);
+   const r=hash(i,j),s=r*17.3,u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(s-Math.floor(s)))*STEP,green=lawn(u,v);
    changed=true;
    if(green===null){waiting=true;all[slot*4+3]=-1;cells[slot*2]=1<<30;return} // tile not painted yet
    cells[slot*2]=i;cells[slot*2+1]=j;
@@ -263,11 +263,12 @@ export function grass(scene,lawn,uniforms){
     const r=hash(i,j),x=(i+.1+.8*r)*STEP-a,z=(j+.1+.8*(r*17.3%1))*STEP-b,t=Math.min(1,Math.max(0,(x*dx+z*dz)/l)),k=cell(i,j);
     if((x-dx*t)**2+(z-dz*t)**2>half*half||(down.get(k)||0)>=how)continue;
     down.set(k,how);if(down.size>40000)down.delete(down.keys().next().value);
-    const slot=((j%N+N)%N)*N+(i%N+N)%N,w=all[slot*4+3];
+    const slot=(j+FAR)%N*N+(i+FAR)%N,w=all[slot*4+3];
     if(cells[slot*2]===i&&cells[slot*2+1]===j&&w>=0){all[slot*4+3]=how===2?-1:w%16+16;trodden=true}
    }
   },update(x,z){
-   const i0=Math.floor(x/STEP/BLOCK)*BLOCK,j0=Math.floor(z/STEP/BLOCK)*BLOCK,di=i0-ci,dj=j0-cj;
+   // Whole numbers with |0, and FAR keeps them above zero: the remainder of any others is a slow call, and that was half of all the work.
+   const i0=Math.floor(x/STEP/BLOCK)*BLOCK|0,j0=Math.floor(z/STEP/BLOCK)*BLOCK|0,di=i0-ci,dj=j0-cj;
    // Lawns that wait for their tile are asked for again in the next frame and then a few times a second.
    if(!di&&!dj&&(!waiting||--retry>0)){if(trodden)send();return}
    const again=waiting,all_=again||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
