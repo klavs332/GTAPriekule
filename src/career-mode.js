@@ -131,7 +131,7 @@ export function careerMode(host){
   if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
   // Halfway to a call his car is built already, so that it does not happen in the frame he comes.
   if(!race&&!patrol.chasing)if(patrol.heat>LEVELS[0]/2){if(!awaited){awaited=true;world.expect(units)}}else if(!patrol.heat)awaited=false;
-  scanner.step(dt);
+  scanner.step(dt,patrol,car);
   const what=patrol.step(dt,car,{struck,felled,trees,near:race&&!race.drift?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
   if(what==='caught')caught();
   else if(what==='call'){

@@ -21,7 +21,20 @@ export function roadblock(player,near,side){
   if(near.some(o=>Math.hypot(o.x-a,o.z-b)<14))continue;
   if([-1.45,0,1.45].some(s=>blocked(a-g*s,b+f*s,1.03)))continue;
   if([-6,-4,-2,0,2,4,6].some(t=>blocked(q.x-g*gap+f*t,q.z+f*gap+g*t,1.25)))continue;
-  return {x:a,z:b,dir:dir+side*Math.PI/2,street:q.s.r.name,side};
+  return {x:a,z:b,dir:dir-side*Math.PI/2,heading:dir,street:q.s.r.name,side};
  }
  return null;
+}
+
+// A passing lane needs a little more width than a car. Check the road in
+// front of the officer as well as the space he'll need to pull back in.
+export function passingLane(player,car,others,side){
+ const f=Math.sin(player.dir),g=-Math.cos(player.dir);
+ const start=(car.x-player.x)*f+(car.z-player.z)*g;
+ for(let d=start;d<Math.max(22,player.speed*1.6);d+=3){
+  const x=player.x+d*f-side*g,z=player.z+d*g+side*f,q=closest(x,z,false,street);
+  if(!q.s||q.d>q.s.r.w/2-1||Math.abs(Math.cos(q.s.dir-player.dir))<.96||blocked(x,z,1.12))return false;
+  if(others.some(o=>o!==car&&Math.hypot(o.x-x,o.z-z)<2.1))return false;
+ }
+ return true;
 }
