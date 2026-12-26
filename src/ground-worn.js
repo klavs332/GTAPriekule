@@ -128,18 +128,18 @@ function plan(roads,walks,corners){
 export function*paintWorn(X,Z,{roads,walks,corners}){
  if(!cells){plan(roads,walks,corners);yield}
  const c=document.createElement('canvas');c.width=c.height=RES;
- const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,RES,RES);
+ const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,RES,RES);
  g.scale(RES/W,RES/W);g.translate(-X*W,-Z*W);g.lineCap=g.lineJoin='round';
  g.globalCompositeOperation='lighten'; // the strongest counts, it does not add up
  let n=0;
  for(const {p,w,what,closed} of cells.get(1000*X+Z)||[]){
-  if(++n%160===0)yield;
+  if(++n%30===0){g.getImageData(0,0,1,1);yield} // drawn now and not all at the end
   g.beginPath();for(const q of p)g.lineTo(q[0],q[1]);if(closed)g.closePath();
   for(let k=1;k<=8;k++){const t=k/8;g.lineWidth=w*(1.75-1.5*t);g.strokeStyle='rgb('+what.map(q=>Math.round(q*t*255))+')';g.stroke()}
  }
  yield;
  const small=document.createElement('canvas');small.width=small.height=SEEN;
- const s=small.getContext('2d',{willReadFrequently:true});s.drawImage(c,0,0,SEEN,SEEN);
+ const s=small.getContext('2d',{willReadFrequently:true});s.drawImage(c,0,0,SEEN,SEEN);s.getImageData(0,0,1,1);yield;
  const data=s.getImageData(0,0,SEEN,SEEN).data,seen=new Uint8Array(SEEN*SEEN);
  for(let i=0;i<seen.length;i++)seen[i]=data[i*4];
  const map=new CanvasTexture(c);map.colorSpace=NoColorSpace;map.anisotropy=8;
