@@ -14,6 +14,8 @@
 
 **Ultra gaisma** (`src/light.js`, citos līmeņos nekas no tā nav): stiprāka saule, ēnas gaisma no debesu krāsas un no saulainas zemes, bālāka toņu līkne un neliels debess spīdums slīpā leņķī. Koki šo spīdumu izslēdz ar `NO_SKY_SHEEN`, jo tiem ir savs. Ja maini gaismu, apskati dienu, `hour=20`, `hour=22`, `season=rainultra` un `season=winterultra`.
 
+**Ultra lapas un zāle**: vasarā lapām ir īstas malas, dzīslas un katrai savs slīpums (`trueLeaf` un `sprig` failā `src/tree-pictures.js`), zāles stiebri ir tievi un liekti, ar ceriem un sēklu stiebriem (`slender` failā `src/grass.js`), un mauriņos aug pieneņu, ceļmallapu un āboliņa pudurīši.
+
 **Ultra ielas sīkumi**: apmales ir atsevišķi akmeņi, un netīrumus, sūnas un smiltis pie tām zīmē `worn` failā `src/sidewalks.js`. Zāles kušķus, lapas un akmentiņus pie apmales liek `src/street-litter.js`, tie nav šķēršļi. Rūsu, izbalējušu krāsu un dubļus stabu un solu apakšā zīmē `ageing` failā `src/street-surface.js` pēc augstuma virs zemes.
 
 Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.md](dati.md).
