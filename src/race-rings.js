@@ -22,7 +22,9 @@ function*drawing(kind,size,sign){
  }
  c.scale(size/2/INNER,size/2/INNER);c.strokeStyle='#f00';c.fillStyle='#f00';
  const arc=(r,R,a,b)=>{c.lineWidth=R-r;c.beginPath();c.arc(0,0,(r+R)/2,a-q/4,b-q/4);c.stroke()};
- if(kind==='aplis')for(let i=0;i<40;i++)arc(5.3+i%2*.45,5.75+i%2*.45,i*q/40,(i+1)*q/40);
+ if(kind==='sprints')for(let i=0;i<40;i++)arc(5.3+i%2*.45,5.75+i%2*.45,i*q/40,(i+1)*q/40);
+ // Two laps, and the line where they begin and end.
+ if(kind==='aplis'){for(const r of [5.3,5.85])arc(r,r+.2,.34,q-.34);for(let i=0;i<6;i++)for(let j=0;j<2;j++)if((i+j)%2)arc(5.25+j*.42,5.67+j*.42,-.24+i*.08,-.16+i*.08)}
  if(kind==='drags')for(let i=0;i<4;i++)arc(5.3,6.1,i*q/4+.5,i*q/4+1.07);
  if(kind==='drifts')for(let s=0;s<4;s++)for(const w of [0,.45])for(let i=0;i<14;i++){const r=6.15-w-i*.03;arc(r-.24,r,s*q/4+i*.08,s*q/4+i*.08+.07)}
  if(kind==='radars')for(const [r,n] of [[6.05,20],[5.6,14]])for(let i=0;i<n;i++)arc(r-.2,r,i*q/n+.05,(i+.62)*q/n);
@@ -132,7 +134,7 @@ export function raceRings(scene,glance,allocate){
  const column=new T.Mesh(new T.CylinderGeometry(1.1,1.1,70,16,1,true),new T.MeshBasicMaterial({transparent:true,opacity:.1,depthWrite:false,side:T.DoubleSide,fog:false}));
  column.name='Priekule · sacīkstes stabs';column.renderOrder=3;column.visible=false;scene.add(column);
  // One that nobody sees, so that the shaders are built while the game loads and not on the way to the first race.
- make({x:0,z:0,dir:0,wide:6,kind:'aplis',loose:false});
+ make({x:0,z:0,dir:0,wide:6,kind:'sprints',loose:false});
  let clock=0;
  function hide(){for(const o of shown.values()){o.light.visible=false;if(o.paint)o.paint.visible=false}column.visible=false}
  return {hide,

@@ -9,7 +9,7 @@ export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
 export function hitchCount({clock=()=>performance.now()}={}){
  const names=[''],ids=new Map([['',0]]),spent=new Float64Array(SECTIONS),usual=new Float64Array(SECTIONS),near=new Float32Array(NEAR),sorted=new Float32Array(NEAR);
  const columns=new Uint32Array(EDGES.length+1),causes=new Map(),spots=new Map();
- let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
+ let info=null,card='',open=false,last=null,since=0,now=0,cpu=0,own=0,seen=0,middle=0,late=0,mine=0,frames=0,time=0,x=0,z=0;
  let programs=0,textures=0,shader=0,picture=false; // what the card has got; `shader` is 2 in the frame of a new one and 1 in the next
  const id=name=>{let i=ids.get(name);if(i===undefined){i=Math.min(names.length,SECTIONS-1);if(i===names.length)names.push(i===SECTIONS-1?'pārējais':name);ids.set(name,i)}return i};
  function to(name){
@@ -19,7 +19,7 @@ export function hitchCount({clock=()=>performance.now()}={}){
  function end(){
   if(!open)return;
   to('');open=false;cpu=0;for(let i=1;i<names.length;i++)cpu+=spent[i];
-  if(shader)shader--;picture=false;
+  own+=cpu;if(shader)shader--;picture=false;
   if(info){const p=info.programs?.length||0,t=info.memory.textures;if(p>programs)shader=2;picture=t>textures;programs=p;textures=t}
  }
  function cause(over,waited){
@@ -66,8 +66,8 @@ export function hitchCount({clock=()=>performance.now()}={}){
   take(least=20){
    if(time<least*1000)return null;
    const list=(map,most,row)=>[...map].sort((a,b)=>b[1].lost-a[1].lost).slice(0,most).map(row),r=Math.round;
-   const sums={s:r(time/100)/10,n:frames,h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,r(c.lost),r(c.worst)]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
-   columns.fill(0);causes.clear();spots.clear();frames=time=0;return sums;
+   const sums={s:r(time/100)/10,n:frames,j:r(own),h:[...columns],c:list(causes,24,([k,c])=>[k,c.n,r(c.lost),r(c.worst)]),p:list(spots,12,([k,c])=>[...k.split(',').map(Number),c.n,r(c.lost)])};
+   columns.fill(0);causes.clear();spots.clear();frames=time=own=0;return sums;
   }
  };
 }

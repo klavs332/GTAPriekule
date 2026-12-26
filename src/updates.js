@@ -5,6 +5,53 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.316',date:'27.12.2026.',title:'Disku krāsas, iznesums un smalkākas detaļas pie Pulvera',changes:[
+  ['Diski pie Pulvera',
+   'Seši disku dizaini ar pulētām malām, izteiktākiem spieķiem, skrūvēm un perforētiem bremžu diskiem',
+   'Pie Pulvera atver “Diski” un izvēlies kādu no 11 krāsām vai atjauno sākotnējo toni',
+   'Cilnē “Iznesums” vari pabīdīt riteņus līdz 4 cm dziļāk arkās vai uz āru. Krāsu un iznesumu maini bez maksas',
+   'Dizains un izmērs kopā maksā 350 €. Izvēle saglabājas katram auto, un to redz arī citi spēlētāji']
+ ]},
+ {version:'1.315',date:'27.12.2026.',title:'Atjaunoti zemes vaļņi pie Vecpils starta un vēl 1 jaunums',changes:[
+  ['Atjaunoti vaļņi pie Vecpils starta',
+   'Vietā, kur starta taisne pievienojas aplim, abās trases malās atkal ir zemes vaļņi. Iebrauktuve aplī paliek brīva'],
+  ['Gludāk Samsung telefonos',
+   'Telefonos ar 90 Hz ekrānu kadri nāk vienmērīgi: ja telefons netiek līdzi, bilde kļūst nedaudz mīkstāka, nevis raustās',
+   'Ja ar to nepietiek, telefons rāda 45 vienmērīgus kadrus un mazāk karst',
+   'Grafika “Ātra” videokartei ir vieglāka, izskats tāds pats']
+ ]},
+ {version:'1.314',date:'27.12.2026.',title:'Seši jauni disku dizaini pie Pulvera un vēl 1 jaunums',changes:[
+  ['Jauni diski pie Pulvera',
+   'Krāsotavas cilnē “Diski” pielaiko zeltītu sietu ar plauktu, bronzas sešspieķu diskus, dubultos spieķus un vēl trīs dizainus',
+   'Izvēlies izmēru no −2 līdz +2 collām. Dizains un izmērs kopā maksā 350 €. Rūpnīcas komplektu vari uzlikt atpakaļ bez maksas'],
+  ['Neons zem auto',
+   'Lēcienos un uz nelīdzenumiem vairs neredz pašas neona joslas. Uz ceļa joprojām redz izvēlētās krāsas gaismu']
+ ]},
+ {version:'1.313',date:'27.12.2026.',title:'Skats atpakaļ ar taustiņu V un vēl 1 jaunums',changes:[
+  ['Skats atpakaļ',
+   'Turi V, lai redzētu savu auto no priekšas un to, kas notiek aiz tevis',
+   'Atlaid, un uzreiz ir iepriekšējais skats, arī salonā',
+   'Pultij tas ir labās sviras spiediens (RS vai R3)',
+   'Taustiņu un pogu var mainīt iestatījumos, sadaļā Vadība'],
+  ['Auto bojājumi',
+   'Pēc daudzām sadursmēm cieš motors, dzesēšana, eļļa, bremzes, piekare un riepas, un to jūt braucot',
+   'Salabot var pie Svilpes “Hades Garage”, cilnē “Stāvoklis”. Ja naudas nepietiek visam, viņš izdara daļu darba',
+   'Kad notiek pirmais bojājums, spēle pasaka, kur to labot'],
+  ['Jauns spidometrs',
+   'Brīdinājuma lampiņas ir pašā spidometrā: dzeltena brīdina, sarkana mirgo, kad ir nopietni',
+   'Kad lampiņa iedegas, atskan gongs',
+   'Nobraukums ir kilometros ar vienu ciparu aiz komata',
+   'Telefonā ielas nosaukuma vietā ir nauda un laiks, tāpēc ekrāns ir tīrāks'],
+  ['Čipošana',
+   'Gata rezultāts ir atkarīgs no motora: vesels motors dod vairāk un drošāk, slims mazāk un nejaušāk']
+ ],numbers:[['Čips veselam motoram','+4 līdz +15 %','+8 līdz +14 %'],['Stage 2 veselam motoram','+30 līdz +45 %','+38 līdz +44 %']],
+ tip:'sacīkstē uz brīdi piespied V, lai redzētu, cik tuvu ir pretinieks. pirms brauc pie Gata, salabo motoru, dzesēšanu un eļļu pie Svilpes.'},
+ {version:'1.312',date:'27.12.2026.',title:'Xbox Edge spēles palaišana 3D un pilnekrānā',changes:[
+  ['Xbox pilnekrāns un 3D spēles palaišana',
+   'Ja Edge ļauj ieslēgt pilnekrānu, ar kursoru nospied “Spēlēt pilnekrānā”',
+   'Xbox labāk atpazīst pulti un sākumā ielādē pilsētu pa daļām',
+   'Ja Edge atsaka prasītos 3D iestatījumus, spēle pamēģina pārlūka noklusētos iestatījumus. Vajadzīgs WebGL 2']
+ ]},
  {version:'1.311',date:'27.12.2026.',title:'Kartē poga saucas “Teleportēties”',changes:[
   ['Karte',
    'Izvēloties vietu kartē, poga “Braukt uzreiz” tagad saucas “Teleportēties”']

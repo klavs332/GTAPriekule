@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isXbox,xboxContext} from '../src/xbox.js';
+import {isXbox} from '../src/xbox.js';
+import {isIOS17} from '../src/graphics-choice.js';
+import {gameContext} from '../src/webgl.js';
 import {below,phoneDied,sceneWatch,crashedFrom,levelFor,nameOf,oldCard,poorFor,plusFor,slowWatch,strongCard,ultraFor,weakCard} from '../src/device.js';
 const android={touch:true,agent:'Mozilla/5.0 (Linux; Android 10; K) Chrome/140',memory:8,cores:8,now:1e12};
 test('an ordinary Android phone gets the middle level',()=>{
@@ -104,10 +106,27 @@ test('Edge can see the Xbox pointer as coarse without a touch screen',()=>{
 test('Xbox keeps a working WebGL 2 context and retries refused attributes only once',()=>{
  const gl={},calls=[];
  const canvas={getContext(kind,options){calls.push([kind,options]);return options?null:gl}};
- assert.equal(xboxContext(canvas,true),gl);
+ assert.equal(gameContext(canvas,{antialias:true,xbox:true}),gl);
  assert.deepEqual(calls,[['webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'}],['webgl2',undefined]]);
  let attempts=0;
- assert.equal(xboxContext({getContext(){attempts++;return gl}},false),gl);
+ assert.equal(gameContext({getContext(){attempts++;return gl}},{antialias:false,xbox:true}),gl);
  assert.equal(attempts,1);
- assert.throws(()=>xboxContext({getContext(){throw Error()}},false),/Xbox Edge.*WebGL 2/);
+ assert.throws(()=>gameContext({getContext(){throw Error()}},{antialias:false,xbox:true}),/Xbox Edge.*WebGL 2/);
+});
+test('iOS 17 in Safari, on the home screen and on an iPad in desktop mode',()=>{
+ const phone='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+ const mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/17.6 Safari/605.1.15';
+ assert(isIOS17(phone));assert(isIOS17(phone.replace('17_0','17_7_2')+' Safari/604.1'));
+ assert(isIOS17('Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X)'));
+ assert(isIOS17(mac,5));assert(!isIOS17(mac,0));
+ for(const agent of [android.agent,phone.replace('17_0','18_0'),mac.replace('17.6','16.6')])assert(!isIOS17(agent,5));
+});
+test('iOS keeps the first usable WebGL 2 context or reports loss to phone recovery',()=>{
+ const gl={},calls=[];
+ const canvas={getContext(kind,options){calls.push([kind,options]);if(options?.powerPreference)throw Error();return gl}};
+ assert.equal(gameContext(canvas,{antialias:false,xbox:false}),gl);
+ assert.deepEqual(calls.map(c=>c[0]),['webgl2','webgl2']);
+ assert.deepEqual(calls[1][1],{antialias:false});
+ assert.equal(gameContext({getContext:(kind,options)=>options?null:gl},{antialias:false,xbox:false}),gl);
+ assert.throws(()=>gameContext({getContext:()=>null},{antialias:false,xbox:false}),/WebGL context/);
 });

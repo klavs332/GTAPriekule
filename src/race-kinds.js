@@ -6,8 +6,12 @@ const carTop='M-10-13q0-8 10-8t10 8v26q0 6-6 6h-8q-6 0-6-6zM-7-8h14l-2 7H-5zM-5.
 const wreath=()=>{let p='';for(let i=0;i<96;i++){const a=i/96*Math.PI*2,r=43+4.5*Math.cos(a*9);p+=(i?'L':'M')+(Math.sin(a)*r).toFixed(1)+' '+(-Math.cos(a)*r).toFixed(1)}return p+'Z'};
 /** `glyph`: [path, {w: width of a line instead of a filled shape, at: [x,y,scale,degrees], cut: drawn in the colour of the ground}]. */
 export const kinds={
- aplis:{name:'Aplis',line:'#e9a06c',fill:'#8a4a1c',shape:'M0-46 40-23V23L0 46-40 23V-23Z',glyph:[
-  [block(-19,-25,5,50)+block(-12,-23,10,9)+block(8,-23,10,9)+block(-2,-14,10,9)+block(-12,-5,10,9)+block(8,-5,10,9),{at:[0,3,1.08,0]}],['M-12-23h31v27h-31z',{w:2.6,at:[0,3,1.08,0]}]]},
+ // From a place to the flag, once. The flag stands where the way ends.
+ sprints:{name:'Sprints',line:'#e9a06c',fill:'#8a4a1c',shape:'M0-46 40-23V23L0 46-40 23V-23Z',glyph:[
+  [dot(-17,24,6.5),{at:[-2.5,2,.88,0]}],['M-17 24C-17 4 3 22 3 2',{w:5.5,at:[-2.5,2,.88,0]}],[block(1,-30,4,33)+block(5,-29,7,6)+block(19,-29,7,6)+block(12,-23,7,6)+block(5,-17,7,6)+block(19,-17,7,6),{at:[-2.5,2,.88,0]}],['M5-29h21v18h-21z',{w:2.2,at:[-2.5,2,.88,0]}]]},
+ // Round and round: the way comes back to its flag.
+ aplis:{name:'Apļi',line:'#a9aef8',fill:'#34368f',shape:'M0-46A46 46 0 1 1 0 46A46 46 0 1 1 0-46Z',glyph:[
+  ['M15-23A27.5 27.5 0 1 1-17-21.5',{w:5.5}],['M-8.4-28.3-12.7-12.9-24.5-27.7Z'],[block(-10,-12,3.6,27)+block(-6.4,-11,6,5.4)+block(5.6,-11,6,5.4)+block(-.4,-5.6,6,5.4)+block(-6.4,-.2,6,5.4)+block(5.6,-.2,6,5.4)],['M-6.4-11h18v16.2h-18z',{w:2}]]},
  drags:{name:'Drags',line:'#e58a90',fill:'#83262f',shape:'M0-46 38-20V42H-38V-20Z',glyph:[
   [block(-2.5,-25,5,60)+[-12,5,22].map(y=>dot(-15,y,7.6)+dot(15,y,7.6)).join('')]]},
  drifts:{name:'Drifts',line:'#c79add',fill:'#68307c',shape:'M-20-38H46L20 38H-46Z',glyph:[
@@ -36,8 +40,8 @@ export const kinds={
   [block(-20,17,8,7)+block(-4,17,8,7)+block(12,17,8,7)+block(-12,24,8,7)+block(4,24,8,7)]]}
 };
 export const SHUT={line:'#98989c',fill:'#404145'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa' or 'gonka'. */
-export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
+/** Which sign a race has: 'sprints', 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas', 'kopa' or 'gonka'. */
+export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'sprints';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#b4b4b8',3]};
 /** How strong the ground, the line and the picture are: like tinted glass, and solid when chosen. */

@@ -48,8 +48,8 @@ let ok=true;
 await turn();
 // The car lot that the first boss opens goes along with him, the paint shop with Stage 2 and the story of the beginning with the errands.
 // The garages go along with the straight pipe, the tyres with the compressor and the start page with the gamepad.
-const along={'?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas','#pults':['?sakumlapa','?xbox']},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
+const along={'#sture':'?ios17','?ziema#snow':'?decembris#december','#boss':'#placis','#stage2':'#krasotava','#misija':'#sakums','#izputejs':'#garazas','#kompresors':'#riepas','#pults':['?sakumlapa','?xbox']},args=process.argv.slice(2),atOnce=args.find(a=>a.startsWith('--')),asked=args.filter(a=>a!==atOnce);
 if(atOnce&&!/^--reize=[1-9]$/.test(atOnce)){console.error('Lietošana: node tools/smoke_run.mjs --reize=3 "#test" "#boss"');process.exit(1)}
-const list=asked.length?asked.flatMap(q=>[q].concat(along[q]||[])):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','?sakumlapa','?xbox','#sture'];
+const list=asked.length?asked.flatMap(q=>[q].concat(along[q]||[])):['#test','?ziema#snow','?decembris#december','#misija','#sakums','#karjera','#boss','#placis','#izputejs','#garazas','#kompresors','#riepas','#stage2','#krasotava','#pults','?sakumlapa','?xbox','?ios17','#sture'];
 await Promise.all(Array.from({length:+atOnce?.slice(8)||1},async()=>{while(list.length)ok=await run(list.shift())&&ok}));
 process.exit(ok?0:1);

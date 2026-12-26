@@ -121,8 +121,8 @@ test('What lights up, the pins, the panels and the keys are all in the game',()=
 test('What she promises is so',()=>{
  const said=id=>steps[index(id)].text,at=id=>T.shops.find(s=>s.id===id);
  assert.match(said('garages'),/četriem auto/);assert.equal(T.row.count,4);
- const bread=T.events.find(e=>e.id==='diena1');assert.match(said('races'),/Pirmo izaicinājumu.*divsimt piecdesmit/);assert.equal(bread.name,'Pirmais izaicinājums');assert.equal(bread.after,0);assert.equal(bread.prize,250);
- const c=T.career(),had=c.state.money;c.finish('diena1',true,99);assert.equal(c.state.money,had+250);
+ const bread=T.events.find(e=>!e.boss);assert.match(said('races'),/divsimt piecdesmit/);assert.equal(bread.by,'arvids');assert.equal(bread.after,0);assert.equal(bread.prize,250);
+ const c=T.career(),had=c.state.money;c.finish(bread.id,true,99);assert.equal(c.state.money,had+250);
  assert.match(said('bosses'),/Deviņi bosi.*divreiz.*nauda/);assert.equal(T.ladder.length,9);
  for(const e of T.ladder){assert.equal(T.rounds(e).length,2);assert.deepEqual([!!e.wins,T.lots.some(l=>l.boss===e.id)],{gatis:[true,true],ligo:[false,false],klavs:[false,false],arvids:[false,true],eduards:[false,true]}[e.id]||[true,false],e.id)}
  assert.match(said('lots'),/trīs/);assert.equal(T.lots.length,3);assert.deepEqual(steps[index('lots')].pins.map(p=>p.id),T.lots.map(l=>l.id));
