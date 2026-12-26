@@ -196,7 +196,7 @@ export function careerMode(host){
   host.place(race.grid);map.course(r.free?null:r.p);$('race').hidden=false;$('race').classList.toggle('knock',!!(race.knock||race.duel));$('race').classList.toggle('duel',!!race.duel);$('duelBar').hidden=!race.duel;$('race').classList.remove('last','near');$('board').hidden=!race.table;panel('');
   if(own()?.fuel<tanks[car.kind]*.12)notify('Bākā maz degvielas. Var nepietikt līdz finišam',4200);
  }
- /** A race with the other players, see together.js: `o` is {race,route,left,over}. Returns how to end it from outside, or null when he cannot come. */
+ /** A race with the other players, see together.js: `o` is {race,route,left,over,quiet}, quiet when it decides itself who has won. Returns how to end it from outside, or null when he cannot come. */
  function together(o){
   if(!host.told()||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();
@@ -276,7 +276,7 @@ export function careerMode(host){
  /** What the other one got wrong in a drag, in words. */
  const slips=({start,late,soon})=>[{red:'sarkans starts',early:'vājš starts'}[start],late&&(late>1?late+' pārslēgšanas sarkanajā':'pārslēdza sarkanajā'),soon&&(soon>1?soon+' pārslēgšanas par agru':'pārslēdza par agru')].filter(Boolean).join(', ')||'nevienas';
  function over(){
-  if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=MEET;stop();if(won)sound.win();return g.over()}
+  if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=MEET;stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
   const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left;
   ghost.finish(result.won,result.time,traps?pay.record:null);
@@ -795,6 +795,8 @@ export function careerMode(host){
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
   told:id=>id==='asas-riepas'||id==='hades-garage'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
+  /** Horsepower of one of his cars as it is now, for the other players. */
+  powerOf:kind=>Math.round(peak(life.has(kind)?life.spec(kind):specs[kind]).ps),
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
