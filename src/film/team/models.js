@@ -1,7 +1,4 @@
-import {light} from '../../device.js';
-import {contours} from './contours.js';
-import {castActor} from '../actors.js';
-import {shape} from './shape.js';
+import {portraitActor} from './actor.js';
 import {hair} from './hair.js';
 import {stance} from './stance.js';
 import {trousers} from './trousers.js';
@@ -16,21 +13,12 @@ import {motion} from './motion.js';
 export {team};
 
 export async function portrait(index,style=original(index)){
- const profile=team[style.face],features=sculpt(style),iris=eyeTones[style.eyes][2].slice();
- const actor=await castActor('gatis',{map:profile.map,iris,index:style.face,opening:features.detail[0],
-  groom:(...args)=>groom(style.face,...args),shape:(p,row,selected)=>shape(style.face,p,row,selected,features)});
+ const profile=team[style.face];
+ const {actor,material,iris}=await portraitActor(style.face,profile,{features:sculpt(style),eyes:style.eyes,
+  groom:(...args)=>groom(style.face,...args)});
  const {lower,angle,feet,hands}=stance(index,actor,style);
  const cut=hair(style.hair,actor),shirt=clothes(index,style),arms=sleeves(index,actor,style);
  const legs=trousers(index,actor,style),ground=shadow(feet);
- const {geometry:skin,material}=actor.group.getObjectByName('gatis skin');
- if(!light)contours(skin);
- const {position,color}=skin.attributes;
- for(let i=0;i<position.count;i++){
-  // The head atlas already carries a painted flush and eye shadow.
-  if(position.getY(i)>1.62){
-   color.setXYZ(i,.78*color.getX(i)+.22,.62*color.getY(i)+.38,.67*color.getZ(i)+.33);
-  }else if(Math.abs(position.getX(i))>.22)color.setXYZ(i,.61,.60,.59);
- }
  arms.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});
  shirt.position.y-=lower;
  actor.group.add(shirt,arms,legs,ground);

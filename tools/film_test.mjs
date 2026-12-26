@@ -168,12 +168,13 @@ test('The jump has a synthesized flyby and timed sound cues',async()=>{
 });
 
 test('Hades Garage: the socket stays on the bolt as the handle turns, then the car returns',()=>{
- const {hades}=M,actor={...bones(),face(){},look(){}},group=()=>new T.Group();
+ let face,gaze;
+ const {hades}=M,actor={...bones(),face:w=>face=w,look:(...v)=>gaze=v},group=()=>new T.Group();
  const stage={actor,rig:M.puppet(actor),car:{group:group()},head:group(),bay:group(),tool:group(),feet:group(),floor:()=>0,services:{hide(){}}};
  const frame=t=>{
   const {eye,at,fov,away}=hades.view(t);
   hades.pose(t,stage);
-  const a=[...eye,...at,fov,...stage.head.position.toArray(),...stage.tool.position.toArray(),...stage.tool.quaternion.toArray()];
+  const a=[...eye,...at,fov,...gaze,...Object.values(face),...stage.head.position.toArray(),...stage.tool.position.toArray(),...stage.tool.quaternion.toArray()];
   assert.ok(away&&a.every(Number.isFinite),'pose at '+t);
   assert.notEqual(stage.car.group.visible,stage.bay.visible);
   return a;
@@ -182,7 +183,12 @@ test('Hades Garage: the socket stays on the bolt as the handle turns, then the c
  let last=0;
  for(const c of hades.cues){assert.ok(c.t>=last&&c.t<hades.length&&hades.clips[c.clip]?.length>200,c.clip);last=c.t}
  const before=frame(2),socket=stage.tool.position.clone(),angle=stage.tool.rotation.y;
+ const work=face;
  frame(2.23);assert.ok(stage.bay.visible&&stage.tool.position.distanceTo(socket)<.001&&stage.tool.rotation.y-angle>.6);
+ frame(5.8);assert.equal(face.blink,1);
+ frame(6.1);
+ assert.ok(face.blink===0&&face.smile>work.smile&&face.press<work.press);
+ assert.ok(Math.abs(gaze[2]-stage.head.position.distanceTo(new T.Vector3(...hades.view(6.1).eye)))<1e-6);
  for(let i=0;i<hades.length*24;i++)frame(i/24);
  assert.ok(stage.car.group.visible);
  assert.deepEqual(frame(2),before);

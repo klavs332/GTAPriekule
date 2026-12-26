@@ -2200,7 +2200,9 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   assert.ok(triangles<150000,'triangles '+triangles);
   // Parked cars appear one by one, inside the outlines that stop a car.
   for(const s of services.filter(s=>s.id.startsWith('placis')||s.id==='turbo')){
-    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;
+    // A visit to Hades Garage can already start loading the nearby lot.
+    const site=yard.sites.find(x=>x.shop===s),n=site.sale.length;
+    assert.equal(site.wait.length+site.autos.length,n);
     if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
     else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?4:7))}
     if(s.id==='placis3')assert.ok(!blocked(...spot(s,1.35,8.4),.9),'nothing stops a car in an empty bay');
@@ -2210,7 +2212,8 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
       if(s.id==='turbo')assert.equal(site.cars.length,2,'both BMWs on arrival from the map');
       else for(let i=1;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
     }finally{delete globalThis.document}
-    const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
+    const cars=site.cars;assert.equal(cars.length,n);assert.equal(site.wait.length,0);
+    assert.ok(cars.every(o=>o.parent===site.group));
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
   yard.setDyno(true,30);yard.update(.1,services[1].x,services[1].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();

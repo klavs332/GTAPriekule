@@ -3,8 +3,10 @@
 import * as T from 'three';
 import {shops,spot} from '../places.js';
 import {makeCar} from '../cars.js';
-import {puppet,turned,rise,during} from './puppet.js';
+import {puppet,turned,rise,during,clamp,drift} from './puppet.js';
 import {mechanic,baseballCap} from './mechanic.js';
+import {svilpe} from './team/profiles.js';
+import {blinkAt,breathing,expression} from './team/motion.js';
 import {shade} from './props.js';
 import click from './voices/klikskis.mp3';
 import metal from './voices/nolikt.mp3';
@@ -106,7 +108,7 @@ export function pose(t,stage){
  const bend=during(t,.86,1.97,4.06,4.93),down=during(t,1.48,1.94,4.09,4.45);
  const pull=strokes.reduce((a,s)=>a+during(t,s,s+.23,s+.26,s+.48),0);
  const nod=during(t,5.6,5.82,5.87,6.18),show=during(t,5.1,5.58,6.25,6.83);
- const pitch=.69*bend+.06*pull+.12*nod+.025*Math.sin(t*4);
+ const breath=breathing(t,svilpe.index),pitch=.69*bend+.06*pull+.12*nod+.014*drift(t)-.009*breath;
  const glance=rise(t,4.79,5.35),yaw=.22*(1-bend)*(1-glance);
  const angle=-.36+pull*.78;
  const socket=v(.04,.881,.54),grip=v(-.217,.093,0).applyAxisAngle(v(0,1,0),angle).add(socket);
@@ -116,17 +118,27 @@ export function pose(t,stage){
  const f=v(0,-.16,1).normalize().applyQuaternion(tool.quaternion);
  const palm=v(0,-1,-.16).normalize().applyQuaternion(tool.quaternion);
  const wrist=handle.clone().addScaledVector(f,-.08).addScaledVector(palm,-.031);
- const right={at:wrist.toArray(),pole:[-.59,.98,0],f:f.toArray(),palm:palm.toArray(),curl:.86,reach:.32};
+ // Tighten the grip on the power stroke. The little finger relaxes first.
+ const squeeze=.053*pull;
+ const right={at:wrist.toArray(),pole:[-.59,.98,0],f:f.toArray(),palm:palm.toArray(),
+  curl:[.87,.79+squeeze,.84+squeeze,.87+squeeze,.81+squeeze-.06*show],reach:.32};
  const brace=v(.274,.93,.12).lerp(v(.319,.83,.29),bend);
- const left={at:brace.toArray(),pole:[.59,1.03,-.18],f:[-.25,-1+bend*.84,.25+.75*bend],palm:[-1+bend,-.1-bend*.9,-.15],curl:.34-.21*bend,reach:.19};
+ const rest=.25-.17*bend+.022*breath;
+ const left={at:brace.toArray(),pole:[.59,1.03,-.18],f:[-.25,-1+bend*.84,.25+.75*bend],palm:[-1+bend,-.1-bend*.9,-.15],
+  curl:[rest+.12,rest,rest+.04,rest+.08,rest+.13],reach:.19};
  const shoes=[1,-1].map(s=>({x:s*.205,z:s*.08,yaw:s*.21,lift:0}));
- rig.pose({chest:turned(yaw,.84*bend+.032*pull),hips:turned(0,.31*bend),head:turned(yaw,pitch,-.07+.06*bend),
+ rig.pose({chest:turned(yaw,.84*bend+.032*pull-.008*breath),hips:turned(0,.31*bend),head:turned(yaw,pitch,-.07+.06*bend),
   at:v(.012*Math.sin(3*t),rig.hipHeight-.035-.15*bend,-.16*bend),feet:shoes,knees:.32,floor,left,right});
  tool.position.copy(rig.grip('Right',.08,.031)).sub(v(-.217,.093,0).applyQuaternion(tool.quaternion)).lerp(socket,down);
  head.position.copy(rig.eyes());head.quaternion.copy(rig.skull());
- const [lookX,lookY]=rig.towards(v(.1,1.58,1.2).lerp(socket,bend));
- actor.look(lookX,Math.max(-.21,lookY));
- actor.face({blink:during(t,.77,.84,.86,.96)+during(t,4.71,4.78,4.81,4.9)+during(t,5.75,5.82,5.84,5.94),
-  squint:.06+.1*bend+.1*nod,browDown:.23+.23*bend,press:.13,smile:.44*show,browUp:.24*show});
+ // His eyes return to the driver before the head turns. Keep the driver's
+ // position through the cut to the wide shot, so he never tracks the crane.
+ const driver=v(...view(clamp(t,SHUT,6.6)).eye);
+ const target=driver.lerp(socket,during(t,.69,1.36,4.44,5.08));
+ const [lookX,lookY]=rig.towards(target);
+ actor.look(clamp(lookX,-.35,.35)+.012*drift(t,4),clamp(lookY,-.21,.18)+.014,target.distanceTo(head.position));
+ const blink=Math.max(blinkAt(t,.84),blinkAt(t,4.78),blinkAt(t,5.8));
+ const face=expression(svilpe.face,t,during(t,5.22,5.75,6.32,6.84),blink);
+ actor.face({...face,squint:face.squint+.11*bend,browDown:.13+.29*bend-.11*show,browUp:face.browUp+.16*show});
  feet.position.y=.024;
 }
