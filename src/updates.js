@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.293',date:'26.12.2026.',title:'Košākas krāsas visos grafikas līmeņos',changes:[
+  ['Košāka Priekule',
+   'Debesis ir zilākas, vasaras zaļumi sulīgāki un auto krāsas izteiksmīgākas',
+   'Saulrietā un naktī siltā gaisma vairāk izceļas uz vēso ēnu fona',
+   'Jaunās krāsas redzamas visos grafikas līmeņos arī telefonā']
+ ]},
  {version:'1.292',date:'26.12.2026.',title:'Plaču, garāžu un pagalma auto arī būvē pa daļām',changes:[
   ['Gludāk pie plačiem un garāžām',
    'Piebraucot pie auto plača, savām garāžām vai Baznīcas ielas BMW, bilde vairs neapstājas']
