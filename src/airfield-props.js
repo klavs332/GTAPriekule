@@ -1,4 +1,5 @@
 import {CanvasTexture,Color} from 'three';
+import {handOver} from './memory.js';
 import {runwayPoint} from './airfield.js';
 import {pick} from './device.js';
 import {H} from './height.js';
@@ -50,7 +51,7 @@ function baleTexture(){
    const x=16+rand()*210,y=268+rand()*229;
    straw(x,y,-.15+rand()*.16,10+rand()*42,rand()*3,'#696b6d24');
  }
- const texture=new CanvasTexture(canvas);
+ const texture=handOver(new CanvasTexture(canvas));
  texture.anisotropy=4;
  return texture;
 }

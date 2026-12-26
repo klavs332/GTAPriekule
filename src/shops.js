@@ -2,6 +2,7 @@
 // newspaper photos and the owner's 25 Dec 2026 clip (09.08.22, 1–2 s,
 // 9–13 s and 14–17 s). Hidden elevations and fine print are estimates.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {H} from './height.js';
 import {gaisma} from './gaisma.js';
 import {townFinish} from './facade-light.js';
@@ -25,7 +26,7 @@ function finishes(){
     const c=document.createElement('canvas');
     c.width=w;c.height=h;
     const ctx=c.getContext('2d');
-    const map=new T.CanvasTexture(c);
+    const map=handOver(new T.CanvasTexture(c));
     map.wrapS=map.wrapT=T.RepeatWrapping;
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=4;

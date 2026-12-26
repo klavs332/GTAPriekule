@@ -1,5 +1,6 @@
 // Every weed, flower, fallen leaf and spray of a bush, drawn in code into one picture of 8 by 6 tiles.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
 import {pick} from './device.js';
 import {once} from './once.js';
@@ -344,7 +345,7 @@ export const plantAtlas=once(()=>{
   if(name!=='miza'&&festive!==cold.has(name)&&name!=='sausa zale'&&!(festive&&!winter&&k<tile['cerinu lapas']&&name.endsWith('lapas')))continue; // last year's stalks stand in the ditches all summer
   weed=k<tile['cerinu lapas']||k>=GARDEN&&!name.endsWith('ziedi');g.save();g.translate(k%8*S,Math.floor(k/8)*S);g.beginPath();g.rect(2,2,S-4,S-3);g.clip();draw[name]();g.restore();
  }
- const map=new T.CanvasTexture(c);
+ const map=handOver(new T.CanvasTexture(c));
  // Colour times cover, so that the small copies for the distance can be divided back without dark rims.
  map.premultiplyAlpha=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(1,2,4);
  return map;

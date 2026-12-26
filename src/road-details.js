@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {closest} from './town.js';
 import {roadHeight} from './height.js';
 import {roadMeshes,roadQuad} from './road-quad.js';
@@ -285,7 +286,7 @@ export const detailsAtlas=once(()=>{
     const x=k/4%c.width/FINE,y=Math.floor(k/4/c.width)/FINE,tint=y>=768||x>=512&&y>=512?DUST:TAR;
     data[k]=tint[0];data[k+1]=tint[1];data[k+2]=tint[2];
   }
-  const map=new T.Texture(image);
+  const map=handOver(new T.Texture(image));
   map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);
   return map;
 });

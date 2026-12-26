@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {town,closest,aabb} from './town.js';
 import {roadHeight,clamp} from './height.js';
 import {island} from './roundabout.js';
@@ -223,7 +224,7 @@ function paving(){
     else block(x+k*25.6,y,25.6,tile,172);
     block(x-k*25.6,y+panel+k*tile/2,51.2,tile/2,161);
   }
-  const map=new T.DataTexture(new Uint8Array(data.buffer),w,h);
+  const map=handOver(new T.DataTexture(new Uint8Array(data.buffer),w,h));
   map.flipY=true;map.generateMipmaps=true;map.needsUpdate=true;
   map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;
   map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=pick(2,4,6,16);

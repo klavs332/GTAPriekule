@@ -197,6 +197,7 @@ export function startPage(facts){
   // Only a click lets a page play sounds, and by the time the game is there it is long past.
   try{const Audio=window.AudioContext||window.webkitAudioContext;window.startAudio=new Audio({latencyHint:'interactive'});window.startAudio.resume().catch(()=>{})}catch{}
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
+  for(const i of root.querySelectorAll('img'))i.removeAttribute('src'); // the map and its houses are 30 MB once unpacked
   setTimeout(release,40); // the loading screen is drawn first
  }
  let last=0,pressed=false;const busy=()=>{last=performance.now()};

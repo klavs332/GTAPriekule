@@ -1,4 +1,5 @@
 import {perf} from './perf-log.js';
+import {handOver} from './memory.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H,roadHeight} from './height.js';
@@ -159,7 +160,7 @@ export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).
   tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
   // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
   if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
-  uniforms[name]=groundMaps[name]={value:tex};
+  uniforms[name]=groundMaps[name]={value:handOver(tex)};
   // The blocks get their edges from a second picture. Both go into one texture.
   if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);
 }));

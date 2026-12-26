@@ -2,6 +2,7 @@
 // LĢIA 3141-21-42. Street details follow the supplied 25 Dec walk at 05–29 s.
 // The rear elevation and the decoration on the boards are approximations.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {festive} from './season.js';
 
 const wall=0xaaa6a4,white=0xf8f6f3,red=0x8b383d,iron=0x45434a;
@@ -64,7 +65,7 @@ function displays({add,box}){
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geo.computeVertexNormals();
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  const map=handOver(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   add(new T.Mesh(geo,new T.MeshLambertMaterial({map,emissiveMap:map,emissive:0x393237})));
 }
 

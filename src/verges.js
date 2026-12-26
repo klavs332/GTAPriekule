@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {cornerAt} from './corners.js';
 import {H,roadHeight} from './height.js';
 import {blocked,closest,inside} from './town.js';
@@ -203,7 +204,7 @@ function atlas(){
     gray(134);g.fillRect(x,416,1,74);
     gray(255);g.fillRect(x+1,416,.65,74);
   }
-  const tex=new T.CanvasTexture(c);
+  const tex=handOver(new T.CanvasTexture(c));
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
   return tex;
 }

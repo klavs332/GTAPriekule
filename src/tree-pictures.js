@@ -2,6 +2,7 @@
 // They hold no colours. In the leaves red is the brightness, green the hue from
 // deep green over yellowish to wood and blue how a leaf is tilted. In winter green is the hoar frost.
 import * as T from 'three';
+import {handOver} from './memory.js';
 import {winter,festive} from './season.js';
 import {pick} from './device.js';
 import {seeded} from './tree-shapes.js';
@@ -234,7 +235,7 @@ export const leafAtlas=once(()=>{
   // A whole bunch of shoots from farther away.
   else tile(kind,true,festive?()=>{for(let i=0;i<3;i++){const a=(i-1)*.42+(R()-.5)*.14;bare(kind,S*(.5+sin(a)*.06),S*.985,a,S*(.88-.12*Math.abs(i-1)),S*.0052,2)}}:()=>shoot(kind,.115,36,sizes[kind]*.66,counts[kind]-1));
  }
- const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
+ const map=handOver(new T.CanvasTexture(c));map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
  return map;
 });
 

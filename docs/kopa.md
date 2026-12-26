@@ -41,9 +41,16 @@ Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biež�
 
 Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs ir tuvu, vai pa vienam, kamēr atvērts “Kas jauns” vai pauzes izvēlne, un retāk, kad auto vienkārši stāv (`rest()` un `errands()` failā `src/world.js`). Arī dienasgaismu salonā pabeidz pēc starta, pa 2 ms kadrā, vai uzreiz, ja iekāpj salonā. Pilsētas būvēšanā nemeklē cauri visai pilsētai katrai mājai vai krūmam: tuvāko dod `near()` (`src/corners.js`).
 
-Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
+Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Telefonā šie baiti paliek tikai pārlūka krātuvē, nevis atmiņā (`background(false)`). Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
 
 `tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Jauniem failiem serveris vispirms lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
+
+## Telefona atmiņa
+
+Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlus, skaņas un videokartes atmiņu kopā, arī īsus lēcienus. Tāpēc:
+- Vienreiz uzzīmētu attēlu liek `handOver()` (`src/memory.js`): telefonā un vieglajā līmenī audekls pazūd, tiklīdz tas ir videokartē. Neliec to attēlam, ko vēlāk pārzīmē vai lasa (tablo, izkārtnes darbnīcām).
+- Ielādē telefonā būvē tikai pirmo ievada ainu. Otro (`getza-logs`) būvē aiz melna attēla, kad pirmā beigusies (`ONE_BY_ONE` failā `src/story-mode.js`).
+- `roadHeight()` augstumus glabā vienā kopīgā sarakstā.
 
 ## Vienmērīgi kadri
 

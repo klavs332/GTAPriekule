@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import {handOver} from './memory.js';
 import { H } from './height.js';
 import { addObstacle } from './impacts.js';
 import {island,islandGarden,flatten} from './roundabout.js';
 import {mound} from './jump.js';
-import { level, ultra } from './device.js';
+import { level, poor, ultra } from './device.js';
 import { signArt } from './sign-art.js';
 import {knivereSigns} from './north-signs.js';
 import { BOARD, CONCRETE, LOG, PAINT, PLAIN, ZINC, clearPane, grained, grainOf, surfaceOf, weathered } from './street-surface.js';
@@ -124,7 +125,7 @@ function behindPaving(x,z,dx,dz,side,offset){
 
 // A single texture atlas contains all of the street and traffic signs.
 function signPainter(){
-  const canvas=document.createElement('canvas'),K=ultra?2:1;
+  const canvas=document.createElement('canvas'),K=ultra?2:poor?.5:1;
   canvas.width=canvas.height=2048*K;
   const ctx=canvas.getContext('2d');ctx.scale(K,K);
   const uv=new Map(),paper='#fafaf4';
@@ -170,7 +171,7 @@ function signPainter(){
     }
     return uv.get(key);
   }
-  const texture=new THREE.CanvasTexture(canvas);
+  const texture=handOver(new THREE.CanvasTexture(canvas));
   texture.colorSpace=THREE.SRGBColorSpace;
   texture.anisotropy=ultra?16:4;
   return {street,number,texture,shop:name=>uv.get(name)};
