@@ -70,7 +70,7 @@ test('Cars cross the ice, slide on it and leave by the bank',t=>{
  }
 });
 
-const VERGE=[-161,-1746.4,.0123],HALVES=[7.7,-104.9,-3.0652]; // the edge of the Lithuanian road, and Dambja iela where its gravel begins
+const VERGE=[-161,-1746.4,.0123],HALVES=[-375.9,-440.3,-1.071]; // the edge of the Lithuanian road, and Vaļņu iela where its gravel begins
 test('Every wheel feels its own ground, the front ones first',()=>{
  for(const T of [summer,winter]){
   put(T,'bmw',...VERGE);assert.deepEqual([...T.wheelGround()],[0,2,0,2],'right wheels on the verge');

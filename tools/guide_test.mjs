@@ -123,7 +123,7 @@ test('The colours: free on a straight, yellow before red, red where only the bra
   const p=paces(path,specs[k],snow);let least=99,most=0;
   for(let i=0;i<path.length;i++){assert.ok(p[i*2]>2&&p[i*2]<=p[i*2+1]+1e-4,id+' yellow before red');least=Math.min(least,p[i*2+1]);most=Math.max(most,p[i*2+1])}
   if(process.env.SHOW&&k==='bmw')console.log(id,snow?'snow':'dry','slowest',(least*3.6).toFixed(),'fastest',(most*3.6).toFixed(),'km/h');
-  if(!/2$|^drags|^iela/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags are straight
+  if(!/2$|drags|^iela/.test(id))assert.ok(most>least*1.5,id+' has bends and straights'); // the drags are straight
  }
  // A straight and one bend of 20 m radius: braking starts where the distance needs it.
  const path=[];for(let i=0;i<=300;i++)path.push([0,-i,i]);for(let i=1;i<40;i++)path.push([20-20*Math.cos(i/20),-300-20*Math.sin(i/20),300+i]);
@@ -162,7 +162,7 @@ test('Every real bend is told in time: which way, how sharp and how far, and boa
    assert.ok(((u-x)*(s.z-z)-(v-z)*(s.x-x))*s.bend.way<0,id+' inside the bend');
   }
  }
- assert.ok(none.every(id=>/2$|^drags|^iela/.test(id)),'no bends at '+none);
+ assert.ok(none.every(id=>/2$|drags|^iela/.test(id)),'no bends at '+none);
  const path=racePath(routes.klavs),b=bends(path)[0],put=m=>{const p=path.find(p=>p[2]>=m);return {x:p[0],z:p[1],speed:20}},ask=(m,plain)=>nextBend({path,from:m-5,to:m+5,plain},put(m));
  assert.equal(ask(b.from-300),null);assert.equal(ask(b.from-100).way,b.way);
  assert.equal(ask(b.from-100,true),null,'quiet in a drift');assert.equal(ask((b.from+b.apex)/2).left,0);

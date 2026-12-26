@@ -11,8 +11,8 @@ import {prepare} from './guide.js';
 // The server's half is `begin` and `racing` in server/server.mjs.
 /** The courses to choose from, short ones first. */
 export const courses=['velta','diena1','nakts1','dubults','diena2','barons'].map(id=>routes[id]).concat(vecpilsRoute,gonkaRoute);
-/** The straights for a drag of two, the same as against the people of the town. The one nearest to whoever challenges is taken. */
-export const straights=drags.map(id=>routes[id]);
+/** The straights for a drag of two, the same as against the people of the town. Drags 1 is there twice, for Arvīds and before him. The one nearest to whoever challenges is taken. */
+export const straights=drags.filter(id=>id!=='arvids-drags1').map(id=>routes[id]);
 export const straightNear=(x,z)=>straights.reduce((a,b)=>Math.hypot(b.start.x-x,b.start.z-z)<Math.hypot(a.start.x-x,a.start.z-z)?b:a);
 /** The place on the road where such a race is called, see race-spots.js. */
 export const meetSpot={id:'kopa',kind:'kopa',event:{id:'kopa',type:'kopa',together:true,name:'Kopīgās sacīkstes'},x:-291.49,z:162.95,dir:-.144,night:false,loose:false,wide:7.4};
