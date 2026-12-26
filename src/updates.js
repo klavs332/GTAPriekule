@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.273',date:'26.12.2026.',title:'Šeideri top vienlaikus ar pilsētas būvēšanu',changes:[
+  ['Ātrāka ielāde datorā',
+   'Grafiku spēle gatavo jau tad, kad pilsēta vēl tiek būvēta',
+   'Ielādes josla vairs nesastingst uz vairākām sekundēm']
+ ],numbers:[['Ielāde testa datorā','19 s','17 s']]},
  {version:'1.272',date:'26.12.2026.',title:'Telefonā spēle aizņem ap 120 MB mazāk atmiņas',changes:[
   ['Mazāk atmiņas telefonā',
    'Spēle iPhone un vājākos telefonos aizņem mazāk atmiņas, lai tā retāk nokristu',
