@@ -219,16 +219,22 @@ function racingLine(route){
   if(span>1)for(let i=2*span;i<n-3*span;i+=span){const m=i+span/2,h=span/2;put(m,(9*(off[i]+off[i+span])-off[i-span]-off[i+2*span])/16);for(let k=1;k<h;k++){put(i+k,off[i]+(off[m]-off[i])*k/h);put(m+k,off[m]+(off[i+span]-off[m])*k/h)}}
  }
  for(let i=3;i<n-3;i++)bend[i]=Math.abs(at(i-3,i,i+3));
- const line={x,z,bend,low,high,cx,cz,off};lines.set(route,line);return line;
+ // The bends one by one: where each begins and ends, its sharpest point and `side`, 1 when it turns to the right.
+ const corners=[];
+ for(let i=1;i<n-1;i++)if(bend[i]>.016){
+  const from=i;let apex=i;while(i<n-1&&bend[i]>.016){if(bend[i]>bend[apex])apex=i;i++}
+  const p=apex-3,q=apex+3;if(p>=0&&q<n)corners.push({from,apex,to:i,side:Math.sign((x[apex]-x[p])*(z[q]-z[apex])-(z[apex]-z[p])*(x[q]-x[apex]))||1});
+ }
+ const line={x,z,bend,low,high,cx,cz,off,corners};lines.set(route,line);return line;
 }
 /** What his tyres hold on the road of this race. */
 const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);
 /**
- * Comeback: an opponent drives by how the player does. `push` is 0 when they are close, up to 1 when he is far
- * behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
- * from the physics, and it is gone again by the time he has caught up: he does not fly past.
+ * Comeback: an opponent drives by how the player does. `push` begins while he is still a little ahead, so that he can
+ * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
+ * from the physics. Side by side a quarter of it is left.
  */
-export const COMEBACK={behind:[8,50],ahead:[25,120],rate:.4,home:200}; // metres where it begins and where it is all there, change a second, metres to the finish in which it fades
+export const COMEBACK={behind:[-20,60],ahead:[25,120],rate:1,home:40}; // metres where it begins and where it is all there, below 0 on the other side of the player, change a second, metres to the finish in which it fades
 export function pushOf(lead,left){
  const {behind:[a,b],ahead:[c,d],home}=COMEBACK;
  return (lead<0?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
@@ -269,15 +275,53 @@ function limits(route,line,spec,driver,snow,random){
 
 /** How bold he is today, against this car of the player's. */
 export const driverOf=(b,against,snow,level)=>{const L=levelOf(level);return {bold:b.bold,pace:(b.pace[against]??b.pace.bmw??b.pace)*(snow?share(b.id,'snow',against):share(b.id,'pace',against))*L.pace,slip:b.slip*L.slip}};
+// How they fight for a place, in metres. `guard`: how far behind somebody must be for him to close the inside of the next
+// bend, `dive`: from how far he tries it himself, `beside`: whoever is that near along the road is left `room` to the side.
+export const FIGHT={guard:[5,24],dive:[4,26],beside:4.6,room:2.3,most:3.4};
 /** One driver. Reads the road, answers with the same pedals and wheel as a player. */
 function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
  const line=racingLine(route),spec=car.spec,pulls=spec.drive==='front',v=limits(route,line,spec,driver,snow,random),n=line.x.length;
  // With `level` he can come back: `best` is how he drives with all of it.
- const chase=level?.chase,best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
+ const chase=level&&(snow?{...level.chase,power:level.chase.power*.6,grip:level.chase.grip*.35}:level.chase),best=chase&&limits(route,line,{...spec,tyre:{...spec.tyre,grip:spec.tyre.grip*(1+chase.grip)}},{...driver,pace:driver.pace*(1+chase.pace),slip:driver.slip*(1-chase.calm)},snow,()=>.5),make=chase&&strengthen(spec);let push=0;
  const pick=i=>push>0?v[i]+(best[i]-v[i])*push:v[i];
  const input={forward:false,back:false,left:0,right:0,hand:false,racing:true},bold=driver.bold||0; // `racing`: no doughnuts, see dynamics.js
+ let next=0,plan=null,move=null;
  let i=at,bias=null,fresh=true,stuck=0,reverse=0,tries=0,calm=0,phase=random()*9,gas=true;
+ /** Off the racing line for the sake of a place: metres to the side of it, or null when there is nothing to fight for. */
+ function fight(near,f,g,speed){
+  move=null;if(!bold||lane!==null||route.loose||!near.length)return null;
+  let ahead=null,behind=null,room=null;
+  for(const o of near){
+   const dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f,apart=Math.abs(side);
+   if(Math.abs(along)<FIGHT.beside&&apart<FIGHT.room+1&&apart>1.2){if(!room||apart<Math.abs(room.side))room={side}}
+   else if(along>0&&along<FIGHT.dive[1]&&apart<6&&o.speed>3){if(!ahead||along<ahead.along)ahead={o,along}}
+   else if(along<0&&-along<FIGHT.guard[1]&&apart<6&&o.speed>car.speed-4){if(!behind||along>behind.along)behind={o,along}}
+  }
+  // Beside each other, and he is on the other's side of the line: he takes his line back only as far as there is a car's width left.
+  const right=room&&Math.sign(room.side);
+  if(room&&right*bias>.15){move='room';const edge=bias-right*(FIGHT.room-Math.abs(room.side));return right>0?Math.min(0,edge):Math.max(0,edge)}
+  while(next<line.corners.length&&line.corners[next].to<i)next++;
+  const corner=line.corners[next];if(!corner||(corner.from-i)*STEP>Math.max(35,speed*2.4)){plan=null;return null}
+  // One decision for every bend, the bold ones make it more often. A driver changes his line once and not again.
+  if(plan?.corner!==corner)plan={corner,guard:random()<.3+.7*bold,dive:random()<.25+.75*bold,kind:null};
+  const {side}=corner,before=i<=corner.apex,j=Math.min(n-1,i+2),inner=side>0?line.high[j]:line.low[j],toInside=clamp(inner-line.off[j]-side*.2,-FIGHT.most,FIGHT.most);
+  if(plan.kind===null&&before){
+   if(behind&&-behind.along>FIGHT.guard[0]&&plan.guard)plan.kind='guard';
+   else if(ahead&&ahead.along>FIGHT.dive[0]&&plan.dive){
+    // Is there a gap for a whole car on the inside of the one in front? Else he stays out and cuts back behind him.
+    const k=Math.min(n-1,i+Math.round(ahead.along/STEP)),his=(ahead.o.x-line.x[k])*line.cx[k]+(ahead.o.z-line.z[k])*line.cz[k]+line.off[k];
+    plan.kind=((side>0?line.high[k]:line.low[k])-his)*side>1.7?'dive':'cross';
+   }
+  }
+  if(!plan.kind||plan.kind==='guard'&&(!behind||!before)||plan.kind==='dive'&&(!ahead||!before)||plan.kind==='cross'&&!ahead)return null;
+  move=plan.kind;
+  if(move==='guard')return toInside*(.45+.4*bold);
+  if(move==='dive')return toInside;
+  const outer=side>0?line.low[j]:line.high[j];return before?clamp(outer-line.off[j],-1.2,1.2):clamp(toInside,-1.8,1.8);
+ }
  return {input,get index(){return i},get push(){return push},
+  /** What he is doing about the others: 'guard', 'dive', 'cross', 'room' or null. */
+  get move(){return move},
   /** Every step, with where he should be between -1 and 1. */
   help(dt,want){
    if(!chase)return;
@@ -307,6 +351,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
     const o=near[0],dx=o.x-car.x,dz=o.z-car.z,along=dx*f+dz*g,side=dx*-g+dz*f;
     if(along<-6&&along>-16&&Math.abs(side)<4&&o.speed>car.speed-2)wish=clamp(side*.8,-1.5,1.5)*bold;
    }
+   const race=fight(near,f,g,speed);if(race!==null)wish=race;
    if(lane!==null)wish=lane-line.off[i];
    // From the grid he goes straight on and joins the line as he gathers speed.
    const quick=1.8+.9*bold,rate=fresh?Math.min(quick,speed*.12):quick;if(Math.abs(wish-bias)<.15)fresh=false;
@@ -330,7 +375,7 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null}){
    input.left=s<-.02?-s:0;input.right=s>.02?s:0;
    // Too far out in a bend: off the throttle until the car is back, or the way out of it ends on the grass.
    const out=lane===null&&Math.abs(bend)>.01?clamp(-Math.sign(bend)*beside-(route.loose?.3:.1),0,1):0;
-   const goal=Math.min(Math.min(pick(i),pick(Math.min(n-1,i+1+Math.round(speed*.12/STEP))))*pace*(push<0?1+level.wait*(1-.4*bold)*push:1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
+   const goal=Math.min(Math.min(pick(i),pick(Math.min(n-1,i+1+Math.round(speed*.12/STEP))))*pace*(push<0?1+level.wait*(1-.4*bold)*push:1)*(move==='dive'?1+.03*bold:1)*(move&&plan&&i<=plan.corner.apex?1-.025*Math.abs(bias):1)*(1-(route.loose?.4:.5)*out),follow,Math.abs(angle)>1?5:99);
    // Lifting calms a rear-driven car. A front-driven one is pulled straight by the throttle.
    const loose=Math.abs(car.slip)>(snow?.12:.11)&&speed>4,wild=loose&&!pulls||snow&&Math.abs(car.spin)>1.1+random()*.6&&speed>1.5||pulls&&Math.abs(s)>.8&&speed>6;
    // A sliding car is left to roll, but not when it is much too fast for what comes: ABS leaves it some steering.
@@ -588,7 +633,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    }
    // In a drag, in the story and at Līgo there is no comeback, only a little sympathy: up to 4 % slower when well ahead and 2 % quicker when behind, the bold ones 4 %.
    const lead=track.metres-me.metres;
-   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead):lead,road.length-Math.max(me.metres,track.metres)));
+   if(!plain)c.pilot.help(dt,home||me.time!==null?0:pushOf(traps?ahead(c,lead)+25:lead,road.length-Math.max(me.metres,track.metres)));
    const pace=home?.6:!plain?1:lead>40?1-Math.min(.04,(lead-40)/3000)*(1-.8*c.bold):1+Math.min(.02,Math.max(0,-lead-60)/6000)*(1+c.bold);
    const near=[player];for(const o of cars)if(o!==c&&!o.gone)near.push(o.car);
    const off=s.time>=c.react;let input=c.pilot.step(dt,pace,near,off&&!(home&&c.pilot.index>=road.last+20));
