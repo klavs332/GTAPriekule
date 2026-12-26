@@ -1,3 +1,4 @@
+import {available} from './car-assets.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {light} from './device.js';
@@ -121,7 +122,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  function drop(kind){const m=models.get(kind);group.remove(m.auto.group);m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none. */
  function build(o){
-  if(fresh(o))return;
+  if(fresh(o)||!available(o.kind,true))return;
   if(models.has(o.kind))drop(o.kind);
   const auto=makeCar(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust,neon:o.neon,height:o.height});
   models.set(o.kind,{auto,key:keyOf(o),ready:prepare(auto.group),at:''});
@@ -163,8 +164,8 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
   finish(){for(const m of models.values())if(m.ready?.())m.ready=null;return [...models.values()].every(m=>!m.ready)},
-  *ahead(){for(const o of missing()){build(o);yield}},
-  wait(o){extra=o;if(o){build(o);fresh(o).auto.rust.value=o.rust||0}},
+  *ahead(){for(const o of missing())if(available(o.kind)){build(o);yield}},
+  wait(o){extra=o;if(o){build(o);const m=fresh(o);if(m)m.auto.rust.value=o.rust||0}},
   /** Sets a door without moving it. */
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){

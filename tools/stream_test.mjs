@@ -1,0 +1,90 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+import {library,asset} from '../src/stream.js';
+import {packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
+import {packSky} from './sky-pack.mjs';
+
+const part=(id,files,textContent='')=>({dataset:{id,files},textContent});
+const reply=(...bytes)=>new Response(Uint8Array.from(bytes));
+const car=()=>part('car','data/cars/a.bin 2,data/cars/a.ao.bin 1');
+const actor=()=>part('actor','src/film/actors/test.bin 1');
+const song=()=>part('music','src/music/song.mp3 1');
+
+test('Only city data at startup, one request per car including its shadows',async()=>{
+ const requests=[],progress=[];
+ const files=library([part('town','data/map.json 2'),car(),actor(),song()],async(url,{priority})=>{
+  requests.push([url,priority]);
+  return url==='/d/town'?new Response('[]'):reply(1,2,3);
+ });
+ await files.start(f=>progress.push(f));
+ assert.equal(progress.at(-1),1);
+ assert.deepEqual(files.data('data/map.json'),[]);
+ const a=files.data('data/cars/a.bin'),b=files.data('data/cars/a.ao.bin');
+ assert.equal(a.ready,false);
+ assert.deepEqual(requests,[['/d/town','high']]);
+ const [body,shadows]=await Promise.all([asset(a),asset(b)]);
+ assert.deepEqual([...body],[1,2]);
+ assert.deepEqual([...shadows],[3]);
+ assert.equal(body,await asset(a));
+ assert.equal(a.ready,true);
+ assert.deepEqual(requests,[['/d/town','high'],['/d/car','high']]);
+});
+
+test('A selection joins a pending download or passes the idle queue. Music waits for playback',async()=>{
+ const requests=[];
+ let release,started;
+ const first=new Promise(ok=>{started=ok});
+ const files=library([car(),actor(),song()],async(url,{priority})=>{
+  requests.push([url,priority]);
+  if(url==='/d/car'){started();await new Promise(ok=>{release=ok});return reply(4,5,6)}
+  return reply(7);
+ });
+ await files.start();
+ const queue=files.background();
+ await first;
+ const pending=asset(files.data('data/cars/a.bin'));
+ assert.deepEqual(requests,[['/d/car','low']]);
+ assert.deepEqual([...await asset(files.data('src/film/actors/test.bin'))],[7]);
+ release();
+ await queue;
+ assert.deepEqual([...await pending],[4,5]);
+ assert.deepEqual(requests,[['/d/car','low'],['/d/actor','high']]);
+});
+
+test('A failed prefetch does not stop the queue or poison a later selection',async()=>{
+ let failed=false;
+ const files=library([car(),actor()],async(url,{priority})=>{
+  if(url==='/d/actor')return reply(1);
+  if(priority==='low'){failed=true;return new Response(null,{status:404})}
+  return reply(2,3,4);
+ });
+ await files.start();
+ await files.background();
+ assert.equal(failed,true);
+ assert.equal(files.data('src/film/actors/test.bin').ready,true);
+ assert.deepEqual([...await asset(files.data('data/cars/a.bin'))],[2,3]);
+});
+
+test('Offline files and tools keep synchronous imports without network access',async()=>{
+ const local=car();local.textContent='AAEC';
+ const music=song();music.textContent='Aw==';
+ const files=library([local,music],()=>assert.fail('offline request'));
+ const bytes=files.data('data/cars/a.bin');
+ assert.equal(asset(bytes),bytes);
+ assert.deepEqual([...bytes],[0,1]);
+ assert.deepEqual([...files.data('data/cars/a.ao.bin')],[2]);
+ assert.deepEqual([...await files.song('src/music/song.mp3')],[3]);
+});
+
+test('The city height grid and every channel of the sky survive packing',()=>{
+ const grid=fs.readFileSync('data/center.bin');
+ assert.ok(grid.equals(unpackGrid(packGrid(Buffer.from(grid)))));
+ const hdr=fs.readFileSync('data/materials/kloofendal_38d_partly_cloudy_puresky.hdr');
+ const parse=bytes=>new HDRLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+ const before=parse(hdr),after=parse(unpackSky(packSky(hdr)));
+ assert.equal(after.width,before.width);
+ assert.equal(after.height,before.height);
+ assert.ok(Buffer.from(before.data.buffer).equals(Buffer.from(after.data.buffer)));
+});

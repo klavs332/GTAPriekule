@@ -1,3 +1,4 @@
+import {asset} from '../../stream.js';
 import * as T from 'three';
 import {light} from '../../device.js';
 import {SUN} from '../../gloom.js';
@@ -45,9 +46,9 @@ export function teamView(back,link){
  key.shadow.camera.updateProjectionMatrix();
  key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.004;key.shadow.bias=-.00058;key.shadow.intensity=.78;
  scene.add(key,rim,fill,new T.HemisphereLight(0xd4e5f6,0xb29d97,1.55));
- import('./garage.jpg').then(({default:url})=>{
+ import('./garage.jpg').then(m=>asset(m.default)).then(url=>{
   if(!closed)$('team').style.setProperty('--garage','url("'+url+'")');
- });
+ }).catch(()=>{});
  function request(){if(model&&!frame&&!closed)frame=requestAnimationFrame(draw)}
  function draw(ms){
   frame=0;

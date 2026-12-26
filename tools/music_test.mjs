@@ -39,6 +39,7 @@ test('It begins with the first click, goes through the volume of the game and re
 });
 test('Songs are fetched one ahead, each once, none while the music is off, and a late one does not cut in',async()=>{
  const asked=[],open=[],list=four(i=>()=>{asked.push(i);return new Promise(r=>open.push(()=>r(new Uint8Array(9))))}),el=media(),m=new Music(list,()=>el);
+ m.setStyle('visi');assert.equal(asked.length,0,'reading settings does not download the first song');
  m.setLevel(0);m.prepare();m.unlock(ctx(),node());assert.equal(asked.length,0);
  m.setLevel(.5);assert.equal(asked.length,1);assert.equal(el.seen.length,0);m.unlock(ctx(),node());assert.equal(asked.length,1);
  m.skip();open[0]();await settle();assert.equal(el.seen.length,0,'the skipped one stays silent');open[1]();await settle();assert.ok(!el.paused);assert.equal(el.seen.length,1);

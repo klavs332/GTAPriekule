@@ -49,7 +49,7 @@ export class Music{
   this.queue=[];
  }
  /** Fetch the next song early, unless the music is off. A failure is met again when its turn comes. */
- prepare(){if(this.level>0&&!this.muted&&this.coming)Promise.resolve(this.fetch(this.coming)).catch(()=>{})}
+ prepare(){if(this.wanted&&this.coming)Promise.resolve(this.fetch(this.coming)).catch(()=>{})}
  /** Called on every click and key: a browser lets music begin only then. `out` is the volume of the game. */
  unlock(ctx,out){
   if(this.failed||!ctx)return;

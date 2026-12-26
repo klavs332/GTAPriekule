@@ -1,10 +1,11 @@
+import {asset} from '../stream.js';
 // The sound of a scene: every word and noise on its second, from where the player's ears are. The game plays it through
 // Sound.film() of audio.js, tools/film.mjs renders the very same into the file of the video.
 const bytesOf=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
 /** name -> AudioBuffer, from a recording or a synthesizer. A clip that cannot be read is left out. */
 export async function decode(ctx,clips){
  const out={};
- await Promise.all(Object.entries(clips).map(async([name,bytes])=>{try{out[name]=typeof bytes==='function'?bytes(ctx):await ctx.decodeAudioData(bytesOf(bytes))}catch{}}));
+ await Promise.all(Object.entries(clips).map(async([name,bytes])=>{try{out[name]=typeof bytes==='function'?bytes(ctx):await ctx.decodeAudioData(bytesOf(await asset(bytes)))}catch{}}));
  return out;
 }
 /** How far to the left a place of the scene is, in degrees from straight ahead. */

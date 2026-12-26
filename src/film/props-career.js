@@ -1,3 +1,4 @@
+import {asset} from '../stream.js';
 // Things of the later scenes: the old bonnet with the list in chalk, keys, a stool, a big screen, fire. Metres, y is up.
 import * as T from 'three';
 import {enamel} from '../car.js';
@@ -73,7 +74,11 @@ export function screenOn(device,p){const s=device.children[1];s.material=p.mater
 // --- pieces of the recordings, pictures of our own scenes: 8 in a second, 12 in a row
 import tape from './frames/video.jpg';
 const [FW,FH,ROW]=[232,116,12];export const PIECES={window:[0,56],roll:[56,28]};
-let reel=null;const reelReady=()=>reel??=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=tape});
+let reel=null;
+async function reelReady(){
+ const url=await asset(tape);
+ return reel??=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+}
 /** A screen on which a recording runs. `draw(g,w,h,frame,...)` with frame(n,x,y,w,h). Await it in props(). */
 export async function screen(w,h,draw){
  const film=await reelReady();
