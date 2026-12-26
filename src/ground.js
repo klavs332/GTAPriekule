@@ -33,7 +33,6 @@ import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
 import {treads,paintWorn,wornAt,unworn,FEET,TREAD,MUD,SPILL} from './ground-worn.js';
-import {stones as pebbled} from './ground-stones.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
@@ -1060,20 +1059,11 @@ export function ground(scene){
    }
    // Nothing grows where people walk, and beside it the grass stays short.
    const seen=treads&&m.material.map.userData?.seen;
-   if(seen){const t=wornAt(seen,x/W-i,z/W-j,0)+(Math.sin(x*37.3+z*71.9)*.5+Math.sin(x*5.1-z*3.7))*20;if(t>96)return false;if(t>60)return 1}
+   if(seen){const t=wornAt(seen,x/W-i,z/W-j)+(Math.sin(x*37.3+z*71.9)*.5+Math.sin(x*5.1-z*3.7))*20;if(t>96)return false;if(t>60)return 1}
    // Parks, pitches and greens on the map are painted a stronger green than the rest.
    const k=(v*MASK+u)*4;
    return data[k+1]-data[k]>=31?1:2;
  }
- /** Loose stones on grass and earth, see ground-stones.js. */
- function gravelAt(x,z){
-   const i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),seen=m?.userData.high&&m.material.map.userData?.seen;
-   if(!seen)return null;
-   const k=(Math.floor((z/W-j)*MASK)*MASK+Math.floor((x/W-i)*MASK))*4,data=m.userData.lawn;
-   const [r,g,b]=data.subarray(k,k+3); // a lawn, or the bare strip along a road
-   return g-r>5||r-b>24&&r<172?wornAt(seen,x/W-i,z/W-j,1)/255:0;
- }
- const strewn=treads&&pebbled(scene,gravelAt);
  const pavement=sidewalks(scene),banks=reeds(scene),shore=shores(scene);
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
@@ -1090,7 +1080,7 @@ export function ground(scene){
  function update(x,z){
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
-   banks(x,z);shore(x,z);if(strewn)strewn(x,z);
+   banks(x,z);shore(x,z);
    if(!winter){stripes(x,z);details(x,z)}
    field.update(x,z);
    const a=Math.floor(x/W),b=Math.floor(z/W);

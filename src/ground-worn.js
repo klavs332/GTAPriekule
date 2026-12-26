@@ -14,7 +14,7 @@ import {houses} from './flats.js';
 import {kerbed} from './road-wear.js';
 
 export const treads=ultra&&!winter&&!december;
-const W=160,RES=1024,SEEN=512; // pixels of the picture, and of the copy the blades and stones ask
+const W=160,RES=1024,SEEN=512; // pixels of the picture, and of the copy the blades of grass ask
 const chance=(x,z)=>{const k=Math.sin(x*127.1+z*311.7)*43758.5453;return k-Math.floor(k)};
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 
@@ -113,7 +113,7 @@ function plan(roads,walks,corners){
     // The same places as the bare strips of road-wear.js: there cars pull over to let another one pass.
     const at=(d,s)=>[x+a*d-b*s*side,z+b*d+a*s*side],d0=j*l/n,d1=d0+l/n,d=(d0+d1)/2;
     const out=Math.max(0,Math.sin(d*.113+r.i%7+side)*.62+Math.sin(d*.291+side*2)*.38),e=r.w/2,wander=.12*Math.sin(d*.31+side)+out*.22;
-    line([at(d0,e+.1),at(d1,e+.1)],.95+out*.5,[.46+.3*out,.08,loose*(.6+.5*out)]);
+    line([at(d0,e+.1),at(d1,e+.1)],1.25+out*.5,[.46+.3*out,.08,loose*(.6+.5*out)]);
     if(out>.12){const t=smooth(.12,.5,out)*busy*(narrow?1:.72);line([at(d0,e+.58+wander),at(d1,e+.58+wander)],.42,[.98*t,.75*smooth(.5,.85,out),.25*loose])}
    }
   }
@@ -140,13 +140,13 @@ export function*paintWorn(X,Z,{roads,walks,corners}){
  yield;
  const small=document.createElement('canvas');small.width=small.height=SEEN;
  const s=small.getContext('2d',{willReadFrequently:true});s.drawImage(c,0,0,SEEN,SEEN);
- const data=s.getImageData(0,0,SEEN,SEEN).data,seen=new Uint8Array(SEEN*SEEN*2);
- for(let i=0;i<SEEN*SEEN;i++){seen[i*2]=data[i*4];seen[i*2+1]=data[i*4+2]}
+ const data=s.getImageData(0,0,SEEN,SEEN).data,seen=new Uint8Array(SEEN*SEEN);
+ for(let i=0;i<seen.length;i++)seen[i]=data[i*4];
  const map=new CanvasTexture(c);map.colorSpace=NoColorSpace;map.anisotropy=8;
  return {map,seen};
 }
-/** [trodden, gravel] from 0 to 255 at a place of the tile, `u` and `v` from 0 to 1. */
-export const wornAt=(seen,u,v,k)=>seen[(Math.floor(v*SEEN)*SEEN+Math.floor(u*SEEN))*2+k];
+/** How trodden a place of the tile is, 0 to 255. `u` and `v` go from 0 to 1. */
+export const wornAt=(seen,u,v)=>seen[Math.floor(v*SEEN)*SEEN+Math.floor(u*SEEN)];
 /** A tile without such a picture. */
 export const unworn=()=>{const t=new DataTexture(new Uint8Array([0,0,0,255]),1,1);t.minFilter=t.magFilter=LinearFilter;t.needsUpdate=true;return t};
 
@@ -184,7 +184,7 @@ export const MUD=treads?`
 export const SPILL=treads?`
       if(foot.b>.05&&away<70.){
         vec2 lean4;vec4 thrown=pebbles(world*.87+5.,gx*.87,gy*.87,lean4);
-        float lies=smoothstep(0.,.10,thrown.z+(rough*.5)-mix(1.06,.60,foot.b))*(1.-smoothstep(40.,70.,away));
+        float lies=smoothstep(0.,.10,thrown.z+rough*.5-mix(1.06,.60,foot.b))*(1.-smoothstep(40.,70.,away));
         meadow=mix(meadow*(1.-.22*lies),mix(vec3(.37,.355,.32),vec3(.74,.71,.645),thrown.w),lies*.82);
         slope=mix(slope,lean4*.9,lies*.7*grass);
       }
