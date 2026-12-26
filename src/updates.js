@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.315',date:'27.12.2026.',title:'Atjaunoti zemes vaļņi pie Vecpils starta un vēl 1 jaunums',changes:[
+  ['Atjaunoti vaļņi pie Vecpils starta',
+   'Vietā, kur starta taisne pievienojas aplim, abās trases malās atkal ir zemes vaļņi. Iebrauktuve aplī paliek brīva'],
+  ['Gludāk Samsung telefonos',
+   'Telefonos ar 90 Hz ekrānu kadri nāk vienmērīgi: ja telefons netiek līdzi, bilde kļūst nedaudz mīkstāka, nevis raustās',
+   'Ja ar to nepietiek, telefons rāda 45 vienmērīgus kadrus un mazāk karst',
+   'Grafika “Ātra” videokartei ir vieglāka, izskats tāds pats']
+ ]},
  {version:'1.314',date:'27.12.2026.',title:'Seši jauni disku dizaini pie Pulvera un vēl 1 jaunums',changes:[
   ['Jauni diski pie Pulvera',
    'Krāsotavas cilnē “Diski” pielaiko zeltītu sietu ar plauktu, bronzas sešspieķu diskus, dubultos spieķus un vēl trīs dizainus',
