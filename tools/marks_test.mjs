@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export * from './tread.js';export {gamepad} from './gamepad.js';export {marks} from './marks.js';export {car,spawn,places,drive,surface,town} from './town.js';export {route} from './ligo.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export * from './tread.js';export {gamepad} from './gamepad.js';export {marks} from './marks.js';export {car,spawn,places,drive,surface,town} from './town.js';export {route,edges} from './ligo.js';export {walls} from './vecpils.js';export {cushioned,berm} from './cushion.js';
  export {specs} from './specs.js';export {patch} from './clear.js';export {walks} from './sidewalks.js';export {Scene,PerspectiveCamera} from 'three'`},
  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){},data:[]})})})};
@@ -19,6 +19,18 @@ test('Gravel gets lines and furrows, asphalt only rubber, ice nothing',()=>{
  const calm=imprint(0,.02,.3,0,{}),skid=imprint(0,1,12,0,{}),mud=imprint(0,.02,.3,.6,{}),both=imprint(0,1,12,.6,{});
  assert.equal(calm.press,0);assert.ok(skid.sort===RUBBER&&skid.press>.4&&skid.dig===0);
  assert.ok(mud.sort===CARRIED&&mud.press>.5);assert.equal(both.sort,RUBBER);assert.equal(imprint(3,1,9).sort,-1);
+});
+test('A wheel sees the ground that surface() tells, on every road and on both race tracks',()=>{
+ const seen=new Set();
+ for(const p of [...G.town.roads.map(r=>r.p),...G.edges.map(e=>e.line),...G.walls.map(w=>w.line)])for(const [a,b] of p)for(const d of [-5,0,5]){
+  const {look,r}=G.surface({x:a+d,z:b-d*.7}),want=look===1&&r?.k==='raceway'?1.5:look;assert.equal(footing(a+d,b-d*.7),want,[a,b,d]);seen.add(want);
+ }
+ for(const type of [0,1,1.5,2])assert.ok(seen.has(type),'saw '+type);
+});
+test('Every tyre wall and bank of both tracks stands where it is drawn',()=>{
+ for(const {line,bank} of [...G.edges,...G.walls])for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1].map((v,k)=>(v+line[i][k])/2);assert.ok(G.cushioned(x,z,.3),[x,z]);if(bank)assert.ok(G.berm(x,z)>.4,[x,z]);
+ }
 });
 test('Mud from the lawn wears off the tyres within some tens of metres of asphalt',()=>{
  let load=0;for(let i=0;i<10;i++)load=carry(load,2,1,.34);assert.equal(load,1);

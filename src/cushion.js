@@ -1,5 +1,6 @@
 // What gives way beside the Līgo track. A tyre wall throws the car back a little and lets it slide on.
 // An earth bank can be driven halfway up: the slope and the loose soil slow the car, and its crest holds it.
+import {walls,atVecpils} from './vecpils.js';
 import {edges} from './ligo.js';
 import {scrape} from './drift-tracks.js';
 import {dimensions} from './vehicle-dimensions.js';
@@ -12,7 +13,7 @@ const SINK=.75; // the wheels dig in: share of the height of a bank they really 
 const HILL=3.5,SOIL=2.6; // m/s2 against the car on the slope, and speed lost for each metre of soil
 const CLEAR=1.2,FUNNEL=6; // at both ends of a bank its side runs back to the line of the tyres
 const wall=([x,z],[u,v])=>({x,z,dx:u-x,dz:v-z,inv:1/Math.max(1e-6,(u-x)**2+(v-z)**2)});
-const strips=edges.map(({line,bank,side,tops})=>{
+const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  const segs=line.slice(1).map((b,i)=>wall(line[i],b));let total=0;
  for(const s of segs){s.at=total;s.len=Math.hypot(s.dx,s.dz);total+=s.len}
  const caps=!bank?[]:[[line[0],segs[0]],[line.at(-1),segs.at(-1)]].map(([[x,z],s])=>{
@@ -21,14 +22,17 @@ const strips=edges.map(({line,bank,side,tops})=>{
  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]);
  return {bank,side,tops,segs,caps,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
-const groups=new Map(),none={strips:[],walls:[]};
-/** What stands near a point: its strips, and `walls`, what a car can hit of them. Every set of strips has one list, which nobody may change. */
+// Every set of strips a place can be near has one object, found from the one without its last strip: so `next` leads from set to set.
+const set=strips=>({strips,solid:strips.flatMap(s=>s.bank?s.caps:s.segs),next:new Map()}),none=set([]);
+/** What stands near a point: its strips, and `solid`, what a car can hit of them. Nobody may change these lists. */
 function around(x,z){
- if(x<1890||x>2250||z< -1465||z> -1160)return none;
- let key=0;for(let i=0;i<strips.length;i++){const b=strips[i].box;if(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3])key|=1<<i}
- let group=groups.get(key);
- if(!group){const near=strips.filter((_,i)=>key>>i&1);groups.set(key,group={strips:near,walls:near.flatMap(s=>s.bank?s.caps:s.segs)})}
- return group;
+ if((x<1890||x>2250||z< -1465||z> -1160)&&!atVecpils(x,z))return none;
+ let at=none;
+ for(let i=0;i<strips.length;i++){
+  const b=strips[i].box;if(!(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]))continue;
+  if(!at.next.has(i))at.next.set(i,set([...at.strips,strips[i]]));at=at.next.get(i);
+ }
+ return at;
 }
 
 const place=()=>({u:0,nx:0,nz:0,end:0,top:0}),here=place(),there=place();
@@ -62,7 +66,7 @@ export function berm(x,z){
 /** How a car stands on the ground: height, pitch and bank. With a wheel or two on an earth bank it tilts as a whole. */
 export function stance(x,z,dir,front=-1.35,rear=1.35){
  const f=Math.sin(dir),g=-Math.cos(dir);let a=0,b=0,c=0,d=0; // front right and left, rear right and left
- // Asked for every car in every frame, and only beside the Līgo track is there a bank. The box around one is larger than a car.
+ // Asked for every car in every frame, and only beside the tracks at Līgo and Vecpils is there a bank. The box around one is larger than a car.
  if(around(x,z).strips.length){const wheel=(a,s)=>SINK*berm(x-f*a-g*s,z-g*a+f*s);a=wheel(front,.75);b=wheel(front,-.75);c=wheel(rear,.75);d=wheel(rear,-.75)}
  const nose=H(x-f*front,z-g*front)+(a+b)/2,tail=H(x-f*rear,z-g*rear)+(c+d)/2;
  // The axles rest on the ground, not the middle of the car: a short bump lifts it half as much.
@@ -81,9 +85,9 @@ export function cushioned(x,z,r){
  * speed, slip and turn. Returns how hard it hit, 0 for climbing a bank or rubbing along.
  */
 export function cushion(c,dt,px,pz){
- const {strips:near,walls}=around(c.x,c.z);if(!near.length)return 0;
+ const {strips:near,solid}=around(c.x,c.z);if(!near.length)return 0;
  const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23];
- let hit=scrape(walls,c,TYRES,RUBBER);
+ let hit=scrape(solid,c,TYRES,RUBBER);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
  let climb=0;
  for(const s of near)if(s.bank)for(const off of offsets){

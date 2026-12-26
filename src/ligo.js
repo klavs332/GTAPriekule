@@ -17,7 +17,7 @@ const outside=[[2174.4,-1224],[2185.6,-1207.6],[2198.4,-1188],[2208.4,-1181.6],[
 const launch=[[2005.07,-1291.35],[2018.4,-1303.2],[2041.2,-1324],[2060.8,-1340.8],[2072,-1346.4],
  [2086,-1349.2]];
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
-function spline(nodes,closed=false){
+export function spline(nodes,closed=false){
  const samples=[],last=nodes.length-1;
  for(let i=0;i<last;i++){
   const a=nodes[i-1]||nodes[closed?last-1:0],b=nodes[i],c=nodes[i+1],d=nodes[i+2]||nodes[closed?1:last];
@@ -82,7 +82,7 @@ export function addLigo(town){
 
 // Offset the running line by metres, keeping an identical normal at the seam.
 export function beside(p,i,side){
- const [x,z]=p[i],closed=p===route;
+ const [x,z]=p[i],closed=p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1];
  const [a,b]=p[i-1]||p[closed?p.length-2:0],[u,v]=p[i+1]||p[closed?1:i];
  const r=side/Math.hypot(u-a,v-b);
  return [x-(v-b)*r,z+(u-a)*r];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {marked,onlyVersion,verdict} from './makonis.mjs';
-import {next} from './serveris.mjs';
+import {next,quiet} from './serveris.mjs';
 const run=(conclusion,event='push')=>({event,conclusion,status:conclusion?'completed':'in_progress'});
 const green=run('success'),red=run('failure'),stopped=run('cancelled'),busy=run(null);
 
@@ -38,4 +38,12 @@ test('The server takes only a green version commit that continues what is live',
  assert.match(look({files:'src/updates.js\nPriekule.html\nserver/server.mjs'}).wait,/ne tikai/,'code hidden in a version commit');
  assert.match(look({state:'failure'}).wait,/sarkani/);assert.equal(look({state:'failure'}).again,false);
  assert.equal(look({state:'busy'}).again,true);
+});
+test('Izlaišana gaida sacīkšu beigas, bet ne mūžīgi un ne tad, ja serveris neatbild',async()=>{
+  const pause=async()=>{},said=[],say=s=>said.push(s);let left=3;
+  assert.equal(await quiet(async()=>left--,{pause,say}),6);assert.equal(said.length,1);
+  assert.equal(await quiet(async()=>1,{pause,most:20}),20);
+  assert.equal(await quiet(async()=>0,{pause,say}),0);
+  assert.equal(await quiet(async()=>undefined,{pause}),0,'vecais serveris skaitu nedod');
+  assert.equal(await quiet(async()=>{throw Error('nav')},{pause}),0);assert.equal(said.length,1);
 });

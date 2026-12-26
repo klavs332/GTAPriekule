@@ -1,9 +1,9 @@
 // The land of the game in metres, and the picture of it from the air (LĢIA, one pixel a metre) in three files:
-// the town, the country north of it with Knīveri, and the country west of it with the cemetery Judu kapi.
+// the town, the country north of it with Knīveri, and the country west of it with Judu kapi and the road to Paplaka.
 export const extent=[-3700,-4100,2500,1350];
 /** South-west of the town there is nothing to drive on: the land ends where both of these are passed. */
-const WEST=-1500,SOUTH=-1400;
-const DEEP=1300; // metres from north to south in the picture of the west
+const WEST=-1500,SOUTH=-200;
+const DEEP=2600; // metres from north to south in the picture of the west
 const [x0,z0,x1,z1]=extent,wide=x1-x0,deep=z1-z0;
 /** Whether the point is `pad` metres or more inside the land. */
 export const onLand=(x,z,pad=0)=>x>=x0+pad&&x<=x1-pad&&z>=z0+pad&&z<=z1-pad&&(x>=WEST+pad||z<=SOUTH-pad);

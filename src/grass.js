@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
-import {winter,december} from './season.js';
+import {winter,december,festive} from './season.js';
 import {light,medium,ultra} from './device.js';
 import {obstacles} from './impacts.js';
 import {onPhoto} from './extent.js';
@@ -19,7 +19,7 @@ export function ditchGrass(){
    if(Math.abs(u)<.92&&v<1.85)continue;
    const [x,z]=atGetz(u,v),h=y(x,z)-.028;
    const size=(.19+.38*next())*(winter?.64:1);
-   colour.setHex(winter||december?0xb5a179:next()<.23?0xc1ac61:0x87963f);
+   colour.setHex(festive?0xb5a179:next()<.23?0xbacc48:0x86be31);
    for(let j=0;j<10;j++){
      const a=next()*Math.PI*2,f=Math.sin(a),g=Math.cos(a),r=.012+next()*.014;
      const X=x+f*.08,Z=z+g*.08,tip=size*(.46+.64*next());
@@ -36,12 +36,22 @@ export function ditchGrass(){
  return mesh;
 }
 
+// Shift only living grass towards lime, keeping the light and dark patches
+// of the original lawn. Snow and December straw keep their own colours.
+export const grassTint=`
+ vec3 grassTint(vec3 c){
+  ${festive?'return c;':`float lightness=dot(c,vec3(.32,.60,.08));
+  return mix(c,lightness*vec3(1.37,2.,.38),.76);`}
+ }
+`;
+
 /**
  * Colour of the lawn at a point, shared by the ground and the blades so that
  * the blades grow out of it: the aerial photograph for each plot, and patches
  * of lush, faded and dry grass that no photograph is sharp enough to show.
  */
 export const lawnColour=`
+ ${grassTint}
  uniform sampler2D clumps;
  vec3 lawnColour(vec2 p,vec3 aerial){
   // Around zero, one part in tens of metres and one in single metres.
@@ -54,7 +64,7 @@ export const lawnColour=`
   ${december?'':`// White clover closes in here and there, a little bluer than the grass.
   tone=mix(tone,vec3(.292,.360,.222),smoothstep(.60,.76,texture2D(clumps,p*.047+.37).g)*.55);`}
   ${december?'tone=mix(tone,vec3(.31,.28,.19),.54);':''}
-  return tone*(.87+broad*.12+patches*.22);
+  return grassTint(tone)*(.87+broad*.12+patches*.22);
  }
 `;
 /** Two independent, seamless clouds of noise for the patches, in red and green. */
@@ -185,7 +195,7 @@ export function grass(scene,lawn,uniforms,tile){
  };
  const middle={value:new T.Vector2()},time=windTime,auto={value:new T.Vector4()};
  function layer(N,STEP,{pos,index,head},body,near=0,keep=null){
-  const HALF=N*STEP/2,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
+  const HALF=N*STEP/2,FAR=N*4096,BLOCK=ultra?4:1,all=new Float32Array(N*N*4),at=new Float32Array(N*N*4),cells=new Int32Array(N*N*2).fill(1<<30);
   const geo=new T.InstancedBufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
@@ -237,9 +247,9 @@ export function grass(scene,lawn,uniforms,tile){
   // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
   const down=new Map(),cell=(i,j)=>i*65536+j;
   function fill(i,j){
-   const slot=((j%N+N)%N)*N+(i%N+N)%N;
+   const slot=(j+FAR)%N*N+(i+FAR)%N;
    if(cells[slot*2]===i&&cells[slot*2+1]===j)return;
-   const r=hash(i,j),u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(r*17.3%1))*STEP;here[0]=u;here[1]=v;const green=lawn(here);
+   const r=hash(i,j),s=r*17.3,u=(i+.1+.8*r)*STEP,v=(j+.1+.8*(s-Math.floor(s)))*STEP;here[0]=u;here[1]=v;const green=lawn(here);
    if(green===null){ // tile not painted yet
     if(all[slot*4+3]!==-1){all[slot*4+3]=-1;changed=true}
     cells[slot*2]=1<<30;
@@ -264,11 +274,12 @@ export function grass(scene,lawn,uniforms,tile){
     const r=hash(i,j),x=(i+.1+.8*r)*STEP-a,z=(j+.1+.8*(r*17.3%1))*STEP-b,t=Math.min(1,Math.max(0,(x*dx+z*dz)/l)),k=cell(i,j);
     if((x-dx*t)**2+(z-dz*t)**2>half*half||(down.get(k)||0)>=how)continue;
     down.set(k,how);if(down.size>40000)down.delete(down.keys().next().value);
-    const slot=((j%N+N)%N)*N+(i%N+N)%N,w=all[slot*4+3];
+    const slot=(j+FAR)%N*N+(i+FAR)%N,w=all[slot*4+3];
     if(cells[slot*2]===i&&cells[slot*2+1]===j&&w>=0){all[slot*4+3]=how===2?-1:w%16+16;trodden=true}
    }
   },update(x,z){
-   const i0=Math.floor(x/STEP/BLOCK)*BLOCK,j0=Math.floor(z/STEP/BLOCK)*BLOCK,di=i0-ci,dj=j0-cj;
+   // Whole numbers with |0, and FAR keeps them above zero: the remainder of any others is a slow call, and that was half of all the work.
+   const i0=Math.floor(x/STEP/BLOCK)*BLOCK|0,j0=Math.floor(z/STEP/BLOCK)*BLOCK|0,di=i0-ci,dj=j0-cj;
    // Lawns that wait for their tile are asked for again in the next frame and then a few times a second.
    if(!di&&!dj&&(!missing.length||--retry>0)){if(trodden)send();return}
    const again=missing.length>0,came=missing.some(([i,j])=>lawn([(i+.5)*tile,(j+.5)*tile])!==null),all_=came||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
@@ -301,7 +312,7 @@ export function grass(scene,lawn,uniforms,tile){
      transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*(.25+.45*meadow);
      // The roots sit in the shade. Some blades are bleached at the tip.
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
-     vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
+     vec3 stem=mix(tone*(.92+.34*one),vec3(${december?'.64,.59,.40':'.68,.79,.29'}),straw*position.y);
      // Dry tufts are straw with a little green left, dark at the foot, and no two are alike.
      stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);
      blade=pow(stem*mix(.72+.56*position.y,.56+.90*position.y,dry),vec3(2.2));`;

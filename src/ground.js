@@ -7,6 +7,7 @@ import {getz} from './ditch.js';
 import {obstacles} from './impacts.js';
 import {town,aabb,inside,airfieldBox,overlaps} from './town.js';
 import {paved,pavedOver} from './paving.js';
+import {lanes as vecpils} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
 import {parking} from './parking.js';
@@ -17,7 +18,8 @@ import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
 import {groundPatches} from './clear.js';
-import {paintYards} from './liepajas-ground.js';
+import {paintYards,yardPlan} from './liepajas-ground.js';
+import {gradual,left} from './steps.js';
 import {strip,kindOf,WALK} from './soil.js';
 import {squares,asphaltLots,gravelYards} from './forecourts.js';
 import {crossings,roadMarkings} from './road-markings.js';
@@ -64,6 +66,7 @@ function index(kind,items,bounds,padding){
      }
  }
 }
+const worn=gravelYards.map(rings=>({rings,box:aabb(rings[0])}));
 const above=k=>k==='water'?2:+(k==='parking'); // a car park on the lawn of a housing estate stays in sight
 index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>above(a.k)-above(b.k)),a=>aabb(a.p),1);
 index('streams',town.streams.map(([p,w])=>({p,w})),r=>aabb(r.p),6);
@@ -142,6 +145,7 @@ const corners=town.corners.flatMap(o=>{
 });
 index('corners',corners,o=>o.box,1);
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>a.w-b.w),r=>r.box,12);
+index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
 index('wear',marks,m=>aabb(m.p),1);
@@ -260,14 +264,23 @@ const FINE_ROAD=`
       earth*=1.+(crumb.r-.5)*.62;
       slope+=grass*smoothstep(.3,.8,worn)*((crumb.gb-.5)*.75+(texture2D(clumps,world*.41).rg-.5)*.10);
 `,PAVING=winter?'':`
+ // Seven interlocking blocks across the photo. Keep the same pitch and
+ // mip level through the transition to the detailed roundabout surface.
+ vec4 pavingSample(vec2 p,vec2 gx,vec2 gy){
+  const float scale=.56;
+  vec4 slab=texture2DGradEXT(cobble,p*scale,gx*scale,gy*scale);
+  ${ultra?'':'slab.rgb*=.55+.45*smoothstep(.20,.36,slab.g);'}
+  return slab;
+ }
+`,PAVING_RELIEF=winter?'':`
  // Block paving, see blocks(). One block is browner than the next. Sand lies in the joints, and moss where few people walk.
  vec3 pavers(vec2 p,vec2 gx,vec2 gy,float clay,float chips,float mottling,out vec2 lean){
-  vec4 slab=texture2DGradEXT(cobble,p*.41,gx*.41,gy*.41);
-  float joint=1.-smoothstep(.04,.30,slab.a);
+  vec4 slab=pavingSample(p,gx,gy);
+  float joint=1.-smoothstep(.08,.38,slab.a);
   vec3 c=slab.r*mix(vec3(1.585,1.55,1.475),vec3(1.60,1.12,.96),clay)+(slab.a-.62)*vec3(.075,.010,-.055)*(1.-joint);
   c*=.95+chips*.42+mottling*.45;
   float moss=smoothstep(.52,.86,texture2D(clumps,p*.053).g+(texture2D(clumps,p.yx*.9).r-.5)*.25);
-  vec3 seam=mix(vec3(.385,.362,.318),vec3(.295,.305,.20),moss)*(.86+chips*.9);
+  vec3 seam=mix(vec3(.27,.25,.22),vec3(.20,.22,.15),moss)*(.86+chips*.9);
   lean=(slab.gb-.5)*1.15+(texture2D(clumps,p*.21).rg-.5)*.028;
   return mix(c,seam,joint*.86);
  }
@@ -309,7 +322,7 @@ const SUMMER=`
       color=mix(color,vec3(tone)*${ultra?'vec3(.953,.950,.943),.78':'vec3(1.004,1.,.988),.62'}*road)*(1.+batch*road);
       ${ultra?WORN:'relief=granules*2.1+chips*.8;'}
       if(stone>.004){
-        ${ultra?PAVERS:`vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
+        ${ultra?PAVERS:`vec3 blocks=pavingSample(world,gx,gy).rgb;
         float clay=smoothstep(.148,.185,paint.r-paint.b);
         blocks*=mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),clay);
         color=mix(color,blocks+mottling*.31+granules*.51,stone);
@@ -382,7 +395,7 @@ const SUMMER=`
       vec3 loose=texture2DGradEXT(dirt,world*.31,gx*.31,gy*.31).rgb,sod=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
       float above=vBank-1.+(texture2D(clumps,world*.19).r-.5)*.13+(loose.g-.345)*.22;
       water=mix(vec3(.300,.262,.196),vec3(.455,.405,.315),smoothstep(.0,.20,above))+(loose.g-.345)*.95+mottling*.22;
-      water=mix(water,vec3(${december?'.345,.325,.215':'.338,.385,.186'})*sod+mottling*.10,smoothstep(.10,.24,above));`:''}
+      water=mix(water,grassTint(vec3(${december?'.345,.325,.215':'.338,.385,.186'}))*sod+mottling*.10,smoothstep(.10,.24,above));`:''}
       color=mix(color,water,wet);
     }
 `;
@@ -398,7 +411,7 @@ const PLAIN=`
       color+=granules*.42;
       color=mix(color,vec3(dot(color,vec3(.34,.5,.16)))*vec3(1.004,1.,.988),.62*road)*(1.+grain*.35*road);
       if(stone>.004){
-        vec3 blocks=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
+        vec3 blocks=pavingSample(world,gx,gy).rgb*mix(vec3(1.45,1.55,1.67),vec3(1.46,1.12,1.09),smoothstep(.148,.185,paint.r-paint.b));
         color=mix(color,blocks+mottling*.31+granules*.3,stone);
       }
       if(sand>.004){
@@ -424,7 +437,7 @@ const PLAIN=`
       vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
       meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
       meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
-      meadow=(meadow*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
+      meadow=(grassTint(meadow)*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
       meadow=mix(meadow,vec3(.435,.41,.335),smoothstep(-.16,.16,worn-.5)*.78);
       color=mix(color,meadow,grass);
@@ -538,7 +551,7 @@ function surfaceShader(shader){
  if(detail)Object.assign(shader.uniforms,roadOverlay);
  shader.vertexShader='varying vec2 world;\n'+(hollow?'attribute float bank;varying float vBank;\n':'')+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n world=(modelMatrix*vec4(position,1.)).xz;'+(hollow?'vBank=bank;':''));
- shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+(ultra?PAVING+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
+ shader.fragmentShader=(hollow?'varying float vBank;\n':'')+(detail?'uniform sampler2D junction;\n':'')+(winter?'':'uniform sampler2D grit,stones;\n')+'uniform sampler2D asphalt,lawn,cobble,dirt,photo; varying vec2 world;\n'+(winter?(ultra?'uniform sampler2D grit,clumps;\n':'')+(FROZEN?iceDeclare:'')+groundSnowDeclare:lawnColour+lawnBare)+(light||medium?'':PEBBLES)+PAVING+(ultra?PAVING_RELIEF+glint:'')+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 terrain=texture2D(map,vMapUv);
     vec3 paint=terrain.rgb;
     ${winter?'float grass=smoothstep(.008,.064,paint.g-paint.r);':plain?EDGED:RAGGED}
@@ -637,16 +650,20 @@ function*painting(X,Z,high,stamp,pen=null){
  }
  yield;
  // Yards of the workshops, worn bare.
- for(const rings of gravelYards)if(rings[0].some(([u,v])=>u>x-160&&u<x+W+160&&v>z-160&&v<z+W+160)){
+ for(const {rings,box} of worn)if(overlaps(box,x-1,z-1,x+W+1,z+W+1)){
    c.beginPath();for(const ring of rings){ring.forEach(([u,v],i)=>i?c.lineTo(u,v):c.moveTo(u,v));c.closePath()}
    // Blended straight into grass the edge would have the colour of red pavers.
    if(!winter)stroke('#8c8069',.42);c.fillStyle=winter?'#c9ced3':'#c6a68a';c.fill('evenodd');
    if(winter)continue;
    // Packed dark where lorries turn, pale and loose where nobody drives.
-   for(let i=Math.floor(x/7)-1;i<=(x+W)/7+1;i++)for(let j=Math.floor(z/7)-1;j<=(z+W)/7+1;j++){
-     const k=Math.sin(i*127.1+j*311.7)*43758.5,t=k-Math.floor(k),u=i*7+9*t,v=j*7+4*Math.sin(k),R=2+4.5*t;
-     if(t<.3||[[0,0],[R,0],[-R,0],[0,R],[0,-R]].some(([a,b])=>!inside(u+a,v+b,rings[0])||rings.slice(1).some(h=>inside(u+a,v+b,h))))continue;
-     for(const r of [1,.7,.45]){c.beginPath();c.ellipse(u,v,R*r,(1+2.4*t)*r,k%3,0,Math.PI*2);c.fillStyle=t<.62?'#6e533a14':'#f3dcc418';c.fill()}
+   const bare=(u,v)=>{for(let k=0;k<rings.length;k++)if(inside(u,v,rings[k])===!!k)return false;return true};
+   for(let i=Math.max(Math.floor(x/7)-1,Math.floor((box[0]-9)/7));i<=Math.min((x+W)/7+1,box[2]/7);i++){
+     for(let j=Math.max(Math.floor(z/7)-1,Math.floor((box[1]-4)/7));j<=Math.min((z+W)/7+1,(box[3]+4)/7);j++){
+       const k=Math.sin(i*127.1+j*311.7)*43758.5,t=k-Math.floor(k),u=i*7+9*t,v=j*7+4*Math.sin(k),R=2+4.5*t;
+       if(t<.3||!bare(u,v)||!bare(u+R,v)||!bare(u-R,v)||!bare(u,v+R)||!bare(u,v-R))continue;
+       for(const r of [1,.7,.45]){c.beginPath();c.ellipse(u,v,R*r,(1+2.4*t)*r,k%3,0,Math.PI*2);c.fillStyle=t<.62?'#6e533a14':'#f3dcc418';c.fill()}
+     }
+     if(i%4===0)yield;
    }
  }
  function forecourt(p,fill){
@@ -806,10 +823,11 @@ function*painting(X,Z,high,stamp,pen=null){
  if(!rounded)pave(paved);patches(true);
  yield;
  paintWear(c,wear,path,stroke,false,high);yield;
+ if(roads.some(r=>r.clay))yield* paintLigo(c,path,stroke,high,winter,true);
  if(roads.some(r=>r.k==='raceway'))yield* paintLigo(c,path,stroke,high,winter);
  yield;
  pave(pavedOver);
- paintYards(c,x,z,W,high,winter);
+ yield* paintYards(c,x,z,W,high,winter);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);
@@ -974,6 +992,14 @@ function refineDitch(geo,x,z){
  if(geo.attributes.bank)patch.setAttribute('bank',new T.Float32BufferAttribute(new Float32Array(position.count).fill(3),1));
  return mergeGeometries([geo,patch]);
 }
+/** The ball around a mesh. three.js would ask for it in the very frame that shows the tile, one point after the other through its own vectors. */
+function round(geo){
+ const p=geo.attributes.position.array;let x=1/0,y=1/0,z=1/0,X=-1/0,Y=-1/0,Z=-1/0,far=0;
+ for(let i=0;i<p.length;i+=3){x=Math.min(x,p[i]);X=Math.max(X,p[i]);y=Math.min(y,p[i+1]);Y=Math.max(Y,p[i+1]);z=Math.min(z,p[i+2]);Z=Math.max(Z,p[i+2])}
+ x=(x+X)/2;y=(y+Y)/2;z=(z+Z)/2;
+ for(let i=0;i<p.length;i+=3){const a=p[i]-x,b=p[i+1]-y,c=p[i+2]-z;far=Math.max(far,a*a+b*b+c*c)}
+ geo.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
+}
 let flat; // the grid of every tile, before the heights
 /** The mesh of a tile, also a part at a time. */
 function*tile(X,Z,high,tex){
@@ -985,21 +1011,24 @@ function*tile(X,Z,high,tex){
  }
  // The banks of a pond are wet, but nothing stands on them: the water itself lies in water.js.
  soak(mat,hollow?{...groundWater,film:groundWater.film.replace('+wet','+wet*.6'),pool:groundWater.pool.replace('max(wet,','max(0.,')}:groundWater);
- const geo=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
- const {position:pos,normal}=geo.attributes;
- // A ring of extra samples gives matching normals across shared edges.
- const h=new Float32Array(43*43);
- for(let j=0;j<43;j++){for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*4,z+(j-1)*4);if(j%6===5)yield}
- for(let j=0;j<41;j++)for(let i=0;i<41;i++){
-   const k=(j+1)*43+i+1;
-   pos.setY(j*41+i,h[k]);
-   normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
+ const wet=yield* withWater(x,z,W),pool=wet?.water;let land=wet?.geo;
+ if(!land){
+   land=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
+   const {position:pos,normal}=land.attributes;
+   // A ring of extra samples gives matching normals across shared edges.
+   const h=new Float32Array(43*43);
+   for(let j=0;j<43;j++){for(let i=0;i<43;i++)h[j*43+i]=H(x+(i-1)*4,z+(j-1)*4);if(j%6===5)yield}
+   for(let j=0;j<41;j++)for(let i=0;i<41;i++){
+     const k=(j+1)*43+i+1;
+     pos.setY(j*41+i,h[k]);
+     normal.setXYZ(j*41+i,h[k-1]-h[k+1],8,h[k-43]-h[k+43]);
+   }
+   land.normalizeNormals();
+   yield;
  }
- geo.normalizeNormals();
- yield;
- const {geo:land,water:pool}=withWater(geo,x,z,W);
- const m=new T.Mesh(hasDitch(x,z)?refineDitch(land,x,z):land,mat);
- if(pool)m.add(pool);
+ if(hasDitch(x,z))land=refineDitch(land,x,z);
+ round(land);const m=new T.Mesh(land,mat);
+ if(pool){round(pool.geometry);m.add(pool)}
  m.position.set(x+W/2,0,z+W/2);m.receiveShadow=true;m.userData.high=high;return m
 }
 export function ground(scene){
@@ -1007,6 +1036,7 @@ export function ground(scene){
  let centerX,centerZ,px=Infinity,pz=Infinity;
  let soft=false,visiting=false;
  const NEAR=60**2; // around the garages: all that is seen from their forecourt
+ let plans=winter?null:gradual(yardPlan());
  let job=null,rest=0; // a tile takes several frames: find the lawns, paint, show
  const painter=groundPainter([stamp]),WAIT={}; // WAIT: nothing more to do in this frame
  function plan(a,b,x,z){
@@ -1097,7 +1127,8 @@ export function ground(scene){
      while(step()&&!job.ready&&performance.now()<end);
      return;
    }
-   if(rest-->0||!queue.length)return;
+   if(rest-->0)return;
+   if(!queue.length)return yards(x,z);
    const q=queue.at(-1);
    if(visiting&&q.high&&q.priority>NEAR)return;
    // Asked for once more while it was being painted.
@@ -1107,6 +1138,11 @@ export function ground(scene){
    if(findLawn(q)){rest=1;return}
    queue.pop();
    if(!q.high&&tiles.get(q.id)?.userData.low)show(q,paint(q));else begin(q);
+ }
+ /** Nothing to paint: the yards of Liepājas iela are drawn up before he comes near enough to see them. */
+ function yards(x,z){
+   if(!plans||(x+400)**2+(z+950)**2>1100**2)return;
+   const ms=Math.min(1,left());if(ms>0&&plans.work(ms))plans=null;
  }
  function begin(q){perf.event('zeme sāk',q.id+(q.high?' smalki':''));job={...q,tex:null,mesh:null,ready:false,canvas:null};job.work=making(job)}
  /** Paints a tile and, where there is none yet, makes its mesh. */

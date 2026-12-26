@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export {gripOn} from './dynamics.js';export {CLAY} from './vecpils.js';export {surface,wheelGround,blocked,closest} from './town.js';export {race} from './rivals.js';export {courses,straights,straightNear,nudge,gridOf,groupRace,meeting,meetSpot} from './together.js';export {sharedTree,SLOW} from './drag.js';export {career} from './career.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 test('Every course has a free place for all eight',()=>{
  for(const r of G.courses){
@@ -21,6 +21,33 @@ function drive(route,v,drivers,pause=0){
  }
  return {s,told,t};
 }
+test('Vecpils is a clockwise clay circuit with a separate start for both the career and a group, with no free-drive destination',()=>{
+ const r=G.courses.find(r=>r.id==='vecpils'),solo=G.race({id:r.id,seed:1,against:'golf3'});
+ assert.ok(r.away&&r.solid&&r.loose&&!r.joker&&G.career().open(r.id));
+ assert.equal(solo.route,r);assert.equal(solo.cars.length,3);
+ assert.deepEqual([r.laps,r.gates.length],[3,36]);
+ const finish=r.gates.filter((g,i)=>i%12===11);
+ assert.notDeepEqual(r.p[0],r.p.at(-1));
+ assert.equal(r.track[r.first][2]*2,15);
+ assert.deepEqual(finish.map(g=>2*(g.i-r.first)),[906,1886,2866]);
+ for(const g of finish)assert.deepEqual([g.x,g.z],r.p.at(-1));
+ assert.deepEqual([1961,1960,981,980,0].map(r.lapAt),[1,2,2,3,3]);
+ const lap=r.track.slice(finish[0].i,finish[1].i+1);
+ assert.ok(lap.slice(1).reduce((area,[x,z],i)=>area+lap[i][0]*z-lap[i][1]*x,0)>0,'clockwise with z south');
+ for(const [x,z] of r.track.slice(0,finish[1].i)){
+  assert.equal(G.surface({x,z}).type,G.CLAY);assert.ok(!G.blocked(x,z,1.6));
+ }
+ for(const spot of G.gridOf(r))assert.deepEqual(G.wheelGround(spot),Array(4).fill(G.CLAY));
+ const grip=(type,snow=false)=>G.gripOn({grip:1},type,snow);
+ assert.ok(grip(1)<grip(G.CLAY)&&grip(G.CLAY)<grip(0));
+ assert.equal(grip(G.CLAY,true),grip(1,true));
+ assert.ok(G.closest(r.start.x,r.start.z,true).d>500,'teleport searches only the roads of the town');
+ const {s,told}=drive(r,25,[{id:2,name:'Jānis',metres:0,time:undefined}]);
+ assert.ok(s.result.time>r.length/25-1&&s.result.time<r.length/25+1);
+ assert.equal(told.filter(o=>'time' in o).length,1);
+ const t=table([]);t.m.open(r.id);assert.doesNotMatch(t.$('meetSay').textContent,/Džokers/);
+ t.$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:r.id});
+});
 test('At Līgo everybody takes the Joker once, in whichever of the five laps he likes, and cannot finish without it',()=>{
  const base=G.courses.find(r=>r.id==='ligo5'),all=base.joker.routes;
  assert.ok(base.solid&&base.laps===5&&all.length===5&&all.every(r=>r.length===base.length&&r.gates.length===base.gates.length));

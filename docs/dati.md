@@ -16,6 +16,8 @@ Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izman
 
 Datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
 
+Paplakas ceļa posmus, mežu, kokus un Virgu uz dienvidiem no Judu kapiem sagatavo `python tools/paplaka.py` no OpenStreetMap un LĢIA datiem. Rīks izmanto `data/town.json` un `data/north.json` ceļu galus. Tas izveido `data/paplaka.json` un rietumu ortofoto `priekule_rietumi.jpg` (2200 × 2600 m, no z = −2500 līdz 100). Pēc tam ar `python tools/web_images.py` atjauno arī WebP kopiju.
+
 Kad sagatavota jauna LiDAR datu versija, `node tools/survey.mjs --buildings --trees` nolasa sagatavotos failus un atjaunina spēles izgriezumu `data/survey.json`. Komanda `python tools/center.py` no pabeigtajiem reljefa datiem failā `.work/claude_lidar/dtm/index.json` izveido `data/center.bin`. Pēc tam atkārtoti palaiž testus un pārbūvē spēli. Avota faili paliek nemainīti.
 
 Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveido `tools/addresses.py`. Uz to attiecas ODbL 1.0. Salīdzinājuma lapu no spēles PNG kadriem un oficiālajām Google saitēm izveido `node tools/compare.mjs`. Pārlūka pārbaudei `node tools/smoke.mjs` izveido testa kopiju `.work/smoke.html`. Atverot to ar `#test`, tiek pārbaudīta vadība, kartes darbība, adreses izvēle un salīdzinājuma pogas. Pārbaudes laikā Google pieprasījumi ir aizstāti ar saišu pārbaudi. `#driver` un `#map` parāda atsevišķus testa skatus.
