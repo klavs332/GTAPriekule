@@ -340,6 +340,7 @@ const FRONT=[0,1.55,4],lazy=make=>{let play;return (t,stage)=>(play||=make())(t,
 const motion=(length,make)=>({length,pose:lazy(make)});
 export const MOTIONS={
  'stāv':motion(8,()=>talk({seed:2,glances:[[0,FRONT],[2.6,[2.2,1.2,3]],[4.1,FRONT],[6.4,[-1.4,1.5,3]]]})),
+ 'domā':motion(6,()=>talk({seed:9,feelings:[[0,'šaubas',.35]],glances:[[0,[-1.2,3.1,2.6]]],hands:{left:[[-1,0,'rokas kabatās']],right:[[-1,0,'roka pie zoda']]}})),
  'klausās':motion(7,()=>talk({seed:5,feelings:[[0,'miers'],[1.8,'šaubas',.8],[4.2,'miers'],[5,'smaids',.4]],lean:[.03,0,.03],glances:[[0,[.5,1.6,2]],[2.9,[1.2,.9,2]],[3.7,[.5,1.6,2]]],hands:{left:[[-1,0,'sakrustotas rokas']],right:[[-1,0,'sakrustotas rokas'],[1.5,2.2,'roka pie zoda'],[4.6,5.4,'sakrustotas rokas']]}})),
  'runā':motion(6,()=>talk({seed:7,who:'x',mouth:say,until:6,feelings:[[0,'miers'],[2.5,'viltība']],glances:[[0,FRONT],[2.2,[1.5,1.0,2.5]],[2.9,FRONT]],hands:{right:[[.3,.8,'runā'],[2.5,2.95,'plaukstas uz augšu'],[4.8,5.5,'brīvi']],left:[[2.45,2.95,'plaukstas uz augšu'],[4.7,5.4,'brīvi']]}})),
  'smejas':motion(5,()=>{const ha=t=>during(t,.7,1.1,3.2,4.2)*Math.max(0,Math.sin(t*21))**1.5;

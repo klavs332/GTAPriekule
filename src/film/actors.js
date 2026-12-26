@@ -10,12 +10,12 @@ import * as T from 'three';
 import {light} from '../device.js';
 
 const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin'),
- vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin')};
+ vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin'),domis:()=>import('./actors/domis.bin')};
 /** What face() understands, 0..1 each. Left is his own left. */
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','smileLeft','smileRight','press','lipIn','frown','chin','puff','sneer','browDown','browUp','browLeft','browRight','browInner','eyeWide','cheek','squint','blink'];
 // Nobody smiles or lifts his brows alike on both sides: [left, right] of what a scene asks for.
 const CROOKED={gatis:{smile:[1.16,.86],brow:[.72,1.22]},tomass:{smile:[.88,1.12],brow:[1.16,.82]},vija:{smile:[1.08,.94],brow:[1.1,.92]},velta:{smile:[.9,1.06],brow:[.84,1.14]},
- arvids:{smile:[1.14,.84],brow:[1.2,.8]},eduards:{smile:[.86,1.12],brow:[.9,1.1]},eriks:{smile:[1.18,.86],brow:[.86,1.16]},klavs:{smile:[.82,1.14],brow:[1.2,.76]}};
+ arvids:{smile:[1.14,.84],brow:[1.2,.8]},eduards:{smile:[.86,1.12],brow:[.9,1.1]},eriks:{smile:[1.18,.86],brow:[.86,1.16]},klavs:{smile:[.82,1.14],brow:[1.2,.76]},domis:{smile:[1.12,.88],brow:[.84,1.16]}};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 // --- the file ------------------------------------------------------------------
