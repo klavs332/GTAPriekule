@@ -1,15 +1,17 @@
 import {clamp} from './height.js';
 import {curve} from './dynamics.js';
+import {piped} from './engine-sound.js';
+export {piped};
 // What the workshops do to a car. A tune is {turbo,sprauslas,ecu}: two parts that
 // are fitted or not, and the percentage of the last remap; the V8 takes {kompresors} instead of the
-// diesel parts. The exhaust adds no power. Every percentage is added to the engine torque itself,
+// diesel parts. Every percentage is added to the engine torque itself,
 // so power, acceleration and the dyno all follow from it.
 export const parts={turbo:{gain:.07,price:900,diesel:true},sprauslas:{gain:.05,price:650,diesel:true},
  // The bigger parts take the place of the ones above, their gains do not add up. A hybrid turbo
  // wakes later and gives more. The V8 has no turbo: its supercharger counts as the big blower.
  hibrids:{gain:.12,price:2200,diesel:true,instead:'turbo'},lielsprauslas:{gain:.09,price:1600,instead:'sprauslas'},
- // The straight pipe is bought for its sound alone.
- izputejs:{gain:0,price:500},
+ // The straight pipe: louder, and `ps` horsepower more while it is on. With the quiet one back they are gone.
+ izputejs:{gain:0,ps:8,price:500},
  // The open air filter: `ps` horsepower more, whatever the car. A petrol engine is heard breathing through it (`konuss` in its sound).
  konuss:{gain:0,ps:5,price:250},
  // The supercharger of the V8s: the factory's on the Mercedes, a tuner's kit on the 540i. Boost, lag and weight are in specs.js.
@@ -73,12 +75,11 @@ const limiter=(spec,t)=>characterOf(spec,t)==='hardcut'?{...spec.engine.limiter,
 export const stock=()=>({turbo:false,sprauslas:false,ecu:0,izputejs:false,klusais:false,konuss:false,pilnpiedzina:false,blokets:false,kompresors:false,hibrids:false,lielsprauslas:false,stage2:0,raksturs:null,
  ...Object.fromEntries([...lighter,...rides].map(p=>[p,false])),
  sporta:false,trases:false,radzes:false,riepas:null}); // the sets he owns, and the summer one that is on
-export {piped} from './engine-sound.js';
 const factory=new WeakMap(),stockPs=spec=>{if(!factory.has(spec))factory.set(spec,peak(spec).ps);return factory.get(spec)};
 /** Added power as a share: .07 + .05 + a Stage 1 remap, .27 at the very most.
- *  The open filter adds horsepower, so its share depends on the car: leave out `spec` and it is not counted.
+ *  The open filter and the straight pipe add horsepower, so their share depends on the car: leave out `spec` and they are not counted.
  *  With the bigger parts .12 + .09 + Stage 2, up to .66; the V8 .38 + .09 + Stage 2, up to .92. */
-export const gain=(t,spec)=>(t.konuss&&spec?parts.konuss.ps/stockPs(spec):0)+(t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0)+(t.lielsprauslas?parts.lielsprauslas.gain:t.sprauslas?parts.sprauslas.gain:0)+(t.kompresors?parts.kompresors.gain:0)
+export const gain=(t,spec)=>(spec?((t.konuss?parts.konuss.ps:0)+(piped(t)?parts.izputejs.ps:0))/stockPs(spec):0)+(t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0)+(t.lielsprauslas?parts.lielsprauslas.gain:t.sprauslas?parts.sprauslas.gain:0)+(t.kompresors?parts.kompresors.gain:0)
  +(t.stage2?clamp(t.stage2,0,stage2.high):clamp(t.ecu||0,0,remap.high))/100;
 
 /** What changes in a spec with the 4Motion fitted, `locked` or not: `coupling` is what dynamics.js looks for. */
@@ -90,7 +91,7 @@ function fourWheels(spec,locked){
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
+ const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t,spec),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.

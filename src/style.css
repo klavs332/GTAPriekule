@@ -822,9 +822,27 @@ body[data-tour=van] #tour:not(.mute){display:none} /* nothing to press: an empty
 .tourDo button:not(.gold){background:#ffffff1c}
 #tourNext{grid-auto-flow:column;gap:8px}#tourNext kbd{margin:0}
 .tourDo button::after{content:"";position:absolute;inset:-6px -3px} /* a finger needs more than what is drawn */
-body:is([data-tour=race],[data-tour=van]) .tourDo,body:not([data-tour=drive]) #tourNext kbd{display:none}
-body:is([data-tour=drive],[data-tour=race],[data-tour=van]):has(#hud.clean) #tour{display:none}
+body:is([data-tour=race],[data-tour=van]) .tourDo,body:not([data-tour=drive],[data-tour=phone]) #tourNext kbd,body:not([data-tour=phone]) #tourNext .onpad{display:none}
+body:is([data-tour=drive],[data-tour=phone],[data-tour=race],[data-tour=van]):has(#hud.clean) #tour{display:none}
 @media(pointer:coarse){#tourNext kbd{display:none}#tour{bottom:calc(env(safe-area-inset-bottom,0px) + 108px + min(28vw,24vh))}}
+/* Her phone: ringing, a voice message, or she talks. The bars move while she does. */
+#tourAbout{grid-area:keys;display:flex;align-items:center;gap:10px;font-size:15px}
+#tourAbout svg{flex:none;width:20px;height:20px;color:#24dcc9;fill:none;stroke:currentColor;stroke-width:1.8}
+#tourAbout.rings svg{animation:ringing .8s ease-in-out infinite}
+#tourAbout b{font-weight:600}
+#tourAbout i{display:flex;align-items:center;gap:3px;height:18px;margin-left:auto}
+#tourAbout u{width:3px;height:100%;border-radius:2px;background:#24dcc9;transform:scaleY(.25)}
+#tourAbout.talks u{animation:talking .7s ease-in-out infinite alternate}
+#tourAbout u:nth-child(2){animation-delay:-.45s!important}#tourAbout u:nth-child(3){animation-delay:-.2s!important}#tourAbout u:nth-child(4){animation-delay:-.6s!important}#tourAbout u:nth-child(5){animation-delay:-.33s!important}
+@keyframes ringing{0%,60%,to{transform:none}10%,30%,50%{transform:rotate(-16deg)}20%,40%{transform:rotate(16deg)}}
+@keyframes talking{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+#marta{width:min(92vw,520px)}#martaList{gap:6px}
+#martaList button{grid-template-columns:24px 1fr auto;align-items:center;gap:4px 12px;width:100%;padding:10px 16px}
+#martaList svg{width:20px;height:20px}#martaList span{grid-column:2/-1;font-size:15px;line-height:1.4}
+#martaList em{font:600 14px Bahnschrift,"Segoe UI",sans-serif;color:#b7c5cc;font-variant-numeric:tabular-nums}
+#martaList .new em{color:var(--gold)}#martaList .talks{border-color:#24dcc9}#martaList .talks em{color:#24dcc9}
+.martaCalls{display:flex;align-items:center;gap:10px;margin:16px 0 4px;font-size:15px}
+#martaTour{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:10px 0 12px;min-height:44px;font-weight:600}
 /* What she speaks of. Not golden: that is where the keys or the gamepad stand. */
 .lit{outline:3px solid #24dcc9!important;outline-offset:3px;border-radius:10px;scroll-margin-top:52px;animation:lit 1.1s ease-in-out infinite}
 @keyframes lit{50%{outline-color:#24dcc966;box-shadow:0 0 0 9px #24dcc93d}}
@@ -833,7 +851,7 @@ body:is([data-tour=drive],[data-tour=race],[data-tour=van]):has(#hud.clean) #tou
 #rings i{position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;border:3px solid var(--gold);animation:ring 1.3s ease-out infinite}
 #rings b{position:absolute;left:21px;top:-14px;padding:0 9px;border-radius:7px;background:var(--gold);color:var(--ink);font:600 14px/28px "Segoe UI",sans-serif;white-space:nowrap}
 @keyframes ring{from{transform:scale(.75)}70%,to{transform:scale(1.5);opacity:0}}
-@media(prefers-reduced-motion:reduce){.lit,#rings i{animation:none}}
+@media(prefers-reduced-motion:reduce){.lit,#rings i,#tourAbout *{animation:none!important}}
 /* A panel moves aside for her where there is no room beside it. */
 @media(min-width:661px) and (max-width:1249px){
  body:is([data-tour=career],[data-tour=shop]) #overlay{padding-left:calc(env(safe-area-inset-left,0px) + var(--pad) + var(--beside) + 12px)}
@@ -865,7 +883,7 @@ body{--beside:320px}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
  body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}body[data-tour=race]:not(:has(#tour[hidden])) #bend{display:none}
- body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
+ body:is([data-tour=drive],[data-tour=phone]) :is(#drift,#police,#capGot){top:290px}
  body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
  /* Her card lies under the panel here. */
  body:is([data-tour=map],[data-tour=career],[data-tour=shop]) #tour{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}

@@ -31,7 +31,7 @@ import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
 import {aloft,hop,mound} from './jump.js';
-import {shops as lots,lotAt,kings,spot,isRow,row,inRow} from './places.js';
+import {shops as lots,lotAt,kings,spot,local,isRow,isLot,row,inRow,FENCE} from './places.js';
 import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
@@ -370,6 +370,17 @@ for(const s of lots){
 export const gates=Array.from({length:row.count},(_,i)=>{
  const at=side=>spot(lots.find(isRow),row.middle(i)+side*(row.wide/2-.1),row.door),s=segment(at(-1),at(1),null);
  s.open=true;barriers.add([s.a,s.b],s,3);return s;
+});
+/** The fences round the car lots, open until career-mode.js shuts them. `within`: he was put down inside, and may leave. */
+export const lotFences=lots.filter(isLot).map(shop=>{
+ const {side,front,back}=FENCE,at=[[-side,front],[side,front],[side,back],[-side,back],[-side,front]].map(([u,v])=>spot(shop,u,v));
+ const walls=at.slice(1).map((b,i)=>Object.assign(segment(at[i],b,null),{open:true,firm:true}));
+ for(const s of walls)barriers.add([s.a,s.b],s,3);
+ return {shop,shut:false,within:false,step(x,z){
+  if(!this.shut)this.within=false;
+  else{const [u,v]=local(shop,x,z),far=Math.max(Math.abs(u)-side,front-v,v-back);if(far<0)this.within=true;else if(far>3.6)this.within=false}
+  for(const s of walls)s.open=!this.shut||this.within;
+ }};
 });
 for(const [p,w] of streams)if(w>2)for(let i=1;i<p.length;i++)wet.add([p[i-1],p[i]],segment(p[i-1],p,w),5);
 for(const [k,p] of zones)if(k==='water')wet.add(p,{p},2);

@@ -6,7 +6,7 @@ import {townFinish} from './facade-light.js';
 import {winter} from './season.js';
 import {light} from './device.js';
 import {shops,isFuel,isLot,isRow,bays,spot,lampsOf} from './places.js';
-import {lots,ROOM} from './career.js';
+import {lots,ladder,ROOM} from './career.js';
 import {paintOf} from './paints.js';
 import {makeCar} from './cars.js';
 import {paints} from './paints.js';
@@ -15,6 +15,7 @@ import {kingsLot,kingsSigns} from './kings.js';
 import {garageRow,park,rowLot} from './garages.js';
 import * as K from './surfaces.js';
 import * as parts from './workshop-parts.js';
+import {shutLot} from './lot-shut.js';
 
 // The workshops and filling stations from places.js. One lot is one vertex-coloured mesh,
 // one printed mesh for its signs and one for its lamps. Lengths are in lot axes:
@@ -76,8 +77,9 @@ function picture(shop){
  else garageSigns(g,shop);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
 }
-function garageSigns(g,shop){
- const look=looks[shop.id],hat=look.hat||0; // room for the marks above the letters
+/** `rival` is who has to be beaten before this lot opens, null when it is open. */
+function garageSigns(g,shop,rival=null){
+ const look=looks[shop.id],poster=rival?['SLĒGTS','uzvari',rival,'tad vārti būs vaļā']:look.poster,hat=look.hat||0; // room for the marks above the letters
  const [,kind,name]=/^(.*?)“(.*)”$/.exec(shop.name)||[,'',shop.name];
  const text=(s,x,y,font,color,width,align='center')=>{g.font=font;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y,width)};
  const board=(x,y,w,h)=>{g.fillStyle=look.back;g.fillRect(x,y,w,h);g.strokeStyle=look.ink;g.lineWidth=6;g.strokeRect(x+11,y+11,w-22,h-22)};
@@ -89,13 +91,13 @@ function garageSigns(g,shop){
  board(0,256,512,512);
  text(name.toUpperCase(),256,340,'800 74px '+face,look.ink,440);
  text(shop.id==='turbo'?'TURBO':shop.id==='krasotava'?'KRĀSO':isLot(shop)?'AUTO PLACIS':isRow(shop)?'GARĀŽAS':shop.id==='riepas'?'MONTĀŽA':'ČIPOŠANA',256,440,'700 62px '+face,look.ink,420);
- text(shop.id==='gatis'?'ja esmu':'atvērts',256,512,'600 44px '+face,look.ink,420);
+ text(shop.id==='gatis'?'ja esmu':rival?'slēgts':'atvērts',256,512,'600 44px '+face,look.ink,420);
  g.fillStyle=look.ink;g.beginPath();for(const [x,y] of [[96,632],[290,632],[290,580],[424,664],[290,746],[290,696],[96,696]])g.lineTo(x,y);g.fill();
  g.fillStyle='#f1ecdc';g.fillRect(512,256,512,512);g.fillStyle=look.back;g.fillRect(512,256,512,150);
- text(look.poster[0],768,334,'800 100px '+face,look.ink,470);
- text(look.poster[1],768,480,'800 96px '+face,'#1c2422',470);text(look.poster[2],768,592,'600 58px '+face,'#1c2422',470);text(look.poster[3],768,686,'600 46px '+face,'#8a2a1c',470);
+ text(poster[0],768,334,'800 100px '+face,look.ink,470);
+ text(poster[1],768,480,'800 96px '+face,'#1c2422',470);text(poster[2],768,592,(rival?'800 76px ':'600 58px ')+face,'#1c2422',470);text(poster[3],768,686,'600 46px '+face,'#8a2a1c',470);
  g.fillStyle=look.back;g.fillRect(0,768,1024,128);text(look.strip,512,834,'700 62px '+face,look.ink,980);
- g.fillStyle='#0a1210';g.fillRect(0,896,1024,128);text(shop.id==='gatis'?'0 ZS · 0 Nm · GATAVS':'ATVĒRTS',512,962,'800 78px '+face,'#7dff8c',980);
+ g.fillStyle='#0a1210';g.fillRect(0,896,1024,128);text(shop.id==='gatis'?'0 ZS · 0 Nm · GATAVS':rival?'SLĒGTS':'ATVĒRTS',512,962,'800 78px '+face,rival?'#ff8f6b':'#7dff8c',980);
 }
 
 const LIFT=1.05; // metres the car on the lift is up
@@ -322,12 +324,13 @@ function carLot(b,shop,look){
 /**
  * update(dt,x,z,night,active): `night` 0..1, `active` the id of the shop the car stands at.
  * setDyno(on,speed): spins the rollers, `speed` is the wheel speed in m/s.
+ * setShut(ids): these car lots are fenced off, dark, and their cars are under covers.
  * setGatis(visible): he cannot be at the station and at work at the same time.
  */
 export function workshops(scene,prepare=()=>()=>true){
  // Their lamps join the light map of the street lamps, but nothing can knock them over.
- for(const s of shops)for(const l of lampsOf(s))addLamp(l.x,H(l.x,l.z)+l.y,l.z,{kind:'shop',x:l.x,z:l.z,down:false});
- const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}});
+ const lamps=new Map(shops.map(s=>[s,lampsOf(s).map(l=>{const o={kind:'shop',x:l.x,z:l.z,down:false};addLamp(l.x,H(l.x,l.z)+l.y,l.z,o);return o})]));
+ const paint=K.rich?K.surfaces():townFinish(new T.MeshLambertMaterial({vertexColors:true}),{key:'workshops',grime:'.2'}),bulb=Object.assign(new T.MeshBasicMaterial({color:0xffffff,vertexColors:true}),{defines:{GLOW:1}}),dead=new T.MeshBasicMaterial({color:0x6f7371,vertexColors:true}); // a lamp without power
  const dim=new T.Color(0x9ea3a0),lit=new T.Color(0xfff0c8),sites=[],prints=[];
  let rollers=null,gatis=null,arm=null,boxes=null;
  for(const shop of shops){
@@ -335,7 +338,7 @@ export function workshops(scene,prepare=()=>()=>true){
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:garageLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
-  join(b.solid,paint,true);join(b.lamp,bulb,false);
+  join(b.solid,paint,true);const lights=join(b.lamp,bulb,false);
   const board=Object.assign(new T.MeshBasicMaterial({map:picture(shop)}),{defines:{GLOW:1}});board.userData.night=look?.night??1;prints.push(board);join(b.print,board,false);
   if(K.rich)parts.stains(group,shop,b.base,isFuel(shop)?parts.fuelStains:isLot(shop)?parts.lotStains:isRow(shop)?parts.rowStains:shop.id==='gatis'?parts.gatisStains:shop.id==='riepas'?parts.tyreStains:parts.garageStains);
   // Ring on the ground around the zone, in the map's own axes.
@@ -370,7 +373,9 @@ export function workshops(scene,prepare=()=>()=>true){
   if(shop.id==='riepas')wait.push(['golf3',-5.3,8.7,LIFT]); // on the lift, with bare hubs in front
   // Lots never move. Each would otherwise have every matrix below it multiplied again in every frame.
   scene.add(group);group.updateMatrix();group.matrixAutoUpdate=false;group.updateMatrixWorld(true);
-  sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[]});
+  // Made when the lot is found shut: who has opened them all never needs it.
+  const fence=()=>{const f=builder(shop);shutLot(f,look,bays,POSTER);return [join(f.solid,paint,true),join(f.print,board,false)]};
+  sites.push({shop,group,ring,ground:b.ground,wait,sale,cars:[],autos:[],lights,board,fence,shut:false,barred:null});
  }
  let clock=0,next=0,coming=null,spin=0,wanted=0,away=false,lastNight=-1;
  return {
@@ -387,9 +392,9 @@ export function workshops(scene,prepare=()=>()=>true){
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
    if(coming?.ready()){coming.group.add(coming.body);coming.cars.push(coming.body);coming.body.matrixWorldNeedsUpdate=true;coming=null}
-   for(const {shop,group,ring,ground,wait,sale,cars,autos} of sites){
+   for(const {shop,group,ring,ground,wait,sale,cars,autos,shut} of sites){
     const d=Math.hypot(shop.x-x,shop.z-z);
-    group.visible=d<(light?230:winter?340:420);ring.visible=d<170;
+    group.visible=d<(light?230:winter?340:420);ring.visible=d<170&&!shut;
     for(const o of cars)o.visible=d<170; // seven cars are too much to draw for a speck far away
     // A weak phone has no room for the cars of all three lots at once: Safari closes heavy pages.
     if(light&&sale.length&&autos.length&&!group.visible&&coming?.cars!==cars){
@@ -397,7 +402,7 @@ export function workshops(scene,prepare=()=>()=>true){
      autos.length=cars.length=0;wait.splice(0,Infinity,...sale);
     }
     // Not while he looks round in his garages: the picture must not stop there.
-    if(wait.length&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
+    if(wait.length&&!shut&&!coming&&!boxes.hold&&d<110&&(next-=dt)<=0){
      next=.4;const [kind,u,v,up=0,paint]=wait.shift(),auto=makeCar(kind,{remote:true,plate:up?'GAIDU':'PĀRDOD',...paint?{color:paintOf(paint).color}:{}});
      const {group:body,chassis}=auto;autos.push(auto);
      if(up)for(const o of [...body.children])if(o!==chassis&&o.position.y>.2&&o.position.z<-.5)body.remove(o);
@@ -413,6 +418,20 @@ export function workshops(scene,prepare=()=>()=>true){
    }
   },
   setDyno(on,speed=0){wanted=on?speed:0},
+  setShut(ids){
+   for(const s of sites){
+    const shut=isLot(s.shop)&&ids.includes(s.shop.id);if(shut===s.shut)continue;
+    s.shut=shut;for(const l of lamps.get(s.shop))l.down=shut;
+    s.lights.material=shut?dead:bulb;s.board.userData.night=shut?.3:1;lastNight=-1;
+    const map=s.board.map,g=map.image.getContext('2d');garageSigns(g,s.shop,shut?ladder.find(e=>e.id===lots.find(l=>l.id===s.shop.id).boss).whom:null);map.needsUpdate=true;
+    if(shut){
+     s.barred=s.fence();for(const m of s.barred)m.updateMatrixWorld(true);
+     if(coming?.cars===s.cars)coming=null;
+     for(const a of s.autos){s.group.remove(a.group);a.dispose()}
+     s.autos.length=s.cars.length=0;s.wait.splice(0,Infinity,...s.sale);
+    }else{for(const m of s.barred){s.group.remove(m);m.geometry.dispose()}s.barred=null}
+   }
+  },
   setGatis(visible){gatis.visible=visible},
   hide(){for(const s of sites)s.ring.visible=false}
  };

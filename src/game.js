@@ -53,6 +53,7 @@ import {getz} from './ditch.js';
 import {REWARD,touched} from './caps.js';
 import {capPicture} from './cap.js';
 import {tourMode} from './tour-mode.js';
+import {tanks} from './tuning.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {leaderPanel} from './leaders.js';
@@ -435,7 +436,7 @@ async function run(){
    else if(!paused){
      if((box.manual||mode.drag)&&(does('up')||does('down')))shift=does('up')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
-     else if(does('enter'))mode.enter();
+     else if(does('enter')){if(!$('prompt').hidden||!guide.answer())mode.enter()}
      else if(does('camera'))camera();
      else if(does('career'))mode.toggle();
      else if(does('missions'))toggleErrands();
@@ -720,6 +721,8 @@ async function run(){
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),
+   picture:()=>{const {life}=mode,{state}=life,own=life.car(car.kind);return {won:Object.values(state.wins).reduce((a,b)=>a+b,0),ready:life.ready,beaten:state.beaten,cars:life.cars.length+life.waiting.length,
+    tuned:life.cars.some(k=>{const t=life.car(k);return t.ecu||t.stage2||t.turbo||t.sprauslas||t.konuss}),fuel:own?own.fuel/tanks[car.kind]:1,shape:own?own.shape/100:1,heat:mode.heat,winter}},
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
     busy:loading||story.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});

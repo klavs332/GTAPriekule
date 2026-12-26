@@ -80,11 +80,14 @@ export function cartography(go){
  const signs={turbo:'#8fd3ff',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
  // The same pictures as in the menus: one filled path in the symbols of index.html, 24 units wide.
  const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
- /** A workshop or a pump: a square, so it is not taken for a goal or a place. */
- function shopPin(c,x,z,r,kind,turn=0){
-   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=signs[kind];c.strokeStyle='#101e2a';c.lineWidth=r*.16;
+ /** A workshop or a pump: a square, so it is not taken for a goal or a place. One that is still `shut` is grey, with a padlock. */
+ function shopPin(c,x,z,r,kind,turn=0,shut=false){
+   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=shut?'#8d979f':signs[kind];c.strokeStyle='#101e2a';c.lineWidth=r*.16;
    c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
-   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';c.fill(picture(kind),'evenodd');c.restore();
+   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';
+   if(shut){c.strokeStyle='#10212d';c.lineWidth=2.6;c.beginPath();c.moveTo(7.8,12);c.lineTo(7.8,8);c.arc(12,8,4.2,Math.PI,0);c.lineTo(16.2,12);c.stroke();c.fillRect(4.8,11,14.4,10)}
+   else c.fill(picture(kind),'evenodd');
+   c.restore();
  }
  // The races to be driven from here, their signs on both maps, and the one whose card is open.
  let races=[],chosen=null,signsAt=[];const pop=$('racePop'),raceList=$('races');let told=null;
@@ -161,7 +164,7 @@ export function cartography(go){
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
-    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir);
+    if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);
    }
    for(const p of races){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
@@ -219,7 +222,7 @@ export function cartography(go){
      c.fillStyle=amber;c.strokeStyle='#101e2a';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
-   pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type));
+   pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type,0,p.shut));
    around.forEach(([u,v],i)=>{if(races[i]!==chosen)drawSign(c,u,v,size*1.22,races[i].kind,races[i])});
    {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true});placePop(...around[i])}}
    if(zoom>1.5&&!followed){

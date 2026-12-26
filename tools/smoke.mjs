@@ -144,10 +144,15 @@ function test(){
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
      // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
-     press('Escape');check(text('goTourText')==='Pamācība ar Martu'&&el('menu').scrollHeight===el('menu').clientHeight,'the pause menu does not scroll '+[el('menu').scrollHeight,el('menu').clientHeight,innerHeight]);el('goTour').click();reach('hello');
+     press('Escape');check(text('goTourText')==='Zvanīt Martai'&&el('menu').scrollHeight===el('menu').clientHeight,'the pause menu does not scroll '+[el('menu').scrollHeight,el('menu').clientHeight,innerHeight]);el('goTour').click();check(!el('marta').hidden&&el('martaList').children.length===9,'what Marta can tell');el('martaTour').click();reach('hello');
      for(const id of ['gas','brake','camera','map']){press('Enter');look();check(step()===id,'on to '+id+' '+step())}
      el('tourNext').click();look();check(!el('map').hidden&&step()==='garages'&&guide()==='5','opens the map');press('KeyM');look();check(step()==='career'&&guide()==='12','the rest of the map is skipped '+step()+guide());
      el('tourSkip').click();look();check(el('tour').hidden&&guide()==='ja','the guide is over for good');
+     // Then she rings by herself. The call is answered with Enter, a race of its own or the end of it is not waited for.
+     const kept=()=>JSON.parse(localStorage.getItem('priekule.martaZinas')||'{}'),phone=()=>document.body.dataset.tour==='phone'&&!el('tour').hidden;
+     for(let i=0;i<400&&!phone();i++)look();check(phone()&&text('tourTopic')==='Kā pelnīt naudu'&&el('tourNext').textContent.startsWith('Atbildēt'),'Marta rings '+text('tourTopic'));
+     press('Enter');look();check(phone()&&el('tourNext').hidden&&text('tourSkip')==='Nolikt'&&kept().sent.join()==='nauda','she talks');press('Escape');look();check(!phone()&&text('goTourText')==='Zvanīt Martai · 1'&&kept().unheard.join()==='nauda','cut off, so it is still new');
+     el('goTour').click();el('martaList').children[0].click();check(el('martaList').children[0].classList.contains('talks'),'played in the list');el('martaList').children[0].click();check(!kept().unheard.length,'heard');press('Escape');look();
      finish('PASSED');return;
    }
    if(mode==='karjera'){
