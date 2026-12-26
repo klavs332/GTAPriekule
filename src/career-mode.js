@@ -866,11 +866,8 @@ export function careerMode(host){
   get gate(){return race?.gate||null},
   /** The arrows on the road, until the finish. */
   get course(){return race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
-  /** The drift of a contest that is going on, and whether there is a contest at all. */
-  get slide(){return race?.drift?race.run:null},
-  /** The track of a contest with its walls, and {gap,worth} at the car. */
+  /** The track of a contest with its walls. */
   get driftTrack(){return race?.drift?race.route:null},
-  get beside(){return race?.drift?race:null},
   others(){
    const list=(race?race.others():[]).concat(patrol.others()),own=race?.state==='run'?ghost.pose(race.time,car):null;
    return own?[...list,own]:list;
