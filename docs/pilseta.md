@@ -12,7 +12,7 @@
 
 **Ultra mājas:** apmetums, dēļi, ķieģeļi un dakstiņi ir skenēti (`scans` failā `src/house-skins.js`), pārējās virsmas zīmē `drawSkins`. Istabas aiz logiem zīmē `src/house-rooms.js` (mājām un Liepājas ielas blokiem), debesis un ielu stiklā `townHeaven` un `townStreet` failā `src/facade-light.js`, bet jumta malas, elektrības ievadus un ventilācijas restes liek `src/house-extras.js`.
 
-**Ultra gaisma** (`src/light.js`, citos līmeņos nekas no tā nav): stiprāka saule, ēnas gaisma no debesu krāsas un no saulainas zemes, bālāka toņu līkne un neliels debess spīdums slīpā leņķī. Koki šo spīdumu izslēdz ar `NO_SKY_SHEEN`, jo tiem ir savs. Ja maini gaismu, apskati dienu, `hour=20`, `hour=22`, `season=rainultra` un `season=winterultra`.
+**Ultra gaisma** (`src/light.js`, citos līmeņos nekas no tā nav): stiprāka saule, ēnas gaisma no debesu krāsas un no saulainas zemes, bālāka toņu līkne un neliels debess spīdums slīpā leņķī. Koki šo spīdumu izslēdz ar `NO_SKY_SHEEN`, jo tiem ir savs. Ja maini gaismu, apskati dienu, `hour=20`, `hour=22`, `season=rainultra` un `season=winterultra`. Sienas un dzegas saņem siltu atstaroto gaismu tikai tur, kur blakus ir saule (`sunNear`), materiāls pēdējos 8 % alfa kanālā pieraksta, cik saules tam tiek (`sunShare`), un saskares ēnas (`src/post-fine.js`, rādiusi 0,6 un 4,2 m) tāpēc ir dziļas ēnā un vieglas saulē. Mākoņu ēnas ir `src/ultra-clouds.js` (GLSL un JS formulai jābūt vienādai); filmu ainās to nav.
 
 **Ultra lapas un zāle**: vasarā lapām ir īstas malas, dzīslas un katrai savs slīpums (`trueLeaf` un `sprig` failā `src/tree-pictures.js`), zāles stiebri ir tievi un liekti, ar ceriem un sēklu stiebriem (`slender` failā `src/grass.js`), un mauriņos aug pieneņu, ceļmallapu un āboliņa pudurīši.
 
