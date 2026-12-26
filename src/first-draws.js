@@ -1,0 +1,77 @@
+import * as T from 'three';
+import {PART} from './strips.js';
+// A graphics driver finishes a shader only when something is drawn with it, on any computer, and that stops the game when such a thing
+// first comes into sight. The same moment three.js sends the shape of the thing. So both are done where nobody sees it, onto a picture of 64 points.
+const nothing=()=>{};
+/** `samples` as many as the picture on the screen has. */
+export function firstDraws({renderer,scene,camera,samples}){
+ const drawn=new WeakSet(),sent=new WeakSet();let target=null;
+ const forget=({target:{attributes,index}})=>{for(const a of Object.values(attributes))sent.delete(a.data||a);if(index)sent.delete(index)};
+ const drawable=o=>o.isMesh||o.isPoints||o.isLine||o.isSprite;
+ /** The shaders of a thing nothing was drawn with yet. A mesh of several materials may have no part for some of them. */
+ function fresh(o){
+  if(!drawable(o)||o.isInstancedMesh&&!o.instanceMatrix.count)return [];
+  const list=Array.isArray(o.material)?o.geometry.groups.filter(g=>g.count).map(g=>o.material[g.materialIndex]):[o.material];
+  return list.map(m=>m&&renderer.properties.get(m).currentProgram).filter(p=>p?.isReady()&&!drawn.has(p));
+ }
+ /** Draws these things and no others, each without the task it may have before it is drawn. */
+ function draw(list){
+  const own=name=>o=>Object.getOwnPropertyDescriptor(o,name),before=list.map(o=>[o.visible,o.frustumCulled,o.children,o.layers.mask,o.count,own('onBeforeRender')(o),own('onAfterRender')(o)]);
+  if(!target){
+   // As in post.js: the very programs of the screen.
+   target=new T.WebGLRenderTarget(64,64,{samples:Math.min(samples,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace});
+   target.isXRRenderTarget=true;target.texture.internalFormat='RGBA8';
+  }
+  const {shadowMap}=renderer,{autoUpdate}=shadowMap,was=renderer.getRenderTarget(),{children,matrixWorldAutoUpdate}=scene;
+  try{
+   for(const o of list){o.visible=true;o.frustumCulled=false;o.children=[];o.layers.mask=1;o.onBeforeRender=o.onAfterRender=nothing;if(o.isInstancedMesh)o.count||=1}
+   // In the scene itself: under the lamps of another one three.js would look for every shader again, now and once more in the town.
+   scene.children=[...children.filter(o=>o.isLight),...list];shadowMap.autoUpdate=scene.matrixWorldAutoUpdate=false;
+   renderer.setRenderTarget(target);renderer.render(scene,camera);
+  }catch(e){console.warn('Pirmā zīmēšana: '+e.message)}
+  finally{
+   Object.assign(scene,{children,matrixWorldAutoUpdate});renderer.setRenderTarget(was);shadowMap.autoUpdate=autoUpdate;
+   list.forEach((o,i)=>{
+    const [visible,frustumCulled,kids,mask,count,...tasks]=before[i];Object.assign(o,{visible,frustumCulled,children:kids});o.layers.mask=mask;if(o.isInstancedMesh)o.count=count;
+    ['onBeforeRender','onAfterRender'].forEach((name,k)=>{if(tasks[k])Object.defineProperty(o,name,tasks[k]);else delete o[name]});
+   });
+  }
+ }
+ /** One small thing with every shader there is in the scene and in `cars`, all at once. */
+ function all(cars=[]){
+  const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity};
+  const see=o=>{for(const p of fresh(o))if(!(weight(best.get(p)??o)<weight(o)))best.set(p,o)};
+  scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
+  for(const p of best.keys())drawn.add(p);
+  if(best.size)draw([...new Set(best.values())]);
+ }
+ const carrier=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({visible:false}));carrier.geometry.boundingSphere=new T.Sphere();
+ /**
+  * For what comes into the picture in the middle of a drive, a little in each frame. A car is fifty meshes, two megabytes and a dozen shaders,
+  * and otherwise all of that falls into the frame that shows it. Yields the bytes sent, see shaderWork(). Without `shapes` only the shaders.
+  */
+ function*meet(group,shapes=true){
+  const seen=new Set(),hid=[],numbers=[];let bytes=0;
+  const walk=(o,on)=>{on&&=o.visible||o===group;if(drawable(o)){if(on&&shapes)seen.add(o);else hid.push(o)}for(const c of o.children)walk(c,on)};walk(group,true);
+  // three.js sends the numbers of whatever is in sight before it looks whether its material shows. So one mesh that shows nothing carries them all.
+  const send=()=>{const n=bytes;carrier.geometry.attributes={...numbers};draw([carrier]);carrier.geometry.attributes={};numbers.length=bytes=0;return n};
+  for(const {geometry} of seen){
+   geometry.addEventListener('dispose',forget);
+   for(const a of Object.values(geometry.attributes)){
+    const list=a.data||a,size=list.array?.byteLength;if(!size||sent.has(list))continue;
+    if(bytes&&bytes+size>PART)yield send();
+    sent.add(list);numbers.push(a);bytes+=size;
+   }
+  }
+  if(bytes)yield send();
+  // Now each new shader has a frame of its own. The other meshes only miss the order of their corners.
+  const plain=[];
+  for(const o of [...seen,...hid]){
+   const {index}=o.geometry,news=fresh(o);
+   if(news.length){for(const p of news)drawn.add(p);if(index)sent.add(index);draw([o]);yield PART}
+   else if(index&&seen.has(o)&&!sent.has(index)){sent.add(index);plain.push(o)}
+  }
+  while(plain.length){draw(plain.splice(0,PART>>15));yield PART}
+ }
+ return {all,meet};
+}

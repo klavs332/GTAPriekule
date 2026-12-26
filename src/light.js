@@ -493,10 +493,11 @@ export function lights(scene,renderer){
   const shared=o=>!o.customDepthMaterial&&![].concat(o.material).some(m=>m.alphaTest>0||m.alphaToCoverage),other=[true,false].map(many=>list.find(o=>!!o.isInstancedMesh===many&&shared(o)));
   const row=list.flatMap(o=>[other[o.isInstancedMesh?1:0],o]).filter(Boolean);
   first=camera=>{
-   for(const o of list){old.push([o.visible,o.frustumCulled,o.children]);o.visible=true;o.frustumCulled=false;o.children=[]}
+   // A list that is still empty draws nothing, and its shader would wait for the first one in it.
+   for(const o of list){old.push([o.visible,o.frustumCulled,o.children,o.count]);o.visible=true;o.frustumCulled=false;o.children=[];if(o.isInstancedMesh)o.count||=1}
    shadow._frustum={setFromProjectionMatrix(){},intersectsObject:()=>true};
    try{drawShadows([light],{visible:true,layers:world.layers,children:row},camera)}
-   finally{list.forEach((o,i)=>[o.visible,o.frustumCulled,o.children]=old[i]);shadow.map.dispose()}
+   finally{list.forEach((o,i)=>{[o.visible,o.frustumCulled,o.children]=old[i];if(o.isInstancedMesh)o.count=old[i][3]});shadow.map.dispose()}
   };
   return list.length;
  };
