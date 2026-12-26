@@ -44,7 +44,7 @@ Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās
 
 ### Vadība
 
-Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**) vari uzreiz atvērt karjeru, garāžu, misijas, karti vai kopīgu spēli. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, misijas, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
@@ -61,7 +61,7 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | C | Skats aiz auto, salonā vai no augšas |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
-| O | Atvērt karjeru |
+| O | Atvērt melno sarakstu |
 | U | Misijas |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: izveidot istabu, pievienoties vai uzaicināt draugus |

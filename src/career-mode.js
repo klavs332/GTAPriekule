@@ -594,37 +594,60 @@ export function careerMode(host){
  }
 
  // --- menus
- function toggle(){
+ // The career is one screen after another: the blacklist, the chosen boss, his races. The workshops are a side step.
+ let chosen=null,screen='list'; // the boss whose screen it is, and which one is open
+ const prizeOf=e=>e.wins?nameOf(e.wins):lotOf(e)?placeOf(lotOf(e)).name:euro(e.prize+e.second.prize);
+ const before={boss:'list',races:'boss',shops:'list'},titles={list:'Melnais saraksts',boss:'Izaicinājums',races:'Sacīkstes',shops:'Darbnīcas'};
+ function leaf(to){
+  screen=to;$('career').dataset.screen=to;$('careerTitle').textContent=titles[to];$('careerBack').hidden=!before[to];$('careerSide').scrollTop=0;
+  if(to==='list')$('blacklist').children[ladder.indexOf(chosen)].scrollIntoView({block:'nearest'});
+ }
+ /** One screen back. False at the first one. */
+ function stepBack(){if(!before[screen])return false;leaf(before[screen]);return true}
+ /** `back`: from the card of a race to the screen it was opened from. */
+ function toggle(back){
   street=false;
   if(host.paused()==='career')return panel('');
+  if(back!==true&&host.paused()!=='intro'||!chosen){chosen=life.next()||ladder.at(-1);screen='list'}
+  $('careerCar').textContent=[euro(s.money),player(),specs[car.kind]&&Math.round(peak(own()?life.spec(car.kind):specs[car.kind]).ps)+' ZS'].filter(Boolean).join(' · ');
   const t=own();
-  $('careerCar').textContent=euro(s.money)+' · '+player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
-  paintNext();
-  $('quitRace').hidden=!race;$('events').replaceChildren();$('blacklist').replaceChildren();$('shopList').replaceChildren();
+  $('careerParts').textContent=player()+(t?': '+percent(gain(t,specs[car.kind]))+' jaudas ('+[['turbo','turbīna','hibrids','hibrīdturbīna'],['sprauslas','sprauslas','lielsprauslas','lielās sprauslas'],['kompresors','kompresors']].filter(([id,,big])=>fits(car.kind,id)||big&&fits(car.kind,big)).map(([id,name,big,more])=>(t[big]?more+' ✓':name+' '+(t[id]?'✓':'–'))+', ').join('')+(t.stage2?'Stage 2 +'+t.stage2+' %':'čips '+(t.ecu?'+'+t.ecu+' %':'–'))+')':'')+(piped(own())?' · taisnais izpūtējs':'')+(t?.konuss?' · konusa filtrs':'')+(t?.pilnpiedzina?' · 4Motion'+(t.blokets?' 50/50':''):'')+(shed(t)?' · −'+shed(t)+' kg':'')+(t?.amortizatori?' · sporta piekare':t?.atsperes?' · sporta atsperes':'')+(t?.stabilizatori?' · stabilizatori':'')+(t?.riepas?' · '+rubber[t.riepas].toLowerCase():'')+(t?.radzes?' · radžotās ziemas riepas':'');
+  $('quitRace').hidden=!race;$('blacklist').replaceChildren();$('shopList').replaceChildren();
   for(const e of ladder){
-   const i=ladder.indexOf(e),open=life.open(e.id),beaten=i<s.beaten;
-   choice($('blacklist'),{icon:beaten?'cup-icon':open?'flag-icon':'lock-icon',title:rank(e)+'. '+e.name,text:(e.wins?beaten?nameOf(e.wins)+' ir tavs':'Balva: '+nameOf(e.wins):!lotOf(e)?beaten?'Pārspēts':'Balva: '+euro(e.prize+e.second.prize):beaten?placeOf(lotOf(e)).name+' ir vaļā':'Atver: '+placeOf(lotOf(e)).name)+' · '+rounds(e).map(x=>typeName(x)+(s.wins[x.id]?'\u00a0✓':'')).join('\u00a0+\u00a0'),
-    side:beaten?s.best[e.id]?clock(s.best[e.id]):'✓':open?'Izaicināt':'',disabled:!open||!!race,won:beaten,act:()=>show(life.round(e))});
-   if(e===life.next())$('blacklist').lastChild.classList.add('next');
-  }
-  for(const e of events.filter(e=>!e.boss).sort((a,b)=>a.after-b.after)){
-   const open=life.open(e.id),wins=s.wins[e.id];
-   choice($('events'),{sign:signSVG(kindOf(e),{shut:!open,night:!!e.night,won:wins>0}),title:e.name,text:open?e.level:'Atvērsies '+waits(e),
-    side:wins?s.best[e.id]?'✓ '+result(e,s.best[e.id]):'✓':open?euro(e.prize):'',disabled:!open||!!race,won:wins>0,act:()=>show(e)});
+   const i=ladder.indexOf(e),beaten=i<s.beaten,next=e===life.next(),b=document.createElement('button');
+   for(const [tag,text] of [['i',rank(e)],['b',e.name],['span',beaten?'Pārspēts':'Balva: '+prizeOf(e)]]){const x=document.createElement(tag);x.textContent=text;b.append(x)}
+   b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><use href="#'+(beaten?'cup-icon':next?'flag-icon':'lock-icon')+'"/></svg>');
+   b.classList.toggle('won',beaten);b.classList.toggle('next',next);b.classList.toggle('later',!beaten&&!next);
+   b.onclick=()=>{chosen=e;paintBoss();leaf('boss')};$('blacklist').append(b);
   }
   for(const p of shops){
    const k=type(p),lot=lotAt(p),shut=lot&&!life.lotOpen(lot);
    choice($('shopList'),{icon:shut?'lock-icon':k+'-icon',title:p.name,text:shut?'Atver: uzvari '+whoOpens(p):lot?[...new Set(lot.cars.map(c=>nameOf(c.kind)))].join(', ')+' · rādīt kartē':jobs[k][0]+' · rādīt kartē',
     side:host.metres(Math.hypot(p.x-car.x,p.z-car.z)),disabled:shut,act(){panel('');if(!race)lead(p)}});
   }
-  panel('career');$('career').scrollTop=0;
+  paintBoss();panel('career');leaf(screen);
  }
- /** What is still missing before the next boss will race. */
- function paintNext(){
-  const e=life.next();$('nextBoss').hidden=!e;if(!e)return;
-  $('nextTitle').textContent=life.ready?e.name+' tevi gaida!':'Lai izaicinātu: '+e.name;
-  const have=s.races,need=e.need.races;
-  $('nextRaces').textContent=Math.min(have,need)+' / '+need;$('barRaces').style.transform='scaleX('+Math.min(1,have/need).toFixed(3)+')';
+ /** The chosen boss, what he still asks for, and the races that belong to him. */
+ function paintBoss(){
+  const e=chosen,i=ladder.indexOf(e),next=e===life.next(),beaten=i<s.beaten,have=Math.min(s.races,e.need.races),left=e.need.races-have;
+  [...$('blacklist').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  $('bossRank').textContent=rank(e);$('nextTitle').textContent=e.name;$('bossCar').textContent=e.car+' · '+e.level;
+  $('bossPrize').textContent=(beaten?'Pārspēts · balva: ':'Balva: ')+prizeOf(e);
+  $('bossRounds').replaceChildren(...rounds(e).map(x=>{const n=document.createElement('span');n.innerHTML=signSVG(kindOf(x),{won:s.wins[x.id]>0});n.append(typeName(x)+(s.wins[x.id]?' ✓':''));return n}));
+  const go=$('bossGo');go.disabled=!!race||!life.open(e.id);go.onclick=()=>show(life.round(e));
+  go.textContent=beaten?'Braukt vēlreiz':!next?'Vispirms uzvari '+ladder[i-1].whom:left?'Uzvari vēl '+left+(left===1?' sacīksti':' sacīkstes'):'Izaicināt '+e.whom;
+  // Any ordinary race counts for the next boss, so all that are open stand under him: the new ones first. Under the others are those of their own stage.
+  const every=next||life.done&&i===ladder.length-1,list=events.filter(x=>!x.boss&&(every?x.after<=s.beaten:x.after===i));
+  if(next)list.sort((a,b)=>(s.wins[a.id]>0)-(s.wins[b.id]>0)||b.after-a.after);
+  $('goRaces').hidden=!list.length;$('nextRaces').textContent=next?have+' / '+e.need.races:String(list.length);
+  $('bossNeed').hidden=!next;$('barRaces').style.transform='scaleX('+(have/e.need.races).toFixed(3)+')';
+  $('eventsTitle').textContent=$('racesSay').textContent=next&&left?'Lai izaicinātu '+e.whom+', uzvari '+(left===1?'vienu':left)+' no šīm':beaten||next?'Brauc par naudu':'Šīs vēl atvērsies';
+  $('events').replaceChildren();
+  for(const x of list){
+   const open=life.open(x.id),wins=s.wins[x.id];
+   choice($('events'),{sign:signSVG(kindOf(x),{shut:!open,night:!!x.night,won:wins>0}),title:x.name,text:open?x.level:'Atvērsies '+waits(x),
+    side:wins?s.best[x.id]?'✓ '+result(x,s.best[x.id]):'✓':open?euro(x.prize):'',disabled:!open||!!race,won:wins>0,act:()=>show(x)});
+  }
  }
  /** How to get every car: the next step on top, then all of them with the way there. */
  function guide(){
@@ -632,7 +655,7 @@ export function careerMode(host){
   const free=!race&&!test&&host.told()&&!patrol.chasing,{title,text,go}=nextStep(life,nameOf);
   $('howTitle').textContent=title;$('howText').textContent=text;
   $('howGo').hidden=!go||!free;$('howGo').textContent=go==='boss'?'Uz sacīksti':'Izvēlēties sacīksti';
-  $('howGo').onclick=go==='boss'?()=>show(life.round(life.next())):toggle;
+  $('howGo').onclick=go==='boss'?()=>show(life.round(life.next())):()=>{toggle();leaf('races')};
   $('howCars').replaceChildren();
   for(const w of waysTo(life)){
    const act={buy:()=>{panel('');lead(placeOf(w.lot))},boss:life.ready&&(()=>show(life.round(w.boss)))}[w.state];
@@ -642,9 +665,9 @@ export function careerMode(host){
   panel('howto');$('howto').scrollTop=0;
  }
  $('goHowto').onclick=$('settingsHowto').onclick=guide;
- $('careerButton').onclick=$('goCareer').onclick=toggle;
+ $('goCareer').onclick=toggle;$('careerBack').onclick=stepBack;$('goRaces').onclick=()=>leaf('races');$('goShops').onclick=()=>leaf('shops');$('careerGarage').onclick=()=>host.garage();
  $('prompt').onclick=enter;$('dynoClose').onclick=endTest;
- $('introBack').onclick=()=>{panel('');if(!street)toggle()};
+ $('introBack').onclick=()=>{const back=!street;panel('');if(back)toggle(true)};
  $('ghostOn').onchange=()=>{ghost.on=$('ghostOn').checked};
  $('introGo').onclick=()=>start(asked);
  $('introWait').onclick=()=>{if(life.wait(22.5).length)rotted=true;host.hour(s.hour);show(asked)};
@@ -653,7 +676,11 @@ export function careerMode(host){
  addEventListener('pagehide',()=>life.flush());
 
  return {
-  life,toggle,enter,guide,
+  life,toggle,enter,guide,stepBack,
+  /** Opens the screen of the career that `e` is on, for the guide of tour-mode.js. */
+  reveal(e){const to=e.closest('[data-on]')?.dataset.on;if(to&&to!==screen)leaf(to)},
+  /** Two short lines for the pause menu: who is next on the blacklist, and the car. */
+  get lines(){const e=life.next();return [e?life.ready?e.name+' tevi gaida!':rank(e)+'. vieta: '+e.name+' · '+Math.min(s.races,e.need.races)+' / '+e.need.races:'Tu esi Priekules karalis',player()]},
   /** How to get this car, for the garage. */
   source(kind){
    const e=keeper(kind),lot=lotWith(kind),price=life.backFor(kind);
