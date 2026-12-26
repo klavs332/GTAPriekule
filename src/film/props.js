@@ -5,6 +5,7 @@ import {enamel} from '../car.js';
 
 const own=m=>{m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=o.userData.moves=true}});return m};
 const paper=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
+const clamp01=v=>Math.max(0,Math.min(1,v)),mix=(a,b,t)=>a+(b-a)*t;
 const lathe=(list,n=26)=>new T.LatheGeometry(list.map(([r,y])=>new T.Vector2(r,y)),n);
 
 /** Half a litre, 24 cm. Its middle is at the origin, the neck looks up. {group,cap,beer} */
@@ -181,19 +182,34 @@ export function crumbs(n=60,seed=3){
  m.frustumCulled=false;m.castShadow=false;m.userData.moves=true;return {mesh:m,at};
 }
 
-/** Beer that runs out of a bottle. run(from,speed,t,[begins,ends]) bends it, all in the metres of the parent. {mesh} */
-export function stream(){
- const rows=26,round=8,g=new T.CylinderGeometry(1,1,1,round,rows,true),p=g.attributes.position,m=enamel(0xd8962e,220,0xffffff);m.transparent=true;m.opacity=.62;m.emissive?.set(0x3a2206);
- const mesh=new T.Mesh(g,m),at=new T.Vector3();mesh.frustumCulled=false;mesh.castShadow=false;mesh.userData.moves=true;
- return {mesh,run(from,speed,t,[a,b]){
-  // Every ring is as old as it has been falling.
-  const old=Math.min(.36,t-a),young=Math.max(0,t-b);
+/**
+ * Beer that runs out of a bottle. run(from,speed,t,[begins,ends],low) bends it, all in the metres of the parent: `from` the mouth, `speed` along the neck. It is as wide as
+ * the mouth where it leaves, thins as it falls, comes to a point at both ends and breaks into drops, which are gone below `low`. {mesh}
+ */
+export function stream(beads=22){
+ const rows=30,round=8,WHOLE=.21,FALLS=.50,g=new T.CylinderGeometry(1,1,1,round,rows,true),p=g.attributes.position,m=enamel(0xd8962e,220,0xffffff);m.transparent=true;m.opacity=.66;m.emissive?.set(0x3a2206);
+ const mesh=new T.Mesh(g,m),drops=new T.InstancedMesh(new T.SphereGeometry(1,8,6),m,beads),at=new T.Vector3(),way=new T.Vector3(),a1=new T.Vector3(),a2=new T.Vector3(),q=new T.Quaternion(),size=new T.Vector3(),place=new T.Matrix4(),Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0);
+ for(const o of [mesh,drops]){o.frustumCulled=false;o.castShadow=false;o.userData.moves=true}mesh.add(drops);
+ const dice=k=>{const x=Math.sin(k*127.1+3.7)*43758.5453;return x-Math.floor(x)};
+ return {mesh,run(from,speed,t,[a,b],low=-Infinity){
+  // Where that which left `s` seconds ago is by now. It wobbles more the longer it falls.
+  const fall=(s,wild=1)=>{const born=t-s,w=.055*s*wild;way.set(speed.x,speed.y-9.8*s,speed.z);return at.set(from.x+speed.x*s+w*Math.sin(born*31),from.y+speed.y*s-4.9*s*s,from.z+speed.z*s+w*Math.cos(born*27))};
+  const old=Math.min(WHOLE,t-a),young=clamp01(t-b),long=Math.max(0,old-young);
   for(let i=0;i<=rows;i++){
-   const s=young+(Math.max(old,young)-young)*i/rows,gulp=1+.35*Math.sin((t-s)*46)+.2*Math.sin((t-s)*83),r=.0055*gulp/(1+2.2*s);
-   at.set(from.x+speed.x*s+.010*s*Math.sin((t-s)*31)*6,from.y+speed.y*s-4.9*s*s,from.z+speed.z*s+.010*s*Math.cos((t-s)*27)*6);
-   for(let j=0;j<=round;j++){const w=j/round*Math.PI*2;p.setXYZ(i*(round+1)+j,at.x+Math.cos(w)*r,at.y+Math.sin(w)*r*.35,at.z+Math.sin(w)*r)}
+   const u=i/rows,s=young+long*u,born=t-s,gulp=1+.22*Math.sin(born*41)+.12*Math.sin(born*77);
+   // Whole at the glass while it runs, a point where it tears off and where it ends.
+   const tip=Math.sqrt(1-Math.max(0,(u-.55)/.45)**2),tail=young>0?Math.sqrt(Math.min(1,u/.3)):1,r=long>.004?.0088*mix(1,gulp,Math.min(1,s/.05))/(1+5.5*s)*tip*tail:0;
+   fall(s);way.normalize();a1.crossVectors(way,Math.abs(way.y)<.9?Y:X).normalize();a2.crossVectors(way,a1);
+   for(let j=0;j<=round;j++){const w=j/round*Math.PI*2,c=Math.cos(w)*r,n=Math.sin(w)*r;p.setXYZ(i*(round+1)+j,at.x+a1.x*c+a2.x*n,Math.max(low,at.y+a1.y*c+a2.y*n),at.z+a1.z*c+a2.z*n)}
   }
   p.needsUpdate=true;g.computeVertexNormals();
+  // Each drop leaves the end of the stream again and again.
+  for(let i=0;i<beads;i++){
+   const first=.12+.10*dice(i),every=FALLS-first,k=(t+dice(i+30)*every)/every,s=first+(k-Math.floor(k))*every,born=t-s,on=born>a&&born<b+.02;
+   fall(s,2+3*dice(i+60));const r=on&&at.y>low?(.0018+.0026*dice(i+90)**2)*Math.min(1,(s-first)/.03):0;
+   drops.setMatrixAt(i,place.compose(at,q.setFromUnitVectors(Y,way.normalize()),size.set(r,r*1.25,r)));
+  }
+  drops.instanceMatrix.needsUpdate=true;
  }};
 }
 /** Drops on the eye of the player: run(eye,towards,age). They hit, hang and creep down. {mesh} */
