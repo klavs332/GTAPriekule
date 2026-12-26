@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.220',date:'26.12.2026.',title:'Mūsu komanda – seši pilna auguma 3D tēli garāžā',changes:[
+  ['Mūsu komanda',
+   'Garāžā tevi gaida Gatis, Eduards, Kristiāns, Klāvs, Ēriks un Tomass',
+   'Izvēlies vārdu, lai apskatītu tēlu pilnā augumā. Velc ar pirkstu vai peli, lai to pagrieztu',
+   'Ar pogu «Tuvplāns» apskati seju un ar pogu «Smaids» maini izteiksmi']
+ ],tip:'pauzes izvēlnē atver «Stāsts» un izvēlies «Mūsu komanda».'},
  {version:'1.219',date:'26.12.2026.',title:'Karte tumši sarkanajā stilā, bez sākuma sarakstiem',changes:[
   ['Karte tumši sarkanajā stilā',
    'Lielā un mazā karte ir tādās pašās krāsās kā izvēlnes',
