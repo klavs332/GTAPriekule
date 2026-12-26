@@ -320,7 +320,7 @@ MEN.update({
         more={'head-square': .3, 'head-round': .35, 'head-fat-incr': .55, 'chin-width-incr': .45, 'neck-scale-horiz-incr': .5, 'neck-scale-depth-incr': .4, 'neck-double-incr': .3, 'nose-scale-horiz-incr': .35, 'nose-width1-incr': .3, 'nose-point-width-incr': .6, 'nose-volume-incr': .4, '*-cheek-volume-incr': .4, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .2,
               '*-eye-bag-incr': .4, 'eyebrows-trans-down': .2, 'stomach-pregnant-incr': .3, 'mouth-angles-up': .15, 'asym-nose-1-l': .2, 'asym-brown-1-l': .2, 'asym-mouth-1-r': .2}),
     'eriks': dict(like='gatis', seed=47, height=1.84, body=(.55, .5, .55, .5), slope=SLOPE, beard=0, clothes='male_casualsuit02', shoes='shoes05', skin='young_caucasian_male/young_lightskinned_male_diffuse.png', iris=[.34, .44, .54],
-        more={'head-oval': .4, 'head-round': .3, 'chin-bones-incr': .1, 'chin-cleft-incr': .3, 'nose-point-up': .35, 'nose-point-width-incr': .4, 'nose-scale-vert-decr': .15, 'nose-scale-depth-decr': .2, 'mouth-scale-horiz-incr': .45, 'mouth-angles-up': .55, 'mouth-lowerlip-volume-incr': .25, '*-ear-wing-incr': .45, '*-ear-shape-round': .5, 'forehead-scale-vert-incr': .1,
+        more={'head-oval': .4, 'head-round': .3, 'chin-bones-incr': .1, 'chin-cleft-incr': .3, 'nose-point-up': .35, 'nose-point-width-incr': .4, 'nose-scale-vert-decr': .15, 'nose-scale-depth-decr': .2, 'mouth-scale-horiz-incr': .45, 'mouth-angles-up': .85, 'mouth-lowerlip-volume-incr': .25, '*-ear-wing-incr': .45, '*-ear-shape-round': .5, 'forehead-scale-vert-incr': .1,
               '*-cheek-volume-incr': .3, '*-eye-scale-incr': .15, 'eyebrows-trans-up': .1, 'asym-nose-1-r': .15, 'asym-mouth-1-l': .25, 'asym-brown-1-r': .2}),
     'klavs': dict(like='tomass', seed=53, old=.05, height=1.83, body=(.66, .44, .55, .6), slope=SLOPE, beard=0, clothes='male_casualsuit06', shoes='shoes05', skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', iris=[.27, .20, .13],
         more={'head-diamond': .3, 'head-square': .2, '*-cheek-bones-incr': .5, 'chin-width-incr': .1, 'chin-bones-incr': .3, 'chin-prominent-incr': .25, 'nose-scale-vert-incr': .1, 'nose-hump-incr': .2, 'nose-point-width-incr': .3, 'eyebrows-trans-down': .35, 'eyebrows-trans-forward': .2, '*-eye-height2-decr': .1, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .1, 'mouth-scale-horiz-incr': .15, 'mouth-angles-up': .4,
@@ -426,7 +426,7 @@ HAIR = {'gatis': dict(top=(.44, .365, .285), side=(.38, .30, .23), beard=(.48, .
         'tomass': dict(top=(.47, .39, .30), side=(.39, .315, .235), beard=(.47, .375, .275), stache=(.53, .425, .315), brow=(.37, .295, .225))}
 
 tones = lambda r, g, b: {n: tuple(k * c for c in (r, g, b)) for n, k in dict(top=1, side=.88, beard=.9, stache=1, brow=.75).items()}
-HAIR.update(vija=tones(.33, .195, .125), velta=tones(.56, .55, .53), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks=tones(.60, .515, .385), klavs=tones(.125, .097, .08))
+HAIR.update(vija=tones(.33, .195, .125), velta=tones(.56, .55, .53), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks={**tones(.79, .66, .485), 'side': (.80, .67, .49), 'brow': (.50, .39, .25), 'beard': (.60, .47, .32)}, klavs=tones(.125, .097, .08))
 
 def strand_atlas(lashes='eyelashes01'):
     """512 x 512 of hair clumps drawn root (bottom) to tip (top): eight broad ones above, beard, wisps and brow hair below; lashes on the right half."""
