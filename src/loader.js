@@ -1,14 +1,19 @@
-import {library} from './stream.js';
+import {guess,library} from './stream.js';
 
 // The inline script runs before the list of parts has been parsed.
 let files;
 const catalog=()=>files??=library([...document.querySelectorAll('.dati')]);
 window.dati=name=>catalog().data(name);
 window.song=name=>catalog().song(name);
+// Before the game runs nobody knows the graphics and the car for sure: those of the last time, or the usual ones.
+function soon(){
+ let grafika='',car='';try{grafika=localStorage.getItem('priekule-grafika-pedeja')||'';car=localStorage.getItem('priekule.car')||''}catch{}
+ return guess({grafika:grafika||(matchMedia('(pointer:coarse)').matches?'viegla':'pilna'),cars:['golf','bmw',{golf3t:'golf3',e46t:'bmw'}[car]||car||'golf3']});
+}
 window.loadGame=async code=>{
  const early=document.createElement('link');early.rel='preload';early.as='script';early.href=code;document.head.append(early);
  try{
-  await catalog().start(f=>window.loadProgress(.35*f));
+  await catalog().start(f=>window.loadProgress(.35*f),soon());
   window.loadBackground=()=>{
    try{sessionStorage.removeItem('priekule.velreiz')}catch{}
    return files.background();

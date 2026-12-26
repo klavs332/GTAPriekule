@@ -14,9 +14,13 @@
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
 
+Attēlus, ko rāda tikai daži grafikas līmeņi (`levelled` failā `src/stream.js`), pārējie nelejupielādē. Līmeni un auto `src/loader.js` uzmin pēc iepriekšējās reizes (`guess`), lai tie nāk reizē ar pilsētu. Ja neuzmin, spēle pati pieprasa vajadzīgo. Zemes foto un segumiem internetā ir mazākas WebP kopijas mapē `data/web`: ja maini oriģinālu mapē `data/materials`, palaid `python tools/web_images.py`. Pilnu zemes foto saņem tikai Ultra. Jaunu bildi, ko rāda tikai Ultra, pieliek sarakstam `ULTRA`.
+
+Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biežāk kā ik pēc 60 ms. Ciklā, kas gaida videokarti, tam vajag `wait`.
+
 Pēc pirmā kadra `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
 
-`tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Pēc servera pārstartēšanas sākumā lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11`.
+`tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Pēc servera pārstartēšanas sākumā lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
 
 ## Vienmērīgi kadri
 

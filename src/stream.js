@@ -15,8 +15,16 @@ function decode(text){
 // unused cars, portraits and videos. The film clock waits for decode().
 const order=name=>name.startsWith('src/film/voices/')&&!name.includes('/sarunas/')?0:
  name.startsWith('src/voices/')?1:name.startsWith('data/cars/')?2:3;
+// Pictures that only some levels of graphics show. The others never ask for them.
+const ULTRA=/^data\/materials\/(?:apmetums_n|kiegeli_n|dakstini|dakstini_n|concrete_pavers_height|priekule_\w+)\.jpg$/;
+const SMALL=/^data\/web\/priekule_\w+\.webp$/,CLOUDS='data/materials/makoni.jpg';
+export const levelled=name=>ULTRA.test(name)||SMALL.test(name)||name===CLOUDS;
+/** What will be needed at once although the game asks for it later: the pictures of the graphics level `grafika`, a name
+ * from device.js, and the cars `cars`. A wrong guess costs only time. */
+export const guess=({grafika,cars=[]})=>name=>ULTRA.test(name)?grafika==='ultra':SMALL.test(name)?grafika!=='ultra':
+ name===CLOUDS?grafika==='ultra'||grafika==='pilna':cars.some(c=>name==='data/cars/'+c+'.bin');
 const music=name=>name.startsWith('src/music/');
-export const later=name=>name.startsWith('src/film/')||name.endsWith('.mp3')||
+export const later=name=>levelled(name)||name.startsWith('src/film/')||name.endsWith('.mp3')||
  name.startsWith('data/cars/')&&name.endsWith('.bin');
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -85,7 +93,7 @@ export function library(parts,fetchFile=fetch){
   if(!--part.left)part.bytes=null;
   const text=()=>new TextDecoder().decode(bytes);
   return entry.value=name.endsWith('.json')?JSON.parse(text()):name.endsWith('.txt')?text():
-   name.endsWith('.jpg')?URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})):bytes;
+   /\.(jpg|webp)$/.test(name)?URL.createObjectURL(new Blob([bytes],{type:name.endsWith('.jpg')?'image/jpeg':'image/webp'})):bytes;
  }
  let online=false;
  function data(name){
@@ -100,18 +108,19 @@ export function library(parts,fetchFile=fetch){
    async load(){if(entry.value===undefined)await get(part);return unpack(entry)}
   };
  }
- async function start(report=()=>{}){
+ async function start(report=()=>{},soon=()=>false){
   online=true;
-  const core=parts.filter(p=>!later(p.first));
+  const core=parts.filter(p=>!later(p.first)||soon(p.first));
   const size=core.reduce((n,p)=>n+p.size,0);
   let have=0;
-  await Promise.all(core.map(p=>get(p,'high',n=>report((have+=n)/size))));
+  // If one that may come later fails, the game asks for it again.
+  await Promise.all(core.map(p=>get(p,'high',n=>report((have+=n)/size)).catch(e=>{if(!later(p.first))throw e})));
  }
  async function background(){
   if(!online||globalThis.navigator?.connection?.saveData)return;
   // Leave the network and the main thread available for a car or a film
   // selected by the player. A failed prefetch does not stop the queue.
-  const queue=parts.filter(p=>later(p.first)&&!music(p.first)).sort((a,b)=>order(a.first)-order(b.first));
+  const queue=parts.filter(p=>later(p.first)&&!music(p.first)&&!levelled(p.first)).sort((a,b)=>order(a.first)-order(b.first));
   for(const p of queue){
    if(p.bytes||!p.left||p.pending)continue;
    await idle();

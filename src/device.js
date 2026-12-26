@@ -131,6 +131,8 @@ export function sceneWatch(store,page){
 // Only in the game itself, not in the tools. Phones close pages on their own, so there a mark would say nothing.
 if(!touch&&typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;
+// For the next start: src/loader.js asks for the pictures of this level before the game runs.
+try{localStorage.setItem('priekule-grafika-pedeja',nameOf(decided))}catch{}
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
 export const {poor,ultra}=decided;

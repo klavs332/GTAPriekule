@@ -32,6 +32,7 @@ import {light,medium,poor,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
 import {soak,groundWater} from './rain.js';
 import {grass as blades,ditchGrass,lawnColour,lawnBare,clumps} from './grass.js';
+import {asset} from './stream.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 import lawn from '../data/materials/lawn.jpg';
 import cobble from '../data/materials/concrete_pavers.jpg';
@@ -149,15 +150,16 @@ const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',gras
 /** Ground materials by name, once `ready`. The earth walls of the Līgo track use them too. */
 export const groundMaps={};
 const uniforms=winter?ultra?{grit:{value:chippings()},clumps:{value:clumps()}}:{}:{grit:{value:ultra?chippings():aggregate()},clumps:{value:clumps()},stones:{value:gravelStones()}};
+const load=async url=>new T.TextureLoader().loadAsync(await asset(url));
 export const ready=Promise.all(Object.entries({asphalt,lawn,cobble,dirt,photo}).map(async ([name,url])=>{
-  const tex=await new T.TextureLoader().loadAsync(url);
+  const tex=await load(url);
   tex.wrapS=tex.wrapT=name==='photo'?T.ClampToEdgeWrapping:T.RepeatWrapping;
   tex.anisotropy=pick(poor?name==='photo'?1:2:4,4,4,name==='photo'?4:16);
   // At one pixel a metre the view from the air would take 180 MB, so only the strongest computers get that.
-  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west].map(u=>new T.TextureLoader().loadAsync(u)))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
+  if(name==='photo')tex.image=joinPhotos(tex.image,...(await Promise.all([north,west].map(load))).map(t=>t.image),ultra?1:pick(poor?.3:.42,.6,.66));
   uniforms[name]=groundMaps[name]={value:tex};
   // The blocks get their edges from a second picture. Both go into one texture.
-  if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await new T.TextureLoader().loadAsync(cobbleHeight)).image);
+  if(name==='cobble'&&ultra&&!winter)uniforms.cobble.value=blocks(tex.image,(await load(cobbleHeight)).image);
 }));
 // Trodden and ploughed snow is full of small lumps, and where nobody has been the wind has left soft waves.
 const SNOWFIELD=`

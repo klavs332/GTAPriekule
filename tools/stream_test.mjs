@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
-import {library,asset} from '../src/stream.js';
+import {library,asset,guess} from '../src/stream.js';
 import {packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
 import {packSky} from './sky-pack.mjs';
 
@@ -67,6 +67,25 @@ test('A failed prefetch does not stop the queue or poison a later selection',asy
  assert.deepEqual([...await asset(files.data('data/cars/a.bin'))],[2,3]);
 });
 
+test('Pictures of one graphics level come with the city, those of the others only on demand',async()=>{
+ const wide='data/materials/priekule_ziemeli.jpg',small='data/web/priekule_ziemeli.webp',sky='data/materials/makoni.jpg';
+ const parts=()=>[part('town','data/map.json 2'),part('wide',wide+' 1'),part('small',small+' 1'),part('sky',sky+' 1'),car()];
+ for(const [grafika,cars,wanted] of [['ultra',['a'],['wide','sky','car']],['pilna',[],['small','sky']],['viegla',[],['small']]]){
+  const requests=[],progress=[],files=library(parts(),async url=>{requests.push(url.slice(3));return url==='/d/town'?new Response('[]'):url==='/d/car'?reply(1,2,3):reply(1)});
+  await files.start(f=>progress.push(f),guess({grafika,cars}));
+  assert.deepEqual(requests,['town',...wanted]);assert.equal(progress.at(-1),1);
+  await files.background();
+  assert.deepEqual(requests.filter(r=>!['town','car'].includes(r)),wanted.filter(r=>r!=='car')); // never in advance
+  assert.match(await asset(files.data(grafika==='ultra'?small:wide)),/^blob:/); // a wrong guess
+ }
+});
+
+test('A picture that may come later does not stop the start',async()=>{
+ const files=library([part('town','data/map.json 2'),car()],async url=>url==='/d/town'?new Response('[]'):new Response(null,{status:404}));
+ await files.start(()=>{},guess({cars:['a']}));
+ assert.deepEqual(files.data('data/map.json'),[]);
+});
+
 test('Offline files and tools keep synchronous imports without network access',async()=>{
  const local=car();local.textContent='AAEC';
  const music=song();music.textContent='Aw==';
@@ -87,4 +106,7 @@ test('The city height grid and every channel of the sky survive packing',()=>{
  assert.equal(after.width,before.width);
  assert.equal(after.height,before.height);
  assert.ok(Buffer.from(before.data.buffer).equals(Buffer.from(after.data.buffer)));
+ // The page gets it without the half below the horizon, everything above is the same.
+ const rows=536,part=parse(unpackSky(packSky(hdr,rows))).data,n=rows*before.width*4;
+ assert.deepEqual(part.subarray(0,n),before.data.subarray(0,n));assert.deepEqual(part.subarray(-4*before.width),part.subarray(n-4*before.width,n));
 });

@@ -2,12 +2,14 @@ import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {packGrid} from '../src/map-data.js';
-import {later} from '../src/stream.js';
+import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
 // Models, pictures, sounds and map data stay out of the code: each part is a script of its own in the page, in base64.
 // The server sends them as files that browsers keep, so a new version downloads only the code. window.dati in src/loader.js reads them.
+// Rows of the sky down to a little below the horizon. Under that the shader in src/light.js shows only haze.
+const HORIZON=536;
 const files=new Map();
 const data={name:'dati',setup(b){
  // The shapes of the traffic are one long text inside their file.
@@ -20,8 +22,16 @@ const data={name:'dati',setup(b){
   const name=path.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
   if(name==='data/center.bin'||name.endsWith('.hdr')){
    const grid=name==='data/center.bin',decode=grid?'unpackGrid':'unpackSky';
-   files.set(name,(grid?packGrid:packSky)(fs.readFileSync(path)));
+   files.set(name,grid?packGrid(fs.readFileSync(path)):packSky(fs.readFileSync(path),HORIZON));
    return {resolveDir:process.cwd(),contents:`import {${decode}} from "./src/map-data.js"; export default ${decode}(window.dati(${JSON.stringify(name)}))`};
+  }
+  // Smaller copies for the internet, see tools/web_images.py. Only ultra shows the land at a full pixel a metre.
+  const web=name.replace(/^data\/materials\/(\w+)\.jpg$/,'data/web/$1.webp');
+  if(web!==name&&fs.existsSync(web)){
+   files.set(web,fs.readFileSync(web));
+   if(!name.includes('/priekule_'))return {contents:'export default window.dati('+JSON.stringify(web)+')'};
+   files.set(name,fs.readFileSync(path));
+   return {resolveDir:process.cwd(),contents:`import {ultra} from "./src/device.js"; export default window.dati(ultra?${JSON.stringify(name)}:${JSON.stringify(web)})`};
   }
   // The same bytes on Windows and Linux: Git changes the line endings of JSON.
   files.set(name,name.endsWith('.json')?Buffer.from(JSON.stringify(JSON.parse(read(path)))):fs.readFileSync(path));
@@ -36,7 +46,7 @@ const loader=await build({entryPoints:['src/loader.js'],bundle:true,format:'iife
 const parts=new Map();
 for(const name of [...files.keys()].sort()){
   const key=name.startsWith('data/cars/')?name.replace('.ao.bin','.bin'):
-    files.get(name).length>150000?name:name.replace(/[^/]+$/,'');
+    files.get(name).length>150000||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
   parts.set(key,[...parts.get(key)||[],name]);
 }
 const texts=[...parts.values()].map(names=>{
