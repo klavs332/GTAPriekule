@@ -3,6 +3,8 @@
 // doors stay where the survey has them. What a certain house has of these is a guess from its number.
 import {H} from './height.js';
 import {festive} from './season.js';
+import {ultra} from './device.js';
+import {bleached,extras} from './house-extras.js';
 
 const zinc=0x8d9293,dark=0x4b4f50;
 const shaded=(hex,k)=>{const c=[16,8,0].map(s=>Math.max(0,Math.min(255,Math.round((hex>>s&255)*k))));return c[0]<<16|c[1]<<8|c[2]};
@@ -15,6 +17,7 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
     dishes=lived&&(flats?.5:.20)>own(),ladder=lived&&!flat&&!flats&&slope>.38&&!b.dormers?.length&&own()<.34,lamp=own(),post=own(),
     barrel=lived&&!flats&&own()<.36,bench=own(),meter=own();
   let dished=false,watered=false,metered=false;
+  const more=ultra?extras({b,facade,tiny,ridges,height,ground,top,slope,flat,simple,lived,flats,wood,home,cellar,roofTint,roofSlot,baseStone,prewar,p,inside,random}):null;
   /** A strip between two lines in space that faces up. */
   function strip(batch,a,c,d,e,id,col,tint){
     const up=(c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]);
@@ -31,18 +34,23 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
     }
   }
   return {
+    more,
     roof(){
       if(flat)return;
-      const tile=roofSlot===4,wide=tile?.15:.17,col=tile?shaded(roofTint,.88):roofSlot===16?shaded(roofTint,.94):shaded(roofTint,.90);
+      more?.roof();
+      const tile=roofSlot===4,wide=tile?.15:.17,tint=ultra?bleached(roofTint):roofTint,col=tile?shaded(tint,.88):roofSlot===16?shaded(tint,.94):shaded(tint,.90);
       for(const [a,d] of ridges){
         const dx=d[0]-a[0],dz=d[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l*wide,nz=dx/l*wide;
         const crown=q=>[q[0],height(q)+.145+(tile?.075:.05),q[1]],foot=(q,s)=>{const t=[q[0]+nx*s,q[1]+nz*s];return [t[0],height(t)+.145+(tile?.035:.018),t[1]]};
-        for(const s of [-1,1])strip(facade,crown(a),crown(d),foot(d,s),foot(a,s),0,col,s>0?1:.96);
+        const settle=(q,k)=>[q[0],q[1]+k,q[2]];
+        if(more)for(const [u,v] of more.pieces(a,d))for(const s of [-1,1])strip(facade,settle(crown(u),u[2]),settle(crown(v),v[2]),settle(foot(v,s),v[2]/2),settle(foot(u,s),u[2]/2),0,col,s>0?1:.96);
+        else for(const s of [-1,1])strip(facade,crown(a),crown(d),foot(d,s),foot(a,s),0,col,s>0?1:.96);
       }
     },
     /** What runs along a whole wall. */
     wall(i,e,front){
       const {length:L,box,pt,panel}=e,base=ground-.04;
+      more?.begin();
       if(!lived)return;
       const along=Math.abs(e.tx*ca+e.tz*sa)>.83;
       if(gutters&&!home&&along&&L>2.4){
@@ -56,7 +64,7 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
             for(const x of L>14?[.16,L-.16]:[.16]){
               box(near,x,y-.34,.03,.075,.21,.10,metalwork);
               near.face([pt(x-.04,y-.14,.33),pt(x+.04,y-.14,.33),pt(x+.04,y-.34,.10),pt(x-.04,y-.34,.10)].reverse(),0,metalwork,.85);
-              if(barrel&&!front&&!watered&&L>3){watered=true;butt(e,x<L/2?x+.12:x-.12)}
+              if(barrel&&!front&&!watered&&L>3){watered=true;more?.take(x-.6,x+.7,ground-1,ground+1);butt(e,x<L/2?x+.12:x-.12)}
               for(let y1=ground+.7;y1<top-.8;y1+=1.9)box(tiny,x,y1,0,.11,.035,.10,dark);
             }
           }
@@ -85,14 +93,15 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
         metered=true;
         const x=L-.62,y=ground+1.05;
         box(tiny,x,y,.002,.34,.46,.15,0x9b9f9e,true);box(tiny,x,y+.46,0,.38,.02,.18,0x7f8382,true);
-        box(tiny,x,y-1.2,.03,.035,1.2,.035,0x7f8382);
+        box(tiny,x,y-1.2,.03,.035,1.2,.035,0x7f8382);more?.take(x-.2,x+.2,y-1.2,y+.5);
       }
       if(dishes&&!dished&&!front&&-e.tx<.35&&L>3.5){
-        dished=true;dish(e,L-.75,Math.max(ground+1.9,top-(flats?1.2:.85)));
+        dished=true;more?.take(L-1.15,L-.35,top-1.8,top);dish(e,L-.75,Math.max(ground+1.9,top-(flats?1.2:.85)));
       }
     },
     window(e,s,sill,w,h,{material,tint,pitch,band,base,flowers}){
       const {pt,box}=e,room=pitch>w+.30,left=s-w/2,right=s+w/2,head=sill+h;
+      more?.take(left-.16,right+.16,sill-.2,head+.2);
       if(wood){
         // Flat boards round the window with a drip board on top.
         const board=Math.min(.10,Math.max(.03,(pitch-w)*.32));
@@ -132,6 +141,7 @@ export function trims({b,shell,facade,near,tiny,ridges,height,frame,ground,top,s
     },
     /** Lamp, letter box and a grid for the shoes at the front door. */
     door(e,s,y,w,dh,main){
+      more?.take(s-w/2-.75,s+w/2+.75,y-1,y+dh+.35);
       if(!main)return;
       const {box}=e,side=lamp<.5?-1:1,x=s+side*(w/2+.30);
       if(x<.25||x>e.length-.25)return;

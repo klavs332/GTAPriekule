@@ -8,6 +8,7 @@ import {litWindow,paneNumber} from './night.js';
 import {townFinish} from './facade-light.js';
 import {winter,december} from './season.js';
 import {ultra} from './device.js';
+import {roomCode} from './house-rooms.js';
 
 const vec=a=>`vec${a.length}(${a.map(v=>Number(v).toFixed(4)).join(',')})`;
 /** The layer of a tile of the mesh, -1 for plain paint, doors and glass. */
@@ -15,7 +16,7 @@ const layerOf='slot<.5?-1.:slot<6.5?slot-1.:slot<15.5?-1.:slot<19.5?slot-10.:-1.
 
 // p is measured in metres from the lower left corner of the opening, `ray` is the look of the eye
 // with x to the right, y up and z into the house.
-const windowCode=`
+const plainRoom=`
 float houseEdge(float d,float foot){return clamp(d/foot+.5,0.,1.);}
 /** Curtains, a pot on the sill and the room, as if lit by the daylight on the wall. */
 vec3 houseRoom(vec2 g,vec3 ray,vec2 size,float seed,float foot,out float dark){
@@ -38,8 +39,7 @@ vec3 houseRoom(vec2 g,vec3 ray,vec2 size,float seed,float foot,out float dark){
    else if(abs(q.x-1.1)<.26&&abs(q.y-.86)<.19)room=vec3(.20,.22,.18);
   }
  }
-${ultra?` // By day a room is dark behind the glass: light falls on its floor and is soon gone.
- room*=.15*(1.25-.5*clamp(at.y/max(.5,size.y),0.,1.))/(1.+at.z*at.z*.24)+.014;`:` room*=.20/(1.+at.z*at.z*.20)+.030;`}
+ room*=.20/(1.+at.z*at.z*.20)+.030;
  dark=1.;
  // On the sill inside.
  vec2 f=g+per*.07;
@@ -67,8 +67,9 @@ ${ultra?` // By day a room is dark behind the glass: light falls on its floor an
  }
  cloth.a*=step(-.02,c.y);
  dark=1.-cloth.a;
- return mix(room,cloth.rgb*${ultra?".44":".62"},cloth.a);
-}
+ return mix(room,cloth.rgb*.62,cloth.a);
+}`;
+const windowCode=`${ultra?roomCode.trimEnd():plainRoom}
 /** Paints an opening. Returns the colour, with the share of clear glass in front of it in w. */
 vec4 houseWindow(vec2 p,vec2 size,vec3 ray,float deep,float sash,float seed,vec3 paint,float foot,vec3 sun,out vec3 lean,out float tilt,out float room){
  lean=vec3(0.);tilt=seed;room=0.;
@@ -106,7 +107,8 @@ vec4 houseWindow(vec2 p,vec2 size,vec3 ray,float deep,float sash,float seed,vec3
   vec2 cell=vec2(three>.5?floor((off.x+size.x*.15)/(size.x*.3)):step(0.,off.x),transom?step(0.,off.y):0.);
   tilt=fract(seed+cell.x*.37+cell.y*.61);
   float dark;
-  vec3 inner=houseRoom(q+per*.025,ray,size,seed,foot,dark);
+  vec3 inner=houseRoom(q+per*.025,ray,size,seed,${ultra?'vec2(fract(seed*7.31),fract(seed*5.13)),sun,':''}foot,dark);${ultra?`
+  if(post<.9&&three<.5)houseBow=houseBowl(q,vec2(cell.x>.5?size.x*.5+slim:.062,rail>.9||cell.y<.5?.062:size.y*.667+.038),vec2(cell.x>.5?size.x-.062:size.x*.5-slim,rail<.9&&cell.y<.5?size.y*.667-.038:size.y-.062))*(tilt<.35?-.020:.013);`:''}
   // The sash throws a thin shade on the pane, dust gathers in its corners.
   inner*=.72+.28*smoothstep(.0,.035,pane-.03*per.y);
   inner+=vec3(.030,.028,.024)*(1.-smoothstep(.0,.05,pane));
@@ -196,7 +198,7 @@ export function houseFinish(sheet){
    s.fragmentShader.replace('#include <clipping_planes_pars_fragment>',`#include <clipping_planes_pars_fragment>
    uniform mediump sampler2DArray houseSkin;
    const vec2 houseSize[${skins.length}]=vec2[](${skins.map(a=>vec(a.slice(1))).join(',')});
-   float houseShade=1.,houseGlass=0.,houseTilt=.5,houseRoomy=0.;
+   float houseShade=1.,houseGlass=0.,houseTilt=.5,houseRoomy=0.;${ultra?'vec2 houseBow=vec2(0.);':''}
    vec3 houseLean=vec3(0.);
    ${windowCode}`)
    .replace('#include <map_fragment>',`
@@ -217,7 +219,10 @@ export function houseFinish(sheet){
     int k=int(layer);
     vec2 size=houseSize[k];
     // Every house starts its courses somewhere else.
-    vec2 put=lay/size+vec2(home*5.,home*3.);
+    vec2 put=lay/size+vec2(home*5.,home*3.);${ultra?`
+    // The mesh says where the eaves are: sheets and tiles are laid from there upwards.
+    bool laid=N.y>.3&&houseAbout.w>1.5&&houseAbout.w<2.5;
+    if(laid)put.y=houseUv.y*4./size.y;`:''}
     vec4 skin=textureGrad(houseSkin,vec3(put,layer),layX/size,layY/size);
     vec2 slope=skin.xy*2.-1.;
     slope*=step(.004,abs(slope));
@@ -266,7 +271,7 @@ export function houseFinish(sheet){
      col=mix(col,col*vec3(.60,.54,.44)+vec3(.008,.007,.004),soil*(.35+.35*age));
      col=mix(col,vec3(.13,.155,.085)*(.35+luma),north*(1.-smoothstep(.1,1.3+big*1.5,above))*smoothstep(.35,.75,big*.5+rag*.5)*(.25+.45*age));
      // Below a sill the drips run down: this face of the mesh is only that stain.
-     if(houseAbout.w>.5){
+     if(houseAbout.w>.5${ultra?'&&houseAbout.w<1.5':''}){
       float d=townNoise(vec2(houseUv.x*13.+home*30.,houseUv.y*.7))*.6+townNoise(vec2(houseUv.x*37.+home*70.,houseUv.y*1.3))*.4;
       col*=1.-(.12+.34*age)*(1.-smoothstep(.045,.085,foot))*(1.-houseUv.y)*smoothstep(.30,.75,d)*smoothstep(0.,.06,houseUv.x)*smoothstep(1.,.94,houseUv.x);
      }${ultra?`
@@ -282,6 +287,26 @@ export function houseFinish(sheet){
       vec2 at=lay*vec2(.45,.6)+home*vec2(37.,19.);
       float blot=townNoise(at)+.16*(townNoise(at*5.3)-.5)+.05*(townNoise(at*17.)-.5),mend=smoothstep(.745-foot*.4,.755+foot*.4,blot);
       col*=mix(vec3(1.),home<.5?vec3(1.07,1.07,1.08):vec3(.90,.905,.92),mend*wear);
+     }
+     // Corners are knocked about and near the ground frost has broken the render: flakes are missing down to the brick,
+     // on the plinth down to the rubble. The mesh gives the metres to both ends of the wall. Most houses are looked after.
+     float flaky=smoothstep(.30,.80,fract(home*7.3+.21))*(1.-smoothstep(.035,.09,foot));
+     if(slot<1.5&&houseAbout.w>2.5&&flaky>.01){
+      float end=min(houseUv.x,houseUv.y);bool plinth=above<.355;
+      vec2 at=lay+home*vec2(61.,17.);
+      float bias=max(.36*(1.-smoothstep(.02,.22,end)),plinth?.215+.10*smoothstep(.12,.32,above):.255*(1.-smoothstep(.36,.75,above)));
+      float limit=1.-.42*bias/.36*flaky,rough=townNoise(at*vec2(2.7,3.3))*.62+townNoise(at*9.3)*.26+townNoise(at*31.)*.12;
+      float missing=smoothstep(-.004-foot*.3,.004+foot*.3,rough-limit);
+      if(limit<.93&&rough>limit-.05){
+       vec2 brickAt=lay/houseSize[2];
+       vec4 inner=textureGrad(houseSkin,vec3(brickAt,2.),layX/houseSize[2],layY/houseSize[2]);
+       vec3 under=plinth?col*(.52+.30*townNoise(at*23.)):mix(vec3(.30,.160,.108)*(.7+.6*big),vec3(.40,.375,.33),inner.w*.8)*inner.z;
+       // The broken edge above throws a shade on what lies bare, the one below catches the light.
+       float over=townNoise((at-vec2(0.,.014))*vec2(2.7,3.3))*.62+townNoise((at-vec2(0.,.014))*9.3)*.26+townNoise((at-vec2(0.,.014))*31.)*.12;
+       under*=mix(.55,1.,smoothstep(-.006,.012,over-limit));
+       col=mix(col*(1.+.10*smoothstep(-.03,0.,rough-limit)),under,missing);
+       houseLean*=1.-.6*missing;
+      }
      }`:''}
     }else{
      float run=streaks.x,shady=smoothstep(-.1,.5,-N.z);
@@ -294,6 +319,43 @@ export function houseFinish(sheet){
       float grain=townNoise(lay*7.)*.6+townNoise(lay*19.)*.4*(1.-smoothstep(.02,.06,foot))+.2*smoothstep(.02,.06,foot);
       col=mix(col,vec3(.075,.095,.03)*(.6+luma),smoothstep(.62,.80,mid_*.45+grain*.40+streaks.y*.15+.12*shady)*(.25+.45*age)*(.35+.65*shady)${winter?'*.4':''});
       col=mix(col,vec3(.36,.365,.30)*(.6+luma),smoothstep(.70,.84,big*.35+grain*.65)*(.12+.25*age));
+     }
+     if(slot>15.5&&slot<16.5||slot>4.5&&slot<5.5){
+      // Sheets came from other batches, some have been replaced, and each has weathered in its own way.
+      bool wavy=slot>15.5;float close_=1.-smoothstep(.03,.10,foot),lap,lane;vec2 sheet;
+      if(wavy){
+       vec2 q=put*2.;sheet=floor(q);lap=1.-fract(q.y);lane=.5+.5*cos(put.x*87.9646);
+      }else{
+       float c=floor(put.x*4.),k=mod(c,4.),q=(put.y*4.8-k*1.31+mod(k,2.)*.7-1.2)/2.4;
+       sheet=vec2(c,floor(q));lap=1.-fract(q);lane=1.;
+      }
+      float batch=townHash(sheet+floor(home*50.)),swap=townHash(sheet*1.7+9.+floor(home*31.)),own=townHash(sheet+27.);
+      // Paint bleaches and turns to chalk, first where the sun reaches it.
+      float most=max(paint.r,max(paint.g,paint.b)),painted=smoothstep(.18,.50,1.-min(paint.r,min(paint.g,paint.b))/max(.01,most));
+      float grey=dot(col,vec3(.36,.52,.12)),bleach=clamp(.18+.38*age+.45*(spread-.5)+.22*(own-.5),0.,.7);
+      col=mix(col,vec3(grey)*vec3(1.10,1.,.93),painted*bleach);
+      col*=1.+(wavy?.19:.11)*(batch-.5);
+      if(wavy&&swap>.94)col=mix(col,painted>.5?col*vec3(.74,.72,.72):vec3(.44,.44,.43),.75);
+      // Rain carries dirt down the troughs. It stays where it dries: above the lap of the next sheet and on the lowest rows.
+      float run2=townNoise(vec2(lay.x*(wavy?6.67:9.),lay.y*.55)+home*40.),low=wavy?1.-smoothstep(.0,.30,lap):1.-smoothstep(.0,.16,lap);
+      float eaves=laid?exp(-max(0.,-houseUv.y*4.)*1.1):0.;
+      float dirt=(.35+.65*(1.-lane)*close_)*smoothstep(.35,.85,run2)*.30+low*.17*(.5+own)+eaves*.20*(.4+run2);
+      col*=mix(vec3(1.),vec3(.52,.49,.43),clamp(dirt*(.45+.75*age),0.,.7));
+      if(wavy){
+       // Old paint has flaked off the crests down to the grey cement.
+       float flake=townNoise(lay*vec2(5.,2.1)+own*13.)*.55+townNoise(lay*vec2(23.,9.))*.30+.15*lane;
+       col=mix(col,vec3(.33,.315,.285)*(.75+.35*skin.z),painted*smoothstep(.74-.08*age,.88-.08*age,flake+.10*(spread-.5))*(.25+.40*age));
+       // Round spots of lichen: pale grey ones, and yellow ones towards the ridge.
+       float spots=smoothstep(.35,.75,m)*smoothstep(.25,.65,big*.5+mid_*.5+.25*(own-.5));
+       col=mix(col,own<.35?vec3(.47,.40,.17):vec3(.52,.53,.47),spots*(.30+.45*age)*close_);
+       // Black algae on the shaded side of old cement.
+       col*=1.-.30*(1.-painted)*age*smoothstep(.45,.8,streaks.x*.5+mid_*.5);
+      }else{
+       // Rust creeps out of the folds, and the zinc has gone blotchy where it was never painted.
+       float eaten=smoothstep(.50,.86,townNoise(lay*vec2(3.1,1.3)+home*17.)*.5+townNoise(lay*11.)*.25+.42*(1.-smoothstep(.0,.10,lap))+.12*own)*(.25+.75*age);
+       col=mix(col,vec3(.235,.105,.045)*(.7+.6*run2),eaten*.55);
+       col*=1.+.12*(1.-painted)*(townNoise(lay*2.3)-.5);
+      }
      }`:''}
     }
     diffuseColor.rgb=col;
@@ -330,5 +392,5 @@ export function houseFinish(sheet){
    // On a grey morning a lamp burns in some of the rooms by day too.
    if(nightState[2].y<=0.&&fract(pane*571.3)<.24)totalEmissiveRadiance+=houseGlass*vec3(1.,.66,.32)*(.05+.45*pow(dot(diffuseColor.rgb,vec3(.33)),.6))*(1.+1.4*houseRoomy);`:''));
  };
- return townFinish(material,{key:'houses-fine',uv:'houseUv',glass:'houseGlass',clean:true,tilt:'houseTilt',metal:ultra?'slot>4.5&&slot<5.5?1.:slot>3.5&&slot<4.5?.40:slot>15.5&&slot<16.5?.25:0.':'slot>4.5&&slot<5.5?1.:0.'});
+ return townFinish(material,{key:'houses-fine',uv:'houseUv',glass:'houseGlass',clean:true,tilt:'houseTilt',bow:'across*houseBow.x-down*houseBow.y',metal:ultra?'slot>4.5&&slot<5.5?1.:slot>3.5&&slot<4.5?.40:slot>15.5&&slot<16.5?.25:0.':'slot>4.5&&slot<5.5?1.:0.'});
 }
