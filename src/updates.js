@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.286',date:'26.12.2026.',title:'Baznīcas iela 16: māja un garāža kā dzīvē',changes:[
+  ['Baznīcas iela 16 kā dzīvē',
+   'Mājai ir stiklota veranda, sarkans zelmiņis, ķieģeļu skurstenis un vecs šīfera jumts',
+   'Pagalma galā stāv īstā koka garāža ar divviru vārtiem, siena lūku un nojumi sānā',
+   'Gar ielu ir betona stabu žogs ar stieplēm']
+ ],numbers:[['mājas dziļums','6,9 m','8,6 m'],['garāžas garums','9,9 m','14,5 m']],
+ tip:'kartē ieraksti Baznīcas 16 un piebrauc apskatīt pagalmu.'},
+ {version:'1.285',date:'26.12.2026.',title:'Dūmi no visiem modificētā bufera izpūtējiem un vēl 2 jaunumi',changes:[
+  ['Tūninga izpūtēji',
+   'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
+   'Pie slodzes dīzeļiem redzami kvēpi, bet bez kvēpiem redzama viegla izplūdes dūmaka'],
+  ['Bremzes darbnīcā “Hades Garage”',
+   'Sporta bremžu kluči par 500 € palielina bremzēšanas spēku par 6 %, lielie bremžu diski par 1200 € vēl par 10 %',
+   'Vari uzlikt abus uzlabojumus vai izvēlēties tikai vienu. Rokasbremze darbojas kā agrāk',
+   'Ar abiem uzlabojumiem Golfam no 100 km/h uz sausa asfalta pietiek ar 35,8 m agrāko 40,8 m vietā'],
+  ['Drifta palīgs stūrei',
+   'Ar USB stūri aizmugures piedziņas auto vairs tik viegli neapgriežas',
+   'Kad pakaļa aiziet par tālu, auto pats mazliet pretstūrē un pieklusina gāzi',
+   'Driftot un griezt virpuļus var tāpat kā iepriekš']
+ ],numbers:[['Apgriežas uz asfalta','6,4 %','0 %'],['Apgriežas ar ļoti tūnētu auto','44 %','6 %']],
+ tip:'slīdē turi gāzi un mierīgi stūrē turp, kur slīd auto.'},
  {version:'1.284',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']

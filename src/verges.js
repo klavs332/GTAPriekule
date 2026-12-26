@@ -28,7 +28,7 @@ function fenceFinish(b,street){
   const fence=house.fence??area.fence;
   const same=fence===area.fence;
   return {fence,paint:house.paint??(same?area.paint:null),
-    height:house.height??(same?area.height:null),gate:house.gate,pier:house.pier};
+    height:house.height??(same?area.height:null),gate:house.gate,pier:house.pier,wire:house.wire};
 }
 
 // Keep a setback from every mapped footpath, driveway and crossing. The
@@ -369,7 +369,7 @@ function build(list,material,green){
     }
     function support(s,gate){
       const pier=gate&&finish.pier,cap=seed===660320488&&pier;
-      const w=cap?.372:(pier||yard.masonry)?.234:gate?.16:mesh?.067:.104;
+      const w=cap?.372:(pier||yard.masonry)?.234:finish.wire?.13:gate?.16:mesh?.067:.104;
       const h=seed===653641232?.85:height+(cap?.34:gate?.145:.04);
       box(s,0,-.17,w,h+.17,w,post);
       if(cap){
@@ -432,6 +432,9 @@ function build(list,material,green){
           for(const y of [.117,top])box((s+t)/2,0,y,span,.049,.067,frame);
           for(const y of [.19,top-.12])box(s,0,y,.102,.069,.112,0x42423e);
           box(t,0,top*.71,.14,.035,.114,0x837f76);
+        }else if(finish.wire){
+          // Concrete posts with a few strands of wire that nobody has tightened for years.
+          for(const h of [.16,.36,.57,.79,1])box((s+t)/2,0,height*h-.05,Math.abs(span),.011,.011,0x7c8381);
         }else if(mesh){
           quad(point(s,.09,0),point(t,.09,0),point(t,height,0),point(s,height,0),tint,6);
           box((s+t)/2,0,height-.037,Math.abs(span),.039,.039,tint);

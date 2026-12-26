@@ -119,7 +119,7 @@ export function*buildM4({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.box(mats.floor,[0,.42,-1.90],[1.20,.36,.03]);
  yield*parts.steps();
  let dash=null;
- if(!remote)dash=m4Cabin(chassis,{inside:role=>part('dash',role),paint:mats.paint,spec,emblem,medal});
+ if(!remote)dash=m4Cabin(chassis,{inside:(role,group='dash')=>part(group,role),paint:mats.paint,spec,emblem,medal});
  yield;
  yield*contactShadow(group,[-2.21,2.48],.92,model);
  yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.53,paint:mats.paint.color,street};
