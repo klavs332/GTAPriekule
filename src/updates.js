@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.265',date:'26.12.2026.',title:'Sākuma lapa gatavo spēli arī paslēptā cilnē',changes:[
+  ['Ielāde arī citā cilnē',
+   'Spēle sagatavojas arī tad, ja pa to laiku pārslēdzies uz citu cilni']
+ ]},
  {version:'1.264',date:'26.12.2026.',title:'Pilsēta un šeideri top jau sākuma lapā',changes:[
   ['Īsāks ielādes ekrāns datorā',
    'Pilsēta un grafika datorā sagatavojas jau sākuma lapā',
