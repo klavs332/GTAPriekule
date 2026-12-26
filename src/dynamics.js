@@ -66,8 +66,9 @@ const FEATHER={off:.45};
 const PART={hold:.42,start:.52,over:.12,turn:.75,wheel:.5,least:.6,rise:.12};
 // A real wheel has no seat to feel the tail with, so with rear-wheel drive he is helped a little. Once the tail is, or in `feel` seconds
 // will be, farther out than `from` radians (slow, faster than `ring` m/s), the front wheels turn `steer` of the rest towards the slide by
-// themselves, `most` radians at the utmost, and he eases off the throttle: over `over` radians more the wheelspin falls to `least` of it.
-const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.5,most:.2,over:.5,least:.25};
+// themselves, `most` radians at the utmost. Only while the tail still runs away, faster than `runs[0]` rad/s and fully at `runs[1]`, he also
+// eases off the throttle: over `over` radians more the wheelspin falls to `least` of it. In a slide that is held the engine sings on.
+const CATCH={feel:.3,from:[.8,.2],ring:7,steer:.8,most:.3,over:.3,least:.25,runs:[.2,.8]};
 const watts=new WeakMap();
 /** Peak engine power per kilo of car, W/kg. */
 function punch(spec){
@@ -220,9 +221,9 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const over=burn&&turn*slipping<0?sings*clamp((going*Math.sign(slipping)-angle)/burn.save,0,1):0;
  // A real wheel sets the angle of the front wheels, but for the little help of CATCH. Thrown round on purpose, by the handbrake, there is none.
  const helped=own&&spec.drive==='rear'&&!input.racing&&!input.hand&&speed>4&&u>0;
- const tail=helped?slipping+CATCH.feel*clamp(p.ay/speed-r,-1.5,1.5):0;
- const wide=tail*slipping>0?Math.max(0,Math.abs(tail)-CATCH.from[1]-(CATCH.from[0]-CATCH.from[1])*clamp((CATCH.ring-speed)/3,0,1)):0;
- const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1);
+ const swings=helped?p.ay/speed-r:0,tail=slipping+CATCH.feel*clamp(swings,-1.5,1.5);
+ const wide=helped&&tail*slipping>0?Math.max(0,Math.abs(tail)-CATCH.from[1]-(CATCH.from[0]-CATCH.from[1])*clamp((CATCH.ring-speed)/3,0,1)):0;
+ const saved=1-(1-CATCH.least)*clamp(wide/CATCH.over,0,1)*clamp((Math.sign(tail)*swings-CATCH.runs[0])/(CATCH.runs[1]-CATCH.runs[0]),0,1);
  const target=own?clamp(turn*.61+Math.sign(tail)*Math.min(CATCH.most,wide*CATCH.steer),-.61,.61):clamp((turn*lock+caught)*(1-over)+clamp(going,-.66,.66)*over,-.66,.66);
  c.steer+=(target-c.steer)*(1-Math.exp(-dt*(own?25:turn?spec.steering.quick/(1+speed/45):spec.steering.quick*1.4)));
 

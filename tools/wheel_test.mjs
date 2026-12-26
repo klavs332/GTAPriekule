@@ -134,7 +134,7 @@ test('The wheel sets the angle of the front wheels directly',()=>{
  assert.ok(Object.values(go(c,'golf',{wheel:1,right:1},3)).every(v=>typeof v!=='number'||Number.isFinite(v)));
 });
 test('With a real wheel and rear-wheel drive a slide can be caught, but the tail still comes out and a doughnut still turns',()=>{
- const rear=Object.keys(specs).filter(k=>specs[k].drive==='rear');assert.ok(rear.length>7);let slides=0;
+ const rear=Object.keys(specs).filter(k=>specs[k].drive==='rear');assert.ok(rear.length>7);let slides=0,revs=0,dry=0;
  for(const k of rear)for(const snow of [false,true])for(const kmh of [45,70,100])for(const x of [.15,.35,.8]){
   // Hands that see the tail a quarter of a second late and turn at most 600 degrees a second, the foot flat on the floor.
   const c=fresh(),seen=[];c.speed=kmh/3.6;let at=0,most=0,caught=false;
@@ -142,11 +142,13 @@ test('With a real wheel and rear-wheel drive a slide can be caught, but the tail
    seen.push(c.slip);const s=seen[Math.max(0,seen.length-26)];caught||=Math.abs(s)>.14;
    at+=Math.max(-.013,Math.min(.013,Math.max(-1,Math.min(1,caught?s/.61:x))-at));
    c.dir+=move(c,.01,{...none,forward:1,wheel:at},0,0,specs[k],snow);most=Math.max(most,Math.abs(c.slip));
+   if(!snow&&Math.abs(c.slip)>.17){dry++;revs+=c.engine.rpm/specs[k].engine.limiter.cut}
    assert.ok(most<1.3&&c.speed>0,k+' spins at '+kmh+' km/h, wheel '+x+(snow?', snow':''));
   }
   if(most>.3)slides++;
  }
  assert.ok(slides>30,'the tail comes out '+slides);
+ assert.ok(revs/dry>.88,'flat out in a slide the engine keeps its revs '+(revs/dry).toFixed(3));
  for(const k of rear){const c=fresh();c.speed=2;for(let t=0;t<6;t+=.01)c.dir+=move(c,.01,{...none,forward:1,wheel:.95},0,0,specs[k]);assert.ok(c.dir>5,k+' doughnut '+c.dir.toFixed(1))}
 });
 test('Rolling back from a bump, first gear still takes the car forward',()=>{
