@@ -15,7 +15,7 @@ import {roam,onStreet} from './roam.js';
 export const DUEL={far:200,rate:.1,time:120,rest:4,hold:10,passed:1.5,roll:50/3.6};
 /** Comeback, as COMEBACK in rivals.js: how far behind it begins and is all there, how far ahead he begins to wait and waits most, which
  * share of `chase` he gets, in summer and on snow, its change a second, and how much of his attacks is left on snow. At the player's bumper there is none: he who overtakes and stays in front has won. */
-export const HELP={behind:[12,70],ahead:[35,120],share:.6,snow:.4,rate:.5,slippery:.4};
+export const HELP={behind:[12,70],ahead:[35,120],share:.6,snow:.2,rate:.5,slippery:.15};
 /** Between -1 and 1 for a gap in metres, below 0 when the opponent is in front. */
 export const helpOf=lead=>{const {behind:[a,b],ahead:[c,d]}=HELP;return lead<0?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1)};
 const COUNT=3,CRUISE={forward:.35,back:0,left:0,right:0,hand:false}; // seconds of the countdown, and the pedals during it
