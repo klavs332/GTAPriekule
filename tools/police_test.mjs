@@ -137,6 +137,8 @@ test('Vaiņodes iela: unmarked backup, room to pass the roadblock, a physical re
  const b=p.block,van=p.others().find(o=>o.id==='police-block');
  assert.equal(van.kind,'t5vp');assert.equal(van.real,b);assert.ok(van.police&&!van.unmarked);
  assert.equal(b.spec.mass.length,3.4);assert.equal(b.spec.engine,specs.t5.engine);
+ assert.equal(p.others().length,3);
+ assert.equal(p.others().filter(c=>c.real===b&&c.name==='Blokāde').length,1);
  assert.equal(calls[0].spot.street,'Vaiņodes iela');
  assert.ok(Math.hypot(b.x-x,b.z-z)>100&&Math.abs(Math.cos(b.dir-dir))<.1);
  assert.ok(!blocked(b.x+g*6,b.z-f*6,1.2));
@@ -152,4 +154,64 @@ test('Dispatch prioritises warnings and keeps the street in the caption',()=>{
  r.send('block','Vaiņodes iela');assert.match(r.text,/Vaiņodes iela/);
  r.step(4);assert.equal(r.text,'');assert.equal(clips.length,2);
  assert.ok(clips.every(b=>b.byteLength>1000));
+});
+
+// A controlled approach on the straight part of Vaiņodes iela.
+function straight(heat){
+ restoreObjects();
+ const x=355,z=201.41,dir=1.5260647905840174,f=Math.sin(dir),g=-Math.cos(dir);
+ const player={x,z,dir,kind:'golf3',speed:14,slip:0,turn:0},calls=[];
+ const p=police({snow:false,bump,dispatch:key=>calls.push(key)});
+ for(let i=-100;i<=0;i++)p.trail.push([x+2*i*f,z+2*i*g]);
+ p.heat=heat;
+ for(let i=0;i<(heat<340?2:3);i++)p.step(.01,player,{free:true});
+ for(const [i,d] of [10,23].entries()){
+  Object.assign(p.cars[i].car,{x:x-d*f,z:z-d*g,speed:15,dir});
+  p.cars[i].pilot.at=100-Math.round(d/2);
+ }
+ p.visible=p.seen=true;
+ function tick(){
+  player.x+=f*player.speed*.01;player.z+=g*player.speed*.01;
+  p.step(.01,player,{free:true});
+ }
+ return {p,player,tick,calls,lead:c=>(c.x-player.x)*f+(c.z-player.z)*g};
+}
+
+test('One car passes, pulls in and slows while another follows. A turn aborts the pass',()=>{
+ const {p,player,tick,calls,lead}=straight(230);
+ for(let i=0;i<500;i++)tick();
+ assert.deepEqual(calls,['left','cut']);
+ assert.ok(lead(p.cars[0].car)>4&&p.cars[0].car.speed<player.speed);
+ assert.ok(lead(p.cars[1].car)<0);
+ const turn=straight(230);turn.tick();turn.player.dir+=.7;turn.tick();turn.player.dir-=.7;
+ for(let i=0;i<480;i++)turn.tick();
+ assert.deepEqual(turn.calls,['left']);
+});
+
+test('At maximum heat the same three officers block, give chase again and never gain a fourth car',()=>{
+ const {p,tick,calls}=straight(650);
+ const original=p.others().map(o=>o.real);
+ tick();
+ const block=p.block;
+ assert.ok(original.includes(block));
+ for(let i=0;i<1100;i++){
+  tick();
+  const cars=p.others();
+  assert.equal(cars.length,3);
+  assert.ok(cars.every((o,j)=>o.real===original[j]));
+ }
+ assert.ok(calls.includes('passed')&&block.speed>0);
+ assert.equal(p.block,null);
+ p.end();assert.deepEqual(p.others(),[]);
+});
+
+test('Radio reacts to braking and acceleration, varies repeat warnings and keeps quiet during a cut',()=>{
+ const clips=[],r=receiver({radio:bytes=>clips.push(bytes)});
+ const p={seen:true,visible:true,time:1,distance:32,cars:[{}]},player={speed:10,dir:0};
+ r.step(.01,p,player);p.time+=3;player.speed=20;r.step(3,p,player);
+ assert.match(r.text,/Uzņem ātrumu/);
+ p.time+=5;player.speed=9;r.step(5,p,player);assert.match(r.text,/bremzē/);
+ r.send('cut');r.send('close');assert.match(r.text,/Griežu/);
+ r.send('block');r.step(4);r.send('block');assert.notEqual(clips.at(-1),clips.at(-2));
+ assert.match(r.text,/Slēdzam joslu/);
 });
