@@ -1401,6 +1401,18 @@ test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',(
     car.rims(0);car.wheels.forEach((w,i)=>{const l=[];w.pivot.traverse(o=>l.push(o.geometry));assert.deepEqual(l.map((g,k)=>g===shapes[i][k]),l.map(()=>true),id);assert.equal(w.pivot.scale.y,1)});
   }
 });
+test('Neon lights the ground without exposed bars under a jumping car',()=>{
+  for(const lightModel of [false,true]){
+    const car=makeCar('bmw',{remote:lightModel}),group=car.group,n=group.children.length;
+    car.neon('#ff3377');
+    const light=group.children.find(o=>o.userData.underglow);
+    assert.ok(light?.visible);assert.equal(group.children.length,n+1);
+    light.userData.rise=0;light.onBeforeRender();assert.equal(light.material.opacity,0);
+    light.userData.rise=1;light.onBeforeRender();assert.ok(light.material.opacity>0);
+    car.neon();assert.equal(light.visible,false);
+    car.dispose();
+  }
+});
 test('Cars of other players are light and need no dashboard',t=>{
   for(const [id,model] of remote){
     let triangles=0;
