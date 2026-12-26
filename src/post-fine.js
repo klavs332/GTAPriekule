@@ -9,7 +9,7 @@
 // Together some 30 reads, 150 million at 3440x1440: near 1.5 ms on an RTX 2070, a sixth of a frame at 100 a second.
 import * as T from 'three';
 import {SUN,nightUniforms,sky} from './night.js';
-import {ultra} from './device.js';
+import {ultra,plus} from './device.js';
 import {winter,december} from './season.js';
 import {outlineShader} from './cabin-mask.js';
 
@@ -150,7 +150,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    }
    // Slices along the view weigh more than those across it, so a point can come out above 1. Room for that until it is smoothed.
    gl_FragColor=vec4(min(1.,open/float(SLICES)*.75),pack(far),1.);
-  }`,{defines:{SLICES:3,STEPS:6}});
+  }`,{defines:{SLICES:plus?5:3,STEPS:plus?8:6}});
  // Along the surface itself: a road seen at a grazing angle is smoothed as well as a wall.
  const smooth=shader({shade,direction,lens:view},`
   uniform sampler2D shade;uniform vec2 direction;${common}
@@ -193,7 +193,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
    back=mix(vec3(1.),pow(back,vec3(POWER)),(1.-.55*lit)*(1.-smoothstep(${(REACH*.45).toFixed(1)},${REACH-5}.,z)));
    if(min(back.r,min(back.g,back.b))>.996)discard;
    gl_FragColor=vec4(back,1.);
-  }`,{defines:{POWER:'1.'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
+  }`,{defines:{POWER:plus?'1.35':'1.'},blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor});
 
  // --- glow --------------------------------------------------------------
  // From everything beyond white, the sun in the gaps of the crowns, and at night from every lamp as on the other levels.
@@ -278,6 +278,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
  const finish=(uniforms,glsl='')=>shader({image,glow,shafts,depth,lens:view,heart,tint,sharp,whole,...uniforms},`
   uniform sampler2D image,glow,shafts;uniform highp sampler2D depth;uniform vec4 heart;uniform vec3 tint;uniform float sharp;uniform vec2 whole;${common}
   ${glsl}
+  ${plus?'#define whole vec2(textureSize(image,0))':''}
   #define PLACE(o) ${glsl?'lensAt((gl_FragCoord.xy+o)/whole)':'((gl_FragCoord.xy+o)/whole)'}
   void main(){
    vec2 at=PLACE(vec2(0.));
@@ -296,6 +297,12 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     float z=metres(texelFetch(depth,ivec2(at*vec2(textureSize(depth,0))),0).r);
     g+=tint*(texture2D(shafts,at).r*heart.z*(1.-exp(-z*.022))*(z>600.?.4:1.)); // the sky has its own
    }
+   ${plus?`
+   // A soft shoulder for bright paint, slightly cooler skylight in the shadows.
+   float lightness=dot(c,vec3(.2126,.7152,.0722));
+   c+=c*(1.-c)*(.49*(2.*lightness-1.)+vec3(-.058,.01,.085)*(1.-lightness));
+   g*=1.24;
+   `:''}
    c+=(1.-c)*g/(1.+g);
    #ifdef FILM
    c=film(at,c);
@@ -352,6 +359,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   shine(source,towards){
    const dark=Math.max(sky.night,sky.warm*.6);
    glare.value.set(.985-.12*dark,.10+.7*dark,(december?.03:winter?.05:.07-.04*sky.rain)+.2*dark,towards?sun.value.w*(december?0:winter?.4:3.2*(1-sky.rain)):0);
+   if(plus){glare.value.x-=.05*dark;glare.value.y*=1.35;glare.value.z*=1.25}
    image.value=source;paint(bright,rings[0]);
    for(let i=1;i<rings.length;i++){image.value=rings[i-1].texture;paint(spread,rings[i])}
    for(let i=rings.length-1;i>0;i--){image.value=rings[i].texture;paint(widen,rings[i-1])}
@@ -362,7 +370,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
     image.value=beams[1].texture;stride.value=.125;paint(draw,beams[0]);
     shafts.value=beams[0].texture;
    }
-   sharp.value=.10;
+   sharp.value=plus?.145:.10;
   },
   rest(){glow.value=null;heart.value.z=0;sharp.value=.10}
  };

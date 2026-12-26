@@ -5,7 +5,7 @@
 // A computer with a strong graphics card gets everything at its best (ultra): the full level with the picture as
 // sharp as the screen, larger shadows and finer surfaces. An old computer gets the middle, and the player of any computer
 // can choose every level. After a crash the next one down is chosen, see `watchCrash`. ?atrs (poor), ?viegls, ?videjs, ?pilns
-// and ?ultra force a level.
+// ?ultra and ?ultraplus force a level.
 import {touch,graphicsChoice,phoneChoice,lastGraphics} from './graphics-choice.js';
 export {touch,graphicsChoice,phoneChoice};
 const query=typeof location==='undefined'?'':location.search;
@@ -17,11 +17,16 @@ const KEY='priekule-grafika',POOR='priekule-grafika-atra',WEEK=7*864e5;
 export const weakCard=name=>/PowerVR.*(?:SGX|G[E6])|Mali-(?:[34]\d\d|T\d|G31\b)|Adreno.*?\b(?:[2-4]\d\d|50\d)\b/i.test(name);
 /** Old graphics chips in computers. Firefox names only the family, see `strongCard`. SwiftShader is not here: our tests draw with it. */
 export const oldCard=name=>/Intel.*\bHD Graphics|Basic Render|GeForce (?:GT |GTS |[2-8]\d\dM|9[1-4]0M|MX1[1-3]0)|Radeon.*(?:\bHD \d{4}|R[2-7] M?\d{3}|R[2-7] Graphics)/i.test(name)&&!strongCard(name);
+// Keep the graphics flags in one place. A shared Ultra+ link leaves a phone on its usual level.
+const override=(query,touch=false)=>{
+ const name=/[?&](atrs|viegls|videjs|pilns|ultra|ultraplus)\b/.exec(query)?.[1];
+ return touch&&name==='ultraplus'?undefined:name;
+};
 /** Which level suits the device: 'light', 'medium' or 'full'. `choice` is what the player has set, `card` is only asked for when needed.
  * `slow` is when the level above was too slow, on a computer `slower` when the middle one was, too. */
 export function levelFor({query='',touch=false,agent='',memory,cores=0,slow=0,slower=0,now=0,choice='',card=()=>''}){
- const forced=/[?&](atrs|viegls|videjs|pilns|ultra)\b/.exec(query)?.[1];
- if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full'}[forced];
+ const forced=override(query,touch);
+ if(forced)return {atrs:'light',viegls:'light',videjs:'medium',pilns:'full',ultra:'full',ultraplus:'full'}[forced];
  if(!touch){
   if(choice)return {atra:'light',viegla:'light',videja:'medium'}[choice]||'full';
   if(slower&&now-slower<WEEK)return 'light';
@@ -55,9 +60,9 @@ export function cardName(){
 export const strongCard=name=>/RTX|GTX (?:9[78]0|10[678]0|16[56]0)|Radeon.*RX (?:Vega|5[67]\d\d|[679]\d{3})|Arc.*[AB][57]\d0|Apple M\d+ (?:Pro|Max|Ultra)|Radeon Pro/i.test(name)&&!/SwiftShader|llvmpipe|Basic Render/i.test(name);
 /** Whether a computer gets the ultra graphics. `card` is only asked for when nothing else has decided. */
 export function ultraFor({query='',level='full',choice='',slow=0,now=0,card=()=>''}){
- if(level!=='full'||/[?&]pilns\b/.test(query))return false;
- if(/[?&]ultra\b/.test(query))return true;
- if(choice)return choice==='ultra';
+ if(level!=='full')return false;
+ const mode=override(query)||choice;
+ if(mode)return mode==='ultra'||mode==='ultraplus';
  return now-slow>=WEEK&&strongCard(card());
 }
 
@@ -80,19 +85,21 @@ export function phoneDied(mark,me,now,strike=0){
   return now-at<=GONE?'':now-strike<DAY?'died':'strike';
  }catch{return ''}
 }
-const ORDER=['atra','viegla','videja','pilna','ultra'];
+const ORDER=['atra','viegla','videja','pilna','ultra','ultraplus'];
 /** The choice one level below, '' when there is none. */
 export const below=name=>ORDER[ORDER.indexOf(name)-1]||'';
-export const nameOf=({level,poor,ultra})=>level==='full'?ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
+// Only a deliberate choice on a computer enables temporal reconstruction.
+export const plusFor=({query='',touch=false,choice=''})=>!touch&&(override(query)||choice)==='ultraplus';
+export const nameOf=({level,poor,ultra,plus})=>level==='full'?plus?'ultraplus':ultra?'ultra':'pilna':level==='medium'?'videja':poor?'atra':'viegla';
 
 const LONG='priekule-grafika-pilna-lena',LONGER='priekule-grafika-videja-lena'; // when a computer was too slow for the full and for the middle level
 const nav=typeof navigator==='undefined'?{}:navigator;
 /** The address has the last word, then nothing here may change the level. */
-const forced=/[?&](?:atrs|viegls|videjs|pilns|ultra)\b/.test(query);
+const forced=!!override(query,touch);
 function decide(){
  const now=Date.now(),device={query,touch,agent:nav.userAgent,memory:nav.deviceMemory,cores:nav.hardwareConcurrency,now,choice:(touch?phoneChoice:graphicsChoice).value,card:cardName};
  const level=levelFor({...device,slow:touch?Math.max(tooSlowAt(),tooSlowAt(POOR)):tooSlowAt(LONG),slower:tooSlowAt(LONGER)});
- return {level,poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
+ return {level,plus:plusFor(device),poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
@@ -162,7 +169,7 @@ export const {level}=decided;
 lastGraphics.value=nameOf(decided);
 export const light=level==='light',medium=level==='medium';
 /** The cheapest graphics. `light` is true as well, so only what is cheaper still has to ask for it. */
-export const {poor,ultra}=decided;
+export const {poor,ultra,plus}=decided;
 /** The first value for a weak phone, the second for an ordinary one, the third for a computer and the last for a strong one. */
 export const pick=(weak,middle,full,best=full)=>light?weak:medium?middle:ultra?best:full;
 

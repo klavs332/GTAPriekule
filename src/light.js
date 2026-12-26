@@ -147,14 +147,18 @@ T.ShaderChunk.lights_pars_begin+=`
 #ifndef SKY_LIGHT
 #define SKY_LIGHT
 vec3 skyLight(vec3 n){
+ ${light?`
+ // On phones the same directional fill needs only the normal and the shared sun direction.
+ return ${summery('vec3(.62,.69,.76)','vec3(.74,.80,.89)','vec3(.74,.80,.89)')}*(.87+.13*n.y+${summery('.22','.08','.18')}*dot(n.xz,nightState[${SUN}].xz));`:`
  float up=n.y*.5+.5,side=dot(n.xz,normalize(nightState[${SUN}].xz));
  vec3 day=mix(mix(${summery('vec3(.92,.84,.70)','vec3(.67,.70,.74)','vec3(.84,.85,.88)')},${summery('vec3(.74,.765,.80)','vec3(.74,.79,.86)','vec3(.79,.83,.89)')},min(1.,up*2.)),${summery('vec3(.71,.742,.78)','vec3(.78,.83,.90)','vec3(.73,.795,.89)')},max(0.,up*2.-1.));
- day*=(1.+${summery('.15','.04','.15')}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
- return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*${summery('.8','.25','.8')});
+ // The shaded face sees less sky, especially below overhangs. Keep reflected light from the ground.
+ day*=mix(.72,1.,up)*(1.+${summery('.32','.10','.24')}*side)*(1.+.3*nightState[2].x); // in the evening a camera opens up, too
+ return day*mix(vec3(1.),mix(vec3(.84,.92,1.16),vec3(1.34,1.,.74),side*.5+.5),nightState[2].x*${summery('.8','.25','.8')});`}
 }
 #endif
 `;
-T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(${light?summery('vec3(.62,.69,.76)','vec3(.74,.80,.89)','vec3(.74,.80,.89)'):'skyLight(geometryNormal*mat3(viewMatrix))'},vec3(1.),nightState[0].x),`);
+T.ShaderChunk.lights_fragment_end=T.ShaderChunk.lights_fragment_end.replace('RE_IndirectDiffuse( irradiance,',`RE_IndirectDiffuse( irradiance*mix(skyLight(geometryNormal*mat3(viewMatrix)),vec3(1.),nightState[0].x),`);
 // Film rolls the brightest tones off instead of cutting them. Then retain the
 // intermediate greys in the sunlit paving and shaded foliage.
 T.ShaderChunk.colorspace_pars_fragment+=colourGrade;
@@ -178,27 +182,29 @@ T.ShaderChunk.fog_vertex=T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosit
 T.ShaderChunk.fog_pars_fragment=T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;','varying vec3 vFogSpot;');
 T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('#ifdef USE_FOG','#ifdef USE_FOG\n float vFogDepth=length(vFogSpot);');
 
-// A thin veil of summer air long before the haze closes the view: denser near the ground than among
-// the crowns and a little warmer towards the sun. It fades with the daylight, evenings stay as they are.
-// On computers the air is bluish instead, thinner close by, and closes the view with the very sky and woods behind it.
+// Aerial perspective is separate from the far fog that hides the end of the map.
+// The first ten metres remain clear. A rising line of sight crosses less dense air.
 if(rich){
  T.ShaderChunk.lights_pars_begin=T.ShaderChunk.lights_pars_begin.replace('#ifndef SKY_LIGHT',airDeclare+'#ifndef SKY_LIGHT');
  T.ShaderLib.basic.fragmentShader=nightDeclare+airDeclare+T.ShaderLib.basic.fragmentShader;
  for(const id of ['lambert','phong','standard','physical','toon','basic'])Object.assign(T.ShaderLib[id].uniforms,airUniforms);
- T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
-#ifdef SKY_AIR
- gl_FragColor.rgb=throughAir(gl_FragColor.rgb,vFogSpot*mat3(viewMatrix),fogFactor);
-#else
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
-#endif`);
-}else if(!light)T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
-#ifdef RE_Direct
- {
-  vec3 ahead=vFogSpot*mat3(viewMatrix);float away=length(ahead);
-  float veil=(1.-exp(-max(0.,away-22.)*${winter?'.0024':veer('.0021','.0062')}))*exp(-max(0.,ahead.y)/26.)*nightState[0].w;
-  float glow=max(0.,dot(ahead/max(away,.001),nightState[${SUN}].xyz));
-  vec3 air=fogColor*mix(vec3(1.),vec3(1.05,1.005,.94),glow*glow*(1.-fogFactor));
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-(1.-fogFactor)*(1.-veil));
+}
+T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`
+#ifdef NIGHT_STATE
+ if(vFogDepth>10.){
+  vec3 airRay=vFogSpot*mat3(viewMatrix);
+  float thickness=1.-.44*smoothstep(0.,22.,airRay.y);
+  float density=${summery('.0035','.0065','.0039')}*(1.-.24*nightState[0].x);
+  float veil=1.-(1.-fogFactor)*exp(-(vFogDepth-10.)*density*thickness);
+  #ifdef SKY_AIR
+   vec3 mist=airColour(airRay/vFogDepth,fogFactor);
+  #else
+   // The smaller levels use the fog colour already set for this hour and weather.
+   float glow=max(0.,dot(airRay,nightState[${SUN}].xyz)/vFogDepth);
+   vec3 airTint=mix(vec3(.82,.91,1.),vec3(1.05,1.,.92),glow*glow);
+   vec3 mist=fogColor*mix(airTint,vec3(1.),fogFactor);
+  #endif
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,mist,veil);
  }
 #else
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);

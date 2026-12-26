@@ -3,11 +3,12 @@
 // it while the next is being taken, and every point of the paint corrects the direction for the way
 // driven since then, so that houses, trees and the sky glide over the panels without a jump.
 import * as T from 'three';
+import {plus} from './device.js';
 import {sky} from './night.js';
 
 // What it may cost. SIZE: pixels across one side. THINGS and REACH: how many things may be in the
 // mirror and how far away, in metres. EVERY: the least time between two sides, in seconds.
-const SIZE=512,THINGS=34,REACH=100,EVERY=1/75;
+const SIZE=plus?768:512,THINGS=plus?54:34,REACH=plus?125:100,EVERY=1/75;
 // The driver sees only the bonnet and a few edges shine.
 const SEATED=1/32;
 const LAYER=7,FLOOR=8,EYE=1.05;

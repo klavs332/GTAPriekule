@@ -164,7 +164,7 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
     flush,show,
     /** False if it did not come from the game. */
     put(m,agent){
-      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','full','ultra'].includes(m.grafika))return false;
+      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','full','ultra','ultraplus'].includes(m.grafika))return false;
       const {s,n,h,c,p}=m,ms=s*1000;
       if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
       if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,40}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
@@ -453,6 +453,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
+  // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
   // For /health, only asked on the server itself: seconds since the start, memory in MB, and of the last whole minute the share of one processor core and the longest delay of an answer in ms.
   const late=monitorEventLoopDelay({resolution:20});late.enable();
   let used=process.cpuUsage(),minute={cpu:null,aizture:null};
@@ -546,7 +547,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       res.end(JSON.stringify(music.list().map(s=>({file:s.file,name:s.name}))));return;
     }
     if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405).end();return}
-    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
+    if(url==='/health'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({ok:true,players:[...rooms.values()].reduce((n,r)=>n+r.players.size,0),live:live.count(),races:[...rooms.values()].reduce((n,r)=>n+!!r.meet+(r.runs?.size||0),0),konti:!!data,...req.headers['x-forwarded-for']?{}:{serveris:state()}}));return}
     if(url==='/icon.png'&&page.icon){res.setHeader('Cache-Control','max-age=86400');res.setHeader('Content-Type','image/png');res.end(page.icon);return}
     if(url==='/manifest.webmanifest'&&page.icon){res.setHeader('Content-Type','application/manifest+json');res.end(MANIFEST);return}
     const file=page.files?.get(url);

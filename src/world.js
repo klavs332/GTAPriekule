@@ -31,7 +31,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
-import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra} from './device.js';
+import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
 import {lampGlass,nightDrive,setHour,sky} from './night.js';
@@ -339,9 +339,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let sizeKey,quality,effects,farther,shows=0; // shows: how many frames a second the screen is known to show
  /** `screen` is how many frames a second the screen shows, when the player wants them all, or CALM for few. Otherwise 0. */
  function aim(screen=0){
-  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch);spared=screen===CALM;
+  const {key,lowest,rate}=pictureFor(poor?'poor':level,screen,ultra,!touch,plus);spared=screen===CALM;
   let known;try{known=Number(localStorage.getItem(key))||1}catch{}
-  sizeKey=key;quality=pictureQuality(lowest,known,rate);farther=viewShare(Math.min(rate,60));sight.goal=farther.value;effects=effectSwitch();
+  sizeKey=key;quality=pictureQuality(lowest,known,rate);farther=viewShare(Math.min(rate,60));sight.goal=farther.value;effects=effectSwitch(plus?.68:.9);
   post.enable(effects(quality.value));
  }
  aim();
@@ -357,9 +357,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   shape=width/height;
   // The middle of a bent picture is spread out, so a strong card draws it finer.
   const finer=ultra?sharper(shape,seat.curve):1;
-  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)))*quality.value;
-  renderer.setDrawingBufferSize(width,height,ratio); // both at once: each on its own makes the picture anew
-  tall=renderer.domElement.height;
+  const ratio=Math.min(scale*finer,pick(poor?1.25:1.5,2,1.65,2),Math.sqrt(pick(touch?poor?480000:900000:poor?700000:1200000,touch?1200000:1700000,2350000,finer>1?10400000:8400000)/(width*height)));
+  post.scale=post.reconstruct?quality.value:1;
+  renderer.setDrawingBufferSize(width,height,post.reconstruct?ratio:ratio*quality.value); // both at once: each on its own makes the picture anew
+  tall=post.scale*renderer.domElement.height;
   camera.aspect=shape;camera.updateProjectionMatrix();
  }
  /** Phones are wide as well, but small: there the view stays as tall as it was. */
@@ -371,7 +372,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const {across,up}=onScreen(shape,slope,post.bends?seat.curve:0,shown);
   camera.fov=Math.atan(up)*360/Math.PI;camera.aspect=across/up;
   camera.updateProjectionMatrix();
-  tall=renderer.domElement.height*usual/up;
+  tall=post.scale*renderer.domElement.height*usual/up;
  }
  resize();
  /** A fresh start: the car is whole again and the camera behind it. */
@@ -522,7 +523,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(Math.abs(speed)>1&&!spared)watch(real,shows);
   if(dt>0&&Math.abs(speed)>1&&farther.frame(real,quality.spent))sight.goal=farther.value;
   if(dt>0&&Math.abs(speed)>1&&quality.frame(real)){
-   perf.event('izšķirtspēja',quality.value.toFixed(2));resize();land.grass(quality.value);post.enable(effects(quality.value));
+   perf.event('izšķirtspēja',quality.value.toFixed(2));post.enable(effects(quality.value));resize();land.grass(quality.value);
    try{localStorage.setItem(sizeKey,quality.value.toFixed(2))}catch{}
   }
   if(perf.parts)for(let i=0;i<updates.length;i++){perf.to(sources[i]??=madeBy.get(updates[i])||'world.js '+i);updates[i](x,z)}

@@ -2,7 +2,7 @@ import * as T from 'three';
 import {H,roadHeight} from './height.js';
 import {atGetz} from './ditch.js';
 import {town,car} from './town.js';
-import {winter,december} from './season.js';
+import {winter,december,festive} from './season.js';
 import {light,medium,ultra} from './device.js';
 import {obstacles} from './impacts.js';
 import {onPhoto} from './extent.js';
@@ -19,7 +19,7 @@ export function ditchGrass(){
    if(Math.abs(u)<.92&&v<1.85)continue;
    const [x,z]=atGetz(u,v),h=y(x,z)-.028;
    const size=(.19+.38*next())*(winter?.64:1);
-   colour.setHex(winter||december?0xb5a179:next()<.23?0xc1ac61:0x87963f);
+   colour.setHex(festive?0xb5a179:next()<.23?0xbacc48:0x86be31);
    for(let j=0;j<10;j++){
      const a=next()*Math.PI*2,f=Math.sin(a),g=Math.cos(a),r=.012+next()*.014;
      const X=x+f*.08,Z=z+g*.08,tip=size*(.46+.64*next());
@@ -36,12 +36,22 @@ export function ditchGrass(){
  return mesh;
 }
 
+// Shift only living grass towards lime, keeping the light and dark patches
+// of the original lawn. Snow and December straw keep their own colours.
+export const grassTint=`
+ vec3 grassTint(vec3 c){
+  ${festive?'return c;':`float lightness=dot(c,vec3(.32,.60,.08));
+  return mix(c,lightness*vec3(1.37,2.,.38),.76);`}
+ }
+`;
+
 /**
  * Colour of the lawn at a point, shared by the ground and the blades so that
  * the blades grow out of it: the aerial photograph for each plot, and patches
  * of lush, faded and dry grass that no photograph is sharp enough to show.
  */
 export const lawnColour=`
+ ${grassTint}
  uniform sampler2D clumps;
  vec3 lawnColour(vec2 p,vec3 aerial){
   // Around zero, one part in tens of metres and one in single metres.
@@ -54,7 +64,7 @@ export const lawnColour=`
   ${december?'':`// White clover closes in here and there, a little bluer than the grass.
   tone=mix(tone,vec3(.292,.360,.222),smoothstep(.60,.76,texture2D(clumps,p*.047+.37).g)*.55);`}
   ${december?'tone=mix(tone,vec3(.31,.28,.19),.54);':''}
-  return tone*(.87+broad*.12+patches*.22);
+  return grassTint(tone)*(.87+broad*.12+patches*.22);
  }
 `;
 /** Two independent, seamless clouds of noise for the patches, in red and green. */
@@ -291,7 +301,7 @@ export function grass(scene,lawn,uniforms){
      transformed.xz+=vec2(cos(one*40.),sin(one*40.))*y*y*tall*(.25+.45*meadow);
      // The roots sit in the shade. Some blades are bleached at the tip.
      float straw=smoothstep(.72,1.,one)*(.35+.45*meadow);
-     vec3 stem=mix(tone*(.92+.34*one),vec3(.64,.59,.40),straw*position.y);
+     vec3 stem=mix(tone*(.92+.34*one),vec3(${december?'.64,.59,.40':'.68,.79,.29'}),straw*position.y);
      // Dry tufts are straw with a little green left, dark at the foot, and no two are alike.
      stem=mix(stem,vec3(.66,.60,.41),dry*(.22+.50*step(.4,fract(one*7.3))))*mix(1.,.92+.30*fract(r*61.3),dry);
      blade=pow(stem*mix(.72+.56*position.y,.56+.90*position.y,dry),vec3(2.2));`;
