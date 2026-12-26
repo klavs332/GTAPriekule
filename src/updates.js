@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.284',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.283',date:'26.12.2026.',title:'BMW E36 M priekšējā bufera stiprinājums',changes:[
   ['BMW E36 M buferis',
    'Aizvērta sprauga virs priekšējās numurzīmes un pie lukturiem. Standarta buferis paliek nemainīts']
