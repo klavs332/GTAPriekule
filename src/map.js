@@ -10,14 +10,12 @@ import {wayTo} from './routes.js';
 const $=id=>document.getElementById(id);
 // At zoom 1 the map shows the town, at ALL also the country round it.
 const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
-const amber='#ffe45c',ink='#160d2e',land='#1f1540',far='#110a26';
-// The main streets glow like a sunset, from pink in the west to orange in the east.
-let glow=null;const sunset=c=>{if(!glow){glow=c.createLinearGradient(-900,0,1900,0);glow.addColorStop(0,'#ff2e88');glow.addColorStop(.5,'#ff5c6c');glow.addColorStop(1,'#ffa24a')}return glow};
+const amber='#ffc05b',ink='#1b1b1e',land='#343437',far='#1b1b1e',main='#f0f3f5';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
 const airfield={box:airfieldBox};
 const [strip,...aprons]=airfieldPads;
-const colors={forest:'#143f48',wood:'#143f48',scrub:'#1b3850',park:'#1a5a58',water:'#1fb4d8',grass:'#223556',industrial:'#38235c',residential:'#2b1e54',pitch:'#1f6e64'};
+const colors={forest:'#264030',wood:'#264030',scrub:'#27382f',park:'#33503c',water:'#34779b',grass:'#2e4135',industrial:'#3e3e41',residential:'#3c3c3f',pitch:'#3a5742'};
 function path(c,p){
  c.beginPath();for(const [x,z] of p)c.lineTo(x,z);
 }
@@ -60,29 +58,28 @@ function roads(c,x,z,w,h,scale,all){
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
  for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
- for(const a of water)if(near(a))stroke(c,a.p,a.w?'#1fa6cc':'#584a80',Math.max(1.7/scale,a.w*1.25));
+ for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#6e6e71',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
  if(scale>.38){
    // Near by the houses stand up: a dark wall below each roof.
    const roofs=new Path2D;for(const b of town.buildings)if(near(b)){b.p.forEach(([u,v],i)=>i?roofs.lineTo(u,v):roofs.moveTo(u,v));roofs.closePath()}
    const up=all?Math.min(7,3.5/scale):0;
-   if(up){c.fillStyle='#0c0620';for(const k of [1,.5]){c.save();c.translate(up*.7*k,up*k);c.fill(roofs);c.restore()}}
-   c.fillStyle='#6a4fae';c.fill(roofs);
+   if(up){c.fillStyle='#161618';for(const k of [1,.5]){c.save();c.translate(up*.7*k,up*k);c.fill(roofs);c.restore()}}
+   c.fillStyle='#69696d';c.fill(roofs);
  }
- if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#ff9fd04d',1/scale);c.setLineDash([])}
+ if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
-   if(i===2&&!r.dirt&&all)stroke(c,r.p,'#ff3d812e',line+9/scale);
-   stroke(c,r.p,r.dirt?'#a0707c':['#7966ab','#c3aceb',sunset(c)][i],line);
+   stroke(c,r.p,r.dirt?'#ab8669':['#8f8f92','#c9c9cb',main][i],line);
  }
- if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#a0707c':r.real>=6?sunset(c):r.real>=4.5?'#c3aceb':'#7966ab')}
+ if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?main:r.real>=4.5?'#c9c9cb':'#8f8f92')}
  stroke(c,route,amber,Math.max(4/scale,10));
  stroke(c,grid,amber,Math.max(4/scale,14));
  stroke(c,joker,'#65dbec',Math.max(3/scale,9));
 }
 function player(c,x,z,ang){
  c.save();c.translate(x,z);c.rotate(ang);
- c.fillStyle='#fff';c.strokeStyle='#ff2e7e';c.lineWidth=4;c.lineJoin='round';
+ c.fillStyle='#ff4658';c.strokeStyle='#fff';c.lineWidth=3;c.lineJoin='round';
  path(c,[[0,-14],[10,10],[0,6],[-10,10]]);c.closePath();
  c.stroke();c.fill();c.restore();
 }
@@ -150,7 +147,7 @@ export function cartography(go,host){
  function tell(t){
    const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
    const head=el('div','','raceHead'),words=el('div',''),d=preview&&long(preview),dl=document.createElement('dl');
-   head.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)head.firstChild.style.background=signs[t.type];
+   head.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)head.firstChild.style.cssText='color:#1e1e21;background:'+signs[t.type];
    words.append(el('b',t.name),el('small',t.what||titles[t.kind]));head.append(words);dl.append(el('dt',d?'Pa ceļu':'Taisnā līnijā'),el('dd',metres(d||far2(t))));pop.replaceChildren(head,dl);
    if(t.shut)pop.append(el('p','Vēl slēgts. Atvērsies karjerā.'));
    const button=(text,run,cls)=>{const b=el('button',text,cls);b.onclick=run;pop.append(b)};
@@ -171,7 +168,7 @@ export function cartography(go,host){
    }
    return at;
  }
- const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#fff04a',Math.max(5/scale,5))}};
+ const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#ff4658',Math.max(5/scale,5))}};
  let trace=null,tried=0;
  /** The way to the goal: shorter as he drives, and looked for again when he has left it. */
  function lead(){
@@ -212,7 +209,7 @@ export function cartography(go,host){
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    if(!next)lead();
-   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#fff04a',7)}
+   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#ff4658',7)}
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);
@@ -262,9 +259,9 @@ export function cartography(go,host){
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
    c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;c.fillRect(X0,Z0,X1-X0,Z1-Z0);
-   {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ff8fd012';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
+   {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ffffff0d';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);
-   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#fff04a',5/scale)}
+   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#ff4658',5/scale)}
    if(preview&&picked){c.setLineDash([2/scale,11/scale]);stroke(c,preview,'#fff',5/scale);c.setLineDash([])}
    // Where the land ends it sinks into the dark, without an edge.
    for(const [a,b,A,B] of [[X0,0,X0+500,0],[X1,0,X1-500,0],[0,Z0,0,Z0+500],[0,Z1,0,Z1-500]]){
@@ -289,7 +286,7 @@ export function cartography(go,host){
    if(!only||only==='places'||followed)for(let i=0;i<places.length;i++){
      const [a,b]=taken[i];
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
-     c.fillStyle='#ff2e7e';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
+     c.fillStyle='#d81f35';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
      c.fillStyle='#fff';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
    pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type,0,p.shut));
@@ -323,7 +320,7 @@ export function cartography(go,host){
    // Keep the scale clear of the airfield pin on narrow screens.
    const crowded=taken.some(([a,b])=>a>=-w/2&&a<-w/2+span+21&&b>h/2-60&&b<=h/2);
    c.translate(crowded?w/2-span-62-covered():18-w/2,h/2-21);
-   c.fillStyle='#160d2ed0';c.fillRect(-8,-28,span,39);
+   c.fillStyle='#1c1c1fd0';c.fillRect(-8,-28,span,39);
    c.strokeStyle=c.fillStyle='#f0f3f5';c.lineWidth=2;
    path(c,[[0,-5],[0,0],[length,0],[length,-5]]);c.stroke();
    c.font='600 12px Segoe UI';c.textAlign='left';c.fillText(metres===1000?'1 km':metres+' m',0,-11);
@@ -388,7 +385,7 @@ export function cartography(go,host){
    box.replaceChildren(...list.map(t=>{
      const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('em');n.textContent=t.name;m.textContent=metres(far2(t));
      if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id}
-     else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.background=signs[t.type]}
+     else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.cssText='color:#1e1e21;background:'+signs[t.type]}
      b.classList.toggle('shut',!!t.shut);b.style.order=order.indexOf(t);b.append(n,m);b.onclick=()=>{pick(t,true);host.focus(pop.querySelector('button')||$('stepOn'))};return b;
    }));
  }
@@ -409,14 +406,6 @@ export function cartography(go,host){
    pick(under(e.offsetX-w/2,e.offsetY-h/2,e.pointerType==='touch'));
  };
  const names=Object.keys(streetLengths);
- const select=$('streets');
- for(const name of names.sort((a,b)=>a.localeCompare(b,'lv'))){
-   if(streetStart(name))select.add(new Option(name+' · '+Math.round(streetLengths[name])+' m',name));
- }
- select.onchange=()=>{
-   const spot=streetStart(select.value);select.selectedIndex=0;
-   if(spot)go(spot);
- };
  const address=$('address'),namesByKey=new Map();
  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+iela\s+/,' ').replace(/\s+/g,' ');
  const sort=new Intl.Collator('lv',{numeric:true});
@@ -429,7 +418,7 @@ export function cartography(go,host){
    const want=normalize(text);if(!want)return [];
    const found=[],add=(t,run)=>{const n=normalize(t.name),i=n.indexOf(want);if(i>=0)found.push({name:t.name,kind:(t.what||titles[t.kind])+(t.shut?', slēgta':''),run:run||(()=>pick(t,true)),rank:i===0?0:n[i-1]===' '?1:2})};
    for(const kind of Object.keys(titles))for(const t of items(kind))add(t);
-   for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela',x:p.x,z:p.z,run:()=>go(p)})}
+   for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela · '+Math.round(streetLengths[name])+' m',x:p.x,z:p.z,run:()=>go(p)})}
    found.sort((a,b)=>a.rank-b.rank);
    if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
    return found.slice(0,7);
@@ -458,7 +447,7 @@ export function cartography(go,host){
    const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):[p[0][0]-420,p[0][1]-420,p[0][0]+420,p[0][1]+420],scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
    c.setTransform(1,0,0,1,0,0);c.fillStyle=land;c.fillRect(0,0,W,Z);
    c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
-   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#fff04a',6/scale);c.restore();
+   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#ff4658',6/scale);c.restore();
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
    for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#1c1c1f';c.lineWidth=3;c.stroke()}
  }

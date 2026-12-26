@@ -412,9 +412,10 @@ function test(){
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()?.matches('#legend summary'),'map');
-     el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)hit('down');check(aim()===el('streets'),'list of streets');
-     hit('a','down','down');check(el('streets').selectedIndex===2,'chooses in a list');hit('b');check(el('streets').selectedIndex===0&&!el('map').hidden,'gives it up');
-     hit('a','down','a');check(el('overlay').hidden,'drives to the street');
+     // The list of views is the one list left to walk about in.
+     el('mapCompare').click();run(1);check(!el('compare').hidden,'compare');check(aim()===el('subjects'),'list of views '+(aim()?.outerHTML||'').slice(0,90));
+     {const was=el('subjects').selectedIndex,n=el('subjects').length;hit('a','down','down');check(el('subjects').selectedIndex===(was+2)%n,'chooses in a list');hit('b');check(el('subjects').selectedIndex===was&&!el('compare').hidden,'gives it up')}
+     hit('menu');
      hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
@@ -432,9 +433,9 @@ function test(){
      el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
-     keysTo('KeyM');el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)keysTo('ArrowDown');
-     keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
-     keysTo('Escape');check(el('streets').selectedIndex===0&&!el('map').hidden,'Escape gives the list up');keysTo('KeyM');
+     keysTo('KeyM');el('mapCompare').click();run(1);
+     {const was=el('subjects').selectedIndex,n=el('subjects').length;keysTo('Enter','ArrowDown','ArrowDown');check(el('subjects').selectedIndex===(was+2)%n,'arrows choose in a list '+aim()?.id);
+     keysTo('Escape');check(el('subjects').selectedIndex===was&&!el('compare').hidden,'Escape gives the list up')}keysTo('Escape');check(el('overlay').hidden,'closed');
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',repeat:true}));run(1);check(kept&&aim()===kept,'a key held since the drive does nothing');keysTo('KeyO');
      finish('PASSED');return;
@@ -542,18 +543,16 @@ function test(){
    checkBlur();
    press('KeyM');
    el('destinations').children[1].click();check(!el('mapCard').hidden&&/km|m$/.test(el('racePop').querySelector('dd').textContent),'the card of a place');el('racePop').querySelector('button').click();check(el('overlay').hidden&&el('toast').textContent.includes('Mērķis'),'a goal of his own');press('KeyM');
-   check(el('sections').length===14,'route list');
-   for(const [id,street] of [['0','Baznīcas iela'],['7','Aizputes iela']]){
-     el('sections').value=id;el('sections').dispatchEvent(new Event('change'));captured(.65);
-     check(el('overlay').hidden&&el('street').textContent===street,'route start '+id);
+   el('address').value='Vaiņodes iela';el('find').requestSubmit();check(el('racePop').textContent.includes('Vaiņodes iela')&&el('racePop').textContent.includes('851 m'),'a street and its registered length '+el('racePop').textContent);
+   for(const street of ['Baznīcas iela','Aizputes iela']){
+     el('address').value=street;el('find').requestSubmit();el('racePop').lastChild.click();captured(.65);
+     check(el('overlay').hidden&&el('street').textContent===street,'start on a street '+street+' '+el('street').textContent);
      press('KeyM');
    }
    check(el('houses').options.length===520,'address count');
    el('address').value='Aizputes 16';el('find').requestSubmit();el('racePop').lastChild.click();captured(.75);
    check(el('overlay').hidden&&el('street').textContent==='Aizputes iela'&&el('toast').textContent.includes('Aizputes iela 16'),'address start');
    press('KeyM');
-   check(el('streets').length===44,'street list');
-   check(el('streets').textContent.includes('Vaiņodes iela · 851 m'),'registered length');
    check(el('full').width>300,'canvas');el('plus').click();el('minus').click();
    el('destinations').children[1].click();el('racePop').lastChild.click();check(el('overlay').hidden,'go to church');
    press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
