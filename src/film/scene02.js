@@ -32,8 +32,8 @@ const BONNET=v(-.1,.93,-1.55),FILMING=v(-6.2,1.5,.4),CRATE=v(-3.5,.9,-4.4),TOMAS
 // --- Gatis: the ground under him, and when his soles come down (.06 s after the steps in the sound)
 export const LANDS=[-2,-1,.74,1.00,1.48,...sound.approach,4.66,5.02,22.78,...sound.away,24.23,...sound.returning,26.78];
 const where=keyed([[0,-4.70,-5.45],[1.12,-4.72,-5.30],[2.0,-4.65,-4.18,'go'],[2.65,-3.98,-3.20,'go'],[3.85,-2.46,-1.34,'go'],[4.85,-1.47,-.14],
- [22.43,-1.47,-.14],[22.95,-1.80,-.62,'go'],[23.48,-2.29,-1.58,'go'],[23.94,-2.67,-2.14],[24.20,-2.69,-2.20],[24.85,-3.54,-3.25,'go'],[25.45,-4.56,-4.02,'go'],[25.95,-4.82,-4.85,'go'],[26.45,-4.72,-5.55],[27.0,-4.05,-6.10]]);
-const facing=keyed([[0,-1.5],[.95,-1.45],[1.40,-.8,'go'],[1.8,-.02,'go'],[2.35,.35,'go'],[3.0,.70,'go'],[3.8,.85,'go'],[4.8,1.28],[22.42,1.28],[23.21,-1.98],[23.86,-1.75],[24.2,-1.8],[24.7,-2.35],[25.2,-2.35],[25.7,-3.05],[26.4,-3.14]]);
+ [22.43,-1.47,-.14],[22.95,-1.82,-.68,'go'],[23.48,-2.32,-1.68,'go'],[24.0,-2.78,-2.38],[24.24,-2.80,-2.42],[24.85,-3.54,-3.30,'go'],[25.45,-4.56,-4.02,'go'],[25.95,-4.82,-4.85,'go'],[26.45,-4.72,-5.55],[27.0,-4.05,-6.10]]);
+const facing=keyed([[0,-1.5],[.95,-1.45],[1.40,-.8,'go'],[1.8,-.02,'go'],[2.35,.35,'go'],[3.0,.70,'go'],[3.8,.85,'go'],[4.8,1.28],[22.42,1.28],[23.21,-1.98],[23.90,-1.28],[24.24,-1.32],[24.7,-2.30],[25.2,-2.35],[25.7,-3.05],[26.4,-3.14]]);
 const stance=keyed([[0,.10,0],[4.3,.10,0],[5.0,.19,.16],[22.4,.19,.16],[22.9,.11,0]]);
 const path=t=>[...where(t),...facing(t),...stance(t)];
 const beats=stride(LANDS);
@@ -48,7 +48,7 @@ const seated=t=>Math.max(1-rise(t,.50,1.10),rise(t,26.5,27.15));
 
 /** What he looks at: [from, place]. The head follows the eyes a moment later and only as far as it must. */
 const CAMERA=(t,ctx)=>ctx.eye;
-const gaze=glances([[0,v(-5.3,.9,-3.6)],[1.20,v(-3.2,1.4,-1)],[2.6,CAMERA],[7.05,DASH],[8.45,CAMERA],[9.2,v(-.74,1.07,.06)],[10.35,CAMERA],[11.75,FILMING],[12.75,CAMERA],[13.45,CRATE,{head:.72}],[14.2,CAMERA],
+const gaze=glances([[0,v(-5.3,.9,-3.6)],[1.20,v(-3.2,1.4,-1)],[2.6,CAMERA],[7.05,DASH],[8.45,CAMERA],[9.0,v(-.87,1.01,.03)],[10.35,CAMERA],[11.75,FILMING],[12.75,CAMERA],[13.45,CRATE,{head:.72}],[14.2,CAMERA],
  [18.12,BONNET],[18.72,CAMERA],[22.34,v(-1.68,1.25,1.1)],[22.60,v(-3.6,1.55,-2.3)],[24.25,v(-4.6,1.2,-5)],[26.2,v(-3.9,.8,-6)]],{seed:1,head:1.06});
 
 // --- his hands. Each pose tells the wrist, where the elbow points, the fingers and the palm.
@@ -56,48 +56,65 @@ const unit=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
 const body=(t,side,up,ahead)=>{const [x,z]=where(t),[yaw]=facing(t),s=Math.sin(yaw),c=Math.cos(yaw);return [x+c*side+s*ahead,up,z-s*side+c*ahead]};
 const pace=t=>{const a=where(t-.08),b=where(t+.08);return clamp(Math.hypot(a[0]-b[0],a[1]-b[1])/.16/1.7)};
 const way=(t,side,up,ahead)=>{const [yaw]=facing(t),s=Math.sin(yaw),c=Math.cos(yaw);return unit([c*side+s*ahead,up,-s*side+c*ahead])};
+/** Where his right hand has the bottle, metres above its middle: by the neck, round the belly, and up at the neck again to open it and to hand it over. */
+const NECK=.078,BELLY=-.022,HIGH=.066,fist=keyed([[4.55,NECK],[5.2,BELLY],[7.3,BELLY],[7.95,HIGH],[11.2,HIGH],[11.68,BELLY],[22.16,BELLY],[22.44,HIGH]]),deep=s=>mix(.040,.031,rise(fist(s)[0],BELLY,HIGH));
 /** The wrist of a hand that closes round `c`. */
 const round=(c,f,palm,along=.085,out=.040)=>[0,1,2].map(i=>c[i]-f[i]*along-palm[i]*out);
 const carry=t=>{ // the bottle by its neck, held a little away from the leg
  const k=pace(t),a=Math.cos(2*PI*beats(t))*k;
  return {at:body(t,-.30,.98+.018*a,.12+.085*a),pole:body(t,-.5,1.0,-.6),f:way(t,.12,-.42,.9),palm:way(t,1,0,-.13),curl:[.75,.86,.9,.9,.9],hang:1};
 };
-const C=[-.735,.985,.065],HOLD=[unit([.80,-.04,-.6]),unit([-.6,0,-.8])];
-const GIVE=[-3.22,1.14,-2.22],GAVE=[unit([-.95,.04,-.30]),unit([-.30,0,.95])],TOOK=[unit([.90,.08,.42]),unit([.42,0,-.90])];
+// Outside the door, below his chin, he opens it.
+const C=[-.870,.975,.030],HOLD=[unit([.80,-.04,-.6]),unit([-.6,0,-.8])],LEANS=v(-.06,1,-.16).normalize();
+// He has it by the neck, on the side of the player, and Tomass takes it lower down.
+const GIVE=[-3.24,1.20,-2.19],GAVE=[unit([-.80,.04,.58]),unit([.58,0,.80])],TOOK=[unit([.96,.08,.05]),unit([.05,0,-.96])];
+/** The lighter between thumb and forefinger, by its narrow sides: how the fingers are bent, and where that place is, [along the fingers, out of the palm, towards the thumb]. */
+const PINCH=[.1,.6,.64,.76,.88],OPENED=[.05,.42,.46,.6,.75],PADS=[.1225,.0735,.0555];
+/** The wrist for a lighter that lies at `c`, its long side along `f` and its flat side to the palm. */
+const pinching=(c,f,palm)=>{const F=v(...f).normalize(),P=v(...palm).addScaledVector(F,-v(...palm).dot(F)).normalize(),X=P.clone().cross(F);return {at:v(...c).addScaledVector(F,-PADS[0]).addScaledVector(P,-PADS[1]).addScaledVector(X,-PADS[2]).toArray(),f:F.toArray(),palm:P.toArray(),curl:PINCH}};
+const ONDASH=[unit([.86,0,-.50]),[0,-1,0]];
+/** The lighter as a lever: its end under the edge of the cap, below it the forefinger of the other hand. `a`: how far the outer end is pressed down. */
+const lever=a=>{
+ const h=v(.30,0,.95);h.addScaledVector(LEANS,-h.dot(LEANS)).normalize();const F=h.clone().multiplyScalar(Math.cos(a)).addScaledVector(LEANS,Math.sin(a)),N=LEANS.clone().multiplyScalar(Math.cos(a)).addScaledVector(h,-Math.sin(a));
+ const rim=v(...C).addScaledVector(LEANS,.1155-HIGH).addScaledVector(h,-.0155),rest=rim.addScaledVector(h,-.019).addScaledVector(LEANS,-.0135);
+ return pinching(rest.addScaledVector(F,-.0045).addScaledVector(N,.0066).toArray(),F.toArray(),N.negate().toArray());
+};
 const left={
  roof:()=>({at:[-4.36,1.44,-5.62],pole:[-5.2,1.1,-5.4],f:unit([.9,-.1,-.2]),palm:unit([.1,-1,0]),curl:.12,shrug:.2}),
  sill:t=>({at:[-.772+.004*drift(t,3),SILL+.052,-.165],pole:[-.95,.62,-.90],f:unit([.34,-.36,.92]),palm:unit([.06,-.97,-.4]),curl:[.2,.22+.05*drift(t*1.7,4),.28,.34,.4],shrug:.10}),
  // In through the window, over the end of the dashboard.
- dash:()=>({at:[DASH.x-.115,DASH.y+.070,DASH.z+.060],pole:[-1.1,.6,-.9],f:unit([.80,-.36,-.46]),palm:unit([-.30,-.93,.12]),curl:[.42,.42,.50,.62,.70],shrug:.1,reach:.35}),
- lift:()=>({at:[-.84,1.075,-.28],pole:[-1.1,.6,-.95],f:unit([.62,.10,.45]),palm:unit([.2,-.75,.5]),curl:[.55,.6,.66,.8,.85],shrug:.05}),
- // The edge of the lighter under the cap, the forefinger of the other hand is the fulcrum.
- cap:()=>({at:[-.751,1.138,-.098],pole:[-1.05,.70,-.85],f:unit([.15,-.05,.95]),palm:unit([-.45,-.88,-.1]),curl:[.62,.68,.74,.85,.9]}),
- pop:()=>({at:[-.765,1.195,-.115],pole:[-1.05,.75,-.85],f:unit([.12,.30,.92]),palm:unit([-.50,-.80,.25]),curl:[.62,.68,.74,.85,.9]}),
- aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.25,.8,-.5]),curl:[.5,.55,.6,.75,.8]}),
+ over:()=>({...pinching([DASH.x-.004,DASH.y+.030,DASH.z+.004],...ONDASH),curl:OPENED,pole:[-1.1,.6,-.9],shrug:.1,reach:.35}),
+ dash:()=>({...pinching(DASH.toArray(),...ONDASH),pole:[-1.1,.6,-.9],shrug:.1,reach:.35}),
+ lift:()=>({...pinching([-.72,1.03,-.30],unit([.62,.05,.50]),unit([.15,-.92,.25])),pole:[-1.1,.6,-.95],shrug:.05}),
+ // He feels for the edge, then presses down.
+ cap:t=>({...lever(-.05+.10*during(t,9.62,9.74,9.80,9.92)),pole:[-1.10,.70,-.85]}),
+ pop:()=>({...lever(.62),pole:[-1.10,.70,-.85]}),
+ aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.25,.8,-.5]),curl:PINCH}),
  toss:()=>({at:[-.68,1.05,-.04],pole:[-1.1,.6,-.7],f:unit([.92,-.05,.35]),palm:unit([.2,.85,-.4]),curl:[.05,.1,.15,.2,.3]}),
  // "The whole crate": an open hand towards the Golf.
  crate:t=>({at:[-1.13+.01*drift(t*2,6),1.10+.02*Math.sin(t*5),-.60],pole:[-1.35,.75,-.35],f:unit([-.35,.18,-.9]),palm:unit([.35,.90,.1]),curl:[.05,.12,.16,.22,.3],shrug:.12}),
  ready:()=>({at:[-.83,1.10,-.27],pole:[-1.1,.7,-1],f:unit([.6,.35,.65]),palm:unit([.25,-.95,.1]),curl:.04}),
  slap:()=>({at:[-.835,SILL+.030,-.26],pole:[-1.1,.7,-1],f:unit([.55,-.10,.80]),palm:unit([.05,-1,0]),curl:.03})
 };
+const gripped=t=>{const k=rise(fist(t)[0],BELLY,HIGH);return [.55,.58,.60,.62,.66].map((c,i)=>mix(c,[.62,.70,.76,.80,.84][i],k))};
 const right={
  carry,
  seat:()=>({at:[-4.05,.86,-5.60],pole:[-4.6,.5,-6.1],f:unit([.7,-.6,-.2]),palm:unit([.3,-.6,-.7]),curl:.3}),
  wheel:()=>({at:[-3.95,.95,-6.12],pole:[-3.4,.6,-5.9],f:unit([.1,.2,-1]),palm:unit([0,-1,-.2]),curl:.7}),
  // The bottle stands on the edge of the door while he looks for something to open it with.
- show:t=>({at:round([-.80,.99,.115+.003*drift(t,8)],...HOLD),pole:[-1.25,.55,.55],f:HOLD[0],palm:HOLD[1],curl:[.55,.58,.60,.62,.66]}),
- hold:()=>({at:round(C,...HOLD),pole:[-1.2,.55,.6],f:HOLD[0],palm:HOLD[1],curl:[.58,.60,.62,.64,.68]}),
- rest:t=>({at:round([-.815,.985+.003*drift(t,9),.150],...HOLD),pole:[-1.25,.55,.6],f:HOLD[0],palm:HOLD[1],curl:[.55,.58,.60,.62,.66]}),
- bring:t=>({at:body(t,-.22,1.10,.32),pole:body(t,-.6,.8,-.3),f:way(t,.25,0,.95),palm:way(t,.95,0,-.25),curl:[.55,.6,.62,.64,.68]}),
- give:()=>({at:round(GIVE,...GAVE),pole:[-2.7,.6,-1.7],f:GAVE[0],palm:GAVE[1],curl:[.55,.6,.62,.64,.68]}),
- let:()=>({at:round(GIVE,...GAVE).map((q,i)=>q+[.06,.0,-.05][i]),pole:[-2.7,.6,-1.7],f:GAVE[0],palm:GAVE[1],curl:.12})
+ show:t=>({at:round([-.80,.995+fist(t)[0],.115+.003*drift(t,8)],...HOLD,.085,deep(t)),pole:[-1.25,.55,.55],f:HOLD[0],palm:HOLD[1],curl:gripped(t)}),
+ hold:t=>({at:round(C,...HOLD,.085,deep(t)),pole:[-1.2,.55,.6],f:HOLD[0],palm:HOLD[1],curl:gripped(t)}),
+ rest:t=>({at:round([-.815,.992+fist(t)[0]+.003*drift(t,9),.150],...HOLD,.085,deep(t)),pole:[-1.25,.55,.6],f:HOLD[0],palm:HOLD[1],curl:gripped(t)}),
+ bring:t=>({at:body(t,-.22,1.10,.32),pole:body(t,-.6,.8,-.3),f:way(t,.25,0,.95),palm:way(t,.95,0,-.25),curl:gripped(t)}),
+ give:()=>({at:round(GIVE,...GAVE,.085,deep(24)),pole:[-3.0,.6,-2.9],f:GAVE[0],palm:GAVE[1],curl:gripped(24)}),
+ let:()=>({at:round(GIVE,...GAVE).map((q,i)=>q+[.03,.01,-.07][i]),pole:[-3.0,.6,-2.9],f:GAVE[0],palm:GAVE[1],curl:.12})
 };
 /** [begins, arrives, pose] */
 const FREE='brīvi',named=(own,list)=>list.map(([a,b,name])=>[a,b,own[name]||name]);
-const arms=hands({left:named(left,[[-1,-.5,'roof'],[1.15,1.6,FREE],[4.40,5.05,'sill'],[7.15,7.88,'dash'],[8.15,8.85,'lift'],[9.15,9.5,'cap'],[10.02,10.11,'pop'],[10.45,10.82,'aim'],[10.96,11.10,'toss'],[11.32,11.9,'sill'],
+const arms=hands({left:named(left,[[-1,-.5,'roof'],[1.15,1.6,FREE],[4.40,5.05,'sill'],[7.10,7.72,'over'],[7.74,7.90,'dash'],[8.15,8.75,'lift'],[8.95,9.5,'cap'],[10.0,10.10,'pop'],[10.38,10.80,'aim'],[10.96,11.10,'toss'],[11.32,11.9,'sill'],
   [12.6,13.15,'crate'],[14.6,15.2,'sill'],[22.02,22.27,'ready'],[22.30,22.40,'slap'],[22.43,22.86,FREE]]),
- right:named(right,[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.75,9.3,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.55,23.98,'give'],[24.10,24.28,'let'],[24.28,24.7,FREE],[26.4,26.9,'wheel']])},{},{seed:1});
-const HANDOVER=24.10;
+ right:named(right,[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.55,9.2,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.45,23.88,'give'],[24.12,24.30,'let'],[24.30,24.75,FREE],[26.4,26.9,'wheel']])},{},{seed:1});
+const HANDOVER=24.10,LOWER=-.045; // and where Tomass has it
 /** Hands that are lifted over the edge of the door do not go through it. */
 const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));return k>0?{...h,at:[h.at[0],h.at[1]+up*k,h.at[2]]}:h};
 
@@ -124,21 +141,21 @@ const gatisBody=standing({path,lands:LANDS,seed:1,low:crouch,fold:t=>mix(.36,.78
 export const feet=(s,t)=>{const f=gatisBody.feet(s,t);return seated(t)>0?{...f,lift:Math.max(f.lift,.001)}:f};
 
 // --- Tomass in his suit. He waits with folded hands until there is a beer in it for him.
-const TAKE=[23.4,23.95,25.4,26.2],taking=t=>{const back=rise(t,24.12,24.7);return {at:round([mix(GIVE[0],GIVE[0]-.13,back),GIVE[1]+.05*back,mix(GIVE[2],GIVE[2]-.05,back)],...TOOK),pole:[-3.35,.75,-1.85],f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(t,23.98,24.10))}};
+const TAKE=[23.35,23.92,25.4,26.2],taking=t=>{const back=rise(t,24.20,24.85),low=GIVE[1]-HIGH+LOWER;return {at:round([mix(GIVE[0],GIVE[0]-.16,back),low+.08*back,mix(GIVE[2],GIVE[2]-.02,back)],...TOOK),pole:[-3.55,.6,-1.6],f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(t,23.94,24.08))}};
 const near=t=>{const [x,z]=where(t);return v(x,1.62,z)};
 const waiting={
  body:standing({path:[...TOMASS,1.25,.115,.06],seed:13,lean:t=>[-.03+.10*during(t,...TAKE),.10*during(t,...TAKE),.012],energy:.9}),
  eyes:glances([[0,near],[1.9,CAMERA],[3.3,near],[4.6,v(-6.6,1.5,-3.3)],[5.5,CAMERA],[8.1,near],[9.7,v(-3.0,.8,-6.5)],[10.6,near],[12.75,CAMERA],[13.5,v(-3.5,.9,-4.6)],[14.4,CAMERA],[17.2,v(-6.5,1.5,-5.4)],[18.4,CAMERA],[21.0,near],[23.05,v(...GIVE)],[23.62,near],[23.95,v(...GIVE)],[24.32,CAMERA],[25.9,near]],{seed:13}),
- arms:hands({left:[[-1,0,'klusā stāja']],right:[[-1,0,'klusā stāja'],[TAKE[0],TAKE[1],taking],[TAKE[2],TAKE[3],'klusā stāja']]},{},{seed:13}),
+ arms:hands({left:[[-1,0,'klusā stāja'],[23.30,23.95,FREE]],right:[[-1,0,'klusā stāja'],[TAKE[0],TAKE[1],taking],[TAKE[2],TAKE[3],'klusā stāja']]},{},{seed:13}),
  mien:acting({seed:13,feelings:[[0,'lepnums',.6],[5.6,'miers'],[12.9,'viltība',.7],[15.6,'miers'],[17.4,'viltība',.5],[23.3,'pārsteigums',.32],[24.1,'smaids',.85],[26,'viltība',.7]]})
 };
 
 // --- the player's eyes: [time, turned left, down, to the side, up, ahead, view, distance in focus, how shallow]
 const deg=PI/180;
-const looks=keyed([[0,31,1,0,0,0,39,7,.52],[1.6,34,0,0,0,.02,36,6.6,.6,'go'],[3.0,41,0,0,0,.02,38,4,.7,'go'],[3.85,48,-4,-.01,0,0,42,2.48,.8,'go'],[4.62,60,-11,-.015,0,0,46,1.12,.8],[5.32,54,3,-.01,0,0,39,.74,.95],[6.9,54,3,-.01,0,0,39,.74,.95],
- [7.55,36,13,0,.01,-.03,41,.95,1],[8.05,38,12,0,.01,-.03,41,.90,1],[8.75,56,4,0,0,0,39,.74,.9],[9.52,61,13,0,.01,0,32,.46,1],[10.13,61,13,0,.01,0,32,.46,1],[10.7,57,3,0,0,0,40,.74,.9],
+const looks=keyed([[0,31,1,0,0,0,39,5.3,3.6],[1.6,34,0,0,0,.02,36,5.0,3,'go'],[3.0,41,0,0,0,.02,38,3.6,1.5,'go'],[3.85,48,-4,-.01,0,0,42,2.48,.8,'go'],[4.62,60,-11,-.015,0,0,46,1.12,.8],[5.32,54,3,-.01,0,0,39,.74,.95],[6.9,54,3,-.01,0,0,39,.74,.95],
+ [7.55,36,13,0,.01,-.03,41,.95,1],[8.05,38,12,0,.01,-.03,41,.90,1],[8.75,56,4,0,0,0,39,.74,.9],[9.52,60,9,0,.01,0,39,.62,1],[10.13,60,9,0,.01,0,39,.62,1],[10.7,57,3,0,0,0,40,.74,.9],
  [11.05,56,5,0,0,0,41,.72,.9],[11.38,14,47,0,0,0,46,.60,.9],[11.72,14,47,0,0,0,46,.60,.9],[12.2,57,2,.01,0,0,41,.80,.8],[14.0,61,2,.01,0,0,41,.80,.85],[15.3,57,2,.01,0,0,39,.78,.9],[16.4,54,2,.015,.005,.01,35,.61,1],[21.9,54,2,.015,.005,.01,32,.59,1],
- [22.45,58,0,.01,0,0,42,.9,.7],[23.1,53,-5,.01,0,0,45,2.1,.65],[23.96,50,0,.01,0,0,31,3.65,.88],[24.36,49,0,.01,0,0,32,3.9,.85],[25.24,34,1,0,0,0,48,6,.46,'go'],[25.9,17,.5,0,0,0,59,7,.22,'go'],[27.2,0,0,0,0,0,66,9,0],[28,0,0,0,0,0,66,9,0]]);
+ [22.45,58,0,.01,0,0,42,.9,.7],[23.1,53,-5,.01,0,0,45,2.1,.9],[23.86,50,0,.01,0,0,31,3.6,2.6],[24.36,50,0,.01,0,0,31,3.75,2.6],[25.24,34,1,0,0,0,48,4.7,2.2,'go'],[25.9,17,.5,0,0,0,59,5.5,1,'go'],[27.2,0,0,0,0,0,66,9,0],[28,0,0,0,0,0,66,9,0]]);
 /** Where the player looks: metres and radians on top of the driver's usual place. `steady` 1 at the end: exactly the game's own view. */
 export function view(t){
  const s=shown(t),[left0,down,x,y,z,fov,focus,open]=looks(s),still=mix(1,.28,during(s,16,16.5,21.8,22.2)),hand=(1-rise(s,25.6,27.2))*still,breath=Math.sin(s*1.55)*.0022;
@@ -200,7 +217,8 @@ export async function build(host){
   }
   people.add(one);fans.push({one,x,z,yaw,seed:fans.length*1.7});
  };
- [[-6.6,-7.4,1.1,2],[-7.0,-5.4,1.4,4],[-6.5,-3.3,1.5,0],[-7.3,-2.2,1.35,6],[-6.3,-.3,1.7,3],[-6.9,.9,1.9,5],[-6.2,2.3,2.1,7],[4.9,-9.6,-1.0,0],[5.2,-8.4,-1.2,6],[5.0,-5.2,-1.3,4],[5.6,-4.4,-1.4,0],[5.1,-1.6,-1.8,2]]
+ // Far behind the two actors and out of focus, and nobody where the bottle goes from hand to hand (42..55 degrees to the left).
+ [[-10.4,-14.6,.60,2],[-9.7,-17.6,.45,4],[-13.7,-8.5,1.08,0],[-14.6,-7.1,1.20,6],[-12.9,-4.4,1.36,3],[-12.5,-1.3,1.62,5],[-13.2,1.2,1.85,7],[8.2,-12.6,-.85,0],[8.9,-11.2,-.95,6],[8.1,-7.8,-1.15,4],[9.0,-6.8,-1.25,0],[8.4,-3.4,-1.6,2]]
   .forEach(([x,z,yaw,kind],i)=>stand(x,z,yaw,kind%kinds.length,.95+.09*((i*.618)%1)));
  let golf=null,door=null,pane=null;
  const inv=new T.Matrix4(),p=v(0,0,0);
@@ -225,7 +243,7 @@ export async function build(host){
  return stage;
 }
 
-const NECK=.078,BELLY=-.022,Yup=v(0,1,0),turnOf=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
+const Yup=v(0,1,0),turnOf=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
 const doorWay=keyed([[0,0],[.33,0],[.85,1.12],[26.85,1.12],[27.25,.95],[27.6,0]]);
 /** The whole scene at the time `t`. */
 export function pose(t,stage,cam=view(t)){
@@ -240,7 +258,7 @@ export function pose(t,stage,cam=view(t)){
   if(sit>0){at.x=mix(at.x,SEAT.x,sit);at.z=mix(at.z,SEAT.z,sit)}
   const {left:l,right:r}=arms(s),stand=man.feet.map(f=>sit?{...f,x:mix(f.x,SEAT.x+.05,sit),z:mix(f.z,SEAT.z-.55,sit),lift:f.lift+.22*sit}:f);
   rig.pose({...man,at,eyes:{x:e[0],y:e[1]+.006*man.breath,z:e[2]},held:k,feet:stand,floor:stage.floor,knees:mix(man.knees,.42,k),
-   left:(...a)=>over(over(l(...a),s,4.40,5.05,.10),s,7.15,7.88,.05),right:(...a)=>{const h=over(r(...a),s,4.4,5.15,.06);return {...h,at:[h.at[0],h.at[1]+.003*man.breath,h.at[2]]}}}); // breathing lifts what does not lie on the door
+   left:(...a)=>over(over(l(...a),s,4.40,5.05,.10),s,7.10,7.72,.05),right:(...a)=>{const h=over(r(...a),s,4.4,5.15,.06);return {...h,at:[h.at[0],h.at[1]+.003*man.breath,h.at[2]]}}}); // breathing lifts what does not lie on the door
   actor.look(...g.look(rig,.58));actor.face(mien(s,{gaze:g}));
   actor.group.visible=here;
  }
@@ -254,9 +272,9 @@ export function pose(t,stage,cam=view(t)){
   const [yaw]=facing(s),loosely=pace(s)*(1-rise(s,4.55,5.2)),passed=s>=HANDOVER;
   const tip=v(Math.sin(yaw)*.22*loosely,1,Math.cos(yaw)*.22*loosely);
   // Tilted towards the lighter while the cap goes.
-  const open=during(s,8.9,9.4,10.15,10.7);tip.x-=.10*open;tip.z-=.18*open;
+  tip.lerp(LEANS,during(s,8.6,9.2,10.3,11.0));
   tip.lerp(v(.9,.35,-.2),1-rise(s,.46,1.15)).normalize();
-  beer.group.position.copy((passed?tomass.rig:G).grip('Right',.085,.040)).addScaledVector(tip,-mix(NECK,BELLY,rise(s,4.55,5.2)));
+  beer.group.position.copy((passed?tomass.rig:G).grip('Right',.085,passed?.040:deep(s))).addScaledVector(tip,-(passed?LOWER:fist(s)[0]));
   if(s<.6)beer.group.position.lerp(v(-3.86,.70,-5.55),1-rise(s,.35,.60));
   beer.group.quaternion.setFromUnitVectors(Yup,tip);beer.group.visible=here;
   // The cap flies up, turns over and drops into the pocket of the door.
@@ -265,11 +283,11 @@ export function pose(t,stage,cam=view(t)){
   if(loose.visible){const u=(s-off)/(land-off);loose.position.lerpVectors(top,POCKET,u);loose.position.y+=1.0*u*(1-u);loose.rotation.set(u*15,u*4,u*9)}
  }
  { // --- the lighter: on the dashboard, in his hand, in the player's lap
-  const f=fire.group,took=7.92,gone=11.08,land=11.38,lying=turnOf(-PI/2,0,.55);f.visible=here;
-  if(s<took){f.position.copy(DASH);f.quaternion.copy(lying)}
-  else if(s<gone){f.position.copy(G.grip('Left',.108,.026,.004));f.quaternion.copy(lying).slerp(G.turn('Left').multiply(turnOf(-PI/2,0,PI/2)),rise(s,took,took+.2))}
-  else{const u=clamp((s-gone)/(land-gone));f.position.lerpVectors(v(-.60,1.07,-.03),LAP,u);f.position.y+=.42*u*(1-u);f.quaternion.copy(turnOf(-PI/2+u*PI*2,u*.6,.7+u*2.2))}
-  shades[0].visible=s<took+.1;shades[0].position.set(DASH.x+.004,DASH.y-.0062,DASH.z+.004);shades[0].rotation.y=.55;
+  const f=fire.group,took=7.92,gone=11.08,land=11.38,LYING=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v(0,-1,0).cross(v(...ONDASH[0])),v(...ONDASH[0]),Yup));f.visible=here;
+  if(s<took){f.position.copy(DASH);f.quaternion.copy(LYING)}
+  else if(s<gone){const k=rise(s,took,took+.12);f.position.copy(DASH).lerp(G.grip('Left',...PADS),k);f.quaternion.copy(LYING).slerp(G.inPalm('Left').multiply(turnOf(PI,0,0)),k)}
+  else{const u=clamp((s-gone)/(land-gone));f.position.lerpVectors(v(-.572,1.086,-.088),LAP,u);f.position.y+=.42*u*(1-u);f.quaternion.copy(turnOf(-PI/2+u*PI*2,u*.6,.7+u*2.2))}
+  shades[0].visible=s<took+.1;shades[0].position.set(DASH.x+.004,DASH.y-.0062,DASH.z+.004);shades[0].rotation.y=Math.atan2(ONDASH[0][0],ONDASH[0][2])+PI/2;
   shades[1].visible=s>5&&s<7.2||s>11.85&&s<12.7||s>15.1&&s<22.1;shades[1].position.set(-.765,SILL+.004,-.27);shades[1].rotation.y=PI/2;
   stage.legs.visible=s>11&&s<12.3;
   shades[2].visible=s>=land&&here;shades[2].position.set(LAP.x,LAP.y-.008,LAP.z);
@@ -284,3 +302,11 @@ export function pose(t,stage,cam=view(t)){
  const held=during(s,2.5,3.2,4.65,5.2);mobile.visible=held>0;
  mobile.position.set(mix(-.83,-1.08,held)+.006*drift(s*1.6,21),1.285+.005*drift(s*1.3,22)-.26*(1-held),mix(-1.51,-1.22,held));mobile.rotation.set(.02,PI+.62+.02*drift(s,23),.03);
 }
+/** For tools/film_test.mjs: what a hand holds is really in it. */
+const along=(beer,up)=>v(0,up,0).applyQuaternion(beer.group.quaternion).add(beer.group.position);
+export const touches=[
+ {who:'gatis',side:'Right',from:2.2,to:HANDOVER+EXTRA,at:(t,{beer})=>along(beer,fist(shown(t))[0])},
+ {who:'tomass',side:'Right',from:24.98,to:length-.1,at:(t,{beer})=>along(beer,LOWER)},
+ {who:'gatis',side:'Left',from:8.95,to:12.04,at:(t,{fire})=>fire.group.position,far:.035},
+ {who:'gatis',side:'Left',from:10.55,to:11.05,at:(t,{beer})=>along(beer,.1155),far:.05} // the lighter at the cap
+];
