@@ -33,11 +33,29 @@ window.loadGame=async code=>{
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src=code;s.onload=ok;s.onerror=()=>no(Error('code'));document.body.append(s)});
  }catch{window.loadFailure()}
 };
-window.loadFailure=()=>{
+const say=text=>{
+ document.getElementById('load').hidden=false; // it waits behind the start page
+ document.getElementById('status').textContent=text;
+};
+/** Whether the server gives the page again. Without that a reload would end on the error page of the web server, which never tries again. */
+async function awake(){
+ for(const end=Date.now()+60000;Date.now()<end;){
+  try{if((await fetch(location.pathname,{method:'HEAD',cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(8000)})).ok)return true}catch{}
+  await new Promise(ok=>setTimeout(ok,2000));
+ }
+ return false;
+}
+let failing=false;
+window.loadFailure=async()=>{
+ if(failing)return;failing=true;
  // A new release may have replaced a file while this page was loading.
  let again=false;try{again=!sessionStorage.getItem('priekule.velreiz');sessionStorage.setItem('priekule.velreiz','1')}catch{}
- if(again)return location.reload();
+ if(again){
+  say('Savienojums pārtrūka vai iznāca jauna versija. Ielādē vēlreiz…');
+  if(await awake())return location.reload();
+ }
  document.body.classList.add('failed');
- document.getElementById('load').hidden=false; // it waits behind the start page
- document.getElementById('status').textContent='Neizdevās ielādēt spēli. Pārbaudi internetu un atver lapu vēlreiz.';
+ say('Neizdevās ielādēt spēli. Pārbaudi internetu un pieskaries, lai mēģinātu vēlreiz.');
+ // From the home screen of a phone there is no other way to load the page again.
+ document.getElementById('load').onclick=()=>location.reload();
 };

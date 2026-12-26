@@ -80,6 +80,18 @@ test('Pictures of one graphics level come with the city, those of the others onl
  }
 });
 
+test('Six files at once at most, and a server that is away for a moment does not stop the start',async()=>{
+ let now=0,most=0;const tries={};
+ const files=library(Array.from({length:20},(_,i)=>part('p'+i,'data/p'+i+'.bin 1')),async url=>{
+  most=Math.max(most,++now);await new Promise(ok=>setTimeout(ok,2));now--;
+  tries[url]=(tries[url]||0)+1;
+  return url==='/d/p3'&&tries[url]<3?new Response('502',{status:502}):reply(1);
+ });
+ const progress=[];await files.start(f=>progress.push(f));
+ assert.equal(most,6);assert.equal(tries['/d/p3'],3);assert.equal(progress.at(-1),1);
+ assert.deepEqual([...files.data('data/p19.bin')],[1]);
+});
+
 test('A picture that may come later does not stop the start',async()=>{
  const files=library([part('town','data/map.json 2'),car()],async url=>url==='/d/town'?new Response('[]'):new Response(null,{status:404}));
  await files.start(()=>{},guess({cars:['a']}));

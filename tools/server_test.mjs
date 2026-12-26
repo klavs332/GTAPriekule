@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
+import {KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -158,6 +158,34 @@ test('A page with data comes apart: a new version changes only the code',async()
     assert.ok(next.files.has('/d/'+id)&&!next.files.has(code));
   }finally{await s.stop()}
   assert.equal(split(Buffer.from('<!DOCTYPE html><script>1</script>')),null);
+});
+test('After a release a page of the version before still gets its files, and nothing is compressed twice',async()=>{
+  const folder=fs.mkdtempSync(path.join(dir,'laidiens-')),file=path.join(folder,'game.html'),shelf=path.join(folder,'dati','faili');
+  const id='abcdefghij_-ABCDEF12',bytes=Buffer.from('ā'.repeat(3000)),make=code=>'<script type="text/plain" class="dati" data-id="'+id+'" data-files="data/a.bin '+bytes.length+'">'+bytes.toString('base64')+'</script><script>/*spele*/'+code.repeat(200)+'</script>';
+  const run=async(code,check)=>{
+    fs.rmSync(file,{force:true});fs.writeFileSync(file,make(code));
+    const s=createServer({game:file,data:path.join(folder,'dati')});await new Promise(r=>s.listen(0,'127.0.0.1',r));
+    const get=url=>fetch('http://127.0.0.1:'+s.address().port+url,{headers:{'accept-encoding':'br'}});
+    try{return await check(get,/loadGame\("([^"]+)"\)/.exec(await (await get('/')).text())[1])}finally{await s.stop()}
+  };
+  const best=async name=>{for(let i=0;i<100&&!fs.existsSync(path.join(shelf,name+'.br'));i++)await new Promise(r=>setTimeout(r,50));return fs.statSync(path.join(shelf,name+'.br')).ino};
+  let kept;
+  const old=await run('start(1);',async(get,code)=>{
+    assert.equal(await (await get(code)).text(),'/*spele*/'+'start(1);'.repeat(200));
+    assert.deepEqual(Buffer.from(await (await get('/d/'+id)).arrayBuffer()),bytes);
+    await best(code.slice(3));kept=await best(id);return code;
+  });
+  await run('start(2);',async(get,code)=>{
+    assert.notEqual(code,old);
+    assert.equal(await (await get(code)).text(),'/*spele*/'+'start(2);'.repeat(200));
+    const js=await get(old);assert.equal(js.status,200);assert.match(js.headers.get('content-type'),/javascript/);
+    assert.equal(await js.text(),'/*spele*/'+'start(1);'.repeat(200));
+    assert.equal(await best(id),kept,'the same file as before');
+    assert.deepEqual(Buffer.from(await (await get('/d/'+id)).arrayBuffer()),bytes);
+    for(const url of ['/d/../tabula.json','/d/'+id+'.5','/d/'+id.replace('a','b')])assert.equal((await get(url)).status,404);
+  });
+  const long=new Date(Date.now()-KEPT.time-60000);fs.utimesSync(path.join(shelf,old.slice(3)+'.br'),long,long);
+  await run('start(2);',async get=>assert.equal((await get(old)).status,404,'after some days it goes'));
 });
 test('The leaderboard keeps the best of everyone, also after a restart',async()=>{
   const data=fs.mkdtempSync(path.join(dir,'dati-')),file=path.join(data,'tabula.json');
