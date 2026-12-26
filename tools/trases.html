@@ -11,7 +11,7 @@
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--bar);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
 header,footer{padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-h1{font:600 28px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}#kind{margin:0 auto 0 8px}#mode{font-weight:600}
+h1{font:600 28px/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0}#kind{margin:0 0 0 8px}#whose{margin-right:auto}#mode{font-weight:600}
 button,select,input{font:600 16px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 12px}
 input,select{font-weight:400;max-width:100%}
 button{cursor:pointer}button:disabled{opacity:.4;cursor:default}
@@ -36,16 +36,18 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 #row{flex:1;display:flex;min-height:180px;position:relative}#row main{min-height:0}
 #bosses{width:340px;flex:none;overflow-y:auto;border-right:1px solid var(--line);padding:8px}
 #bosses button{display:flex;gap:10px;align-items:center;width:100%;min-height:48px;text-align:left;border-color:transparent;padding:4px 8px;background:none;color:var(--ink)}#bosses button:hover{border-color:var(--line)}
-#bosses .boss>b{font:600 26px/1 "Barlow Condensed",sans-serif;width:22px;text-align:center;flex:none}#bosses .boss[aria-expanded=true]{background:light-dark(#eceeea,#2a2e2b)}
+#bosses h2{font:600 26px/1.1 "Barlow Condensed",sans-serif;margin:4px 8px 0}#bosses p{margin:0 8px;font-size:14px;color:var(--soft)}
 #bosses span{flex:1;font-weight:400;font-size:14px;line-height:1.3;color:var(--soft)}#bosses span b{display:block;font-size:16px;color:var(--ink)}#bosses i{font:600 13px/1.2 Barlow,sans-serif;text-align:right;max-width:92px;color:var(--soft)}
 #bosses i.ok{color:light-dark(#1d7a35,#7fd193)}#bosses canvas{width:34px;height:34px;flex:none}#bosses .race[aria-current=true]{border-color:var(--red);box-shadow:inset 3px 0 var(--red)}
-#bosses h3{font:600 14px/1.3 Barlow,sans-serif;margin:10px 8px 4px}#bosses section{padding:0 0 12px 8px}
+#bosses h3{font:600 14px/1.3 Barlow,sans-serif;margin:12px 8px 4px}
 #now{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}#now span{flex:1 1 240px;font-size:14px;color:var(--soft)}
-@media(max-width:640px){#bosses{position:absolute;inset:0;z-index:2;width:auto;border:0;background:var(--bar)}#now span{flex-basis:100%;order:1}}
+#listed{display:none}
+@media(max-width:640px){#whose{order:1;flex:1;margin:0}#whose select{flex:1}#listed{display:block}#bosses{position:absolute;inset:0;z-index:2;width:auto;border:0;background:var(--bar)}#now span{flex-basis:100%;order:1}}
 @media(max-height:560px){#row{min-height:120px}#now span{display:none}}
 </style></head><body>
 <header><h1>Trašu zīmētājs</h1>
-<label id="kind"><button id="list" aria-pressed="false" aria-controls="bosses">Bosi</button>Režīms <select id="mode"></select><button id="fest" aria-pressed="false">Ikara svētki</button></label>
+<label id="kind">Režīms <select id="mode"></select><button id="fest" aria-pressed="false">Ikara svētki</button></label>
+<label id="whose">Boss <select id="of"><option value="">visi</option></select></label>
 <nav id="tools" aria-label="Rīki"></nav>
 <nav><button id="undo">Atpakaļ</button><button id="redo">Uz priekšu</button></nav></header>
 <div id="row"><aside id="bosses" aria-label="Melnais saraksts" hidden></aside><main><canvas id="map" aria-label="Karte zīmēšanai"></canvas>
@@ -53,12 +55,12 @@ label{display:flex;gap:8px;align-items:center}#more{display:contents}#copy{flex:
 <div id="zoom"><button id="in" aria-label="Pietuvināt">+</button><button id="out" aria-label="Attālināt">−</button><button id="all">Trase</button></div>
 <p id="tip"></p></main></div>
 <canvas id="graph" role="img" aria-label="Aptuvenais ātrums visas trases garumā"></canvas>
-<footer><div id="now" hidden><b></b><span></span><button id="again">Sākt no jauna</button><button id="leave">Iziet no saraksta</button></div><p id="state" role="status"></p>
+<footer><div id="now" hidden><b></b><span></span><button id="again">Sākt no jauna</button><button id="listed">Bosa trases</button></div><p id="state" role="status"></p>
 <div id="more"><label id="when" data-m="sprints aplis izkrisana drags drifts lideris">Kad <select id="night"><option value="">dienā un naktī</option><option value="1">tikai naktī</option></select></label>
 <label id="rounds" data-m="ligo">Apļi <select id="laps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></label>
 <label data-m="ligo">Ārējais loks <select id="joker"><option value="0">nē</option><option value="1">vienā aplī</option><option value="2">visos apļos</option></select></label>
 <label data-m="drifts">Laiks <select id="time"><option value="60">60 s</option><option value="90">90 s</option><option value="100">100 s</option><option value="120">120 s</option></select></label>
-<label data-m="drifts">Boss <select id="boss"><option>Vienalga</option><option>Eduards</option><option>Ēriks un Tomass</option><option>Klāvs</option></select></label>
+<label id="who" data-m="drifts">Boss <select id="boss"><option>Vienalga</option><option>Eduards</option><option>Ēriks un Tomass</option><option>Klāvs</option></select></label>
 <label data-m="radari">Radari <select id="count"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>12</option></select></label>
 <label data-m="radari">Taisnēs / līkumos <select id="share"><option value=".3">70/30</option><option value=".4" selected>60/40</option><option value=".5">50/50</option></select></label>
 <button id="join" data-m="aplis izkrisana">Noslēgt apli</button>
@@ -453,11 +455,11 @@ function counted(){
  $('state').innerHTML=(n?'<b>'+n+(n%10===1&&n%100!==11?' punkts':' punkti')+'</b>':'<b>Punktu vēl nav</b> <span>pieskaries kartei, kur jāstāv pirmajam</span>')+(home.length?' <span class="bad">mājā iekšā: '+home.join(', ')+'. punkts</span>':'');
  $('undo').disabled=!past.length;$('redo').disabled=!next.length;$('copy').disabled=!n;save()}
 function sync(){
- const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss}
+ const f=fest();$('fest').hidden=!road();$('fest').setAttribute('aria-pressed',f);$('when').hidden=f||!$('when').dataset.m.split(' ').includes(mode);$('rounds').hidden=mode!=='ligo'&&!(turns()&&R.lap==='yes');$('join').hidden=mode!=='izkrisana'&&!turns();$('night').value=S.night?'1':'';$('laps').options[0].disabled=mode==='aplis';if(mode==='aplis')S.laps=Math.max(2,S.laps);$('laps').value=S.laps;$('joker').value=S.joker;$('time').value=S.time;$('boss').value=S.boss;$('who').hidden=mode!=='drifts'||!!cur}
 /** Every mode keeps its own drawing, name, view and steps back. */
 const store={},park=()=>{if(cur)return parkRace();store[mode]={S,name:$('name').value,view,past,next}};
 const save=()=>{if(entering)return;try{localStorage.setItem('trases',JSON.stringify(keep()))}catch{}};
-const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok}])=>[k,{S,name,view,ok}])),race:cur?.id||null,boss:opened,list:!$('bosses').hidden}},copyOf=()=>JSON.stringify(S);
+const keep=()=>{park();return {v:4,mode,count:$('count').value,share:$('share').value,store:Object.fromEntries(Object.entries(store).map(([k,{S,name,view}])=>[k,{S,name,view}])),drawn:Object.fromEntries(Object.entries(drawn).map(([k,{S,name,view,ok}])=>[k,{S,name,view,ok}])),race:cur?.id||null}},copyOf=()=>JSON.stringify(S);
 function noted(was){if(copyOf()!==was){past.push(was);if(past.length>200)past.shift();next=[]}check();draw()}
 function change(f){const was=copyOf();f();noted(was)}
 function auto(){work();if(R.ok)S.radars=spread(R.v,R.first,R.last,+$('count').value,+$('share').value,300).map(r=>place(R.first+r.m/STEP,r.k))}
@@ -485,6 +487,7 @@ function draw(){
  if(view.s>.2){c.fillStyle=night?'#7a4a3c':'#a75b45';c.fill(houses)}
  c.setTransform(dpr,0,0,dpr,0,0);c.textAlign='center';c.textBaseline='middle';
  if(mode==='ligo')circuit();
+ beside();
  const road=stroke?.preview||R;
  if(road?.all.length>1){const A=road.all,some=(a,b)=>{const o=[];for(let i=a;i<b;i+=2)o.push(A[i]);o.push(A[b]);return o};
   c.lineCap='round';path(some(0,A.length-1));c.lineWidth=Math.max(4,5*view.s);c.strokeStyle='#17191a66';c.stroke();
@@ -494,6 +497,7 @@ function draw(){
  // Street names, the longest streets first, never on top of each other.
  c.font='600 14px Barlow,sans-serif';const used=[];
  if(view.s>.16)for(const {n,at} of names){const w=c.measureText(n).width,s=at.find(s=>{const x=X(s.p[0]),y=Y(s.p[1]);return x>40&&y>30&&x<W-40&&y<H-20&&w<=s.l*view.s*1.9&&!used.some(u=>Math.hypot(u[0]-x,u[1]-y)<(u[2]+w)/2+6)});if(!s)continue;const x=X(s.p[0]),y=Y(s.p[1]);used.push([x,y,w]);c.save();c.translate(x,y);c.rotate(s.w);c.lineWidth=4;c.strokeStyle=night?'#1b1d1c':'#fff';c.strokeText(n,0,-10-2*view.s);c.fillStyle=night?'#f1f2ee':'#17191a';c.fillText(n,0,-10-2*view.s);c.restore()}
+ nameThem();
  for(const i of S.items)i.k==='b'?wall(i.p):tyres(shape(i));
  for(const g of R?.shut||[])gate(g);
  for(const q of R?.tight||[])dot(X(q[0]),Y(q[1]),4,'#ff1f10','#fff',1);
@@ -581,7 +585,7 @@ function chart(){
  g.font='600 13px Barlow,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';let end=-99;
  for(const q of S.radars){const i=R.first+q.m/STEP,a=x(i),b=y(R.v[i]);g.beginPath();g.moveTo(a,h-4);g.lineTo(a,b);g.strokeStyle=ink;g.lineWidth=1;g.stroke();g.beginPath();g.arc(a,b,5,0,7);g.fillStyle=COL[q.k];g.fill();g.lineWidth=2;g.stroke();if(a-end>28){g.fillStyle=ink;g.fillText(speedAt(q),a,b-9);end=a}}
 }
-function fit(){let p=mode==='drifts'?[[0,-112],[400,42]]:mode==='ligo'?[...LAP.main,...LAP.out,...LAP.grid]:finds()&&S.finds.length?S.finds.flatMap(([x,z])=>[[x-150,z-150],[x+150,z+150]]):duel()&&S.duel?[[S.duel[0]-170,S.duel[1]-120],[S.duel[0]+170,S.duel[1]+120]]:starts()?listed().flatMap(({p:[x,z]})=>[[x-60,z-60],[x+60,z+60]]):R?.all.length?[...R.all,...(R.strip?.out||[])]:GEO.roads.flatMap(r=>r.p).filter(q=>Math.abs(q[0])<1600&&q[1]>-1750&&q[1]<1050);const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...zs),e=Math.max(...zs),side=W<700?30:80;const low=$('tip').offsetHeight+24;view.s=clamp(Math.min((W-side*2)/(b-a||1),(H-low-50)/(e-d||1)),.05,12);view.x=(a+b)/2;view.z=(d+e)/2+(low-20)/2/view.s;draw()}
+function fit(whole=false){let p=mode==='drifts'?[[0,-112],[400,42]]:mode==='ligo'?[...LAP.main,...LAP.out,...LAP.grid]:finds()&&S.finds.length?S.finds.flatMap(([x,z])=>[[x-150,z-150],[x+150,z+150]]):duel()&&S.duel?[[S.duel[0]-170,S.duel[1]-120],[S.duel[0]+170,S.duel[1]+120]]:starts()?listed().flatMap(({p:[x,z]})=>[[x-60,z-60],[x+60,z+60]]):R?.all.length?[...R.all,...(R.strip?.out||[])]:GEO.roads.flatMap(r=>r.p).filter(q=>Math.abs(q[0])<1600&&q[1]>-1750&&q[1]<1050);if(others.length&&(whole||!R?.all.length&&road()))p=[...R?.all.length?p:[],...others.flatMap(o=>o.p)];const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.min(...xs),b=Math.max(...xs),d=Math.min(...zs),e=Math.max(...zs),side=W<700?30:80;const low=$('tip').offsetHeight+24;view.s=clamp(Math.min((W-side*2)/(b-a||1),(H-low-50)/(e-d||1)),.05,12);view.x=(a+b)/2;view.z=(d+e)/2+(low-20)/2/view.s;draw()}
 function zoom(k,x=W/2,y=H/2){const a=(x-W/2)/view.s+view.x,b=(y-H/2)/view.s+view.z;view.s=clamp(view.s*k,.05,24);view.x=a-(x-W/2)/view.s;view.z=b-(y-H/2)/view.s;draw()}
 
 // Editing
@@ -699,7 +703,7 @@ const body=()=>{
  if(finds())return [MODES[mode].head,'Skaits: '+S.finds.length,'P '+words(S.finds)].join('\n');
  if(duel())return [MODES[mode].head,'Nosaukums: '+($('name').value.trim()||'bez nosaukuma'),'Kad: '+(S.night?'tikai naktī':'dienā un naktī'),...(streetAt(S.duel)?['Iela: '+streetAt(S.duel).slice(2)]:[]),'D '+S.duel.join(',')].join('\n');
  const m=MODES[mode],top=[m.head,'Nosaukums: '+($('name').value.trim()||'bez nosaukuma')],back=S.rev?['Virziens: pretēji']:[],when='Kad: '+(fest()?'tikai dienā':S.night?'tikai naktī':'dienā un naktī');if(fest())top.push('Ikara svētki: jā, sānielas ciet ar riepām ('+(R.shut?.length||0)+'), aiz tām skatītāji');
- if(mode==='drifts')return [...top,'Boss: '+S.boss,'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),'C '+words(over(S.way)),...things(over)].join('\n');
+ if(mode==='drifts')return [...top,'Boss: '+(cur?.boss.name||S.boss),'Laiks: '+S.time+' s',when,'Garums: '+Math.round(R.len)+' m, '+(S.closed?'noslēgta':'nav noslēgta'),'C '+words(over(S.way)),...things(over)].join('\n');
  if(mode==='ligo')return [...top,'Garums: '+Math.round(R.len)+' m',...back,'Apļi: '+S.laps,'Ārējais loks: '+$('joker').selectedOptions[0].text,...things(same)].join('\n');
  const o=forGame(R.list,R.far,R.first,R.last),len=(R.last-R.first)*STEP;
  return [...top,'Garums: '+len+' m'+(mode==='izkrisana'||mode==='aplis'?' viens aplis':''),...(mode==='izkrisana'?['Braucēji: '+FOUR,'Apļi: '+ROUNDS]:[]),...(rounds()>1?['Apļi: '+S.laps]:[]),...back,...(mode==='radari'&&!fest()?[]:[when]),'V '+words(o.via),'S '+o.skip,'G '+len,...(mode==='radari'?['T '+meters('T'),'L '+meters('L')]:[]),...things(same)].join('\n')};
@@ -752,7 +756,7 @@ $('fest').onclick=()=>{change(()=>{S.fest=!S.fest;if(S.fest)S.night=false});hint
 const FESTIVE='Ikara svētki: visas sānielas pie trases pašas aizveras ar riepu barjeru, aiz tās stāv skatītāji. Tos redzi kartē, pietuvinot arī cilvēkus. Svētki notiek tikai dienā.';
 $('auto').onclick=()=>change(auto);$('count').onchange=$('share').onchange=()=>R.ok?change(auto):check();
 $('shown').onchange=e=>{e.target.blur();chosen=null;check();fit()};
-$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);$('all').onclick=fit;$('name').oninput=check;
+$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);$('all').onclick=()=>fit();$('name').oninput=check;
 for(const [id,to] of [['night',v=>!!v],['laps',Number],['joker',Number],['time',Number],['boss',v=>v]])$(id).onchange=e=>change(()=>{S[id]=to(e.target.value)});
 /** What a mode can start from: its races that are in the game already. */
 const samples=()=>mode==='drifts'?EXTRA.drifts:EXTRA.plans[mode]||[];
@@ -846,7 +850,7 @@ for(const b of BOSSES)for(const r of [...b.races,...b.fight]){r.boss=b;r.last=b.
 const RACES=BOSSES.flatMap(b=>[...b.races,...b.fight]),raceOf=id=>RACES.find(r=>r.id===id);
 const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r.n;
 /** `cur`: the race of the list that is being drawn. `drawn`: what was drawn for each of them, by id, apart from the drawings of the modes. `zero`: how it was before anything was drawn. */
-let cur=null,entering=false,zero='',opened='arvids',told2='';const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
+let cur=null,entering=false,zero='',told2='',others=[];const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
 function parkRace(){if(entering)return;const name=$('name').value;if(copyOf()===zero&&name===cur.n)delete drawn[cur.id];else drawn[cur.id]={S,name,view,ok:!$('copy').disabled,past,next};if(marksOfAll()!==told2)listing()}
 /** How far a race is: [text, ready]. */
 function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined)return ['ir spēlē',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
@@ -869,31 +873,43 @@ function base(r){
  S.fest=false;S.night=!!r.night;if(r.laps)S.laps=r.laps;return say+(r.more||'')}
 /** Takes a race of the list onto the map. */
 function enter(r){
- if(cur||mode)park();entering=true;cur=r;opened=r.boss.id;turnTo(r.m,true);S=blank();cur.tell=base(r);check();zero=copyOf();
+ if(cur||mode)park();entering=true;cur=r;turnTo(r.m,true);S=blank();cur.tell=base(r);check();zero=copyOf();
  const d=drawn[r.id];if(d)S=copied(d.S);$('name').value=d?.name||r.n;past=d?.past||[];next=d?.next||[];pair=null;entering=false;
- check();pick(tools()[0][0]);shown();listing();measure();if([d?.view?.x,d?.view?.z,d?.view?.s].every(Number.isFinite)){view={...d.view};draw()}else fit();save()}
+ others=around2(r);check();pick(tools()[0][0]);listing();measure();if([d?.view?.x,d?.view?.z,d?.view?.s].every(Number.isFinite)){view={...d.view};draw()}else fit();save()}
 /** The line that tells which race of the list is on the map. */
 function shown(){$('now').hidden=!cur;if(!cur)return;$('now').children[0].textContent=title(cur);$('now').children[1].textContent=cur.tell||''}
+/** The other roads of this boss, {n,p}, to be seen beside the one that is drawn: each road once, and only those of the town. */
+function around2(r){
+ const was=[mode,S,R],name=$('name').value,out=[],b=r.boss;if(r.m==='drifts')return out;entering=true;
+ for(const q of [...b.races,...b.fight]){if(q===r||q.m==='drifts'||q.m==='lideris'||q.id===r.of||q.of&&(q.of===r.id||q.of===r.of||raceOf(q.of).boss===b)||q.m==='ligo'||!stands(q)[1])continue;
+  mode=q.m;R=null;S=blank();if(drawn[q.id])S=copied(drawn[q.id].S);else base(q);work(true);if(R?.ok)out.push({n:drawn[q.id]?.name||q.n,p:R.all.slice(R.first,R.last+1).filter((_,i,a)=>i%3===0||i===a.length-1)})}
+ [mode,S,R]=was;$('name').value=name;entering=false;return out}
+/** Those roads on the map, under the one that is drawn. */
+function beside(){for(const {p} of others){path(p);c.lineCap=c.lineJoin='round';c.lineWidth=Math.max(6,5*view.s);c.strokeStyle='#17191a';c.stroke();c.lineWidth=Math.max(3,3*view.s);c.strokeStyle='#ffd400';c.stroke()}}
+const nameThem=()=>{c.font='600 14px Barlow,sans-serif';for(const {n,p} of others){const q=p[p.length>>1];label(n,X(q[0]),Y(q[1]),'#17191a','#ffd400')}};
+/** The races of the chosen boss. Without a boss there is no list. */
 function listing(){
- told2=marksOfAll();const el=$('bosses'),top=el.scrollTop,row=r=>{const [t,ok]=stands(r);return '<button class="race" data-r="'+r.id+'" aria-current="'+(r===cur)+'"><canvas width="68" height="68" aria-hidden="true"></canvas><span>'+r.as+'<b>'+(drawn[r.id]?.name||r.n).replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')+'</b></span><i'+(ok?' class="ok"':'')+'>'+t+'</i></button>'};
- el.innerHTML=BOSSES.map((b,i)=>{const all=[...b.races,...b.fight],n=all.filter(r=>stands(r)[1]).length,on=b.id===opened;
-  return '<button class="boss" data-b="'+b.id+'" aria-expanded="'+on+'"><b>'+(BOSSES.length-i)+'</b><span><b>'+b.name+'</b>'+b.likes+'</span><i'+(n===all.length?' class="ok"':'')+'>gatavas<br>'+n+' no '+all.length+'</i></button>'+(on?'<section><h3>'+(b.need===b.races.length?'Jāuzvar visas '+b.need:'Jāuzvar jebkuras '+b.need+' no '+b.races.length)+'</h3>'+b.races.map(row).join('')+'<h3>Cīņa ar bosu: jāuzvar '+(b.fight.length===2?'abas':'visi '+b.fight.length+' posmi pēc kārtas')+'</h3>'+b.fight.map(row).join('')+'</section>':'')}).join('');
- for(const q of el.querySelectorAll('.race')){const r=raceOf(q.dataset.r);SIGN.drawSign(q.firstChild.getContext('2d'),34,34,33,r.m==='radari'?'radars':r.m,{chosen:r===cur,night:r.night})}
- el.scrollTop=top}
-$('bosses').onclick=e=>{const q=e.target.closest('button');if(!q)return;
- if(q.dataset.b){opened=opened===q.dataset.b?'':q.dataset.b;listing();return save()}
- enter(raceOf(q.dataset.r));if(matchMedia('(max-width:640px)').matches)toggle()};
-function toggle(){const el=$('bosses');el.hidden=!el.hidden;$('list').setAttribute('aria-pressed',!el.hidden);if(!el.hidden)listing();save()}
-$('list').onclick=e=>{e.preventDefault();toggle()};
-$('leave').onclick=()=>{turnTo(mode);listing()};
+ told2=marksOfAll();shown();const el=$('bosses'),b=cur?.boss,row=r=>{const [t,ok]=stands(r);return '<button class="race" data-r="'+r.id+'" aria-current="'+(r===cur)+'"><canvas width="68" height="68" aria-hidden="true"></canvas><span>'+r.as+'<b>'+(drawn[r.id]?.name||r.n).replace(/[&<]/g,c=>c==='&'?'&amp;':'&lt;')+'</b></span><i'+(ok?' class="ok"':'')+'>'+t+'</i></button>'};
+ $('of').value=b?.id||'';el.hidden=!b||small()&&!wide;if(!b){others=[];return}
+ const all=[...b.races,...b.fight];
+ el.innerHTML='<h2>'+(BOSSES.length-BOSSES.indexOf(b))+'. '+b.name+'</h2><p>Mīļākais režīms: '+b.likes+'</p><p>Gatavas '+all.filter(r=>stands(r)[1]).length+' no '+all.length+' trasēm</p><h3>'+(b.need===b.races.length?'Jāuzvar visas '+b.need:'Jāuzvar jebkuras '+b.need+' no '+b.races.length)+'</h3>'+b.races.map(row).join('')+'<h3>Cīņa ar bosu: jāuzvar '+(b.fight.length===2?'abas':'visi '+b.fight.length+' posmi pēc kārtas')+'</h3>'+b.fight.map(row).join('');
+ for(const q of el.querySelectorAll('.race')){const r=raceOf(q.dataset.r);SIGN.drawSign(q.firstChild.getContext('2d'),34,34,33,r.m==='radari'?'radars':r.m,{chosen:r===cur,night:r.night})}}
+let wide=false;const small=()=>matchMedia('(max-width:640px)').matches; // on a phone the list lies over the map while it is `wide`
+$('of').append(...BOSSES.map((b,i)=>new Option((BOSSES.length-i)+'. '+b.name,b.id)));
+$('of').onchange=e=>{const b=BOSSES.find(b=>b.id===e.target.value);e.target.blur();if(!b)return turnTo(mode);
+ wide=true;enter(b.races.find(r=>stands(r)[1])||b.races[0]);if(others.length)fit(true)};
+$('bosses').onclick=e=>{const q=e.target.closest('button');if(!q)return;wide=false;enter(raceOf(q.dataset.r))};
+$('listed').onclick=()=>{wide=!wide;listing()};
 $('again').onclick=()=>{const n=cur.n;$('name').value=n;change(()=>{S=JSON.parse(zero)});hint('Viss ir kā sākumā. Zīmējumu atgriež “Atpakaļ”.')};
 function pick(t){tool=t;for(const b of $('tools').children)b.setAttribute('aria-pressed',b.dataset.t===t);hint();rest();if(R)draw()}
 $('tools').onclick=e=>e.target.dataset.t&&pick(e.target.dataset.t);
 $('mode').innerHTML=Object.entries(MODES).map(([k,m])=>'<option value="'+k+'">'+m.name+'</option>').join('');
-$('mode').onchange=e=>{const v=e.target.value;e.target.blur();turnTo(v)};
+$('mode').onchange=e=>{const v=e.target.value,b=cur?.boss;e.target.blur();
+ // With a boss chosen the mode picks among the races of that boss. The starts are always all of them.
+ const r=b&&[...b.races,...b.fight].find(r=>r.m===v);if(r)return enter(r);turnTo(v);if(b&&v!=='starti')hint(b.name+': šajā režīmā sacīkšu nav, tāpēc te ir parastais zīmējums.')};
 /** Another mode, with what was drawn in it before, or with one of its races in the game. `bare`: something else is put in right after. */
 function turnTo(m,bare){
- if(cur&&!entering){if(bare&&m===mode)return;park();cur=null;shown()}else if(m!==mode&&!entering)park();const o=store[m];mode=m;pair=null;stroke=null;S=o?{...blank(),...o.S}:blank();past=o?.past||[];next=o?.next||[];$('name').value=o?.name||'';
+ if(cur&&!entering){if(bare&&m===mode)return;park();cur=null;listing()}else if(m!==mode&&!entering)park();const o=store[m];mode=m;pair=null;stroke=null;S=o?{...blank(),...o.S}:blank();past=o?.past||[];next=o?.next||[];$('name').value=o?.name||'';
  $('mode').value=m;LOOK=m==='drifts'?STRIP:TOWN;$('go').hidden=mode==='drifts'||mode==='ligo';$('flip').hidden=$('name').hidden=finds()||starts();$('copy').hidden=$('undo').hidden=$('redo').hidden=starts();$('from').textContent=starts()?'Atrast':'Sākt no';chosen=null;$('copy').textContent=finds()?'Kopēt punktus':duel()?'Kopēt startu':'Kopēt trasi';$('graph').hidden=!road();for(const el of document.querySelectorAll('[data-m]'))el.hidden=!el.dataset.m.split(' ').includes(m);
  $('all').textContent=m==='drifts'||finds()||starts()?'Viss':duel()?'Starts':'Trase';$('tools').innerHTML=tools().map(([k,n])=>'<button data-t="'+k+'">'+n+'</button>').join('');
  races();
@@ -913,8 +929,8 @@ function start(d){
   // Until version 4 both kinds of race were one mode: what does not come back to its start is a sprint.
   const a=store.aplis,v=a?.S.via;if(!(o.v>=4)&&a&&!(v?.length>2&&hyp(v[0],v.at(-1))<3)){store.sprints=a;delete store.aplis;if(was==='aplis')was='sprints'}}
  else if(o){store.radari={S:o.S,name:o.name,view:o.view};if(o.v!==2&&o.S.via.length>1){S={...blank(),...o.S};ends();store.radari.S=S}}
- for(const k in o?.drawn||{})if(raceOf(k)&&o.drawn[k]?.S)drawn[k]=o.drawn[k];if(BOSSES.some(b=>b.id===o?.boss))opened=o.boss;$('bosses').hidden=!(o?.list??innerWidth>900);$('list').setAttribute('aria-pressed',!$('bosses').hidden);
- measure();mode=was;turnTo(was);if(raceOf(o?.race))enter(raceOf(o.race));listing();size.observe(m)}
+ for(const k in o?.drawn||{})if(raceOf(k)&&o.drawn[k]?.S)drawn[k]=o.drawn[k];
+ measure();mode=was;turnTo(was);if(raceOf(o?.race))enter(raceOf(o.race));size.observe(m)}
 const themes=new MutationObserver(()=>draw());themes.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());document.fonts?.ready.then(()=>R&&draw());
 const hot=window.claude?.hot;hot?.snapshot?.(keep);hot?.ready?hot.ready(start):start(hot?.data);
 }</script></body></html>
