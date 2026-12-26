@@ -32,7 +32,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function pose(u,v,nose,speed=0){const [x,z]=spot(shop,u,v);Object.assign(car,{x,z,dir:Math.atan2(Math.sin(heading(nose)),Math.cos(heading(nose))),speed,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null})}
  /** Is another car in garage `i`? */
  const taken=i=>!!boxes[i]&&boxes[i].kind!==car.kind;
- const look=kind=>{const {color,rust,neon,height,rims,rimStyle,kit}=life.look(kind);return {color,neon,height,rims,rimStyle,kit,rust:Math.round(rust*50)/50}};
+ const look=kind=>{const {color,rust,neon,height,rims,rimStyle,rimColor,offset,kit}=life.look(kind);return {color,neon,height,rims,rimStyle,rimColor,offset,kit,rust:Math.round(rust*50)/50}};
  /** Every car as it is now. The way into the garages that are taken is shut. */
  function fill(){
   // His own garage is up whenever he drives.

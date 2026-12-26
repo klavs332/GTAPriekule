@@ -792,7 +792,12 @@ test('A rim design and size cost one set together, persist per car and reset for
  assert.equal(c.rims('golf3',1,'unknown'),'none');
  assert.equal(c.rims('golf3',1,'siets'),'ok');assert.equal(c.state.money,0);
  assert.equal(c.rims('golf3',1,'stars'),'money');
+ assert.equal(c.rims('golf3',1,'siets','bad',0),'none');
+ assert.equal(c.rims('golf3',1,'siets','zelts',5),'none');
+ assert.equal(c.rims('golf3',1,'siets','zelts',-3),'ok');
+ assert.equal(c.state.money,0);
  const again=career({saved:text});
+ assert.equal(again.look('golf3').rimColor,'zelts');assert.equal(again.look('golf3').offset,-3);
  assert.equal(again.look('golf3').rimStyle,'siets');assert.equal(again.look('golf3').rims,1);
  assert.equal(again.rims('golf3',0,null),'ok');assert.equal(again.look('golf3').rimStyle,undefined);
 });
