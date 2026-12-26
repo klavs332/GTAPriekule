@@ -53,7 +53,8 @@ function ahead(p,time){
  q[1]+=Math.sin(d)*p[4]*t;q[2]-=Math.cos(d)*p[4]*t;return q;
 }
 
-const FAR=400; // ms: nobody is guessed further ahead than this
+const FAR=450; // ms: so far somebody is guessed ahead as he goes, after that he rolls out over as long again
+const GUESS={push:12,last:.12,yaw:2.5,settle:.14,slow:.12,turn:2.2,lost:8}; // m/s2 and seconds: how much of the change of his speed goes on and how long, rad/s, seconds in which a wrong guess is put right and more for every metre, how many times sooner the direction is, metres from which it is a jump
 /** The pose `seconds` later if the car goes on as it does, turning `yaw` rad/s: along the arc, with the same speed and slip. */
 export function carry(p,seconds,yaw=0){
  const q=p.slice(),h=yaw*seconds/2,d=p[3]+p[6]+h,way=p[4]*seconds*(Math.abs(h)<1e-4?1:Math.sin(h)/h);
@@ -67,7 +68,25 @@ export function carry(p,seconds,yaw=0){
 export function trail({least=100,most=450}={}){
  const list=[];
  let want=0,delay=null,last=null,news=false,old=null,x=0,z=0,turn=0;
- let share=0,extra=0,yaw=0,fast=0,side=0; // of the guess ahead: how much of it is shown, the way of the messages, and what glides in it
+ let share=0,extra=0,fresh=false,yaw=0,ax=0,az=0,shown=null,off=[0,0,0],glide=[0,0,0]; // of the guess ahead: how much of it is shown, the way of the messages, how he turns and speeds up, and how far beside the guess he is drawn, metres and radians, with the speed of that
+ /** From the newest pose there is, not from the late one: half as far to guess. */
+ function guess(now){
+  const b=list.at(-1),m=Math.max(0,now-b[0]+extra),h=(m<FAR?m:FAR+FAR*(1-Math.exp((FAR-m)/FAR)))/1000,q=carry(b,h,yaw),k=Math.min(h,GUESS.last),far=k*(h-k/2);
+  q[1]+=ax*far;q[2]+=az*far;return q;
+ }
+ /** What is wrong goes to nothing like a spring that does not swing. */
+ function settle(s){
+  const quick=2/(GUESS.settle+GUESS.slow*Math.hypot(off[0],off[1]));
+  for(let i=0;i<3;i++){const w=i<2?quick:quick*GUESS.turn,k=Math.exp(-w*s),c=glide[i]+w*off[i];off[i]=(off[i]+c*s)*k;glide[i]=(glide[i]-w*c*s)*k}
+ }
+ /** How the car turned and speeded up between the last two poses. */
+ function learn(){
+  const a=list.at(-2),b=list.at(-1),s=a?(b[0]-a[0])/1000:0;if(!(s>.02&&s<.4)||Math.hypot(b[1]-a[1],b[2]-a[2])>25){yaw=ax=az=0;return}
+  yaw=Math.max(-GUESS.yaw,Math.min(GUESS.yaw,wrap(b[3]-a[3])/s));
+  const v=p=>[Math.sin(p[3]+p[6])*p[4],-Math.cos(p[3]+p[6])*p[4]],[ux,uz]=v(a),[vx,vz]=v(b);let x=(vx-ux)/s,z=(vz-uz)/s;
+  // carry() turns the speed already, only what makes him faster or slower or throws him aside is left. A blow is over at once and does not go on.
+  x+=yaw*vz;z-=yaw*vx;const much=Math.hypot(x,z);if(much>GUESS.push)x=z=0;ax+=(x-ax)*.6;az+=(z-az)*.6;
+ }
  return {
   get delay(){return delay??want},
   /** `now`: when it arrived. */
@@ -77,7 +96,7 @@ export function trail({least=100,most=450}={}){
    // Until the next pose comes this one must last. A parked car speaks once a second, that is no bad connection.
    const need=Math.min(most,Math.max(least,now-pose[0]+(gap>300?66:gap)+12));
    want=Math.max(need,want-Math.min(gap,300)*.004);
-   list.push(pose);if(list.length>30)list.shift();news=true;
+   list.push(pose);if(list.length>30)list.shift();news=fresh=true;
   },
   /** The pose to be shown at `now`, or null. With `hidden`, the milliseconds that the messages were under way at the least, the car is
    *  carried on to where it must be by now: whoever wants to touch it has to know. It gets there and back within a second. */
@@ -92,17 +111,23 @@ export function trail({least=100,most=450}={}){
     const d=old.dir+old.slip,s=Math.min(.1,dt/1000),X=old.x+Math.sin(d)*old.speed*s-p[1],Z=old.z-Math.cos(d)*old.speed*s-p[2];
     if(X*X+Z*Z<64){x=X;z=Z;turn=wrap(old.dir-p[3])}else x=z=turn=0;
    }else if(dt){const k=Math.exp(-dt*.007);x*=k;z*=k;turn*=k}
-   // Carried far, a sudden other speed would be a jump. It glides in as the place does.
-   if(old?.guess&&news){fast+=old.speed-p[4];side+=wrap(old.slip-p[6])}
-   if(dt){const k=Math.exp(-dt*.012);fast*=k;side*=k}
    news=false;p[1]+=x;p[2]+=z;p[3]+=turn;
    old={x:p[1],z:p[2],dir:p[3],speed:p[4],slip:p[6],guess:time>list.at(-1)[0]};
    if(hidden!==null)extra=hidden;
    share=dt>1000?+(hidden!==null):Math.min(1,Math.max(0,share+(hidden===null?-dt:dt)/1000));
-   const a=list.at(-2),b=list.at(-1),gap=a?b[0]-a[0]:0,bend=gap>0&&gap<600?Math.max(-2.5,Math.min(2.5,wrap(b[3]-a[3])/gap*1000)):0;
-   yaw+=(bend-yaw)*(1-Math.exp(-dt*.012));
-   if(!share)return p;
-   p[4]+=fast;p[6]+=side;return carry(p,Math.min(FAR,delay+extra)*share/1000,yaw);
+   if(!share){shown=null;return p}
+   if(fresh)learn();
+   const q=guess(now),s=Math.min(.1,dt/1000);
+   // A new pose moves the guess. He stays where he is drawn and glides over there, without a jerk in his speed.
+   if(shown&&(fresh||extra!==shown.extra)){
+    const d=[shown.x+shown.vx*s-q[1],shown.z+shown.vz*s-q[2],wrap(shown.dir+shown.turn*s-q[3])],far=Math.hypot(d[0],d[1]);
+    if(far>GUESS.lost||dt>1000)off=[0,0,0],glide=[0,0,0];else for(let i=0;i<3;i++)off[i]=d[i];
+   }else if(shown)settle(s);
+   fresh=false;
+   const X=q[1]+off[0],Z=q[2]+off[1],D=q[3]+off[2];
+   const e=q[3]+q[6];shown={x:X,z:Z,dir:D,extra,vx:Math.sin(e)*q[4]+glide[0],vz:-Math.cos(e)*q[4]+glide[1],turn:yaw+glide[2]};
+   p[1]+=(X-p[1])*share;p[2]+=(Z-p[2])*share;p[3]+=wrap(D-p[3])*share;
+   p[4]+=(q[4]-p[4])*share;p[6]+=wrap(q[6]-p[6])*share;return p;
   }
  };
 }
