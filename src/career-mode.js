@@ -656,12 +656,12 @@ export function careerMode(host){
    const decide=what=>{if(life.decide(car.kind,what)){fit();sound.laptop();counter(pick(gatis.decided[what]))}};
    if(now)rows.push(['Pie sarkanās zonas',open?'vēl jāizvēlas':does[now][0].toLowerCase()]);
    if(open){$('shopSay').textContent=say+' '+gatis.asks[petrol?'petrol':'diesel'];for(const what of characters(specs[car.kind]))choice(box,{title:does[what][0],text:does[what][1],side:'0 €',act:()=>decide(what)})}
-   choice(box,{title:'Čipot',text:(can?'Gatis pats izlemj, cik: '+span(can)+(can.high<remap.high?' (veselam motoram līdz +'+remap.high+' %)':'')+'. ':'Motors par slimu. Vispirms salabo pie Svilpes. ')+(program(t)?'':petrol?'Klāt hardcut vai liesmas, izvēlies pats. ':'Klāt hardcut, ja gribi. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:!can||s.money<remap.price,act(){
+   choice(box,{title:'Čipot',text:(can?'Gatis pats izlemj, cik: '+span(can)+(can.low<remap.whole[0]?' (veselam motoram +'+remap.whole.join(' līdz +')+' %)':'')+'. ':'Motors par slimu. Vispirms salabo pie Svilpes. ')+(program(t)?'':petrol?'Klāt hardcut vai liesmas, izvēlies pats. ':'Klāt hardcut, ja gribi. ')+(t.stage2?'Stage 2 pazūd':t.ecu?'Vecā programma pazūd':'Tikai šim auto'),side:euro(remap.price),disabled:!can||s.money<remap.price,act(){
     const r=life.remap(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Programma: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});
    const big=stage2Range(t.stavoklis),need=missing(car.kind,t),names={hibrids:'lielā hibrīdturbīna',kompresors:'kompresors',lielsprauslas:'lielās High-Flow sprauslas'};
-   choice(box,{title:'Stage 2',text:need.length?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(stage2.price),disabled:!!need.length||!big||s.money<stage2.price,act(){
+   choice(box,{title:'Stage 2',text:need.length?'Vispirms vajag: '+need.map(p=>names[p]).join(' un '):!big?'Motors par slimu Stage 2. Vispirms salabo pie Svilpes. ':'Cik sanāks, tik sanāks: '+span(big)+(big.low<stage2.whole[0]?' (veselam motoram +'+stage2.whole.join(' līdz +')+' %)':'')+' no rūpnīcas jaudas. '+(program(t)?'Vecā programma pazūd':'Tikai šim auto'),side:euro(stage2.price),disabled:!!need.length||!big||s.money<stage2.price,act(){
     const r=life.stage2(car.kind);if(r.result!=='ok'){sound.refuse();return counter(r.say||'Bez naudas nečipoju.')}
     fit();sound.laptop();counter(r.say+(r.before>r.n?' '+gatis.worse:''));notify('Stage 2: +'+r.n+' %'+(r.before?' (bija +'+r.before+' %)':''),4200);
    }});

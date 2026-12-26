@@ -116,7 +116,7 @@ export const gatis={
   gluds:['Gludi, tātad gludi. Kā taksometrs, tikai ātrāks.','Labi, bez trokšņa. Vecmāmiņa priecāsies.']},
  worse:'Iepriekšējā programma bija labāka? Nu, tā gadās.',
  /** What he says to a remap of `n` per cent. */
- remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=11?'Nu tagad jau kaut cik kustēsies.':n<=14?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',
+ remap:n=>n<=7?'Šodien kaut kā neiet, būs labi tāpat.':n<=10?'Nu tagad jau kaut cik kustēsies.':n<=12?'Šodien man labs garīgais, uzgriezu kārtīgi.':'Bļāviens, šitais tagad ies zvērā! Par turbīnu neatbildu.',
  /** The same for Stage 2, 30 to 45 per cent. */
  stage2:n=>n<=33?['Trīsdesmit ar astīti. Dators nobijās, es arī.','Nu, Stage 2, bet tāds diētiskais. Vainīga kafija.','Vairāk negāja, kaimiņš sāka zvanīt pašvaldībai.']
   :n<=37?['Normāli! Tagad vecmāmiņas pie veikala pašas pāriet uz otru pusi.','Šitais jau rauj tā, ka brilles paliek pie iepriekšējā stabiņa.','Labs vidējais. Kā kotletes trešdienā, bet ar dūmiem.']

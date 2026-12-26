@@ -129,7 +129,7 @@ export function mend(c,id,share=1){
 }
 /** How fit the engine is for a program, 0 to 1: itself first, then its water and oil. */
 export const fitness=c=>Math.min(c.motors,50+c.dzese/2,50+c.ella/2)/100;
-const from=(c,low,high,none,full)=>{const f=fitness(c);return f<none?null:{low,high:low+Math.round((high-low)*clamp((f-none)/(full-none),0,1))}};
+const from=(c,{whole,worst},none,full)=>{const f=fitness(c),k=clamp((f-none)/(full-none),0,1),[low,high]=worst.map((v,i)=>Math.round(v+(whole[i]-v)*k));return f<none?null:{low,high}};
 /** What Gatis can get out of this engine as it is now: {low,high} in per cent, null when he does not touch it. */
-export const remapRange=c=>from(c,remap.low,remap.high,.4,.9);
-export const stage2Range=c=>from(c,stage2.low,stage2.high,.7,.9);
+export const remapRange=c=>from(c,remap,.4,.9);
+export const stage2Range=c=>from(c,stage2,.7,.9);

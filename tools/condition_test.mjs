@@ -65,14 +65,14 @@ test('Faults are felt: power, brakes, grip and a pull to one side',()=>{
  for(const id in specs)if(tanks[id]){const c=fresh();for(let i=0;i<1500;i++)move(c,.02,{...keys,left:i%300<100},0,0,worn(tuned(specs[id],stock()),{...whole(),motors:10,bremzes:0,piekare:0,greizs:-1,riepas:[0,60,20,90],temp:130}));assert.ok(Number.isFinite(c.speed+c.slip+c.turn)&&c.speed>3,id)}
 });
 test('What Gatis gets out of an engine depends on its state, and a sick one he sends away without taking money',()=>{
- assert.deepEqual(remapRange(whole()),{low:4,high:15});assert.deepEqual(stage2Range(whole()),{low:30,high:45});
- let before=99;for(const m of [100,80,65,50]){const r=remapRange({...whole(),motors:m});say('motors '+m+' %: čips +'+r.low+' līdz +'+r.high+' %');assert.ok(r.high<=before);before=r.high}
- assert.ok(remapRange({...whole(),dzese:20}).high<15,'water and oil count as well');
+ assert.deepEqual(remapRange(whole()),{low:8,high:14});assert.deepEqual(stage2Range(whole()),{low:38,high:44});
+ for(const [range,least] of [[remapRange,40],[stage2Range,70]]){let last={low:99,high:99},wide=0;for(let m=100;m>=least;m-=5){const r=range({...whole(),motors:m});say('motors '+m+' %: +'+r.low+' līdz +'+r.high+' %');assert.ok(r.low<=last.low&&r.high<=last.high&&r.high-r.low>=wide-1,'lower and wider');last=r;wide=Math.max(wide,r.high-r.low)}assert.ok(last.low>0&&wide>=9);assert.equal(range({...whole(),motors:least-1}),null)}
+ assert.ok(remapRange({...whole(),dzese:30}).high<14,'water and oil count as well');
  const c=career();c.state.money=1e6;c.car('bmw').stavoklis.motors=30;assert.equal(c.remap('bmw').result,'sick');assert.equal(c.state.money,1e6);
  const best=motors=>{const c=career();let top=0;for(let i=0;i<3000;i++){c.state.money=1000;c.state.busy=0;c.car('bmw').stavoklis.motors=motors;top=Math.max(top,c.remap('bmw').n||0)}return top};
- assert.equal(best(100),15);assert.equal(best(65),remapRange({...whole(),motors:65}).high);
+ assert.equal(best(100),14);assert.equal(best(65),remapRange({...whole(),motors:65}).high);
  const two=career();two.state.money=1e6;Object.assign(two.car('bmw'),{hibrids:true,lielsprauslas:true});two.car('bmw').stavoklis.motors=60;assert.equal(two.stage2('bmw').result,'sick');
- two.car('bmw').stavoklis.motors=76;for(let i=0;i<200;i++){const {n}=two.stage2('bmw');assert.ok(n>=30&&n<=stage2Range(two.car('bmw').stavoklis).high)}
+ two.car('bmw').stavoklis.motors=76;for(let i=0;i<200;i++){const {n}=two.stage2('bmw');assert.ok(n>=stage2Range(two.car('bmw').stavoklis).low&&n<=stage2Range(two.car('bmw').stavoklis).high)}
 });
 test('Repairs have one price, and who cannot pay it gets a part for half of the money; all of it is stored',()=>{
  const ruin=()=>({motors:50,dzese:40,riepas:[30,100,100,100]}),c=career(),t=c.car('bmw');Object.assign(t.stavoklis,ruin());
