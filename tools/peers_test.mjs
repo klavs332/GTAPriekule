@@ -1,0 +1,77 @@
+// The cars of the other players: built in small steps while the game goes on, the nearest one first.
+//   node tools/peers_test.mjs
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {build} from 'esbuild';
+// A canvas that swallows everything drawn on it.
+const paper=()=>new Proxy(function(){},{apply:()=>paper(),get:(t,k)=>k==='measureText'?()=>({width:10}):k==='getImageData'||k==='createImageData'?(a,b,w=a,h=b)=>({width:w|0,height:h|0,data:new Uint8ClampedArray((w|0)*(h|0)*4)}):k===Symbol.toPrimitive?()=>0:paper(),set:()=>true});
+globalThis.document={createElement:()=>({width:1,height:1,style:{},getContext:paper,toDataURL:()=>''})};
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
+ export {peers} from './peers.js';export {makeCar,carSteps} from './cars.js';export {atOnce,gradual,each} from './steps.js';export {specs} from './specs.js';
+ export {kitsOf} from './kits.js';export {Scene,PerspectiveCamera} from 'three'`},
+ bundle:true,write:false,format:'esm',platform:'node',target:'es2022',loader:{'.jpg':'dataurl','.hdr':'binary','.bin':'binary'}});
+const {peers,makeCar,carSteps,atOnce,gradual,each,specs,kitsOf,Scene,PerspectiveCamera}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+/** The same for two cars only when every shape in them is. */
+function print(car){
+ const h=createHash('sha1');car.group.updateMatrixWorld(true);
+ car.group.traverse(o=>{
+  h.update([o.type,o.name,o.visible,o.castShadow,o.matrixWorld.elements.map(v=>v.toFixed(6))].join());
+  if(o.isMesh)for(const a of [...Object.values(o.geometry.attributes),o.geometry.index])if(a)h.update(new Uint8Array(a.array.buffer,a.array.byteOffset,a.array.byteLength));
+ });
+ return h.digest('hex');
+}
+// One millisecond passes with every look at the clock, so a frame always gets through the same number of steps.
+let time=0;Object.defineProperty(globalThis,'performance',{value:{now:()=>++time},configurable:true});
+
+test('Work in steps gives the same result, a little at a time',()=>{
+ const work=function*(){return yield*each([1,2,3,4,5,6],v=>v*v)};
+ assert.deepEqual(atOnce(work()),[1,4,9,16,25,36]);
+ const g=gradual(work());let frames=1;while(!g.work(2)){assert.equal(g.made,undefined);frames++}
+ assert.deepEqual(g.made,[1,4,9,16,25,36]);assert.ok(frames>=3,frames+' frames');assert.ok(g.work(2)&&g.made.length===6,'asked again it stays');
+});
+test('Every car is built in many steps, and what is built in between does not change it',()=>{
+ const kinds=Object.keys(specs),dress=kind=>({remote:true,color:0x224488,height:-6,rims:1,neon:0xff00ff,rust:.4,kit:kitsOf(kind)[0]?.id});
+ // Two at a time, a step of each in turns: the other one is a car in full detail.
+ for(const [i,kind] of kinds.entries()){
+  const other=kinds[(i+1)%kinds.length],a=carSteps(kind,dress(kind)),b=carSteps(other);let x,y,n=0;
+  do{if(!x?.done){x=a.next();n++}if(!y?.done)y=b.next()}while(!x.done||!y.done);
+  if(kind!=='getz')assert.ok(n>40,kind+' takes only '+n+' steps'); // the Getz is only in the story, built before it begins
+  assert.equal(print(x.value),print(makeCar(kind,dress(kind))),kind);
+ }
+});
+const o=(id,z,more={})=>({id,name:id,kind:'golf3',color:0x224488,plate:'AA-1',x:0,z,dir:0,speed:10,steer:0,...more});
+function street(){
+ const scene=new Scene(),camera=new PerspectiveCamera(51,1.8,.1,500),company=peers(scene);let frame=0;
+ const go=(list,dt=1/60)=>{camera.position.set(0,2,++frame*.3);company.update(dt,list,camera)};
+ return {scene,company,go,until(list,done){let n=0;while(!done()){assert.ok(n++<2000,'never');go(list)}return n}};
+}
+test('A player who comes into view is built over many frames, the nearest first',()=>{
+ const {scene,company,go,until}=street(),list=[o('far',-250),o('near',-30,{kind:'m4'})];
+ go(list);assert.ok(!company.shape('near')&&!company.shape('far'),'not in one frame');
+ // Whatever is begun is finished, but the next one is the nearest.
+ const n=until(list,()=>company.shape('near'));assert.ok(n>5&&!company.shape('far'),n+' frames');
+ until(list,()=>company.shape('far'));
+ assert.equal(scene.children.filter(c=>c===company.shape('near').group||c===company.shape('far').group).length,2);
+});
+test('One who leaves before his car is ready does no harm, and the car waits for the next like it',()=>{
+ const {scene,company,go,until}=street();
+ for(let i=0;i<8;i++)go([o('a',-30)]);
+ for(let i=0;i<400;i++)go([]);
+ assert.equal(scene.children.length,0);
+ go([o('b',-30)]);assert.ok(company.shape('b'),'at once, as it is there already');
+ until([o('b',-30),o('c',-60)],()=>company.shape('c'));
+ assert.notEqual(company.shape('b'),company.shape('c'));
+});
+test('A still picture shows its cars at once',()=>{
+ const {company,go}=street(),list=[o('a',-30),o('b',-40,{color:0xff0000})];
+ for(let i=0;i<5;i++)go(list); // one of them is begun
+ go(list,0);go(list,0);assert.ok(company.shape('a')&&company.shape('b'));
+});
+test('Height and rims are those of the player, also when a car is used again',()=>{
+ const {company,go,until}=street(),low=o('a',-30,{height:-8,rims:2});
+ until([low],()=>company.shape('a'));const car=company.shape('a'),ride=car.group.userData.ride;
+ assert.ok(ride<-.01,'lowered by '+ride);
+ go([]);go([o('b',-30)]);assert.equal(company.shape('b'),car);assert.ok(Math.abs(car.group.userData.ride)<1e-9,'the next one is not lowered');
+});
