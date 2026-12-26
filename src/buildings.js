@@ -9,6 +9,7 @@ import {inside} from './town.js';
 import {addressDetails} from './facade-details.js';
 import {dormers} from './dormers.js';
 import {finish,extensions,elevation,corridorFit} from './corridor.js';
+import {house16,garage16,HOUSE16,GARAGE16} from './baznicas-16.js';
 import {houseStyle} from './neighbourhoods.js';
 import {houseSkins} from './house-skins.js';
 import {tileSheet} from './tile-sheet.js';
@@ -736,6 +737,8 @@ function house(b,roads,[shell,facade,near,tiny]){
   if(b.i===1308149117){b.appliedStacks=0;return}
   const y0=H(b.x,b.z);
   for(const {site} of [shell,facade,near,tiny])Object.assign(site,{foot:y0,top:y0+4,seed:Math.abs(b.i*31+7)%251+2,reveal:9});
+  if(b.i===HOUSE16)return house16(b,[shell,facade,near,tiny],frame);
+  if(b.i===GARAGE16)return garage16(b,[shell,facade,near,tiny],frame);
   let p=b.p.slice();
   // The L-shaped warehouse has a tall road-facing hall and a lower
   // courtyard range. One 41 m wide roof put its ridge over an empty yard.
