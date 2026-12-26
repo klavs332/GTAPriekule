@@ -36,11 +36,23 @@ export function leafAtlas(){
    return [x+p*k+q*s,y+p*s-q*k];
   };
   for(const side of [-1,1]){
-   g.fillStyle=ink(lum*(1+side*fold*.73),hue,tilt+side*fold);g.beginPath();
+   const light=lum*(1+side*fold*.61),lean=tilt+side*fold;
+   if(detail){
+    // On the larger leaves the petiole is shaded by its neighbours.
+    // Encode the turn of the leaf toward the sky in the blue channel.
+    const wash=g.createLinearGradient(x,y,...point(0,1));
+    wash.addColorStop(0,ink(light*.64,hue-.05,lean-.10));
+    wash.addColorStop(.64,ink(light*1.04,hue,lean));
+    wash.addColorStop(1,ink(light*1.17,hue+.05,lean+.09));
+    g.fillStyle=wash;
+   }else g.fillStyle=ink(light,hue,lean);
+   g.beginPath();
    g.moveTo(x,y);
    for(let i=1;i<half.length;i++){
     const [u,v]=half[i];
-    if(kind===2&&u>half[i-1][0])g.quadraticCurveTo(...point(side*u,v-.09),...point(side*u,v));
+    if(kind===0&&i===1)g.bezierCurveTo(...point(side*.05,.01),...point(side*.12,-.12),...point(side*u,v));
+    else if(kind===0&&i<=3)g.quadraticCurveTo(...point(side*.5,v-.17),...point(side*u,v));
+    else if(kind===2&&u>half[i-1][0])g.quadraticCurveTo(...point(side*u,v-.09),...point(side*u,v));
     else g.lineTo(...point(side*u,v));
    }
    g.quadraticCurveTo(x+s*size*.5,y-k*size*.5,x,y);
@@ -50,7 +62,7 @@ export function leafAtlas(){
    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(...point(-curve*.2,.45),...point(0,.96));
    if(size>24)for(const side of [-1,1])for(let i=0;i<3;i++){
     const v=.12+.19*i,r=half[2][0]*(kind===1?1.4:.8);
-    g.moveTo(...point(0,v));g.lineTo(...point(side*r*(1-.23*i),v+.19));
+    g.moveTo(...point(0,v));g.quadraticCurveTo(...point(side*r*.33,v+.05),...point(side*r*(1-.23*i),v+.19));
    }
    g.lineWidth=size*.021;g.strokeStyle=ink(lum*1.33,hue+.07,tilt);g.stroke();
   }

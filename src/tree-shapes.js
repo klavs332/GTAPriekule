@@ -98,7 +98,7 @@ function grow(kind,seed){
  const {limbs}=kind,n=Math.round(limbs*pick(.62,.72,.85,1));
  const outline=f=>f<kind.wide?kind.foot+(1-kind.foot)*sqrt(1-(1-f/kind.wide)**2):max(0,1-((f-kind.wide)/(1-kind.wide))**kind.tip)**(kind.tip>1.6?.5:.75);
  // Sprays of leaves around the point `at` that grow along `dir`.
- function spray(at,dir,size,lum){
+ function spray(at,dir,size,lum,outer=false){
   if(kind.leafless){
    // The foot of the picture sits on the branch.
    const up=unit(add(add(dir,some(),.30),[0,1,0],kind.strands?.0:.16)),side=unit(cross(up,some())),h=size*(.80+.45*R());
@@ -106,7 +106,15 @@ function grow(kind,seed){
   }
   const out=unit([at[0],(at[1]-.5)*.4,at[2]]),up=unit(add(add(add(dir,some(),.72),out,.32),[0,1,0],kind.bare?.42:.14));
   const face=unit(add(add(out,[0,1,0],.66),some(),1.28)),side=unit(cross(up,face)),h=size*(.81+.40*R());
-  cards.push({at:add(at,up,-h*.13),up,side,w:h*(.93+.26*R()),h,tile:kind.leaf,lum:lum*(.88+.24*R()),warm:(R()-.5)*.27,root:at});
+  const w=h*((kind.bare?.93:1.04)+.26*R()),start=add(at,up,-h*.13);
+  const c={at:start,up,side,w,h,tile:kind.leaf,lum:lum*(.88+.24*R()),warm:(R()-.5)*.27,root:at};
+  // The exposed ends arch over under their own weight. The middle of
+  // the shoot rises first, with more droop on the trailing birches.
+  if(ultra&&outer&&!kind.bare){
+   const arch=kind.strands?.27:kind.leaf===OAK?.13:.19;
+   c.bend=[start,add(add(start,up,h*.54),[0,1,0],h*arch*.58),add(add(start,up,h),[0,1,0],-h*arch)];
+  }
+  cards.push(c);
  }
  for(let i=0;i<n;i++){
   const f=(i+.35+.3*R())/n,a=turn+i*2.39996+(R()-.5)*.55,y=kind.from+.045+(.955-kind.from)*f**.93;
@@ -149,10 +157,12 @@ function grow(kind,seed){
     // A fan of lateral shoots surrounds the short terminal shoot. A different
     // roll on each fork keeps the ends from all pointing the same way.
     const t=(kind.bare?.71:.32)+(kind.bare?.29:.68)*(c+1)/near.cards;
-    const angle=c*2.39996+s*1.72,side=unit(cross(dir,[0,1,0]));
-    const spread=add(add(dir,side,cos(angle)*1.12),[0,1,0],sin(angle)*.76);
+    // Alternate around the branch in a plane perpendicular to it. This
+    // fans out even the upright twigs at the very top of the crown.
+    const angle=c*2.39996+s*1.72,side=unit(cross(dir,[0,1,0])),lift=cross(side,dir);
+    const spread=add(add(dir,side,cos(angle)*1.42),lift,sin(angle)*1.17);
     const at=t<.5?mixed(o,elbow,2*t):mixed(elbow,tip,2*t-1);
-    spray(at,unit(spread),kind.card*pick(1.98,1.68,1.20,.95)*(kind.bare?1.05:1.20-.32*t),own*(.83+t*.24));
+    spray(at,unit(spread),kind.card*pick(1.98,1.68,1.20,.95)*(kind.bare?1.05:1.16-.31*t),own*(.83+t*.24),c===near.cards-1);
    }
    if(kind.strands&&(s%2||f<.72))for(let c=0;c<(kind.leafless?twigs.strands:pick(1,1,2,3));c++){
     // A birch has short hanging sprays among long, trailing outer shoots.
@@ -161,7 +171,7 @@ function grow(kind,seed){
     cards.push({at,up,side:[cos(turn),0,sin(turn)],w:h*.60*pick(1.3,1.3,1.1,1),h,tile:BIRCH+8,lum:own*(.88+.3*R()),warm:(R()-.5)*.24,root:at});
    }
   }
-  spray(end,unit(add(end,knee,-1)),kind.card*(kind.leafless?twigs.size*1.1:pick(1.4,1.4,1.2,1)),own);
+  spray(end,unit(add(end,knee,-1)),kind.card*(kind.leafless?twigs.size*1.1:pick(1.4,1.4,1.2,1)),own,true);
  }
  // The leader ends in twigs as well.
  if(kind.leafless)for(const [y,s] of [[.97,1.1],[.95,1],[.91,1],[.87,1],[.82,1]]){const a=turn+y*70;spray(trunk(y),unit([cos(a)*(y>.96?.1:.7),1,sin(a)*(y>.96?.1:.7)]),kind.card*twigs.size*s,1)}
@@ -219,7 +229,11 @@ function skeleton(type){
  const far=cards.map(c=>{const q=point(c,0,.9);return hypot(q[0],q[2])}).sort((a,b)=>a-b),fit=half/far[Math.floor(far.length*.94)];
  const top=max(...cards.map(c=>max(point(c,0,1)[1],point(c,0,.5)[1]))),tall=1.01/top,squeeze=([x,y,z])=>{const k=1+(fit-1)*min(1,max(0,y*6));return [x*k,y>.02?.02+(y-.02)*tall:y,z*k]};
  for(const b of wood)b.p=b.p.map(squeeze);
- for(const c of cards){if(c.at)c.at=squeeze(c.at);else c.bend=c.bend.map(squeeze);c.root=squeeze(c.root)}
+ for(const c of cards){
+  if(c.at)c.at=squeeze(c.at);
+  if(c.bend)c.bend=c.bend.map(squeeze);
+  c.root=squeeze(c.root);
+ }
  if(leafless)wood.sort((a,b)=>!!a.side-!!b.side);
  return {kind:{...kind,leafless},half,wood,cards,glow:light(cards,half,leafless?.13:.31)};
 }
@@ -238,6 +252,13 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
    u=u?unit(add(u,T,-dot(u,T))):unit(cross(Math.abs(T[2])>.9?[1,0,0]:[0,0,1],T));const v=cross(T,u);
    if(before)away+=hypot(...add(line[i],before,-1));before=line[i];
    const y=line[i][1],g=glow(line[i]),base=p.length/3,tint=kind.leafless&&side?kind.leaf===BIRCH?[.185,.130,.112]:[kind.tint[0]*1.06,kind.tint[1]*.95,kind.tint[2]*.86]:barkTint(kind,y,main);
+   // A leafy twig tapers to a point under the last spray. Spend the
+   // three triangles saved here on its curved silhouette instead.
+   if(side&&ultra&&!kind.leafless&&i===line.length-1){
+    corner(line[i],T,.5,away+first,[kind.bark+min(.9,r0*18),...tint],g);
+    for(let j=0;j<sides;j++)index.push(base-sides-1+j,base,base-sides+j);
+    return;
+   }
    for(let j=0;j<=sides;j++){
     const a=TAU*j/sides,d=add([u[0]*cos(a),u[1]*cos(a),u[2]*cos(a)],v,sin(a));
     // Buttresses start as narrow ridges, then splay out where the trunk
@@ -253,10 +274,14 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
  }
  let phase=0;
  function card(c,size=1,mass=false){
-  const tile=c.tile%8,right=c.tile>=8||mass&&tile!==SPRUCE&&tile!==BIRCH,x=(tile%4)*2+(right?1:0),y=tile<4?0:1;
+  const tile=c.tile%8;
+  // Mix the two leaf sizes on mature trees. Keep the larger leaves
+  // around the outline, where a single twig can be seen against the sky.
+  const fine=near.sub&&!kind.leafless&&!kind.bare&&!c.bend&&phase%5<3;
+  const right=c.tile>=8||(mass||fine)&&tile!==SPRUCE&&tile!==BIRCH,x=(tile%4)*2+(right?1:0),y=tile<4?0:1;
   // Eight tiles in a row, the picture starts at the top.
   const flip=pick2()<.5&&c.tile!==SPRUCE+8,U=[(x+(flip?.985:.015))/8,(x+(flip?.015:.985))/8],V=[1-(y+.985)/2,1-(y+.015)/2];
-  const big=size===1?c:{...c,w:c.w*size,h:c.h*size,at:c.at&&add(c.at,c.up,-c.h*(size-1)*(c.tile===BIRCH+8?0:.42))};
+  const big=size===1?c:{...c,bend:null,w:c.w*size,h:c.h*size,at:add(c.at,c.up,-c.h*(size-1)*(c.tile===BIRCH+8?0:.42))};
   const kindOf=tile===SPRUCE||tile===PINE?1:0,rows=c.bend?(lod?[0,1]:[0,.5,1]):[0,1],w=phase++%64;
   const along=c.bend?unit(add(c.bend[2],c.bend[0],-1)):c.up;let face=cross(along,c.side);
   const out=unit([c.root[0],(c.root[1]-.45)*.7,c.root[2]]);if(dot(face,out)<0)face=face.map(v=>-v);
@@ -268,7 +293,7 @@ function shape(type,lod,{kind,half,wood,cards,glow}){
     const q=add(point(big,u,v),face,(k?1:-1)*(v>.5?1:-1)*fold*.5),g=glow(q);
     // Shade the spray as a tuft. Its edges fan out and the outermost,
     // youngest leaves face away from the stem.
-    const around=unit(add(add(add(face,[g[1],g[2],g[3]],1.55),c.side,u*1.24),along,(v-.33)*.84));
+    const around=unit(add(add(add(face,[g[1],g[2],g[3]],1.95),c.side,u*1.52),along,(v-.33)*1.18));
     const growth=kind.leafless?0:v-.52;
     return corner(q,around,U[k],V[0]+(V[1]-V[0])*v,[kindOf,c.lum*(1+growth*.40),c.warm+growth*.16,w+v*.5],g);
    });
