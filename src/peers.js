@@ -30,7 +30,7 @@ export function haunt(group){
   }
  });
 }
-const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon].join('|');
+const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,!!o.police].join('|');
 // Finished models kept for the next race. A weak phone has no memory to spare.
 const KEEP=pick(0,3,6);
 /**
@@ -41,7 +41,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(); // spare: looks -> [model]
  let expected=[],timer=0;
  function make(o){
-  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon});
+  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,patrol:!!o.police});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};

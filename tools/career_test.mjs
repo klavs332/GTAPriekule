@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move} from './dynamics.js';
- export {specs} from './specs.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {standing} from './lots.js';export {rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {bays} from './places.js';export {paintOf} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,specs,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,keeper,carsIn,stage2,missing,covered,program,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,ROOM,bays,paintOf}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,.01,keys,0,0,spec);t+=.01}return t};
@@ -59,7 +59,7 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
  for(const [i,l] of lots.entries()){
   assert.ok(l.cars.length>=2&&l.cars.every((x,k)=>!k||x.price>l.cars[k-1].price),l.id);
   if(i)assert.ok(Math.min(...l.cars.map(x=>x.price))>=Math.min(...lots[i-1].cars.map(x=>x.price))*1.5&&Math.min(...all[i].map(power))>Math.min(...all[i-1].map(power))&&Math.max(...all[i].map(power))>Math.max(...all[i-1].map(power)),l.id+' is better');
-  assert.ok(l.cars.length===bays.length&&l.cars.every(x=>!x.paint||paintOf(x.paint)),'each one stands on the lot');
+  const there=standing(l.cars,bays.length);assert.ok(there.length===Math.min(l.cars.length,bays.length)&&l.cars.every(x=>there.some(y=>y.kind===x.kind)&&(!x.paint||paintOf(x.paint))),'every kind stands on the lot');
   // Done up on the lot costs no more than doing it yourself.
   for(const x of l.cars)if(x.tuned){
    for(const p in x.tuned)assert.ok(['ecu','stage2'].includes(p)||fits(x.kind,p));if(x.tuned.stage2)assert.ok(!missing(x.kind,x.tuned).length&&x.tuned.stage2>=stage2.low&&x.tuned.stage2<=stage2.high);
@@ -396,14 +396,14 @@ test('The BMW 540i is sold as it left the factory, is as quick as BMW says, and 
  assert.ok(suits(shops.kompresors.hello,plain.engine).length&&!suits(shops.kompresors.hello,plain.engine).some(l=>/Mersedes/.test(l))&&suits(shops.kompresors.hello,specs.cls500.engine).some(l=>/Mersedes/.test(l)));
 });
 test('The Audi TT 1.9T is sold on the last lot: 230 PS of petrol and four driven wheels from the factory',t=>{
- const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='klavs');
+ const plain=specs.tt,p=peak(plain),c=rich();assert.ok(Math.abs(p.ps-230)<1.5&&p.nm===320&&lotWith('tt').boss==='eduards'&&lotWith('bmw').boss==='eduards');
  assert.equal(c.price('tt'),c.price('cls500'),'petrol');assert.equal(c.buy('tt','pilnpiedzina'),'none');
  for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('tt',id),'ok',id);
  assert.equal(c.stage2('tt').result,'ok');assert.ok(peak(c.spec('tt')).ps>p.ps*1.45&&c.spec('tt').coupling===plain.coupling);
  const dry=sprint(plain),front=sprint({...plain,coupling:undefined});t.diagnostic('0-100 '+dry.toFixed(2)+' s, front wheels only '+front.toFixed(2)+' s');
  assert.ok(dry>6&&dry<7&&dry<front-.2);
 });
-test('The police Superb is the last and the quickest car on the lots: 400 PS of petrol on four wheels',t=>{
+test('The Superb is the last and the quickest car on the lots: 400 PS of petrol on four wheels',t=>{
  const plain=specs.superb,p=peak(plain),c=rich(),dry=sprint(plain);t.diagnostic('0-100 '+dry.toFixed(2)+' s');
  assert.ok(Math.abs(p.ps-400)<2&&p.nm===540&&lotWith('superb').boss==='klavs');
  assert.equal(c.price('superb'),c.price('cls500'),'petrol');assert.equal(c.buy('superb','pilnpiedzina'),'none');

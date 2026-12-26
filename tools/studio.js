@@ -7,10 +7,10 @@ import {makeCar} from '../src/cars.js';
 import {texturesReady} from '../src/imported.js';
 const cars={};
 let renderer,scene,shades;
-function model(id,kind,color,plate,rust,neon){
- const key=id+kind+(color??'')+(rust||'')+(neon||'');
+function model(id,kind,color,plate,rust,neon,patrol){
+ const key=id+kind+(patrol||'')+(color??'')+(rust||'')+(neon||'');
  if(cars[key])return cars[key];
- const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light',color,plate,rust,neon});
+ const from=performance.now(),car=cars[key]=makeCar(id,{remote:kind==='remote',phone:kind==='light',color,plate,rust,neon,patrol});
  const ms=performance.now()-from;let triangles=0,draws=0,pixels=0;const maps=new Set();
  car.group.traverse(o=>{
   const g=o.geometry;if(!g)return;
@@ -39,7 +39,7 @@ export async function render(q){
  }
  for(const [o,v] of shades)o.intensity=v*(q.has('dark')?.08:1);
  renderer.setSize(w,h);
- const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined,Number(q.get('rust'))||0,q.has('neon')?'#'+q.get('neon'):undefined);
+ const id=q.get('car')||'bmw',car=model(id,q.get('kind')||'full',q.has('color')?parseInt(q.get('color'),16):undefined,q.get('plate')||undefined,Number(q.get('rust'))||0,q.has('neon')?'#'+q.get('neon'):undefined,q.has('patrol'));
  await texturesReady(id==='e46t'?'bmw':id);
  for(const c of Object.values(cars))scene.remove(c.group);
  scene.add(car.group);

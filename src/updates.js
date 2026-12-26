@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.189',date:'26.12.2026.',title:'Audi TT un BMW E46 jau pēc Eduarda, Superb bez policijas krāsojuma',changes:[
+  ['Audi TT un BMW E46 jau pēc Eduarda',
+   'Audi TT un BMW E46 tagad pērk placī “Starp servisiem”, tiklīdz uzvari Eduardu',
+   'Škoda Superb placī “Ziemeļu vārti” ir parasts balts auto, bez policijas krāsojuma un bākugunīm']
+ ],numbers:[['Audi TT un BMW E46','pēc Klāva','pēc Eduarda']],
+ tip:'uzvari Eduardu un aizbrauc uz placi “Starp servisiem”.'},
+ {version:'1.188',date:'26.12.2026.',title:'Marta zvana un sūta balss ziņas',changes:[
+  ['Marta zvana un sūta balss ziņas',
+   'Pēc pamācības Marta pati piezvana vai atsūta balss ziņu un pastāsta, kā pelnīt naudu, kur uzlabot un kur pirkt auto',
+   'Viņa pasaka arī par bosiem, degvielu, garāžām, remontu, policiju un ziemu, tieši tad, kad to vajag',
+   'Poga “Rādīt ceļu” kartē uzreiz atzīmē vietu, par kuru viņa stāsta',
+   'Neatbildētie zvani gaida pauzē, un tur visu var noklausīties vēlreiz vai zvanus izslēgt']
+ ],tip:'pauzē nospied “Zvanīt Martai” un izvēlies jautājumu.'},
  {version:'1.187',date:'26.12.2026.',title:'Līdzvērtīgi pretinieki: slēpts auto reitings',changes:[
   ['Līdzvērtīgi pretinieki',
    'Parastajās sacīkstēs pretinieki atbrauc ar auto, kas ir apmēram tikpat ātrs kā tavējais',

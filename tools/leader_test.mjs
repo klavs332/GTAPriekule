@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader.js';export * from './roam.js';export {car,drive,closest,blocked,wrap,specs} from './town.js';export {rivals} from './rivals.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader.js';export * from './roam.js';export {car,drive,closest,blocked,wrap,specs} from './town.js';export {rivals} from './rivals.js';export {levels} from './difficulty.js';
  export {events,byPoints} from './career.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const dice=n=>()=>(n=n*16807%2147483647)/2147483647,{DUEL}=G;
@@ -125,4 +125,24 @@ test('Put back on the road he stands on a street, clear of the other car',()=>{
 });
 test('In the career it is an ordinary race against one stranger',()=>{
  const [e]=G.events.filter(e=>e.type==='lideris');assert.ok(e.after===0&&!G.byPoints(e)&&G.rivals(e.id).length===1&&G.arenas[e.id]);
+});
+test('The comeback works here too: far behind he gets engine and grip, at the bumper and in front nothing, and far ahead he waits',()=>{
+ assert.ok([-12,-5,0,20,35].every(m=>Math.abs(G.helpOf(m))<1e-9));assert.ok(G.helpOf(-70)===1&&G.helpOf(-40)>0&&G.helpOf(120)===-1);
+ const power=c=>Math.max(...c.spec.engine.torque.map(q=>q[1]));
+ for(const level of ['viegli','normali','gruti'])for(const snow of [false,true]){
+  // The player goes his own way in front of him, or sits so many metres behind.
+  const at=(first,gap)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first,level}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw},his=r.cars[0].car,from=[power(his),his.spec.tyre.grip];
+   while(r.state==='countdown')r.step(.01,me);for(let i=0;i<500&&r.state==='run';i++){put(me,his,gap);on(r,me)}return [power(his)/from[0],his.spec.tyre.grip/from[1],r.push]};
+  const {chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
+  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-11),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
+ }
+});
+test('He fights for his place: in front he closes the inside of a bend, behind he attacks there, and far apart neither',()=>{
+ const moves=(first,gap,lane=0)=>{const seen=new Set();for(const seed of [3,8,21]){const [r,me,his]=begin(seed,false,first);
+  while(r.state==='run'&&r.time<60){put(me,his,gap);me.x+=lane*Math.cos(me.dir);me.z+=lane*Math.sin(me.dir);on(r,me);if(r.move)seen.add(r.move)}}return seen};
+ const guard=moves('he',12);assert.ok(guard.has('guard')&&!guard.has('dive')&&!guard.has('cross'),[...guard]+'');assert.equal(moves('he',60).size,0);
+ // Behind the player, who drives through the streets at the pace of the town.
+ const seen=new Set();for(const seed of [2,9,14,23]){const [r,me]=begin(seed,false,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20;
+  while(r.state==='run'&&r.duel.leads&&r.time<60){at+=12*.01/2;const i=Math.floor(at),[x,z]=w[i],[u,v]=w[i+1];Object.assign(me,{x:x+(u-x)*(at-i),z:z+(v-z)*(at-i),dir:Math.atan2(u-x,z-v),speed:12});on(r,me);if(r.duel.leads&&r.move)seen.add(r.move)}}
+ assert.ok(seen.has('dive')||seen.has('cross'),[...seen]+'');
 });
