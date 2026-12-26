@@ -7,7 +7,6 @@
 //   node tools/film.mjs --aizver                    aizver turēto pilsētu
 // Kad pilsēta ir turēta, ainas, aktieru, puppet.js, kit.js un lietu izmaiņas redz pēc dažām sekundēm: aina iemainās uz vietas, arī no
 // citas darba mapes. Pilsēta jāielādē no jauna (--turi) tikai tad, ja mainās kods ārpus src/film vai player.js, grade.js, mix.js.
-// “gravis” notiek apgāztā auto, tai vajag savu: --turi --aina=gravis.
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
 // Bez turētas pilsētas tas apstājas: --bez-turetas ielādē visu pats (90 s, 4 GB). --grafika=ultra|pilns|videjs. Tikai aktierus vēl ātrāk rāda tools/studija.mjs.
 import {build,stop} from 'esbuild';
@@ -20,7 +19,7 @@ import {engineCore} from '../src/engine-core.js';
 import {specs} from '../src/specs.js';
 const scenes=sceneFiles(),opt=options(),name=opt.aina||'getza-logs',FPS=24,[W,H]=(opt.izmers||'960x540').split('x').map(Number),level=opt.grafika||'pilns';
 if(!scenes[name]){console.error('Nav ainas '+name+'. Ir: '+Object.keys(scenes).join(', '));process.exit(1)}
-const {length}=scenes[name],place=name==='gravis'?'gravis':'starts',from=Number(opt.no||0),to=Number(opt.lidz||length);
+const {length}=scenes[name],place='starts',from=Number(opt.no||0),to=Number(opt.lidz||length);
 const steps=n=>Array.from({length:n},(_,i)=>+(from+(to-from)*(i+.5)/n).toFixed(2));
 const stills=opt.t?String(opt.t).split(',').map(Number):opt.lapa?steps(opt.lapa===true?12:Number(opt.lapa)):null;
 const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0)+' s',read=f=>fs.readFileSync(f,'utf8');
@@ -38,16 +37,16 @@ async function open({browser,url}){
  listen(page);
  // The loop of the game ends as soon as the tool has the scene.
  await page.addInitScript(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.filmReady?0:raf(f);localStorage.setItem('priekule.karjera','{"version":0,"story":2}');localStorage.setItem('priekule.pamaciba','beigta');localStorage.setItem('priekule.mute','yes');localStorage.setItem('priekule.name','Kino');
-  window.filmTool=(film,draw)=>{window.filmReady=film;window.filmDraw=t=>{film.seek(t);draw()}}});
+  window.filmTool=(film,draw,stand)=>{window.filmReady=film;window.filmStand=stand;window.filmDraw=t=>{film.seek(t);draw()}}});
  await page.goto(url);
  await page.waitForFunction(()=>window.filmReady||document.body.classList.contains('failed'),null,{timeout:300000,polling:300});
  if(await page.evaluate(()=>!window.filmReady))throw Error(await page.textContent('#status'));
  await page.evaluate(()=>{document.getElementById('load').hidden=true;window.filmDraw(0)});
  return page;
 }
-function listen(page){page.on('pageerror',e=>console.log('KĻŪDA '+e.message));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|not a property|WebSocket|Failed to load resource|Multiple instances/i.test(m.text()))console.log(m.text().slice(0,600))})}
+function listen(page){page.on('pageerror',e=>console.log('KĻŪDA '+(e.stack||e.message).split('\n').slice(0,4).join(' ').slice(0,600)));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|not a property|WebSocket|Failed to load resource|Multiple instances/i.test(m.text()))console.log(m.text().slice(0,600))})}
 
-if(opt.aizver){for(const p of ['starts','gravis']){const had=await keptTown(p);if(had)process.kill(had.pid);keep(p,null)}process.exit(0)}
+if(opt.aizver){const had=await keptTown(place);if(had)process.kill(had.pid);keep(place,null);process.exit(0)}
 if(opt.turi){
  const old=await keptTown(place);if(old){process.kill(old.pid);keep(place,null)}
  const port=9400+Math.floor(Math.random()*500),t=await town([...ARGS,`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1']);
@@ -82,7 +81,7 @@ if(had){
  const {page}=had,free=await turn(place);browser=had.browser;listen(page);
  await page.setViewportSize({width:W,height:H});
  await page.evaluate(await sceneBundle(name,scenes[name]));
- await page.evaluate(async()=>{await window.filmReady.swap(window.filmScene);window.filmDraw(0)});
+ await page.evaluate(async()=>{window.filmStand(window.filmScene.id);await window.filmReady.swap(window.filmScene);for(let i=0;i<12;i++){window.filmDraw(0);await new Promise(ok=>setTimeout(ok))}}); // the grass and the houses of the place come in little by little
  console.log('iemainīta '+secs());close=async()=>{free();await browser.close()}; // only lets go of it
  await work(page,true);
 }else{

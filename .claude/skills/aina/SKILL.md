@@ -15,7 +15,7 @@ Karjeras ainas (`career1.js`–`career3.js`) ir citādā pierakstā: `staged({id
 ## Rīki
 | Kas | Komanda | Cik ilgi |
 |---|---|---|
-| Paturēt pilsētu vaļā (vienreiz sesijā, **fonā**) | `node tools/film.mjs --turi` (grāvim klāt `--aina=gravis`) | 1–3 min |
+| Paturēt pilsētu vaļā (vienreiz sesijā, **fonā**) | `node tools/film.mjs --turi` | 1–3 min |
 | Aina 12 bildēs vienā lapā | `node tools/film.mjs --aina=<id> --lapa=12` | ap 20 s |
 | Precīzi brīži | `node tools/film.mjs --aina=<id> --t=3,5.8` | ap 15 s |
 | Video ar skaņu | `node tools/film.mjs --aina=<id> [--no=5 --lidz=9]` | ap 0,5 s kadrā |

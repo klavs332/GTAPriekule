@@ -11,7 +11,7 @@ const free=await turn('starts'),{page,browser}=had;page.on('pageerror',e=>consol
 await page.setViewportSize({width:WIDE*4,height:HIGH*4});
 for(const name of who.length?who:['gatis','tomass']){
  await page.evaluate(await sceneBundle('zvans-'+name,{file:'tools/film_calls.js',list:'calls'}));
- const parts=await page.evaluate(async name=>{await window.filmReady.swap(window.filmScene);window.filmDraw(0);return window.filmModule.begins(name)},name);
+ const parts=await page.evaluate(async name=>{window.filmStand(window.filmScene.id);await window.filmReady.swap(window.filmScene);window.filmDraw(0);return window.filmModule.begins(name)},name);
  for(const {clip,from,length} of parts.filter(p=>!opt.klips||p.clip===opt.klips)){
   const n=Math.ceil((length+.25)*FPS),shots=[]; // as calls.js counts them
   for(let i=0;i<n;i++){await page.evaluate(t=>window.filmDraw(t),from+i/FPS);shots.push((await page.screenshot({type:'png'})).toString('base64'))}
