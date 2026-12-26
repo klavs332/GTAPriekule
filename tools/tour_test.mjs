@@ -121,12 +121,12 @@ test('What lights up, the pins, the panels and the keys are all in the game',()=
 test('What she promises is so',()=>{
  const said=id=>steps[index(id)].text,at=id=>T.shops.find(s=>s.id===id);
  assert.match(said('garages'),/četriem auto/);assert.equal(T.row.count,4);
- const bread=T.events.find(e=>e.id==='diena1');assert.match(said('races'),/Maizes braucienu.*divsimt piecdesmit/);assert.equal(bread.name,'Maizes brauciens');assert.equal(bread.after,0);assert.equal(bread.prize,250);
+ const bread=T.events.find(e=>e.id==='diena1');assert.match(said('races'),/Pirmo izaicinājumu.*divsimt piecdesmit/);assert.equal(bread.name,'Pirmais izaicinājums');assert.equal(bread.after,0);assert.equal(bread.prize,250);
  const c=T.career(),had=c.state.money;c.finish('diena1',true,99);assert.equal(c.state.money,had+250);
  assert.match(said('bosses'),/Deviņi bosi.*divreiz.*nauda/);assert.equal(T.ladder.length,9);
  for(const e of T.ladder){assert.equal(T.rounds(e).length,2);assert.ok(!!e.wins!==(T.lots.some(l=>l.boss===e.id)||e.id==='ligo'),e.id)}
  assert.match(said('lots'),/trīs/);assert.equal(T.lots.length,3);assert.deepEqual(steps[index('lots')].pins.map(p=>p.id),T.lots.map(l=>l.id));
- assert.ok(T.missions.some(m=>m.name==='Olas Veltai')&&T.FAVOUR.first[1]>0);
+ assert.ok(T.missions.some(m=>m.name==='Piegāde Veltai')&&T.FAVOUR.first[1]>0);
  // North is up on the map, where z is smaller. The middle of the town is around the house of culture.
  const middle=T.places.find(p=>p.name==='Kultūras nams').z;assert.ok(at('degviela').z>middle+500&&at('gatis').z<middle-300);
  for(const id of ['turbo','krasotava'])assert.ok(Math.hypot(at(id).x-at('garazas').x,at(id).z-at('garazas').z)<60,id);
