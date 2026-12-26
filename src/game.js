@@ -1406,12 +1406,15 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  });
 }
 function fail(error){
- if(touch&&(recovering||/shaderSource|WebGLShader|WebGL context|WebGLProgram/i.test(error.message))){
+ // A picture that does not come tells an event without a message.
+ const text=error?.message||'';
+ if(touch&&(recovering||error instanceof RangeError||/shaderSource|WebGLShader|WebGL context|WebGLProgram|out of memory/i.test(text))){
   console.error(error);
   return pictureLost();
  }
  document.body.classList.add('failed');
- $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;
+ $('load').hidden=false;$('status').textContent=(touch?'Telefonā neizdevās palaist spēli. Aizver citas cilnes un atver lapu vēlreiz. Ja tā ir atvērta Facebook vai Messenger, atver to Safari vai Chrome. '
+  :'Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. ')+text;
  console.error(error);
 }
 window.addEventListener('error',e=>{
