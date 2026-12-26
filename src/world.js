@@ -20,7 +20,7 @@ import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
-import {sizeOf} from './contact.js';
+import {sizeOf,wade} from './contact.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
@@ -457,8 +457,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
-  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,air?.flying||rolling?0:heaps.press(car,sizeOf(car)));
-  if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120)heaps.press(o,sizeOf(o));
+  const ploughs=!(air?.flying||rolling),snow=ploughs?heaps.press(car,sizeOf(car)):null,heap=snow?.sunk||0;
+  if(ploughs&&!under)wade(car,snow);
+  powder(dt,rolling||under||air?.flying?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap);
+  if(winter)for(const o of others)if(Math.abs(o.speed)>.5&&Math.hypot(o.x-x,o.z-z)<120){const snow=heaps.press(o,sizeOf(o));if(o.real)wade(o.real,snow)} // friends slow down on their own screens
   if(inspecting&&v>.15)recentre();
   if(showing&&!drag)orbit=wrap(orbit+dt*.28);
   if(!drag&&!inspecting){

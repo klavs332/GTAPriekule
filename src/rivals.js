@@ -573,7 +573,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
   others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
-   engine:c.engine,spec:c.spec,tune}))
+   engine:c.engine,spec:c.spec,tune,real:c}))
  };
  function roll(dt,player){
   let hit=0;

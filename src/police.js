@@ -112,7 +112,7 @@ export function police({snow=winter,bump=()=>0}={}){
   /** The race is over; only a chase that is already on goes on. */
   finish(){p.race=null;p.heat=cars.length?Math.min(p.heat,LEVELS[0]):0;if(cars.length)calls=cars.length},
   end(){clear();p.race=null;p.heat=0},
-  others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',...patrolCar,police:true,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
+  others:()=>cars.map((c,i)=>({id:'police-'+i,name:'Policija',...patrolCar,police:true,real:c.car,x:c.car.x,z:c.car.z,dir:c.car.dir,speed:c.car.speed,
    steer:c.car.steer,slip:c.car.slip,braking:c.car.braking,hand:c.car.locked,spin:c.car.spin,gas:c.car.gas,engine:c.car.engine,spec:c.car.spec,tune:{turbo:false,sprauslas:false,ecu:0}})),
   /**
    * `struck` is what the player hit in this step, `felled` whether something fell by it,
