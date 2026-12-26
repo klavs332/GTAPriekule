@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.278',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.277',date:'26.12.2026.',title:'VW Golf 4 zilais paneļa un radio apgaismojums',changes:[
   ['VW Golf 4',
    'Tumsā skalas spīd koši zilā krāsā, bet bultiņas un pogas paliek sarkanas',
