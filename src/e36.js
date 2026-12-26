@@ -14,6 +14,13 @@ const RADIUS=.316,TRACK=.712,AXLES=[-1.35,1.35],ARCH=.352,RIM=.93,pi=Math.PI;
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 const lit=(m,name,lights,code)=>glow(m,name,lights,code,'e36');
 
+/** GLSL: `q`, the point `far` metres behind the glass that the eye looks at through it. The triangle tells how the car stands to the eye. */
+const deep=far=>`
+  vec3 A=dFdx(vViewPosition),B=dFdy(vViewPosition),N=cross(A,B),P=dFdx(carPoint),Q=dFdy(carPoint),M=cross(P,Q),V=normalize(vViewPosition);
+  float AA=dot(A,A),BB=dot(B,B),AB=dot(A,B),NN=max(dot(N,N),1e-24),VA=dot(V,A),VB=dot(V,B);
+  vec3 way=(P*(VA*BB-VB*AB)+Q*(VB*AA-VA*AB)-M*dot(V,N))/NN;
+  vec3 q=carPoint+way*min(${far}/max(abs(way.z),.45),.09);`;
+
 function materials(color,street,lights){
  const std=(c,shine,spec)=>noSnow(enamel(c,shine,spec));
  const m={
@@ -38,21 +45,42 @@ function materials(color,street,lights){
   float rib=.90+.10*cos(carPoint.x*900.)*(1.-smoothstep(.0015,.005,fwidth(carPoint.x)));
   outgoingLight=outgoingLight*rib+vec3(.13,.14,.15)*day+vec3(1.,.87,.64)*beam*(abs(carPoint.x)>.49?2.1:.9);`);
  lamp('bed',0x3c0709,80,0x444444,'tail','outgoingLight+=vec3(1.,.02,.006)*(.12*beam+.45*brake);');
- lamp('amber',0x9a4a08,150,0x6a6a6a,'tail','outgoingLight+=vec3(.42,.16,.012)*day+vec3(1.,.42,.03)*beam*.10;');
- lamp('reverse',0xa9acae,150,0x6a6a6a,'tail',`
-  float rib=cos(carPoint.y*900.)*(1.-smoothstep(.0014,.0045,fwidth(carPoint.y)));outgoingLight*=.80+.20*rib;
-  outgoingLight+=vec3(1.,.95,.84)*boraLights.z*1.6;`);
+ // Ribbed amber glass with the bulb and the bright bowl deep behind it.
+ lamp('amber',0x7a3206,150,0x6a6a6a,'tail',deep('.045')+`
+  float ribs=.5+.5*cos(carPoint.x*620.)*(1.-smoothstep(.0014,.005,fwidth(carPoint.x)));
+  vec2 c=vec2((abs(q.x)-.695)*15.,(q.y-.604)*17.);float r=dot(c,c),bowl=exp(-r*.75),bulb=exp(-r*9.);
+  float rim=smoothstep(.0,.006,carPoint.y-.541)*smoothstep(.0,.006,.664-carPoint.y);
+  vec3 lens=mix(vec3(.17,.045,.002),vec3(.60,.235,.022),bowl)*(.72+.42*ribs)+vec3(.55,.34,.12)*bulb;
+  outgoingLight=outgoingLight*.35+lens*day*mix(.35,1.,rim)+vec3(1.,.42,.03)*beam*(.05+.20*bowl);`);
  const pane=(role,c,shine,opacity)=>{
   const p=noSnow(new T.MeshPhongMaterial({color:c,shininess:shine,side:T.DoubleSide,opacity,transparent:true,depthWrite:false}));
   p.forceSinglePass=true;p.name=role;return m[role]=finish(p,role,role==='glass'?street:null);
  };
  pane('glass',0x0a0f14,305,.74);pane('clear',0x9aa1a8,260,.14);
- // Red below, amber above, both ribbed. The outer bulb is the tail lamp and the brake lamp, the inner field only glows along.
- const ribs='float ribs=cos(carPoint.y*820.)*cos(carPoint.x*420.)*(1.-smoothstep(.0014,.0045,fwidth(carPoint.y)));vec2 a=vec2((abs(carPoint.x)-.655)*11.,(carPoint.y-.725)*22.);float bulb=exp(-dot(a,a));';
+ // Red below, amber and clear above, one moulding. Behind the ribbed glass lie two chambers with a bowl and a bulb each: the
+ // outer one is the tail and the brake lamp, the inner one only glows along. `q` is where the eye meets their back wall.
+ const ribs=deep('.050')+`
+  float px=abs(carPoint.x),py=carPoint.y,qx=abs(q.x);
+  float ribs=cos(py*820.)*cos(px*420.)*(1.-smoothstep(.0014,.0045,fwidth(py)));
+  vec2 a=vec2((qx-.655)*11.,(q.y-.725)*22.),b=vec2((qx-.505)*13.,(q.y-.725)*22.);float bulb=exp(-dot(a,a)),inner=exp(-dot(b,b));
+  // Dark moulding between the fields and along the edge of the lamp.
+  float aa=max(fwidth(py)+fwidth(px),.0008),join=1.-smoothstep(.0012,.0012+aa,abs(py-.7835));
+  if(py>.7835)join=max(join,1.-smoothstep(.0012,.0012+aa,abs(px-(.568+(py-.7835)*.235))));
+  float rim=smoothstep(.0,.007,py-.667)*smoothstep(.0,.007,.8505-py)*smoothstep(.0,.007,px-(.431+max(py-.669,0.)*.19));
+  float edge=mix(.28,1.,rim)*(1.-.80*join),wall=exp(-abs(qx-.580)*190.);`;
  lamp('tail',0x3d0a0d,150,0x6a6a6a,'tail',ribs+`
-  vec3 red=vec3(.42,.004,.008)*day*(.72+.16*ribs);red+=vec3(1.,.014,.002)*(beam*.22*(.4+bulb)+brake*(.34+1.8*bulb));
-  outgoingLight=outgoingLight*.5+red;`);
- lamp('turn',0x7a3206,150,0x6a6a6a,'tail',ribs+'outgoingLight=outgoingLight*.5+vec3(.50,.17,.010)*day*(.74+.16*ribs);');
+  float depth=(.30+.75*bulb+.52*inner)*(1.-.55*wall);
+  vec3 red=(vec3(.42,.004,.008)*depth*(1.+.22*ribs)+vec3(.30,.05,.04)*(pow(bulb,9.)+.6*pow(inner,9.)))*day;
+  red+=vec3(1.,.014,.002)*(beam*.22*(.4+bulb)+brake*(.34+1.8*bulb));
+  outgoingLight=outgoingLight*.5+red*edge;`);
+ lamp('turn',0x7a3206,150,0x6a6a6a,'tail',ribs+`
+  vec2 c=vec2((qx-.655)*12.,(q.y-.817)*30.);float bowl=exp(-dot(c,c)),hot=pow(bowl,9.);
+  outgoingLight=outgoingLight*.45+(vec3(.54,.175,.010)*(.30+.85*bowl)*(1.+.20*ribs)+vec3(.45,.26,.08)*hot)*day*edge;`);
+ lamp('reverse',0xa9acae,150,0x6a6a6a,'tail',ribs+`
+  float line=cos(py*900.)*(1.-smoothstep(.0014,.0045,fwidth(py)));
+  vec2 c=vec2((qx-.525)*17.,(q.y-.817)*30.);float bowl=exp(-dot(c,c));
+  outgoingLight=(outgoingLight*(.34+.75*bowl)*(.86+.18*line)+vec3(.20)*pow(bowl,9.)*day)*edge;
+  outgoingLight+=vec3(1.,.95,.84)*boraLights.z*(.7+1.3*bowl)*edge;`);
  return m;
 }
 /** "328i" for the boot lid in chrome letters. */
@@ -107,9 +135,11 @@ export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
   }
  }
  // One flat oval tailpipe on the left, as on every 328i.
+ // They come out of the black foot of the bumper, on hangers under the floor.
  for(const x of [-.40,-.335]){
-  parts.add(new T.CylinderGeometry(.027,.027,.22,n,1,true),mats.pipe,[x,.258,2.18],[pi/2,0,0]);
-  parts.add(new T.CircleGeometry(.0255,n),mats.floor,[x,.258,2.262]);parts.add(new T.TorusGeometry(.0265,.0020,6,n),mats.pipe,[x,.258,2.29]);
+  parts.add(new T.CylinderGeometry(.027,.027,.62,n,1,true),mats.pipe,[x,PIPE,1.98],[pi/2,0,0]);
+  parts.add(new T.CylinderGeometry(.0245,.0245,.07,n,1,true).scale(-1,1,1),mats.floor,[x,PIPE,2.256],[pi/2,0,0]);
+  parts.add(new T.CircleGeometry(.0250,n),mats.floor,[x,PIPE,2.222]);parts.add(new T.TorusGeometry(.0258,.0024,6,n),mats.pipe,[x,PIPE,2.29]);
  }
  // Dark liners over the wheels and a floor, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of AXLES){
@@ -126,4 +156,4 @@ export function buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  contactShadow(group,[-2.10,2.34],.85,model);
  return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};
 }
-const CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.735,-1.955],[0,.90,2.261],[.44,.892,2.241]];
+const PIPE=.288,CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.735,-1.955],[0,.90,2.261],[.44,.892,2.241]];
