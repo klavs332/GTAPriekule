@@ -229,7 +229,7 @@ function superbLamps(parts,mats,body,lights,medal){
 }
 
 /** 235/45 R18 on ten slim spokes in pairs, all leaning one way. */
-export function superbWheel(wheel,side,mats){
+export function*superbWheel(wheel,side,mats){
  const low=detail.grid<1,R=.2345,n=low?30:60,{alloy,dark,disc,chrome}=mats;
  const wall=wheelMesh(),tread=wheelMesh(),flank=[[98,233,150,0],[105,241,40,.12],[114,251,9,.25],[117,275,1,.52],[113,298,3,.78],[102,319,0,1]];
  const outer=low?[flank[0],flank[1],flank[3],flank[5]]:flank,turn=[0,side<0?pi:0,0];
@@ -237,6 +237,7 @@ export function superbWheel(wheel,side,mats){
  const half=low?[[102,319],[96,328],[83,332],[0,334]]:[[102,319],[96,328],[83,332],[59,333],[55,327,180],[51,333],[4,334],[0,328,200]];
  tread.sweep(n,[...half,...half.slice(0,-1).reverse().map(([x,...t])=>[-x,...t])].map(([x,r,shade=0])=>[x,r,shade,(x+102)/204]),9);
  wheel.add(wall.geometry(),mats.rubber,null,turn);wheel.add(tread.geometry(),mats.tread,null,turn);
+ yield;
  const face=new T.Shape();face.absarc(0,0,R-.010,0,2*pi);
  // Windows between the spokes: a narrow one inside a pair, a broad one between two pairs.
  for(let i=0;i<5;i++)for(const [mid,half,from] of [[0,.085,.118],[pi/5,.235,.082]]){
@@ -248,12 +249,13 @@ export function superbWheel(wheel,side,mats){
   for(let k=1;k<m;k++)hole.lineTo(...P(.211+(from-.211)*k/m,-half));
   hole.closePath();face.holes.push(hole);
  }
+ yield;
  const g=new T.ExtrudeGeometry(face,{depth:.016,bevelEnabled:true,bevelThickness:.005,bevelSize:.0035,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),out=p.getZ(i)-.016+.094-.010*(1-step(Math.hypot(x,y),.05,.20));
   p.setXYZ(i,side*out,y,side*-x);
  }
- wheel.add(toCreasedNormals(g,.7),alloy);
+ yield;wheel.add(toCreasedNormals(g,.7),alloy);yield;
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
  ring([[R-.017,.094],[R-.022,.06],[R-.03,-.08]],mats.barrel);ring([[R-.004,.090],[R+.003,.104],[R-.003,.111],[R-.012,.106],[R-.018,.088]],alloy);
  wheel.add(new T.CylinderGeometry(.170,.170,.012,n),disc,[side*.03,0,0],[0,0,pi/2]);
@@ -277,7 +279,7 @@ export function film(at,[u0,v0,u1,v1],cols,rows=4){
 }
 
 /** Raised parts: mirrors, handles, plates, badges, lettering, exhausts and the bar on the roof. */
-export function superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,medal,over,label}){
+export function*superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,medal,over,label}){
  const {sz:S,length:L}=body,paint=mats.paint,{low,frame,grip,mirror}=trimKit(parts,over,body,roofEdge),noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
  finish(mats.mirror,'mirror');
  mats.barBlue=noSnow(enamel(0x123fc4,120,0x8899bb));mats.barRed=noSnow(enamel(0xa8101a,120,0xbb8888));mats.barClear=noSnow(enamel(0x23272c,140,0x8a9096));
@@ -287,21 +289,23 @@ export function superbTrim({lights,parts,mats,body,decal,plate,roofEdge,sides,me
   before.call(stop,sh,r);sh.uniforms.s4Lights=lights;
   sh.fragmentShader='uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,s4Lights.x);\n#include <opaque_fragment>');
  };
- superbLamps(parts,mats,body,lights,medal);
+ yield;superbLamps(parts,mats,body,lights,medal);yield;
  const patrol=body.spec.patrol,print=patrol&&letters(label);
  for(const sign of [-1,1]){
   mirror(mats,paint,[1.045,1.030,-.600],[.112,.072],sign);
-  frame(mats.chrome,rounded(glass.frame),.012,.0045,sign);
+  yield;frame(mats.chrome,rounded(glass.frame),.012,.0045,sign);yield;
   if(!low)for(const pane of glass.panes)frame(mats.black,rounded(pane),.011,.0025,sign);
   for(const c of [.055,1.035])grip(paint,S(c),.902+.016*(c>.5),sign);
   // It reads towards the nose on the right side and towards the tail on the left one.
   const flank=(z0,z1,y0,y1)=>(u,v)=>{const p=body.surf(S(sign>0?z1+(z0-z1)*u:z0+(z1-z0)*u),y0+(y1-y0)*v,.003);return [sign*p[0],p[1],p[2]]};
   if(patrol)parts.add(film(flank(-.60,.76,.500,.775),word,low?10:30),print);
   if(patrol&&!low)parts.add(film(flank(-.36,.52,.420,.486),motto,20,2),print);
+  yield;
   // Flat exhaust trims at both ends of the diffuser.
   const pipe=[sign*.50,.262,2.440];
   parts.box(mats.chrome,pipe,[.150,.052,.10],.016,[0,sign*.12,0]);parts.box(mats.floor,[pipe[0]-sign*.004,pipe[1],pipe[2]+.012],[.128,.034,.10],.012,[0,sign*.12,0]);
  }
+ yield;
  // Across the bonnet, to be read from the front.
  if(patrol)parts.add(film((u,v)=>{const x=.50-u,z=-1.78+.21*v;return [x,deckHeight(body,x,z)+.004,z]},word,low?10:24),print);
  decal(mats.dark,false,0,.432,.56,.150,.008);decal(plate,false,0,.444,.52,.112,.016);if(patrol)decal(print,false,0,.373,.50,.026,.014,frameText);

@@ -1,6 +1,7 @@
 // The body both VW Golf Mk3 share, five doors. Body, lamps and what shows of the cabin are adapted from
 // Volkswagen Golf 3 by DR1KING100K, CC BY 4.0. The conversion is in tools/golf3.mjs; front seats, plates and
 // wheels are made here and in golf3.js and golf3-turquoise.js. Factory size 4.020 x 1.695 x 1.425, wheelbase 2.475 m.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plate} from './car.js';
 import {detail} from './bodywork.js';
@@ -42,7 +43,7 @@ const arches=`
 
 /** `tucked` hides the part of a steered tyre that would cut the wing, `emblem` is the badge picture: roundel on its
  * left half, the names on the right. `wheel` adds what is inside the tyre, `sporty` is the car with the grey arches. */
-export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyre,wheel:hub,sporty=false,spoiler}){
+export function*golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyre,wheel:hub,sporty=false,spoiler}){
  const low=detail.grid<1,lod=low?1:0,sides=n=>low?Math.max(6,Math.round(n*.3)):n;
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name=name;group.add(chassis);chassis.add(outside,cabin);
@@ -52,21 +53,23 @@ export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyr
  mats.emblem=emblem;mats.black.specular.set(0x121212);mats.black.shininess=14;
  mats.fittings=sporty?mats.paint:mats.black;
  mats.sunroof=sporty?finish(noSnow(enamel(0x0c1013,260,0x3a3a3a)),'plastic'):mats.paint;
- const model=golf3Panels({chassis,cabin,lod,mats});
+ yield;
+ const model=yield*golf3Panels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'front',revs:6000,dial:220};
  const rubber=['rubber','tread'].map(k=>{
   const m=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
   m.map=rubberMap(k==='tread'?'tread':'tyre');return finish(m,'rubber');
  });
  const [wall,crown]=tyre;
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   hub(wheel,side,z<0,mats,pivot);
   const rolling=wheel.finish();
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
   return {pivot,rolling,front:z<0};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of [[.412,-2.062,pi,0],[.748,1.893,0,-.06]]){
   parts.box(mats.black,[0,y,z],[.536,.122,.012],.005,[tilt,turn,0,'YXZ']);
@@ -77,6 +80,7 @@ export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyr
  if(!sporty)parts.add(word,emblem,[.600,.682,1.8465],[-.03,.155,0,'YXZ']);
  parts.add(new T.CylinderGeometry(.021,.021,.16,sides(24),1,true),mats.steel,[-.42,.232,1.80],[pi/2,0,0]);
  parts.add(new T.CircleGeometry(.0195,sides(24)),mats.floor,[-.42,.232,1.85]);
+ yield;
  // The plain black apron under the front bumper, along its lower edge.
  const nose=new T.CatmullRomCurve3([[-.790,-1.585],[-.740,-1.772],[-.690,-1.848],[-.575,-1.914],[-.437,-1.951],[-.256,-1.977],[0,-1.990],[.256,-1.977],[.437,-1.951],[.575,-1.914],[.690,-1.848],[.740,-1.772],[.790,-1.585]].map(([x,z])=>new T.Vector3(x,0,z))).getPoints(low?20:60);
  const lip=[[.276,-.012],[.270,.004],[.225,.007],[.205,.002],[.200,-.012],[.206,-.10]].map(([y,d])=>nose.map((p,i)=>{
@@ -94,7 +98,7 @@ export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyr
  parts.box(mats.floor,[0,.225,0],[1.42,.05,1.76]);parts.box(mats.floor,[0,.32,-1.34],[.82,.2,.95]);parts.box(mats.floor,[0,.34,1.30],[.82,.2,1.0]);
  // The radiator closes the grille and the lower intake.
  parts.box(mats.dark,[0,.64,-1.845],[.66,.16,.02]);parts.box(mats.dark,[0,.33,-1.86],[1.30,.18,.02]);
- parts.finish();
+ yield*parts.steps();
  // Front seats and wheel seen through the glass. The rest of the cabin came with the body.
  const inside=assembly(cabin);
  for(const x of [-.36,.36]){
@@ -106,8 +110,9 @@ export function golf3Body({remote,phone,color,number,tucked,emblem,kind,name,tyr
  inside.box(mats.trim,[-.355,.900,-.245],[.2,.07,.03],.012,[-.35,0,0]);
  inside.box(mats.trim,[0,1.245,-.25],[.22,.06,.02],.008);
  if(spoiler)inside.add(spoiler,mats.black);
- inside.finish();
+ yield*inside.steps();
  const dash=remote?null:golf3Dash(chassis,spec,{paint:mats.paint,kind});
- contactShadow(group,[-2.05,1.97],.85,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.08,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.05,1.97],.85,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.08,paint:mats.paint.color,street};
 }

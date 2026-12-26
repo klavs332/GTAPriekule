@@ -347,7 +347,7 @@ export function elevation(parts,e,side,front){
   }
   // Single-storey street elevations, counted from the road. Keep the
   // cadastral side entrances. The public wall need not contain a door.
-  if(side===3&&[659613522,659613554,659613551,659613552,659613544,659613535,659613538].includes(id)){
+  if(side===3&&[659613522,659613554,659613551,659613544,659613535,659613538].includes(id)){
     if(id===659613522){
       for(const x of [.22,.72])light(x*L,g+.77,1.39,1.53,13,ivory);
     }else if(id===659613554){
@@ -359,8 +359,6 @@ export function elevation(parts,e,side,front){
         box(near,x,g+.665,.08,1.29,.156,.26,0x824c37,true);
         box(near,x,g+.814,.095,1.25,.126,.22,0x536636,true);
       }
-    }else if(id===659613552){
-      for(const x of [.54,.91])light(x*L,g+.78,1.05,1.49,11,ivory);
     }else if(id===659613544){
       for(const [u,w] of [[.51,.99],[.815,1.43]]){
         const x=L*u;

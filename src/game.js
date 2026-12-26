@@ -1,7 +1,7 @@
 import {loadCar} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
-import {ligoStart,trials} from './ligo.js';
+import {gonka,ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {Sound,ahead as waves} from './audio.js';
 import {write} from './text.js';
@@ -22,6 +22,7 @@ import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
+import {hitchCount,sendHitches} from './hitch-count.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -323,6 +324,8 @@ async function run(){
  // Where the time of every frame goes, saved as a file for those who work on it.
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
+ // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
+ {const counter=hitchCount();if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card})))perf.count(counter)}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -345,7 +348,14 @@ async function run(){
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
- const leaders=leaderPanel({read,save,trials,winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>start(t)});
+ const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?meets.open('ligo5'):start(t)});
+ /** Keeps a time on Līgo if it is the player's best there, and says which place it gets among everyone's. True for a record. */
+ function ligoRecord(t,time){
+   const best=personal(t),board=bestKey(t);if(best&&time>=best)return false;
+   save(board,time);save(board+'.auto',car.kind);
+   leaders.sync(true).then(got=>{const b=got?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
+   return true;
+ }
  function askName(then){
    named=then;$('nameInput').value=read('name')||'';$('nameSay').textContent='';
    panel('named');$('nameInput').focus();
@@ -615,7 +625,7 @@ async function run(){
    if(name==='team')closeTeam??=teamView(()=>panel('story'));
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
-     $('best').textContent=trials.filter(personal).map(t=>t.name+' '+clock(personal(t))).join(' · ');
+     $('best').textContent=[...trials,gonka].filter(personal).map(t=>t.name+' '+clock(personal(t))).join(', ');
      $('exitRace').hidden=!race;map.open();
    }
    if(name)sound.update(0,car,0,false,true);
@@ -879,7 +889,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
@@ -987,7 +997,8 @@ async function run(){
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
  const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
-   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n)});
+   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
+   finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
    const name=$('playerName').value.trim();
@@ -1089,11 +1100,7 @@ async function run(){
    if(d<8&&running){
      if(next===trial.gates.length-1){
        if((car.x-u)*Math.sin(dir)-(car.z-v)*Math.cos(dir)>=0){
-         const best=personal(trial),record=!best||lap<best;
-         if(record){
-           save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
-           leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
-         }
+         const record=ligoRecord(trial,lap);
          stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
      }else next++;
@@ -1221,7 +1228,7 @@ async function run(){
  resume=()=>requestAnimationFrame(frame);
  function turn(now){
    if(recovering)return;
-   const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
+   const came=performance.now();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
@@ -1234,7 +1241,7 @@ async function run(){
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
-   lastPaint=now;perf.begin(now,came);fps?.frame(now);
+   lastPaint=now;perf.begin(now,came);fps?.frame(now);net.picture(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
@@ -1305,7 +1312,7 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   if(perf.on)perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
+   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);

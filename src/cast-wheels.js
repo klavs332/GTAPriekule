@@ -9,11 +9,12 @@ const CELLS=112,RINGS=12,CUT=.045,smooth=T.MathUtils.smoothstep;
 const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3();
 
 /** Looks at a rim from outside (+X) and measures it ring by ring. */
-function measure(g){
+function*measure(g){
  const {position:p,normal,cavity}=g.attributes,index=g.index,count=index?index.count:p.count,at=i=>index?index.getX(i):i;
  let radius=0;for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)));
  const high=new Float32Array(CELLS*CELLS).fill(-1),tone=new Float32Array(CELLS*CELLS),k=CELLS/2/radius;
  for(let i=0;i<count;i+=3){
+  if(i%3000===2997)yield;
   const I=at(i),J=at(i+1),K=at(i+2);
   a.fromBufferAttribute(p,I);b.fromBufferAttribute(p,J);c.fromBufferAttribute(p,K);
   if(Math.max(a.x,b.x,c.x)<0)continue;
@@ -32,6 +33,7 @@ function measure(g){
  for(let y=0;y<CELLS;y++)for(let z=0;z<CELLS;z++){
   const r=Math.hypot(y+.5-CELLS/2,z+.5-CELLS/2)/CELLS*2;if(r<1)rings[Math.floor(r*RINGS)].push(y*CELLS+z);
  }
+ yield;
  // The face is the ninth tenth of each ring from below: a stray bolt or the valve does not count.
  const share=[],light=[];
  rings.forEach((cells,i)=>{
@@ -87,7 +89,7 @@ function silver(like,extra,form,face,spun){
 
 /** Shares the normals of the drawn castings again, by the area of the faces: a broad flat face stays flat
  * and only the narrow bevels round it turn. Folds sharper than about 45 degrees stay sharp. */
-export function resurface(g){
+export function*resurface(g){
  const p=g.attributes.position,nm=g.attributes.normal,faces=[],spots=new Map(),keys=[];
  for(let i=0;i<p.count;i+=3){
   a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);c.fromBufferAttribute(p,i+2).sub(a);
@@ -97,6 +99,7 @@ export function resurface(g){
    if(!spots.has(key))spots.set(key,[]);spots.get(key).push(faces.length-1);
   }
  }
+ yield;
  for(let i=0;i<p.count;i++){
   const {u}=faces[Math.floor(i/3)];n.set(0,0,0);
   for(const k of spots.get(keys[i]))if(faces[k].u.dot(u)>.70)n.add(faces[k].f);
@@ -125,7 +128,7 @@ function findRim(rolling,side){
 }
 
 /** Gives the wheels their castings. Returns update(front m/s, rear m/s, driver's view). */
-export function castWheels(wheels,kind,radius,low){
+export function*castWheels(wheels,kind,radius,low){
  const spin=[new T.Vector3(),new T.Vector3()],mats=[],spun=[[],[]],inlays=[[],[]];
  for(const wheel of wheels){
   const axle=wheel.front?0:1,rim=findRim(wheel.rolling,Math.sign(wheel.pivot.position.x)||1);
@@ -134,7 +137,7 @@ export function castWheels(wheels,kind,radius,low){
   // The outside always points along +X, whichever side of the car the casting was made for.
   if(flip){o.geometry.rotateY(Math.PI);o.rotation.y+=Math.PI}
   const key=[kind,axle,!!low,o.geometry.attributes.position.count].join();
-  if(!forms.has(key)){const form=measure(o.geometry);forms.set(key,{form,disc:dish(form,low)})}
+  if(!forms.has(key)){yield;const form=yield*measure(o.geometry);yield;forms.set(key,{form,disc:dish(form,low)})}
   const {form,disc}=forms.get(key);
   if(!mats[axle]){
    spin[axle].set(form.radius,form.whole/RINGS*form.radius,0);
@@ -143,7 +146,7 @@ export function castWheels(wheels,kind,radius,low){
   o.material=mats[axle][0];
   const mesh=new T.Mesh(disc,mats[axle][1]);
   mesh.name='spun rim';mesh.userData.moves=true;mesh.visible=false;mesh.renderOrder=3;
-  o.add(mesh);spun[axle].push(mesh);inlays[axle].push(...rim.inlaid);
+  o.add(mesh);spun[axle].push(mesh);inlays[axle].push(...rim.inlaid);yield;
  }
  return (front,rear,hidden)=>{
   for(let i=0;i<2;i++){

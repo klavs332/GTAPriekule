@@ -1,4 +1,5 @@
 // The fourth E46 at Baznīcas iela 16 has been picked over for parts. Local -Z is the nose.
+import {atOnce} from './steps.js';
 import * as T from 'three';
 import {contactShadow} from './car.js';
 import {kit,plainMaterial} from './instances.js';
@@ -126,6 +127,6 @@ export function* strippedE46(source,paint){
  k.as(PAINT).box(1.42,.066,.094,red,[0,.604,-1.798]);
  k.as(ZINC).box(1.32,.09,.062,steel,[0,.31,-1.831]);
  yield;add(k.done(),plainMaterial());
- contactShadow(group,[-1.88,2.23],.84,{track:.71,axles:[-.80,.82]});
+ atOnce(contactShadow(group,[-1.88,2.23],.84,{track:.71,axles:[-.80,.82]}));
  return group;
 }

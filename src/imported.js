@@ -11,6 +11,7 @@ import {bmwBrakes,finishBrake} from './bmw-brakes.js';
 import {bmwDetails,bmwPlate,shapeFront} from './bmw-details.js';
 import {fitGolfHatch} from './golf-hatch.js';
 import {files} from './car-assets.js';
+import {atOnce,each} from './steps.js';
 const open=new Map(),pi=Math.PI;
 export const ready=kind=>kind in files;
 function read(kind){
@@ -48,7 +49,7 @@ function slim(g,rim){
  const index=new (m<65535?Uint16Array:Uint32Array)(ix.length);for(let i=0;i<ix.length;i++)index[i]=to[ix[i]];
  g.setIndex(new T.BufferAttribute(index,1));return g;
 }
-function shape(d,p,lod){
+function*shape(d,p,lod){
  const key=d.parts.indexOf(p)+' '+lod;
  if(!d.shapes.has(key)){
   const q=cut(d,Uint16Array,p.pos,p.count*3),pos=new Float32Array(q.length);
@@ -60,14 +61,14 @@ function shape(d,p,lod){
   g.setAttribute('cavity',new T.BufferAttribute(p.cavity,1,true));
   if(p.uv!=null)g.setAttribute('uv',new T.BufferAttribute(cut(d,Float32Array,p.uv,p.count*2),2));
   g.setIndex(new T.BufferAttribute(cut(d,bytes===2?Uint16Array:Uint32Array,at,n),1));
-  if(d.kind==='golf')fitGolfHatch(g,p.role,p.group);
+  if(d.kind==='golf'){yield;fitGolfHatch(g,p.role,p.group)}
   if(d.kind==='bmw'&&p.group==='body'){
    // The two LODs share packed normals in the source file. Do not write
    // through to the source buffer when fitting a new panel.
-   if(p.role==='paint')g.setAttribute('normal',g.attributes.normal.clone());
-   shapeFront(p.role,g);
-   if(p.role==='paint')shapeFender(g,lod);
-   g=fitGrille(g,p.role,lod);
+   yield;if(p.role==='paint')g.setAttribute('normal',g.attributes.normal.clone());
+   shapeFront(p.role,g);yield;
+   if(p.role==='paint'){shapeFender(g,lod);yield}
+   g=fitGrille(g,p.role,lod);yield;
   }
   d.shapes.set(key,lod?slim(g,p.group==='wheel'):g);
  }
@@ -85,23 +86,23 @@ function picture(d,role){
  }
  return d.maps[role];
 }
-function panels(d,{chassis,cabin,lod,mats,change}){
- const make=(p,parent)=>{
-  const role=p.role;
-  const m=new T.Mesh(change?change(p,shape(d,p,lod)):shape(d,p,lod),mats[role]);
+function*panels(d,{chassis,cabin,lod,mats,change}){
+ const make=function*(p,parent){
+  const role=p.role,g=yield*shape(d,p,lod);
+  const m=new T.Mesh(change?yield*change(p,g):g,mats[role]);
   m.name=p.group+' '+role;
   m.userData.hull=['paint','glass','black'].includes(role)&&p.group!=='wheel';
   m.receiveShadow=true;
   if(role==='glass'||role==='clear')m.renderOrder=3;
   parent.add(m);return m};
- for(const p of d.parts)if(p.group==='body'||p.group==='cabin')make(p,p.group==='body'?chassis:cabin);
+ for(const p of d.parts)if(p.group==='body'||p.group==='cabin'){yield*make(p,p.group==='body'?chassis:cabin);yield}
  return make;
 }
 
 // Cars whose four wheels are made by the game.
-function bodyPanels(kind,options){
- const d=read(kind);
- panels(d,options);
+function*bodyPanels(kind,options){
+ const d=read(kind);yield;
+ yield*panels(d,options);
  return d;
 }
 export const golfPanels=options=>bodyPanels('golf',options);
@@ -111,22 +112,22 @@ export const passatPanels=options=>bodyPanels('passat',options);
 export const golf3Panels=options=>bodyPanels('golf3',options);
 export const e91Panels=options=>bodyPanels('e91',options);
 /** The Bora or the TT with one wheel rim, which its own file puts on all four hubs. */
-export function boraPanels(options,kind='bora'){
- const d=bodyPanels(kind,options);
- return {model:d,rim:shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
+export function*boraPanels(options,kind='bora'){
+ const d=yield*bodyPanels(kind,options);
+ return {model:d,rim:yield*shape(d,d.parts.find(p=>p.group==='wheel'),options.lod)};
 }
 /** The E90 the same way. `inside` gives a panel of the cabin around the driver by its role. */
-export function e90Panels(options){
- const {model,rim}=boraPanels(options,'e90');
- return {model,rim,inside:role=>shape(model,model.parts.find(p=>p.group==='dash'&&p.role===role),options.lod)};
+export function*e90Panels(options){
+ const {model,rim}=yield*boraPanels(options,'e90');
+ return {model,rim,inside:role=>atOnce(shape(model,model.parts.find(p=>p.group==='dash'&&p.role===role),options.lod))};
 }
 /** A car with everything of its own. `part(group,role)` gives any panel that is not hung up here: 'wheel' and 'still'
  * lie around the origin with the outside towards +X, 'dash' is the cabin around the driver. */
-export function carPanels(kind,options){
- const model=bodyPanels(kind,options);
+export function*carPanels(kind,options){
+ const model=yield*bodyPanels(kind,options);
  return {model,part:(group,role)=>{
   const p=model.parts.find(q=>q.group===group&&q.role===role);if(!p)throw Error(kind+' has no '+group+' '+role);
-  return shape(model,p,options.lod);
+  return atOnce(shape(model,p,options.lod));
  }};
 }
 
@@ -134,8 +135,8 @@ export function carPanels(kind,options){
 export function texturesReady(kind){
  return ready(kind)?Promise.all(read(kind).images):Promise.resolve();
 }
-export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked,change,longer=0}){
- const d=read(kind);
+export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked,change,longer=0}){
+ const d=read(kind);yield;
  const street=lod?null:{townView:{value:null},useTownView:{value:false}};
  const mats={
   paint:enamel(spec.color,460,0x303030),glass:enamel(0x0a0f14,305,0x2b2b2b),clear:enamel(0x9aa4ab,190,0x353535),
@@ -157,10 +158,12 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   if(rubber)finishRubber(m,role==='rearTyre'?'rear':role,lod);
   if(role==='rotor'||role==='caliper')finishBrake(m,role);
   if(role==='glass'||role==='clear'){m.transparent=true;m.depthWrite=false}
+  yield;
  }
- const make=panels(d,{chassis,cabin,lod,mats,change});
+ const make=yield*panels(d,{chassis,cabin,lod,mats,change});
  const cap=d.parts.find(p=>p.group==='wheel'&&p.role==='badge');
- const wheels=[-1,1].flatMap(side=>d.axles.map(z=>{
+ const wheels=[];
+ for(const side of [-1,1])for(const z of d.axles){
   const rear=z>0,key='rims '+rear+' '+lod;
   const pivot=new T.Group(),rolling=new T.Group(),still=new T.Group();
   pivot.name=(rear?'rear':'front')+(side<0?' left':' right');
@@ -169,7 +172,7 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   group.add(pivot);pivot.position.set(side*track,height,z);pivot.add(rolling,still);
   // The disc follows the axle. Its caliper only steers with the carrier.
   const turned=new T.Group();rolling.add(turned);if(side<0)turned.rotation.y=still.rotation.y=pi;
-  if(!d.shapes.has(key))d.shapes.set(key,{...bmwRims(rear,lod),...bmwTyres(rear,lod),...bmwBrakes(rear,lod)});
+  if(!d.shapes.has(key)){const rims=bmwRims(rear,lod);yield;const tyres=bmwTyres(rear,lod);yield;d.shapes.set(key,{...rims,...tyres,...bmwBrakes(rear,lod)});yield}
   for(const [role,g] of Object.entries(d.shapes.get(key))){
    const fixed=role==='caliper',mat=rear&&role==='tyre'?mats.rearTyre:mats[role];
    const mesh=new T.Mesh(g.clone(),mat);
@@ -178,15 +181,15 @@ export function importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
    if(mat.userData.follow)mesh.onBeforeRender=mat.userData.follow;
    (fixed?still:turned).add(mesh);
   }
-  make(cap,turned).geometry.translate(-.01935,.000776,.000077);
-  return {pivot,rolling,front:z<0};
- }));
+  (yield*make(cap,turned)).geometry.translate(-.01935,.000776,.000077);
+  wheels.push({pivot,rolling,front:z<0});yield;
+ }
  if(kind==='bmw'){
-  const plates=spec.plates.map(([y,z,turn,tilt])=>{
+  const plates=yield*each(spec.plates,([y,z,turn,tilt])=>{
    const p=bmwPlate(spec.plate);p.position.set(0,y,z>0?z+longer:z);p.rotation.set(tilt,turn,0,'YXZ');
    p.receiveShadow=true;chassis.add(p);return p;
   });
-  bmwDetails({chassis,plates,lod,noSnow,finish,longer});
+  yield;bmwDetails({chassis,plates,lod,noSnow,finish,longer});yield;
   bmwLamps({chassis,cabin,lights,mats,lod,touring:longer>0});
  }
  return {mats,wheels,model:d,street};

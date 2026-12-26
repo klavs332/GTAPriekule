@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
+import {HITCH,KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -45,6 +45,13 @@ test('Serves the game compressed, cached and nothing else',async()=>{
   assert.equal((await fetch('http://'+host+'/',{method:'POST',body:'x'})).status,405);
   assert.equal((await (await fetch('http://'+host+'/health')).json()).ok,true);
 });
+test('Adds up the long frames that pages report',async()=>{
+  const at='http://'+host,url=at+'/api/ravieni',h=Array(HITCH.columns).fill(0);h[5]=6000;
+  const sums={versija:'1.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
+  const post=(m,origin=at)=>fetch(url,{method:'POST',headers:{origin},body:typeof m==='string'?m:JSON.stringify(m)}).then(r=>r.status);
+  assert.deepEqual([await post(sums),await post(sums,'http://cits.lv'),await post('{'),await post('x'.repeat(HITCH.body+1))],[200,403,400,413]);
+  const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60]]]]);
+  await post(sums);await post(sums);assert.equal(await post(sums),429,'more than one page can ever send')});
 test('Counts everyone who has the game open',async()=>{
   const at='http://'+host,here=(q,headers={origin:at},method='POST')=>fetch(at+'/api/klat?'+q,{method,headers}),n=async q=>(await (await here(q)).json()).n;
   assert.equal(await n('id=aaaaaaaaaaaa'),1);
@@ -203,6 +210,11 @@ test('The leaderboard keeps the best of everyone, also after a restart',async()=
     // A slower time changes nothing, a new name does; impossible results and unknown boards are left out.
     t=await send('a','Anna B',{'ligo.main':[70,'t5'],'ligo.joker':[3,'t5'],cits:[60,'t5'],__proto__:[60]});
     assert.deepEqual(main(t).top[1],['Anna B',61.24,'golf3t']);assert.equal(t.boards['ligo.joker'].count,0);assert.equal(t.same,false);
+    // The race of five laps has limits of its own.
+    t=await send('b','Jānis',{'ligo.gonka':[60,'s4'],'ligo.gonka.ziema':[901,'s4']});
+    assert.equal(t.boards['ligo.gonka'].count,0);assert.equal(t.boards['ligo.gonka.ziema'].count,0);
+    t=await send('b','Jānis',{'ligo.gonka':[251.5,'s4'],'ligo.gonka.ziema':[330,'s4']});
+    assert.deepEqual([t.boards['ligo.gonka'].top,t.boards['ligo.gonka.ziema'].top],[[['Jānis',251.5,'s4']],[['Jānis',330,'s4']]]);
     assert.equal((await send('c','jānis',{})).same,true,'the name is taken');
     assert.ok(!JSON.stringify(t).includes('a'.repeat(20)),'the id stays a secret');
     for(const bad of ['{','null',{},{id:'x',name:'A'},{id:'d'.repeat(20),name:' '}])assert.equal((await post(bad)).status,400);

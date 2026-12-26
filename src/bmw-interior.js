@@ -5,10 +5,10 @@ import {cabinShell} from './cabin-shell.js';
 import {binnacle,column,dashBody,driver,gearLever,gearsOf,handbrake,instrumentPanel,lightSwitch,onFace,pedals,plate,printSheet,smooth,steeringWheel,text,vent,wheelKeys} from './cabin-parts.js';
 import {tunnel} from './cabin-console.js';
 import {complete,padTo} from './dash-vw.js';
-import {centreStack} from './bmw-instruments.js';
+import {centreStack,bmwOrange as orange,bmwSpill} from './bmw-instruments.js';
 import {bmw} from './spec-bmw.js';
 
-const pi=Math.PI,orange=[1,.38,.05];
+const pi=Math.PI;
 function badge(c){
  c.fillStyle='#101116';c.fillRect(0,0,180,76);
  c.transform(1,0,-.44,1,32,0);
@@ -19,7 +19,7 @@ function badge(c){
 const curve=x=>.084*(x-.061)-.14*Math.max(0,x-.25)**2+.135*Math.min(0,x+.08)**2,lift=x=>.014*smooth(x,.19,.56);
 
 export function e46Interior(parent,spec,{kind='bmw',paint}={}){
- const e39=kind==='e39',cabin=cabinShell(parent,kind,{paint,seat:'hide',seatSide:'hide',cloth:'leather',strip:null,glow:[.10,.05,.012],
+ const e39=kind==='e39',cabin=cabinShell(parent,kind,{paint,seat:'hide',seatSide:'hide',cloth:'leather',strip:null,glow:bmwSpill,
   tints:e39?{charcoal:0x28292b,cloth:0x2f2d2b,pillar:0xa19d92,headliner:0xb4b0a4}:{charcoal:0x28292b,cloth:0x262628,pillar:0x98989a,headliner:0xaeada9},dashTop:.912,dashFront:-.34});
  const {dash,m,look}=cabin,sheet=printSheet(look);
  const inlay=e39?look.material(0x4a2a17,{layer:4,tiles:3.0,relief:.06,tone:.95,rough:.09}):look.material(0x94989c,{layer:3,tiles:11,relief:.26,tone:.18,rough:.30,metal:.8});

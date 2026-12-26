@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {assembly,glowing,paintedLabel,plain} from './car.js';
-import {currentGear,navigation} from './bmw-instruments.js';
+import {currentGear,navigation,amberAtNight,bmwSpill} from './bmw-instruments.js';
 import {cabinFinish,cabinMaterials} from './cabin-finish.js';
 import {followWheel} from './cabin-parts.js';
 import {light} from './device.js';
@@ -12,7 +12,7 @@ const AXIS=[-.371,.849,-.338],TILT=.295; // steering wheel: centre and lean
 const DIAL=[-.375,.930,-.5475],LEAN=.175;
 
 // The windows are those of the Touring: windscreen [y,z below, y,z above], waistline and roof rail [y, half width].
-const shell={screen:[1.005,-.965,1.369,-.259],belt:[.935,.845],rail:[1.335,.645],roof:1.40,post:.42,rear:1.1,dash:[.96,-.50],glow:[.10,.05,.012],cluster:[-.375,.93,-.52]};
+const shell={screen:[1.005,-.965,1.369,-.259],belt:[.935,.845],rail:[1.335,.645],roof:1.40,post:.42,rear:1.1,dash:[.96,-.50],glow:bmwSpill,cluster:[-.375,.93,-.52]};
 
 function text(c,s,x,y,size,color=white,width=1000){
  c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.font='bold '+size+'px Arial, sans-serif';c.fillText(s,x,y,width);
@@ -34,8 +34,8 @@ function face(top,step,small,unit,red){
  }));
 }
 
-/** Two dials with the display between them. `tint` is how much green and blue they lose at night, `glow` the colour of the display. */
-export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20,small=10,tint=[.62,.86],glow=amber,letter='D',back='#140b06',name='E90 dials'}={}){
+/** Two dials with the display between them. `glow` the colour of the display. */
+export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20,small=10,glow=amber,whiteLCD=false,letter='D',back='#140b06',name='E90 dials'}={}){
  const base=assembly(parent),{group,add,rod}=base,needle=glowing(plain(0xff5a22)),faces=[];
  group.position.set(...at);group.rotation.x=-lean;group.scale.setScalar(scale);group.name=name;
  const gauge=(x,label)=>{
@@ -57,7 +57,8 @@ export function cluster(parent,m,spec,{at=DIAL,lean=LEAN,scale=1,red=4.9,step=20
  rod(m.black,[0,-.018,.0015],[0,-.018,.003],.001,6);
  base.finish();let last='';
  return {needles:[rpm,speed],update(car,night){
-  for(const f of faces)f.color.setRGB(1,1-tint[0]*night,1-tint[1]*night);
+  for(const f of faces)amberAtNight(f,night);
+  if(whiteLCD)amberAtNight(lcd,night);
   needle.color.setRGB(1,.35-.12*night,.13-.08*night);
   fuel.position.x=-.088-.0165+.033*T.MathUtils.clamp(car.fuelFraction??1,0,1);
   const n=currentGear(car),gear=n===0?'P':n<0?'R':letter+n,trip=car.km.toFixed(1).replace('.',','),key=trip+gear+car.abs;
@@ -169,5 +170,5 @@ export function e90Cabin(parent,{inside,paint,spec,emblem,medal}){
  if(!light)group.add(windscreen(look,shell,m.charcoal.color));
  look.settle(group,o=>o===glasses);
  return {group,wheel:turn,needles:dials.needles,connectMirrors:texture=>connectMirrors(glasses,texture),monitor:{screen,toggle:nav.toggle},eye:new T.Vector3(-.371,1.165,.33),tilt:.13,
-  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);front.color.setRGB(1,1-.4*sky.night,1-.62*sky.night);nav.update(dt,car,sky,radar)}};
+  instruments(dt,car,sky,radar){dials.update(car,sky.night);followWheel(turn,car);amberAtNight(front,sky.night);nav.update(dt,car,sky,radar)}};
 }
