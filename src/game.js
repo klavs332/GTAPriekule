@@ -1,4 +1,4 @@
-import {loadCar} from './car-assets.js';
+import {loadCar,available} from './car-assets.js';
 import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carBlocked,spawn,closest,addresses,addressStart,wrap} from './town.js';
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {atVecpils} from './vecpils.js';
@@ -1008,6 +1008,19 @@ async function run(){
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
  const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
+   garage:()=>mode.life.cars.map(kind=>({kind,spec:mode.life.spec(kind)})),
+   fuel:kind=>({level:mode.life.car(kind).fuel,capacity:tanks[kind],...mode.life.fuelOffer(kind)}),
+   fill:kind=>{
+    const r=mode.life.refuel(kind);
+    if(r.litres){if(kind===car.kind)mode.fit();sound.pump(r.litres)}
+    return r;
+   },
+   preload:kind=>loadCar(kind).then(()=>true,()=>{notify('Neizdevās ielādēt auto',3000);return false}),
+   choose:kind=>{
+    if(!roaming()||mode.chasing||film.active||!mode.life.has(kind)||!available(kind,true))return false;
+    if(car.kind!==kind)chooseCar(kind,true);
+    return car.kind===kind;
+   },
    car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',money:()=>mode.life.state.money,bet:n=>mode.life.bet(n),
    finished:(route,time)=>{if(route.id==='ligo5'&&ligoRecord(gonka,time))notify('Jauns gonkas rekords! '+clock(time),6000)}});
  $('goMeet').onclick=()=>meets.open();

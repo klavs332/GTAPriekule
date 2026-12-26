@@ -46,7 +46,7 @@ test('Vecpils is a clockwise clay circuit with a separate start for both the car
  assert.ok(s.result.time>r.length/25-1&&s.result.time<r.length/25+1);
  assert.equal(told.filter(o=>'time' in o).length,1);
  const t=table([]);t.m.open(r.id);assert.doesNotMatch(t.$('meetSay').textContent,/Džokers/);
- t.$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:r.id});
+ t.$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:r.id,drive:'FWD',kind:'golf'});
 });
 test('At Līgo everybody takes the Joker once, in whichever of the five laps he likes, and cannot finish without it',()=>{
  const base=G.courses.find(r=>r.id==='ligo5'),all=base.joker.routes;
@@ -114,14 +114,40 @@ test('The purse gives a stake and takes one, and the buttons beside it go in rou
 function table(others){
  const node=()=>({textContent:'',text:'',get value(){return this.text},set value(v){this.text=String(v)},hidden:true,disabled:false,kids:[],onclick:null,innerHTML:'',classList:{toggle(){}},setAttribute(){},blur(){},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},get children(){return this.kids},
   get all(){return this.textContent+this.kids.map(k=>k.all??k).join(' ')}});
- const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{x:0,z:0,speed:0}};
+ const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{kind:'golf',x:0,z:0,speed:0},owned:[{kind:'golf',spec:{drive:'front'}},{kind:'bmw',spec:{drive:'rear'}},{kind:'s4',spec:{coupling:{}}},{kind:'bora',spec:{drive:'front',coupling:{}}}]};
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
+  garage:()=>t.owned,fuel:()=>({level:5,capacity:55,litres:50,cost:83}),fill:k=>{t.filled=k;return {litres:50,cost:83}},preload:k=>t.loaded=k,choose:k=>{t.car.kind=k;return true},
   finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
  return t;
 }
+test('Only track races use the garage, including the fitted 4Motion. The server confirms the final car',async()=>{
+ for(const r of ['vecpils','ligo5']){
+  const t=table([]),{m,$}=t;
+  m.open(r);$('meetDrives').kids[0].onclick();$('meetInvite').onclick();
+  assert.deepEqual(t.sent.at(-1),{t:'rn',r,drive:'AWD',kind:'s4'});
+  const call={t:'rn',r,no:8,by:1,name:'Anna',drive:'AWD',in:[1,2],left:15000,pick:true,cars:['s4','tt']};
+  m.hear(call);
+  assert.equal(t.panel,'racePick');assert.equal($('pickCars').kids.length,2);
+  assert.match($('pickCars').all,/S4.*BORA/);assert.doesNotMatch($('pickCars').all,/BMW|GOLF/);
+  await $('pickCars').kids[1].onclick();assert.deepEqual(t.sent.at(-1),{t:'rv',no:8,kind:'bora'});
+  m.hear(t.sent.at(-1));assert.equal(t.loaded,'bora');assert.equal(t.car.kind,'golf');
+  $('pickFill').onclick();assert.equal(t.filled,'bora');assert.match($('pickHint').all,/83 €/);
+  $('pickDone').onclick();assert.equal(t.panel,'');
+  m.hear({t:'rs',r,no:8,drive:'AWD',left:5000,n:performance.now()+5000,in:[[1,'Anna','bora'],[2,'Jānis','tt']]});
+  assert.equal(t.car.kind,'bora');assert.equal(t.race.route.id,r);
+ }
+ const t=table([]),{m,$}=t;t.owned=t.owned.slice(0,1);
+ m.open('vecpils');$('meetDrives').kids[1].onclick();assert.ok($('meetInvite').disabled);
+ $('meetCourses').kids[0].onclick();assert.ok($('meetClass').hidden);
+ $('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'velta'});
+ m.hear({t:'rn',r:'ligo5',no:10,by:2,name:'A',drive:'AWD',in:[2],left:15000});
+ assert.ok($('meetGo').disabled);m.enter();assert.equal(t.sent.length,1);
+ m.hear({t:'rn',r:'ligo5',no:10,by:2,name:'A',drive:'AWD',in:[1,2],pick:true,cars:['s4','tt'],left:15000});
+ m.lost();assert.equal(t.panel,'');
+});
 test('From the challenge beside another car over the stake to the money and another go',()=>{
  const real=performance.now,at={t:1000};performance.now=()=>at.t;
  try{
@@ -164,7 +190,7 @@ test('The race at Līgo: its card, the cars that are in the way, and the time fo
  const real=performance.now,at={t:1000};performance.now=()=>at.t;
  try{
   const he={id:2,name:'Jānis',kind:'m4',x:0,z:0,dir:0,speed:0,slip:0,doing:0},t=table([he]),{m,$}=t;
-  m.open('ligo5');assert.match($('meetSay').textContent,/saduras.*Džokers/);$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'ligo5'});
+  m.open('ligo5');assert.match($('meetSay').textContent,/saduras.*Džokers/);$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'ligo5',drive:'FWD',kind:'golf'});
   m.hear({t:'rs',no:3,r:'ligo5',left:5000,n:6000,in:[[1,'Es','golf'],[2,'Jānis','m4']]});m.paint();assert.deepEqual(t.ahead,[2]);
   const s=t.race.race,g=s.grid,me={kind:'golf',x:g.x,z:g.z,dir:g.dir,speed:0,slip:0,turn:0};
   // He stands three metres and a half beside me, sets off with me and then comes over.
