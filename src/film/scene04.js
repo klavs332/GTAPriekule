@@ -177,7 +177,7 @@ export function pose(time,stage){
  const [wx,up,wz]=old?wheelAt(t):[-.32*k,.28*(1-k),.51*k],wy=r+.02+up+floor(wx,wz);
  loose.visible=(out||t>=4.46)&&t<HIT;
  loose.position.set(wx,wy,wz);loose.rotation.set(0,old?angle*rise(t,2.31,2.58):-.28*k,old?distance(t)/r:-.85*k,'YXZ');
- const {stripes}=stage;stripes.visible=t>=3.04;
+ const {stripes}=stage;stripes.visible=t>=3.04&&(t<3.75||t>=4.46); // straight from the front only a broken red line would be left of them
  if(!old){stripes.position.copy(loose.position);stripes.rotation.copy(loose.rotation)}
  else{stripes.position.set(0,h,0);stripes.rotation.set(0,0,0)}
  patch.visible=loose.visible;patch.position.set(wx,.03+floor(wx,wz),wz);patch.material.opacity=.83-1.6*up;
@@ -208,3 +208,9 @@ export function pose(time,stage){
   browUp:fallen?.42:.72*look,smile:.58*rise(t,6.94,7.24),browDown:.3*(1-look)});
  feet.position.set(x,floor(x,z)+.023,z);
 }
+/** For tools/film_test.mjs: what a hand holds is really in it. */
+export const touches=[
+ {who:'gatis',side:'Left',from:0,to:HIT-.05,at:(t,{gun})=>gun.position},
+ {who:'gatis',side:'Right',from:2.2,to:2.55,at:(t,{loose,radius})=>v(.05,radius,.05).add(loose.position)},
+ {who:'gatis',side:'Right',from:3.18,to:3.6,at:(t,{loose,radius})=>v(.05,radius,.05).add(loose.position)}
+];
