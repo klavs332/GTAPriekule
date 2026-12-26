@@ -4,7 +4,8 @@ import * as T from 'three';
 import {castActor} from './actors.js';
 import {aircraft,parachute} from './flight.js';
 import {bootLid,crate,shade} from './props.js';
-import {during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
+import {drift,during,keyed,mix,puppet,rise,turned} from './puppet.js';
+import {acting,body,glances,hands} from './kit.js';
 import {makeCar} from '../cars.js';
 import klikskis from './voices/klikskis.mp3';
 import kaste from './voices/kaste.mp3';
@@ -63,9 +64,12 @@ const plane=t=>[1.87,height+.98,exit-11-speed*(t-JUMP)];
 const trail=keyed([[LAND,...ground,2.67],[8.65,...ground,2.67],[9.6,-3.5,2.45,2.5,'go'],[10.5,-2.9,1.3,2.8,'go'],[11.4,-2.6,.1,PI]]);
 // Down the kerb side of the Getz, round its corner and, once the lid is up, a step closer.
 const round=keyed([[CAR-.5,-1.88,-10.42,PI],[CAR,-1.88,-11.1,PI,'go'],[12.6,-1.84,-14.15,PI,'go'],[13.45,-1.5,-15.33,2.3,'go'],[14.05,-.86,-15.62,1.2,'go'],[14.6,-.35,-15.55,0],[16.25,-.35,-15.55,0],[16.8,-.35,-15.27,0]]);
-const walks=[[trail,[LAND,LAND+.04,...steps]],[round,[9.92,10.4,...around]]].map(([path,lands])=>({path,plant:footwork(path,lands),beat:stride(lands)}));
+// He sinks into his knees as he lands, reaches for the lid and bends over the crate.
+const sink=t=>during(t,LAND-.1,LAND+.16,LAND+.22,8.85),reach=t=>during(t,15.05,15.4,15.75,16.2),bend=t=>rise(t,16.3,17);
+const walks=[[trail,[LAND,LAND+.04,...steps]],[round,[9.92,10.4,...around]]].map(([path,lands])=>({path,man:body({path:t=>[...path(t),.10,.04],lands,seed:6,
+ lean:t=>[.02+.47*sink(t)+.27*reach(t)+.5*bend(t),0,0],low:t=>.22*sink(t)+.02*bend(t),fold:t=>mix(.36,.42,bend(t))})}));
 const walk=t=>walks[t<CAR?0:1];
-export const feet=(s,t)=>walk(t).plant(s,t);
+export const feet=(s,t)=>walk(t).man.feet(s,t);
 /** How far the lid of the boot is up. */
 const lid=t=>LID*rise(t,15.45,16.15);
 export function journey(t){
@@ -138,44 +142,54 @@ export async function build(host){
  return stage;
 }
 
+// --- Tomass
+const aloft=t=>during(t,JUMP,JUMP+.72,PULL,OPEN);
+/** Spread against the wind, then up on the lines. */
+function flight(t,side){
+ const s=side==='Left'?1:-1,flying=aloft(t),steer=during(t,4.0,4.68,8.12,8.74),spread=during(t,1.6,2.52,4.08,4.64),gust=flying*.022*drift(t*5,s);
+ const at=v(s*(.25+.49*spread),.86+.58*spread+.12*flying+gust,.10+.32*flying+gust*.7).lerp(v(.32*s,1.76-.25*rise(t,7.52,8.2)+s*.062*Math.sin(3*t),.15),steer);
+ return {at:at.toArray(),pole:[s*.55,1,-.36],f:[s*(spread-.1),-1+1.55*steer+spread,.14+.72*steer],palm:[-s*(1-spread),-.28-.7*spread,-.12],curl:.28+.56*steer-.19*spread,spread:.5*spread,hang:1,shrug:.31*steer};
+}
+/** The right hand takes the lid by its handle and goes up with it. */
+const lifting=(t,side,{base,local,angle})=>({at:local(-.45,base+HINGE[0]-.52*Math.cos(angle)+.46*Math.sin(angle),yard(0,GETZ)[1]-HINGE[1]-.52*Math.sin(angle)-.46*Math.cos(angle)-.05),
+ pole:[-.55,1,-.36],f:[.1,.1,.86],palm:[.95,-.28,-.12],curl:.84,reach:.3});
+/** Both take the crate by its short sides. */
+const taking=(t,side,{base,local})=>{const s=side==='Left'?1:-1,[bx,bz]=yard(0,-1.72);return {at:local(bx+s*.235,base+.79,bz-.03),pole:[s*.62,.75,-.25],f:[-s*.18,-.35,.92],palm:[-s,-.1,-.05],curl:.84,reach:.3}};
+const reaching=hands({left:[[-1,0,flight],[8.3,8.95,'brīvi'],[16.38,17,taking]],right:[[-1,0,flight],[8.26,8.9,'brīvi'],[15.08,15.42,lifting],[16.2,16.95,taking]]},{},{seed:6});
+// First the way, then the shop door and the street: nobody is looking.
+const sight=glances([[0,[-3.4,1.2,-4]],[9.2,[-5.4,1.7,-7.4]],[9.9,[-2.0,1.3,-14]],[11.5,[-.5,1.15,-13.4]],[12.35,[-1.7,1.1,-17]],[13.2,[-.45,1.0,-14.9]],[14.42,[-6.5,1.6,-13.6]],[14.98,[-.45,.95,-14.9]],[15.55,[-.42,1.3,-15]],[16.1,[-.35,.85,-14.5]],[16.92,[3.4,1.4,-9]],[17.62,[-.35,.85,-14.5]]]
+ .map(([t,p])=>[t,(_,to)=>to?to.local(...p):p]),{seed:6});
+const mien=acting({seed:6,blinks:[2.15,4.6,8.35,10.2,12.63,14.62,15.9,17.3],own:t=>({squint:.26*(1-rise(t,8.4,9.4))+.10}),feelings:[[0,'lepnums',.7],[2.02,'pārsteigums',.45],[3.0,'smaids',.5],[4.05,'sāpes',.45],[4.9,'smaids',.6],[7.5,'miers'],[8.2,'sāpes',.35],[8.75,'lepnums',.9],[11.4,'miers'],[14.4,'šaubas',.5],[15.35,'viltība',.5],[15.95,'smaids',.85],[16.95,'viltība',.8]]});
+
 export function pose(t,stage){
  const {rig,actor,car,jet,man,chute,boot,floor,shadow}=stage,{x,y,z,yaw,angle}=journey(t);
  jet.visible=t<5.55;jet.position.set(...plane(t));
  boot.open(angle);
  const groundY=floor(...(t<LAND?ground:[x,z]))*rise(t,5,7),base=car.group.position.y-groundY;
  man.position.set(x,groundY+y,z);man.rotation.y=yaw;
- const down=t-LAND,open=rise(t,PULL,OPEN),flying=during(t,JUMP,JUMP+.72,PULL,OPEN);
- const brace=during(t,1.67,2.01,JUMP,2.45),sink=during(t,LAND-.1,LAND+.16,LAND+.22,8.85);
- const pace=2*PI*walk(t).beat(t),going=t<CAR?rise(t,8.61,8.98):1-rise(t,14.2,14.6),swing=Math.cos(pace)*going;
- const reach=during(t,15.05,15.4,15.75,16.2),bend=rise(t,16.3,17);
- const lean=.06+.32*brace+.63*flying-.23*open*(1-rise(t,7.36,8.21))+.47*sink+.27*reach+.5*bend;
- const high=rig.hipHeight-.024-.18*brace-.22*sink-.03*going-.022*Math.cos(pace*2)*going-.02*bend;
- const sin=Math.sin(yaw),cos=Math.cos(yaw);
+ const down=t-LAND,open=rise(t,PULL,OPEN),sin=Math.sin(yaw),cos=Math.cos(yaw);
  const local=(u,h,w)=>[(u-x)*cos-(w-z)*sin,h,(u-x)*sin+(w-z)*cos];
  function foot(s){
   const planted=feet(s,t),[u,,w]=local(planted.x,0,planted.z);
   if(down>=0)return {x:u,z:w,yaw:planted.yaw-yaw,lift:planted.lift+floor(planted.x,planted.z)-groundY,roll:planted.roll};
-  const legs=during(t,JUMP,2.86,7.51,LAND);
-  return {x:s*(.13+.16*flying),z:legs*(.27-.62*flying+s*.088),yaw:s*.14,lift:legs*(.17+.20*flying+.064*s*Math.sin(5*t)),roll:legs*(.72*flying-.18)};
+  const flying=aloft(t),legs=during(t,JUMP,2.86,7.51,LAND),kick=.05*flying*Math.sin(3.1*t+s);
+  return {x:s*(.13+.16*flying),z:legs*(.27-.62*flying+s*.088+kick),yaw:s*.14,lift:legs*(.17+.20*flying+.064*s*Math.sin(5*t)),roll:legs*(.72*flying-.18)};
  }
- function hand(s){
-  const steer=during(t,4.0,4.68,8.12,8.74),spread=during(t,1.6,2.52,4.08,4.64),a=-s*swing;
-  const target=v(s*(.25+.49*spread),.86+.58*spread+.06*a*a+.12*flying,.10+.22*a+.32*flying);
-  target.lerp(v(.32*s,1.76-.25*rise(t,7.52,8.2)+s*.062*Math.sin(3*t),.15),steer);
-  // The right hand takes the lid by its handle and goes up with it, then both take the crate by its short sides.
-  const pull=s<0?during(t,15.08,15.42,16.15,16.5):0,take=rise(t,16.4,17);
-  const dy=-.52*Math.cos(angle)+.46*Math.sin(angle),dz=.52*Math.sin(angle)+.46*Math.cos(angle);
-  target.lerp(v(...local(-.45,base+HINGE[0]+dy,yard(0,GETZ)[1]-HINGE[1]-dz-.05)),pull);
-  const [bx,bz]=yard(0,-1.72);target.lerp(v(...local(bx+s*.235,base+.79,bz-.03)),take);
-  const hold=Math.max(steer,pull,take),grip=(a,b)=>a.map((n,i)=>mix(n,b[i],take));
-  return {at:target.toArray(),pole:grip([s*.55,1,-.36],[s*.62,.75,-.25]),f:grip([s*(spread-.1),-1+1.55*steer+1.1*pull+spread,.14+.72*hold],[-s*.18,-.35,.92]),
-   palm:grip([-s*(1-spread),-.28-.7*spread,-.12],[-s,-.1,-.05]),curl:.28+.56*hold-.19*spread,hang:1-Math.max(pull,take),shrug:.31*steer,reach:.3*Math.max(pull,take)};
+ const g=sight(t),arms=reaching(t);let o={feet:[foot(1),foot(-1)],base,local,angle,...arms},chest;
+ { // in the air, and the landing itself
+  const flying=aloft(t),brace=during(t,1.67,2.01,JUMP,2.45),sunk=sink(t),lean=.06+.32*brace+.63*flying-.23*open*(1-rise(t,7.36,8.21))+.47*sunk;
+  chest=turned(.05*flying*Math.sin(2.3*t),lean,.05*flying*Math.sin(1.7*t+1));
+  o={...o,chest,hips:turned(-.04*flying*Math.sin(2.3*t),lean*.41),head:turned(.16*Math.sin(2*t),.14+.05*open*(1-rise(t,7.6,LAND))),at:v(0,rig.hipHeight-.024-.18*brace-.22*sunk,-.11*sunk)};
  }
- // First the shop door, then the street: nobody is looking.
- const look=-1.25*during(t,14.45,14.72,15.0,15.2)-.35*during(t,11.4,11.8,12.3,12.8)+.5*during(t,16.95,17.15,17.8,18),chest=turned(.10*swing+.3*look,lean);
- rig.pose({chest,hips:turned(-.10*swing,lean*.41),head:turned(.16*Math.sin(2*t)*(t<CAR?1:0)+look,.14+.2*reach+.3*bend),
-  at:v(.018*swing,high,-.11*sink-.12*bend),feet:[foot(1),foot(-1)],left:hand(1),right:hand(-1)});
- actor.look(.3*look,-.11);actor.face({smile:.55*rise(t,15.9,16.6),browUp:.35*flying,squint:.34,blink:Math.max(0,...[2.15,4.6,8.35,10.2,12.63,14.62,15.9,17.3].map(b=>1-Math.abs(t-b)/.088))});
+ const w=rise(t,LAND,LAND+.4);
+ if(w>0){
+  const k=walk(t).man(t,{gaze:g}),back=q=>q.premultiply(turned(-yaw)),[u,,q]=local(k.at.x,0,k.at.z);
+  chest.slerp(back(k.chest),w);o.hips.slerp(back(k.hips),w);o.head.slerp(back(k.head),w);o.at.lerp(v(u,rig.hipHeight*(1-k.drop),q),w);
+  o.gait=k.gait;o.breath=k.breath*w;o.knees=k.knees;
+ }
+ rig.pose(o);
+ if(down>.2){const [a,b,far]=sight(t,{local}).look(rig),k=rise(t,LAND+.2,LAND+.3);actor.look(a*k,mix(-.11,b,k),far)}else actor.look(.05*drift(t*2,3),-.11);
+ actor.face(mien(t));
  chute.group.position.copy(man.position);chute.group.rotation.copy(man.rotation);
  if(down>.46){chute.group.position.set(ground[0],floor(...ground),ground[1]);chute.group.rotation.y=2.67}
  chute.show(rig,t,open,down,chest);

@@ -160,7 +160,7 @@ export function glances(list,{seed=0,head=1,restless=1}={}){
    head(from,yaw){
     // How far the last jump is decides how long the head needs for it.
     const of=turnTo(from,yaw,.10);let far=0;if(last){const a=of(last),b=of(last-1);far=Math.hypot(a[0]-b[0],a[1]-b[1])}
-    g.leap=ease((far-.22)/.25);return fold(.05,.28+.10*Math.min(3,Math.floor(far*3)),of);
+    g.leap=ease((far-.22)/.25);return fold(.05,.28+.30*Math.min(1,far),of);
    },
    chest(from,yaw){return fold(.16,.75,turnTo(from,yaw,.45))},
    look(rig,most=.56){
