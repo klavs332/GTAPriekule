@@ -7,6 +7,21 @@ const ACTED=[1,2,3].flatMap(n=>[...fs.readFileSync('src/film/career'+n+'.js','ut
 if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
+// The start page decides whether to offer touch steering before the game script runs.
+const early=`
+// Exercise the iPhone startup path in Chrome, including a refused WebGL power preference.
+if(location.search==='?ios17'){
+ localStorage.setItem('priekule.name','Tests');
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
+ const match=window.matchMedia.bind(window);
+ window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
+ const fetchFile=window.fetch;
+ window.fetch=(url,options)=>{
+  if(String(url).startsWith('/d/')&&options?.priority==='low')window.prefetched=true;
+  return fetchFile(url,options);
+ };
+}
+`;
 const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
@@ -81,6 +96,12 @@ function test(){
    if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
    try{
     if(location.search==='?xbox')return xboxStart().catch(e=>finish(String(e)));
+    if(location.search==='?ios17'){
+     const scene=el('scene'),create=scene.getContext.bind(scene);
+     scene.getContext=(kind,options)=>options?.powerPreference?null:create(kind,options);
+     document.querySelector('#startBody [data-set=sturesana][data-value=pogas]').click();
+     el('startGo').click();setTimeout(test,100);return;
+    }
     el('startName').value='Lapa';el('startName').dispatchEvent(new Event('input',{bubbles:true}));
     for(const b of el('startTabs').children){b.click();check(el('startBody').textContent.length>20,'start page '+b.textContent)}
     el('startTabs').children[7].click();document.querySelector('#startBody [data-value=gruti]').click();
@@ -104,6 +125,16 @@ function test(){
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
+     if(location.search==='?ios17'){
+      check(!window.prefetched,'no speculative file downloads on iOS 17');
+      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','iPhone starts with light graphics');
+      const gas=document.querySelector('[data-key=gas]');
+      gas.setPointerCapture=()=>{}; // synthetic pointer
+      gas.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}));
+      for(let i=1;i<=21;i++)captured(i*48);
+      gas.dispatchEvent(new PointerEvent('lostpointercapture',{pointerType:'touch'}));
+      check(+el('speed').textContent>0&&!gas.classList.contains('on'),'iPhone accelerator and release');finish('PASSED');return;
+     }
      if(location.search==='?xbox'){
       check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','light graphics, ready to drive');
       const pad=navigator.getGamepads()[0];pad.buttons[0]={pressed:false,value:0};pad.buttons[7]={pressed:true,value:1};
@@ -768,7 +799,7 @@ function finish(report){
 setTimeout(test,120);
 </script>`;
 fs.mkdirSync('.work',{recursive:true});
-const page=html.replace('<script>',()=>prep+'<script>');
+const page=html.replace('<script id="loader">',tag=>tag+early).replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 // The story: the race begins just before the ditch, and the shop waits where the van stands.
 let shorter=0;const count=(s,by)=>{shorter++;return by};

@@ -71,6 +71,8 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()
 
 ## Telefona atmiņa
 
+iOS 17 un iPadOS 17 spēle papildu auto un ainu failus lejupielādē tikai tad, kad tos vajag. Tā fonā nav jāatvēl atmiņa veseliem failiem. Ja pārlūks atsaka sākotnējos WebGL 2 iestatījumus, spēle mēģina vēlreiz bez jaudas pieprasījuma un tad ar pārlūka noklusētajiem iestatījumiem. Pārbaude `?ios17` imitē iPhone pārlūkā Chrome un pārbauda arī gāzes pogu.
+
 Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlus, skaņas un videokartes atmiņu kopā, arī īsus lēcienus. Tāpēc:
 - Vienreiz uzzīmētu attēlu liek `handOver()` (`src/memory.js`): telefonā un vieglajā līmenī audekls pazūd, tiklīdz tas ir videokartē. Neliec to attēlam, ko vēlāk pārzīmē vai lasa (tablo, izkārtnes darbnīcām).
 - Ielādē telefonā būvē tikai pirmo ievada ainu. Otro (`getza-logs`) būvē aiz melna attēla, kad pirmā beigusies (`ONE_BY_ONE` failā `src/story-mode.js`).
