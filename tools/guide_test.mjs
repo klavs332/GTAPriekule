@@ -95,6 +95,29 @@ test('They follow the car, only the road ahead is drawn, and they go after the f
  }
  assert.equal(raceCourse(null),null);
 });
+test('Whoever cuts a bend past its gate is led back to it, and then on again',()=>{
+ let cuts=0;
+ for(const id of ['radars1','radars2','klavs','gatis','anda','dubults','nakts2','izkrit1']){
+  const start=()=>{const car={x:0,z:0,dir:0,speed:20,slip:0,kind:'bmw'},r=race({id,snow:false,player:car,seed:1});Object.assign(car,r.grid);while(r.state==='countdown')r.step(.01,car);r.cars.length=0;return [r,car]};
+  const {track:T,gates,first,last}=start()[0].route,put=(r,car,x,z)=>{Object.assign(car,{x,z,speed:20});r.step(.01,car)};
+  // How far the nearest arrow is from the car.
+  const near=(r,car)=>{const c=raceCourse(r),at=progress(c.path,car.x,car.z,c.from,c.to),p=c.path.find(p=>p[2]>=at);return Math.hypot(p[0]-car.x,p[1]-car.z)};
+  for(const [k,g] of gates.slice(0,-1).entries())for(const [back,on] of [[15,15],[20,20],[30,20],[20,30],[30,30]]){
+   const a=g.i-back,b=g.i+on;if(a<first||b+30>last)continue;
+   const [u,v]=T[a],[s,t]=T[b],n=Math.ceil(Math.hypot(s-u,t-v)/.5),way=Array.from({length:n+1},(_,j)=>[u+(s-u)*j/n,v+(t-v)*j/n]);
+   if(way.some(([x,z])=>blocked(x,z,1)))continue;
+   const [r,car]=start();for(let i=first;i<=a;i++){put(r,car,...T[i]);assert.equal(r.missed,null,id+' nothing is missed yet')}
+   for(const p of way)put(r,car,...p);
+   for(let i=b;i<=b+30;i++)put(r,car,...T[i]);
+   assert.ok(near(r,car)<14,id+' no arrows at gate '+(k+1)+': '+near(r,car).toFixed());
+   if(r.gateIndex>k)continue; // near enough to the flags
+   assert.equal(r.missed.gate,g.i);assert.ok(raceCourse(r).plain);cuts++;
+   for(let i=b+30;i>=g.i&&r.gateIndex===k;i--){put(r,car,...T[i]);assert.ok(near(r,car)<14,id+' lost on the way back')}
+   assert.equal(r.gateIndex,k+1,id+' the gate counts after all');assert.equal(r.missed,null);assert.ok(near(r,car)<14&&!raceCourse(r).plain,id+' and on again');
+  }
+ }
+ assert.ok(cuts>5,'only '+cuts);
+});
 test('The colours: free on a straight, yellow before red, red where only the brakes still help',()=>{
  for(const [id,path] of all)for(const k of ['golf','bmw','t5'])for(const snow of [false,true]){
   const p=paces(path,specs[k],snow);let least=99,most=0;
