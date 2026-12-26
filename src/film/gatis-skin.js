@@ -8,23 +8,60 @@ export async function faceMap(pic,source){
  map.colorSpace=SRGBColorSpace;map.anisotropy=4;pic.portrait=map;
 }
 
-const pigment=`
+// Portrait UV in texels, folded about the bridge of the nose. Keep all masks
+// in this space so the fine texture follows the lids and lips as they move.
+const portraitColour=`
+ float cheekPad=exp(-pow2((q.x-126.)/80.)-pow2((q.y-280.)/59.));
+ float noseOil=exp(-pow2(q.x/33.)-pow2((q.y-281.)/52.));
+ float lipSkin=1.-smoothstep(.56,1.21,pow2(q.x/56.)+pow2((q.y-391.)/34.));
+ float wetLip=lipSkin*smoothstep(380.,405.,q.y);
+ float browHeight=180.+browTint.z+10.*pow2((q.x-96.)/76.);
+ float browDist=abs(q.y-browHeight);
+ float browArea=smoothstep(6.,24.,q.x)*(1.-smoothstep(149.,186.,q.x))*(1.-smoothstep(13.,23.,browDist));
+ float browDye=browTint.x+browTint.y*smoothstep(77.,152.,q.x)+.038*browTint.z*smoothstep(4.,14.,browDist);
+ vec3 beneath=texture2D(portrait,faceUV+vec2(0.,.079),2.).rgb*vec3(.98,1.145,1.22);
+ colour+=max(beneath-colour,vec3(0.))*browArea*browDye;
+
+ // The atlas already has warm cheeks. Preserve fine luminance changes but
+ // damp isolated chroma speckles and compensate part of the vertex blush.
+ float flesh=smoothstep(.042,.18,softColour.g)*(1.-lipSkin)*(1.-browArea);
+ vec3 change=colour-softColour;
+ colour-=flesh*(.18*change+.26*(change-vec3(dot(change,vec3(.33,.51,.16)))));
+ float redness=smoothstep(.026,.242,softColour.r-1.55*softColour.g)*flesh;
+ float flush=(.82*cheekPad+.58*noseOil)*(1.-lipSkin);
+ colour*=vec3(1.-.065*redness,1.+.085*redness+.107*flush,1.+.041*redness+.047*flush);
+ colour*=mix(vec3(1.),vec3(.947,1.09,1.045),lipSkin);
+`;
+
+// Soft colour beneath the short hairs. The cheek line sweeps back up
+// from the chin. Tomass only has a small patch at the tip of his chin.
+const stubble=`
+ float jaw=temple.y-6.*pow2(temple.x);
+ float beard=(1.-smoothstep(1.642,1.666,jaw))*smoothstep(1.615,1.637,temple.y);
+ float tuft=exp(-pow2(temple.x/.018)-pow2((temple.y-1.651)/.009));
+ float shadow=dot(beardTint,vec2(beard,tuft))*smoothstep(.057,.111,temple.z);
+ diffuseColor.rgb*=1.-vec3(1.,.93,.82)*shadow*clamp(1.-grain*3.,.6,1.45);
+`;
+
+const pigment=gallery=>`
  vec2 faceUV=(vMapUv*1024.-vec2(192.,480.))/vec2(640.,512.);
  vec2 edge=smoothstep(vec2(.02),vec2(.17,.13),min(faceUV,1.-faceUV));
  float coverage=edge.x*edge.y;
  vec3 colour=texture2D(portrait,faceUV,-.45).rgb;
  // Warmth comes from both the atlas and the vertex flush.
  colour*=vec3(.98,1.145,1.22);
+ vec2 q=vec2(abs(faceUV.x-.5)*640.,(1.-faceUV.y)*512.);
+ vec3 softColour=texture2D(portrait,faceUV,2.).rgb*vec3(.98,1.145,1.22);
+ float grain=colour.g-softColour.g;
+ ${gallery?portraitColour:''}
  diffuseColor.rgb=mix(diffuseColor.rgb,colour,.94*coverage);
 
  // The short furrows between the brows deepen with the scowl. Cheek
  // folds travel with the smile morph. Distances are in atlas texels.
- vec2 q=vec2(abs(faceUV.x-.5)*640.,(1.-faceUV.y)*512.);
  float frown=exp(-pow2((q.x-8.-.19*(176.-q.y))/2.7)-pow2((q.y-178.)/27.));
  float cheek=exp(-pow2((q.x-62.-.56*(q.y-350.))/4.6)-pow2((q.y-351.)/31.));
  float crease=(expression.x*frown+expression.y*cheek)*coverage;
  float forehead=exp(-pow2(q.x/141.)-pow2((q.y-138.)/33.))*coverage;
- float grain=colour.g-texture2D(portrait,faceUV,2.).g*1.145;
  // Carry the cheek grain across the jaw/neck seam. Rest coordinates keep
  // it fixed in the skin when the head turns.
  vec2 neckUV=vec2(temple.x*.65+temple.z,temple.y)*2.65;
@@ -32,10 +69,11 @@ const pigment=`
  float detail=texture2D(portrait,pores).g-.256;
  float ear=smoothstep(.072,.086,abs(temple.x))*(1.-smoothstep(.021,.046,length(temple.yz-vec2(1.735,.044))));
  float border=(1.-coverage)*smoothstep(1.53,1.66,temple.y);
+ ${gallery?stubble:''}
  diffuseColor.rgb*=1.-.33*crease;
- diffuseColor.rgb*=mix(vec3(1.),vec3(.94,.77,.71),ear);
+ diffuseColor.rgb*=mix(vec3(1.),${gallery?'vec3(.97,.87,.82)':'vec3(.94,.77,.71)'},ear);
  diffuseColor.rgb*=1.+border*.92*detail;
- diffuseColor.rgb+=grain*coverage*(.09+(.55*expression.z-.55)*forehead);
+ diffuseColor.rgb+=grain*coverage*(${gallery?'.066+(.18*expression.z-.19)*forehead':'.09+(.55*expression.z-.55)*forehead'});
  diffuseColor.rgb=max(diffuseColor.rgb,vec3(.001));
 `;
 
@@ -50,17 +88,42 @@ const relief=`
  roughnessFactor=clamp(roughnessFactor-skin*(.076+grain*.29),.36,1.);
 `;
 
-export function gatisSkin(material,map){
- material.specularIntensity=.72;
+// In the portraits the red channel supplies actual pore and lip height.
+// A freckle in the colour texture should not leave a pit in the cheek.
+const portraitRelief=`
+ float nearFace=1.-smoothstep(.77,2.18,length(vViewPosition));
+ float facing=smoothstep(.18,.66,abs(dot(normalize(vViewPosition),normal)));
+ float skin=nearFace*coverage*facing*smoothstep(.018,.14,colour.g)*(1.-.87*browArea);
+ float heightDetail=texture2D(bumpMap,vBumpMapUv).r-.62;
+ float relief=heightDetail*(.51+.23*lipSkin)+clamp(grain,-.046,.046)*.28-.041*crease;
+ vec2 slope=vec2(dFdx(relief),dFdy(relief));
+ normal=perturbNormalArb(-vViewPosition,normal,clamp(slope,vec2(-.051),vec2(.051))*skin,faceDirection);
+ // A soft sheen over the nose and forehead. Cheeks stay mostly matte.
+ float oil=.094*noseOil+.047*forehead+.12*wetLip;
+ float finish=.603+.036*cheekPad+.095*browArea-.071*lipSkin-oil;
+ roughnessFactor=mix(roughnessFactor,clamp(mix(finish,roughnessFactor,.38)+heightDetail*.32,.394,.8),coverage);
+`;
+
+export function gatisSkin(material,map,index=-1){
+ const gallery=index>=0;
+ material.specularIntensity=gallery?.69:.72;
  const expression={value:new Vector3()},base=material.onBeforeCompile;
- material.customProgramCacheKey=()=>'actor-gatis-skin';
+ material.customProgramCacheKey=()=>gallery?'actor-portrait-skin':'actor-gatis-skin';
  material.onBeforeCompile=s=>{
   base(s);
   Object.assign(s.uniforms,{portrait:{value:map},expression});
+  if(gallery){
+   // Lighten the underpainting below individual hairs. Gatis has a lower,
+   // wider painted brow. Eduards' brows fade especially at the temples.
+   const tint=index===0?[.078,.053,6]:index===1?[.1,.22,0]:[.093,.052,0];
+   s.uniforms.browTint={value:new Vector3(...tint)};
+   s.uniforms.beardTint={value:[index===0?.31:0,index===5?.23:0]};
+   s.fragmentShader='uniform vec2 beardTint;uniform vec3 browTint;\n'+s.fragmentShader;
+  }
   s.vertexShader='varying vec3 temple;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n temple=position;');
   s.fragmentShader='varying vec3 temple;uniform sampler2D portrait;uniform vec3 expression;\n'+s.fragmentShader
-   .replace('#include <map_fragment>','#include <map_fragment>\n'+pigment)
-   .replace('#include <clearcoat_normal_fragment_begin>',relief+'\n#include <clearcoat_normal_fragment_begin>');
+   .replace('#include <map_fragment>','#include <map_fragment>\n'+pigment(gallery))
+   .replace('#include <clearcoat_normal_fragment_begin>',(gallery?portraitRelief:relief)+'\n#include <clearcoat_normal_fragment_begin>');
  };
  return w=>expression.value.set(w.browDown,Math.max(w.sneer,w.smile),w.browUp);
 }

@@ -1,3 +1,4 @@
+import {team} from './profiles.js';
 import {BufferGeometry,Float32BufferAttribute,Vector3,Group,Mesh,MeshStandardMaterial,Color,DoubleSide} from 'three';
 
 // Scalp radii in mm measured on the resting head. Each row moves ten
@@ -18,16 +19,6 @@ const radii=[
  [105,104,104,104,103,102,102,101,101,101,101,102,103,103,103,102,102,102,103],
  [102,102,101,101,101,101,101,101,101,101,101,101,101,101,101,102,102,102,102],
  [101,101,101,101,101,101,101,101,101,101,101,101,101,101,101,101,101,101,101],
-];
-const styles=[
- // height of hairline above eye level, length at the sides, lift on top,
- // direction of the part, centre of the part, strand colour
- {line:63,side:2.5,top:11,comb:1,part:-.54,tone:0x604735},
- {line:66,side:1.6,top:17,comb:1,part:-.66,tone:0x957353},
- {line:54,side:10,top:19,comb:0,part:.07,tone:0x39271e},
- {line:59,side:15,top:17,comb:0,part:-.06,tone:0x937253},
- {line:61,side:5,top:16,comb:-1,part:.55,tone:0x302320},
- {line:66,side:2.6,top:10,comb:-1,part:.57,tone:0x85674d},
 ];
 const pi=Math.PI,half=pi/2,turn=pi*2,mix=(a,b,t)=>a+(b-a)*t;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -61,7 +52,7 @@ function surface(){
 // Use the original strand atlas and fibre lighting, while keeping all of the
 // new hair rigidly attached to the skull. Positive adjustments raise the hairline.
 export function hair(index,actor,hairlineMm=0){
- const style=styles[index],{side,top,part,comb}=style;
+ const style=team[index].hair,{side,top,part,comb}=style;
  const col=new Color(style.tone),full=index===2||index===3;
  let seed=12713+index*1009;
  const rand=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -82,6 +73,11 @@ export function hair(index,actor,hairlineMm=0){
  function volume(a,e){
   const crown=smooth(.33,.99,e+.2*Math.cos(a));
   const split=Math.exp(-((Math.sin(a)-Math.sin(part))**2)/.013)*smooth(.28,.6,Math.cos(a))*(1-smooth(1,1.49,e));
+  if(index===2){
+   // Larger masses of waves, with wisps rising above them.
+   const wave=Math.sin(9*Math.sin(a)*Math.cos(e)+6*e)*Math.sin(7*Math.cos(a)*Math.cos(e)-5*e);
+   return mix(side,top,crown)*(1-.27*split)*(1+.24*wave);
+  }
   return mix(side,top,crown)*(1-.55*split);
  }
  // Short undercoat with a softly graduated hairline, following the skull.
@@ -129,11 +125,11 @@ export function hair(index,actor,hairlineMm=0){
   const a=rand()*turn-pi,edge=line(a),e=Math.asin(mix(Math.sin(edge),1,rand())),d=unit(a,e);
   const crown=smooth(.32,.94,e+.22*Math.cos(a)),height=volume(a,e);
   const sweep=d.x<Math.sin(part)*(.67+.33*d.z)?-1:1;
-  const wave=index===2?.33:.11,wind=wave*Math.sin(13*d.x+9*d.z);
+  const wave=index===2?.49:index===3?.17:.11,wind=wave*Math.sin(13*d.x+9*d.z);
   const f=new Vector3(mix(-.11*Math.cos(a),sweep,crown)+jitter(.17),mix(-1,.54,crown)+wind,-.37+jitter(.18)+wind);
   f.addScaledVector(d,-f.dot(d)).normalize();
   const length=(.083+height*.021+crown*.072)*(.82+.53*rand()),thin=rand()<.15;
-  const phase=rand()*turn,steps=height<5?2:height<12?4:6;
+  const phase=rand()*turn,steps=index===2?8:height<5?2:height<12?4:6;
   const points=[],bend=new Vector3().crossVectors(d,f).normalize();
   const loft=(.73+.39*rand())*(thin?1.13:1);
   for(let k=0;k<=steps;k++){
@@ -150,7 +146,7 @@ export function hair(index,actor,hairlineMm=0){
  // scalp in millimetres. All offsets are deterministic per person.
  function lock(A,B,C,D,w,thin,light){
   const points=[];
-  const steps=full||index===4?13:7;
+  const steps=index===3?16:full||index===4?13:7;
   for(let i=0;i<=steps;i++){
    const t=i/steps,s=1-t,at=k=>A[k]*s*s*s+3*B[k]*s*s*t+3*C[k]*s*t*t+D[k]*t*t*t;
    points.push(scalp(unit(at(0),at(1)),at(2)));
@@ -161,15 +157,30 @@ export function hair(index,actor,hairlineMm=0){
   const thin=rand()<.23,light=thin?1.18:1,width=(thin?4:10)+jitter(2.7);
   const h=top*(.84+rand()*.37),offset=hairlineMm/115;
   if(index===2){
-   const k=i%19,a=(k-9)*.088+jitter(.035),sign=a<part?-1:1;
-   const end=.092+.112*Math.sin(k*2.9)+jitter(.065)+offset;
-   const curl=.27*Math.sin(k*4.2)+jitter(.09);
-   lock([a,.89+jitter(.18),5],[a+.24*sign-curl,.75+offset,1.83*h],
-    [a-.23*sign+curl,.35+offset,h*1.52],[a+.13*sign-curl+jitter(.08),end,9+jitter(5)],width,thin,light);
+   // Adjacent strands follow one of eighteen S-shaped guides. The part
+   // sits left of centre, so the longer side travels farther over the brow.
+   const side=i%2?1:-1,k=(i>>1)%9,q=(k+.35)/9;
+   const a=part+side*(.014+.73*q)+jitter(.032),phase=1.93*k+side*2.7;
+   const start=.72+.27*q+jitter(.08),end=.30-.14*q+.079*Math.cos(phase)+jitter(.04)+offset;
+   const reach=(side>0?.47:.28)+.29*q+jitter(.068);
+   const curl=.108+.04*Math.sin(phase)+jitter(.023),points=[];
+   for(let j=0;j<=16;j++){
+    const t=j/16,arch=Math.sin(pi*t),wave=Math.sin(turn*t+.45*Math.sin(phase))*arch;
+    const theta=a+side*(reach*smooth(.06,.91,t)+curl*wave);
+    const elevation=mix(start,end,smooth(.05,.89,t))+.089*arch+.042*wave;
+    const lift=2+h*(1.17*arch+.24*wave+.27*t);
+    points.push(scalp(unit(theta,elevation),lift));
+   }
+   ribbon(points,width,thin,light,true);
   }else if(index===3){
-   const sign=i%2?1:-1,r=rand(),a=part+jitter(.10);
-   lock([a,.48+.72*r+offset+jitter(.064),-.7],[a+sign*(.42+.4*r),.61+.56*r+offset+jitter(.08),1.82*h],
-    [sign*(.85+.61*r),.30+offset+jitter(.12),1.48*h],[sign*(1.07+.55*r+jitter(.08)),-.24+.32*r+jitter(.12),6+jitter(3)],width,thin,light);
+   // A soft side part with a higher crest and a longer sweep on his left.
+   const sign=i%2?1:-1,r=rand(),a=part+jitter(.072);
+   const sweep=sign>0?1:.86;
+   lock([a,.45+.74*r+offset+jitter(.052),-1],
+    [a+sign*(.29+.48*r),.64+.53*r+offset+jitter(.079),1.81*h*sweep],
+    [sign*(.85+.65*r),.31+offset+jitter(.10),1.24*h*sweep],
+    [sign*(1.13+.55*r+jitter(.095)),(sign>0?-.23:-.12)+.28*r+jitter(.14),7+jitter(4)],
+    width,thin,light*(.95+.13*Math.cos(11*r)));
   }else if(index===4){
    const u=rand(),a=part-.26*u+jitter(.08);
    lock([a,.51+.6*u+offset,-.5],[a-.54,.74+.38*u+offset,h*1.7],

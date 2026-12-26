@@ -35,16 +35,16 @@ export function teamView(back,link){
  let yaw=0,tilt=0,zoom=0,drag,smiling=false,smile=0;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.025,12),target=new T.Vector3();
  // In light.js two directional lights mean one sun with two shadow maps.
- const key=new T.DirectionalLight(0xffe6d3,3.55),rim=new T.DirectionalLight(0xffc586,5.25);
- const fill=new T.DirectionalLight(0xaccfff,.68);
+ const key=new T.DirectionalLight(0xffeddf,3.25),rim=new T.DirectionalLight(0xffcd9c,3.45);
+ const fill=new T.DirectionalLight(0xdfe9f3,.69);
  fill.position.set(-.66,.25,.8);
- key.position.set(2.4,3.55,2.1);rim.position.set(-.86,.52,-.72);
+ key.position.set(2.35,3.2,2.45);rim.position.set(-.86,.52,-.72);
  key.target.position.y=1;scene.add(key.target);
  key.castShadow=!light;
  Object.assign(key.shadow.camera,{left:-.87,right:.87,bottom:-1.1,top:1.1,near:1,far:7});
  key.shadow.camera.updateProjectionMatrix();
- key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.004;key.shadow.bias=-.00053;key.shadow.radius=1.5;
- scene.add(key,rim,fill,new T.HemisphereLight(0xc2dcff,0xb6aca6,1.72));
+ key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.004;key.shadow.bias=-.00053;key.shadow.radius=2.9;
+ scene.add(key,rim,fill,new T.HemisphereLight(0xd4e5f6,0xc0aaa3,1.61));
  import('./garage.jpg').then(({default:url})=>{
   if(!closed)$('team').style.setProperty('--garage','url("'+url+'")');
  });
