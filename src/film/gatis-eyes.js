@@ -83,11 +83,11 @@ const portraitIris=`
  float fine=sin(43.*theta+1.6*spokes+1.9*r);
  float fibre=clamp(.12+2.13*texel.g+.077*spokes*detail+.037*fine*detail,.0,1.);
  float collar=r-.53-.034*spokes*detail;
- vec3 colour=irisTint*mix(vec3(.026,.034,.039),vec3(.23,.29,.32),fibre);
+ vec3 colour=irisTint*mix(vec3(.029,.034,.036),vec3(.237,.286,.303),fibre);
  colour+=irisTint*vec3(.069,.034,.009)*(1.-smoothstep(-.12,.025,collar));
  colour*=1.-.21*exp(-pow2((collar-.042)/.047))*detail;
  colour*=1.+.33*smoothstep(.02,.30,-vSocket.y);
- colour=mix(colour,.027*irisTint+vec3(.008),smoothstep(.73,1.,r));
+ colour=mix(colour,.042*irisTint+vec3(.009),smoothstep(.74,1.,r));
  colour=mix(vec3(.0019,.0015,.0013),colour,smoothstep(.408-aa,.408+aa,r));
 
  // Occlusion from the upper lid is strongest at the edge, with the
@@ -97,10 +97,17 @@ const portraitIris=`
  float bottom=-.325+.15*x*x+dot(lids,vec4(0.,.245,.19,-.02));
  float corner=smoothstep(.21,.83,abs(x));
  float inner=1.-smoothstep(-.83,-.4,x);
- float shade=(.15+.85*smoothstep(-.04,.26,top-y))*(.36+.64*smoothstep(-.03,.15,y-bottom));
- vec3 white=texel*mix(vec3(.66,.68,.70),vec3(.37,.21,.17),corner);
- white=mix(white,vec3(.32,.107,.079),inner*.68);
- diffuseColor.rgb=mix(colour,white,smoothstep(.94-aa,1.065+aa,r))*shade;
+ // At the two corners the lids block much of the same light. Avoid
+ // multiplying two deep shadows into a black line along the wet edge.
+ float upper=.22+.78*smoothstep(-.067,.26,top-y);
+ float lower=.48+.52*smoothstep(-.05,.155,y-bottom);
+ float shade=mix(upper*lower,min(upper,lower),.72);
+ // The refracted edge of the iris does not coincide with the edge on
+ // the atlas. Use clean sclera here so the dark rim is painted only once.
+ vec3 sclera=mix(vec3(.626,.567,.518),texel,smoothstep(1.06,1.26,r));
+ vec3 white=sclera*mix(vec3(.63,.65,.66),vec3(.43,.26,.23),corner);
+ white=mix(white,vec3(.33,.145,.116),inner*.63);
+ diffuseColor.rgb=mix(colour,white,smoothstep(.91-aa,1.08+aa,r))*shade;
 `;
 
 // The tear meniscus near the lower lash line reflects only a sliver of
@@ -125,7 +132,7 @@ const portraitGlint=`
  float glass=exp(-pow2((ray.x+.41)/.21)-pow2((ray.y-.12)/.125));
  float sky=smoothstep(.50,.96,ray.z);
  outgoingLight=min(outgoingLight*.28,vec3(.17));
- outgoingLight+=sky*(vec3(1.,.945,.84)*(.46*box+.67*key)+vec3(.066,.077,.089)*glass);
+ outgoingLight+=sky*(vec3(1.,.945,.84)*(.41*box+.59*key)+vec3(.047,.051,.052)*glass);
 `;
 
 // Without a portrait tint the story scenes retain the original eye shaders.

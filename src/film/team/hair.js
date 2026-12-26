@@ -68,7 +68,9 @@ export function hair(index,actor,hairlineMm=0){
   let edge=mix(front,.215,smooth(.59,.9,a));
   edge=mix(edge,full?-.22:-.13,smooth(.93,1.23,a));
   edge=mix(edge,.14,smooth(1.21,1.53,a));
-  return mix(edge,-.59,smooth(1.7,2.4,a));
+  // Small, coherent variations also move the roots of the fine hair.
+  const irregular=.009*Math.sin(29*angle+index)+.005*Math.sin(47*angle-2*index);
+  return mix(edge+irregular,-.59,smooth(1.7,2.4,a));
  }
  function volume(a,e){
   const crown=smooth(.33,.99,e+.2*Math.cos(a));
@@ -78,7 +80,8 @@ export function hair(index,actor,hairlineMm=0){
    const wave=Math.sin(9*Math.sin(a)*Math.cos(e)+6*e)*Math.sin(7*Math.cos(a)*Math.cos(e)-5*e);
    return mix(side,top,crown)*(1-.27*split)*(1+.24*wave);
   }
-  return mix(side,top,crown)*(1-.55*split);
+  const roll=Math.sin(11*Math.sin(a)*Math.cos(e)+5*e)*Math.sin(8*Math.cos(a)*Math.cos(e)-6*e);
+  return mix(side,top,crown)*(1-.55*split)*(1+(full?.13:.072)*roll);
  }
  // Short undercoat with a softly graduated hairline, following the skull.
  function fade(a,e){
@@ -96,9 +99,10 @@ export function hair(index,actor,hairlineMm=0){
  }
  // Each lock is a tapered ribbon of individual strands. A slight twist lets
  // the ends break the silhouette without the scalp showing between them.
- function ribbon(points,w,soft,brightness=1,fringe=false){
+ function ribbon(points,w,soft,brightness=1,fringe=false,fine=false){
   const n=points.length-1,tilt=jitter(.78),flip=rand()<.5;
-  const cell=soft?5+Math.floor(rand()*3):Math.floor(rand()*5);
+  // Cells 12 and 13 are the sparse five-strand wisps in the same atlas.
+  const cell=fine?4+Math.floor(rand()*2):soft?5+Math.floor(rand()*3):Math.floor(rand()*5);
   const c=col.clone().multiply(new Color(1+jitter(.042),1+jitter(.05),1+jitter(.12)));
   const tone=brightness*(.72+rand()*.78);
   let prev;
@@ -108,14 +112,14 @@ export function hair(index,actor,hairlineMm=0){
    if(prev&&span.dot(prev)<0)span.negate();
    prev=span;
    for(const sign of [-1,1]){
-    const v=p.clone().addScaledVector(span,sign*w*(.5-.17*t));
+    const v=p.clone().addScaledVector(span,sign*w*(.5-(fine?.32:.17)*t));
     const N=normal.clone().addScaledVector(span,sign*.31).normalize();
     const u=cell/16+((sign===1)!==flip ? .0615 : .001);
     // Thin the ends and the short hairs at the temples. The longer
     // bangs can hang freely in front of the forehead.
     const a=Math.atan2(v.x,v.z),e=Math.asin(v.y/v.length());
     const alpha=fringe ? smooth(0,.29,t) : fade(a,e)*smooth(0,.25,t);
-    locks.vertex(v,N,u,.503+t*.494,c,tone*(.78+.29*smooth(0,.66,t)),(soft?.66:.97)*alpha);
+    locks.vertex(v,N,u,(fine?.003:.503)+t*.494,c,tone*(.68+.39*smooth(0,.66,t)),(fine?.335:soft?.66:.97)*alpha);
    }
    if(i)locks.join();
   }
@@ -125,7 +129,7 @@ export function hair(index,actor,hairlineMm=0){
   const a=rand()*turn-pi,edge=line(a),e=Math.asin(mix(Math.sin(edge),1,rand())),d=unit(a,e);
   const crown=smooth(.32,.94,e+.22*Math.cos(a)),height=volume(a,e);
   const sweep=d.x<Math.sin(part)*(.67+.33*d.z)?-1:1;
-  const wave=index===2?.49:index===3?.17:.11,wind=wave*Math.sin(13*d.x+9*d.z);
+  const wave=index===2?.49:index===3?.27:.14,wind=wave*Math.sin(13*d.x+9*d.z);
   const f=new Vector3(mix(-.11*Math.cos(a),sweep,crown)+jitter(.17),mix(-1,.54,crown)+wind,-.37+jitter(.18)+wind);
   f.addScaledVector(d,-f.dot(d)).normalize();
   const length=(.083+height*.021+crown*.072)*(.82+.53*rand()),thin=rand()<.15;
@@ -144,12 +148,15 @@ export function hair(index,actor,hairlineMm=0){
  }
  // Directed front locks. Points are azimuth, elevation and distance from
  // scalp in millimetres. All offsets are deterministic per person.
- function lock(A,B,C,D,w,thin,light){
+ function lock(A,B,C,D,w,thin,light,phase=0){
   const points=[];
   const steps=index===3?16:full||index===4?13:7;
   for(let i=0;i<=steps;i++){
    const t=i/steps,s=1-t,at=k=>A[k]*s*s*s+3*B[k]*s*s*t+3*C[k]*s*t*t+D[k]*t*t*t;
-   points.push(scalp(unit(at(0),at(1)),at(2)));
+   // Guide the fringe in loose groups. The wave dies away at each root and tip.
+   const arch=Math.sin(pi*t),wave=arch*Math.sin(turn*t+phase);
+   const curl=(index===3?.066:index===4?.035:.018)*wave;
+   points.push(scalp(unit(at(0)+.44*curl,at(1)+curl),at(2)+top*curl*2));
   }
   ribbon(points,w,thin,light,true);
  }
@@ -173,22 +180,43 @@ export function hair(index,actor,hairlineMm=0){
    }
    ribbon(points,width,thin,light,true);
   }else if(index===3){
-   // A soft side part with a higher crest and a longer sweep on his left.
+   // Adjacent locks share a bend, then separate into different lengths
+   // along the temples. A few finer locks fall across the main sweep.
    const sign=i%2?1:-1,r=rand(),a=part+jitter(.072);
-   const sweep=sign>0?1:.86;
+   const phase=sign*1.9+Math.floor(r*8)*2.37,fall=thin?.17:.085;
+   const sweep=(sign>0?1:.86)*(1+.12*Math.cos(phase));
+   const drop=fall*Math.sin(phase+.7),shorten=thin?.19:.075;
    lock([a,.45+.74*r+offset+jitter(.052),-1],
-    [a+sign*(.29+.48*r),.64+.53*r+offset+jitter(.079),1.81*h*sweep],
-    [sign*(.85+.65*r),.31+offset+jitter(.10),1.24*h*sweep],
-    [sign*(1.13+.55*r+jitter(.095)),(sign>0?-.23:-.12)+.28*r+jitter(.14),7+jitter(4)],
-    width,thin,light*(.95+.13*Math.cos(11*r)));
+    [a+sign*(.29+.48*r+.12*Math.sin(phase)),.64+.53*r+offset+jitter(.079)-drop,1.81*h*sweep],
+    [sign*(.85+.65*r-shorten),.31+offset+jitter(.10)+drop,1.24*h*sweep],
+    [sign*(1.13+.55*r+jitter(.095)-shorten),(sign>0?-.23:-.12)+.28*r+jitter(.14)+drop*.5,7+jitter(4)],
+    width*(thin?.71:.92),thin,light*(.96+.12*Math.cos(phase)),phase+.22*Math.sin(i));
   }else if(index===4){
    const u=rand(),a=part-.26*u+jitter(.08);
    lock([a,.51+.6*u+offset,-.5],[a-.54,.74+.38*u+offset,h*1.7],
-    [-.59-.31*u,.39+.36*u+offset,h*1.39],[-.58-.74*u+jitter(.08),.079+.27*u+offset+jitter(.064),8+jitter(4)],width,thin,light);
+    [-.59-.31*u,.39+.36*u+offset,h*1.39],[-.58-.74*u+jitter(.08),.079+.27*u+offset+jitter(.064),8+jitter(4)],width,thin,light,19*u);
   }else{
    const a=mix(-.63,.65,rand()),d=comb*(.32+rand()*.22),e=line(a)+rand()*.22;
-   lock([a,e,-1],[a+.16*d,e+.095,h*.78],[a+d*.63,e+.265,h*1.35],[a+d,e+.39,top*.67],width,thin,light);
+   lock([a,e,-1],[a+.16*d,e+.095,h*.78],[a+d*.63,e+.265,h*1.35],[a+d,e+.39,top*.67],width,thin,light,21*a);
   }
+ }
+ // Short hairs rise from the skin a little below the main hairline.
+ // Across the temples, grow them back into the fade rather than upwards.
+ // Append them last to preserve the seeded layout of all the larger locks.
+ for(let i=0;i<188;i++){
+  const a=1.28*(2*rand()-1),temple=smooth(.6,.99,Math.abs(a));
+  const sweep=full?(a<part?-1:1):comb;
+  const length=.064+.092*rand(),root=line(a)-.002-.04*rand();
+  const dx=mix(sweep*(full?.73:.45),Math.sign(a)*.67,temple)+jitter(.36);
+  const dy=mix(full?.65:.94,-.21,temple)+jitter(.19);
+  const lift=mix(3.2+.22*top,1.8+.28*side,temple)*(.68+rand()*.65);
+  const bend=jitter(.031),points=[];
+  for(let j=0;j<=4;j++){
+   const t=j/4,arc=Math.sin(t*pi);
+   const dir=unit(a+dx*length*t+bend*arc,root+dy*length*t+arc*.019);
+   points.push(scalp(dir,.45+lift*(arc*.52+.77*t)));
+  }
+  ribbon(points,.95+rand()*1.85,true,.85+rand()*.32,true,true);
  }
  function add(geometry,material,name,order){
   const mesh=new Mesh(geometry,material);

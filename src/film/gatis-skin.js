@@ -8,6 +8,29 @@ export async function faceMap(pic,source){
  map.colorSpace=SRGBColorSpace;map.anisotropy=4;pic.portrait=map;
 }
 
+const freckles=`
+ // Keep the scatter in unfolded UV space. Only the broad cheek mask is bilateral.
+ vec2 spotUV=mat2(.9063,.4226,-.4226,.9063)*vec2(faceUV.x*640.,q.y)/10.5;
+ vec2 spotCell=floor(spotUV);
+ vec4 fleck=fract(spotCell.xyyx*vec4(.1031,.0973,.1099,.1030)+freckleInfo.x*vec4(.1337,.271,.139,.014));
+ fleck+=dot(fleck,fleck.wzxy+31.7);
+ fleck=fract((fleck.xxyz+fleck.yzzw)*fleck.zywx);
+
+ // Filter each spot by the pixel footprint before it can sparkle. Its soft
+ // edge stays inside the cell even when the footprint covers several cells.
+ vec2 footprint=fwidth(spotUV);
+ float radius2=pow2(.145+.111*fleck.z*fleck.z);
+ float area=radius2+.14*dot(footprint,footprint);
+ vec2 delta=fract(spotUV)-(.284+.432*fleck.xy);
+ delta.y*=1.+.32*fleck.w;
+ float fleckShape=pow2(max(0.,1.-dot(delta,delta)/min(area,.08)))*radius2/area;
+ float frecklesOnCheek=cheekPad*smoothstep(237.,259.,q.y)*(1.-smoothstep(308.,353.,q.y));
+ float frecklesOnNose=noseOil*smoothstep(211.,249.,q.y)*(1.-smoothstep(273.,306.,q.y));
+ float dusting=max(frecklesOnCheek,.77*frecklesOnNose)*flesh*step(fleck.w,freckleInfo.y);
+ float pigmentLoad=dusting*fleckShape*freckleInfo.z*(1.-smoothstep(.34,.61,max(footprint.x,footprint.y)));
+ colour*=1.-vec3(.66,.89,1.)*pigmentLoad;
+`;
+
 // Portrait UV in texels, folded about the bridge of the nose. Keep all masks
 // in this space so the fine texture follows the lids and lips as they move.
 const portraitColour=`
@@ -26,11 +49,15 @@ const portraitColour=`
  // damp isolated chroma speckles and compensate part of the vertex blush.
  float flesh=smoothstep(.042,.18,softColour.g)*(1.-lipSkin)*(1.-browArea);
  vec3 change=colour-softColour;
- colour-=flesh*(.18*change+.26*(change-vec3(dot(change,vec3(.33,.51,.16)))));
+ colour-=flesh*(.25*change+.27*(change-vec3(dot(change,vec3(.33,.51,.16)))));
  float redness=smoothstep(.026,.242,softColour.r-1.55*softColour.g)*flesh;
  float flush=(.82*cheekPad+.58*noseOil)*(1.-lipSkin);
  colour*=vec3(1.-.065*redness,1.+.085*redness+.107*flush,1.+.041*redness+.047*flush);
- colour*=mix(vec3(1.),vec3(.947,1.09,1.045),lipSkin);
+ // Ease the transition from the eye socket to the top of the cheek.
+ float trough=exp(-pow2((q.x-88.)/58.)-pow2((q.y-247.)/21.))*flesh;
+ colour*=1.+vec3(.066,.099,.12)*trough;
+ colour*=mix(vec3(1.),vec3(.935,1.125,1.092),lipSkin);
+ ${freckles}
 `;
 
 // Soft colour beneath the short hairs. The cheek line sweeps back up
@@ -95,7 +122,7 @@ const portraitRelief=`
  float facing=smoothstep(.18,.66,abs(dot(normalize(vViewPosition),normal)));
  float skin=nearFace*coverage*facing*smoothstep(.018,.14,colour.g)*(1.-.87*browArea);
  float heightDetail=texture2D(bumpMap,vBumpMapUv).r-.62;
- float relief=heightDetail*(.51+.23*lipSkin)+clamp(grain,-.046,.046)*.28-.041*crease;
+ float relief=heightDetail*(.46+.28*lipSkin)+clamp(grain,-.046,.046)*.28-.041*crease;
  vec2 slope=vec2(dFdx(relief),dFdy(relief));
  normal=perturbNormalArb(-vViewPosition,normal,clamp(slope,vec2(-.051),vec2(.051))*skin,faceDirection);
  // A soft sheen over the nose and forehead. Cheeks stay mostly matte.
@@ -118,7 +145,10 @@ export function gatisSkin(material,map,index=-1){
    const tint=index===0?[.078,.053,6]:index===1?[.1,.22,0]:[.093,.052,0];
    s.uniforms.browTint={value:new Vector3(...tint)};
    s.uniforms.beardTint={value:[index===0?.31:0,index===5?.23:0]};
-   s.fragmentShader='uniform vec2 beardTint;uniform vec3 browTint;\n'+s.fragmentShader;
+   // Seed, density and contrast on each face.
+   const spots=[[7,.25,.32],[13,.55,.54],[23,.3,.36],[31,.5,.51],[43,.22,.31],[59,.44,.44]];
+   s.uniforms.freckleInfo={value:new Vector3(...spots[index])};
+   s.fragmentShader='uniform vec3 freckleInfo;uniform vec2 beardTint;uniform vec3 browTint;\n'+s.fragmentShader;
   }
   s.vertexShader='varying vec3 temple;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n temple=position;');
   s.fragmentShader='varying vec3 temple;uniform sampler2D portrait;uniform vec3 expression;\n'+s.fragmentShader
