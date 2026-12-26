@@ -1,3 +1,4 @@
+import {CLAY} from './vecpils.js';
 import {clamp} from './height.js';
 // Engine, turbo, clutch, gearbox, tyres and body for the cars in specs.js.
 // Nothing here knows a target time or speed. Those follow from the spec files.
@@ -9,9 +10,13 @@ const G=9.81,RPM=60/(2*Math.PI),SUB=5,V0=5;
 const dry=[{mu:1,soft:1,roll:1,slide:1},{mu:.66,soft:1.9,roll:2.2,slide:1.12},{mu:.50,soft:2,roll:7.5,slide:1.12}];
 const snowy=[{mu:.46,soft:1.4,roll:1.6,slide:1.1},{mu:.42,soft:1.7,roll:2.2,slide:1.1},{mu:.35,soft:1.9,roll:6,slide:1.1},{mu:.24,soft:1.3,roll:1.3,slide:1.1}];
 
-/** What these tyres hold on this ground: asphalt, gravel, grass, and in winter ice. A bought set, see tuning.js,
+// Dry packed clay takes less slip to bite. Dirt tyre upgrades apply to both
+// dirt surfaces. Under snow the base makes no difference between the two.
+dry[CLAY]={mu:.86,soft:1.35,roll:1.45,slide:1.05};
+snowy[CLAY]=snowy[1];
+/** What these tyres hold on this ground: asphalt, gravel, grass, packed clay and in winter ice. A bought set, see tuning.js,
  *  has in `tyre.on` how many times more than the factory one, for every ground, `dry` and under `snow`. */
-export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow?tyre.on?.snow:tyre.on?.dry)?.[type]??1);
+export const gripOn=(tyre,type,snow)=>tyre.grip*(snow?snowy:dry)[type].mu*((snow?tyre.on?.snow:tyre.on?.dry)?.[type===CLAY?1:type]??1);
 
 // Two wheels on the verge: the share of the pull the driver does not hold against, and the speed in m/s above which it
 // grows no more. All of it would turn the car round before a thumb on a key or on glass has caught it.

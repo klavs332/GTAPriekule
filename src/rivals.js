@@ -284,7 +284,7 @@ function* plot(route){
  lines.set(route,{x,z,bend,low,high,cx,cz,off,corners});
 }
 /** What his tyres hold on the road of this race. */
-const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);
+const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
 /**
  * Comeback: an opponent drives by how the player does. `push` begins while he is still a little ahead, so that he can
  * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes

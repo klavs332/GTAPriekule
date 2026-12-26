@@ -3,7 +3,7 @@ import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
 import north from '../data/north.json';
 import paplaka from '../data/paplaka.json';
-import {atVecpils,circuit} from './vecpils.js';
+import {atVecpils,lanes as vecpils,CLAY} from './vecpils.js';
 import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -288,14 +288,14 @@ function segment(a,b,r){
  const dx=b[0]-a[0],dz=b[1]-a[1];
  return {a,b,r,dx,dz,inv:1/Math.max(.0001,dx*dx+dz*dz),dir:Math.atan2(dx,-dz)};
 }
-for(const r of [...roads,...airfieldAxes,circuit]){
+for(const r of [...roads,...airfieldAxes,...vecpils]){
  r.box=aabb(r.p);
  if(r.i===251816350)r.dirt=true;
  if(r.w<2)continue;
  for(let i=1;i<r.p.length;i++){
    const s=segment(r.p[i-1],r.p[i],r);
    lanes.add([s.a,s.b],s,24);
-   if(r!==circuit)segments.push(s); // town-wide searches include teleport destinations
+   if(!r.clay)segments.push(s); // town-wide searches include teleport destinations
  }
 }
 for(const b of buildings){
@@ -588,15 +588,16 @@ export const airfieldBox=aabb(airfieldPads.flat());
 export function onAirfield(x,z){
  return overlaps(airfieldBox,x,z,x,z)&&airfieldPads.some(p=>inside(x,z,p));
 }
-/** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond. */
+/** Ground types: 0 asphalt, 1 gravel, 2 off the road, 3 a frozen pond, 4 packed clay. */
 export const ICE=3;
 const looseAt=(r,z)=>r.loose?z>=r.loose[0]&&z<=r.loose[1]:r.dirt;
 /** At the mouth of a gravel street the wheels are still on the asphalt of the other one. */
 const hardBy=(x,z)=>lanes.at(x,z).find(s=>(s.r.raced||!looseAt(s.r,z))&&s.r.k!=='airfield'&&dist2(x,z,s)<((s.r.bed||s.r.w)/2+.24)**2);
 const onStreet=r=>r.k!=='airfield';
-/** The ground at a point, type and four times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
+/** The ground at a point, type and eight times look, with `d` metres to the lane of `r` nearest to it. Every wheel asks at every step, so no object is made. */
 function groundAt(x,z,r,d){
- const over=overAt(x,z);if(over>=0)return over===1&&r?.raced&&d<=r.w/2?4:over*5; // painted over the roads as well, but the races keep their asphalt
+ if(r?.clay&&d<=r.w/2+.24)return CLAY+8; // packed clay, with the same dust and tyre marks as gravel
+ const over=overAt(x,z);if(over>=0)return over===1&&r?.raced&&d<=r.w/2?8:over*9; // painted over the roads as well, but the races keep their asphalt
  const off=!r||d>(r.bed||r.w)/2+.24,bend=off?cornerAt(x,z,.24):null;
  let type=bend?+bend.roads.some(s=>looseAt(s,z)):off?winter&&onPond(x,z)?ICE:soilAt(x,z):+looseAt(r,z),look=type;
  if(type&&pavedAt(x,z))type=look=0;
@@ -604,7 +605,7 @@ function groundAt(x,z,r,d){
   const hard=bend?.roads.find(s=>s.raced)||(bend?null:r.raced&&r)||hardBy(x,z)?.r;
   if(hard){type=0;if(!looseAt(hard,z))look=0}
  }
- return type+4*look;
+ return type+8*look;
 }
 /** `type` is what the wheels feel. `look` is what lies there to the eye: gravel also on the unpaved streets of the races. */
 export function surface(c=car){
@@ -616,7 +617,7 @@ export function surface(c=car){
    q=closest(c.x,c.z,false,onStreet);r=q.s?.r;
  }
  const ground=groundAt(c.x,c.z,r,q.d);
- return {q,r,type:ground&3,look:ground>>2};
+ return {q,r,type:ground&7,look:ground>>3};
 }
 function groundCode(x,z){
  if(onAirfield(x,z))return 0;
@@ -633,7 +634,7 @@ export function wheelGround(c=car,seen=false,out=wheels){
  const mass=(c.spec||specs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
  for(let i=0;i<4;i++){
   const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
-  out[i]=seen?ground>>2:ground&3;
+  out[i]=seen?ground>>3:ground&7;
  }
  return out;
 }

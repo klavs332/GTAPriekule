@@ -1,5 +1,5 @@
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from 'three';
-import {circuit,walls} from './vecpils.js';
+import {circuit,walls,launch,lanes as vecpilsLanes} from './vecpils.js';
 import {tracks,beside,edges,grid,route,ligoStart} from './ligo.js';
 import {light,pick} from './device.js';
 
@@ -54,7 +54,7 @@ function lane({p,w}){
 const main=tracks.map(lane);let cross;
 /** A generator: the track is painted a part at a time, see painting() in ground.js. */
 export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
- const lanes=vecpils?(cross??=[lane(circuit)]):main;
+ const lanes=vecpils?(cross??=vecpilsLanes.map(lane)):main;
  c.save();c.lineJoin=c.lineCap='round';
  for(const [color,pad] of winter?[['#c4cbd0',2.2],['#d8dcdd',.45],['#bdc5cc',-.9]]:[['#9c6136',2.1],['#c98a5a',.6],['#bd7e50',-1.3]]){
   for(const {p,w} of lanes){path(p);stroke(color,w+pad)}
@@ -69,6 +69,7 @@ export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
   }
   c.setLineDash([]);yield;
  }
+ if(vecpils&&!winter)c.globalAlpha=.48;
  for(const {passes,ripples,holes} of lanes){
   for(const {j,rut,ridges} of passes){
    if(!high){if(j%3===1){path(rut);stroke(dark+'30',.6)}continue}
@@ -87,6 +88,7 @@ export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
    c.beginPath();c.ellipse(x,z,r*.85,r*.55,m,0,Math.PI*2);c.fill();
   }
  }
+ if(vecpils&&!winter)c.globalAlpha=1;
  for(const {line,bank} of vecpils?walls:edges){
   path(line);stroke(winter?'#747e8955':'#5a2c1255',bank?2:1.36);
   stroke(winter?'#5a626b6b':'#3a1c0b7a',bank?.55:.85);
@@ -107,8 +109,19 @@ export function*paintLigo(c,path,stroke,high,winter,vecpils=false){
   }
   c.restore();
  }
- if(vecpils)mark(circuit.p[0],Math.PI/2,circuit.w,true);
- else{
+ if(vecpils){
+  const [[x,z],[u,v]]=circuit.p;
+  mark([x,z],Math.atan2(u-x,z-v),circuit.w,true);
+  const [a,b]=launch.p[0],[d,e]=launch.p[1],dir=Math.atan2(d-a,b-e);
+  c.save();c.translate(a,b);c.rotate(dir);c.fillStyle='#ffefd8c9';
+  c.fillRect(-launch.w/2,-27,launch.w,.24);
+  for(const off of [-1.75,1.75])for(let i=0;i<4;i++){
+   const h=i*6-26;
+   c.fillRect(off-1.3,h,2.6,.16);
+   for(const side of [-1.3,1.14])c.fillRect(off+side,h,.16,1.4);
+  }
+  c.restore();
+ }else{
   mark(grid[7],ligoStart.dir,16,false);
   mark(route[0],Math.atan2(route[1][0]-route[0][0],route[0][1]-route[1][1]),12,true);
  }
@@ -163,11 +176,15 @@ export const gravelColour=(tileSize,plain=false)=>`
         float shown=smoothstep(.50-.40*loose,.74-.40*loose,pebble.b);
         vec3 fines=mix(vec3(.475,.425,.375),vec3(.675,.622,.56),loose)+grain*.16+chips*.10+patina*.12;
         vec3 stone1=mix(vec3(.40,.385,.375),vec3(.83,.79,.735),pebble.a);
-        vec3 clay=mix(fines,stone1,shown*.82);
+        // Vecpils is west of town. The packed clay has a warm, fine surface,
+        // with far fewer exposed stones and shallower wheel grooves.
+        float packedClay=1.-step(-2400.,world.x);
+        fines=mix(fines,fines*vec3(1.09,.86,.73),packedClay);
+        vec3 clay=mix(fines,stone1,shown*mix(.82,.14,packedClay));
         clay*=.80+.20*smoothstep(0.,.35,pebble.b+(1.-loose)*.25); // dark gaps between loose stones
         ${plain?'':`const float NEAR=.17;
         vec2 rut=vec2(texture2D(map,vMapUv+vec2(NEAR/${tileSize}.,0.)).r,texture2D(map,vMapUv-vec2(0.,NEAR/${tileSize}.)).r)-paint.r;
-        tilt=(clamp(rut/NEAR*.34,-.4,.4)+lean*(.35+.95*shown))*track*sand;`}
+        tilt=(clamp(rut/NEAR*.34,-.4,.4)+lean*(.35+.95*shown))*track*sand*mix(1.,.34,packedClay);`}
 `;
 /** Sunlight on that slope. */
 export const gravelLight=`
