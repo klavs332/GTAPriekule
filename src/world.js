@@ -21,7 +21,7 @@ import {landmarkOf} from './ahead.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {shaderWork} from './shader-work.js';
+import {shaderWork,warmPhone} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -734,10 +734,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   saloons.finish(car.x,car.z,level==='full');
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
-  renderer.compile(scene,camera);post.compile();
+  if(touch)await warmPhone(renderer,scene,camera,step);
+  else renderer.compile(scene,camera);
+  post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
+   if(touch&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
    await step(.78+.2*done/programs.length,true);
    if(done===programs.length||performance.now()-from>60000)break;

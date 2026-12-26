@@ -15,7 +15,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,takeFall,sceneWatch} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
@@ -110,9 +110,19 @@ function tooHeavy(){
 let restart=()=>{straight();location.reload()};
 /** The next loading is the game's own: it goes past the start page. */
 function straight(){globalThis.skipStart?.()}
-/** The graphics card of a computer has given up: start with lighter graphics instead of a frozen or black picture. */
+// A failed createShader can reach fail() before Safari dispatches webglcontextlost.
+let recovering=false;
 function pictureLost(){
- if(touch||document.hidden)return;
+ if(touch){
+  if(recovering||document.hidden)return;
+  recovering=true;
+  if(phoneFallback())return restart();
+  document.body.classList.add('failed');
+  $('load').hidden=false;
+  $('status').textContent='Telefonā neizdevās parādīt 3D skatu. Aizver citas pārlūka cilnes un atjauno lapu.';
+  return;
+ }
+ if(document.hidden)return;
  if(slept())return restart();
  if(stepDown())restart();
  else fail(Error('Videokarte pārstāja strādāt. Aizver citas programmas un atjauno lapu.'));
@@ -1167,6 +1177,7 @@ async function run(){
  // `keys` holds what is pressed: keys of the keyboard by their code, buttons on the screen by the action.
  const down=id=>keys.has(id)||binds.keys(id).some(code=>keys.has(code));
  function frame(now){
+   if(recovering)return;
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
@@ -1343,6 +1354,11 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  });
 }
 function fail(error){
+ if(touch&&(recovering||/shaderSource|WebGLShader|WebGL context|WebGLProgram/i.test(error.message))){
+  console.error(error);
+  if(document.hidden&&!recovering)document.addEventListener('visibilitychange',pictureLost,{once:true});
+  return pictureLost();
+ }
  document.body.classList.add('failed');
  $('load').hidden=false;$('status').textContent='Neizdevās palaist 3D skatu. Atver failu pārlūkā Chrome vai Edge ar ieslēgtu grafikas paātrinājumu. '+error.message;
  console.error(error);
