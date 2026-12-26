@@ -361,9 +361,11 @@ export function lights(scene,renderer){
   sun.shadow.map=shadow.map;shadow.map=shown;sun.shadow.matrix.copy(shadow.matrix);
   sun.target.position.copy(next.light.target.position);sun.position.copy(next.light.position);
  });
+ // Made now: their first use comes a few metres after the start.
+ renderer.initRenderTarget(sun.shadow.map);renderer.initRenderTarget(next.light.shadow.map);
  if(FAR){
   renderer.initRenderTarget(farMap); // the mirrors may ask for it before the first shadows are drawn
-  const hidden=farTarget();
+  const hidden=farTarget();renderer.initRenderTarget(hidden);
   distant=background(ultra?8:PARTS,{...box(FAR),near:1,far:1100},hidden,()=>{
    distant.light.shadow.matrix.toArray(farMatrix);
    const {state,properties}=renderer,gl=renderer.getContext(),target=renderer.getRenderTarget();
