@@ -88,9 +88,8 @@ function fourWheels(spec,locked){
  return {coupling:locked?{...H,...H.locked}:H,mass:{...M,kg:M.kg+H.kg,a:M.a+H.back,b:M.b-H.back,yaw:M.yaw+H.yaw},
   gearbox:{...spec.gearbox,efficiency:H.efficiency},steering:{...spec.steering,torqueSteer:spec.steering.torqueSteer*H.torqueSteer}};
 }
-/** Whole wheels an inch bigger or smaller each step, rim and tyre alike: how many steps either way, and the share of the diameter one is. */
-export const INCHES=2,INCH=.04;
-export const wheelScale=level=>1+INCH*(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0);
+/** Rims an inch bigger or smaller each step in a tyre of the same height outside, how many steps either way. */
+export const INCHES=2;
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
@@ -113,10 +112,10 @@ export function tuned(spec,t,empty=false){
  if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
  if(t.diski){
-  // A bigger wheel gears the car longer, is heavier to turn and gives the brakes less to bite on.
-  const k=wheelScale(t.diski),W=spec.wheel,B=spec.brakes;
-  result.wheel={...W,radius:W.radius*k,inertia:W.inertia*k**3};result.brakes={...B,force:B.force/k,hand:B.hand/k};
-  result.mass={...result.mass,height:result.mass.height+W.radius*(k-1)};
+  // The wheel stays as tall, so gearing and brakes do not change. More metal far from the axle is heavier to turn, and a
+  // lower wall of rubber bends less: the tyre answers the steering sooner. Estimates.
+  const W=spec.wheel,Y=result.tyre;
+  result.wheel={...W,inertia:W.inertia*(1+.05*t.diski)};result.tyre={...Y,relax:Y.relax*(1-.07*t.diski)};
  }
  const M=result.mass,less=shed(t),R=ride(t);
  if(less)result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
