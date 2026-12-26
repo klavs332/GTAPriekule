@@ -4,9 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export {trail,quickest,between} from './net.js'"},
+const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:"export {trail,carry,quickest,between,network} from './net.js'"},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {trail,quickest,between}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {trail,carry,quickest,between,network}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const show=process.argv.includes('show'),SPEED=30,R=60;
 /** The car goes along a road that bends to and fro. Its place and direction after `t` milliseconds. */
 const road=[[0,0,0]];for(let i=1;i<=60000;i++){const [x,z,d]=road[i-1],dir=d+SPEED/1000/R*Math.sin(i/900);road.push([x+Math.sin(dir)*SPEED/1000,z-Math.cos(dir)*SPEED/1000,dir])}
@@ -61,3 +61,45 @@ test('a jump across town is no glide, and late or repeated poses are left out',(
 test('a clock that jumped is found again',()=>{
  const q=quickest();for(let i=0;i<50;i++)q(100,i*66);assert.equal(q(2600,4000),2600);
  for(let i=0;i<200;i++)q(3000,4100+i*66);assert.equal(q(3000,18000),3000)});
+
+/** The whole connection as the game uses it: a car at an even speed, and frames in which its turn comes `late(i)` milliseconds after their beginning. */
+function pictures(late,tell=true){
+ const real=globalThis.performance,before=['location','WebSocket','performance','setInterval'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]),put=(k,value)=>Object.defineProperty(globalThis,k,{value,configurable:true,writable:true});
+ let now=1000,socket;
+ try{
+  put('location',{protocol:'http:',host:'spele'});put('performance',{now:()=>now,timeOrigin:real.timeOrigin});put('setInterval',()=>0);
+  put('WebSocket',class{constructor(){socket=this;this.readyState=1;this.bufferedAmount=0}send(){}close(){}});
+  const net=network({state:()=>[0,0,0,0,0,0,0],onPlayers(){},onSeason(){},onNotice(){},onErrand(){}}),say=m=>socket.onmessage({data:JSON.stringify(m)});
+  net.roam('Es','golf',false,[]);say({t:'hi',town:true,snow:false,id:1,host:1,players:[[1,'Es','golf',[],0],[2,'Cits','golf',[],0]]});
+  let was=null,worst=0,next=0;
+  for(let i=0;i<900;i++){
+   const frame=1000+i*1000/60;
+   for(;next<=frame-1000;next+=66){now=1000+next+20;say({t:'s',n:next,p:[[2,0,-next/1000*SPEED,0,SPEED,0,0,0]]})}
+   now=frame+late(i);if(tell)net.picture(frame);
+   const [o]=net.others();
+   if(i>240){assert.ok(o,'nobody in frame '+i);if(was!==null)worst=Math.max(worst,Math.abs((was-o.z)*60-SPEED)/SPEED);was=o.z}
+  }
+  return 100*worst;
+ }finally{for(const [k,d] of before)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}
+}
+test('the others are posed for the time of the picture, however late in the frame their turn comes',()=>{
+ const rnd=random(5),late=()=>2+rnd()*8,now=pictures(late),before=pictures(late,false);
+ if(show)console.log(`auto kārta kadrā 2-10 ms vēlāk: lielākā ātruma kļūda bija ${before.toFixed(0)} %, ir ${now.toFixed(1)} %`);
+ assert.ok(before>25,'the test sees no trembling even without the time of the picture: '+before);
+ assert.ok(now<3,now+' % from one picture to the next')});
+
+test('carried on: straight ahead, round a bend, and backwards',()=>{
+ const p=[0,1,2,0,10,0,0,0];assert.deepEqual(carry(p,0),p);assert.deepEqual(carry(p,.2).slice(1,4),[1,0,0]);
+ // A quarter of a circle of 10 m to the right, and a hundred small steps lead to the same place.
+ const q=carry(p,Math.PI/2,1);assert.ok(Math.hypot(q[1]-11,q[2]+8)<1e-9&&Math.abs(q[3]-Math.PI/2)<1e-9,q);
+ let s=[0,1,2,.3,-7,0,.2,0];const far=carry(s,.4,-1.2);for(let i=0;i<100;i++)s=carry(s,.004,-1.2);assert.ok(Math.hypot(s[1]-far[1],s[2]-far[2])<1e-3)});
+test('the guess ahead comes and goes smoothly, and without it nothing is different',()=>{
+ const run=ahead=>{
+  const t=trail(),out=[];let next=0;
+  for(let now=0;now<9000;now+=1000/60){while(next<=now-70){t.add([next,0,-next/1000*25,0,25,0,0,0],now);next+=66}const p=t.at(now,ahead(now)?50:null);if(p)out.push([now,-p[2]-now/1000*25])}
+  return out;
+ };
+ const plain=run(()=>false),both=run(now=>now>3000&&now<6000);let worst=0;
+ both.forEach(([now,off],i)=>{if(now<3000||now>7100)assert.equal(off,plain[i][1]);if(now>4100&&now<6000)assert.ok(Math.abs(off-1.25)<.05,'ahead '+off);
+  if(now>2500&&i)worst=Math.max(worst,Math.abs(off-both[i-1][1])*60)});
+ assert.ok(worst<8,worst+' m/s faster or slower than it drives')});

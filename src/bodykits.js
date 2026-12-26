@@ -100,6 +100,8 @@ const weave=()=>picture('weave',64,64,g=>{
 function materials(paint){
  const std=(name,c,shine,spec,role,map)=>{const m=enamel(c,shine,spec);m.name='kit-'+name;m.defines={NO_SNOW:1};if(map)m.map=map;return finish(m,role)};
  const lazy={
+  steel:()=>std('steel',0x90979c,310,0xd4d8da,'chrome'),
+  soot:()=>std('soot',0x24211f,40,0x35312d,'matte'),
   black:()=>std('black',0x141517,20,0x1e1e1e,'plastic'),gloss:()=>std('gloss',0x060708,260,0x5a5a5a,'hardware'),comb:()=>std('comb',0xffffff,30,0x222222,'matte',comb()),
   carbon:()=>std('carbon',0xffffff,240,0x5a5a5a,'hardware',weave()),chrome:()=>std('chrome',0xb4b9bd,170,0x8a8a8a,'alloy'),satin:()=>std('satin',0x9ba0a4,90,0x6a6a6a,'alloy'),
   red:()=>std('red',0xb3060d,60,0x3a2020,'matte'),glow:()=>std('reflector',0x86070b,150,0x6a6a6a,'tail'),lens:()=>std('lens',0x7d868c,190,0xa8a8a8,'alloy'),dark:()=>{const m=plain(0x050607);m.defines={NO_SNOW:1};return m}
@@ -112,10 +114,10 @@ function materials(paint){
  * `look`: {gain, lip, holes, lines, lamps, pipes, fins, keep}. `level(w)` turns 0..1 into heights between the lower edge and the
  * number plate. Everything is given for one side and mirrored, unless it says `one`.
  */
-function bumperOf(out,mat,end,look,plateAt,fine){
+function*bumperOf(out,mat,end,look,plateAt,fine){
  const {sign,centre,length:L,low,top}=end,under=low+(look.drop||0),k=clamp(L/1.18,.94,1.22),both=list=>(list||[]).flatMap(o=>o.one?[o]:[o,{...o,flip:true}]);
  const turnTo=(s,y)=>{const f=end.turn(s),q=f/36*pi/2,u=Math.abs(s)/L;return [f,q-smooth(u,.72,1)*Math.asin(clamp(end.gap(y)/.85,0,.5))]};
- const highest=s=>top(Math.min(.9,Math.abs(s)));
+ const highest=s=>look.seam?look.seam(Math.abs(s)):top(Math.min(.9,Math.abs(s)));
  /** Radius of the new skin. It meets the body at the seam above and at the edge of the arch. */
  function radius(s,y,f){
   if(look.keep)return end.at(end.foot,f);
@@ -124,7 +126,11 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   const foot=clamp((under+.10-y)/.10,0,1.3);r-=.034*foot*foot;
   r+=.010*smooth(y,under+.08,under+.16)*(1-smooth(y,up-.10,up-.045)); // the full middle of the bumper
   r=mix(r,Math.max(end.flank(clamp(y,.24,up)),.7)+.004-.02*foot*foot,smooth(u,.84,.995)*.92);
-  return mix(r,end.at(end.edge,f)+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
+  // The E36 nose rolls back sharply just above its rub strip. Fit the
+  // shoulder to the panel at the seam, not the widest point below it.
+  const edge=end.at(end.edge,f);
+  const shoulder=look.seam?mix(edge,clamp(end.body(f,up),edge-.060,edge),1-smooth(u,.76,.93)):edge;
+  return mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
  }
  function at(s,y,off=0){
   const [f,q]=turnTo(s,y),r=radius(s,y,f)+off,m=s<0?-1:1;return [m*r*Math.sin(q),y,sign*(centre+r*Math.cos(q))];
@@ -142,9 +148,66 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   let p=rounded(raw,h.round??.022,fine?4:2);if(h.flip)p=wound(p.map(([s,y])=>[-s,y]));
   return {...h,p,box:bounds(p)};
  });
+ // Exhaust positions are in chassis coordinates. Invert the curved diffuser at each
+ // height so the clearance stays even around oval tips and towards the corners.
+ const pipes=[],ports=[],diffuser=holes[0];
+ function unroll(x,y){
+  let a=0,b=L*.85;
+  for(let i=0;i<15;i++){
+   const mid=(a+b)/2;
+   if(at(mid,y,-diffuser.deep)[0]<Math.abs(x))a=mid;else b=mid;
+  }
+  return Math.sign(x)*(a+b)/2;
+ }
+ for(const o of both(look.pipes)){
+  const x=(o.flip?-1:1)*o.at[0],rx=o.r||.036,ry=o.ry||rx,y=under+ry-.008;
+  const z=at(unroll(x,y),y,-diffuser.deep)[2]+(o.out??.046),n=fine?32:10;
+  // Roll the polished lip back into a soot-darkened bore. The slight slash
+  // cut lets the upper edge follow the slope of the bumper.
+  const ring=(inset,d)=>Array.from({length:n+1},(_,i)=>{
+   const a=2*pi*i/n,v=(ry-inset)*Math.sin(a);
+   return [x+(rx-inset)*Math.cos(a),y+v,z+d+v*.17];
+  });
+  out.loft(mat('steel'),fine?[ring(0,-.15),ring(0,-.003),ring(.0006,-.001),ring(.002,0),ring(.0036,-.001),ring(.004,-.005)]:[ring(0,-.15),ring(0,0),ring(.004,0)]);
+  if(fine)out.loft(mat('soot'),[ring(.004,-.005),ring(.005,-.026),ring(.007,-.055)]);
+  out.loft(mat('dark'),[fine?ring(.007,-.055):ring(.004,0),ring(.009,-.092)]);
+  out.solid(mat('dark'),new T.CircleGeometry(1,n).scale(rx-.008,ry-.008,1).translate(x,y,z-.084));
+  pipes.push([x,y,z,rx-.004,ry-.004]);
+ }
+ // Neighbouring twins share a single rounded opening.
+ for(const [x,y, ,rx,ry] of pipes.slice().sort((a,b)=>a[0]-b[0])){
+  const last=ports.at(-1);
+  if(last&&x-last.right<rx+last.rx+.036)last.right=x;
+  else ports.push({left:x,right:x,y,rx,ry});
+ }
+ const cuts=ports.map(({left,right,y,rx,ry})=>{
+  // The cut reaches the lower edge. Its closing segment is only for clipping.
+  const p=[],n=fine?6:3;
+  for(const side of [1,-1])for(let i=0;i<=n;i++){
+   if(left===right&&side<0&&i===0)continue;
+   const a=pi*.5*(side>0?i/n:1-i/n),x=(side>0?right:left)+side*(rx+.020)*Math.cos(a),v=y+(ry+.019)*Math.sin(a);
+   p.push([unroll(x,v),v]);
+  }
+  p.unshift([p[0][0]+.005,under]);
+  p.push([p.at(-1)[0]-.005,under]);
+  return {p,box:bounds(p),deep:.12,fill:'dark',rim:'black',port:true};
+ });
+ if(cuts.length){
+  // Leave room for the rolled edge and keep the vertical fins clear.
+  const width=Math.max(...cuts.flatMap(c=>[-c.box[0],c.box[1]]))+.025;
+  const high=Math.max(...cuts.map(c=>c.box[3]))+.016;
+  const [,b,bottom,top]=diffuser.box;
+  diffuser.p=diffuser.p.map(([x,y])=>[x*Math.max(1,width/(b-.07)),under+(y-bottom)*(Math.max(high,top)-under)/(top-bottom)]);
+  // Start at the right end of the bottom edge and finish at the left.
+  const start=diffuser.p.findIndex(([x,y])=>y===under&&x>0);
+  diffuser.p.push(...diffuser.p.splice(0,start));
+  diffuser.box=bounds(diffuser.p);
+  holes.unshift(...cuts);
+ }
  if(!look.keep){
   const N=2*Math.ceil(L/(fine?.042:.075)),M=fine?16:9;
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){
+   if(!j&&i%5===4)yield;
    const a=-L+2*L*i/N,b=-L+2*L*(i+1)/N,y=(s,t)=>under+(highest(s)-under)*t/M;
    let cells=[[[a,y(a,j)],[b,y(b,j)],[b,y(b,j+1)],[a,y(a,j+1)]]];
    for(const h of holes){
@@ -155,10 +218,26 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   }
  }
  for(const h of holes){
+  yield;
   // The rim: a narrow rounded edge in paint or trim, then a dark wall down to the bottom of the opening.
   const [s0,s1,y0,y1]=h.box,ms=(s0+s1)/2,my=(y0+y1)/2,ring=[];
-  h.p.forEach((a,i)=>{const b=h.p[(i+1)%h.p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(fine?.045:.10)));for(let q=0;q<n;q++)ring.push([mix(a[0],b[0],q/n),mix(a[1],b[1],q/n)])});ring.push(ring[0]);
-  const inset=(d,off)=>ring.map(([s,y])=>{const w=(s1-s0)/2,v=(y1-y0)/2;return at(ms+(s-ms)*(1-d/w),my+(y-my)*(1-d/v),off)});
+  const open=h.port||(h===diffuser&&cuts.length>0);
+  h.p.forEach((a,i)=>{
+   if(open&&i===h.p.length-1)return;
+   const b=h.p[(i+1)%h.p.length],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(fine?.045:.10)));
+   for(let q=0;q<n;q++)ring.push([mix(a[0],b[0],q/n),mix(a[1],b[1],q/n)]);
+  });
+  ring.push(open?h.p.at(-1):ring[0]);
+  const inset=(d,off)=>ring.map(([s,y])=>{
+   const w=(s1-s0)/2,base=open?under:my;
+   return at(ms+(s-ms)*(1-d/w),base+(y-base)*(1-d/(y1-base)),off);
+  });
+  if(h.port){
+   const d=-diffuser.deep;
+   if(fine)out.loft(mat('black'),[inset(-.003,d-.002),inset(-.001,d+.002),inset(.002,d+.003),inset(.004,d)]);
+   out.loft(mat('dark'),[inset(fine?.004:0,d),inset(.004,-h.deep)]);
+   continue;
+  }
   const edge=Math.min(.012,h.deep*.6);
   out.loft(mat(h.rim||look.skin||'paint'),[inset(0,0),inset(.004,-edge*.30),inset(.0075,-edge)]);
   if(h.deep>.012)out.loft(mat('dark'),[inset(.0075,-edge),inset(.008,-h.deep)]);
@@ -171,24 +250,31 @@ function bumperOf(out,mat,end,look,plateAt,fine){
    const t=h.slatWide||.007;out.loft(mat(h.slat||'black'),[row(-t,-h.deep),row(-t*.7,-.012),row(t*.5,-.010),row(t,-h.deep)],true);
   }
   for(const s of h.posts||[]){ // upright fins
-   const x=h.flip?-s*k:s*k;if(x<s0+.01||x>s1-.01)continue;
+   const x=h.flip?-s*k:s*k;if(x<s0+.01||x>s1-.01||cuts.some(c=>x>c.box[0]-.01&&x<c.box[1]+.01))continue;
    const col=(dx,off)=>[0,.25,.5,.75,1].map(q=>at(x+dx,mix(y0+.004,y1-.004,q),off));out.loft(mat(h.slat||'black'),[col(-.004,-h.deep),col(-.004,h.stand||-.008),col(.004,h.stand||-.008),col(.004,-h.deep)],true);
   }
  }
- const steps=fine?44:20,sweep=(from,to,call)=>Array.from({length:steps+1},(_,i)=>call(mix(from,to,i/steps)));
+ const steps=fine?44:20,sweep=(from,to,call,n=cuts.length?Math.ceil(steps*(to-from)/(2*L)):steps)=>Array.from({length:n+1},(_,i)=>call(mix(from,to,i/n)));
+ // Split the undertray and lower lip at the same two sides of each arch.
+ const spans=reach=>[...cuts.map(c=>c.box[0]),reach].map((right,i)=>[i?cuts[i-1].box[1]:-reach,right]);
  if(!look.keep){
   // Closed below, along the seam above and in both arches.
   const pull=(s,y,d)=>at(s,y,-d);
-  out.loft(mat('dark'),[sweep(-L,L,s=>at(s,under)),sweep(-L,L,s=>pull(s,under+.012,.05)),sweep(-L,L,s=>pull(s,under+.03,.34))]);
-  out.loft(mat(look.skin||'paint'),[sweep(-L,L,s=>at(s,highest(s))),sweep(-L,L,s=>pull(s,highest(s)+.002,.018))]);
+  for(const [a,b] of spans(L)){
+   const row=(dy,d)=>sweep(a,b,s=>pull(s,under+dy,d));
+   out.loft(mat('dark'),[row(0,0),row(.012,.05),row(.03,.34)]);
+  }
+  out.loft(mat(look.skin||'paint'),[sweep(-L,L,s=>at(s,highest(s))),sweep(-L,L,s=>pull(s,highest(s)+.002,look.returnDepth??.018))]);
   for(const m of [-1,1]){const col=d=>Array.from({length:9},(_,i)=>{const p=at(m*L,mix(under,highest(L),i/8));return [p[0]-m*d,p[1],p[2]]});out.loft(mat('dark'),[col(0),col(.10)])}
  }
  const {lip}=look;
  if(lip){
   // A blade along the lower edge, deepest in the middle or, with `corners`, at both ends.
   const reach=L*(lip.reach??.94),grow=s=>(1-smooth(Math.abs(s)/reach,.86,1))*(lip.corners?mix(.35,1,smooth(Math.abs(s),.30,.62)):1),h=lip.high??.016,y=under+(lip.up??0);
-  const edge=(dy,off)=>sweep(-reach,reach,s=>{const g=grow(s),p=at(s,Math.max(under,y+.02),0),n=normal(s,y+.06),l=Math.hypot(n[0],n[2])||1,o=mix(-.012,off,g);return [p[0]+n[0]/l*o,y+dy*mix(.4,1,g),p[2]+n[2]/l*o]});
-  out.loft(mat(lip.mat||'black'),[edge(h+.022,-.012),edge(h+.004,lip.out*.55),edge(h*.8,lip.out*.92),edge(h*.45,lip.out),edge(0,lip.out*.9),edge(-.002,-.05)]);
+  for(const [a,b] of spans(reach)){
+   const edge=(dy,off)=>sweep(a,b,s=>{const g=grow(s),p=at(s,Math.max(under,y+.02),0),n=normal(s,y+.06),l=Math.hypot(n[0],n[2])||1,o=mix(-.012,off,g);return [p[0]+n[0]/l*o,y+dy*mix(.4,1,g),p[2]+n[2]/l*o]});
+   out.loft(mat(lip.mat||'black'),[edge(h+.022,-.012),edge(h+.004,lip.out*.55),edge(h*.8,lip.out*.92),edge(h*.45,lip.out),edge(0,lip.out*.9),edge(-.002,-.05)]);
+  }
  }
  for(const o of look.lines||[]){
   const y=s=>o.above!=null?level(o.above)+(o.climb||0)*smooth(Math.abs(s),.3,.8):highest(s)-o.below,reach=L*(o.reach??.97),row=(dy,off)=>sweep(-reach,reach,s=>{const e=1-smooth(Math.abs(s)/reach,.97,1);return at(s,y(s)+dy*mix(.5,1,e),off*e-.001)});
@@ -204,15 +290,6 @@ function bumperOf(out,mat,end,look,plateAt,fine){
  for(const o of both(look.marks)){ // small reflectors
   const s=(o.flip?-1:1)*o.at[0]*k,y=o.high!=null?under+o.high:level(o.at[1]),w=(o.wide||.13)/2,t=(o.tall||.018)/2,row=(dy,off)=>Array.from({length:7},(_,i)=>at(s-w+2*w*i/6,y+dy,off));
   out.loft(mat(o.mat||'glow'),[row(-t,-.001),row(-t*.8,.005),row(t*.8,.005),row(t,-.001)]);
- }
- const pipes=[];
- for(const o of both(look.pipes)){
-  const x=(o.flip?-1:1)*o.at[0],y=under+(o.at[1]??.055),rx=o.r||.036,ry=o.ry||rx,p=at(x,y,0),z=p[2]+sign*(o.out??.012),n=fine?28:12;
-  const scale=new T.Matrix4().makeScale(rx,ry,1),to=new T.Matrix4().makeTranslation(x,y,z).multiply(scale);
-  out.solid(mat(o.mat||'chrome'),new T.CylinderGeometry(1,1,.17,n,1,true).rotateX(pi/2).translate(0,0,-.085),to.clone());
-  out.solid(mat(o.mat||'chrome'),new T.CylinderGeometry(.88,.88,.10,n,1,true).rotateX(pi/2).translate(0,0,-.05),to.clone());
-  out.solid(mat(o.mat||'chrome'),new T.RingGeometry(.88,1,n),to.clone());out.solid(mat('dark'),new T.CircleGeometry(.89,n).translate(0,0,-.05),to);
-  pipes.push([x,y,z,rx*.9,ry*.9]);
  }
  /** How far out the bumper stands behind a plate at these heights. */
  const shelf=(y0,y1)=>Math.max(...[-.26,-.13,0,.13,.26].flatMap(s=>[y0,(y0+y1)/2,y1].map(y=>at(s,y)[2]*sign)));
@@ -246,9 +323,9 @@ const drawings={
  red:t=>g=>letters(g,t,128,54,t.length>2?88:96,'#e01b22','#3a0709'),
  perf(g){drawings.m(g)}
 };
-function badge(out,mats,list,sign,[x,y],what,wide=.112){
- const e=.02,z=spot(list,sign,x,y);if(z===null)return;
- const zx=spot(list,sign,x+e,y)??z,zy=spot(list,sign,x,y+e)??z,n=new T.Vector3(-(zx-z)/e*1,-(zy-z)/e*1,1);if(sign<0)n.negate();
+function*badge(out,mats,list,sign,[x,y],what,wide=.112){
+ const e=.02,z=yield*spot(list,sign,x,y);if(z===null)return;
+ const zx=(yield*spot(list,sign,x+e,y))??z,zy=(yield*spot(list,sign,x,y+e))??z,n=new T.Vector3(-(zx-z)/e*1,-(zy-z)/e*1,1);if(sign<0)n.negate();
  if(Math.abs(n.x)>.9||Math.abs(n.y)>1.2)n.set(0,0,sign);n.normalize();
  const right=new T.Vector3(sign,0,0),up=new T.Vector3().crossVectors(n,right).normalize();right.crossVectors(up,n);
  const g=new T.PlaneGeometry(wide,wide*.39),m=new T.Matrix4().makeBasis(right,up,n).setPosition(x+n.x*.006,y+n.y*.006,z+n.z*.006),key=what.join();
@@ -277,7 +354,8 @@ const rline={front:{gain:.012,drop:-.012,holes:[{one:true,shape:middle(.385,0,1)
 const rs={front:{gain:.018,drop:-.014,holes:comb3(.42,{shape:corner(.50,.80,-.05,1.55),cell:26},{cell:26}),lip:{out:.020,high:.012,mat:'paint'}},
  rear:{gain:.016,holes:[diffuser(.66,.135,{posts:[.10,.20,.30]})],pipes:[{at:[.47,.066],r:.060,ry:.044}],marks:reflex(.225)},sills:{}};
 const looks={
- e36:{m:{...m3,front:{...m3.front,holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.006,below:.030}]},
+ e36:{m:{...m3,front:{...m3.front,seam:s=>.498+.022*smooth(s,.26,.45)+.004*smooth(s,.55,.80),returnDepth:.060,
+  holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.009,below:.058}]},
   rear:{...m3.rear,holes:[diffuser(.50,.105)],pipes:[{one:true,at:[-.41,.055],r:.036},{one:true,at:[-.325,.055],r:.036}],lines:[{mat:'black',wide:.034,out:.006,below:.034}]},boot:{high:.026}}},
  bmw:{m:{...m3,front:{...m3.front,holes:comb3(.40,{shape:corner(.475,.765,.0,1.18)}),lamps:[{at:[.62,.62],r:.036}]},boot:{high:.020}},
   csl:{...m3,front:{...m3.front,holes:[{one:true,shape:middle(.44,-.05,1.04),fill:'comb',deep:.036},{one:true,shape:({A,H,k})=>Array.from({length:14},(_,i)=>{const a=i/14*2*pi;return [-.625*k+.046*Math.cos(a),A+H*.62+.046*Math.sin(a)]}),round:.001,fill:'dark',deep:.05}],lip:{out:.045,high:.014,mat:'carbon',corners:true}},
@@ -307,38 +385,51 @@ looks.golf3t=looks.golf3;
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
 const badges={golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
- audi80:[[.185,.640],[-.24,.90]],s4:[[-.19,.640],[-.45,.90]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
+ audi80:[[.185,.640],[-.24,.90]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
 badges.golf3t=badges.golf3;
 
 /**
  * Dresses a finished car from cars.js in a kit by its id. Does nothing for a kit the car does not have. The parts hang on the
  * springs like the old ones, so they lean, dent and fall off with them. Returns the new tailpipes for flames.js, or null.
  */
-export function fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
+export function*fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
  const look=kitOf(kind,id)&&looks[kind]?.[id];if(!look)return null;
  let paint=null,art=false;car.group.traverse(o=>{if(!paint&&o.material?.userData?.body==='paint')paint=o.material;if(o.material?.userData?.body==='art')art=true});
  // The panels of these cars are pictures without flakes in them. Their colour never changes on the finished car.
  if(art&&paint){const plain=enamel(paint.color.getHex(),460,0x303030);plain.defines={NO_SNOW:1,GOLF_METALLIC:1};plain.name='paint';plain.userData.body='paint';paint=finish(plain,'paint')}
- const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
+ yield;const list=skins(car),out=heap(),mat=materials(paint),fine=!low;let pipes=null;
  // Badges, spoilers and sills are measured on the untouched car.
- const ends=[-1,1].map(sign=>endOf(kind,list,car.axles,sign));
- if(look.sills)sillsOf(out,mat,sideOf(kind,list,car.axles),look.sills,fine);
- for(const roof of [false,true]){const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
- const mats={};if(look.badge)badges[kind]?.forEach((at,i)=>{if(at[1])badge(out,mats,list,i?1:-1,at,look.badge)});
+ yield;const ends=[yield*endOf(kind,list,car.axles,-1),yield*endOf(kind,list,car.axles,1)];yield;
+ if(look.sills)sillsOf(out,mat,yield*sideOf(kind,list,car.axles),look.sills,fine);
+ for(const roof of [false,true]){yield;const s=look[roof?'roof':'boot'];if(s)spoilerOf(out,mat,yield*tailOf(kind,list,car.axles,roof),{...s,roof},fine)}
+ if(look.badge){yield;bare(car);yield}
+ const mats={};if(look.badge)for(const [i,at] of (badges[kind]||[]).entries())if(at[1])yield*badge(out,mats,list,i?1:-1,at,look.badge);
  for(const end of ends){
   const part=end.sign<0?look.front:look.rear;if(!part)continue;
-  const numbers=platesAt(list,end),made=bumperOf(out,mat,end,part,end.sign<0?numbers||[end.top(0)-.155,end.top(0)-.04]:null,fine);
+  yield;
+  const numbers=platesAt(list,end),made=yield*bumperOf(out,mat,end,part,end.sign<0?numbers||[end.top(0)-.155,end.top(0)-.04]:null,fine);
+  yield;
   if(!part.keep){
-   strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));
+   yield*strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));yield;
    carry(list,end,numbers,made,out,mat,number);
   }
   if(end.sign>0&&made.pipes.length)pipes=made.pipes;
  }
- const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
+ yield;const parent=new T.Group();parent.name='Kit '+id;car.chassis.add(parent);
  for(const [m,g] of out.made()){
   const mesh=new T.Mesh(g,m);mesh.name='kit '+(m===paint?'paint':m.name);mesh.receiveShadow=true;mesh.castShadow=mesh.userData.hull=m===paint||m.name==='kit-black';mesh.userData.moves=true;parent.add(mesh);
  }
  return pipes;
+}
+/** Takes the maker's letters off that the badge of the kit replaces: the triangles that show this part of the emblem picture. */
+function bare(car){
+ car.group.traverse(o=>{
+  const old=o.material?.userData?.old;if(!old||!o.geometry?.attributes.uv)return;
+  const g=o.geometry.index?o.geometry.clone():o.geometry.clone().setIndex(Array.from({length:o.geometry.attributes.position.count},(_,i)=>i)),{uv}=g.attributes,ix=g.index.array,[u0,v0,u1,v1]=old,e=.004,keep=[];
+  const shown=i=>uv.getX(i)>u0-e&&uv.getX(i)<u1+e&&uv.getY(i)>v0-e&&uv.getY(i)<v1+e;
+  for(let i=0;i<ix.length;i+=3)if(!(shown(ix[i])&&shown(ix[i+1])&&shown(ix[i+2])))keep.push(ix[i],ix[i+1],ix[i+2]);
+  if(keep.length<ix.length){g.setIndex(keep);o.geometry=g}
+ });
 }
 /** The numbers that are part of these two models. */
 const painted={xc60:'XC-60',cls500:'CL-500'};

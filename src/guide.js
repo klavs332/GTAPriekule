@@ -77,6 +77,7 @@ export function raceCourse(race){
   const path=backPath(race.route,lost.gate),at=path.at(-1)[2]-(lost.at-Math.max(0,lost.gate-8))*STEP;
   return {path,from:at-30,to:at+30,plain:true,back:70};
  }
+ if(race.route.leg){const {route,at}=race.route.leg(race.left);return {path:racePath(route),from:at-24,to:at+12}}
  const at=race.route.length-race.left;return {path:racePath(race.route),from:at-24,to:at+12};
 }
 /** The arrows of the time trial: along the track, the car between two checkpoints. */
@@ -268,7 +269,7 @@ function* boardShape(path){
  * The meshes of the last few paths, the latest at the end: the way back to a gate does not throw away the course itself.
  * `want` is the car they should be coloured for, `spec` the one they are.
  */
-const KEPT=3,shapes=new Map();let latest=null;
+const KEPT=4,shapes=new Map();let latest=null;
 function shapeOf(path,plain=false){
  if(latest?.path===path)return latest;
  latest=shapes.get(path)||{path,plain,want:null,spec:null,geo:null,signs:null,job:null};shapes.delete(path);shapes.set(path,latest);
@@ -301,6 +302,7 @@ function work(s,ms){
  return s.spec===s.want;
 }
 function* readyBits(route,spec){
+ if(route.legs){for(const leg of route.legs)yield* readyBits(leg,spec);return}
  const s=shapeOf(yield* pathBits(route));s.want=spec;while(!work(s,0))yield;
 }
 const underway=new Set();

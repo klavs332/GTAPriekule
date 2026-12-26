@@ -1,5 +1,6 @@
 // The dashboards of the BMW 3 Touring (E91), the Volvo XC60, the Mercedes CLS and the Volkswagen T5.
 import * as T from 'three';
+import {bmwOrange as orange,bmwSpill} from './bmw-instruments.js';
 import {cabinShell} from './cabin-shell.js';
 import {binnacle,column,dashBody,driver,gearLever,gearsOf,handbrake,icons,instrumentPanel,keys,knob,lightSwitch,onFace,pedals,plate,printSheet,steeringWheel,text,tube,vent,wheelKeys} from './cabin-parts.js';
 import {display,heater,key,radio,stack,tunnel,unit} from './cabin-console.js';
@@ -10,7 +11,7 @@ const arms3=(top,low,foot=24)=>[[-58,46],[58,46],[116,36],[172,top],[172,low],[1
 
 /** E90/E91: a wide, flat dash with one metal strip across, orange light. */
 export function e91Dash(parent,spec,{revs=6000,redline=4800,paint}={}){
- const orange=[1,.38,.05],cabin=cabinShell(parent,'e91',{paint,glow:[.10,.05,.012],seat:'hide',seatSide:'hide',cloth:'leather',
+ const cabin=cabinShell(parent,'e91',{paint,glow:bmwSpill,seat:'hide',seatSide:'hide',cloth:'leather',
   tints:{charcoal:0x2a2b2c,cloth:0x655247,pillar:0x9d9b95,headliner:0xb0aea6},dashTop:.915,dashFront:-.33});
  const {dash,m,look}=cabin,sheet=printSheet(look);
  const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.64,.912],[-.50,.920],[-.42,.918],[-.366,.908],[-.340,.893],[-.330,.874],[-.336,.862]),

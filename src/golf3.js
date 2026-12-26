@@ -47,10 +47,11 @@ function cover(low){
 }
 
 /** Everything cars.js needs to finish the car. */
-export function buildGolf3(options){
+export function*buildGolf3(options){
  const low=detail.grid<1,n=low?12:40,cap=cover(low);
+ yield;
  const silver=enamel(0xb4b9bd,60,0x888888);silver.defines={...silver.defines,NO_SNOW:1};finish(silver,'alloy');
- return golf3Body({...options,kind:'golf3',name:'VW Golf 3',tyre:tyre(low),
+ return yield*golf3Body({...options,kind:'golf3',name:'VW Golf 3',tyre:tyre(low),
   wheel(wheel,side,front,{dark,emblem}){
    wheel.add(cap.clone(),silver,null,[0,side<0?pi:0,0]);
    wheel.add(new T.CylinderGeometry(.182,.182,.005,n),dark,[side*.048,0,0],[0,0,pi/2]);

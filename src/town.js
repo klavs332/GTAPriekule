@@ -38,6 +38,7 @@ import {specs} from './specs.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {gardenRuns,gardenShrub,frontBeds,loadingYard,paverYard} from './baznicas.js';
 import {fitPorch18} from './baznicas-18.js';
+import {outline16} from './baznicas-16.js';
 import {airfieldAxes,airfieldPads,airfieldStart} from './airfield.js';
 import {widenRoads,clearRoads} from './road-width.js';
 import {pavedAt} from './paving.js';
@@ -168,6 +169,7 @@ for(const b of town.buildings){
  b.original=b.p;
  if(b.survey.outline)b.p=b.survey.outline;
  if(b.i===659613544)fitPorch18(b,porch);
+ if(outline16[b.i])b.p=outline16[b.i];
  // Aizputes 4 stands eight metres east of its outline on the map, with the gable to Dambja iela.
  if(b.i===659613518)b.p=[[-107.19,-155.46],[-121.69,-144.14],[-128.77,-153.21],[-114.27,-164.52]];
  // The porch posts and the coffee machine reach beyond the surveyed wall of Gaisma.

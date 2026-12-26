@@ -1,11 +1,12 @@
 // Driver's place of the BMW E36: the console turned to the driver with the radio, the on-board computer and three round
 // heater controls, two big dials with orange light in one flat cluster and the three-spoke M wheel.
+import {bmwOrange as orange,bmwSpill} from './bmw-instruments.js';
 import {cabinShell} from './cabin-shell.js';
 import {binnacle,column,dashBody,driver,gearLever,gearsOf,handbrake,icons,instrumentPanel,keys,lightSwitch,onFace,pedals,plate,printSheet,steeringWheel,text,vent} from './cabin-parts.js';
 import {display,heater,key,radio,stack,tunnel,unit} from './cabin-console.js';
 import {complete,padTo} from './dash-vw.js';
 
-const pi=Math.PI,orange=[1,.38,.05],ink='#ff8839',back=['#2a1407','#180b04'];
+const pi=Math.PI,ink='#ff8839',back=['#2a1407','#180b04'];
 /** The three stripes and the M on the lowest spoke. */
 function badge(c){
  c.fillStyle='#101116';c.fillRect(0,0,180,76);c.transform(1,0,-.44,1,32,0);
@@ -14,7 +15,7 @@ function badge(c){
 }
 
 export function e36Interior(parent,spec,{paint}={}){
- const cabin=cabinShell(parent,'e36',{paint,seat:'cloth',seatSide:'hide',cloth:'cloth',strip:null,glow:[.10,.05,.012],
+ const cabin=cabinShell(parent,'e36',{paint,seat:'cloth',seatSide:'hide',cloth:'cloth',strip:null,glow:bmwSpill,
   tints:{charcoal:0x232426,cloth:0x2c2d31,pillar:0x8f8f8d,headliner:0xaaa8a2},dashTop:.912,dashFront:-.34});
  const {dash,m,look}=cabin,sheet=printSheet(look);
  const {front}=dashBody(cabin,{top:padTo(cabin.shell,[-.60,.912],[-.49,.918],[-.41,.915],[-.362,.906],[-.340,.890],[-.330,.872],[-.335,.860]),

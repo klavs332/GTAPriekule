@@ -1,5 +1,6 @@
 // VW Bora Mk4, black and slightly lowered. Adapted from Volkswagen Bora/Jetta MK4 2005
 // by szymonpasterczyk (Merc_TV), CC BY 4.0. The conversion is in tools/bora.mjs.
+import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,plain,plate} from './car.js';
 import {vwDash} from './dash-vw.js';
@@ -97,20 +98,21 @@ function mirrorFoot(chassis,cabin){
  }
 }
 /** Everything cars.js needs to finish the car. `tucked` hides the part of a steered tyre that would cut the wing. */
-export function buildBora({remote,phone,low,color,number,tucked}){
+export function*buildBora({remote,phone,low,color,number,tucked}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
  group.name='VW Bora';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
- const {model,rim}=boraPanels({chassis,cabin,lod,mats});
+ yield;
+ const {model,rim}=yield*boraPanels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:.352,track:TRACK,drive:'front',revs:6000,dial:240};
  const rubber=['rubber','tread'].map(k=>{
   const m=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
   m.map=rubberMap(k==='tread'?'tread':'tyre');return finish(m,'rubber');
  });
  const [wall,crown]=tyre(low),caliper=noSnow(enamel(0xffffff,44,0x272324));caliper.vertexColors=true;
- const wheels=[-1,1].flatMap(side=>AXLES.map(z=>{
+ const wheels=yield*each([-1,1].flatMap(side=>AXLES.map(z=>[side,z])),([side,z])=>{
   const pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?Math.PI:0,0];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(wall.clone(),rubber[0],null,turn);wheel.add(crown.clone(),rubber[1],null,turn);
   const disc=z<0?.144:.128;
@@ -120,7 +122,8 @@ export function buildBora({remote,phone,low,color,number,tucked}){
   const brake=new T.Mesh(golfCaliper(side,z<0,low),caliper);brake.position.x=-side*.015;brake.name='Bora caliper';brake.receiveShadow=true;pivot.add(brake);
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
   return {pivot,rolling,front:z<0};
- }));
+ });
+ yield;
  const parts=assembly(outside),plates=plate(number);
  // The rear plate sits in the hollow of the boot lid.
  for(const [y,z,turn,tilt] of [[.40,-2.135,Math.PI,-.03],[.704,2.126,0,-.275]]){
@@ -135,12 +138,13 @@ export function buildBora({remote,phone,low,color,number,tucked}){
  parts.box(mats.floor,[0,.19,0],[1.46,.05,1.75]);parts.box(mats.floor,[0,.30,-1.45],[.86,.2,.9]);parts.box(mats.floor,[0,.30,1.45],[.86,.2,1.1]);
  // The radiator closes the grille and the lower intake.
  parts.box(mats.dark,[0,.585,-1.90],[.78,.17,.02]);parts.box(mats.dark,[0,.245,-1.97],[.72,.12,.02]);for(const s of [-1,1])parts.box(mats.dark,[s*.55,.245,-1.90],[.36,.12,.02],0,[0,s*-.3,0]);
- parts.finish();
+ yield*parts.steps();
  let dash=null;
  if(!remote){
   mirrorFoot(chassis,cabin);
   dash=vwDash(chassis,spec,{kind:'bora',paint:mats.paint});
  }
- contactShadow(group,[-2.15,2.23],.87,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.32,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.15,2.23],.87,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.32,paint:mats.paint.color,street};
 }

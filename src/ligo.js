@@ -47,6 +47,8 @@ function trial(useJoker){
  return {path,marks,gates,name:useJoker?'Džokers':'Pamataplis',key:useJoker?'joker':'main'};
 }
 export const trials=[trial(false),trial(true)];
+/** The race of 2 to 8 players (src/together.js). Its leaderboard holds the time of all the laps together. */
+export const gonka={key:'gonka',name:'Gonka · 5 apļi',laps:5};
 export const tracks=[{p:route,w:12},{p:grid,w:16},{p:joker,w:10.8}];
 // The access to the paddock and the continuation to Dārza iela.
 const parkingLots=[

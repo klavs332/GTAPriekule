@@ -2,13 +2,13 @@
 
 **Faili**
 - Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
-- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks pa posmiem iestatījumos pie FPS slēdža (`src/load-time.js`), veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`
+- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks pa posmiem iestatījumos pie FPS slēdža (`src/load-time.js`), veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`, visu spēlētāju rāvienu skaitītājs `src/hitch-count.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`, sākuma lapa `src/start-page.js`, `src/start.css` un `src/ahead.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `shader_work`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `perf_log`, `hitch_count`, `shader_work`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
 
 ## Sākuma lapa
 
@@ -25,11 +25,21 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 
 ## Veiktspējas žurnāls
 
-Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** vai sarkanā poga pie pulksteņa atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim neko nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
+Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim šo failu nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
 
 `node tools/zurnals.mjs <fails> [<fails>...]` sadala rāvienus pēc iemesla un parāda smagākās daļas. Videokartes laiku dod tikai pārlūki ar `EXT_disjoint_timer_query_webgl2` (Chrome un Edge datorā). "Ārpus spēles koda" ir tas, kas paliek pāri: pārlūks, draiveris, atmiņas tīrīšana vai cita programma.
 
 Galvenais pavediens vienmēr ir vienā daļā: `perf.to('nosaukums')` aizver iepriekšējo un atver nākamo. Jaunam smagam darbam `draw` vai `frame` ciklā pieliek savu `perf.to`, notikumam `perf.event`. Kas ir `updates` sarakstā (`src/world.js`), to skaita pats ar faila vārdu.
+
+## Rāvienu skaitītājs
+
+Vienmēr ieslēgts, visiem spēlētājiem: cik kadru bija gari, ko spēle tajos darīja un kurā 60 m kvadrātā. Tas lieto tos pašus `perf.to`, tāpēc jauna `perf.to` daļa parādās arī te. Maksā ap 8 µs kadrā ar 90 daļām un neatstāj atkritumus: tā tam jāpaliek. Kamēr iet pilnais žurnāls, skaitītājs gaida.
+
+Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ravieni`. Vārda, konta, istabas un adreses tur nav, un serveris (`hitchSums`) no pārlūka un videokartes patur tikai īso nosaukumu. Tas ir ieslēgts visiem, un izslēgt to nevar: citādi nezinātu, kā iet visiem. Serveris summas glabā 21 dienu failā `/var/lib/priekule/ravieni.json`. Tās var nolasīt jebkurš, tāpēc tur neliek neko privātu. Katru vārdu no lapas serveris pārbauda, jo sūtīt var jebkas.
+
+`node tools/ravieni.mjs` parāda, kur zūd visvairāk laika un vai jaunākā versija ir gludāka. Klava datorā tas nolasa serveri pa SSH, citur no spēles publiskās adreses. Atslēgu nevajag. Mākonī adresei `priekule.autobums.lv` jābūt atļautai vides tīklā: ja rīks saka, ka netiek klāt, Claude to palūdz ar `update_environment`. Kā pēc tā uzlabot spēli, ir prasmē `gludi-kadri` (`.claude/skills/gludi-kadri/SKILL.md`).
+
+Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
 ## Pakāpeniska ielāde
 
@@ -41,7 +51,7 @@ Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biež�
 
 Šeiderus pārlūks gatavo jau būvēšanas laikā: `from()` failā `src/world.js` pēc katra moduļa sauc `early()`, un `warm()` sagaida tikai atlikušos. Tāpēc gaismas un migla (`src/light.js`) un spēlētāja auto top pirmie. Ja modulis materiālu maina pēc `from()` vai vēlāk pieliek gaismu, tā šeideri jātaisa divreiz. Ultra lapu malas tāpēc sagatavo jau pirms tam (`soften()` failā `src/post-fine.js`).
 
-Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs ir tuvu, vai pa vienam, kamēr atvērts “Kas jauns” vai pauzes izvēlne, un retāk, kad auto vienkārši stāv (`rest()` un `errands()` failā `src/world.js`). Arī dienasgaismu salonā pabeidz pēc starta, pa 2 ms kadrā, vai uzreiz, ja iekāpj salonā. Pilsētas būvēšanā nemeklē cauri visai pilsētai katrai mājai vai krūmam: tuvāko dod `near()` (`src/corners.js`).
+Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs ir tuvu, vai pa vienam, kamēr atvērts “Kas jauns” vai pauzes izvēlne, un retāk, kad auto vienkārši stāv (`rest()` un `errands()` failā `src/world.js`). Arī tos būvē pa mazām daļām: visam, ko neviens negaida, kopā ir 3 ms kadrā, vieglajā grafikā 5 ms (`left()` failā `src/steps.js`). Arī dienasgaismu salonā pabeidz pēc starta, pa 2 ms kadrā, vai uzreiz, ja iekāpj salonā. Pilsētas būvēšanā nemeklē cauri visai pilsētai katrai mājai vai krūmam: tuvāko dod `near()` (`src/corners.js`).
 
 Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Telefonā šie baiti paliek tikai pārlūka krātuvē, nevis atmiņā (`background(false)`). Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
 
@@ -81,9 +91,9 @@ Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu
 
 Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda, kopīgajās sacīkstēs ([sacikstes.md](sacikstes.md)) redz tikai to dalībniekus. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.
 
-Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
+Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Visus auto rāda tajā brīdī, kuram pieder bilde (`net.picture(now)` kadra sākumā, laiks no `requestAnimationFrame`), tāpat kā paša auto. `performance.now()` kadra vidū katrreiz ir dažas milisekundes citā vietā, un tad cits auto blakus trīc. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
 
-Tālāk par 50 m (telefonā 30 vai 38 m, Ultra 75 m, `FAR` failā `src/far-car.js`) cita spēlētāja vai pretinieka auto zīmē vienkāršoti: krāsa, stikli un lukturi paliek, viss pārējais ir viens priekšmets bez attēliem. Vienkāršoto auto ģeometriju (`detail.grid<1`: riteņi, virsbūve, modeļa daļas, ēna) taisa vienu reizi katram modelim un pārējiem kopē, lai jauna spēlētāja parādīšanās neraustītu kadrus. Kopīgo daļu nemaina un neizmet, maina tikai kopiju. No importētajiem modeļiem tajā paliek tikai virsotnes, ko lieto tās trijstūri (`slim` failā `src/imported.js`). Vieglajā līmenī vienu tikko pazudušu auto patur, ātrajā nevienu (`KEEP` failā `src/peers.js`), un vienā kadrā uztaisa ne vairāk kā vienu jaunu auto un vienu vārdu.
+Tālāk par 50 m (telefonā 30 vai 38 m, Ultra 75 m, `FAR` failā `src/far-car.js`) cita spēlētāja vai pretinieka auto zīmē vienkāršoti: krāsa, stikli un lukturi paliek, viss pārējais ir viens priekšmets bez attēliem. Vienkāršoto auto ģeometriju (`detail.grid<1`: riteņi, virsbūve, modeļa daļas, ēna) taisa vienu reizi katram modelim un pārējiem kopē, lai jauna spēlētāja parādīšanās neraustītu kadrus. Kopīgo daļu nemaina un neizmet, maina tikai kopiju. No importētajiem modeļiem tajā paliek tikai virsotnes, ko lieto tās trijstūri (`slim` failā `src/imported.js`). Vieglajā līmenī vienu tikko pazudušu auto patur, ātrajā nevienu (`KEEP` failā `src/peers.js`), un vienā kadrā uztaisa ne vairāk kā vienu vārdu. Jaunu auto būvē pa mazām daļām vairākos kadros, vispirms tuvāko: braucot 3 ms kadrā, tuvam auto 5 ms, stāvot 10 ms (`CALM`, `NEAR`, `STILL`), jo viss reizē datorā aizņemtu ap 0,1 s, telefonā krietni vairāk. Kad spēlētājam mainās krāsa, rūsa vai auto, vecais auto brauc tālāk, līdz jaunais ir gatavs. Kamēr auto vēl nav, `company.shape(id)` ir tukšs, un tam jābūt gatavam katram, kas to lieto. Daļas ir `carSteps()` failā `src/cars.js`, un kadrs var nākt pie katra `yield` (`src/steps.js`). Pārbaude: `node tools/testi.mjs peers`.
 
 Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās. Spēlētāju var izaicināt uz dragu ([sacikstes.md](sacikstes.md)).
 
