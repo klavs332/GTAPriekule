@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.228',date:'26.12.2026.',title:'Trīs liepu vainagu formas, dabiskāki zari, krūmi un dzīvžogi',changes:[
+  ['Koki un krūmi Priekulē',
+   'Pie Aizputes ielas dīķa līdzās kuplām, apaļām liepām aug vēja liektas liepas un liepas ar gaisīgu vainagu',
+   'Starp lapām var redzēt, kā lielie zari izliecas un sadalās sīkākos zaros. Ziemā labāk redzami arī smalkie zariņi',
+   'Ceriņiem un jasmīniem ziedkopas aug arī uz sānu dzinumiem. Dzīvžogiem ir kuplākas malas un izteiktākas lapu ēnas']
+ ]},
  {version:'1.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika Hades Garage',changes:[
   ['Svilpe darbnīcā “Hades Garage”',
    'Svilpem ir savi sejas vaibsti, zilas acis un kuplāka bārda. Jauno bārdu redzēsi arī pie darbnīcas vārtiem',
