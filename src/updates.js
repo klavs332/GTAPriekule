@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.292',date:'26.12.2026.',title:'Plaču, garāžu un pagalma auto arī būvē pa daļām',changes:[
+  ['Gludāk pie plačiem un garāžām',
+   'Piebraucot pie auto plača, savām garāžām vai Baznīcas ielas BMW, bilde vairs neapstājas']
+ ]},
  {version:'1.291',date:'26.12.2026.',title:'Citu spēlētāju auto būvē pa daļām, bilde vairs neapstājas',changes:[
   ['Mazāk raustās, kad apkārt ir citi spēlētāji',
    'Kad pretī brauc cits spēlētājs, bilde vairs neapstājas, kamēr spēle uztaisa viņa auto',
