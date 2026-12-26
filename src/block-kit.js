@@ -9,6 +9,7 @@ import {litWindow} from './night.js';
 import {townFinish} from './facade-light.js';
 import {H} from './height.js';
 import {light} from './device.js';
+import {tileSheet} from './tile-sheet.js';
 import {festive} from './season.js';
 import {once} from './once.js';
 
@@ -29,9 +30,7 @@ function random(seed){
 }
 
 export const blockAtlas=once(()=>{
-  const c=document.createElement('canvas'),k=light?.5:1,r=random(7411);
-  c.width=COLS*CELL*k;c.height=ROWS*CELL*k;
-  const g=c.getContext('2d',{alpha:false});
+  const k=light?.5:1,r=random(7411),{sheet,c,g,put}=tileSheet(COLS*CELL*k,ROWS*CELL*k,CELL*k);
   g.scale(k,k);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
   function fade(x,y,w,h,...cols){ // downwards
@@ -115,13 +114,14 @@ export const blockAtlas=once(()=>{
     31(){labels.forEach((t,i)=>{const x=i%3*80,y=(i/3|0)*80;rect(x,y,80,80,'#f4f4f0');rect(x+3,y+3,74,74,'#25323c');rect(x+6,y+6,68,68,'#f6f6f2');g.fillStyle='#1c262d';g.textAlign='center';g.textBaseline='middle';g.font='bold 40px Arial';g.fillText(t,x+40,y+43,60)})}
   });
   for(const [key,paint] of Object.entries(draw)){
-    const id=+key,x=(id%COLS)*CELL,y=(id/COLS|0)*CELL;
-    g.save();g.translate(x+PAD,y+PAD);g.beginPath();g.rect(0,0,IN,IN);g.clip();paint();g.restore();
+    const id=+key;
+    g.clearRect(0,0,CELL,CELL);g.save();g.translate(PAD,PAD);g.beginPath();g.rect(0,0,IN,IN);g.clip();paint();g.restore();
     // The tile continues round its padding, so that repeats have no seam when minified.
-    for(const [a,b] of [[0,IN],[IN+PAD,PAD]])g.drawImage(c,(x+b)*k,(y+PAD)*k,PAD*k,IN*k,x+a,y+PAD,PAD,IN);
-    for(const [a,b] of [[0,IN],[IN+PAD,PAD]])g.drawImage(c,x*k,(y+b)*k,CELL*k,PAD*k,x,y+a,CELL,PAD);
+    for(const [a,b] of [[0,IN],[IN+PAD,PAD]])g.drawImage(c,b*k,PAD*k,PAD*k,IN*k,a,PAD,PAD,IN);
+    for(const [a,b] of [[0,IN],[IN+PAD,PAD]])g.drawImage(c,0,b*k,CELL*k,PAD*k,0,a,CELL,PAD);
+    put((id%COLS)*CELL*k,(id/COLS|0)*CELL*k);
   }
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=light?1:4;
+  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=light?1:4;
   return map;
 });
 

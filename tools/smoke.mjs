@@ -64,6 +64,8 @@ function test(){
    const id=document.querySelector('.dati[data-files*="cars/golf3.bin"]').dataset.id;
    test.golf3=performance.getEntriesByName(location.origin+'/d/'+id).some(e=>e.responseEnd>0);setTimeout(test,100);return;
   }
+  // The frames below leave no time for a download, so the cars for sale are fetched first.
+  if(opened==='#placis'&&!test.fetched){test.fetched=true;window.loadBackground().then(test,e=>finish('Error: '+e.message));return}
   try{
    const mode=opened.slice(1);
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');

@@ -459,8 +459,6 @@ export function workshops(scene,prepare=()=>()=>true){
     }
    }
   },
-  /** Behind the loading screen: puts the cars of the open lots there, one at each step. */
-  *ahead(){for(const s of sites)while(!s.shut&&s.wait.length&&available(s.wait[0].kind)){enter(s.group,s.cars,nextCar(s));yield}},
   setDyno(on,speed=0){wanted=on?speed:0},
   setShut(ids){
    for(const s of sites){

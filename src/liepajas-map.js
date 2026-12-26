@@ -114,6 +114,7 @@ export function yardAt(x,z){
 }
 /** Is anything but grass within `pad` metres? For trees and for what is put down later. */
 export function yardFirm(x,z,pad=0){
+ if(x<reach[0]-pad||x>reach[2]+pad||z<reach[1]-pad||z>reach[3]+pad)return false; // most trees of the town
  for(let i=pad?0:8;i<9;i++){const a=yardAt(x+pad*Math.cos(i*Math.PI/4)*(i<8),z+pad*Math.sin(i*Math.PI/4)*(i<8));if(a&&a.kind!=='zale')return true}
  return false;
 }
