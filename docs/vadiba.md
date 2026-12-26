@@ -67,6 +67,8 @@ Xbox pārlūkā Microsoft Edge atver [priekule.autobums.lv/?xbox](https://prieku
 
 Sākuma lapā ar **LB** un **RB** pārslēdz sadaļas, ar kreiso sviru vai krustu pārvietojies, ar **A** izvēlies, ar **B** atgriezies pie “Spēlēt”. Labā svira ritina. Pirmajā reizē vari uzreiz sākt ar piedāvāto viesvārdu vai to nomainīt. Savu pogu sarakstu redzēsi sadaļā **Vadība**.
 
+Ja redzi **Spēlēt pilnekrānā**, nospied šo pogu ar Edge kursoru, pirms ieslēdz spēles vadību. Ja Edge neatļauj pilnekrānu, spēle turpinās logā. Ja pēc palaišanas parādās kļūda par WebGL 2, aizver citas cilnes un pārstartē Edge.
+
 Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Instalēt spēli**. Ja šīs iespējas nav, ar zvaigznīti Edge adreses joslā saglabā saiti izlasē. Izlase ir saīsne pārlūkā. Atsevišķas spēles Xbox veikalā nav.
 
 ### Spēļu pults

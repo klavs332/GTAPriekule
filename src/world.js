@@ -31,6 +31,7 @@ import {dimensions} from './vehicle-dimensions.js';
 import {texturesReady} from './imported.js';
 import {fineReady} from './fine.js';
 import {winter} from './season.js';
+import {xbox,xboxContext} from './xbox.js';
 import {level,light,medium,pick,poor,rememberSlow,slowWatch,touch,ultra,plus} from './device.js';
 import {peers} from './peers.js';
 import {beamHaze} from './beam-haze.js';
@@ -130,7 +131,8 @@ function gates(scene){
  };
 }
 export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
- const renderer=new T.WebGLRenderer({canvas,antialias:!light,powerPreference:'high-performance'});
+ const context=xbox?xboxContext(canvas,!light):null;
+ const renderer=new T.WebGLRenderer({canvas,context,antialias:!light,powerPreference:'high-performance'});
  quietShaders(renderer.getContext());
  perf.attach(renderer);
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -842,19 +844,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   const handing=performance.now(); // the shaders begin here
-  if(touch)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
+  if(touch||xbox)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
   else renderer.compile(scene,camera);
   await fleet(()=>false,part=>step(.76+.02*part));
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;let most=-1,moved=from;
   for(;;){
-   if(touch&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
+   if((touch||xbox)&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
    await step(.78+.2*done/programs.length,true);
    took.ready=done;took.all=programs.length;const now=performance.now();if(done>most){most=done;moved=now}
    // A phone that tells nothing new for long will not: the rest is built when it is drawn.
-   if(done===programs.length||now-from>60000||touch&&now-moved>20000)break;
+   if(done===programs.length||now-from>60000||(touch||xbox)&&now-moved>20000)break;
   }
   took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
