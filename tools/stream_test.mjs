@@ -67,6 +67,13 @@ test('A failed prefetch does not stop the queue or poison a later selection',asy
  assert.deepEqual([...await asset(files.data('data/cars/a.bin'))],[2,3]);
 });
 
+test('A phone keeps what was fetched in advance only in the cache of the browser',async()=>{
+ const requests=[],files=library([part('town','data/map.json 2'),car()],async url=>{requests.push(url);return url==='/d/town'?new Response('[]'):reply(2,3,4)});
+ await files.start();await files.background(false);
+ assert.deepEqual(requests,['/d/town','/d/car']);assert.equal(files.data('data/cars/a.bin').ready,false);
+ assert.deepEqual([...await asset(files.data('data/cars/a.bin'))],[2,3]);assert.equal(requests.length,3);
+});
+
 test('Pictures of one graphics level come with the city, those of the others only on demand',async()=>{
  const wide='data/materials/priekule_ziemeli.jpg',small='data/web/priekule_ziemeli.webp',sky='data/materials/makoni.jpg';
  const parts=()=>[part('town','data/map.json 2'),part('wide',wide+' 1'),part('small',small+' 1'),part('sky',sky+' 1'),car()];
