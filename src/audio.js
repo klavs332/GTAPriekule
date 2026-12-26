@@ -663,16 +663,25 @@ export class Sound {
 
   /** A spoken line, the bytes of an MP3. It cuts off the one before, `null` only does that. `always` is heard with a panel open too. */
   say(bytes, always = false) {
-    this.speech?.stop();
-    this.speech = null;
-    const ctx = this.ctx, turn = this.turn = (this.turn || 0) + 1;
+    this.playLine('speech', bytes, always ? this.guide : this.actors, 1.5);
+  }
+
+  // Radio traffic must never interrupt the navigator or an actor. A later
+  // transmission replaces the earlier one even if its MP3 is still loading.
+  radio(bytes) {
+    this.playLine('scanner', bytes, this.police, .85);
+  }
+
+  playLine(channel, bytes, output, level) {
+    this[channel]?.source?.stop();
+    const ctx = this.ctx, line = this[channel] = {};
     if (!bytes || !ctx) return;
     Promise.resolve(asset(bytes)).then(data => {
-      if (turn === this.turn) return ctx.decodeAudioData(data.slice().buffer);
+      if (line === this[channel]) return ctx.decodeAudioData(data.slice().buffer);
     }).then(buffer => {
-      if (!buffer || turn !== this.turn) return; // the next one has begun already
-      const src = this.speech = ctx.createBufferSource(), gain = volume(ctx, always ? this.guide : this.actors);
-      gain.gain.value = 1.5;
+      if (!buffer || line !== this[channel]) return;
+      const src = line.source = ctx.createBufferSource(), gain = volume(ctx, output);
+      gain.gain.value = level;
       src.buffer = buffer;
       src.connect(gain);
       src.start();

@@ -480,6 +480,9 @@ body.filming #tour{display:none}
 #ghostChoice{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;min-height:32px;cursor:pointer}
 #ghostChoice input{width:20px;height:20px;accent-color:var(--gold)}
 #police{position:absolute;top:calc(var(--pad) + 84px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:4px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff7a4588;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dispatch{display:flex;align-items:center;gap:10px;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(410px,94vw);padding:7px 12px;box-sizing:border-box;border-left:3px solid var(--gold);border-radius:3px;background:var(--glass);color:white;white-space:normal;line-height:1.3}
+#dispatch strong{font-size:.84em;text-transform:uppercase;letter-spacing:.08em;color:var(--gold)}
+#dispatch strong::before{content:"";display:inline-block;width:11px;height:12px;margin-right:6px;vertical-align:-1px;background:linear-gradient(currentColor 0 0) 0 50%/2px 6px,linear-gradient(currentColor 0 0) 50% 50%/2px 12px,linear-gradient(currentColor 0 0) 100% 50%/2px 8px;background-repeat:no-repeat}
 #police b{font:600 16px Bahnschrift,"Segoe UI",sans-serif}
 #police i{display:block;width:90px;height:7px;border-radius:4px;background:#ffffff2b;overflow:hidden}
 #police u{display:block;width:100%;height:100%;background:#9fe6b4;transform-origin:0 0}

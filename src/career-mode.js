@@ -9,7 +9,8 @@ import {engineWord} from './engine-word.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
-import {police,patrolCar,LEVELS} from './police.js';
+import {receiver} from './police-radio.js';
+import {police,units,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
 import {shops,nearShop,lotAt as placeAt} from './places.js';
 import {routes,storyRoute,ligoRoute,vecpilsRoute} from './routes.js';
@@ -119,19 +120,30 @@ export function careerMode(host){
  }
 
  // --- the police: in night races, and in the free drive when someone fells trees
- const patrol=police({snow:winter,bump});let fallen=0,timber=0,look=0,track=false,awaited=false;
+ const scanner=receiver(sound);
+ function dispatch(key,spot){
+  const detail=spot?[spot.street,spot.side>0?'labā josla':'kreisā josla'].filter(Boolean).join(', '):'';
+  scanner.send(key,detail);
+ }
+ const patrol=police({snow:winter,bump,dispatch});let fallen=0,timber=0,look=0,track=false,awaited=false;
  function chased(dt,struck){
   const now=damageCount(),felled=now>fallen,down=treesDown(),trees=Math.max(0,down-timber);fallen=now;timber=down;
   if(look--<=0){look=20;const q=surface(car);track=q.r?.k==='raceway'}
   // Halfway to a call his car is built already, so that it does not happen in the frame he comes.
-  if(!race&&!patrol.chasing)if(patrol.heat>LEVELS[0]/2){if(!awaited){awaited=true;world.expect([patrolCar])}}else if(!patrol.heat)awaited=false;
+  if(!race&&!patrol.chasing)if(patrol.heat>LEVELS[0]/2){if(!awaited){awaited=true;world.expect(units)}}else if(!patrol.heat)awaited=false;
+  scanner.step(dt);
   const what=patrol.step(dt,car,{struck,felled,trees,near:race&&!race.drift?race.cars.map(c=>c.car):[],free:!race&&!track&&!host.busy()});
   if(what==='caught')caught();
-  else if(what)notify(pick(radio[what]),3600);
+  else if(what==='call'){
+   const unit=patrol.cars.at(-1).look;
+   scanner.send(unit.unmarked?unit.kind:'call',unit.unmarked?nameOf(unit.kind):'');
+  }else if(what==='seen')scanner.send('seen',player());
+  else if(what==='escaped'){scanner.send(what);notify(pick(radio.escaped),3600)}
   return patrol.hit;
  }
  /** The fine. In a race it is also the end of the race, and that one is lost. */
  function caught(say=pick(radio.caught)){
+  scanner.send('caught');
   const cost=life.fine(patrol.top||patrol.last?.level);patrol.end();
   if(!race||race.state==='done')return notify(say+' Sods '+euro(cost),5600);
   asked=event;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
@@ -142,6 +154,9 @@ export function careerMode(host){
  function paintPolice(){
   // Before anyone is called, the bar shows how close it is.
   const warned=!patrol.chasing&&!race&&patrol.heat>30;
+  const message=patrol.chasing?scanner.text:'';
+  $('dispatch').hidden=!message;
+  if(message)write('transmission',message);
   $('police').hidden=!patrol.chasing&&!warned;$('police').classList.toggle('warned',warned);
   write('policeLevel',patrol.chasing?'●'.repeat(patrol.level)+'○'.repeat(LEVELS.length-patrol.level):'');
   if(warned){$('police').classList.remove('held');write('policeText','Kāds grib zvanīt');$('policeBar').style.transform='scaleX('+Math.min(1,patrol.heat/LEVELS[0]).toFixed(3)+')'}
@@ -179,7 +194,7 @@ export function careerMode(host){
  let gridCars=[],entering=null;
  function getReady(e){
   const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate,livery})=>({kind,color,plate,livery}));
-  if(e.night&&!drift)list.push(patrolCar);
+  if(e.night&&!drift)list.push(units[0],units[1]);
   if(!drift&&!route(e).free&&ghost.on&&own()&&ghost.has(trace(e),car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
   gridCars=list;
   world.expect(list);
