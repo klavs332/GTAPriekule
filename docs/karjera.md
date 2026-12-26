@@ -37,7 +37,7 @@ Sākumā ir vieta četriem auto, katram sava garāža rindā “Pie Pulvera”. 
 - **Darbnīcas cilnes:** darbnīcā “Hades Garage” augšā ir cilnes Motors, Svars, Piekare un Bremzes (Golfam un Borai arī Piedziņa). Svaru un piekari maina tikai tur, Gatis tikai čipo un mēra jaudu. Svars: tukšs salons (400 €, −45 kg), kausa sēdekļi (900 €, −30 kg), plastmasas stikli (1100 €, −20 kg), karbona pārsegs un vāks (1800 €, −25 kg), kopā −120 kg. Piekare: sporta atsperes (450 €), to vietā sporta piekare (1600 €) un klāt stabilizatori (700 €). Tie maina sasveri, smaguma centru un nedaudz saķeri uz asfalta. Skaitļi ir `parts` failā `src/tuning.js`, viss pārējais izriet `src/dynamics.js`.
 - **Lēciens pāri aplim:** apļa vidus ir 1,3 m augsts paugurs (`src/jump.js`). No aptuveni 45 km/h auto no tā paceļas gaisā. Attālums izriet no ātruma, slīpuma un gravitācijas, skaitļus rāda `node tools/jump_test.mjs numbers`. Pretinieki un satiksme brauc apkārt.
 - **Darbnīcā:** apstājies aplī un nospied `E`.
-- **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta.
+- **Degviela:** dīzelis 1,65 €/l, benzīns 1,72 €/l. Čipots dīzelis tērē vairāk. Bez naudas un ar gandrīz tukšu bāku uzpilda uz krīta. Kopīgajās Līgo un Vecpils sacīkstēs auto izvēles laikā var uzpildīt izvēlēto auto ar tiem pašiem nosacījumiem.
 - **Diena:** 24 minūtes braukšanas.
 - **Saglabātās spēles:** pauzē, trīs vietas (`src/saves.js`). Katrā ir sava karjera, auto, rekordi un spoki, iestatījumi ir kopīgi. **Sākt no jauna** notīra tikai to vienu.
 - **Testēšanai:** atver spēli vienreiz ar `Priekule.html#testi`. Tad saglabātajās spēlēs var izvēlēties, no kurienes sākt jauno: pie jebkura bosa vai ar visiem pārspētiem, ar 100 000 €.

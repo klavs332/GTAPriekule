@@ -155,7 +155,8 @@ export function careerMode(host){
  let returnTo=null;
  function grid(r){
   if(r.away)returnTo={x:car.x,z:car.z,dir:car.dir};
-  host.place(race.grid);map.course(r.free?null:r.p);
+  // Together all start by the same clock, there nothing may stand still.
+  host.place(race.grid,group?'':'Dodamies uz startu…');map.course(r.free?null:r.p);
  }
  function stop(){
   if(!race)return false;
@@ -164,7 +165,7 @@ export function careerMode(host){
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
   const quit=group;group=null;
   how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);
-  if(returnTo){host.place(returnTo);returnTo=null}
+  if(returnTo){host.place(returnTo,'Pārceļamies…');returnTo=null}
   quit?.left();return true;
  }
  /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
