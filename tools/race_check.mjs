@@ -6,7 +6,7 @@
 //   node tools/race_check.mjs times          everyone alone on the road: quick, for balancing
 // Cells: seconds ahead of the best opponent, negative when beaten, for average / good.
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes,ligoRoute} from './routes.js';export {levelOf} from './difficulty.js';export {tuned,peak,tyres} from './tuning.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
+const out=await build({stdin:{resolveDir:'src',contents:"export * from './town.js';export * from './rivals.js';export * from './drag.js';export {routes,ligoRoute} from './routes.js';export {levelOf} from './difficulty.js';export {tuned,peak,tyres,parts,fits} from './tuning.js';export {rating} from './rating.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'"},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 export const tools=T;
 export const players={average:{pace:.70,slip:.09},good:{pace:.86,slip:.03}};
