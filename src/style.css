@@ -390,6 +390,16 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #raceOrder:empty{display:none}
 #wallet{position:absolute;left:var(--pad);top:calc(var(--pad) + 70px);display:flex;gap:10px;align-items:baseline;padding:5px 12px;border-radius:4px;background:var(--glass);font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 #wallet b{color:#fff;font-size:17px}#wallet span{font-size:14px;color:#dbdbdd}#fps{font-size:12px;color:#bababd;white-space:nowrap}
+#fpsPanel{position:absolute;left:0;top:calc(100% + 6px);width:252px;padding:8px 12px 10px;border-radius:4px;background:var(--glass);pointer-events:none}
+#wallet #fpsNow{display:block;font-size:14px;min-height:18px}#fpsPanel dl{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin:5px 0 7px;font-size:12px}
+#fpsPanel dl div{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}#fpsPanel dt{color:#bababd}#fpsPanel dd{margin:0;color:#fff;font-weight:600}
+.fpsPlot{position:relative;height:50px}.fpsPlot canvas{width:100%;height:100%;display:block}.fpsPlot i{position:absolute;left:0;top:33.3%;transform:translateY(-100%);font:10px/1.2 "Segoe UI",sans-serif;color:#dbdbdd;text-shadow:0 0 3px #000,0 0 3px #000}.fpsPlot i+i{top:66.6%}
+#hud:has(#fpsPanel:not([hidden])) #outdated{top:calc(var(--pad) + 250px)}
+@media(max-height:590px){#fpsPanel{width:226px;padding:5px 9px 7px}#fpsPanel dl{margin:3px 0 4px;font-size:11px}.fpsPlot{height:34px}}
+/* Out of the way of what a race, the police and a call show. */
+@media(min-width:661px) and (min-height:591px){#hud:has(#fpsPanel:not([hidden])) :is(#chat,#call){top:calc(var(--pad) + 250px)}}
+@media(max-height:590px) and (min-width:661px){#hud:has(#fpsPanel:not([hidden])){& :is(#chat,#call){left:calc(var(--pad) + 238px)}&:has(#board:not([hidden])) :is(#chat,#call){left:calc(var(--pad) + 338px)}}#hud:has(#board:not([hidden])) #fpsPanel{left:100px;top:calc(100% + 62px)}}
+@media(max-width:660px){#hud:has(:is(#race,#clock,#mission,#trap,#bend,#drift,#police,#chat,#call):not([hidden])) #fpsPanel{top:calc(100% + 200px)}}
 .live{font-size:12px;color:#dbdbdd;white-space:nowrap}
 .live:not([hidden])::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#5fd38a;vertical-align:1px}
 /* The count opens the list of names. It looks small, a finger may miss it by 12 px. */
