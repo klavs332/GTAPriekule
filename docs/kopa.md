@@ -39,6 +39,8 @@ Attēlus, ko rāda tikai daži grafikas līmeņi (`levelled` failā `src/stream.
 
 Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biežāk kā ik pēc 60 ms. Ciklā, kas gaida videokarti, tam vajag `wait`.
 
+Šeiderus pārlūks gatavo jau būvēšanas laikā: `from()` failā `src/world.js` pēc katra moduļa sauc `early()`, un `warm()` sagaida tikai atlikušos. Tāpēc gaismas un migla (`src/light.js`) un spēlētāja auto top pirmie. Ja modulis materiālu maina pēc `from()` vai vēlāk pieliek gaismu, tā šeideri jātaisa divreiz. Ultra lapu malas tāpēc sagatavo jau pirms tam (`soften()` failā `src/post-fine.js`).
+
 Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs ir tuvu, vai pa vienam, kamēr atvērts “Kas jauns” vai pauzes izvēlne, un retāk, kad auto vienkārši stāv (`rest()` un `errands()` failā `src/world.js`). Arī dienasgaismu salonā pabeidz pēc starta, pa 2 ms kadrā, vai uzreiz, ja iekāpj salonā. Pilsētas būvēšanā nemeklē cauri visai pilsētai katrai mājai vai krūmam: tuvāko dod `near()` (`src/corners.js`).
 
 Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Telefonā šie baiti paliek tikai pārlūka krātuvē, nevis atmiņā (`background(false)`). Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
