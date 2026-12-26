@@ -1,7 +1,7 @@
 # Kopīga spēle, telefons, grafikas līmeņi, serveris
 
 **Faili**
-- Istabas `src/net.js` un `src/peers.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
+- Istabas `src/net.js` un `src/peers.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
 - Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielāde `src/loading.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
@@ -12,7 +12,7 @@
 
 ## Spēlēt kopā un no telefona
 
-Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+Kopā var spēlēt, kad spēle atvērta no servera. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 

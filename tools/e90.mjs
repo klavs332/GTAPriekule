@@ -4,33 +4,8 @@
 // The file has one mesh per colour. Here every loose piece gets its place and its material in the
 // game. The nose points to -X, the wheel is on the right: the cabin and the wipers are mirrored.
 import * as T from 'three';
+import {loose,mirrored,pick} from './car_pieces.mjs';
 const HUBS=[.755,3.515],MID=1.005;
-/** Triangles of `g` for which keep(x,y,z) of the centre holds, with only the vertices they use. */
-function pick(g,list){
- const a=g.attributes,x=g.index.array,slot=new Map(),pos=[],nor=[],idx=[];
- for(const t of list)for(let k=0;k<3;k++){
-  const v=x[t+k];
-  if(!slot.has(v)){slot.set(v,pos.length/3);pos.push(a.position.getX(v),a.position.getY(v),a.position.getZ(v));nor.push(a.normal.getX(v),a.normal.getY(v),a.normal.getZ(v))}
-  idx.push(slot.get(v));
- }
- const r=new T.BufferGeometry();
- r.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));r.setAttribute('normal',new T.BufferAttribute(new Float32Array(nor),3));
- r.setAttribute('uv',new T.BufferAttribute(new Float32Array(pos.length/3*2),2));r.setIndex(idx);r.computeBoundingBox();return r;
-}
-function loose(g){
- const p=g.attributes.position,x=g.index.array,up=Array.from({length:p.count},(_,i)=>i),seen=new Map(),groups=new Map();
- const root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
- for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(4)).join();if(seen.has(k))up[root(i)]=root(seen.get(k));else seen.set(k,i)}
- for(let i=0;i<x.length;i+=3){up[root(x[i])]=root(x[i+1]);up[root(x[i+1])]=root(x[i+2])}
- for(let i=0;i<x.length;i+=3){const r=root(x[i]);groups.has(r)?groups.get(r).push(i):groups.set(r,[i])}
- return [...groups.values()].map(l=>pick(g,l));
-}
-function mirrored(g){
- const m=g.clone(),{position:p,normal:n}=m.attributes,x=m.index.array;
- for(let i=0;i<p.count;i++){p.setZ(i,2*MID-p.getZ(i));n.setZ(i,-n.getZ(i))}
- for(let i=0;i<x.length;i+=3)[x[i],x[i+1]]=[x[i+1],x[i]];
- m.computeBoundingBox();return m;
-}
 /** {group,role} of a loose piece, or null when the game draws its own. No group: split at the belt line. */
 function place(material,c,s){
  const side=Math.abs(c.z-MID),wheel=HUBS.some(x=>Math.hypot(c.x-x,c.y-.318)<.27)&&side>.7;
@@ -83,7 +58,7 @@ export function e90Pieces(pieces){
   if(material==='tyre'){if(s.y>.6&&l.index.count>9000)out.push({name:'hub',material,part:null,g:l});continue}
   const part=place(material,c,s);
   const hand=/^interior/.test(material)||part?.role==='mirror'&&Math.abs(c.z-MID)<.2||material==='black_matt'&&c.x>1.1&&c.x<1.5&&c.y>.85;
-  if(hand){l=mirrored(l);c.z=2*MID-c.z}
+  if(hand){l=mirrored(l,MID,2);c.z=2*MID-c.z}
   if(/^interior/.test(material))inside(material,c,s,l,out);
   // The mirrors are seen from the seat as well.
   if(part?.group==='cabin'&&(['paint','mirror'].includes(part.role)||part.role==='black'&&material==='black_matt'))inside(material,c,s,l,out,part.role);

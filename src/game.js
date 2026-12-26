@@ -36,6 +36,7 @@ import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {network,newRoom,roomCode} from './net.js';
+import {roomList} from './room-list.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
@@ -498,6 +499,7 @@ async function run(){
    if(name==='menu'){guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false}
    if(name==='menu'||name==='settings')$(name).scrollTop=0;
    $('hud').hidden=!!name;$('padLost').hidden=true;
+   if(name==='lobby')lookForRooms();
    if(name==='compare')pair.open();
    if(name==='wheel')setup.open();else setup.close();
    if(name==='map'){
@@ -815,7 +817,7 @@ async function run(){
      slot=info.online?list.findIndex(p=>p.id===info.me):0;
      if(!info.online)return;
      if(joined)makeRoom();
-     invited=info.room;$('roomName').textContent=info.room;
+     invited=info.room;$('roomName').textContent=info.room;$('roomTitle').textContent=info.title||'Istaba';
      $('players').replaceChildren(...list.map(p=>{
        const li=document.createElement('li'),b=document.createElement('b');
        b.textContent=p.name;
@@ -825,11 +827,11 @@ async function run(){
      const url=new URL(location.href);url.searchParams.set('istaba',info.room);url.hash='';history.replaceState(null,'',url);
    }
  });
- function enter(code){
+ function enter(code,made){
    const name=$('playerName').value.trim();
    if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
    if(code.length<3)return notify('Ieraksti istabas kodu');
-   if(name!==read('name'))called(name);net.join(code,name,car.kind,winter,shownLook(car.kind));panel('');
+   if(name!==read('name'))called(name);net.join(code,name,car.kind,winter,shownLook(car.kind),made);panel('');
  }
  // Everyone who plays right now, in any room or alone. It does not stop the car.
  let playing=[0,[]],askOften=null,whoSince=0;
@@ -854,7 +856,8 @@ async function run(){
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
  $('offline').hidden=net.available;$('online').hidden=!net.available;
  $('goLobby').onclick=toggleLobby;
- $('createRoom').onclick=()=>enter(newRoom());
+ $('makeForm').onsubmit=e=>{e.preventDefault();enter(newRoom(),{title:$('roomTitleInput').value,open:$('roomOpen').checked})};
+ const lookForRooms=roomList({$,available:net.available,wanted:()=>paused==='lobby'&&!net.room,join:code=>enter(code)});
  $('joinForm').onsubmit=e=>{e.preventDefault();enter(roomCode($('roomInput').value))};
  $('leaveRoom').onclick=()=>{
    net.leave();invited='';const url=new URL(location.href);url.searchParams.delete('istaba');history.replaceState(null,'',url);

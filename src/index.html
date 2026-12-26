@@ -337,11 +337,14 @@
    <div id="online">
     <div id="joinRoom">
      <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
-     <button id="createRoom" class="gold">Izveidot jaunu istabu</button>
+     <h2>Atvērtās istabas</h2>
+     <ul id="rooms"></ul><p id="roomsSay">Meklēju…</p>
+     <form id="makeForm"><label>Izveido savu Priekuli<input id="roomTitleInput" maxlength="24" autocomplete="off" placeholder="Nosaukums"></label><button id="createRoom" type="submit" class="gold">Izveidot</button></form>
+     <label class="roomOpen"><input type="checkbox" id="roomOpen" checked> Redzama visiem sarakstā</label>
      <form id="joinForm"><label>Vai pievienojies ar kodu<input id="roomInput" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Istabas kods"></label><button type="submit">Pievienoties</button></form>
     </div>
     <div id="inRoom" hidden>
-     <p>Istaba <strong id="roomName"></strong></p>
+     <p><span id="roomTitle">Istaba</span> <strong id="roomName"></strong></p>
      <ul id="players"></ul>
      <div class="actions"><button id="leaveRoom">Iziet</button><button id="invite" class="gold">Uzaicināt draugus</button></div>
     </div>
@@ -497,6 +500,7 @@
    · VW Bora virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e">Volkswagen Bora/Jetta MK4 2005</a> © Merc_TV (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · Audi TT virsbūve un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/3d-audi-tt-2001-dcc020506cc1410f8c9f55797fa85db8">3D AUDI TT 2001</a> © ngmodels (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · BMW E90 virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-3-series-e90-2004-2012-e14e0b434bfc4fa5ae28c10fe9379fb4">BMW 3 Series (E90) 2004-2012</a> © DEMON_SCARY1235 (szymonpasterczyk734) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
+   · BMW M4 virsbūve, salons un diski pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/bmw-m4-f82-5d392c37794441d19c65fb1a5acbb19e">Bmw M4 F82</a> © 3D Cars Studio (3DC_STUDIO) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Golf 3 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-golf-3-52d725e512c240bc8841a701d2bc2237">Volkswagen Golf 3</a> © DR1KING100K (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Passat B5.5 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/volkswagen-passat-v-b5-2001-2005-88c18e2c5cd34a908cf61e859a48d106">Volkswagen Passat V (B5) 2001-2005</a> © szymonpasterczyk (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
    · VW Passat B6 virsbūve, lukturi un salons aiz stikliem pielāgoti no <a target="_blank" rel="noopener" href="https://sketchfab.com/3d-models/vw-passat-variant-b6-2005-2010-699ea7722c7a4bb3963994201126e593">VW Passat Variant (B6) 2005-2010</a> © Mercedesiarz_2025 (szymonpasterczyk) (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)

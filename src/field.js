@@ -7,9 +7,9 @@ import {tuned,fits} from './tuning.js';
 import {rating} from './rating.js';
 import {gripOn} from './dynamics.js';
 /** `near`: how much quicker than the player's a car may be and still count as equal, `short` how much slower, which nobody can feel. On snow the engine hardly tells, so there
- *  he must be as quick on a dry road too, and there not more than `dry` quicker. `home`: how many times likelier he comes in his own
+ *  he must be as quick on a dry road too, and there not more than `dry` quicker. `most`: with nothing equal, how much quicker he may be at most. `home`: how many times likelier he comes in his own
  *  kind of car than in any other that fits. `spare`: with nothing equal, how much worse than the best he takes to be in a car of his own. */
-export const FAIR={near:.02,short:.003,dry:.03,home:3,spare:.02};
+export const FAIR={near:.02,short:.003,dry:.03,most:.034,home:3,spare:.02};
 // What a car can have had done to it, from the factory to everything there is, each step quicker than the last.
 // The last one is a program like the one Gatis keeps for himself: only somebody with the quickest car of all meets it.
 const big={hibrids:true,lielsprauslas:true},blown={kompresors:true,lielsprauslas:true},light={salons:true,kausi:true},rest={amortizatori:true,stabilizatori:true,...light,stikli:true,karbons:true};
@@ -72,7 +72,7 @@ function dice(text){
 export function field(id,home,spec,{drag=false,snow=false,turn=0,only=null}={}){
  const how={drag,snow},tyres=rubber(spec,snow),random=dice([id,turn,rating(spec,how).toFixed(2)].join()),taken=new Set();
  return home.map(own=>{
-  const kinds=[...new Set([own,...pool])].filter(k=>k===own||!only||only(specs[k])),all=kinds.map(k=>nearest(k,spec,tyres,how)).sort((a,b)=>miss(a)-miss(b));
+  const kinds=[...new Set([own,...pool])].filter(k=>k===own||!only||only(specs[k])),every=kinds.map(k=>nearest(k,spec,tyres,how)).sort((a,b)=>miss(a)-miss(b)),sane=every.filter(c=>c.off>=-FAIR.most),all=sane.length?sane:every;
   const free=all.filter(c=>!taken.has(c.kind)),good=free.filter(equal),any=all.filter(equal);
   // With nothing as quick as he is it is the nearest there is, in a car nobody else has if that costs little.
   const list=good.length?good:any.length?any:[free.length&&miss(free[0])<miss(all[0])+FAIR.spare?free[0]:all[0]],weight=c=>c.kind===own?FAIR.home:1;

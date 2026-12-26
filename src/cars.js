@@ -20,6 +20,7 @@ import {buildTT} from './tt.js';
 import {buildB6} from './passat-b6.js';
 import {buildE39} from './bmw-e39.js';
 import {buildE90} from './e90.js';
+import {buildM4,m4Color} from './m4.js';
 import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
@@ -53,6 +54,7 @@ export const garage=[
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'e90',name:'BMW E90 335d',detail:'Sedans · 3,0 dīzelis ar divām turbīnām · 377 ZS · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
+ {id:'m4',name:'BMW M4 F82',detail:'Kupeja · 3,0 l rindas sešnieks ar divām turbīnām · 431 ZS · aizmugures piedziņa',color:m4Color,plate:'BMW M4'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
@@ -480,6 +482,7 @@ const whole={bora:buildBora,tt:buildTT,
  passat:options=>buildPassat({...options,emblem:vw('PASSAT','1.8T'),medal}),
  b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
+ m4:options=>buildM4({...options,emblem:roundel('M4'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function finishWhole(kind,remote,phone,color,number){
  const car=whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});

@@ -9,6 +9,9 @@
 //   node tools/car_model.mjs .work/b55/b55.glb passat && node tools/car_ao.mjs passat
 //   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90
 //   node tools/car_model.mjs .work/golf3/golf3.glb golf3 && node tools/car_ao.mjs golf3
+//   node tools/car_model.mjs .work/m4/m4.glb m4 && node tools/car_ao.mjs m4
+// A new car: a recipe with `sort`, as in m4.mjs. It gets [{name,material,g}] of the source and gives back pieces that
+// already know their place, {part:{group,role},g}, nose towards -Z, and four named 'hub' that only show where the wheels are.
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
 import fs from 'node:fs';
 import {golf,golfRole,golfFit} from './golf.mjs';
@@ -20,6 +23,7 @@ import {b6,b6Role} from './b6.mjs';
 import {b55,b55Role} from './b55.mjs';
 import {golf3,golf3Role} from './golf3.mjs';
 import {e90,e90Pieces,e90Role} from './e90.mjs';
+import {m4} from './m4.mjs';
 import {seenOnly} from './car_seen.mjs';
 import {facelift,mirrors} from './e46.mjs';
 import * as T from 'three';
@@ -27,7 +31,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,
+ golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',
@@ -45,7 +49,7 @@ const accessor=i=>{
  return out;
 };
 // Cars whose parts are sorted by name, each in its own file.
-const partRole={bora:boraRole,tt:ttRole,e39:e39Role,e91:e91Role,b6:b6Role,passat:b55Role,e90:e90Role,golf3:golf3Role}[kind];
+const partRole={bora:boraRole,tt:ttRole,e39:e39Role,e91:e91Role,b6:b6Role,passat:b55Role,e90:e90Role,golf3:golf3Role}[kind]??(recipe.sort&&(p=>p.part));
 const pieces=[];
 (function walk(i,parent,above){
  const n=j.nodes[i],m=new T.Matrix4();
@@ -62,7 +66,8 @@ const pieces=[];
  }
  for(const c of n.children||[])walk(c,m,n.name||'');
 })(j.scenes[j.scene||0].nodes[0],new T.Matrix4());
-if(kind==='e90')pieces.splice(0,pieces.length,...e90Pieces(pieces)); // one mesh in the source, taken apart by colour
+const sort=kind==='e90'?e90Pieces:recipe.sort; // one mesh in the source, taken apart by colour
+if(sort)pieces.splice(0,pieces.length,...sort(pieces));
 const boxOf=g=>new T.Box3().setFromBufferAttribute(g.attributes.position);
 // Wheels: centre and size decide scale and position of everything.
 const isGolf=kind==='golf',byPart=!!partRole;
@@ -77,8 +82,8 @@ function fitBody(){
   return {spot,track,R};
  }
  if(isGolf)for(const p of pieces)p.g.rotateY(-Math.PI/2);
- if(byPart&&kind!=='e39'&&kind!=='e90')for(const p of pieces)p.g.rotateY(Math.PI);
- const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':kind==='e90'?p.name==='hub':kind==='e39'?recipe.hub.test(p.name):byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
+ if(byPart&&kind!=='e39'&&!sort)for(const p of pieces)p.g.rotateY(Math.PI);
+ const hubs=pieces.filter(p=>kind==='tt'?p.material==='Material.002':sort?p.name==='hub':kind==='e39'?recipe.hub.test(p.name):byPart?/^BoraVR6_brakedisc_..$/.test(p.name):roleOf(p)==='tyre').map(p=>{const x=boxOf(p.g);return {c:x.getCenter(new T.Vector3()),s:x.getSize(new T.Vector3())}});
  if(hubs.length!==4)throw Error('Expected four tyres, found '+hubs.length);
  const zs=hubs.map(h=>h.c.z),front=Math.min(...zs),rear=Math.max(...zs),k=recipe.scale?recipe.scale[2]:recipe.base/(rear-front),xs=hubs.map(h=>h.c.x),mid=(Math.min(...xs)+Math.max(...xs))/2;
  const ground=Math.min(...hubs.map(h=>h.c.y-h.s.y/2)),fit=new T.Matrix4().makeScale(k,k,k).multiply(new T.Matrix4().makeTranslation(-mid,-ground,-(front+rear)/2));
@@ -88,7 +93,7 @@ function fitBody(){
   fit.makeScale(x,y,z).multiply(new T.Matrix4().makeTranslation(-mid,-recipe.drop/y,-(front+rear)/2));
  }
  for(const p of pieces){
-  if((kind==='bora'||kind==='e90')&&partRole(p)?.group==='wheel'){p.g.scale(k,k,k);continue}
+  if((kind==='bora'||sort)&&['wheel','still'].includes(partRole(p)?.group)){p.g.scale(k,k,k);continue}
   p.g.applyMatrix4(fit);
   if(isGolf){
    // The custom car is lowered and the wheels are slightly off-centre.
@@ -100,7 +105,7 @@ function fitBody(){
  console.log('scale',k.toFixed(5),'track',track.toFixed(3),'radius',R.toFixed(3),'axles',spot.map(p=>p.z.toFixed(3)).join());
  if(byPart){
   for(let i=pieces.length;i--;)if(!partRole(pieces[i]))pieces.splice(i,1);
-  seenOnly(pieces.filter(p=>!['wheel','dash'].includes(partRole(p).group)).map(p=>({g:p.g,clear:['glass','clear','tail'].includes(partRole(p).role)})));
+  seenOnly(pieces.filter(p=>!['wheel','still','dash'].includes(partRole(p).group)).map(p=>({g:p.g,clear:['glass','clear','tail'].includes(partRole(p).role)})));
  }
  return {spot,track,R};
 }
@@ -161,7 +166,7 @@ for(const [key,o] of bins){
  const full=new Uint32Array(idx);
  // Small changes to normals or to the triangulation of large panels
  // distort sharp reflections. Keep their source triangles for the driver.
- const polished=role==='paint'||role==='glass'||role==='alloy'||role==='chrome'||role==='rim';
+ const polished=role==='paint'||role==='glass'||role==='alloy'||role==='chrome'||role==='rim'||role==='carbon';
  const ease=(target,error)=>MeshoptSimplifier.simplifyWithAttributes(full,P,3,attr,3,[.4,.4,.4],null,Math.floor(full.length*target/3)*3,error/MeshoptSimplifier.getScale(P,3))[0];
  const [near,slack,far,loose]=recipe.ease?.[role]||[1,0,.2,.012];
  // Far away the many loose panel edges may move and tiny pieces go.
