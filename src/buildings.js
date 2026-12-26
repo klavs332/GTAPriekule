@@ -10,6 +10,7 @@ import {dormers} from './dormers.js';
 import {finish,extensions,elevation,corridorFit} from './corridor.js';
 import {houseStyle} from './neighbourhoods.js';
 import {houseSkins} from './house-skins.js';
+import {tileSheet} from './tile-sheet.js';
 import {houseFinish} from './house-finish.js';
 import {trims} from './house-trims.js';
 import {light,medium,ultra} from './device.js';
@@ -28,9 +29,7 @@ function random(seed) {
 function surfaces(){
   const skins=houseSkins();
   if(skins)return houseFinish(skins);
-  const c=document.createElement('canvas'),r=random(913);
-  c.width=1024;c.height=2048;
-  const g=c.getContext('2d',{alpha:false});
+  const {sheet,c,g,put}=tileSheet(1024,2048,256),r=random(913);
   const rect=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
   const grey=v=>'rgb('+v+','+v+','+v+')';
   function gradient(y,h,...colors){
@@ -58,7 +57,7 @@ function surfaces(){
   for(let slot=0;slot<32;slot++){
     const t=slot<20?slot:10+(slot-20)%6,room=slot<20?0:slot<26?1:2;
     g.save();
-    g.translate(256*(slot%4)+8,256*(slot>>2)+8);
+    g.translate(8,8);
     rect(-8,-8,256,256,t===0?'white':'#ece9e3');
     g.beginPath();g.rect(0,0,240,240);g.clip();
     if(t===1){ // lime render
@@ -206,13 +205,13 @@ function surfaces(){
       for(let i=0;i<8700;i++)rect(r()*240,r()*240,r()*2,1.25,r()<.5?'#362f2b26':'#ffffff41');
     }
     g.restore();
-    const x=slot%4*256,y=(slot>>2)*256;
     for(let d of [0,248]){
-      g.drawImage(c,x+(d?8:240),y+8,8,240,x+d,y+8,8,240);
-      g.drawImage(c,x,y+(d?8:240),256,8,x,y+d,256,8);
+      g.drawImage(c,d?8:240,8,8,240,d,8,8,240);
+      g.drawImage(c,0,d?8:240,256,8,0,d,256,8);
     }
+    put(slot%4*256,(slot>>2)*256);
   }
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide});
   mat.onBeforeCompile=s=>{
     s.vertexShader='attribute float tile; varying float cell; flat varying float pane;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\ncell=tile;pane='+paneNumber+';');
@@ -1325,6 +1324,14 @@ export function roadVectors(town){
   }
   return roads;
 }
+/** Only the roads that streetSide() can find from these buildings, in the same order. The whole network for each house took a phone half a second. */
+function roadsNear(list,roads){
+  let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+  for(const {x,z} of list){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}
+  // Parts of a building have a middle of their own, so there is some room to spare.
+  const R=250;
+  return roads.filter(([x,z,u,v])=>Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R);
+}
 export function architecture(scene,town,excluded=new Set()){
   const groups=new Map(),cells=[],material=surfaces(),roads=roadVectors(town);
   for(const b of town.buildings){
@@ -1334,7 +1341,7 @@ export function architecture(scene,town,excluded=new Set()){
     groups.get(key).push(b);
   }
   for(const list of groups.values()){
-    const cell=meshCell(list,roads,material);
+    const cell=meshCell(list,roadsNear(list,roads),material);
     scene.add(cell.mesh);cells.push(cell);
   }
   return function update(x,z){

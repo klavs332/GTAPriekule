@@ -842,6 +842,7 @@ async function run(){
    spawn(){spawn(places[0]);world.reset(true)},
    chosen(id){save('car',id);net.car(id);showGarage()},
    tip:id=>guide.tip(id),ended:()=>guide.first()});
+ const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),reveal:e=>mode.reveal(e),
@@ -849,7 +850,7 @@ async function run(){
     tuned:life.cars.some(k=>{const t=life.car(k);return t.ecu||t.stage2||t.turbo||t.sprauslas||t.konuss}),fuel:own?own.fuel/tanks[car.kind]:1,shape:own?own.shape/100:1,heat:mode.heat,winter}},
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
-    busy:loading||story.active||film.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
+    busy:occupied()||errand.i>=0||!!net.room})});
  setHour(mode.life.state.hour);
  // The saved games. Opening the game once with #testi adds starts further on in the career.
  if(params.has('testi'))save('testi','ja');
@@ -1164,7 +1165,7 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1253,6 +1254,7 @@ async function run(){
    }
    meters(s,sound);driftMeter();
    $('load').hidden=true;
+   world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());
    requestAnimationFrame(frame);
  }
  dial(car.kind);
