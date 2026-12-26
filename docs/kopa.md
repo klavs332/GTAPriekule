@@ -23,7 +23,7 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 
 ## Veiktspējas žurnāls
 
-Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** vai sarkanā poga pie pulksteņa atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim neko nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
+Izstrādātājiem, lai saprastu, kāpēc rausta. Vienreiz atver spēli ar `?zurnals`, un pārlūks to atceras (`?zurnals=nav` paslēpj). Sākuma lapā pie Grafikas var izvēlēties, lai ieraksts sākas līdz ar braukšanu. **Iestatījumi** → **Grafika** → **Veiktspējas žurnāls** sāk ierakstu, **F4** vai sarkanā poga pie pulksteņa atzīmē rāvienu, un tas pats slēdzis beidz un lejupielādē `priekule-zurnals-*.json`. Serverim neko nesūta, un vārda, istabas un čata tajā nav. Garākais ieraksts ir 10 minūtes, un, pārlādējot spēli, nesaglabātais pazūd. Žurnālus repozitorijā neliek.
 
 `node tools/zurnals.mjs <fails> [<fails>...]` sadala rāvienus pēc iemesla un parāda smagākās daļas. Videokartes laiku dod tikai pārlūki ar `EXT_disjoint_timer_query_webgl2` (Chrome un Edge datorā). "Ārpus spēles koda" ir tas, kas paliek pāri: pārlūks, draiveris, atmiņas tīrīšana vai cita programma.
 

@@ -1,21 +1,24 @@
 // The switch of the record in the settings, its light beside the clock, and the file it leaves on the player's own computer.
 // Only for those who have opened the game with ?zurnals once; ?zurnals=nav takes it away again.
 import {perf,hitches} from './perf-log.js';
+import {askedLog,logs} from './perf-link.js';
 const KEY='F4';
-export function perfPanel({find,read,save,query='',info,say,screen=globalThis}){
- const asked=new URLSearchParams(query).get('zurnals');if(asked!==null)save('zurnals',asked==='nav'?'nav':'ja');
- const button=find('perfRecord'),light=find('perfLight');button.hidden=read('zurnals')!=='ja';
+export function perfPanel({find,read,save,address='',info,say,screen=globalThis}){
+ const asked=askedLog(address);if(asked&&!(asked==='ja'&&logs(read('zurnals'))))save('zurnals',asked);
+ const button=find('perfRecord'),light=find('perfLight');button.hidden=!logs(read('zurnals'));
  if(button.hidden)return {tick(){}};
- let ready=false,told=''; // a record that was full stopped by itself and waits to be saved
+ let ready=false,told='',atOnce=read('zurnals')==='sāk'; // a record that was full stopped by itself and waits to be saved
  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
  function show(){
   button.setAttribute('aria-pressed',String(perf.on));find('perfState').textContent=perf.on?'Beigt un saglabāt':ready?'Saglabāt':'Sākt';light.hidden=!perf.on;told='';tick();
  }
  function tick(){
+  if(atOnce){atOnce=false;save('zurnals','ja');begin()}
   if(!perf.on)return;
   if(perf.full){perf.stop();ready=true;show();return say('Žurnāls ir pilns. Iestatījumos pie “Grafika” spied “Saglabāt”',6000)}
   const text=clock(perf.seconds)+(perf.marks?' · '+perf.marks:'');if(text!==told)light.textContent=told=text;
  }
+ function begin(){ready=false;perf.start();say('Ieraksta. Brauc, un pēc rāviena spied '+KEY+' vai sarkano pogu pie pulksteņa',5000);show()}
  function mark(){if(perf.on){perf.mark();tick();say('Rāviens atzīmēts',900)}}
  function keep(){
   ready=false;
@@ -26,10 +29,10 @@ export function perfPanel({find,read,save,query='',info,say,screen=globalThis}){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   say('Žurnāls saglabāts lejupielādēs. Rāvieni: '+hitches(data.dt).length,5000);
  }
- button.onclick=()=>{if(perf.on){perf.stop();keep()}else if(ready)keep();else{perf.start();say('Ieraksta. Brauc, un pēc rāviena spied '+KEY+' vai sarkano pogu pie pulksteņa',5000)}show()};
+ button.onclick=()=>{if(perf.on){perf.stop();keep()}else if(ready)keep();else return begin();show()};
  light.onclick=mark;
  screen.addEventListener('keydown',e=>{if(e.code===KEY&&perf.on&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopImmediatePropagation();mark()}},true);
  for(const type of ['visibilitychange','blur','focus','resize'])(type==='visibilitychange'?document:screen).addEventListener(type,()=>perf.event('logs',type==='visibilitychange'?document.visibilityState:type));
- show();
+ if(!atOnce)show();
  return {tick};
 }
