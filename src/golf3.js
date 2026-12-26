@@ -1,4 +1,4 @@
-// VW Golf Mk3 1.9 TDI, five doors, green. Original geometry: outline, printed panels, optics and trim
+// VW Golf Mk3 1.9 TDI, five doors, turquoise green. Original geometry: outline, printed panels, optics and trim
 // on the body tools of bodywork.js. Factory size 4.020 x 1.695 x 1.425, wheelbase 2.475 m.
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
