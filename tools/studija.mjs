@@ -3,6 +3,7 @@
 //   node tools/studija.mjs gatis --skats=prieks,puse,sans --seja=miers,smaids,dusmas     tabula: rindas ir sejas
 //   node tools/studija.mjs gatis --pret=origin/main               blakus tam, kā bija tur (augšā bija, apakšā ir)
 //   node tools/studija.mjs tomass --kustiba=iet,klausas           kustība no src/film/kit.js (vai cits fails) kā video un kadri
+//     --kadri=24 --no=1 --lidz=2                               tikai lapa ar tik kadriem no šī posma, bez video; --seko: kamera iet līdzi
 // --izmers=480x540, --gaisma=saule|ena|pretim, --viegls (kā telefonā), --mape=.work/studija, --nosaukums=mana
 import {build} from 'esbuild';
 import http from 'node:http';
@@ -35,9 +36,14 @@ const browser=await chromium.launch({args:ARGS}),shot=async(page,o)=>({data:awai
 if(opt.kustiba){
  const page=await open(browser,source(opt.avots)),FPS=24;
  for(const name of list(opt.kustiba)){
+  if(opt.kadri){
+   const n=Number(opt.kadri),from=Number(opt.no||0),to=Number(opt.lidz||await page.evaluate(n=>window.studio.motionLength(n),name)),wide=Number(opt.rinda||Math.min(8,n)),rows=[];
+   for(let i=0;i<n;i++){const t=from+(to-from)*i/n;if(i%wide===0)rows.push([]);rows.at(-1).push({data:await page.evaluate(o=>window.studio.motion(o),{name,t,skats:list(opt.skats,['augums'])[0],seko:!!opt.seko}),text:t.toFixed(2)+' s'})}
+   console.log(await sheet(browser,rows,path.join(out,`${who}-${name}-kadri.jpg`),{wide:Math.min(W,420)})+', '+secs());continue;
+  }
   const seconds=Number(opt.ilgi||await page.evaluate(n=>window.studio.motionLength(n),name)),dir=path.join(out,`kustiba-${who}-${name}`),view=list(opt.skats,['augums'])[0],rows=[[],[]];fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
   const n=Math.round(seconds*FPS),keyframes=new Set(Array.from({length:8},(_,i)=>Math.round((i+.5)*n/8)));
-  for(let i=0;i<n;i++){const data=await page.evaluate(o=>window.studio.motion(o),{name,t:i/FPS,skats:view});fs.writeFileSync(path.join(dir,String(i).padStart(4,'0')+'.png'),Buffer.from(data.split(',')[1],'base64'));if(keyframes.has(i))rows[rows[0].length<4?0:1].push({data,text:`${name} ${(i/FPS).toFixed(2)} s`})}
+  for(let i=0;i<n;i++){const data=await page.evaluate(o=>window.studio.motion(o),{name,t:i/FPS,skats:view,seko:!!opt.seko});fs.writeFileSync(path.join(dir,String(i).padStart(4,'0')+'.png'),Buffer.from(data.split(',')[1],'base64'));if(keyframes.has(i))rows[rows[0].length<4?0:1].push({data,text:`${name} ${(i/FPS).toFixed(2)} s`})}
   const file=path.join(out,`${who}-${name}.mp4`),r=spawnSync('ffmpeg',['-y','-loglevel','error','-framerate',FPS,'-i',path.join(dir,'%04d.png'),'-c:v','libx264','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',file].map(String),{encoding:'utf8'});if(r.status)throw Error(r.stderr);
   console.log(file+'\n'+await sheet(browser,rows,path.join(out,`${who}-${name}.jpg`),{wide:Math.min(W,420)})+', '+secs());
  }

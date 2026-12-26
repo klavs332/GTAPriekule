@@ -6,6 +6,10 @@ description: Taisa jaunu vai pārtaisa esošu NFS Priekule ainu (cut scene), akt
 
 Aina ir laika funkcija failā `src/film/sceneNN.js`: `view(t)` ir kamera, `pose(t)` viss pārējais. Neko neatceras, tāpēc jebkuru brīdi var uzzīmēt atsevišķi. Kopīgais ir `kit.js` (izjūtas, skatiens, ķermenis, rokas, žesti), `puppet.js` (skelets), `voice.js` (lūpas), `props.js` (lietas), `actors.js` (cilvēki). Pirms rakstīt no jauna, paskaties, vai tas jau nav kit.js.
 
+Cilvēks ir viens `talk({...})` no kit.js: `...stroll({from,to,start})` vai `path`, `feelings:[[laiks,'dusmas',.8]]`, `glances:[[laiks,[x,y,z]]]`, `hands:{right:[[sāk,gatavs,'rādīt'],[sāk,gatavs,'brīvi']]}`, `speech`, `mouth`, `energy`, `run`. Izjūtas ir FEELINGS, žesti GESTURES. Elpa, svars, mirkšķi, sakādes un zilbju uzsvari nāk paši. Sarežģītākā ainā (piem. `scene02.js`) daļas `body`, `acting`, `glances`, `hands` lieto atsevišķi.
+
+`film_test.mjs` katru ainu no `scenes.js` pārbauda pats: kadru pa kadram, vai nekas nelec, pēdas neslīd un locītavas nav lauztas. Ja cilvēks griezienā drīkst pārlēkt, eksportē `cuts=[sekundes]`; `feet` eksportē, lai pārbauda pēdas.
+
 ## Rīki
 | Kas | Komanda | Cik ilgi |
 |---|---|---|
@@ -16,6 +20,7 @@ Aina ir laika funkcija failā `src/film/sceneNN.js`: `view(t)` ir kamera, `pose(
 | Tikai aktieris: seja, rokas, augums | `node tools/studija.mjs gatis [--seja=dusmas --skats=tuvu]` | ap 15 s |
 | Bija un ir blakus | `node tools/studija.mjs gatis --pret=origin/main` | ap 30 s |
 | Kustība no kit.js | `node tools/studija.mjs tomass --kustiba=iet` | ap 40 s |
+| Blakus kadri, vai nekas nelec | `node tools/studija.mjs tomass --kustiba=iet --kadri=24 --no=1 --lidz=2` | ap 20 s |
 | Jaunas ainas fails | `node tools/aina.mjs jauna --id=… --nosaukums="…" --kas=gatis,tomass --vieta=x,z --ilgi=12` | uzreiz |
 | Balss, lūpu laiki, troksnis | `node tools/balss.mjs saki\|laiki\|troksnis …` | dažas s |
 | Pārbaude | `node --test tools/film_test.mjs` | 3 s |

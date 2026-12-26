@@ -4,7 +4,8 @@
 import * as T from 'three';
 import {castActor} from './actors.js';
 import {bottle,crumbs,drops,lighter,phone,shine,stream} from './props.js';
-import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
+import {clamp,drift,during,keyed,mix,puppet,rise} from './puppet.js';
+import {acting,body,glances,hands} from './kit.js';
 import {mouths} from './voice.js';
 import dzivs from '../voices/ditch1.mp3';
 import prasiju from '../voices/ditch2.mp3';
@@ -52,14 +53,30 @@ export const mouth=mouths(speech,{dzivs:[.8,'d.08 z.14 ī.26 v.44 s.52 _.68'],di
 // --- Gatis comes to the driver's window
 const spot=keyed([[3.0,3.6,1.5],[4.05,2.75,.95,'go'],[5.05,1.92,.38,'go'],[5.75,1.62,.16],[33.0,1.62,.16],[33.75,1.95,.55,'go'],[34.85,3.0,1.35,'go'],[35.6,3.75,1.85]]),facing=keyed([[3,-1.05-PI/2+PI/2],[5.6,-1.35],[6.3,-1.50],[32.75,-1.50],[33.9,.85],[40,.95]]);
 const path=t=>[...spot(t),...facing(t),.13,t>5.2&&t<33.1?.20:.0];
-export const feet=footwork(path,LANDS);const beats=stride(LANDS);
 const low=t=>rise(t,6.2,7.15)*(1-rise(t,UP,UP+.95));
-const pour=t=>during(t,19.35,20.05,23.0,23.55),raise=t=>during(t,18.45,19.25,23.3,24.2),show=t=>during(t,23.2,24.0,28.4,29.2);
-const pace=t=>{const a=spot(t-.08),b=spot(t+.08);return clamp(Math.hypot(a[0]-b[0],a[1]-b[1])/.16/1.6)};
+const pour=t=>during(t,19.35,20.05,23.0,23.55),show=t=>during(t,23.2,24.0,28.4,29.2);
+const holding=t=>Math.max(during(t,18.45,19.25,23.3,24.2),during(t,30.75,31.15,31.5,31.9));
 const unit=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
-const lerp=(a,b,k)=>{const l=(p,q)=>p.map((n,i)=>mix(n,q[i],k)),m=c=>Array.isArray(c)?c:[c,c,c,c,c];return {at:l(a.at,b.at),pole:l(a.pole,b.pole),f:unit(l(a.f,b.f)),palm:unit(l(a.palm,b.palm)),curl:l(m(a.curl),m(b.curl)),shrug:0,reach:0,hang:mix(a.hang||0,b.hang||0,k)}};
 /** The player hangs in his belt: his eyes in the room, and where he looks. */
 const HEAD=[.33,.36,.16];
+/** Where Gatis stands, in his own metres: to his left, up from the ground, ahead. */
+const own=(t,ground=0)=>{const [x,z]=spot(t),[yaw]=facing(t),sy=Math.sin(yaw),cy=Math.cos(yaw);return {at:(l,u,a)=>[x+cy*l+sy*a,ground+u,z-sy*l+cy*a],to:(l,u,a)=>unit([cy*l+sy*a,u,-sy*l+cy*a])}};
+const PLAYER=v(...HEAD),beside=(l,u,a)=>(t,ctx)=>own(t,ctx?.ground).at(l,u,a),SCREEN=beside(.20,.52,.66),BEER=beside(-.30,.55,.55),WRECK=beside(.7,.75,1.2);
+const watch=glances([[0,beside(0,.5,1.6)],[5.4,PLAYER],[8.42,beside(-.6,.5,1.3)],[8.85,SCREEN],[10.35,PLAYER],[10.85,SCREEN],[11.55,WRECK],[12.75,PLAYER],[13.15,SCREEN],[15.42,BEER],[17.1,PLAYER],[19.2,BEER],[19.85,PLAYER],[21.7,BEER],[22.3,PLAYER],
+ [23.35,SCREEN],[24.0,PLAYER],[25.45,beside(.17,.62,.70)],[26.3,PLAYER],[28.3,SCREEN],[29.6,PLAYER],[30.05,SCREEN],[30.85,PLAYER],[31.7,beside(0,.4,1.0)],[32.5,beside(.2,1.5,4)]],{seed:3});
+const mien=acting({who:'gatis',mouth:(who,t)=>mouth(who,t),seed:3,jaw:.44,blinks:[6.9,8.45,8.9,10.4,11.6,13.15,15.4,17.6,19.2,21.75,23.5,26.2,28.35,30.6,31.7],
+ feelings:[[0,'miers'],[6.6,'šaubas',.55],[8.0,'garlaicība',.8],[9.7,'miers'],[11.5,'riebums',.75],[13.3,'miers'],[15.2,'pārsteigums',.55],[16.3,'smaids',.6],[17.1,'viltība',1],[18.6,'smaids',1],[19.3,'viltība',1],[20.5,'smejas',.6],[23.1,'smaids',.9],[24.7,'smejas',.62],[26.4,'smaids',.95],[28.3,'miers'],[29.7,'viltība',.8],[31.2,'lepnums',.7]],
+ own:t=>({sneer:.16*during(t,19,19.4,23,23.6),squint:.10})});
+/** The bottle in his fist: on the knee, and lifted to the player, the wrist rolled inwards to pour. */
+const knee=(t,side,o)=>({at:o.own.at(-.30,.50,.42),pole:o.own.at(-.72,.35,0),f:o.own.to(.12,.05,1),palm:o.own.to(1,-.05,-.12),curl:[.45,.62,.64,.66,.7],beats:.7}),RAISED={curl:[.45,.62,.64,.66,.7]};
+const raised=(t,side,o)=>{const p=pour(t),over=2.0*p;return {...RAISED,at:o.own.at(-.20-.12*p+.006*drift(t*2,4),.60-.04*p+.006*drift(t*1.7,5),.66+.16*p),pole:o.own.at(-.75,.45,.15),f:o.own.to(.12,-.05,1),palm:o.own.to(Math.cos(over),-Math.sin(over),-.12)}};
+/** The phone lies in his left hand, or is held up to film. */
+const phoneLow=(t,side,o)=>({at:o.own.at(.20+.004*drift(t*.9,6),.50+.006*o.breath+.005*drift(t*1.1,7),.57),pole:o.own.at(.62,.25,.05),f:o.own.to(-.42,.10,.9),palm:o.own.to(-.1,.96,-.25),curl:[.30,[.30,.62,.45],[.34,.62,.45],[.40,.62,.45],[.50,.60,.45]],thumb:.15});
+const phoneUp=(t,side,o)=>({at:o.own.at(.17+.007*drift(t*1.6,8),.50+.007*drift(t*1.9,9),.62),pole:o.own.at(.70,.35,.1),f:o.own.to(-.25,.75,.55),palm:o.own.to(-.2,.55,-.8),curl:[.30,[.30,.62,.45],[.34,.62,.45],[.40,.62,.45],[.50,.60,.45]],thumb:.15});
+const arms=hands({left:[[6.2,7.0,phoneLow],[23.2,24.0,phoneUp],[28.4,29.2,phoneLow],[UP,UP+.6,'brīvi']],right:[[6.3,7.1,knee],[18.45,19.25,raised],[23.3,24.2,knee],[30.75,31.15,raised],[31.5,31.9,knee],[UP,UP+.6,'brīvi']]},{},{seed:3,beat:mien.beat});
+const gatis=body({path,lands:LANDS,seed:3,energy:.9,low:t=>.64*low(t),fold:t=>mix(.36,.385,low(t)),tilt:t=>[0,1.3*mien.nod(t),.16*during(t,7.2,7.7,8.4,8.9)-.10*during(t,18.7,19.1,21.4,22)+.09*during(t,24,24.4,27.6,28.2)],
+ lean:t=>[mix(.03,.52,low(t))+.16*holding(t)*low(t),0,.05*low(t)]});
+export const feet=gatis.feet;
 const looks=keyed([[0,.10,.55,-1.2],[.6,.10,.20,-.75],[1.7,.12,.18,-.75],[2.4,.35,.30,-1.0],[3.4,1.45,.20,.32],[4.4,1.45,.14,.30],[6.0,1.45,.16,.16],[7.1,1.30,.62,.07],[9.3,1.30,.60,.08],[18.6,1.30,.60,.08],[19.8,1.30,.62,.13],[22.8,1.30,.60,.13],[24.2,1.30,.62,.12],[31.15,1.30,.60,.08],[31.8,.52,.06,-.36],[32.7,.50,.06,-.38],[33.6,1.40,.30,.16],[34.6,1.45,.24,.40],[40,1.45,.20,.46]]);
 export function view(t){
  const flinch=during(t,20.2,20.4,22.9,23.5),[x,y,z]=looks(t),daze=1-rise(t,.5,3.5),veil=Math.max(1-rise(t,0,.18),rise(t,BLACK-.06,BLACK));
@@ -90,23 +107,14 @@ export function pose(t,stage){
  glass.at.forEach(({x,z,late,turn,size},i)=>{const born=late*2.4,u=Math.max(0,t-born),y=Math.max(.075,.62-4.9*u*u);p3.set(.25+x*.55,u?y:-2,-.55+z*.30);q4.setFromEuler(new T.Euler(turn+u*9*(y>.076),turn*2,u*7*(y>.076)));m4.compose(p3,q4,s3.setScalar(size));glass.mesh.setMatrixAt(i,m4)});glass.mesh.instanceMatrix.needsUpdate=true;
  {const u=clamp((t-.12)/.33),b=clamp((t-.45)/.26);fire.group.position.set(mix(.30,.13,u)-.05*b,mix(.80,.09,u*u)+.13*b*(1-b),mix(-.10,-.52,u)-.07*b);fire.group.rotation.set(-PI/2+(1-u)*7+b*(1-b)*5,(1-u)*3,.6+(1-u)*4)}
  mobile.visible=beer.group.visible=here;lamp.visible=here&&show(t)>.9;flow.mesh.visible=wet.mesh.visible=false;if(!here)return;
- const [x,z]=spot(t),[yaw]=facing(t),k=low(t),walk=pace(t),beat=2*PI*beats(t),sy=Math.sin(yaw),cy=Math.cos(yaw),ground=stage.floor(x,z),breath=Math.sin(t*1.9)*.010;
- const at=(l,u,a)=>[x+cy*l+sy*a,ground+u,z-sy*l+cy*a],to=(l,u,a)=>unit([cy*l+sy*a,u,-sy*l+cy*a]);
- const hang=q=>{const a=-q*Math.cos(beat)*walk*.7;return {at:at(q*.27,.86,.05+.24*a),pole:at(q*.45,1.0,-.6),f:to(-q*.1,-1,.12),palm:to(-q,-.1,-.12),curl:.4,hang:1}};
- const p=pour(t),up=raise(t),film=show(t),reach=Math.max(up,rise(t,30.75,31.15)*(1-rise(t,31.5,31.9)));
- const eyes=v(...HEAD),screen=v(...at(.20,.52,.66)),down=Math.max(during(t,8.75,9.2,11.0,11.5),during(t,13.7,14.2,15.2,15.5),during(t,28.2,28.7,30.4,30.8)),wreck=during(t,11.5,11.9,12.9,13.4),drink=during(t,15.4,15.75,17.2,17.7),look=t<6.2||t>UP+.6?v(...at(0,.5,1.6)):eyes.clone().lerp(screen,down).lerp(v(...at(-.6,.5,1.3)),during(t,8.3,8.5,8.75,9.1)).lerp(v(...at(.7,.75,1.2)),wreck).lerp(v(...at(-.30,.55,.55)),drink);
- const eye=v(...at(0,mix(1.6,.86,k),(.30+.10*p)*k)),d=look.clone().sub(eye);let a=Math.atan2(d.x,d.z)-yaw;a-=Math.round(a/(2*PI))*2*PI;a=clamp(a,-1,1);
- // The phone lies in his left hand, the other arm rests on the knee.
- const give=rise(t,6.75,7.45);let L=lerp(hang(1),{at:at(.20,.50+breath*.5,.52+.05*give),pole:at(.62,.25,.05),f:to(-.42,.10,.9),palm:to(-.1,.96,-.25),curl:[.35,.42,.46,.5,.55]},rise(t,6.2,7.0)*(1-rise(t,UP,UP+.6)));let R=lerp(hang(-1),{at:at(-.30,.50,.42),pole:at(-.72,.35,0),f:to(.12,.05,1),palm:to(1,-.05,-.12),curl:[.45,.62,.64,.66,.7]},rise(t,6.3,7.1)*(1-rise(t,UP,UP+.6)));
- // The beer: shown to him, then turned over above his face, the wrist rolled inwards.
+ const [x,z]=spot(t),[yaw]=facing(t),k=low(t),ground=stage.floor(x,z),me=own(t,ground),{to}=me,p=pour(t),film=show(t),g=watch(t,{ground}),eyes=PLAYER;
+ // Crouched, his head is far from where a standing man has it.
+ const face=v(...me.at(0,mix(1.6,.86,k),(.30+.10*p)*k)),man=gatis(t,{gaze:{head:(e,yaw)=>g.head(face,yaw),chest:(e,yaw)=>g.chest(face,yaw)}});
+ const at={x:man.at.x-Math.sin(yaw)*.05*k,z:man.at.z-Math.cos(yaw)*.05*k};
+ rig.pose({...man,at,own:me,...arms(t),feet:man.feet.map((f,i)=>i&&k?{...f,roll:.55*k}:f),floor:stage.floor,knees:mix(man.knees,.5,k)});
+ actor.look(...g.look(rig,.6));actor.face(mien(t,{gaze:g}));
  const over=2.0*p,cr=Math.cos(over),sr=Math.sin(over);
- R=lerp(R,{at:at(-.20-.12*p,.60-.04*p,.66+.16*p),pole:at(-.75,.45,.15),f:to(.12,-.05,1),palm:to(cr,-sr,-.12),curl:[.45,.62,.64,.66,.7]},reach);
- L=lerp(L,{at:at(.17,.50,.62),pole:at(.70,.35,.1),f:to(-.25,.75,.55),palm:to(-.2,.55,-.8),curl:[.35,.42,.46,.5,.55]},film);
- rig.pose({chest:turned(yaw+a*.12-.08*walk*Math.cos(beat),mix(.08,.52,k)+.16*reach*k+breath,.05*k),hips:turned(yaw+.1*walk*Math.cos(beat),mix(.03,.20,k),0),head:turned(yaw+a*.85,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.5,.75)*.85,.16*during(t,7.2,7.7,8.4,8.9)),
-  at:v(x-sy*.16*k+cy*.02*walk*Math.cos(beat),ground+mix(rig.hipHeight-.02-.02*walk*Math.cos(beat*2-.5),.37,k),z-cy*.16*k),held:0,feet:[feet(1,t),feet(-1,t)].map((f,i)=>i&&k?{...f,roll:.55*k}:f),floor:stage.floor,knees:mix(.12,.5,k),left:L,right:R});
- const [ex,ey]=rig.towards(look);actor.look(clamp(ex,-.6,.6),clamp(ey,-.4,.4));
- const grin=during(t,16.4,17.3,28.4,29.4),w=mouth('gatis',t);actor.face({...w,jaw:Math.min(.42,w.jaw||0),press:.35*during(t,8.7,9.0,11.5,11.9),browInner:.25*during(t,7,7.3,8.6,9),browDown:.22*(1-grin),browUp:.45*during(t,15.7,16.0,17.6,18.2)+.3*film,squint:.22+.3*grin,smile:.85*grin,sneer:.15*during(t,8.7,9.1,12,12.5)+.3*during(t,19,19.4,23,23.6),blink:Math.max(0,...[6.9,8.75,10.4,11.3,13.1,15.4,17.6,19.2,23.5,26.2,28.6,30.6].map(b=>1-Math.abs(t-b)/.085))});
- mobile.position.copy(rig.grip('Left',.095,.034));mobile.quaternion.copy(rig.turn('Left')).multiply(q4.setFromEuler(new T.Euler(-PI/2,0,PI/2)));
+ mobile.position.copy(rig.grip('Left',.098,.030,.014));mobile.quaternion.copy(rig.inPalm('Left')).multiply(q4.setFromEuler(new T.Euler(0,0,.30)));
  if(film){ // held upright, the lens and its little lamp at the player
   mobile.quaternion.slerp(q4.setFromRotationMatrix(m4.lookAt(mobile.position,eyes,Yup)).multiply(q5.setFromAxisAngle(p3.set(0,0,1),-PI/2)),film);mobile.position.y+=.045*film;mobile.updateMatrix();
   lamp.position.set(-.048,.022,-.012).applyMatrix4(mobile.matrix);lamp.quaternion.setFromRotationMatrix(m4.lookAt(eyes,lamp.position,Yup));

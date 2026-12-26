@@ -53,6 +53,8 @@ const men={
   glances:[[0,EYES.${a}],[${n(listens+.3)},[-.4,1,1.8]],[${n(listens+1.1)},EYES.${a}]],
   hands:{left:[[-1,0,'klusā stāja'],[${n(T2+.1)},${n(T2+.6)},'plaukstas uz augšu'],[${n(T2+2)},${n(T2+2.7)},'brīvi']],right:[[-1,0,'klusā stāja'],[${n(T2+.1)},${n(T2+.6)},'plaukstas uz augšu'],[${n(T2+2)},${n(T2+2.7)},'brīvi']]}})`:''}
 };
+/** Where his soles are, for the test. */
+export const feet=men.${a}.body.feet;
 
 /** The pictures: where the camera is, what it looks at, the lens. A cut needs a reason, a face comes close when it changes. */
 export function view(t){

@@ -6,7 +6,8 @@ import * as T from 'three';
 import {castActor} from './actors.js';
 import * as sound from './scene02-sound.js';
 import {bottle,carDoor,crown,lighter,phone,shade} from './props.js';
-import {clamp,drift,during,footwork,keyed,mix,puppet,rise,stride,turned} from './puppet.js';
+import {clamp,drift,during,keyed,mix,puppet,rise,stride} from './puppet.js';
+import {acting,body as standing,glances,hands} from './kit.js';
 import {onlookers} from '../onlookers.js';
 import {plainMaterial} from '../instances.js';
 import {enamel} from '../car.js';
@@ -35,7 +36,6 @@ const where=keyed([[0,-4.70,-5.45],[1.12,-4.72,-5.30],[2.0,-4.65,-4.18,'go'],[2.
 const facing=keyed([[0,-1.5],[.95,-1.45],[1.40,-.8,'go'],[1.8,-.02,'go'],[2.35,.35,'go'],[3.0,.70,'go'],[3.8,.85,'go'],[4.8,1.28],[22.42,1.28],[23.21,-1.98],[23.86,-1.75],[24.2,-1.8],[24.7,-2.35],[25.2,-2.35],[25.7,-3.05],[26.4,-3.14]]);
 const stance=keyed([[0,.10,0],[4.3,.10,0],[5.0,.19,.16],[22.4,.19,.16],[22.9,.11,0]]);
 const path=t=>[...where(t),...facing(t),...stance(t)];
-export const feet=footwork(path,LANDS);
 const beats=stride(LANDS);
 /** Down at the window: 1 while the place of his eyes counts instead of how he stands. */
 const low=t=>during(t,4.35,5.35,22.4,22.92);
@@ -46,17 +46,10 @@ const lean=keyed([[0,.35,0,0],[.75,.60,0,0],[1.0,.30,0,0],[1.24,.60,-.10,0],[1.6
 const hipsHigh=keyed([[0,-.24],[1.0,-.05],[1.24,-.09],[1.65,-.015],[26.35,-.015],[26.5,-.03]]);
 const seated=t=>Math.max(1-rise(t,.50,1.10),rise(t,26.5,27.15));
 
-/** What he looks at: [from, place]. The head follows the eyes a moment later. */
-const CAMERA=Symbol();
-const gaze=[[0,v(-5.3,.9,-3.6)],[1.20,v(-3.2,1.4,-1)],[2.6,CAMERA],[7.05,DASH],[8.45,CAMERA],[9.2,v(-.74,1.07,.06)],[10.35,CAMERA],[11.75,FILMING],[12.75,CAMERA],[13.45,CRATE],[14.2,CAMERA],
- [18.12,BONNET],[18.72,CAMERA],[22.34,v(-1.68,1.25,1.1)],[22.60,v(-3.6,1.55,-2.3)],[24.25,v(-4.6,1.2,-5)],[26.2,v(-3.9,.8,-6)]];
-// Blend directions after limiting the neck or eyes. A line between two targets on opposite
-// sides of the head can go through it and would whip the face around in a single frame.
-const aimAt=(t,eye,speed,angles)=>{
- let i=gaze.length-1;while(i&&t<gaze[i][0])i--;
- const at=k=>angles(gaze[k][1]===CAMERA?eye:gaze[k][1]),end=at(i),k=rise(t,gaze[i][0],gaze[i][0]+speed);
- return !i||k===1?end:at(i-1).map((a,j)=>mix(a,end[j],k));
-};
+/** What he looks at: [from, place]. The head follows the eyes a moment later and only as far as it must. */
+const CAMERA=(t,ctx)=>ctx.eye;
+const gaze=glances([[0,v(-5.3,.9,-3.6)],[1.20,v(-3.2,1.4,-1)],[2.6,CAMERA],[7.05,DASH],[8.45,CAMERA],[9.2,v(-.74,1.07,.06)],[10.35,CAMERA],[11.75,FILMING],[12.75,CAMERA],[13.45,CRATE,{head:.72}],[14.2,CAMERA],
+ [18.12,BONNET],[18.72,CAMERA],[22.34,v(-1.68,1.25,1.1)],[22.60,v(-3.6,1.55,-2.3)],[24.25,v(-4.6,1.2,-5)],[26.2,v(-3.9,.8,-6)]],{seed:1,head:1.06});
 
 // --- his hands. Each pose tells the wrist, where the elbow points, the fingers and the palm.
 const unit=a=>{const l=Math.hypot(...a);return a.map(q=>q/l)};
@@ -65,11 +58,6 @@ const pace=t=>{const a=where(t-.08),b=where(t+.08);return clamp(Math.hypot(a[0]-
 const way=(t,side,up,ahead)=>{const [yaw]=facing(t),s=Math.sin(yaw),c=Math.cos(yaw);return unit([c*side+s*ahead,up,-s*side+c*ahead])};
 /** The wrist of a hand that closes round `c`. */
 const round=(c,f,palm,along=.085,out=.040)=>[0,1,2].map(i=>c[i]-f[i]*along-palm[i]*out);
-const swing=s=>t=>{
- // The arm is ahead with the other foot.
- const k=pace(t),a=-s*Math.cos(2*PI*beats(t)-.24)*k;
- return {at:body(t,s*(.27-.03*k),.95+.065*a*a,.10+.22*a),pole:body(t,s*.42,1.05,-.6),f:way(t,-s*.10,-1,.10+.35*Math.max(0,a)),palm:way(t,-s,-.1,-.15),curl:.38,hang:1};
-};
 const carry=t=>{ // the bottle by its neck, held a little away from the leg
  const k=pace(t),a=Math.cos(2*PI*beats(t))*k;
  return {at:body(t,-.30,.98+.018*a,.12+.085*a),pole:body(t,-.5,1.0,-.6),f:way(t,.12,-.42,.9),palm:way(t,1,0,-.13),curl:[.75,.86,.9,.9,.9],hang:1};
@@ -77,16 +65,15 @@ const carry=t=>{ // the bottle by its neck, held a little away from the leg
 const C=[-.735,.985,.065],HOLD=[unit([.80,-.04,-.6]),unit([-.6,0,-.8])];
 const GIVE=[-3.22,1.14,-2.22],GAVE=[unit([-.95,.04,-.30]),unit([-.30,0,.95])],TOOK=[unit([.90,.08,.42]),unit([.42,0,-.90])];
 const left={
- swing:swing(1),
  roof:()=>({at:[-4.36,1.44,-5.62],pole:[-5.2,1.1,-5.4],f:unit([.9,-.1,-.2]),palm:unit([.1,-1,0]),curl:.12,shrug:.2}),
- sill:t=>({at:[-.772+.004*drift(t,3),SILL+.052,-.165],pole:[-.80,.60,-.95],f:unit([.34,-.36,.92]),palm:unit([.18,-.95,-.4]),curl:[.2,.22+.05*drift(t*1.7,4),.28,.34,.4],shrug:.10}),
+ sill:t=>({at:[-.772+.004*drift(t,3),SILL+.052,-.165],pole:[-.95,.62,-.90],f:unit([.34,-.36,.92]),palm:unit([.06,-.97,-.4]),curl:[.2,.22+.05*drift(t*1.7,4),.28,.34,.4],shrug:.10}),
  // In through the window, over the end of the dashboard.
  dash:()=>({at:[DASH.x-.115,DASH.y+.070,DASH.z+.060],pole:[-1.1,.6,-.9],f:unit([.80,-.36,-.46]),palm:unit([-.30,-.93,.12]),curl:[.42,.42,.50,.62,.70],shrug:.1,reach:.35}),
  lift:()=>({at:[-.84,1.075,-.28],pole:[-1.1,.6,-.95],f:unit([.62,.10,.45]),palm:unit([.2,-.75,.5]),curl:[.55,.6,.66,.8,.85],shrug:.05}),
  // The edge of the lighter under the cap, the forefinger of the other hand is the fulcrum.
  cap:()=>({at:[-.751,1.138,-.098],pole:[-1.05,.70,-.85],f:unit([.15,-.05,.95]),palm:unit([-.45,-.88,-.1]),curl:[.62,.68,.74,.85,.9]}),
  pop:()=>({at:[-.765,1.195,-.115],pole:[-1.05,.75,-.85],f:unit([.12,.30,.92]),palm:unit([-.50,-.80,.25]),curl:[.62,.68,.74,.85,.9]}),
- aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.1,.75,-.6]),curl:[.5,.55,.6,.75,.8]}),
+ aim:()=>({at:[-.80,1.02,-.10],pole:[-1.15,.6,-.8],f:unit([.85,.05,.35]),palm:unit([.25,.8,-.5]),curl:[.5,.55,.6,.75,.8]}),
  toss:()=>({at:[-.68,1.05,-.04],pole:[-1.1,.6,-.7],f:unit([.92,-.05,.35]),palm:unit([.2,.85,-.4]),curl:[.05,.1,.15,.2,.3]}),
  // "The whole crate": an open hand towards the Golf.
  crate:t=>({at:[-1.13+.01*drift(t*2,6),1.10+.02*Math.sin(t*5),-.60],pole:[-1.35,.75,-.35],f:unit([-.35,.18,-.9]),palm:unit([.35,.90,.1]),curl:[.05,.12,.16,.22,.3],shrug:.12}),
@@ -94,8 +81,8 @@ const left={
  slap:()=>({at:[-.835,SILL+.030,-.26],pole:[-1.1,.7,-1],f:unit([.55,-.10,.80]),palm:unit([.05,-1,0]),curl:.03})
 };
 const right={
- carry,swing:swing(-1),
- seat:()=>({at:[-4.05,.86,-5.60],pole:[-4.7,1.2,-5.1],f:unit([.7,-.6,-.2]),palm:unit([.3,-.6,-.7]),curl:.3}),
+ carry,
+ seat:()=>({at:[-4.05,.86,-5.60],pole:[-4.6,.5,-6.1],f:unit([.7,-.6,-.2]),palm:unit([.3,-.6,-.7]),curl:.3}),
  wheel:()=>({at:[-3.95,.95,-6.12],pole:[-3.4,.6,-5.9],f:unit([.1,.2,-1]),palm:unit([0,-1,-.2]),curl:.7}),
  // The bottle stands on the edge of the door while he looks for something to open it with.
  show:t=>({at:round([-.80,.99,.115+.003*drift(t,8)],...HOLD),pole:[-1.25,.55,.55],f:HOLD[0],palm:HOLD[1],curl:[.55,.58,.60,.62,.66]}),
@@ -106,51 +93,45 @@ const right={
  let:()=>({at:round(GIVE,...GAVE).map((q,i)=>q+[.06,.0,-.05][i]),pole:[-2.7,.6,-1.7],f:GAVE[0],palm:GAVE[1],curl:.12})
 };
 /** [begins, arrives, pose] */
-const leftWay=[[-1,-.5,'roof'],[1.15,1.6,'swing'],[4.40,5.05,'sill'],[7.15,7.88,'dash'],[8.15,8.85,'lift'],[9.15,9.5,'cap'],[10.02,10.11,'pop'],[10.45,10.82,'aim'],[10.96,11.10,'toss'],[11.32,11.9,'sill'],
- [12.6,13.15,'crate'],[14.6,15.2,'sill'],[22.02,22.27,'ready'],[22.30,22.40,'slap'],[22.43,22.86,'swing'],[26.35,26.75,'roof'],[27.0,27.5,'swing']];
-const rightWay=[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.75,9.3,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.55,23.98,'give'],[24.12,24.24,'let'],[24.28,24.7,'swing'],[26.4,26.9,'wheel']];
+const FREE='brīvi',named=(own,list)=>list.map(([a,b,name])=>[a,b,own[name]||name]);
+const arms=hands({left:named(left,[[-1,-.5,'roof'],[1.15,1.6,FREE],[4.40,5.05,'sill'],[7.15,7.88,'dash'],[8.15,8.85,'lift'],[9.15,9.5,'cap'],[10.02,10.11,'pop'],[10.45,10.82,'aim'],[10.96,11.10,'toss'],[11.32,11.9,'sill'],
+  [12.6,13.15,'crate'],[14.6,15.2,'sill'],[22.02,22.27,'ready'],[22.30,22.40,'slap'],[22.43,22.86,FREE]]),
+ right:named(right,[[-1,-.5,'seat'],[.60,1.44,'carry'],[4.40,5.15,'show'],[8.75,9.3,'hold'],[11.1,11.8,'rest'],[22.32,22.71,'bring'],[23.55,23.98,'give'],[24.10,24.28,'let'],[24.28,24.7,FREE],[26.4,26.9,'wheel']])},{},{seed:1});
 const HANDOVER=24.10;
-// Turn the whole hand together. Blending the two axes separately can flip the palm
-// when the lighter goes from the cap to the throw.
-const handFrame=h=>{
- const x=v(...h.f),z=x.clone().cross(v(...h.palm)).normalize(),y=z.clone().cross(x);
- return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
-};
-const fix=(a,b,k,start=a,end=b)=>{const l=(p,q)=>p.map((q0,i)=>mix(q0,q[i],k)),many=c=>Array.isArray(c)?c:[c,c,c,c,c];
- if(!k)return a;if(k===1)return b;
- const turn=handFrame(start).slerp(handFrame(end),k);
- return {at:l(a.at,b.at),pole:l(a.pole,b.pole),f:v(1,0,0).applyQuaternion(turn).toArray(),palm:v(0,1,0).applyQuaternion(turn).toArray(),curl:l(many(a.curl),many(b.curl)),shrug:mix(a.shrug||0,b.shrug||0,k),reach:mix(a.reach||0,b.reach||0,k),hang:mix(a.hang||0,b.hang||0,k)}};
-const hands=(list,poses)=>t=>{
- let i=list.length-1;while(i&&t<list[i][0])i--;
- const [a,b,name]=list[i],next=poses[name];
- if(!i||t>=b)return next(t);
- // Keep the arc fixed even as the arm swings past a half-turn.
- const last=poses[list[i-1][2]];
- return fix(last(t),next(t),rise(t,a,b),last(a),next(b));
-};
-const leftHand=hands(leftWay,left),rightHand=hands(rightWay,right);
 /** Hands that are lifted over the edge of the door do not go through it. */
-const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));if(k>0)h.at=[h.at[0],h.at[1]+up*k,h.at[2]]};
+const over=(h,t,a,b,up)=>{const k=Math.sin(PI*clamp((t-a)/(b-a)));return k>0?{...h,at:[h.at[0],h.at[1]+up*k,h.at[2]]}:h};
 
 // --- his face
 // The lids close quickly and take a little longer to lift. He holds the last stare.
 const blinks=[.7,2.55,4.45,7.0,8.4,10.3,11.72,12.8,15.2,16.2,18.12,22.45,23.4];
-const blink=t=>during(t,0,.068,.092,.225);
-const lids=t=>blinks.reduce((k,b)=>Math.max(k,blink(t-b)),0);
 const MIEN=['smile','press','sneer','browDown','browUp','browInner','squint'],FORCE=[1,.8,.45,.55,1,1,.34],mienAt=keyed([
  [0,0,.1,0,.2,0,0,.1],[4.8,0,.25,.1,.35,0,0,.25],[5.5,.12,.2,.22,.42,0,0,.35],[7.0,.05,.15,.1,.3,0,0,.25],[7.35,.25,0,.05,0,.45,0,0],[8.4,.35,0,.15,.05,.3,0,.2],[9.6,.05,.4,.05,.35,0,0,.4],[10.3,.45,0,.15,0,.3,0,.2],
  [11.7,.47,0,.05,0,.2,0,.15],[12.6,.72,0,.05,0,.5,0,.4],[13.2,.48,0,.05,0,.12,0,.25],[13.8,.66,0,.06,0,.27,0,.35],[14.5,.46,0,.08,0,.1,0,.3],[15.04,.74,0,.1,0,.74,.38,.16],[15.42,.61,.12,.1,0,.4,.15,.24],
  [15.8,.2,.24,.12,.22,.05,0,.3],[16.35,0,.35,.32,.72,0,0,.55],[18,0,.62,.48,.84,0,0,.78],[18.3,0,.5,.22,.32,.1,.12,.32],[18.95,0,.3,.38,.66,0,0,.54],[19.9,0,.35,.21,.45,0,.18,.40],[21.05,.05,.22,.50,.81,0,0,.75],[21.95,0,.74,.62,.85,0,0,.92],[22.5,.25,.1,.1,.2,0,0,.2],[24,0,.2,0,.3,0,0,.2]]);
-// Wider than this the teeth show too much.
-const JAW=.48;
-const faceOf=(who,t,own)=>{
- const w={...own},m=mouth(who,t)||{},talk=clamp((m.jaw||0)+(m.round||0)+(m.closed||0)+(m.wide||0));
- w.press=(w.press||0)*(1-talk);for(const [k,x] of Object.entries(m))w[k]=(w[k]||0)+x;
- w.jaw=JAW*(1-Math.exp(-(w.jaw||0)/JAW));return w;
-};
+/** The stare is his own; cheeks, chin and a crooked smile come along with what the tables say. */
+const mien=acting({who:'gatis',mouth:sound.mouth,blinks,seed:1,stare:[[15.9,22.3]],until:23,feelings:[[0,{}]],own:t=>{
+ const m=mienAt(t),w={};MIEN.forEach((n,i)=>{w[n]=m[i]*FORCE[i]});
+ w.cheek=.62*w.smile;w.smileRight=.30*w.smile;w.browRight=.5*Math.max(0,w.browUp-.3);w.frown=.35*w.press*(1-w.smile);w.chin=.4*Math.max(0,w.press-.2);return w;
+}});
 // A dip on “vinnē”, chin up on “Sarunāts?”, then a small flinch at the engine.
 const nod=keyed([[0,0],[8.35,0],[8.78,.045],[9.2,0],[12.45,0],[12.87,.065],[13.28,0],[14.53,.022],[15.04,-.074],[15.47,-.05],[15.66,-.09],[16.36,.018],[17.22,.052],[18.2,0],[20.6,0],[21.38,.043],[22.4,0]]);
 const cocked=keyed([[0,0],[4.8,0],[5.5,.09],[7.4,-.10],[9.2,.14],[10.6,.02],[12.3,-.08],[14.6,.12],[15.9,.03],[16.4,0],[21.8,0],[22.5,.06],[24,0]]);
+
+const crouch=t=>-hipsHigh(t)[0];
+const gatisBody=standing({path,lands:LANDS,seed:1,low:crouch,fold:t=>mix(.36,.78,low(t)),energy:t=>1-.85*during(t,16,16.4,21.6,22),
+ lean,tilt:t=>[0,nod(t)[0]+.6*mien.nod(t),cocked(t)[0]]});
+// On the seat his feet are not where he would stand.
+export const feet=(s,t)=>{const f=gatisBody.feet(s,t);return seated(t)>0?{...f,lift:Math.max(f.lift,.001)}:f};
+
+// --- Tomass in his suit. He waits with folded hands until there is a beer in it for him.
+const TAKE=[23.4,23.95,25.4,26.2],taking=t=>{const back=rise(t,24.12,24.7);return {at:round([mix(GIVE[0],GIVE[0]-.13,back),GIVE[1]+.05*back,mix(GIVE[2],GIVE[2]-.05,back)],...TOOK),pole:[-3.35,.75,-1.85],f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(t,23.98,24.10))}};
+const near=t=>{const [x,z]=where(t);return v(x,1.62,z)};
+const waiting={
+ body:standing({path:[...TOMASS,1.25,.115,.06],seed:13,lean:t=>[-.03+.10*during(t,...TAKE),.10*during(t,...TAKE),.012],energy:.9}),
+ eyes:glances([[0,near],[1.9,CAMERA],[3.3,near],[4.6,v(-6.6,1.5,-3.3)],[5.5,CAMERA],[8.1,near],[9.7,v(-3.0,.8,-6.5)],[10.6,near],[12.75,CAMERA],[13.5,v(-3.5,.9,-4.6)],[14.4,CAMERA],[17.2,v(-6.5,1.5,-5.4)],[18.4,CAMERA],[21.0,near],[23.05,v(...GIVE)],[23.62,near],[23.95,v(...GIVE)],[24.32,CAMERA],[25.9,near]],{seed:13}),
+ arms:hands({left:[[-1,0,'klusā stāja']],right:[[-1,0,'klusā stāja'],[TAKE[0],TAKE[1],taking],[TAKE[2],TAKE[3],'klusā stāja']]},{},{seed:13}),
+ mien:acting({seed:13,feelings:[[0,'lepnums',.6],[5.6,'miers'],[12.9,'viltība',.7],[15.6,'miers'],[17.4,'viltība',.5],[23.3,'pārsteigums',.32],[24.1,'smaids',.85],[26,'viltība',.7]]})
+};
 
 // --- the player's eyes: [time, turned left, down, to the side, up, ahead, view, distance in focus, how shallow]
 const deg=PI/180;
@@ -251,40 +232,21 @@ export function pose(t,stage,cam=view(t)){
  const s=shown(t),{men:{gatis,tomass},beer,loose,fire,mobile,shades}=stage,eye=EYE.clone().add(v(cam.x,cam.y,cam.z)),here=t<length-.02;
  stage.door(doorWay(s));
  { // --- Gatis
-  const {rig,actor}=gatis,[x,z]=where(s),[yaw]=facing(s),[fwd,twist,side]=lean(s),k=low(s),sit=seated(s),walk=pace(s),beat=2*PI*beats(s),sy=Math.sin(yaw),cy=Math.cos(yaw);
-  const breath=Math.sin(s*1.9)*.012,shift=.026*walk*Math.cos(beat-.8)+.012*drift(s*.7,7)*(1-walk),high=rig.hipHeight+hipsHigh(s)[0]-.028*walk-.015*walk*Math.cos(beat*2-.5);
-  const at=v(x+cy*shift-sy*.30*k,mix(high,SEAT.y+.02,sit),z-sy*shift-cy*.30*k);
-  if(sit>0){at.x=mix(at.x,SEAT.x,sit);at.z=mix(at.z,SEAT.z,sit)}
-  const e=eyesAt(s),from=v(x,1.62,z).lerp(v(...e),k);
-  const [glance,pitch]=aimAt(s-.07,eye,.45,target=>{
-   const d=target.clone().sub(from),a=Math.atan2(d.x,d.z)-yaw;
-   return [clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.15,1.15)*.86,clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.5,.75)*.8];
-  });
+  const {rig,actor}=gatis,[x,z]=where(s),[yaw]=facing(s),k=low(s),sit=seated(s),sy=Math.sin(yaw),cy=Math.cos(yaw),g=gaze(s,{eye}),e=eyesAt(s);
+  const from=v(x,1.62,z).lerp(v(...e),k),ahead=during(s,22.34,22.52,23.02,23.32);
   // Lead the turn away from the door with the head, then settle on Tomass.
-  const turn=mix(glance,facing(s+.12)[0]-yaw,during(s,22.34,22.52,23.02,23.32));
-  const chest=turned(yaw+twist+turn*.18-.085*walk*Math.cos(beat),fwd+breath*.6,side-.024*walk*Math.cos(beat-.8)),hips=turned(yaw+.11*walk*Math.cos(beat),fwd*mix(.35,.78,k),side*.5);
-  const head=turned(yaw+turn,pitch+nod(s)[0]+.014*walk*Math.cos(beat*2),cocked(s)[0]+.02*drift(s*.8,11)*(1-during(s,16,16.4,21.6,22)));
-  const l=leftHand(s),r=rightHand(s);
-  over(l,s,4.40,5.05,.10);over(l,s,7.15,7.88,.05);over(r,s,4.4,5.15,.06);r.at[1]+=breath*.25; // breathing lifts what does not lie on the door
-  const stand=[feet(1,s),feet(-1,s)].map(f=>sit?{...f,x:mix(f.x,SEAT.x+.05,sit),z:mix(f.z,SEAT.z-.55,sit),lift:f.lift+.22*sit}:f);
-  rig.pose({chest,hips,head,at,eyes:{x:e[0],y:e[1]+breath*.3,z:e[2]},held:k,feet:stand,floor:stage.floor,knees:mix(.12,.42,k),left:l,right:r});
-  // Eyes jump, they do not glide.
-  const [a,b,distance]=aimAt(s,eye,.1,target=>{const [u,w]=rig.towards(target);return [clamp(u,-.58,.58),clamp(w,-.4,.4),Math.max(.35,target.distanceTo(rig.eyes()))]});
-  actor.look(a+.012*Math.sin(Math.floor(s*2.3)*12.9),b+.006*Math.sin(Math.floor(s*3.1)*7.7),distance);
-  const m=mienAt(s);actor.face({...faceOf('gatis',t,Object.fromEntries(MIEN.map((n,i)=>[n,m[i]*FORCE[i]]))),blink:lids(s)});
+  const man=gatisBody(s,{gaze:{chest:(_,yaw)=>g.chest(from,yaw),head:(_,yaw)=>{const h=g.head(from,yaw);h[0]=mix(h[0],facing(s+.12)[0]-yaw,ahead);return h}}});
+  const at=v(man.at.x-sy*(.30-.20*lean(s)[0])*k,mix(rig.hipHeight*(1-man.drop),SEAT.y+.02,sit),man.at.z-cy*(.30-.20*lean(s)[0])*k);
+  if(sit>0){at.x=mix(at.x,SEAT.x,sit);at.z=mix(at.z,SEAT.z,sit)}
+  const {left:l,right:r}=arms(s),stand=man.feet.map(f=>sit?{...f,x:mix(f.x,SEAT.x+.05,sit),z:mix(f.z,SEAT.z-.55,sit),lift:f.lift+.22*sit}:f);
+  rig.pose({...man,at,eyes:{x:e[0],y:e[1]+.006*man.breath,z:e[2]},held:k,feet:stand,floor:stage.floor,knees:mix(man.knees,.42,k),
+   left:(...a)=>over(over(l(...a),s,4.40,5.05,.10),s,7.15,7.88,.05),right:(...a)=>{const h=over(r(...a),s,4.4,5.15,.06);return {...h,at:[h.at[0],h.at[1]+.003*man.breath,h.at[2]]}}}); // breathing lifts what does not lie on the door
+  actor.look(...g.look(rig,.58));actor.face(mien(s,{gaze:g}));
   actor.group.visible=here;
  }
- { // --- Tomass in his suit, the hands folded in front of him until there is a beer in it for him
-  const {rig,actor}=tomass,[x,z]=TOMASS,yaw=1.25,sy=Math.sin(yaw),cy=Math.cos(yaw),arm=during(s,23.4,23.95,25.4,26.2),back=rise(s,24.12,24.7),sway=.016*drift(s*.45,13);
-  const at=(side,up,ahead)=>[x+cy*side+sy*ahead,up,z-sy*side+cy*ahead],to=(side,up,ahead)=>unit([cy*side+sy*ahead,up,-sy*side+cy*ahead]);
-  const folded=q=>({at:at(q*.075,.885+(q<0?.022:0),.175+(q<0?.03:0)),pole:at(q*.46,1.08,-.30),f:to(-q*.72,-.68,.12),palm:to(0,-.15,-1),curl:[.3,.42,.46,.5,.5]});
-  const take={at:round([mix(GIVE[0],GIVE[0]-.13,back),GIVE[1]+.05*back,mix(GIVE[2],GIVE[2]-.05,back)],...TOOK),pole:at(-.6,.7,-.3),f:TOOK[0],palm:TOOK[1],curl:mix(.12,.6,rise(s,23.98,24.10))};
-  const look=v(-1.2,1.35,-.1).lerp(v(-2.9,1.2,-2.2),rise(s,22.94,23.72)).lerp(eye,rise(s,24.32,25.04)),d=look.clone().sub(v(x,1.6,z));
-  const plant=a=>({x:x+cy*.12*a,z:z-sy*.12*a+(a>0?.05:-.03),yaw:yaw+a*.2,lift:0,roll:0});
-  rig.pose({chest:turned(yaw+.04*drift(s*.4,14),-.03+Math.sin(s*1.6)*.008+.10*arm,.02),hips:turned(yaw,0,sway*1.5),head:turned(mix(yaw,Math.atan2(d.x,d.z),.8),clamp(-Math.atan2(d.y,Math.hypot(d.x,d.z)),-.4,.4)-.05,.05),
-   at:v(x+cy*sway,rig.hipHeight-.012,z-sy*sway),held:0,feet:[plant(1),plant(-1)],floor:stage.floor,left:folded(1),right:fix(folded(-1),take,arm)});
-  const [a,b]=rig.towards(look);actor.look(clamp(a,-.5,.5),clamp(b,-.3,.3));
-  actor.face({...faceOf('tomass',t,{smile:.2+.5*back,squint:.18+.2*back,press:.1,sneer:.08,browUp:.42*arm}),blink:blink((s+1.3)%3.7)});
+ { // --- Tomass
+  const {rig,actor}=tomass,{body:man,eyes,arms,mien}=waiting,g=eyes(s,{eye});
+  rig.pose({...man(s,{gaze:g}),...arms(s),floor:stage.floor});actor.look(...g.look(rig));actor.face(mien(s,{gaze:g}));
   actor.group.visible=here;
  }
  const G=gatis.rig;
