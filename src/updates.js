@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.230',date:'26.12.2026.',title:'Ašās riepas — Gata reakcija pēc kameras kritiena',changes:[
+  ['Ašās riepas',
+   'Kad riepa nogāž kameru, Gatis paskatās objektīvā, pagriež galvu un pamāj, sakot “Dzīvs”']
+ ]},
  {version:'1.229',date:'26.12.2026.',title:'Garāža — studijas gaismas un auto atspīdums uz grīdas',changes:[
   ['Auto studija',
    'Garāžā nospied “Studija”, lai savu auto apskatītu zilā un oranžā gaismā ar atspīdumu uz tumšas grīdas',
