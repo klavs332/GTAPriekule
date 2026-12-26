@@ -12,6 +12,8 @@ import {cornerAt} from './corners.js';
 import {shouldered} from './road-wear.js';
 import {gravelAt} from './neighbourhoods.js';
 import {lay,strip,WALK} from './soil.js';
+import {streetLitter} from './street-litter.js';
+import {winter} from './season.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
 const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
@@ -208,7 +210,7 @@ function paving(){
         data[n]=light+warmth*.5-11*moss;
         data[n+1]=light-2+6*moss;
         data[n+2]=light-3-warmth-23*moss;
-        data[n+3]=255;
+        data[n+3]=ultra?255*coverage:255; // the joints, for `worn`
         if(ultra)height[j*w+col]=coverage*(.62-sunk+.38*clamp(rim/(bevel+1.2),0,1)+tipX*(u/width-.5)+tipY*(v/(deep*aspect)-.5))+chip*.07+grain*.03+rock*.10+.12*(1-coverage)*(.5+patch);
       }
     }
@@ -230,13 +232,71 @@ function paving(){
   return {map,lie:ultra&&slopes(w,h,k=>height[k],k=>.18+.3*height[k],.9)};
 }
 
+// Every kerbstone has its own age, chipped edges and black marks of tyres. Soil is splashed up its face, moss and
+// sand sit in the joints of the paving, and the lawn creeps over its far edge. The green and blue of the vertex
+// colours are the metres to the kerb and to the far edge, both plus two. Sand on the road is on the negative side.
+function worn(material){
+  material.onBeforeCompile=s=>{
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 walkAt;')
+      .replace('#include <color_vertex>',`#include <color_vertex>
+        walkAt=vec4(position.xz,color.g>1.5?color.gb-2.:vec2(9.));vColor.gb=vec2(color.r);`);
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec4 walkAt;
+      float walkHash(vec2 i){vec3 p=fract(vec3(i.xyx)*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+      float walkNoise(vec2 p){
+        vec2 i=floor(p),f=p-i;f*=f*(3.-2.*f);
+        return mix(mix(walkHash(i),walkHash(i+vec2(1.,0.)),f.x),mix(walkHash(i+vec2(0.,1.)),walkHash(i+1.),f.x),f.y);
+      }`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+      {
+        float away=length(vViewPosition),close=smoothstep(16.,5.,away),joint=1.-diffuseColor.a;diffuseColor.a=1.;
+        vec2 p=walkAt.xy;float along=vMapUv.x*4.,v=vMapUv.y;
+        float broad=walkNoise(p*.37),mid=walkNoise(p*1.9+7.),fine=walkNoise(p*11.+3.),grit=mix(.5,walkNoise(p*64.),close);
+        vec3 soil=${winter?'vec3(.20,.18,.155)':'vec3(.205,.180,.142)'}*(.55+.9*grit),moss=vec3(.088,.108,.036)*(.5+grit);
+        if(walkAt.z<-.0005){
+          // Sand the rain has left along the kerb thins out grain by grain.
+          float grain=mix(.5,walkNoise(p*130.),smoothstep(8.,3.,away)),cover=1.+walkAt.z*7.5+(mid-.5)*.6+(broad-.5)*.9+(fine-.5)*.5;
+          if(cover<.50+(grain-.5)*1.1||away>38.)discard;
+          diffuseColor.rgb=mix(soil*(.62+.5*grain),moss,.55*smoothstep(.62,.8,broad)*smoothstep(-.05,.0,walkAt.z));
+        }else if(v>.8125){
+          float stone=floor(along),age=walkHash(vec2(stone,7.)),kind=walkHash(vec2(stone,31.));
+          float face=clamp((v-.905)/.065,0.,1.),edge=1.-smoothstep(.0,.014,abs(v-.901));
+          vec3 tint=kind>.86?vec3(1.16,1.15,1.12):kind<.16?vec3(.86,.83,.76):mix(vec3(1.02,.98,.92),vec3(.97,.98,.99),kind);
+          diffuseColor.rgb*=tint*(.80+.28*age)*(.84+.32*mid)*(.88+.24*grit)*(1.-.24*smoothstep(.45,.75,fine*.45+mid*.55));
+          diffuseColor.rgb=mix(diffuseColor.rgb,soil*.30,joint*.75);
+          // Broken off corners show the pale stone inside.
+          float chip=edge*smoothstep(.60,.68,walkNoise(vec2(along*9.,stone*3.+v*40.))+.25*(fine-.5));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.33,.285)*(.45+1.1*grit),chip*.8);
+          float rub=smoothstep(.64,.8,walkNoise(vec2(along*1.3,v*260.)))*smoothstep(.45,.7,broad)*step(v,.945)*step(.893,v);
+          diffuseColor.rgb*=1.-.5*rub;
+          float splash=smoothstep(.28,1.,face+(mid-.5)*.55+(fine-.5)*.45);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(soil*vec3(1.24,1.08,.90),moss,smoothstep(.5,.72,broad)*.7),splash*.82);
+          // Soil and moss in the joint behind it.
+          float back=smoothstep(.835,.82,v+(fine-.5)*.016);
+          diffuseColor.rgb=mix(diffuseColor.rgb,moss,back*smoothstep(.4,.7,mid)*.75);
+          if(walkAt.w<.01)diffuseColor.rgb=soil*.6;
+        }else{
+          diffuseColor.rgb*=(.82+.36*broad)*(.88+.24*mid);
+          diffuseColor.rgb*=1.-.26*smoothstep(.70,.82,walkNoise(p*vec2(3.1,2.7)+41.))*smoothstep(.5,.8,broad+.2*fine);
+          float edge=smoothstep(.55,.0,walkAt.w),kerbside=smoothstep(.22,.0,walkAt.z),damp=broad*.62+mid*.38+.22*edge+.12*kerbside;
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(soil*.72,moss,smoothstep(.42,.62,damp)),joint*(.45+.5*smoothstep(.35,.6,damp)));
+          // Thin green film, then the soil and the roots of the lawn over the last blocks.
+          diffuseColor.rgb=mix(diffuseColor.rgb,moss*1.5,.38*smoothstep(.56,.80,damp+(fine-.5)*.12));
+          float creep=smoothstep(.10,.0,walkAt.w+(mid-.5)*.20+(fine-.5)*.14-.02);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(soil*.62,moss,smoothstep(.35,.6,mid)),creep*.92);
+          diffuseColor.rgb=mix(diffuseColor.rgb,soil,.5*smoothstep(.62,.95,kerbside*.7+mid*.35+(fine-.5)*.3));
+        }
+      }`);
+  };
+}
+
 let concrete;
 /** The one material of the footways and of the kerbs at the roundabout. */
 export function footway(){
   if(concrete)return concrete;
   const {map,lie}=paving();
   concrete=new T.MeshLambertMaterial({map,vertexColors:true});
-  if(ultra)relief(concrete,lie,1.5);
+  if(ultra){worn(concrete);relief(concrete,lie,1.5)}
   return concrete;
 }
 
@@ -254,28 +314,61 @@ for(const {p,w,kind} of town.frontPaths)if(kind==='drive'){
 const profile=[0,1,1,2,2,3,4,5,6,7,8],stride=profile.length;
 function addRow({xyz,uv,rgb},row){
   for(const j of profile){
-    const [x,y,z,u,v,t]=row[j];
-    xyz.push(x,y,z);uv.push(u,v);rgb.push(t,t,t);
+    const [x,y,z,u,v,t,d=t,e=t]=row[j];
+    xyz.push(x,y,z);uv.push(u,v);rgb.push(t,d,e);
   }
 }
 function cap({xyz,uv,rgb,index},row,start){
   const i=xyz.length/3;
   for(const j of [0,2,5,6,8]){
-    const [x,y,z,,,t]=row[j];
-    xyz.push(x,y,z);uv.push(j/16,j===0||j===8?.98:.95);rgb.push(t*.54,t*.54,t*.54);
+    const [x,y,z,,,t,d=t*.54,e=t*.54]=row[j];
+    xyz.push(x,y,z);uv.push(j/16,j===0||j===8?.98:.95);rgb.push(t*.54,d,e);
   }
   for(let j=i+1;j<i+4;j++){
     if(start)index.push(i,j+1,j);else index.push(i,j,j+1);
   }
 }
+// Each kerbstone settled a little on its own. Offsets of its front columns: up, and out towards the road.
+function settled(row,u){
+  const s=Math.floor(u*4+1e-6),r=k=>{const n=Math.sin(s*12.9898+k*78.233)*43758.5453;return n-Math.floor(n)-.5};
+  const a=row[2],b=row[3],w=Math.hypot(a[0]-b[0],a[2]-b[2])||1,out=r(1)*.013+r(2)*.010*(u*4-s-.5),up=r(3)*.011+r(4)*.008*(u*4-s-.5);
+  const x=(a[0]-b[0])/w*out,z=(a[2]-b[2])/w*out;
+  return row.map((q,j)=>j>3?q:[q[0]+(j<3?x:0),q[1]+(j?up:0),q[2]+(j<3?z:0),...q.slice(3)]);
+}
+const between=(a,b,t)=>a.map((q,j)=>q.map((v,k)=>v+(b[j][k]-v)*t));
+const ALL=[0,2,4,6,7,9],STEP=[0,2,4];
+function join({xyz,index},columns){
+  const base=xyz.length/3-2*stride;
+  for(const column of columns){const j=base+column;index.push(j,j+1,j+stride+1,j,j+stride+1,j+stride)}
+}
+/** The stretch from one row to the next with a step at every joint between two kerbstones. */
+function stones(cell,prev,row,from,to,fresh){
+  if(fresh)addRow(cell,settled(prev,from));
+  for(let k=Math.floor(from*4+1e-6)+1;k<to*4-1e-6;k++){
+    const cut=between(prev,row,(k/4-from)/(to-from));
+    addRow(cell,settled(cut,k/4-1e-4));join(cell,ALL);
+    addRow(cell,settled(cut,k/4));join(cell,STEP);
+  }
+  addRow(cell,settled(row,to));join(cell,ALL);
+}
+/** Sand washed against the foot of the kerb, a thin wedge on the road. */
+function sand({xyz,uv,rgb,index},[a,b],ground){
+  const first=xyz.length/3;
+  for(const {p:[x,z],n:[nx,nz],u,reach} of [a,b])for(const d of [reach,0]){
+    const X=x+nx*d,Z=z+nz*d;
+    xyz.push(X,ground(X,Z)+(d?.003:.016),Z);uv.push(u,.86-d*.2);rgb.push(1,2-d-.001,11);
+  }
+  index.push(first,first+1,first+3,first,first+3,first+2);
+}
 export function sidewalks(scene){
   const material=footway();
-  const ground=roadHeight(),cells=new Map();
+  const ground=roadHeight(),cells=new Map(),foot=[],washes=[];
   for(const {p,box:[x,z,X,Z],street} of walks){
     const nearby=ramps.filter(([a,b])=>a>x-4&&a<X+4&&b>z-4&&b<Z+4);
     const top=1-(97+(street==='Aizputes iela'?0:panel))/512;
     const n=p.length/2;
-    let u=(p[0][0]*.37+p[0][1]*.19)%1,prev,last;
+    let u=(p[0][0]*.37+p[0][1]*.19)%1,prev,last,washed=null;
+    if(ultra)u+=(u<0)+((Math.imul(Math.round(p[0][0]*7+p[0][1]*13),2654435)>>>20)&255); // other stones on every street
     for(let i=0;i<n;i++){
       const a=p[i],b=p[p.length-1-i],w=distance(a,b);
       if(i)u+=distance(p[i-1],a)/4;
@@ -306,10 +399,27 @@ export function sidewalks(scene){
         at(.018,h,.90,1.04),at(.17,h,.82,.94),
         at(.17,h,top,.93),at((w+.17)/2,h-.004,(top+bottom)/2,1.05),at(w,h-.008,bottom,.84),
         at(w,h-.008,.91,.63),at(w,-.025,.99,.22)];
+      let wash=null;
+      if(ultra){
+        // How far each corner of the row is from the kerb and from the lawn.
+        row.forEach((q,j)=>{const d=[0,0,.018,.17,.17,(w+.17)/2,w,w,w][j];q.push(2+d,2+w-d)});
+        const n=[(a[0]-b[0])/w,(a[1]-b[1])/w],near=closest(...a),road=near.d-near.s.r.w/2<.22;
+        foot.push({a,b,n,h,w,road});
+        if(road)wash={p:a,n,u,reach:.17};
+      }
       if(prev){
         const id=Math.floor(a[0]/128)*512+Math.floor(a[1]/128);
         if(!cells.has(id))cells.set(id,{xyz:[],uv:[],rgb:[],index:[]});
         const cell=cells.get(id);
+        if(ultra){
+          const from=u-distance(p[i-1],a)/4;
+          if(i===1)cap(cell,settled(prev,from),true);
+          if(wash&&washed)washes.push([cell,washed,wash]);
+          stones(cell,prev,row,from,u,cell!==last);
+          if(i===n-1)cap(cell,settled(row,u),false);
+          last=cell;prev=row;washed=wash;
+          continue;
+        }
         if(i===1)cap(cell,prev,true);
         if(cell!==last)addRow(cell,prev);
         const base=cell.xyz.length/3-stride;
@@ -321,8 +431,12 @@ export function sidewalks(scene){
         if(i===n-1)cap(cell,row,false);
         last=cell;
       }
-      prev=row;
+      prev=row;washed=wash;
     }
   }
-  return roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120,180));
+  for(const [cell,...ends] of washes)sand(cell,ends,ground);
+  const walk=roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120,180));
+  if(!ultra)return walk;
+  const litter=streetLitter(scene,foot,ground);
+  return (x,z)=>{walk(x,z);litter(x,z)};
 }
