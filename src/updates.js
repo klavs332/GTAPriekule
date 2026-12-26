@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.287',date:'26.12.2026.',title:'BMW M4 salons, E36 lukturi un RS4 zīme',changes:[
+  ['BMW M4 salons',
+   'Pa kreisi un pa labi pie jumta vairs nav cauruma, pa kuru redzēja debesis',
+   'Motora pārsegs aiz stikla ir vesels, bez robainas malas',
+   'Spoguļa kāts ir šaurāks un mazāk aizsedz ceļu'],
+  ['BMW E36 lukturi',
+   'Aizmugures lukturiem un priekšējiem pagriezieniem ir rievots stikls, aiz kura redz spuldzi un atstarotāju',
+   'Izpūtējs iznāk no bufera, nevis karājas zem tā'],
+  ['Audi RS4 zīme',
+   'Ar RS4 buferiem uz auto vairs nav vecās S4 zīmes']
+ ],tip:'apskati BMW E36 no aizmugures dienas gaismā.'},
  {version:'1.286',date:'26.12.2026.',title:'Baznīcas iela 16: māja un garāža kā dzīvē',changes:[
   ['Baznīcas iela 16 kā dzīvē',
    'Mājai ir stiklota veranda, sarkans zelmiņis, ķieģeļu skurstenis un vecs šīfera jumts',
