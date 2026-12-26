@@ -1077,16 +1077,20 @@ def build(who):
     rr, cc = np.nonzero(hit & ~headm); rr, cc = rr[(P[rr, cc, 1] > pa[:, 1].min() - .10) & (np.abs(P[rr, cc, 0]) < .25)], cc[(P[rr, cc, 1] > pa[:, 1].min() - .10) & (np.abs(P[rr, cc, 0]) < .25)]
     for lot in np.array_split(np.arange(len(rr)), max(1, len(rr) // 4000)):
         d = np.linalg.norm(P[rr[lot], cc[lot]][:, None] - pa[None], axis=-1); w = np.exp(-(d / .012) ** 2) + 1e-9 / (d ** 2 + 1e-5); g = (w[..., None] * ga[None]).sum(1) / w.sum(1, keepdims=True); paint[rr[lot], cc[lot]] *= 1 + (g - 1) * (1 - .5 * smooth(.01, .10, d.min(1)))[:, None]
+    # In the picture the neck is squeezed into a strip some fifty dots high, and every dot would become a streak. Even it out sideways and give it spots worked out in space.
+    strip = np.zeros(hit.shape, bool); strip[rr, cc] = True; strip[:int(ATLAS * .90)] = False
+    def along(a, r=6): k = np.exp(-.5 * (np.arange(-3 * r, 3 * r + 1) / r) ** 2); return sum(q * np.roll(a, i - 3 * r, 1) for i, q in enumerate(k / k.sum()))
+    even = along(paint * strip[..., None]) / np.maximum(along(strip * 1.), .05)[..., None]; spots = noise3(P, .0045, 81) * .012 + noise3(P, .014, 82) * .016; paint = np.where(strip[..., None], even * (1 + spots[..., None] * np.array([.7, 1.2, 1.3])), paint)
     # The picture of the skin is finer than the maps beneath it: hair roots and pores are drawn at its own size.
     big = lambda a, k=1.5: np.stack([np.asarray(Image.fromarray(a[..., i].astype('f4')).resize((int(a.shape[1] * k), int(a.shape[0] * k)), Image.BICUBIC)) for i in range(a.shape[-1])], -1)
     pink = spread(paint, hit); pink[:640] = spread(plain, hit)[:640]; skin_pic = big(pink); top = np.asarray(ink.resize((ATLAS * 3 // 2, 960), Image.LANCZOS)).astype(float) / 255; al = top[..., 3:]; skin_pic[:960] = mix(skin_pic[:960], np.where(al > .01, top[..., :3], 0), al)
-    f1, f2 = noise(skin_pic.shape[:2], .8, 61)[..., None], noise(skin_pic.shape[:2], 2.2, 62)[..., None]; skin_pic *= 1 + (f1 * .012 + f2 * .012) * np.array([1, 1.5, 1.6])
+    f1, f2 = noise(skin_pic.shape[:2], .8, 61)[..., None], noise(skin_pic.shape[:2], 2.2, 62)[..., None]; skin_pic *= 1 + (f1 * .012 + f2 * .012) * np.array([1, 1.5, 1.6]) * (1 - big(strip[..., None] * 1.))
     # height (red) and roughness (green)
     pores = np.clip(-noise((ATLAS, ATLAS), .7, 7) - .6, 0, 2); wr = np.zeros((ATLAS, ATLAS))
     for yy0, amp in ((8.60, 1.), (8.70, .9), (8.81, .7)): wr += amp * np.exp(-((y - yy0 - .025 * np.cos(ax * 6) + n12 * .008) / .011) ** 2) * (1 - smooth(.3, .52, ax)) * (z > 1)
     for ang in (-.5, -.12, .25): wr += .8 * np.exp(-((y - 8.17 - (ax - .47) * ang) / .008) ** 2) * band(ax, .49, .62, .02) * (z > .8)
     if extra: pores = pores * headm * (1 - .6 * F['soft'])
-    fine_h = -.17 * pores - .24 * blur(wr, .7) + .03 * n3 + .05 * n1; fine_h += -.35 * lips * np.clip(np.sin(ax * 260 + n3 * 1.2), 0, 1) * .5; fine_h[~headm] = (.13 * n3 + .1 * n1)[~headm]; bumps = np.clip(.62 + .3 * fine_h, 0, 1)
+    fine_h = -.17 * pores - .24 * blur(wr, .7) + .03 * n3 + .05 * n1; fine_h += -.35 * lips * np.clip(np.sin(ax * 260 + n3 * 1.2), 0, 1) * .5; fine_h[~headm] = (.13 * n3 + .1 * n1)[~headm]; fine_h[strip] = spots[strip] * 4; bumps = np.clip(.62 + .3 * fine_h, 0, 1)
     oily = .5 * blob(0, 7.95, .13, .35, 1.3) + .4 * blob(.15, 8.65, .4, .16) + .3 * blob(.42, 7.95, .15, .1); rough = .53 - .19 * oily - .12 * lips + .05 * n3 * .5 + .22 * np.maximum(scalp * .7, beard * .6) + .06 * hand
     # Folds of a moving face, .5 is flat: red forehead and chin, green between the brows and below the mouth, blue around the eyes and beside the nose
     folds = creases(ax, x, y, z, n3, n12, who)[:640]
