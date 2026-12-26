@@ -52,6 +52,12 @@ const mixed=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=v=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l]};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+// Sample the wood itself. A fork needs to join the visible segments,
+// including on a trunk which wanders off its mathematical centre line.
+function onWood(p,t){
+ const s=t*(p.length-1),i=min(p.length-2,Math.floor(s));
+ return mixed(p[i],p[i+1],s-i);
+}
 
 /** The branches as {p,r} (points and radii) and the sprays as {at,up,side,w,h,tile,...}, all along one seed. */
 function grow(kind,seed){
@@ -116,29 +122,50 @@ function grow(kind,seed){
   }
   cards.push(c);
  }
+ // An old spreading tree divides into several rising stems. The outside
+ // limbs fork from these stems at different heights. Keep the central
+ // leader of a pine or birch and the slender form of a street lime.
+ const leaders=[],count=kind.strands||kind.bare||kind.across<.60?0:kind.limbs>=24?5:4;
+ const stem=y=>{
+  const i=spine.findIndex(h=>h>=y);
+  return mixed(wood[0].p[i-1],wood[0].p[i],(y-spine[i-1])/(spine[i]-spine[i-1]));
+ };
  for(let i=0;i<n;i++){
-  const f=(i+.35+.3*R())/n,a=turn+i*2.39996+(R()-.5)*.55,y=kind.from+.045+(.955-kind.from)*f**.93;
-  // The lowest limbs leave the trunk well below their foliage. Their elbows
-  // wander sideways as well as up, particularly on an old oak or fruit tree.
-  const long=max(.02,half*.80*outline(f)*(1-kind.uneven*R()));
+  // Random streams for structure and leaves are separate. A different
+  // number of leaves (or none at all) must never move a major fork.
+  const rand=seeded(seed+7193*(i+1)),leader=i<count;
+  const f=leader?.54+.35*(i+.2+.5*rand())/count:(i-count+.36+.28*rand())/(n-count);
+  const a=turn+i*2.39996+(rand()-.5)*.50,y=kind.from+.062+(.905-kind.from)*f**.94;
+  const long=max(.02,half*(leader?.66:.83)*outline(f)*(1-kind.uneven*rand()));
   const rise=kind.rise*(1-.35*f)+.18*(1-f);
-  const start=trunk(max(kind.from*(.74+.28*R()),kind.from*.72+(y-kind.from*.72)*(1-rise)));
-  const end=add(trunk(y),[cos(a)*long,(R()-.5)*.07,sin(a)*long]),crosswind=(R()-.5)*long*.43;
+  const base=leader?kind.from+.19*i/count:max(kind.from*.83,y-rise*(y-kind.from*.64));
+  let start=stem(base),thick=min(kind.girth*.62*(1-.55*f),girth(base)*.72)*(.8+.35*rand());
+  if(leader)thick=girth(base)*(.55+.16*rand());
+  else if(count&&f>.12&&f<.91){
+   // Follow the stem on this side of the tree. Leave the low skirt and
+   // the last stretch at the top to grow directly from the trunk.
+   const parent=leaders.reduce((best,b)=>cos(a-b.a)>cos(a-best.a)?b:best);
+   const t=min(.79,(y-parent.p[0][1])/(parent.p.at(-1)[1]-parent.p[0][1])*(.53+.25*rand()));
+   if(t>.12){
+    start=onWood(parent.p,t);
+    thick=min(thick,parent.r[0]*(.63-.48*t));
+   }
+  }
+  const end=add(trunk(y),[cos(a)*long,(rand()-.5)*.06,sin(a)*long]),crosswind=(rand()-.5)*long*.57;
   const knee=add(mixed(start,end,.46),[-sin(a)*crosswind,kind.arch*(1-.5*f),cos(a)*crosswind]);
   const bends=near.bend,p=[],r=[];
-  const thick=min(kind.girth*.62*(1-.55*f),girth(start[1])*.72)*(.8+.35*R());
   for(let k=0;k<=bends;k++){
    const t=k/bends,q=mixed(mixed(start,knee,t),mixed(knee,end,t),t);
-   p.push(k&&k<bends?add(q,some(),(kind.kink||.024)*long):q);
-   r.push(thick*(1-.89*t**.9)*(k===0?1.24:1));
+   p.push(k&&k<bends?q.map(v=>v+(rand()-.5)*2*(kind.kink||.024)*long):q);
+   r.push(thick*(1-.89*t**(leader?1.34:.9))*(k===0?1.24:1));
   }
-  // Attach the forks to the bent wood itself, even at a kink.
-  const along=t=>{const s=t*bends,i=min(bends-1,Math.floor(s));return mixed(p[i],p[i+1],s-i)};
-  wood.push({p,r});
+  const along=t=>onWood(p,t);
+  if(leader)leaders.push({a,p,r});
+  wood.push({p,r,leader});
   // How much a limb as a whole stands in the sun: it breaks the crown into lighter and darker masses.
   const own=.88+.26*R(),subs=max(2,Math.round((kind.leafless?twigs:near).subs*(.55+.6*outline(f))));
   for(let s=0;s<subs;s++){
-   const base=kind.bare?.44:.30,t=base+(.98-base)*(s+.20+.62*R())/subs,o=along(t),T=unit(add(along(min(1,t+.05)),along(t-.05),-1));
+   const base=leader?.53:kind.bare?.44:.30,t=base+(.98-base)*(s+.20+.62*R())/subs,o=along(t),T=unit(add(along(min(1,t+.05)),along(t-.05),-1));
    const across=unit(cross(T,[0,1,0])),swing=(s%2?1:-1)*(.64+.62*R()),lift=(R()-.34)*(kind.bare?.48:1.04);
    const dir=unit(add(add([T[0]*cos(swing),T[1]*cos(swing),T[2]*cos(swing)],across,sin(swing)),[0,1,0],lift));
    const size=max(.045,half*kind.side*(.62+.55*R())*(1.12-.55*t)*(.55+.45*outline(f))),tip=add(add(o,dir,size),[0,1,0],kind.strands?-.012:.0);
