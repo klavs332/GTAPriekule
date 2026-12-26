@@ -6,6 +6,7 @@ import picture from '../data/materials/makoni.jpg';
 import {winter,december,showers} from './season.js';
 import {calm,light,medium,ultra} from './device.js';
 import {fine} from './fine.js';
+import {mirrorClouds} from './facade-light.js';
 import {SUN,gloom,nightDeclare,sky,veer} from './night.js';
 import {DEEP,cloudShade} from './ultra-clouds.js';
 
@@ -109,7 +110,7 @@ vec3 throughAir(vec3 colour,vec3 p,float shut){
 // --- the sky itself -----------------------------------------------------------
 /** The clouds of a photograph: how much of the sky they cover (red) and how brightly they stand in the light (green). */
 export function clouds(){
- const t=fine(picture,{always:true});
+ const t=fine(picture,{always:true});if(ultra)mirrorClouds(picture);
  t.wrapT=T.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.anisotropy=1;
  return t;
 }

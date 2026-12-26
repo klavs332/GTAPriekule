@@ -4,7 +4,6 @@ import {light,ultra} from './device.js';
 import {gloom} from './gloom.js';
 import {fine} from './fine.js';
 import * as T from 'three';
-import cloudPicture from '../data/materials/makoni.jpg';
 
 // How the walls, roofs and windows of the whole town answer to light. Nothing
 // here needs another texture: the relief comes from the brightness of the finish
@@ -38,15 +37,13 @@ vec3 townSky(vec3 d,float soft){
 }
 `;
 // The clouds of the sky itself for the windows to mirror, from the same picture in a quarter of its size.
-let cloudMap=null;
-function mirroredClouds(){
- if(cloudMap)return cloudMap;
- cloudMap=new T.Texture();cloudMap.wrapS=T.RepeatWrapping;cloudMap.generateMipmaps=false;cloudMap.minFilter=T.LinearFilter;
- fine(cloudPicture,{always:true,ready(image){
+const cloudMap=new T.Texture();cloudMap.wrapS=T.RepeatWrapping;cloudMap.generateMipmaps=false;cloudMap.minFilter=T.LinearFilter;
+/** heaven.js gives its picture here. Imported from there and not here, so that tools can build the town without pictures. */
+export function mirrorClouds(picture){
+ fine(picture,{always:true,ready(image){
   const c=document.createElement('canvas');c.width=1280;c.height=199;c.getContext('2d').drawImage(image,0,0,1280,199);
   cloudMap.image=c;cloudMap.needsUpdate=true;
  }});
- return cloudMap;
 }
 /** Where the sun of that picture stands, see heaven.js and light.js. */
 const TURN=(1230/2048-(winter?Math.atan2(-90,71):Math.atan2(58,-98))/(2*Math.PI)).toFixed(6);
@@ -127,7 +124,7 @@ export function townFinish(material,{key,uv='vMapUv',tap=p=>`textureGrad(map,${p
  material.customProgramCacheKey=()=>'town-'+key;
  material.onBeforeCompile=(s,renderer)=>{
   before?.call(material,s,renderer);
-  if(ultra&&shiny)s.uniforms.townClouds={value:mirroredClouds()};
+  if(ultra&&shiny)s.uniforms.townClouds={value:cloudMap};
   let f=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\n'+declare);
   f=f.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
    vec3 townSpot=cameraPosition-vViewPosition*mat3(viewMatrix);
