@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.294',date:'26.12.2026.',title:'Gonkā citi spēlētāji brauc gludi un savā vietā',changes:[
+  ['Gludāka gonka ar draugiem',
+   'Līgo gonkā citu spēlētāju auto vairs dīvaini nelēkā un brauc tur, kur tie tiešām ir',
+   'Ar lēnāku internetu pretinieki raustās mazāk']
+ ],numbers:[['Cik tālu no īstās vietas redzi pretinieku','60 cm','6 cm']]},
  {version:'1.293',date:'26.12.2026.',title:'Košākas krāsas visos grafikas līmeņos',changes:[
   ['Košāka Priekule',
    'Debesis ir zilākas, vasaras zaļumi sulīgāki un auto krāsas izteiksmīgākas',
