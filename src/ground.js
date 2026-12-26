@@ -25,7 +25,8 @@ import {water,withWater,digAhead,iceMaps,iceDeclare,iceShine} from './water.js';
 import {hollow} from './water-bed.js';
 import {shores} from './shores.js';
 import {shops as lots,kings,spot} from './places.js';
-import {winter,december,rainy} from './season.js';
+import {RAIN} from './night.js';
+import {winter,december} from './season.js';
 import {groundSnow,groundSnowDeclare,groundSnowNormal,iceGloss} from './frost.js';
 import {light,medium,poor,ultra,pick} from './device.js';
 import {chippings,blocks,glint,CHIPPINGS} from './road-relief.js';
@@ -430,8 +431,8 @@ const RAGGED=`
 // tracks and in fresh repairs, both of which are painted darker. Low light from
 // the far side glances off it, and so do headlights and street lamps.
 const GLANCE=`
-    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.);
-    float pavers=stone*.30;
+    float glossy=road*(1.-bank)*clamp(${ultra?'.30+(.545-paint.r)*2.6+.42*trodden+.45*damp-.16*coarse':'.42+(.545-paint.r)*5.'}+mottling*.9+(texture2D(clumps,world*.043).r-.5)*.7,.08,1.)*(1.-nightState[${RAIN}].y); // a wet road mirrors instead, see rain.js
+    float pavers=stone*.30*(1.-nightState[${RAIN}].y);
     #if NUM_DIR_LIGHTS > 0
     if(glossy+pavers>.02){
       float polish=glossy+pavers,sharp=mix(9.,34.,polish);
@@ -549,7 +550,7 @@ function surfaceShader(shader){
       ${hollow?'':'reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);'}
     #endif
     ${ultra||plain?'':gravelLight}
-    ${rainy||plain?'':GLANCE}
+    ${plain?'':GLANCE}
     `}
  `);
 }

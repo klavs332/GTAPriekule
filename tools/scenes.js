@@ -4,7 +4,7 @@ import {makeWorld} from '../src/world.js';
 import {H} from '../src/height.js';
 import {azimuth,comparisonCamera} from '../src/compare.js';
 import {missions} from '../src/missions.js';
-import {setHour} from '../src/night.js';
+import {setHour,setRain} from '../src/night.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
 import {makeCap} from '../src/cap.js';
@@ -45,6 +45,7 @@ export async function render(q){
     return shot;
   }
   setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
+  setRain(n('rain',/lietus/.test(location.search)?1:0),n('wet',n('rain',/lietus/.test(location.search)?1:0))); // rain=1 is a shower, rain=0&wet=.6 the street after it
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);

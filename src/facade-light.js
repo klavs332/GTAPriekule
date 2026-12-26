@@ -1,4 +1,5 @@
-import {winter,december,rainy} from './season.js';
+import {winter,december} from './season.js';
+import {veer} from './gloom.js';
 import {light} from './device.js';
 
 // How the walls, roofs and windows of the whole town answer to light. Nothing
@@ -21,7 +22,7 @@ float townNoise(vec2 p){
 vec3 townSky(vec3 d,float soft){
  vec3 air=TOWN_AIR;
  float up=max(0.,d.y);
- vec3 col=mix(air*${december||rainy?'vec3(1.1,1.09,1.08)':winter?'vec3(.86,.9,.95)':'vec3(.50,.68,.93)'},air*${december||rainy?'vec3(.80,.87,.97)':winter?'vec3(.80,.85,.92)':'vec3(.17,.33,.66)'},smoothstep(.02,.62,up));
+ vec3 col=mix(air*${december?'vec3(1.1,1.09,1.08)':winter?'vec3(.86,.9,.95)':veer('vec3(.50,.68,.93)','vec3(1.1,1.09,1.08)')},air*${december?'vec3(.80,.87,.97)':winter?'vec3(.80,.85,.92)':veer('vec3(.17,.33,.66)','vec3(.80,.87,.97)')},smoothstep(.02,.62,up));
  ${light?'':`float cloud=townNoise(d.xz/(up+.24)*1.7)*.65+townNoise(d.xz/(up+.24)*4.1+7.)*.35;
  col=mix(col,air*1.12,smoothstep(.42,.72,cloud)*(.75-.5*nightState[0].x));`}
  vec2 side=d.xz/max(.05,length(d.xz));

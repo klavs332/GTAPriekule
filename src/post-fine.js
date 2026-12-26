@@ -10,7 +10,7 @@
 import * as T from 'three';
 import {SUN,nightUniforms,sky} from './night.js';
 import {ultra} from './device.js';
-import {winter,december,rainy} from './season.js';
+import {winter,december} from './season.js';
 import {outlineShader} from './cabin-mask.js';
 
 const REACH=230;              // metres: the shade fades out before this
@@ -333,7 +333,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   /** Whether the light is ahead, so that the distances of the finished picture are needed. */
   aim(camera){
-   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december||rainy?0:winter?.25:1);
+   const s=nightUniforms.nightState.value,up=T.MathUtils.clamp((1.12-sky.sunset)/.2,0,1)*(december?0:winter?.25:1-sky.rain);
    away.fromArray(s,SUN*4);camera.getWorldDirection(ahead);
    const facing=away.dot(ahead);
    away.transformDirection(camera.matrixWorldInverse);
@@ -347,7 +347,7 @@ export function fineEffects({renderer,shader,paint,depth,view,shift,image,texel}
   },
   shine(source,towards){
    const dark=Math.max(sky.night,sky.warm*.6);
-   glare.value.set(.985-.12*dark,.10+.7*dark,(december||rainy?.03:winter?.05:.07)+.2*dark,towards?sun.value.w*(december||rainy?0:winter?.4:3.2):0);
+   glare.value.set(.985-.12*dark,.10+.7*dark,(december?.03:winter?.05:.07-.04*sky.rain)+.2*dark,towards?sun.value.w*(december?0:winter?.4:3.2*(1-sky.rain)):0);
    image.value=source;paint(bright,rings[0]);
    for(let i=1;i<rings.length;i++){image.value=rings[i-1].texture;paint(spread,rings[i])}
    for(let i=rings.length-1;i>0;i--){image.value=rings[i].texture;paint(widen,rings[i-1])}
