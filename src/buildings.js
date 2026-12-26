@@ -9,7 +9,7 @@ import {inside} from './town.js';
 import {addressDetails} from './facade-details.js';
 import {dormers} from './dormers.js';
 import {finish,extensions,elevation,corridorFit} from './corridor.js';
-import {house16,garage16,HOUSE16,GARAGE16} from './baznicas-16.js';
+import {house16,garage16,clearPanes,HOUSE16,GARAGE16} from './baznicas-16.js';
 import {houseStyle} from './neighbourhoods.js';
 import {houseSkins} from './house-skins.js';
 import {tileSheet} from './tile-sheet.js';
@@ -1313,6 +1313,7 @@ export function meshCell(list,roads,material){
   const mesh=new T.Mesh(geo,material);
   mesh.name='Priekule · ēkas';
   for(const b of list)if(b.screen?.length)mesh.add(safetyScreen(b.screen));
+  for(const b of list)if(b.panes?.length)mesh.add(clearPanes(b.panes));
   mesh.receiveShadow=true;
   mesh.matrixAutoUpdate=false;
   return {mesh,counts,...geo.boundingSphere};
