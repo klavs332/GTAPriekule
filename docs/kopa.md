@@ -123,6 +123,8 @@ Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefon�
 
 Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
 
+Turot telefonu guļus, pēc mērķa izvēles tā nosaukums uz brīdi parādās virs mazās kartes.
+
 Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
 
 Telefonā pilsētas šeiderus sagatavo pa 128 objektiem reizē. Ja pazūd 3D skats vai pārlūks nevar izveidot šeideri, spēle vienreiz pārlādējas ar grafiku “Ātra”. Režīmā “Auto” tā paliek uz nedēļu, manuālo izvēli var mainīt iestatījumos. Ja jau ir “Ātra”, līmenis norādīts adresē vai pārlūks neļauj saglabāt izvēli, atkārtotas pārlādes nav.

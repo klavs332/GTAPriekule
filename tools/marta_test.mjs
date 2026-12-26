@@ -66,3 +66,16 @@ test('Every message has its recording, 48 kb/s mono and as long as its text',()=
   assert.ok(pace>6&&pace<25,m.id+' '+pace.toFixed(1)+' letters a second');
  }
 });
+
+test('Silent calls on a phone keep all words in order, two lines at a time',()=>{
+ for(const {text} of messages){
+  const show=T.subtitles(text,line=>line.length<=32),pages=new Set();
+  for(let i=0;i<=1000;i++)pages.add(show(i/1000));
+  for(const page of pages){
+   const lines=page.split('\n');assert.ok(lines.length<=2);
+   assert.ok(lines.every(line=>line.length<=32));
+  }
+  assert.equal([...pages].join(' ').replaceAll('\n',' '),text);
+  assert.equal(show(2),show(1));
+ }
+});

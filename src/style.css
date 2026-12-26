@@ -404,7 +404,7 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 @keyframes trap{0%{opacity:0}18%{opacity:.42}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#trap>i{animation:none}}
 #bend{position:absolute;top:calc(var(--pad) + 96px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 18px 7px 9px;border-radius:4px;background:var(--glass);box-shadow:0 3px 14px #0003;font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-#bend[hidden],#count:not([hidden])~#bend,#trap:not([hidden])~#bend{display:none}
+#hud:has(:is(#count,#trap):not([hidden])) #bend{display:none}
 #bend svg{width:54px;height:54px;flex:none;border-radius:4px;background:#ffb800;color:#1a1817}#bend[data-level="1"] svg{background:#ededef}#bend[data-level="3"] svg{background:#d8321f;color:#fff}
 #bend path{fill:none;stroke:currentColor;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
 #bend strong{display:block;font-size:30px;font-weight:600;line-height:1}#bend span{font-size:15px;color:#dbdbdd}
@@ -726,7 +726,7 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  &.near::after,&.near #raceGap::before{animation-duration:.5s}}
 @keyframes lastRing{0%,100%{opacity:0}50%{opacity:1}}
 @media(max-width:850px),(max-height:590px){#race.knock{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px);padding:4px 9px;min-width:158px;border-radius:9px;gap:0 10px;& #racePlace{font-size:20px}& #raceLap,& #raceTimer{font-size:14px}& #raceInfo{font-size:11px}& #raceOrder{margin-top:2px;padding-top:2px;font-size:12px;line-height:1.35}& #raceGap{font-size:12px}&.last #raceGap{margin-top:3px;padding:3px 6px}}}
-@media(max-width:660px){#race.knock:not([hidden])~:is(#chat,#call){top:236px}}
+@media(max-width:660px){#hud:has(#race.knock:not([hidden])) :is(#chat,#call){top:236px}}
 /* Follow the leader: the same card, and a bar that is full once the leader has got away. */
 #duelBar{display:none}#race.duel #duelBar{order:2;grid-column:1/-1;display:block;height:6px;margin-top:4px;border-radius:3px;background:#ffffff24;overflow:hidden;& b{display:block;height:100%;border-radius:3px;background:#ff9a86;transform-origin:left;transform:scaleX(0)}}
 #race.duel{min-width:230px;& #raceGap{margin-top:5px}}#race.duel.burn #raceOrder b{color:#ff8a3d;font-weight:600}#race.duel.leads{& #duelBar b{background:#8fe3a4}& #raceGap{color:#8fe3a4}}
@@ -1239,3 +1239,94 @@ body{--beside:320px}
  body[data-steer=sture]:not(.pad) #shifts{bottom:calc(var(--rim) + 28vw + 48px)}
 }
 @media(max-width:660px){#hud:has(#race:not([hidden])):has(#bend:not([hidden])):not(:has(#board:not([hidden]))) :is(#chat,#call){top:222px}}
+
+/* The phone in landscape. The race and its directions share one panel above the road. */
+#pace{display:contents}
+#bend #bendBrake,#bendLeft{font:inherit;color:inherit}
+#meetPeek,#tourCaption,.tourDo svg,#toast svg{display:none}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:590px){
+ #hud,#tour{--notice:#151517e8;--edge:0 2px 6px #0002,inset 0 0 0 1px #ffffff19}
+ #hud:not(.clean,.talking,.scene):not(:has(#board:not([hidden]))) #pace:has(:is(#clock,#race:not(.knock)):not([hidden])){
+  display:flex;position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);align-items:center;width:max-content;max-width:calc(100% - 340px);
+  background:var(--notice);border-radius:8px;box-shadow:var(--edge);
+  & :is(#bend,#clock,#race){position:static;transform:none;background:none;box-shadow:none;padding:6px 10px;gap:8px}
+  & #clock{flex-direction:column-reverse;gap:2px;white-space:nowrap;font-size:13px}
+  & #lap{color:inherit}
+  & #record,& #bendText{display:none}
+  & #bend{padding-left:6px}
+  & #bend svg{width:39px;height:39px;padding:3px}
+  & #bend strong{font:700 21px/1.1 Arial,sans-serif}
+  & #bend #bendBrake{display:block;color:#ffd172;font:600 13px/1.3 Arial,sans-serif}
+  & #race{min-width:0;overflow-wrap:anywhere}
+  & #racePlace,& #raceLap{white-space:nowrap}
+  & #raceGap{font-size:13px}
+ }
+ #hud:not(:has(:is(#count,#trap):not([hidden]))) #pace:has(#bend:not([hidden])) :is(#clock,#race:not(.knock)){border-left:1px solid #ffffff36;border-radius:0}
+ /* A tap on the flag reveals the course and the original join button. */
+ #meetCall.invitation{top:var(--pad);right:74px;left:auto;transform:none;width:auto;max-width:none;padding:0;gap:0;border-radius:8px;background:var(--notice);box-shadow:var(--edge)}
+ #meetCall.invitation #meetPeek{display:flex;align-items:center;justify-content:center;gap:7px;min-width:79px;height:44px;color:#ffc19d;font-size:14px;font-weight:700}
+ #meetPeek svg{color:#ff915d}
+ #meetCall.invitation:not(.expanded) :is(#meetTitle,#meetGo){display:none}
+ body[data-tour=phone] #meetCall:not(.invitation){top:calc(var(--pad) + 56px)}
+ #meetCall.invitation.expanded{top:calc(var(--pad) + 56px);max-width:calc(100% - 98px);gap:8px;padding:6px;flex-wrap:nowrap}
+ #meetCall.invitation.expanded #meetPeek{font-size:0;gap:0;min-width:40px}
+ #meetCall.invitation.expanded #meetPeek svg{display:none}
+ #meetCall.invitation.expanded #meetPeek::after{content:"×";font:24px Arial}
+ #meetCall.invitation.expanded b{font-size:14px;overflow-wrap:anywhere}
+ #meetCall.invitation.expanded #meetGo{flex:none}
+ #toast.destination{left:var(--pad);bottom:calc(105px + min(28vw,24vh));transform:none;padding:6px 11px;background:var(--notice);box-shadow:var(--edge);gap:8px;border-radius:8px;max-width:30vw;font:bold 13px Arial,sans-serif}
+ #toast.destination svg{display:block;color:#ff915d;flex:none}
+ #toast.destination span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #hud:has(#clock:not([hidden])) #toast:not(.destination){top:calc(var(--pad) + 62px);bottom:auto}
+ #hud:has(#toast.destination.visible) #cats:not(.open){display:none}
+ /* Keep the same buttons and accessible text when the call is reduced to two handsets. */
+ body[data-tour=phone] #tour{
+  left:calc((100vw + env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))/2);transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto;grid-template:"who do" "keys do" / minmax(0,1fr) auto;
+  width:max-content;max-width:calc(100vw - 290px);padding:5px 6px 5px 13px;gap:2px 8px;align-items:center;
+  background:var(--notice);box-shadow:var(--edge);border-radius:8px;
+  & .tourWho b{font:bold 14px Arial,sans-serif;color:white}
+  & #tourAbout{display:block;min-width:104px}
+  & #tourTopic{display:block;font:12px Arial,sans-serif;color:#dfdfe2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & #tourAbout :is(i,svg),& #tourAway{display:none}
+  & .tourDo{position:relative;gap:8px}
+  & .tourDo button{height:40px;min-width:40px}
+  & .tourDo button::after{inset:-2px}
+  & .tourDo svg{position:absolute;top:9px;left:9px;pointer-events:none;color:white;z-index:1}
+  &:has(.rings) #tourCount{display:none}
+  &:has(.rings) .tourDo button{border-radius:50%;padding:0;font-size:0;width:40px;gap:0}
+  &:has(.rings) #tourNext{background:#108553}
+  &:has(.rings) #tourSkip{background:#c0363e}
+  &:has(.rings) .decline,&:has(.rings) .answer{display:block}
+  &:has(.rings) .answer{right:9px;left:auto}
+ }
+ /* Same space as the gap between the steering arrows and handbrake. */
+ body[data-tour=phone] #tour.mute{
+  --key:clamp(58px,10vw,90px);left:calc(env(safe-area-inset-left,0px) + 22px + 2*var(--key) + 8px);
+  right:calc(env(safe-area-inset-right,0px) + 22px + 3*var(--key) + 16px);width:auto;max-width:none;
+  transform:none;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:6px 5px 6px 11px;
+  grid-template:"who text do" / auto minmax(0,1fr) auto;gap:6px;
+  & #tourText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  & #tourAbout,& #tourCount{display:none}
+  & .tourWho b{color:#ff915d;font-size:13px}
+  & #tourCaption{display:block;grid-area:text;margin:0;text-align:center;white-space:pre-line;font:13px/17px Arial,sans-serif;min-height:34px}
+  & #tourSkip{font-size:0;padding:0;background:transparent}
+  & .hang{display:block}
+ }
+ body[data-tour=phone]:is([data-steer=sture],[data-steer=svere]) #tour.mute,
+ body[data-tour=phone] #tour.mute:has(#tourNext:not([hidden])){
+  top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(480px,76vw)
+ }
+ body[data-steer=sture]:not(.pad) #toast.destination{bottom:calc(var(--rim) + 32px)}
+ @media(max-width:760px){
+  #hud:has(#pace :is(#clock,#race):not([hidden])) #wallet,body[data-tour=phone] #wallet{gap:5px;padding-inline:5px}
+  #hud:has(#pace :is(#clock,#race):not([hidden])) #time,body[data-tour=phone] #time{display:none}
+  #hud:not(.clean,.talking,.scene):not(:has(#board:not([hidden]))) #pace:has(#race:not(.knock,[hidden])){top:48px;max-width:calc(100% - 150px)}
+  body[data-tour=phone] #tour.mute .tourWho{display:none}
+ }
+ @media(max-width:660px){
+  #hud:not(.clean,.talking,.scene):not(:has(#board:not([hidden]))) #pace:has(#clock:not([hidden])){max-width:calc(100% - 180px)}
+  body[data-tour=phone] #tour:not(.mute){max-width:255px}
+  body[data-tour=phone] #tour.mute{top:calc(env(safe-area-inset-top,0px) + 58px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(440px,74vw)}
+ }
+}
