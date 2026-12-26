@@ -6,13 +6,13 @@
 
 Spēli var pārbūvēt no jau sagatavotajiem datiem ar Node.js 22. PowerShell vidē izmanto `npm.cmd ci`, `npm.cmd test` un `npm.cmd run build`. Spēles palaišanai tas nav vajadzīgs.
 
-Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python tools/street_labels.py`. Otrais skripts izveido `data/street_spans.json` un `Ielu_garumi.md`. Mainot OSM izgriezumu, jāpārbauda sadalītie ceļi un mezglu indeksi. Ar `node tools/view.mjs` sagatavo testa skatu, ko var atvērt kā `.work/view.html?crash=sign`, lai atkārtotu trieciena kadru.
+Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python tools/street_labels.py`. Otrais skripts izveido `data/street_spans.json` un `docs/parskati/Ielu_garumi.md`. Mainot OSM izgriezumu, jāpārbauda sadalītie ceļi un mezglu indeksi. Ar `node tools/view.mjs` sagatavo testa skatu, ko var atvērt kā `.work/view.html?crash=sign`, lai atkārtotu trieciena kadru.
 
 Vietas, ko īpašnieks saķeres kartē iezīmējis kā braucamas, ir `data/paving_marks.json`. `node tools/paving.mjs` (vajag Python ar `shapely`) no tām izveido `data/paving.json`, ko lieto zemes zīmējums un riteņu saķere.
 
 Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktuvi vai celiņu, tas to tur arī pieraksta. `node tools/segums.mjs` salīdzina zīmējumu ar saķeri un parāda vietas, kur tie nesakrīt. Katrs ritenis segumu nolasa pats (`wheelGround()` failā `src/town.js`), un `stand()` failā `src/dynamics.js` no tā aprēķina katras ass saķeri un vilkmi uz mīkstāko pusi. Darbnīcu grants pagalmus no gaisa attēla izveido `tools/gravel_yards.py` (vajag Python ar `numpy`, `pillow`, `shapely` un `scikit-image`).
 
-Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu Eku_parbaude.csv.
+Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu `docs/parskati/Eku_parbaude.csv`.
 
 Datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
 
