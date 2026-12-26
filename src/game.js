@@ -1202,17 +1202,7 @@ async function run(){
    requestAnimationFrame(frame);
  }
  dial(car.kind);
- const routeMenu=$('sections');
- for(const [a,b,label] of [[0,7,'Baznīcas iela'],[7,sections.length,'No centra uz apli']]){
-   const group=document.createElement('optgroup');group.label=label;
-   for(let i=a;i<b;i++)group.append(new Option(sections[i][0],String(i)));
-   routeMenu.append(group);
- }
- routeMenu.onchange=()=>{
-   if(routeMenu.value==='')return;
-   go(sectionStart(Number(routeMenu.value)));routeMenu.selectedIndex=0;
- };
- const startSection=/^#posms=(\d+)$/.exec(location.hash);
+const startSection=/^#posms=(\d+)$/.exec(location.hash);
  const startView=/^#vieta=(\d+)$/.exec(location.hash);
  const selected=params.get('adrese'),reported=parsePlace(location.hash);
  if(location.hash==='#ligo'||location.hash==='#dzokers')start(trials[location.hash==='#dzokers'?1:0]);
