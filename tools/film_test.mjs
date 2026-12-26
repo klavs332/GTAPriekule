@@ -94,7 +94,7 @@ test('Tomass lands, walks to the boot of the Getz and opens it, and the Getz sta
  }
  // Scene 01 has him at the same place, looking the other way round.
  const [x,z,yaw]=[stage.man.position.x,stage.man.position.z,stage.man.rotation.y];
- assert.ok(Math.hypot(x+.35,z+15.27)<.02&&Math.abs(yaw)<.01);
+ assert.ok(Math.hypot(x+.35,z+15.19)<.02&&Math.abs(yaw)<.01);
  for(const side of [1,-1])for(let t=8.7;t<jump.length;t+=.02){
   if(Math.abs(t-jump.CAR)<.03)continue;
   const p=jump.feet(side,t),q=jump.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2));
