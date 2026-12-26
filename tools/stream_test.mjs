@@ -77,13 +77,13 @@ test('A phone keeps what was fetched in advance only in the cache of the browser
 test('Pictures of one graphics level come with the city, those of the others only on demand',async()=>{
  const wide='data/materials/priekule_ziemeli.jpg',small='data/web/priekule_ziemeli.webp',sky='data/materials/makoni.jpg';
  const parts=()=>[part('town','data/map.json 2'),part('wide',wide+' 1'),part('small',small+' 1'),part('sky',sky+' 1'),car()];
- for(const [grafika,cars,wanted] of [['ultra',['a'],['wide','sky','car']],['pilna',[],['small','sky']],['viegla',[],['small']]]){
+ for(const [grafika,cars,wanted] of [['ultra',['a'],['wide','sky','car']],['ultraplus',['a'],['wide','sky','car']],['pilna',[],['small','sky']],['viegla',[],['small']]]){
   const requests=[],progress=[],files=library(parts(),async url=>{requests.push(url.slice(3));return url==='/d/town'?new Response('[]'):url==='/d/car'?reply(1,2,3):reply(1)});
   await files.start(f=>progress.push(f),guess({grafika,cars}));
   assert.deepEqual(requests,['town',...wanted]);assert.equal(progress.at(-1),1);
   await files.background();
   assert.deepEqual(requests.filter(r=>!['town','car'].includes(r)),wanted.filter(r=>r!=='car')); // never in advance
-  assert.match(await asset(files.data(grafika==='ultra'?small:wide)),/^blob:/); // a wrong guess
+  assert.match(await asset(files.data(grafika.startsWith('ultra')?small:wide)),/^blob:/); // a wrong guess
  }
 });
 

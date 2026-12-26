@@ -19,9 +19,15 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 ## Krāsas un kustība pilsētā
 
-`src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. `src/light.js` to dara, zīmējot spēles skatu. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
+Vasarā `grassTint()` failā `src/grass.js` piešķir laima zaļu toni mauriņiem, pļavām, stiebriem un zālei zem riteņiem. To lieto arī ātrā grafika. Decembrī un ziemā saglabājas sausās zāles un sniega toņi.
+
+`src/colour-grade.js` pielāgo ēnu, saules un zaļumu toņus diennakts laikam, nokrišņiem un gadalaikam. Visvairāk tas pastiprina blāvās krāsas, mazāk jau košos toņus, dziļas ēnas un spilgtu gaismu. `src/light.js` šo korekciju lieto visos grafikas līmeņos. Arī debesis un ūdens izmanto to pašu krāsu korekciju. Izvēlnes un instrumenti paliek savās krāsās.
+
+Visos grafikas līmeņos `src/light.js` pielāgo izkliedēto gaismu virsmas slīpumam un virzienam pret sauli. Gaisa perspektīva sākas 10 m no kameras. Tā pakāpeniski mazina tālu objektu kontrastu, pie zemes vairāk nekā koku galotnēs. Lietū efekts ir stiprāks. Parastā, Ultra un Ultra+ grafika izmanto debess krāsu skata virzienā no `src/heaven.js`, vieglākie līmeņi izmanto miglas krāsu. Redzamības robežu joprojām nosaka esošā migla.
 
 Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glabā gaišumu, Ultra grafikā arī šķembu augstumu un slīpumu. `src/ground.js` izceļ graudus starp riteņu sliedēm. Pie apļa `src/circle-surface.js` nosaka, kur asfalts pāriet bruģī un kur to klāj marķējums.
+
+Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
 Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
@@ -53,6 +59,8 @@ Abos posmos aplūkoti Google Street View skati un spēles modeļi. Pie Baznīcas
 
 Apdares izvēles ir `src/corridor.js`, individuālie veikalu un sabiedrisko ēku modeļi ir `src/shops.js`, `src/local-buildings.js` un `src/landmarks.js`. Izmantoti arī [Aizputes 4 attēli no 2021. gada](https://www.liepajniekiem.lv/zinas/novados/kurinaju-kurinaju-kamer-saka-degt/). Izkārtņu noformējums ir brīvi veidots. Nosaukumiem izmantoti [Kvanta](https://rilak.lv/veikali/), [Gaisma 2](https://www.1188.lv/katalogs/partikas-tirdznieciba-4530/gaisma-2-467768) un [Alko Lats](https://alko-lats.ltweb.lv/kontakti) adrešu ieraksti. Spēlē nav iekopētu panorāmu. Par ēku ārieni pieejami papildu attēli no [Liepājniekiem.lv par Baznīcas ielu 21 un 28](https://www.liepajniekiem.lv/zinas/novados/priekule-svinigi-atklats-pirmais-skiroto-atkritumu-savaksanas-laukums/) un [City24 par Aizputes ielu 7 un 7A](https://www.city24.lv/real-estate/commercials-for-sale/priekules-nov-priekule-aizputes-iela/7070683). Fotografēšanas laiks, jumta remonti un pagaidu aizsargsiets var atšķirties no pašreizējās situācijas.
 
+Baznīcas iela 16 ir atsevišķs modelis `src/baznicas-16.js`. Māju, stikloto verandu un garāžu pagalma galā mēra pēc 2011., 2021., 2023. un 2024. gada ielas skatiem, aerofoto un lāzera jumta plaknēm. Kartes kontūra bija par mazu: māja ir 8,6 m dziļa (kartē 6,9 m), garāža 14,5 m gara (kartē 9,9 m). Tās pašas kontūras `src/town.js` lieto sadursmēm. Logi ir īstas ailes sienā (`pierced`, `fitted`), un verandas stikls ir caurspīdīgs (`clearPanes`). Verandas durvis, logi uz dārzu, dārza puse un garāžas aizmugure no ielas nav redzamas un ir izdomātas.
+
 Abu ielu apkaimē no LĢIA ortofoto un OSM modelēti 24 celiņi un piebrauktuves. Vēl viens ilustratīvs celiņš ved pie ieejas Aizputes ielā 6. Pēc LiDAR koriģēts 854 koku vainagu platums un pievienoti 914 iespējamie krūmu puduri. Septiņu māju priekšā izmantoti aptuveni 187 m VZD zemesgabalu robežu. Sētu esamība, izskats, daļa vārtu, logi, fasāžu apdare un ceļa remonta vietas ir ilustratīvas.
 
 Lai atkārtotu šo datu sagatavošanu no vietējās ortofoto, kadastra un zemās veģetācijas datu krātuves, secīgi palaid `python -B tools/front_paths.py`, `python -B tools/street_canopy.py` un `python -B tools/street_yards.py`. Deviņu ēku foto avoti ir failos `data/corridor_photos.json` un `data/extra_corridor_photos.json`. Papildu aprēķiniem no lokālās datu krātuves izmanto `tools/corridor_missing.py`, `tools/corridor_roofs.py`, `tools/corridor_dormers.py` un `tools/corridor_porches.py`. Adrešu sarakstu un galeriju atjauno ar `node tools/corridors.mjs` un `node tools/houses.mjs`. Attēlus ģenerē `node tools/view.mjs` izveidotais `.work/view.html` skatā `?facades&from=0&to=25`, `?facades&from=25&to=58` un `?streets`. Pēc datu maiņas palaid `npm run build`, `node tools/audit.mjs` un `npm test`.
@@ -70,6 +78,8 @@ Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neat
 ## Grants ceļi ap pilsētu
 
 Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizbraukt līdz Knīveru krustojumam, gar Dobeļu dīķi un pa Durbes ceļu līdz Judu kapiem. Kartē (**M**) tās ir apskates vietas 9 līdz 11, un ar **−** var redzēt visu apkārtni. Robežas ir `src/extent.js`, dati `data/north.json`, ko no OpenStreetMap un LĢIA datiem uztaisa `python tools/north.py`. Ceļi, reljefs, koki, dīķis un mājas ir no kartes un lāzerskenējuma. Māju sienas, jumti un stāvi ir no kadastra. Deviņām mājām lāzerā augstuma nav, tas ir aplēsts pēc līdzīgām un datos atzīmēts ar `guess`. Ceļazīmes krustojumā (`src/north-signs.js`) un kapu kopiņas (`src/judu-kapi.js`) ir brīvi modelētas, un uz tām nav vārdu.
+
+No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
 
 ## Priekules lidlauks
 

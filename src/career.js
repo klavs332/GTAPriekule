@@ -2,7 +2,7 @@ import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
 import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
-import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,INCHES} from './tuning.js';
+import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
 import {kitOf} from './kits.js';
@@ -49,6 +49,7 @@ export const events=[
  {id:'klavs',boss:true,name:'Klāvs',whom:'Klāvu',need:{races:3},car:'BMW E46',level:'Ļoti grūts',talk:'klavs',prize:4000,again:900,lost:150},
  {id:'barons',boss:true,name:'Barons',whom:'Baronu',car:'Mercedes-Benz CLS 500',wins:'cls500',tuned:given('barons'),need:{races:3},level:'Pēdējais',talk:'barons',prize:6000,again:1200,lost:200},
  {id:'diena1',name:'Pirmais izaicinājums',level:'Dienā un naktī',talk:'diena',after:0,prize:250,again:200,lost:40},
+ {id:'vecpils',name:'Vecpils autokross',level:'3 apļi pa mālu',away:true,talk:'diena',after:0,prize:450,again:300,lost:50},
  {id:'diena2',name:'Dienvidu izrāviens',level:'Dienā un naktī',talk:'diena',after:2,prize:450,again:300,lost:50},
  {id:'nakts1',night:true,name:'Pusnakts sprints',level:'Nakts · nelegāli',talk:'nakts',after:1,prize:350,again:250,lost:40},
  {id:'nakts2',night:true,name:'Komandantstunda',level:'Nakts · nelegāli',talk:'nakts',after:3,prize:550,again:380,lost:60},
@@ -215,7 +216,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
    fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
-  for(const p of [...lighter,...rides])t[p]=fits(id,p)&&o[p]===true;
+  for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
   // Only a summer set that is his can be on the car.
   for(const set in tyres)t[set]=o[set]===true;
   t.riepas=tyres[o.riepas]?.dry&&t[o.riepas]?o.riepas:null;
@@ -525,15 +526,20 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,
   /** Fills up, or as far as the money goes. An empty purse and tank get a little on tick. */
-  refuel(kind,litres=Infinity){
+  fuelOffer(kind,litres=Infinity){
    const t=s.cars[kind];if(!t)return {result:'none'};
    const each=c.price(kind),room=tanks[kind]-t.fuel;if(room<.05)return {result:'have'};
    if(s.money<each){
     if(t.fuel>=CREDIT)return {result:'money'};
-    const got=Math.min(room,CREDIT);t.fuel+=got;c.store();return {result:'credit',litres:got,cost:0};
+    const got=Math.min(room,CREDIT);return {result:'credit',litres:got,cost:0};
    }
    const got=Math.min(room,litres,s.money/each),cost=Math.min(s.money,Math.round(got*each));
-   t.fuel+=got;s.money-=cost;c.store();return {result:'ok',litres:got,cost};
+   return {result:'ok',litres:got,cost};
+  },
+  refuel(kind,litres){
+   const offer=c.fuelOffer(kind,litres);
+   if(offer.litres){s.cars[kind].fuel+=offer.litres;s.money-=offer.cost;c.store()}
+   return offer;
   },
   /** Keeps a completed dyno run of this car for the next comparison. */
   measured(kind,run){

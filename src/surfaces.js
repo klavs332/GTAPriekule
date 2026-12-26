@@ -13,7 +13,8 @@ export const rich=level==='full';
 export const PAINT=0,SILICATE=1,CLAY=2,PANEL=3,PLASTER=4,SHEET=5,PLANKS=6,CONCRETE=7,FELT=8,WAVES=9,PAVERS=10,PLATES=11,PRINTS=12;
 const ROOM=13,KITCHEN=14,FOOD=15,DRINKS=16,TOOLS=17,TULLE=18,DRAPES=19,BLINDS=20,SILL=21,WARES=22,LAYERS=23;
 /** Metres that one picture of a surface covers, and the depth of its relief between black and white. */
-const size=[1.6,2.08,2.08,2.6,2.2,1,1.04,3.1,2.4,1.06,2,1,1],depth=[.0016,.009,.010,.008,.007,.026,.009,.006,.006,.05,.007,0,0];
+export const pavingSpan=10/6; // ten pairs of blocks, six pairs per metre
+const size=[1.6,2.08,2.08,2.6,2.2,1,1.04,3.1,2.4,1.06,pavingSpan,1,1],depth=[.0016,.009,.010,.008,.007,.026,.009,.006,.006,.05,.007,0,0];
 /** Plates with street and number, four by four in one picture: [street, number]. Added before surfaces() draws them. */
 export const plates=[];
 // What is behind a pane, and how the pane is divided.
@@ -36,6 +37,21 @@ const posters=[
 export const HOURS=0,HOURS2=1,PUSH=2,PULL=3,SALE=4,WANTED=5,CONCERT=6,POTATOES=7,BREAD=8,NOSMOKING=9,CAMERA=10,VOLTS=11,STAIRNOTE=12,VACANCY=13,KEEPCLEAR=14,WASTE=15;
 
 // ---- the pictures ----
+/** The same joints on the shop forecourts on phones and computers. */
+export function drawPavers(g,tone){
+ const joint='#5b564e',step=512/10;
+ g.fillStyle=joint;g.fillRect(0,0,512,512);
+ for(let j=0;j<10;j++)for(let i=0;i<10;i++)for(let n=0;n<2;n++){
+  const across=(i+j)%2,w=across?step/2:step,h=across?step:step/2;
+  const x=i*step+(across?n*w:0)+1.4,y=j*step+(across?0:n*h)+1.4;
+  const v=tone(j*20+i*2+n);
+  g.fillStyle=`rgb(${v},${v-2},${v-7})`;g.fillRect(x,y,w-2.8,h-2.8);
+  g.fillStyle='#fffcf560';g.fillRect(x,y,w-2.8,1.2);g.fillRect(x,y,1,h-2.8);
+  g.fillStyle='#30282055';g.fillRect(x,y+h-4.4,w-2.8,1.6);g.fillRect(x+w-4,y,1.2,h-2.8);
+  if(v%5<1){g.fillStyle=joint;g.fillRect(x+w*.6,y+h-5,3,2.5)}
+ }
+}
+
 function pictures(){
  const N=ultra?512:256,data=new Uint8Array(N*N*4*LAYERS),c=document.createElement('canvas');c.width=c.height=N;
  const g=c.getContext('2d',{willReadFrequently:true}),r=random(1968),pi=Math.PI;
@@ -114,13 +130,7 @@ function pictures(){
  layer(WAVES,()=>{for(let i=0;i<8;i++)across(i*64,0,64,512,'#c2c1bf','#ebeae8','#f2f1ef','#dddcda','#c2c1bf');rect(0,0,512,5,'#6f6b66');rect(0,5,512,2,'#fff')},
   {height:(u,v,l,fine)=>.5-.48*Math.cos(u*8*2*pi)+fine*.3,rough:.08,stain:.18});
 
- layer(PAVERS,()=>{
-  rect(0,0,512,512,'#a19c94');
-  for(let j=0;j<10;j++)for(let i=0;i<10;i++)for(let n=0;n<2;n++){
-   const w=(i+j)%2?25.6:51.2,h=76.8-w,v=200+field[j*20+i*2+n]*44,x=i*51.2+(w<51?n*w:0),y=j*51.2+(h<51?n*h:0);
-   rect(x+1,y+1,w-2.2,h-2.2,`rgb(${v},${v-2},${v-7})`);rect(x+1,y+1,w-2.2,1.2,'#ffffff50');rect(x+1,y+h-2.6,w-2.2,1.4,'#30282030');
-  }
- },{rough:.12,stain:.14});
+ layer(PAVERS,()=>drawPavers(g,i=>200+field[i]*44),{rough:.15,stain:.14});
  const words=(s,x,y,font,col,width)=>{g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillText(s,x,y,width)};
  layer(PLATES,()=>plates.forEach(([street,number],i)=>{
   const x=i%4*128,y=(i>>2)*128;rect(x,y,128,128,'#193f61');rect(x+7,y+7,114,114,'#eceee8');rect(x+11,y+11,106,106,'#193f61');

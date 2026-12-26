@@ -158,7 +158,8 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  const near=()=>scene.getObjectByName('BMW E46 pagalmā'),far=()=>scene.children.filter(o=>o.name==='BMW E46 tālumā');
  show(cars[1].x-500,cars[1].z);assert.ok(!near()&&far().every(m=>!m.visible));
  show(cars[1].x-120,cars[1].z);assert.ok(!near()&&far().every(m=>m.visible));
- for(let i=0;i<60;i++)show(cars[1].x-10,cars[1].z); // a small piece in each frame, within a second
+ for(let i=0;i<9999&&!near();i++)show(cars[1].x-10,cars[1].z); // a few milliseconds in each frame
+ show(cars[1].x-10,cars[1].z);
  const shown=near();assert.ok(shown.visible&&far().every(m=>!m.visible));
  assert.deepEqual(shown.children.map(g=>[g.name,g.userData.color]),cars.map(c=>[c.kind==='bmw'?'BMW E46':'BMW E46 Touring',c.color]));
  const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=o.geometry.index.count/3}});return {calls,triangles}},close=weigh();
@@ -172,6 +173,16 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  t.diagnostic(`blakus ${close.calls} izsaukumi un ${close.triangles} trijstūri, 50 m ${away.calls} un ${away.triangles}, tālumā ${far().length} un ${distant}`);
  assert.ok(close.calls<165&&close.triangles<100000&&away.calls<110&&far().length===2);
  show(cars[1].x-90,cars[1].z);assert.ok(!near().visible&&far().every(m=>m.visible));
+});
+test('Baznīcas iela 16 is solid where the cottage, its porch and the garage really stand',()=>{
+ const of=i=>town.buildings.find(b=>b.i===i),house=of(659613552),garage=of(659613559);
+ const long=p=>p.map(([x,z],i)=>{const [u,v]=p[(i+1)%p.length];return Math.hypot(u-x,v-z)});
+ assert.ok(Math.abs(Math.max(...long(house.p))-8.6)<.01&&Math.abs(Math.max(...long(garage.p))-14.5)<.01);
+ assert.ok(G.blocked(51,-365,.1),'porch');assert.ok(!G.blocked(50.4,-369.2,.3),'the corner in front of the porch');
+ assert.ok(G.blocked(58,-363,.1),'the back of the cottage');assert.ok(G.blocked(54.5,-345,.1),'the far end of the garage');
+ // A car can stand before the garage doors. Neither building reaches the drive to the tyre shop.
+ assert.ok(!G.blocked(52.8,-359.6,.8));
+ for(const b of [house,garage])for(const [x] of b.p)assert.ok(x<63);
 });
 test('The stripped E46 stands behind Baznīcas iela 16 and the old tractor spot is clear',()=>{
  const [show]=updates,tractors=G.kinds.find(k=>k.name==='traktoriņš').items;

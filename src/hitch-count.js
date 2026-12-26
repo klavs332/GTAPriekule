@@ -73,13 +73,13 @@ export function hitchCount({clock=()=>performance.now()}={}){
 }
 const EVERY=120; // seconds of driving in one report
 /**
- * Sends the sums of `counter` every two minutes of driving and when the page is left. `info` tells of the game, `allowed` what the player has chosen.
+ * Sends the sums of `counter` every two minutes of driving and when the page is left. `info` tells of the game.
  * Returns what sends at once.
  */
-export function sendHitches(counter,info,allowed,{page=document,screen=globalThis,nav=navigator,place=location,every=f=>setInterval(f,15000)}={}){
+export function sendHitches(counter,info,{page=document,screen=globalThis,nav=navigator,place=location,every=f=>setInterval(f,15000)}={}){
  if(!/^https?:$/.test(place.protocol)||!nav.sendBeacon)return null;
  const send=least=>{
-  const sums=counter.take(least);if(!sums||!allowed())return false;
+  const sums=counter.take(least);if(!sums)return false;
   try{return nav.sendBeacon('/api/ravieni',JSON.stringify({...info(),...sums}))}catch{return false}
  };
  every(()=>{if(counter.seconds>=EVERY)idle(()=>send(EVERY))});

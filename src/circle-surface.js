@@ -249,7 +249,7 @@ export const asphaltDetail=`
       ${ultra?`vec2 set;
       pavement=mix(pavement,pavers(world,gx,gy,0.,chips,mottling,set),surf.g);
       slope=mix(slope,set,surf.g*surf.a);`
-      :`vec3 paving=texture2DGradEXT(cobble,world*.41,gx*.41,gy*.41).rgb;
+      :`vec3 paving=pavingSample(world,gx,gy).rgb;
       pavement=mix(pavement,paving*vec3(1.38,1.49,1.61)+granules+mottling*.41,surf.g);`}
     }
     // The finer outline replaces the old road edge for wear and sheen too.

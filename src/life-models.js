@@ -1,5 +1,6 @@
 // How the few cars and people of life.js look. The cars are the parked ones, with wheels that turn;
 // a person is one mesh with a small skeleton, so walking costs one draw call.
+import {atOnce} from './steps.js';
 import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
 import {parkedCar,trafficFinish} from './parked.js';
@@ -41,7 +42,7 @@ function finish(seed){
  if(winter)material.defines={...material.defines,NO_SNOW:1};
  return {material,bulbs};
 }
-const shade=(group,axles)=>contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75});
+const shade=(group,axles)=>atOnce(contactShadow(group,[-2.05,2.05],.84,{axles:[axles[0],axles[1]],track:.75}));
 function makeCar(look,ground){
  const seed=seedOf(look),{body,wheels,far,axles}=pieces(seed),paint=coats.get(seed)??finish(seed),{material,bulbs}=paint,group=new T.Group(),lean=new T.Group();
  coats.delete(seed);

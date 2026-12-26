@@ -5,6 +5,200 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.309',date:'27.12.2026.',title:'Dabiskāka atraušanās un piezemēšanās Vecpilī un vēl 1 jaunums',changes:[
+  ['Dabiskāks lēciens Vecpilī',
+   'Uz tramplīna piekare izstiepjas. Auto slīpums gaisā atkarīgs no ieskrējiena un nogāzes, to mazliet vari mainīt ar gāzi un bremzēm',
+   'Priekšējie un aizmugurējie riteņi var piezemēties katrs savā brīdī. Piekare uzņem triecienu un atgriežas vietā'],
+  ['Plašāka Vecpils trase',
+   'Aplis tagad ir 13 metrus plats. Katrā malā ir par pusmetru vairāk vietas',
+   'Abās pusēs ir zemes vaļņi kā Līgo trasē. Uzbraucot uz nogāzes, auto sasveras un zaudē ātrumu',
+   'Uz vaļņiem aug zāle, aiz tiem ir koku puduri un starp tiem var redzēt nākamos līkumus']
+ ]},
+ {version:'1.308',date:'27.12.2026.',title:'Xbox pults sākuma lapā un spēles palaišana no Edge',changes:[
+  ['Xbox pults jau sākuma lapā',
+   'Ar LB un RB pārslēdz sadaļas, ar A izvēlies un ar B atgriezies pie “Spēlēt”',
+   'Xbox pārlūkā Edge vari sākt ar viesvārdu bez tastatūras. Grafika sākumā ir viegla',
+   'Ja Edge piedāvā instalēt spēli, sākuma lapā redzēsi instalēšanas pogu. Citādi saglabā saiti izlasē ar zvaigznīti']
+ ],tip:'Xbox pārlūkā Edge atver priekule.autobums.lv/?xbox. Ja svira kustina kursoru, turi nospiestu Menu un ieslēdz spēles vadību.'},
+ {version:'1.307',date:'27.12.2026.',title:'Ielādes ekrāns teleportācijai un ainu gatavošanai',changes:[
+  ['Ielādes ekrāni',
+   'Teleportējoties tālu vai dodoties uz sacīkstes startu, sastingušas bildes vietā redzams ielādes ekrāns',
+   'Kamēr gatavojas aina, melna ekrāna vietā redzams “Sagatavo ainu…”',
+   'Sacīkstes laiks sākas tikai tad, kad starts ir redzams']
+ ]},
+ {version:'1.306',date:'27.12.2026.',title:'Piedziņas klase, garāžas auto un uzpilde pirms Līgo un Vecpils kopīgā…',changes:[
+  ['Izvēlies klasi un auto pirms kopīgajām sacīkstēm',
+   'Līgo gonkā un Vecpils autokrosā aicinātājs izvēlas AWD, RWD vai FWD',
+   'Kad visi pieteikušies, tev ir 15 sekundes, lai izvēlētos atbilstošu auto no savas garāžas. Der arī pārbūve uz 4Motion',
+   'Vari uzreiz uzpildīt izvēlēto auto par degvielas stacijas cenu. Ja neko nenospiedīsi, startēsi ar atzīmēto auto']
+ ]},
+ {version:'1.305',date:'27.12.2026.',title:'Lielāks lēciens un nedaudz brīvāka sānslīde Vecpilī',changes:[
+  ['Vecpils autokross',
+   'Aiz asā labā līkuma tagad ir lielāks lēciens. Jo ātrāk uzbrauksi kalnā, jo tālāk aizlidosi',
+   'Uz sausa māla saķere ir mazliet mazāka. Ar pilnpiedziņu, līkumā dodot gāzi, aizmugure vieglāk izslīd']
+ ]},
+ {version:'1.304',date:'27.12.2026.',title:'Pagalmu zemi pie Liepājas ielas sagatavo pa daļām un vēl 1 jaunums',changes:[
+  ['Gludāks ceļš uz centru',
+   'Braucot no starta uz Liepājas ielu, bilde vairs nesastingst'],
+  ['Vienmērīgāka braukšana',
+   'Braucot gar kokiem, spēle tos atjauno mazākās grupās',
+   'Sacīkšu starta zīmes spēle sagatavo jau pa ceļam, lai to parādīšanās mazāk aizkavētu kadru']
+ ]},
+ {version:'1.303',date:'27.12.2026.',title:'Pauzē var sākt no jauna vai iziet no gonkas',changes:[
+  ['Gonkas vadība pauzē',
+   'Atver pauzi ar Esc vai telefona pauzes pogu. Zem “Turpināt” vari sākt to pašu sacīksti no jauna vai iziet no gonkas',
+   'Kopīgajā gonkā vari iziet, un pārējie turpinās braukt']
+ ]},
+ {version:'1.302',date:'27.12.2026.',title:'Vecpils autokross pēc aerofoto ar ciešāku saķeri uz māla',changes:[
+  ['Vecpils autokross',
+   'Tagad brauc pa īstās trases līkumiem pulksteņrādītāja virzienā. No atsevišķās starta taisnes dodies lejup uz S līkumu un aso labo pagriezienu',
+   'Uz blīva māla riepas turas labāk, līkumos auto mazāk slīd un bremzēšanas ceļš ir īsāks',
+   'Kāpumi un kritumi veidoti pēc Vecpils reljefa mērījumiem']
+ ],numbers:[['Pilns aplis','1206 m','980 m'],['Golf 3 bremzēšana no 80 km/h uz līdzena, sausa seguma','42,4 m','34,0 m']]},
+ {version:'1.301',date:'27.12.2026.',title:'Koši laima zaļa zāle visā Priekulē',changes:[
+  ['Laima zaļa zāle',
+   'Vasarā mauriņi, pļavas un ceļmalas visā Priekulē ir koši laima zaļas',
+   'Jauno toni redzēsi arī Līgo trasē un ātrajā grafikā']
+ ]},
+ {version:'1.300',date:'26.12.2026.',title:'Vairāk dziļuma visos grafikas līmeņos',changes:[
+  ['Vairāk dziļuma Priekules ielās',
+   'Ēku saulainā puse labāk izceļas pret ēnā esošo pusi',
+   'Tālākie koki un mājas pamazām iekrāsojas debesu tonī. Lietū dūmaka kļūst biezāka',
+   'Izmaiņas redzamas visos grafikas līmeņos']
+ ]},
+ {version:'1.299',date:'26.12.2026.',title:'Vecpils autokross tikai karjeras un kopīgajās sacīkstēs',changes:[
+  ['Vecpils autokross',
+   'Izbrauc trīs apļus pa granti ar pauguriem, riepu sienām un zemes vaļņiem',
+   'Karjerā sacenties ar trim pretiniekiem vai kopīgajās sacīkstēs brauc ar draugiem. Trasē ir vieta 2 līdz 8 spēlētājiem, un auto saduras',
+   'Vecpilī var nokļūt tikai sacīkstēs. Pēc finiša vai izstāšanās atgriezīsies vietā, no kuras devies uz startu']
+ ],tip:'atver “Melnais saraksts”, izvēlies nākamo bosu un sadaļā “Sacīkstes” atrodi “Vecpils autokross”. Ar draugiem izvēlies šo pašu trasi kopīgajās sacīkstēs.'},
+ {version:'1.298',date:'26.12.2026.',title:'Mazāks drifta panelis telefonā un brīvs skats sacīkstēs',changes:[
+  ['Mazāk uzrakstu braucot',
+   'Sacīkstēs un misijās vairs neparādās brīvās braukšanas drifta punkti un prēmijas',
+   'Drifta sacensību rezultāts paliek sacīkšu joslā',
+   'Telefonā brīvajā braukšanā drifta punkti aizņem vienu rindu']
+ ]},
+ {version:'1.297',date:'26.12.2026.',title:'Smalkāks bruģis ar tumšākām šuvēm',changes:[
+  ['Smalkāks bruģis',
+   'Uz ietvēm, pie veikaliem un pagalmos bruģakmeņi ir mazāki un tumšās šuves starp tiem redzamas skaidrāk',
+   'Tuvumā var saskatīt akmeņu slīpās malas un nelielus robus']
+ ]},
+ {version:'1.296',date:'26.12.2026.',title:'No Judu kapiem uz Priekules–Paplakas ceļu pa granti un vēl 1 jaunums',changes:[
+  ['No Judu kapiem līdz Paplakas ceļam',
+   'Brauc gar Judu kapiem un pēc 1,54 km izbrauksi uz Priekules–Paplakas ceļa. Pa kreisi ir Priekule, pa labi var braukt Paplakas virzienā līdz kartes malai',
+   'Pēc pagrieziena uz Priekuli jau pēc 167 m vari nogriezties pa kreisi un pa otru grants ceļu atgriezties uz Durbes ceļa'],
+  ['Ultra+ grafika datoriem',
+   'Auto virsbūvē un uz slapjas ielas skaidrāk atspīd apkārtne',
+   'Ēnas pie ēkām ir smalkākas, un vakarā gaismas mirdz spožāk',
+   'Spēle apvieno vairākus kadrus, lai izlīdzinātu smalkas malas']
+ ],tip:'datora iestatījumos atver “Grafika” un izvēlies “Ultra+”. Ja spēle bremzē, pārslēdzies uz “Ultra”.'},
+ {version:'1.295',date:'26.12.2026.',title:'Izlaišana pagaida, kamēr beidzas spēlētāju gonka',changes:[
+  ['Atjauninājums vairs nepārtrauc gonku',
+   'Ja brauc kopīgās sacīkstēs vai dragā, jaunā versija pagaida, līdz esat finišā']
+ ]},
+ {version:'1.294',date:'26.12.2026.',title:'Gonkā citi spēlētāji brauc gludi un savā vietā',changes:[
+  ['Gludāka gonka ar draugiem',
+   'Līgo gonkā citu spēlētāju auto vairs dīvaini nelēkā un brauc tur, kur tie tiešām ir',
+   'Ar lēnāku internetu pretinieki raustās mazāk']
+ ],numbers:[['Cik tālu no īstās vietas redzi pretinieku','60 cm','6 cm']]},
+ {version:'1.293',date:'26.12.2026.',title:'Košākas krāsas visos grafikas līmeņos',changes:[
+  ['Košāka Priekule',
+   'Debesis ir zilākas, vasaras zaļumi sulīgāki un auto krāsas izteiksmīgākas',
+   'Saulrietā un naktī siltā gaisma vairāk izceļas uz vēso ēnu fona',
+   'Jaunās krāsas redzamas visos grafikas līmeņos arī telefonā']
+ ]},
+ {version:'1.292',date:'26.12.2026.',title:'Plaču, garāžu un pagalma auto arī būvē pa daļām',changes:[
+  ['Gludāk pie plačiem un garāžām',
+   'Piebraucot pie auto plača, savām garāžām vai Baznīcas ielas BMW, bilde vairs neapstājas']
+ ]},
+ {version:'1.291',date:'26.12.2026.',title:'Citu spēlētāju auto būvē pa daļām, bilde vairs neapstājas',changes:[
+  ['Mazāk raustās, kad apkārt ir citi spēlētāji',
+   'Kad pretī brauc cits spēlētājs, bilde vairs neapstājas, kamēr spēle uztaisa viņa auto',
+   'Tas pats attiecas uz pretiniekiem un policiju']
+ ]},
+ {version:'1.290',date:'26.12.2026.',title:'Līgo gonka: līdz 8 spēlētāji, 5 apļi, Džokers, sadursmes un līderu tabula',changes:[
+  ['Līgo gonka ar draugiem',
+   'Līdz 8 spēlētāji brauc 5 apļus pa Līgo trasi, un auto saduras',
+   'Vienā no apļiem katram jāizbrauc Džokers. Kurā, to izvēlies pats',
+   'Piecu apļu laiks nonāk kopīgā līderu tabulā, vasarai un ziemai atsevišķi',
+   'Jauna zīme ar Džokera cepuri kartē un pie iebrauktuves Līgo trasē']
+ ],tip:'piebrauc pie Džokera zīmes pie Līgo trases un aicini citus.'},
+ {version:'1.289',date:'26.12.2026.',title:'Baznīcas iela 16: īstie logi',changes:[
+  ['Īstie logi Baznīcas ielā 16',
+   'Logi ir iedziļināti sienā, ar baltiem rāmjiem un skārda palodzēm',
+   'Logā pret ielu ir svītraina žalūzija',
+   'Caur verandas stikliem redz pagalmu']
+ ],tip:'piebrauc pie verandas un paskaties cauri logiem.'},
+ {version:'1.288',date:'26.12.2026.',title:'Driftā ar stūri pilna gāze atkal tur augstus apgriezienus',changes:[
+  ['Drifts ar stūri',
+   'Driftā ar pilnu gāzi motors atkal griežas augstos apgriezienos',
+   'Palīgs vairāk pretstūrē, bet gāzi pieklusina tikai tad, kad auto tiešām sāk griezties apkārt']
+ ],numbers:[['Apgriezieni driftā, no sarkanās robežas','78 %','86 %']]},
+ {version:'1.287',date:'26.12.2026.',title:'BMW M4 salons, E36 lukturi un RS4 zīme',changes:[
+  ['BMW M4 salons',
+   'Pa kreisi un pa labi pie jumta vairs nav cauruma, pa kuru redzēja debesis',
+   'Motora pārsegs aiz stikla ir vesels, bez robainas malas',
+   'Spoguļa kāts ir šaurāks un mazāk aizsedz ceļu'],
+  ['BMW E36 lukturi',
+   'Aizmugures lukturiem un priekšējiem pagriezieniem ir rievots stikls, aiz kura redz spuldzi un atstarotāju',
+   'Izpūtējs iznāk no bufera, nevis karājas zem tā'],
+  ['Audi RS4 zīme',
+   'Ar RS4 buferiem uz auto vairs nav vecās S4 zīmes']
+ ],tip:'apskati BMW E36 no aizmugures dienas gaismā.'},
+ {version:'1.286',date:'26.12.2026.',title:'Baznīcas iela 16: māja un garāža kā dzīvē',changes:[
+  ['Baznīcas iela 16 kā dzīvē',
+   'Mājai ir stiklota veranda, sarkans zelmiņis, ķieģeļu skurstenis un vecs šīfera jumts',
+   'Pagalma galā stāv īstā koka garāža ar divviru vārtiem, siena lūku un nojumi sānā',
+   'Gar ielu ir betona stabu žogs ar stieplēm']
+ ],numbers:[['mājas dziļums','6,9 m','8,6 m'],['garāžas garums','9,9 m','14,5 m']],
+ tip:'kartē ieraksti Baznīcas 16 un piebrauc apskatīt pagalmu.'},
+ {version:'1.285',date:'26.12.2026.',title:'Dūmi no visiem modificētā bufera izpūtējiem un vēl 2 jaunumi',changes:[
+  ['Tūninga izpūtēji',
+   'Dūmi un tvaiks nāk no visiem tūninga bufera izpūtēju galiem un seko virsbūves kustībām',
+   'Pie slodzes dīzeļiem redzami kvēpi, bet bez kvēpiem redzama viegla izplūdes dūmaka'],
+  ['Bremzes darbnīcā “Hades Garage”',
+   'Sporta bremžu kluči par 500 € palielina bremzēšanas spēku par 6 %, lielie bremžu diski par 1200 € vēl par 10 %',
+   'Vari uzlikt abus uzlabojumus vai izvēlēties tikai vienu. Rokasbremze darbojas kā agrāk',
+   'Ar abiem uzlabojumiem Golfam no 100 km/h uz sausa asfalta pietiek ar 35,8 m agrāko 40,8 m vietā'],
+  ['Drifta palīgs stūrei',
+   'Ar USB stūri aizmugures piedziņas auto vairs tik viegli neapgriežas',
+   'Kad pakaļa aiziet par tālu, auto pats mazliet pretstūrē un pieklusina gāzi',
+   'Driftot un griezt virpuļus var tāpat kā iepriekš']
+ ],numbers:[['Apgriežas uz asfalta','6,4 %','0 %'],['Apgriežas ar ļoti tūnētu auto','44 %','6 %']],
+ tip:'slīdē turi gāzi un mierīgi stūrē turp, kur slīd auto.'},
+ {version:'1.284',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
+ {version:'1.283',date:'26.12.2026.',title:'BMW E36 M priekšējā bufera stiprinājums',changes:[
+  ['BMW E36 M buferis',
+   'Aizvērta sprauga virs priekšējās numurzīmes un pie lukturiem. Standarta buferis paliek nemainīts']
+ ]},
+ {version:'1.282',date:'26.12.2026.',title:'Citu spēlētāju auto vairs netrīc blakus tavējam',changes:[
+  ['Citi auto brauc gludāk',
+   'Citu spēlētāju auto vairs netrīc un neraustās, kad brauc tiem blakus']
+ ]},
+ {version:'1.281',date:'26.12.2026.',title:'Izpūtēju arkas līdz bufera apakšmalai',changes:[
+  ['Aizmugures buferi',
+   'Tūninga buferu izgriezumi tagad ir atvērti uz leju. Zem izpūtēju galiem vairs nav plastmasas joslas']
+ ]},
+ {version:'1.280',date:'26.12.2026.',title:'Rāvienu skaitītājs vienmēr ieslēgts visiem',changes:[
+  ['Skaitām, kur spēle raustās',
+   'Spēle no visiem spēlētājiem bez vārda saskaita, kur un kāpēc tā raustās, lai mēs zinātu, ko labot',
+   'Slēdža “Palīdzēt uzlabot ātrumu” iestatījumos vairs nav: skaitītājs ir ieslēgts vienmēr']
+ ]},
+ {version:'1.279',date:'26.12.2026.',title:'BMW oranžais nakts apgaismojums un vēl 1 jaunums',changes:[
+  ['BMW saloni',
+   'Krēslā mērinstrumenti un pogas iedegas siltā oranžā krāsā. Paneļa gaisma atspīd arī ap stūri',
+   'Katram BMW saglabāts tā salona dizains'],
+  ['Tūninga buferi',
+   'Izpūtēju galiem ir atstarojošas tērauda malas un tumša iekšpuse',
+   'Difuzorā ir izgriezumi atbilstoši apaļajiem un ovālajiem uzgaļiem. Blakus esošiem izpūtēju galiem ir kopīgs izgriezums']
+ ]},
+ {version:'1.278',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.277',date:'26.12.2026.',title:'VW Golf 4 zilais paneļa un radio apgaismojums',changes:[
   ['VW Golf 4',
    'Tumsā skalas spīd koši zilā krāsā, bet bultiņas un pogas paliek sarkanas',

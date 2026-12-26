@@ -8,7 +8,7 @@ import {specs} from './specs.js';
 import {balance} from './balance.js';
 import {built,shod} from './boss-cars.js';
 import {tuned,tyres,peak} from './tuning.js';
-import {routes,ligoRoute} from './routes.js';
+import {routes,ligoRoute,vecpilsRoute} from './routes.js';
 import {audi80r} from './spec-audi80.js';
 import {gripOn} from './dynamics.js';
 import {winter} from './season.js';
@@ -97,6 +97,7 @@ const events=[
  {id:'gatis',route:'gatis',rivals:['gatis']},
  {id:'barons',route:'barons',rivals:['barons']},
  {id:'diena1',route:'diena1',rivals:['maiznieks','vietejais']},
+ {id:'vecpils',track:vecpilsRoute,rivals:['lauksaimnieks','ilze','maiznieks']},
  {id:'diena2',route:'diena2',rivals:['lauksaimnieks','maiznieks']},
  {id:'nakts1',route:'nakts1',rivals:['vietejais','liepajnieks'],night:true},
  {id:'nakts2',route:'nakts2',rivals:['vainodnieks','pensionars'],night:true},
@@ -283,7 +284,7 @@ function* plot(route){
  lines.set(route,{x,z,bend,low,high,cx,cz,off,corners});
 }
 /** What his tyres hold on the road of this race. */
-const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,1,snow):spec.tyre.grip*(snow?.46:1);
+const holds=(spec,route,snow)=>route.loose?gripOn(spec.tyre,route.ground??1,snow):spec.tyre.grip*(snow?.46:1);
 /**
  * Comeback: an opponent drives by how the player does. `push` begins while he is still a little ahead, so that he can
  * also overtake and get away, and grows to 1 when he is far behind and down to -1 when he is far ahead. He gets it back in his engine and his tyres, so his speed still comes
@@ -475,8 +476,12 @@ const MISS={away:22,beyond:200};
 /** Position of one car along the route. Checkpoints count only in their order. `over`: the point of the route past
  * the gate where he is while that gate is missed and still waits for him, or null. */
 function tracker(route){
- const T=route.track,gates=route.gates;
+ let T=route.track,gates=route.gates;
  const s={i:route.first,gate:0,time:null,away:0,over:null,
+  /** Goes on along another route, the same as this one so far. */
+  turn(other){route=other;T=route.track;gates=route.gates;s.over=null},
+  /** The next gate counts as passed. */
+  wave(){s.gate++;s.over=null},
   update(x,z){
    if(s.gate>=gates.length)return '';
    const g=gates[s.gate],from=s.gate?gates[s.gate-1].i:0,to=Math.min(T.length-1,g.i+12);
@@ -542,12 +547,12 @@ const dice=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|se
  * A race. Put the player on `grid` and call step(.01,player) after the player's own
  * drive(). The player stands still while `state` is 'countdown'. step() returns how
  * hard the player touched another car, in m/s. The race is 'done' when the player
- * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty, `entries` who starts, from lineup(), `signal` other lights for a drag, see sharedTree() in drag.js. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
+ * finishes or runs out of time, whatever the others do. Only with radars it is 'home' first, until the others are there too. `level` is the difficulty, `entries` who starts, from lineup(), `signal` other lights for a drag, see sharedTree() in drag.js, `crowd` cars that are not of this race's making, [{x,z}]. `sprint` is his 0-100 km/h, null until he has done it, `top` his highest speed in m/s.
  */
-export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,signal=null,entries=lineup(id,player?.spec||specs[against],{snow})}){
- const road=typeof route==='string'?routes[route]:route,random=dice(seed),names=entries,{story,drag:pair,lead=0}=events.find(e=>e.id===id),drag=!!pair,plain=drag||!!story||!!road.loose,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
+export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,player=null,against=player?.kind||'bmw',seed=Math.random()*1e9|0,level,signal=null,crowd=()=>[],entries=lineup(id,player?.spec||specs[against],{snow})}){
+ let road=typeof route==='string'?routes[route]:route;const random=dice(seed),names=entries,{story,drag:pair,lead=0,out:last}=events.find(e=>e.id===id)||{},drag=!!pair,plain=drag||!!story||!!road.loose,places=road.grid(names.length+1).map((p,k)=>k?{...p,x:p.x+lead*Math.sin(p.dir),z:p.z-lead*Math.cos(p.dir)}:p);
  // On his own track the boss starts first, and the player has to find a way past him.
- if(road.loose)places.unshift(road.grid(3)[2]);
+ if(road===ligoRoute)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,drag?dragSpec(b,against,snow,undefined,level):rivalSpec(b,against,snow,level),places[k+1]);
   return {id:b.id,name:b.name,real:b.real,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:b.real?proud(levelOf(level)):levelOf(level)}),react:.12+random()*.25,bold:b.bold||0,
@@ -555,7 +560,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
  const traps=road.radars?.length?new Map([[null,catcher(road,places[0])],...cars.map(c=>[c,catcher(road,c.car)])]):null;
- const me=tracker(road),knock=events.find(e=>e.id===id).out?knockout():null,lights=drag?signal||tree(random):null;let wrongFor=0,after=0,rest=0;
+ const me=tracker(road),knock=last?knockout():null,lights=drag?signal||tree(random):null;let wrongFor=0,after=0,rest=0,jokers=0;
  const ranks=()=>[{me:true,name:'Tu',at:me.time??Infinity,far:me.metres},...cars.map(c=>({name:c.name,at:c.track.time??Infinity,far:c.track.metres}))]
   .sort((a,b)=>a.at===b.at?b.far-a.far:a.at-b.at);
  /** With radars the points count: how far ahead he is on those both have passed, and what the clock would take, as if in metres. */
@@ -594,7 +599,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    }};
   return k;
  }
- const s={id,drag,lights,foul:false,route:road,grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
+ const s={id,drag,lights,foul:false,get route(){return road},grid:places[0],state:'countdown',count:3,time:0,wrong:false,place:1,result:null,sprint:null,top:0,flash:null,cars,gateIndex:0,gates:road.gates.length,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
@@ -602,6 +607,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
   get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},
+  /** At Līgo against the players: {done,now}, whether he has been round the Joker and whether this lap is his last chance for it, else null. */
+  get joker(){return road.joker?{done:jokers>0,now:!jokers&&road.lapAt(s.left)===road.laps}:null},
   /** Everyone, the leader first. */
   get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
   /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in and half of the lap is behind him, `just` who
@@ -636,7 +643,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
     const i=clamp(Math.min(me.i,next-3)-d*3,0,road.track.length-1),[x,z,half]=road.track[i],dir=road.heading(i);
     for(const side of [Math.min(half-1.1,1.5),0]){
      const X=x+Math.cos(dir)*side,Z=z+Math.sin(dir)*side;
-     if(free({dir},X,Z)&&cars.every(c=>Math.hypot(c.car.x-X,c.car.z-Z)>6))return [X,Z,dir];
+     if(free({dir},X,Z)&&cars.every(c=>Math.hypot(c.car.x-X,c.car.z-Z)>6)&&crowd().every(c=>Math.hypot(c.x-X,c.z-Z)>6))return [X,Z,dir];
     }
    }
    const [x,z]=road.track[me.i];return [x,z,road.heading(me.i)];
@@ -669,14 +676,18 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    s.top=Math.max(s.top,player.speed);
    if(Math.abs(player.speed)<.05)rest=s.time;
    else if(s.sprint===null&&player.speed*3.6>=100)s.sprint=s.time-rest;
+   // Whoever turns off to the Joker sooner than the route says goes over to the one that has it in this lap. A second time it is only the longer way.
+   const loop=road.joker?.on(player.x,player.z)&&road.joker.lapOf(me.gate);
+   if(loop&&loop!==road.joker.lap){if(jokers)me.wave();else{road=road.joker.routes[loop-1];me.turn(road)}}
    const passed=me.update(player.x,player.z);s.gateIndex=me.gate;
+   if(passed&&road.joker?.lapOf(me.gate-1)===road.joker?.lap)jokers++;
    if(traps){
     const mine=traps.get(null),k=mine.update(player,me.i);
     // What the others had here, as far as they have been past.
     if(k>=0)s.flash={no:k+1,speed:mine.hits[k],worth:road.radars[k].worth,points:Math.round(mine.hits[k]*road.radars[k].worth),others:cars.map(c=>({name:c.name,speed:traps.get(c).hits[k]})).filter(o=>o.speed!==null)};
    }
    const [vx,vz]=world(player),a=road.heading(me.i);
-   wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25&&me.over===null?wrongFor+dt:0;s.wrong=wrongFor>1.2;
+   wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25&&me.over===null&&!road.joker?.on(player.x,player.z)?wrongFor+dt:0;s.wrong=wrongFor>1.2;
    // Whoever crosses into the other lane of a drag right in front of the other car has lost.
    // Sliding over with nobody behind harms no one.
    if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul='lane';finish();return hit}}

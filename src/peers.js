@@ -3,7 +3,8 @@ import * as T from 'three';
 import {clamp} from './height.js';
 import {stance} from './cushion.js';
 import {hop} from './jump.js';
-import {makeCar} from './cars.js';
+import {carSteps} from './cars.js';
+import {gradual} from './steps.js';
 import {dimensions} from './vehicle-dimensions.js';
 import {lampGlass} from './night.js';
 import {wrap} from './town.js';
@@ -45,44 +46,55 @@ const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,o.livery,!!o.p
 // Finished models kept for the next race, and for the car that has just gone out of sight and often comes back.
 // The weakest phone has no memory to spare.
 const KEEP=poor?0:pick(1,3,6);
+// A new car takes a tenth of a second to build, on a phone much longer. It is made in small steps, so many milliseconds in a frame:
+// while driving, for a car that is close already, and while the camera stands still, as before a start.
+const CALM=3,NEAR=5,STILL=10,CLOSE=90;
 /**
  * Simplified cars of the other players, with their names overhead. `prepare(group)` starts building the
  * shaders of a new model and returns a function that tells whether they are there.
  */
 export function peers(scene,prepare=()=>()=>true){
- const shown=new Map(),spare=new Map(); // spare: looks -> [model]
- let expected=[],timer=0;
- function make(o){
-  const auto=makeCar(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police});
+ const shown=new Map(),spare=new Map(),eye=new T.Vector3(); // spare: looks -> [model]
+ let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
+ function*make(o){
+  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police,height:o.height,rims:o.rims});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   return {auto,ready:prepare(auto.group)};
  }
+ /** Goes on for `ms` with the car at hand, or else starts on `o`. A finished one waits among the spare ones. Tells whether it is done. */
+ function build(o,ms){
+  if(!making)if(o)making={key:looks(o),work:gradual(make(o))};else return true;
+  const {key,work}=making;
+  // A car that cannot be built must not be tried again and again as the same broken work.
+  try{if(!work.work(ms))return false}catch(e){making=null;throw e}
+  making=null;fresh=key;put(key,work.made);return true;
+ }
  function put(key,model){if(!spare.has(key))spare.set(key,[]);spare.get(key).push(model)}
- function take(key){const list=spare.get(key),model=list?.pop();if(list&&!list.length)spare.delete(key);return model}
+ function take(key){const list=spare.get(key),model=list?.pop();if(list&&!list.length)spare.delete(key);if(key===fresh)fresh='';return model}
  /** Throws away the oldest models that nobody waits for. */
  function trim(){
-  const wanted=new Set(expected.map(looks));let n=0;for(const list of spare.values())n+=list.length;
+  const wanted=new Set(expected.map(looks)).add(fresh);let n=0;for(const list of spare.values())n+=list.length;
   for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){const old=take(key);old.far?.dispose();old.auto.dispose();n--}
  }
- /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one by one while a menu is open. */
+ /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one after the other while a menu is open. */
  function expect(list){
   expected=list;clearTimeout(timer);trim();
   const missing=[],count=new Map();
   for(const o of list){
    const key=looks(o),n=(count.get(key)||0)+1;count.set(key,n);
-   if((spare.get(key)?.length||0)+[...shown.values()].filter(p=>p.key===key).length<n)missing.push(o);
+   if((spare.get(key)?.length||0)+[...shown.values()].filter(p=>p.key===key).length+(making?.key===key?1:0)<n)missing.push(o);
   }
   // First the menu itself appears.
   const next=()=>{
-   const o=missing.shift();
-   if(o)put(looks(o),make(o));
+   if(making)build(null,NEAR);
+   else if(missing.length)build(missing.shift(),NEAR);
    else{
     let waiting=false;
     for(const models of spare.values())for(const m of models)if(m.ready){if(m.ready())m.ready=null;else waiting=true}
     if(!waiting)return;
    }
-   timer=setTimeout(next,40);
+   timer=setTimeout(next,making||missing.length?12:40);
   };
   // Prepare one at a time after the bytes arrive. A different card
   // cancels the work, and the Start button can retry a broken request.
@@ -99,19 +111,30 @@ export function peers(scene,prepare=()=>()=>true){
  function update(dt,list,camera){
   const present=new Set(list.map(p=>p.id));
   for(const id of [...shown.keys()])if(!present.has(id))drop(id);
-  let built=false,named=false;
+  let built=false,named=false,next=null,near=Infinity;
   for(const o of list){
    let p=shown.get(o.id);
-   if(p&&(p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit)){drop(o.id);p=null}
-   if(!p){
-    const key=looks(o);let model=take(key);
-    if(!model){
-     if(built||!available(o.kind,true))continue; // one new model a frame keeps the game smooth
-     built=true;model=make(o);
+   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
+    const key=looks(o);
+    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
+    else{
+     let model=take(key);
+     if(!model&&available(o.kind,true)){
+      const away=Math.hypot(o.x-camera.position.x,o.z-camera.position.z);
+      if(away<near){near=away;next=o} // the closest one first
+      // A still picture has no later frame to finish it in.
+      if(!dt&&!built){built=true;while(making&&making.key!==key)build(null,Infinity);build(o,Infinity);model=take(key)}
+     }
+     // Rust, a new colour or another car: the old one drives on until the new one can be seen.
+     if(p&&model?.ready){if(model.ready())model.ready=null;else{put(fresh=key,model);model=null}}
+     if(model){
+      if(p)drop(o.id);
+      p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
+      p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
+      scene.add(p.auto.group);shown.set(o.id,p);
+     }
+     if(!p)continue;
     }
-    p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
-    p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
-    scene.add(p.auto.group);shown.set(o.id,p);
    }
    // One name a frame: each is a picture of its own. A still picture gets all of them.
    if((!named||!dt)&&(!p.tag||p.doing!==(o.doing||0))){
@@ -141,13 +164,15 @@ export function peers(scene,prepare=()=>()=>true){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
-    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch,0);
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
    }
    p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
    const size=clamp(away*.036,.3,4);
    const top=dimensions[o.kind]?.height??1.7;
    if(p.tag){p.tag.position.set(x,y+up+top+size*(.2+p.tag.userData.rows/2),z);p.tag.scale.set(size*p.tag.userData.aspect,size*p.tag.userData.rows,1)}
   }
+  const still=eye.distanceToSquared(camera.position)<1e-4;eye.copy(camera.position);
+  if(dt&&(next||making))build(next,still?STILL:near<CLOSE?NEAR:CALM);
  }
  return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
   film(eye){for(const p of shown.values()){if(p.tag)p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},

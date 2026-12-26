@@ -147,6 +147,8 @@ export function films(host){
  }
  const film={lens,FPS,
   get active(){return !!now||pending},get time(){return t},get length(){return now?.length||0},get running(){return running},get hour(){return now?now.hour??10:null},
+  /** The picture moves, or it waits for the first tap. */
+  get begun(){return !!now&&(running||locked())},
   /** 0..1, how far the player's foot is on the gas. */
   get rev(){return now?.pedal?.(t)||0},
   get subtitles(){return words},
@@ -176,14 +178,17 @@ export function films(host){
    * when all are over, also when one could not be built. The game stands still for as long as `active` says.
    */
   async act(names,then){
-   if(film.active)return;pending=true;const veil=$('curtain').style;let skipped=false,shown=0;
+   if(film.active)return;pending=true;const veil=$('curtain').style,cover=host.cover;let skipped=false,shown=0;
    try{
     for(const name of names){
-     veil.opacity=1;if(!film.ready(name)&&!await film.prepare(name))continue;
+     veil.opacity=1;
+     // The building holds the page up: first the loading screen has to be seen.
+     if(cover){cover.wait('Sagatavo ainu…',()=>film.begun);await new Promise(ok=>setTimeout(ok,40))}
+     if(!film.ready(name)&&!await film.prepare(name))continue;
      const {set}=stages.get(name);set.visible=true;await Promise.race([Promise.resolve(renderer.compileAsync?.(set,camera,scene)).catch(()=>{}),new Promise(ok=>setTimeout(ok,2500))]);
      shown++;skipped=await new Promise(ok=>{film.play(name,{done:ok});requestAnimationFrame(()=>requestAnimationFrame(()=>{veil.opacity=0}))});
     }
-   }finally{pending=false;veil.opacity=0;then?.(skipped,shown)}
+   }finally{pending=false;veil.opacity=0;cover?.hide();then?.(skipped,shown)}
   },
   /** Those that will not be shown any more. */
   drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name)}},

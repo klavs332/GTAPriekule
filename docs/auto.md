@@ -2,12 +2,13 @@
 
 **Faili**
 - Fizika un vadāmība: `src/dynamics.js`. Visi viena auto skaitļi: `src/spec-*.js`, saraksts `src/specs.js`
+- Lēcieni `src/jump.js`. Vecpils tramplīnā priekšējai un aizmugurējai asij atsevišķi aprēķina atsperi, amortizatoru un kontaktu ar zemi. Abiem riteņu pāriem atraujoties, augstumu nosaka gravitācija, slīpumu nedaudz var ietekmēt ar pedāļiem. Pārbaude `jump`.
 - Izskats kopā: `src/cars.js`, `src/bodywork.js`, krāsa `src/car-paint.js`, atspīdumi `src/car-finish.js`
 - BMW E46 `src/bmw-*.js`, Golfs 4 `src/golf-*.js`, Golfs 3 `src/golf3*.js`, Audi S4 `src/audi-s4.js`. Pārējiem ir fails ar auto vārdu: `src/tt.js`, `src/passat.js`, `src/passat-b6.js`, `src/superb.js`, `src/e90.js`, `src/m4.js`, `src/g63.js`, `src/bmw-e39.js`, `src/e36.js`, `src/bora.js`, `src/getz.js`, `src/audi80.js`
 - Buferu komplekti: saraksts un cenas `src/kits.js`, izskats `src/bodykits.js`, virsbūves mērīšana un vecā bufera nogriešana `src/kit-shape.js`
 - Importētos modeļus reģistrē `src/car-assets.js`. Viena auto `.bin` un `.ao.bin` lejupielādē kopā. Pirms modeļa izveides sagaidi `loadCar(kind)` vai zīmēšanas ciklā pārbaudi `available(kind, true)`. Golf 3 un E46 varianti izmanto pamata auto failus.
 - Saloni: `src/dash-*.js`, `src/cabin-*.js`
-- Sadursmes `src/contact.js`, `src/impacts.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
+- Sadursmes `src/contact.js`, `src/impacts.js`, ar citiem spēlētājiem `src/group-contact.js`. Bojājumi `src/dents.js`, `src/scuffs.js`, `src/car-damage.js`, rūsa `src/rust.js`
 - Pēdas `src/marks.js` un `src/snow.js`, segums zem riteņa `src/soil.js`, dūmi `src/smoke.js` un `src/tyre-smoke.js`
 
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
@@ -17,7 +18,7 @@
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `crash`, `ice_test`, `kupenas`, `marks`, `segums`, `getz`, `tyre_smoke`.
 
 ## Buferu komplekti
-`fitKit()` izmēra gatavu auto (`endOf`, `sideOf`, `tailOf`), nogriež veco buferi un tā vietā uzbūvē jaunu pēc tabulas `looks` failā `src/bodykits.js`: ieplūdes, lūpa, difuzors, izpūtēji, sliekšņi, spoileris un uzraksti. Tāpēc komplekts der katram modelim bez sava 3D faila. Daļas karājas pie virsbūves un ar to kopā sveras, ielokās un nokrīt. Jaunie izpūtēji ir `car.pipes`, no tiem nāk dūmi un liesmas. Jaunam komplektam vajag rindu `src/kits.js` (id tikai mazie latīņu burti) un tādu pašu id tabulā `looks`. Pārbaude: `node --test --test-name-pattern="Every kit" tools/test.mjs` un bilde no priekšas un aizmugures.
+`fitKit()` izmēra gatavu auto (`endOf`, `sideOf`, `tailOf`), nogriež veco buferi un tā vietā uzbūvē jaunu pēc tabulas `looks` failā `src/bodykits.js`: ieplūdes, lūpa, difuzors, izpūtēji, sliekšņi, spoileris un uzraksti. Tāpēc komplekts der katram modelim bez sava 3D faila. Daļas karājas pie virsbūves un ar to kopā sveras, ielokās un nokrīt. Pirmais aizmugures bufera atvērums ir difuzors. Tā izgriezumi ir atvērti līdz bufera apakšmalai un seko izpūtēju platumam un augstumam, blakus esošiem uzgaļiem ir kopīgs izgriezums. Jaunie izpūtēji ir `car.pipes`, dūmi un tvaiks nāk no visiem komplekta uzgaļiem reizē. No tiem nāk arī liesmas. Jaunam komplektam vajag rindu `src/kits.js` (id tikai mazie latīņu burti) un tādu pašu id tabulā `looks`. Pārbaude: `node --test --test-name-pattern="Every kit" tools/test.mjs` un bilde no priekšas un aizmugures.
 
 ## Auto un ziema
 Spied **K** un ar bultiņām izvēlies garāžu. BMW E46 pamatā ir Ricy (ngon_3d) modelis [BMW E46 MSport](https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgota virsbūve, lukturi, spoguļi, krāsojums un salons. VW Golf 4 virsbūves pamatā ir Tahminayeasminmony [Volkswagen Golf 4 Custom](https://sketchfab.com/3d-models/volkswagen-golf-4-custom-fff6e25cc4f44fb9bfce09568cfd3d64), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei pielāgots virsbūves augstums, platums, buferi un apdare. Lukturi, riteņi, numurzīmes un salons veidoti spēlei. Melnais VW Bora ir Merc_TV (szymonpasterczyk734) modelis [Volkswagen Bora/Jetta MK4 2005](https://sketchfab.com/3d-models/volkswagen-borajetta-mk4-2005-cd7b81c9b9434216ab27d1ea198f236e), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei mainīti izmēri, augstums, materiāli un lukturu gaismas, izņemts viss no ārpuses neredzamais, pievienotas riepas un numurzīmes. Izvēle saglabājas. Mainot gadalaiku, spēle pārlādējas un auto paliek tajā pašā vietā. Ziemu var atvērt arī uzreiz ar adresi `Priekule.html?ziema`.

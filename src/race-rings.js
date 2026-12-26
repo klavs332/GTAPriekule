@@ -35,10 +35,12 @@ function*drawing(kind,size,sign){
  if(kind==='ielas')for(let s=0;s<2;s++){arc(5.4,5.95,s*q/2+.42,(s+1)*q/2-.42);for(let i=-1;i<2;i++)arc(5.4,5.95,s*q/2+i*.2-.05,s*q/2+i*.2+.05)}
  // Everybody in his own piece of the ring, side by side.
  if(kind==='kopa')for(let i=0;i<8;i++){arc(5.3,5.7,i*q/8+.06,(i+1)*q/8-.06);arc(5.9,6.1,i*q/8+.22,(i+1)*q/8-.22)}
+ // Five laps, and one of them takes the long way round.
+ if(kind==='gonka')for(let i=0;i<5;i++){const a=(i-.5)*q/5+.1,b=(i+.5)*q/5-.1;arc(5.2,5.5,a,b);if(i)continue;arc(5.85,6.15,a,b);for(const e of [a,b-.05])arc(5.2,6.15,e,e+.05)}
  return canvas;
 }
 /** `glance(canvas)` has the graphics card carry out what was drawn so far. */
-export function raceRings(scene,glance=()=>{}){
+export function raceRings(scene,glance,allocate){
  const ground=roadHeight(),size=light?256:512,fine=light?256:medium?512:1024,sheets=new Map(),shown=new Map(),colour=new T.Color();
  /** Both pictures of a kind. They are painted when the first one of it comes near. */
  const sheet=(kind,sign)=>{
@@ -50,7 +52,14 @@ export function raceRings(scene,glance=()=>{}){
   const key=kind+(sign?'+':'');if(sheets.has(key))return;
   const work=drawing(kind,sign?fine:size,sign);let step;
   while(!(step=work.next()).done){glance(step.value);yield}
-  const map=new T.CanvasTexture(step.value);map.anisotropy=light?2:8;sheets.set(key,map);
+  // Finish the upload on the approach. Otherwise both canvases go to the card on the first visible frame.
+  const canvas=step.value,width=canvas.width,rows=Math.min(width,262144/width);
+  const texture=allocate(width,light?2:8);
+  for(let from=0;from<width;from+=rows){
+   yield;
+   texture.put({canvas,from,rows,last:from+rows===width});
+  }
+  sheets.set(key,texture.map);
  }
  /** The next ring on the way is made a little in every frame, one at a time. */
  let job=null;

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {atOnce} from './steps.js';
 import {radiance,skyShader} from './light.js';
 import {finish} from './car-finish.js';
 import {ultra} from './device.js';
@@ -72,17 +73,20 @@ export function assembly(parent) {
   function line(mat, points, radius, sides) {
     for (let i=1;i<points.length;i++) rod(mat,points[i-1],points[i],radius,sides);
   }
-  function finish() {
+  function finish() { return atOnce(steps()); }
+  /** The same, one material at a step. */
+  function* steps() {
     for (const [mat, geometries] of bins) {
       const mesh = new T.Mesh(mergeGeometries(geometries), mat);
       mesh.castShadow = mesh.receiveShadow = !mat.isMeshBasicMaterial;
       group.add(mesh);
       for (const g of geometries) g.dispose();
+      yield;
     }
     bins.clear();
     return group;
   }
-  return { group, add, box, strip, rod, line, finish };
+  return { group, add, box, strip, rod, line, finish, steps };
 }
 
 export function paintedLabel(w,h,draw) {
@@ -135,10 +139,10 @@ function pressed(map) {
 }
 
 const underneath=new Map(); // one picture for all cars of a size
-function shadowPicture(front,rear,half,axles,track,w,l){
+function* shadowPicture(front,rear,half,axles,track,w,l){
   const key=[front,rear,half,...axles,track].join();if(underneath.has(key))return underneath.get(key);
   const m=128,n=m*2,data=new Uint8Array(m*n*4),smooth=T.MathUtils.smoothstep;
-  for(let j=0;j<n;j++)for(let i=0;i<m;i++){
+  for(let j=0;j<n;j++){if(j%32===31)yield;for(let i=0;i<m;i++){
     // The plane's V axis points towards the nose once it lies on the road.
     const u=Math.abs((i+.5)/m-.5)*w,v=(front+rear)/2+(.5-(j+.5)/n)*l;
     // Distance from the outline of the body, which is rounded at the corners. The bumpers stand
@@ -150,16 +154,16 @@ function shadowPicture(front,rear,half,axles,track,w,l){
     const dx=Math.abs(u-track),dz=Math.min(Math.abs(v-axles[0]),Math.abs(v-axles[1]));
     const patch=1-smooth(Math.hypot(dx,dz*.72),.085,.165),tyre=1-smooth(Math.hypot(dx,dz*.66),.06,.29);
     data.set([4,5,8,Math.round(255*(1-(1-body)*(1-.52*tyre)*(1-.94*patch)))],(j*m+i)*4);
-  }
+  }}
   const map=new T.DataTexture(data,m,n);
   map.colorSpace=T.SRGBColorSpace;map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
   map.userData.shared=true;underneath.set(key,map);return map;
 }
 /** Darkness under the car: black between the sills and where the tyres stand, gone a hand's width
  * outside the body. `model` tells where the wheels are: {axles:[z,z],track}. */
-export function contactShadow(parent,[front,rear],half,{axles,track}) {
+export function* contactShadow(parent,[front,rear],half,{axles,track}) {
   const edge=.34,w=2*(half+edge),l=rear-front+2*edge;
-  const mat=new T.MeshBasicMaterial({map:shadowPicture(front,rear,half,axles,track,w,l),transparent:true,depthWrite:false});
+  const mat=new T.MeshBasicMaterial({map:yield*shadowPicture(front,rear,half,axles,track,w,l),transparent:true,depthWrite:false});
   const plane=new T.Mesh(new T.PlaneGeometry(w,l),mat);
   plane.rotation.x=-pi/2;plane.position.set(0,.012,(front+rear)/2);
   plane.userData.contactShadow=true;plane.userData.outline={front,rear,half,axles};

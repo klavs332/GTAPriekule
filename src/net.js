@@ -53,6 +53,14 @@ function ahead(p,time){
  q[1]+=Math.sin(d)*p[4]*t;q[2]-=Math.cos(d)*p[4]*t;return q;
 }
 
+const FAR=450; // ms: so far somebody is guessed ahead as he goes, after that he rolls out over as long again
+const GUESS={push:12,last:.12,yaw:2.5,settle:.14,slow:.12,turn:2.2,lost:8}; // m/s2 and seconds: how much of the change of his speed goes on and how long, rad/s, seconds in which a wrong guess is put right and more for every metre, how many times sooner the direction is, metres from which it is a jump
+/** The pose `seconds` later if the car goes on as it does, turning `yaw` rad/s: along the arc, with the same speed and slip. */
+export function carry(p,seconds,yaw=0){
+ const q=p.slice(),h=yaw*seconds/2,d=p[3]+p[6]+h,way=p[4]*seconds*(Math.abs(h)<1e-4?1:Math.sin(h)/h);
+ q[1]+=Math.sin(d)*way;q[2]-=Math.cos(d)*way;q[3]+=2*h;return q;
+}
+
 /**
  * The poses of one car, shown a moment late so that the next one has nearly always arrived. How late follows from the connection:
  * a good one needs about 0.15 s, a phone in a forest more. All times are milliseconds of the server's clock.
@@ -60,6 +68,25 @@ function ahead(p,time){
 export function trail({least=100,most=450}={}){
  const list=[];
  let want=0,delay=null,last=null,news=false,old=null,x=0,z=0,turn=0;
+ let share=0,extra=0,fresh=false,yaw=0,ax=0,az=0,shown=null,off=[0,0,0],glide=[0,0,0]; // of the guess ahead: how much of it is shown, the way of the messages, how he turns and speeds up, and how far beside the guess he is drawn, metres and radians, with the speed of that
+ /** From the newest pose there is, not from the late one: half as far to guess. */
+ function guess(now){
+  const b=list.at(-1),m=Math.max(0,now-b[0]+extra),h=(m<FAR?m:FAR+FAR*(1-Math.exp((FAR-m)/FAR)))/1000,q=carry(b,h,yaw),k=Math.min(h,GUESS.last),far=k*(h-k/2);
+  q[1]+=ax*far;q[2]+=az*far;return q;
+ }
+ /** What is wrong goes to nothing like a spring that does not swing. */
+ function settle(s){
+  const quick=2/(GUESS.settle+GUESS.slow*Math.hypot(off[0],off[1]));
+  for(let i=0;i<3;i++){const w=i<2?quick:quick*GUESS.turn,k=Math.exp(-w*s),c=glide[i]+w*off[i];off[i]=(off[i]+c*s)*k;glide[i]=(glide[i]-w*c*s)*k}
+ }
+ /** How the car turned and speeded up between the last two poses. */
+ function learn(){
+  const a=list.at(-2),b=list.at(-1),s=a?(b[0]-a[0])/1000:0;if(!(s>.02&&s<.4)||Math.hypot(b[1]-a[1],b[2]-a[2])>25){yaw=ax=az=0;return}
+  yaw=Math.max(-GUESS.yaw,Math.min(GUESS.yaw,wrap(b[3]-a[3])/s));
+  const v=p=>[Math.sin(p[3]+p[6])*p[4],-Math.cos(p[3]+p[6])*p[4]],[ux,uz]=v(a),[vx,vz]=v(b);let x=(vx-ux)/s,z=(vz-uz)/s;
+  // carry() turns the speed already, only what makes him faster or slower or throws him aside is left. A blow is over at once and does not go on.
+  x+=yaw*vz;z-=yaw*vx;const much=Math.hypot(x,z);if(much>GUESS.push)x=z=0;ax+=(x-ax)*.6;az+=(z-az)*.6;
+ }
  return {
   get delay(){return delay??want},
   /** `now`: when it arrived. */
@@ -69,10 +96,11 @@ export function trail({least=100,most=450}={}){
    // Until the next pose comes this one must last. A parked car speaks once a second, that is no bad connection.
    const need=Math.min(most,Math.max(least,now-pose[0]+(gap>300?66:gap)+12));
    want=Math.max(need,want-Math.min(gap,300)*.004);
-   list.push(pose);if(list.length>30)list.shift();news=true;
+   list.push(pose);if(list.length>30)list.shift();news=fresh=true;
   },
-  /** The pose to be shown at `now`, or null. */
-  at(now){
+  /** The pose to be shown at `now`, or null. With `hidden`, the milliseconds that the messages were under way at the least, the car is
+   *  carried on to where it must be by now: whoever wants to touch it has to know. It gets there and back within a second. */
+  at(now,hidden=null){
    if(!list.length)return null;
    const dt=last===null?0:Math.max(0,now-last);last=now;
    // Time runs a little slower or faster until the delay is right. Nobody sees that, a jump everybody.
@@ -85,7 +113,21 @@ export function trail({least=100,most=450}={}){
    }else if(dt){const k=Math.exp(-dt*.007);x*=k;z*=k;turn*=k}
    news=false;p[1]+=x;p[2]+=z;p[3]+=turn;
    old={x:p[1],z:p[2],dir:p[3],speed:p[4],slip:p[6],guess:time>list.at(-1)[0]};
-   return p;
+   if(hidden!==null)extra=hidden;
+   share=dt>1000?+(hidden!==null):Math.min(1,Math.max(0,share+(hidden===null?-dt:dt)/1000));
+   if(!share){shown=null;return p}
+   if(fresh)learn();
+   const q=guess(now),s=Math.min(.1,dt/1000);
+   // A new pose moves the guess. He stays where he is drawn and glides over there, without a jerk in his speed.
+   if(shown&&(fresh||extra!==shown.extra)){
+    const d=[shown.x+shown.vx*s-q[1],shown.z+shown.vz*s-q[2],wrap(shown.dir+shown.turn*s-q[3])],far=Math.hypot(d[0],d[1]);
+    if(far>GUESS.lost||dt>1000)off=[0,0,0],glide=[0,0,0];else for(let i=0;i<3;i++)off[i]=d[i];
+   }else if(shown)settle(s);
+   fresh=false;
+   const X=q[1]+off[0],Z=q[2]+off[1],D=q[3]+off[2];
+   const e=q[3]+q[6];shown={x:X,z:Z,dir:D,extra,vx:Math.sin(e)*q[4]+glide[0],vz:-Math.cos(e)*q[4]+glide[1],turn:yaw+glide[2]};
+   p[1]+=(X-p[1])*share;p[2]+=(Z-p[2])*share;p[3]+=wrap(D-p[3])*share;
+   p[4]+=(q[4]-p[4])*share;p[6]+=wrap(q[6]-p[6])*share;return p;
   }
  };
 }
@@ -106,18 +148,26 @@ export function quickest(){
 }
 export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map();
- let socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
+ const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
+ let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
  const available=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
  const send=message=>{if(socket?.readyState===1&&socket.bufferedAmount<20000)socket.send(JSON.stringify(message))};
  const add=([id,name,kind,look,d])=>players.set(id,{id,name,kind,doing:DOING[d]?d:0,...seen(look),trail:trail(),seen:performance.now()});
  function changed(){listAt=-Infinity;onPlayers([...players.values()],{me,host,room,title,town:!!me&&town,online:!!me&&!town})}
- function forget(){if(me)onLost(!wanted);players.clear();me=host=0;offset=null;clock=quickest();changed()}
+ function forget(){if(me)onLost(!wanted);players.clear();me=host=0;offset=trip=null;sent.length=0;clock=quickest();changed()}
+ /** The clocks hide the quickest way of the messages, there and back: the own pose is thought to be from `at`, but the page knows better.
+  *  The way from another player over the server to here is taken to be as long. */
+ function way(at,x,z){
+  const same=sent.filter(s=>Math.abs(s[1]-x)+Math.abs(s[2]-z)<.012);if(same.length!==1)return; // whoever stands cannot tell one pose from the other, and the server rounds to centimetres
+  const ms=Math.max(0,Math.min(FAR,at-same[0][0]));trip=trip===null?ms:trip+(ms-trip)*.1;
+ }
  function receive(m){
   if(m.t==='s'){
    const now=performance.now(),lag=now-m.n;
    offset=clock(lag,now);
    // Last comes how many milliseconds ago the car was there.
    for(const [id,x,z,dir,speed,steer,slip,flags,age=0] of m.p){
+    if(id===me)way(m.n-age+offset,x,z);
     const p=players.get(id);if(!p||id===me)continue;
     p.trail.add([m.n-age,x,z,dir,speed,steer,slip,flags],now-offset);p.seen=now;
    }
@@ -166,13 +216,18 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   if(!me||socket.bufferedAmount>600)return;
   const p=state().map(v=>Math.round(v*1000)/1000),text=p.join();
   if(text===told&&at-toldAt<1000)return;
-  told=text;toldAt=at;send({t:'p',p,at:Math.round(at)});
+  told=text;toldAt=at;sent.push([at,p[0],p[1]]);if(sent.length>30)sent.shift();send({t:'p',p,at:Math.round(at)});
  }
  // While nothing is drawn, in a menu or at rest, nobody calls drawn().
  if(available)setInterval(()=>{const now=performance.now();if(now-marked>200)tell(now)},66);
- let list=[],listAt=-Infinity;
+ let list=[],listAt=-Infinity,frame=-Infinity;
  return {
   available,join,roam,leave,
+  /** The time that the picture now being made belongs to, from requestAnimationFrame. The other cars are posed for it, as the player's own is:
+   *  posed for when their turn comes, which is a few milliseconds sooner or later in every frame, they tremble beside it. */
+  picture(at){frame=at},
+  /** That time, or the clock itself while no picture is being made. */
+  get pictured(){const real=performance.now();return Math.abs(real-frame)<250?frame:real},
   /** Call in every frame with the moment to which the car belongs: sent by a clock of its own, it would tremble for the others. */
   drawn(at){marked=at;if(at-toldAt>=EVERY)tell(at)},
   car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
@@ -188,12 +243,18 @@ export function network({state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>
   errand(i,s){const p=players.get(me);if(!p)return;p.done|=1<<i;changed();send({t:'m',i,s:Math.max(1,Math.round(s*10)/10)})},
   /** The code of the room, '' in the common town: there the game goes on as if alone. */
   get room(){return me?room:''},get town(){return me!==0&&town},get host(){return me!==0&&!town&&me===host},
+  /** `ids`, a Set or null: these cars are posed for this very moment, not a little late. Needed where cars collide, see group-contact.js. */
+  predict(ids){
+   if(ids===ahead||ids&&ahead&&ids.size===ahead.size&&[...ids].every(id=>ahead.has(id)))return;
+   ahead=ids&&new Set(ids);listAt=-Infinity;
+  },
   /** Everyone else, posed for the current frame. */
   others(){
-   const now=performance.now();if(now-listAt<3)return list.slice(); // several ask in one frame
+   // Without a picture for a while, in a menu, the clock itself will do.
+   const real=performance.now(),now=Math.abs(real-frame)<250?frame:real;if(Math.abs(now-listAt)<3)return list.slice(); // several ask in one frame
    list=[];listAt=now;
-   for(const p of players.values())if(p.id!==me&&offset!==null&&now-p.seen<LOST){
-    const pose=p.trail.at(now-offset);
+   for(const p of players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
+    const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
     if(pose)list.push({id:p.id,name:p.name,kind:p.kind,color:p.color,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();

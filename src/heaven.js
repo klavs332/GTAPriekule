@@ -90,15 +90,16 @@ vec3 woods(vec3 back,vec3 v){
  vec3 land=low*mix(${december?'vec3(.80,.82,.83),vec3(.70,.725,.74)':winter?'vec3(.80,.86,.91),vec3(.50,.56,.62)':veer('vec3(.55,.65,.68)','vec3(.62,.70,.71)')+','+veer('vec3(.355,.405,.385)','vec3(.44,.49,.47)')},smoothstep(-.003,.0015,v.y));
  return mix(back,land,1.-smoothstep(max(near,0.)-.0008,max(near,0.)+.0008,v.y));
 }
-/** What the air does to the colour of a thing that stands at the spot p, seen from the camera. */
-vec3 throughAir(vec3 colour,vec3 p,float shut){
- float away=length(p);vec3 v=p/max(away,.001);
- float veil=1.-(1.-shut)*exp(-max(0.,away-25.)*${winter?'.0017':veer('.0011','.0045')});
- if(veil<.004)return colour;
- vec3 low=clearSky(vec3(v.x,.02,v.z)),haze=low*${december?'vec3(.97,.98,1.)':winter?'vec3(.82,.88,.94)':veer('vec3(.745,.785,.805)','vec3(.90,.925,.94)')};
- // Far trees end up between the blue and the clouds behind them, or they would stand there as blue shapes.
+/** Light scattered towards the eye. Use the same colour space as the surface, including in mirrors. */
+vec3 airColour(vec3 v,float shut){
+ vec3 low=clearSky(vec3(v.x,.02,v.z));
+ // Cool skylight across the street, warm forward scattering towards the setting sun.
+ float sun=max(0.,dot(v,nightState[${SUN}].xyz));
+ vec3 haze=low*${december?'vec3(.91,.95,.99)':winter?'vec3(.80,.88,.97)':veer('vec3(.59,.72,.90)','vec3(.85,.91,.98)')};
+ haze+=skyAir[6].rgb*(sun*sun*sun*sun*.28);
+ // The farthest silhouettes must disappear into the same woods as the sky.
  if(shut>.75)haze=mix(haze,woods(mix(clearSky(v),skyAir[4].rgb,.45),v),smoothstep(.75,.995,shut));
- return mix(colour,haze,veil);
+ return linearToOutputTexel(vec4(haze,1.)).rgb;
 }
 #endif
 `;

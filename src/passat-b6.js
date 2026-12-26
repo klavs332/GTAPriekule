@@ -41,9 +41,10 @@ const blot=(x,y,z)=>{
  return n;
 };
 /** Black paint flaking off the steel. `more` 0..1 is how far the rust has got, it starts at edges, bolts and holes. */
-function flaked(g,more){
+function*flaked(g,more){
  const p=g.attributes.position,c=new Float32Array(p.count*3),black=new T.Color(0x26282a),brown=new T.Color(0x3b2417),light=new T.Color(0x5f3b22),t=new T.Color();
  for(let i=0;i<p.count;i++){
+  if(i%2500===2499)yield;
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=.45*blot(x*31+5,y*31,z*31)+.3*blot(x*95,y*95+9,z*95)+.25*blot(x*240,y*240,z*240+4),e=T.MathUtils.smoothstep(n,.72-more*.50,.98-more*.50);
   t.copy(black).lerp(brown,e).lerp(light,e*T.MathUtils.smoothstep(blot(x*60,y*60,z*60+3),.55,.9)*.7);c.set([t.r,t.g,t.b],i*3);
  }
@@ -87,30 +88,36 @@ function steelWheel(low){
 }
 
 /** Everything cars.js needs to finish the car. `emblem` and `medal` are the VW badge, `tucked` hides what a steered tyre would push through the wing. */
-export function buildB6({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildB6({remote,phone,low,color,number,tucked,emblem,medal}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group(),lod=low?1:0;
  group.name='VW Passat B6';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)},street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights,{id:'b6',cover,bulbs,seat:0x2d2e31});
  mats.fittings=mats.paint;
- const model=b6Panels({chassis,cabin,lod,mats});
+ yield;
+ const model=yield*b6Panels({chassis,cabin,lod,mats});
  const spec={axles:AXLES,radius:RADIUS,arch:.365,track:TRACK,drive:'front',revs:6000,dial:260};
  // Tyres: 205/55 R16.
  const [wall,crown]=['tyre','tread'].map(role=>{const m=tucked(noSnow(enamel(0x484b4e,12,0x171717)),spec,chassis);m.name=role;finish(m,'rubber');finishRubber(m,role,lod);return m});
  const steel=noSnow(enamel(0xffffff,14,0x1c1916));steel.vertexColors=true;steel.userData.steel=0x38261b; // its colour while it turns
  const caliper=noSnow(enamel(0x4a2c1c,10,0x100c0a));
- const made=steelWheel(low),{tyre,tread}=smallTyre(lod);
- const wheels=[-1,1].flatMap((side,k)=>AXLES.map((z,j)=>{
+ yield;
+ const made=steelWheel(low);yield;
+ const {tyre,tread}=smallTyre(lod);yield;
+ const wheels=[];
+ for(const [k,side] of [-1,1].entries())for(const [j,z] of AXLES.entries()){
   const pivot=new T.Group(),wheel=assembly(pivot),turn=[0,side<0?pi:0,0];group.add(pivot);pivot.position.set(side*TRACK,RADIUS,z);
   wheel.add(tyre.clone(),wall,null,turn);wheel.add(tread.clone(),crown,null,turn);
-  for(const g of made.steel)wheel.add(flaked(g.clone(),.62+.12*((k*2+j)%3)),steel,null,turn);
-  for(const g of made.bolt)wheel.add(flaked(g.clone(),1),steel,null,turn);
+  for(const g of made.steel){yield;wheel.add(yield*flaked(g.clone(),.62+.12*((k*2+j)%3)),steel,null,turn)}
+  yield;
+  for(const g of made.bolt)wheel.add(yield*flaked(g.clone(),1),steel,null,turn);
   for(const g of made.dark)wheel.add(g.clone(),mats.dark,null,turn);
-  const rolling=wheel.finish();
+  const rolling=yield*wheel.steps();
   const brake=new T.Mesh(golfCaliper(side,z<0,low),caliper);brake.position.x=-side*.015;brake.name='B6 caliper';brake.receiveShadow=true;pivot.add(brake);
   for(const o of rolling.children)if(o.material.userData.follow)o.onBeforeRender=o.material.userData.follow;
-  return {pivot,rolling,front:z<0};
- }));
+  wheels.push({pivot,rolling,front:z<0});yield;
+ }
+ yield;
  const parts=assembly(outside),plates=plate(number);
  for(const [y,z,turn,tilt] of PLATES){
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
@@ -133,10 +140,11 @@ export function buildB6({remote,phone,low,color,number,tucked,emblem,medal}){
  parts.box(mats.floor,[0,.20,0],[1.50,.05,1.92]);parts.box(mats.floor,[0,.31,-1.5],[.88,.2,1.0]);parts.box(mats.floor,[0,.32,1.55],[.88,.2,1.3]);
  // The radiator closes the grille and the lower intake.
  parts.box(mats.dark,[0,.56,-2.04],[.86,.40,.02]);
- parts.finish();
+ yield*parts.steps();
  const dash=remote?null:vwDash(chassis,spec,{kind:'b6',paint:mats.paint});
- contactShadow(group,[-2.25,2.41],.90,model);
- return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};
+ yield;
+ yield*contactShadow(group,[-2.25,2.41],.90,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.55,paint:mats.paint.color,street};
 }
 const PLATES=[[.455,-2.33,pi,-.05],[.672,2.342,0,-.21]];
 const BADGES=[[.062,[0,.660,-2.283],-.35],[.052,[0,.897,2.366],-.20]];

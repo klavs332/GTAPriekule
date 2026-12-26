@@ -2,7 +2,8 @@
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
 import {town,blocked,closest} from './town.js';
-import {route as oval,trials,tracks} from './ligo.js';
+import {route as oval,trials,tracks,gonka} from './ligo.js';
+import {circuit,launch,firstLap,CLAY} from './vecpils.js';
 import {racers} from './street-racers.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
@@ -97,9 +98,9 @@ function make(plan,nodes){
  for(let i=1;i<stops.length;i++)for(const [n,w] of way(stops[i-1],stops[i],before)){before=node;node=n;list.push({p:n.p,w})}
  list[0].w=list[1].w;return lay(plan,list);
 }
-/** A route along these points {p,w}: `p` where, `w` the width of the road there. */
+/** A route along these points {p,w}: `p` where, `w` the width of the road there. `plan.at`: the gates by their points of the track, `plan.dense`: the points come STEP metres apart already. */
 function lay(plan,list){
- let all=dense(list).slice((plan.skip||0)/STEP);
+ let all=(plan.dense||dense(list)).slice((plan.skip||0)/STEP);
  // The grid needs a few metres of road behind the start line.
  const first=12,{laps}=plan,round=laps&&plan.length/STEP;
  // Every lap is the very same road, and after the last one it goes on into another.
@@ -107,7 +108,7 @@ function lay(plan,list){
  const last=Math.min(all.length-1-OUT/STEP,plan.length?first+Math.round(plan.length*(laps||1)/STEP):Infinity);
  const track=all.slice(0,last+OUT/STEP+1),length=(last-first)*STEP;
  const heading=i=>{const a=track[Math.max(0,i-2)],b=track[Math.min(track.length-1,i+2)];return Math.atan2(b[0]-a[0],a[1]-b[1])};
- const count=laps?laps*Math.round(plan.length/180):Math.max(4,Math.round(length/180)),at=Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
+ const count=laps?laps*Math.round(plan.length/180):Math.max(4,Math.round(length/180)),at=plan.at||Array.from({length:count},(_,k)=>Math.round(first+(last-first)*(k+1)/count)),spot=i=>{const [x,z,half]=track[i];return {i,x,z,dir:heading(i),half}};
  const start={x:track[first][0],z:track[first][1],dir:heading(first)};
  const radars=(plan.radars||[]).map(([m,worth])=>({...spot(first+Math.round(m/STEP)),worth}));
  // Every radar stands at a pair of flags: the nearest pair moves to it, but never the finish.
@@ -151,6 +152,63 @@ export const ligoRoute=(laps=>{
  // After the flag everybody runs out along the first straight.
  return {lapAt:left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/lapLength))),...lay({id:'ligo',name:'Autotrase “Līgo”',about:laps+' apļi pa granti',length:Math.round(2*(path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0)-24+(laps-1)*lapLength))/2},
   [...path.map(p=>({p,w})),...Array.from({length:laps},()=>round).flat()]),laps,loose:true};
+})(3);
+/**
+ * The race of the players at Līgo: `laps` rounds, one of them by the outer loop, the Joker. In which one everybody decides for himself, so there
+ * is a route for every choice, all of the same length and with the same number of gates, alike up to the fork. This one, where the Joker is
+ * left for the last lap, is where all begin; race() goes over to `joker.routes[lap-1]` as soon as somebody turns off sooner. `solid`: the cars hit each other.
+ */
+export const gonkaRoute=(laps=>{
+ const w=tracks[0].w/2,same=(a,b)=>a[0]===b[0]&&a[1]===b[1],find=q=>oval.findIndex(p=>same(p,q)),outer=tracks[2].p,GATE=4,FIRST=12,PAST=110; // GATE: which of the gates of a lap stands on the piece between the forks, PAST: points of the arrows beyond the line
+ const start=trials[0].path,join=find(tracks[1].p.at(-1)),fork=find(outer[0]),back=find(outer.at(-1));
+ /** The same points every time a piece is driven, so that every lap and every route fits the others. Without the last one, which the next piece begins with. */
+ const even=list=>{
+  const far=[0];for(let i=1;i<list.length;i++)far.push(far[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]));
+  const n=Math.round(far.at(-1)/STEP);let k=1;
+  return Array.from({length:n},(_,i)=>{const m=far.at(-1)*i/n;while(far[k]<m)k++;const f=(m-far[k-1])/(far[k]-far[k-1]);return [...list[k-1].map((v,j)=>v+(list[k][j]-v)*f),w]});
+ };
+ const grid=even(start.slice(0,start.findIndex(p=>same(p,oval[join]))+1)),line=even(oval.slice(0,join+1)),out=even(oval.slice(join,fork+1)),home=even(oval.slice(back)),inner=even(oval.slice(fork,back+1)),loop=even(outer);
+ const lap=(first,joker)=>[...first?grid:line,...out,...joker?loop:inner,...home];
+ /** Where the gates of a lap stand, the last one on the line. */
+ const flags=(points,joker)=>trials[joker?1:0].marks.slice(1,-1).map(([x,z])=>points.reduce((b,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(points[b][0]-x,points[b][1]-z)?i:b,0)).concat(points.length);
+ const about=laps+' apļi, vienā no tiem Džokers · auto saduras',common={name:'Līgo gonka',about,loose:true};
+ // The arrows belong to one lap, so the choice of the Joker only changes the piece ahead.
+ const leg=(first,joker)=>{
+  const points=lap(first,joker),lead=first?[]:home.slice(-FIRST),on=[...line,...out,...inner,...home];
+  return {...lay({...common,id:'ligo5',length:(lead.length+points.length+PAST-FIRST)*STEP,dense:[...lead,...points,...on]}),loose:true};
+ };
+ const legs=[[leg(false,false),leg(false,true)],[leg(true,false),leg(true,true)]];
+ const one=turn=>{
+  const all=[],at=[],ends=[];
+  for(let k=1;k<=laps;k++){const points=lap(k===1,k===turn),base=all.length;all.push(...points);at.push(...flags(points,k===turn).map(i=>base+i));ends.push((all.length-FIRST)*STEP)}
+  const length=ends.at(-1),lapAt=left=>1+Math.min(laps-1,ends.findIndex(e=>length-left<e||e===length));
+  return {...lay({...common,id:'ligo5',length,at,dense:[...all,...lap(false,false)]}),laps,loose:true,solid:true,lapAt,
+   /** The arrows with `left` metres to go: {route,at}, `at` the metres there. */
+   leg(left){const k=lapAt(left);return {route:legs[+(k===1)][+(k===turn)],at:length-left-(k>1?ends[k-2]:0)}},legs:legs.flat(),joker:{lap:turn}};
+ };
+ const every=Array.from({length:laps},(_,k)=>one(k+1));
+ // The part of the loop that nobody touches from the main track.
+ const deep=loop.filter(([x,z])=>inner.concat(out,home).every(p=>Math.hypot(p[0]-x,p[1]-z)>16)),per=trials[0].marks.length-1;
+ const on=(x,z)=>x>2170&&x<2250&&z<-1160&&z>-1260&&deep.some(p=>(p[0]-x)**2+(p[1]-z)**2<49);
+ for(const r of every)Object.assign(r.joker,{routes:every,on,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
+ return every.at(-1);
+})(gonka.laps);
+// The first lap starts on a separate chute. Subsequent laps pass the same
+// finish and go round the north bend instead. Keep Vecpils off the town map.
+export const vecpilsRoute=(laps=>{
+ const {p,w,name}=circuit,loop=dense(p.map(p=>({p,w})));
+ const grid=dense(firstLap.map((p,i)=>({p,w:i<launch.p.length?launch.w:w})));
+ // End each leg just before the finish. The next one starts on the line.
+ for(const leg of [grid,loop])if(Math.hypot(leg.at(-1)[0]-p[0][0],leg.at(-1)[1]-p[0][1])<STEP/2)leg.pop();
+ const first=24/STEP,all=[...grid],at=[];
+ for(let lap=0;lap<laps;lap++){
+  const n=lap?loop.length:grid.length-first;
+  for(let k=1;k<=12;k++)at.push(all.length-n+Math.round(n*k/12));
+  all.push(...loop);
+ }
+ const length=(at.at(-1)-first)*STEP,about=laps+' apļi pa mālu · auto saduras';
+ const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
+ return {...lay({id:'vecpils',name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
 })(3);
 export const routes=Object.fromEntries(plans.map(p=>[p.id,make(p,nodes)]));
 /** The race of the story: from the shop through the circle and past the school to the ditch where the Getz still lies. */

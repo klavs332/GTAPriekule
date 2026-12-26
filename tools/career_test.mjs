@@ -325,7 +325,7 @@ test('The straight pipe goes on every car, costs once, adds eight horsepower whi
  }
 });
 test('Each car is offered only what goes on it',()=>{
- const every=['amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
+ const every=['kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e46t','s4','audi80','passat','b6','tt','superb','e36','e90','m4','g63'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
@@ -547,6 +547,17 @@ test('The bigger parts take the place of the smaller ones, wake later and stay w
   assert.ok(sprint(tuned(specs[id],{...stock(),hibrids:true,lielsprauslas:true}))<sprint(specs[id])-.1,id+' is quicker');
  }
 });
+test('Brake parts stay on the car and work together',()=>{
+ let text=null;const c=rich({save:s=>text=s}),base=c.spec('golf').brakes;
+ for(const part of ['bremzuDiski','kluci']){
+  assert.equal(c.buy('golf',part),'ok');assert.equal(c.buy('golf',part),'have');
+ }
+ assert.equal(c.state.money,1e6-1700);
+ const back=career({saved:text});
+ assert.equal(back.spec('golf').brakes.force,base.force*1.16);
+ assert.equal(back.spec('golf').brakes.hand,base.hand);
+ for(const p of ['kluci','bremzuDiski'])assert.deepEqual(Object.keys(tanks).filter(k=>back.car(k)[p]),['golf']);
+});
 test('Weight and suspension: lighter is quicker, stiffer corners harder, and both stay with their car',t=>{
  let text=null;const c=rich({save:s=>text=s}),kg=['salons','kausi','stikli','karbons'],stiff=['atsperes','amortizatori','stabilizatori'];
  for(const p of [...kg,...stiff])assert.equal(c.buy('golf',p),'ok',p);
@@ -638,7 +649,8 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
  assert.ok(weak.speed>5&&sprint(c.spec('golf'))>25,'crawls on an empty tank');
  assert.equal(c.refuel('golf').result,'credit');assert.equal(t.fuel,10);assert.equal(c.refuel('golf').result,'money');
- c.state.money=20;const r=c.refuel('golf');assert.ok(r.cost<=20&&c.state.money===0&&t.fuel>21);
+ c.state.money=20;const offer=c.fuelOffer('golf');assert.equal(t.fuel,10);assert.equal(c.state.money,20);
+ const r=c.refuel('golf');assert.deepEqual(r,offer);assert.ok(r.cost<=20&&c.state.money===0&&t.fuel>21);
  c.state.money=500;c.refuel('golf');assert.equal(t.fuel,tanks.golf);assert.equal(c.refuel('golf').result,'have');
 });
 test('Smoke: more with upgrades, most during spool and at the limiter',()=>{
@@ -716,6 +728,8 @@ test('Better tyres stop sooner and corner faster on asphalt, studs do it only in
  const corner=(spec,type,snow)=>{const c={speed:70/3.6,slip:0,steer:0,turn:0,dir:0};let turned=0;for(let i=0;i<150;i++){move(c,.01,{...keys,forward:false,right:true},type,0,spec,snow);turned+=Math.abs(c.turn)*.01}return turned};
  for(const id in tanks){
   const of=o=>tuned(specs[id],{...stock(),...o}),plain=of({}),sport=of({sporta:true,riepas:'sporta'}),slick=of({trases:true,riepas:'trases'}),studs=of({radzes:true});
+  const [factory,pads,discs,both]=[plain,of({kluci:true}),of({bremzuDiski:true}),of({kluci:true,bremzuDiski:true})].map(s=>stop(s,0,false,100));
+  assert.ok(factory>pads&&pads>discs&&discs>both&&both<factory*.9,id+' brakes '+[factory,pads,discs,both]);
   assert.equal(peak(slick).kw,peak(plain).kw,id);
   const [a,b,c,d]=[plain,sport,slick,studs].map(s=>stop(s,0,false,100));t.diagnostic(`${id} 100-0: ${a.toFixed(1)} -> ${b.toFixed(1)} -> ${c.toFixed(1)} m`);
   assert.ok(b<a-1.5&&c<b-.3&&d===a,id+' asphalt '+[a,b,c,d]);

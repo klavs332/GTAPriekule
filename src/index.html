@@ -89,7 +89,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="perfLight" class="live" title="Atzīmēt rāvienu (F4)" hidden></button><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
@@ -178,6 +178,10 @@
    </div>
    <button id="refreshGame" hidden><b>Pieejama jaunāka spēles versija</b><span>Pilnvērtīgai spēlei iesakām atjaunot lapu</span></button>
    <p id="padLost" hidden>Pults vai stūre atvienojās. Pievieno to un nospied jebkuru pogu, vai turpini ar taustiņiem.</p>
+   <div id="raceActions" hidden>
+    <button id="restartRace"><svg><use href="#return-icon"/></svg>Sākt no jauna</button>
+    <button id="leaveRace"><svg><use href="#back-icon"/></svg>Iziet no gonkas</button>
+   </div>
    <div class="menuBig">
     <button id="goCareer"><svg><use href="#cup-icon"/></svg><b>Melnais saraksts</b><small id="menuBoss"></small><kbd data-bind="career">O</kbd></button>
     <button id="goGarage"><svg><use href="#car-icon"/></svg><b>Garāža</b><small id="menuCar"></small><kbd data-bind="garage">K</kbd></button>
@@ -310,7 +314,6 @@
       <button id="showFps" class="switch" data-tip="fps" aria-pressed="false" title="Mainīt skatu (F3)"><span>FPS un grafikas līmenis<small>Rāda blakus pulkstenim<span id="loadTime"></span></small></span><b id="fpsState"></b></button>
       <button id="showFpsAll" class="switch" aria-pressed="false" title="Mainīt skatu (F3)"><span>Detalizēts FPS<small>10 % un 1 % zemākie un kadru laika grafiks</small></span><b id="fpsAllState"></b></button>
       <button id="perfRecord" aria-pressed="false" hidden><span>Veiktspējas žurnāls<small>Ieraksta kadrus failā, līdz 10 minūtēm</small></span><b id="perfState"></b></button>
-      <button id="hitchSend" class="switch" aria-pressed="true" hidden><span>Palīdzēt uzlabot ātrumu<small>Bez vārda nosūta, kur un kāpēc spēle raustās</small></span><b id="hitchState"></b></button>
       <button id="menuFull"><span>Pilnekrāns<small>Pārlūka joslas pazūd</small></span></button>
      </div>
     </section>
@@ -479,10 +482,22 @@
    <p>Izaicini vienu spēlētāju uz 402 metriem. Likmi sarunājat paši, un uzvarētājs paņem visu.</p>
    <div id="duelRows" class="choice"></div><p id="duelNone">Šobrīd neviena brīva spēlētāja te nav.</p>
    <h2>Sacīkstes visiem</h2>
-   <p>Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. Auto brauc cits citam cauri.</p>
+   <p id="meetSay"></p>
    <div id="meetCourses" class="choice"></div>
+   <section id="meetClass" hidden>
+    <h2>Piedziņas klase</h2>
+    <div id="meetDrives" class="choice" role="group" aria-label="Piedziņas klase"></div>
+    <p id="meetHint"></p>
+   </section>
    <canvas id="meetMap" width="840" height="190" aria-label="Trase"></canvas>
    <div class="actions"><button data-close>Atpakaļ</button><button id="meetInvite" class="gold">Aicināt visus</button></div>
+ </div>
+ <div id="racePick" hidden class="card">
+   <div class="head"><div><div class="city" id="pickTrack"></div><h1>Izvēlies auto</h1></div><b id="pickClock" role="timer"></b></div>
+   <p id="pickHint"></p>
+   <div id="pickCars" class="choice"></div>
+   <div id="pickFuel"><span id="pickTank" aria-live="polite"></span><button id="pickFill"></button></div>
+   <div class="actions"><button id="pickLeave">Izstāties</button><button class="gold" id="pickDone">Gatavs</button></div>
  </div>
  <div id="bet" hidden class="card">
    <div class="head"><div><div class="city">Drags viens pret vienu</div><h1 id="betWho"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -612,6 +627,7 @@
   <span id="status" role="status">Ielādē pilsētu…</span>
   <span id="loadPercent" aria-hidden="true"></span>
   <div id="loadBar" role="progressbar" aria-label="Ielāde" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <small id="loadWhere"></small>
  </div>
 </div>
 <script id="loader">

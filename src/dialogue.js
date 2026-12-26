@@ -159,6 +159,8 @@ export const shops={
  atsperes:{sold:['Atsperes iekšā. Muguru pie ārsta pieraksti pats.']},
  amortizatori:{sold:['Sporta piekare ielikta. Tagad līkumā krīt tikai kafija, nevis auto.']},
  koilas:{sold:['Koilas iekšā! Zemāk par kaķi vai augstāk par sētu, griez, kā gribi.','Ieskrūvētas. Ja gribi citu augstumu, brauc pie manis, atslēga ir tikai man.']},
+ kluci:{sold:['Sporta kluči vietā. Tagad pirms līkuma pietiks ar īsāku gabalu.']},
+ bremzuDiski:{sold:['Lielie diski uzlikti. Tikai paskaties spogulī, vai tas aiz tevis arī paspēs nobremzēt.']},
  stabilizatori:{sold:['Stabilizatori pievilkti. Tagad auto līkumā stāv taisni, šūpojies tikai tu.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},

@@ -1,0 +1,88 @@
+import {spline,beside,closeTo,bankTops} from './ligo.js';
+import heights from '../data/vecpils.bin';
+
+// Vītiņi, Vecpils. Clockwise from the finish. Traced on © LĢIA Orto_8cikls,
+// east and south in metres from (349260,275450), EPSG:3059. The centre line
+// measures 889.8 m on the photo. Keep its proportions at the LAF length of 980 m.
+// The game site stays beyond the free-drive boundary, off the town road graph.
+const X=-2700,Z=640,SCALE=1.1014;
+export const local=(x,z,...rest)=>[X+x*SCALE,Z+z*SCALE,...rest];
+export const atVecpils=(x,z)=>Math.abs(x-X)<176&&Math.abs(z-Z)<256;
+const knots=[
+ [-56,-124],[-31.6,-129.6],[-3.6,-132.4],[22.8,-130.8],[46.8,-125.6],[63.2,-116.8],
+ [74.8,-104],[82.8,-88.4],[84.4,-75.2],[79.2,-60.8],[74,-43.2],[74,-25.2],
+ [77.6,-3.2],[80.4,16],[78.4,31.2],[70.8,43.2],[57.6,56.4],[43.2,71.2],
+ [36.4,84.4],[35.2,99.2],[38.8,112.8],[47.6,130.8],[54,146.4],[52.8,156.8],
+ [45.6,164.4],[34.8,164.8],[25.2,158.4],[17.6,146.8],[10.4,130.8],[3.6,111.2],
+ [1.2,94],[3.2,79.2],[10.8,62.4],[22,43.6],[33.6,22],[40.4,3.2],[42,-14.8],
+ [38,-29.2],[29.2,-38.4],[14.8,-41.6],[0,-36.8],[-16,-26.8],[-32.4,-20],
+ [-48.4,-21.2],[-61.6,-29.2],[-75.6,-45.6],[-84.4,-63.2],[-87.2,-82],
+ [-84,-98.8],[-74,-113.2],[-56,-124]
+].map(([x,z])=>local(x,z));
+export const CLAY=4;
+const road={dirt:true,name:'Vecpils autokross',k:'track',clay:true};
+export const circuit={...road,p:spline(knots,true),w:13};
+export const launch={...road,p:spline([local(45,-195),local(55,-168),local(65,-140),local(76,-110),local(83,-90),knots[8]]),w:15};
+export const lanes=[circuit,launch];
+export const firstLap=[...launch.p.slice(0,-1),...circuit.p.slice(circuit.p.indexOf(knots[8]))];
+
+// The same banks as at Līgo on both sides. Leave the start and merge
+// open, including the grassy back of the bank on the adjoining lane.
+export const walls=[];
+for(const road of lanes)for(const side of [-1,1]){
+ const {p,w}=road,other=road===circuit?launch:circuit;
+ const line=p.map((_,i)=>beside(p,i,side*(w/2+.92)));
+ const open=point=>closeTo(point,other.p,other.w/2+3.45);
+ const start=walls.length;let piece=null;
+ for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i];
+  if(open(a)||open(b)||open([(a[0]+b[0])/2,(a[1]+b[1])/2])){piece=null;continue}
+  if(!piece){piece=[a];walls.push({line:piece,side,bank:true})}
+  piece.push(b);
+ }
+ // Join the two parts at the finish. Only real ends should stop a car.
+ if(road===circuit&&piece&&walls.length>start+1&&walls[start].line[0]===line[0]){
+  walls[start].line=piece.slice(0,-1).concat(walls[start].line);walls.pop();
+ }
+}
+for(const wall of walls)wall.tops=bankTops(wall.line);
+
+// Clusters of the same trees as in town, beyond the spectators and the
+// marshals. Keep the infield at the jump clear for the view down the hill.
+export function vecpilsTrees(){
+ let seed=552;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),trees=[];
+ for(const [u,v,width,depth,n] of [
+  [-117,-107,29,60,55],[-56,-176,70,26,68],[114,-151,30,58,50],[119,-45,23,54,49],
+  [111,66,34,52,61],[88,155,28,47,50],[18,198,66,20,65],[-39,119,42,62,70],
+  [-73,26,64,28,74],[-125,-35,24,49,32],[-22,-73,26,15,16],[-13,39,13,19,18],[62,-71,9,15,14]
+ ]){
+  for(let i=0;i<n;i++){
+   const a=rand()*Math.PI*2,r=Math.sqrt(rand()),[x,z]=local(u+Math.cos(a)*r*width,v+Math.sin(a)*r*depth);
+   if(lanes.some(l=>closeTo([x,z],l.p,l.w/2+17))||trees.some(([a,b])=>(x-a)**2+(z-b)**2<12))continue;
+   const tree=[x,z,6+rand()*9+(1-r)*4];
+   if(rand()<.24)tree.spruce=true;
+   trees.push(tree);
+  }
+ }
+ return trees;
+}
+
+// The crest on the climb after the southern hairpin. Positive along goes
+// downhill towards the left turn. Keep the lip level across the racing line.
+const cx=X+12,cz=Z+69,s=.487,c=.8734;
+export const nearCrest=(x,z)=>Math.abs(x-cx)<25&&Math.abs(z-cz)<28&&Math.abs((x-cx)*c+(z-cz)*s)<12;
+function lip(x,z){
+ const along=(x-cx)*s-(z-cz)*c,across=(x-cx)*c+(z-cz)*s;
+ return 1.25*Math.exp(-along*along/82-(across/12)**6);
+}
+
+// Ground from the laser survey, see tools/vecpils.py. Blend back into the
+// surrounding map beyond the banks. The road mesh uses this same 4 m lattice.
+export function relief(x,z,base){
+ const u=x-X,v=z-Z,i=(u+176)/4,j=(v+256)/4,k=Math.floor(i)+89*Math.floor(j);
+ const a=i%1,b=j%1;
+ const rise=((heights[k]*(1-a)+heights[k+1]*a)*(1-b)+(heights[k+89]*(1-a)+heights[k+90]*a)*b)*.05-5;
+ const fade=Math.min(1,(176-Math.abs(u))/48,(256-Math.abs(v))/40);
+ return base+(rise+lip(x,z)-base)*fade*fade*(3-2*fade);
+}

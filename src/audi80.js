@@ -211,7 +211,7 @@ function audi80Lamps(parts,mats,body,lights){
 }
 
 /** Ten straight spokes on 15 inches. The gravel tyre of the rallycross car is taller, with open blocks. */
-export const spoked=race=>function(wheel,side,mats){
+export const spoked=race=>function*(wheel,side,mats){
  const low=detail.grid<1,R=.2015,n=low?30:60,{alloy,dark,disc,chrome}=mats,H=race?322:309,h=H/309;
  const wall=wheelMesh(),tread=wheelMesh(),flank=[[90,200,150,0],[96,210,40,.12],[106,226,9,.25],[109,250,1,.52],[105,276,3,.78],[94,294,0,1]].map(([x,r,...t])=>[x,r>205?200+(r-200)*(H-200)/109:r,...t]);
  const outer=low?[flank[0],flank[1],flank[3],flank[5]]:flank,turn=[0,side<0?pi:0,0];
@@ -219,6 +219,7 @@ export const spoked=race=>function(wheel,side,mats){
  const k=race?-9:0,half=(low?[[94,294*h],[88,H-6+k],[76,H-2+k],[0,H+k]]:[[94,294*h],[88,H-6+k],[76,H-2+k],[55,H-1+k],[51,H-7+k,180],[47,H-1+k],[4,H+k],[0,H-6+k,200]]);
  tread.sweep(n,[...half,...half.slice(0,-1).reverse().map(([x,...t])=>[-x,...t])].map(([x,r,shade=0])=>[x,r,shade,(x+94)/188]),9);
  wheel.add(wall.geometry(),mats.rubber,null,turn);wheel.add(tread.geometry(),mats.tread,null,turn);
+ yield;
  if(race){
   const count=low?18:34;
   for(let i=0;i<count;i++)for(const [x,w,o] of low?[[-.055,.085,0],[.055,.085,.5]]:[[-.076,.040,0],[-.026,.046,.5],[.026,.046,0],[.076,.040,.5]]){
@@ -234,12 +235,13 @@ export const spoked=race=>function(wheel,side,mats){
   hole.quadraticCurveTo(...P(.185,0),...P(.1825,-.13));hole.quadraticCurveTo(...P(.182,-.205),...P(.170,-.215));
   hole.lineTo(...P(.076,-.13));face.holes.push(hole);
  }
+ yield;
  const g=new T.ExtrudeGeometry(face,{depth:.018,bevelEnabled:true,bevelThickness:.006,bevelSize:.0045,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),out=p.getZ(i)-.018+.088-.012*(1-step(Math.hypot(x,y),.06,.19));
   p.setXYZ(i,side*out,y,side*-x);
  }
- wheel.add(toCreasedNormals(g,.7),alloy);
+ yield;wheel.add(toCreasedNormals(g,.7),alloy);yield;
  const ring=(l,m)=>wheel.add(new T.LatheGeometry(l.map(([r,d])=>new T.Vector2(r,side*d)),n),m,null,[0,0,-pi/2]);
  ring([[R-.017,.088],[R-.022,.06],[R-.03,-.08]],mats.barrel);ring([[R-.004,.084],[R+.003,.098],[R-.003,.105],[R-.012,.100],[R-.018,.082]],alloy);
  wheel.add(new T.CylinderGeometry(.138,.138,.012,n),disc,[side*.03,0,0],[0,0,pi/2]);
@@ -267,21 +269,23 @@ export function brakeStrip(mats,lights){
 }
 
 /** Raised parts: lamps, mirrors, handles, bumpers, plates, badges. */
-export function audi80Trim({lights,parts,mats,body,decal,plate,roofEdge,over,sides}){
+export function*audi80Trim({lights,parts,mats,body,decal,plate,roofEdge,over,sides}){
  const {sz:S,length:L}=body,{black}=mats,{low,frame,moulding,grip,mirror}=trimKit(parts,over,body,roofEdge);
  finish(mats.mirror,'mirror');
  const stop=brakeStrip(mats,lights),grey=mats.bumper=enamel(0x1c1e20,18,0x202020);grey.defines={...grey.defines,NO_SNOW:1};
- audi80Lamps(parts,mats,body,lights);
+ yield;audi80Lamps(parts,mats,body,lights);yield;
  for(const sign of [-1,1]){
   // Mirrors, handles and window seals are plain black plastic.
   mirror(mats,black,[.940,.945,-.560],[.098,.064],sign);
   if(!low)for(const pane of glass.panes)frame(black,rounded(pane),.009,.0025,sign);
-  frame(black,rounded(glass.frame),.012,.0045,sign);
+  yield;frame(black,rounded(glass.frame),.012,.0045,sign);yield;
   for(const c of [.075,.945])grip(black,S(c),.826+.010*(c>.5),sign);
+  yield;
   // Slim strips on the doors, and a broad black band round both bumpers.
   for(const [a,b] of [[S(-.945),S(-.858)],[S(-.842),S(.196)],[S(.214),S(.914)]])moulding(black,a,b,.482,.520,.012,sign);
   band(parts,grey,body,0,S(-1.632),.404,.516,.016,sign);band(parts,grey,body,S(1.632),L,.406,.520,.016,sign);
  }
+ yield;
  decal(mats.dark,false,0,.460,.55,.126,.019);decal(plate,false,0,.460,.52,.112,.024);
  decal(mats.dark,true,0,.740,.542,.126,.004);decal(plate,true,0,.740,.52,.112,.008);
  decal(mats.emblem,true,-.455,.908,.078,.063,.004,picture.eighty);decal(mats.emblem,true,.455,.906,.150,.052,.004,picture.quattro);

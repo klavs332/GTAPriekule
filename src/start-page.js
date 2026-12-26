@@ -10,8 +10,12 @@ import {seasonOf,seasonLink,rememberRain} from './season-link.js';
 import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {levels,NORMAL} from './difficulty.js';
 import {ways} from './touch-steer.js';
+import {xbox,guestName} from './xbox.js';
+import {gamepad,labels} from './gamepad.js';
+import {padMenu} from './pad-menu.js';
+import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
-import {trials} from './ligo.js';
+import {gonka,trials} from './ligo.js';
 import {steps as installSteps,platform,installed} from './install.js';
 const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
@@ -35,7 +39,7 @@ export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
  let storage=null;try{storage=localStorage}catch{}
- let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||'',lobby=false,gone=false,running=false,built=false,part=0,armed=0;
+ let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||(xbox?guestName():''),lobby=false,gone=false,running=false,built=false,part=0,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
  const log=askedLog(location.href);if(log&&!(log==='ja'&&logs(read('zurnals'))))save('zurnals',log);
  const newHands=touch&&!read('sturesana'); // he has not chosen how to steer, so it is asked on the first tab
@@ -80,26 +84,47 @@ export function startPage(facts){
    <form id="startAccount"><label>E-pasts<input name="email" type="email" required maxlength="254" autocomplete="username" value="${esc(konts.email)}" ${konts.expired?'readonly':''}></label><label>Parole, vismaz 8 zīmes<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
    <div class="two"><button class="gold">Ieiet</button>${konts.expired?button('Iziet no konta','data-do="leave"'):button('Izveidot kontu','data-do="anew"')}</div></form>`;
  }
+ const pad=gamepad();
+ const xboxKeys=()=>{
+  const names=labels(),keys=keyBinds({saved:read('pultspogas'),list:padActions,ok:padFree,share:padShare,name:n=>names[n]});
+  return [['Stūre','Kreisā svira'],...padActions.filter(a=>keys.keys(a.id).some(Boolean)).map(a=>[a.name,keys.label(a.id)]),['Pauze','Menu']].map(([name,value])=>`<span>${name}</span><b><kbd>${esc(value)}</kbd></b>`).join('');
+ };
+ function xboxPanel(){
+  return `<div id="startXbox" class="box"><h2><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M11 4H8Q4 4 3 10L1.5 18Q1 24 6 21L11 16H21L26 21Q31 24 30.5 18L29 10Q28 4 24 4H11ZM7 10H13M10 7V13M21 11h.5M24 8h.5"/></svg>Xbox <small id="startPad" role="status"></small></h2>
+   <p id="startCursor">Ja svira kustina kursoru, turi nospiestu <b>Menu ☰</b> un ieslēdz spēles vadību (<b>Use game controls</b>).</p>
+   <div><kbd>A</kbd> Izvēlēties <kbd>B</kbd> Atpakaļ <kbd>LB</kbd><kbd>RB</kbd> Sadaļas</div>
+   ${online&&!installed()?`<div id="startApp"><button type="button" class="edge" data-do="install" hidden>Instalēt spēli</button><p>Ātrai piekļuvei Edge adreses joslā nospied <b>☆</b> un pievieno spēli izlasei.</p></div>`:''}</div>`;
+ }
+ function padStatus(){
+  if(!$('startPad'))return;
+  $('startPad').textContent=pad.id?'Pults pievienota':'Nospied pogu uz pults';
+  $('startCursor').hidden=!!pad.id;
+ }
+ function appStatus(){
+  const app=$('startApp');if(!app)return;
+  app.hidden=added;app.firstElementChild.hidden=!window.installOffer;app.lastElementChild.hidden=!!window.installOffer;
+ }
+ let added=false;
  const keyList=()=>{const binds=keyBinds({saved:read('taustini')});return ['gas','brake','left','right','hand','camera','map','career','garage','reset'].map(id=>{const a=binds.keys(id).filter(Boolean).map(binds.name);return `<span>${KEYS[id]}</span><b>${a.map(k=>`<kbd>${esc(k)}</kbd>`).join(' ')||'nav'}</b>`}).join('')};
  const KEYS={gas:'Gāze',brake:'Bremzes un atpakaļgaita',left:'Stūre pa kreisi',right:'Stūre pa labi',hand:'Rokasbremze',camera:'Kamera',map:'Karte',career:'Karjera un sacīkstes',garage:'Garāžas un gadalaiks',reset:'Atpakaļ uz ceļa'};
  const steering=()=>block('Stūrēšana',pick('sturesana',ways.map(w=>[w.id,w.name]),read('sturesana')||'')+`<p>${esc(ways.find(w=>w.id===read('sturesana'))?.how||'Izvēlies, kā gribi stūrēt. Vēlāk to var mainīt.')}</p>`);
  const sections={
   play:['Spēlēt',()=>{const s=slot(),several=Array.from({length:SLOTS},(_,i)=>store.career(i+1)).filter(c=>c!==null).length;return `<div id="startPlay"><div>
    <h2 id="startHow"><span></span><span></span></h2><div id="startBar"><i></i></div>
-   <form id="startForm"><label>Tavs vārds<input id="startName" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Citi to redzēs virs tava auto"></label><small id="startSay" role="status"></small><button id="startGo" class="gold">Spēlēt<kbd>Enter</kbd></button></form>
+   <form id="startForm"><label>Tavs vārds<input id="startName" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Citi to redzēs virs tava auto"></label><small id="startSay" role="status"></small><button id="startGo" class="gold">Spēlēt<kbd>${xbox?'A':'Enter'}</kbd></button></form>
    ${block('Laiks',pick('laiks',[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']],season()))}
    ${newHands?steering():''}
    <div class="box">${row(esc(s.title),(several>1||store.active>1?store.active+'. spēle · ':'')+esc(s.text),konts.conflict?button('Izvēlies progresu','data-tab="konts"'):s.begun?button('Mainīt','data-tab="saves"'):konts.available&&!signed()?button('Man ir konts','data-tab="konts"'):button('Mainīt','data-tab="saves"'))}</div></div>
-   <div>${online?`<h2>Tagad spēlē</h2><div id="startCrowd">${crowdHTML()}</div>`:''}<h2>Kas jauns <small>${esc(facts.news[0].date)}</small></h2><div class="news">${newest.join('')}</div>${button('Visi jaunumi','data-tab="jaun"')}</div></div>`}],
+   <div>${xbox?xboxPanel():''}${online?`<h2>Tagad spēlē</h2><div id="startCrowd">${crowdHTML()}</div>`:''}<h2>Kas jauns <small>${esc(facts.news[0].date)}</small></h2><div class="news">${(xbox?newest.slice(0,1):newest).join('')}</div>${button('Visi jaunumi','data-tab="jaun"')}</div></div>`}],
   saves:['Saglabātās spēles',()=>`<p>Katrā ir sava karjera, auto un rekordi. Iestatījumi ir kopīgi.</p>${Array.from({length:SLOTS},(_,n)=>{
    const i=n+1,empty=store.career(i)===null,mine=i===store.active,s=slot(i);
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
   kopa:['Spēlēt kopā',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
-  lideri:['Līderi',()=>`${pick('trase',trials.map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
+  lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
   vad:['Vadība',()=>`${touch?steering():''}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
-   ${touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus, spēļu pults pogas un USB stūri maina spēlē: Esc, tad “Iestatījumi” un “Vadība”.</p></div>`}`],
+   ${xbox?`<div><b>Xbox pults</b><div class="keys">${xboxKeys()}</div><p>Pogas maina spēlē. Nospied Menu, tad izvēlies “Iestatījumi” un “Vadība”.</p></div>`:touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus, spēļu pults pogas un USB stūri maina spēlē: Esc, tad “Iestatījumi” un “Vadība”.</p></div>`}`],
   skana:['Skaņa',()=>slider('skalums','Skaņas skaļums',read('mute')==='yes'?0:number('skalums',100)||100)+slider('muzika','Mūzikas skaļums',number('muzika',60))+'<p>Motoru, riepu un balsu skaļumu atsevišķi maina spēlē, iestatījumos pie “Skaņa”.</p>'],
   spele:['Spēle',()=>{const now=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;return `${block('Pretinieku grūtība',pick('grutiba',Object.entries(levels).map(([id,l])=>[id,l.name]),now)+`<p>${esc(levels[now].say)}.</p>`)}
    ${block('Subtitri ainās',pick('subtitri',[['ja','Rāda'],['ne','Nerāda']],read('subtitri')==='ne'?'ne':'ja'))}${online?block('Citi spēlētāji pilsētā',pick('viens',[['ne','Redzami'],['ja','Braukt vienam']],read('viens')==='ja'?'ja':'ne')):''}`}],
@@ -131,6 +156,8 @@ export function startPage(facts){
   for(const b of $('startMenu').children)b.setAttribute('aria-selected',String(b.dataset.tab===(MORE.includes(tab)?'vel':tab)));
   if(name)root.querySelector(`[data-set="${name}"][data-value="${value}"]`)?.focus();
   for(const b of root.querySelectorAll('[data-do]'))b.disabled=working;
+  root.dataset.screen=tab;
+  if(xbox){padStatus();appStatus()}
   paint();
  }
  function show(id){tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa')look()}
@@ -140,7 +167,7 @@ export function startPage(facts){
   laiks(v){if(v==='vasara'||v==='lietus')rememberRain(v==='lietus');renew(seasonLink(v==='ziema','',v==='decembris',v==='lietus'))},
   grafika(v){
    const same=v&&v===lastGraphics.value;chosen.value=v;
-   const url=new URL(location.href);for(const key of ['atrs','viegls','videjs','ultra','pilns'])url.searchParams.delete(key);
+   const url=new URL(location.href);for(const key of ['atrs','viegls','videjs','ultra','ultraplus','pilns'])url.searchParams.delete(key);
    if(same&&url.href===location.href)draw();else renew(url.href);
   },
   trase(v){track=v;draw()},sezona(v){snow=v==='ziema';draw()}
@@ -166,7 +193,12 @@ export function startPage(facts){
   leave:()=>job(async()=>{if(await konts.leave(sure))return;sure=true;note='Pēdējais progress kontā nav nonācis.'}),
   mine:()=>job(async()=>{if(!await konts.choose(true))note='Neizdevās. Pamēģini vēlreiz.'}),other:()=>job(async()=>{if(!await konts.choose(false))note='Neizdevās. Pamēģini vēlreiz.'}),
   room(){lobby=true;go()},
-  async install(){const o=window.installOffer;window.installOffer=null;try{o.prompt();await o.userChoice}catch{}draw()}
+  async install(){
+   const o=window.installOffer;if(!o)return;
+   window.installOffer=null;
+   try{await o.prompt();if((await o.userChoice).outcome==='accepted')added=true}catch{}
+   if(xbox)appStatus();else draw();
+  }
  };
  function fresh(i){
   if(store.career(i)!==null&&armed!==i){armed=i;return draw()}
@@ -237,8 +269,32 @@ export function startPage(facts){
   if(id==='startForm')go();else if(id==='startJoin')join($('startCode').value);else enter(e.target,false);
  });
  window.addEventListener('keydown',e=>{if(!gone&&e.key==='Enter'&&!e.repeat&&e.target===document.body)go()});
- // A gamepad has no pointer here, but its first button starts the game.
- let held=true;const pads=setInterval(()=>{let down=false;try{down=[...navigator.getGamepads?.()||[]].some(p=>p?.buttons[0]?.pressed)}catch{}if(down&&!held)go();held=down},120);
+ // Use the same directions, button presses and sliders as the pause menu.
+ const menus=padMenu({
+  close(){if(tab!=='play')show('play');else menus.at($('startGo')?.getClientRects().length?$('startGo'):$('startDockGo'))},
+  tab(step){show(side[(side.indexOf(tab)+step+side.length)%side.length])}
+ });
+ const rest=()=>{pad.rest();menus.hide()};
+ root.addEventListener('pointerdown',rest);
+ root.addEventListener('keydown',rest);
+ let awake=false,seen=false;
+ window.addEventListener('blur',()=>{awake=false;pad.sleep();rest()});
+ const pads=setInterval(()=>{
+  if(document.hidden||!document.hasFocus())return;
+  const previous=pad.id;
+  const {pressed,lost}=pad.poll(awake&&!seen);awake=true;
+  if(pad.id)seen=true;
+  if(xbox&&previous!==pad.id)padStatus();
+  if(lost)menus.hide();
+  if(!pad.active)return;
+  if(pressed.size||pad.way||pad.scroll)busy();
+  if(pad.way&&root.contains(document.activeElement))document.activeElement.blur();
+  menus.step(performance.now(),'front',pad,pressed);
+ },32);
+ if(xbox){
+  window.addEventListener('beforeinstallprompt',appStatus);
+  window.addEventListener('appinstalled',()=>{added=true;appStatus()});
+ }
 
  // --- What the server knows ---
  async function ask(path){try{const r=await fetch(path,{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(5000)});return r.ok?await r.json():undefined}catch{}}
@@ -252,7 +308,7 @@ export function startPage(facts){
  async function board(){if(!online)return;const got=await ask('/api/tabula');table=got?.boards?got:undefined;if(!gone&&$('startBoard'))$('startBoard').innerHTML=boardHTML()}
  const asks=setInterval(look,EVERY);look();
  $('load').hidden=true;root.hidden=false;head();show(tab);
- if(!touch&&!draft&&tab==='play')$('startName').focus();
+ if(!touch&&!xbox&&!draft&&tab==='play')$('startName').focus();
  return {
   konts,quiet,
   get lobby(){return lobby},

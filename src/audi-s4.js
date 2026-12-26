@@ -221,7 +221,7 @@ export function s4Emblem(label){
   c.restore();
   c.font='italic bold 104px Arial';for(const [d,col] of [[4,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.fillText('quattro',566+d,420+d,390)}
  });
- m.transparent=true;m.side=T.DoubleSide;return m;
+ m.transparent=true;m.side=T.DoubleSide;m.userData.old=picture.s4;return m;
 }
 export const picture={rings:[0,.32,.5,.68],s4:[.52,.56,.99,.98],quattro:[.53,.09,.98,.45]};
 
@@ -417,7 +417,7 @@ export function lampKit(parts,body){
  return {low,clear,at,form,bar,bowl,cover};
 }
 
-function s4Lamps(parts,mats,body,lights){
+function*s4Lamps(parts,mats,body,lights){
  const {paint,dark,frame,black}=mats,open=openings(body),lens=optics(lights),{F}=ruler(body),{low,clear,at,form,bar,bowl,cover}=lampKit(parts,body);
  const grille=form(open.grille,1);
  grille([[-.008,-4],[-.007,5],[-.002,10],[.003,9],[.006,3],[.007,-9]],frame);
@@ -432,6 +432,7 @@ function s4Lamps(parts,mats,body,lights){
   parts.strip(mats.rail,line(.004).map(([x,y,z])=>[x-.0021,y,z]),line(.004).map(([x,y,z])=>[x+.0021,y,z]));
   if(!low)for(const m of [-1,1])parts.strip(black,line(m<0?-.012:.0038).map(([x,y,z])=>[x+m*.0017,y,z]),line(m<0?.0038:-.012).map(([x,y,z])=>[x+m*.0017,y,z]));
  }
+ yield;
  // The number plate sits in a shallow recess of the tailgate, lit by two small lamps under its upper edge.
  const pocket=form(open.plate,1,true);
  pocket([[-.004,-3],[0,1],[.003,.5],[.007,-5],[.016,-13],[.030,-15],[1,-15]],paint);
@@ -453,6 +454,7 @@ function s4Lamps(parts,mats,body,lights){
  bar(paint,-.260,.260,.296,.009,.003,.03);
  mesh(-.256,()=>.256,slats);
  for(const sign of [-1,1]){
+  yield;
   const lamp=form(open.head,sign);
   lamp([[-.002,-8],[-.001,1.5],[.001,2],[.004,-12]],dark);
   lamp([[.002,-2],[.006,-16],[.010,-52],[.024,-66],[1,-68]],lens,2);
@@ -474,7 +476,7 @@ function s4Lamps(parts,mats,body,lights){
 }
 
 /** The six-arm Avus wheel: one casting with six rounded windows, dished towards the hub. */
-export function avus(wheel,side,mats){
+export function*avus(wheel,side,mats){
  const low=detail.grid<1,R=.236,n=low?30:60,{alloy,dark,disc,chrome}=mats;
  const face=new T.Shape();face.absarc(0,0,R-.012,0,2*pi);
  for(let i=0;i<6;i++){
@@ -485,6 +487,7 @@ export function avus(wheel,side,mats){
   hole.quadraticCurveTo(...P(.213,0),...P(.209,-.29));hole.quadraticCurveTo(...P(.206,-.385),...P(.184,-.355));
   hole.bezierCurveTo(...P(.155,-.32),...P(.12,-.30),...P(.084,-.17));face.holes.push(hole);
  }
+ yield;
  const g=new T.ExtrudeGeometry(face,{depth:.020,bevelEnabled:true,bevelThickness:.006,bevelSize:.0045,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y);
@@ -492,7 +495,7 @@ export function avus(wheel,side,mats){
   const out=p.getZ(i)-.020+.080+.013*Math.sin(pi*Math.min(1,Math.max(0,(r-.05)/.19)));
   p.setXYZ(i,side*out,y,side*-x);
  }
- wheel.add(toCreasedNormals(g,.7),alloy);
+ yield;wheel.add(toCreasedNormals(g,.7),alloy);yield;
  // A shallow groove along the middle of every arm.
  for(let i=0;i<6;i++){
   const a=i*pi/3,q=(r,w)=>[side*(.0868+.013*Math.sin(pi*(r-.05)/.19)),r*Math.sin(a)+w*Math.cos(a),-side*(r*Math.cos(a)-w*Math.sin(a))];
@@ -524,7 +527,7 @@ const bumperPlan=[[.862,1.60],[.858,1.67],[.848,1.78],[.827,1.90],[.790,2.01],[.
 // Where the twin pipes leave: middle, half width, and how high the cut-out reaches.
 const outlet={x:-.415,w:.098,y:.338,pipes:[-.456,-.374],height:.279};
 /** The rear bumper: a skin of its own with a shelf on top, round corners and a lower edge well under the car. */
-function s4Bumper(parts,mats,body){
+function*s4Bumper(parts,mats,body){
  const {sz}=body,low=detail.grid<1,axle=body.spec.axles[1],edge=body.spec.arch+.004;
  const path=new T.CatmullRomCurve3(bumperPlan.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');path.arcLengthDivisions=600;
  // [how far in from the widest line, height above the upper edge or an absolute height].
@@ -547,16 +550,17 @@ function s4Bumper(parts,mats,body){
   const s=body.surf(sz(z),Math.min(y,c.top),.003);
   return [c.sign*(s[0]+(q[0]-s[0])*c.own),y,s[2]+(q[1]-s[2])*c.own];
  };
+ yield;
  const skin=sheet(profile.map((_,k)=>cells.map(([u,sign])=>point(column(u,sign),k)))),normal=skin.getAttribute('normal');
  // Uneven steps give uneven normals, and the shelf mirrors the skyline: there they come from the shape itself.
  const a=new T.Vector3(),b=new T.Vector3(),e=new T.Vector3();
- for(let k=0;k<shelf+3;k++)cells.forEach(([u,sign],i)=>{
+ for(let k=0;k<shelf+3;k++){if(k%4===0)yield;cells.forEach(([u,sign],i)=>{
   const c=column(u,sign),d=.012;if(!c.own)return;
   a.set(...point(column(Math.min(1,u+d),sign),k)).sub(e.set(...point(column(Math.max(0,u-d),sign),k)));
   if(u===1)a.set(-sign,0,0);
   b.set(...point(c,k+1)).sub(e.set(...point(c,Math.max(0,k-1))));
   a.cross(b).multiplyScalar(sign).normalize();normal.setXYZ(k*cells.length+i,a.x,a.y,a.z);
- });
+ })}
  parts.add(skin,mats.paint);
  // A dark floor closes the car from below, and the cut-out is dark inside.
  parts.box(mats.floor,[0,.36,1.80],[1.36,.02,.34]);parts.box(mats.floor,[0,.36,2.02],[1.02,.02,.20]);
@@ -564,7 +568,7 @@ function s4Bumper(parts,mats,body){
 }
 
 /** Raised parts: rails, mirrors, handles, mouldings, plates, badges, wiper, exhaust. */
-export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,over}){
+export function*s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,over}){
  const {sz:S,length:L}=body,{F}=ruler(body),paint=mats.paint,{box}=parts,{low,frame,moulding,grip,mirror}=trimKit(parts,over,body,roofEdge);
  // Satin aluminium: rails, mirror caps, window frames.
  mats.rail.color.set(0xb9bfc3);finish(mats.rail,'alloy');finish(mats.mirror,'mirror');
@@ -574,17 +578,19 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
   before.call(stop,sh,r);sh.uniforms.s4Lights=lights;
   sh.fragmentShader='uniform vec3 s4Lights;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.7,.036,.011)*smoothstep(.25,1.,s4Lights.x);\n#include <opaque_fragment>');
  };
- s4Lamps(parts,mats,body,lights);
+ yield;yield*s4Lamps(parts,mats,body,lights);yield;
  for(const sign of [-1,1]){
   mirror(mats,mats.rail,[.962,.990,-.590],[.104,.068],sign);
-  frame(mats.rail,rounded(s4Glass.frame),.014,.0045,sign);
+  yield;frame(mats.rail,rounded(s4Glass.frame),.014,.0045,sign);yield;
   if(!low)for(const pane of s4Glass.panes)frame(mats.black,rounded(pane),.011,.0025,sign);
   for(const c of [.110,.925])grip(paint,S(c),.880,sign);
+  yield;
   // Body-coloured rubbing strips on both doors and a deeper sill.
   moulding(paint,S(-.655),S(.266),.458,.504,.013,sign,.003);moulding(paint,S(.294),S(.893),.462,.508,.013,sign,.002);
   band(paint,S(-.90),S(.90),.198,.244,.016,sign);
   // Headlamp washers in the bumper.
   box(paint,(p=>[sign*p[0],p[1],p[2]])(body.surf(F(.50),.530,-.002)),[.084,.030,.018],.008,[0,-sign*.24,-sign*.05]);
+  yield;
   const rail=[];
   for(let i=0;i<=16;i++){const e=roofEdge(3.0+i*.242),lift=Math.min(1,i/1.6,(16-i)/1.6);rail.push(new T.Vector3(sign*(e.x-.030),e.ye+.006+.040*Math.sin(lift*pi/2),e.ze))}
   over.add(new T.TubeGeometry(new T.CatmullRomCurve3(rail),sides(56),.0155,sides(10)<7?5:9),mats.rail);
@@ -595,13 +601,14 @@ export function s4Trim({lights,parts,mats,body,band,decal,plate,roofEdge,sides,o
   parts.add(new T.TorusGeometry(.0365,.0032,sides(8)<8?5:8,sides(40)),mats.chrome,[...pipe,2.212]);
   parts.add(new T.CylinderGeometry(.0335,.0335,.11,sides(30),1,true),mats.dark,[...pipe,2.158],[pi/2,0,0]);
   parts.add(new T.CircleGeometry(.0335,sides(30)),mats.floor,[...pipe,2.106]);
+  yield;
  }
  decal(mats.dark,false,0,.464,.55,.128,.010);decal(plate,false,0,.464,.52,.112,.018);
  decal(mats.dark,true,0,.728,.530,.122,-.0125);decal(plate,true,0,.728,.52,.112,-.0095);
  decal(mats.emblem,false,.232,.652,.084,.037,.016,picture.s4);
  decal(mats.emblem,true,-.452,.690,.112,.050,.004,picture.s4);
  for(let i=0;i<4;i++){const x=(i-1.5)*.0418,p=body.surf(L-Math.abs(x),.913,.005);parts.add(new T.TorusGeometry(.0230,.0040,sides(8)<8?4:7,sides(36)),mats.chrome,[x,p[1],p[2]],[-.34,0,0])}
- s4Bumper(parts,mats,body);
+ yield;yield*s4Bumper(parts,mats,body);yield;
  // The roof goes with the cabin: from the driver's seat nothing of it shows.
  // Spoiler: the roof skin runs on over the glass and ends in a rolled lip with the high brake lamp.
  const n=sides(48),skin=(q,t,up=0,back=0)=>{
