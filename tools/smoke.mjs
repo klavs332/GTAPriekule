@@ -486,7 +486,8 @@ function test(){
    press('KeyI');check(el('overlay').hidden,'resume with I');
    // Steer into the yield sign on the right of Vaiņodes iela. Check
    // the impact before reaching the pedestrian railing just behind it.
-   captured(1);key('KeyW');captured(501);key('KeyD');captured(1051);
+   // Steered for 0.55 s the car only just reached it; around 0.68 s it hits it with room on both sides.
+   captured(1);key('KeyW');captured(501);key('KeyD');captured(1181);
    release('KeyD');captured(1701);captured(2301);release('KeyW');
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
