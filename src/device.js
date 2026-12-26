@@ -68,6 +68,18 @@ const MARK='priekule-grafika-iet',FELL='priekule-grafika-krita',ME='priekule-gra
 export function crashedFrom(mark,me,now){
  try{const [who,at]=JSON.parse(mark);return Number.isFinite(at)&&(who===me||now-at>GONE)}catch{return false}
 }
+const STRIKE='priekule-grafika-aizdomas',SOON=60000,DAY=864e5;
+/**
+ * The same for a phone. Its browser starts a page that has died again by itself, so the same tab soon after is a crash. Anything else
+ * may be a game that was swept away: only the second one within a day counts. `strike` is when the last one was.
+ */
+export function phoneDied(mark,me,now,strike=0){
+ try{
+  const [who,at]=JSON.parse(mark);if(!Number.isFinite(at))return '';
+  if(who===me)return now-at<SOON?'died':'strike';
+  return now-at<=GONE?'':now-strike<DAY?'died':'strike';
+ }catch{return ''}
+}
 const ORDER=['atra','viegla','videja','pilna','ultra'];
 /** The choice one level below, '' when there is none. */
 export const below=name=>ORDER[ORDER.indexOf(name)-1]||'';
@@ -85,7 +97,7 @@ function decide(){
 let decided=decide(),beat=0;
 /** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
 export function phoneFallback(){
- if(!touch||forced||poor)return false;
+ if(!touch||forced||decided.poor)return false;
  try{
   if(phoneChoice.value)phoneChoice.value='atra';
   else localStorage.setItem(POOR,Date.now());
@@ -103,6 +115,11 @@ export function stepDown(){
 }
 /** The level a crash has led to, once, to tell the player. */
 export function takeFall(){try{const v=localStorage.getItem(FELL)||'';localStorage.removeItem(FELL);return v}catch{return ''}}
+let driving=false,diedIn='';
+/** From now on a page that dies has not died while loading. */
+export const underway=()=>{driving=true};
+/** Where the last game on this phone has died: 'ielādējoties', 'braucot' or '' when it has not. */
+export const diedWhere=()=>diedIn;
 /** Whether the computer has slept just now: that takes the picture away as well, but is not the fault of the graphics. */
 export const slept=()=>Date.now()-beat>GONE;
 function watchCrash(){
@@ -111,11 +128,17 @@ function watchCrash(){
   me=sessionStorage.getItem(ME);if(!me)sessionStorage.setItem(ME,me=String(Math.random()));
   mark=localStorage.getItem(MARK);
  }catch{return}
- const live=()=>{beat=Date.now();try{localStorage.setItem(MARK,JSON.stringify([me,beat]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
- if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide();
+ let left=false; // on its way out a page may still say that it is seen
+ const live=()=>{beat=Date.now();if(!left)try{localStorage.setItem(MARK,JSON.stringify([me,beat,driving?1:0]))}catch{}},rest=()=>{try{localStorage.removeItem(MARK)}catch{}};
+ if(!touch){if(!forced&&crashedFrom(mark,me,now)&&stepDown())decided=decide()}
+ else{
+  const what=phoneDied(mark,me,now,tooSlowAt(STRIKE));
+  try{if(what==='strike')localStorage.setItem(STRIKE,now);else if(what)localStorage.removeItem(STRIKE)}catch{}
+  if(what==='died'){diedIn=JSON.parse(mark)[2]?'braucot':'ielādējoties';if(phoneFallback())decided=decide()}
+ }
  const see=()=>document.hidden?rest():live();
  see();setInterval(()=>{if(document.hidden)beat=Date.now();else live()},BEAT);
- addEventListener('pagehide',rest);addEventListener('pageshow',see);document.addEventListener('visibilitychange',see);
+ addEventListener('pagehide',()=>{left=true;rest()});addEventListener('pageshow',()=>{left=false;see()});document.addEventListener('visibilitychange',see);
 }
 /**
  * The acted scene at the start is the heaviest moment of the game on a phone. If the page dies in it, the next start
@@ -132,8 +155,8 @@ export function sceneWatch(store,page){
   end(){if(on){on=false;rest()}}
  };
 }
-// Only in the game itself, not in the tools. Phones close pages on their own, so there a mark would say nothing.
-if(!touch&&typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
+// Only in the game itself, not in the tools. A phone closes pages on its own as well, but only hidden ones, and those have taken their mark away.
+if(typeof document!=='undefined'&&document.getElementById?.('settings'))watchCrash();
 export const {level}=decided;
 // For the next start: src/loader.js asks for the pictures of this level before the game runs.
 lastGraphics.value=nameOf(decided);

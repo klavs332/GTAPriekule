@@ -16,7 +16,7 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch,cardName} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
@@ -115,11 +115,19 @@ let restart=()=>{straight();location.reload()};
 /** The next loading is the game's own: it goes past the start page, unless that is still open. */
 function straight(){if(!front?.open)globalThis.skipStart?.()}
 // A failed createShader can reach fail() before Safari dispatches webglcontextlost.
-let recovering=false;
+let recovering=false,back=-Infinity,sweptAway=false; // back: when the player came back to the page
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)back=performance.now()});
 function pictureLost(){
  if(touch){
-  if(recovering||document.hidden)return;
+  if(recovering)return;
+  // Phones take the picture of a page nobody sees. That is no fault of the graphics: when he is back the game goes on as it was.
+  if(document.hidden){
+   if(!sweptAway)document.addEventListener('visibilitychange',()=>{pictureLost()},{once:true});
+   sweptAway=true;return;
+  }
   recovering=true;
+  // Safari may tell it only now that he is back.
+  if(sweptAway||performance.now()-back<4000)return restart();
   if(phoneFallback())return restart();
   document.body.classList.add('failed');
   $('load').hidden=false;
@@ -1353,7 +1361,10 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready});
  globalThis.loadBackground?.();front?.done();
- const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
+ underway();
+ const fell=graphicsNames[takeFall()],where=diedWhere()?' '+diedWhere():'';
+ if(fell)waiting.unshift([`Spēle iepriekš nokrita${where}, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
+ else if(where)waiting.unshift([`Spēle iepriekš nokrita${where}. Aizver citas cilnes un lietotnes, telefonam pietrūkst atmiņas`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
@@ -1391,7 +1402,6 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
 function fail(error){
  if(touch&&(recovering||/shaderSource|WebGLShader|WebGL context|WebGLProgram/i.test(error.message))){
   console.error(error);
-  if(document.hidden&&!recovering)document.addEventListener('visibilitychange',pictureLost,{once:true});
   return pictureLost();
  }
  document.body.classList.add('failed');
