@@ -5,6 +5,7 @@ import {town,car} from './town.js';
 import {winter,december} from './season.js';
 import {light,medium,ultra} from './device.js';
 import {obstacles} from './impacts.js';
+import {onPhoto} from './extent.js';
 import {gusts,windTime,blow} from './wind.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
@@ -199,7 +200,7 @@ export function grass(scene,lawn,uniforms){
     if(reach>.02){
      // The whole part tells how wild the place is, the fraction is random.
      float bent=step(16.,spot.w),meadow=(floor(spot.w)-16.*bent)/15.,r=fract(spot.w),turn=r*6.283,cs=cos(turn),sn=sin(turn);
-     vec3 aerial=textureLod(photo,vec2((spot.x+1500.)/4000.,(1350.-spot.z)/3850.),0.).rgb;
+     vec3 aerial=textureLod(photo,${onPhoto('spot.x','spot.z')},0.).rgb;
      float bare=lawnBare(aerial),tall=0.,y=position.y;
      vec3 tone=lawnColour(spot.xz,aerial);
      ${body}

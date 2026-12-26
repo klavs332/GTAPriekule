@@ -535,7 +535,7 @@ function test(){
    el('driveHere').click();captured(.5);
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
-   check(el('destinations').children.length===8,'landmarks');
+   check(el('destinations').children.length===11,'landmarks');
    el('destinations').children[7].click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();

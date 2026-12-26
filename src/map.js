@@ -2,9 +2,12 @@ import {town,places,car,route,points,closest,overlaps,aabb,onAirfield,airfieldBo
 import {airfieldPads,airfieldStart,runway,runwayWidth,runwayLength} from './airfield.js';
 import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
+import {extent} from './extent.js';
 import {calm} from './device.js';
 import {drawSign} from './race-kinds.js';
 const $=id=>document.getElementById(id);
+// At zoom 1 the map shows the town, at ALL also the country round it.
+const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
 const amber='#ffc05b';
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
@@ -109,7 +112,7 @@ export function cartography(go){
    chosen=spot;pop.hidden=!spot;raceList.value=spot?.id||'';
    if(spot)told(spot,pop);
    // Along the lower edge the card would cover the sign, so the map moves up.
-   if(spot&&w<=520&&(spot.z-z)*scale>-h*.2){fly=null;z=clamp(spot.z+h*.29/scale,-2500,1350)}
+   if(spot&&w<=520&&(spot.z-z)*scale>-h*.2){fly=null;z=clamp(spot.z+h*.29/scale,Z0,Z1)}
    paint();
  }
  raceList.onchange=()=>{
@@ -200,7 +203,7 @@ export function cartography(go){
    const c=big.getContext('2d');
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
-   c.fillStyle='#233843';c.fillRect(-1500,-2500,4000,3850);
+   c.fillStyle='#233843';c.fillRect(X0,Z0,X1-X0,Z1-Z0);
    roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);c.restore();
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
@@ -260,9 +263,9 @@ export function cartography(go){
  }
  function enlarge(f,u=0,v=0){
   fly=null;
-  const n=clamp(zoom*f,1,18);
-  x=clamp(x+u/scale*(1-zoom/n),-1500,2500);z=clamp(z+v/scale*(1-zoom/n),-2500,1350);
-  zoom=n;if(n===1){x=500;z=-575}paint();
+  const n=clamp(zoom*f,ALL,18);
+  x=clamp(x+u/scale*(1-zoom/n),X0,X1);z=clamp(z+v/scale*(1-zoom/n),Z0,Z1);
+  zoom=n;if(n===ALL){x=(X0+X1)/2;z=(Z0+Z1)/2}paint();
  }
  $('plus').onclick=()=>enlarge(1.6);$('minus').onclick=()=>enlarge(1/1.6);
  big.onwheel=e=>{e.preventDefault();enlarge(e.deltaY<0?1.32:1/1.32,e.offsetX-w/2,e.offsetY-h/2)};
@@ -271,7 +274,7 @@ export function cartography(go){
    if(!drag)return;
    const du=e.offsetX-drag.u,dv=e.offsetY-drag.v;
    if(Math.hypot(du,dv)>4)drag.pan=true;
-   if(drag.pan){fly=null;x=clamp(drag.x-du/scale,-1500,2500);z=clamp(drag.z-dv/scale,-2500,1350);paint()}
+   if(drag.pan){fly=null;x=clamp(drag.x-du/scale,X0,X1);z=clamp(drag.z-dv/scale,Z0,Z1);paint()}
  };
  big.onpointercancel=()=>drag=null;
  big.onpointerup=e=>{
@@ -332,14 +335,14 @@ export function cartography(go){
  }
  /** The whole town, or both the car and the goal. */
  function whole(){
-   if(!goal)return {x:500,z:-575,zoom:1};
-   return {x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),1,7)};
+   if(!goal)return car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:1}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL};
+   return {x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)};
  }
  /** Where all these places are in view, their names beside them. Two next to each other are looked at from nearer. */
  function sight(list){
    const [a,b,A,B]=aabb(list.map(p=>[p.x,p.z])),one=Math.min(w/4200,h/4050),name=42+8*Math.max(...list.map(p=>p.short.length));
    const gap=Math.min(...list.flatMap((p,i)=>list.slice(0,i).map(q=>Math.hypot(p.x-q.x,p.z-q.z))));
-   const zoom=clamp(Math.min(Math.max(90,w-50-name)/(A-a+1),Math.max(90,h-120)/(B-b+1),Math.max(.62,Number.isFinite(gap)?44/gap:0))/one,1,18);
+   const zoom=clamp(Math.min(Math.max(90,w-50-name)/(A-a+1),Math.max(90,h-120)/(B-b+1),Math.max(.62,Number.isFinite(gap)?44/gap:0))/one,ALL,18);
    return {x:(a+A)/2+(name-50)/2/(zoom*one),z:(b+B)/2,zoom};
  }
  /** One frame of the open map with the guide at these places, or at none: then it goes back to where it began. */

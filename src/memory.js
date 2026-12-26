@@ -17,13 +17,6 @@ export function packSky(texture){
  texture.image={data,width,height};texture.format=T.RGBFormat;texture.type=T.UnsignedInt5999Type;texture.needsUpdate=true;
  return texture;
 }
-/** A picture for the graphics card that is at most `width` pixels wide. */
-export function shrink(image,width){
- if(!(image.width>width))return image;
- const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.round(image.height*width/image.width);
- const c=canvas.getContext('2d',{alpha:false});c.imageSmoothingQuality='high';c.drawImage(image,0,0,canvas.width,canvas.height);
- return canvas;
-}
 /** These never move as a whole: what falls over there bends its geometry. Spares hundreds of matrices in every frame. */
 export function standStill(scene){
  for(const o of scene.children)if(/^src\/(props|landmarks|trees|shops|verges)\.js$/.test(o.userData.source)){
