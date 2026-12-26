@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.218',date:'26.12.2026.',title:'Gatis tuvplānā ar detalizētu ādu, izteiksmīgām acīm un darba apģērbu',changes:[
+  ['Gatis tuvplānā',
+   'Kad Gatis pienāk pie Getza loga, redzami bārdas sariņi, sīkas ādas rievas un gaismas atspīdumi acīs',
+   'Kad viņš smaida vai sarauc uzacis, mainās vaigu un pieres rievas',
+   'Darba kreklam ir uzšuve ar Gata vārdu, bet kombinezona lencēm redzamas šuves']
+ ],tip:'pauzes izvēlnē atver «Stāsts» un izvēlies «Pie Getza loga».'},
  {version:'1.217',date:'26.12.2026.',title:'Karte: maršruts līdz mērķim, kartītes un leģenda',changes:[
   ['Karte ar maršrutu',
    'Uzspied uz vietas kartē un atzīmē to kā mērķi: dzeltena līnija parādīs ceļu arī mazajā kartē',
