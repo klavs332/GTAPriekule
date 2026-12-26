@@ -7,10 +7,9 @@
 //   node tools/film.mjs --aizver                    aizver turēto pilsētu
 // Kad pilsēta ir turēta, ainas, aktieru, puppet.js, kit.js un lietu izmaiņas redz pēc dažām sekundēm: aina iemainās uz vietas, arī no
 // citas darba mapes. Pilsēta jāielādē no jauna (--turi) tikai tad, ja mainās kods ārpus src/film vai player.js, grade.js, mix.js.
-// “gravis” notiek apgāztā auto, tai vajag savu: --turi --aina=gravis.
 // Iesāktu video turpina: gatavos kadrus no jauna netaisa. Pēc izmaiņām kodā --no-jauna.
-// --grafika=ultra|pilns|videjs, --bez-turetas ielādē visu pats. Tikai aktierus vēl ātrāk rāda tools/studija.mjs.
-import {build} from 'esbuild';
+// Bez turētas pilsētas tas apstājas: --bez-turetas ielādē visu pats (90 s, 4 GB). --grafika=ultra|pilns|videjs. Tikai aktierus vēl ātrāk rāda tools/studija.mjs.
+import {build,stop} from 'esbuild';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +19,7 @@ import {engineCore} from '../src/engine-core.js';
 import {specs} from '../src/specs.js';
 const scenes=sceneFiles(),opt=options(),name=opt.aina||'getza-logs',FPS=24,[W,H]=(opt.izmers||'960x540').split('x').map(Number),level=opt.grafika||'pilns';
 if(!scenes[name]){console.error('Nav ainas '+name+'. Ir: '+Object.keys(scenes).join(', '));process.exit(1)}
-const {length}=scenes[name],place=name==='gravis'?'gravis':'starts',from=Number(opt.no||0),to=Number(opt.lidz||length);
+const {length}=scenes[name],place='starts',from=Number(opt.no||0),to=Number(opt.lidz||length);
 const steps=n=>Array.from({length:n},(_,i)=>+(from+(to-from)*(i+.5)/n).toFixed(2));
 const stills=opt.t?String(opt.t).split(',').map(Number):opt.lapa?steps(opt.lapa===true?12:Number(opt.lapa)):null;
 const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0)+' s',read=f=>fs.readFileSync(f,'utf8');
@@ -28,6 +27,7 @@ const began=Date.now(),secs=()=>((Date.now()-began)/1000).toFixed(0)+' s',read=f
 /** Opens the game itself on a server of its own. The page is built apart from Priekule.html, so nothing else is touched. */
 async function town(args=ARGS){
  const game=safe((await build({...common(),stdin:{contents:outside()+"import './game.js';",resolveDir:path.resolve('src')},minify:true})).outputFiles[0].text);
+ await stop(); // it would keep a gigabyte
  const html=read('src/index.html').replace('/*CSS*/',()=>read('src/style.css')+'#filmSkip{display:none!important}').replace('/*ICON*/','').replace('/*SIZE*/',()=>game.length).replace('/*GAME*/',()=>game).replace('<!--THREE-->','');
  const server=http.createServer((q,r)=>{if(q.url!=='/'&&!q.url.startsWith('/?'))return r.writeHead(404).end();r.setHeader('content-type','text/html; charset=utf-8');r.end(html)});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  return {server,browser:await chromium.launch({args}),url:`http://127.0.0.1:${server.address().port}/?${level}#aina=${name}`};
@@ -37,16 +37,16 @@ async function open({browser,url}){
  listen(page);
  // The loop of the game ends as soon as the tool has the scene.
  await page.addInitScript(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>window.filmReady?0:raf(f);localStorage.setItem('priekule.karjera','{"version":0,"story":2}');localStorage.setItem('priekule.pamaciba','beigta');localStorage.setItem('priekule.mute','yes');localStorage.setItem('priekule.name','Kino');
-  window.filmTool=(film,draw)=>{window.filmReady=film;window.filmDraw=t=>{film.seek(t);draw()}}});
+  window.filmTool=(film,draw,stand)=>{window.filmReady=film;window.filmStand=stand;window.filmDraw=t=>{film.seek(t);draw()}}});
  await page.goto(url);
  await page.waitForFunction(()=>window.filmReady||document.body.classList.contains('failed'),null,{timeout:300000,polling:300});
  if(await page.evaluate(()=>!window.filmReady))throw Error(await page.textContent('#status'));
  await page.evaluate(()=>{document.getElementById('load').hidden=true;window.filmDraw(0)});
  return page;
 }
-function listen(page){page.on('pageerror',e=>console.log('KĻŪDA '+e.message));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|not a property|WebSocket|Failed to load resource|Multiple instances/i.test(m.text()))console.log(m.text().slice(0,600))})}
+function listen(page){page.on('pageerror',e=>console.log('KĻŪDA '+(e.stack||e.message).split('\n').slice(0,4).join(' ').slice(0,600)));page.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|swiftshader|favicon|toNonIndexed|not a property|WebSocket|Failed to load resource|Multiple instances/i.test(m.text()))console.log(m.text().slice(0,600))})}
 
-if(opt.aizver){for(const p of ['starts','gravis']){const had=await keptTown(p);if(had)process.kill(had.pid);keep(p,null)}process.exit(0)}
+if(opt.aizver){const had=await keptTown(place);if(had)process.kill(had.pid);keep(place,null);process.exit(0)}
 if(opt.turi){
  const old=await keptTown(place);if(old){process.kill(old.pid);keep(place,null)}
  const port=9400+Math.floor(Math.random()*500),t=await town([...ARGS,`--remote-debugging-port=${port}`,'--remote-debugging-address=127.0.0.1']);
@@ -80,12 +80,12 @@ const had=opt['bez-turetas']?null:await keptTown(place);let browser,close;
 if(had){
  const {page}=had,free=await turn(place);browser=had.browser;listen(page);
  await page.setViewportSize({width:W,height:H});
- await page.evaluate(await sceneBundle(scenes[name].file));
- await page.evaluate(async()=>{await window.filmReady.swap(window.filmScene);window.filmDraw(0)});
+ await page.evaluate(await sceneBundle(name,scenes[name]));
+ await page.evaluate(async()=>{window.filmStand(window.filmScene.id);await window.filmReady.swap(window.filmScene);for(let i=0;i<12;i++){window.filmDraw(0);await new Promise(ok=>setTimeout(ok))}}); // the grass and the houses of the place come in little by little
  console.log('iemainīta '+secs());close=async()=>{free();await browser.close()}; // only lets go of it
  await work(page,true);
 }else{
- if(!opt['bez-turetas'])console.log('Pilsēta nav turēta, ielādēju (nākamreiz ātrāk ar --turi)');
+ if(!opt['bez-turetas']){console.error(`Pilsēta (${place}) nav turēta vai neatbild. Palaid fonā: node tools/film.mjs --turi, vai šo pašu ar --bez-turetas (ap 90 s un 4 GB atmiņas)`);process.exit(1)}
  const t=await town(),count=Math.max(1,Math.min(Number(opt.lapas||(stills?1:3)),all||1));browser=t.browser;close=async()=>{await browser.close();t.server.close()};
  await Promise.all(Array.from({length:count},async(_,k)=>{const page=await open(t);if(!k)console.log('ielādēts '+secs());await work(page,!k);await page.close()}));
 }

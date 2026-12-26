@@ -145,6 +145,8 @@ async function run(){
  // #sakums tells it again to someone who has heard it.
  const again=location.hash==='#sakums';if(again)history.replaceState(null,'',location.pathname+location.search);
  const act=again?0:location.hash.length>1||roomCode(new URLSearchParams(location.search).get('istaba'))?TOLD:storyIn(read('karjera'));
+ /** The player's car where a scene has it: on its roof in the ditch, in a workshop, or `else` where it was. */
+ const standFor=(id,other)=>{const at=id===DITCH?getz:scenes[id]?.shop||other;Object.assign(car,{x:at.x,z:at.z,dir:at.dir});world.wreck(false);world.reset(false);if(id===DITCH)world.overturn()};
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
  const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
  if(act<TOLD)car.kind=ACTS[act];else if(BEGINNING.has(reel))car.kind='getz';
@@ -1163,8 +1165,7 @@ async function run(){
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
  else if(act<TOLD)story.begin(act);
- else if(reel===DITCH){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
- else if(scenes[reel]?.shop){const {x,z,dir}=scenes[reel].shop;spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
+ else if(reel===DITCH||scenes[reel]?.shop){spawn(places[0]);standFor(reel)}
  else if(BEGINNING.has(reel))mode.tale();
  else {
    spawn(places[0]);
@@ -1190,7 +1191,7 @@ async function run(){
  }
  await world.warm();
  const home=()=>{location.hash='';location.reload()};
- if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
+ if(reel){if(!film.play(reel,{done:home}))return home();const {x,z,dir}=car;globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())},id=>standFor(id,{x,z,dir}))}else story.open();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

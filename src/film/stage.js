@@ -82,7 +82,7 @@ export function staged(spec){
    const part=t=>way(clamp(t,way.from[i]-9,ends[i]-.021)),lands=steps(part,way.from[i],ends[i]-.02);
    const man=body({path:t=>[...part(Math.max(t,way.from[i])),...(p.stance||[.115,.05])],lands,seed,energy:p.energy??1,lean:t=>{const [f,s]=lean(t);return [f,0,s]},low:t=>-lift(t)[0]});
    /** Who crawls trails his legs behind him instead of stepping through under his hips. */
-   const put=man.feet,trail=(f,t)=>{const k=rise(-lift(t)[0],.45,.72);if(!k)return f;const a=way(t)[2];return {...f,x:f.x-.75*k*Math.sin(a),z:f.z-.75*k*Math.cos(a),lift:f.lift*(1-k),roll:mix(f.roll,.9,k),drag:k}};
+   const put=man.feet,trail=(f,t)=>{const k=rise(-lift(t)[0],.62,.80);if(!k)return f;const a=way(t)[2];return {...f,x:f.x-.75*k*Math.sin(a),z:f.z-.75*k*Math.cos(a),lift:f.lift*(1-k),roll:mix(f.roll,.9,k),drag:k}};
    return {from:way.from[i],lands,man:(t,o)=>{const m=man(t,o);return {...m,feet:m.feet.map(f=>trail(f,t))}},feet:(s,t)=>trail(put(s,t),t)};
   });
   const part=t=>{let i=feet.length-1;while(i&&t<feet[i].from-1e-6)i--;return feet[i]};

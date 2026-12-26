@@ -12,8 +12,12 @@ export const common=()=>({define:wallImages(),bundle:true,write:false,format:'ii
 export const ARGS=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-accelerated-2d-canvas','--autoplay-policy=no-user-gesture-required'];
 /** A script that can stand inside a page. */
 export const safe=text=>text.replace(/<\/script/gi,'<\\/script');
-/** id -> {file, length} of every scene of a folder. */
-export const sceneFiles=(folder='src/film')=>Object.fromEntries(fs.readdirSync(folder).filter(f=>/^scene\d+\.js$/.test(f)).sort().map(f=>{const s=fs.readFileSync(path.join(folder,f),'utf8');return [/\bid='([^']+)'/.exec(s)[1],{file:path.join(folder,f),length:Number(/\blength=([\d.]+)/.exec(s)[1])}]}));
+/** id -> {file, length, title} of every scene of a folder: one to a file (scene00.js), or several made with `staged` (career1.js). */
+export const sceneFiles=(folder='src/film')=>Object.fromEntries(fs.readdirSync(folder).filter(f=>/^(scene|career)\d+\.js$/.test(f)).sort().flatMap(f=>{
+ const file=path.join(folder,f),s=fs.readFileSync(file,'utf8');
+ if(f.startsWith('scene'))return [[/\bid='([^']+)'/.exec(s)[1],{file,length:Number(/\blength=([\d.]+)/.exec(s)[1]),title:/\btitle='([^']*)'/.exec(s)?.[1]}]];
+ return [...s.matchAll(/^ id:'([^']+)',length:([\d.]+),title:'([^']*)'/gm)].map(([,id,length,title])=>[id,{file,length:Number(length),title,several:true}]);
+}));
 
 // --- a scene on its own, for a town that is already open: what lies outside src/film comes from the running game
 const outer=f=>f.replace(/\\/g,'/').replace(/^.*\/src\//,'');
@@ -25,13 +29,13 @@ export function outside(folder='src/film'){
  return `import * as three from 'three';\n${list.map((f,i)=>`import * as m${i} from './${f}';`).join('\n')}\nglobalThis.filmOuter={three,${list.map((f,i)=>`'${f}':m${i}`).join()}};\n`;
 }
 /** Bundles a scene as `globalThis.filmScene`. Changes of the game around it need a new town. */
-export async function sceneBundle(file){
+export async function sceneBundle(id,{file,several,list}){
  const shared={name:'spele',setup(b){
   b.onResolve({filter:/^three$/},()=>({path:'three',namespace:'spele'}));
-  b.onResolve({filter:/^\.\.\/.*\.js$/},a=>({path:outer(path.resolve(a.resolveDir,a.path)),namespace:'spele'}));
+  b.onResolve({filter:/^\.\.\/.*\.js$/},a=>{const f=path.resolve(a.resolveDir,a.path);return /[\\/]src[\\/]film[\\/]/.test(f)?null:{path:outer(f),namespace:'spele'}});
   b.onLoad({filter:/.*/,namespace:'spele'},a=>({contents:`const m=globalThis.filmOuter?.['${a.path}'];if(!m)throw Error('Turētajā pilsētā nav ${a.path}: palaid film.mjs --turi no jauna');module.exports=m`,loader:'js'}));
  }};
- const out=await build({...common(),entryPoints:[file],globalName:'filmScene',plugins:[shared]});return out.outputFiles[0].text+'\nglobalThis.filmScene=filmScene;';
+ const out=await build({...common(),stdin:{contents:`import * as m from ${JSON.stringify(path.resolve(file))};globalThis.filmModule=m;globalThis.filmScene=${list?`m.${list}.find(s=>s.id==='${id}')`:several?`Object.values(m).find(s=>s?.id==='${id}')`:'m'};`,resolveDir:path.resolve('.')},plugins:[shared]});return out.outputFiles[0].text;
 }
 
 // --- the town that is kept open between two calls

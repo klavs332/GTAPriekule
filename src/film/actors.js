@@ -103,10 +103,10 @@ function complexion(g,eyes,beard,soft=0){
 const chunk=(shader,name,edit)=>{shader.fragmentShader=shader.fragmentShader.replace(`#include <${name}>`,edit(T.ShaderChunk[name]))};
 /** Marks a material as ours: no settled snow, and a shader of its own. */
 function own(m,key,edit){m.defines={...m.defines,NO_SNOW:1};if(edit){m.onBeforeCompile=edit;m.customProgramCacheKey=()=>'actor-'+key}return m}
-// Light creeps a little past the edge of the shadow in skin, and comes out red.
+// Light creeps a little past the edge of the shadow in skin, and comes out red. Over the dull sheen lies a thin wet one, broken by the pores.
 const softEdge=s=>chunk(s,'lights_physical_pars_fragment',c=>c.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert',
- 'float bend=dot(geometryNormal,directLight.direction);reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.34,.13,.09))/(1.+vec3(.34,.13,.09)),0.,1.),.75)*directLight.color*BRDF_Lambert').replace('void RE_Direct_Physical','float thin=0.;\nvoid RE_Direct_Physical')
- .replace(/}\s*void RE_IndirectDiffuse/,' reflectedLight.directDiffuse+=thin*vec3(.085,.020,.009)*directLight.color*clamp(.35-bend,0.,1.);\n}\nvoid RE_IndirectDiffuse')); // the sun shines through an ear
+ 'float bend=dot(geometryNormal,directLight.direction);{vec3 middle=normalize(directLight.direction+geometryViewDir);float v=1.-max(0.,dot(geometryViewDir,middle));reflectedLight.directSpecular+=irradiance*(.028+.6*v*v*v*v*v)*smoothstep(.72,.30,material.roughness)*2.6*pow(max(0.,dot(geometryNormal,middle)),64.);}reflectedLight.directDiffuse+=mix(vec3(dotNL),clamp((bend+vec3(.30,.14,.11))/(1.+vec3(.30,.14,.11)),0.,1.),.75)*directLight.color*BRDF_Lambert').replace('void RE_Direct_Physical','float thin=0.;\nvoid RE_Direct_Physical')
+ .replace(/}\s*void RE_IndirectDiffuse/,' reflectedLight.directDiffuse+=thin*vec3(.055,.019,.011)*directLight.color*clamp(.35-bend,0.,1.);\n}\nvoid RE_IndirectDiffuse')); // the sun shines through an ear
 /** What the shaders have to know about the face of one actor. */
 const mask=()=>({headAt:{value:1.6},eyeBall:{value:[new T.Vector4(),new T.Vector4()]},eyeWay:{value:[new T.Vector3(0,0,1),new T.Vector3(0,0,1)]},foldLeft:{value:[new T.Vector3(),new T.Vector3()]},foldRight:{value:[new T.Vector3(),new T.Vector3()]},folds:{value:null},grain:{value:null},shut:{value:0}});
 // Whatever the shapes add up to, lids slide over the ball and over the bulge of the cornea, which moves with the gaze.
@@ -132,13 +132,15 @@ const skinLook=(face,soft=0)=>s=>{
  vFold=mix(mix(foldRight[1],foldRight[0],up),mix(foldLeft[1],foldLeft[0],up),left)*step(headAt-.02,position.y);}`);
  s.fragmentShader='varying float vNeck;varying vec3 vFold;uniform sampler2D folds,grain;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  thin=texture2D(bumpMap,vBumpMapUv).b;float fold=dot(texture2D(folds,vec2(vMapUv.x,(vMapUv.y-.375)/.625)).rgb-.5,vFold);
- diffuseColor.rgb*=(.88-${(.46-.3*soft).toFixed(3)}*vNeck)*(1.+vec3(.58,.92,.96)*clamp(fold,-.42,.1));`);
+ diffuseColor.rgb*=(.88-${(.46-.3*soft).toFixed(3)}*vNeck)*(1.+vec3(.58,.92,.96)*clamp(fold,-.42,.1));${light?'':`
+ float pore=texture2D(grain,vMapUv*26.).x-.68;diffuseColor.rgb*=1.+vec3(.20,.30,.32)*${(1-.6*soft).toFixed(3)}*pore;`}`);
  chunk(s,'bumpmap_pars_fragment',c=>c.replace(/vec2 dHdxy_fwd\(\) \{[^}]*\}/,`float reliefAt(vec2 p){return bumpScale*texture2D(bumpMap,p).x+.0017*dot(texture2D(folds,vec2(p.x,(p.y-.375)/.625)).rgb-.5,vFold);}
  vec2 dHdxy_fwd(){
   // Closer than one texel the step stays a texel wide, or the relief would show its squares.
   vec2 a=dFdx(vBumpMapUv),b=dFdy(vBumpMapUv);float m=max(1.,.0011/max(length(a),1e-7)),n=max(1.,.0011/max(length(b),1e-7)),h=reliefAt(vBumpMapUv);
   vec2 d=vec2((reliefAt(vBumpMapUv+a*m)-h)/m,(reliefAt(vBumpMapUv+b*n)-h)/n);
-  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=${(.00011*(1-.7*soft)).toFixed(6)}*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);`}
+  ${light?'':`vec2 p=vBumpMapUv*26.;float g=texture2D(grain,p).x;d+=${(.0002*(1-.6*soft)).toFixed(6)}*vec2(texture2D(grain,p+a*26.).x-g,texture2D(grain,p+b*26.).x-g);
+  p*=.37;g=texture2D(grain,p).x;d+=${(.00022*(1-.6*soft)).toFixed(6)}*vec2(texture2D(grain,p+a*9.62).x-g,texture2D(grain,p+b*9.62).x-g);`}
   return d;
  }`).replace(/normalize\( (dFd[xy]\( surf_pos\.xyz \)) \)/g,'$1')); // slopes in metres, as real as the mesh
  chunk(s,'normal_fragment_maps',c=>c.replace('dHdxy_fwd()','dHdxy_fwd()*smoothstep(.12,.5,abs(dot(normalize(vViewPosition),normal)))'));
@@ -171,14 +173,25 @@ const bothSides=s=>{
 function materials(pic,info,face){
  face.folds.value=pic.folds;face.grain.value=light?null:grainPicture();
  const std=(o,key,edit)=>own(new T.MeshStandardMaterial(o),key,edit);
- const seam=s=>{ // the garments' normal map carries roughness in blue
-  chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb=diffuseColor.rgb*1.1+vec3(.011,.012,.013);'); // worn black still shows its folds
+ // The garments' normal map carries roughness in blue; what is very smooth there is metal. The threads are too fine for the
+ // pictures: a twill is woven in here, and fades before it could flicker.
+ const seam=s=>{
+  chunk(s,'map_fragment',c=>c+`
+  vec2 yarn=vMapUv*${(info.name==='gatis'?1900:2300).toFixed(1)};float thin=1.-smoothstep(.12,.42,max(length(dFdx(yarn)),length(dFdy(yarn))));
+  vec2 twill=vec2(sin((yarn.x+yarn.y)*3.1416),sin((yarn.x-yarn.y)*6.2832));thin*=.35+.65*smoothstep(.01,.03,diffuseColor.b-diffuseColor.r);float wool=1.-step(.5,1.-smoothstep(.26,.34,texture2D(normalMap,vNormalMapUv).b));
+  diffuseColor.rgb*=1.+wool*(thin*(.10*twill.x+.05*twill.y)+.9*pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.));`);
   chunk(s,'roughnessmap_fragment',()=>'float roughnessFactor=roughness*texture2D(normalMap,vNormalMapUv).b;');
+  chunk(s,'metalnessmap_fragment',()=>'float metalnessFactor=.6*(1.-wool);');
+  chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));mapN.xy+=wool*thin*.10*vec2(cos((yarn.x+yarn.y)*3.1416));'));
+ };
+ const palm=s=>{ // hands have a picture like the garments', but are skin
+  softEdge(s);chunk(s,'roughnessmap_fragment',()=>'float roughnessFactor=roughness*texture2D(normalMap,vNormalMapUv).b;');chunk(s,'map_fragment',c=>c+'\n diffuseColor.rgb*=.88;');
   chunk(s,'normal_fragment_maps',c=>c.replace(/vec3 mapN = [^;]*;/,'vec3 mapN;mapN.xy=texture2D(normalMap,vNormalMapUv).xy*2.-1.;mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy)));'));
  };
  return {
   // The mesh is in metres. Only a fraction of a millimetre separates the pores from the skin.
   skin:own(new T.MeshPhysicalMaterial({map:pic.skin,vertexColors:true,bumpMap:pic.detail,bumpScale:.0009*(1-.5*(info.look?.soft||0)),roughnessMap:pic.detail,roughness:1.08,specularIntensity:.7,envMapIntensity:.82}),'skin'+(info.look?.soft||''),skinLook(face,info.look?.soft)),
+  ...(pic.hand?{hands:own(new T.MeshPhysicalMaterial({map:pic.hand,vertexColors:true,normalMap:pic.handn,roughness:1.08,specularIntensity:.55,envMapIntensity:.82}),'hands',palm)}:{}),
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);s.uniforms.shut=face.shut;lidded(s,face,'.044+.07*shut');s.vertexShader='uniform float shut;\n'+s.vertexShader}),
@@ -186,8 +199,8 @@ function materials(pic,info,face){
   ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.6,roughness:.66,envMapIntensity:.5},'hair',bothSides),wigsoft:std({map:pic.wig,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.66,envMapIntensity:.5},'hair',bothSides)}:{}),
   // What light gets in here has come through lips and cheeks, not straight from a blue sky.
   mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=.6*vColor.r*vColor.r;reflectedLight.indirectSpecular*=.45*vColor.r*vColor.r;reflectedLight.indirectDiffuse*=vec3(1.24,1.,.80);')),
-  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),
-  leather:std({map:pic.leather,roughness:info.name==='gatis'?.72:.38}),
+  cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,...(info.look?{normalScale:new T.Vector2(1.2,1.2)}:{})},'cloth',seam),
+  leather:std({map:pic.leather,bumpMap:pic.leather,bumpScale:.0035,roughness:info.name==='gatis'?.6:.34}),
   frame:std({color:info.look?.frame||0x08080a,roughness:.22,side:T.DoubleSide}),
   gold:std({color:0xd9a441,metalness:1,roughness:.24}),
   lens:glint(.55),
@@ -208,7 +221,7 @@ function pictureOf(c){const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpa
 function irisPicture([r,g,b]){
  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),rgb=(k,a=1)=>`rgba(${[r,g,b].map(v=>Math.round(clamp(v*k)*255))},${a})`;
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
- x.fillStyle='#d2c8bf';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
+ x.fillStyle='#d6cfc9';x.fillRect(0,0,512,256); // sclera below y=96 px, iris above
  for(let i=0;i<70;i++){let a=rnd()*512,y=256;x.strokeStyle=`rgba(190,70,60,${.05+rnd()*.13})`;x.lineWidth=.5+rnd();x.beginPath();x.moveTo(a,y);while(y>125+rnd()*70){y-=9;a+=(rnd()-.5)*12;x.lineTo(a,y)}x.stroke()}
  const pink=x.createLinearGradient(0,256,0,110);pink.addColorStop(0,'rgba(214,130,115,.75)');pink.addColorStop(.5,'rgba(224,165,150,.22)');pink.addColorStop(1,'rgba(230,220,215,0)');x.fillStyle=pink;x.fillRect(0,100,512,156);
  const h=x.createLinearGradient(0,0,0,100);h.addColorStop(0,'#030303');h.addColorStop(.34,'#050505');h.addColorStop(.38,rgb(.55));h.addColorStop(.52,rgb(1.12));h.addColorStop(.8,rgb(.85));h.addColorStop(.93,rgb(.38));h.addColorStop(1,rgb(.45,0));x.fillStyle=h;x.fillRect(0,0,512,100);
@@ -258,10 +271,23 @@ export async function castActor(id){
   const b=new T.Bone();b.name=name;b.position.set(x,y,z);b.quaternion.fromArray(q);b.userData.rest=b.quaternion.clone();b.userData.at=b.position.clone();
   bones[name]=b;list.push(b);(parent<0?group:list[parent]).add(b);
  }
+ // Bones nobody poses follow their joint, whoever turned it: half of its bend, or its bend without the twist (of the hand: the twist alone).
+ const lazy=list.flatMap(b=>{const m=/^(.*)(Root|Half)$/.exec(b.name);return m?[{b,from:bones[m[1]],half:m[2]==='Half',hand:m[1].endsWith('Hand')}]:[]}),Q0=new T.Quaternion(),Q1=new T.Quaternion(),one4=new T.Quaternion();
+ function follow(){
+  for(const {b,from,half,hand} of lazy){
+   const rest=from.userData.rest;Q0.copy(rest).invert().multiply(from.quaternion);if(Q0.w<0)Q0.set(-Q0.x,-Q0.y,-Q0.z,-Q0.w);
+   Q1.set(0,Q0.y,0,Q0.w);if(Q1.lengthSq()<1e-6)Q1.identity();Q1.normalize(); // the twist about the bone
+   b.quaternion.copy(rest);b.position.copy(from.position);
+   if(hand){b.quaternion.multiply(Q1);if(half)b.quaternion.multiply(Q1.invert().multiply(Q0).slerp(one4,.5))}
+   else{Q0.multiply(Q1.invert());if(half)Q0.slerp(one4,.5);b.quaternion.multiply(Q0)}
+  }
+ }
+ const settle=group.updateMatrixWorld;group.updateMatrixWorld=function(force){follow();settle.call(this,force)};
  group.updateMatrixWorld(true);
  const skeleton=new T.Skeleton(list),faces=[],glass=glint(1);
  for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:p.row.name==='wig'?[p,{...p,row:{name:'wig ends',material:'wigsoft'}}]:[p])){
-  const m=new T.SkinnedMesh(g,look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
+  if(row.split&&!g.groups.length){g.addGroup(0,row.split*3,0);g.addGroup(row.split*3,Infinity,1)}
+  const m=new T.SkinnedMesh(g,row.split?[look3[row.material],look3.hands]:look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
   m.castShadow=!/lens|lash|hair|wig ends/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
   if(row.name.startsWith('hair')){const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[row.soft[0]*3,Infinity];m.onBeforeRender=()=>g.setDrawRange(from,count)} // short hair is only blended, long hair is solid, its outer part both
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
@@ -346,7 +372,7 @@ async function unpack(id){
  const read=reader(await inflate(bytes.subarray(at,at+info.body)));at+=info.body;
  const pic={iris:irisPicture(info.iris)};
  const jobs=info.images.map(([name,n])=>{const b=bytes.subarray(at,at+n);at+=n;return createImageBitmap(new Blob([b],{type:'image/webp'}),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...light?{resizeWidth:/^(mouth|leather)$/.test(name)?256:512,resizeQuality:'high'}:{}}).then(img=>{
-  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn|folds)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
+  const t=new T.Texture(img);t.flipY=false;t.colorSpace=/^(detail|clothn|handn|folds)$/.test(name)?T.NoColorSpace:T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;pic[name]=t;
   if(light)t.onUpdate=()=>{t.onUpdate=null;img.close()}; // the graphics card has its own copy
  })});
  const parts=info.meshes.map(row=>({row,geometry:geometry(row,read,info)}));

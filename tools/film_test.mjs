@@ -200,6 +200,20 @@ function watch(title,length,at,men,{cuts=[],plan}={}){
  assert.equal(wrong.slice(0,+process.env.FAULTS||12).join('\n'),'',wrong.length+' faults');
  for(const [t,was,mien] of keep.reverse()){at(t);assert.deepEqual(men.map(m=>m.group.visible===false?null:(s=>JOINTS.map(n=>[...s[n].p.toArray(),...s[n].q.toArray()]))(seen(m))),was,title+' is another picture when seeking back to '+t.toFixed(2));mien.forEach((w,k)=>w&&assert.deepEqual(men[k].mien,w))}
 }
+const FINGERS=['Thumb','Index','Middle','Ring','Pinky'].flatMap(n=>[1,2,3].map(i=>n+i));
+/** What a hand holds or touches is really in it: `touches` of a scene is [{who, side:'Left'|'Right', from, to, at:(t,stage)=>Vector3 in the room of the scene, far=.06}]. */
+function held(s,stage,men){
+ const wrong=[],p=new T.Vector3();
+ for(const {who,side,from,to,at,far=.06} of s.touches||[]){
+  const actor=men.find(m=>m.id===who);assert.ok(actor,who+' plays in '+s.title);let worst=0,when=from;
+  for(let t=from;t<=to+1e-6;t+=1/24){
+   s.pose(t,stage,s.view(t));actor.group.updateWorldMatrix(true,true);const q=at(t,stage).clone();stage.set?.updateWorldMatrix(true,false);if(stage.set)q.applyMatrix4(stage.set.matrixWorld);
+   const d=Math.min(...FINGERS.map(n=>actor.bones[side+'Hand'+n]?.getWorldPosition(p).distanceTo(q)??9));if(d>worst){worst=d;when=t}
+  }
+  if(worst>far)wrong.push(`${side} hand of ${who} is ${(worst*1000).toFixed(0)} mm away at ${when.toFixed(2)} (from ${from} to ${to})`);
+ }
+ assert.equal(wrong.join('\n'),'',s.title);
+}
 /** A page without a canvas: whatever is drawn, nothing happens. */
 async function blind(work){
  globalThis.Image??=class{set src(_){this.width=this.height=8;queueMicrotask(()=>this.onload?.())}decode(){return Promise.resolve()}};
@@ -213,6 +227,7 @@ for(const s of Object.values(M.all))test('In “'+s.title+'” nobody jerks, sli
   const stage=await s.build({vehicle:()=>({kind:'golf3',look:{}}),services:{hide(){}},seat:()=>place,golf:()=>null,floor:()=>0,renderer:null,scene:new T.Scene()});stage.fix?.(new T.Matrix4());
   assert.ok(men.length,'somebody plays');
   watch(s.title,s.length,t=>s.pose(t,stage,s.view(t)),men,{cuts:s.cuts,plan:s.feet&&((side,t)=>s.feet(side,s.shown?s.shown(t):t))});
+  held(s,stage,men);
  }finally{globalThis.castFor=null}
 }));
 

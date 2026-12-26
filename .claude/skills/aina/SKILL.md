@@ -8,12 +8,14 @@ Aina ir laika funkcija failā `src/film/sceneNN.js`: `view(t)` ir kamera, `pose(
 
 Cilvēks ir viens `talk({...})` no kit.js: `...stroll({from,to,start})` vai `path`, `feelings:[[laiks,'dusmas',.8]]`, `glances:[[laiks,[x,y,z]]]`, `hands:{right:[[sāk,gatavs,'rādīt'],[sāk,gatavs,'brīvi']]}`, `speech`, `mouth`, `energy`, `run`. Izjūtas ir FEELINGS, žesti GESTURES. Elpa, svars, mirkšķi, sakādes un zilbju uzsvari nāk paši. Sarežģītākā ainā (piem. `scene02.js`) daļas `body`, `acting`, `glances`, `hands` lieto atsevišķi.
 
-`film_test.mjs` katru ainu no `scenes.js` pārbauda pats: kadru pa kadram, vai nekas nelec, pēdas neslīd un locītavas nav lauztas. Ja cilvēks griezienā drīkst pārlēkt, eksportē `cuts=[sekundes]`; `feet` eksportē, lai pārbauda pēdas.
+Karjeras ainas (`career1.js`–`career3.js`) ir citādā pierakstā: `staged({id,length,title,place,lines,shots,cast,cars,props})` no `stage.js`, kur viss ir sarakstos `[laiks, ...]`. Zem tā strādā tas pats kit.js: rokām der gan īsie vārdi (`hang`, `pocket`, `hips`, `crossed`, `talk`, `palms`, `fists`, `chin`), gan jebkurš GESTURES žests, gan darbības ar lietām (`reach`, `give`, `show`, `point`, `write`, `lean`, `phone`, `wheel` …). To ņem ainai ar daudz auto, lietām vai spēlētāja rokām; sarunai starp diviem cilvēkiem vieglāk ir `aina.mjs jauna`. Trīs biežākās kļūdas, ko tests noķer: ceļa pagrieziens caur 0° (raksti 5.53, nevis -0.75), skatiens cilvēkam aiz muguras bez starppunkta, rokas maiņa īsāka par .4 s.
+
+`film_test.mjs` katru ainu no `scenes.js` pārbauda pats: kadru pa kadram, vai nekas nelec, pēdas neslīd un locītavas nav lauztas. Ja cilvēks griezienā drīkst pārlēkt, eksportē `cuts=[sekundes]`; `feet` eksportē, lai pārbauda pēdas. `touches=[{who,side,from,to,at:(t,stage)=>vieta ainas telpā}]` eksportē katrai lietai, ko roka tur vai aiztiek: tests izmēra, vai pirksti tiešām ir pie tās (6 cm).
 
 ## Rīki
 | Kas | Komanda | Cik ilgi |
 |---|---|---|
-| Paturēt pilsētu vaļā (vienreiz sesijā, **fonā**) | `node tools/film.mjs --turi` (grāvim klāt `--aina=gravis`) | 1–3 min |
+| Paturēt pilsētu vaļā (vienreiz sesijā, **fonā**) | `node tools/film.mjs --turi` | 1–3 min |
 | Aina 12 bildēs vienā lapā | `node tools/film.mjs --aina=<id> --lapa=12` | ap 20 s |
 | Precīzi brīži | `node tools/film.mjs --aina=<id> --t=3,5.8` | ap 15 s |
 | Video ar skaņu | `node tools/film.mjs --aina=<id> [--no=5 --lidz=9]` | ap 0,5 s kadrā |
@@ -22,6 +24,8 @@ Cilvēks ir viens `talk({...})` no kit.js: `...stroll({from,to,start})` vai `pat
 | Kustība no kit.js | `node tools/studija.mjs tomass --kustiba=iet` | ap 40 s |
 | Blakus kadri, vai nekas nelec | `node tools/studija.mjs tomass --kustiba=iet --kadri=24 --no=1 --lidz=2` | ap 20 s |
 | Jaunas ainas fails | `node tools/aina.mjs jauna --id=… --nosaukums="…" --kas=gatis,tomass --vieta=x,z --ilgi=12` | uzreiz |
+| Visas ainas ar garumu un failu | `node tools/aina.mjs saraksts` | uzreiz |
+| Sacīkšu videozvanu bildes no jauna (kad mainās Gata vai Tomasa izskats) | `node tools/film_zvani.mjs [gatis\|tomass]` | dažas min |
 | Balss, lūpu laiki, troksnis | `node tools/balss.mjs saki\|laiki\|troksnis …` | dažas s |
 | Pārbaude | `node --test tools/film_test.mjs` | 3 s |
 
@@ -52,4 +56,4 @@ Katram sava mape: `git worktree add --no-track -b <zars> ../priekule-<zars> HEAD
 - Kamera: viens iemesls katram griezienam, neviens kadrs īsāks par 1 s, seja tuvplānā, kad mainās izjūta.
 
 ## Aktieru modeļi
-Avoti (CC0, ap 400 MB) nav repozitorijā: saites ir `tools/film_actors.py` sākumā, izpako vienā mapē un `python3 tools/film_actors.py <mape> [gatis|tomass]` (30 s, vienmēr tas pats rezultāts). Jaunu cilvēku pieliek ar jaunu rindu `MEN`, `load` failā `actors.js` un `LICENSE.txt`. Fails līdz 1,9 MB un 62 tūkst. trijstūru, jo to ielādē arī telefoni.
+Avoti (CC0, ap 400 MB) nav repozitorijā: saites ir `tools/film_actors.py` sākumā, izpako vienā mapē un `python3 tools/film_actors.py <mape> [gatis|tomass|vija|velta|arvids|eduards|eriks|klavs]` (ap 25 s cilvēkam, vienmēr tas pats rezultāts). Jaunu cilvēku pieliek ar jaunu rindu `MEN`, `load` failā `actors.js` un `LICENSE.txt`. Fails līdz 1,9 MB un 62 tūkst. trijstūru, jo to ielādē arī telefoni.
