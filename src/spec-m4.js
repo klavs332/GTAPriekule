@@ -17,7 +17,7 @@ export const m4={
   friction:[26,15],inertia:.17,governor:100,clutch:760,pullAway:420,launch:[1900,3000]
  },
  gearbox:{ratios:[4.806,2.593,1.701,1.277,1,.844,.671],reverse:4.172,final:3.462,efficiency:.92,
-  time:.07,bite:.04,early:2200,lug:1200,kick:4700,open:.12},
+  time:.14,bite:.04,early:2200,lug:1200,kick:4700,open:.12},
  mass:{kg:1615,length:2.812,a:1.35,b:1.462,height:.48,track:1.58,yaw:2850},
  wheel:{radius:.334,inertia:1.35},
  // 255 in front, 275 behind, on the sticky tyres it came with.

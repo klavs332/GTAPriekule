@@ -9,7 +9,7 @@ import {carPanels} from './imported.js';
 import {m4Cabin} from './m4-cabin.js';
 
 export const m4Color='#0c4f96'; // Yas Marina Blue
-const RADIUS=.334,TRACK=.765,AXLES=[-1.4061,1.4061],ARCH=.376,pi=Math.PI;
+const RADIUS=.334,TRACK=.765,AXLES=[-1.406,1.406],ARCH=.376,pi=Math.PI;
 const noSnow=m=>{m.defines={...m.defines,NO_SNOW:1};return m};
 
 function materials(color,street,lights){
