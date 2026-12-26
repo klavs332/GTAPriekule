@@ -59,6 +59,16 @@ async function fetchAhead(){
    if(shell)for(const [name] of page.matchAll(/(?<=data-id=")[\w-]+(?=" )|(?<=loadGame\("\/d\/)[\w.-]+/g))await (await fetch('/d/'+name)).arrayBuffer();
  }catch{} // Tad to lejupielādē pēc pārlādes.
 }
+// Pārlūks, atjaunojot vecu cilni, mēdz paņemt lapu no savas krātuves. Tad tā ir veca jau no paša sākuma.
+const codeOf=text=>text.match(/loadGame\("(\/d\/[\w.-]+)"/)?.[1];
+async function openedOld(){
+ const own=codeOf([...document.scripts||[]].map(s=>s.textContent.slice(0,200)).join('\n'));
+ if(!own)return false;
+ try{
+   const response=await fetch(location.pathname,{cache:'no-cache'}),now=response.ok&&codeOf(await response.text());
+   return !!now&&now!==own;
+ }catch{return false}
+}
 export function watchRelease(announce){
  if(!/^https?:$/.test(location.protocol))return;
  let original;
@@ -66,8 +76,8 @@ export function watchRelease(announce){
    if(!original||!document.hidden){
      const tag=await pageTag();
      if(tag){
-       original??=tag;
-       if(original!==tag){announce();return fetchAhead()}
+       const first=!original;original??=tag;
+       if(original!==tag||first&&await openedOld()){announce();return fetchAhead()}
      }
    }
    setTimeout(check,60000);
