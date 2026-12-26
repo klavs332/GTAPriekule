@@ -128,9 +128,9 @@ export function capField(scene,places,height){
   near:(x,z)=>!!had&&list.some((c,i)=>!had.includes(i)&&Math.hypot(c.x-x,c.z-z)<45),
   update(dt,x,z){
    time+=dt;
-   for(const [i,c] of list.entries()){
-    const going=c.left>0;if(going)c.left-=dt;
-    const seen=c.group.visible=!!had&&(c.left>0||!had.includes(i))&&Math.hypot(c.x-x,c.z-z)<FAR;
+   for(let i=0;i<list.length;i++){
+    const c=list[i],going=c.left>0;if(going)c.left-=dt;
+    const seen=c.group.visible=!!had&&(c.x-x)**2+(c.z-z)**2<FAR*FAR&&(c.left>0||!had.includes(i));
     if(!seen)continue;
     c.turn(time+i);
     const k=going?1-c.left/GONE:0;c.group.scale.setScalar(Math.max(.01,1+.5*Math.sin(k*pi)-k*k));

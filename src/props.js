@@ -874,6 +874,6 @@ export function props(scene,town) {
   cells.clear();
   return (x,z)=>{
     flutter();
-    for(const [group,a,b] of visible)group.visible=dist2(x,z,a,b)<620**2;
+    for(let i=0;i<visible.length;i++){const v=visible[i];v[0].visible=dist2(x,z,v[1],v[2])<620**2}
   };
 }

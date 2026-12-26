@@ -1069,8 +1069,8 @@ export function ground(scene){
    }
  }
  /** 1 on a lawn kept short, 2 on any other grass, false elsewhere, null while the detailed tile is not there yet. */
- function lawnAt(x,z){
-   const i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),data=m?.userData.high&&m.userData.lawn;
+ function lawnAt(here){
+   const x=here[0],z=here[1],i=Math.floor(x/W),j=Math.floor(z/W),m=tiles.get(key(i,j)),data=m?.userData.high&&m.userData.lawn;
    if(!data)return null;
    // The neighbours count too, which keeps the blades off kerbs and paving.
    const u=Math.floor((x/W-i)*MASK),v=Math.floor((z/W-j)*MASK),last=MASK-1;
@@ -1086,7 +1086,7 @@ export function ground(scene){
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
  const details=!winter&&roadDetails(scene,town,seams);
- const field=blades(scene,lawnAt,uniforms);
+ const field=blades(scene,lawnAt,uniforms,W);
  const verge=ditchGrass();
  scene.add(verge);
  update.grass=field.show;update.press=field.press;update.look=uniforms; // for marks.js

@@ -2,7 +2,7 @@
 // shrinks, and the wheel stays as tall as it was, as on a real car.
 import * as T from 'three';
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
-import {customRim} from './custom-rims.js';
+import {customRim,caliper} from './custom-rims.js';
 const STEP=.0127,TREAD=.95; // metres an inch adds to the radius of the rim; from this share of the wheel outwards is the tread, which stays
 const cut=new WeakMap(),into=new T.Matrix4(),back=new T.Matrix4(),v=new T.Vector3(),n=new T.Vector3();
 
@@ -53,7 +53,7 @@ function measure({pivot,rolling}){
 }
 export function rimSize(wheels){
  const centers=wheels.map(w=>w.pivot.position.x);
- let parts=null,now=0,style,model,finish,shift=0;
+ let parts=null,now=0,style,model,clampMesh,finish,shift=0;
  return (inches,id,color,offset=0)=>{
   const move=validOffset(offset)?offset:0;
   if(move!==shift){
@@ -65,9 +65,12 @@ export function rimSize(wheels){
   parts??=wheels.map(measure);
   if(next!==style||tone!==finish){
    if(model){model.geometry.dispose();model.material.dispose()}
+   if(!next&&clampMesh){clampMesh.geometry.dispose();clampMesh.material.dispose();clampMesh=null}
+   if(next)clampMesh??=caliper();
    model=next?customRim(tone?{...next,color:tone.color}:next):null;
    for(const p of parts){
     for(const [m,base] of p.paints)m.color.set(tone?.color||base);
+    if(p.caliper&&!next){p.pivot.remove(p.caliper);p.caliper=null}
     if(p.rim)p.rolling.remove(p.rim);
     for(const [o,visible] of p.stock)o.visible=!next&&visible;
     p.rim=model?.clone();
@@ -76,6 +79,13 @@ export function rimSize(wheels){
     p.rim.position.x=p.side*(p.face-.004);
     p.rim.rotation.y=p.side<0?Math.PI:0;
     p.rolling.add(p.rim);
+    if(!p.caliper){
+     p.caliper=clampMesh.clone();p.caliper.name='Pulveris caliper';
+     p.caliper.position.x=p.rim.position.x;
+     p.caliper.rotation.z=p.side<0?Math.PI:0;
+     p.caliper.scale.setScalar(p.bead);
+     p.pivot.add(p.caliper);
+    }
    }
    style=next;finish=tone;
   }

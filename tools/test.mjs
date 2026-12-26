@@ -906,8 +906,8 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         assert.ok(Math.abs(axles[1]-axles[0]-spec.mass.length)<1e-6);
         assert.equal(track*2,spec.mass.track);
         const [front,rear]=['Wheel_FL','Wheel_RL'].map(get);
-        assert.deepEqual(front.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
-        assert.deepEqual(rear.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
+        assert.deepEqual(front.parent.position.toArray(),[-track,spec.wheel.radius,axles[0]]);
+        assert.deepEqual(rear.parent.position.toArray(),[-track,spec.wheel.radius,axles[1]]);
         model.update(0,0,0,false,false,0,.1);
         const lamp=get('lamp').material,tail=get('tail').material,reverse=get('facet').material;
         assert.equal(lamp.emissiveIntensity+tail.emissiveIntensity+reverse.emissiveIntensity,0);
@@ -917,7 +917,7 @@ test('Approved bodies keep their axles, driven wheels, lights, cabin and cargo o
         }
         const x=front.rotation.x,z=rear.rotation.x;
         model.update(.01,10,.23,true,false,4,1.7);
-        assert.equal(front.rotation.y,-.23);assert.equal(rear.rotation.y,0);
+        assert.equal(front.parent.rotation.y,-.23);assert.equal(rear.parent.rotation.y,0);
         assert.ok(Math.abs((x-front.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.14:.10))<1e-6);
         assert.ok(Math.abs((z-rear.rotation.x)*spec.wheel.radius-(spec.drive==='front'?.10:.14))<1e-6);
         assert.ok(lamp.emissiveIntensity>1&&tail.emissiveIntensity>1&&!reverse.emissiveIntensity);
@@ -1402,6 +1402,8 @@ test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',(
       car.wheels.forEach((w,i)=>assert.ok(Math.abs(Math.abs(w.pivot.position.x)-Math.abs(centers[i])-cm/100)<1e-8,id+' offset '+cm));
     }
     for(const w of car.wheels){
+      const brake=w.pivot.getObjectByName('Pulveris caliper');
+      assert.ok(brake&&brake.parent===w.pivot&&!w.rolling.getObjectByName(brake.name),id+' caliper steers but does not spin');
       const rim=w.rolling.getObjectByName('Pulveris');
       assert.ok(rim&&rim.position.x*w.pivot.position.x>0&&rim.scale.x>0,id+' has outward facing custom rims');
     }
@@ -2269,6 +2271,10 @@ test('A ghost replay carries no headlights',()=>{
   draw(camera,700,me,0,[{...at(-8),ghost:true}]);assert.equal(state[1],1,'ghost');
   draw(camera,700,me,0,[{...at(-8),ghost:true},at(-20)]);assert.equal(state[1],2);
   assert.ok(Math.abs(state[22]+22.15)<1e-3||Math.abs(state[20+2]+20+2.15)<1e-3,'the real car has the second beam');
+  // The nearest cars light the road, whatever their place in the list, and one that drives away takes its beam along.
+  const rows=()=>Array.from({length:state[1]-1},(_,i)=>Math.round(-state[(5+i*2)*4+2])),crowd=[90,20,70,170,40,60,30,80].map(d=>at(-d));
+  draw(camera,700,me,0,crowd);const lit=rows();assert.deepEqual(lit,[22,32,42,62,72].slice(0,lit.length));assert.ok(lit.length>0);
+  draw(camera,700,me,0,[at(-50)]);assert.deepEqual(rows(),[52]);draw(camera,700,me,0,crowd,false);assert.equal(Math.round(-state[14]),22,'without the lights of the car itself');
   setHour(13);draw(camera,700,me,0,[]);assert.equal(state[1],0);
 });
 test('Kings has two through lanes, open to the T5 from both P114 entrances',()=>{

@@ -29,10 +29,22 @@ const strips=edges.concat(walls).map(({line,bank,side,tops})=>{
  if(cells)segs.forEach((s,i)=>cells.add(line[i],line[i+1],BACK,i));
  return {bank,side,tops,segs,cells,caps,closed,total,box:[Math.min(...xs)-6,Math.min(...zs)-6,Math.max(...xs)+6,Math.max(...zs)+6]};
 });
-const around=(x,z)=>(x<1890||x>2250||z< -1465||z> -1160)&&!atVecpils(x,z)?[]:strips.filter(({box:b})=>x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]);
+// Every set of strips a place can be near has one object, found from the one without its last strip: so `next` leads from set to set.
+const set=strips=>({strips,solid:strips.flatMap(s=>s.bank?s.caps:s.segs),next:new Map()}),none=set([]);
+/** What stands near a point: its strips, and `solid`, what a car can hit of them. Nobody may change these lists. */
+function around(x,z){
+ if((x<1890||x>2250||z< -1465||z> -1160)&&!atVecpils(x,z))return none;
+ let at=none;
+ for(let i=0;i<strips.length;i++){
+  const b=strips[i].box;if(!(x>b[0]&&x<b[2]&&z>b[1]&&z<b[3]))continue;
+  if(!at.next.has(i))at.next.set(i,set([...at.strips,strips[i]]));at=at.next.get(i);
+ }
+ return at;
+}
 
-/** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. */
-function across(strip,x,z){
+const place=()=>({u:0,nx:0,nz:0,end:0,top:0}),here=place(),there=place();
+/** Place on a bank: metres across it, the direction away from the track, metres to its nearer end, height of its crest. It fills `out`. */
+function across(strip,x,z,out){
  const {segs,side,cells}=strip,ids=cells?.at(x,z);let near=-1,least=BACK*BACK,share=0;
  // Called for every wheel in every step of the physics, so nothing is allocated on the way.
  for(let j=0,n=ids?ids.length:segs.length;j<n;j++){
@@ -46,13 +58,13 @@ function across(strip,x,z){
  let nx=-s.dz/s.len*side,nz=s.dx/s.len*side;
  const u=Math.sign(a*nx+b*nz)*Math.sqrt(least);
  if(Math.abs(u)>.05){nx=a/u;nz=b/u}
- return {u,nx,nz,end:strip.closed?Infinity:Math.min(at,strip.total-at),top:strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share};
+ out.u=u;out.nx=nx;out.nz=nz;out.end=strip.closed?Infinity:Math.min(at,strip.total-at);out.top=strip.tops[near]+(strip.tops[near+1]-strip.tops[near])*share;return out;
 }
 /** Height of the earth banks above the ground, the shape drawn in ligo-scene.js. */
 export function berm(x,z){
  let most=0;
- for(const s of around(x,z)){
-  const p=s.bank&&across(s,x,z);if(!p)continue;
+ for(const s of around(x,z).strips){
+  const p=s.bank&&across(s,x,z,here);if(!p)continue;
   const {u,top}=p;
   most=Math.max(most,u<-.6?0:u<.35?top*(u+.6)/.95:u<1.4?top-.12*(u-.35)/1.05:u<3.3?(top-.12)*(3.3-u)/1.9:0);
  }
@@ -60,8 +72,9 @@ export function berm(x,z){
 }
 /** How a car stands on the ground: height, pitch and bank. With a wheel or two on an earth bank it tilts as a whole. */
 export function stance(x,z,dir,front=-1.35,rear=1.35){
- const f=Math.sin(dir),g=-Math.cos(dir),wheel=(a,s)=>SINK*berm(x-f*a-g*s,z-g*a+f*s);
- const [a,b,c,d]=[wheel(front,.75),wheel(front,-.75),wheel(rear,.75),wheel(rear,-.75)]; // front right and left, rear right and left
+ const f=Math.sin(dir),g=-Math.cos(dir);let a=0,b=0,c=0,d=0; // front right and left, rear right and left
+ // Asked for every car in every frame, and only beside the tracks at Līgo and Vecpils is there a bank. The box around one is larger than a car.
+ if(around(x,z).strips.length){const wheel=(a,s)=>SINK*berm(x-f*a-g*s,z-g*a+f*s);a=wheel(front,.75);b=wheel(front,-.75);c=wheel(rear,.75);d=wheel(rear,-.75)}
  const nose=H(x-f*front,z-g*front)+(a+b)/2,tail=H(x-f*rear,z-g*rear)+(c+d)/2;
  // The axles rest on the ground, not the middle of the car: a short bump lifts it half as much.
  return {y:(nose+tail)/2,pitch:Math.atan((nose-tail)/(rear-front)),
@@ -69,7 +82,7 @@ export function stance(x,z,dir,front=-1.35,rear=1.35){
 }
 /** Is a tyre wall or an earth bank within `r`? For everything that only asks for free ground. */
 export function cushioned(x,z,r){
- return around(x,z).some(({segs})=>segs.some(s=>{
+ return around(x,z).strips.some(({segs})=>segs.some(s=>{
   const t=clamp(((x-s.x)*s.dx+(z-s.z)*s.dz)*s.inv,0,1);
   return (x-s.x-t*s.dx)**2+(z-s.z-t*s.dz)**2<(r+.055)**2;
  }));
@@ -79,15 +92,15 @@ export function cushioned(x,z,r){
  * speed, slip and turn. Returns how hard it hit, 0 for climbing a bank or rubbing along.
  */
 export function cushion(c,dt,px,pz){
- const near=around(c.x,c.z);if(!near.length)return 0;
+ const {strips:near,solid}=around(c.x,c.z);if(!near.length)return 0;
  const size=dimensions[c.kind],offsets=size?.offsets??[1.23,0,-1.23];
- let hit=scrape(near.flatMap(s=>s.bank?s.caps:s.segs),c,TYRES,RUBBER);
+ let hit=scrape(solid,c,TYRES,RUBBER);
  const f=Math.sin(c.dir),g=-Math.cos(c.dir);
  let climb=0;
  for(const s of near)if(s.bank)for(const off of offsets){
-  const p=across(s,c.x+f*off,c.z+g*off);if(!p)continue;
+  const p=across(s,c.x+f*off,c.z+g*off,here);if(!p)continue;
   // The side it came from tells, so that a fast car cannot step over the crest.
-  const was=across(s,px+f*off,pz+g*off)||p,behind=was.u>CREST,k=clamp(p.end/FUNNEL,0,1);
+  const was=across(s,px+f*off,pz+g*off,there)||p,behind=was.u>CREST,k=clamp(p.end/FUNNEL,0,1);
   const limit=behind?DOWN+(1-k)*(1.3+CLEAR-DOWN):UP-(1-k)*(UP+CLEAR);
   const way=behind?-1:1,nx=p.nx*way,nz=p.nz*way; // up the slope
   const depth=behind?BACK-p.u:p.u-FOOT,over=(p.u-limit)*way;
