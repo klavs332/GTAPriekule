@@ -29,6 +29,10 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
+- Pilsētas ēnu karti pārzīmē ik pēc 7-9 m un tālo ik pēc 30 m. Visos līmeņos to dara fonā, pa vienai no 4 daļām kadrā (`PARTS` failā `src/light.js`, dalījums pēc trijstūriem `src/shadow-parts.js`), un gatavo apmaina ar redzamo. Tāpēc katrai ir divas tekstūras.
+- Telefonā ar 120 Hz ekrānu, kas netiek līdzi, `evenPace()` (`src/quality.js`) rāda katru otro kadru: vienmērīgi 60 ir gludāki nekā 60-120 pamīšus. Vieglajā un vidējā līmenī telefons tiecas uz 60 kadriem un tāpēc izšķirtspēju drīkst samazināt līdz 80 %, ātrajā uz 44.
+
+No vadītāja vietas auto aizsedz vairāk nekā pusi bildes, tāpēc pilsētu aiz tā nezīmē. Telefonā auto zīmē pirmo (`early()` failā `src/speed-view.js`), tāpēc tur salonā nav kustības izplūduma. Datorā vispirms uzzīmē tikai salona siluetu (`src/cabin-mask.js`), jo kontaktēnas un izplūdums nāk pirms auto. Slēptu grupu matricas nerēķina (`scene.updateMatrixWorld` failā `src/world.js`): kas vajag slēpta priekšmeta vietu, pats sauc `updateWorldMatrix`.
 
 Caurspīdīgam materiālam ar `DoubleSide` liek `forceSinglePass:true`, un vienu materiālu nelieto gan parastam, gan `InstancedMesh` priekšmetam (`plainMaterial('many')`). Citādi three.js katrā kadrā no jauna meklē šeiderus. Cilpās, kas iet katrā kadrā, neizmanto `Math.hypot` un pāru izjaukšanu (`const [a,b]=p`), jo tas dod darbu atkritumu savācējam.
 

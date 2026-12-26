@@ -297,12 +297,13 @@ function test(){
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
      run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopFacts').textContent.includes('25 %'),'the paint shop opens');
      const card=name=>el('offers').querySelector('[aria-label="'+name+'"]');check(offer('Pārkrāsot').disabled&&card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
-     offer('Salabot virsbūvi').click();run(2);check(saved().money===4850&&saved().cars.golf3t.rusa<.1&&el('shop').hidden,'rust repaired '+saved().money);
-     press('KeyE');check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');
-     offer('Pārkrāsot').click();run(2);check(saved().money===4550&&saved().cars.golf3t.krasa==='laims'&&!saved().cars.golf.krasa&&el('shop').hidden,'painted');
-     press('KeyE');check(offer('Uzlikt neonu').disabled,'no neon chosen yet');card('Neons: violets').click();offer('Uzlikt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='violets'&&el('shop').hidden,'neon fitted '+saved().money);
-     press('KeyE');card('Neons: zils').click();offer('Mainīt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
-     press('KeyE');check(offer('Mainīt disku izmēru').disabled,'no other wheels chosen yet');card('Diski: +2 collas').click();offer('Mainīt disku izmēru').click();run(2);check(saved().money===3800&&saved().cars.golf3t.diski===2&&el('shop').hidden,'bigger wheels fitted '+saved().money);
+     offer('Salabot virsbūvi').click();run(2);check(saved().money===4850&&saved().cars.golf3t.rusa<.1&&!el('shop').hidden&&el('overlay').classList.contains('stage'),'rust repaired beside the car '+saved().money);
+     check(offer('Salabot virsbūvi').disabled,'nothing left to repair');card('Laima zaļš').click();check(!offer('Pārkrāsot').disabled&&offer('Pārkrāsot').textContent.includes('Laima zaļš'),'a colour is chosen');check(!saved().cars.golf3t.krasa&&saved().money===4850,'trying a colour is free');
+     offer('Pārkrāsot').click();run(2);check(saved().money===4550&&saved().cars.golf3t.krasa==='laims'&&!saved().cars.golf.krasa&&!el('shop').hidden&&offer('Pārkrāsot').disabled,'painted');
+     check(offer('Uzlikt neonu').disabled,'no neon chosen yet');card('Neons: violets').click();offer('Uzlikt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='violets'&&!el('shop').hidden,'neon fitted '+saved().money);
+     card('Neons: zils').click();offer('Mainīt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
+     check(offer('Mainīt disku izmēru').disabled,'no other wheels chosen yet');card('Diski: +2 collas').click();offer('Mainīt disku izmēru').click();run(2);check(saved().money===3800&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
+     card('Laima zaļš').click();card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3800,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }

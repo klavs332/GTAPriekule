@@ -61,7 +61,7 @@ const bundle=await build({
     export {routes} from './routes.js';
     export {race,races,rivals,bump,warning,racingLine,pushOf,PROUD} from './rivals.js';
     export {levels} from './difficulty.js';
-    export {contest,score,nearness} from './drift.js';
+    export {contest,score,nearness,cruise,chain} from './drift.js';
     export {fansOf} from './drift-fans.js';
     export {trackOf,gapAt,clearance,scrape,stacks} from './drift-tracks.js';
     export {tree,zone,grade,PACE,LIGHTS,startZone,startGrade} from './drag.js';`},
@@ -76,7 +76,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,PROUD,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -2573,6 +2573,19 @@ test('The drawn track runs over the airfield and ends at the finish',()=>{
   const s=contest({id:'eduards2',snow:false,player:far(),against:'bmw'}),[x,z]=runwayPoint(30,60);
   while(s.state!=='done')s.step(.01,{...far(),x,z,dir:0,slip:.6,speed:10,turn:0});
   assert.ok(Math.abs(s.time-t.time)<.02&&s.result.time===0);
+});
+test('A drift counts in summer too, an ordinary bend does not',()=>{
+  const still={forward:false,back:false,left:false,right:false,hand:false};
+  for(const kind of ['golf3t','golf','t5','bmw','s4']){
+   const go=(hand,kmh)=>{
+    const c={...far(),steer:0,turn:0,spin:0,phys:null,kind,spec:specs[kind]},s=chain();
+    for(let i=0;i<4000&&c.speed*3.6<kmh;i++)drive(.01,{...still,forward:true},0,false,c);
+    for(let i=0;i<300;i++){drive(.01,{...still,right:true,hand:hand&&i<100},0,false,c);cruise(s,.01,c,false)}
+    return Math.round(s.points);
+   };
+   assert.equal(go(false,25),0,kind+' round a corner');assert.equal(go(false,60),0,kind+' in a bend');
+   assert.ok(go(true,70)>=100,kind+' on the handbrake '+go(true,70));
+  }
 });
 test('Turning tightly at walking pace is no drift, in any car',()=>{
   for(const kind of ['t5','golf3','golf3t','bora','s4','audi80','passat','b6','tt','superb','e36','e39','e90','m4','g63','xc60','e91','e46t','bmw','golf','cls500'])for(const snow of [false,true]){

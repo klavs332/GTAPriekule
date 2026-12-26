@@ -10,7 +10,7 @@ import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
-import {CALM,FAST,screenWatch} from './quality.js';
+import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
@@ -40,7 +40,7 @@ import {DOING,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
 import {RUST_STEPS} from './rust.js';
-import {chain,slip} from './drift.js';
+import {chain,cruise} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
@@ -190,8 +190,10 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
+ const steady=evenPace();let hertz=0;
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
+   hertz=screenNow();
    world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
    $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
  }
@@ -337,7 +339,7 @@ async function run(){
  $('steerSetting').hidden=!touch;showSteer();
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
- const slideRun={...chain(),best:Number(read('drift'))||0};
+ const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
@@ -540,6 +542,7 @@ async function run(){
    if(!name&&newsPending)name='updates';
    if(farewell&&paused==='shop'&&name!=='shop'&&partingScene(name))return;
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz darbu darbnīcā vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if(paused==='shop'&&name!=='shop')mode.untried();
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='team'&&name!=='team'){closeTeam();closeTeam=null}
@@ -568,7 +571,7 @@ async function run(){
    setStage(name);
  }
  // Behind the pause menu and the blacklist the player's car is seen from all sides. While something is acted or shown, the picture stays as it is.
- const STAGE=new Set(['menu','career','intro']);let staged=false,shot=0,slow=0,resized=false;
+ const STAGE=new Set(['menu','career','intro','shop']);let staged=false,shot=0,slow=0,resized=false;
  /** The part of the screen that the open panel leaves free, for world.stage(). */
  function freeSpace(name){
    const {clientWidth:W,clientHeight:H}=$('scene'),r=$(name==='career'?'careerSpace':name).getBoundingClientRect();
@@ -577,11 +580,13 @@ async function run(){
    return {x:(l+right)/W-1,y:1-(t+b)/H,w:(right-l)/W,h:(b-t)/H};
  }
  function setStage(name){
-   const was=staged;staged=STAGE.has(name)&&!loading&&!film.active&&!story.active&&!mode.testing&&!mode.choosing&&!mode.parked&&!mode.scene&&!sinking(car);
+   const was=staged;staged=STAGE.has(name)&&!(name==='shop'&&mode.selling)&&!loading&&!film.active&&!story.active&&!mode.testing&&!mode.choosing&&!mode.parked&&!mode.scene&&!sinking(car);
    $('overlay').classList.toggle('stage',staged);
    if(!staged)return world.stage(null);
-   world.stage(freeSpace(name));if(!was){shot=0;slow=0}resized=true;
+   world.stage(freeSpace(name),name==='shop');if(!was){shot=0;slow=0}resized=true;
  }
+ // In a workshop the car can be turned by hand, also where the picture otherwise stands still.
+ $('scene').addEventListener('pointermove',e=>{if(staged&&e.buttons)resized=true});$('scene').addEventListener('wheel',()=>{if(staged)resized=true},{passive:true});
  /** One frame of that backdrop: 30 a second. A weak phone, a slow computer and whoever wants no motion get a single picture. */
  function backdrop(now){
    if(!staged)return;
@@ -764,15 +769,15 @@ async function run(){
  }
  // Points grow with angle, speed and the length of an unbroken drift.
  function sliding(t,hit){
-   if(!winter||mode.slide)return;
+   if(mode.slide)return;
    if(hit>1.4)return endSlide(false);
-   if(slip(slideRun,t,car))endSlide(true);
+   if(cruise(slideRun,t,car))endSlide(true);
  }
  function endSlide(keep){
    const s=slideRun,points=Math.round(s.points);
    if(keep&&points>=60){
      const record=points>s.best;
-     if(record){s.best=points;save('drift',points)}
+     if(record){s.best=points;save(driftKey,points)}
      const pay=mode.testing?0:mode.life.drift(car.kind,points);
      notify((record?'Jauns drifta rekords! ':'Drifts ')+points+(pay?' · +'+pay+' €':''),2600);
    }
@@ -819,8 +824,11 @@ async function run(){
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
-   repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
-   lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
+   repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
+   lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
+   // What he only looks at, on top of what the car has. Nobody else in the room sees it.
+   tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
+   framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
@@ -1153,16 +1161,17 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
     // stationary town at the refresh rate of a gaming monitor.
     const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
-    if(now-lastPaint<interval){fps?.rest();requestAnimationFrame(frame);return}
+    if(now-lastPaint<interval){fps?.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
+   else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);

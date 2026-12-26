@@ -129,6 +129,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
  scene.matrixAutoUpdate=false; // it never moves, and otherwise every matrix below it is multiplied again in every frame
+ // What is hidden finds its place when it is shown again. Hundreds of parts wait like that: workshops, other cars, people.
+ scene.updateMatrixWorld=force=>{const {children}=scene;for(let i=0;i<children.length;i++)if(children[i].visible||force)children[i].updateMatrixWorld(force)};
  await ready;packSky(radiance);
  await step(.40);
  attachPhotos(town);
@@ -200,12 +202,12 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */
- let spare=null,studio=null;
+ let spare=null,studio=null,trial=null;const lookOf=kind=>trial??dressed(kind),stock=new Map();let colour;
  function studioCar(kind){
   studio?.dispose();studio=null;
   if(kind)studio=garageStudio(renderer,kind,dressed(kind));
  }
- const keyOf=kind=>kind+JSON.stringify(dressed(kind)??0);
+ const keyOf=kind=>kind+JSON.stringify(lookOf(kind)??0);
  function ahead(kind){
   if(spare&&(!kind||spare.key!==keyOf(kind))){spare.auto.dispose();spare=null}
   if(!kind||spare)return;
@@ -220,7 +222,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   return !spare.ready;
  }
  /** The glass that can break and the scratches are part of the shaders, so they come with the car. */
- function build(kind){const auto=later(()=>makeCar(kind,dressed(kind)));scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
+ function build(kind){const auto=later(()=>makeCar(kind,lookOf(kind)));scuffPaint(auto.chassis);return {auto,glass:breakableGlass(auto,sizeOf({kind}),kind)}}
  function setCar(kind){
   accident.stop();tray.off();
   if(body){scene.remove(body);damage.dispose();auto.dispose()}
@@ -230,8 +232,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(car.blows)car.blows.length=0;
   settleShadow=terrainShadow(body,surfaceAt);settleNeon();
   if(kind==='bmw'&&previewPaint)auto.paint.set(previewPaint);
+  colour=lookOf(kind)?.color;if(!colour&&auto.paint)stock.set(kind,auto.paint.clone());
   speedFx.protect(body);
-  if(ultra)mask=cabinMask(auto.cabinGroup);
+  if(level==='full')mask=cabinMask(auto.cabinGroup);
   auto.connectMirrors(reflected.texture);
   body.rotation.order='YXZ';scene.add(body);
   marks.reset();mirrorTime=Infinity;
@@ -243,6 +246,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(plane!==neonLight){neonLight=plane;layNeon=plane?terrainShadow(body,surfaceAt,plane,.024):null}
  }
  function neon(color){auto.neon(color);settleNeon();speedFx.protect(body)}
+ /**
+  * Puts a look on the car at once, before it is paid for: its colour, neon and wheels. Three cars have their
+  * colour drawn into their pictures and are built again, and so is any car on its way back to a factory colour not seen yet.
+  */
+ function tryOn(look){
+  if(look.color!==colour){
+   const paint=look.color||stock.get(car.kind);
+   // The E46 has a second paint, for its small parts.
+   if(auto.paint&&paint){auto.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body==='paint')m.color.set(paint)});colour=look.color}
+   else{trial=look;try{setCar(car.kind)}finally{trial=null}return}
+  }
+  neon(look.neon);auto.rims(look.rims);
+ }
  let mirrorTime=Infinity;
  setCar(car.kind);cabinWork();
  await texturesReady(car.kind);await fineReady();
@@ -371,9 +387,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /**
   * The backdrop of the pause menu: the car stands beside the panel and the camera goes slowly to and fro. `at` is the free part of the
   * screen, {x,y} its middle from -1 to 1 and {w,h} its share of the picture; null gives the player his own view back.
+  * With `round`, in a workshop, the camera goes all the way round, and turns back where a wall is in the way.
   */
  let staged=null;
- function stage(at){
+ function stage(at,round=false){
   if(!at){
    if(!staged)return;
    ({mode,inspecting,showing,orbit,lift,zoom}=staged.back);staged=null;drag=null;mirrorTime=Infinity;return;
@@ -383,12 +400,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The first of the good angles with nothing in the way, or the one with the most room.
   const room=o=>{const a=car.dir+o;let i=2.7;while(i<8&&!blocked(car.x+Math.sin(a)*i,car.z-Math.cos(a)*i,.25,true))i+=.4;return i};
   const middle=[-.75,.75,-2.4,2.4].reduce((a,b)=>room(b)>room(a)+.2?b:a);
-  staged={back,to:at,at:{...at},middle,time:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=.05;zoom=1;
+  staged={back,to:at,at:{...at},middle,time:0,round,room,way:1,pace:0,wait:0};mode=0;inspecting=true;showing=false;drag=null;orbit=middle;lift=round?.1:.05;zoom=1;
  }
  /** Seconds pass on that stage. Without any the car is at its place at once. */
  function turnStage(dt){
   if(!staged)return;
   const {at,to}=staged,k=dt?1-Math.exp(-dt*6):1;for(const n in to)at[n]+=(to[n]-at[n])*k;
+  if(staged.round){
+   // Whoever turns the car by hand gets a moment to look.
+   if(drag){staged.wait=2.5;staged.pace=0;return}
+   if((staged.wait-=dt)>0)return;
+   const {room,way}=staged,free=room(orbit+way*.45);
+   if(free<7&&room(orbit-way*.45)>free)staged.way=-way;
+   staged.pace+=(staged.way*.3-staged.pace)*(1-Math.exp(-dt*2.5));orbit=wrap(orbit+staged.pace*dt);return;
+  }
   staged.time+=dt;if(!drag)orbit+=(wrap(staged.middle+Math.sin(staged.time*.17)*.4-orbit))*(1-Math.exp(-dt*2));
  }
  function cycle(){
@@ -586,7 +611,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(studio)return studio.draw(shape);
   water.reflect(renderer,scene,camera,dt);
   mask(inside&&post.masks);
-  speedFx.render(renderer,camera,filmed||staged?0:envelope.blur,dir+car.slip,pitch);
+  // From the driver's seat a phone goes without the blur: little of it is seen there, and the car can be drawn first.
+  speedFx.render(renderer,camera,filmed||staged||inside&&level!=='full'?0:envelope.blur,dir+car.slip,pitch,body,auto.cabinGroup);
   mask(false);
   if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
  }
@@ -710,5 +736,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,stage,turnStage,setCar,neon,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,stage,turnStage,setCar,neon,tryOn,raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

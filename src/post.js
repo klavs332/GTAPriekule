@@ -20,6 +20,7 @@ import * as T from 'three';
 import {sky} from './night.js';
 import {ultra} from './device.js';
 import {fineEffects,softEdges} from './post-fine.js';
+import {masked} from './cabin-mask.js';
 
 const REACH=92;               // metres: beyond this the haze hides the shade anyway
 const vertex='void main(){gl_Position=vec4(position.xy,0.,1.);}';
@@ -39,11 +40,12 @@ export function postEffects(renderer,scene,supported=true){
  stage.matrixAutoUpdate=false;
  const quad=new T.Mesh(triangle);quad.frustumCulled=false;stage.add(quad);
  const depth={value:null},shade={value:null},view={value:new T.Vector4()},direction={value:new T.Vector2()},shift={value:new T.Vector2()};
+ const cabin={value:0}; // what is nearer is only the outline of the cabin, see cabin-mask.js: like the open sky it shades nothing
  // Half size. Each point looks around within about two metres and counts what rises above its own surface.
- const look=shader({depth,lens:view,shift},`
-  uniform highp sampler2D depth;uniform vec2 shift;${lens} // shift: a part of the view is off its middle
+ const look=shader({depth,lens:view,shift,cabin},`
+  uniform highp sampler2D depth;uniform vec2 shift;uniform float cabin;${lens} // shift: a part of the view is off its middle
   ivec2 edge;
-  float z(ivec2 p){return metres(texelFetch(depth,clamp(p,ivec2(0),edge),0).r);}
+  float z(ivec2 p){float d=metres(texelFetch(depth,clamp(p,ivec2(0),edge),0).r);return d<cabin?lens.y:d;}
   vec3 at(ivec2 p){float d=z(p);return vec3((vec2(p)+.5)/vec2(edge+1)*2.-1.+shift,-1.)*vec3(lens.zw,1.)*d;}
   void main(){
    edge=textureSize(depth,0)-1;
@@ -89,11 +91,11 @@ export function postEffects(renderer,scene,supported=true){
    gl_FragColor=vec4(sum/weight,c.gb,1.);
   }`);
  // Back to full size along the edges of things, multiplied onto the town.
- const pass=new T.Mesh(triangle,shader({depth,shade,lens:view},`
-  uniform highp sampler2D depth;uniform sampler2D shade;${lens}
+ const pass=new T.Mesh(triangle,shader({depth,shade,lens:view,cabin},`
+  uniform highp sampler2D depth;uniform sampler2D shade;uniform float cabin;${lens}
   void main(){
    float z=metres(texelFetch(depth,ivec2(gl_FragCoord.xy),0).r);
-   if(z>${(REACH-2).toFixed(1)})discard;
+   if(z<cabin||z>${(REACH-2).toFixed(1)})discard;
    vec2 q=gl_FragCoord.xy*.5-.5,f=fract(q);ivec2 o=ivec2(floor(q)),edge=textureSize(shade,0)-1;
    float sum=0.,weight=0.;
    for(int i=0;i<4;i++){
@@ -227,7 +229,7 @@ export function postEffects(renderer,scene,supported=true){
   get bends(){return supported&&!failed},
   get active(){return on},
   /** Whether the outline of a cabin may stand in for the town behind it, see cabin-mask.js. The mirrors of wet roads need the town. */
-  get masks(){return !!best&&!failed&&on&&!api.keep},
+  get masks(){return !failed&&on&&!api.keep&&(!!best||!ultra)},
   /** Whether distances() will have an answer in the next frame. */
   get deep(){return !!best&&!failed&&(on||!!bend)},
   /** Distances to the town in metres at half size and the view they belong to, or null without the ultra graphics. */
@@ -242,7 +244,7 @@ export function postEffects(renderer,scene,supported=true){
    let through=on||bend&&!failed&&supported;
    if(through)try{prepare()}catch(e){console.warn('Bez saskares ēnām: '+e.message);failed=true;on=through=false;free();renderer.setRenderTarget(null)}
    if(!through)return renderer.render(scene,camera);
-   busy=true;pass.visible=on;
+   busy=true;pass.visible=on;cabin.value=masked.near;
    try{renderer.setRenderTarget(main);renderer.render(scene,camera)}finally{busy=pass.visible=false;renderer.setRenderTarget(null)}
    if(!on){level.value=0;best?.rest()}
    else if(best){
