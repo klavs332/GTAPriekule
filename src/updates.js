@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.243',date:'26.12.2026.',title:'Audi 80 vairs neapklusina visu skaņu',changes:[
+  ['Audi 80 skaņa vairs nepazūd',
+   'Iedodot gāzi ar Audi 80, vairs neapklust motors un mūzika']
+ ]},
  {version:'1.242',date:'26.12.2026.',title:'Citu auto hardcut un izpūtēja šāvieni ir dzirdami',changes:[
   ['Dzirdi, kā citi šauj un sit hardcut',
    'Kad draugs blakus atlaiž gāzi un izpūtējs šauj, tu to dzirdi, ne tikai redzi liesmas',
