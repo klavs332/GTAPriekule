@@ -201,7 +201,7 @@ export const nightDeclare=`
 uniform vec4 nightState[${SLOTS}];
 uniform sampler2D lampMap;
 ${beamCode({look:LOOK,first:3,fine:ultra})}
-${ultra?'':`// Two dipped headlights: a wide carpet, a hot spot and a sharp upper edge that
+${ultra?'':`// Two dipped headlights: a wide carpet, dim light far to both sides, a hot spot and a sharp upper edge that
 // rises to the right. Returns the light at p, before the angle of the surface.
 float headlight(vec3 p,int i){
  vec4 a=nightState[3+i*2];vec3 d=nightState[4+i*2].xyz,r=p-a.xyz;
@@ -211,11 +211,12 @@ float headlight(vec3 p,int i){
  for(int k=0;k<2;k++){
   float halfTrack=nightState[4+i*2].w;
   float u=(s+(k==0?halfTrack:-halfTrack))/f;
-  float edge=v+.0105-clamp(u,0.,.22)*.24;
+  float edge=v+.0105-clamp(u,0.,.42)*.27;
   float cut=1.-smoothstep(-.006,.006+.12/f,edge);
   float carpet=exp(-u*u*5.5)*mix(.62,1.,smoothstep(-.42,-.05,v));
+  float spill=.17/(1.+u*u*(u<0.?3.2:1.7));
   float spot=exp(-(u-.03)*(u-.03)*75.-(v+.022)*(v+.022)*700.);
-  sum+=(carpet*.62+spot*1.75)*cut+.012*exp(-u*u*3.);
+  sum+=(carpet*.55+spill+spot*1.75)*cut+spill*.14*exp(-max(0.,v)*3.);
  }
  return a.w*sum/(1.+f*f*.0021)*(1.-smoothstep(58.,92.,f));
 }`}
