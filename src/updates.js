@@ -5,6 +5,26 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.251',date:'26.12.2026.',title:'Audi TT un Passat 1.8T skan pēc motora, nevis šņākoņas',changes:[
+  ['Audi TT un Passat 1.8T skan pēc motora',
+   'Šņākoņas vietā aizsmacis četrcilindru rūciens ar burbuļošanu',
+   'Virs motora dzirdama turbīnas svilpe, bet, atlaižot gāzi, īss “pššt”',
+   'Taisnais izpūtējs un atvērtais gaisa filtrs arī skan pa jaunam']
+ ],tip:'ieslēdz taisno izpūtēju un izgriez motoru līdz galam.'},
+ {version:'1.250',date:'26.12.2026.',title:'Ielas dragi: izaicini cilvēkus ielas malā',changes:[
+  ['Ielas drags',
+   'Astoņi cilvēki stāv ielas malā pie sava auto, un viņus var izaicināt uz 402 metriem',
+   'Jo jaudīgāks viņu auto, jo vairāk naudas: Raitis ar 90 ZS maksā 280 €, Edžus ar 258 ZS 620 €, Viesturs ar 800 ZS 1700 €',
+   'Visi ir pieejami no pirmās dienas, kartē tos rāda zaļa zīme ar cilvēku un auto',
+   'Uzvarētu var izaicināt vēlreiz par mazāku balvu']
+ ],tip:'sāc ar Raiti Aizputes ielas centrā, viņu var uzvarēt ar pirmo Golfu.'},
+ {version:'1.249',date:'26.12.2026.',title:'Lielākam diskam plānāka riepa, visiem auto',changes:[
+  ['Lielākam diskam plānāka riepa',
+   'Pulverī lielāks disks tagad nāk ar plānāku gumiju, mazāks ar biezāku',
+   'Viss ritenis un auto augstums paliek tāds pats, kā dzīvē',
+   'Strādā visiem auto, arī tiem, kam diski jau nomainīti']
+ ],numbers:[['diski −2 collas','81 mm','113 mm'],['kā no rūpnīcas','88 mm','88 mm'],['diski +2 collas','95 mm','63 mm']],
+ tip:'Pulverī uzspied +2″ un paskaties, kā mainās riepa.'},
  {version:'1.248',date:'26.12.2026.',title:'BMW 328i E36 un vēl 1 jaunums',changes:[
   ['BMW 328i E36',
    'Violets sedans ar 2,8 litru rindas sešinieku bez turbīnas, 193 ZS un aizmugures piedziņa',

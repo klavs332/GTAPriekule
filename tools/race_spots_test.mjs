@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:'src',contents:`export {raceSpots,nearRace,RING} from './race-spots.js';export {kinds,kindOf,signSVG} from './race-kinds.js';export {events,typeName} from './career.js';
- export {closest,onAirfield,spawn,car,blocked} from './town.js';export {shops} from './places.js';export {missions} from './missions.js'`},
+ export {closest,onAirfield,spawn,car,blocked} from './town.js';export {shops} from './places.js';export {missions} from './missions.js';export {racerOf} from './street-racers.js';export {streetFolk} from './street-stand.js';export {footing} from './life.js'`},
  bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const spots=G.raceSpots(),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -49,4 +49,15 @@ test('The sign shows what is shut, won and driven by night',()=>{
  const circles=o=>G.signSVG('drags',o).split('<circle').length-1;
  assert.equal(circles({}),0);assert.equal(circles({night:true,won:true}),2);assert.equal(circles({night:true,won:true,shut:true}),2,'a shut one is not won');
  assert.ok(!G.signSVG('drags',{shut:true}).includes(G.kinds.drags.line)&&G.signSVG('drags',{chosen:true}).includes('#fff1e8'));
+});
+test('Beside every start of a street drag a person waits with his car, off the asphalt, and nobody runs him over',()=>{
+ const street=spots.filter(s=>s.kind==='ielas'),folk=G.streetFolk(spots);assert.ok(street.length>=6);
+ for(const s of street){
+  const p={...G.car,kind:'golf3',spec:undefined,x:s.x,z:s.z,dir:s.dir,speed:0,slip:0,turn:0};assert.equal(folk.step(.01,p,true),0,s.id);
+  const {id,car:c,man:m}=folk.near;assert.equal(id,s.id);assert.equal(c.kind,G.racerOf(id).kind);
+  for(const d of [-2,0,2]){const x=c.x+Math.sin(c.dir)*d,z=c.z-Math.cos(c.dir)*d,q=G.closest(x,z);assert.ok(q.d>q.s.r.w/2+.9&&!G.blocked(x,z,.9),id+' car')}
+  assert.ok(G.footing(m.x,m.z)&&!m.hidden&&far(m,s)<10&&far(c,s)<16,id+' man');
+  Object.assign(p,{x:m.x,z:m.z});folk.step(.01,p,true);assert.ok(folk.near.man.hidden,id+' steps aside');
+  assert.equal(folk.step(.01,p,false),0);assert.equal(folk.near,null,'gone while something else goes on');
+ }
 });

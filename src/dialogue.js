@@ -49,6 +49,11 @@ export const bosses={
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
   win:['Tik tālu braucu, un tāds kauns.','Labi, nauda tava. Mājās teikšu, ka lija.'],
   lose:['Paldies, būs degvielai mājupceļam.','Šo ceļu es atcerēšos. Tevi ne tik ļoti.']},
+ // The people who wait beside the road.
+ ielas:{
+  intro:['O, beidzot kāds apstājās! No šejienes četrsimt metri taisni. Brauksim?','Smuka mašīna. Bet cik viņa iet? Pārbaudīsim.','Es te stāvu jau stundu, un neviens neuzdrošinās. Nauda kabatā, ceļš tukšs.','Likmi maksāju par katru savu zirgspēku. Rēķini pats.','Policija tikko aizbrauca. Mums ir kādas divdesmit sekundes, tieši pietiks.'],
+  win:['Nu bļin! Še nauda, un nevienam nestāsti.','Godīgi. Par katru zirgspēku samaksāts.','Labi, tu esi ātrāks. Šodien.'],
+  lose:['Es taču teicu, ka viņa iet!','Es te stāvēšu arī rīt. Atbrauc ar kaut ko ātrāku.','Paskaties darbnīcā, kas tur tev zem pārsega guļ.']},
  radari:{
   intro:['Šodien ātrumu mēra, bet sodu neraksta. Pirmo reizi mūžā.','Radaram pie finiša vienalga. Tas skaita, cik ātri tu brauci garām.','Mašīnā viss piesprādzēts? Labi. Smaidi, tevi bildēs.'],
   win:['Tik daudz bilžu, un nevienu nevar likt pie sienas.','Labi, nauda tava. Bildes atsūtīšu pa pastu.'],
@@ -165,8 +170,8 @@ export const shops={
   back:['Passat atkal ir sarūsējis! Gatis jau silda metināmo','Pagāja diena, un Passat atkal ir sarūsējis','Kaut kas nokrita. Passat atkal ir sarūsējis!'],
   kit:['Gatis: Buferi vietā! Vecos atdevu kaimiņam žogam.','Gatis: Jauna seja! Tagad pat pie veikala skatīsies.','Gatis: Trīs skrūves palika pāri. Tā tam jābūt.'],
   plain:['Gatis: Rūpnīcas buferi atkal vietā. Tavus nolieku plauktā.'],
-  bigger:['Gatis: Lielie diski iekšā! Arkas ievilka vēderu.','Gatis: Tagad ripo kā traktors, tikai smukāks.'],
-  smaller:['Gatis: Mazie diski iekšā. Apmali tagad brauc uzmanīgi.','Gatis: Mazi ritenīši, toties tuvāk zemei.'],
+  bigger:['Gatis: Lielie diski iekšā! Gumijas palika tik, cik sviesta uz maizes.','Gatis: Smuki! Tikai bedrēm brauc apkārt.'],
+  smaller:['Gatis: Mazie diski iekšā. Gumijas tagad pietiks visām bedrēm.','Gatis: Mazs disks, bieza riepa. Mīksti kā dīvānā.'],
   usual:['Gatis: Vecos diskus nopūtu no putekļiem un uzliku atpakaļ.'],
   neon:['Gatis: Gatavs! Tagad bedres redzēsi vismaz krāsās.','Gatis: Naktī spīdēs kā diskotēka Paplakā.','Gatis: Vadus notinu ar zilo lenti. Tā tur visu.']},
  riepas:{hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],

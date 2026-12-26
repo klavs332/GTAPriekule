@@ -8,6 +8,7 @@ import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
 import {given} from './boss-cars.js';
 import {REWARD,caps,known} from './caps.js';
+import {racers,PAY,stake} from './street-racers.js';
 // The career without any drawing: money, races won, and the state of each car.
 export const FIRST='golf3'; // the car everyone starts with: the pay for the errand in story.js
 export const BUS='t5'; // the van of that errand is only borrowed: it never stands in his garage
@@ -32,7 +33,7 @@ const S4='s4' in specs; // until the Audi is in the game Gatis gives his Golf
  * Beating him wins a car, `wins`, with what he had done
  * to it, `tuned`, or opens a car lot, see lots.js, and Gatis does both. Only E.Z and Klāvs have neither: they pay more. `whom` is his name as the object of "beat".
  * Ordinary races open along the way (`after` = bosses beaten), those with `night` run only
- * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js. Every boss has a second race too, see `seconds`: both have to be won, in any
+ * in the dark, and `type` 'drags' is a drag and 'drifts' a drift contest against strangers, and 'radars' a race where the speeds at the radars count, 'izkrisana' a knock-out: the last one of every lap is out, 'lideris' a duel without a course, see leader.js, 'ielas' a drag against somebody who waits beside the road, see street-racers.js: that is for the money alone and counts for no boss. Every boss has a second race too, see `seconds`: both have to be won, in any
  * order unless `first` names the type that comes first: then the other waits for it. `prize` is paid once, `again` for every later win, `lost` for turning up.
  */
 export const events=[
@@ -63,7 +64,8 @@ export const events=[
  {id:'drifts2',type:'drifts',night:true,name:'Melnais astotnieks',level:'Drifts · nakts',talk:'drifti',after:1,prize:350,again:200,lost:40},
  {id:'drifts3',type:'drifts',name:'Līkloču duelis',level:'Drifts · dienā un naktī',talk:'drifti',after:3,prize:500,again:270,lost:50},
  {id:'drifts4',type:'drifts',night:true,name:'Tumsas zona',level:'Drifts · nakts',talk:'drifti',after:5,prize:700,again:360,lost:65},
- {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85}
+ {id:'drifts5',type:'drifts',name:'Lielais fināls',level:'Drifts · jāpārspēj visi trīs',talk:'drifti',after:7,prize:1000,again:480,lost:85},
+ ...racers.map(({id,name,whom,ps,prize,again})=>({id,type:'ielas',name,whom,ps,level:'Ielas drags · dienā un naktī',talk:'ielas',after:0,prize,again,lost:PAY.lost}))
 ];
 /** The second race of each boss. Those with a BMW drift, the others run a drag. */
 const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['drifts',300,110,30],anda:['drags',400,140,40],dubults:['drifts',500,170,45],ligo:['drags',600,200,50],
@@ -83,7 +85,9 @@ for(const e of ladder){
 }
 /** Both races of a boss, the course through the town first unless he wants it otherwise. */
 export const rounds=boss=>boss.first&&boss.first===boss.second.type?[boss.second,boss]:[boss,boss.second];
-export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Seko līderim'})[e.type]||'Aplis';
+export const typeName=e=>({drags:'Drags',drifts:'Drifts',radars:'Radari',izkrisana:'Izkrišana',lideris:'Seko līderim',ielas:'Ielas drags'})[e.type]||'Aplis';
+/** Is it a drag, against whomever? */
+export const isDrag=e=>e.type==='drags'||e.type==='ielas';
 /** Races won by points, where more is better, and not by time. */
 export const byPoints=e=>e.type==='drifts'||e.type==='radars';
 const all=[...events,...ladder.map(e=>e.second)],find=id=>all.find(e=>e.id===id);
@@ -395,7 +399,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
     s.story=TOLD; // whoever wins races has begun without it
     const before=events.filter(x=>c.open(x.id));
     s.wins[id]++;if(record)s.best[id]=time;
-    if(!boss)s.races++;
+    if(!boss){if(e.type!=='ielas')s.races++}
     else if(ladder.indexOf(boss)===s.beaten){
      // The first win against him leaves the other race.
      left=rounds(boss).find(r=>!s.wins[r.id])||null;
@@ -512,6 +516,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
    if(pay<1)return 0;
    s.money+=pay;s.drift+=pay;c.store();return pay;
   },
+  /** A drag against another player with `ps` is over. Returns the euros for it. */
+  duel(ps,won,before){const pay=won?stake(ps,before):PAY.lost;s.money+=pay;c.store();return pay},
   /** An errand done with this grade, 1 to 3. A better one than ever before adds what is missing to its full pay. */
   favour(id,grade){
    const best=s.favours[id]||0,pay=Math.max(FAVOUR.again[grade],FAVOUR.first[grade]-FAVOUR.first[best]);

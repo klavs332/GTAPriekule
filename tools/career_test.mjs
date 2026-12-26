@@ -157,6 +157,12 @@ test('Drags against strangers open along the way, count as ordinary races and wa
  const won=c.finish(list[0].id,true,20);assert.ok(won.first&&won.record&&!won.left&&!won.beat&&c.state.races===1&&won.money===list[0].prize);
  assert.equal(c.finish(list[0].id,true,19).record,true,'less is better');assert.equal(c.finish(list[0].id,true,21).record,false);
 });
+test('Whoever waits beside the road pays by the power of his car, from the first day on, and counts for no boss',()=>{
+ const list=events.filter(e=>e.type==='ielas'),c=career();assert.ok(list.length>=6&&list.every(e=>c.open(e.id)&&e.whom&&rivals(e.id).length===1));
+ for(let i=1;i<list.length;i++)assert.ok(list[i].ps>list[i-1].ps&&list[i].prize>list[i-1].prize&&list[i].again>list[i-1].again,list[i].name);
+ const [e]=list,had=c.state.money;assert.equal(c.finish(e.id,true,20).money,e.prize);assert.equal(c.finish(e.id,true,20).money,e.again);assert.equal(c.finish(e.id,false,20).money,e.lost);
+ assert.equal(c.state.money,had+e.prize+e.again+e.lost);assert.equal(c.state.races,0);
+});
 test('Drifts against strangers open along the way, count as ordinary races, and more points are better',()=>{
  const list=events.filter(e=>e.type==='drifts'&&!e.boss),c=career();assert.ok(list.length===5&&list.some(e=>e.night)&&list.some(e=>!e.night));
  assert.ok(c.open(list[0].id)&&!c.open(list.at(-1).id));const names=list.flatMap(e=>rivals(e.id)).map(r=>r.name);assert.equal(new Set(names).size,names.length);
@@ -767,12 +773,12 @@ test('Neon is bought once for a car, then its colour changes free of charge',()=
  const bad=career({saved:'{"cars":{"golf3":{"neons":true,"neonkrasa":"<b>"},"golf":{"neonkrasa":"zils"}}}'});assert.ok(bad.car('golf3').neons&&bad.car('golf3').neonkrasa===null&&bad.car('golf').neonkrasa===null);
 });
 
-test('Bigger or smaller wheels change the whole wheel, and the factory ones go back on for nothing',()=>{
+test('Bigger or smaller rims leave the wheel as tall as it was, and the factory ones go back on for nothing',()=>{
  let text='';const c=career({saved:'{"money":1000}',save:t=>text=t}),stock=c.spec('golf3');
  assert.equal(c.look('golf3').rims,undefined);assert.equal(c.rims('golf3',3),'none');assert.equal(c.rims('golf3',.5),'none');assert.equal(c.rims('golf3',0),'have');
  assert.equal(c.rims('golf3',2),'ok');assert.equal(c.state.money,650);assert.equal(c.look('golf3').rims,2);assert.equal(c.rims('golf3',2),'have');
- const big=c.spec('golf3');assert.ok(Math.abs(big.wheel.radius/stock.wheel.radius-1.08)<1e-9);assert.ok(Math.abs(big.brakes.force*big.wheel.radius-stock.brakes.force*stock.wheel.radius)<1e-6);
- assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.rims('golf3',-1),'ok');assert.equal(c.state.money,300);assert.ok(c.spec('golf3').wheel.radius<stock.wheel.radius);
+ const big=c.spec('golf3');assert.equal(big.wheel.radius,stock.wheel.radius);assert.deepEqual(big.brakes,stock.brakes);assert.equal(big.mass.height,stock.mass.height);assert.ok(big.wheel.inertia>stock.wheel.inertia&&big.tyre.relax<stock.tyre.relax);
+ assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.rims('golf3',-1),'ok');assert.equal(c.state.money,300);assert.ok(c.spec('golf3').tyre.relax>stock.tyre.relax);
  assert.equal(c.rims('golf3',1),'money');assert.equal(c.rims('golf3',0),'ok');assert.equal(c.state.money,300);assert.equal(c.spec('golf3'),stock);
  assert.equal(career({saved:'{"cars":{"golf3":{"diski":9}}}'}).car('golf3').diski,0);
  for(const list of ['bigger','smaller','usual'])assert.ok(shops.krasotava[list].every(l=>l.length<80));

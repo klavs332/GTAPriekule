@@ -399,7 +399,9 @@ export function cartography(go,host){
    d.hidden=!list.length;d.querySelector('em').textContent=free<list.length?free+' / '+list.length:list.length;
    box.replaceChildren(...list.map(t=>{
      const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('em');n.textContent=t.name;m.textContent=metres(far2(t));
-     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id}
+     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id;b.classList.toggle('won',!!t.spot.won&&!t.shut);
+       // What it pays stands on the right, whether it is done and how far it is under the name.
+       const way=m.textContent,line=document.createElement('small');line.textContent=(t.shut?'Slēgta · ':t.spot.won?'✓ Pabeigta · ':'')+way;n.append(line);m.textContent=t.spot.pay}
      else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.cssText='color:#1e1e21;background:'+signs[t.type]}
      b.classList.toggle('shut',!!t.shut);b.style.order=order.indexOf(t);b.append(n,m);b.onclick=()=>{pick(t,true);host.focus(pop.querySelector('button')||$('stepOn'))};return b;
    }));
@@ -493,7 +495,7 @@ export function cartography(go,host){
    paint();
  }
  return {radar,paint,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
- /** The races, spots of race-spots.js with {shut,won}, and `tell(spot,box)`, which fills the card of one. */
+ /** The races, spots of race-spots.js with {shut,won,pay}, `pay` what the next win brings, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
  },course(p){course=p;mx=Infinity;marked=-1},open(){
