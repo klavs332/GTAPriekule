@@ -304,7 +304,7 @@ export function gatis(b,shop,look){
 export const gatisStains=[[0,0,-1,3,4],[1,.8,-5.6,2.6,2.2,.5],[2,-4.5,-6.5,7,7,.2],[2,4,-8,7,7,2],[3,-7,-4,7,5,.3],[1,-6.9,1.7,1.8,1.4],[0,-6.8,-1,2.6,3.4],[0,6,-6,3,3,2]];
 
 /** Office of a car lot, a string of bulbs, kerbs and what a dealer keeps at the door. */
-export function lot(b,shop,look,bays){
+export function lot(b,shop,look,bays,taken){
  const F=5.7;
  const {floor,top}=shell(b,{u:5.7,v:F,U:10.5,V:9.9,h:2.7,color:look.wall,trim:look.trim,openings:[{u:6.6,w:1.0,h:2.08},{u:8.8,w:2.1,h:1.2,sill:.86}],surface:shop.id==='placis1'?K.PLANKS:K.SHEET});
  steelDoor(b,6.6,floor,F+.08,{color:shop.id==='placis3'?0x24282c:0x5a4634,paper:K.HOURS2,sill:b.ground(6.6,F-.4)});
@@ -330,10 +330,10 @@ export function lot(b,shop,look,bays){
  for(const u of [-6,-1]){b.box(dark,u,yp(u)+.12,11.1,.7,.16,.3,{...fixed,rx:.35});b.glow(u,yp(u)+.04-b.ground(u,11),11,.6,.05,.24)}
  b.box(dark,-3.4,b.ground(-3.4,11.3)+2.9,11.3,6.6,1.7,.1,fixed);b.sign(look.parts.MAIN,-3.4,2.9,11.22,6.4,1.5);
  for(const u of [-6.2,-.6])for(const y of [2.4,3.4])b.box(zinc,u,b.ground(u,11.3)+y,11.36,.5,.05,.05,fixed);
- for(const [u,v] of bays){
+ for(const [i,[u,v]] of bays.entries()){
   b.box(0xa9a59b,u,-.03,v,2.5,.12,5.2,{s:K.CONCRETE});for(const e of [-1.22,1.22])b.box(0xe6e4da,u+e,-.022,v,.09,.12,5.2);
   // A price on a stand by every car, and a stop for its wheels.
-  b.box(0x55595b,u-1.35,.02,v-2.5,.34,.04,.3);b.box(0x55595b,u-1.35,.5,v-2.5,.04,1,.04);b.box(dark,u-1.35,1.05,v-2.52,.76,.24,.03);b.sign(look.parts.SMALL,u-1.35,1.05,v-2.54,.72,.2);
+  if(i<taken){b.box(0x55595b,u-1.35,.02,v-2.5,.34,.04,.3);b.box(0x55595b,u-1.35,.5,v-2.5,.04,1,.04);b.box(dark,u-1.35,1.05,v-2.52,.76,.24,.03);b.sign(look.parts.SMALL,u-1.35,1.05,v-2.54,.72,.2)}
   b.box(0xd8b52c,u,.08,v+2.3,1.7,.11,.14,{s:K.CONCRETE});
  }
 }

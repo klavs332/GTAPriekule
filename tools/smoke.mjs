@@ -478,12 +478,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('distance').textContent==='0 m','trip reset after collision');
-   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','audi80','e46t','s4','bmw','tt','e39','e90','superb','cls500'];
+   const ids=['golf3','golf3t','bora','b6','xc60','golf','passat','e91','bmw','tt','audi80','e46t','s4','e39','e90','superb','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[1].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
    const boxes=()=>JSON.parse(localStorage.getItem('priekule.karjera')).boxes?.map(b=>b?.kind)||[last];let last='golf3t';
-   for(const i of [1,0,2,3,4,5,6,7,8,9,10,12,13,14,15,16,11]){
+   for(const i of [1,0,2,3,4,5,6,7,9,10,11,12,13,14,15,16,8]){
      if(el('garage').hidden)garages();
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
@@ -497,7 +497,7 @@ function test(){
      }
      press('Enter');if(ids[i]!=='golf3t'||last!=='golf3t')press('KeyE');captured(2311+i);last=ids[i];
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![1,5,11].includes(i)){
+     if(![1,5,8].includes(i)){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
