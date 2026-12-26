@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.209',date:'26.12.2026.',title:'BMW M4 F82 ar savu skaņu un prasme jauniem auto',changes:[
+  ['BMW M4',
+   'Zils BMW M4 ar 431 ZS: 0-100 km/h 4,8 sekundēs, maksimālais ātrums 303 km/h',
+   'Sava dzinēja skaņa: rindas sešinieks ar divām turbīnām',
+   'Savs salons ar mērinstrumentiem, ekrānu un klimata pulti',
+   'Pērkams placī “Ziemeļu vārti” par 21 900 €']
+ ],tip:'ar taisno izpūtēju M4 skan vēl skaļāk.'},
  {version:'1.208',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
