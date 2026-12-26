@@ -62,8 +62,8 @@ export const cleanTitle=s=>plain(s,24);
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
 /** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const cleanTail=(neon,height,rims,kit,style)=>style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]))]:[null,0];
+const cleanTail=(neon,height,rims,kit,style,color,offset)=>offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;

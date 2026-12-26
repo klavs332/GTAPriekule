@@ -297,7 +297,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(auto.paint&&paint){auto.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body==='paint')m.color.set(paint)});colour=look.color}
    else return again();
   }
-  neon(look.neon);auto.rims(look.rims,look.rimStyle);
+  neon(look.neon);auto.rims(look.rims,look.rimStyle,look.rimColor,look.offset);
  }
  let mirrorTime=Infinity;
  let unveiled=false; // the first picture from the driver's place, behind the loading screen, does not wait for the daylight in there

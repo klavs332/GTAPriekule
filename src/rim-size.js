@@ -1,7 +1,7 @@
 // Rims some inches bigger or smaller inside the same tyre: the rubber gets thinner or thicker by as much as the rim grows or
 // shrinks, and the wheel stays as tall as it was, as on a real car.
 import * as T from 'three';
-import {styleOf} from './rim-styles.js';
+import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {customRim} from './custom-rims.js';
 const STEP=.0127,TREAD=.95; // metres an inch adds to the radius of the rim; from this share of the wheel outwards is the tread, which stays
 const cut=new WeakMap(),into=new T.Matrix4(),back=new T.Matrix4(),v=new T.Vector3(),n=new T.Vector3();
@@ -45,18 +45,29 @@ function measure({pivot,rolling}){
   const p=o.geometry.attributes.position;
   for(let i=0;i<p.count;i++)face=Math.max(face,side*v.fromBufferAttribute(p,i).applyMatrix4(own).x);
  }
- return {pivot,rolling,tyre,stock,bead,face,side,edge:out*TREAD};
+ const paints=new Map();
+ rolling.traverse(o=>{
+  if(o.name==='spun rim')for(const m of [o.material,o.parent.material])paints.set(m,m.color.clone());
+ });
+ return {pivot,rolling,tyre,stock,paints,bead,face,side,edge:out*TREAD};
 }
 export function rimSize(wheels){
- let parts=null,now=0,style,model;
- return (inches,id)=>{
-  const next=styleOf(id);
-  if(inches===now&&next===style)return !!style;
+ const centers=wheels.map(w=>w.pivot.position.x);
+ let parts=null,now=0,style,model,finish,shift=0;
+ return (inches,id,color,offset=0)=>{
+  const move=validOffset(offset)?offset:0;
+  if(move!==shift){
+   wheels.forEach(({pivot},i)=>{pivot.position.x=centers[i]+Math.sign(centers[i])*move/100});
+   shift=move;
+  }
+  const next=styleOf(id),tone=finishOf(color);
+  if(inches===now&&next===style&&tone===finish)return !!style;
   parts??=wheels.map(measure);
-  if(next!==style){
+  if(next!==style||tone!==finish){
    if(model){model.geometry.dispose();model.material.dispose()}
-   model=next?customRim(next):null;
+   model=next?customRim(tone?{...next,color:tone.color}:next):null;
    for(const p of parts){
+    for(const [m,base] of p.paints)m.color.set(tone?.color||base);
     if(p.rim)p.rolling.remove(p.rim);
     for(const [o,visible] of p.stock)o.visible=!next&&visible;
     p.rim=model?.clone();
@@ -66,7 +77,7 @@ export function rimSize(wheels){
     p.rim.rotation.y=p.side<0?Math.PI:0;
     p.rolling.add(p.rim);
    }
-   style=next;
+   style=next;finish=tone;
   }
   now=inches;
   for(const {pivot,edge,bead,tyre,rim} of parts){
