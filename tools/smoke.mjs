@@ -101,7 +101,8 @@ function test(){
      garages();check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      const slide=()=>{run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26)};
-     el('start').click();slide();
+     // The far start comes with the loading screen, and nothing moves behind it.
+     el('start').click();check(!el('load').hidden,'loading screen at a jump');run(14);check(el('load').hidden,'and away again');slide();
      check(!el('clock').hidden&&el('drift').hidden,'no free-drive points during a race');
      release('KeyW');release('KeyD');
      el('start').click();el('exitRace').click();slide();
