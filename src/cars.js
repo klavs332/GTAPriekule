@@ -472,7 +472,7 @@ function disposeCar(group){
 
 // Cars made whole by their own file.
 const whole={bora:buildBora,tt:buildTT,
- golf3:options=>buildGolf3({...options,emblem:vw(),medal}),
+ golf3:options=>buildGolf3({...options,emblem:vw('GOLF','TDI'),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
  passat:options=>buildPassat({...options,emblem:vw('PASSAT','1.8T'),medal}),
