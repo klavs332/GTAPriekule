@@ -17,7 +17,7 @@ const list=[
  {who:'dainis',name:'Dainis',whom:'Daini',kind:'passat',color:'#2f4d3c',tune:{ecu:10},miss:.31,bold:.3,plate:'DAINIS',look:['jacket',12,0x638445],
   road:'Raiņa iela',about:'402 metri uz centra pusi',via:[[974,-479],[37,-824]],skip:54},
  {who:'santa',name:'Santa',whom:'Santu',kind:'bmw',color:'#e3e4e1',tune:{},miss:.26,bold:.4,plate:'SANTA',look:['coat',17,0xd5d1ba],
-  road:'Ganību iela',about:'402 metri uz ziemeļiem',via:[[1252,-943],[601,-1452]],skip:74},
+  road:'Brīvības iela',about:'402 metri uz Aizputes ielas pusi',via:[[402,-1169],[-158,-1680]],skip:144},
  {who:'edzus',name:'Edžus',whom:'Edžu',kind:'tt',color:'#d9a21b',tune:{ecu:12},miss:.21,bold:.5,plate:'EDŽUS',look:['jacket',22,0xc0ad40],
   road:'Galvenā iela',about:'402 metri uz Raiņa ielu',via:[[37,-824],[974,-479]],skip:84},
  {who:'haralds',name:'Haralds',whom:'Haraldu',kind:'s4',color:'#26477c',tune:{turbo:true,sprauslas:true,ecu:15},miss:.16,bold:.6,plate:'HARALDS',look:['jacket',27,0x27323a],
