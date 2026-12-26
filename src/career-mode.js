@@ -22,6 +22,7 @@ import {leader,arenas,DUEL} from './leader.js';
 import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
 import {specs} from './specs.js';
+import {styles,styleOf,rimIcon} from './rim-styles.js';
 import {paints,paintOf,neons,neonOf} from './paints.js';
 import {kitsOf,kitOf} from './kits.js';
 import {garage} from './cars.js';
@@ -454,23 +455,24 @@ export function careerMode(host){
  // A single button at the bottom pays for all of it. Unpaid it comes off again when he leaves.
  let tried=false,plan=null;
  const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{plan=null;bare()};
- const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,neons:t.neonkrasa}};
+ const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,dizains:t.dizains,neons:t.neonkrasa}};
  /** Puts the plan on the car, and writes under the list what it costs. */
  function wear(){
   const now=wears();
   if(Object.keys(now).some(k=>now[k]!==plan[k])){
-   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,neon:neonOf(plan.neons)?.color});
+   tried=true;host.tryOn({color:paintOf(plan.krasa)?.color,kit:plan.buferi||undefined,rims:plan.diski,rimStyle:plan.dizains,neon:neonOf(plan.neons)?.color});
   }else bare();
   bill();
  }
  const paintName=id=>paintOf(id)?.name||'rūpnīcas krāsa',kitName=id=>kitOf(car.kind,id)?.name||'rūpnīcas',neonName=id=>neonOf(id)?.name||'izslēgts';
+ const wheelName=o=>(styleOf(o.dizains)?.name||'Rūpnīcas')+(o.diski?' '+inches(o.diski):'');
  const inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'rūpnīcas';
  /** What the plan changes: [tab, words, euros]. */
  function changes(){
   const t=own(),list=[];if(!plan||!t)return list;
   if(plan.krasa!==t.krasa)list.push(['krasa','Krāsa: '+paintName(plan.krasa),RESPRAY]);
   if(plan.buferi!==t.buferi)list.push(['buferi','Buferi: '+kitName(plan.buferi),life.kitPrice(car.kind,plan.buferi)]);
-  if(plan.diski!==t.diski)list.push(['diski','Diski: '+inches(plan.diski),plan.diski?WHEELS:0]);
+  if(plan.diski!==t.diski||plan.dizains!==t.dizains)list.push(['diski','Diski: '+wheelName(plan),plan.diski||plan.dizains?WHEELS:0]);
   if(plan.neons!==t.neonkrasa)list.push(['neons','Neons: '+neonName(plan.neons),t.neons?0:NEON]);
   return list;
  }
@@ -483,12 +485,12 @@ export function careerMode(host){
  }
  $('shopUndo').onclick=()=>{untried();counter(words);$('shopTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
  $('shopPay').onclick=()=>{
-  const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,neons:light}=plan||{};
+  const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,dizains,neons:light}=plan||{};
   if(!list.length||list.reduce((n,x)=>n+x[2],0)>s.money)return;
   if(done.has('krasa'))life.respray(kind,krasa);if(done.has('buferi'))life.dress(kind,buferi);
-  if(done.has('diski'))life.rims(kind,diski);if(done.has('neons'))life.light(kind,light);
+  if(done.has('diski'))life.rims(kind,diski,dizains);if(done.has('neons'))life.light(kind,light);
   // The car already looks like this, only the others in the room and the shop have to hear of it.
-  const say=talk.krasotava,lines=done.has('buferi')?buferi?say.kit:say.plain:done.has('krasa')?say.sold:done.has('diski')?say[diski>0?'bigger':diski<0?'smaller':'usual']:light?say.neon:['Neons izslēgts'];
+  const say=talk.krasotava,lines=done.has('buferi')?buferi?say.kit:say.plain:done.has('krasa')?say.sold:done.has('diski')&&dizains?['Uzlikti diski “'+styleOf(dizains).name+'”.']:done.has('diski')?say[diski>0?'bigger':diski<0?'smaller':'usual']:light?say.neon:['Neons izslēgts'];
   plan=null;tried=false;if(done.has('diski'))fit();
   if(done.has('krasa'))sound.spray();else sound.wrench();
   if(done.size===1&&done.has('neons'))host.lit();else host.repainted();
@@ -523,9 +525,11 @@ export function careerMode(host){
    });
    note(box).textContent='Maina tikai izskatu. Reiz nopirktu komplektu pēc tam uzliek par velti.';
   }else if(tab==='diski'){
-   const rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';rows.push(['Diski tagad',inches(t.diski)]);
-   const say=()=>{text.textContent=plan.diski===t.diski?'Lielākam diskam riepa ir plānāka, mazākam biezāka. Cits izmērs maksā '+euro(WHEELS)+', rūpnīcas uzliek par velti.':'Diski '+inches(plan.diski)+', '+rubber(plan.diski)+'. Viss ritenis un auto augstums paliek tāds pats.'};
-   picks(box,'swatches sizes',Array.from({length:2*INCHES+1},(_,i)=>({id:i-INCHES,label:'Diski: '+inches(i-INCHES)})),'diski',(b,o)=>{b.textContent=o.id?(o.id>0?'+':'−')+Math.abs(o.id)+'″':'Rūpn.'},()=>say());
+   const rubber=n=>n?'gumija par '+Math.round(Math.abs(n)*12.7)+' mm '+(n>0?'plānāka':'biezāka'):'gumija kā no rūpnīcas';rows.push(['Diski tagad',wheelName(t)]);
+   const say=()=>{text.textContent=wheelName(plan)+' · '+rubber(plan.diski)+'. Komplekts '+euro(WHEELS)+'. Rūpnīcas diski sākotnējā izmērā bez maksas.'};
+   const options=[{id:null,name:'Rūpnīcas'},...styles].map(s=>({...s,label:'Dizains: '+s.name}));
+   picks(box,'rimStyles',options,'dizains',(b,o)=>{b.innerHTML=rimIcon(o);b.append(o.name)},()=>say());
+   picks(box,'swatches sizes',Array.from({length:2*INCHES+1},(_,i)=>({id:i-INCHES,label:'Diski: '+inches(i-INCHES)})),'diski',(b,o)=>{b.textContent=o.id?(o.id>0?'+':'−')+Math.abs(o.id)+'″':'0″'},()=>say());
    const text=note(box);say();
   }else if(tab==='neons'){
    rows.push(['Neons tagad',t.neons?neonName(t.neonkrasa):'nav']);
