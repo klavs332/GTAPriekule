@@ -112,8 +112,8 @@ function tooHeavy(){
 }
 /** Loads the game anew. run() puts in one that also keeps the place and the room. */
 let restart=()=>{straight();location.reload()};
-/** The next loading is the game's own: it goes past the start page. */
-function straight(){globalThis.skipStart?.()}
+/** The next loading is the game's own: it goes past the start page, unless that is still open. */
+function straight(){if(!front?.open)globalThis.skipStart?.()}
 // A failed createShader can reach fail() before Safari dispatches webglcontextlost.
 let recovering=false;
 function pictureLost(){
@@ -175,34 +175,53 @@ async function run(){
    teamView(()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()},params.get('komanda'));
    return;
  }
- // While the start page is open, only what is not heavy is made ready. The town is built after the click, behind the loading screen.
- if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]));front.handOver(ofAccount)}
- const began=front?performance.now():0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
- // The links above only show a car. Otherwise it must have been won, see career.js.
- const mine=read('car'),owned=carsIn(read('karjera'),mine),wanted=preview?'bmw':model?.id??owned.find((k,i,all)=>k===mine||!all.includes(mine))??FIRST;
- if(garage.some(g=>g.id===wanted))car.kind=wanted;
- // A new game begins with its story, see story.js. A link to a place, a car or a room goes straight there.
- // #sakums tells it again to someone who has heard it.
+ // #sakums tells the beginning again to someone who has heard it.
  const again=location.hash==='#sakums';if(again)history.replaceState(null,'',location.pathname+location.search);
- const act=again?0:location.hash.length>1||roomCode(new URLSearchParams(location.search).get('istaba'))?TOLD:storyIn(read('karjera'));
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
  const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
- if(act<TOLD)car.kind=ACTS[act];else if(BEGINNING.has(reel))car.kind='getz';
- // The workshop, the E46 yard, the driver's car and the car he can
- // immediately return to by skipping the introduction.
- const needed=new Set(['golf','bmw',car.kind]);
- if(act<TOLD)needed.add(owned.includes(FIRST)?FIRST:owned[0]);
- try{await Promise.all([...needed].map(loadCar))}
- catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
+ let act;
+ /** Which car he sits in, and its files. Asked again after the start page: there he may have gone into a room. */
+ async function choose(){
+  // The links above only show a car. Otherwise it must have been won, see career.js.
+  const mine=read('car'),owned=carsIn(read('karjera'),mine),wanted=preview?'bmw':model?.id??owned.find((k,i,all)=>k===mine||!all.includes(mine))??FIRST;
+  if(garage.some(g=>g.id===wanted))car.kind=wanted;
+  // A new game begins with its story, see story.js. A link to a place, a car or a room goes straight there.
+  act=again?0:location.hash.length>1||roomCode(new URLSearchParams(location.search).get('istaba'))?TOLD:storyIn(read('karjera'));
+  if(act<TOLD)car.kind=ACTS[act];else if(BEGINNING.has(reel))car.kind='getz';
+  // The workshop, the E46 yard, the driver's car and the car he can
+  // immediately return to by skipping the introduction.
+  const needed=new Set(['golf','bmw',car.kind]);
+  if(act<TOLD)needed.add(owned.includes(FIRST)?FIRST:owned[0]);
+  await Promise.all([...needed].map(loadCar));
+ }
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
- let looks=kind=>lookIn(read('karjera'),kind);
- $('scene').addEventListener('webglcontextlost',pictureLost);
- const sound=new Sound(),world=await makeWorld($('scene'),preview?.color,progress,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
-   onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound.glass(speed,windscreen)});
+ let looks=kind=>lookIn(read('karjera'),kind),sound=null;
+ /** The town, and with the start page still open its shaders too. */
+ async function build(){
+  // On the start page one part of the work waits until the player rests, behind the loading screen it only lets that be drawn.
+  const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
+  $('scene').addEventListener('webglcontextlost',pictureLost);
+  world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
+   onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
+  sits=car.kind;
+  if(!front?.open)return;
+  let at=null;try{at=JSON.parse(read('resume'))}catch{}
+  at=Array.isArray(at)&&at.every(Number.isFinite)&&at.length===3?{x:at[0],z:at[1]}:places[0];
+  await world.shadersAhead(at,(part,wait)=>front.open?front.pace(.3+.7*part,wait):progress(.68,wait),()=>!front.open);
+ }
+ // While the start page is open the light work is done, see ahead.js. A computer then goes on with the town and its shaders:
+ // those take the graphics card half a minute. A phone would stop answering, so there the town waits for the click.
+ let world=null,sits='';
+ if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]),touch?null:async()=>{await choose();await build()});front.handOver(ofAccount)}
+ const began=front?.clicked??0,unseen=hiddenTime(); // the time on the loading screen, without the start page
+ try{await choose()}
+ catch(error){if(globalThis.loadFailure)return globalThis.loadFailure();throw error}
+ if(!world)await build();else if(sits!==car.kind)world.setCar(car.kind);
+ sound=new Sound(); // after the click, which lets a page play sounds
  const blur=$('motionBlur'),savedBlur=Number.parseFloat(read('motionBlur'));
  if(Number.isFinite(savedBlur))blur.value=savedBlur;
  else if(calm)blur.value=0;
@@ -1332,7 +1351,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time()});
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready});
  globalThis.loadBackground?.();front?.done();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

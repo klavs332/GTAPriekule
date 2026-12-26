@@ -12,10 +12,10 @@
 
 ## Sākuma lapa
 
-Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Pēc **Spēlēt** parādās ielādes ekrāns, un tikai tad `makeWorld` būvē pilsētu.
+Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Datorā pēc tam turpat top arī pilsēta (`makeWorld`) un tās šeideri (`shadersAhead()` failā `src/world.js`): īstā datorā no 41 s ielādes 37 s bija šeideri un tikai 3 s pilsēta. Telefonā pilsētu būvē tikai pēc **Spēlēt**, jo citādi lapa bremzētu. Pēc klikšķa ielādes ekrāns parāda to, kas vēl nav gatavs.
 
 - Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.
-- Iestatījumi ir tie paši, kas spēlē, ar tām pašām atslēgām. Ja pieliec jaunu, kas jāzina pirms braukšanas, pieliec arī te. `run()` tos lasa tikai pēc klikšķa.
+- Iestatījumi ir tie paši, kas spēlē, ar tām pašām atslēgām. Ja pieliec jaunu, kas jāzina pirms braukšanas, pieliec arī te. `run()` tos lasa tikai pēc klikšķa. Izņēmums ir auto un tā izskats, ko prasa `makeWorld`: tāpēc saglabātās spēles maiņa vai dzēšana pēc būves sākuma lapu pārlādē (`built`), un `choose()` pēc klikšķa auto pārbauda vēlreiz.
 - Gadalaiks, grafika un saglabātās spēles vieta ir fiksēta, kad spēles kods ir palaists. Pēc tam `renew()` lapu ielādē no jauna no pārlūka krātuves, un sadaļa un vārds paliek.
 - Solis failā `src/ahead.js` nedrīkst prasīt ainu vai videokarti un nedrīkst paļauties uz to, ko vēl var mainīt. Katrs sākas tikai tad, kad spēlētājs 0,7 s neko nedara. Ja solis nepaspēj, pilsēta to izdara pati (`once`).
 - Ja spēle pati pārlādē lapu, vispirms izsauc `straight()`, citādi spēlētājs atkal nonāk sākuma lapā.

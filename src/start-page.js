@@ -11,7 +11,7 @@ import {ways} from './touch-steer.js';
 import {keyBinds} from './key-binds.js';
 import {trials} from './ligo.js';
 import {steps as installSteps,platform,installed} from './install.js';
-const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000;
+const SKIP='priekule.uzreiz',TAB='priekule.lapa',QUIET=700,EVERY=10000,LIGHT=.8; // LIGHT: of the bar, when the town begins
 const $=id=>document.getElementById(id),online=/^https?:$/.test(globalThis.location?.protocol);
 const esc=text=>String(text??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const sleep=ms=>new Promise(done=>setTimeout(done,ms));
@@ -34,7 +34,7 @@ export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
  let storage=null;try{storage=localStorage}catch{}
- let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||'',lobby=false,gone=false,running=false,part=0,armed=0;
+ let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||'',lobby=false,gone=false,running=false,built=false,part=0,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
  const log=askedLog(location.href);if(log&&!(log==='ja'&&logs(read('zurnals'))))save('zurnals',log);
  const newHands=touch&&!read('sturesana'); // he has not chosen how to steer, so it is asked on the first tab
@@ -172,7 +172,7 @@ export function startPage(facts){
   armed=0;const other=i!==store.active;
   // An empty career is a new one, see career.js.
   if(!store.restart(i,'{}')){note='Pārlūks neļauj saglabāt spēli.';return draw()}
-  store=saves(storage);if(other)renew();else draw();
+  store=saves(storage);if(other||built)renew();else draw();
  }
  /** Into a room: the address of the page is its invitation. A room in another season needs the game anew. */
  function join(code,winter){
@@ -189,10 +189,10 @@ export function startPage(facts){
   if(tab!=='play')show('play');
   $('startSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';$('startName').focus();return false;
  }
- let release;const clicked=new Promise(done=>{release=done});
+ let release,clickedAt=0,readyAt=0;const clicked=new Promise(done=>{release=done});
  function go(){
   if(gone||!named())return;
-  gone=true;skipStart(); // until the town is there: if the page has to load itself again, it goes on by itself
+  gone=true;clickedAt=performance.now();skipStart(); // until the town is there: if the page has to load itself again, it goes on by itself
   // Only a click lets a page play sounds, and by the time the game is there it is long past.
   try{const Audio=window.AudioContext||window.webkitAudioContext;window.startAudio=new Audio({latencyHint:'interactive'});window.startAudio.resume().catch(()=>{})}catch{}
   clearInterval(asks);clearInterval(pads);root.hidden=true;$('startFrame').replaceChildren();$('load').hidden=false;
@@ -256,14 +256,26 @@ export function startPage(facts){
   /** The code of the game is about to run: from now on a new season or other graphics need the page anew. */
   running(){running=true},
   /** The game does its light work, step by step, whenever the player rests. Comes back after the click. */
-  async opened(steps){
+  get open(){return !gone},
+  /** When he clicked, on the clock of the page. */
+  get clicked(){return clickedAt},
+  /** When everything here was ready, or 0 if he did not wait for it. */
+  get ready(){return readyAt},
+  /** Between two pieces of heavy work on this page: how far it is, 0..1, and time for the player. `wait`: only the graphics card is working. */
+  async pace(f,wait=false){
+   part=Math.max(part,Math.min(.999,LIGHT+(1-LIGHT)*f));if(!gone)paint();
+   await (wait?sleep(100):quiet());
+  },
+  /** `heavy`: the town and its shaders are made here as well, see run() in game.js. Then any other saved game needs the page anew. */
+  async opened(steps,heavy=null){
    running=true;let since=performance.now();
    for(let i=0;i<steps.length&&!gone;i++){
     if(!i||performance.now()-since>12){await quiet();since=performance.now();if(gone)break}
     try{await steps[i]()}catch(e){console.warn(e)} // the town tries again and tells what is wrong
-    part=Math.max(part,.75+.25*(i+1)/steps.length);if(!gone)paint();
+    part=Math.max(part,.75+((heavy?LIGHT:1)-.75)*(i+1)/steps.length);if(!gone)paint();
    }
-   if(!gone)window.loadBackground?.();
+   if(heavy&&!gone){built=true;await heavy()}
+   if(!gone){part=1;readyAt=performance.now();paint();window.loadBackground?.()}
    await clicked;
   },
   handOver(hooks){on=hooks},
