@@ -37,20 +37,20 @@ const bases={...specs,audi80r}; // the rallycross Audi belongs to one man alone
 // often he gets the start or a gear wrong in a drag, see gears() in drag.js. Up the list everyone drives better.
 // A boss of the career has `real`: his `tune` are the parts of boss-cars.js and the engine is what they make of it. How well he
 // drives against every car of the player's is in balance.js, made by tools/balance.mjs. A stranger has no car of his own:
-// `kind` is only the one he likes best. What he comes in, and with which parts, is chosen before every race in
+// `livery` is the drawing on his car, see livery.js. `kind` is only the one he likes best. What he comes in, and with which parts, is chosen before every race in
 // field.js, so that it is as quick as the car the player brings. See lineup() below.
 export const bosses={
- arvids:{name:'Arvīds',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',real:true,tune:built.arvids},
- velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',real:true,tune:built.velta},
- barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',real:true,tune:built.barons},
+ arvids:{name:'Arvīds',car:'VW Golf 3',kind:'golf3t',pace:.66,slip:.10,miss:.42,bold:.1,plate:'ARVĪDS',livery:'arvids',real:true,tune:built.arvids},
+ velta:{name:'Velta',car:'Volvo XC60 D4',kind:'xc60',pace:.68,slip:.09,miss:.36,bold:.15,plate:'VELTA',livery:'velta',real:true,tune:built.velta},
+ barons:{name:'Barons',car:'Mercedes-Benz CLS 500',kind:'cls500',pace:.84,slip:.02,miss:.06,bold:.75,plate:'BARONS',livery:'barons',real:true,tune:built.barons},
  maiznieks:{name:'Maizes Aldis',kind:'t5',pace:.70,slip:.09,bold:.2,plate:'MAIZE'},
  lauksaimnieks:{name:'Uldis no Kalētiem',kind:'xc60',pace:.74,slip:.07,bold:.35,plate:'KALĒTI'},
- eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',real:true,tune:built.eduards},
- anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',real:true,tune:built.anda},
- eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',real:true,tune:built.eriks},
- tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',real:true,tune:built.tomass},
- klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',real:true,tune:built.klavs},
- gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.75,plate:'GATIS',real:true,tune:built.gatis,
+ eduards:{name:'Eduards',car:'BMW E91',kind:'e91',color:'#5d6a72',pace:.62,slip:.10,bold:.3,plate:'EDUARDS',livery:'eduards',real:true,tune:built.eduards},
+ anda:{name:'Anda',car:'Audi 80 quattro',kind:'audi80',pace:.74,slip:.08,miss:.3,bold:.4,plate:'ANDA',livery:'anda',real:true,tune:built.anda},
+ eriks:{name:'Ēriks',car:'BMW E91',kind:'e91',color:'#7c858c',pace:.76,slip:.07,bold:.45,plate:'ĒRIKS',livery:'eriks',real:true,tune:built.eriks},
+ tomass:{name:'Tomass',car:'BMW E46 Touring',kind:'e46t',color:'#0b0c0e',pace:.78,slip:.08,bold:.45,plate:'TOMASS',livery:'tomass',real:true,tune:built.tomass},
+ klavs:{name:'Klāvs',car:'BMW E46',kind:'bmw',color:'#7d1420',pace:.795,slip:.05,bold:.7,plate:'KLĀVS',livery:'klavs',real:true,tune:built.klavs},
+ gatis:{name:'Gatis',car:'VW Golf 4 1.9 TDI',kind:'golf',color:'#0f1012',pace:.87,slip:.02,miss:.15,bold:.75,plate:'GATIS',livery:'gatis',real:true,tune:built.gatis,
   drag:{kind:'s4',car:'Audi S4 B5',color:undefined,tune:built.gatisDrags}},
  vietejais:{name:'Klusais no Dārza ielas',kind:'golf',color:'#24543a',pace:.76,slip:.07,bold:.35,night:true,plate:'KLUSAIS'},
  liepajnieks:{name:'Svešais no Liepājas',kind:'bmw',color:'#d8d9d4',pace:.79,slip:.06,bold:.45,night:true,plate:'LIEPĀJA'},
@@ -520,7 +520,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
  if(road.loose)places.unshift(road.grid(3)[2]);
  const cars=names.map((b,k)=>{
   const car=body(b.kind,drag?dragSpec(b,against,snow,undefined,level):rivalSpec(b,against,snow,level),places[k+1]);
-  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:levelOf(level)}),react:.12+random()*.25,bold:b.bold||0,
+  return {id:b.id,name:b.name,kind:b.kind,color:b.color,plate:b.plate,livery:b.livery,tune:b.tune,car,...follow(car,road,drag?SPRINT:driverOf(b,against,snow,level),{snow,random,at:road.first-Math.floor((k+1)/2)*4,lane:drag?LANE:null,level:plain?null:levelOf(level)}),react:.12+random()*.25,bold:b.bold||0,
    gears:drag?gears(car,Math.min(.8,b.miss*levelOf(level).miss),random):null};
  });
  // With radars the sum of the speeds wins, and the race goes on until everybody is home.
@@ -663,7 +663,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
    return hit;
   },
   /** Opponents in the shape of net.others(), and what their exhaust needs. */
-  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
+  others:()=>cars.filter(c=>!c.gone).map(({id,name,kind,color,plate,livery,tune,car:c})=>({id:'rival-'+id,name,kind,color,plate,livery,x:c.x,z:c.z,dir:c.dir,speed:c.speed,steer:c.steer,slip:c.slip,braking:c.braking,hand:c.locked,spin:c.spin,gas:c.gas,
    engine:c.engine,spec:c.spec,tune,real:c}))
  };
  function roll(dt,player){
