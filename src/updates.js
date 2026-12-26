@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.261',date:'26.12.2026.',title:'Gludāki kadri telefonā un datorā: starts, avārijas, paneļi, satiksme',changes:[
+  ['Gludāka braukšana telefonā un datorā',
+   'Sacīkšu startā, avārijās un pie Līgo trases ir mazāk raustīšanās',
+   'Citu spēlētāju auto parādās vieglāk un prasa mazāk atmiņas',
+   'Ja telefons netiek līdzi, spēle pati samazina asumu un tālumu, lai noturētu 60 kadrus',
+   'Spidometrs un paneļi mazāk noslogo telefonu']
+ ],numbers:[['Trieciens, garākais kadrs','12-23 ms','3-7 ms'],['Pirmais pieskāriens','251 ms','13 ms']],
+ tip:'iestatījumos ieslēdz FPS rādītāju un paskaties zemākos kadrus.'},
  {version:'1.260',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
