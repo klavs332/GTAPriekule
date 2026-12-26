@@ -35,7 +35,7 @@ export async function sceneBundle(id,{file,several,list}){
   b.onResolve({filter:/^\.\.\/.*\.js$/},a=>{const f=path.resolve(a.resolveDir,a.path);return /[\\/]src[\\/]film[\\/]/.test(f)?null:{path:outer(f),namespace:'spele'}});
   b.onLoad({filter:/.*/,namespace:'spele'},a=>({contents:`const m=globalThis.filmOuter?.['${a.path}'];if(!m)throw Error('Turētajā pilsētā nav ${a.path}: palaid film.mjs --turi no jauna');module.exports=m`,loader:'js'}));
  }};
- const out=await build({...common(),stdin:{contents:`import * as m from ${JSON.stringify(path.resolve(file))};globalThis.filmModule=m;globalThis.filmScene=${list?`m.${list}.find(s=>s.id==='${id}')`:several?`Object.values(m).find(s=>s?.id==='${id}')`:'m'};`,resolveDir:path.resolve('.')},plugins:[shared]});return out.outputFiles[0].text;
+ const out=await build({...common(),stdin:{contents:`import * as m from ${JSON.stringify(path.resolve(file))};globalThis.filmModule=m;globalThis.filmScene=${list?`m.${list}.find(s=>s.id==='${id}')`:several?`Object.values(m).flat().find(s=>s?.id==='${id}')`:'m'};`,resolveDir:path.resolve('.')},plugins:[shared]});return out.outputFiles[0].text;
 }
 
 // --- the town that is kept open between two calls

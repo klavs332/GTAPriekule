@@ -45,6 +45,13 @@ export function stool(){
  for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;g.add(mesh(new T.CylinderGeometry(.011,.011,.52,8),steel,Math.cos(a)*.145,.245,Math.sin(a)*.145,Math.sin(a)*.16,0,-Math.cos(a)*.16))}
  g.add(mesh(new T.TorusGeometry(.15,.008,6,28).rotateX(Math.PI/2),steel,0,.19,0));return own(g);
 }
+/** The rag of a mechanic, hung over a hand: its fold is at the origin and runs along x. swing(t) moves its ends. */
+export function rag(){
+ const g=new T.PlaneGeometry(.15,.34,12,22),q=g.attributes.position,home=q.array.slice(),m=enamel(0x8d3a2c,6,0x120c0a);m.side=T.DoubleSide;const o=own(new T.Mesh(g,m));o.frustumCulled=false;
+ return {group:o,swing(t){for(let i=0;i<q.count;i++){const x=home[i*3],s=home[i*3+1]+.03,d=Math.abs(s),k=Math.min(1,d/.05);
+  // Over the hand, then down on both sides of it in folds that narrow.
+  q.setXYZ(i,x*(1-.35*Math.min(1,d/.15))+.006*Math.sin(s*31+1),.012-.5*k*k*.05-Math.max(0,d-.05)*.94+.004*Math.sin(x*70+s*12),Math.sign(s)*(.020*Math.sin(Math.PI/2*k)+.010*Math.sin(x*62+Math.sign(s)*2)*Math.min(1,d/.08))+.05*Math.max(0,d-.05)*Math.sin(t*4.3))}q.needsUpdate=true;g.computeVertexNormals()}};
+}
 /** A plain box of wood, for a counter or a table. */
 export function table(w=1.1,h=.92,d=.5,color=0x7a5a38){const g=new T.Group(),m=enamel(color,16,0x1c1812),dark=enamel(0x4a3622,10,0x100d0a);g.add(mesh(new T.BoxGeometry(w,.04,d),m,0,h-.02,0));for(const s of [-1,1]){g.add(mesh(new T.BoxGeometry(.05,h-.04,d-.06),dark,s*(w/2-.06),(h-.04)/2,0))}g.add(mesh(new T.BoxGeometry(w-.1,h*.45,.02),m,0,h*.62,-d/2+.05));return own(g)}
 export function money(n=5){const g=new T.Group(),p=picture(256,136,(c,w,h)=>{c.fillStyle='#b9c4a9';c.fillRect(0,0,w,h);c.fillStyle='#7d9a77';c.fillRect(10,10,w-20,h-20);c.fillStyle='#e6e4cf';c.fillRect(150,22,80,92);c.fillStyle='#4d6b4c';c.font='bold 52px Arial';c.fillText('100',22,86)},false);p.redraw();const m=enamel(0xffffff,10,0x111111);m.map=p.map;for(let i=0;i<n;i++)g.add(mesh(new T.PlaneGeometry(.147,.077).rotateX(-Math.PI/2),m,.012*Math.sin(i*3),.002+.0012*i,.01*Math.cos(i*5),0,(i-2)*.13,0));for(const o of g.children)o.material.side=T.DoubleSide;return own(g)}

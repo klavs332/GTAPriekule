@@ -12,6 +12,8 @@ export const HANGAR={x:-621.3,z:954.3,dir:-2.431};
 
 // ---------------------------------------------------------------------------------------------------------
 let k9,P9;const RING=[21.95,22.3],CLS9=[1.9,-4.1,1.35];
+/** Over the bonnet where the keys fall, and the roof that he knocks on with his ring. */
+const DROP9=[1.56,1.17,-1.62],ROOF9=(t,stage)=>stage.inCar('cls',.50,1.43,.12);
 export const prieksnieks=staged({
  id:'prieksnieks',length:30.6,title:'Priekšnieks',place:HANGAR,hour:18.6,clouds:3,lift:.34,star:['tomass'],
  veil:[[-1,0,0,.35],[30.15,30.55,99,100]],
@@ -28,7 +30,7 @@ export const prieksnieks=staged({
   {t:16.2,eye:[-1.05,1.60,.45],at:'eriks',fov:27,hand:1.1,open:.8},
   {t:17.7,eye:[.30,1.62,.95],at:'tomass',fov:24,hand:1.3,open:.8},
   {t:19.25,eye:[-2.6,.85,2.2],at:t=>[-3.4+4.9*rise(t,19.6,21.2),.75,-4.3],fov:38},
-  {t:21.6,eye:[.55,1.72,-1.9],at:[1.75,1.40,-3.6],fov:32,hand:1.1},
+  {t:21.6,eye:[3.05,1.80,-2.45],at:[1.62,1.52,-3.35],fov:34,hand:1.1},
   {t:22.75,eye:[6.9,.72,-3.3],at:[4.45,.60,-4.35],fov:26,hand:.8,focus:.8,to:{focus:2.1},ease:'out',over:.5},
   {t:23.75,eye:[.35,1.60,-1.5],at:'tomass',fov:27,hand:1,open:.8},
   {t:25.15,eye:[.35,1.60,-1.5],at:'tomass',fov:25,hand:1,open:.8,to:{fov:22}},
@@ -37,18 +39,19 @@ export const prieksnieks=staged({
   eriks:{show:[[2.6,19.25],[19.25,99]],walk:[[0,-1.05,-1.05,.55],[2.6,-1.05,-1.05,.55],[9,-1.05,-1.05,.55],[16,-1.05,-1.05,.9],[30.6,-1.05,-1.05,1.2]],
    hands:{right:[[0,'hang'],[3.4,'palms'],[5.4,'give',[-.35,1.18,-.35]],[9.6,'hang'],[17.1,'pocket']],left:[[0,'hips'],[4.4,'palms'],[6.4,'hips'],[16.8,'hang']]},
    gaze:[[0,'lens'],[4.1,'tomass'],[5.2,'lens'],[7.1,'tomass'],[8.4,'lens'],[10.4,'tomass'],[19.3,()=>[1.5,1,-4]],[23,'tomass']],face:[[0,{smile:1,squint:.5}],[8,{smile:.9,browUp:.3}],[14.9,{smile:.55}],[16.8,{smile:0,browInner:.4,press:.3}]],lean:[[0,.05,.05],[4,-.06,-.04],[6,.08,0],[16,.02,0],[31,0,0]]},
-  tomass:{walk:[[0,1.25,-1.10,-.3],[18.9,1.25,-1.10,-.3],[19.25,1.0,-1.6,2.8,'cut'],[21.0,1.45,-2.85,2.6],[21.6,1.35,-2.95,1.6],[22.4,1.35,-2.95,1.6],[23.75,1.25,-2.80,-.5],[31,1.25,-2.80,-.5]],show:[[2.6,99]],hits:RING,
-   hands:{right:[[0,'pocket'],[8.9,'reach',[1.62,1.10,-1.55],.4],[9.75,'hang'],[13.9,'fists'],[14.6,'point',[.2,1.45,.6]],[16.1,'talk'],[18.8,'hang'],[21.55,'knock',[1.85,1.44+.02,-3.45],.35],[22.65,'hang'],[26.0,'point',[4,1.0,-4]],[27.6,'hips']],left:[[0,'pocket'],[10.0,'phone'],[13.7,'phone'],[18.7,'pocket']]},
-   gaze:[[0,'eriks'],[6.4,'eriks'],[7.4,'lens'],[8.9,[1.6,.95,-1.5]],[10.2,[1.2,1.2,-.75]],[14.0,[1.2,1.25,-.75]],[16.3,'lens'],[17.6,'eriks'],[18.6,'lens'],[19.3,[1.5,1,-4]],[22.4,[1.95,1.45,-1.5]],[23.35,'lens'],[26.1,()=>[3,1,-4]],[27.2,'lens']],
+  tomass:{walk:[[0,1.25,-1.10,-.3],[7.8,1.25,-1.10,-.3],[9.2,1.34,-1.16,2.5,'cut'],[10.3,1.34,-1.16,2.5],[10.35,1.25,-1.10,-.3,'cut'],[18.9,1.25,-1.10,-.3],[19.25,1.0,-1.6,2.8,'cut'],[21.0,1.45,-2.85,2.6],[21.6,1.50,-3.12,2.75],[22.4,1.50,-3.12,2.75],[23.75,1.25,-2.80,-.5],[31,1.25,-2.80,-.5]],show:[[2.6,99]],hits:RING,
+   hands:{right:[[0,'pocket'],[8.5,'reach',DROP9,.7],[9.75,'hang'],[13.9,'fists'],[14.6,'point',[.2,1.45,.6]],[16.1,'talk'],[18.8,'hang'],[21.3,'knock',ROOF9,.4],[22.65,'hang'],[26.0,'point',[4,1.0,-4]],[27.6,'hips']],left:[[0,'pocket'],[10.0,'phone'],[13.7,'phone'],[18.7,'pocket']]},
+   gaze:[[0,'eriks'],[6.4,'eriks'],[7.4,'lens'],[8.9,[1.6,.95,-1.5]],[10.2,[1.2,1.2,-.75]],[14.0,[1.2,1.25,-.75]],[16.3,'lens'],[17.6,'eriks'],[18.6,'lens'],[19.3,[1.5,1,-4]],[21.4,ROOF9],[23.35,'lens'],[26.1,()=>[3,1,-4]],[27.2,'lens']],
    face:[[0,{browDown:.6,press:.5}],[10.3,{browDown:.4,sneer:.2}],[14.1,{browDown:1,sneer:.5}],[19,{browDown:.5}],[23.4,{smile:.45,squint:.5,browUp:.2}],[28.8,{smile:.65,squint:.55}]],lean:[[0,.02,0],[8.6,.02,0],[9.4,.18,0],[10,.04,0],[14,.10,0],[17,.14,0],[19,.03,0],[22,.10,0],[23.4,.02,0],[27,.05,0],[31,.05,0]]}},
+ touches:[['tomass','Right',9.25,9.5,DROP9],...RING.map(t=>['tomass','Right',t-.02,t+.02,ROOF9,.08])],
  cars:{touring:{kind:'e46t',color:'#0b0c0e',plate:'TOMASS',path:[[0,-14,-1.9,-1.62],[.7,-6.5,-2.2,-1.60],[1.9,.55,-2.3,-1.5],[2.3,.70,-2.3,-1.5]],show:[[0,19.25]]},
   e91:{kind:'e91',color:'#7c858c',plate:'ĒRIKS',path:[[0,-22,-2.2,-1.6],[1.2,-11,-2.3,-1.58],[2.5,-5.4,-2.4,-1.5]]},
   cls:{kind:'cls500',plate:'BARONS',path:[[0,-34,-4.3,-1.57],[19.2,-20,-4.35,-1.57],[20.3,-4.5,-4.35,-1.57],[21.3,1.95,-4.35,-1.57]],show:[[19.2,99]]}},
  mine:[[0,-.55,3.35,.05]],
  props(stage){k9=keys();P9=phone('',{lying:false});stage.set.add(k9,P9)},
  act(t,stage){
-  const f=clamp((t-9.42)/.16);if(t<9.42){stage.hold('tomass','Right',k9,.10,.03);k9.visible=t>8.6}else{k9.position.set(1.66,mix(1.07,.975,f*f),-1.60);k9.rotation.set(-1.45,.0,.6);k9.visible=t<10.35}
-  if(t>10&&t<19)stage.hold('tomass','Left',P9,.085,.03,spin(-Math.PI/2,Math.PI/2,0));else P9.visible=false;
+  const f=clamp((t-9.42)/.16);if(t<9.42){stage.hold('tomass','Right',k9,'pinch',null,null,true);k9.visible=t>8.6}else{k9.position.set(DROP9[0],mix(1.09,.985,f*f),DROP9[2]);k9.rotation.set(-1.45,.0,.6);k9.visible=t<10.35}
+  if(t>10&&t<19)stage.hold('tomass','Left',P9,'phone',null,[0,.07,0]);else P9.visible=false;
  }
 });
 
