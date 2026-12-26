@@ -2,6 +2,7 @@
 // the drive. Measured from the street views of 2011, 2021, 2023 and 2024, the aerial picture and the roof
 // planes of the laser scan. The outline on the map is a rough box: the cottage is 8.6 m deep, not 6.9,
 // and the garage 14.5 m long, not 9.9. Walls that no picture shows are plain guesses.
+import * as T3 from 'three';
 import {H} from './height.js';
 import {festive} from './season.js';
 
@@ -35,16 +36,66 @@ function footing(batch,e,y,low){
 function sheets(batch,corners,col=SLATE,lift=0){
   batch.face(corners.map(([u,v,x,y,z])=>[x,y+lift,z,u/3.3,v/4]),16,col);
 }
-/** One pane without the bars that the window pictures have, in a white frame. */
-function glazed({facade,near},e,x,y,w,h,bars=[],tint=0xffffff){
-  e.box(facade,x,y-.05,.006,w+.12,h+.1,.05,WHITE);
-  const edge=[-w/2,...bars,w/2];
-  for(let i=1;i<edge.length;i++){
-    const a=x+edge[i-1]+.03,b=x+edge[i]-.03;
-    facade.face([e.pt(a,y,.06,.12,.89),e.pt(b,y,.06,.4,.89),e.pt(b,y+h,.06,.4,.11),e.pt(a,y+h,.06,.12,.11)],13,tint);
+/** A plastered wall with real holes for its windows. `holes` run from left to right and are {x,y,w,h}, x in the middle. */
+function pierced(batch,e,g,top,col,holes,foot=.76,d=0){
+  const k=v=>foot+(1-foot)*(v-g)/(top-g),p=(s,v)=>e.pt(s,v,d,s/4,(g-v)/4,k(v));
+  const part=(a,b,y,Y)=>{if(b-a>.001&&Y-y>.001)batch.face([p(a,y),p(b,y),p(b,Y),p(a,Y)],1,col)};
+  let from=0;
+  for(const {x,y,w,h} of holes){
+    part(from,x-w/2,g,top);part(x-w/2,x+w/2,g,y);part(x-w/2,x+w/2,y+h,top);from=x+w/2;
   }
-  for(const k of bars)e.box(near,x+k,y,.056,.07,h,.03,WHITE);
-  e.box(near,x,y-.1,.01,w+.2,.05,.15,ZINC,true);
+  part(from,e.length,g,top);
+}
+/**
+ * A white plastic window set back into its hole. `kind` is what is behind the pane: 'room' is the dark glass of the
+ * other houses, 'blind' the striped roller blind, 'open' nothing at all, so that one looks through the porch.
+ */
+function fitted({facade,near},e,panes,{x,y,w,h},{deep=.13,kind='room',bars=[],sill=ZINC}={}){
+  const l=x-w/2,r=x+w/2,Y=y+h,F=.075;
+  const reveal=(q,k)=>facade.face(q.map(([s,v,d])=>e.pt(s,v,d,d*2,v/4,k)),1,0xd9d4c9);
+  reveal([[l,y,0],[l,y,-deep],[l,Y,-deep],[l,Y,0]],.74);reveal([[r,y,-deep],[r,y,0],[r,Y,0],[r,Y,-deep]],.86);
+  reveal([[l,Y,-deep],[r,Y,-deep],[r,Y,0],[l,Y,0]],.55);
+  const at=-deep-.02,D=.055;
+  e.box(facade,x,y,at,w,F,D,WHITE,true);e.box(facade,x,Y-F,at,w,F,D,WHITE,true);
+  for(const k of [l+F/2,r-F/2])e.box(facade,k,y+F,at,F,h-2*F,D,WHITE,true);
+  for(const k of bars)e.box(facade,x+k,y+F,at,.075,h-2*F,D,WHITE,true);
+  // The rubber seal draws a thin dark line round the glass.
+  const edge=[l+F,...bars.flatMap(k=>[x+k-.0375,x+k+.0375]),r-F],lo=y+F,hi=Y-F,glass=at+.025;
+  for(let i=0;i<edge.length;i+=2){
+    const a=edge[i],b=edge[i+1],m=(a+b)/2;
+    for(const [k,v,W,V] of [[m,lo,b-a,.012],[m,hi-.012,b-a,.012],[a+.006,lo,.012,hi-lo],[b-.006,lo,.012,hi-lo]])e.box(near,k,v,glass+.004,W,V,.004,0x3c403f);
+    if(kind==='room')facade.face([e.pt(a,lo,glass,.12,.89),e.pt(b,lo,glass,.4,.89),e.pt(b,hi,glass,.4,.11),e.pt(a,hi,glass,.12,.11)],13,0xc9cfd2);
+    else panes.push([[a,lo],[b,lo],[b,hi],[a,hi]].map(([k,v])=>e.pt(k,v,glass).slice(0,3)));
+    if(kind==='blind'){
+      e.panel(facade,m,lo,at-.02,b-a,hi-lo,0,0xdde2d6);
+      const step=.096;
+      for(let v=lo+.02;v<hi-.03;v+=step)e.panel(facade,m,v,at-.014,b-a-.03,Math.min(step*.6,hi-v),0,0xaab7a5);
+    }
+  }
+  if(sill===null)return;
+  // Folded sheet metal, sloping away from the frame.
+  const S=(k,v,d)=>e.pt(k,v,d);
+  facade.face([S(l-.04,y-.045,.075),S(r+.04,y-.045,.075),S(r+.04,y+.012,-deep),S(l-.04,y+.012,-deep)],0,sill);
+  near.face([S(l-.04,y-.08,.075),S(r+.04,y-.08,.075),S(r+.04,y-.045,.075),S(l-.04,y-.045,.075)],0,0xc4cbcd);
+  near.face([S(l-.04,y-.08,.075),S(r+.04,y-.08,.075),S(r+.04,y-.08,0),S(l-.04,y-.08,0)],0,0x4c5152);
+}
+let glazing;
+/** Clear glass: a little sky in the upper part, nearly nothing below. */
+export function clearPanes(list){
+  const xyz=[],rgba=[],index=[];
+  for(const q of list){
+    const n=xyz.length/3;
+    for(const [i,p] of q.entries()){xyz.push(...p);rgba.push(.66,.74,.78,i<2?.1:.3)}
+    index.push(n,n+1,n+2,n,n+2,n+3);
+  }
+  const geo=new T3.BufferGeometry();
+  geo.setAttribute('position',new T3.Float32BufferAttribute(xyz,3));
+  geo.setAttribute('color',new T3.Float32BufferAttribute(rgba,4));
+  geo.setIndex(index);geo.computeVertexNormals();
+  glazing||=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T3.DoubleSide});
+  const mesh=new T3.Mesh(geo,glazing);
+  mesh.name='Baznīcas 16 · stikli';mesh.matrixAutoUpdate=false;
+  return mesh;
 }
 
 /** An uneven patch where the plaster has come off, `w` by `h` metres round its middle. */
@@ -52,7 +103,7 @@ function bare(batch,e,x,y,w,h,col,seed){
   const p=[];
   for(let i=0;i<14;i++){
     const a=i*Math.PI/7,r=.84+.16*Math.sin(i*2.4+seed)*Math.cos(i*1.3+seed*3);
-    p.push(e.pt(x+w/2*r*Math.cos(a),y+h/2*r*Math.sin(a),.013,.5+Math.cos(a)/2,.5));
+    p.push(e.pt(x+w/2*r*Math.cos(a),y+h/2*r*Math.sin(a),.013+seed*.003,.5+Math.cos(a)/2,.5));
   }
   batch.face(p,1,col);
 }
@@ -64,10 +115,15 @@ export function house16(b,[shell,facade,near,tiny],frame){
   const P=(s,d)=>at(CORNER,s,d),side=(a,c)=>frame(P(...a),P(...c));
   const street=side([WIDE,0],[0,0]),east=side([WIDE,DEEP],[WIDE,0]),back=side([0,DEEP],[WIDE,DEEP]),west=side([0,0],[0,DEEP]);
   const {from,to,w:PW}=PORCH,mid=DEEP/2;
+  // The window to the street and the one round the corner are the same size. The windows to the garden are guesses.
+  const high=1.42,sillAt=eave-.3-high,hole=x=>({x,y:sillAt,w:.95,h:high}),panes=b.panes=[];
+  const wx=4.33,windows=new Map([[street,[hole(wx)]],[east,[hole(2.3),hole(DEEP-2.58)]],[back,[hole(2.1),hole(5.9)]],
+    [west,[{x:1.05,y:eave-1.12,w:.24,h:.76}]]]);
   // Plaster. It is grey and stained along the foot.
   for(const e of [street,back,east,west]){
     footing(shell,e,g,low);
-    wall(shell,e,0,e.length,g,eave,eave,1,PLASTER,{foot:.76});
+    pierced(shell,e,g,eave,PLASTER,windows.get(e));
+    if(e!==west)for(const o of windows.get(e))fitted({facade,near},e,panes,o,{kind:e===street?'blind':'room'});
   }
   // Bare render where the plaster has come off, to the right of the window and in the corner.
   bare(near,street,6.65,g+.62,2.3,1.05,0xd2c7b7,1);bare(near,street,6.45,g+.52,1.1,.6,BARE,4);
@@ -128,13 +184,11 @@ export function house16(b,[shell,facade,near,tiny],frame){
   street.box(near,pipe,g+.02,.05,.1,.1,.3,0x596062,true);
   for(const y of [.7,1.75])street.box(near,pipe,g+y,.01,.15,.04,.16,0x3f4443,true);
 
-  // The one window to the street, with a pleated blind behind it.
-  const wx=4.33,wy=g+.86,wh=Math.min(1.47,eave-g-1.1);
-  street.box(facade,wx,wy-.09,.004,1.2,wh+.19,.02,0xc9c4b8);
-  street.box(facade,wx,wy-.05,.02,1.04,wh+.1,.045,WHITE);
-  street.panel(facade,wx,wy+.02,.07,.88,wh-.04,0,0xc3ccc3);
-  for(let y=.1;y<wh-.05;y+=.115)street.box(near,wx,wy+y,.071,.88,.02,.006,0x98a49b);
-  street.box(near,wx,wy-.12,.01,1.16,.05,.16,0x7d8c90,true);
+  // Smoother render round the openings that the street sees, from when the new windows went in.
+  for(const [e,{x,y,w,h}] of [[street,hole(wx)],[east,hole(DEEP-2.58)]]){
+    for(const k of [-1,1])e.panel(near,x+k*(w/2+.045),y-.05,.006,.09,h+.13,1,0xcbc5b9);
+    e.panel(near,x,y+h,.006,w,.08,1,0xcbc5b9);
+  }
   // House number: a white plate with black figures, and the bare square under it.
   const px=7.3,py=g+2.02,ink=(s,y,w,h)=>street.panel(near,px+s,py+y,.034,w,h,0,0x1c1c1c);
   street.box(facade,px,py,.004,.4,.25,.024,0xeeefeb,true);
@@ -143,31 +197,44 @@ export function house16(b,[shell,facade,near,tiny],frame){
   street.panel(near,px+.03,py-.22,.012,.24,.2,1,BARE);
   street.box(near,5.95,eave-.16,.01,.13,.1,.12,IRON,true);
 
-  // The other sides. Only the window near the street is in the pictures.
-  glazed({facade,near},east,DEEP-2.58,g+.84,.86,1.4);
-  east.panel(facade,2.3,g+.84,.045,1.1,1.4,13);east.box(near,2.3,g+.76,.01,1.25,.06,.15,ZINC,true);
-  for(const s of [2.1,5.9]){back.panel(facade,s,g+.84,.045,1.25,1.4,13);back.box(near,s,g+.76,.01,1.4,.06,.15,ZINC,true)}
-
   // The porch in front of the west gable.
   const front=side([0,from],[-PW,from]),drive=side([-PW,from],[-PW,to]),yardSide=side([-PW,to],[0,to]);
   const pe=eave-.06,half=(to-from)/2;
   for(const e of [front,drive,yardSide]){
     footing(shell,e,g,low);
-    wall(shell,e,0,e.length,g,pe,pe,1,0xd3cdc1,{foot:.7});
   }
-  const ph=pe-g-1.08;
-  glazed({facade,near},front,1.16,g+.86,1.66,ph,[-.02]);
-  front.box(near,1.16,g+.74,.01,1.95,.08,.17,STONE,true);
+  // One looks in from the street and out again at the lawn behind.
+  const ph=1.5,py0=pe-.1-ph,view={x:1.21,y:py0,w:1.82,h:ph},side1={x:1.05,y:py0,w:1.1,h:ph},garden={x:PW/2,y:py0,w:2,h:ph};
+  for(const [e,o,bars] of [[front,view,[0]],[drive,side1,[]],[yardSide,garden,[0]]]){
+    pierced(shell,e,g,pe,0xd3cdc1,[o],.7);
+    pierced(facade,e,g,pe,0x77705f,[o],.7,-.04); // the painted boards inside
+    fitted({facade,near},e,panes,o,{deep:.05,kind:'open',bars,sill:null});
+    e.box(near,o.x,o.y-.085,-.02,o.w+.2,.085,.12,STONE,true);
+  }
+  const flat=(y,k,col)=>facade.face([[0,from],[-PW,from],[-PW,to],[0,to]].map(q=>{const [x,z]=P(...q);return [x,y,z,.5,.5,k]}),0,col);
+  flat(g+.02,.6,0x6f5d4b);flat(pe-.02,.6,0x8d8778);
+  // The way into the house, its white door ajar, and an old cupboard with a pot under the garden window.
+  west.panel(facade,(from+to)/2,g,.012,to-from-.1,pe-g-.02,0,0x625c4f);
+  west.panel(facade,3.75,g+.02,.02,.92,2.05,0,DARK);
+  const leaf=frame(P(-.03,3.29),P(-.62,3.93));leaf.panel(facade,.44,g+.03,0,.86,2.02,7,0xeceae2);
+  const chest=frame(P(-1.25,to-.62),P(-2.35,to-.62));
+  chest.box(facade,.55,g+.02,-.45,1.1,.88,.45,0x5a4d40,true);
+  for(const k of [.29,.81])chest.panel(near,k,g+.12,.006,.46,.68,0,0x6b5c4c);
+  chest.box(near,.62,g+.9,-.3,.24,.19,.22,0x3a3431,true);
   // An iron bracket hangs on the pier beside the window.
   front.box(near,2.36,g+1.42,.02,.34,.045,.05,0x4a3228,true);
   front.box(near,2.36,g+1.02,.02,.05,.43,.05,0x4a3228,true);
-  west.box(near,1.05,g+1.1,.01,.22,.95,.03,0x4d5350); // the slit in the recess
+  { // the slit in the recess: frosted glass, deep in the wall
+    const {x,y,w,h}=windows.get(west)[0];
+    west.panel(facade,x,y,-.11,w,h,0,0x8f9896);
+    for(const k of [-1,1])facade.face([[y,0],[y,-.11],[y+h,-.11],[y+h,0]].map(([v,d])=>west.pt(x+k*w/2,v,d,d,v/4,.75)),1,0xcfc7b8);
+    for(const v of [y,y+h])facade.face([[-1,0],[1,0],[1,-.11],[-1,-.11]].map(([k,d])=>west.pt(x+k*w/2,v,d,k,d,v===y?1:.55)),1,0xcfc7b8);
+    west.box(near,x,y,-.11,.02,h,.012,0xdfe0da);
+  }
   west.box(near,from-.1,g+.1,.03,.08,pe-g-.2,.09,0x596062,true);
-  glazed({facade,near},yardSide,PW/2,g+.86,1.7,ph,[0]);
   const door=2.75;
   drive.box(facade,door,g-.02,.01,1.06,2.12,.05,0xcfcabd);
   drive.panel(facade,door,g,.065,.92,2.04,8,0x8a7a69);
-  glazed({facade,near},drive,1.05,g+.86,1.1,ph);
   drive.box(near,door,Math.min(low,g)-.4,0,1.35,g-low+.34,.7,STONE,true);
   // Half a pyramid of the same sheets, with its point against the red boards.
   const o=.33,tip=[0,from+half],peak=pe+.72,q=(s,d,y)=>{const [x,z]=P(s,d);return [x,y,z]};

@@ -10,7 +10,7 @@ const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[
 const spots=G.raceSpots(),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 if(process.argv.includes('--vietas'))console.log(JSON.stringify(spots.map(({id,kind,x,z,dir,wide})=>({id,kind,x,z,dir,wide}))));
 test('Every race that is not a boss, E.Z on his track and the races with other players wait somewhere, on a road or on the airfield',()=>{
- assert.deepEqual(spots.map(s=>s.id),G.events.filter(e=>!e.boss||e.id==='ligo').map(e=>e.id).concat('kopa'));assert.ok(spots.length>=18);
+ assert.deepEqual(spots.map(s=>s.id),G.events.filter(e=>!e.boss||e.id==='ligo').map(e=>e.id).concat('kopa','gonka'));assert.ok(spots.length>=18);
  for(const s of spots){
   const q=G.closest(s.x,s.z,true);
   assert.ok(G.onAirfield(s.x,s.z)||q.d<q.s.r.w/2,s.id+' is '+q.d.toFixed(1)+' m from the road');
@@ -26,6 +26,12 @@ test('No ring lies over another one, a workshop or a stop of the errands',()=>{
   for(const m of G.missions)assert.ok(far(a,m)>30,a.id+' and an errand');
  });
 });
+test('The race at Līgo is called on the gravel on the way to the grid, and only the races with other players are together',()=>{
+ const s=spots.find(s=>s.id==='gonka'),grid=spots.find(s=>s.id==='ligo'),d=far(s,grid),q=G.closest(s.x,s.z,true);
+ assert.ok(d>15&&d<80,'to the grid: '+d.toFixed(1)+' m');assert.ok(s.loose&&s.event.course==='ligo5'&&q.s.r.dirt&&s.wide===q.s.r.w);
+ assert.ok((Math.sin(s.dir)*(grid.x-s.x)-Math.cos(s.dir)*(grid.z-s.z))/d>.95,'it looks at the grid');
+ assert.deepEqual(spots.filter(s=>s.event.together).map(s=>s.id),['kopa','gonka']);
+});
 test('The car at the start finds its race, a few metres on it does not',()=>{
  for(const s of spots){
   assert.equal(G.nearRace(s.x,s.z)?.id,s.id);assert.equal(G.nearRace(s.x+Math.sin(s.dir)*(G.RING+.5),s.z-Math.cos(s.dir)*(G.RING+.5)),undefined);
@@ -36,6 +42,7 @@ test('Every kind has a shape, a colour and a picture of its own',()=>{
  for(const part of [k=>k.shape,k=>k.line,k=>JSON.stringify(k.glyph),k=>k.name])assert.equal(new Set(all.map(part)).size,all.length);
  assert.equal(new Set(spots.map(s=>s.kind)).size,all.length,'each of them is used');
  assert.equal(G.kindOf({id:'nakts1',night:true}),'aplis');assert.equal(G.kindOf({id:'ligo'}),'ligo');
+ for(const s of spots)assert.equal(G.kindOf(s.event),s.kind,s.id);
 });
 test('A new kind of race gets a sign, a name and a ring of its own, too',()=>{
  const rings=fs.readFileSync('src/race-rings.js','utf8');
