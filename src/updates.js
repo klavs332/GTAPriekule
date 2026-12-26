@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.170',date:'26.12.2026.',title:'Tomasa lēciens no airBaltic lidmašīnas pie ALKO LATS',changes:[
+  ['Tomasa lēciens',
+   'Pašā spēles sākumā Tomass izlec no airBaltic lidmašīnas un ar izpletni nolaižas pie veikala ALKO LATS',
+   'Viņš aiziet līdz dzeltenajam Hyundai Getz, iesēžas pie stūres un aizbrauc',
+   'Jauno 17 sekunžu ainu vari izlaist vai noskatīties vēlreiz izvēlnē “Saglabātās spēles”']
+ ]},
  {version:'1.169',date:'26.12.2026.',title:'Ziemā kupenas sabremzē auto',changes:[
   ['Kupenas ziemā bremzē',
    'Iebraucot sniega kupenā, auto jūtami zaudē ātrumu, jo sniegs jāstumj pa priekšu',
