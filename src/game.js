@@ -57,7 +57,8 @@ import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {leaderPanel} from './leaders.js';
 import {watchPlayers} from './live.js';
-import {setHour,sky} from './night.js';
+import {falling,setHour,sky} from './night.js';
+import {weather} from './weather.js';
 import {life} from './life.js';
 import {comparison,mapsLink,azimuth,viewpoint,views,sections,sectionStart} from './compare.js';
 const $=id=>document.getElementById(id);
@@ -303,7 +304,7 @@ async function run(){
  $('leaderName').onclick=()=>askName(()=>showLeaders());
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const slideRun={...chain(),best:Number(read('drift'))||0};
- let hints=true,idleSince=0,lastPaint=-1;
+ const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
@@ -1048,9 +1049,9 @@ async function run(){
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=net.others().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
-   if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car))idleSince=0;
+   if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.

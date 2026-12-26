@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.176',date:'26.12.2026.',title:'Tomass pēc lēciena neiekāpj Getz, bet klusi atver tā bagāžnieku',changes:[
+  ['Tomass vairs neaizbrauc ar tavu Getz',
+   'Pēc lēciena ar izpletni Tomass vairs neiekāpj tavā Getz un ar to neaizbrauc',
+   'Viņš pieiet pie auto, paskatās, vai neviens neredz, un klusi atver bagāžnieku ar tavu alu',
+   'Aina tagad bez pārrāvuma pāriet nākamajā, kur Tomass alu nozog']
+ ],tip:'ainu vari noskatīties vēlreiz izvēlnē “Saglabātās spēles”.'},
  {version:'1.175',date:'26.12.2026.',title:'Pretinieki turas ciešāk klāt un cīnās par vietu',changes:[
   ['Pretinieki cīnās par vietu',
    'Ja seko cieši aiz pretinieka, viņš pirms līkuma aizsedz iekšpusi, un apdzīt ir grūtāk',

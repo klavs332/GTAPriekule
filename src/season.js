@@ -1,15 +1,19 @@
 import * as T from 'three';
 import {settledSnow} from './frost.js';
+import {poor} from './device.js';
 // The season is fixed while the page is open: Priekule.html?ziema. Shaders and
 // textures are built for one season, so the other costs nothing at run time.
 export const winter=typeof location!=='undefined'&&/[?&]ziema\b/.test(location.search);
 // The snow-free December view keeps the normal road physics and multiplayer rules.
 export const december=!winter&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('decembris');
 export const festive=winter||december;
-// Rain is a choice for the summer, remembered on this device: ?lietus or the menu. It changes nothing about driving.
+// Rain all the time is a choice for the summer, remembered on this device: ?lietus or the menu. It changes nothing about driving.
 const RAIN='priekule-laiks';
 const wanted=()=>{try{return localStorage.getItem(RAIN)==='lietus'}catch{return false}};
 export const rainy=!festive&&typeof location!=='undefined'&&(new URLSearchParams(location.search).has('lietus')||wanted());
+/** Whether it can rain here at all. How much it rains right now is in `sky` of night.js, see weather.js. The weakest phones only
+ * have the shaders for it when their player chose the rain. */
+export const showers=!festive&&(rainy||!poor);
 export function rememberRain(on){try{on?localStorage.setItem(RAIN,'lietus'):localStorage.removeItem(RAIN)}catch{}}
 
 // Snow settles on every upward facing surface that a lit material draws.

@@ -1,10 +1,11 @@
-// A rainy summer day or night. Like the season it is chosen before the page is built, so in dry weather
-// nothing of this file reaches a shader or the scene.
+// Rain in summer, by day and at night, and the wet streets after it. How much of it there is follows the weather
+// (weather.js, setRain in night.js). In dry weather the shaders skip all of it and nothing here is drawn.
+// The streets of December are damp, so at night the lamps show in them, too.
 import * as T from 'three';
 import {H,roadHeight} from './height.js';
-import {rainy} from './season.js';
+import {december,showers} from './season.js';
 import {light,medium,pick,calm} from './device.js';
-import {lampHeads,nightDeclare,nightUniforms,sky} from './night.js';
+import {RAIN,falling,lampHeads,nightDeclare,nightUniforms,sky,wetness} from './night.js';
 import {dimensions} from './vehicle-dimensions.js';
 
 // The BMW, the Golfs and the Bora have no entry of their own.
@@ -44,7 +45,8 @@ ${rings('wetState.x')}float wetNoise(vec2 p){
 /** Standing water: long shallow hollows with a ragged edge. */
 float wetPool(vec2 p){
  float low=wetNoise(p*.17)*.52+wetNoise(p*.46+19.)*.33+wetNoise(p*1.9)*.15;
- return smoothstep(.565,.635,low);
+ float dried=.13*(1.-nightState[${RAIN}].y); // they shrink towards their middle
+ return smoothstep(.565+dried,.635+dried,low);
 }
 ${light||medium?'':`/** What stands in the way of the ray in the previous picture of the town: colour, and how sure that is. */
 vec4 wetScene(vec3 at,vec3 way,float blur,float dither){
@@ -84,7 +86,7 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  vec3 eye=cameraPosition-at;float far=length(eye);eye/=far;
  vec2 rough=(vec2(wetNoise(at.xz*11.),wetNoise(at.zx*11.+37.))-.5)*.6+(vec2(wetNoise(at.xz*31.),wetNoise(at.zx*31.+11.))-.5)*.4;
  vec2 bump=rough*mix(.075,.010,pool)*smoothstep(70.,8.,far);
- if(far<${pick(9,14,20)}.)bump+=wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${pick(9,14,20)}.,${pick(5,8,11)}.,far);
+ if(nightState[${RAIN}].z>0.&&far<${pick(9,14,20)}.)bump+=nightState[${RAIN}].z*wetRings(at.xz)*mix(.02,.11,pool)*smoothstep(${pick(9,14,20)}.,${pick(5,8,11)}.,far);
  vec3 n=normalize(up+vec3(bump.x,0.,bump.y)),r=reflect(-eye,n);r.y=max(r.y,.012);
  float turned=1.-clamp(dot(eye,n),0.,1.),f=.02+.98*pow(turned,5.);
  // The stones that stick out of a thin film break the mirror. Seen from the side even they shine.
@@ -117,16 +119,20 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
 `;
 /** Makes a road material wet. `film` and `pool` are code for the shader, `dark` is the share of light it keeps once it is soaked. */
 export function soak(material,{film='1.',pool='wetPool(wetSpot.xz)',open='.95',dark='.62'}={}){
- if(!rainy)return material;
+ if(!showers&&!december)return material;
  const before=material.onBeforeCompile,key=material.customProgramCacheKey();
  material.customProgramCacheKey=()=>'wet'+film+dark+key;
  material.onBeforeCompile=function(shader,renderer){
   before.call(this,shader,renderer);
   Object.assign(shader.uniforms,uniforms);
   shader.fragmentShader=shader.fragmentShader.replace('void main() {',water+'void main() {\n vec3 wetSpot=cameraPosition-vViewPosition*mat3(viewMatrix);')
-   .replace('#include <lights_lambert_fragment>',`float wetFilm=${film},wetDeep=${pool}*wetFilm;
+   .replace('#include <lights_lambert_fragment>',`float wetFilm=0.,wetDeep=0.,wetBy=nightState[${RAIN}].y;
+   if(wetBy>0.){
+   // The film is the first to dry, the puddles stay longer.
+   wetFilm=${film};wetDeep=${pool}*wetFilm*smoothstep(0.,.15,wetBy);wetFilm=max(wetFilm*smoothstep(0.,.6,wetBy),wetDeep);
    diffuseColor.rgb*=mix(1.,mix(${dark},${dark}*.8,wetDeep),wetFilm);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.35*wetFilm*step(diffuseColor.r-diffuseColor.b,.25));
+   }
    #include <lights_lambert_fragment>`)
    .replace('#include <opaque_fragment>',`if(wetFilm>.01)outgoingLight=wetLook(outgoingLight,wetSpot,normalize(geometryNormal*mat3(viewMatrix)),fogColor,wetFilm,wetDeep,${open});
    #include <opaque_fragment>`);
@@ -154,7 +160,7 @@ function mirrorView(post){
    vec3 c=(texelFetch(image,p,0).rgb+texelFetch(image,p+ivec2(1,0),0).rgb+texelFetch(image,p+ivec2(0,1),0).rgb+texelFetch(image,p+1,0).rgb)*.25;
    gl_FragColor=vec4(pow(c,vec3(2.2)),lens.x*lens.y/(lens.y-d*(lens.y-lens.x)));
   }`});
- post.keep=(main,paint,camera)=>{
+ const keep=(main,paint,camera)=>{
   const w=main.width>>1,h=main.height>>1;
   if(target?.width!==w||target.height!==h){
    target?.dispose();
@@ -167,6 +173,7 @@ function mirrorView(post){
  };
  /** The picture of another place must not be mirrored here. */
  return camera=>{
+  post.keep=wetness()>0?keep:null;if(!post.keep)shot=false;
   state[2]=shot&&post.active&&eye.distanceToSquared(camera.position)<64?1:0;state[3]=target?Math.max(0,Math.log2(target.height)-2):0;
   if(!post.active)shot=false;
  };
@@ -216,6 +223,7 @@ function streaks(scene){
   if(dt>0&&move.lengthSq()<9){move.divideScalar(Math.max(dt,.004));speed.value.lerp(move.negate().add(wind),Math.min(1,dt*9))}
   else if(move.lengthSq()>=9)speed.value.copy(wind);
   last.copy(camera.position);
+  mesh.visible=falling()>0;geo.instanceCount=Math.ceil(count*falling());
   if(!calm)drift.value.addScaledVector(wind,Math.min(dt,.1));
   size.value=height*.5*camera.projectionMatrix.elements[5];
   if(car){
@@ -264,7 +272,7 @@ function splashes(scene){
  function wheels(dt,car,share){
   const v=Math.abs(car.speed),size_=sizeOf(car);if(v<5)return;
   const f=Math.sin(car.dir),g=-Math.cos(car.dir),way=Math.sign(car.speed);
-  owed=Math.min(8,owed+dt*share*Math.min(110,(v-4)*7));
+  owed=Math.min(8,owed+dt*share*wetness()*Math.min(110,(v-4)*7));
   for(;owed>=1;owed--){
    const s=Math.random()<.5?-1:1,back=-size_.rear*(.55+.35*Math.random())*way,k=next*7,o=(DROPS+next)*3;next=(next+1)%MIST;
    const a=size_.half*(.72+.3*Math.random())*s,x=car.x+f*back-g*a,z=car.z+g*back+f*a;
@@ -274,6 +282,7 @@ function splashes(scene){
   }
  }
  return (dt,camera,height,car,others,shown)=>{
+  if(!(points.visible=wetness()>.05||falling()>0))return;
   size.value=height*.5*camera.projectionMatrix.elements[5];
   camera.getWorldDirection(ahead);const flat=Math.hypot(ahead.x,ahead.z)||1,fx=ahead.x/flat,fz=ahead.z/flat;
   for(let i=0;i<DROPS;i++){
@@ -282,7 +291,7 @@ function splashes(scene){
     // Denser close to the camera, in the part of the ground that it sees.
     const r=2.6+17*Math.random()**1.4,a=(Math.random()-.5)*1.9,c=Math.cos(a),s=Math.sin(a),x=camera.position.x+(fx*c-fz*s)*r,z=camera.position.z+(fz*c+fx*s)*r;
     pos[i*3]=x;pos[i*3+2]=z;look[i*4]=.09+.10*Math.random();pos[i*3+1]=ground(x,z)+.02+look[i*4]*.3;age[i]=dt>0?0:Math.random();
-    look[i*4+3]=0;look[i*4+2]=1-r/21;
+    look[i*4+3]=0;look[i*4+2]=Math.random()<falling()?1-r/21:0;
    }
    look[i*4+1]=Math.min(1,age[i]);
   }
@@ -326,7 +335,7 @@ function mirrored(){
   for(const s of [-w,w])coming?put(car.x+f*o-g*s,y,car.z+g*o+f*s,7,1,.94,.82):put(car.x+f*o-g*s,y,car.z+g*o+f*s,car.braking?14:5.5,1,.03,.015);
  }
  return (camera,car,others,shown)=>{
-  if(sky.night<=.25){state[1]=0;return}
+  if(sky.night<=.25||!wetness()){state[1]=0;return}
   camera.getWorldDirection(at).multiplyScalar(18).add(camera.position);
   nearestLamps(lampHeads,LAMPS,at.x,at.z,glint,found,far);
   const on=nightUniforms.nightState.value[2]*9;
@@ -339,8 +348,8 @@ function mirrored(){
 
 /** The rain of world.draw. `shown` is false while the car itself is not in the picture. */
 export function rainfall(scene,post){
- if(!rainy)return ()=>{};
- const fall=streaks(scene),burst=splashes(scene),glints=mirrored(),view=light||medium?()=>{}:mirrorView(post);
+ if(!showers&&!december)return ()=>{};
+ const fall=showers?streaks(scene):()=>{},burst=showers?splashes(scene):()=>{},glints=mirrored(),view=light||medium?()=>{}:mirrorView(post);
  return (dt,camera,height,car,others,shown=true)=>{
   if(!calm)state[0]=(state[0]+dt)%4096;
   camera.updateMatrixWorld();

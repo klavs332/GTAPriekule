@@ -5,25 +5,29 @@ import {dimensions} from './vehicle-dimensions.js';
 import {town} from './town.js';
 import {KEEP,lampCode,lampColours,lampKind,lampLists,lampShade,windowGlow,indoors,writeLists} from './lamp-light.js';
 import {frostCode} from './frost.js';
+import {BEAMS,RAIN,SUN,gloom,veer} from './gloom.js';
 import {beamCode,beamTint,glowCode,headlightShadow} from './beam-light.js';
+export {RAIN,SUN,gloom,veer};
 // Day, dusk and night. Every lit material reads one small shared uniform block:
 // the street lamps come from a single light map of the whole town and the
 // headlights are computed in the shader, so no material is ever recompiled and
 // by day the extra work is one untaken branch.
 const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
-const BEAMS=pick(2,2,3);
 /** hour 0..24, night 0..1, warm: the orange of dawn and dusk, ambient: brightness of unlit things,
  * sunset: 0 while the sun stands high, 1 on the horizon, up to 1.15 below it, moonrise 0..1 after that. */
-export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0};
+export const sky={hour:13,night:0,warm:0,ambient:1,sunset:0,moonrise:0,version:0,
+ /** 0 dry .. 1: how far the rain clouds have closed the sky, and how wet the streets are. */
+ rain:rainy?1:0,wet:rainy?1:0};
 // [0] night, headlights in use, street lamps on, ambient   [1] lamp map origin and 1/size
 // [2] warm, share of lit windows, stars, drift of the clouds in metres (light.js)    then for each beam: x,y,z,level and dx,dy,dz,half the track
 // [SUN] direction of the sun and how low it is, written by light.js
 // [LOOK] colour of each beam 0..1 and whether the first one throws shadows   [LISTS] see lamp-light.js
 // on computers also [TAILS] x,y,z,level of the red lamps of each car and [POLICE] x,y,z,level and way of two blue ones
-export const SUN=3+BEAMS*2,LOOK=SUN+1,LISTS=SUN+2;
-const RICH=!light&&!medium,TAILS=SUN+3,POLICE=TAILS+BEAMS;
-const SLOTS=RICH?POLICE+4:LISTS+1,state=new Float32Array(SLOTS*4);
+export const LOOK=SUN+1,LISTS=SUN+2;
+// [RAIN] the weather, see gloom.js
+const RICH=!light&&!medium,TAILS=RAIN+1,POLICE=TAILS+BEAMS;
+const SLOTS=RICH?POLICE+4:RAIN+1,state=new Float32Array(SLOTS*4);
 state[3]=1;state[6]=state[7]=1;
 
 /** Every material shares this very texture instead of a copy. */
@@ -33,9 +37,10 @@ lampMap.magFilter=lampMap.minFilter=T.LinearFilter;
 export const nightUniforms={nightState:{value:state},lampMap:{value:lampMap}};
 
 /** Horizon colour, also used for the haze, in linear light. */
-const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:rainy?0xaeb7be:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:rainy?[.019,.021,.028]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
+const dayAir=new T.Color(december?0xa3b0bd:winter?0xe4eaf0:0xd2dfe9),nightAir=new T.Color().setRGB(...(winter?[.060,.068,.088]:[.014,.021,.042])),duskAir=new T.Color().setRGB(.62,.36,.22);
+const rainAir=new T.Color(0xaeb7be),rainNight=new T.Color().setRGB(.019,.021,.028),mixed=new T.Color();
 export function air(target){
- return target.copy(dayAir).lerp(nightAir,sky.night).lerp(duskAir,sky.warm*(winter?.35:rainy?.12:.55));
+ return target.copy(dayAir).lerp(rainAir,sky.rain).lerp(mixed.copy(nightAir).lerp(rainNight,sky.rain),sky.night).lerp(duskAir,sky.warm*(winter?.35:mix(.55,.12,sky.rain)));
 }
 
 export function setHour(h){
@@ -46,11 +51,17 @@ export function setHour(h){
  const evening=h<12?26.5-h:h;
  sky.sunset=Math.min(1.15,Math.max(0,(evening-17.5)/3));sky.moonrise=smooth(20.95,21.4,h<12?h+24:h)*(h<12?1-smooth(4.8,5.3,h):1);
  state[0]=night;state[2]=smooth(.45,.7,night);state[3]=sky.ambient;
- state[8]=sky.warm;state[10]=winter||rainy?0:smooth(.6,1,night);
+ state[8]=sky.warm;state[10]=winter?0:smooth(.6,1,night)*(1-sky.rain);
+ state[RAIN*4]=sky.rain;state[RAIN*4+1]=december?.6*night:sky.wet;state[RAIN*4+2]=smooth(.45,1,sky.rain); // the December streets are damp, at night the lamps show in them
  // Most people are at home in the evening and asleep after midnight.
  const late=h<12?h+24:h;
  state[9]=state[2]*(late<22?.42:mix(.42,.10,smooth(22,25,late))+.12*smooth(29,30,late));
 }
+
+/** The weather of this moment, see weather.js. */
+export function setRain(rain,wet){sky.rain=rain;sky.wet=wet;setHour(sky.hour)}
+/** How wet the streets are, and how much of the rain is falling. */
+export const wetness=()=>state[RAIN*4+1],falling=()=>state[RAIN*4+2];
 
 /** Blue lights of the police that flash right now: [{x,y,z,dx,dz,level}]. */
 export function blueLights(list){
@@ -338,7 +349,7 @@ const points=(limit,scene)=>{
  return {mesh,geo,pos,look,material};
 };
 /** The colour of the lamp itself, paler than its light, and the width of the halo. Christmas lights draw their own. */
-const haloOf=l=>{const kind=lampKind(l.o),[r,g,b]=lampColours[kind];return kind===3?[0,0,0,0]:[.25+.75*r,.25+.75*g,.25+.75*b,rainy?3:1.9]};
+const haloOf=l=>{const kind=lampKind(l.o),[r,g,b]=lampColours[kind];return kind===3?[0,0,0,0]:[.25+.75*r,.25+.75*g,.25+.75*b,1.9]};
 /** Halos of the street lamps and of the lamps on cars. */
 export function glows(scene){
  const town=points(Math.max(1,lampHeads.length),scene),cars=points(6*4,scene);
@@ -349,10 +360,10 @@ export function glows(scene){
   if(town.mesh.visible){
    if(drawn!==burning){
     drawn=burning;let n=0;
-    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set(ultra?haloOf(l):[1,.72,.42,rainy?3.4:2.1],n*4);n++}
+    for(const l of lampHeads)if(!l.o?.down){town.pos.set([l.x,l.y-.1,l.z],n*3);town.look.set(ultra?haloOf(l):[1,.72,.42,2.1],n*4);n++}
     town.geo.setDrawRange(0,n);town.geo.attributes.position.needsUpdate=town.geo.attributes.look.needsUpdate=true;
    }
-   town.material.uniforms.level.value=state[2];town.material.uniforms.scale.value=height*1.05;
+   town.material.uniforms.level.value=state[2];town.material.uniforms.scale.value=height*1.05*(1+.6*sky.rain);
   }
   cars.mesh.visible=sky.night>.2&&list.length>0;
   if(!cars.mesh.visible)return;

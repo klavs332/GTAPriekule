@@ -1,5 +1,7 @@
 import addresses from '../data/addresses.json';
 const {geo}=addresses;
+import {rainy} from './season.js';
+import {setRain,sky} from './night.js';
 import {car,closest} from './town.js';
 import {surveys} from './neighbourhoods.js';
 import sections from '../data/drive_views.json';
@@ -123,7 +125,8 @@ export function comparison(world,go){
  for(const [i,[name]] of views.entries())select.add(new Option(name,i));
  function draw(){
   dirty=false;if($('compare').hidden)return;
-  world.picture(screen,x,z,dir,pitch,zoom);
+  const {rain,wet}=sky;if(!rainy)setRain(0,0); // the photographs were taken on dry days
+  world.picture(screen,x,z,dir,pitch,zoom);if(!rainy)setRain(rain,wet);
  }
  function schedule(){
   if(!dirty){dirty=true;requestAnimationFrame(draw)}
