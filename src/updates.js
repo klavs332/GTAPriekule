@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.173',date:'26.12.2026.',title:'Līnija sacīkstēs vairs nepazūd, ja nogriež līkumu',changes:[
+  ['Līnija sacīkstēs vairs nepazūd',
+   'Ja nogriez līkumu un palaid garām karogus, sarkanas bultas un uzraksts pasaka, ka jāgriežas atpakaļ',
+   'Kad apgriezies, zaļā līnija aizved līdz karogiem, un sacīkste turpinās']
+ ],tip:'ja negribi griezties, spied R, un auto būs atpakaļ pirms karogiem.'},
  {version:'1.172',date:'26.12.2026.',title:'Golf 3 no paša sākuma ir tirkīzzaļš',changes:[
   ['Tirkīzzaļš Golf 3 jau no sākuma',
    'Tavs pirmais auto, VW Golf 3, tagad ir tirkīzzaļš, nevis tumši zaļš',
