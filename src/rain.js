@@ -49,7 +49,7 @@ float wetPool(vec2 p){
  return smoothstep(.565+dried,.635+dried,low);
 }
 ${light||medium?'':`/** What stands in the way of the ray in the previous picture of the town: colour, and how sure that is. */
-vec4 wetScene(vec3 at,vec3 way,float blur,float dither){
+vec4 wetScene(vec3 at,vec3 way,float blur){
  vec4 a=wetMatrix*vec4(at,1.),b=wetMatrix*vec4(way,0.);
  if(a.w<.3||b.w<.02)return vec4(0.);
  // Even steps across the picture, from the place itself to where the ray would end after endless kilometres.
@@ -58,28 +58,41 @@ vec4 wetScene(vec3 at,vec3 way,float blur,float dither){
  if(to.y>.985)last=(.985-from.y)/d.y;
  if(abs(to.x-.5)>.495)last=min(last,(side-from.x)/d.x);
  if(last<=0.)return vec4(0.);
- float before=0.,s=0.,w=a.w,z=0.,old=a.w,sure=0.;
- for(int i=0;i<18;i++){
-  s=last*(float(i)+.55+.45*dither)/18.;w=a.w/max(1e-4,1.-s);
-  z=textureLod(wetView,from+d*s,0.).a;
-  if(z<300.&&w>z+.02+.004*z&&old<z+.4+.03*z){
-   for(int k=0;k<4;k++){
-    float half_=(before+s)*.5,m=a.w/max(1e-4,1.-half_);
-    if(m>textureLod(wetView,from+d*half_,0.).a+.02)s=half_;else before=half_;
+ // One over the distance runs evenly along the ray. Each look is as wide as the step, so nothing slips through between two of them.
+ float near=1./a.w,step_=last/16.,wide=clamp(log2(length(d*vec2(textureSize(wetView,0)))*step_+1e-4),0.,2.5);
+ float left=1.,v=0.,deep=0.,hit=0.;vec3 sum=vec3(0.);bool behind=false;int hits=0;
+ for(int i=1;i<=17;i++){
+  float s=step_*float(i),lod=min(wide,float(i)*.5),under=0.;
+  if(i<17){v=textureLod(wetView,from+d*s,lod).a;under=v/max(1e-5,near*(1.-s)*(1.004+.02*v))-1.;}
+  if(under>0.&&v>.0033){
+   if(!behind){
+    float before=s-step_;hit=s;deep=0.;behind=true;
+    for(int k=0;k<3&&hits<2;k++){
+     float m=(before+hit)*.5,u=textureLod(wetView,from+d*m,lod).a;
+     if(u>near*(1.-m)*(1.004+.02*u))hit=m;else before=m;
+    }
    }
-   sure=1.;break;
+   // A ray that only grazes a thing shows it faintly: a yes or no would flicker from one pixel to the next.
+   deep=max(deep,smoothstep(0.,.15,under)*smoothstep(.0033,.005,v));
+   if(deep<1.)continue;
+  }else behind=false;
+  if(deep>.01){
+   float gone=clamp(a.w/max(1e-4,1.-hit)-a.w,0.,60.);
+   sum+=left*deep*textureLod(wetView,from+d*hit,min(wetState.w,blur*(1.+.4*log2(1.+gone*.12)))).rgb;left*=1.-deep;
+   if(left<.05)break;
+   hits++;
   }
-  before=s;old=w;
+  deep=0.;
  }
- if(sure<.5){
+ vec2 uv=from+d*last;
+ if(left>=.05){
   // Nothing was hit: what is seen there far away. Above the picture only what surely goes on there.
-  s=last;z=textureLod(wetView,from+d*s,0.).a;
-  sure=last<1.?step(a.w*1.15,z)*step(z,300.):smoothstep(1.1,1.8,z/a.w);
+  vec4 c=textureLod(wetView,uv,min(wetState.w,blur*(1.+.4*log2(1.+clamp(1./max(v,1e-4)-a.w,0.,60.)*.12))));
+  float sure=(1.-smoothstep(.55,.9,c.a*a.w))*mix(1.,smoothstep(.0025,.005,c.a),smoothstep(.9,.985,to.y));
+  sum+=left*sure*c.rgb;left*=1.-sure;
  }
- vec2 uv=from+d*s;
- sure*=smoothstep(0.,.07,uv.x)*smoothstep(1.,.93,uv.x);
- float gone=clamp(z-a.w,0.,60.);
- return vec4(textureLod(wetView,uv,min(wetState.w,blur*(1.+.4*log2(1.+gone*.12)))).rgb,sure);
+ float all=1.-left;
+ return vec4(sum/max(all,.001),all*smoothstep(0.,.07,uv.x)*smoothstep(1.,.93,uv.x));
 }`}
 /** Adds the mirror to the lit colour. film: 0 dry to 1 wet through, pool: standing water, open: how much of the sky is seen. */
 vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open){
@@ -95,14 +108,15 @@ vec3 wetLook(vec3 lit,vec3 at,vec3 up,vec3 air,float film,float pool,float open)
  // fogColor is as the screen shows it, so back to light.
  vec3 shine=pow(air,vec3(linearToOutputTexel(vec4(.25)).r>.3?2.2:1.))*mix(1.,.86,smoothstep(0.,.55,r.y))*open${light||medium?"*.85":""};
  ${light||medium?'':`if(wetState.z>0.&&far<110.){
-  float dither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  vec4 seen=wetScene(at,r,mix(2.2,.3,pool),dither);
-  if(pool<.5){
+  vec4 seen=wetScene(at,r,mix(2.2,.3,pool));
+  float film_=1.-smoothstep(.3,.95,pool);
+  if(film_>0.){
    // The film smears everything upright: a second look, a little steeper.
-   vec4 more=wetScene(at,normalize(r+vec3(0.,.08+.12*(rough.x+.5)*smoothstep(50.,6.,far),0.)),2.6,dither);
-   seen=vec4(seen.rgb*seen.a+more.rgb*more.a,seen.a+more.a)*.5;seen.rgb/=max(seen.a,.01);
+   vec4 more=wetScene(at,normalize(r+vec3(0.,.08+.12*(rough.x+.5)*smoothstep(50.,6.,far),0.)),2.6);
+   float x=seen.a*(1.-.5*film_),y=more.a*.5*film_;
+   seen=vec4((seen.rgb*x+more.rgb*y)/max(x+y,.001),x+y);
   }
-  shine=mix(shine,seen.rgb,seen.a*wetState.z);
+  shine=mix(shine,seen.rgb,seen.a*wetState.z*(1.-smoothstep(90.,110.,far)));
  }`}
  // Lamps: the half-way slope makes a round spot close by and a long streak towards the eye further away.
  int lamps=int(wetState.y);vec2 ahead=normalize(eye.xz+1e-5);
@@ -148,7 +162,7 @@ export const groundWater={film:'clamp((road+stone*.8+sand*mix(.45,.9,wetPool(wet
 
 // ---- the previous picture, for the mirror ----
 
-/** Keeps a small copy of the town, linear and with its distance, whenever post.js has its depth at hand. */
+/** Keeps a small copy of the town, linear and with one over its distance, whenever post.js has its depth at hand. */
 function mirrorView(post){
  const image={value:null},depth={value:null},lens={value:new T.Vector2()},matrix=uniforms.wetMatrix.value,eye=new T.Vector3(1e9);
  let target=null,shot=false;
@@ -158,13 +172,13 @@ function mirrorView(post){
   void main(){
    ivec2 p=ivec2(gl_FragCoord.xy)*2;float d=texelFetch(depth,p,0).r;
    vec3 c=(texelFetch(image,p,0).rgb+texelFetch(image,p+ivec2(1,0),0).rgb+texelFetch(image,p+ivec2(0,1),0).rgb+texelFetch(image,p+1,0).rgb)*.25;
-   gl_FragColor=vec4(pow(c,vec3(2.2)),lens.x*lens.y/(lens.y-d*(lens.y-lens.x)));
+   gl_FragColor=vec4(pow(max(c,0.),vec3(2.2)),(lens.y-d*(lens.y-lens.x))/(lens.x*lens.y));
   }`});
  const keep=(main,paint,camera)=>{
   const w=main.width>>1,h=main.height>>1;
   if(target?.width!==w||target.height!==h){
    target?.dispose();
-   target=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapNearestFilter,magFilter:T.LinearFilter});
+   target=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});
    uniforms.wetView.value=target.texture;
   }
   image.value=main.texture;depth.value=main.depthTexture;lens.value.set(camera.near,camera.far);
