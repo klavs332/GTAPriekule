@@ -144,8 +144,8 @@ const COATS=['#4a4f58','#6b4a3a','#39495a','#5b5f4c','#7a3b3a','#8a8478','#2f333
 const dim=(color,k)=>new T.Color(color).multiplyScalar(k);
 /** The spectators sometimes stand just behind a speaking actor. Keep the features
  * on the same mesh as the coat, even at the lighter settings. */
-function spectatorHead(s,seed,face){
- const hair=HAIR[Math.floor(seed/5)%HAIR.length],beard=seed%4===2,shades=seed%4===0,long=seed%2===1;
+function spectatorHead(s,seed,face,mechanic=false){
+ const hair=mechanic?'#231e1c':HAIR[Math.floor(seed/5)%HAIR.length],beard=mechanic||seed%4===2,shades=!mechanic&&seed%4===0,long=!mechanic&&seed%2===1;
  const width=.073+(seed%3)*.004,jaw=long?.054:beard?.067:.06,chin=beard?.42:1;
  const ring=(y,z,w,d,k=1)=>[0,y,z,w,d,HEAD,HEAD,0,k];
  const oval=(x,y,z,w,h,d,color,sides,from)=>s.ball(x,y,z,w,h,d,color,HEAD,sides,from,1,full?6:4);
@@ -176,7 +176,14 @@ function spectatorHead(s,seed,face){
  if(shades)s.box(0,1.629,.103,.02,.006,.008,'#262424',HEAD);
  oval(0,1.649,-.019,width+.009,.098,.104,hair,10,-.51);
  if(long)s.skin([ring(1.46,-.064,.066,.032),ring(1.57,-.047,.091,.065),ring(1.67,-.026,.088,.087)],hair,9);
- if(festive||seed%3===0){
+ if(mechanic){
+  // The workshop's long beard and backwards cap, on the same skeleton as the other people in town.
+  s.skin([ring(1.425,.064,.021,.022),ring(1.473,.049,.059,.059),ring(1.518,.035,.075,.069),ring(1.546,.014,.078,.078)],hair,12);
+  for(const u of [-1,1])oval(u*.064,1.555,.034,.013,.047,.034,hair,8,-1);
+  s.ball(0,1.66,-.006,.095,.105,.117,'#17191e',HEAD,12,-.06,1);
+  s.ball(0,1.655,-.15,.087,.007,.072,'#17191e',HEAD,12);
+  s.box(-.018,1.661,.112,.016,.014,.003,'#71777c',HEAD);
+ }else if(festive||seed%3===0){
   const cap=['#30343c','#7c3432','#56605a','#a7a296'][Math.floor(seed/5)%4];
   oval(0,1.66,-.003,.094,.108,.11,cap,10,0);
   s.skin([ring(1.655,-.003,.096,.112),ring(1.685,-.003,.095,.111)],dim(cap,.8),12,false);
@@ -225,7 +232,7 @@ export function personShape({kind,seed,wear={},spectator=false}){
   s.skin([[0,1.448,-.004,.108,.090,CHEST],[0,1.476,-.008,.078,.076,CHEST],[0,1.503,-.016,.071,.072,CHEST]],dim(top,.88),12,false,.02);
  }
  s.skin([[0,1.44,0,.052,.054,CHEST],[0,1.53,.008,.049,.052,HEAD]],granny||festive?of(SCARVES,3):face,9);
- if(spectator){spectatorHead(s,seed,face);return s.done()}
+ if(spectator||kind==='mechanic'){spectatorHead(s,seed,face,kind==='mechanic');return s.done()}
  // The skull narrows to the jaw and the chin.
  if(full){
   s.skin([[0,1.497,.030,.026,.030,HEAD],[0,1.512,.028,.044,.055,HEAD],[0,1.545,.018,.060,.076,HEAD],[0,1.59,.012,.071,.088,HEAD],[0,1.64,.008,.077,.093,HEAD],[0,1.69,.002,.070,.085,HEAD],[0,1.725,-.004,.045,.056,HEAD],[0,1.737,-.006,.012,.016,HEAD]],face,12);
@@ -284,8 +291,9 @@ export function bystander(look){
   const breath=Math.sin(t*1.7);
   for(const i of [0,1]){
    const k=i?-1:1,up=i?0:wave*(1-hold);
-   b[ARM[i]].rotation.set(.03-.38*hold,0,k*(.07-.05*hold)+up*2.45);
-   b[FORE[i]].rotation.set(-.2-1.0*hold,0,(up?.35*Math.sin(t*7)*up:0)-k*.18*hold);
+   const elbow=look.kind==='mechanic'?.98*up:0;
+   b[ARM[i]].rotation.set(.03-.38*hold,0,k*(.07-.05*hold)+up*2.45-elbow);
+   b[FORE[i]].rotation.set(-.2-1.0*hold,0,elbow+(up?.35*Math.sin(t*7)*up:0)-k*.18*hold);
   }
   b[1].rotation.set(.02+.012*breath,.05*Math.sin(t*.6),0);b[2].rotation.set(.12*hold-.02,.10*Math.sin(t*.8),.03*Math.sin(t*.5));
   b[0].rotation.z=.02*Math.sin(t*.45);

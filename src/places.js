@@ -12,23 +12,23 @@ export const apron=[[-9.6,23],[-5,18],[0,16],[18.8,16],[18.8,-28.6],[1,-28.6],
  [-3,-29.4],[-6,-31],[-9.6,-35],[-9.6,-24],[-8.3,-23.6],[-7.45,-22.6],
  [-7.3,-21.5],[-7.3,9],[-7.6,10.4],[-8.3,11],[-9.6,11.4]];
 export const shops=[
- {id:'turbo',name:'Turbo darbnīca “Svilpe”',short:'Svilpe',x:377.1,z:.7,r:6.5,dir:1.2469,icon:'turbo'},
+ // The service circle faces the wide door of Dambja iela 4, 13.4 m out on the original forecourt.
+ {id:'turbo',name:'Hades Garage · Svilpe',short:'Hades Garage',x:33.265,z:-21.483,r:4.7,dir:3.09373,icon:'turbo',exact:true},
  {id:'gatis',name:'Gatis Čipotājs',short:'Gatis Čipotājs',x:-305.7,z:-1005.9,r:5,dir:.8946,icon:'cips'},
  kings,
  // The car lots. Which boss opens which one and what stands there for sale is in lots.js.
  {id:'placis1',name:'Auto placis “Pie Kvantas”',short:'Pie Kvantas',x:166.45,z:-438.16,r:6.5,dir:-.2726,icon:'placis'},
  {id:'placis2',name:'Auto placis “Starp servisiem”',short:'Starp servisiem',x:200,z:25,r:6.5,dir:-2.3359,icon:'placis'},
  {id:'placis3',name:'Auto placis “Ziemeļu vārti”',short:'Ziemeļu vārti',x:-200,z:-1040,r:6.5,dir:-1.5547,icon:'placis'},
- // Next door to the turbo workshop, on the same drive.
+ // The paint shop and the four garages share a drive.
  {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:369.02,z:-23.46,r:6.5,dir:1.2469,icon:'krasotava'},
- // Four garages for the player's own cars, across the drive from the turbo workshop. See garages.js.
- {id:'garazas',name:'Garāžas “Pie Svilpes”',short:'Garāžas',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
+ {id:'garazas',name:'Garāžas “Pie Pulvera”',short:'Garāžas',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
  // Tyres, in the garage that stands in the yard of Baznīcas iela 18. Its own drive from the street passes the doors.
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
   instead:-64150060006002,drives:[1424860139,1424860148]}
 ];
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
-const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['gatis','riepas'].includes(s.id)?s.id:'garage';
+const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['turbo','gatis','riepas'].includes(s.id)?s.id:'garage';
 // Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and one at the side.
 export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9]];
 /** The bays of this lot that have a car in them. */
@@ -40,7 +40,7 @@ export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
 export const row={count:4,wide:3.6,door:4.2,back:11.6,middle:i=>(i-1.5)*3.6};
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
-const lamps={garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,3.4,3.2],[5.4,3.4,3.2],[11.2,-9.75,4.9]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
+const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9],[9,-9.6,4.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,3.4,3.2],[5.4,3.4,3.2],[11.2,-9.75,4.9]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
 /** From a lot's own axes to the map. */
 export const spot=(s,u,v)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v];
@@ -50,8 +50,11 @@ export const local=(s,x,z)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir),a=x-s.x,b=z-s.z;return [-g*a+f*b,f*a+g*b];
 };
 const box=(u,v,U,V)=>[[u,v],[U,v],[U,V],[u,V],[u,v]];
+// The two E46s at Hades Garage, facing out onto the concrete. Same positions for parking and collisions.
+export const hadesCars=[{u:-4.15,v:8.5,color:'#090a0d',rim:0xe9ebee},{u:.15,v:8.1,color:'#b9bec5',rim:0x363330}];
 // What stops a car, in lot axes. workshops.js puts its walls and posts on the same lines.
 export const solids={
+ turbo:hadesCars.map(({u,v})=>box(u-.9,v-2.24,u+.9,v+2.24)),
  garage:[box(-6.5,5.2,6.5,11),box(7.6,-9.3,10.2,-9.1),box(-8.8,6.6,-7.4,8)],
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
  // The garage, the bed under its window, the board, the winged tyre and the old tyres.
@@ -65,8 +68,10 @@ export const solids={
        box(2.15,14.2,4.35,15.6),box(15.24,15.64,15.36,15.76),box(13.14,-25.16,13.26,-25.04)]
 };
 export const solidOf=s=>isLot(s)?[...solids.placis,...baysOf(s).map(([u,v])=>box(u-.92,v-2.35,u+.92,v+2.35))]:solids[sort(s)];
+// Leave the rest of the Dambja yard to dambja-garage.js, including the cars to the left.
+const lotLeft=s=>s.id==='turbo'?6:LOT;
 for(const s of shops){
- s.lot=(s===kings?apron:box(-LOT,-LOT,LOT,LOT).slice(0,4)).map(([u,v])=>spot(s,u,v));
+ s.lot=(s===kings?apron:box(-lotLeft(s),-LOT,LOT,LOT).slice(0,4)).map(([u,v])=>spot(s,u,v));
  s.walls=solidOf(s).map(p=>p.map(([u,v])=>spot(s,u,v)));
 }
 const garages=shops.find(isRow);
@@ -84,7 +89,7 @@ export const lampsOf=s=>lamps[sort(s)].map(([u,v,y])=>{const [x,z]=spot(s,u,v);r
 export const lotAt=(x,z,pad=0)=>shops.find(s=>{
  if((x-s.x)**2+(z-s.z)**2>(40+pad)**2)return false;
  const [u,v]=local(s,x,z);
- if(s!==kings)return Math.abs(u)<LOT+pad&&Math.abs(v)<LOT+pad;
+ if(s!==kings)return u> -lotLeft(s)-pad&&u<LOT+pad&&Math.abs(v)<LOT+pad;
  let inside=false;
  for(let i=0;i<apron.length;i++){
   const [a,b]=apron.at(i-1),[c,d]=apron[i];

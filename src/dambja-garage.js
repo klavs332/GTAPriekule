@@ -165,7 +165,7 @@ function yard(y){
  put(-1.4,2.6,0,[.7,.7],tyres(6));put(-.75,3.3,0,null,tyres(3),{solid:false});put(-2.1,2.2,0,[.6,.6],drum(0x24272a));put(-2.1,3.1,20,[.6,.6],drum(0x2c3a55,.62));
  put(3.2,6.9,33,[2.1,5],trailer);put(7.58,6.4,0,[2.5,1.5],shed);
  put(7.85,8.7,90,null,k=>{k.box(1.1,1.1,.03,0x8a9091,[0,.62,0]);for(let i=0;i<10;i++)k.box(.03,1.1,.05,0xa3a9aa,[-.5+i*.11,.62,0]);for(const s of [-1,1])k.rod(.025,[s*.55,0,0],[s*.55,1.2,0],0x7a8081)},{solid:false});
- y.car(...at(11.1,4.9),facing+180,1,0xb9bdbb);y.car(...at(14.75,4),facing+168,2,0xb4b9bd);y.car(...at(19.3,4.4),facing-34,0,0xb7bbbd,1.09);
+ y.car(...at(11.1,4.9),facing+180,1,0xb9bdbb);y.car(...at(14.75,4),facing+168,2,0xb4b9bd); // The two BMWs by the lift are in workshops.js.
  put(16.75,.62,0,[1.3,.7],barbecue);put(18.1,.4,0,null,scooter,{solid:false});
 }
 

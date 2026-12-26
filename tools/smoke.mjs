@@ -147,8 +147,8 @@ function test(){
      press('KeyM');reach('garages');check(el('rings').textContent==='Garāžas','the garages are ringed');reach('turbo');check(el('rings').children.length===2,'two places');reach('mapEnd');check(!el('rings').children.length&&el('map').querySelector('[data-close]').classList.contains('lit'),'the way out of the map');
      press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
-     // The street of the workshop, whose ring is wider here. The dot must be there again after the jump.
-     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();el('racePop').lastChild.click();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
+     // Find the actual workshop, land in its service circle and keep the guide active.
+     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();reach('go');look();check(!el('prompt').hidden&&text('promptText').includes('Hades Garage'),'at Dambja iela 4');
      press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
@@ -366,8 +366,8 @@ function test(){
      // Another car from the garage is served at once as well.
      garages();[...el('cars').children].find(b=>b.dataset.car==='golf').click();check(!el('stalls').hidden&&el('stalls').dataset.car==='golf','the list leads to its garage');
      press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
-     // It has rolled out opposite the workshop: across the drive and stop.
-     key('KeyW');for(let i=0;i<200&&!el('promptText').textContent.includes('Svilpe”');i++)run(1);release('KeyW');key('Space');for(let i=0;i<80&&el('speed').textContent!=='0';i++)run(1);release('Space');run(2);
+     // The row of garages stays by the paint shop. Return to Hades Garage in the Golf.
+     press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      press('KeyE');check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
      [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===3000&&saved().cars.golf.izputejs===true,'pipe for the Golf');
      press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
@@ -681,9 +681,8 @@ const page=html.replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 // The story: the race begins just before the ditch, and the shop waits where the van stands.
 let shorter=0;const count=(s,by)=>{shorter++;return by};
-const told=page.replace(/id:"sakums",name:"[^"]*"/,s=>count(s,s+',skip:1130')).replace(/x:-181\.4,z:-797/,s=>count(s,'x:-280.4,z:79'))
- .replace(/(id:"turbo"[^}]*?x:377\.1,z:\.7,r:)6\.5,/,(s,a)=>count(s,a+'18,')); // the guide ends at the workshop: near enough from the street
-if(shorter!==3)throw Error('Story data changed: update tools/smoke.mjs');
+const told=page.replace(/id:"sakums",name:"[^"]*"/,s=>count(s,s+',skip:1130')).replace(/x:-181\.4,z:-797/,s=>count(s,'x:-280.4,z:79'));
+if(shorter!==2)throw Error('Story data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-sakums.html',told);
 let moved=0;
 const near=page.replace(/x:(654\.8,z:938\.2|454\.8,z:-493\.6)/g,()=>{moved++;return 'x:-294,z:82'}).replace(/x:97\.6,z:-612\.2/,()=>{moved++;return 'x:-309,z:-827'}); // the shop is just along the yard
@@ -711,7 +710,7 @@ fs.writeFileSync('.work/smoke-krasotava.html',career.replace("'priekule.car','go
 const fitter=/id:"riepas"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!fitter)throw Error('Workshop data changed: update tools/smoke.mjs');
 fs.writeFileSync('.work/smoke-riepas.html',career.replace(/'priekule\.resume','[^']*'/,()=>`'priekule.resume','[${fitter.slice(1).map(Number).join()}]'`));
-// The Bora with its nose in the first garage by the turbo workshop, 5.4 m to the left and 7.9 m ahead of the middle.
+// The Bora with its nose in the first garage by the paint shop, 5.4 m to the left and 7.9 m ahead of the middle.
 const row=/id:"garazas"[^}]*?x:(-?[\d.]+),z:(-?[\d.]+)[^}]*?dir:(-?[\d.]+)/.exec(html);
 if(!row)throw Error('Workshop data changed: update tools/smoke.mjs');
 {const [x,z,dir]=row.slice(1).map(Number),f=Math.sin(dir),g=-Math.cos(dir);
