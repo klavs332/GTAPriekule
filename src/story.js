@@ -28,6 +28,7 @@ export const talk={
 };
 export const steps={
  race:'Apdzen Gati',van:'Aizved alu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj alu',
+ recap:'Īsumā: Gatis un Tomass tev paņēma alu, un tu ar Getzu beidzi grāvī. Vija tev iedeva Golf 3. Brauc un dabū visu atpakaļ! Ainas ir pauzē pie “Saglabātās spēles”.',
  end:'Tavs pirmais auto: tirkīzzaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
 
 /**
@@ -36,7 +37,7 @@ export const steps={
  * step() returns what has just begun: 'race', 'slip', 'crashed', 'swap', 'unloaded', 'over' or ''.
  */
 export function tale(act=0){
- let list=[],then='',line=0,dark=0,swapped=false,rest=0;
+ let list=[],then='',line=0,dark=0,swapped=false,rest=0,told=false;
  const s={act,scene:'talk',hold:0,away:Infinity,
   get line(){return s.scene==='talk'?list[line]:null},
   get count(){return [line+1,list.length]},
@@ -44,7 +45,7 @@ export function tale(act=0){
   /** The next line. True when that was the last one. */
   next(){if(s.scene!=='talk')return false;if(++line<list.length)return false;if(then==='dark')night();else{s.scene=then;s.fresh=true}return true},
   /** Everything of this talk has been seen in an acted scene that ended in black. */
-  pass(){while(s.line)s.next();if(s.scene==='dark')dark=DARK},
+  pass(){while(s.line)s.next();if(s.scene==='dark'){dark=Math.max(dark,DARK);told=s.act>0}},
   /** `at`: {left} metres to the ditch along the road, {slip} how many it takes at this speed, {away} from it as the crow flies,
    *  {crash} progress of the crash or null, {goal} metres to the shop, {speed}. */
   step(dt,at){
@@ -62,7 +63,7 @@ export function tale(act=0){
    if(s.scene==='dark'){
     dark+=dt;
     if(!swapped&&dark>=DARK+.1){swapped=true;s.act++;s.away=Infinity;return 'swap'}
-    if(dark>=LIGHT){say(s.act===1?talk.van:talk.mine,s.act===1?'drive':'end')}
+    if(dark>=LIGHT){say(s.act===1?talk.van:talk.mine,s.act===1?'drive':'end');if(told){told=false;while(s.line)s.next()}}
     return '';
    }
    if(s.scene==='end'){s.scene='over';return 'over'}

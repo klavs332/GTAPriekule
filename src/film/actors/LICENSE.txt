@@ -1,10 +1,11 @@
-gatis.bin and tomass.bin are built by tools/film_actors.py. Everything taken from others is CC0 1.0
+All .bin files here are built by tools/film_actors.py. Everything taken from others is CC0 1.0
 (https://creativecommons.org/publicdomain/zero/1.0/); no photograph is used in them.
 
 MakeHuman / MPFB 2 data (base mesh, shape targets, Mixamo-style rig and weights)
   CC0, (C) Data Collection AB, Joel Palmius, Jonas Hauquier until released in 2020
   https://extensions.blender.org/add-ons/mpfb/   (its GPL program code is not used)
-MakeHuman system assets (skin young_caucasian_male2, male_worksuit01, shoes01, teeth_base, tongue01, eyelashes01)
+MakeHuman system assets (skin young_caucasian_male2, male_worksuit01, shoes01, teeth_base, tongue01, eyelashes01;
+  for the six others also middleage_caucasian_female, middleage_caucasian_male, old_caucasian_male, young_caucasian_male, young_caucasian_male2, ponytail01, female_casualsuit01, female_elegantsuit01, male_casualsuit01, male_casualsuit02, male_casualsuit05, male_casualsuit06)
   CC0, same authors   https://static.makehumancommunity.org/about/license.html
 suits01: toigo_suit_with_jacket_and_bowtie
   CC0, Margaret Toigo (MRT)   https://files2.makehumancommunity.org/asset_packs/suits01/suits01_cc0.zip

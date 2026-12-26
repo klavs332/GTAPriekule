@@ -500,7 +500,7 @@ export function makeCar(kind,options={}){
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate}={}){
- if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color),kind,low:remote||phone});
+ if(models[kind])return finishCar({...fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return finishCar({...buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
  Object.assign(detail,remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1});
  try{return whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate})}finally{detail.grid=detail.art=1}

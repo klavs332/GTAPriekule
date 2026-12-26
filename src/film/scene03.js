@@ -31,7 +31,7 @@ import solis2 from './voices/solis2.mp3';
 import solis3 from './voices/solis3.mp3';
 import solis4 from './voices/solis4.mp3';
 
-export const id='gravis',length=40,title='Grāvis',sign={from:37.3,to:39.9,text:'PIESKATI SAVU MAŠĪNU'},clouds=4;
+export const id='gravis',length=38,title='Grāvis',clouds=4;
 const PI=Math.PI,v=(x,y,z)=>new T.Vector3(x,y,z),Yup=v(0,1,0),BLACK=36.2,POUR=[19.95,22.85],TOSS=31.25,UP=32.0;
 export const clips={dzivs,prasiju,dirsa,aplej,pilns,se,pasmaidi,atros,lej,pile,pudele,klikskis,aizbrauc,piebrauc,tvaiks,stikls,pagrieziens,skiltavas,drebes,elpa,solis1,solis2,solis3,solis4};
 export const where={door:60,golf:40,gatis:55,tomass:50,lap:0,dash:0};
