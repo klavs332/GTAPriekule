@@ -6,7 +6,7 @@ import {pick} from './device.js';
 
 const SLOTS=8,LEAST=2.5,FULL=21,DEEPEST=.36,EDGE=.14;
 // Milliseconds a frame for the bending, vertices between two looks at the clock and seconds between the shapes of a long scrape.
-const BUDGET=pick(2,2,5),STEP=1500,SCRAPE=pick(.25,.12,.12);
+const BUDGET=pick(3,3,5),STEP=1500,SCRAPE=pick(.25,.12,.12);
 const clamp=T.MathUtils.clamp,smooth=T.MathUtils.smoothstep;
 export const depthOf=speed=>speed<=LEAST?0:DEEPEST*Math.min(1,(speed-LEAST)/(FULL-LEAST))**.8;
 /** Folds of sheet metal: 0 in the crease, 1 on the ridge. */
