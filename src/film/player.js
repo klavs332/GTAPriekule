@@ -78,7 +78,7 @@ export function films(host){
  const stages=new Map(),gone=[];
  let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,at0=null,cover='',away=false;
  let words=host.read('subtitri')!=='ne';
- let pending=false,waited=0;const PATIENCE=6; // seconds
+ let pending=false,waited=0,late=0;const PATIENCE=6,LATE=8; // seconds: for the sound to begin, and for its recordings to come
  // --- the sound
  let buffers=null,wanted=null,stop=null,began=0;
  function load(){
@@ -189,7 +189,7 @@ export function films(host){
   drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name)}},
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
-   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
+   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=late=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
    world.film(film);$('film').hidden=false;document.body.classList.add('filming');load();carry();return true;
   },
   skip(){if(now)end(true)},
@@ -207,7 +207,7 @@ export function films(host){
   step(dt){
    if(!now||held)return;
    load();
-   if(!running){if(sound?.ctx)waited+=dt;if(locked()||sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers)return;running=true;seen=performance.now()}
+   if(!running){if(sound?.ctx)waited+=dt;if(locked())return;if(sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers&&(late+=dt)<LATE)return;running=true;seen=performance.now()}
    t+=dt;
    if(buffers&&sound.ctx.state==='running'){
     if(!stop)hear();

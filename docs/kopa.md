@@ -19,6 +19,8 @@ Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front
 - Gadalaiks, grafika un saglabātās spēles vieta ir fiksēta, kad spēles kods ir palaists. Pēc tam `renew()` lapu ielādē no jauna no pārlūka krātuves, un sadaļa un vārds paliek.
 - Solis failā `src/ahead.js` nedrīkst prasīt ainu vai videokarti un nedrīkst paļauties uz to, ko vēl var mainīt. Katrs sākas tikai tad, kad spēlētājs 0,7 s neko nedara. Ja solis nepaspēj, pilsēta to izdara pati (`once`).
 - Ja spēle pati pārlādē lapu, vispirms izsauc `straight()`, citādi spēlētājs atkal nonāk sākuma lapā.
+- Kļūdu ekrānu rāda tikai par pašas spēles kļūdām (`ownError` failā `src/own-error.js`). Facebook, Messenger un citu lietotņu pārlūki lapā palaiž savus skriptus, un to kļūdas iPhone agrāk aizsedza sākuma lapu. Ja braucot neizdodas viens kadrs, spēle turpina ar nākamo, bet pēc 5 kļūdām 10 sekundēs apstājas. Kas var neatbildēt, tam liek termiņu (`within`).
+- Ko vecāks Safari (līdz iOS 16) neprot, pieliek `src/old-browser.js`.
 - Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
 
 ## Veiktspējas žurnāls
