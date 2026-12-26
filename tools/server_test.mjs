@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import {KEPT,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
+import {KEPT,MEASURES,cleanName,cleanPose,cleanRoom,cleanText,cleanTitle,createServer,presence,split} from '../server/server.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'priekule-')),game=path.join(dir,'game.html');
 fs.writeFileSync(game,'<!DOCTYPE html><title>Priekule</title>'+'x'.repeat(5000));
@@ -438,4 +438,28 @@ test('The chat reaches everyone, in any room and in none',async()=>{
   assert.equal(cleanText('x'.repeat(500)).length,160);assert.equal(cleanText('👨‍👩‍👧 ā'),'👨‍👩‍👧 ā');assert.equal(cleanText('a'+'\u0336'.repeat(50)).length,3);
   assert.equal(cleanText('x'.repeat(159)+'😀'),'x'.repeat(159),'no half of an emoji');
   for(const p of [room,a,b,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
+});
+
+test('Speed records: any page may send one, only a key gets them back',async()=>{
+  const data=fs.mkdtempSync(path.join(dir,'atrums-')),key='priekule-parbaude-0123456789abcdef',folder=path.join(data,'merijumi');
+  fs.mkdirSync(folder);fs.writeFileSync(path.join(folder,'2020-01-01T0000-aaaaaaaaaaaa.json.gz'),'x');
+  const rules={...MEASURES,each:7,wrong:3,keys:[createHash('sha256').update(key).digest('hex')]};
+  const s=createServer({game,data,rules});await new Promise(r=>s.listen(0,'127.0.0.1',r));const at='http://127.0.0.1:'+s.address().port;
+  const record={format:1,info:{versija:'1'},columns:[],sections:[],seconds:[],detail:[],events:[],dt:[0,16],cpu:[5,5],gpu:[-1,-1]},text=JSON.stringify(record);
+  const post=(body,origin=at)=>fetch(at+'/api/merijumi',{method:'POST',headers:{origin},body}).then(r=>r.status),get=(name='',k=key)=>fetch(at+'/api/merijumi'+name,{headers:k?{authorization:'Bearer '+k}:{}});
+  try{
+    assert.equal(await post(text,'http://cits'),403);
+    assert.equal(await post(zlib.gzipSync(text)),200);assert.equal(await post(text),200);
+    assert.equal(await post('{'),400);assert.equal(await post(JSON.stringify({...record,dt:['x']})),400);assert.equal(await post(zlib.gzipSync(Buffer.alloc(5e6,32))),400);
+    assert.equal(await post(Buffer.alloc(MEASURES.size+1)),413);assert.equal(await post(text),200);assert.equal(await post(text),429);
+    assert.equal((await get('','')).status,401);
+    const {files}=await (await get()).json();assert.equal(files.length,3,'and the old one is gone');
+    const got=await get('/'+files[1].name);assert.deepEqual(JSON.parse(zlib.gunzipSync(Buffer.from(await got.arrayBuffer()))),record);
+    for(const name of ['/../tabula.json','/%2e%2e%2ftabula.json','/2020-01-01T0000-aaaaaaaaaaaa.json.gz'])assert.notEqual((await get(name)).status,200);
+    for(let i=0;i<3;i++)assert.equal((await get('','nepareiza-atslega-000000')).status,401);
+    assert.equal((await get()).status,429,'nobody can go on guessing');
+  }finally{await s.stop()}
+  const none=createServer({game});await new Promise(r=>none.listen(0,'127.0.0.1',r));const there='http://127.0.0.1:'+none.address().port;
+  try{assert.equal((await fetch(there+'/api/merijumi',{method:'POST',headers:{origin:there},body:text})).status,429,'without a folder nothing is taken')}finally{await none.stop()}
+  for(const k of MEASURES.keys)assert.match(k,/^[0-9a-f]{64}$/);
 });

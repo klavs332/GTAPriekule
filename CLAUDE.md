@@ -17,6 +17,7 @@ Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie 
 | motoru skaņu, mūziku, skaņu pulti | `docs/skana.md` |
 | ēkas, ielas, kokus, ūdeni, laiku, gaismu, karti | `docs/pilseta.md` |
 | kopīgu spēli, čatu, telefonu, grafikas līmeņus, FPS, serveri | `docs/kopa.md` |
+| ātrdarbību; vai lietotājs prasa, kā spēle iet spēlētājiem | `docs/kopa.md`, "Spēlētāju ātruma mērījumi", un palaid `node tools/merijumi.mjs` |
 | avotus un licences | `docs/avoti.md` |
 | pašus kartes datus (Python rīki) | `docs/dati.md` |
 

@@ -3,7 +3,6 @@
 // the game, so nothing here may import the town, the cars or three.js. The settings are those of the game, under the same keys.
 import {breath,sleep} from './breath.js';
 import {hiddenTime} from './load-time.js';
-import {askedLog,logs} from './perf-link.js';
 import {saves,SLOTS} from './saves.js';
 import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
@@ -37,7 +36,6 @@ export function startPage(facts){
  let storage=null;try{storage=localStorage}catch{}
  let store=saves(storage),tab=session.get(TAB)||'play',draft=store.read('name')||'',lobby=false,gone=false,running=false,built=false,part=0,armed=0;
  const read=key=>store.read(key),save=(key,value)=>store.save(key,value);
- const log=askedLog(location.href);if(log&&!(log==='ja'&&logs(read('zurnals'))))save('zurnals',log);
  const newHands=touch&&!read('sturesana'); // he has not chosen how to steer, so it is asked on the first tab
  const isName=name=>/[\p{L}\p{N}]/u.test(name);
  const reload=()=>{session.set(TAB,tab);location.reload()};
@@ -97,7 +95,7 @@ export function startPage(facts){
   kopa:['Spēlēt kopā',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
   lideri:['Līderi',()=>`${pick('trase',trials.map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
-   ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
+   ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${block('Ātruma mērījumi',pick('merijumi',[['jā','Sūta'],['nē','Nesūta']],read('merijumi')||'jā')+'<p>Pāris reizes dienā, bez vārda. Palīdz atrast, kāpēc spēle rausta.</p>')}`}],
   vad:['Vadība',()=>`${touch?steering():''}${block('Pārnesumkārba',pick('karba',[['automats','Automātiskā'],['manuala','Manuālā']],read('karba')||'automats')+'<p>Manuālajā pārnesumus slēdz pats.</p>')}
    ${touch?'':`<div><b>Taustiņi</b><div class="keys">${keyList()}</div><p>Taustiņus, spēļu pults pogas un USB stūri maina spēlē: Esc, tad “Iestatījumi” un “Vadība”.</p></div>`}`],
   skana:['Skaņa',()=>slider('skalums','Skaņas skaļums',read('mute')==='yes'?0:number('skalums',100)||100)+slider('muzika','Mūzikas skaļums',number('muzika',60))+'<p>Motoru, riepu un balsu skaļumu atsevišķi maina spēlē, iestatījumos pie “Skaņa”.</p>'],

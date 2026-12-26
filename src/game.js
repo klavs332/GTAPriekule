@@ -16,12 +16,12 @@ import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
-import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch,cardName} from './device.js';
+import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,underway,diedWhere,sceneWatch} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
-import {perfPanel} from './perf-panel.js';
+import {perfShare} from './perf-share.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -321,8 +321,11 @@ async function run(){
  const setRate=kind=>{showRate(kind);save('fps',rateKind)},switchRate=()=>setRate(rateKinds[(rateKinds.indexOf(rateKind)+1)%3]);
  showRate(read('fps'));$('showFps').onclick=()=>setRate(fps?'nē':'ja');$('showFpsAll').onclick=()=>setRate(rateKind==='viss'?'ja':'viss');
  // Where the time of every frame goes, saved as a file for those who work on it.
- const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
+ let loadParts=null;
+ const measuring=perfShare({allowed:()=>read('merijumi')!=='nē',info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,ielade:loadParts,krita:diedWhere(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
+ const showShare=()=>{const yes=read('merijumi')!=='nē';$('perfShare').setAttribute('aria-pressed',String(yes));$('perfShareState').textContent=yes?'Sūta':'Nesūta'};
+ showShare();$('perfShare').onclick=()=>{save('merijumi',read('merijumi')==='nē'?'jā':'nē');showShare();measuring.changed()};
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -1223,7 +1226,7 @@ async function run(){
    if(recovering)return;
    const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();measuring.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1314,7 +1317,7 @@ async function run(){
      sound.rollover(blow);
      if(!calm)pad.rumble(blow.strength);
    }
-   perf.to('rādītāji');meters(s,sound);driftMeter();timed();recorder.tick();
+   perf.to('rādītāji');meters(s,sound);driftMeter();timed();measuring.tick(now,{still:Math.abs(car.speed)<.2,acted:film.active});
    $('load').hidden=true;
    perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());perf.end();
    requestAnimationFrame(frame);
@@ -1365,7 +1368,8 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready,unseen:front?.unseen});
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();const wait=performance.now()-began;loadParts={kopa:Math.round(wait),pilseta:Math.round(took.began-began),seideri:Math.round(took.shaders),pirma:Math.round(took.first),paslepta:Math.round(unseen.time()),sakumlapa:Math.round(front?.ready||0)};
+ $('loadTime').textContent=loadSays(wait,{...took,town:took.began-began,hidden:unseen.time(),before:front?.ready,unseen:front?.unseen});
  globalThis.loadBackground?.();front?.done();
  underway();
  const fell=graphicsNames[takeFall()],where=diedWhere()?' '+diedWhere():'';

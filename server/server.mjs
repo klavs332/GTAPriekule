@@ -204,6 +204,51 @@ export function accounts(folder){
   };
 }
 
+/** How fast the game runs for the players (src/perf-share.js), a file for every record, read with tools/merijumi.mjs.
+ * `size`: what one may take as it comes and `whole` unpacked, `each`: how many one address may send in an hour, `days` and `total`: how long and how
+ * many bytes they are kept, `wrong`: how many wrong keys one address may try in ten minutes. `keys` are SHA-256 digests of the keys that may read
+ * them. A key is 32 random bytes, so its digest gives nothing away. The keys themselves never come into the repository. */
+export const MEASURES={size:900000,whole:4e6,each:20,days:30,total:150e6,wrong:20,busy:4,keys:['3da4c2c5bd39b0bfa32c2a97a8e1115e6aea4012cc819819ea5fe13dae9914e6']};
+export function measures(folder,rules=MEASURES){
+  const dir=folder&&path.join(folder,'merijumi'),sent=new Map(),wrong=new Map();let busy=0,kept=null;
+  const unpack=b=>new Promise((ok,no)=>zlib.gunzip(b,{maxOutputLength:rules.whole},(e,d)=>e?no(e):ok(d))),pack=b=>new Promise((ok,no)=>zlib.gzip(b,(e,d)=>e?no(e):ok(d)));
+  const numbers=l=>Array.isArray(l)&&l.length>0&&l.length<=40000&&l.every(Number.isFinite);
+  const fits=m=>m?.format===1&&numbers(m.dt)&&numbers(m.cpu)&&numbers(m.gpu)&&m.info&&typeof m.info==='object'&&['columns','sections','seconds','detail','events'].every(k=>Array.isArray(m[k]));
+  /** The oldest first: the name begins with the time. */
+  const list=()=>kept??=fs.readdirSync(dir).filter(f=>/^[\dT-]{15}-[0-9a-f]{12}\.json\.gz$/.test(f)).sort().map(name=>({name,size:fs.statSync(path.join(dir,name)).size}));
+  function tidyUp(){
+    const old=new Date(Date.now()-rules.days*864e5).toISOString().slice(0,10);let sum=list().reduce((n,f)=>n+f.size,0);
+    while(kept.length&&(kept[0].name<old||sum>rules.total)){const f=kept.shift();sum-=f.size;fs.rmSync(path.join(dir,f.name),{force:true})}
+  }
+  if(dir)try{fs.mkdirSync(dir,{recursive:true,mode:0o700});tidyUp()}catch(e){console.error('Mērījumu mapi nevar atvērt: '+e.message)}
+  return {
+    hour(){sent.clear();if(dir)try{tidyUp()}catch(e){console.error('Mērījumi: '+e.message)}},tenMinutes(){wrong.clear()},
+    /** Whether this address may send another one. */
+    welcome(address){const n=(sent.get(address)||0)+1;sent.set(address,n);return !!dir&&n<=rules.each&&busy<rules.busy},
+    /** False when it did not come from the game. Nothing about the sender is kept. */
+    async put(bytes){
+      busy++;
+      try{
+        const packed=bytes[0]===0x1f&&bytes[1]===0x8b;let m;
+        try{m=JSON.parse((packed?await unpack(bytes):bytes).toString('utf8'))}catch{return false}
+        if(!fits(m))return false;
+        const name=new Date().toISOString().slice(0,16).replace(':','')+'-'+randomBytes(6).toString('hex')+'.json.gz',data=packed?bytes:await pack(bytes);
+        await fs.promises.writeFile(path.join(dir,name),data,{mode:0o600});list();if(!kept.some(f=>f.name===name))kept.push({name,size:data.length});
+        tidyUp();return true;
+      }finally{busy--}
+    },
+    /** 200 for one of the keys, 429 for an address that guesses, otherwise 401. */
+    knows(header,address){
+      if((wrong.get(address)||0)>=rules.wrong)return 429;
+      const own=digest(/^Bearer (\S{20,200})$/.exec(header||'')?.[1]||'');
+      if(rules.keys.some(k=>same(k,own)))return 200;
+      if(header)wrong.set(address,(wrong.get(address)||0)+1);
+      return 401;
+    },
+    list:()=>dir?list():[],file:name=>dir&&list().some(f=>f.name===name)?path.join(dir,name):null
+  };
+}
+
 function frame(data,opcode=1){
   const body=Buffer.from(data),n=body.length;
   const head=n<126?Buffer.from([0x80|opcode,n]):n<65536?Buffer.from([0x80|opcode,126,n>>8,n&255]):null;
@@ -395,9 +440,9 @@ function muzika(game){
   };
 }
 
-export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
+export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET,rules=MEASURES}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),music=muzika(game);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data),speeds=measures(data,rules),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // For /health, only asked on the server itself: seconds since the start, memory in MB, and of the last whole minute the share of one processor core and the longest delay of an answer in ms.
@@ -439,6 +484,27 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     });
   }
 
+  /** Every page may send how fast the game was. Only somebody with a key gets it back: the list, or one record by its name. */
+  function speed(req,res,name){
+    const answer=(code,body)=>{if(!res.headersSent)res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...(code>=400?{Connection:'close'}:{})}).end(JSON.stringify(body))};
+    if(req.method==='GET'){
+      const code=speeds.knows(req.headers.authorization,addressOf(req));if(code!==200)return answer(code,{});
+      if(!name)return answer(200,{files:speeds.list()});
+      const file=speeds.file(name);if(!file)return answer(404,{});
+      res.writeHead(200,{'Content-Type':'application/gzip','Cache-Control':'no-store'});pipeline(fs.createReadStream(file),res,()=>{});return;
+    }
+    if(req.method!=='POST'||name)return answer(405,{});
+    if(!sameSite(req))return answer(403,{});
+    if(!speeds.welcome(addressOf(req)))return answer(429,{});
+    let size=0;const parts=[];
+    req.on('data',b=>{size+=b.length;if(size<=MEASURES.size)parts.push(b);else{parts.length=0;answer(413,{})}});
+    req.on('end',async()=>{
+      if(size>MEASURES.size)return;
+      try{answer(await speeds.put(Buffer.concat(parts))?200:400,{})}
+      catch(e){console.error('Mērījums: '+e.message);answer(500,{})}
+    });
+  }
+
   const server=http.createServer((req,res)=>{
     const url=req.url.split('?')[0];
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -446,6 +512,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(url==='/api/tabula')return table(req,res);
     if(url==='/api/konts')return account(req,res);
+    if(url==='/api/merijumi'||url.startsWith('/api/merijumi/'))return speed(req,res,url.slice(14));
     if(url==='/api/klat'){
       const answer=(code,body)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(body));
       if(req.method!=='POST')return answer(405,{});
@@ -744,8 +811,8 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
       posts.clear();konti.minute();
       const {user,system}=process.cpuUsage(used);used=process.cpuUsage();minute={cpu:Math.round((user+system)/600000),aizture:Math.round(late.max/1e6)};late.reset();
     }
-    if(beat%300===0)konti.tenMinutes();
-    if(beat%1800===0){konti.hour();page.files?.touch()}
+    if(beat%300===0){konti.tenMinutes();speeds.tenMinutes()}
+    if(beat%1800===0){konti.hour();speeds.hour();page.files?.touch()}
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
