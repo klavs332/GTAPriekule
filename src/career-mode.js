@@ -1,7 +1,7 @@
 import {available,loadCar} from './car-assets.js';
 import {car,surface,spawn,lotFences} from './town.js';
-import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned} from './tuning.js';
+import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
+import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned,INCHES,wheelScale} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
@@ -445,7 +445,26 @@ export function careerMode(host){
    const same=tone===t.krasa;buy.disabled=same||s.money<RESPRAY;
    buy.children[1].textContent=same?'Izvēlies krāsu. Tagad ir: '+(paintOf(tone)?.name||'rūpnīcas krāsa'):(paintOf(tone)?.name||'Rūpnīcas krāsa')+(t.rusa>=1?'. Rūsa paliek, to labo atsevišķi':'');
   };
-  offer();neonShop(box,rows);
+  offer();rimShop(box,rows);neonShop(box,rows);
+ }
+ /** Wheels of another size, rim and tyre together. The factory ones go back on for nothing. */
+ function rimShop(box,rows){
+  const t=own(),inches=n=>n?(n>0?'+':'−')+Math.abs(n)+(Math.abs(n)===1?' colla':' collas'):'kā no rūpnīcas',across=n=>Math.round(specs[car.kind].wheel.radius*200*wheelScale(n))+' cm';let size=t.diski;
+  rows.push(['Diski',inches(t.diski)]);
+  const row=document.createElement('div');row.className='swatches sizes';
+  for(let n=-INCHES;n<=INCHES;n++){
+   const b=document.createElement('button');b.title='Diski: '+inches(n);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(n===size));
+   b.textContent=n?(n>0?'+':'−')+Math.abs(n)+'″':'Rūpn.';
+   b.onclick=()=>{size=n;for(const x of row.children)x.setAttribute('aria-pressed',String(x===b));offer()};row.append(b);
+  }
+  choice(box,{title:'Mainīt disku izmēru',text:'',side:'',act(){
+   if(life.rims(car.kind,size)!=='ok')return;
+   fit();sound.wrench();const say=pick(talk.krasotava[size>0?'bigger':size<0?'smaller':'usual']);host.repainted();notify(say,5200)}});
+  const buy=box.lastChild,offer=()=>{
+   const same=size===t.diski;buy.disabled=same||!!size&&s.money<WHEELS;buy.children[2].textContent=euro(size?WHEELS:0);
+   buy.children[1].textContent=same?'Lielāki vai mazāki diski ar atbilstošu riepu. Tagad: '+inches(size)+', viss ritenis '+across(size):'Diski '+inches(size)+', viss ritenis '+across(t.diski)+' → '+across(size)+'. '+'Auto stāvēs '+(size>t.diski?'augstāk':'zemāk')+', ātrums gandrīz nemainās';
+  };
+  box.insertBefore(row,buy);offer();
  }
  /** Neon under the car, in the paint shop too: the tubes are bought once, then their colour changes free of charge. */
  function neonShop(box,rows){

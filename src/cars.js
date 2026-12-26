@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {wheelScale} from './tuning.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {assembly,contactShadow,enamel,lacquer,paintedLabel,plain,plate} from './car.js';
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
@@ -435,7 +436,7 @@ function leaner(chassis,ride,[front,rear],centre=.26){
 
 function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,spec,rearView,paint,street,cockpit=new T.Vector3(-.355,1.145,.26)}){
  let rpm=850;
- const smear=castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[]},lean=leaner(chassis,ride,spec.axles);
+ const smear=castWheels(wheels,kind,spec.radius,low),ride={h:0,to:0,under:null,pose:[],coils:0,wheels:0},lean=leaner(chassis,ride,spec.axles);
  function settle(h){
   ride.h=group.userData.ride=h;lean(...ride.pose);
   const tubes=group.children.find(o=>o.userData.tubes);if(tubes)tubes.position.y=h;
@@ -444,6 +445,14 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
  function rideOf(level){
   if(level<0)ride.under??=underside(chassis,dash?.group);
   return level<0?level/10*Math.max(0,Math.min(DROP,ride.under-GROUND)):level/10*LIFT;
+ }
+ let grown=1;
+ /** Wheels some inches bigger or smaller, rim and tyre alike. They stand on the road, so the car comes up or down with them. */
+ function rims(level=0){
+  const k=wheelScale(level);
+  for(const {pivot} of wheels){pivot.scale.set(1,k,k);pivot.position.y*=k/grown}
+  grown=k;ride.wheels=spec.radius*(k-1);if(k<1)ride.under??=underside(chassis,dash?.group);
+  settle(ride.to=ride.coils+ride.wheels);
  }
  function update(dt,speed,steering,braking,cockpitMode=false,wheelspin=0,headlights=.1,revs,otherSpin=0){
   if(ride.h!==ride.to)settle(ride.h+clamp(ride.to-ride.h,-dt*.09,dt*.09));
@@ -455,7 +464,7 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
    const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
    const v=speed+(turned?wheelspin:otherSpin);
    if(wheel.front)ahead=v;else behind=v;
-   wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
+   wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/(spec.radius*grown))%(pi*2);
   }
   smear(ahead,behind,cockpitMode);
   cabin.visible=!cockpitMode;if(dash)dash.group.visible=!!cockpitMode;
@@ -473,9 +482,9 @@ function finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   dash.needles[1].rotation.z=2.34-4.68*Math.min(1,kmh/spec.dial);
  }
  update(0,0,0,false,false);
- return {group,chassis,paint,street,wheels,lean,update,rideOf,
+ return {group,chassis,paint,street,wheels,lean,update,rideOf,rims,
   /** Moves the coilovers to a level, slowly or `now`. */
-  raise(level=0,now=false){ride.to=rideOf(level);if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
+  raise(level=0,now=false){ride.coils=rideOf(level);ride.to=ride.coils+ride.wheels;if(now)settle(ride.to)},rearView,fixed:[...wheels.map(w=>w.pivot),dash?.group],
   cockpit:dash?.eye??cockpit,cabinGroup:dash?.group,tilt:dash?.tilt,monitor:dash?.monitor,instruments:dash?.instruments,connectMirrors:dash?.connectMirrors,
   track:spec.track,axles:spec.axles,dispose(){disposeCar(group)}};
 }
@@ -521,6 +530,7 @@ function finishWhole(kind,remote,phone,color,number){
  * `color` (hex) and `plate` (text) dress a car differently.
  * `neon` (hex) is the light under it, `car.neon(color)` changes it or, without one, puts it out.
  * `height` -10..10 is the level of the coilovers, `car.raise(level)` changes it.
+ * `rims` -2..2 is how many inches bigger the wheels are, `car.rims(level)` changes it.
  * `livery` is the drawing of a boss over his paint, by its name in livery.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
@@ -530,7 +540,7 @@ export function makeCar(kind,options={}){
  if(options.livery){const undress=dress(car.group,options.livery,car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color)),dispose=car.dispose;car.dispose=()=>{undress();dispose()}}
  // three.js would draw the back and the front of such glass apart and look for its shader anew both times, in every frame.
  car.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.transparent&&m.side===T.DoubleSide)m.forceSinglePass=true});
- car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);
+ car.neon=underglow(car.group);car.neon(options.neon);if(options.height)car.raise(options.height,true);if(options.rims)car.rims(options.rims);
  return car;
 }
 function assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,patrol}={}){

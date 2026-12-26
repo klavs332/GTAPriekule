@@ -88,10 +88,13 @@ function fourWheels(spec,locked){
  return {coupling:locked?{...H,...H.locked}:H,mass:{...M,kg:M.kg+H.kg,a:M.a+H.back,b:M.b-H.back,yaw:M.yaw+H.yaw},
   gearbox:{...spec.gearbox,efficiency:H.efficiency},steering:{...spec.steering,torqueSteer:spec.steering.torqueSteer*H.torqueSteer}};
 }
+/** Whole wheels an inch bigger or smaller each step, rim and tyre alike: how many steps either way, and the share of the diameter one is. */
+export const INCHES=2,INCH=.04;
+export const wheelScale=level=>1+INCH*(Number.isInteger(level)?clamp(level,-INCHES,INCHES):0);
 const made=new Map();
 /** The spec of this very car. The same tune gives the same object, so it can be compared. */
 export function tuned(spec,t,empty=false){
- const key=[spec.id,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
+ const key=[spec.id,t.diski||0,+!!t.turbo,+!!t.sprauslas,t.ecu||0,+empty,+!!t.pilnpiedzina,+!!t.blokets,+!!t.kompresors,+!!t.hibrids,+!!t.lielsprauslas,+!!t.konuss,+piped(t),t.stage2||0,t.riepas||'',+!!t.radzes,characterOf(spec,t),...[...lighter,...rides].map(p=>+!!t[p])].join();
  if(made.has(key))return made.get(key);
  const K=t.kompresors&&spec.kompresors,E=K?{...spec.engine,boost:K.boost,spool:K.spool,breathe:K.breathe,coast:K.coast}:spec.engine,all=gain(t,spec),turbo=t.hibrids?parts.hibrids.gain:t.turbo?parts.turbo.gain:0;
  // A larger turbo has little to give before it is awake; the rest works everywhere.
@@ -109,6 +112,12 @@ export function tuned(spec,t,empty=false){
  if(t.riepas||t.radzes)result.tyre={...spec.tyre,on:{dry:tyres[t.riepas]?.dry,snow:t.radzes?tyres.radzes.snow:undefined}};
  if(t.pilnpiedzina&&spec.haldex)Object.assign(result,fourWheels(spec,t.blokets));
  if(K)result.mass={...spec.mass,kg:spec.mass.kg+K.kg,a:spec.mass.a-K.front,b:spec.mass.b+K.front,yaw:spec.mass.yaw+K.yaw};
+ if(t.diski){
+  // A bigger wheel gears the car longer, is heavier to turn and gives the brakes less to bite on.
+  const k=wheelScale(t.diski),W=spec.wheel,B=spec.brakes;
+  result.wheel={...W,radius:W.radius*k,inertia:W.inertia*k**3};result.brakes={...B,force:B.force/k,hand:B.hand/k};
+  result.mass={...result.mass,height:result.mass.height+W.radius*(k-1)};
+ }
  const M=result.mass,less=shed(t),R=ride(t);
  if(less)result.mass={...M,kg:M.kg-less,yaw:M.yaw*(1-less/M.kg)};
  if(rides.some(p=>t[p])){
