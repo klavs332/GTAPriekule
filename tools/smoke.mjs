@@ -302,6 +302,7 @@ function test(){
      offer('Pārkrāsot').click();run(2);check(saved().money===4550&&saved().cars.golf3t.krasa==='laims'&&!saved().cars.golf.krasa&&el('shop').hidden,'painted');
      press('KeyE');check(offer('Uzlikt neonu').disabled,'no neon chosen yet');card('Neons: violets').click();offer('Uzlikt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='violets'&&el('shop').hidden,'neon fitted '+saved().money);
      press('KeyE');card('Neons: zils').click();offer('Mainīt neonu').click();run(2);check(saved().money===4150&&saved().cars.golf3t.neonkrasa==='zils','another colour is free');
+     press('KeyE');check(offer('Mainīt disku izmēru').disabled,'no other wheels chosen yet');card('Diski: +2 collas').click();offer('Mainīt disku izmēru').click();run(2);check(saved().money===3800&&saved().cars.golf3t.diski===2&&el('shop').hidden,'bigger wheels fitted '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }

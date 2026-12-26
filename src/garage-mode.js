@@ -30,7 +30,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function pose(u,v,nose,speed=0){const [x,z]=spot(shop,u,v);Object.assign(car,{x,z,dir:Math.atan2(Math.sin(heading(nose)),Math.cos(heading(nose))),speed,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null})}
  /** Is another car in garage `i`? */
  const taken=i=>!!boxes[i]&&boxes[i].kind!==car.kind;
- const look=kind=>{const {color,rust,neon,height}=life.look(kind);return {color,neon,height,rust:Math.round(rust*50)/50}};
+ const look=kind=>{const {color,rust,neon,height,rims}=life.look(kind);return {color,neon,height,rims,rust:Math.round(rust*50)/50}};
  /** Every car as it is now. The way into the garages that are taken is shut. */
  function fill(){
   // His own garage is up whenever he drives.
@@ -72,7 +72,7 @@ export function garageMode({life,host,sound,world,euro,nameOf,fitted}){
  function about(kind){
   const t=life.car(kind),list=[];
   if(t)list.push(Math.round(peak(specs[kind]).ps*(1+gain(t,specs[kind])))+' ZS',fitted(t),t.kompresors&&'kompresors',t.konuss&&'konusa filtrs',t.pilnpiedzina&&(t.blokets?'4Motion 50/50':'4Motion'));
-  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.gaiss&&'koilas',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l');
+  list.push(piped(t)&&'taisnais izpūtējs',paintOf(t.krasa)?.name||'rūpnīcas krāsa',t.neonkrasa&&'neons: '+neonOf(t.neonkrasa).name,t.gaiss&&'koilas',t.diski&&'diski '+(t.diski>0?'+':'−')+Math.abs(t.diski)+'″',t.rusa>=1&&'rūsa '+Math.round(t.rusa)+' %','bākā '+Math.round(t.fuel)+' l');
   return list.filter(Boolean).join(' · ');
  }
 

@@ -108,7 +108,7 @@ export function peers(scene,prepare=()=>()=>true){
      built=true;model=make(o);
     }
     p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:o.doing||0,tag:label(o.name,DOING[o.doing])};
-    p.height=o.height||0;p.auto.raise(p.height,true);
+    p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0);
     scene.add(p.auto.group,p.tag);shown.set(o.id,p);
    }
    if(p.doing!==(o.doing||0)){
@@ -116,6 +116,7 @@ export function peers(scene,prepare=()=>()=>true){
     p.doing=o.doing||0;p.tag=label(o.name,DOING[p.doing]);scene.add(p.tag);
    }
    if(p.height!==(o.height||0))p.auto.raise(p.height=o.height||0);
+   if(p.rims!==(o.rims||0))p.auto.rims(p.rims=o.rims||0);
    const {x,z,dir}=o,{y,pitch,bank}=stance(x,z,dir),body=p.auto.group;
    // Nor does the network tell heights: over the roundabout they follow from the way it goes.
    Object.assign(p.fly,{x,z,dir,speed:o.speed});hop(p.fly,Math.min(dt,.1));
