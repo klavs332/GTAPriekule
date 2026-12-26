@@ -12,7 +12,7 @@
 
 ## Spēlēt kopā un no telefona
 
-Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.
+Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda, kopīgajās sacīkstēs ([sacikstes.md](sacikstes.md)) redz tikai to dalībniekus. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.
 
 Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās.
 

@@ -11,13 +11,15 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90','m4']);
-const LIMIT={room:16,rooms:200,listed:50,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
 /** The chat everyone hears, whatever room they are in (src/world-chat.js). The last messages wait in memory for those who come later.
  * `each` and `address`: how many messages one page and one address may send in ten seconds. */
 export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
+/** Races of the players (src/together.js), in milliseconds: how long others may join, from the start signal to green, for those behind the first one home, and at most. */
+export const MEET={gather:20000,count:5000,late:60000,most:900000};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 
@@ -222,7 +224,7 @@ function muzika(game){
   };
 }
 
-export function createServer({game,data='',trustProxy=false,tick=66}){
+export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
@@ -324,9 +326,54 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
   }
   const hostOf=room=>room.players.keys().next().value??0;
 
+  // Races with each other. A room gathers one at a time, `room.meet`, and any number of them are on the way, `room.runs`.
+  // `in`: number of the player -> {c,name,kind,time}, the time undefined on the way and null when he has given up.
+  let races=1;
+  const calling=g=>({t:'rn',no:g.no,by:g.by,name:g.in.get(g.by).name,r:g.r,left:Math.max(0,Math.round(g.at-performance.now())),in:[...g.in.keys()]});
+  const those=(g,m,except)=>{const data=frame(JSON.stringify(m));for(const p of g.in.values())if(p.c!==except&&p.c.room===g.room)write(p.c,data)};
+  const enlist=(g,c)=>{c.meet=g;g.in.set(c.id,{c,name:c.name,kind:c.kind,time:undefined})};
+  function standings(g){
+    const end=[...g.in.values()].every(p=>p.time!==undefined);
+    those(g,{t:'rr',no:g.no,end,in:[...g.in].map(([id,p])=>[id,p.name,p.time===undefined?'on':p.time])});
+    if(end)g.room.runs.delete(g);
+  }
+  function begin(g){
+    g.room.meet=null;
+    if(g.in.size<2){for(const p of g.in.values())p.c.meet=null;return all(g.room,{t:'rx',no:g.no,why:'viens'})}
+    g.start=performance.now()+meet.count;g.end=g.start+meet.most;(g.room.runs??=new Set()).add(g);
+    // The places on the grid are drawn by lot.
+    const order=[...g.in];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+    all(g.room,{t:'rs',no:g.no,r:g.r,left:meet.count,n:Math.round(g.start-started),in:order.map(([id,p])=>[id,p.name,p.kind])});
+  }
+  /** He does not come along, or has given up. */
+  function drop(c,time=null){
+    const g=c.meet;if(!g)return;c.meet=null;
+    if(g.start){g.in.get(c.id).time=time;return standings(g)}
+    g.in.delete(c.id);
+    if(!g.in.size){g.room.meet=null;return all(g.room,{t:'rx',no:g.no})}
+    if(g.by===c.id)g.by=g.in.keys().next().value;
+    all(g.room,calling(g));
+  }
+  function racing(c,m){
+    const room=c.room,g=c.meet,now=performance.now();
+    if(m.t==='rn'){
+      if(g||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r))return;
+      if(room.meet)return racing(c,{t:'rj',no:room.meet.no}); // two have called at the same time
+      const next=room.meet={no:races++,room,r:m.r,by:c.id,at:now+meet.gather,start:0,end:0,in:new Map()};enlist(next,c);all(room,calling(next));
+    }else if(m.t==='rj'){const next=room.meet;if(g||next?.no!==m.no||next.in.size>=LIMIT.grid)return;enlist(next,c);all(room,calling(next))}
+    else if(!g||g.no!==m.no)return;
+    else if(m.t==='rg'){if(!g.start&&g.by===c.id&&g.in.size>1)begin(g)}
+    else if(m.t==='rq')drop(c);
+    else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m},c)}
+    else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
+      // His own clock decides, as long as it agrees with the one here.
+      const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
+      g.end=Math.min(g.end,now+meet.late);drop(c,round(Math.min(since,Math.max(since-2,m.s)),100));
+    }
+  }
   function leave(c){
     const room=c.room;if(!room)return;
-    c.room=null;room.players.delete(c.id);room.empty=Date.now();
+    c.room=null;room.players.delete(c.id);room.empty=Date.now();drop(c);
     all(room,{t:'-',id:c.id,host:hostOf(room)});
   }
   function refuse(c,why){send(c,{t:'no',why});c.socket.end(frame(Buffer.alloc(0),8))}
@@ -348,11 +395,13 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look]},c);
+      if(room.meet)send(c,calling(room.meet));
     }
     else if(m.t==='car'&&c.room&&KINDS.has(m.kind)){
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
     }
+    else if(c.room&&/^r[a-z]$/.test(m.t))racing(c,m);
     // What the player is busy with, a number from DOING in src/net.js. The others see it over the car.
     else if(m.t==='d'&&c.room&&Number.isInteger(m.d)&&m.d>=0&&m.d<=9&&m.d!==c.doing){c.doing=m.d;all(c.room,{t:'d',id:c.id,d:m.d},c)}
     else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
@@ -417,7 +466,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     socket.setNoDelay(true);socket.setTimeout(0);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
       createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
-    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,doing:0,mission:-Infinity};
+    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,doing:0,meet:null,mission:-Infinity};
     clients.add(c);
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
@@ -431,6 +480,8 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
   const relay=setInterval(()=>{
     const n=Math.round(performance.now()-started);
     for(const room of rooms.values()){
+      if(room.meet&&performance.now()>=room.meet.at)begin(room.meet);
+      for(const g of room.runs||[])if(performance.now()>=g.end){for(const p of g.in.values())if(p.time===undefined){p.time=null;if(p.c.meet===g)p.c.meet=null}standings(g)}
       if(room.players.size<2)continue;
       const p=[];
       for(const c of room.players.values())if(c.fresh&&c.pose){p.push([c.id,...c.pose]);c.fresh=false}

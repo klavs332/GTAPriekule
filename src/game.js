@@ -37,6 +37,7 @@ import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
 import {DOING,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
+import {meeting} from './together.js';
 import {RUST_STEPS} from './rust.js';
 import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
@@ -412,7 +413,7 @@ async function run(){
    if(hit('up'))shift=1;else if(hit('down'))shift=-1;
    if(film.active)return void(hit('enter')&&film.press());
    if(hit('enter')&&story.talking)story.next();else if(story.held)return;
-   else if(hit('enter'))mode.enter();else if(hit('camera'))camera();else if(hit('reset'))reset();
+   else if(hit('enter'))meets.enter()||mode.enter();else if(hit('camera'))camera();else if(hit('reset'))reset();
  }
  /** Keys, gamepad or wheel, whichever is in use, and the gear the player has chosen. */
  function controls(keys){
@@ -462,7 +463,7 @@ async function run(){
    else if(!paused){
      if((box.manual||mode.drag)&&(does('up')||does('down')))shift=does('up')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
-     else if(does('enter')){if(!$('prompt').hidden||!guide.answer())mode.enter()}
+     else if(does('enter')){if(!meets.enter()&&(!$('prompt').hidden||!guide.answer()))mode.enter()}
      else if(does('camera'))camera();
      else if(does('career'))mode.toggle();
      else if(does('missions'))toggleErrands();
@@ -759,7 +760,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({panel,tyreFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,tyreFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
@@ -798,7 +799,7 @@ async function run(){
  const net=network({
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)],
    onNotice:s=>tell(s),
-   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),
+   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:()=>meets.lost(),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
@@ -828,13 +829,16 @@ async function run(){
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
-   const all=around();return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
+   const all=around();if(mode.group)return all;return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
  }
  /** All of them, for the small map. */
- const around=()=>net.town&&(film.active||!roaming()&&errand.i<0)?[]:net.others();
+ const around=()=>mode.group?net.others().filter(o=>mode.group.has(o.id)):net.town&&(film.active||!roaming()&&errand.i<0)?[]:net.others();
  const singleState=()=>{$('singleState').textContent=single()?'Ieslēgts':'Izslēgts';$('single').setAttribute('aria-pressed',String(single()))};
  singleState();$('single').hidden=!net.available;
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
+ // Races with the others: whoever drives about freely is asked.
+ const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o)});
+ $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
    const name=$('playerName').value.trim();
    if(!isName(name)){$('playerName').focus();return notify('Ieraksti savu vārdu, ar burtiem vai cipariem')}
@@ -1048,7 +1052,7 @@ async function run(){
    if(act==='enter'&&paused==='shop')return panel('');
    if(paused)return;
    if((k==='Enter'||k==='NumpadEnter')&&(guide.enter()||!e.target.closest?.('#tour')&&cats.open()))return e.preventDefault();
-   if(act==='enter')return mode.enter();
+   if(act==='enter')return meets.enter()||mode.enter();
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
    if(act==='look')return notify(world.inspect());
@@ -1233,7 +1237,7 @@ async function run(){
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.
- const begin=()=>{opening();if(!invited)wander();setInterval(()=>net.doing(doing()),400);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
+ const begin=()=>{opening();if(!invited)wander();setInterval(()=>{net.doing(doing());meets.paint()},400);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
  watchRelease(()=>{
    $('pause').classList.add('news');
