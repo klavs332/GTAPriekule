@@ -324,7 +324,7 @@ MEN.update({
               'mouth-scale-horiz-incr': .15, 'mouth-upperlip-volume-incr': .4, 'mouth-lowerlip-volume-incr': .4, 'mouth-angles-up': .35, 'mouth-cupidsbow-incr': .2,
               'neck-scale-horiz-decr': .8, 'neck-scale-depth-decr': .6, '*-ear-scale-decr': .35, 'measure-shoulder-dist-decr': .5, '*-upperarm-shoulder-muscle-decr': .6, '*-upperarm-fat-decr': .4, '*-lowerarm-fat-decr': .3, 'torso-scale-horiz-decr': .35, 'measure-bust-circ-decr': .25,
               'asym-brown-1-l': .15, 'asym-mouth-1-r': .15, 'asym-nose-1-l': .10, 'asym-eye-2-r': .1}),
-    'velta': dict(like='tomass', seed=37, sex='female', old=.80, height=1.64, body=(.36, .55, .4, .25), slope=SLOPE, beard=0, wig='short03', clothes='female_elegantsuit01', suit='toigo_female_suit', skin='old_caucasian_female/old_lightskinned_female_diffuse.png', iris=[.40, .48, .54], glasses=True,
+    'velta': dict(like='tomass', seed=37, sex='female', old=.80, height=1.64, body=(.36, .55, .4, .25), slope=SLOPE, beard=0, clothes='female_elegantsuit01', suit='toigo_female_suit', skin='old_caucasian_female/old_lightskinned_female_diffuse.png', iris=[.40, .48, .54], glasses=True,
         more={'head-oval': .45, 'head-age-incr': .2, '*-cheek-bones-incr': .5, '*-cheek-volume-incr': .1, 'chin-width-decr': .4, 'chin-bones-decr': .5, 'chin-prominent-incr': .1, 'forehead-scale-vert-decr': .1,
               'nose-scale-horiz-decr': .15, 'nose-scale-vert-incr': .05, 'nose-scale-depth-decr': .25, 'nose-width1-decr': .2, 'nose-point-width-incr': .2,
               '*-eye-scale-incr': .3, '*-eye-eyefold-down': .3, 'eyebrows-trans-backward': .3, 'eyebrows-trans-up': .1,
@@ -447,7 +447,7 @@ HAIR = {'gatis': dict(top=(.44, .365, .285), side=(.38, .30, .23), beard=(.48, .
         'tomass': dict(top=(.47, .39, .30), side=(.39, .315, .235), beard=(.47, .375, .275), stache=(.53, .425, .315), brow=(.37, .295, .225))}
 
 tones = lambda r, g, b: {n: tuple(k * c for c in (r, g, b)) for n, k in dict(top=1, side=.88, beard=.9, stache=1, brow=.75).items()}
-HAIR.update(vija=tones(.33, .195, .125), velta=tones(.56, .55, .53), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks={**tones(.79, .66, .485), 'side': (.80, .67, .49), 'brow': (.50, .39, .25), 'beard': (.60, .47, .32)}, klavs=tones(.125, .097, .08))
+HAIR.update(vija=tones(.33, .195, .125), velta=tones(.70, .69, .665), arvids={**tones(.66, .645, .62), 'side': (.74, .715, .68), 'brow': (.46, .44, .415)}, eduards=tones(.20, .15, .115), eriks={**tones(.79, .66, .485), 'side': (.80, .67, .49), 'brow': (.50, .39, .25), 'beard': (.60, .47, .32)}, klavs=tones(.125, .097, .08))
 
 HAIR['domis'] = {**tones(.205, .150, .112), 'beard': (.185, .125, .088), 'stache': (.195, .130, .090)}
 def strand_atlas(lashes='eyelashes01'):
@@ -499,8 +499,8 @@ class Cards:
             ink = (q['col'][:, None, None] * (q['dark'] + (1 - q['dark']) * np.clip(t * 1.6, 0, 1))[None, :, None, None]).repeat(2, 2)
             full = q['full'][:, None]; ends = np.clip(full + (1 - full) * full * 1.2 * t[None], 0, 1); C.append(np.concatenate([ink, ends[..., None, None].repeat(2, 2)], -1).reshape(-1, 4)); F.append(np.repeat(q['soft'], 2 * (k - 1)))
             i = np.arange(n)[:, None, None] * 2 * k + np.arange(k - 1)[None, :, None] * 2 + base; T.append(np.concatenate([i + [0, 1, 2], i + [1, 3, 2]], 2).reshape(-1, 3)); base += len(p)
-            S.append(np.repeat(self.m['W'][q['r'], q['c']], 2 * k, 0))
-            for name, d in self.m['D'].items(): K.setdefault(name, []).append(np.repeat(d[q['r'], q['c']], 2 * k, 0))
+            S.append(np.repeat(self.m['W'][q['r'], q['c']] if q['r'] is not None else q['skin'], 2 * k, 0))
+            for name, d in self.m['D'].items(): K.setdefault(name, []).append(np.repeat(d[q['r'], q['c']], 2 * k, 0) if q['r'] is not None else np.zeros((n * 2 * k, 3)))
         m = Mesh('hair', 'hair'); m.points = np.concatenate(P); m.normal = np.concatenate(N); m.uv = np.concatenate(U); m.color = np.concatenate(C); m.tris = np.concatenate(T)
         F = np.concatenate(F); m.tris = m.tris[np.argsort(F, kind='stable')]; m.soft = [int((F < 1).sum()), int((F < 2).sum())]   # solid, both, only blended: short and thin hair has no solid part
         s = np.concatenate(S); m.skin = s / s.sum(1, keepdims=True); m.pair = np.arange(len(m.points)); m.morphs = {k: np.concatenate(d) for k, d in K.items()}; return m
@@ -687,7 +687,7 @@ def navy(path, tint, gain, box=None): return np.clip(picture(path, (1024, 1024))
 FOLK = {
     'vija': dict(skin=(.905, .745, .655), line=.16, temple=0., fade=0., marks=16, soft=.75, lips=((.72, .40, .37), .85), lash='eyelashes02', rest=(.06, .04, .14, .05, .04, .13),
                  brow=([.09, .2, .32, .44, .57], [8.372, 8.398, 8.425, 8.432, 8.392], [.013, .018, .0165, .012, .005], .75)),
-    'velta': dict(skin=(.880, .735, .660), line=.10, temple=0., fade=0., marks=26, soft=.55, lips=((.70, .42, .40), .75), lash='eyelashes03', frame='#4a1f1c', rest=(.34, .16, .46, .22, .22, .34),
+    'velta': dict(skin=(.880, .735, .660), line=.22, temple=0., fade=0., marks=26, soft=.55, lips=((.70, .42, .40), .75), lash='eyelashes03', frame='#4a1f1c', rest=(.34, .16, .46, .22, .22, .34),
                   brow=([.09, .2, .32, .44, .57], [8.365, 8.388, 8.412, 8.415, 8.375], [.011, .016, .015, .011, .005], .6)),
     'arvids': dict(skin=(.860, .700, .618), line=.02, temple=.14, fade=0., marks=44, soft=0., lips=((.70, .47, .43), .6), rest=(.50, .20, .60, .30, .28, .46), stubble=.10,
                    brow=([.08, .2, .35, .48, .6], [8.33, 8.36, 8.395, 8.39, 8.33], [.022, .034, .034, .027, .013], 1.)),
@@ -809,6 +809,27 @@ def own_wig(who, p, eyes):
     if who != 'velta': return p
     p = p.copy(); mid = eyes.mean(0); x, front = p[:, 0] - mid[0], smooth(mid[2] - .035, mid[2] - .005, p[:, 2]); lim = mid[1] + .040 + .010 * smooth(-.05, .03, x); low = np.clip(lim - p[:, 1], 0, None); p[:, 1] += low * .86 * front; p[:, 2] -= low * .10 * front; return p
 
+def over_wig(cards, who, wig, f, a, tone, W, top):
+    """Fine strands along the combed picture of a whole head of hair, or it looks like a cap."""
+    rng = np.random.default_rng(71); T = [[q[0], q[i], q[i + 1]] for q in f.faces for i in range(1, len(q) - 1)]; I = np.array([[i for i, _ in t] for t in T]); J = np.array([[j for _, j in t] for t in T])
+    p, uv = wig[I], f.uv[J]; e1, e2 = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]; d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; n = np.cross(e1, e2); area = np.linalg.norm(n, axis=1) / 2; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+    mid = p.mean(1); c = uv.mean(1); px, py = np.clip((c[:, 0] % 1 * 512).astype(int), 0, 511), np.clip(((1 - c[:, 1] % 1) * 512).astype(int), 0, 511)
+    gy, gx = np.gradient(blur(tone * a, 1)); inside = blur((a > .5) * 1., 3) > .97; xx, yy, xy = (blur(q * inside, 9)[py, px] for q in (gx * gx, gy * gy, gx * gy)); turn = .5 * np.arctan2(2 * xy, xx - yy) + np.pi / 2; du, dv_ = np.cos(turn), -np.sin(turn)
+    Pu, Pv = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / (det + 1e-12)[:, None], (e2 * d1[:, :1] - e1 * d2[:, :1]) / (det + 1e-12)[:, None]; flow = unit(Pu * du[:, None] + Pv * dv_[:, None]); seen = a[np.clip(((1 - c[:, 1] % 1) * 512).astype(int), 0, 511), np.clip((c[:, 0] % 1 * 512).astype(int), 0, 511)] > .5
+    heart = mid[mid[:, 1] > np.percentile(mid[:, 1], 40)].mean(0); n = unit(n); out = mid - heart; n *= np.sign((n * out).sum(1) + 1e-9)[:, None]
+    flow *= np.sign((flow * np.array([0, -.35, -1.])).sum(1) + 1e-9)[:, None]
+    far = np.linalg.norm(out, axis=1); way = out / far[:, None]; top_ = np.array([far[(way @ w) > .985].max() for w in way]); good = seen & (far > top_ - .012) & (area > 1e-9)   # the outer layer
+    mid, n, flow, area, tri, corner = mid[good], n[good], flow[good], area[good], p[good], I[good]; print('wig', who, len(T), int(good.sum()))
+    def strands(count, length, width, cells, color, hug, seed, soft):
+        rr = np.random.default_rng(seed); k = rr.choice(len(mid), count, p=area / area.sum()); b = rr.dirichlet([1, 1, 1], count); q = (tri[k] * b[..., None]).sum(1); L = length * rr.uniform(.6, 1.2, count); pts = [q + n[k] * hug * .2]; at = k; d = flow[k]
+        stay = np.ones(count, bool)
+        for step in range(2):
+            q = q + unit(d + rr.normal(0, .09, (count, 3))) * L[:, None] / 2; at = np.concatenate([np.argmin(((z_[:, None] - mid[None]) ** 2).sum(-1), 1) for z_ in np.array_split(q, 8)]); stay &= np.linalg.norm(q - mid[at], axis=1) < np.sqrt(area[at]) * 1.1 + .002; q = q - n[at] * ((q - mid[at]) * n[at]).sum(1)[:, None]; pts.append(q + n[at] * hug * rr.uniform(.4, 1.3, count)[:, None]); d = unit(d + flow[at] * np.sign((d * flow[at]).sum(1))[:, None])
+        pts = np.stack(pts, 1); along = unit(np.gradient(pts, axis=1)); side = unit(np.cross(along, n[k][:, None])); ang = rr.normal(0, .35, count)[:, None, None]; side = side * np.cos(ang) + np.cross(along, side) * np.sin(ang); cell = rr.choice(cells, count)
+        row = dict(pts=pts, side=side * width * np.array([1, 1, .7])[None, :, None] / 2, nrm=n[k], u0=(cell % 8) / 16, v0=np.where(cell < 8, .5, 0), flip=rr.random(count) < .5, col=np.array(color) * rr.uniform(.84, 1.2, (count, 1)) * (1 + rr.normal(0, .012, (count, 3))), skin=W[corner[k][:, 0]], full=np.ones(count), soft=np.full(count, soft))
+        cards.rows.append({**{a_: b_[stay] for a_, b_ in row.items()}, 'r': None, 'c': None, 'dark': .9})   # none beyond the edge, over an ear
+    strands(900, .040, .0075, [5, 6, 7, 8, 9, 10], top, .0016, 72, 1); strands(380, .050, .0045, [11, 12, 13], np.array(top) * 1.12, .0032, 73, 2)
+
 def near_lids(v, W):
     f = Fitted('sys/eyelashes/eyelashes01'); p = f.at(v); mid = v[cube('joint-l-eye')].mean(0)[1]; up = np.unique([i for q in f.faces if p[[i for i, _ in q], 1].mean() > mid for i, _ in q]); p = p[up]; face = v[np.abs(v - v[cube('joint-l-eye')].mean(0) * [0, 1, 1]).max(1) < .06]
     return p[np.linalg.norm(p[:, None] - face[None], axis=-1).min(1) < .0022]
@@ -831,24 +852,32 @@ def own_locks(who, F, put, scalp, beard, beardflow, H, NP, wig):
     if wig is not None:   # soft hair along the edge, combed the way of the rest
         edge = np.exp(-((wig - .0125) / .0035) ** 2) * (z > .1) * ((who == 'vija') | (z < .75)) * (y > 7.9) * (1 - smooth(.66, .70, np.abs(x)) * smooth(8.5, 8.4, y))
         comb = lambda q: np.stack([-q[:, 0] * .35, .55 - .5 * smooth(8.6, 9.0, q[:, 1]) + .0 * q[:, 1], -1. + 0 * q[:, 1]], 1) if who == 'vija' else np.stack([q[:, 0] * .8, -.4 + 0 * q[:, 1], -.8 + 0 * q[:, 1]], 1)
-        put(edge, 800, 11, comb, .015, .0034, wisp, top * .95, .12, .10, soft=True, hug=.0025, cap=.007, segments=2); put(edge, 260, 12, comb, .022, .0026, [12, 13], top * 1.1, .18, .14, soft=True, hug=.004, cap=.010, segments=2)
+        put(edge, 620, 11, comb, .015, .0034, wisp, top * .95, .12, .10, soft=True, hug=.0025, cap=.007, segments=2); put(edge, 200, 12, comb, .022, .0026, [12, 13], top * 1.1, .18, .14, soft=True, hug=.004, cap=.010, segments=2)
         return
-    if who == 'arvids':     # combed back from a high forehead, full at the sides
+    if who == 'velta':      # short and full, parted at one side, over the tops of the ears
+        w = way(lambda q: (-.95 + 0 * q[:, 0], -.10 * fore(q), -.45 + 1.05 * fore(q)), .60); low = smooth(7.95, 8.25, y); d = np.array(H['top'])
+        put(scalp * ytop, 430, 1, w, lambda q: .034 + .010 * crown(q), .016, ribbon, d * .84, .12, .08, hug=.004, cap=.009, segments=2)
+        put(scalp * ytop, 800, 2, w, lambda q: .052 + .012 * crown(q), .0095, ribbon + thin_, d, lambda q: .16 + .14 * crown(q), .08, hug=lambda q: .007 + .007 * crown(q), cap=lambda q: .012 + .007 * crown(q), segments=3, gravity=.42)
+        put(scalp * (1 - ytop * .5) * low, 1250, 4, w, lambda q: .040 + .016 * smooth(8.2, 8.8, q[:, 1]), .0105, thin_ + ribbon[2:], d * 1.04, .14, .09, hug=.007, cap=.013, segments=2, gravity=.30)
+        put(scalp * smooth(.6, 1.1, z), 320, 3, w, .024, .0055, wisp, d * 1.06, .10, .12, soft=True, hug=.0015, cap=.006, segments=1); put(scalp * (1 - ytop) * smooth(8.3, 7.9, y), 420, 5, w, .016, .0055, wisp, d, .10, .12, soft=True, hug=.0015, segments=1)
+    elif who == 'arvids':     # combed back from a high forehead, full at the sides
         w = way(lambda q: (.35 + 0 * q[:, 0], .25 * fore(q), -1.), .75)
         put(scalp * ytop, 420, 1, w, lambda q: .020 + .012 * crown(q), .015, ribbon, top * .86, .12, .10, hug=.002, cap=.005, segments=2)
-        put(scalp * ytop, 640, 2, w, lambda q: .024 + .018 * crown(q), .0115, ribbon + thin_, top, lambda q: .10 + .20 * crown(q), .10, hug=lambda q: .003 + .004 * crown(q), cap=lambda q: .005 + .006 * crown(q), segments=2, gravity=.12)
+        put(scalp * ytop, 640, 2, w, lambda q: .024 + .018 * crown(q), .0088, thin_ + ribbon[:2], top, lambda q: .10 + .20 * crown(q), .10, hug=lambda q: .003 + .004 * crown(q), cap=lambda q: .005 + .006 * crown(q), segments=2, gravity=.12)
         put(scalp * (1 - ytop * .8), 1500, 4, w, lambda q: .011 + .006 * smooth(8.2, 8.8, q[:, 1]), .0075, thin_ + wisp, top * 1.24, .12, .10, soft=True, hug=.0015, segments=1)
     elif who == 'eduards':  # short and plain, thinner at the temples, grey above the ears
         w = way(lambda q: (.8 + 0 * q[:, 0], .3 * fore(q), .55 - .2 * fore(q)), .30)
-        put(scalp ** 2 * ytop, 1450, 2, w, lambda q: .012 + .010 * crown(q), .0076, ribbon, top, lambda q: .18 + .25 * crown(q), .16, hug=lambda q: .0015 + .003 * crown(q), cap=lambda q: .004 + .005 * crown(q), segments=2, gravity=.12)
+        put(scalp ** 2 * ytop, 1450, 2, w, lambda q: .012 + .010 * crown(q), .0066, thin_ + ribbon[:2], top, lambda q: .18 + .25 * crown(q), .16, hug=lambda q: .0015 + .003 * crown(q), cap=lambda q: .004 + .005 * crown(q), segments=2, gravity=.12)
         put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 1600, 4, w, lambda q: .006 + .005 * smooth(8.4, 8.85, q[:, 1]), .0066, wisp, top * 1.1, .12, .16, soft=True, hug=.001, segments=1)
         put(scalp * (1 - ytop) * smooth(8.0, 8.3, y) * smooth(.95, .5, z), 450, 5, w, .0070, .0050, wisp, (.44, .42, .40), .14, .16, soft=True, hug=.0015, segments=1)
+        put(scalp * ytop * smooth(.75, 1.15, z), 420, 13, w, .011, .0048, wisp, top * 1.08, .10, .16, soft=True, hug=.001, segments=1)   # a soft hairline
     elif who == 'eriks':    # a mop with a fringe pushed up and aside
         w = way(lambda q: (.9 + 0 * q[:, 0], .75 * fore(q), .75 - .45 * fore(q)), .20)
         put(scalp * ytop, 430, 1, w, lambda q: .020 + .012 * crown(q), .015, ribbon, top * .78, .25, .22, hug=.003, cap=.007, segments=2)
-        put(scalp * ytop, 960, 2, w, lambda q: .025 + .024 * crown(q), .0092, ribbon + thin_, top, lambda q: .30 + .45 * crown(q) + .2 * fore(q), .26, hug=lambda q: .004 + .010 * crown(q), cap=lambda q: .008 + .017 * crown(q), segments=3, gravity=.25)
-        put(scalp * smooth(8.9, 9.15, y), 180, 3, w, .036, .0070, thin_ + [12, 13], top * 1.25, .55, .30, soft=True, hug=.010, cap=.024, segments=3, gravity=.3)
+        put(scalp * ytop, 960, 2, w, lambda q: .025 + .024 * crown(q), .0076, thin_ + ribbon[:2], top, lambda q: .20 + .26 * crown(q) + .14 * fore(q), .15, hug=lambda q: .004 + .010 * crown(q), cap=lambda q: .008 + .017 * crown(q), segments=3, gravity=.25)
+        put(scalp * smooth(8.9, 9.15, y), 150, 3, w, .034, .0056, thin_ + [12, 13], top * 1.15, .36, .18, soft=True, hug=.010, cap=.024, segments=3, gravity=.3)
         put(scalp * (1 - ytop * .8) * smooth(8.0, 8.4, y), 1350, 4, w, lambda q: .007 + .009 * smooth(8.3, 8.85, q[:, 1]), .0072, wisp, top * .92, .14, .16, soft=True, hug=.001, segments=1)
+        put(scalp * ytop * smooth(.75, 1.15, z), 420, 13, w, .011, .0048, wisp, top * 1.08, .10, .16, soft=True, hug=.001, segments=1)   # a soft hairline
     elif who == 'domis':    # short sides, the top combed up and a little aside
         w = way(lambda q: (.55 + 0 * q[:, 0], .30 * fore(q), -.75), .40)
         put(scalp * ytop, 430, 1, w, lambda q: .018 + .008 * crown(q), .014, ribbon, top * .85, .16, .08, hug=.002, cap=.005, segments=2)
@@ -858,9 +887,10 @@ def own_locks(who, F, put, scalp, beard, beardflow, H, NP, wig):
     else:                   # klavs: long on top and swept back, shaved sides
         w = way(lambda q: (.28 + 0 * q[:, 0], .45 * fore(q), -1.), .45)
         put(scalp * ytop, 430, 1, w, lambda q: .022 + .012 * crown(q), .015, ribbon, top * .85, .20, .07, hug=.002, cap=.006, segments=2)
-        put(scalp * ytop, 720, 2, w, lambda q: .031 + .026 * crown(q), .0125, ribbon, top, lambda q: .18 + .30 * crown(q) + .55 * fore(q), .07, hug=lambda q: .004 + .007 * crown(q), cap=lambda q: .007 + .013 * crown(q), segments=3, gravity=.10)
+        put(scalp * ytop, 720, 2, w, lambda q: .031 + .026 * crown(q), .0092, thin_ + ribbon[:2], top, lambda q: .18 + .30 * crown(q) + .55 * fore(q), .07, hug=lambda q: .004 + .007 * crown(q), cap=lambda q: .007 + .013 * crown(q), segments=3, gravity=.10)
         put(scalp * smooth(8.95, 9.2, y), 150, 3, w, .046, .0065, thin_ + [12], top * 1.3, .35, .12, soft=True, hug=.010, cap=.019, segments=3, gravity=.15)
         put(scalp * (1 - ytop * .8) * smooth(8.2, 8.7, y), 1100, 4, w, lambda q: .005 + .007 * smooth(8.4, 8.85, q[:, 1]), .0064, wisp, top * 1.05, .1, .1, soft=True, hug=.001, segments=1)
+        put(scalp * ytop * smooth(.75, 1.15, z), 420, 13, w, .011, .0048, wisp, top * 1.08, .10, .16, soft=True, hug=.001, segments=1)   # a soft hairline
     if who == 'domis':      # a short full beard, thicker around the mouth
         full = np.array(H['beard']); goatee = beard * smooth(.55, .30, np.abs(x)) * (z > 1.0)
         put(beard, 2300, 5, beardflow, .0062, .0050, wisp, full, .32, .28, soft=True, twist=.7, segments=1); put(goatee, 900, 6, beardflow, .0082, .0050, wisp, full * .95, .36, .26, soft=True, twist=.6, segments=1)
@@ -1095,6 +1125,8 @@ def build(who):
         for i, s in enumerate(('Left', 'Right')):
             fore = frames[BONES.index(s + 'ForeArm')]; t = (P - heads[BONES.index(s + 'ForeArm')]) @ fore[:, 1]; step = np.maximum(np.linalg.norm(du, axis=-1), np.linalg.norm(dv, axis=-1)); arm = hit & ~headm & (WM[..., BONES.index(s + 'ForeArm')] > .6); w = arm * np.linalg.norm(np.cross(du, dv), axis=-1) * (step < 2 * np.median(step[arm])) * smooth(.02, .09, t) * (1 - smooth(.20, .25, t)) * smooth(-.7, .5, -N @ fore[:, 2]); w = w.reshape(-1); rr = np.random.default_rng(60 + i)
             q = rr.choice(w.size, 110, p=w / w.sum()); r, c = q // ATLAS, q % ATLAS; cards.grow((r, c), flow(np.array([0, -.55, 0]) + fore[:, 1] * .8 + rr.normal(0, .22, (110, 3)), r, c), rr.uniform(.008, .014, 110), .0068, [6, 7, 12, 13], np.array(H['beard']) * 1.3, .32, full=.4, soft=2, segments=1, seed=62 + i, twist=.9)
+    if man.get('wig'):
+        f = Fitted('sys/hair/' + man['wig']); q = picture(next((SRC / 'sys/hair' / man['wig']).glob('*_diffuse.png')).relative_to(SRC), (512, 512), mode='RGBA'); over_wig(cards, who, own_wig(who, f.at(v), eyes), f, q[..., 3], q[..., :3].mean(-1), f.weights(W), np.array(H['top']) * 1.3)
     hair = cards.mesh(); lash = Fitted('sys/eyelashes/eyelashes01')
     up = [f for f in lash.faces if lash.at(v)[[p for p, _ in f], 1].mean() > eyes[0][1]]; lm = Mesh('lash', 'hair').polygons(lash.at(v), np.stack([lash.uv[:, 0] * .5 + .5, lash.uv[:, 1]], 1), up, lash.weights(W), {n: lash.move(m) for n, m in morphs.items()})
     ln, lc = unit(lm.points[lm.pair] - eyes[(lm.points[lm.pair][:, 0] < 0).astype(int)]), np.broadcast_to(np.array([.20, .15, .12, 1]), (len(lm.pair), 4))

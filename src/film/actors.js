@@ -290,7 +290,7 @@ export async function castActor(id){
  for(const {row,geometry:g} of parts.flatMap(p=>p.row.name==='hair'?[p,{...p,row:{name:'hair ends',material:'lash',soft:p.row.soft}}]:p.row.name==='wig'?[p,{...p,row:{name:'wig ends',material:'wigsoft'}}]:[p])){
   if(row.split&&!g.groups.length){g.addGroup(0,row.split*3,0);g.addGroup(row.split*3,Infinity,1)}
   const m=new T.SkinnedMesh(g,row.split?[look3[row.material],look3.hands]:look3[row.material]);m.name=id+' '+row.name;m.bind(skeleton,new T.Matrix4());m.frustumCulled=false;
-  m.castShadow=!/lens|lash|hair|wig ends/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
+  m.castShadow=!/lens|lash|hair|wig ends|glasses/.test(row.name);m.receiveShadow=row.name!=='lens';m.userData.moves=true;group.add(m);if(g.userData.shapes){m.userData.shapes=g.userData.shapes;faces.push(m)}
   if(row.name.startsWith('hair')){const [from,count]=row.name==='hair'?[0,row.soft[1]*3]:[row.soft[0]*3,Infinity];m.onBeforeRender=()=>g.setDrawRange(from,count)} // short hair is only blended, long hair is solid, its outer part both
   if(g.userData.shapes?.includes('hangLeft'))m.onBeforeRender=m.onBeforeShadow=()=>hang(m);
  }
