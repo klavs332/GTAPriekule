@@ -91,6 +91,18 @@ function decide(){
  return {level,poor:poorFor({...device,level,slow:tooSlowAt(POOR)}),ultra:ultraFor({query,level,choice:graphicsChoice.value,slow:tooSlowAt(),now,card:cardName})};
 }
 let decided=decide(),beat=0;
+/** A phone can lose WebGL before the first frame. Retry only if the next load really will be cheaper. */
+export function phoneFallback(){
+ if(!touch||forced||poor)return false;
+ try{
+  if(phoneChoice.value)phoneChoice.value='atra';
+  else localStorage.setItem(POOR,Date.now());
+  if(!decide().poor)return false;
+  localStorage.setItem('priekule-grafika-pedeja','atra');
+  localStorage.setItem(FELL,'atra');
+  return true;
+ }catch{return false}
+}
 /** Chooses the next lower graphics for a computer after a crash. False when it already has the lowest. */
 export function stepDown(){
  const next=below(nameOf(decided));if(!next)return false;

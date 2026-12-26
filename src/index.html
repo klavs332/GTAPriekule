@@ -81,7 +81,7 @@
  </nav>
  <div id="clock" hidden><span id="lap"></span><strong id="timer"></strong><small id="record"></small></div>
  <div id="haze" hidden></div>
- <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button></div>
+ <div id="wallet"><b id="money"></b><span id="time"></span><small id="fps" hidden></small><button id="live" class="live" title="Kas tagad spēlē (Tab)" aria-expanded="false" aria-controls="who" hidden></button><button id="catsButton" class="live" title="Čats ar visiem (Enter)" aria-label="Čats ar visiem" aria-expanded="false" aria-controls="cats" hidden><svg><use href="#talk-icon"/></svg><i id="catsNew"></i></button><div id="fpsPanel" hidden><b id="fpsNow"></b><dl><div><dt>10 % zemākie</dt><dd id="fpsLow10">–</dd></div><div><dt>1 % zemākie</dt><dd id="fpsLow1">–</dd></div><div><dt>Kadrs</dt><dd id="fpsTime">–</dd></div><div><dt>Garākais</dt><dd id="fpsLongest">–</dd></div></dl><div class="fpsPlot"><canvas id="fpsGraph" width="540" height="150"></canvas><i>33 ms</i><i>17 ms</i></div></div></div>
  <div id="race" hidden><strong id="racePlace"></strong><span id="raceLap" hidden></span><div><b><span id="raceTimer"></span> <em id="raceGap"></em></b><span id="raceInfo"></span></div><i id="duelBar" hidden><b></b></i><ol id="raceOrder"></ol></div>
  <ol id="board" hidden aria-label="Punkti"></ol>
  <div id="call" hidden><canvas id="callFace" width="160" height="200"></canvas><b id="callName"></b><span id="callText"></span></div>
@@ -298,7 +298,8 @@
      </div>
      <div class="rows">
       <button id="fastFrames" aria-pressed="false"><span>Kadri sekundē<small>Vairāk kadru vai asāks attēls</small></span><b id="fastState"></b></button>
-      <button id="showFps" class="switch" data-tip="fps" aria-pressed="false" title="Rādīt vai slēpt (F3)"><span>FPS un grafikas līmenis<small>Rāda blakus pulkstenim</small></span><b id="fpsState"></b></button>
+      <button id="showFps" class="switch" data-tip="fps" aria-pressed="false" title="Mainīt skatu (F3)"><span>FPS un grafikas līmenis<small>Rāda blakus pulkstenim</small></span><b id="fpsState"></b></button>
+      <button id="showFpsAll" class="switch" aria-pressed="false" title="Mainīt skatu (F3)"><span>Detalizēts FPS<small>10 % un 1 % zemākie un kadru laika grafiks</small></span><b id="fpsAllState"></b></button>
       <button id="menuFull"><span>Pilnekrāns<small>Pārlūka joslas pazūd</small></span></button>
      </div>
     </section>
@@ -464,13 +465,21 @@
  <div id="meet" hidden class="card">
    <div class="head"><div><div class="city">Ar citiem spēlētājiem</div><h1>Kopīgās sacīkstes</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
    <h2><i id="duelSign"></i>Drags viens pret vienu</h2>
-   <p>Izaicini vienu spēlētāju uz 402 metriem. Jo jaudīgāks viņa auto, jo vairāk par uzvaru.</p>
+   <p>Izaicini vienu spēlētāju uz 402 metriem. Likmi sarunājat paši, un uzvarētājs paņem visu.</p>
    <div id="duelRows" class="choice"></div><p id="duelNone">Šobrīd neviena brīva spēlētāja te nav.</p>
    <h2>Sacīkstes visiem</h2>
    <p>Izvēlies trasi un aicini. Citiem ir 20 sekundes, lai pieteiktos, tad visi startē reizē. Auto brauc cits citam cauri.</p>
    <div id="meetCourses" class="choice"></div>
    <canvas id="meetMap" width="840" height="190" aria-label="Trase"></canvas>
    <div class="actions"><button data-close>Atpakaļ</button><button id="meetInvite" class="gold">Aicināt visus</button></div>
+ </div>
+ <div id="bet" hidden class="card">
+   <div class="head"><div><div class="city">Drags viens pret vienu</div><h1 id="betWho"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <p id="betSay"></p>
+   <div id="betRow"><button id="betLess" aria-label="Mazāka likme">−</button><label><input id="betEuro" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Likme eiro"><span>€</span></label><button id="betMore" aria-label="Lielāka likme">+</button></div>
+   <div id="betQuick"></div>
+   <p id="betSum"></p>
+   <div class="actions"><button id="betNo"></button><button id="betGo" class="gold"></button></div>
  </div>
  <div id="intro" hidden class="card">
    <div class="head"><div><div class="city" id="introLevel"></div><h1 id="introName"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>

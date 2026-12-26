@@ -1,7 +1,7 @@
 // Šeideri braukšanas laikā: pa vienam kadrā, nekad negaidot, un gatavie paliek.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shaderWork} from '../src/shader-work.js';
+import {shaderWork,warmPhone} from '../src/shader-work.js';
 function rig({tells=true,driving=true,build=300}={}){
  let now=0,early=0;const programs=[],of=new Map(),sent=[];
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
@@ -25,3 +25,16 @@ test('A shader that is never finished does not hide a car for good',()=>{
 test('Where the browser cannot tell, two cars at once do not wait for each other in the picture',()=>{
  const r=rig({tells:false}),a=r.prepare(group(10)),b=r.prepare(group(25));let A=false,B=false;
  for(let i=0;!(A&&B);i++){assert.ok(i<300);A=r.frame(a);B=b()}assert.equal(r.early,0)});
+test('Phone prepares the whole town in batches with the original lights and stops on context loss',async()=>{
+ const scene=group(270),camera={},seen=new Set(),sizes=[];
+ let lost=false;
+ const renderer={getContext:()=>({isContextLost:()=>lost}),compile(batch,view,target){
+  assert.equal(view,camera);assert.equal(target,scene);
+  let count=0;batch.traverse(o=>{seen.add(o);count++});sizes.push(count);
+ }};
+ await warmPhone(renderer,scene,camera,()=>{});
+ assert.deepEqual(sizes,[128,128,14]);assert.equal(seen.size,270);
+ sizes.length=0;
+ await assert.rejects(warmPhone(renderer,scene,camera,()=>{lost=true}),/WebGL context lost/);
+ assert.deepEqual(sizes,[128]);
+});

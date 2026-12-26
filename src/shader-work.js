@@ -64,3 +64,17 @@ export function shaderWork({renderer,scene,camera,upload,driving,clock=()=>perfo
  prepare.keep=()=>{for(const p of renderer.info.programs)hold(p)};
  return prepare;
 }
+
+/** On a phone give the driver time to process the town in batches. The real scene still supplies all lights and fog. */
+export async function warmPhone(renderer,scene,camera,step){
+ const objects=[];
+ scene.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine||o.isSprite)objects.push(o)});
+ const gl=renderer.getContext();
+ for(let i=0;i<objects.length;i+=128){
+  if(gl.isContextLost())throw Error('WebGL context lost');
+  const batch=objects.slice(i,i+128);
+  renderer.compile({traverse:f=>batch.forEach(f),traverseVisible(){}},camera,scene);
+  await step(.76+.02*(i+batch.length)/objects.length,true);
+ }
+ if(gl.isContextLost())throw Error('WebGL context lost');
+}

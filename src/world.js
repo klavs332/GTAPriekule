@@ -21,7 +21,7 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {quietShaders,shaderWork} from './shader-work.js';
+import {quietShaders,shaderWork,warmPhone} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -737,17 +737,20 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   saloons.finish(car.x,car.z,level==='full');
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
-  renderer.compile(scene,camera);post.compile();updates[0].prime(scene);
+  if(touch)await warmPhone(renderer,scene,camera,step);
+  else renderer.compile(scene,camera);
+  post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
+   if(touch&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
    await step(.78+.2*done/programs.length,true);
    if(done===programs.length||performance.now()-from>60000)break;
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
-  firstDraws(fleet);
+  if(!light)firstDraws(fleet);
   // The shaders of those cars stay, the cars themselves have done their part.
   prepare.keep();for(const auto of fleet)auto.dispose();
   // The first look at a wood or a workshop would otherwise wait for its pictures.
