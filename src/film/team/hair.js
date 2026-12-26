@@ -53,7 +53,7 @@ function surface(){
 // new hair rigidly attached to the skull. Positive adjustments raise the hairline.
 export function hair(index,actor,hairlineMm=0){
  const style=team[index].hair,{side,top,part,comb}=style;
- const col=new Color(style.tone),full=index===2||index===3;
+ const col=new Color(),full=index===2||index===3;
  let seed=12713+index*1009;
  const rand=()=>(seed=seed*16807%2147483647)/2147483647;
  const jitter=(k=1)=>k*(rand()+rand()-1);
@@ -226,7 +226,12 @@ export function hair(index,actor,hairlineMm=0){
  fuzz.forceSinglePass=true;fuzz.defines={NO_SNOW:1};
  add(cap.build(),fuzz,'Matu saknes',-1);
  const g=locks.build();
- add(g,actor.fibres[0],'Šķipsnas',0);
- add(g,actor.fibres[1],'Matu gali',1);
+ // The tips share a shader with the lashes, but take their own dye.
+ const [strand,lash]=actor.fibres,ends=lash.clone();
+ ends.onBeforeCompile=lash.onBeforeCompile;ends.customProgramCacheKey=lash.customProgramCacheKey;
+ add(g,strand,'Šķipsnas',0);
+ add(g,ends,'Matu gali',1);
+ hairRoot.userData.recolor=tone=>{for(const m of [fuzz,strand,ends])m.color.setHex(tone)};
+ hairRoot.userData.recolor(style.tone);
  return hairRoot;
 }

@@ -372,7 +372,11 @@
  </div>
  <div id="team" hidden role="dialog" aria-labelledby="teamTitle">
    <div id="teamStage"></div>
-   <div id="teamTop"><svg class="logo"><use href="#gate"/></svg><h1 id="teamTitle">Mūsu komanda</h1><button id="teamBack" aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div id="teamTop">
+     <svg class="logo"><use href="#gate"/></svg><h1 id="teamTitle">Mūsu komanda</h1>
+     <button id="teamEdit" hidden aria-expanded="false" aria-controls="teamEditor">Pielāgot</button>
+     <button id="teamBack" aria-label="Aizvērt"><svg><use href="#close"/></svg></button>
+   </div>
    <div id="teamWho" aria-live="polite"><small id="teamCount"></small><b id="teamName"></b></div>
    <div id="teamBottom">
      <div id="teamTools">
@@ -382,6 +386,17 @@
        <button id="teamOut" aria-label="Attālināt">−</button>
        <button id="teamIn" aria-label="Pietuvināt">+</button>
      </div>
+     <section id="teamEditor" hidden aria-label="Tēla izskats">
+       <div class="teamHeading">
+         <select id="teamPerson" aria-label="Tēls"></select>
+         <button id="teamReset" title="Atjaunot šī tēla sākotnējo izskatu">Atiestatīt</button>
+       </div>
+       <div id="teamTabs" role="group" aria-label="Ko pielāgot">
+         <button>Seja</button><button>Mati un acis</button><button>Apģērbs</button>
+       </div>
+       <div id="teamFields"></div>
+       <small id="teamSaved" role="status"></small>
+     </section>
      <div id="teamList" role="group" aria-label="Izvēlies tēlu"></div>
    </div>
    <span id="teamWait" role="status">Ielādē tēlu…</span>

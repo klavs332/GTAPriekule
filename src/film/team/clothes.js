@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {wardrobe} from './wardrobe.js';
 
 // All patterns below are cut in millimetres. +z faces the camera.
 const V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI,{abs,exp,sin,cos,min,max}=Math;
@@ -50,7 +51,7 @@ export function textile(type){
  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 
-export function clothes(index){
+export function clothes(index,style=wardrobe[index]){
  const group=new T.Group();group.name='Apģērbs';group.scale.setScalar(.001);
  const maps=new Map(),parts=new Map(),add=(geo,mat)=>{
   const m=new T.Mesh(geo,mat);
@@ -90,16 +91,24 @@ export function clothes(index){
   const path=new T.CatmullRomCurve3(Array.from({length:n+1},(_,i)=>curve(i/n)));
   add(new T.TubeGeometry(path,n,r,6,false),mat);
  }
- const polo=index===0||index===5,track=index===1,quilt=index===2,vest=index===3,dress=index===4;
- const fabricColor=[0xfaf5e9,0x1d2128,0x252731,0xffffff,0xc3d3e6,0x243450][index];
- const shirt=fabric(fabricColor,vest?'plaid':polo?'pique':'cotton',track?.56:.79);
- const coat=vest?fabric(0x293039,'cotton',.62):quilt?fabric(0x23252c,'cotton',.49):shirt;
- const stitch=solid([0xe5dccd,0x343b47,0x3f4350,0x3f4950,0xe2e8ee,0x415270][index]);
- const piping=solid([0xb4a995,0x0d1117,0x13161b,0x11161a,0x8597ae,0x101e35][index]);
- const accent=(track||index===5)&&fabric(0xeeeae0,'cotton');
+ const {polo,track,quilt,vest,dress,contrast,opening,tucked}=wardrobe[style.top];
+ const shirt=fabric(0xffffff,vest?'plaid':polo?'pique':'cotton',track?.56:.79);
+ const coat=vest||quilt?fabric(0xffffff,'cotton',vest?.62:.49):shirt;
+ const stitch=solid(0xffffff),piping=solid(0xffffff);
+ const accent=(track||contrast)&&fabric(0xeeeae0,'cotton');
  const width=[1.035,.944,1.00,1.014,1.049,.926][index],phase=1.28*index+.63;
- const jacket=track||quilt||vest;
- const opening=[2.45,.98,.30,.68,2.14,2.66][index],spread=.48;
+ const jacket=!tucked;
+ const collar=fabric(0xffffff,polo||track?'rib':'cotton',jacket?.58:.81);
+ group.userData.recolor=({topColor})=>{
+  // The checked shirt under the vest keeps its own woven colours.
+  const c=coat.color.setHex(topColor);
+  if(!vest)shirt.color.copy(c);
+  collar.color.copy(c).multiplyScalar(jacket?.78:1);
+  stitch.color.copy(c).multiplyScalar(.77).addScalar(.035);
+  piping.color.copy(c).multiplyScalar(.42);
+ };
+ group.userData.recolor(style);
+ const spread=.48;
  const start=angle=>.15+(opening-.15)*clamp(1-abs(angle)/spread);
  function cut(a,t){
   const f=cos(a),s=sin(a),hem=fade(8.7,bottom,t);
@@ -138,7 +147,7 @@ export function clothes(index){
  function shade(a,t,p){
   const front=fade(.0,.82,cos(a)),pit=gauss((abs(p.x)-171)/27)*gauss((p.y-1400)/106);
   const under=gauss((abs(a)-.61)/.6)*gauss((t-1.6)/1.07);
-  const edge=(polo||dress)?fade(.37,.48,abs(a))*gauss((t-1.51-1.15*exp(-2.2*(abs(a)-.46)))/.22):0;
+  const edge=tucked?fade(.37,.48,abs(a))*gauss((t-1.51-1.15*exp(-2.2*(abs(a)-.46)))/.22):0;
   const shadeAtWaist=1-.23*fade(10.35,bottom,t)-.15*gauss((p.y-1129-10*sin(a*7+phase))/9);
   return (1-.36*pit-.32*front*under-.27*edge)*(.65+.35*fade(0,2,t))*shadeAtWaist;
  }
@@ -146,12 +155,12 @@ export function clothes(index){
  sheet(shirt,144,99,(u,v)=>{const a=angle(u);return surface(a,depth(a,v))},
   (u,v,p)=>shade(angle(u),depth(angle(u),v),p));
  // Fill the open V. The first row slips under the neck of the existing model.
- const inner=index===5?accent:quilt?fabric(0x16171b,'rib'):fabric(0xe4ded3,'rib');
+ const inner=contrast?accent:quilt?fabric(0x16171b,'rib'):fabric(0xe4ded3,'rib');
  sheet(inner,50,24,(u,v)=>{
   const a=(u*2-1)*1.12,p=surface(a,mix(-.24,start(a)+.21,v),-2);
   p.z-=1.4*gauss(p.x/10)*gauss((p.y-1523)/12);return p;
  },(u,v,p)=>{
-  if(index===5||quilt)return .43+.4*fade(0,.78,v)-.24*fade(.8,1,v);
+  if(contrast||quilt)return .43+.4*fade(0,.78,v)-.24*fade(.8,1,v);
   const base=.43+.19*fade(1561,1509,p.y);
   return base*(1-.45*fade(.72,.98,v)-.12*gauss(p.x/9)*gauss((p.y-1524)/16));
  });
@@ -175,9 +184,8 @@ export function clothes(index){
    sheet(accent,3,70,stripe,(_,v)=>.75+.23*fade(0,.25,v));
   }
  }
- const down=polo||dress;
- if(down){
-  const collar=fabric(fabricColor,polo?'rib':'cotton'),rim=dress?solid(0xb2c2d5):stitch;
+ if(tucked){
+  const trim=contrast?solid(0xeeeae0):stitch;
   for(const s of [-1,1]){
    // A narrow standing band rolls into each leaf. Tips are cut longer at
    // the front, then the collar narrows again at the back of the neck.
@@ -191,8 +199,8 @@ export function clothes(index){
    };
    sheet(collar,54,18,wing,(u,v)=>.84+.16*fade(0,.45,v)+.06*sin(PI*v));
    sheet(collar,44,5,(u,v)=>surface(s*mix(.206,PI,u),start(mix(.206,PI,u)),1).lerp(wing(u,0),v),(_,v)=>.47+.31*v);
-   cord(rim,u=>wing(u,1,.42),.73,58);cord(rim,u=>wing(u,.91,.44),.37,58);
-   cord(rim,v=>wing(0,v,.32),.86,22);
+   cord(trim,u=>wing(u,1,.42),contrast?1.7:.73,58);cord(stitch,u=>wing(u,.91,.44),.37,58);
+   cord(trim,v=>wing(0,v,.32),contrast?1.7:.86,22);
    const slit=(u,v)=>{
     const a=s*spread*(1-v);
     return surface(a+s*(u-.14)*.09,start(a),3+sin(PI*u)*1.5);
@@ -202,7 +210,7 @@ export function clothes(index){
   const tab=(u,v)=>{const t=opening+v*(dress?bottom-opening:2.55);return surface((u-.5)*31/profile(t,0),t,2.6+1.3*sin(PI*u))};
   sheet(shirt,6,88,tab,u=>.84+.16*sin(PI*u));
   cord(stitch,v=>tab(.08,v),.52,86);cord(stitch,v=>tab(.92,v),.52,86);
-  const ivory=solid(index===5?0x4f5665:0xeee8da,.23,.05),hole=solid(index===5?0x242836:0x886f56);
+  const ivory=solid(contrast?0x4f5665:0xeee8da,.23,.05),hole=solid(contrast?0x242836:0x886f56);
   for(const v of (dress?[.07,.26,.45,.63,.79,.946]:[.22,.72])){
    const center=tab(.5,v),axis=tab(.5,v-.01).sub(tab(.5,v+.01)).normalize();
    const normal=V(1,0,0).cross(axis).normalize(),q=new T.Quaternion().setFromUnitVectors(V(0,1,0),normal);
@@ -254,7 +262,6 @@ export function clothes(index){
     }
    }
   }
-  const collar=fabric(track?0x1e222b:vest?0x22272d:0x1c1e25,track?'rib':'cotton',.58);
   // Elastic hem with a folded return on the inside, above the trouser belt.
   const band=(u,v)=>{
    const a=angle(u),t=bottom-(track?1.06:.58)*(1-v);

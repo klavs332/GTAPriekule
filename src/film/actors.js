@@ -275,7 +275,10 @@ export async function castActor(id,profile){
   if(id==='gatis')y-=.078; // optical centre sits slightly below the equator of his eyeballs
   // Each pupil aims at the same spot. At the window the driver is only half a metre away.
   eyes.forEach(e=>{
-   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance);
+   // The portrait sockets open farther towards the temples. Offset each
+   // iris about 1 mm outwards from its visual axis (angle kappa).
+   const kappa=profile ? .07*Math.sign(e.position.x) : 0;
+   const azimuth=Math.atan2(Math.sin(x)*distance-e.position.x,Math.cos(x)*distance)+kappa;
    e.rotation.set(-y,azimuth,0);e.userData.turn.value.set(azimuth,y);
   });paint();
  }

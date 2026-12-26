@@ -56,8 +56,11 @@ const portraitColour=`
  colour*=vec3(1.-.065*redness,1.+.085*redness+.107*flush,1.+.041*redness+.047*flush);
  // Ease the transition from the eye socket to the top of the cheek.
  float trough=exp(-pow2((q.x-88.)/58.)-pow2((q.y-247.)/21.))*flesh;
- colour*=1.+vec3(.066,.099,.12)*trough;
- colour*=mix(vec3(1.),vec3(.935,1.125,1.092),lipSkin);
+ colour*=1.+vec3(.075,.105,.14)*trough;
+ // Keep the cheek warm without layering the painted red patch over
+ // the vertex flush. Fall off gently towards the jaw and the nose.
+ colour*=vec3(1.-.032*cheekPad,1.+.028*cheekPad,1.+.04*cheekPad);
+ colour*=mix(vec3(1.),vec3(.91,1.24,1.12),lipSkin);
  ${freckles}
 `;
 
@@ -82,7 +85,8 @@ const pigment=gallery=>`
  vec3 softColour=texture2D(portrait,faceUV,2.).rgb*vec3(.98,1.145,1.22);
  float grain=colour.g-softColour.g;
  ${gallery?portraitColour:''}
- diffuseColor.rgb=mix(diffuseColor.rgb,colour,.94*coverage);
+ // The portrait replaces the atlas, so it needs the same material tint.
+ diffuseColor.rgb=mix(diffuseColor.rgb,colour*diffuse,.94*coverage);
 
  // The short furrows between the brows deepen with the scowl. Cheek
  // folds travel with the smile morph. Distances are in atlas texels.
@@ -127,14 +131,14 @@ const portraitRelief=`
  vec2 slope=vec2(dFdx(relief),dFdy(relief));
  normal=perturbNormalArb(-vViewPosition,normal,clamp(slope,vec2(-.051),vec2(.051))*skin,faceDirection);
  // A soft sheen over the nose and forehead. Cheeks stay mostly matte.
- float oil=.094*noseOil+.047*forehead+.12*wetLip;
+ float oil=.069*noseOil+.036*forehead+.12*wetLip;
  float finish=.603+.036*cheekPad+.095*browArea-.071*lipSkin-oil;
  roughnessFactor=mix(roughnessFactor,clamp(mix(finish,roughnessFactor,.38)+heightDetail*.32,.394,.8),coverage);
 `;
 
 export function gatisSkin(material,map,index=-1){
  const gallery=index>=0;
- material.specularIntensity=gallery?.69:.72;
+ material.specularIntensity=gallery?.51:.72;
  const expression={value:new Vector3()},base=material.onBeforeCompile;
  material.customProgramCacheKey=()=>gallery?'actor-portrait-skin':'actor-gatis-skin';
  material.onBeforeCompile=s=>{
