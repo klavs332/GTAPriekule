@@ -1,0 +1,93 @@
+import {SRGBColorSpace,TextureLoader,Vector3} from 'three';
+
+// Twice the texel density around the features. The patch covers (192,32) to
+// (832,544) in the 1024 px MakeHuman atlas, measured from its upper left.
+export async function faceMap(pic){
+ const {default:url}=await import('./actors/gatis-face.jpg');
+ const map=await new TextureLoader().loadAsync(url);
+ map.colorSpace=SRGBColorSpace;map.anisotropy=4;pic.portrait=map;
+}
+
+const pigment=`
+ vec2 faceUV=(vMapUv*1024.-vec2(192.,480.))/vec2(640.,512.);
+ vec2 edge=smoothstep(vec2(.02),vec2(.17,.13),min(faceUV,1.-faceUV));
+ float coverage=edge.x*edge.y;
+ vec3 colour=texture2D(portrait,faceUV,-.45).rgb;
+ // Warmth comes from both the atlas and the vertex flush.
+ colour*=vec3(.98,1.145,1.22);
+ diffuseColor.rgb=mix(diffuseColor.rgb,colour,.94*coverage);
+
+ // The short furrows between the brows deepen with the scowl. Cheek
+ // folds travel with the smile morph. Distances are in atlas texels.
+ vec2 q=vec2(abs(faceUV.x-.5)*640.,(1.-faceUV.y)*512.);
+ float frown=exp(-pow2((q.x-8.-.19*(176.-q.y))/2.7)-pow2((q.y-178.)/27.));
+ float cheek=exp(-pow2((q.x-62.-.56*(q.y-350.))/4.6)-pow2((q.y-351.)/31.));
+ float crease=(expression.x*frown+expression.y*cheek)*coverage;
+ float forehead=exp(-pow2(q.x/141.)-pow2((q.y-138.)/33.))*coverage;
+ float grain=colour.g-texture2D(portrait,faceUV,2.).g*1.145;
+ // Carry the cheek grain across the jaw/neck seam. Rest coordinates keep
+ // it fixed in the skin when the head turns.
+ vec2 neckUV=vec2(temple.x*.65+temple.z,temple.y)*2.65;
+ vec2 pores=vec2(.222,.51)+.086*abs(fract(neckUV/.17)*2.-1.);
+ float detail=texture2D(portrait,pores).g-.256;
+ float ear=smoothstep(.072,.086,abs(temple.x))*(1.-smoothstep(.021,.046,length(temple.yz-vec2(1.735,.044))));
+ float border=(1.-coverage)*smoothstep(1.53,1.66,temple.y);
+ diffuseColor.rgb*=1.-.33*crease;
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.94,.77,.71),ear);
+ diffuseColor.rgb*=1.+border*.92*detail;
+ diffuseColor.rgb+=grain*coverage*(.09+(.55*expression.z-.55)*forehead);
+ diffuseColor.rgb=max(diffuseColor.rgb,vec3(.001));
+`;
+
+// Fine relief catches the key light. Fade it away when the face gets small,
+// or at grazing angles where texture derivatives can be very large.
+const relief=`
+ float nearFace=(1.-smoothstep(.85,2.4,length(vViewPosition)));
+ float skin=nearFace*coverage*smoothstep(.02,.2,colour.g);
+ float relief=grain*.63-crease*.06;
+ vec2 slope=vec2(dFdx(relief),dFdy(relief));
+ normal=perturbNormalArb(-vViewPosition,normal,clamp(slope,vec2(-.09),vec2(.09))*skin,faceDirection);
+ roughnessFactor=clamp(roughnessFactor-skin*(.076+grain*.29),.36,1.);
+`;
+
+export function gatisSkin(material,map){
+ material.specularIntensity=.72;
+ const expression={value:new Vector3()},base=material.onBeforeCompile;
+ material.customProgramCacheKey=()=>'actor-gatis-skin';
+ material.onBeforeCompile=s=>{
+  base(s);
+  Object.assign(s.uniforms,{portrait:{value:map},expression});
+  s.vertexShader='varying vec3 temple;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n temple=position;');
+  s.fragmentShader='varying vec3 temple;uniform sampler2D portrait;uniform vec3 expression;\n'+s.fragmentShader
+   .replace('#include <map_fragment>','#include <map_fragment>\n'+pigment)
+   .replace('#include <clearcoat_normal_fragment_begin>',relief+'\n#include <clearcoat_normal_fragment_begin>');
+ };
+ return w=>expression.value.set(w.browDown,Math.max(w.sneer,w.smile),w.browUp);
+}
+
+// Round off the corners of the ears before computing the normals. Work on
+// the welded points so the two sides of each UV seam stay together.
+export function roundEars(p,tris,pair){
+ const near=new Map();
+ for(let i=0;i<p.length;i+=3){
+  if(Math.abs(p[i])>.078&&Math.abs(p[i+1]-1.733)<.034&&Math.abs(p[i+2]-.044)<.028)near.set(i,new Set());
+ }
+ for(let t=0;t<tris.length;t+=3){
+  for(let k=0;k<3;k++){
+   const a=pair[tris[t+k]]*3,b=pair[tris[t+(k+1)%3]]*3;
+   near.get(a)?.add(b);near.get(b)?.add(a);
+  }
+ }
+ for(const factor of [.52,.42]){
+  const original=p.slice();
+  for(const [i,ring] of near){
+   // The second pass is only for the rim. Keep the inner folds.
+   if(!ring.size||factor<.5&&Math.abs(p[i+1]-1.733)<.018&&Math.abs(p[i])<.093)continue;
+   for(let k=0;k<3;k++){
+    let pull=0;
+    for(const j of ring)pull+=original[j+k]-original[i+k];
+    p[i+k]+=factor*pull/ring.size;
+   }
+  }
+ }
+}

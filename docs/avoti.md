@@ -20,6 +20,8 @@ Pēc OpenStreetMap gājēju ceļu līnijām ielās izveidoti pacelti ietvju posm
 
 Misijas ir izdomātas.
 
+Gata sejas papildu tekstūra `src/film/actors/gatis-face.jpg` veidota ar OpenAI attēlu ģeneratoru pēc spēles 3D modeļa ādas tekstūras izklājuma. Tā attēlo izdomātu tēlu. Modeļa un sākotnējo tekstūru avoti ir [aktieru licenču sarakstā](../src/film/actors/LICENSE.txt).
+
 ## Ēku izskata avoti
 
 Zviedru vārtu un piebūves novietojuma pamatā ir spēles karte. Apdarei par paraugu izmantoti [kopskats no apļa](https://commons.wikimedia.org/wiki/File:Gates_at_The_Evening.JPG), [arkas tuvplāns](https://commons.wikimedia.org/wiki/File:Gates_today.JPG) un [kultūras pieminekļa apraksts](https://kulturasdati.lv/lv/kulturvesturiskas-vietas/priekules-zviedru-varti). Reljefs, ceļu asis un ēku kontūras izmanto esošos spēles datus. Mūra apdare, sarga figūra, kāpnes, ceļa zīmes, joslu krāsojums un stādījumi ir tuvinājumi. Salīdzināšanai 3D kamera ir novietota uz spēles ceļa ass un nedaudz pagriezta pret vārtiem.

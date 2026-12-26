@@ -13,3 +13,7 @@ faceunits01 (face shapes)
   CC0, Mika Suominen   https://files2.makehumancommunity.org/functional/faceunits01.zip
 
 Hair, beards, brows, eyes, eyelids, glasses, ring, dirt and pores are made by the script itself.
+
+gatis-face.jpg is a separate, generated diffuse detail map for this fictional character.
+Made with OpenAI image generation using the face region of the CC0-based skin atlas
+in gatis.bin as a UV guide. No photograph or third-party likeness was supplied.
