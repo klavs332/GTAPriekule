@@ -1,6 +1,6 @@
 import {car,surface,spawn} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
-import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride} from './tuning.js';
+import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned} from './tuning.js';
 import {backfire} from './backfire.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
@@ -13,7 +13,7 @@ import {raceCourse,racePath} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
 import {CHIRP} from './audio.js';
-import {LATE,warning,race as newRace,rivals,brings,racingLine,bump} from './rivals.js';
+import {LATE,warning,race as newRace,rivals,lineup,powerOf,brings,racingLine,bump} from './rivals.js';
 import {contest,score} from './drift.js';
 import {trackOf} from './drift-tracks.js';
 import {fansOf} from './drift-fans.js';
@@ -118,9 +118,11 @@ export function careerMode(host){
   $('lights').hidden=$('shifts').hidden=$('trap').hidden=true;mark=null;caughtBy=null;
   how=null;race=event=null;$('race').hidden=$('board').hidden=$('count').hidden=true;map.course(null);return true;
  }
+ /** Who starts and in what: the strangers in cars about as quick as this one, whatever is in its tank. Other ones after every win. */
+ const starters=e=>e.story?undefined:lineup(e.id,specs[car.kind]&&(own()?tuned(specs[car.kind],own()):specs[car.kind]),{snow:winter,turn:s.wins[e.id]||0});
  /** Everything slow about a start is done while its card is being read, so that the lights do not stutter. */
  function getReady(e){
-  const drift=e.type==='drifts',list=drift?[]:rivals(e.id).map(({kind,color,plate})=>({kind,color,plate}));
+  const drift=e.type==='drifts',list=drift?[]:starters(e).map(({kind,color,plate})=>({kind,color,plate}));
   if(e.night&&!drift)list.push(patrolCar);
   if(!drift&&ghost.on&&own()&&ghost.has(e.id,car.kind,winter,route(e).length))list.push({kind:car.kind,ghost:true});
   world.expect(list);
@@ -133,7 +135,7 @@ export function careerMode(host){
   $('introRounds').hidden=!boss;$('introRounds').replaceChildren(...(boss?rounds(boss):[]).map((x,i)=>{
    const b=document.createElement('button');b.textContent=i+1+'. '+typeName(x)+(s.wins[x.id]?' ✓':'');b.setAttribute('aria-pressed',String(x===e));const wait=life.before(x.id);if(wait){b.disabled=true;b.textContent+=' · pēc '+({drags:'draga',drifts:'drifta'}[wait.type]||'apļa')}b.onclick=()=>show(x);return b;
   }));
-  $('introCar').textContent=(boss?e.car:rivals(e.id).map(x=>x.name+(e.type?', '+x.car:'')).join(', '))+' · '+r.name;
+  $('introCar').textContent=(boss?e.car:starters(e).map(x=>x.name+', '+(x.equal?nameOf(x.kind)+' ('+powerOf(x)+' ZS)':x.car)).join(' · '))+' · '+r.name;
   $('introSay').textContent=pick(suits(lines.intro,specs[car.kind]?.engine));
   facts('introFacts',[...(drift||!boss&&!r.loose?[]:rivals(e.id).map((x,i,all)=>{const {ps,tune,shod}=brings(x.id,e.type==='drags',host.level());return [all.length>1?x.name:'Pretinieks',[x.car,ps+' ZS',...(x.fit?[x.fit]:[fitted(tune)||(x.id==='arvids'?'motors jau noguris':'rūpnīcas'),shod.radzes?'radžotas ziemas riepas':shod.riepas?'sliki':'parastas riepas'])].join(' · ').replaceAll(' %','\u00a0%')]})),
    ...(drift?[['Laiks',r.time+' sekundes'],['Trase',Math.round(r.length)+' m'+(r.closed?', aplis':' līdz finišam')],['Punkti','jo tuvāk sienai, jo vairāk, līdz ×4'],['Jāpārspēj',points(Math.max(...rivals(e.id).map(x=>score(x.id,car.kind,undefined,undefined,host.level()))))]]:[['Garums',e.type==='drags'?r.length+' m':(r.length/1000).toFixed(1).replace('.',',')+' km'],...(r.loose?[['Apļi',r.laps+', viss pa granti']]:r.laps?[['Apļi',r.laps+', katrs '+r.length/r.laps+' m'],['Noteikums','katrā aplī izkrīt tas, kurš līniju šķērso pēdējais'],['Kurš uzvar','kas pēc '+r.laps+' apļiem paliek vienīgais']]:[]),...(r.radars.length?[['Radari',r.radars.filter(q=>q.worth===1).length+' taisnēs, '+r.radars.filter(q=>q.worth>1).length+' pēc līkumiem'],['Punkti','1 km/h = 1 punkts, pēc līkuma ×'+String(Math.max(...r.radars.map(q=>q.worth))).replace('.',',')],['Sods','kad pirmais finišē, pārējiem −'+LATE.points+' punkti sekundē'],['Kurš uzvar','kam lielākā summa, nevis pirmais finišā']]:[])]),[again?'Uzvara (atkārtoti)':'Uzvara',euro(again?e.again:e.prize)],...(e.type==='drags'?[['Starts','turi rokasbremzi, atlaid pie zaļā'],['Apgriezieni','pirms starta ar gāzi turi zaļajā zonā'],['Pārnesumi','slēdz augšup zaļajā zonā ('+(onPad()?'RB':coarse?'poga ekrānā':'Q')+')'],['Noteikums','paliec labajā joslā']]:[]),...(boss&&boss===life.next()?[boss.wins?['Uzvari abās un iegūsti',nameOf(boss.wins)]:['Uzvari abās un atver',placeOf(lotOf(boss)).name]]:[]),['Par piedalīšanos',euro(e.lost)],['Pretinieku grūtība',levelOf(host.level()).name],
@@ -149,7 +151,7 @@ export function careerMode(host){
   boxes.cancel();starting=true;host.leave();starting=false;stop();
   event=e;finished=0;dropped=null;
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
-  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):newRace({id:e.id,route:r,snow,player:car,level});
+  race=e.type==='drifts'?contest({id:e.id,snow,player:car,level}):newRace({id:e.id,route:r,snow,player:car,level,entries:starters(e)});
   if(!race.drift){ghost.begin(e.id,car.kind,snow,r.length);talkers=chatter(e.story?{speaks:()=>lines['Sākums']}:{})}
   hardest=bubble=0;$('raceGap').textContent='';
   patrol.end();fallen=damageCount();if(e.night&&!race.drift)patrol.start(r.length); // nobody lives by the airfield
