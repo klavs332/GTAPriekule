@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.202',date:'26.12.2026.',title:'Karjeras ainas līdz finālam un videozvani sacīkstē',changes:[
+  ['Karjeras stāsts līdz galam',
+   '14 jaunas ainas starp sacīkstēm: no rīta pēc grāvja līdz pēdējai sacīkstei ar Baronu',
+   'Beidzot uzzināsi, kas patiesībā ir Barons un kas Gatim par to samaksāts',
+   'Pie Gata, Veltas, Eduarda, Klāva un citiem tagad runā paši cilvēki, ne tikai teksts',
+   'Katru ainu var izlaist, un redzētās var noskatīties vēlreiz pauzē pie “Saglabātās spēles”'],
+  ['Videozvans sacīkstē',
+   'Braucot pret Gati vai Tomasu, ekrānā uznirst viņa seja pie stūres',
+   'Gatis smejas, kad tevi apdzen, un sadusmojas, kad apdzen tu',
+   'Tomass zvana arī Gatim, kad tu esi priekšā'],
+  ['Aina “Grāvis”',
+   'Beigās vairs nav liekā uzraksta par mašīnas pieskatīšanu']
+ ],tip:'apdzen Gati vairākas reizes, viņam ir vairāk nekā viens teksts.'},
  {version:'1.201',date:'26.12.2026.',title:'Baznīcas ielā 16 sarkans BMW E46 sedans uz klučiem',changes:[
   ['BMW E46 uz klučiem',
    'Baznīcas ielas 16 pagalmā vairs nav traktora. Pie veļas auklas uz klučiem stāv sarkans E46 sedans bez riteņiem, priekšējām durvīm un motora']
