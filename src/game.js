@@ -1301,6 +1301,7 @@ async function run(){
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});
    car.wheel=input.wheel; // a real wheel: the one in the cabin turns with the player's hands
+   world.lookBack(!story.held&&!film.active&&(down('behind')||pad.holds('behind')||(rig.value('behind')||0)>.5));
    const v=car.speed;
    let s=surface(),hit=0;let gone=false,tin=-1;
    let material;
