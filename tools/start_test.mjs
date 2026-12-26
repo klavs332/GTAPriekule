@@ -5,6 +5,7 @@ import {straight,summary} from '../src/start-page.js';
 import {seasonOf} from '../src/season-link.js';
 import {once} from '../src/once.js';
 import {startFacts} from './start-facts.mjs';
+import {hiddenTime,loadSays} from '../src/load-time.js';
 import {updates} from '../src/updates.js';
 
 test('Links and the loadings of the game itself go past the start page',()=>{
@@ -34,4 +35,9 @@ test('The start page brings neither three.js nor the town along',async()=>{
  const {build}=await import('esbuild'),out=await build({entryPoints:['src/loader.js'],bundle:true,write:false,metafile:true,define:{START_FACTS:'{}'}});
  const files=Object.keys(out.metafile.inputs);assert(!files.some(f=>/node_modules|town\.js|cars\.js|career\.js|device\.js/.test(f)),files.join());
  assert(fs.readFileSync('src/index.html','utf8').includes('id="front" hidden'));
+});
+test('The time of the loading by its parts, and the time out of sight',()=>{
+ assert.equal(loadSays(79000,{town:9000,shaders:60100,first:6000,ready:150,all:158,hidden:0}),'. Ielāde 79 s: pilsēta 9 s, šeideri 60 s (150 no 158), pirmā zīmēšana 6 s, pārējais 4 s');
+ let now=0,seen;const page={hidden:false,addEventListener:(_,f)=>{seen=f}},away=hiddenTime(page,()=>now);
+ now=5;page.hidden=true;seen();now=3005;assert.equal(away.time(),3000);page.hidden=false;seen();now=9000;assert.equal(away.time(),3000);
 });

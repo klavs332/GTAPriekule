@@ -19,6 +19,7 @@ import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch,cardName} from './device.js';
 import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
+import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
@@ -176,7 +177,7 @@ async function run(){
  }
  // While the start page is open, only what is not heavy is made ready. The town is built after the click, behind the loading screen.
  if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]));front.handOver(ofAccount)}
- const began=front?performance.now():0; // the time on the loading screen, without the start page
+ const began=front?performance.now():0,unseen=hiddenTime(); // the time on the loading screen, without the start page
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
@@ -1326,12 +1327,12 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
    for(const name of reels)await film.prepare(name);
  }
- await world.warm();
+ const took=await world.warm();
  const home=()=>{straight();location.hash='';location.reload()};
  // The click on the start page counts as the tap that lets a page play sounds.
  if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent='. Ielāde: '+Math.round((performance.now()-began)/1000)+' s';
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent=loadSays(performance.now()-began,{...took,town:took.began-began,hidden:unseen.time()});
  globalThis.loadBackground?.();front?.done();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

@@ -758,7 +758,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
+ /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
+  const took={began:performance.now(),shaders:0,first:0,ready:0,all:0};
   land.grass(quality.value);
   scene.updateMatrixWorld(true);
   // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.
@@ -767,6 +769,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   chores=errands();quiet=performance.now()+4000;
   saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
+  const handing=performance.now(); // the shaders begin here
   if(touch)await warmPhone(renderer,scene,camera,step);
   else renderer.compile(scene,camera);
   post.compile();updates[0].prime(scene);
@@ -776,17 +779,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    if(touch&&renderer.getContext().isContextLost())throw Error('WebGL context lost');
    const done=programs.filter(p=>p.isReady()).length;
    await step(.78+.2*done/programs.length,true);
+   took.ready=done;took.all=programs.length;
    if(done===programs.length||performance.now()-from>60000)break;
   }
+  took.shaders=performance.now()-handing;const drawing=performance.now();
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
   if(!light)firstDraws();
-  prepare.keep();
+  took.first=performance.now()-drawing;prepare.keep();
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
   await sitInside();unveiled=true;
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
-  land.gently(gentle=true);
+  land.gently(gentle=true);return took;
  }
  /** Whether the yellow Getz lies in the ditch, to be seen and to be hit. */
  function wreck(on){

@@ -2,7 +2,7 @@
 
 **Faili**
 - Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
-- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks iestatījumos pie FPS slēdža (`loadTime`), veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`
+- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks pa posmiem iestatījumos pie FPS slēdža (`src/load-time.js`), veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`, sākuma lapa `src/start-page.js`, `src/start.css` un `src/ahead.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
 
