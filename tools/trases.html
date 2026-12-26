@@ -782,7 +782,7 @@ const BOSSES=[
  {id:'arvids',name:'Arvīds',likes:'Drags',need:2,races:[
   {id:'drags1',m:'drags',as:'Drags',n:'Drags 1',plan:{via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,len:402},say:'Liepājas iela no Aizputes ielas prom no centra.'},
   {id:'drags3',m:'drags',as:'Drags, naktī',n:'Drags 3',night:true,plan:{via:[[1557.31,332.71],[2155.43,638.12]],skip:12,len:402},say:'Tumšs lauku ceļš aiz pilsētas, pie Vaiņodes šosejas.'},
-  {id:'raitis',m:'drags',as:'Ielas drags',n:'Raitis',game:{via:[[-198,-388],[-160,-1600]],skip:164,len:402}},
+  {id:'raitis',m:'drags',as:'Drags',n:'Ielas drags 1',game:{via:[[-198,-388],[-160,-1600]],skip:164,len:402},more:' Pretinieks: Raitis.'},
   {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',plan:{via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,len:2342},say:'Aizputes iela, aplis, Vaiņodes iela, Dambja iela pa granti, Dzirnavu iela un atkal Vaiņodes iela.'}],fight:[
   {id:'arvids-1',m:'drags',as:'Drags',n:'Drags 1',of:'drags1'},
   {id:'arvids-2',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi (R)',of:'dzirnavas',rev:true}]},
@@ -790,28 +790,28 @@ const BOSSES=[
   {id:'frizieris',m:'sprints',as:'Pret laiku',n:'Līdz frizierim',say:'Raiņa, Skolas un Galvenā iela.'},
   {id:'frizieris-n',m:'sprints',as:'Pret laiku, naktī',n:'Līdz frizierim',of:'frizieris',night:true},
   {id:'kiwi',m:'aplis',as:'Apļi',n:'Kiwi aplis',say:'Ceļš vēl jāatrod: Kalēju iela spēlē ir grants.'},
-  {id:'elina',m:'drags',as:'Ielas drags',n:'Elīna',game:{via:[[257,-887],[1063,-590]],skip:74,len:402}}],fight:[
+  {id:'elina',m:'drags',as:'Drags',n:'Ielas drags 2',game:{via:[[257,-887],[1063,-590]],skip:74,len:402},more:' Pretinieks: Elīna.'}],fight:[
   {id:'velta-1',m:'sprints',as:'Pret laiku',n:'Līdz frizierim (R)',of:'frizieris',rev:true},
   {id:'velta-2',m:'aplis',as:'Apļi',n:'Kiwi aplis (R)',of:'kiwi',rev:true}]},
  {id:'eduards',name:'Eduards',likes:'Drifts',need:3,races:[
   {id:'drifts1',m:'drifts',as:'Drifts',n:'Drifts 1'},
   {id:'drifts2',m:'drifts',as:'Drifts',n:'Drifts 2'},
   {id:'kartupeli',m:'sprints',as:'Sprints',n:'Kartupeļu ceļš',say:'Liepājas, Bērzu un Lauku iela.'},
-  {id:'dainis',m:'drags',as:'Ielas drags',n:'Dainis',game:{via:[[974,-479],[37,-824]],skip:54,len:402}}],fight:[
+  {id:'dainis',m:'drags',as:'Drags',n:'Ielas drags 3',game:{via:[[974,-479],[37,-824]],skip:54,len:402},more:' Pretinieks: Dainis.'}],fight:[
   {id:'eduards-1',m:'drifts',as:'Drifts',n:'Eduarda līkloči',game:0},
   {id:'eduards-2',m:'sprints',as:'Sprints',n:'Kartupeļu ceļš (R)',of:'kartupeli',rev:true}]},
  {id:'anda',name:'Anda',likes:'Radari',need:3,races:[
   {id:'radari1',m:'radari',as:'Radari',n:'Radaru skrējiens',game:0},
   {id:'radari2',m:'radari',as:'Radari',n:'Radaru skrējiens (R)',game:1},
   {id:'liepajas',m:'sprints',as:'Sprints',n:'Liepājas loks',say:'Pa asfaltu ap Liepājas ielu.'},
-  {id:'santa',m:'drags',as:'Ielas drags',n:'Santa',game:{via:[[402,-1169],[-158,-1680]],skip:144,len:402}}],fight:[
+  {id:'santa',m:'drags',as:'Drags',n:'Ielas drags 4',game:{via:[[402,-1169],[-158,-1680]],skip:144,len:402},more:' Pretinieks: Santa.'}],fight:[
   {id:'andas',m:'radari',as:'Radari',n:'Andas radari',say:'Paplakas un Aizputes iela.'},
   {id:'anda-2',m:'sprints',as:'Sprints',n:'Liepājas loks (R)',of:'liepajas',rev:true}]},
  {id:'dubults',name:'Ēriks un Tomass',likes:'Apļi un izkrišana',need:3,races:[
   {id:'depo',m:'izkrisana',as:'Izkrišana',n:'Apkārt depo',game:{via:[[-57.12,-842.39],[136.86,-740.06],[-184.55,-845.04],[62.06,-819.29]],skip:2,len:952}},
   {id:'tirgus',m:'aplis',as:'Apļi',n:'Tirgus aplis',laps:3,say:'Ceļš vēl jāatrod: Tirgus iela spēlē ir grants.'},
   {id:'tirgus-r',m:'izkrisana',as:'Izkrišana',n:'Tirgus aplis (R)',of:'tirgus',rev:true},
-  {id:'edzus',m:'drags',as:'Ielas drags',n:'Edžus',game:{via:[[37,-824],[974,-479]],skip:84,len:402}}],fight:[
+  {id:'edzus',m:'drags',as:'Drags',n:'Ielas drags 5',game:{via:[[37,-824],[974,-479]],skip:84,len:402},more:' Pretinieks: Edžus.'}],fight:[
   {id:'centrs',m:'aplis',as:'Apļi',n:'Lielais centrs',laps:3,say:'Lielāks aplis pa centru.'},
   {id:'dubults-2',m:'izkrisana',as:'Izkrišana trijatā',n:'Apkārt depo',of:'depo',more:' Te brauc trīs, nevis četri.'}]},
  {id:'ligo',name:'E.Z',likes:'Grants, tikai Līgo trasē',need:3,races:[
@@ -826,7 +826,7 @@ const BOSSES=[
   {id:'serviss',m:'sprints',as:'Sprints',n:'Servisa ceļš'},
   {id:'aizpute',m:'sprints',as:'Sprints, naktī',n:'Aizputes šoseja',night:true},
   {id:'drags2',m:'drags',as:'Drags',n:'Drags 2'},
-  {id:'haralds',m:'drags',as:'Ielas drags',n:'Haralds',game:{via:[[-206,374],[403,886]],skip:134,len:402}}],fight:[
+  {id:'haralds',m:'drags',as:'Drags',n:'Ielas drags 6',game:{via:[[-206,374],[403,886]],skip:134,len:402},more:' Pretinieks: Haralds.'}],fight:[
   {id:'gatis-1',m:'sprints',as:'Sprints',n:'Vaiņodes skrējiens (R)',of:'vainode',rev:true},
   {id:'gatis-2',m:'drags',as:'Drags',n:'Drags 2',of:'drags2'}]},
  {id:'klavs',name:'Klāvs',likes:'Sprints un Apļi, vismaz 65 % grants',need:4,races:[
