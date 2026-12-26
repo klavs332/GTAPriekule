@@ -5,6 +5,41 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.308',date:'27.12.2026.',title:'Xbox pults sākuma lapā un spēles palaišana no Edge',changes:[
+  ['Xbox pults jau sākuma lapā',
+   'Ar LB un RB pārslēdz sadaļas, ar A izvēlies un ar B atgriezies pie “Spēlēt”',
+   'Xbox pārlūkā Edge vari sākt ar viesvārdu bez tastatūras. Grafika sākumā ir viegla',
+   'Ja Edge piedāvā instalēt spēli, sākuma lapā redzēsi instalēšanas pogu. Citādi saglabā saiti izlasē ar zvaigznīti']
+ ],tip:'Xbox pārlūkā Edge atver priekule.autobums.lv/?xbox. Ja svira kustina kursoru, turi nospiestu Menu un ieslēdz spēles vadību.'},
+ {version:'1.307',date:'27.12.2026.',title:'Ielādes ekrāns teleportācijai un ainu gatavošanai',changes:[
+  ['Ielādes ekrāni',
+   'Teleportējoties tālu vai dodoties uz sacīkstes startu, sastingušas bildes vietā redzams ielādes ekrāns',
+   'Kamēr gatavojas aina, melna ekrāna vietā redzams “Sagatavo ainu…”',
+   'Sacīkstes laiks sākas tikai tad, kad starts ir redzams']
+ ]},
+ {version:'1.306',date:'27.12.2026.',title:'Piedziņas klase, garāžas auto un uzpilde pirms Līgo un Vecpils kopīgā…',changes:[
+  ['Izvēlies klasi un auto pirms kopīgajām sacīkstēm',
+   'Līgo gonkā un Vecpils autokrosā aicinātājs izvēlas AWD, RWD vai FWD',
+   'Kad visi pieteikušies, tev ir 15 sekundes, lai izvēlētos atbilstošu auto no savas garāžas. Der arī pārbūve uz 4Motion',
+   'Vari uzreiz uzpildīt izvēlēto auto par degvielas stacijas cenu. Ja neko nenospiedīsi, startēsi ar atzīmēto auto']
+ ]},
+ {version:'1.305',date:'27.12.2026.',title:'Lielāks lēciens un nedaudz brīvāka sānslīde Vecpilī',changes:[
+  ['Vecpils autokross',
+   'Aiz asā labā līkuma tagad ir lielāks lēciens. Jo ātrāk uzbrauksi kalnā, jo tālāk aizlidosi',
+   'Uz sausa māla saķere ir mazliet mazāka. Ar pilnpiedziņu, līkumā dodot gāzi, aizmugure vieglāk izslīd']
+ ]},
+ {version:'1.304',date:'27.12.2026.',title:'Pagalmu zemi pie Liepājas ielas sagatavo pa daļām un vēl 1 jaunums',changes:[
+  ['Gludāks ceļš uz centru',
+   'Braucot no starta uz Liepājas ielu, bilde vairs nesastingst'],
+  ['Vienmērīgāka braukšana',
+   'Braucot gar kokiem, spēle tos atjauno mazākās grupās',
+   'Sacīkšu starta zīmes spēle sagatavo jau pa ceļam, lai to parādīšanās mazāk aizkavētu kadru']
+ ]},
+ {version:'1.303',date:'27.12.2026.',title:'Pauzē var sākt no jauna vai iziet no gonkas',changes:[
+  ['Gonkas vadība pauzē',
+   'Atver pauzi ar Esc vai telefona pauzes pogu. Zem “Turpināt” vari sākt to pašu sacīksti no jauna vai iziet no gonkas',
+   'Kopīgajā gonkā vari iziet, un pārējie turpinās braukt']
+ ]},
  {version:'1.302',date:'27.12.2026.',title:'Vecpils autokross pēc aerofoto ar ciešāku saķeri uz māla',changes:[
   ['Vecpils autokross',
    'Tagad brauc pa īstās trases līkumiem pulksteņrādītāja virzienā. No atsevišķās starta taisnes dodies lejup uz S līkumu un aso labo pagriezienu',

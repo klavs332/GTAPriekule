@@ -11,7 +11,7 @@ const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
 // A new game has no name yet, and #sakums is asked for it.
-if(location.hash!=='#sakums')localStorage.setItem('priekule.name','Tests');
+if(location.hash!=='#sakums'&&location.search!=='?xbox')localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
 if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e36","e39","e90","m4","g63"]}');
@@ -42,12 +42,38 @@ const garages=()=>{press('KeyK');el('stallMore').click()};
 const el=id=>document.getElementById(id);
 // The blacklist: choose a boss, then challenge him.
 const boss=i=>{press('KeyO');el('blacklist').children[i].click();el('bossGo').click()};
+// After a far jump the game stands still behind the loading screen, see src/cover.js: frames until it is gone. Tells the time then.
+const landed=t=>{for(let i=0;i<20&&!el('load').hidden;i++)captured(t+=50);check(el('load').hidden,'the loading screen goes away');return t};
 function check(ok,id){if(!ok)throw new Error('test failed: '+id)}
+// One change per actual poll, including when a busy browser takes longer than usual.
+async function xboxStart(){
+ const pad={id:'Xbox',mapping:'standard',index:0,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+ const poll=n=>new Promise(done=>{
+  pad.buttons.forEach((b,i)=>{b.pressed=i===n;b.value=+b.pressed});
+  navigator.getGamepads=()=>{done();return [pad]};
+ });
+ const hit=async n=>{await poll(n);await poll()};
+ const guest=el('startName').value;
+ check(guest.startsWith('Viesis ')&&el('startApp')&&document.querySelector('link[rel=manifest]').href.endsWith('?xbox'),'Xbox start and install');
+ check(!el('startApp').lastElementChild.hidden,'Edge favorites without an install offer');
+ const offer=new Event('beforeinstallprompt',{cancelable:true});let prompts=0;
+ offer.prompt=()=>{prompts++};offer.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(offer);
+ const install=el('startApp').firstElementChild;
+ check(!install.hidden,'late install offer');install.click();await poll();
+ check(prompts===1&&install.hidden&&!el('startApp').lastElementChild.hidden,'single use offer and favorites after dismissal');
+ await hit(5);check(el('startBody').dataset.tab==='saves','RB changes section');
+ await hit(1);check(document.querySelector('#front .aim')===el('startGo'),'B goes back to Play');
+ await hit(13);check(document.querySelector('#front .aim')?.dataset.set==='laiks','down to weather');
+ await hit(1);await poll(0);
+ check(el('front').hidden&&localStorage.getItem('priekule.name')===guest,'A starts without a keyboard');
+ setTimeout(test,100);
+}
 function test(){
   // Without a link the page begins with the start page: type a name there, choose and play, see src/start-page.js.
   if(window.startPage&&!el('front').hidden){
    if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
    try{
+    if(location.search==='?xbox')return xboxStart().catch(e=>finish(String(e)));
     el('startName').value='Lapa';el('startName').dispatchEvent(new Event('input',{bubbles:true}));
     for(const b of el('startTabs').children){b.click();check(el('startBody').textContent.length>20,'start page '+b.textContent)}
     el('startTabs').children[7].click();document.querySelector('#startBody [data-value=gruti]').click();
@@ -71,6 +97,12 @@ function test(){
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
+     if(location.search==='?xbox'){
+      check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','light graphics, ready to drive');
+      const pad=navigator.getGamepads()[0];pad.buttons[0]={pressed:false,value:0};pad.buttons[7]={pressed:true,value:1};
+      for(let i=1;i<=21;i++)captured(i*48);
+      check(+el('speed').textContent>0,'RT drives from the Xbox start page');finish('PASSED');return;
+     }
      check(window.startPage&&localStorage.getItem('priekule.name')==='Lapa'&&localStorage.getItem('priekule.grutiba')==='gruti','what was set on the start page');
      check(el('overlay').hidden,'nothing is asked twice');
      key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');check(+el('speed').textContent>0,'drive from the start page');
@@ -101,7 +133,8 @@ function test(){
      garages();check(el('cars').querySelector('[data-car=bmw]').getAttribute('aria-pressed')==='true','the BMW is used');check(el('winter').getAttribute('aria-pressed')==='true','winter is on');press('KeyK');
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)};
      const slide=()=>{run(1);key('KeyW');run(110);key('KeyD');key('Space');run(14);release('Space');run(26)};
-     el('start').click();slide();
+     // The far start comes with the loading screen, and nothing moves behind it.
+     el('start').click();check(!el('load').hidden,'loading screen at a jump');t=landed(t);slide();
      check(!el('clock').hidden&&el('drift').hidden,'no free-drive points during a race');
      release('KeyW');release('KeyD');
      el('start').click();el('exitRace').click();slide();
@@ -253,7 +286,7 @@ function test(){
      press('KeyO');boss(1);check(text('introName')==='Velta'&&text('introFacts').includes('Volvo XC60')&&text('introFacts').includes('parastas riepas'),'what can be won, and her tyres');el('introGo').click();run(90);check(!el('race').hidden,'the race against her');
      press('KeyO');el('quitRace').click();run(1);
      // The drag against her: the handbrake, the lights, and the gears by hand.
-     boss(1);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();run(5);
+     boss(1);el('introRounds').children[1].click();check(text('introFacts').includes('zaļajā zonā')&&text('introFacts').includes('sliki'),'the rules of a drag, and slicks');el('introGo').click();t=landed(t);run(5);
      const lamp=()=>el('lights').dataset.on;check(!el('lights').hidden&&lamp()==='wait'&&el('count').hidden,'the lights wait for the handbrake');
      key('Space');run(5);check(lamp()==='red','red');release('Space');run(2);check(lamp()==='wait'&&text('lightsText').includes('Par agru'),'too early');
      key('Space');key('KeyW');for(let i=0;i<100&&lamp()!=='green';i++)run(1);check(lamp()==='green'&&text('speed')==='0'&&!el('shifts').hidden&&el('shifts').dataset.zone==='red','green, still on the handbrake, revs too high');
@@ -588,7 +621,7 @@ function test(){
    press('KeyM');
    check(el('full').width>300,'canvas');el('plus').click();el('minus').click();
    el('destinations').children[1].click();el('racePop').lastChild.click();check(el('overlay').hidden,'go to church');
-   press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
+   press('KeyC');{const t=landed(1);captured(t+1);key('KeyW');captured(t+600);release('KeyW')} // the clutch takes a moment
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
@@ -626,7 +659,7 @@ function test(){
    press('KeyR');captured(700);check(Number(el('speed').textContent)===0,'reset');
    press('KeyC');el('start').click();captured(800);check(!el('clock').hidden&&el('street').textContent.includes('Līgo'),'race');
    check(el('timer').textContent==='0:00,00'&&el('record').textContent.includes('Pamataplis'),'stationary grid');
-   key('KeyW');captured(1100);captured(1400);release('KeyW'); // allow the clutch to engage on the uphill grid
+   {const t=landed(800);key('KeyW');captured(t+300);captured(t+600);release('KeyW')} // allow the clutch to engage on the uphill grid
    check(Number(el('speed').textContent)>0&&el('timer').textContent!=='0:00,00','timer follows motion');
    press('Escape');check(!el('raceActions').hidden&&!el('restartRace').hidden,'time trial pause actions');
    el('restartRace').click();captured(1420);
