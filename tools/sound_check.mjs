@@ -243,5 +243,17 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const punch=d=>{const f=frames(d,2);return dB(rank(f,.98)/(rank(f,.5)+1e-4))},noise=Float32Array.from({length:SR*3},()=>Math.random()*2-1),stones=punch(knocks(SR,7.3,9,.75)),grit=punch(knocks(SR,3.1,75,.2));
   check(stones>25&&grit>12&&punch(noise)<4,`knocks stand ${f1(stones)} dB out of the quiet between them, grit ${f1(grit)} dB, plain noise ${f1(punch(noise))} dB`);
  }
+ { // A tuned engine asks for up to 1.42 times full load (Sound.tune). One number that is not finite silences the whole game.
+  const wrong=[];
+  for(const kind of Object.keys(cars))for(const parts of [[],['straight'],['konuss']]){
+   const spec=voiced(cars[kind],...parts);if(!spec)continue;const {idle,limiter}=spec.engine,full=spec.sound.turbo.full;
+   const d=run(spec,.6,t=>({rpm:idle+(limiter.cut-idle)*t/.6,load:1.42,boost:full*1.5}));
+   let peak=0;for(const v of d)peak=Number.isFinite(v)?Math.max(peak,Math.abs(v)):NaN;if(!(peak>.01&&peak<.999))wrong.push(kind+' '+parts+' '+peak);
+  }
+  check(!wrong.length,'every engine stays finite with the most a tune can ask of it '+wrong.join(', '));
+  const core=engineCore(SR,cars.golf),out=new Float32Array(SR/4),loud=()=>{core.render(out,0,out.length);return rms(out)};
+  loud();const before=loud();core.want.rpm=NaN;loud();const hurt=out.every(Number.isFinite);core.want.rpm=2000;loud();
+  check(hurt&&loud()>before*.3,'a number that is none is swallowed, and the engine runs on');
+ }
  console.log(failed.length?`\n${failed.length} FAILED`:'\nAll sound checks passed');process.exitCode=failed.length?1:0;
 }
