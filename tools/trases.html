@@ -777,15 +777,15 @@ function races(){
  $('preset').innerHTML='<option value="">spēles trases…</option>'+[mode,...Object.keys(MODES).filter(k=>k!==mode)].filter(k=>!MODES[k].finds&&k!=='starti').map(group).join('')+'<optgroup label="Ikara svētki: sagatavots">'+FESTIVAL.map((f,i)=>'<option value="fest '+i+'">'+f.name+'</option>').join('')+'</optgroup><optgroup label="Cits"><option value="-">'+(mode==='ligo'?'bez barjerām':'tukša karte')+'</option>'+(mode==='radari'?'<option value="loks">paraugs “Radaru loks”</option>':'')+'</optgroup>'}
 // The blacklist as it is planned: what has to be won before each boss and the races against the boss. This is only the plan, the
 // game does not read it. `m` is the mode it is drawn in, `as` what kind of race it is, `n` its name. `of` is the race whose road
-// it takes, `rev` the other way round. `game`: the road is in the game already, a sample of its mode or a plan of routes.js.
+// it takes, `rev` the other way round. `game`: the road is in the game already, a sample of its mode or a plan of routes.js. `there`: so is this one, which takes the road of another. `plan`: drawn, but not in the game yet.
 const BOSSES=[
  {id:'arvids',name:'Arvīds',likes:'Drags',need:2,races:[
-  {id:'drags1',m:'drags',as:'Drags',n:'Drags 1',plan:{via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,len:402},say:'Liepājas iela no Aizputes ielas prom no centra.'},
-  {id:'drags3',m:'drags',as:'Drags, naktī',n:'Drags 3',night:true,plan:{via:[[1557.31,332.71],[2155.43,638.12]],skip:12,len:402},say:'Tumšs lauku ceļš aiz pilsētas, pie Vaiņodes šosejas.'},
+  {id:'drags1',m:'drags',as:'Drags',n:'Drags 1',game:{via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,len:402},say:'Liepājas iela no Aizputes ielas prom no centra.'},
+  {id:'drags3',m:'drags',as:'Drags, naktī',n:'Drags 3',night:true,game:{via:[[1557.31,332.71],[2155.43,638.12]],skip:12,len:402},say:'Tumšs lauku ceļš aiz pilsētas, pie Vaiņodes šosejas.'},
   {id:'raitis',m:'drags',as:'Drags',n:'Drags 4',game:{via:[[-198,-388],[-160,-1600]],skip:164,len:402},more:' Pretinieks: Raitis.'},
-  {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',plan:{via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,len:2342},say:'Aizputes iela, aplis, Vaiņodes iela, Dambja iela pa granti, Dzirnavu iela un atkal Vaiņodes iela.'}],fight:[
-  {id:'arvids-1',m:'drags',as:'Drags',n:'Drags 1',of:'drags1'},
-  {id:'arvids-2',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi (R)',of:'dzirnavas',rev:true}]},
+  {id:'dzirnavas',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi',game:{via:[[-192.21,-509.82],[-288.91,78.4],[44.16,-152.61],[664.64,187.55]],skip:6,len:2342},say:'Aizputes iela, aplis, Vaiņodes iela, Dambja iela pa granti, Dzirnavu iela un atkal Vaiņodes iela.'}],fight:[
+  {id:'arvids-1',m:'drags',as:'Drags',n:'Drags 1',of:'drags1',there:true},
+  {id:'arvids-2',m:'sprints',as:'Sprints',n:'Dzirnavu līkumi (R)',of:'dzirnavas',rev:true,there:true}]},
  {id:'velta',name:'Velta',likes:'Pret laiku',need:3,races:[
   {id:'frizieris',m:'sprints',as:'Pret laiku',n:'Līdz frizierim',say:'Raiņa, Skolas un Galvenā iela.'},
   {id:'frizieris-n',m:'sprints',as:'Pret laiku, naktī',n:'Līdz frizierim',of:'frizieris',night:true},
@@ -853,7 +853,7 @@ const title=r=>r.boss.name+' · '+(r.last?'cīņa ar bosu · ':'')+r.as+' · '+r
 let cur=null,entering=false,zero='',told2='',others=[];const drawn={},copied=o=>({...blank(),...JSON.parse(JSON.stringify(o))});
 function parkRace(){if(entering)return;const name=$('name').value;if(copyOf()===zero&&name===cur.n)delete drawn[cur.id];else drawn[cur.id]={S,name,view,ok:!$('copy').disabled,past,next};if(marksOfAll()!==told2)listing()}
 /** How far a race is: [text, ready]. */
-function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined)return ['ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
+function stands(r){const d=drawn[r.id];if(d)return d.ok?['uzzīmēta',true]:['iesākta',false];if(r.game!==undefined||r.there)return ['ir spēlē',true];if(r.plan)return ['gatava',true];if(r.of){const b=raceOf(r.of);return stands(b)[1]?['gatava',true]:['vispirms '+(b.boss===r.boss?'pamattrase':'pie: '+b.boss.name),false]}return ['jāzīmē',false]}
 const marksOfAll=()=>RACES.map(r=>stands(r)[0]).join();
 /** The same road the other way, for a race that takes the road of another. False when that cannot be. */
 function mirror(){

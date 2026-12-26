@@ -7,10 +7,11 @@ import {tuned,peak} from './tuning.js';
 export const PAY={base:100,first:2,again:1,lost:35};
 /**
  * `name` and `whom`, his name as the object of "challenge". `kind`, `color` and `tune` are his car, `miss` and `bold` as in rivals.js.
+ * `by`: the boss his race belongs to, and `track` its name there, see career.js.
  * `via` and `skip` are the road he waits at, see plans in routes.js. `look`: [what he wears, seed, colour of the jacket].
  */
 const list=[
- {who:'raitis',name:'Raitis',whom:'Raiti',kind:'golf3',color:'#a8332b',tune:{},miss:.42,bold:.1,plate:'RAITIS',look:['jacket',2,0xb93321],
+ {who:'raitis',by:'arvids',track:'Drags 4',name:'Raitis',whom:'Raiti',kind:'golf3',color:'#a8332b',tune:{},miss:.42,bold:.1,plate:'RAITIS',look:['jacket',2,0xb93321],
   road:'Aizputes iela centrā',about:'402 metri uz ziemeļiem',via:[[-198,-388],[-160,-1600]],skip:164},
  {who:'elina',name:'Elīna',whom:'Elīnu',kind:'bora',color:'#d6d9dc',tune:{ecu:8},miss:.36,bold:.2,plate:'ELĪNA',look:['coat',7,0x475782],
   road:'Zāļu iela',about:'402 metri prom no centra',via:[[257,-887],[1063,-590]],skip:74},
