@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.240',date:'26.12.2026.',title:'Spēlē vairs nav Google skata',changes:[
+  ['Karte bez liekā',
+   'Google skats no spēles ir izņemts: V un G to vairs neatver',
+   'Kartē zem “Vairāk” palika tikai Līgo trase un līderi']
+ ]},
  {version:'1.239',date:'26.12.2026.',title:'M4 un Audi 80 skan kā īstie',changes:[
   ['BMW M4 un Audi 80 skaņa',
    'M4 skan kā īsts BMW rindas sešinieks: zemāk pilns un dobjš, augšā tīrs kauciens',
