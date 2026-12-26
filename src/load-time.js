@@ -6,8 +6,8 @@ export function hiddenTime(page=document,clock=()=>performance.now()){
  page.addEventListener('visibilitychange',()=>{if(page.hidden)since??=clock();else if(since!==null){sum+=clock()-since;since=null}});
  return {time:()=>sum+(since===null?0:clock()-since)};
 }
-/** All in milliseconds. `ready` of `all` shaders were finished when the game went on, `before`: what the start page took. */
-export function loadSays(total,{town,shaders,first,ready,all,hidden,before=0}){
+/** All in milliseconds. `ready` of `all` shaders were finished when the game went on, `before`: what the start page took, `unseen` of it out of sight. */
+export function loadSays(total,{town,shaders,first,ready,all,hidden,before=0,unseen=0}){
  const rest=Math.max(0,total-town-shaders-first);
- return `. Ielāde ${s(total)}: pilsēta ${s(town)}, šeideri ${s(shaders)} (${ready} no ${all}), pirmā zīmēšana ${s(first)}, pārējais ${s(rest)}`+(before?`. Sākuma lapā ${s(before)}`:'')+(hidden>=1000?`. Cilne nebija redzama ${s(hidden)}`:'');
+ return `. Ielāde ${s(total)}: pilsēta ${s(town)}, šeideri ${s(shaders)} (${ready} no ${all}), pirmā zīmēšana ${s(first)}, pārējais ${s(rest)}`+(before?`. Sākuma lapā ${s(before)}`+(unseen>=1000?`, no tām cilne nebija redzama ${s(unseen)}`:''):'')+(hidden>=1000?`. Cilne nebija redzama ${s(hidden)}`:'');
 }
