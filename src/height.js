@@ -3,7 +3,7 @@ import raw from '../data/heights.json';
 import detail from '../data/center.bin';
 import {detailGrid} from './local-height.js';
 import {ditchDepth} from './ditch.js';
-const n=261;
+const n=321,rows=341,left=190,top=210; // samples in a row, rows, and the place of 0, 0
 export const clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
 const a=Float32Array.from(raw,v=>v*.1-55);
 const tmp=new Float32Array(a.length);
@@ -17,7 +17,7 @@ function row(i,s){
  return B+.5*s*(C-A+s*(2*A-5*B+4*C-D+s*(3*(B-C)+D-A)));
 }
 function broad(x,z){
- let u=clamp(x/20+130,1,258.999),v=clamp(z/20+130,1,258.999);
+ let u=clamp(x/20+left,1,n-2.001),v=clamp(z/20+top,1,rows-2.001);
  const i=Math.floor(u)+n*Math.floor(v);
  u%=1;v%=1;
  const A=row(i-n,u),B=row(i,u),C=row(i+n,u),D=row(i+2*n,u);
