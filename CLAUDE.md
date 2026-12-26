@@ -3,8 +3,24 @@
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
 ## Kur kas ir
-- `src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana. Pārējo apraksta README.md.
-- Auto: `src/dynamics.js` (fizika), `src/spec-golf.js` un `src/spec-bmw.js` (visi katra auto skaitļi, arī skaņa), `src/engine-*.js` (skaņa), `src/cars.js` un `src/bodywork.js` (izskats).
+`src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `draudziba/` Draudzības lapa.
+
+Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie faili, noteikumi un testi. Visus nelasi.
+
+| Ja maini | Lasi |
+|---|---|
+| taustiņus, pulti, stūri, kameru, izvēlnes, "Ziņot par vietu" | `docs/vadiba.md` |
+| auto: fiziku, izskatu, salonu, sadursmes, pēdas, sniegu zem riteņiem | `docs/auto.md` |
+| naudu, bosus, plačus, darbnīcas, garāžas, policiju, saglabāšanu | `docs/karjera.md` |
+| trases, pretiniekus, dragu, driftu, radarus, Līgo, līderu tabulu | `docs/sacikstes.md` |
+| ainas, dialogus, Martu, videozvanus, misijas | `docs/stasts.md` |
+| motoru skaņu, mūziku, skaņu pulti | `docs/skana.md` |
+| ēkas, ielas, kokus, ūdeni, laiku, gaismu, karti | `docs/pilseta.md` |
+| kopīgu spēli, čatu, telefonu, grafikas līmeņus, FPS, serveri | `docs/kopa.md` |
+| avotus un licences | `docs/avoti.md` |
+| pašus kartes datus (Python rīki) | `docs/dati.md` |
+
+- Ja labojums maina to, kas tur rakstīts, tajā pašā PR izlabo arī to failu. README.md paliek īss, sīkumus tur neraksta.
 - Dzīvā spēle ir `/opt/priekule` (systemd `priekule`, ports 3090 aiz nginx). Ar roku to nemaina.
 
 ## Viss notiek pats

@@ -1,0 +1,27 @@
+# Kartes un ēku datu pārrēķins
+
+Šo vajag tikai tad, ja maina pašus datus mapē `data/`. Parastam labojumam pietiek ar `node tools/build.mjs`. Python rīki lieto izejas datus, kuru repozitorijā nav.
+
+## Izstrāde
+
+Spēli var pārbūvēt no jau sagatavotajiem datiem ar Node.js 22. PowerShell vidē izmanto `npm.cmd ci`, `npm.cmd test` un `npm.cmd run build`. Spēles palaišanai tas nav vajadzīgs.
+
+Ielu mērījumus atjauno ar `python tools/street_audit.py`, pēc tam `python tools/street_labels.py`. Otrais skripts izveido `data/street_spans.json` un `Ielu_garumi.md`. Mainot OSM izgriezumu, jāpārbauda sadalītie ceļi un mezglu indeksi. Ar `node tools/view.mjs` sagatavo testa skatu, ko var atvērt kā `.work/view.html?crash=sign`, lai atkārtotu trieciena kadru.
+
+Vietas, ko īpašnieks saķeres kartē iezīmējis kā braucamas, ir `data/paving_marks.json`. `node tools/paving.mjs` (vajag Python ar `shapely`) no tām izveido `data/paving.json`, ko lieto zemes zīmējums un riteņu saķere.
+
+Zeme zem riteņiem nāk no `src/soil.js`: kas zemei uzkrāso laukumu, piebrauktuvi vai celiņu, tas to tur arī pieraksta. `node tools/segums.mjs` salīdzina zīmējumu ar saķeri un parāda vietas, kur tie nesakrīt. Katrs ritenis segumu nolasa pats (`wheelGround()` failā `src/town.js`), un `stand()` failā `src/dynamics.js` no tā aprēķina katras ass saķeri un vilkmi uz mīkstāko pusi. Darbnīcu grants pagalmus no gaisa attēla izveido `tools/gravel_yards.py` (vajag Python ar `numpy`, `pillow`, `shapely` un `scikit-image`).
+
+Detalizēto datu atkārtotai izveidei pēc sākotnējo datu sagatavošanas izmanto `python tools/cadastre.py`, `python tools/roof_fit.py`, `python tools/aerial.py` un `python tools/annexes.py`. Pēdējais rīks izmanto atsevišķu darba mapi papildu ēku mērījumiem. Ja visi izejas kopsavilkumi saglabāti, var izmantot `--cached`. Pēc tam pārbūvē spēli. `node tools/audit.mjs` izveido tabulu Eku_parbaude.csv.
+
+Datu koordinātas ir LKS-92 TM, x = E − 351300 un z = 257600 − N. Datubāzi sagatavo `tools/extract.py` un `tools/city.py`. Reljefu apstrādā `tools/terrain.py` un `tools/center.py`. Ortofoto toņus aprēķina `tools/ortho.py`.
+
+Kad sagatavota jauna LiDAR datu versija, `node tools/survey.mjs --buildings --trees` nolasa sagatavotos failus un atjaunina spēles izgriezumu `data/survey.json`. Komanda `python tools/center.py` no pabeigtajiem reljefa datiem failā `.work/claude_lidar/dtm/index.json` izveido `data/center.bin`. Pēc tam atkārtoti palaiž testus un pārbūvē spēli. Avota faili paliek nemainīti.
+
+Adrešu failu `data/addresses.json` no tā paša OpenStreetMap izgriezuma izveido `tools/addresses.py`. Uz to attiecas ODbL 1.0. Salīdzinājuma lapu no spēles PNG kadriem un oficiālajām Google saitēm izveido `node tools/compare.mjs`. Pārlūka pārbaudei `node tools/smoke.mjs` izveido testa kopiju `.work/smoke.html`. Atverot to ar `#test`, tiek pārbaudīta vadība, kartes darbība, adreses izvēle un salīdzinājuma pogas. Pārbaudes laikā Google pieprasījumi ir aizstāti ar saišu pārbaudi. `#driver` un `#map` parāda atsevišķus testa skatus.
+
+## Fasāžu un priekšdārzu datu atjaunošana
+
+Pēc iepriekš aprakstītās datu sagatavošanas no projekta saknes palaid `python tools/facade_survey.py`, `python tools/entrances.py` un `python tools/chimneys.py`. Zemās veģetācijas atjaunošanai `python tools/low_plants.py` izmanto saglabāto reljefu un atkārtoti lejupielādē nepieciešamos LĢIA punktu mākoņus pa vienam. Pēc tam palaid `python tools/plant_rows.py`. Ēku apdares avoti un individuālās korekcijas glabājas `data/visual_matches.json`. Pārskatu atjauno ar `node tools/audit.mjs`, spēli ar `npm run build` un testus ar `npm test`.
+
+Vietējām fotogrāfijām izmanto `tools/photos.py` un mapi `foto`. Būvēšanas laikā `tools/wall-images.mjs` nolasa tikai apstrādātos failus no `data/photos.json`. Tie tiks iekļauti pašā HTML, tāpēc ar šādu failu jāapietas tāpat kā ar pašām fotogrāfijām. Pēc noklusējuma saraksts ir tukšs. Attēls tiek centrēts un apgriezts atbilstoši sienas proporcijai. Atsevišķajiem arhitektūras modeļiem attēla plakne tiek pieskaņota aptuveni.
