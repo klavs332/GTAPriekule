@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.197',date:'26.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'1.196',date:'26.12.2026.',title:'Izvēlnes kā Most Wanted',changes:[
   ['Izvēlnes kā Most Wanted',
    'Augšējās pogu joslas vairs nav, viss ir izvēlnē: spied Esc vai pauzes pogu telefonā',
