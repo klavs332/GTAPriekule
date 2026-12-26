@@ -364,6 +364,8 @@ export function bump(a,b){
  return hit;
 }
 
+// A gate that was missed counts from this many metres off the leg before it, up to `beyond` points of the road past it.
+const CUT={away:22,beyond:60};
 /** Position of one car along the route. Checkpoints count only in their order. */
 function tracker(route){
  const T=route.track,gates=route.gates;
@@ -378,6 +380,14 @@ function tracker(route){
    s.i=at;s.away=Math.sqrt(best);
    const along=(x-g.x)*Math.sin(g.dir)-(z-g.z)*Math.cos(g.dir),side=Math.abs((x-g.x)*Math.cos(g.dir)+(z-g.z)*Math.sin(g.dir));
    if(along>=0&&along<14&&side<g.half+10){s.gate++;return s.gate===gates.length?'finish':'gate'}
+   if(s.away>CUT.away&&s.gate<gates.length-1&&!route.loose){
+    // He has cut the bend at the gate: once he is back on the road beyond it the race goes on from there, and the arrows with it.
+    // Anywhere near the leg before the gate he has yet to pass it.
+    let near=(g.half+3)**2,on=-1;
+    for(let k=g.i;k<=Math.min(gates[s.gate+1].i,g.i+CUT.beyond);k++){const d=(T[k][0]-x)**2+(T[k][1]-z)**2;if(d<near){near=d;on=k}}
+    for(let k=from;on>=0&&k<=g.i;k++)if((T[k][0]-x)**2+(T[k][1]-z)**2<CUT.away**2)on=-1;
+    if(on>=0){s.i=on;s.away=Math.sqrt(near);s.gate++;return 'gate'}
+   }
    return '';
   },
   get metres(){

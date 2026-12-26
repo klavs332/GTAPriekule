@@ -95,6 +95,25 @@ test('They follow the car, only the road ahead is drawn, and they go after the f
  }
  assert.equal(raceCourse(null),null);
 });
+test('Whoever cuts a bend past its gate keeps the arrows, and whoever stays before it does not get it for free',()=>{
+ let cuts=0;
+ for(const id of ['radars1','radars2','klavs','gatis','anda','dubults','nakts2','izkrit1']){
+  const start=()=>{const car={x:0,z:0,dir:0,speed:20,slip:0,kind:'bmw'},r=race({id,snow:false,player:car,seed:1});Object.assign(car,r.grid);while(r.state==='countdown')r.step(.01,car);r.cars.length=0;return [r,car]};
+  const {track:T,gates,first,last}=start()[0].route,put=(r,car,x,z)=>{Object.assign(car,{x,z,speed:20});r.step(.01,car)};
+  for(const [k,g] of gates.slice(0,-1).entries())for(const [back,on] of [[15,15],[20,20],[30,20],[20,30],[30,30]]){
+   const a=g.i-back,b=g.i+on;if(a<first||b+30>last)continue;
+   const [u,v]=T[a],[s,t]=T[b],n=Math.ceil(Math.hypot(s-u,t-v)/.5),way=Array.from({length:n+1},(_,j)=>[u+(s-u)*j/n,v+(t-v)*j/n]);
+   if(way.some(([x,z])=>blocked(x,z,1)))continue;
+   const [r,car]=start();for(let i=first;i<=a;i++)put(r,car,...T[i]);
+   assert.ok(r.gateIndex<=k,id+' a gate too early');
+   for(const p of way)put(r,car,...p);
+   for(let i=b;i<=b+30;i++)put(r,car,...T[i]);
+   const {path,from,to}=raceCourse(r),at=progress(path,car.x,car.z,from,to);
+   assert.ok(Math.abs(at-(b+30-first)*2)<14,id+' the arrows stay behind at gate '+(k+1)+': '+at.toFixed()+' instead of '+(b+30-first)*2);cuts++;
+  }
+ }
+ assert.ok(cuts>50,'only '+cuts);
+});
 test('The colours: free on a straight, yellow before red, red where only the brakes still help',()=>{
  for(const [id,path] of all)for(const k of ['golf','bmw','t5'])for(const snow of [false,true]){
   const p=paces(path,specs[k],snow);let least=99,most=0;
