@@ -74,6 +74,7 @@ sudo certbot --nginx -d spele.mansdomens.lv
 
 - Atjaunot: atkārto 1. un 2. soli. Spēlētāji pēc dažām sekundēm pieslēdzas paši.
 - Līderu tabula ir `/var/lib/priekule/tabula.json` un paliek arī pēc atjaunošanas. Ja serviss uzstādīts, pirms tabula bija, vienreiz palaid `sudo sh server/dati.sh`. Bez tā rezultāti pazūd, kad serveris sākas no jauna, un atgriežas, kad spēlētāji atkal atver spēli.
+- Spēlētāju konti ir `/var/lib/priekule/konti`, katram savs fails. Šo mapi iekļauj rezerves kopijās. Ja `/health` rāda `"konti":false`, konti nestrādā: palaid `sudo sh server/dati.sh`.
 - Žurnāls: `journalctl -u priekule -n 50`
 - Stāvoklis un spēlētāju skaits: `curl http://127.0.0.1:8080/health`
 - Noņemt: `sudo systemctl disable --now priekule`, tad izdzēs `/opt/priekule` un `/etc/systemd/system/priekule.service`

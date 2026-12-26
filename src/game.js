@@ -57,6 +57,8 @@ import {tourMode} from './tour-mode.js';
 import {tanks} from './tuning.js';
 import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
+import {account} from './account.js';
+import {accountMenu} from './account-menu.js';
 import {leaderPanel} from './leaders.js';
 import {watchPlayers} from './live.js';
 import {worldChat} from './world-chat.js';
@@ -73,6 +75,9 @@ function clock(t){
 }
 let storage=null;try{storage=localStorage}catch{}
 const store=saves(storage),{read,save}=store;
+// Before anything is stored by this page: a newer progress from another device is taken while the game still loads.
+let flushCareer=()=>{},accountPanel=null;
+const konts=account({storage,close:store.close,flush:()=>flushCareer(),reload(){location.hash='';location.reload()},changed:()=>accountPanel?.draw(),say:s=>tell(s,7000)});
 let message=0;
 const waiting=[];
 let loading=true;
@@ -478,7 +483,8 @@ async function run(){
  }
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
-   else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
+   else if(nameless&&paused==='account'&&!name)name='named';
+   else if(nameless&&name!=='named'&&name!=='account'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(fitting&&name!=='shop')fitting.cancelled=true;
@@ -533,7 +539,7 @@ async function run(){
    const others=net.others().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null);
  }
- const DURING=new Set(['','menu','settings','wheel','install','updates','saves','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','install','updates','saves','account','spot','howto','named','leaders','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('clock').hidden=true;
  }
@@ -790,6 +796,9 @@ async function run(){
  // From the spot where he is now into the scene and back again.
  const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>rerun(id);$('replayFilms').append(b);return [id,b]});
+ flushCareer=()=>mode.life.flush();
+ accountPanel=accountMenu({konts,notify,close:()=>panel(nameless?'named':'')});
+ $('goAccount').onclick=$('nameAccount').onclick=()=>{panel('account');accountPanel.open()};
  $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&!mode.told(id);showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
