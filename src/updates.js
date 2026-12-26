@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.289',date:'26.12.2026.',title:'Baznīcas iela 16: īstie logi',changes:[
+  ['Īstie logi Baznīcas ielā 16',
+   'Logi ir iedziļināti sienā, ar baltiem rāmjiem un skārda palodzēm',
+   'Logā pret ielu ir svītraina žalūzija',
+   'Caur verandas stikliem redz pagalmu']
+ ],tip:'piebrauc pie verandas un paskaties cauri logiem.'},
  {version:'1.288',date:'26.12.2026.',title:'Driftā ar stūri pilna gāze atkal tur augstus apgriezienus',changes:[
   ['Drifts ar stūri',
    'Driftā ar pilnu gāzi motors atkal griežas augstos apgriezienos',
