@@ -1,23 +1,23 @@
 // Who drives what in an ordinary race. The strangers of rivals.js keep their names, colours and manners, but before every
-// race each of them picks a car, and parts from the same workshops as the player's, that is about as quick as the
-// car the player brings: rating.js says how quick that is. The bosses never come here, their cars are what they are.
+// race each of them picks a car that is not quicker than the player's as it left the factory, and then parts from the same workshops
+// until it is at least as quick. Nobody is ever made weaker, only stronger. How quick is quick: rating.js says. The bosses never come here, their cars are what they are.
 // No drawing here, and nothing of the rating is ever shown.
 import {specs} from './specs.js';
 import {tuned,fits} from './tuning.js';
 import {rating} from './rating.js';
 import {gripOn} from './dynamics.js';
-/** `near`: how far from the player's rating a car may be and still count as equal. On snow the engine hardly tells, so there
- *  it must not be further than `dry` from him on a dry road either. `home`: how many times likelier he comes in his own
+/** `near`: how much quicker than the player's a car may be and still count as equal, `short` how much slower, which nobody can feel. On snow the engine hardly tells, so there
+ *  he must be as quick on a dry road too, and there not more than `dry` quicker. `home`: how many times likelier he comes in his own
  *  kind of car than in any other that fits. `spare`: with nothing equal, how much worse than the best he takes to be in a car of his own. */
-export const FAIR={near:.015,dry:.03,home:3,spare:.02};
-// What a car can have had done to it, from a worn engine (`torque`) to everything there is, each step quicker than the last.
+export const FAIR={near:.02,short:.003,dry:.03,home:3,spare:.02};
+// What a car can have had done to it, from the factory to everything there is, each step quicker than the last.
 // The last one is a program like the one Gatis keeps for himself: only somebody with the quickest car of all meets it.
 const big={hibrids:true,lielsprauslas:true},blown={kompresors:true,lielsprauslas:true},light={salons:true,kausi:true},rest={amortizatori:true,stabilizatori:true,...light,stikli:true,karbons:true};
-const steps=[{torque:.76},{torque:.88},{},{ecu:5},{ecu:10},{turbo:true,ecu:7},{turbo:true,sprauslas:true,ecu:8},{turbo:true,sprauslas:true,ecu:13},
+const steps=[{},{ecu:5},{ecu:10},{turbo:true,ecu:7},{turbo:true,sprauslas:true,ecu:8},{turbo:true,sprauslas:true,ecu:13},
  {turbo:true,sprauslas:true,ecu:15,atsperes:true,salons:true},{...big,stage2:32,atsperes:true},{...big,stage2:37,amortizatori:true},{...big,stage2:41,amortizatori:true,...light},
  {...big,stage2:45,...rest},{...big,stage2:45,...rest,torque:1.15},{...big,stage2:45,...rest,torque:1.3}];
 /** The same for the V8s, which have no turbo to change. */
-const blowers=[{torque:.76},{torque:.88},{},{ecu:5},{ecu:10},{lielsprauslas:true,ecu:10},{lielsprauslas:true,ecu:15,atsperes:true,salons:true},{kompresors:true,ecu:5,atsperes:true},
+const blowers=[{},{ecu:5},{ecu:10},{lielsprauslas:true,ecu:10},{lielsprauslas:true,ecu:15,atsperes:true,salons:true},{kompresors:true,ecu:5,atsperes:true},
  {kompresors:true,ecu:12,amortizatori:true,salons:true},{...blown,stage2:33,amortizatori:true},{...blown,stage2:39,amortizatori:true,...light},{...blown,stage2:45,...rest}];
 // The computer cannot hold any amount of torque on two rear wheels: past this many times what they grip in second gear he ends up
 // beside the road. Such a car stays the player's alone. [the V8s, which pull from the lowest revs; the turbos], in a drag and on a course.
@@ -37,27 +37,28 @@ const pool=Object.keys(specs).filter(k=>!['golf3','superb','t5','getz'].includes
 /** The kind of tyres in a spec: the strangers come on the same as the player. */
 const rubber=(spec,snow)=>{const on=spec.tyre.on;return snow?on?.snow?{radzes:true}:{}:on?.dry?.[0]>1.12?{riepas:'trases'}:on?.dry?.[1]>1?{riepas:'sporta'}:{}};
 const made=new WeakMap();
-/** A spec with these parts. The state of the engine is no part of a workshop, so it is not in tuning.js. */
+/** A spec with these parts. The secret program, `torque`, is no part of a workshop, so it is not in tuning.js. */
 export function fit(kind,{torque=1,...parts}){
  const spec=tuned(specs[kind],parts);if(torque===1)return spec;
  if(!made.has(spec))made.set(spec,{});
  return made.get(spec)[torque]??=scaled(spec,torque);
 }
 function scaled(spec,k){
- const E=spec.engine,more=Math.max(1,k),times=t=>t.map(([n,v])=>[n,v*k]);
- return {...spec,engine:{...E,torque:times(E.torque),boost:k>1?times(E.boost):E.boost,clutch:E.clutch*more,pullAway:E.pullAway*more**.5}};
+ const E=spec.engine,times=t=>t.map(([n,v])=>[n,v*k]);
+ return {...spec,engine:{...E,torque:times(E.torque),boost:times(E.boost),clutch:E.clutch*k,pullAway:E.pullAway*k**.5}};
 }
 /** How this car compares with the player's: `off` in this race and `dry` on a dry road, above 0 when it is slower. */
 function compare(kind,tune,spec,how){
  const mine=fit(kind,tune),off=h=>rating(mine,h)/rating(spec,h)-1,o=off(how);return {kind,tune,off:o,dry:how.snow?off({...how,snow:false}):o};
 }
-const miss=c=>Math.abs(c.off)+Math.abs(c.dry)*.5,equal=c=>Math.abs(c.off)<=FAIR.near&&Math.abs(c.dry)<=FAIR.dry;
-/** This kind of car at the stage at which it comes nearest to the player's. */
+// Being slower counts three times as much as being quicker.
+const far=v=>v>0?3*v:-v,miss=c=>far(c.off)+far(c.dry)*.5,weaker=c=>Math.max(c.off,c.dry)>FAIR.short,equal=c=>!weaker(c)&&c.off>=-FAIR.near&&c.dry>=-FAIR.dry;
+/** This kind of car at the first stage at which it is at least as quick as the player's, or with everything there is. */
 function nearest(kind,spec,tyres,how){
- const list=stages(kind,tyres,how.drag),at=i=>compare(kind,{...list[i],...tyres},spec,how);
- // Every stage is quicker than the one before, so halving finds the two around him.
- let low=0,high=list.length-1;while(high-low>1){const m=low+high>>1,c=at(m);if(c.off+c.dry>0)low=m;else high=m}
- const a=at(low),b=at(high);return miss(a)<=miss(b)?a:b;
+ // From the factory upwards. On snow more power can make a car slower again, so without such a stage it is the best one that counts.
+ let best=null;
+ for(const t of stages(kind,tyres,how.drag)){const c=compare(kind,{...t,...tyres},spec,how);if(!weaker(c))return c;if(!best||miss(c)<miss(best))best=c}
+ return best;
 }
 // The same race with the same car gives the same answer, so the card before the race and the race itself agree.
 function dice(text){

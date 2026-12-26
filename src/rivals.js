@@ -59,8 +59,11 @@ export const bosses={
  // The race the game begins with, see story.js. It never reaches the finish.
  spainis:{name:'Gatis',car:'VW Golf 4',kind:'golf',color:'#8d9498',pace:.72,slip:.03,power:{getz:.68},snow:{getz:.80},plate:'GATIS',tune:{turbo:false,sprauslas:false,ecu:0}},
  leisis:{name:'Kaimiņš no Lietuvas',kind:'bmw',color:'#e0b21c',pace:.80,slip:.04,bold:.65,night:true,plate:'KAIMIŅŠ'},
- // The master of the Līgo track. His car is what it is, whoever comes: nothing of him is in balance.js.
- ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.92,slip:.006,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true}},
+ // The master of the Līgo track. His car is what it is, whoever comes. With 430 PS on gravel tyres he would be out of reach for
+ // everyone, so he holds back in the bends: a good driver in the Audi of Anda or a Golf with 4Motion can just beat him. On snow he dares
+ // `snow` times that. To the drag he brings an ordinary Audi 80, and only its grip on snow is in balance.js.
+ ligonis:{name:'E.Z',car:'Audi 80 quattro 2.2 turbo',kind:'audi80r',pace:.43,snow:{bmw:1.1},slip:.03,miss:.22,bold:1,plate:'LĪGO 21',fit:'pieci cilindri · grants riepas',tune:{izputejs:true},
+  drag:{kind:'audi80',car:'Audi 80 quattro',color:'#e4e6e3',fit:null,tune:built.ligonisDrags}},
  // Strangers who only come for a drag.
  rihards:{name:'Rihards no Durbes',kind:'bora',color:'#1d3f73',pace:.76,slip:.06,miss:.4,bold:.2,plate:'DURBE'},
  lauma:{name:'Lauma no Liepājas',kind:'tt',color:'#8f1a1f',pace:.78,slip:.05,miss:.32,bold:.4,night:true,plate:'LAUMA'},
@@ -104,6 +107,7 @@ const seconds=[
  {id:'eduards2',rivals:['eduards'],drift:true},
  {id:'anda2',route:'anda2',rivals:['anda'],drag:true},
  {id:'dubults2',rivals:['eriks','tomass'],drift:true},
+ {id:'ligo2',route:'ligo2',rivals:['ligonis'],drag:true},
  {id:'klavs2',rivals:['klavs'],drift:true},
  {id:'gatis2',route:'gatis2',rivals:['gatis'],drag:true},
  {id:'barons2',route:'barons2',rivals:['barons'],drag:true}

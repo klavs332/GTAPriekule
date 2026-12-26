@@ -11,6 +11,7 @@ export const built={
  anda:{hibrids:true,lielsprauslas:true,stage2:35},
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
+ ligonisDrags:{hibrids:true,lielsprauslas:true,stage2:45}, // the Audi 80 he drives on asphalt
  gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},
  gatisDrags:{}, // his S4 as it left the factory, slower than the Golf
  klavs:{hibrids:true,lielsprauslas:true,stage2:38},

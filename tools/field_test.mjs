@@ -6,6 +6,7 @@ const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from '.
  export {lineup,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {rating,field,fit,FAIR,specs,tuned,fits,parts,lineup,rivals,race,rivalSpec,powerOf,events}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
+const full=t=>!!t.stage2;
 const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'),cars=['golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','tt','cls500','e39','e90'];
 
 test('The rating follows what is done to a car: power, tyres and less weight make it quicker',()=>{
@@ -27,6 +28,9 @@ test('In every ordinary race every stranger comes in a car as quick as the playe
   for(const b of list){
    const off=rating(fit(b.kind,b.tune),{drag,snow})/mine-1,what=[id,kind,JSON.stringify(tune),snow,b.name,b.kind,JSON.stringify(b.tune),(off*100).toFixed(1)+'%'].join(' ');
    assert.ok(Math.abs(off)<.035,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
+   // Never weaker, unless he has already done to his car all that can be done.
+   if(!full(tune))assert.ok(off<=FAIR.short+1e-9,'weaker: '+what);
+   assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
    if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
   }

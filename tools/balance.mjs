@@ -12,7 +12,7 @@
 // The strangers of the ordinary races need no row: they come in cars as quick as the player's, see src/field.js.
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
-const GOAL={arvids2:1,velta2:.995,anda2:.99,gatis2:.975,barons2:.97},SNOW={gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives a little away
+const GOAL={arvids2:1,velta2:.995,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97},SNOW={gatis2:1.04,barons2:1.03}; // SNOW: upgrades help little on snow, so there he gives a little away
 const one={turbo:true,sprauslas:true},two={hibrids:true,lielsprauslas:true,stage2:37};
 const AIM={arvids:['golf3',{},1.05],velta:['golf3',{...one,ecu:12},1.04],eduards:['bora',{...one,ecu:10},1.08],anda:['golf',{...one,ecu:10},1.02],eriks:['e91',{ecu:10},1.01],tomass:['e91',{ecu:10},1.015],
  gatis:['e46t',two,1.005],klavs:['s4',{...one,ecu:15},.985],barons:['s4',{...one,ecu:15},.985]},OWN=.15,WHITE=.5,CLUMSY=.62; // CLUMSY: how much more careful than his own pace he may get, his strong car makes up for it
@@ -26,7 +26,7 @@ if(only){
  for(const {id,rivals,drag} of T.races)for(const name of rivals){
   const who=drag?name+'2':name;
   if(done.has(who)||chosen.length&&!chosen.includes(who))continue;done.add(who);
-  if(!T.bosses[name].real)continue;
+  if(!T.bosses[name].real&&!(drag&&T.dragCar(name)))continue;
   if(drag){
    // A straight: the engine alone decides, on snow the tyres.
    const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,snow?studded(T,T.specs[only],name):T.specs[only],T.SPRINT,snow,1,flat,true)));

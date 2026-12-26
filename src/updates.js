@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.184',date:'26.12.2026.',title:'E.Z melnajā sarakstā 4. vietā, kopā deviņi bosi',changes:[
+  ['E.Z melnajā sarakstā',
+   'Melnajā sarakstā tagad ir deviņi bosi, un E.Z ir 4. vietā, tieši pirms Gata',
+   'Viņu jāuzvar divreiz: trīs apļi pa Līgo granti un drags pa Durbes ceļu',
+   'E.Z līkumos brauc lēnāk nekā agrāk, tāpēc viņu var pārspēt',
+   'Par abām uzvarām ir 3600 € un viena no divām slēgtām balvām',
+   'Ja Gati jau esi pārspējis, E.Z skaitās uzvarēts']
+ ],tip:'grants aplim ņem auto ar pilnpiedziņu.'},
  {version:'1.183',date:'26.12.2026.',title:'Kopējs čats visiem spēlētājiem',changes:[
   ['Kopējs čats',
    'Raksti visiem, kas tagad spēlē, arī ja esat dažādās istabās vai brauc viens',
