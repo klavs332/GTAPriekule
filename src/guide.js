@@ -113,6 +113,43 @@ export function paces(path,spec=specs.bmw,snow=winter,ground=groundOf(path)){
  return out;
 }
 
+const planned=new WeakMap();
+/**
+ * The places where this car has to brake when it is driven flat out: {from,to} in metres, from the last moment for
+ * the brakes to the slowest place. They stay put on the road, however fast the car comes this time.
+ */
+export function stops(path,spec=specs.bmw){
+ let cars=planned.get(path);if(!cars)planned.set(path,cars=new Map());
+ if(cars.has(spec))return cars.get(spec);
+ const limit=paces(path,spec),power=Math.max(...spec.engine.torque.map(([rpm,nm])=>rpm*nm))*Math.PI/30*.85,m=spec.mass.kg,list=[];
+ let v=1,now=null;
+ for(let i=1;i<path.length;i++){
+  const far=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]),pull=Math.min(4.5,power/(m*Math.max(4,v)))-.42*v*v/m-.15,free=Math.sqrt(Math.max(1,v*v+2*pull*far)),most=limit[i*2+1];
+  if(most<v-1e-3){if(!now)now={a:i-1,fast:v};now.b=i;v=most}
+  else{
+   v=Math.min(free,most);
+   // A few metres without the brakes do not end it.
+   if(now&&i-now.b>8){if(now.fast-limit[now.b*2+1]>3)list.push(now);now=null}
+  }
+ }
+ if(now&&now.fast-limit[now.b*2+1]>3)list.push(now);
+ const out=list.map(({a,b})=>({from:path[a][2],to:path[b][2]}));out.limit=limit;cars.set(spec,out);return out;
+}
+export const WIDEST=14,TIGHTEST=2.2,FAR=150;
+/** Metres from one arrow to the next, `left` metres before the brakes. */
+export const spacing=left=>{const t=Math.min(1,Math.max(0,left/FAR));return TIGHTEST+(WIDEST-TIGHTEST)*t**.8};
+/** For every metre of the path [arrows so far, metres between them here]. */
+export function beats(path,list){
+ const out=new Float32Array(path.length*2);let k=0,count=0;
+ for(let i=0;i<path.length;i++){
+  const m=path[i][2];while(k<list.length&&m>list[k].to)k++;
+  // After a bend they spread again over a few metres.
+  const next=k<list.length?spacing(list[k].from-m):WIDEST,left=k?TIGHTEST+(m-list[k-1].to)*.6:WIDEST,gap=Math.min(next,left);
+  if(i)count+=(m-path[i-1][2])/gap;
+  out[i*2]=count;out[i*2+1]=gap;
+ }
+ return out;
+}
 const bendsOf=new WeakMap();
 /**
  * The bends of a path a driver has to know about: {from,apex,to} in metres, way 1 to the right and -1 to the left,
@@ -146,8 +183,9 @@ export function nextBend(course,car){
  if(!course||course.plain)return null;
  const at=progress(course.path,car.x,car.z,course.from,course.to),next=bends(course.path).find(b=>b.apex>at);
  if(!next)return null;
- const left=Math.max(0,next.from-at);
- return left<Math.min(220,Math.max(90,Math.abs(car.speed)*7))?{...next,left}:null;
+ // The metres to the brakes, where this bend needs them. `late`: too fast to go on without them.
+ const spec=car.spec||specs[car.kind]||specs.bmw,plan=stops(course.path,spec),here=course.path.findIndex(p=>p[2]>=at),stop=plan.find(s=>s.to>next.from-25&&s.from<next.apex&&s.to>=at),left=Math.max(0,(stop?stop.from:next.from)-at);
+ return left<Math.min(220,Math.max(90,Math.abs(car.speed)*7))?{...next,left,stop:!!stop,late:here>=0&&car.speed>plan.limit[here*2]}:null;
 }
 const WIDE=3.2,TALL=1.7,FOOT=.8,CLEAR=3.6;
 /** Where the boards of the sharper bends stand: {x,z,face,bend}. Nobody can hit them, but they never stand on the line itself. */
@@ -188,12 +226,12 @@ export function guide(scene){
  material.defines={GLOW:1};material.customProgramCacheKey=()=>'guide-pace';
  material.onBeforeCompile=s=>{
   s.uniforms.view=view;s.uniforms.speed=speed;
-  s.vertexShader='attribute vec2 along;attribute vec2 pace;varying vec2 way,limit;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n way=along;limit=pace;');
-  s.fragmentShader='uniform vec2 view;uniform float speed;varying vec2 way,limit;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.vertexShader='attribute vec2 along;attribute vec2 pace;attribute vec2 beat;varying vec2 way,limit,rhythm;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n way=along;limit=pace;rhythm=beat;');
+  s.fragmentShader='uniform vec2 view;uniform float speed;varying vec2 way,limit,rhythm;\n'+s.fragmentShader.replace('#include <map_fragment>',`
    float side=abs(way.y),ahead=way.x-view.x;
-   // Arrows every five metres. Far away they melt into the band instead of flickering.
-   float p=way.x+side*1.1,blur=fwidth(p),phase=abs(fract(p/5.)-.5)*5.;
-   float arrow=mix(1.-smoothstep(.62-blur*.5,.62+blur*.5,phase),.80,smoothstep(1.2,3.5,blur));
+   // Few arrows on a free road, more and more of them towards the brakes. Far away they melt into the band instead of flickering.
+   float gap=rhythm.y,thick=clamp(gap*.13,.42,.85),blur=fwidth(way.x)+fwidth(side)*1.1,phase=abs(fract(rhythm.x+side*1.1/gap)-.5)*gap;
+   float arrow=mix(1.-smoothstep(thick-blur*.5,thick+blur*.5,phase),min(.95,thick*2./gap+.25),smoothstep(gap*.35,gap*.8,blur));
    float rim=1.-smoothstep(1.-max(.06,fwidth(way.y)*1.5),1.,side);
    float shown=smoothstep(2.5,8.,ahead)*(1.-smoothstep(view.y*.7,view.y,ahead));
    // Green: carry on. Yellow: get ready. Red: too fast to be here, brake.
@@ -203,7 +241,7 @@ export function guide(scene){
    diffuseColor.a=rim*shown*mix(.32,.90,arrow);`);
  };
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
- mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));mesh.geometry.setAttribute('along',new T.BufferAttribute(new Float32Array(6),2));mesh.geometry.setAttribute('pace',new T.BufferAttribute(new Float32Array(6),2));
+ mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));mesh.geometry.setAttribute('along',new T.BufferAttribute(new Float32Array(6),2));mesh.geometry.setAttribute('pace',new T.BufferAttribute(new Float32Array(6),2));mesh.geometry.setAttribute('beat',new T.BufferAttribute(new Float32Array(6),2));
  mesh.frustumCulled=false;mesh.renderOrder=1;mesh.visible=false;mesh.name='guide';scene.add(mesh);
  const paint=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false});
  paint.defines={GLOW:1};paint.customProgramCacheKey=()=>'guide-boards';
@@ -243,6 +281,10 @@ export function guide(scene){
    tyres=spec;const own=plain?new Float32Array(path.length*2).fill(TOP):paces(path,spec),pace=new Float32Array(path.length*ACROSS*2);
    for(let i=0;i<path.length;i++)for(let j=0;j<ACROSS;j++)pace.set([own[i*2],own[i*2+1]],(i*ACROSS+j)*2);
    mesh.geometry.setAttribute('pace',new T.BufferAttribute(pace,2));
+   const rhythm=beats(path,plain?[]:stops(path,spec)),beat=new Float32Array(path.length*ACROSS*2);
+   if(plain)for(let i=0;i<path.length;i++){rhythm[i*2]=path[i][2]/5;rhythm[i*2+1]=5}
+   for(let i=0;i<path.length;i++)for(let j=0;j<ACROSS;j++)beat.set([rhythm[i*2],rhythm[i*2+1]],(i*ACROSS+j)*2);
+   mesh.geometry.setAttribute('beat',new T.BufferAttribute(beat,2));
   }
   speed.value=Math.max(0,car.speed);
   const at=progress(path,car.x,car.z,course.from,course.to),far=course.far||reach(car.speed);
