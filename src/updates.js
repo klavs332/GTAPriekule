@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.217',date:'26.12.2026.',title:'Karte: maršruts līdz mērķim, kartītes un leģenda',changes:[
+  ['Karte ar maršrutu',
+   'Uzspied uz vietas kartē un atzīmē to kā mērķi: dzeltena līnija parādīs ceļu arī mazajā kartē',
+   'Ja nobrauc no ceļa, līnija atrod jaunu',
+   'Jauna leģenda: izvēlies sacīkstes, darbnīcas vai degvielu, un kartē redzi tikai tās',
+   'Dubultklikšķis kartē uzreiz aizved uz turieni']
+ ],tip:'atver karti, izvēlies Degviela un atzīmē to kā mērķi.'},
  {version:'1.216',date:'26.12.2026.',title:'Karte no jauna vasaras nakts krāsās, jauni iestatījumi, Stāsts misiju vietā',changes:[
   ['Jauni iestatījumi, karte un stāsts',
    'Iestatījumi ir sadalīti piecās daļās: Spēle, Vadība, Grafika, Skats un Skaņa',
