@@ -61,3 +61,7 @@ test('long work that the browser reports later goes to the frame it held up',()=
 test('the address shows the switch, wherever the word stands in it',()=>{
  for(const [href,want] of [['https://a/?zurnals','ja'],['https://a/?ziema&zurnals#x','ja'],['https://a/?zurnals=','ja'],['https://a/#zurnals','ja'],['https://a/?zurnals=nav','nav'],['https://a/',''],['https://a/?zurnalsx','']])assert.equal(askedLog(href),want,href);
  assert.deepEqual(['ja','sāk','nav',null].map(logs),[true,true,false,false])});
+test('a frame held up beside a new shader is put down to it, whatever waited',()=>{
+ const {log,frame}=bench();log.start();
+ for(let i=0;i<200;i++)frame(i===99?({renderer})=>renderer.info.programs.push({name:'lukturis'}):i===100?({log,spent})=>{log.to('mazā karte');spent(300)}:undefined);log.stop();
+ assert.deepEqual(study(log.data()).list.map(h=>[h.i,h.cause]),[[100,'jauns šeideris']])});
