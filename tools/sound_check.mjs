@@ -220,6 +220,12 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
  }
+ // --- the M4: an even six whose overtones stand close behind the note, or it hums like an organ pipe
+ console.log('\nBMW M4 straight six');
+ for(const [name,x] of [['stock',cars.m4],['straight pipe',straight(cars.m4)]])for(const rpm of [3000,4500,6000]){
+  const s=spectrum(run(x,2,{rpm,load:1,boost:x.sound.turbo.full}),15),f=rpm/60,at=k=>10*Math.log10(band(s,k*f-6,k*f+6)),[half,six,nine]=[1.5,6,9].map(k=>at(k)-at(3));
+  check(six>-9&&nine>-13.5&&half<-11,`${name} at ${rpm}: orders 6 and 9 are ${f1(six)} and ${f1(nine)} dB against the third, order 1.5 ${f1(half)} dB`);
+ }
  // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
  console.log('\nThe open air filter on petrol cars');
  for(const [kind,spec] of Object.entries(cars))if(spec.sound.konuss)for(const base of [[],['straight']]){
