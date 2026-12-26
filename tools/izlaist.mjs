@@ -4,11 +4,13 @@
 //   node tools/izlaist.mjs --sagatavo   visas pārbaudes un būve, bet neizlaiž
 //   --parbaudits                        testi šim komitam jau izieti citā datorā: tikai uzbūvē un salīdzina ar iekomitēto lapu
 //   --atri                              ātra saspiešana, ja lapa nav sagatavota iepriekš
+//   --tulit                         negaida, kamēr beidzas spēlētāju sacīkstes
 //   node tools/izlaist.mjs atpakal      atgriež iepriekšējo versiju
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {quiet as raceless} from './serveris.mjs';
 const here=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // server/priekule-izlaist reads the build from the main folder only, also when this runs in another worktree.
 const root=path.dirname(execFileSync('git',['rev-parse','--path-format=absolute','--git-common-dir'],{cwd:here,encoding:'utf8'}).trim()),at=path.join(root,'.work/izlaide'),started=Date.now();
@@ -42,6 +44,10 @@ try{
   console.error('Pārbaude neizgāja, dzīvā spēle nav mainīta.');process.exit(1);
 }
 if(only){say('Sagatavots, nav izlaists.');process.exit()}
+if(!args.includes('--tulit')){
+  const waited=await raceless(async()=>(await (await fetch('http://127.0.0.1:3090/health',{signal:AbortSignal.timeout(5000)})).json()).races,{say});
+  if(waited)say('Gaidīja '+waited+' s');
+}
 live();
 const served=Buffer.from(await (await fetch('http://127.0.0.1:3090/',{headers:{'accept-encoding':'gzip'}})).arrayBuffer());
 if(!served.equals(fs.readFileSync(at+'/Priekule.html'))){console.error('Serveris atdod citu lapu, nevis versiju '+version+'. main nav pārbīdīts.');process.exit(1)}

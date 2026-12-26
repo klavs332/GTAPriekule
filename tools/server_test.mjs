@@ -305,6 +305,7 @@ test('A race with each other: one calls, others join, all start at once and the 
     const late=await come('Vēlais');assert.equal((await late.get(is('rn'))).no,call.no,'whoever comes later is asked, too');
     a.send({t:'rg',no:call.no});b.send({t:'rg',no:call.no}); // alone, and by somebody else
     b.send({t:'rj',no:call.no});await a.get(m=>m.t==='rn'&&m.in.length===2);
+    const going=async()=>(await (await fetch('http://127.0.0.1:'+s.address().port+'/health')).json()).races;assert.equal(await going(),1);
     c.send({t:'rn',r:'barons'});await a.get(m=>m.t==='rn'&&m.in.length===3); // two calls at once are one race
     assert.equal(a.log.filter(is('rs')).length,0);
     a.send({t:'rg',no:call.no});const go=await Promise.all([a,b,c,late].map(p=>p.get(is('rs'))));
@@ -315,7 +316,7 @@ test('A race with each other: one calls, others join, all start at once and the 
     a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));
     assert.equal(r.end,false);const time=(r,p)=>r.in.find(q=>q[0]===p.id)[2];assert.equal(time(r,a),1.1);assert.equal(time(r,b),'on');
     b.send({t:'rf',no:call.no,s:9999});r=await c.get(is('rr'));assert.ok(time(r,b)<2,'no time that has not passed yet');
-    r=await c.get(is('rr'));assert.equal(r.end,true,'the last one is not waited for for ever');assert.equal(time(r,c),null);
+    r=await c.get(is('rr'));assert.equal(r.end,true,'the last one is not waited for for ever');assert.equal(await going(),0);assert.equal(time(r,c),null);
     assert.equal(late.log.filter(m=>m.t==='rm'||m.t==='rr').length,0);
     // Alone there is no race, and a call goes on without the one who made it.
     c.send({t:'rn',r:'velta'});const next=await b.get(m=>m.t==='rn'&&m.no!==call.no);b.send({t:'rj',no:next.no});await a.get(m=>m.no===next.no&&m.in.length===2);

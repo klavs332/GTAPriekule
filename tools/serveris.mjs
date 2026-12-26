@@ -20,6 +20,18 @@ export function next(git,api,live,main){
   return state==='zaļi'||state==='iepriekš'?{commit,name}:{wait:name+': testi '+state,again:state!=='sarkani'};
 }
 
+/** Gaida, kamēr serverī neviens nebrauc kopīgās sacīkstēs: restarts tās pārtrauktu. Ne ilgāk par `most` sekundēm, un negaida, ja serveris neatbild.
+ *  `races` pasaka, cik sacīkšu tagad notiek. Atbild, cik sekundes gaidīja. */
+export const WAIT=1200;
+export async function quiet(races,{most=WAIT,every=2,say=()=>{},pause=s=>new Promise(r=>setTimeout(r,s*1000))}={}){
+  for(let waited=0;;waited+=every){
+    let n=0;try{n=await races()}catch{}
+    if(!(n>0)||waited>=most)return waited;
+    if(!waited)say('Notiek sacīkstes ('+n+'), gaidu līdz tās beidzas');
+    await pause(every);
+  }
+}
+
 async function guard(show){
   const here=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),REPO='klavs332/GTAPriekule',URL='https://github.com/'+REPO+'.git',REF='refs/izlaide/main';
   // Dzīvās spēles repozitorijs, arī ja šis fails ir tā worktree.
@@ -40,8 +52,8 @@ async function guard(show){
           say('Izlaiž '+todo.name+' '+todo.commit.slice(0,7));
           const at=path.join(root,'.work/izlaide');
           git('-C',at,'checkout','--quiet','--force','--detach',todo.commit);
-          const r=spawnSync(process.execPath,[at+'/tools/izlaist.mjs',todo.commit,'--parbaudits','--atri'],{cwd:root,encoding:'utf8',timeout:600000});
-          if(r.status)throw Error('Neizdevās, dzīvajā ir iepriekšējā versija:\n'+((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-8).join('\n'));
+          const r=spawnSync(process.execPath,[at+'/tools/izlaist.mjs',todo.commit,'--parbaudits','--atri'],{cwd:root,encoding:'utf8',timeout:600000+WAIT*1000});
+          if(r.status!==0)throw Error('Neizdevās, dzīvajā ir iepriekšējā versija:\n'+((r.stdout||'')+(r.stderr||'')).trim().split('\n').slice(-8).join('\n'));
           console.log('DZĪVAJĀ '+todo.name);
           // Citādi to pašu versiju izlaistu bez gala un iztērētu GitHub jautājumus.
           if(git('rev-parse','refs/heads/main')!==todo.commit)throw Error(todo.name+' ir dzīvajā, bet main servera mapē nav pabīdīts. Pabīdi ar roku: git merge --ff-only '+todo.commit.slice(0,7));
