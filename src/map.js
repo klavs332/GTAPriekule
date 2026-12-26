@@ -123,13 +123,13 @@ export function cartography(go){
  function choose(spot){
    chosen=spot;pop.hidden=!spot;raceList.value=spot?.id||'';
    if(spot)told(spot,pop);
-   // Along the lower edge the card would cover the sign, so the map moves up.
-   if(spot&&w<=520&&(spot.z-z)*scale>-h*.2){fly=null;z=clamp(spot.z+h*.29/scale,Z0,Z1)}
+   // On a narrow map the sign stands between the search and the card along the lower edge.
+   if(spot&&w<=520){fly=null;z=clamp(spot.z+h*.05/scale,Z0,Z1)}
    paint();
  }
  raceList.onchange=()=>{
    const s=races.find(s=>s.id===raceList.value)||null;
-   if(s){followed=null;shown.races=true;chips[0].setAttribute('aria-pressed','true');zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=s)}
+   if(s){followed=null;shown.races=true;chips[0].setAttribute('aria-pressed','true');zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=aside({...s,zoom}))}
    choose(s);
  };
  /** Beside its sign, and inside the map. On a narrow map it lies along the lower edge. */

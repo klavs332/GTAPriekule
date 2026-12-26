@@ -747,6 +747,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 .trial{background:#2b1e54;border:0;border-radius:12px}.trial button,#mapCompare,#mapCurrent{border-radius:10px}.trial #start{background:var(--sun);color:#fff}#mapCompare,#mapCurrent{color:#ffb1cd;background:#ffffff0f}
 .zoom{right:calc(env(safe-area-inset-right,0px) + 334px);bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}.zoom button{border-radius:12px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line)}.zoom button:hover,#layers button:hover{background:#3a2670}
 #mapTip{background:#1a1038f5;border-left:0;border-radius:10px;box-shadow:inset 0 0 0 1px #ff5c9a80,0 6px 22px #000a}#mapTip small{color:#ffb38a}
+#plan>#racePop{z-index:2}#racePop .gold{background:var(--sun);color:#fff}#racePop button{border-radius:10px}
 #racePop{background:#1a1038fa;border-color:#ff5c9a80;border-radius:14px}
 #map footer{position:absolute;z-index:2;left:calc(env(safe-area-inset-left,0px) + 190px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);max-width:calc(100% - 600px);margin:0;font-size:11px;color:#c9b8ea;text-shadow:0 1px 3px #110a26}#map footer details[open]{padding:10px 14px;background:#1a1038fa;border-radius:12px}
 @media(max-width:850px),(max-height:590px){
@@ -762,8 +763,9 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
  .stops{position:static;width:auto;margin-top:-16px;border-width:1px 0 0;border-radius:18px 18px 0 0;background:#1a1038;backdrop-filter:none;padding:14px}.stops p{display:none}
  #layers{top:calc(env(safe-area-inset-top,0px) + 116px);right:12px;max-width:none}#layers button{padding:0 11px;font-size:13px}.zoom{right:12px;bottom:28px}
  #map footer{position:static;max-width:none;padding:5px 14px calc(env(safe-area-inset-bottom,0px) + 6px);background:#1a1038}
+ #plan:has(#racePop:not([hidden])) .zoom{display:none}#racePop.low{bottom:22px}
 }
-body[data-tour=map] #map .zoom{right:14px}
+@media(max-height:590px){body[data-tour=map] #map .zoom{right:14px}body[data-tour=map] #map footer{max-width:calc(100% - 200px)}}
 /* The story: where he is in it, and its scenes in their order. */
 #story{width:min(92vw,620px)}
 #storyNow{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;margin-bottom:14px;padding:14px 16px;background:linear-gradient(90deg,#d81f3580,#15161bd9 75%);border-left:3px solid #fff}
