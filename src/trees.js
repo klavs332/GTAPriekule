@@ -123,9 +123,9 @@ const fading=`
 // droop of whole limbs continuously, including their leaves and shadows.
 const growth=light?'':`
   float seed=dot(instanceMatrix[3].xz,vec2(.73,.41));
-  float lobe=sin(seed+dot(position,vec3(5.,11.,-7.)));
-  transformed.xz*=1.+.105*lobe;
-  transformed.y+=.21*lobe*dot(position.xz,position.xz);`;
+  float lobe=sin(seed+dot(position,vec3(4.,8.,-6.)));
+  transformed.xz*=1.+.068*lobe;
+  transformed.y+=.135*lobe*dot(position.xz,position.xz);`;
 // Gusts travel over the town from the south-west. The crown leans with them, more towards the top.
 const wind=`
   vec2 from=instanceMatrix[3].xz;
@@ -233,7 +233,12 @@ function shapeMaterial(leaves,bark,thin=false){
      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
      float angle=abs(dot(flat_,vViewPosition))*inversesqrt(max(1e-12,dot(flat_,flat_)*dot(vViewPosition,vViewPosition)));
      ${light||festive?'':`// Close broad leaves show the distortion first. A far crown needs its full cover.
-     if(vLook.x<.5)angle*=.61+.39*smoothstep(12.,34.,vViewPosition.z);`}
+     if(vLook.x<.5){
+      float close=1.-smoothstep(12.,34.,vViewPosition.z);
+      angle*=1.-.49*close;
+      // A thin twig must still join the leaves to the wood behind them.
+      a*=1.+.72*close*smoothstep(.72,.93,t.g);
+     }`}
      a*=smoothstep(.06,.30,angle);${alphaRule(soft,'vLook.w*.618',thin)}
     }
    `)

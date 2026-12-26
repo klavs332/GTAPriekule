@@ -72,9 +72,12 @@ function crown(n,upright,seed){
   }
  }
  const up=new T.Vector3(),across=new T.Vector3(),face=new T.Vector3(),v=new T.Vector3();
+ const fitRadius=v=>{
+  const r=Math.max(1,Math.hypot(v.x,v.z));v.x/=r;v.z/=r;
+ };
  for(let i=0;i<n;i++){
   const {a,at,d}=stems[i%10],row=Math.floor(i/10),t=.25+.75*(row+.2+.8*R())/(n/10);
-  const base=at(t),turn=a+(R()-.5)*(d<.3?6.28:3.4),rise=.43+upright*.28+1.48*t**3+.46*R()-.77*d;
+  const base=at(few?row*.47:t),turn=a+(R()-.5)*(d<.3?6.28:3.4),rise=.43+upright*.28+1.48*t**3+.46*R()-.77*d;
   up.set(Math.cos(turn),rise,Math.sin(turn)).normalize();
   // Rotate each spray around its own axis. A slight twist at its tip breaks the straight edge.
   const roll=(R()-.5)*(2.8-upright);
@@ -83,26 +86,36 @@ function crown(n,upright,seed){
   if(face.y<0)face.negate();
   const length=(few?.78:.48)*(.78+.46*R()),width=length*(.40+.22*R()+upright*.16),flip=R()<.5?-1:1;
   const lum=.83+.30*R(),warm=(R()-.45)*.26,twist=(R()-.5)*.32,flowers=R()<(few?.42:.38)&&t>.54;
-  const bent=!few&&row%2===0;
+  // Give the outer flower heads their own stems. Use part of the detail
+  // of the bent sprays for these forks, keeping the distant bush simple.
+  const fork=!few&&!festive&&flowers&&hash(i,seed+7)<.58;
+  const bent=!few&&row%2===0&&!fork;
   let last;
   for(const q of bent?[0,.52,1]:[0,1]){
    const k=p.length/3;
    for(const side of [-1,1]){
-    v.copy(base).addScaledVector(up,q*length).addScaledVector(across,width*side).addScaledVector(face,twist*side*q*width);
-    // The tall species are stretched vertically when planted. Keep their leaves
-    // compact, particularly on the low, nearly horizontal fans.
-    const lift=v.y-base.y+length*q*(.28-.37*q);
-    v.y=Math.max(-.014,base.y+lift*(1-upright*(.62-.45*t)));
+    if(few){
+     // Two broad overlapping sprays replace each stem. The first must
+     // reach the soil because this model has no separate wooden stalks.
+     const r=q*(row?.51:.22+.84*d),w=side*width*(row?1.38:1.44);
+     v.set(base.x+Math.cos(turn)*r-Math.sin(turn)*w,base.y,base.z+Math.sin(turn)*r+Math.cos(turn)*w);
+     if(q)v.y=(row?1.16:.76)-d*(.52-.30*upright)+.33*(length-.78)+twist*side*.48;
+    }else{
+     v.copy(base).addScaledVector(up,q*length).addScaledVector(across,width*side).addScaledVector(face,twist*side*q*width);
+     // The tall species are stretched vertically when planted. Keep their leaves
+     // compact, particularly on the low, nearly horizontal fans.
+     const lift=v.y-base.y+length*q*(.28-.37*q);
+     v.y=Math.max(-.014,base.y+lift*(1-upright*(.62-.45*t)));
+    }
     // Keep even the outermost tips inside the measured outline, clear of the street.
-    const r=Math.hypot(v.x,v.z),fit=Math.max(1,r);
-    v.x/=fit;v.z/=fit;
+    fitRadius(v);
     // The upper sprays curve inward, leaving an uneven dome rather than a flat top.
     const tuck=1-.36*T.MathUtils.smoothstep(v.y,.53,1.14);
     v.x*=tuck;v.z*=tuck;
     if(v.y>.73)v.y=.73+.30*Math.tanh((v.y-.73)/.30);
     p.push(v.x,v.y,v.z);
     nn.push(v.x+.24*face.x,.14+v.y*.96+.36*face.y,v.z+.24*face.z);
-    uv.push((flowers?1:-1)*(U0+(.5+.5*side*flip)*DU),V0+DV*q);
+    uv.push((flowers&&!fork?1:-1)*(U0+(.5+.5*side*flip)*DU),V0+DV*q);
     // Cooler towards the foot, warm new leaves on the tips that see the sky.
     const open=Math.min(1,.53*Math.hypot(v.x,v.z)+.68*v.y+.22*q);
     const m=lum*(.39+1.04*open*open),hue=warm+.28*(open-.64);
@@ -111,18 +124,42 @@ function crown(n,upright,seed){
    if(q)index.push(last,last+1,k+1,k+1,k,last);
    last=k;
   }
+  if(fork){
+   // Start on the middle of the actual leaf surface, after bending it.
+   const tip=new T.Vector3().fromArray(p,last*3).lerp(v,.5),root=base.clone().lerp(tip,.77);
+   const high=Math.min(1.02-root.y,length*(.24+.12*hash(i,seed)));
+   for(let j=0;j<2;j++){
+    const a=turn+j*1.67+.40*flip,k=p.length/3,dx=Math.cos(a),dz=Math.sin(a);
+    const w=length*(j?.17:.24),h=high*(j?.70:1);
+    for(const [side,q] of [[-1,0],[1,0],[1,1],[-1,1]]){
+     const reach=q*(j?.10:.17);
+     v.set(root.x+dx*reach-dz*w*side,root.y+h*q,root.z+dz*reach+dx*w*side);
+     fitRadius(v);p.push(v.x,v.y,v.z);
+     nn.push(v.x+dx*.32-dz*side*.34,.40+.62*q,v.z+dz*.32+dx*side*.34);
+     uv.push(.5+U0+(.5+.5*side*flip)*DU,V0+DV*q);
+     const m=lum*(.60+.56*q)*(j?.84:1);
+     c.push(m*(1+warm),m,m*(1-warm));
+    }
+    index.push(k,k+1,k+2,k,k+2,k+3);
+   }
+  }
  }
  return shape(p,nn,uv,c,index);
 }
 
-// The shadow map needs the same tile as the coloured pass. A negative u marks a shoot without
-// flowers and one above 1 the stem, so neither needs a new attribute or another draw call.
+// The shadow and colour passes share the same tile. Encode the kind of
+// shoot in spare u ranges instead of another attribute or draw call.
 const plantUV=`#include <uv_vertex>
  float kind=0.;
  #ifdef USE_INSTANCING_COLOR
  kind=floor(instanceColor.r+.5);
  float pic=kind;
  if(uv.x>1.){pic=${tile.miza}.;vMapUv.x-=1.;}
+ else if(uv.x>.5){
+  vMapUv.x-=.5;
+  if(kind==${tile.cerini}.)pic=${tile['cerinu ziedi']}.;
+  if(kind==${tile.jasmins}.)pic=${tile['jasminu ziedi']}.;
+ }
  else if(uv.x<0.){
   vMapUv.x=-vMapUv.x;
   if(kind==${tile.cerini}.)pic=${tile['cerinu lapas']}.;
@@ -130,9 +167,24 @@ const plantUV=`#include <uv_vertex>
  }
  vMapUv+=vec2(mod(pic,8.)*.125,-floor(pic/8.)*${(1/ROWS).toFixed(7)});
  #endif`;
+
+// Each shrub turns a little as it grows, keeping its measured radius.
+// The town shadow is cached for several metres, so it follows this rest
+// shape. The live sprays sway to either side of it in the colour pass.
+const plantPose=`#include <begin_vertex>
+ ${light?'':`#ifdef USE_INSTANCING_COLOR
+ if(kind>=${BUSH}.&&kind<${GARDEN}.){
+  float turn=.34*position.y*sin(dot(instanceMatrix[3].xz,vec2(.73,.41)));
+  float c=cos(turn),s=sin(turn);
+  transformed.xz=mat2(c,s,-s,c)*transformed.xz;
+ }
+ #endif`}`;
+function plantVertex(source){
+ return source.replace('#include <uv_vertex>',plantUV).replace('#include <begin_vertex>',plantPose);
+}
 function plantDepth(){
  const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
- m.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',plantUV)};
+ m.onBeforeCompile=shader=>{shader.vertexShader=plantVertex(shader.vertexShader)};
  return m;
 }
 
@@ -143,14 +195,13 @@ function plantMaterial(time){
  material.onBeforeCompile=shader=>{
   shader.uniforms.time=time;
   const facing=light?'':'varying float spray;\n';
-  shader.vertexShader=facing+'uniform float time;\n'+gusts+shader.vertexShader
-   .replace('#include <uv_vertex>',plantUV)
+  shader.vertexShader=facing+'uniform float time;\n'+gusts+plantVertex(shader.vertexShader)
    .replace('#include <color_vertex>',`#include <color_vertex>
     ${light?'':`spray=step(${BUSH-.5},kind)*step(kind,${GARDEN-.5})*step(uv.x,1.);`}
     #ifdef USE_INSTANCING_COLOR
     vColor.rgb=color*instanceColor.g*vec3(1.+instanceColor.b,1.,1.-instanceColor.b);
     #endif`)
-   .replace('#include <begin_vertex>',`#include <begin_vertex>
+   .replace('#include <project_vertex>',`
     #ifdef USE_INSTANCING
     {
      vec2 from=instanceMatrix[3].xz;
@@ -161,11 +212,12 @@ function plantMaterial(time){
      // The gusts of the trees, a fast nod of each plant and, in a bush, of each spray.
      float gust=.2+1.1*gusts(from,time),own=dot(from,vec2(.9,1.3));
      float nod=sin(time*mix(2.3,1.5,bush)+own+bush*dot(position,vec3(3.,1.7,-2.6)));
-     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.006+.016*nod,bush);
+     vec2 lean=vec2(.8,.6)*high*gust*mix((.05+.10*nod)*min(1.,high),.014*nod,bush);
      transformed.x+=dot(lean,instanceMatrix[0].xz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
      transformed.z+=dot(lean,instanceMatrix[2].xz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
     }
-    #endif`);
+    #endif
+    #include <project_vertex>`);
   shader.fragmentShader=facing+shader.fragmentShader.replace('#include <map_fragment>',`
     vec4 leaves=texture2D(map,vMapUv,-.7);
     diffuseColor.rgb*=min(vec3(1.),leaves.rgb/max(leaves.a,.08));
@@ -177,7 +229,15 @@ function plantMaterial(time){
      float face=abs(dot(sheet,vViewPosition))*inversesqrt(max(1.e-14,dot(sheet,sheet)*dot(vViewPosition,vViewPosition)));
      diffuseColor.a*=mix(smoothstep(.12,.49,face),1.,smoothstep(8.,22.,vViewPosition.z));
     }`}`)
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+    normal=normalize(vNormal);
+    ${light||festive?'':`// Catch the light differently on each half of a leaf.
+    if(spray>.5){
+     vec3 sky=viewMatrix[1].xyz;
+     float tilt=clamp((leaves.g-.15)*2.1,-.23,.42);
+     float yaw=clamp((leaves.r-.61*leaves.g)*4.5,-.35,.35);
+     normal=normalize(normal+sky*tilt+cross(normal,sky)*yaw);
+    }`}`)
    // Thin leaves and petals glow against the sun.
    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
     #if NUM_DIR_LIGHTS > 0

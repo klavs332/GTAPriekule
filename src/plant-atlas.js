@@ -7,9 +7,10 @@ const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskr
  'gara zale','skarene','margrietina','cigorins','ugunspuke','skabene','vibotne','pelaskis',
  'berza lapas','lielas lapas','sausa zale','sausi cemuri','cerinu lapas','jasminu lapas','spirejas lapas','hortenziju lapas',
  'cerini','piladzis','pluskoks','grimonis','mezroze','kaili zari','sarkani zari','miza',
- 'jasmins','spireja','hortenzija','rozu krums','salvija','begonija','','',
+ 'jasmins','spireja','hortenzija','rozu krums','salvija','begonija','cerinu ziedi','jasminu ziedi',
  'peonija','floksis','samtene','hosta','lupina','rudbekija','klingerite','astilbe'];
-/** Tile numbers by name. Those from 20 on are the branches of bushes, the main shoots start at 24, flowers at 36. */
+/** The instance colour holds the plant kind. The extra leaves, bark and blossom tiles
+ * (20–23, 31, 38–39) are chosen on the individual branches of that plant. */
 export const tile=Object.fromEntries(names.map((n,i)=>[n,i]).filter(([n])=>n));
 export const BUSH=24,GARDEN=36,ROWS=6;
 /** The corner of the first tile and its size in the picture, a little inside its edge. */
@@ -182,6 +183,24 @@ export function plantAtlas(){
   }
   dot(x,y,w*.55,'#f3d996');
  }
+ // Clusters on opposite sides of a curved stalk. The shaded florets at
+ // the base open first. The buds at the tip are smaller and darker.
+ function lilac(x,y,long,lean,hue){
+  const stalk=[x,y,x+lean*long*.28,y-long*.47,x+lean*long,y-long];
+  line(stalk,long*.024,hsl(85,31,34));
+  for(let i=0;i<11;i++)for(const side of [-1,1]){
+   const t=(i+R()*.7)/11,[a,b]=at(stalk,t*.90);
+   const spread=long*(.08+.24*Math.sin(.69+t*2.39))*(1-.5*t)*r(.74,1.14);
+   const X=a+side*spread,Y=b-long*r(.08,.18);
+   line([a,b,X,Y],long*.011,hsl(308,26,38));
+   for(let j=0;j<8;j++){
+    const f=r(.02,1.15),u=a+(X-a)*f+r(-.06,.06)*long,v=b+(Y-b)*f+r(-.05,.05)*long;
+    const w=long*r(.023,.046)*(1-.35*t),light=46+16*t-10*f+r(-7,8);
+    if(t>.76&&R()<.60)dot(u,v,w*1.35,hsl(hue+12,38,light-12),1.3);
+    else floret(u,v,w,hue+r(-8,8),r(26,51),light);
+   }
+  }
+ }
  const leaves={
   'cerinu lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.5,1.5),99,19,10,0,true)},wood),
   'jasminu lapas':()=>spray((x,y,a)=>{for(const s of [-1,1])foliage(x,y,a+s*r(.45,1.5),94,17,7)},wood),
@@ -199,12 +218,26 @@ export function plantAtlas(){
   },
   cerini(){
    leaves['cerinu lapas']();
-   // Conical lilac panicles. Only some of the outer shoots bear them.
-   for(const [x,y,lean,hue] of [[121,12,.12,273],[74,87,-.37,283],[177,65,.25,265]]){
-    for(let i=0;i<132;i++){
-     const t=Math.sqrt(R()),u=r(-1,1),w=4+18*Math.sin(t*2.15);
-     floret(x+u*w-lean*t*70,y+t*70,r(1.5,3.4),hue+r(-8,8),r(24,46),78-20*t-19*Math.abs(u)+r(-8,10));
+   lilac(124,92,72,.19,267);lilac(76,158,56,-.39,282);lilac(167,125,62,.30,274);
+  },
+  'cerinu ziedi'(){
+   line([128,255,124,206,132,161],7,wood());
+   for(const s of [-1,1])foliage(128,217,s*1.21,100,95,42,0,true);
+   lilac(131,188,153,.14,276);
+   lilac(128,212,105,-.62,261);
+   lilac(130,205,88,.78,283);
+  },
+  'jasminu ziedi'(){
+   for(const s of [-1,1])foliage(128,244,s*.98,94,115,41);
+   const heads=[[64,126],[181,144],[144,65],[110,160],[79,76],[195,99],[116,126],[176,83],[131,192],[50,83],[94,109],[151,111],[101,47],[144,36]];
+   for(const [x,y] of heads)line([128,254,x,168,x,y],3,wood());
+   for(const [x,y] of heads){
+    const a=r(0,1.57),w=r(7,13);
+    for(let i=0;i<4;i++){
+     const t=a+1.57*i;
+     dot(x+Math.sin(t)*w,y+Math.cos(t)*w,w*1.12,hsl(52,19,r(70,91)),r(.73,1.02));
     }
+    berries(x,y,()=>hsl(47,76,r(50,72)),5,3);
    }
   },
   piladzis(){let n=0;spray((x,y,a)=>{const s=R()<.5?-1:1,b=a+s*r(.3,1.2),l=r(24,38);if(R()<.35)return;for(let t=.2;t<=1;t+=.2)for(const q of [-1,1])leaf(x+Math.sin(b)*l*t,y-Math.cos(b)*l*t,12,3.4,b+q*1.05,92+r(-10,10),36,r(28,47),4);if(n++%26===0)berries(x,y,()=>hsl(r(8,22),78,r(38,50)),24,13)},wood)},
@@ -297,7 +330,7 @@ export function plantAtlas(){
  const cold=new Set(['sausa zale','sausi cemuri','kaili zari','sarkani zari']);
  for(const [name,k] of Object.entries(tile)){
   if(name!=='miza'&&festive!==cold.has(name)&&name!=='sausa zale'&&!(festive&&!winter&&k<tile['cerinu lapas']&&name.endsWith('lapas')))continue; // last year's stalks stand in the ditches all summer
-  weed=k<tile['cerinu lapas']||k>=GARDEN;g.save();g.translate(k%8*S,Math.floor(k/8)*S);g.beginPath();g.rect(2,2,S-4,S-3);g.clip();draw[name]();g.restore();
+  weed=k<tile['cerinu lapas']||k>=GARDEN&&!name.endsWith('ziedi');g.save();g.translate(k%8*S,Math.floor(k/8)*S);g.beginPath();g.rect(2,2,S-4,S-3);g.clip();draw[name]();g.restore();
  }
  const map=new T.CanvasTexture(c);
  // Colour times cover, so that the small copies for the distance can be divided back without dark rims.
