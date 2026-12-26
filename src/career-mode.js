@@ -583,19 +583,20 @@ export function careerMode(host){
   }
  }
  // The lamps beside the speedometer. The page is touched only when one of them changes.
- let glow='',burning=new Map();
+ let poured='',glow='',burning=new Map();const bulbs=[...document.querySelectorAll('[data-lamp]')];
  function paintLamps(){
-  const t=own(),list=t&&!host.paused()?lamps(t.stavoklis):t?null:[];if(!list)return;
-  const now=car.kind+list.map(l=>l.id+l.bad+l.note).join();if(now===glow)return;
+  if(host.paused())return;
+  const t=own(),list=t?lamps(t.stavoklis):[];
+  // The fuel has notices of its own, see step().
+  if(t&&isLow())list.push({id:'degviela',bad:t.fuel<=0,text:t.fuel>0?'Maz degvielas':'Bāka tukša'});
+  const now=car.kind+list.map(l=>l.id+l.bad).join();if(now===glow)return;
   // Into another car: what was wrong with that one before is no news.
   const news=glow.startsWith(car.kind);glow=now;
-  $('lamps').replaceChildren(...list.map(l=>{
-   const s=document.createElement('span');s.className=l.bad?'bad':'';s.title=l.text;s.setAttribute('aria-label',l.text);
-   s.innerHTML='<svg viewBox="0 0 24 24"><use href="#lamp-'+l.id+'"/></svg>';if(l.note){const b=document.createElement('b');b.textContent=l.note;s.append(b)}return s;
-  }));
-  const fresh=list.filter(l=>!burning.has(l.id)||l.bad&&!burning.get(l.id));
+  for(const b of bulbs){const l=list.find(l=>l.id===b.dataset.lamp);b.setAttribute('class',l?l.bad?'bad':'warn':'')}
+  $('lamps').setAttribute('aria-label',list.map(l=>l.text).join('. '));
+  const fresh=list.filter(l=>l.id!=='degviela'&&(!burning.has(l.id)||l.bad&&!burning.get(l.id)));
   burning=new Map(list.map(l=>[l.id,l.bad]));
-  if(news&&fresh.length){const l=fresh.find(l=>l.bad)||fresh[0];notify(l.text,3600)}
+  if(news&&fresh.length)notify((fresh.find(l=>l.bad)||fresh[0]).text,3600);
  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
@@ -978,9 +979,9 @@ export function careerMode(host){
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}
    if(cash!==s.money)write('money',euro(cash=s.money));
    write('time',String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0'));
-   paintLamps();const t=own();$('fuel').hidden=!t;$('fuelLamp').hidden=!t||!isLow();
-   const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;
-   if(t){$('fuel').classList.toggle('low',isLow());$('fuelLamp').classList.toggle('empty',t.fuel<=0);write('fuelLampText',t.fuel>0?'Maz degvielas':'Bāka tukša');$('fuelBar').style.transform='scaleX('+share.toFixed(3)+')';write('fuelText',litres(t.fuel))}
+   paintLamps();const t=own();$('fuel').toggleAttribute('hidden',!t);
+   const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel):'');
+   if(t){const low=isLow(),dash=(Math.round(share*500)/5).toFixed(1)+' 100';if(dash+low!==poured){poured=dash+low;$('fuelBar').setAttribute('stroke-dasharray',dash);$('fuel').setAttribute('class',t.fuel<=0?'empty':low?'low':'')}}
   },
   /** Whether the exhaust has just gone off, for the other players. */
   get popping(){return performance.now()-popped<120},

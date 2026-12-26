@@ -47,6 +47,7 @@
  <symbol id="lamp-riepas" viewBox="0 0 24 24"><path d="M7 20C2.500 15 2.500 8 6 3.500M17 20c4.500-5 4.500-12 1-16.500M7 20h10M9 20v2m3-2v2m3-2v2M12 6.500v6.500M12 16v.6"/></symbol>
  <symbol id="lamp-bremzes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M4.500 5a10 10 0 0 0 0 14M19.500 5a10 10 0 0 1 0 14M12 8.500v4.500M12 15.300v.4"/></symbol>
  <symbol id="lamp-piekare" viewBox="0 0 24 24"><circle cx="9.500" cy="12" r="7.500"/><circle cx="9.500" cy="12" r="2"/><path d="M2 11.500h5.500M11.500 11.500H17M9.500 14v5.500M21.500 5v9M21.500 17.500v.6"/></symbol>
+ <symbol id="lamp-abs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500"/><path d="M3 5.500a11 11 0 0 0 0 13M21 5.500a11 11 0 0 1 0 13"/><text x="12" y="14.300" text-anchor="middle" font-size="6.500" font-weight="700" fill="currentColor" stroke="none">ABS</text></symbol>
  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
  <symbol id="key-icon" viewBox="0 0 24 24"><circle cx="8" cy="16" r="5"/><path d="m11.5 12.5 8-8m-3.5 3.5 3 3m-5.5-.5 2 2"/></symbol>
  <symbol id="moon-icon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
@@ -151,13 +152,13 @@
  <div class="credits">© OpenStreetMap contributors · © LĢIA · © VZD</div>
  <div id="controls"><div class="onkey"><kbd data-bind="gas">W</kbd><kbd data-bind="left">A</kbd><kbd data-bind="brake">S</kbd><kbd data-bind="right">D</kbd> Braukt</div><div class="onkey"><kbd data-bind="career">O</kbd> Melnais saraksts</div><div class="onkey"><kbd>Esc</kbd> Izvēlne</div><div class="onkey"><kbd data-bind="garage">K</kbd> Garāžas</div><div class="onkey"><kbd data-bind="camera">C</kbd> Kamera</div><div class="onkey"><kbd data-bind="map">M</kbd> Karte</div><div class="onkey"><kbd>Tab</kbd> Kas spēlē</div><div class="onkey catsKey"><kbd>Enter</kbd> Čats</div><div class="onpad"><kbd data-button="gas">RT</kbd> Gāze</div><div class="onpad"><kbd data-button="brake">LT</kbd> Bremzes</div><div class="onpad"><kbd data-button="hand">A</kbd> Rokasbremze</div><div class="onpad"><kbd data-button="camera">Y</kbd> Kamera</div><div class="onpad"><kbd data-button="map">View</kbd> Karte</div><div class="onpad"><kbd data-pad="menu">Menu</kbd> Pauze</div></div>
  <div id="meter">
-  <div id="lamps" role="status" aria-label="Brīdinājuma lampiņas"></div>
   <svg id="dial" viewBox="0 0 220 204"></svg><svg id="rev" viewBox="0 0 220 204"></svg>
-  <div id="fuelLamp" hidden><span><svg><use href="#degviela-icon"/></svg><b id="fuelLampText"></b></span></div>
+  <svg id="fuel" viewBox="0 0 220 204" aria-hidden="true"><path d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/><path id="fuelBar" pathLength="100" d="M58.900 181.600A88 88 0 0 0 161.100 181.600"/></svg>
+  <strong id="gear">N</strong>
   <div id="speed">0</div>
-  <div class="line"><strong id="gear">N</strong> KM/H <b id="abs">ABS</b></div>
-  <div id="distance" data-tip="trip" title="Atiestatīt skaitītāju (J)">0 m</div>
-  <div id="fuel" title="Degviela"><svg><use href="#degviela-icon"/></svg><i><u id="fuelBar"></u></i><span id="fuelText"></span></div>
+  <div class="line">KM/H</div>
+  <div id="lamps" role="status"><div><svg data-lamp="motors"><use href="#lamp-motors"/></svg><svg data-lamp="temp"><use href="#lamp-temp"/></svg><svg data-lamp="ella"><use href="#lamp-ella"/></svg><svg data-lamp="degviela"><use href="#degviela-icon"/></svg></div><div><svg data-lamp="riepas"><use href="#lamp-riepas"/></svg><svg data-lamp="bremzes"><use href="#lamp-bremzes"/></svg><svg data-lamp="piekare"><use href="#lamp-piekare"/></svg><svg id="abs"><use href="#lamp-abs"/></svg></div></div>
+  <div class="trip"><span id="distance" data-tip="trip" title="Atiestatīt skaitītāju (J)">0,0 km</span><span id="fuelText" title="Degviela"></span></div>
  </div>
  <div id="touch"><div id="rim"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="84" fill="none" stroke="#15161b" stroke-width="28"/><circle r="84" fill="none" stroke="#404145" stroke-width="20"/><path d="M-76-34A84 84 0 0 1-59-59M76-34A84 84 0 0 0 59-59" stroke="#5d5e62" stroke-width="20" fill="none"/><path d="M-74-7H-26V13H-73ZM74-7H26V13H73ZM-11 24H11V74H-11Z" fill="#404145"/><circle r="30" fill="#2e2f33" stroke="#5d5e62" stroke-width="2"/><path d="M-6-95H6V-73H-6Z" fill="#ff5f1f"/></svg></div><button id="steerLevel">Vidus</button><button data-key="left">‹</button><button data-key="right">›</button><span></span><button data-key="hand" class="hand" aria-label="Rokasbremze">P</button><button data-key="brake">↓</button><button data-key="gas">↑</button></div>
 </main>

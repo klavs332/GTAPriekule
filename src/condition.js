@@ -103,18 +103,18 @@ const bars=p=>(p/100*BAR).toFixed(1).replace('.',',');
 const corners=['priekšā pa kreisi','priekšā pa labi','aizmugurē pa kreisi','aizmugurē pa labi'];
 const words={
  motors:c=>c.motors<25?'Avārijas režīms: motors velk tikai pusi':'Dzinēja lampiņa: jauda −'+Math.round((1-strength({...c,temp:HEAT.calm}))*100)+' %',
- temp:c=>c.temp>HEAT.bad?'Motors vārās! Atlaid gāzi':c.temp>HEAT.warn?'Motors karst':'Dzesēšanas šķidrums tek',
+ temp:c=>c.temp>HEAT.bad?'Motors vārās! Atlaid gāzi':c.temp>HEAT.warn?'Motors karst: '+Math.round(c.temp)+'°':'Dzesēšanas šķidrums tek',
  ella:c=>c.ella<systems.ella.bad?'Nav eļļas spiediena! Motors dilst':'Maz eļļas',
  riepas:c=>{const p=Math.min(...c.riepas);return 'Riepa '+corners[c.riepas.indexOf(p)]+': '+bars(p)+' bar'},
  bremzes:c=>'Bremzes ķer vājāk',piekare:()=>'Stūre velk uz sāniem'};
-/** Lamps that are lit, always in the same order: {id,bad,note,text}. `note` is the short figure under the picture. */
+/** Lamps that are lit, always in the same order: {id,bad,text}. */
 export function lamps(c){
- const list=[],add=(id,warn,bad,note='')=>{if(warn||bad)list.push({id,bad,note,text:words[id](c)})};
+ const list=[],add=(id,warn,bad)=>{if(warn||bad)list.push({id,bad,text:words[id](c)})};
  const low=id=>health(c,id)<systems[id].warn,ruined=id=>health(c,id)<systems[id].bad;
  add('motors',low('motors'),ruined('motors'));
- add('temp',low('dzese')||c.temp>HEAT.warn,c.temp>HEAT.bad,c.temp>HEAT.warn?Math.round(c.temp)+'°':'');
+ add('temp',low('dzese')||c.temp>HEAT.warn,c.temp>HEAT.bad);
  add('ella',low('ella'),ruined('ella'));
- add('riepas',low('riepas'),ruined('riepas'),bars(Math.min(...c.riepas)));
+ add('riepas',low('riepas'),ruined('riepas'));
  add('bremzes',low('bremzes'),ruined('bremzes'));
  add('piekare',low('piekare'),ruined('piekare'));
  return list;
