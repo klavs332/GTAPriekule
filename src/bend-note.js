@@ -18,6 +18,6 @@ export function bendNote($){
    was=b.apex;box.dataset.level=b.level;$('bendArrow').setAttribute('d',arrowPath(b.angle));
    $('bendIcon').style.transform=b.way<0?'scaleX(-1)':'';$('bendText').textContent=bendText(b);
   }
-  const text=bendMetres(b.left);if(text!==said)$('bendLeft').textContent=said=text;
+  const text=b.late?'Bremzē!':b.stop&&b.left>=8?'Bremzē pēc '+bendMetres(b.left):bendMetres(b.left);if(text!==said)$('bendLeft').textContent=said=text;
  }};
 }

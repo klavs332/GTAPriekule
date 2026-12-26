@@ -8,7 +8,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export * from './guide.js';export {surface,route,points,blocked,spawn,car} from './town.js';export {trials,ligoStart,edges} from './ligo.js';export {routes} from './routes.js';export {race} from './rivals.js';
  export {roadHeight} from './height.js';export {Scene} from 'three';export {specs} from './specs.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {bends,boards,nextBend,paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {stops,beats,spacing,bends,boards,nextBend,paces,specs,guide,ribbon,racePath,raceCourse,trialCourse,progress,reach,surface,route,points,blocked,spawn,car,trials,ligoStart,edges,routes,race,roadHeight,Scene}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const all=[...Object.values(routes).map(r=>[r.id,racePath(r)]),['ligo',trialCourse(route,points,1).path],
  ...trials.map(t=>[t.key,trialCourse(t.path,t.marks,1).path])];
 
@@ -164,7 +164,20 @@ test('Every real bend is told in time: which way, how sharp and how far, and boa
  }
  assert.ok(none.every(id=>/2$|^drags/.test(id)),'no bends at '+none);
  const path=racePath(routes.klavs),b=bends(path)[0],put=m=>{const p=path.find(p=>p[2]>=m);return {x:p[0],z:p[1],speed:20}},ask=(m,plain)=>nextBend({path,from:m-5,to:m+5,plain},put(m));
- assert.equal(ask(b.from-300),null);assert.ok(Math.abs(ask(b.from-100).left-100)<2);assert.equal(ask(b.from-100).way,b.way);
+ assert.equal(ask(b.from-300),null);assert.equal(ask(b.from-100).way,b.way);
  assert.equal(ask(b.from-100,true),null,'quiet in a drift');assert.equal(ask((b.from+b.apex)/2).left,0);
+ const stop=stops(path,specs.bmw)[0];assert.ok(Math.abs(ask(stop.from-60).left-60)<2,'metres to the brakes');
+ assert.equal(nextBend({path,from:b.from-5,to:b.from+5},{...put(b.from),speed:30}).late,true);assert.equal(nextBend({path,from:b.from-5,to:b.from+5},{...put(b.from),speed:5}).late,false);
  assert.notEqual(ask(b.apex+3)?.apex,b.apex,'gone once it is taken');
+});
+test('The arrows come closer together towards the brakes',()=>{
+ for(const [id,path] of all)for(const k of ['golf','bmw','tt']){
+  const list=stops(path,specs[k]),beat=beats(path,list);
+  for(const [i,s] of list.entries()){
+   assert.ok(s.to>s.from&&s.from>=(i?list[i-1].to:0),id+' in order');
+   const at=m=>beat[path.findIndex(p=>p[2]>=m)*2+1];assert.ok(at((s.from+s.to)/2)<2.3,id+' tight at the brakes');
+  }
+  for(let i=1;i<path.length;i++)assert.ok(beat[i*2]>beat[i*2-2]&&beat[i*2+1]>=2.19&&beat[i*2+1]<=14.01,id);
+ }
+ for(let d=5;d<150;d+=5)assert.ok(spacing(d)>spacing(d-5));
 });
