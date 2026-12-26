@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {effectSwitch,pictureFor,pictureQuality,pictureSettings,screenWatch} from '../src/quality.js';
+import {effectSwitch,evenPace,pictureFor,pictureQuality,pictureSettings,screenWatch} from '../src/quality.js';
 import {betweenSteps,simulationClock} from '../src/timing.js';
 import * as T from 'three';
 import {packNormals,packSky} from '../src/memory.js';
 import {bladeView,fit} from '../src/in-view.js';
 import {hazeEnd} from '../src/haze.js';
+import {Casters} from '../src/shadow-parts.js';
 /** Plays `seconds` on a made-up device: cost(value) is the time a frame needs, `screen` the shortest frame it shows. */
 function play(q,cost,seconds,screen=1/60){
  let t=0,changes=0,sum=0;while(t<seconds){const dt=Math.max(screen,cost(q.value));if(q.frame(dt))changes++;t+=dt;sum+=q.value*dt}
@@ -41,19 +42,45 @@ test('phone graphics levels remember separate sizes and leave desktop settings a
 });
 for(const level of ['light','medium']){
  const {lowest,rate}=pictureSettings[level],phone=known=>pictureQuality(lowest,known,rate);
- test(level+' phone keeps the full picture at 45 fps',()=>{
+ test(level+' phone keeps the full picture at 60 fps',()=>{
   const q=phone(.62);assert.equal(q.value,1);
-  assert.equal(play(q,pixels(.018),120).changes,0);assert.equal(q.value,1);
+  assert.equal(play(q,pixels(.012),120).changes,0);assert.equal(q.value,1);
  });
- test(level+' phone never goes below three quarters',()=>{
+ test(level+' phone goes from 45 to 60 fps with a little less detail',()=>{
+  const q=phone(),r=play(q,pixels(.018),10);assert.ok(r.dt<.0178,'frame '+r.dt);assert.ok(q.value>=.8);
+ });
+ test(level+' phone never goes below four fifths',()=>{
   const q=phone(),cost=pixels(.05);let low=1;
   for(let i=0;i<4000;i++){q.frame(cost(q.value));low=Math.min(low,q.value)}
-  assert.equal(low,.75);
+  assert.equal(low,.8);
  });
- test(level+' phone gets the sharp picture back at 45 fps',()=>{
-  const q=phone(.75);assert.equal(q.value,.75);play(q,pixels(.018),120);assert.equal(q.value,1);
+ test(level+' phone keeps the sharp picture when the processor is the limit',()=>{
+  const r=play(phone(),()=>.022,300);assert.ok(r.average>.9,'average '+r.average);
+ });
+ test(level+' phone gets the sharp picture back',()=>{
+  const q=phone(.8);assert.equal(q.value,.8);play(q,pixels(.010),120);assert.equal(q.value,1);
  });
 }
+/** Drives a phone with a screen of `hz` for `seconds`; cost(t) is the time a frame needs. Returns the shown intervals in ticks. */
+function phoneScreen(pace,hz,cost,seconds){
+ const tick=1000/hz,shown=[];let now=0,last=0;
+ while(now<seconds*1000){
+  let next=1;
+  if(pace.due(now,hz)){shown.push(Math.round((now-last)/tick));last=now;next=Math.max(1,Math.ceil(cost(now/1000)*1000/tick-1e-6))}
+  now+=next*tick;
+ }
+ return shown;
+}
+const uneven=l=>l.slice(1).filter((n,i)=>n!==l[i]).length/l.length;
+test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
+test('one that does not keep up shows even frames, and tries again only now and then',()=>{
+ let n=0;const cost=()=>++n%3?.006:.011,p=evenPace(),shown=phoneScreen(p,120,cost,300);
+ assert.ok(uneven(shown)<.04,'uneven '+uneven(shown));assert.ok(shown.filter(k=>k===2).length>shown.length*.9);
+ let m=0;const raw=phoneScreen({due:()=>true},120,()=>++m%3?.006:.011,300);assert.ok(uneven(raw)>.6,'without it '+uneven(raw))});
+test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
+test('screens of 60 and 90 are left alone, also when a fast one slows down by itself',()=>{
+ for(const hz of [0,60,90]){const p=evenPace();for(let i=0;i<600;i++)assert.equal(p.due(i*1000/60*(i%2?1.2:1),hz),true)}
+ const p=evenPace();phoneScreen(p,120,()=>.011,5);assert.equal(p.every,2);for(let i=1;i<100;i++)assert.equal(p.due(1e5+i*1000/60,120),true)});
 test('the cheapest graphics may get coarser than the others and keep a size of their own',()=>{
  const {poor,light}=pictureSettings;assert.notEqual(poor.key,light.key);assert.equal(pictureFor('poor'),poor);
  const q=pictureQuality(poor.lowest,1,poor.rate),cost=pixels(.09);let low=1;
@@ -68,7 +95,7 @@ test('contact shadows go before the picture gets coarse and return only once',()
 });
 
 test('only a computer with a fast screen aims for 140',()=>{
- for(const [level,screen,rate] of [['full',0,60],['full',60,60],['full',75,75],['full',144,140],['full',240,140],['light',120,44],['medium',120,44]])assert.equal(pictureFor(level,screen).rate,rate,level+screen);
+ for(const [level,screen,rate] of [['full',0,60],['full',60,60],['full',75,75],['full',144,140],['full',240,140],['light',120,60],['medium',120,60]])assert.equal(pictureFor(level,screen).rate,rate,level+screen);
  assert.notEqual(pictureFor('full',144).key,pictureFor('full').key)});
 test('140 is reached by a card that is able to, and nothing is given away when the processor is the limit',()=>{
  const fast=()=>{const {lowest,rate}=pictureFor('full',144);return pictureQuality(lowest,1,rate)};
@@ -143,7 +170,18 @@ test('instances know where they are, so another map can leave them out',()=>{
 
 test('the lower levels of a computer aim for 60, and 30 is only held when the player asks',()=>{
  for(const level of ['poor','light','medium']){
-  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,44);
+  const own=pictureFor(level,0,false,true);assert.equal(own.rate,60);assert.notEqual(own.key,pictureFor(level).key);assert.equal(pictureFor(level).rate,level==='poor'?44:60);
   assert.equal(pictureFor(level,144,false,true).rate,140)}
  const calm=pictureFor('full',30);assert.equal(calm.rate,30);
  const q=pictureQuality(calm.lowest,1,calm.rate);for(let i=0;i<4000;i++)q.frame(1/30);assert.equal(q.value,1,'thirty pictures are no reason for a coarse one')});
+test('the parts of a shadow map together hold every caster once and weigh about the same',()=>{
+ const camera=new T.OrthographicCamera(-50,50,50,-50,.5,300);camera.position.z=100;camera.updateMatrixWorld();
+ const all=new Casters(false).setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ const make=(n,x=0)=>{const m=new T.Mesh(new T.PlaneGeometry(1,1,n,1));m.position.x=x;m.updateMatrixWorld();return m};
+ const town=[400,300,90,80,70,60,50,40,30,20,10].map((n,i)=>make(n,i*4-20)),far=make(500,400),wheel=make(9);wheel.userData.moves=true;
+ const work=all.divide([...town,far,wheel],4);
+ assert.equal(work.reduce((a,b)=>a+b,0),2*1150);assert.equal(Math.max(...work),800,'no more than the largest one alone');
+ const late=make(5),drawn=new Map();all.parts=4;
+ for(all.part=0;all.part<4;all.part++)for(const o of [...town,far,wheel,late])if(all.intersectsObject(o))drawn.set(o,(drawn.get(o)||0)+1);
+ assert.equal(drawn.size,town.length+1);assert.ok([...town,late].every(o=>drawn.get(o)===1));
+});

@@ -2,7 +2,9 @@
 // the shades and the motion blur in between belong to the town alone. So without this the street behind the dashboard
 // would be lit in full, only to be covered. Here the cabin first leaves its bare outline: how far it is, and one
 // colour that tells post-fine.js and speed-view.js that there is no town at this point. (Alpha already means light beyond white.)
+// The ordinary graphics leave the outline empty instead: post.js goes by its distance, speed-view.js by the missing alpha.
 import * as T from 'three';
+import {ultra} from './device.js';
 
 /** GLSL: `outline(c)` tells whether a point is only this outline. A point of the town that has the very same colour,
  * all but black, would merely go without its shade. */
@@ -17,7 +19,7 @@ function material(side){
  if(!m){
   // A little behind the real thing, which then always covers it.
   m=new T.ShaderMaterial({side,blending:T.NoBlending,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:4,
-   vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(2./255.,0.,2./255.,1.);}'});
+   vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`void main(){gl_FragColor=${ultra?'vec4(2./255.,0.,2./255.,1.)':'vec4(0.)'};}`});
   m.name='salona siluets';shapes.set(side,m);
  }
  return m;

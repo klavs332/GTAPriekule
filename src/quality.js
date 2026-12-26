@@ -1,9 +1,9 @@
-// Each graphics level remembers its own scale. New keys on phones avoid
-// reusing the coarser sizes saved when both levels aimed for 60 fps.
+// Each graphics level remembers its own scale. Phones give up at most a fifth of the width and height for 60 even
+// frames: between 45 and 60 every third or fourth one comes late, which is seen sooner than a little less detail.
 export const pictureSettings={
  poor:{key:'priekule.asums.atra',lowest:.6,rate:44},
- light:{key:'priekule.asums',lowest:.75,rate:44},
- medium:{key:'priekule.asums.videja',lowest:.75,rate:44},
+ light:{key:'priekule.asums',lowest:.8,rate:60},
+ medium:{key:'priekule.asums.videja',lowest:.8,rate:60},
  full:{key:'priekule.kvalitate',lowest:.55,rate:60},
  ultra:{key:'priekule.kvalitate.ultra',lowest:.5,rate:60}
 };
@@ -13,7 +13,7 @@ export const FAST=140;
 export const CALM=30;
 export function pictureFor(level,screen=0,ultra=false,computer=level==='full'){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
- // The lower levels aim for less on phones, to spare the battery.
+ // A computer may go coarser than a phone: its picture is larger.
  const own=computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
  return computer&&screen>66?{...own,key:own.key+'.140',rate:Math.min(FAST,screen)}:own;
@@ -32,6 +32,35 @@ export function screenWatch(){
    const rate=Math.round(1000*usual.length/usual.reduce((a,b)=>a+b,0));
    if(rate<=best)return false;
    best=rate;return true;
+  }
+ };
+}
+/**
+ * Even frames on a phone with a screen of 120 or 144. When it cannot keep up, some frames stay on the screen for one
+ * tick and some for two, and that trembles more than half as many frames that all stay for two. The phone gets less hot as well.
+ */
+export function evenPace(){
+ let every=1,last=null,times=0,late=0;
+ let held=0,wait=10; // seconds since the last change, and how long to stay with half as many
+ const turn=n=>{every=n;held=times=late=0};
+ return {
+  get every(){return every},
+  /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
+  rest(){last=null},
+  /** Whether to draw now. `screen` is how many frames a second the screen shows. */
+  due(now,screen){
+   if(!(screen>100))return true;
+   const tick=1000/screen,gone=last===null?Infinity:now-last;
+   if(gone<(every-.5)*tick)return false;
+   last=now;if(gone>100)return true;
+   held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
+   if(every===2){
+    if(held>wait){if(late<times*.03)turn(1);else held=times=late=0}
+   }else if(times===90){
+    // Every try that does not last puts the next one off for longer.
+    if(late>times*.12){wait=held<10?Math.min(320,wait*2):20;turn(2)}else times=late=0;
+   }
+   return true;
   }
  };
 }

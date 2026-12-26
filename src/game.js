@@ -10,7 +10,7 @@ import {cartography} from './map.js';
 import {makeWorld} from './world.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
-import {CALM,FAST,screenWatch} from './quality.js';
+import {CALM,FAST,evenPace,screenWatch} from './quality.js';
 import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
@@ -190,8 +190,10 @@ async function run(){
  // As many frames as a fast screen can show, up to 140, even if the picture gets less sharp. Or only 30, so that
  // a weak or hot computer has half the work. Only for computers.
  const screen=screenWatch(),rates=['parasti','140','30'];let rate=rates.includes(read('kadri'))?read('kadri'):rates[0],due=0;
+ const steady=evenPace();let hertz=0;
  const screenNow=()=>screen.rate||Number(read('ekrans'))||0;
  function frames(){
+   hertz=screenNow();
    world.aim(rate==='140'?screenNow():rate==='30'?CALM:0);
    $('fastState').textContent=rate==='parasti'?'Parasti':'Līdz '+rate;$('fastFrames').setAttribute('aria-pressed',String(rate!=='parasti'));
  }
@@ -1153,16 +1155,17 @@ async function run(){
  function frame(now){
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
     // stationary town at the refresh rate of a gaming monitor.
     const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
     const interval=passing.walking(car)?32:birds?(touch?60:40):120;
-    if(now-lastPaint<interval){fps?.rest();requestAnimationFrame(frame);return}
+    if(now-lastPaint<interval){fps?.rest();steady.rest();requestAnimationFrame(frame);return}
    }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
+   else if(touch&&!steady.due(now,hertz)){requestAnimationFrame(frame);return}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
