@@ -2,8 +2,9 @@
 // and their inserts share the same coordinates along the curved body shell.
 import * as T from 'three';
 import {artwork,deckZ,sideY,sideZ,wallY} from './bodywork.js';
-import {avantRoof,bezel,lampKit,optics,rounded,ruler,scoop,seams,shoulderLine,trimKit} from './audi-s4.js';
+import {avantRoof,lampKit,optics,rounded,ruler,scoop,seams,shoulderLine,trimKit} from './audi-s4.js';
 import {rings} from './audi80.js';
+import {loft} from './touring-lamps.js';
 import {finish} from './car-finish.js';
 
 const crease=shoulderLine([[-2.15,.758],[-1.40,.808],[-.50,.846],[.4,.866],[1.50,.888],[2.12,.907]],.011);
@@ -29,13 +30,14 @@ export const a4Body={
 function openings(body){
  const {F,Z,R,B}=ruler(body);
  return {
-  // A shallow wave below the projector, sweeping back over the wing at the indicator.
-  head:[[F(.37),.601],[F(.375),.635],[F(.4),.742],[F(.42),.759],[F(.589),.771],[F(.69),.775],[Z(-2.039),.769],[Z(-1.961),.75],[Z(-1.92),.694],[Z(-1.914),.649],[Z(-1.925),.634],[F(.724),.61],[F(.63),.591],[F(.58),.588],[F(.51),.599],[F(.391),.595]],
+  // The cut line is almost straight. The inner edge follows the slant of the
+  // grille and the far tip runs up and back into the wing.
+  head:[[F(.369),.610],[F(.376),.64],[F(.403),.736],[F(.413),.748],[F(.433),.752],[F(.589),.758],[F(.695),.766],[Z(-2.030),.774],[Z(-1.912),.785],[Z(-1.894),.782],[Z(-1.895),.765],[Z(-1.931),.630],[Z(-1.94),.623],[F(.703),.610],[F(.568),.603],[F(.39),.603],[F(.37),.605]],
   grille:rounded([[-.353,.76],[.353,.76],[.314,.59],[-.314,.59]],.027),
   mouth:rounded([[-.313,.368],[.313,.368],[.28,.206],[-.28,.206]],.022),
   duct:rounded([[F(.36),.37],[F(.692),.367],[F(.656),.225],[F(.335),.207]],.028),
-  // The lens runs from the hatch seam round the shoulder, tapering to a vertical edge.
-  tail:[[R(.514),.613],[R(.519),.711],[R(.534),.827],[R(.555),.908],[R(.575),.932],[R(.676),.935],[B(2.12),.929],[B(2.009),.91],[B(1.953),.876],[B(1.946),.823],[B(1.947),.639],[B(1.964),.62],[R(.68),.608],[R(.53),.604]],
+  // The diagonal of the tailgate starts at the top of the clear chamber.
+  tail:[[R(.544),.646],[R(.548),.744],[R(.555),.843],[R(.568),.864],[R(.627),.934],[R(.64),.94],[R(.733),.935],[B(2.025),.92],[B(2.012),.917],[B(2.010),.898],[B(2.027),.656],[B(2.031),.646],[B(2.049),.643],[R(.69),.640],[R(.551),.64]],
   plate:rounded([[-.324,.845],[.324,.845],[.306,.642],[-.306,.642]],.027)
  };
 }
@@ -45,8 +47,9 @@ export function a4Wall(body){
  const A=artwork(4096,1024,0,L,...wallY,spec.color),gap=seams(A),side=list=>list.map(([z,y])=>[Z(z),y]);
  A.ctx.fillStyle=A.gradient(0,.18,0,1,[[0,'#00000085'],[.25,'#00000022'],[.74,'#ffffff00'],[.84,'#ffffff15'],[1,'#ffffff03']]);A.ctx.fillRect(0,.1,L,1);
  gap([[0,.569],[F(.36),.569],[F(.64),.573],[Z(-1.93),.606],[Z(-1.56),.607]]);
- gap([[L,.587],[L-R(.5),.587],[Z(2.08),.599],[Z(1.56),.605]]);
- gap([[L,.605],[L-R(.47),.605],...open.tail.slice(0,8).map(([s,y])=>[L-s+.004,y+.004]),[Z(1.976),.932],[Z(1.99),.998]]);
+ gap([[L,.59],[L-R(.49),.59],[L-R(.534),.604],[L-R(.545),.635],[L-R(.689),.635],[Z(2.031),.64],[Z(2.016),.563],[Z(2.001),.34],[Z(1.945),.318],[Z(1.67),.312]]);
+ gap([[L,.844],[L-R(.32),.843],[L-R(.555),.843]],false);
+ gap([[L,.605],[L-R(.48),.605],[L-R(.53),.612],...open.tail.slice(0,6).map(([s,y])=>[L-s+.004,y+.003]),[L-R(.70),.976],[Z(2.080),.996]]);
  gap(side([[-.719,.94],[-.755,.82],[-.747,.51],[-.71,.277],[-.632,.235]]));
  gap(side([[.273,.961],[.267,.64],[.252,.31],[.218,.235]]));
  gap(side([[1.123,.98],[1.16,.832],[1.152,.716],[1.032,.581],[.944,.436],[.918,.235]]));
@@ -62,7 +65,7 @@ export function a4Wall(body){
 }
 export function a4Deck(body){
  const A=artwork(1024,2048,-1,1,...deckZ,body.spec.color),gap=seams(A);
- for(const sign of [-1,1])gap([[.707,-2.038],[.733,-1.88],[.76,-1.52],[.774,-1.15],[.762,-.86]].map(([x,z])=>[sign*x,z]));
+ for(const sign of [-1,1])gap([[.69,-2.046],[.723,-1.88],[.76,-1.52],[.774,-1.15],[.762,-.86]].map(([x,z])=>[sign*x,z]));
  A.fill([[-.8,-.81],[0,-1.073],[.8,-.81],[.80,-.55],[-.8,-.55]],'#0a0b0d',.12);
  A.fill([[-1,2.074],[1,2.074],[1,2.151],[-1,2.151]],'#0b0d10',.2);
  return A.textures();
@@ -84,37 +87,81 @@ export function a4Side(body){
  return A.textures();
 }
 
-// Behind clear polycarbonate: silver mask, a ribbed indicator at the outer tip,
-// separate main beam and xenon projector. Tail coordinates start at the hatch seam.
-const look={key:'a4-b6-optics',floor:bezel([[.478,.68,.069],[.635,.68,.064]],.737,[.815,.689],.35),tail:`
+// Dark xenon housing. The dipped beam has a convex glass lens, the high beam
+// a broad segmented bowl. The indicator sits in a smaller cup around the bend.
+function reflector(parts,lens,at,sign,s,y,w,h,low,indicator=false){
+ const n=low?16:36,power=indicator?.94:.72,sq=v=>Math.sign(v)*Math.abs(v)**power;
+ const profile=low?[[0,57],[.75,28],[.95,9],[1,8],[1.055,65]]:
+  [[0,58],[.18,54],[.28,56],[.52,46],[.78,28],[.95,10],[.98,7],[1,7],[1.04,13],[1.045,68]];
+ parts.add(loft(profile.map(([r,d])=>Array.from({length:n},(_,i)=>{
+  const a=i*2*Math.PI/n,u=r*sq(Math.cos(a)),v=r*sq(Math.sin(a));
+  const p=at(sign*(s+u*w),y+v*h,-.002);
+  p[2]+=d*.001*(indicator?.6:1);
+  return [...p,u,v];
+ })),indicator?1.4:1),lens);
+}
+
+const look={key:'a4-b6-xenon',reflector:`
+    if(k<.5){
+     // Cobalt anti-reflection coating under the polished retaining ring.
+     float glass=1.-smoothstep(.48,.57,d);
+     float glint=exp(-100.*dot(p-vec2(.13,.22),p-vec2(.13,.22)));
+     vec3 bulb=day*vec3(.008,.025,.060)+scene*.24+vec3(.40,.64,1.)*(glint+.15*exp(-16.*d*d))*day;
+     bulb+=vec3(.74,.87,1.)*beam*3.1*exp(-d*d*3.);
+     outgoingLight=mix(surface,bulb,glass)+silver*.65*exp(-abs(d-.83)*38.);
+    }else{
+     float cell=floor(p.x*7.)+floor(p.y*4.)*31.;
+     float facet=fract(sin(cell*56.1)*352.44);
+     vec3 bend=incident(normalize(ray+vec3(.72*facet-.35,-.84*p.y,.24)),2.);
+     vec3 mirror=.40*bend+day*vec3(.91,.97,1.)*(.06+.51*facet)*(.32+.68*smoothstep(-.8,.72,-p.y));
+     float edge=smoothstep(.87,.98,d);
+     vec3 cone=mix(mirror,silver*1.35,edge);
+     float centre=1.-smoothstep(.17,.24,d);
+     vec3 bulb=k>1.2?vec3(.97,.28,.022):vec3(.65,.73,.77);
+     outgoingLight=mix(cone,bulb*day*(.32+.51*facet)+.24*scene,centre);
+     outgoingLight+=silver*exp(-abs(d-.245)*50.)+vec3(.91,.96,1.)*beam*(k>1.2?0.:.30)*exp(-d*d*2.);
+    }
+`,floor:`
+    float ledge=.617+.045*max(0.,p.x-.56);
+    float base=1.-smoothstep(ledge,ledge+.007,p.y);
+    float flank=1.-smoothstep(.397,.441,p.x-.22*(p.y-.62));
+    vec3 graphite=vec3(.008,.011,.016)*day+.065*scene+.045*silver;
+    float rib=pow(.5+.5*cos(p.x*490.),3.)*(1.-smoothstep(.002,.006,fwidth(p.x)));
+    float turn=smoothstep(.727,.749,p.x)*(1.-smoothstep(.053,.070,abs(p.y-.694)));
+    vec3 bezel=silver*(.060+.26*rib)+.055*scene;
+    outgoingLight=mix(mix(graphite,bezel,turn),.36*silver+.11*scene,max(base,flank));
+`,tail:`
+    // The full height red return and the two red chambers meet a clear
+    // window with two banks of flutes. Coordinates in metres from the hatch.
     float fw=max(.0006,max(fwidth(p.x),fwidth(p.y))),rim=(k-3.)*.05;
-    float x=p.x-.126*(p.y-.61),y=p.y-.023*p.x;
-    float edge=smoothstep(.001,.009+fw,rim);
-    // Fluted white band between two red chambers, with a red return at the corner.
-    float band=smoothstep(.716-fw,.719+fw,y)*(1.-smoothstep(.774-fw,.776+fw,y))
-              *smoothstep(.005,.011+fw,x)*(1.-smoothstep(.270,.277+fw,x));
-    vec2 grid=vec2(x,y)*mix(vec2(166.,185.),vec2(64.,245.),band);
-    vec2 cell=floor(grid),q=fract(grid)-.5;
-    float spark=fract(sin(dot(cell,vec2(31.62,74.55)))*3624.41);
-    float crisp=1.-smoothstep(.0015,.005,fw);
-    float prism=mix(.63,(.52+.58*spark)*(1.-1.4*dot(q,q)),crisp);
-    float join=1.-.56*exp(-abs(y-.791)*380.)-.5*exp(-abs(y-.662)*380.);
-    vec2 upper=vec2((x-.125)*9.,(y-.853)*16.),lower=vec2((x-.125)*10.,(y-.690)*30.);
-    float bowl=exp(-dot(upper,upper)),running=exp(-dot(lower,lower));
-    // Curved reflector behind the top chamber and a separate strip of
-    // horizontal prisms. Fade the fine texture before it aliases at distance.
-    float inner=1.-smoothstep(.258,.268,x);
-    float ribs=mix(.5,.5+.5*cos(y*725.),1.-smoothstep(.002,.006,fw));
-    float arc=length(upper),reflector=inner*(1.-smoothstep(.94,1.08,arc));
-    float facets=.5+.5*cos(arc*24.+3.*sin(upper.x*9.));
-    float returnLight=.5+.5*cos(x*133.);
-    float depth=.15+.40*prism+.16*ribs+.14*returnLight;
-    depth=mix(depth,.18+.38*prism+.26*facets+.45*bowl,reflector);
-    depth*=1.-.52*exp(-abs(x-.265)*255.)-.36*exp(-abs(y-.704)*270.);
-    vec3 ruby=vec3(.45,.002,.006)*day*depth;
-    ruby+=vec3(1.,.017,.006)*(.52+.70*prism)*(.48*beam*(.17+.8*running+.52*bowl)+brake*(.28+2.25*bowl));
-    vec3 white=vec3(.84,.89,.94)*(day*(.025+.35*prism+.14*ribs)+s4Lights.z*(.44+prism)*exp(-80.*x*x));
-    outgoingLight=mix(ruby*join,white,band)*(.19+.81*edge)+scene*(.075+.15*band)+silver*.045;
+    float x=p.x-.056*(p.y-.64),y=p.y-.008*p.x;
+    float side=smoothstep(.226-fw,.230+fw,x);
+    float left=.008+.48*max(0.,y-.84);
+    float clearPane=smoothstep(left-fw,left+fw,x)*(1.-side)
+      *smoothstep(.744-fw,.744+fw,y)*(1.-smoothstep(.841-fw,.841+fw,y));
+    float upper=smoothstep(.84-fw,.84+fw,y);
+    vec2 uv=vec2(x,y)*mix(vec2(81.,135.),vec2(57.,106.),clearPane);
+    vec2 tile=floor(uv),q=abs(fract(uv)-.5)*2.;
+    float rnd=fract(sin(dot(tile,vec2(17.37,58.17)))*633.51);
+    float focus=1.-smoothstep(.002,.007,fw);
+    float prism=mix(.50,(.47+.40*rnd)*(1.-.49*q.y*q.y)*(1.-.39*q.x*q.x),focus);
+    float ribs=focus*cos(uv.x*6.2832);
+    float band=cos((y-.793)*135.);
+    vec3 reflected=incident(normalize(ray+vec3(.35*ribs,.32*q.y,.12)*focus),2.6);
+    float arc=length((vec2(x,y)-vec2(.125,.885))*vec2(8.7,22.));
+    float cup=exp(-arc*arc),lower=exp(-pow(abs(y-.690)*30.,2.));
+    float seam=max(exp(-abs(x-.230)*465.),max(exp(-abs(y-.742)*450.),exp(-abs(y-.843)*450.))*(1.-side));
+    float radial=exp(-abs(arc-.76)*9.);
+    float back=mix(.12+.30*lower,.30+.46*cup+.13*radial,upper)+.12*prism;
+    back+=.095*band+.10*exp(-abs(y-.917)*210.);
+    vec3 ruby=vec3(.66,.002,.014)*day*mix(back,.37+.19*prism+.11*ribs*smoothstep(.76,.87,y),side);
+    ruby+=vec3(1.,.017,.009)*(.56+.66*prism)*(beam*(.07+.45*lower+.12*side)+brake*(.09+1.95*cup+.18*side));
+    float centre=exp(-abs(y-.795)*355.);
+    float streak=(.36+.32*prism+.125*ribs)*(.65+.41*exp(-abs(x-.109)*9.)+.25*centre-.29*band);
+    vec3 clearLamp=day*vec3(.75,.85,1.)*streak+reflected*(.15+.21*prism)+vec3(1.,.96,.89)*s4Lights.z*(.36+1.43*prism);
+    vec3 inner=mix(ruby,clearLamp,clearPane)*(1.-.62*seam);
+    float border=smoothstep(.003,.009,rim);
+    outgoingLight=mix(vec3(.096,.001,.005)*day,inner,border)+scene*(.068+.32*pow(max(0.,1.-abs(dot(normal,geometryViewDir))),3.));
 `};
 
 function lamps(parts,mats,body,lights){
@@ -126,7 +173,7 @@ function lamps(parts,mats,body,lights){
  mouth([[-.006,-6],[0,3],[.006,2],[.009,-9],[.016,-30],[1,-34]],black);
  for(let i=0;i<8;i++){
   const w=.306+i*.005;
-  bar(mats.trim,-w,w,.604+i*.020,.0035,.001,.022);
+  bar(mats.trim,-w,w,.604+i*.020,.0025,.001,.022);
   if(i<7)bar(mats.trim,-w+.032,w-.032,.221+i*.022,.0026,-.005,.014);
  }
  if(!low)for(let i=-6;i<=6;i++){
@@ -138,10 +185,12 @@ function lamps(parts,mats,body,lights){
  pocket([[-.004,-3],[0,1],[.009,-7],[.021,-17],[1,-17]],paint);
  for(const sign of [-1,1]){
   const lamp=form(o.head,sign);
-  lamp([[-.004,-9],[-.002,1.5],[.002,2],[.006,-14]],dark);
-  lamp([[.003,-3],[.007,-22],[.013,-57],[.028,-72],[1,-75]],lens,2);
-  bowl(lens,sign,1,.478,.679,.069,.061);
-  bowl(lens,sign,0,.635,.68,.063,.061);
+  lamp([[-.002,-6],[-.001,2],[.001,2],[.003,-6]],dark);
+  lamp([[.002,-3],[.004,-2],[.006,-5]],mats.frame);
+  lamp([[.004,-6],[.009,-20],[.016,-50],[.030,-74],[1,-78]],lens,2);
+  reflector(parts,lens,at,sign,.503,.687,.069,.057,low);
+  bowl(lens,sign,0,.646,.689,.059,.055);
+  reflector(parts,lens,at,sign,.813,.695,.055,.041,low,true);
   lamp([[0,2],[.009,6],[.032,10],[1,11]],clear);
   const duct=form(o.duct,sign);
   duct([[-.006,-5],[0,3],[.008,0],[.014,-29],[1,-32]],black);
@@ -152,8 +201,14 @@ function lamps(parts,mats,body,lights){
   }
   const fog=at(sign*F(.596),.29,.002);
   parts.add(new T.TorusGeometry(.046,.008,low?4:8,low?16:32),black,fog,[0,-sign*.38,0]);
-  // The round glass protrudes slightly from the grille, in front of the reflector.
-  parts.add(new T.SphereGeometry(.041,low?12:24,low?6:12).scale(1,1,.29),mats.frame,fog,[0,-sign*.38,0]);
+  // Keep the whole reflector within the 32 mm deep recess.
+  const n=low?14:28;
+  const cup=loft([[0,.021],[.4,.018],[.93,.003],[1,0]].map(([r,d])=>Array.from({length:n},(_,i)=>{
+   const a=i*2*Math.PI/n,u=r*Math.cos(a),v=r*Math.sin(a);
+   return [.042*u,.042*v,d,u,v];
+  })),1);
+  parts.add(cup,lens,fog,[0,-sign*.38,0]);
+  parts.add(new T.SphereGeometry(.041,low?12:24,low?6:12).scale(1,1,.29),clear,fog,[0,-sign*.38,0]);
   const tail=form(o.tail,sign,true);
   tail([[-.003,-6],[-.001,2],[.002,2],[.004,-9]],dark);
   cover(lens,o.tail,sign,{inner:true,out:.0095,edge:.018});
@@ -171,13 +226,11 @@ export function a4Trim(args){
   mirror(mats,paint,[.977,1.008,-.586],[.104,.068],sign);
   frame(mats.rail,surround,.013,.0045,sign);
   if(!low)for(const pane of panes)frame(black,pane,.010,.0025,sign);
-  for(const z of [.107,.964])grip(paint,S(z),.823+(z+.2)*.021,sign);
+  for(const z of [.107,.964])grip(paint,S(z),.823+(z+.2)*.021,sign,.086,.022);
   moulding(paint,S(-.71),S(.247),.315,.367,.014,sign,.004);
   moulding(paint,S(.267),S(.927),.319,.371,.014,sign,.003);
   band(black,S(-.938),S(.94),.194,.229,.013,sign);
-  moulding(paint,.287,S(-1.69),.437,.49,.012,sign,.007);
-  moulding(paint,S(1.7),L,.438,.489,.013,sign);
-  band(black,S(1.72),L,.224,.32,.005,sign);
+  band(black,S(1.72),L,.224,.305,.005,sign);
   const x=sign*.49;
   parts.add(new T.CylinderGeometry(.036,.036,.16,sides(28),1,true),mats.steel,[x,.245,2.175],[Math.PI/2,0,0]);
   parts.add(new T.TorusGeometry(.034,.003,low?4:8,sides(32)),mats.chrome,[x,.245,2.255]);
@@ -186,7 +239,7 @@ export function a4Trim(args){
  decal(mats.dark,false,0,.463,.55,.13,.01);decal(plate,false,0,.463,.52,.112,.018);
  decal(mats.dark,true,0,.733,.536,.125,-.013);decal(plate,true,0,.733,.52,.112,-.010);
  mats.emblem.userData.old=[.62,.54,.88,.96];
- decal(mats.emblem,true,-.416,.818,.09,.04,.005,mats.emblem.userData.old);
- decal(mats.emblem,true,.418,.816,.114,.032,.006,[.55,.10,.95,.38]);
+ decal(mats.emblem,true,-.427,.687,.098,.043,.005,mats.emblem.userData.old);
+ decal(mats.emblem,true,.424,.687,.126,.037,.006,[.55,.10,.95,.38]);
  avantRoof({...args,aerial:false});
 }

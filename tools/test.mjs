@@ -98,7 +98,7 @@ const fleet=garage.map(({id})=>[id,makeCar(id)]);
 context.measureText=()=>({width:100});
 const showErrand=markers(scene).update;
 const remote=garage.map(({id})=>[id,makeCar(id,{remote:true})]);
-const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),saloon=makeCar('passat',{remote:true}),rotten=makeCar('b6',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),chase=makeCar('superb',{remote:true,patrol:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
+const touring=makeCar('e91',{remote:true,color:0x5c1218,plate:'ERIKS'}),avant=makeCar('s4',{remote:true}),b6Avant=makeCar('a4',{remote:true}),saloon=makeCar('passat',{remote:true}),rotten=makeCar('b6',{remote:true}),eighty=makeCar('audi80',{remote:true}),liftback=makeCar('superb',{remote:true}),chase=makeCar('superb',{remote:true,patrol:true}),estate=makeCar('e46t',{remote:true,color:0x0b0c0e,plate:'TOMASS'}),dressed=['bmw','golf'].map(kind=>makeCar(kind,{remote:true,color:0x101113,plate:'X'}));
 const yard=workshops(new Scene());
 // The driving tests below are measured with this car.
 car.kind='golf';
@@ -2323,7 +2323,7 @@ test('The four garages let every car in and stop one that is taken',()=>{
 for(const [kind,model,name,[width,height,length],base] of [
   ['e91',touring,'BMW E91',[1.817,1.418,4.527],2.76],
   ['e46t',estate,'BMW E46 Touring',[1.739,1.409,4.478],2.725],
-  ['a4',remote.find(([id])=>id==='a4')[1],'Audi A4 B6 Avant',[1.766,1.428,4.544],2.65],
+  ['a4',b6Avant,'Audi A4 B6 Avant',[1.766,1.428,4.544],2.65],
   ['s4',avant,'Audi S4 Avant',[1.733,1.396,4.488],2.607],
   ['audi80',eighty,'Audi 80 quattro',[1.695,1.408,4.482],2.597],
   ['passat',saloon,'VW Passat',[1.746,1.462,4.703],2.703],

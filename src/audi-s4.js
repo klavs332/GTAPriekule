@@ -87,11 +87,11 @@ export function trimKit(parts,over,body,roofEdge){
   parts.add(sheet(rows.map(([v,o])=>cols.map(([d,e])=>{const k=Math.sqrt(1-(1-e)**2);return put(sign,s0+d,(y0+y1)/2+rise*d/(s1-s0)+v*h*k,off*(o<0?o:o*(.3+.7*k)))}))),mat);
  }
  /** A bow handle: a bar that leaves the door at one end and comes back at the other. */
- function grip(mat,s,y,sign,half=.086){
+ function grip(mat,s,y,sign,half=.086,height=.034){
   const m=low?6:12,k=low?6:10;
   parts.add(loft(Array.from({length:m+1},(_,i)=>{
    const u=i/m*2-1,lift=(1-Math.abs(u)**3.4),r=.55+.45*(1-u*u)**.5;
-   return Array.from({length:k},(_,j)=>{const a=2*pi*j/k;return put(sign,s+u*half,y+.0150*r*Math.sin(a),-.004+.034*lift+.0095*r*Math.cos(a))});
+   return Array.from({length:k},(_,j)=>{const a=2*pi*j/k;return put(sign,s+u*half,y+.0150*r*Math.sin(a),-.004+height*lift+.0095*r*Math.cos(a))});
   })),mat);
  }
  /** A door mirror: a shell with a curved nose and a flat back that holds the glass, on a black foot. */
@@ -356,6 +356,7 @@ export function optics(lights,look=s4Look){
     }else surface+=day*.55*exp(-90.*dot(p,p))+vec3(.55,.62,.70)*day*.10*exp(-9.*dot(p,p));
     surface+=vec3(1.,.96,.88)*beam*(k<.5?3.2:.7)*exp(-d*d*(k<.5?5.:3.));
     outgoingLight=surface*(1.-.6*smoothstep(1.02,1.09,d));
+    ${look.reflector??''}
    }else if(k<2.5){${look.floor}}else{${look.tail}}
    #include <opaque_fragment>
   `);
