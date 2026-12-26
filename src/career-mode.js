@@ -3,6 +3,7 @@ import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,WHEELS,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride,tuned,INCHES,wheelScale} from './tuning.js';
 import {backfire} from './backfire.js';
+import {engineWord} from './engine-word.js';
 import {aloft} from './jump.js';
 import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
@@ -63,7 +64,7 @@ export function careerMode(host){
   sound.tune(own(),own()?gain(own(),specs[car.kind]):0);car.spec=life.spec(car.kind);empty=own()?own().fuel<=0:null;low=own()?isLow():null;boxes?.sync();
  }
  fit();
- let popped=-1e9;const lit=new Set(); // when the own exhaust last went off, and who else's is alight
+ let popped=-1e9,shots=0,force=0,counted=new Map();const lit=new Set(); // when the own exhaust last went off, how often and how hard, how often the others' did, and whose is alight
  const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;const phone=calls({$,sound,words:()=>host.words()});
 
  // --- a car lot is fenced off until its boss is beaten: on the ground, for the car and on the map
@@ -901,17 +902,27 @@ export function careerMode(host){
   },
   /** Whether the exhaust has just gone off, for the other players. */
   get popping(){return performance.now()-popped<120},
-  /** Cars that smoke or spit fire: the player's, the opponents' and the other players'. */
-  smoke(others){
-   const t=own(),list=[];
+  /** What the own engine does, for the ears of the other players. */
+  engineWord:paused=>engineWord(car.engine,car.spec||specs[car.kind],own(),{shots,force,paused}),
+  /** Cars that smoke or spit fire: the player's, the opponents' and the other players'. Their shots are heard as well, unless `quiet`. */
+  smoke(others,quiet=false){
+   const t=own(),list=[],known=new Map();
    if(t){
-    const spec=life.spec(car.kind),bang=backfire(car.engine,spec,t);if(bang){popped=performance.now();sound.pop(bang,piped(t))}
+    const spec=life.spec(car.kind),bang=backfire(car.engine,spec,t);if(bang){popped=performance.now();shots++;force=bang;sound.pop(bang,piped(t))}
     list.push({id:'me',kind:car.kind,x:car.x,z:car.z,dir:car.dir,speed:car.speed,soot:soot(car.engine,spec,t),bang,up:aloft(car)?.y});
    }
    for(const o of others){
-    if(o.engine){const tune=o.tune||{sprauslas:true,ecu:8};list.push({...o,soot:soot(o.engine,o.spec,tune),bang:backfire(o.engine,o.spec,tune)})}
-    else{if(o.popping||lit.has(o.id))list.push({...o,bang:o.popping&&!lit.has(o.id)?.8:0});o.popping?lit.add(o.id):lit.delete(o.id)}
+    let bang=0;
+    if(o.engine){const tune=o.tune||{sprauslas:true,ecu:8};bang=backfire(o.engine,o.spec,tune);list.push({...o,soot:soot(o.engine,o.spec,tune),bang})}
+    else{
+     // Two shots can follow so closely that `popping` never goes out between them, so they are counted.
+     if(o.shots===undefined)bang=o.popping&&!lit.has(o.id)?.8:0;
+     else{known.set(o.id,o.shots);if((counted.get(o.id)??o.shots)!==o.shots)bang=o.force}
+     if(bang||o.popping||lit.has(o.id))list.push({...o,bang});o.popping?lit.add(o.id):lit.delete(o.id);
+    }
+    if(bang&&!quiet&&!o.ghost)sound.shot(car,o,bang,piped(o.tune));
    }
+   counted=known;
    return list;
   }
  };

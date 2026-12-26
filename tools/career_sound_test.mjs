@@ -103,6 +103,13 @@ test('A shot in the exhaust is over within a second, louder and brighter through
  for(const n of live)assert.ok(n.end<s.ctx.currentTime+1&&reaches(n,s.diesel));
  assert.equal(count(0,true),0);s.paused=true;assert.equal(count(1,true),0);s.paused=false;s.setMuted(true);assert.equal(count(1,true),0);new Sound().pop(1,true);
 });
+test('A shot of another car goes with the engines, fades and dulls with the distance and arrives later',()=>{
+ const s=fresh(),car={x:0,z:0,dir:0,speed:0};s.paused=false;
+ const at=(d,open=true)=>{live=[];s.shot(car,{x:0,z:-d,dir:0,speed:0},.8,open);if(!live.length)return null;const [f]=live[0].to,[g]=f.to;assert.ok(reaches(live[0],s.nearby.out)&&!reaches(live[0],s.diesel));return {hz:f.frequency.value,level:g.gain.goal,from:live[0].from}};
+ const list=[5,30,80,150].map(d=>at(d));for(let i=1;i<list.length;i++)assert.ok(list[i].level<list[i-1].level&&list[i].hz<=list[i-1].hz&&list[i].from>list[i-1].from);
+ assert.ok(list[1].level>.35&&at(30,false).level<list[1].level);assert.equal(at(230),null);
+ s.paused=true;assert.equal(at(5),null);
+});
 test('The pump runs by the litres and never over 2.5 seconds',()=>{
  const length=l=>{const s=fresh();s.pump(l);return Math.max(...live.map(n=>n.end))-1};
  assert.ok(length(5)<length(20)&&length(20)<length(40)&&length(500)<2.7&&length(Infinity)<2.7);
