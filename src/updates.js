@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.214',date:'26.12.2026.',title:'Kopīgās sacīkstes: visi startē reizē',changes:[
+  ['Kopīgās sacīkstes',
+   'Sacenties ar īstiem spēlētājiem: 2 līdz 8 auto, un visi startē reizē',
+   'Brauc uz jauno rozā zīmi Uzvaras ielā vai atver “Spēlēt kopā”, izvēlies vienu no sešām trasēm un aicini visus',
+   'Kad kāds aicina, augšā parādās “Piedalīties”. Pieteikties var 20 sekundes',
+   'Pēc finiša tabulā redzi visu laikus']
+ ],tip:'atver “Spēlēt kopā” un spied “Kopīgās sacīkstes: aicini visus”.'},
  {version:'1.213',date:'26.12.2026.',title:'Visi logi tumši ar sarkanu, kā pauzes izvēlne',changes:[
   ['Visi logi vienā stilā',
    'Karte, garāža, misijas, spēlēt kopā un pārējie logi tagad ir tumši ar sarkanu, kā pauzes izvēlne',
