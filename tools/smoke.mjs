@@ -268,7 +268,7 @@ function test(){
      tab('svars');check(el('offers').children.length===4&&el('shopFacts').textContent.includes('kg'),'weight: '+names());el('offers').children[0].click();
      check(saved().money===100&&saved().cars.golf.salons===true&&el('shopFacts').textContent.includes('−45 kg')&&el('offers').children[0].textContent.includes('✓'),'the seats are out '+el('shopFacts').textContent);
      // Reporting a place: the picture, the tapped spot, the data, and driving goes on.
-     press('Escape');run(1);press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
+     check(!document.body.classList.contains('filming'),'no scene between the purchases');press('Escape');run(1);check(!el('shop').hidden&&el('shopSay').textContent.includes('skrūvi'),'he waits for the scene');press('Escape');run(1);check(el('shop').hidden,'a second Esc leaves');press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
      check(!el('spot').hidden&&el('hud').hidden&&el('spotPicture').width>300,'the picture of the place');const before=el('spotText').textContent,pic=el('spotPicture').getBoundingClientRect();
      const draw=(...line)=>line.forEach(([u,v],i)=>{for(const type of [i?'pointermove':'pointerdown',...i===line.length-1?['pointerup']:[]])el('spotPicture').dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'mouse',clientX:pic.left+pic.width*u,clientY:pic.top+pic.height*v}))});
      draw([.5,.85]);el('spotNote').value='Te ir caurums';for(const type of ['input','change'])el('spotNote').dispatchEvent(new Event(type));
@@ -366,7 +366,7 @@ function test(){
      check(names()==='Rūpnīcas kompresors|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
-     press('Escape');press('KeyO');check(el('careerParts').textContent.includes('kompresors ✓')&&!el('careerParts').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
+     press('Escape');press('Escape');press('KeyO');check(el('careerParts').textContent.includes('kompresors ✓')&&!el('careerParts').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
      // Another car from the garage is served at once as well.
      garages();[...el('cars').children].find(b=>b.dataset.car==='golf').click();check(!el('stalls').hidden&&el('stalls').dataset.car==='golf','the list leads to its garage');
      press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
@@ -374,7 +374,7 @@ function test(){
      press('KeyM');el('address').value='Hades Garage';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      press('KeyE');check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
      [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===3000&&saved().cars.golf.izputejs===true,'pipe for the Golf');
-     press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
+     press('Escape');press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
      finish('PASSED');return;
    }
    if(mode==='pults'){

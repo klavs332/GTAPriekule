@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.237',date:'26.12.2026.',title:'M4 skan kā rindas sešinieks',changes:[
+  ['BMW M4 skaņa',
+   'M4 tagad skan kā īsts rindas sešinieks: metāliski un asi, nevis dūc',
+   'Jo augstāki apgriezieni, jo niknāka skaņa',
+   'Taisnais izpūtējs un atvērtais gaisa filtrs pieskaņoti jaunajai balsij']
+ ],tip:'izbrauc ar M4 un izgriez motoru līdz galam.'},
+ {version:'1.236',date:'26.12.2026.',title:'Svilpes aina tikai, izejot no Hades Garage izvēlnes',changes:[
+  ['Hades Garage bez liekām pauzēm',
+   'Svilpes aina tagad parādās vienu reizi, kad izej no viņa izvēlnes, nevis pēc katra pirkuma',
+   'Vairākas detaļas var uzlikt pēc kārtas, un pēc ainas uzreiz brauc tālāk']
+ ]},
  {version:'1.235',date:'26.12.2026.',title:'Sākuma aina bez telefona video',changes:[
   ['Ainas',
    '“Pie veikala Gaisma” vairs nesākas ar telefona video: uzreiz redzi, kā Tomass ņem tavu alu',
