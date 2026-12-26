@@ -14,7 +14,7 @@ export const TOLD=2; // `story`: 0 the race in the Getz, 1 the load in the van, 
 export const START=250,DIESEL=fuelPrice,PETROL=petrolPrice,CREDIT=10,REPAIR=3; // euros; per litre; litres; per lost per cent
 export const RESALE={car:.5,part:.4,least:100}; // of what the car and its parts cost new; euros
 export const RESPRAY=300,DERUST=6,NEON=400,AIR=800; // euros for a new colour; for each per cent of rust; for the tubes under the car; for the coilovers
-// Room for more cars than the garages by the turbo workshop have doors: a lift brings them up from below, see
+// Room for more cars than the garages by the paint shop have doors: a lift brings them up from below, see
 // garage-mode.js. Euros for the first such place, how much more each further one costs, and how many garages there can be.
 export const ROOM={first:1000,step:250,most:20};
 export const LEVELS=10; // steps of the coilovers, up as well as down
@@ -213,7 +213,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random}=
  for(const id in tanks)s.cars[id]=build(id,old.cars?.[id]||{});
  // The van was his once. It is gone, and what he had put into it is paid back in full, once: from now on there is nothing in it.
  const van=s.cars[BUS];s.money+=workIn(van)+(van.krasa?RESPRAY:0);s.cars[BUS]=build(BUS);
- // The garages by the turbo workshop, four and those he has `built`: only a car that has one can be driven, the others wait outside
+ // The garages by the paint shop, four and those he has `built`: only a car that has one can be driven, the others wait outside
  // until another is sold or one more is built. A garage stays with its car while that one is out. What the car is like is in `cars`.
  const every=()=>garageOf(s.beaten,s.owned,s.sold);
  if(!every().length)s.sold=[];

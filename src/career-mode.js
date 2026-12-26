@@ -39,7 +39,7 @@ const euro=n=>Math.round(n).toLocaleString('lv')+' €',litres=n=>n.toFixed(n<10
 const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
-const jobs={turbo:['Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
+const jobs={turbo:['Dambja iela 4 · Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
 const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
@@ -459,7 +459,7 @@ export function careerMode(host){
   const done=(lines,snow=false)=>{
    fit();
    if(snow!==winter){sound.wrench();return counter(snow?'Radzes plauktā. Uzlikšu, kad uzsnigs.':'Vasaras komplektu noliku plauktā. Ziemenes atstāju virsū.')}
-   counter(pick(lines));host.tyreFilm();
+   counter(pick(lines));host.shopFilm('asas-riepas');
   };
   const summer=(set,title,text)=>{
    const has=!set||t[set],worn=t.riepas===set,price=set?tyres[set].price:0;
@@ -477,10 +477,16 @@ export function careerMode(host){
  }
  /** Centimetres of a level of the coilovers on this car, in words. */
  const height=level=>{const cm=Math.round(world.rideOf(level)*100);return cm?(cm>0?'+':'−')+Math.abs(cm)+' cm':'kā no rūpnīcas'};
+ // Only completed work gets a scene. The new state and the reply at the
+ // counter are already in place if the player skips the film.
+ function serviced(reply){
+  counter(reply);
+  if(shop.id==='turbo')host.shopFilm('hades-garage');else sound.wrench();
+ }
  /** Coilovers, in the turbo workshop: bought once for a car, then set with a slider there and nowhere else. */
  function coilShop(box,rows){
   const t=own();
-  if(!t.gaiss)return choice(box,{title:'Regulējamās koilas',text:'Auto augstumu pēc tam maini šeit, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){sound.wrench();counter(pick(talk.koilas.sold))}}});
+  if(!t.gaiss)return choice(box,{title:'Regulējamās koilas',text:'Auto augstumu pēc tam maini šeit, no pašas zemes līdz bezceļam. Braukšana nemainās',side:euro(AIR),disabled:s.money<AIR,act(){if(life.fitAir(car.kind)==='ok'){serviced(pick(talk.koilas.sold))}}});
   const row=document.createElement('label'),name=document.createElement('b'),slider=document.createElement('input');row.className='height';
   Object.assign(slider,{type:'range',min:-HEIGHTS,max:HEIGHTS,step:1,value:t.augstums});slider.setAttribute('aria-label','Auto augstums');
   const tell=()=>{name.textContent='Auto augstums: '+height(t.augstums)};
@@ -490,13 +496,14 @@ export function careerMode(host){
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
   const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;
-  $('shopKind').textContent=jobs[k][0];$('shopName').textContent=shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);
+  $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
+  $('shopName').textContent=k==='turbo'?shop.short:shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);
   const rows=[['Tavā makā',euro(s.money)]];
   const repair=()=>choice(box,{title:'Apkope un sadauzītā labošana',text:cost?'Auto stāvoklis '+Math.round(t.shape)+' %. Jauda nemainās, bet Gatim patīk vesels auto':'Auto ir kārtībā',side:cost?euro(cost):'✓',disabled:!cost||s.money<cost,
-   act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();sound.wrench()}counter('Gatavs. Nākamreiz skaties, kur brauc.')}});
+   act:()=>{if(life.repair(car.kind)==='ok'){world.straighten();serviced('Gatavs. Nākamreiz skaties, kur brauc.')}}});
   // Only what goes on the car that stands here. Bought parts stay on the list with a tick.
   const offer=(id,{title,text,have})=>fits(car.kind,id)&&choice(box,{title,text:t[id]?have:covered(t,id)?'Nevajag, lielākā detaļa jau ir vietā':text,side:t[id]?'✓':covered(t,id)?'':euro(parts[id].price),disabled:covered(t,id)||parts[id].needs&&!t[parts[id].needs]||s.money<parts[id].price,
-   act(){if(life.buy(car.kind,id)==='ok'){fit();sound.wrench();counter(pick(suits(talk[id].sold,specs[car.kind]?.engine)))}}});
+   act(){if(life.buy(car.kind,id)==='ok'){fit();serviced(pick(suits(talk[id].sold,specs[car.kind]?.engine)))}}});
   if(k==='turbo'&&tab==='svars'){
    const less=shed(t),now=life.spec(car.kind),kg=now.mass.kg;
    rows.push(['Auto svars',kilos(kg)+(less?' (−'+less+' kg)':'')],['Jauda uz tonnu',Math.round(peak(now).ps/kg*1000)+' ZS']);
@@ -530,7 +537,7 @@ export function careerMode(host){
    if(fits(car.kind,'izputejs'))choice(box,{title:'Taisnais izpūtējs',text:!t.izputejs?'+'+ps+' ZS. Bez klusinātāja: skaļāks, zemāks un niknāks':piped(t)?'Uzlikts, +'+ps+' ZS. Var atlikt kluso, tas neko nemaksā':'Noņemts, stāv plauktā. Uzlikt neko nemaksā, +'+ps+' ZS',
     side:!t.izputejs?euro(price):piped(t)?'✓':'0 €',disabled:!t.izputejs&&s.money<price,act(){
      if(!t.izputejs){if(life.buy(car.kind,'izputejs')!=='ok')return}else life.swapPipe(car.kind);
-     fit();sound.wrench();counter(pick(talk.izputejs[piped(t)?'sold':'off']));
+     fit();serviced(pick(talk.izputejs[piped(t)?'sold':'off']));
     }});
   }else if(k==='krasotava'){
    bodyShop(box,rows);if(own())repair();
@@ -734,7 +741,7 @@ export function careerMode(host){
   /** Whether he is far enough to see this scene again, also in a career older than the scenes. */
   /** When a scene comes, in words. */
   reelOf(id){const e=ladder.find(e=>e.id===REELS[id]);return e&&(id==='pirma-vizite'?'pirmajā reizē pie Gata':Object.values(AFTER).some(l=>l.includes(id))?'pēc uzvaras pār '+(e.whom||e.name):'pirms izaicinājuma: '+e.name)},
-  told:id=>id==='asas-riepas'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
+  told:id=>id==='asas-riepas'||id==='hades-garage'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,together,
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,

@@ -13,9 +13,10 @@ import * as scene01 from './scene01.js';
 import * as scene02 from './scene02.js';
 import * as scene03 from './scene03.js';
 import * as scene04 from './scene04.js';
+import * as scene05 from './scene05.js';
 import {career} from './scenes-career.js';
 
-const all=Object.fromEntries([scene00,scene01,scene02,scene03,scene04,...career].map(s=>[s.id,s]));
+const all=Object.fromEntries([scene00,scene01,scene02,scene03,scene04,scene05,...career].map(s=>[s.id,s]));
 export {all as scenes};
 export const FPS=24,WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;

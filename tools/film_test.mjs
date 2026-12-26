@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export * as hades from './film/scene05.js';export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
  export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
@@ -107,6 +107,27 @@ test('The jump has a synthesized flyby and timed sound cues',async()=>{
  const samples=clips.air.getChannelData(0);
  assert.ok(samples.every(Number.isFinite)&&samples.some(x=>Math.abs(x)>.05));
  for(const c of jump.cues)assert.ok(c.t>=0&&c.t<jump.length&&clips[c.clip]&&c.at in jump.where);
+});
+
+test('Hades Garage: the socket stays on the bolt as the handle turns, then the car returns',()=>{
+ const {hades}=M,actor={...bones(),face(){},look(){}},group=()=>new T.Group();
+ const stage={actor,rig:M.puppet(actor),car:{group:group()},head:group(),bay:group(),tool:group(),feet:group(),floor:()=>0,services:{hide(){}}};
+ const frame=t=>{
+  const {eye,at,fov,away}=hades.view(t);
+  hades.pose(t,stage);
+  const a=[...eye,...at,fov,...stage.head.position.toArray(),...stage.tool.position.toArray(),...stage.tool.quaternion.toArray()];
+  assert.ok(away&&a.every(Number.isFinite),'pose at '+t);
+  assert.notEqual(stage.car.group.visible,stage.bay.visible);
+  return a;
+ };
+ assert.equal(hades.shop.id,'turbo');
+ let last=0;
+ for(const c of hades.cues){assert.ok(c.t>=last&&c.t<hades.length&&hades.clips[c.clip]?.length>200,c.clip);last=c.t}
+ const before=frame(2),socket=stage.tool.position.clone(),angle=stage.tool.rotation.y;
+ frame(2.23);assert.ok(stage.bay.visible&&stage.tool.position.distanceTo(socket)<.001&&stage.tool.rotation.y-angle>.6);
+ for(let i=0;i<hades.length*24;i++)frame(i/24);
+ assert.ok(stage.car.group.visible);
+ assert.deepEqual(frame(2),before);
 });
 
 test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits the camera',async()=>{

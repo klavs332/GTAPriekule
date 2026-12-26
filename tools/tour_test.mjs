@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 const root=new URL('../',import.meta.url),file=name=>fs.readFileSync(new URL(name,root),'utf8');
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('src/',root)),contents:`
- export * from './tour.js';export {drop} from './story.js';export {shops,row} from './places.js';export {places,car,spawn} from './town.js';export {labels} from './gamepad.js';export {actions} from './key-binds.js';export {padActions} from './pad-binds.js';
+ export * from './tour.js';export {drop} from './story.js';export {shops,row} from './places.js';export {places,car,spawn,town} from './town.js';export {labels} from './gamepad.js';export {actions} from './key-binds.js';export {padActions} from './pad-binds.js';
  export {missions} from './missions.js';export {fits} from './tuning.js';export {career,events,ladder,rounds,lots,FAVOUR} from './career.js'`},bundle:true,write:false,logLevel:'silent',format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const T=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const {steps,tips,lines,tour}=T,index=id=>steps.findIndex(s=>s.id===id),long=()=>2;
@@ -129,7 +129,10 @@ test('What she promises is so',()=>{
  assert.ok(T.missions.some(m=>m.name==='Piegāde Veltai')&&T.FAVOUR.first[1]>0);
  // North is up on the map, where z is smaller. The middle of the town is around the house of culture.
  const middle=T.places.find(p=>p.name==='Kultūras nams').z;assert.ok(at('degviela').z>middle+500&&at('gatis').z<middle-300);
- for(const id of ['turbo','krasotava'])assert.ok(Math.hypot(at(id).x-at('garazas').x,at(id).z-at('garazas').z)<60,id);
+ const paint=at('krasotava'),turbo=at('turbo'),garage=T.town.buildings.find(b=>b.i===659613513);
+ assert.ok(Math.hypot(paint.x-at('garazas').x,paint.z-at('garazas').z)<60);
+ assert.deepEqual(steps[index('turbo')].pins.map(p=>p.id),['turbo','krasotava']);
+ assert.match(turbo.name,/Hades Garage/);assert.ok(Math.hypot(garage.x-turbo.x,garage.z-turbo.z)<40,'Dambja iela 4');
 });
 
 /** An MP3 frame by frame: its seconds, and what is not 48 kb/s mono. */

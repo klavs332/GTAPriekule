@@ -7,7 +7,7 @@ import {H} from './height.js';
 import {garage,makeCar} from './cars.js';
 import * as K from './surfaces.js';
 import {row as richRow} from './workshop-parts.js';
-// The garages by the turbo workshop: the building with its four doors, its glazed doors and the cars behind them.
+// The garages by the paint shop: the building with its four doors, its glazed doors and the cars behind them.
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
 const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
 const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes

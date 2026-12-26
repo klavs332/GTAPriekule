@@ -200,11 +200,11 @@ export function stains(group,shop,base,list){
 }
 
 // ---- whole lots ----
-/** The hall of the turbo and paint shops. `look` holds its colours and `neon` the colour of the tubes. */
-export function garage(b,shop,look){
- const paint=shop.id==='krasotava',turbo=shop.id==='turbo',half=turbo?-3.1:1.0,openness=turbo?.58:.52,F=5.3;
+/** The paint shop. `look` holds its colours and `neon` the colour of the tubes. */
+export function paintShop(b,look){
+ const half=1,openness=.52,F=5.3;
  const doors=[-3.1,1.0].map(u=>({u,w:3.4,h:2.86,open:u===half}));
- const {floor,top}=shell(b,{u:-6.4,v:F,U:6.4,V:10.9,h:4,color:look.wall,trim:look.trim,openings:[...doors,...(paint?[]:[{u:4.5,w:1.02,h:2.12},{u:5.68,w:.86,h:1.05,sill:1.06}])]});
+ const {floor,top}=shell(b,{u:-6.4,v:F,U:6.4,V:10.9,h:4,color:look.wall,trim:look.trim,openings:doors});
  for(const d of doors){
   sectional(b,d.u,floor,F+.09,d.w,d.h,d.open?openness:0);
   // A ramp up to the floor.
@@ -218,15 +218,7 @@ export function garage(b,shop,look){
  // Tools on a green board.
  b.box(0x40584c,half-.35,floor+1.72,F+5.4,2.2,.95,.03,{fixed:true,inside:.42});
  for(let i=0;i<13;i++)b.box(0xc3c8c8,half-1.3+i*.16,floor+1.78+(i%3)*.04,F+5.37,.03,.28+.08*(i%4),.02,{fixed:true,inside:.42});
- if(turbo){ // an engine on its stand
-  const x=half+.2,y=floor,z=F+3.2,o={fixed:true,inside:.4};b.box(0xb3261e,x,y+.09,z,.7,.07,.9,o);b.box(0xb3261e,x,y+.42,z+.34,.09,.7,.09,o);b.box(0x74797b,x,y+.72,z,.46,.4,.6,o);b.box(0x34383a,x,y+.97,z,.38,.12,.56,o);b.cyl(0xb9bfc2,x+.32,y+.78,z-.1,.13,.12,{...o,rx:pi/2});b.cyl(0x8a4a30,x+.32,y+.78,z+.06,.12,.12,{...o,rx:pi/2});
- }
- if(!paint){
-  steelDoor(b,4.5,floor,F+.08,{color:0x46565c,sill:b.ground(4.5,F-.4)});swan(b,4.5,floor+2.42,F-.02,.4);
-  b.pane(5.68,floor+1.06+.525,F+.06,.86,1.05,0,0xeef0ee,K.OFFICE,K.sashes(1));b.box(zinc,5.68,floor+1.03,F-.05,.98,.03,.2,{fixed:true});
-  for(let i=0;i<5;i++)rod(b,0x3a4043,[5.34+i*.17,floor+1.08,F-.03],[5.34+i*.17,floor+2.08,F-.03],.008);
-  b.paper(K.WANTED,3.62,floor+1.62,F-.032,.3,.3,0);b.box(0x9aa1a3,3.62,floor+1.1,F-.09,.3,.4,.14,{fixed:true});b.paper(K.VOLTS,3.62,floor+1.12,F-.162,.16,.16,0);
- }else{b.paper(K.NOSMOKING,-.98,floor+1.7,F-.032,.42,.42,0)}
+ b.paper(K.NOSMOKING,-.98,floor+1.7,F-.032,.42,.42,0);
  b.paper(K.CAMERA,-5.55,floor+1.75,F-.032,.34,.34,0);
  b.box(0xe9ebe8,-6.2,top-.35,F-.12,.09,.09,.2,{fixed:true,rx:.3});b.box(black,-6.2,top-.38,F-.225,.06,.06,.02,{fixed:true,rx:.3});
  // The board on the roof: a tray with a lit rim, braces behind it and neon around it.
@@ -237,7 +229,7 @@ export function garage(b,shop,look){
  b.box(0xdfe1dd,6.43,b.ground(6.44,8)+1.9,8,.06,1.82,1.82,{fixed:true});b.sign(look.parts.POSTER,6.475,1.9,8,1.7,1.7,pi/2);
  for(const u of [-5,-2.5])swan(b,u,top-.32,F-.02,.55);swan(b,2.0,top-.32,F-.02,.55);swan(b,5.6,top-.32,F-.02,.55);
  // On the roof and at the sides.
- flue(b,-4.6,top+.14,8.6,1.2);vent(b,-1,top+.14,8.4);vent(b,2.4,top+.14,8.4);if(paint)for(const u of [3.8,4.6]){flue(b,u,top+.14,9.4,1.9);b.box(zinc,u,top+.45,8.9,.5,.6,.7,{fixed:true})}
+ flue(b,-4.6,top+.14,8.6,1.2);vent(b,-1,top+.14,8.4);vent(b,2.4,top+.14,8.4);for(const u of [3.8,4.6]){flue(b,u,top+.14,9.4,1.9);b.box(zinc,u,top+.45,8.9,.5,.6,.7,{fixed:true})}
  cooler(b,6.44,b.ground(6.9,9.7)+2.9,9.9,pi/2);
  pile(b,-7.7,7.0,5);pile(b,-8.35,7.1,3);pile(b,-8.1,7.65,4);barrel(b,6.95,5.9,0x2f5f8c);barrel(b,7.55,6.2,0x9b3a2c);
  wheelie(b,-6.95,9.3,0x2f4d3a,pi/2);if(ultra)bottles(b,-7.3,10.4,3);

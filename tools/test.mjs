@@ -2178,12 +2178,18 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
   let triangles=0;
   for(const {group} of yard.sites)group.traverse(o=>{const g=o.geometry;if(g){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}});
   assert.ok(triangles<150000,'triangles '+triangles);
-  // The cars for sale appear on their bays one by one, inside the outlines that stop a car.
-  for(const s of services.filter(s=>s.id.startsWith('placis'))){
-    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?4:7));
-    if(n<7)assert.ok(!blocked(...spot(s,1.35,8.4),.9),'nothing stops a car in an empty bay');
+  // Parked cars appear one by one, inside the outlines that stop a car.
+  for(const s of services.filter(s=>s.id.startsWith('placis')||s.id==='turbo')){
+    const site=yard.sites.find(x=>x.shop===s),before=site.group.children.length,n=site.wait.length;
+    if(s.id==='turbo')assert.deepEqual(site.wait.map(({kind})=>kind),['bmw','bmw']);
+    else {assert.equal(n,baysOf(s).length);assert.ok(n===(s.id==='placis3'?4:7))}
+    if(s.id==='placis3')assert.ok(!blocked(...spot(s,1.35,8.4),.9),'nothing stops a car in an empty bay');
     globalThis.document={createElement:()=>({getContext:()=>context})}; // the police car draws its own stickers
-    try{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,s.id)}finally{delete globalThis.document}
+    try{
+      yard.update(.1,s.x,s.z,0,s.id);
+      if(s.id==='turbo')assert.equal(site.cars.length,2,'both BMWs on arrival from the map');
+      else for(let i=1;i<60;i++)yard.update(.1,s.x,s.z,0,s.id);
+    }finally{delete globalThis.document}
     const cars=site.group.children.slice(before);assert.ok(cars.length===n&&!site.wait.length);
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }

@@ -139,12 +139,12 @@ for(const b of town.buildings){
 }
 // The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.
 town.buildings.push(...annexes.filter(b=>!lots.some(s=>s.instead===b.i)),medicalWing,...infill);
-{ // The turbo workshop takes the north end of the long shed by the track. Its south end stays.
+{ // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
  const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
  b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
  b.x+=c*cut/2;b.z+=s*cut/2;b.l-=cut;
 }
-// The drive past the turbo workshop goes on to the paint shop next to it.
+// The drive to the paint shop.
 town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
  const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
