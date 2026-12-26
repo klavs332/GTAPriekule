@@ -14,13 +14,13 @@
 
 ## Vadība
 
-Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, misijas, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. Sadaļā **Vadība un iestatījumi** atradīsi arī tastatūras un pults pogu sarakstus. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
+Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto. Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājums un **Sacīkstes**, kas vēl jāuzvar. Soli atpakaļ ved **Esc**, **Backspace** vai bultiņa augšā. **Iestatījumi** ir piecās daļās: Spēle, Vadība (arī tastatūras un pults pogu saraksti), Grafika, Skats un Skaņa (`settingsTab()` failā `src/game.js`; telefonā bez Skata). Atveras tā daļa, kuru skatījies pēdējo. Visās izvēlnēs vari pārvietoties ar bultiņām (vai **W A S D**), izvēlēties ar **Enter** un ar **Backspace** atgriezties soli atpakaļ. Ar **C** pārslēdzies uz vadītāja vietu. Ar **H** paslēp rādītājus, ar **F** ieslēdz pilnekrānu. Lai paskatītos sāņus, turi nospiestu peles pogu un velc.
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
-Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Vadība un iestatījumi** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
+Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Iestatījumi** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
-Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
+Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
 
 | Taustiņš | Darbība |
 | --- | --- |
@@ -32,10 +32,10 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |
 | K | Auto (atslēgtie karjeras auto) un gadalaiks (vasara, ziema vai decembra rīts) |
 | O | Atvērt melno sarakstu |
-| U | Misijas |
+| U | Stāsts: kur tajā esi un ainas pēc kārtas, redzētās var noskatīties vēlreiz |
 | I | Kas jauns: atjauninājumu saraksts |
 | L | Spēlēt kopā: iebraukt atvērtā istabā, izveidot savu vai uzaicināt draugus |
-| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un 11 apskates vietām. Izvēlies ielas nosaukumu vai noklikšķini uz ceļa. Tuvini ar peles ritenīti un pārvieto karti velkot. |
+| M | Karte ar 43 izvēlamām ielām, 520 adresēm, 13 posmu startiem un 11 apskates vietām. Augšā vienā laukā meklē ielu, adresi, darbnīcu vai sacīksti. Pogas uz kartes paslēpj sacīkstes, darbnīcas vai vietas. Noklikšķini uz ceļa, un auto uzreiz ir tur; ar peli virsū redz nosaukumu. Tuvini ar peles ritenīti vai diviem pirkstiem, pārvieto velkot, tēmekļa poga atgriež pie auto. |
 | V | Salīdzināt spēli ar Google Street View kādā no 69 skatiem |
 | G | Atvērt Google Maps jaunā cilnē pie auto pašreizējās vietas. Ja gribi apskatīt ielas malu, pagriez kameru ar peli un, turot nospiestu peles pogu, spied G. |
 | R | Atgriezties uz ceļa vai atsākt apli |
@@ -73,14 +73,14 @@ Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, k
 | B | ○ | Beigt jaudas mērījumu | Atpakaļ |
 | X | □ | Iebraukt darbnīcā vai uzpildīties | |
 | Y | △ | Kamera | |
-| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt |
+| RB, LB | R1, L1 | RB (R1) ir arī rokasbremze | Kartē tuvināt un tālināt, iestatījumos nākamā un iepriekšējā daļa |
 | Krusts ↑ ↓ | Krusts ↑ ↓ | Karjera, atpakaļ uz ceļa | Pārvietoties |
-| Krusts ← → | Krusts ← → | Misijas, auto un gadalaiks | Pārvietoties |
+| Krusts ← → | Krusts ← → | Stāsts, auto un gadalaiks | Pārvietoties |
 | View | Create vai Share | Karte | Aizvērt karti |
 | Menu | Options | Pauze | Aizvērt izvēlni |
 | Labā svira | Labā svira | | Ritināt |
 
-Pogas var mainīt: **Vadība un iestatījumi** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvi ir arī sviru spiedieni (LS, RS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
+Pogas var mainīt: **Iestatījumi** → **Vadība** → **Spēļu pults**, izvēlies pogu sarakstā un nospied jaunu uz pults. Tā pati poga to noņem, Menu atceļ. Arī te katrai darbībai var būt divas, un aizņemta poga samainās vietām. Brīvi ir arī sviru spiedieni (LS, RS) un trīs darbības bez parastās pogas: kārbas maiņa, stāvoša auto apskate un rādītāju paslēpšana. Stūre vienmēr ir kreisā svira, pauze ir Menu, un izvēlnēs pogas nemainās. Darbību sarakstu nosaka `src/pad-binds.js`.
 
 Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērtību, otrais A apstiprina, B atceļ. Vārdu un istabas kodu kopīgai spēlei un adresi kartē joprojām raksta ar tastatūru. Pults vibrē sadursmēs, ja pārlūks un pults to prot.
 
@@ -89,7 +89,7 @@ Sarakstos (piemēram, ielu izvēlē) pirmais A atver izvēli, krusts maina vērt
 Der MOZA R3 un citas USB stūres, pedāļi, lāpstiņas un kulises (secīgās un H), ko redz pārlūks. Tās var būt arī atsevišķas USB ierīces. Pārlūks nezina, kura ass ir kurš pedālis, tāpēc vienreiz tās jāparāda spēlei:
 
 1. Pievieno stūri un nospied uz tās jebkuru pogu.
-2. Atver pauzi (**Esc**) → **Vadība un iestatījumi** → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
+2. Atver pauzi (**Esc**) → **Iestatījumi** → **Vadība** → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
 3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
 
 Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi iestati ražotāja programmā (MOZA Pit House), der 900°. Izvēlnēs lieto peli, taustiņus vai pulti.

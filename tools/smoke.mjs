@@ -89,29 +89,29 @@ function test(){
      finish('PASSED');return;
    }
    if(mode==='misija'){
-     // Both errands, moved to one spot a short drive from the start.
+     // The errands are out of the menu for now (MISSIONS in src/missions.js), but they still work. Both, moved to one spot a short drive from the start.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent;
-     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
+     run(1);el('goErrands').click();check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
      el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Klusuma brīdis','first errand');
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
      key('Space');run(40);release('Space');check(!el('action').hidden&&el('actionText').textContent==='Uzpīpē','action');
      run(120);check(el('missionName').textContent==='Vakars pie Gata','second errand');
      check(Number(localStorage.getItem('priekule.misija.0'))>0,'errand record');
      run(170);check(el('mission').hidden&&el('action').hidden&&!el('haze').hidden&&el('toast').textContent.includes('abas kopā'),'round finished');
-     press('KeyU');check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');press('KeyU');
+     el('goErrands').click();check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');el('goErrands').click();
      run(480);check(el('haze').hidden,'haze clears');
-     press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Vakars pie Gata','single errand');
-     press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
+     el('goErrands').click();el('errands').children[1].click();run(1);check(el('missionName').textContent==='Vakars pie Gata','single errand');
+     el('goErrands').click();el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      // Eggs for Velta: load them, brake hard on the way back, and what is left is kept and paid.
      const eggs=()=>Number(el('eggsLeft').textContent),purse=()=>JSON.parse(localStorage.getItem('priekule.karjera')).money;
-     press('KeyU');el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
+     el('goErrands').click();el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');key('Space');run(130);release('Space');
      check(!el('cargo').hidden&&eggs()===30&&el('missionName').textContent==='Piegāde Veltai','thirty eggs '+eggs());
      key('KeyS');for(let i=0;i<200&&info()!=='Apstājies aplī';i++)run(1);release('KeyS');key('Space');run(20);press('KeyR');run(1);release('Space');key('Space');
      const before=purse();for(let i=0;i<200&&!el('mission').hidden;i++)run(1);release('Space');
      const kept=/^(\\d+) [\\d.]+$/.exec(localStorage.getItem('priekule.misija.olas'));
      check(el('mission').hidden&&kept&&+kept[1]>0&&+kept[1]<=30&&purse()>before,'eggs delivered '+localStorage.getItem('priekule.misija.olas')+' '+before+' '+purse());
-     press('KeyU');check(/ola/.test(el('errands').children[2].querySelector('em').textContent),'the eggs are remembered');press('KeyU');
+     el('goErrands').click();check(/ola/.test(el('errands').children[2].querySelector('em').textContent),'the eggs are remembered');el('goErrands').click();
      finish('PASSED');return;
    }
    if(mode==='sakums'){
@@ -149,7 +149,7 @@ function test(){
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
      // The street of the workshop, whose ring is wider here. The dot must be there again after the jump.
      press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
-     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('missions');check(el('pause').classList.contains('lit'),'the missions');reach('cars');reach('end');
+     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
      // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
@@ -429,7 +429,7 @@ function test(){
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='golf3','the list of cars');
      keysTo('Backspace');check(el('garage').hidden&&!el('stalls').hidden,'Backspace goes one step back');keysTo('Backspace');check(el('stalls').hidden,'and out');keysTo('Escape');
-     el('goSettings').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
      keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
@@ -558,7 +558,9 @@ function test(){
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
+   el('goStory').click();check(!el('story').hidden&&el('storyList').children.length>14&&/ no /.test(el('storyCount').textContent),'the story '+el('storyList').children.length+' '+el('storyCount').textContent);press('Escape');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
+   for(const b of document.querySelectorAll('#settingsTabs button')){b.click();check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab)}
    {
      const volume=el('volume'),to=v=>{volume.value=v;volume.dispatchEvent(new Event('input'));volume.dispatchEvent(new Event('change'))},icon=()=>el('speaker').querySelector('use').getAttribute('href');
      check(volume.value==='100','full volume at first');to(40);
@@ -646,7 +648,7 @@ function checkBlur(){
    // Resuming with zero elapsed time gives two views of the same frame.
    const gl=el('scene').getContext('webgl2');
    function sample(value){
-     press('Escape');el('goSettings').click();
+     press('Escape');el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();
      check(slider.getClientRects().length>0,'blur in settings');
      slider.value=value;slider.dispatchEvent(new Event('input'));
      check(localStorage.getItem('priekule.motionBlur')===String(value),'save blur setting');

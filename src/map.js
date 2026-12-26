@@ -262,7 +262,7 @@ export function cartography(go){
    const length=metres*scale,span=Math.max(58,length+16);
    // Keep the scale clear of the airfield pin on narrow screens.
    const crowded=taken.some(([a,b])=>a>=-w/2&&a<-w/2+span+21&&b>h/2-60&&b<=h/2);
-   c.translate(crowded?w/2-span-2:18-w/2,h/2-21);
+   c.translate(crowded?w/2-span-62:18-w/2,h/2-21);
    c.fillStyle='#1c1c1fce';c.fillRect(-8,-28,span,39);
    c.strokeStyle=c.fillStyle='#f0f3f5';c.lineWidth=2;
    path(c,[[0,-5],[0,0],[length,0],[length,-5]]);c.stroke();
