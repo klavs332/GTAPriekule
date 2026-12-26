@@ -194,6 +194,7 @@ function test(){
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
      // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
      const pickRace=id=>{press('KeyM');run(1);document.querySelector('#legend [data-id='+id+']').click()},pop=()=>[...el('racePop').querySelectorAll('button')];
+     press('KeyM');run(1);{const row=id=>document.querySelector('#legend [data-id='+id+']').textContent;check(row('diena1').includes('250 €')&&!row('diena1').includes('Pabeigta')&&row('drags2').includes('Slēgta'),'the list tells what a race pays: '+row('diena1')+' / '+row('drags2'))}press('KeyM');
      pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
      pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
      pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
