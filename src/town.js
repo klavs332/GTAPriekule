@@ -4,6 +4,8 @@ import town from '../data/town.json';
 import north from '../data/north.json';
 import paplaka from '../data/paplaka.json';
 import {atVecpils,lanes as vecpils,vecpilsTrees,CLAY} from './vecpils.js';
+import {addVainodeRoad} from './vainode-road.js';
+import {addVainode} from './vainode.js';
 import {extent,onLand} from './extent.js';
 import survey from '../data/survey.json';
 import roofs from '../data/roof_colors.json';
@@ -228,6 +230,8 @@ town.trees=town.trees.filter(([x,z])=>{
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
 });
 addLigo(town);
+addVainodeRoad(town);
+addVainode(town);
 widenRoads(town);
 const {roads,buildings,trees,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
@@ -510,17 +514,21 @@ export const places=[
  airfieldStart,
  {name:'Knīveru krustojums',x:-182,z:-3699.7,start:[-110,-3701],dir:-1.571},
  {name:'Dobeļu dīķis',x:930,z:-2690,start:[1095.8,-2411.6],dir:.554},
- {name:'Judu kapi',x:-3103,z:-2219.7,start:[-3040,-2070],dir:-1.52}
+ {name:'Judu kapi',x:-3103,z:-2219.7,start:[-3040,-2070],dir:-1.52},
+ {name:'Vaiņodes stacija',x:5538.29,z:704.86,start:[5508,673],dir:2.66}
 ];
 export const car={x:0,z:0,dir:0,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind:'bmw',engine:null,body:null,blows:[]};
 export const addresses=new Map();
-for(const b of buildings)if(b.address&&(!addresses.has(b.address)||addresses.get(b.address).l<b.l))addresses.set(b.address,b);
+for(const b of buildings)if(b.address){
+ const key=b.x>=3800?'Vaiņode, '+b.address:b.address;
+ if(!addresses.has(key)||addresses.get(key).l<b.l)addresses.set(key,b);
+}
 // Start on the addressed road if possible. Some blocks sit well behind it,
 // so also consider public access roads on their side of the block.
 export function addressStart(name){
  const b=addresses.get(name);
  if(!b)return null;
- const street=name.slice(0,name.lastIndexOf(' ')),options=[];
+ const street=b.address.slice(0,b.address.lastIndexOf(' ')),options=[];
  for(const s of segments){
    if(s.r.w<3.1||s.r.circle||s.r.k==='raceway')continue;
    const d=Math.sqrt(dist2(b.x,b.z,s));

@@ -6,7 +6,7 @@ const G=await load("export {wayTo} from './routes.js';export {kindOf,soilAt} fro
 furnish(G);
 test('What is painted is what the wheels feel',t=>{
  // The yards on Liepājas iela, the centre, the school, the station, workshops, houses with drives, the race track, the airfield.
- for(const [X,Z] of [[-2,-6],[-2,-5],[-3,-6],[-3,-5],[-4,-7],[-3,0],[-3,-3],[2,-3],[-1,1],[0,-4],[4,-6],[5,-3],[13,-9],[12,-2]]){
+ for(const [X,Z] of [[-2,-6],[-2,-5],[-3,-6],[-3,-5],[-4,-7],[-3,0],[-3,-3],[2,-3],[-1,1],[0,-4],[4,-6],[5,-3],[13,-9],[12,-2],[30,3],[34,4]]){
   const pixels=paint(G,X,Z),wrong={};let bad=0,all=0;
   for(let v=0;v<N;v++)for(let u=0;u<N;u++){
    const k=(v*N+u)*3,{type,sure}=read(pixels[k],pixels[k+1],pixels[k+2]);if(!sure||type===4)continue;
@@ -68,5 +68,25 @@ test('Both gravel roads reach V1210 and the asphalt continues to Priekule',()=>{
     else if(Math.abs(X+1741.94)>1)assert.equal(type,X<-1741.94?1:0,at);
    }
   }
+ }
+});
+
+test('P135 connects Priekule to Vaiņode in four kilometres and leads to the station',()=>{
+ const exit={x:508.03,z:194.56},entry={x:4456.94,z:397.9};
+ const [x,z]=G.places.find(p=>p.name==='Vaiņodes stacija').start;
+ for(const [from,to] of [[exit,entry],[entry,{x,z}],[{x,z},exit]]){
+  const path=G.wayTo(from,to);
+  assert.ok(path?.length>2);
+  let length=0;
+  for(let i=1;i<path.length;i++){
+   const [a,b]=path[i-1],[u,v]=path[i],len=Math.hypot(u-a,v-b),dir=Math.atan2(u-a,b-v);
+   length+=len;
+   for(let d=0;d<len;d+=2){
+    const X=a+(u-a)*d/len,Z=b+(v-b)*d/len,at=X+', '+Z;
+    assert.ok(!G.carBlocked(X,Z,dir,'golf'),at);
+    assert.equal(G.surface({x:X,z:Z}).type,0,at);
+   }
+  }
+  if(to===entry)assert.ok(Math.abs(length-4000)<1,length+' m');
  }
 });

@@ -107,7 +107,9 @@ delete globalThis.document;
 test('Registry joins, independently surveyed extra buildings and finite 3D surfaces',t=>{
   const all=town.buildings,extra=all.filter(b=>b.i<0),old=all.filter(b=>b.i>0);
   assert.equal(new Set(all.map(b=>b.i)).size,all.length);
-  assert.equal(old.length,1017);
+  assert.equal(old.filter(b=>b.x<3800).length,1017);
+  assert.equal(old.filter(b=>b.x>=3800).length,291);
+  assert.equal(all.filter(b=>b.x>=3800).length,1268);
   assert.ok(old.filter(b=>b.cad).length>=760);
   assert.ok(old.filter(b=>b.fit).length>=490);
   assert.ok(extra.length>100);
@@ -217,10 +219,10 @@ test('Measured roof planes, wings and collision polygons are live on both drives
   assert.ok(railing>20);
   mesh.geometry.dispose();
 });
-test('Hospital wings, chapel, bakery, Raiņa shop and hangar are complete 3D meshes',()=>{
+test('Hospital wings, chapel, bakery, Raiņa shop, hangar and Vaiņode station are complete 3D meshes',()=>{
   globalThis.document={createElement:()=>({getContext:()=>context})};
   try{
-    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213]){
+    for(const id of [-64150080012001,-64150080012002,-64150030024001,663984062,170649898,663360213,170648833]){
       const b=town.buildings.find(b=>b.i===id);
       const model=landmark(id,b.measure);
       const geo=model.children[0].geometry;
@@ -735,6 +737,7 @@ test('Street View links and safe road starts for each comparison',()=>{
   const [eyeX,eyeZ]=comparisonCamera(gate);
   assert.ok(closest(eyeX,eyeZ).d<.01);
   assert.ok(views[gate][4].includes('!1s'+query.get('pano')+'!'));
+  assert.equal(new URL(mapsLink(5502.47,662.51,310)).searchParams.get('viewpoint'),'56.4168409,21.8554211');
   assert.throws(()=>mapsLink(0,NaN,0),RangeError);
   for(const [i,[name,x,z,head,embed]] of views.entries()){
     const camera=comparisonCamera(i);
@@ -1820,7 +1823,7 @@ test('No tree, lamp, sign or parked car stands on the wider roads',()=>{
   for(const b of parking)if(b.used)for(const [x,z] of b.edges)assert.ok(!on(x,z,0),'parked car '+x.toFixed()+', '+z.toFixed());
 });
 test('Address search starts on a safe road near the selected house',t=>{
-  assert.equal(addresses.size,520);
+  assert.equal(addresses.size,520+493);
   let worst=0,far='';
   const missing=[];
   for(const [name,b] of addresses){
@@ -1835,8 +1838,8 @@ test('Address search starts on a safe road near the selected house',t=>{
   assert.deepEqual(missing,[]);
 });
 
-test('Eleven spawn locations are clear, on roads and drivable',()=>{
-  assert.equal(places.length,11);
+test('Twelve spawn locations are clear, on roads and drivable',()=>{
+  assert.equal(places.length,12);
   for(const place of places) {
     spawn(place);
     assert.equal(car.speed,0,place.name);

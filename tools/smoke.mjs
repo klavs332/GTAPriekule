@@ -663,7 +663,7 @@ function test(){
      check(el('overlay').hidden&&el('street').textContent===street,'start on a street '+street+' '+el('street').textContent);
      press('KeyM');
    }
-   check(el('houses').options.length===520,'address count');
+   check(el('houses').options.length===1013,'address count');
    el('address').value='Aizputes 16';el('find').requestSubmit();el('racePop').lastChild.click();captured(.75);
    check(el('overlay').hidden&&el('street').textContent==='Aizputes iela'&&el('toast').textContent.includes('Aizputes iela 16'),'address start');
    press('KeyM');
