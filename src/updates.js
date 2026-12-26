@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.194',date:'26.12.2026.',title:'Audi 80 izskatās kā īstais B4',changes:[
+  ['Audi 80 izskatās kā īstais',
+   'Plats melns buferis priekšā un aizmugurē, zem tā trīs gaisa spraugas',
+   'Priekšā caurspīdīgi pagriezieni oranžo vietā un platāks, melns režģis',
+   'Aizmugurē sarkani lukturi un starp tiem melns panelis ar numuru',
+   'Taisnāki stikli, augstāks priekšgals, melni spoguļi un rokturi']
+ ],tip:'garāžā apskati Audi 80 no visām pusēm.'},
  {version:'1.193',date:'26.12.2026.',title:'Katram bosam savs zīmējums uz auto',changes:[
   ['Bosiem savi auto zīmējumi',
    'Katram melnā saraksta bosam uz auto tagad ir savs zīmējums',
