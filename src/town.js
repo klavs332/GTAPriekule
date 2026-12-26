@@ -127,12 +127,14 @@ town.bounds=extent;
 town.zones.splice(town.zones.findIndex(([k,p])=>k==='water'&&p.some(([x,z])=>x===896.64&&z===-2099.93)),1);
 for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||r.i===251801677&&!r.name)r.dirt=true;
 for(const r of north.roads)if(r.i===251801677)r.name='';
+// The loop round a small island of grass at the end of this road. Traffic keeps right there, so nobody drives it the wrong way.
+town.roads.find(r=>r.i===251816374&&r.p[0].join()===r.p.at(-1).join()).one=true;
 for(const k of ['roads','buildings','streams'])town[k].push(...north[k]);
 for(const z of north.zones)town.zones.push(z);
 for(const b of town.buildings){
  b.measure=survey.buildings[b.i]||north.heights[b.i];
  b.roofColor=fineColours[b.i]||roofs[b.i];
- b.cad=registry[b.i];b.fit=surfaces[b.i];
+ b.cad=registry[b.i]||b.cad;b.fit=surfaces[b.i];
  [b.kind,b.address,b.shop]=addressData.records[b.i]||['yes','',''];
 }
 // The tyre workshop is drawn on the walls of the garage that stood there, see workshops.js.

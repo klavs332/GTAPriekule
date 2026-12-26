@@ -27,6 +27,7 @@ import math
 import random
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import urllib.parse
@@ -73,7 +74,7 @@ MAX_TREES = 29500
 SEEN = {-64820020003002, -64820030005004, -64820030009013, -64820030014004, -64820030014006, -64820030014009,
         -64820030032003, -64820030096001, -64820060079001}
 FLAT = {-64820030075001: {"height": 2.9, "eaves": 2.9, "roof": "flat"}}
-# Judu kapi, the old Jewish cemetery: its parcel in the cadastre, the graves and the sandy way in.
+# Judu kapi, the parish cemetery: its parcel in the cadastre, the graves and the sandy way in.
 PARCEL = s.Polygon([[-3289.6, -1979.2], [-3264.2, -2204.4], [-3242, -2273.8], [-3172.8, -2293.6], [-3080.6, -2300.3],
                     [-2858.5, -2232.2], [-2918.9, -2097.4], [-3007.6, -2066], [-3079.3, -2078.6], [-3125.3, -2085.8],
                     [-3179.8, -2080], [-3213.6, -2048.9], [-3244.3, -2003.2]])
@@ -360,6 +361,14 @@ def roads_of(ways, town):
     return roads
 
 
+def guessed(b, buildings, measured):
+    """The middle height of the nine measured buildings most like this one, marked as a guess."""
+    like = [measured[str(c["i"])] | {"w": c["w"]} for c in buildings if str(c["i"]) in measured and c["shed"] == b["shed"]]
+    like = sorted((h for h in like if h["eaves"] and h["roof"] != "flat"), key=lambda h: abs(h["w"] - b["w"]))[:9]
+    return dict(height=round(statistics.median(h["height"] for h in like), 1),
+                eaves=round(statistics.median(h["eaves"] for h in like), 1), roof="pitched", guess=True)
+
+
 def buildings_of():
     """Outlines from the cadastre, shaped as town.json. The id is the negative cadastre number, as in annexes.json."""
     import cadastre
@@ -371,23 +380,17 @@ def buildings_of():
         g = max(parts(g, "Polygon"), key=lambda q: q.area)
         if g.area >= 5 and AREA.contains(g.centroid):
             shapes[code] = g
-    facts = {}
-    for obj in cadastre.records("Building"):
-        basic = obj.find("{*}BuildingBasicData")
-        code = basic is not None and basic.findtext("{*}BuildingCadastreNr")
-        if code in shapes:
-            facts[code] = (cadastre.number(basic.findtext("{*}BuildingGroundFloors")),
-                           basic.findtext(".//{*}BuildingUseKindId"))
+    rows = cadastre.attributes(shapes)
     out = []
     for code, g in sorted(shapes.items()):
         u, v, w = list(g.minimum_rotated_rectangle.exterior.coords)[:3]
         if math.dist(u, v) < math.dist(v, w):
             u, v, w = v, w, u
-        floors, use = facts.get(code, (None, None))
+        cad = cadastre.compact(code, rows.get(code, {}))
         out.append(dict(i=-int(code), x=round(g.centroid.x, 2), z=round(g.centroid.y, 2),
                         a=round(math.atan2(v[1] - u[1], v[0] - u[0]), 5), l=round(math.dist(u, v), 2),
-                        w=round(math.dist(v, w), 2), p=line(g.simplify(.18).exterior)[:-1], n=floors or 1,
-                        shed=g.area < 53 or use in SHED_USE, name=""))
+                        w=round(math.dist(v, w), 2), p=line(g.simplify(.18).exterior)[:-1], n=cad["floors"] or 1,
+                        shed=g.area < 53 or cad["use"] in SHED_USE, name="", cad=cad))
     return out
 
 
@@ -428,6 +431,7 @@ def town():
     measured, found, crowns = lidar_all(footprints)
     measured.update({str(i): v for i, v in FLAT.items()})
     buildings = [b for b in buildings if str(b["i"]) in measured or b["i"] in SEEN]
+    measured.update({str(b["i"]): guessed(b, buildings, measured) for b in buildings if str(b["i"]) not in measured})
 
     zones, water, wood = [], [], []
     for ident, (t, p) in ways.items():
