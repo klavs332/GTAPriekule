@@ -51,7 +51,7 @@ import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode,OPENING,DITCH} from './story-mode.js';
 const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 /** The acted scenes in the order of the story. */
-const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
+const TALE=['tomasa-leciens','pie-gaismas','getza-logs','gravis','atlikums','atlikums-golfs','septita-vieta','pirma-vizite','veltas-ieraksts','hades-garage','asas-riepas','kurs-filmeja','prieksnieks','tresa-vieta','tresa-vieta-pec','par-gati','klava-noteikums','visa-priekule','priekules-karalis','pec-titriem'];
 import {teamView} from './film/team/view.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';

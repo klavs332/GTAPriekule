@@ -110,7 +110,7 @@ export function staged(spec){
  const veil=t=>Math.max(0,...(spec.veil||[]).map(([a,b,c,d])=>t<a||t>d?0:t<b?(t-a)/(b-a||1):t<=c?1:1-(t-c)/(d-c||1)));
  function view(now){
   const t=now, [s,end,n]=shotAt(t),k=eased(s.ease,clamp((t-s.t-(s.wait||0))/((s.over??end-s.t-(s.wait||0))||1))),to=s.to||{},num=(name,d=0)=>mix(s[name]??d,to[name]??s[name]??d,k),h=s.hand??1;
-  const base={left:0,down:0,roll:num('roll')+.0045*h*drift(t*1.1,n+3),x:0,y:0,z:0,steady:0,grade:s.grade??1,bars:1,fov:num('fov',38),away:s.away??!spec.mine,veil:veil(t),lift:num('lift',spec.lift??0),rec:s.rec||'',open:s.open??.45,phone:s.phone?.(t-s.t)};
+  const base={left:0,down:0,roll:num('roll')+.0045*h*drift(t*1.1,n+3),x:0,y:0,z:0,steady:0,grade:s.grade??1,bars:1,fov:num('fov',38),away:s.away??!spec.mine,veil:veil(t),lift:num('lift',spec.lift??0),rec:s.rec||'',open:s.open??.45};
   if(s.seat)return {...base,left:num('left')+.006*h*drift(t*.9,n),down:num('down')+.005*h*drift(t*1.2,n+1),x:num('x'),y:num('y')+.003*h*drift(t*1.4,n+2),z:num('z'),focus:num('focus',2)};
   const p=(a,b)=>{const q=put(a,t);if(!b)return q;const r=put(b,t);return q.map((c,i)=>mix(c,r[i],k))};
   const eye=p(s.eye,to.eye).map((c,i)=>c+.010*h*drift(t*(1.1+.2*i),n*3+i)),at=p(s.at,to.at).map((c,i)=>c+.012*h*drift(t*(.9+.25*i),n*5+i+7));
