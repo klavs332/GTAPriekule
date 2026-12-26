@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import {spawn} from 'node:child_process';
 const GOAL={maiznieks:1.07,vietejais:1.045,lauksaimnieks:1.03,liepajnieks:1.03,vainodnieks:1.01,pensionars:1.02,leisis:.995,
- arvids2:1,velta2:.995,anda2:.99,gatis2:.975,barons2:.97,
+ arvids2:1,velta2:.995,anda2:.99,ligonis2:.98,gatis2:.975,barons2:.97,
  rihards2:1,lauma2:.99,vilnis2:.985,kristaps2:.98,darjus2:.975,ilze:1.04,ivo:1.02,zane:1.07};
 const LEAST={maiznieks:.8,vietejais:.75,lauksaimnieks:.75,liepajnieks:.78,vainodnieks:.82,pensionars:.85,leisis:.88,
  rihards2:.75,lauma2:.8,vilnis2:.85,kristaps2:.82,darjus2:.95,ilze:.75,ivo:.75,zane:.75},EASY=1.03,SLOW=.80; // SLOW: how much more careful than his own pace he may get
@@ -34,7 +34,7 @@ if(only){
  for(const {id,rivals,drag} of T.races)for(const name of rivals){
   const who=drag?name+'2':name;
   if(done.has(who)||chosen.length&&!chosen.includes(who))continue;done.add(who);
-  const real=T.bosses[name].real;
+  const real=T.bosses[name].real||drag&&!!T.dragCar(name);
   if(drag){
    // A straight: the engine alone decides, on snow the tyres.
    const kind=(T.dragCar(name)||T.bosses[name]).kind,route=T.routes[id],mine=snow=>Math.min(...[false,true].map(flat=>lap(route,only,snow&&real?studded(T,T.specs[only],name):T.specs[only],T.SPRINT,snow,1,flat,true)));

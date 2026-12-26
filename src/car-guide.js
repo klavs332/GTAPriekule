@@ -1,6 +1,6 @@
 // How to get every car, in words: what the panel "Kā dabūt auto" shows. No drawing here, that is in
 // career-mode.js. All of it follows from the rules in career.js, so nothing has to be kept up by hand.
-import {collection,keeper,lotOf,lotWith,rounds,typeName} from './career.js';
+import {collection,keeper,lotOf,lotWith,rank,rounds,typeName} from './career.js';
 import {shops} from './places.js';
 const euro=n=>Math.round(n).toLocaleString('lv')+' €',where={Aplis:'aplī',Drags:'dragā',Drifts:'driftā'};
 const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[typeName(r)]).join(' un ');
@@ -12,7 +12,7 @@ const place=lot=>shops.find(p=>p.id===lot.id),kinds=list=>list.map(r=>where[type
 export function nextStep(life,nameOf){
  const e=life.next();
  if(!e)return {title:'Visi bosi uzvarēti',text:'Placos vari nopirkt visus auto, kuru tev vēl nav.',go:null};
- const prize=e.wins?nameOf(e.wins)+' ir tavs':'atveras auto placis “'+place(lotOf(e)).short+'”';
+ const prize=e.wins?nameOf(e.wins)+' ir tavs':lotOf(e)?'atveras auto placis “'+place(lotOf(e)).short+'”':rank(e)+'. vieta melnajā sarakstā ir tava';
  if(life.ready)return {title:'Izaicini '+e.whom,text:'Uzvari '+kinds(rounds(e).filter(r=>!life.state.wins[r.id]))+', un '+prize+'.',go:'boss'};
  const n=e.need.races-life.state.races;
  return {title:'Uzvari vēl '+n+(n===1?' parastā sacīkstē':' parastās sacīkstēs'),text:'Tad varēsi izaicināt '+e.whom+'. Uzvari '+kinds(rounds(e))+', un '+prize+'.',go:'race'};
