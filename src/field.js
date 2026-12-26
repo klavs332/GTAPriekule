@@ -35,7 +35,7 @@ const stages=(kind,tyres,drag)=>{
 const pool=Object.keys(specs).filter(k=>!['golf3','superb','t5','getz'].includes(k));
 
 /** The kind of tyres in a spec: the strangers come on the same as the player. */
-const rubber=(spec,snow)=>{const on=spec.tyre.on;return snow?on?.snow?{radzes:true}:{}:on?.dry?.[0]>1.12?{riepas:'trases'}:on?.dry?.[1]>1?{riepas:'sporta'}:{}};
+export const rubber=(spec,snow)=>{const on=spec.tyre.on;return snow?on?.snow?{radzes:true}:{}:on?.dry?.[0]>1.12?{riepas:'trases'}:on?.dry?.[1]>1?{riepas:'sporta'}:{}};
 const made=new WeakMap();
 /** A spec with these parts. The secret program, `torque`, is no part of a workshop, so it is not in tuning.js. */
 export function fit(kind,{torque=1,...parts}){

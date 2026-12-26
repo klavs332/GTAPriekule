@@ -49,6 +49,11 @@ export const bosses={
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
   win:['Tik tālu braucu, un tāds kauns.','Labi, nauda tava. Mājās teikšu, ka lija.'],
   lose:['Paldies, būs degvielai mājupceļam.','Šo ceļu es atcerēšos. Tevi ne tik ļoti.']},
+ // The people who wait beside the road.
+ ielas:{
+  intro:['O, beidzot kāds apstājās! No šejienes četrsimt metri taisni. Brauksim?','Smuka mašīna. Bet cik viņa iet? Pārbaudīsim.','Es te stāvu jau stundu, un neviens neuzdrošinās. Nauda kabatā, ceļš tukšs.','Likmi maksāju par katru savu zirgspēku. Rēķini pats.','Policija tikko aizbrauca. Mums ir kādas divdesmit sekundes, tieši pietiks.'],
+  win:['Nu bļin! Še nauda, un nevienam nestāsti.','Godīgi. Par katru zirgspēku samaksāts.','Labi, tu esi ātrāks. Šodien.'],
+  lose:['Es taču teicu, ka viņa iet!','Es te stāvēšu arī rīt. Atbrauc ar kaut ko ātrāku.','Paskaties darbnīcā, kas tur tev zem pārsega guļ.']},
  radari:{
   intro:['Šodien ātrumu mēra, bet sodu neraksta. Pirmo reizi mūžā.','Radaram pie finiša vienalga. Tas skaita, cik ātri tu brauci garām.','Mašīnā viss piesprādzēts? Labi. Smaidi, tevi bildēs.'],
   win:['Tik daudz bilžu, un nevienu nevar likt pie sienas.','Labi, nauda tava. Bildes atsūtīšu pa pastu.'],

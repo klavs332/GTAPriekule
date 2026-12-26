@@ -23,13 +23,16 @@ export const kinds={
  // One in front, one behind him, and the gap between them.
  lideris:{name:'Seko līderim',line:'#6fcfcb',fill:'#0f5a60',shape:'M0-48 38-20V44L0 32-38 44V-20Z',glyph:[
   [carTop,{at:[0,-20,.8,0]}],[carTop,{at:[0,17,.8,0]}],['M-22-20V17M22-20V17M-27-20h10M-27 17h10M17-20h10M17 17h10',{w:3.4}]]},
+ // Somebody beside his car, in a balloon: he may be spoken to and challenged.
+ ielas:{name:'Ielas drags',line:'#b4e34f',fill:'#40600f',shape:'M-32-44H32Q46-44 46-30V10Q46 24 32 24H12L-6 46V24H-32Q-46 24-46 10V-30Q-46-44-32-44Z',glyph:[
+  [dot(-17,-25,7.5)+'M-30 13v-14q0-12 13-12t13 12v14z'],[carTop,{at:[19,-10,1.15,0]}]]},
  // Three abreast before one line: real people, who all start at once.
  kopa:{name:'Kopīgās',line:'#f0b7d2',fill:'#7d2c56',shape:'M-24-42H24L48 0 24 42H-24L-48 0Z',glyph:[
   [block(-32,-27,8,6)+block(-16,-27,8,6)+block(0,-27,8,6)+block(16,-27,8,6)+block(-24,-21,8,6)+block(-8,-21,8,6)+block(8,-21,8,6)+block(24,-21,8,6)],
   [carTop,{at:[-22,10,.8,0]}],[carTop,{at:[0,10,.8,0]}],[carTop,{at:[22,10,.8,0]}]]}
 };
 export const SHUT={line:'#98989c',fill:'#404145'},CHOSEN='#fff1e8';
-/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris' or 'kopa'. */
+/** Which sign a race has: 'aplis', 'drags', 'drifts', 'radars', 'ligo', 'izkrisana', 'lideris', 'ielas' or 'kopa'. */
 export const kindOf=e=>e.id==='ligo'?'ligo':e.type in kinds?e.type:'aplis';
 /** The badges in the corners: [x, y, path, colour, width of the line or 0 for a filled one]. */
 const badges={night:[30,-30,'M7 4A9 9 0 1 1-3-9 7.5 7.5 0 0 0 7 4z','#d9c78c',0],won:[30,30,'M-7 0l5 5L7-6','#9fd6ae',4.5],shut:[30,30,'M-6-1h12v9H-6zM-4-1v-3a4 4 0 0 1 8 0v3','#b4b4b8',3]};
