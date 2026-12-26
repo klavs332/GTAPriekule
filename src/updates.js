@@ -5,6 +5,19 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.248',date:'26.12.2026.',title:'BMW 328i E36 un vēl 1 jaunums',changes:[
+  ['BMW 328i E36',
+   'Violets sedans ar 2,8 litru rindas sešinieku bez turbīnas, 193 ZS un aizmugures piedziņa',
+   'Skan kā īsts BMW sešinieks: zemu dobjš, augšā tīrs kauciens',
+   'Salons ar konsoli, kas pagriezta pret šoferi',
+   'Pēc uzvaras pār Eduardu to var nopirkt placī “Starp servisiem” par 5200 €'],
+  ['Audi 80 kā dzīvē',
+   'Apaļāks deguns, buferu stūri, pleci un jumts',
+   'Reste ir augstāka un ieiet motora pārsegā, kā īstajam',
+   'Lukturi ir mazāki, un priekšējie pret stūri ir platāki lejā, nevis augšā',
+   'Melnā josla uz buferiem ir šaurāka']
+ ],numbers:[['Priekšējo lukturu augstums','17 cm','13 cm'],['Aizmugures lukturu augstums','22 cm','19 cm']],
+ tip:'paņem taisno izpūtēju un izgriez to līdz 6500 apgriezieniem. garāžā apskati Audi 80 no priekšas.'},
  {version:'1.247',date:'26.12.2026.',title:'Darbnīcā kamera riņķo ap auto un izmaiņas redz uzreiz',changes:[
   ['Darbnīcā redzi, kā mainās auto',
    'Kamera lēni riņķo ap tavu auto, un darbnīcas saraksts stāv malā',
