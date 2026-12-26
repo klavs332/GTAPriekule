@@ -7,6 +7,21 @@ const ACTED=[1,2,3].flatMap(n=>[...fs.readFileSync('src/film/career'+n+'.js','ut
 if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
+// The start page decides whether to offer touch steering before the game script runs.
+const early=`
+// Exercise the iPhone startup path in Chrome, including a refused WebGL power preference.
+if(location.search==='?ios17'){
+ localStorage.setItem('priekule.name','Tests');
+ Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
+ const match=window.matchMedia.bind(window);
+ window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
+ const fetchFile=window.fetch;
+ window.fetch=(url,options)=>{
+  if(String(url).startsWith('/d/')&&options?.priority==='low')window.prefetched=true;
+  return fetchFile(url,options);
+ };
+}
+`;
 const prep=`<script>
 let captured;const opened=location.hash; // #sakums does not stay in the address
 localStorage.setItem('priekule.versija',location.hash==='#test'?'1.0':${JSON.stringify(updates[0].version)});
@@ -23,17 +38,6 @@ if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
-// Exercise the iPhone startup path in Chrome, including a refused WebGL power preference.
-if(location.search==='?ios17'){
- Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1'});
- const match=window.matchMedia.bind(window);
- window.matchMedia=q=>q==='(pointer:coarse)'?match('all'):match(q);
- const fetchFile=window.fetch;
- window.fetch=(url,options)=>{
-  if(String(url).startsWith('/d/')&&options?.priority==='low')test.prefetched=true;
-  return fetchFile(url,options);
- };
-}
 // For #sture: a wheel that takes USB standard forces, and turns when it is pushed.
 const ffbWheel={level:0,running:false,sent:0};
 if(location.hash==='#sture'){
@@ -122,7 +126,7 @@ function test(){
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
    if(!mode){
      if(location.search==='?ios17'){
-      check(!test.prefetched,'no speculative file downloads on iOS 17');
+      check(!window.prefetched,'no speculative file downloads on iOS 17');
       check(el('overlay').hidden&&localStorage.getItem('priekule-grafika-pedeja')==='viegla','iPhone starts with light graphics');
       const gas=document.querySelector('[data-key=gas]');
       gas.setPointerCapture=()=>{}; // synthetic pointer
@@ -791,7 +795,7 @@ function finish(report){
 setTimeout(test,120);
 </script>`;
 fs.mkdirSync('.work',{recursive:true});
-const page=html.replace('<script>',()=>prep+'<script>');
+const page=html.replace('<script id="loader">',tag=>tag+early).replace('<script>',()=>prep+'<script>');
 fs.writeFileSync('.work/smoke.html',page);
 // The story: the race begins just before the ditch, and the shop waits where the van stands.
 let shorter=0;const count=(s,by)=>{shorter++;return by};
