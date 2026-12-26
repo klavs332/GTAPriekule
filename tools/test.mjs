@@ -130,6 +130,12 @@ test('Registry joins, independently surveyed extra buildings and finite 3D surfa
   const entrance=addresses.get('Aizputes iela 6');
   assert.equal(entrance.frontWall,0);
   assert.ok(Math.hypot(...entrance.doorPoint.map((u,k)=>u-entrance.approach.p[0][k]))<.15);
+  const house=addresses.get('Baznīcas iela 18'),[a,d]=house.projections[0].p;
+  assert.equal(house.frontWall,0);
+  assert.ok(Math.hypot(...house.doorPoint.map((u,k)=>u-(a[k]+d[k])/2))<.01);
+  assert.ok(Math.hypot(...house.doorPoint.map((u,k)=>u-house.approach.p[0][k]))<.01);
+  assert.ok(blocked(73.2,-368.68,.1),'Baznīcas 18 porch steps');
+  assert.ok(!blocked(67.54,-369.1,1.1),'drive to the tyre shop');
   assert.equal(generated.reduce((s,b)=>s+b.appliedStacks,0),73);
   for(const b of generated){
     if(b.doorPoint)assert.ok(!b.survey.party?.includes(b.frontWall));
