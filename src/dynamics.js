@@ -334,7 +334,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const way=u<-.3?-1:1,fast=Math.max(V0,Math.abs(u));
   const pulling=spec.drive==='front'?joint*ratio/W.radius/(m*G)*(centre??1):0;
   const tug=spec.steering.torqueSteer*pulling*(.65+.35*Math.sin(p.way*1.1)+.5*Math.min(1,Math.abs(spinning)/3));
-  const steer=c.steer+tug;p.way+=u*s;
+  const steer=c.steer+tug+(spec.steering.bent||0); // `bent`: a knocked arm or a flat tyre, see condition.js
+  p.way+=u*s;
   const relax=1-Math.exp(-s*Math.max(V0,speed)/T.relax);
   p.af+=(Math.atan2(w+a*r,fast)-steer*way-p.af)*relax;
   p.ar+=(Math.atan2(w-b*r,fast)-p.ar)*relax;

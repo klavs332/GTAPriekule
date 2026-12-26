@@ -103,6 +103,7 @@ export const police={
  map:'Pa karti no policijas neaizbēgsi.'
 };
 export const gatis={
+ sick:['Dators rāda pilnu lapu ar kļūdām. Vispirms aizbrauc pie Svilpes.','Slimam motoram es programmu nelieku. Salabo, tad runāsim.','Te nav ko čipot, te ir ko glābt.'],
  busy:['Šodien netieku, atbrauc vēlāk.','Man pašam golfs izjaukts.','Man tagad pusdienas. Kotletes atdziest.','Dators atjauninās. Trešo stundu.',
   'Vads kaut kur pazudis, meklēju. Pabrauc riņķī.','Tikko rokas nomazgāju. Vēlāk.'],
  still:['Es taču teicu, vēlāk!','Vēl neesmu ticis. Uzpīpē.','Golfs joprojām izjaukts.'],

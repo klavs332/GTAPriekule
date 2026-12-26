@@ -498,8 +498,16 @@ body.filming #tour{display:none}
 #fuelLamp svg{width:clamp(22px,2vw,32px);height:clamp(22px,2vw,32px);stroke-width:2}
 #fuelLamp b{font-size:10px;line-height:1.1;font-weight:600;white-space:nowrap}
 #fuelLamp.empty{color:#ff4a36;animation:lampOn 1s infinite}#fuelLamp.empty span{filter:drop-shadow(0 0 7px #ff4a36) drop-shadow(0 1px 2px #23201e66)}
+/* Faults of the car, see condition.js: amber, and red with a slow blink when it is serious. In a row over the dial. */
+#lamps{position:absolute;bottom:104%;display:flex;justify-content:center;gap:6px;padding:4px 8px;border-radius:6px;background:#191716a8;color:#ffb020;text-shadow:none}#lamps:empty{display:none}
+#lamps span{display:grid;justify-items:center;align-content:start;min-width:clamp(22px,2vw,32px);animation:lampOn .35s 4}
+#lamps svg{width:clamp(22px,2vw,32px);height:clamp(22px,2vw,32px);stroke-width:1.700;filter:drop-shadow(0 0 5px #ffb02088)}
+#lamps b{font-size:11px;line-height:1.1;font-weight:600;font-variant-numeric:tabular-nums}
+#lamps .bad{color:#ff4a36;animation:lampOn 1s infinite}#lamps .bad svg{filter:drop-shadow(0 0 6px #ff4a36)}
+@media(max-height:590px),(max-width:660px),(pointer:coarse){#lamps{right:0;gap:3px;padding:3px 5px}}
+.system{position:relative}.system::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--state);background:#8fbf8a}.system.warn::after{background:#ffb020}.system.bad::after{background:#ff4a36}
 @keyframes lampOn{50%{opacity:.2}}
-@media(prefers-reduced-motion:reduce){#fuelLamp,#fuelLamp.empty{animation:none}}
+@media(prefers-reduced-motion:reduce){#fuelLamp,#fuelLamp.empty,#lamps span,#lamps .bad{animation:none}}
 #fuel.low{color:#ff9a86}#fuel.low u{background:#ff785f}
 #dyno{position:absolute;right:var(--pad);top:calc(var(--pad) + 66px);width:min(46vw,540px);padding:16px 18px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 40px #0107;pointer-events:auto}
 #dyno canvas,#introMap{display:block;width:100%;height:auto;border-radius:4px;background:#181615}
