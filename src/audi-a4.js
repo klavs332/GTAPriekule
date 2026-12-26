@@ -11,9 +11,9 @@ const crease=shoulderLine([[-2.15,.758],[-1.40,.808],[-.50,.846],[.4,.866],[1.50
 export const a4Body={
  color:'#35184f',plate:'A4 B6',badge:'A4',dial:260,shine:380,flake:.55,coat:.06,
  axles:[-1.325,1.325],track:.758,radius:.317,arch:.366,flare:.023,
- dome:.009,fold:[.441,.106],crown:6,lip:.052,nose:.135,fillet:.021,crease:0,
- plan:[[0,-2.253],[.30,-2.24],[.54,-2.213],[.676,-2.182],[.78,-2.087],[.821,-1.895],[.837,-1.70],[.859,-1.32],[.882,-.45],[.883,.62],[.866,1.32],[.852,1.68],[.837,1.952],[.806,2.095],[.742,2.194],[.62,2.247],[.34,2.283],[0,2.291]],
- front:[[.16,.085],[.20,.043],[.23,.039],[.325,.024],[.35,.024],[.372,.011],[.426,.004],[.49,0],[.54,.006],[.58,.024],[.603,.038],[.647,.048],[.75,.085],[.802,.116]],
+ dome:.014,fold:[.417,.122],crown:6,lip:.052,nose:.135,fillet:.021,crease:0,
+ plan:[[0,-2.253],[.30,-2.24],[.54,-2.218],[.683,-2.174],[.79,-2.083],[.851,-1.895],[.862,-1.70],[.859,-1.32],[.882,-.45],[.883,.62],[.866,1.32],[.852,1.68],[.837,1.952],[.806,2.095],[.742,2.194],[.62,2.247],[.34,2.283],[0,2.291]],
+ front:[[.16,.104],[.203,.053],[.222,.042],[.243,.046],[.335,.032],[.36,.026],[.375,.010],[.40,.005],[.49,0],[.512,.002],[.53,.014],[.57,.055],[.60,.064],[.65,.071],[.75,.093],[.802,.112]],
  rear:[[.188,.138],[.232,.101],[.324,.055],[.368,.043],[.388,.031],[.435,.012],[.501,0],[.537,.003],[.57,.013],[.59,.046],[.61,.083],[.646,.084],[.756,.091],[.84,.104],[.927,.133],[1,.176]],
  side:[[.16,.056],[.225,.032],[.315,.026],[.435,.009],[.592,0],[.742,.001],[.84,.011],[.913,.018],[1,.052]],
  shoulder:[[-2.253,.785],[-2.16,.789],[-2.106,.812],[-1.92,.840],[-1.50,.883],[-1.0,.914],[-.71,.935],[-.19,.947],[.85,.963],[1.70,.985],[2.12,.986],[2.291,.977]],
@@ -23,8 +23,11 @@ export const a4Body={
  silhouette:[[-1.056,.980,-.78,.932],[-.72,1.153,-.535,1.09],[-.37,1.329,-.211,1.289],[-.087,1.390,.03,1.351],[.32,1.414,.37,1.373],[.97,1.418,.97,1.373],[1.53,1.399,1.50,1.36],[1.758,1.364,1.72,1.316],[1.887,1.245,1.84,1.205],[1.997,1.114,1.95,1.083],[2.10,.986,2.049,.975]],
  relief(x,z,y){
   if(z<-1.87){
-   const line=.412+.116*(y-.58);
-   return .017*(1-T.MathUtils.smoothstep(x,line,line+.047))*T.MathUtils.smoothstep(y,.52,.61);
+   const step=T.MathUtils.smoothstep,line=.409+.126*(y-.58);
+   const bonnet=.024*(1-step(x,line,line+.04))*step(y,.55,.592);
+   // Flat belt below the rounded shoulder of the bumper, swept up at the ends.
+   const belt=.005*(1-step(z,-2.09,-1.87))*Math.exp(-(((y-.501-.025*step(x,.41,.8))/.037)**2));
+   return bonnet+belt;
   }
   if(z>2.145)return .012*Math.exp(-(((y-.844)/.02)**2))*(1-T.MathUtils.smoothstep(x,.505,.567));
   return crease(z,y);
@@ -34,13 +37,16 @@ export const a4Body={
 function openings(body){
  const {F,Z,R,B}=ruler(body);
  return {
-  // The cut line is almost straight. The inner edge follows the slant of the
-  // grille and the far tip runs up and back into the wing.
-  head:[[F(.433),.606],[F(.441),.643],[F(.461),.735],[F(.478),.749],[F(.503),.755],[F(.601),.765],[F(.697),.777],[Z(-2.039),.788],[Z(-1.945),.800],[Z(-1.932),.793],[Z(-1.933),.770],[Z(-1.974),.666],[Z(-1.984),.656],[F(.729),.627],[F(.584),.605],[F(.448),.600],[F(.434),.600]],
-  // Near-vertical flanks, tight bottom radii and a shallow crown across the grille.
-  grille:rounded([[-.411,.761,.047],[.411,.761,.047],[.386,.579],[-.386,.579]],.009),
-  mouth:rounded([[-.364,.363],[.364,.363],[.336,.249],[-.336,.249]],.023),
-  duct:rounded([[F(.391),.36],[F(.768),.372],[F(.734),.253],[F(.364),.24]],.021),
+  // Shallow wedge with a pointed inner heel. The top meets the bonnet seam
+  // before turning onto the wing, the lower edge is almost straight in profile.
+  head:[[F(.440),.619],[F(.455),.678],[F(.470),.731],[F(.480),.746],[F(.501),.752],
+   [F(.604),.762],[F(.715),.772],[Z(-2.057),.777],[Z(-2.005),.783],[Z(-1.998),.777],
+   [Z(-2.003),.748],[Z(-2.019),.676],[Z(-2.027),.669],[F(.735),.644],[F(.610),.629],
+   [F(.492),.619],[F(.445),.615]],
+  grille:rounded([[-.411,.757,.045],[.411,.757,.045],[.386,.582],[-.386,.582]],.008),
+  mount:rounded([[-.297,.508],[.297,.508],[.292,.376],[-.292,.376]],.012),
+  mouth:rounded([[-.369,.365],[.369,.365],[.341,.251],[-.341,.251]],.027),
+  duct:rounded([[F(.391),.364],[F(.625),.374],[F(.781),.396],[F(.753),.28],[F(.597),.254],[F(.364),.241]],.013),
   // The diagonal of the tailgate starts at the top of the clear chamber.
   tail:[[R(.544),.641],[R(.548),.745],[R(.556),.845],[R(.565),.860],[R(.623),.924],[R(.636),.932],[R(.744),.929],[B(2.061),.925],[B(2.053),.916],[B(2.052),.891],[B(2.065),.655],[B(2.068),.645],[B(2.08),.640],[R(.689),.635],[R(.551),.635]],
   plate:rounded([[-.322,.842],[.322,.842],[.294,.676],[-.294,.676]],.018)
@@ -51,12 +57,15 @@ export function a4Wall(body){
  const {length:L,spec}=body,{F,Z,R}=ruler(body),open=openings(body);
  const A=artwork(4096,1024,0,L,...wallY,spec.color),gap=seams(A),side=list=>list.map(([z,y])=>[Z(z),y]);
  A.ctx.fillStyle=A.gradient(0,.18,0,1,[[0,'#00000085'],[.25,'#00000022'],[.74,'#ffffff00'],[.84,'#ffffff15'],[1,'#ffffff03']]);A.ctx.fillRect(0,.1,L,1);
- gap([[0,.569],[F(.367),.569],[F(.414),.576],[F(.434),.596],[F(.574),.601],[F(.718),.622],[Z(-1.988),.652],[Z(-1.939),.37],[Z(-1.67),.343]]);
- // The lower valance follows the same skin, so its paint cannot cover a fog lamp.
- A.fill([[0,.155],[0,.366],[F(.40),.367],[F(.736),.378],[Z(-1.94),.369],[Z(-1.685),.341],[Z(-1.685),.157]],'#232429',.46);
- gap([[0,.366],[F(.4),.367],[F(.736),.378],[Z(-1.94),.369]],false);
- const seam=F(.734);
- gap([[F(.720),.779],[seam,body.shoulder(body.plan(seam)[1])]],false);
+ gap([[0,.572],[F(.380),.572],[F(.416),.581],[F(.44),.611],...open.head.slice(12,16).reverse().map(([s,y])=>[s,y-.004]),[Z(-1.947),.387],[Z(-1.67),.343]]);
+ const edge=[[0,.37],[F(.39),.37],[F(.625),.38],[F(.781),.402],[Z(-1.94),.385],[Z(-1.685),.341]];
+ A.fill([[0,.155],...edge,[Z(-1.685),.157]],'#232429',.46);
+ gap(edge);
+ // The washer cap follows the curved bumper, including its rounded shoulder.
+ const cap=rounded([[F(.614),.576],[F(.696),.586],[F(.691),.541],[F(.606),.529]],.009);
+ A.line(cap,'#090614d8',.0028,.05,{close:true});
+ const seam=F(.720);
+ gap([[seam,.772],[seam,body.shoulder(body.plan(seam)[1])]],false);
  gap([[L,.381],[L-R(.604),.385],[Z(2.06),.389],[Z(1.69),.384]],false);
  gap([[L,.59],[L-R(.49),.59],[L-R(.525),.604],[L-R(.545),.631],[L-R(.69),.631],[Z(2.068),.637],[Z(2.06),.557],[Z(2.029),.403],[Z(1.991),.389],[Z(1.69),.384]]);
  gap([[L,.844],[L-R(.32),.843],[L-R(.550),.843]],false);
@@ -77,7 +86,7 @@ export function a4Wall(body){
 export function a4Deck(body){
  const A=artwork(1024,2048,-1,1,...deckZ,body.spec.color),gap=seams(A);
  // End the bonnet seam exactly where it passes from the deck to the wing.
- const seam=ruler(body).F(.734),edge=body.surf(seam,body.shoulder(body.plan(seam)[1]));
+ const seam=ruler(body).F(.720),edge=body.surf(seam,body.shoulder(body.plan(seam)[1]));
  for(const sign of [-1,1])gap([[edge[0]+.004,edge[2]-.01],[.732,-1.83],[.755,-1.54],[.769,-1.11],[.761,-.837]].map(([x,z])=>[sign*x,z]));
  A.fill([[-.8,-.81],[0,-1.073],[.8,-.81],[.80,-.55],[-.8,-.55]],'#0a0b0d',.12);
  gap([[-.69,2.056],[-.57,2.068],[0,2.102],[.57,2.068],[.69,2.056]],false);
@@ -117,25 +126,25 @@ function reflector(parts,lens,at,sign,s,y,w,h,low,indicator=false){
 // The projector looks straight along the road. Only the outer bezel wraps
 // around the wing. Each ring gives radius and recess behind the clear cover.
 function projector(parts,lens,at,sign,low){
- const s=.689,y=.709,centre=at(sign*s,y,0),n=low?20:40;
+ const s=.688,y=.709,centre=at(sign*s,y,0),n=low?20:40;
  const rings=low?[[0,14],[.55,26],[.68,29],[.98,8],[1.08,42]]:
   [[0,14],[.21,15],[.39,18],[.55,23],[.618,29],[.647,29],[.68,25],[.73,24],[.79,19],[.94,8],[.984,7],[1.02,10],[1.05,16],[1.06,50]];
  parts.add(loft(rings.map(([r,d])=>Array.from({length:n},(_,i)=>{
   const a=i*2*Math.PI/n,u=r*Math.cos(a),v=r*Math.sin(a);
-  const [x,h,z]=at(sign*(s+u*.064),y+v*.055,0),t=T.MathUtils.smoothstep(r,.5,.95);
-  return [T.MathUtils.lerp(centre[0]+sign*u*.055,x,t),h,T.MathUtils.lerp(centre[2],z,t)+d*.001,u,v];
+  const [x,h,z]=at(sign*(s+u*.059),y+v*.052,0),t=T.MathUtils.smoothstep(r,.5,.95);
+  return [T.MathUtils.lerp(centre[0]+sign*u*.052,x,t),h,T.MathUtils.lerp(centre[2],z,t)+d*.001,u,v];
  })),0),lens);
 }
 
 const look={key:'a4-b6-xenon',reflector:`
     if(k<.5){
      // Polished chrome, dark gasket, inner retaining ring and coated glass.
-     float glint=exp(-174.*dot(p-vec2(.21,.32),p-vec2(.21,.32)));
-     vec3 bulb=day*vec3(.002,.006,.014)+scene*.073;
+     float glint=exp(-115.*dot(p-vec2(.21,.32),p-vec2(.21,.32)));
+     vec3 bulb=day*vec3(.002,.006,.014)+scene*.135;
      bulb+=vec3(.35,.64,1.)*day*(glint*2.+.13*exp(-abs(p.y+.42)*13.)+.23*exp(-abs(d-.606)*46.));
      bulb+=vec3(.76,.88,1.)*beam*3.1*exp(-d*d*3.);
-     vec3 ring=(.72*scene+silver)*(.085+.41*smoothstep(.72,.91,d))*(1.-.78*smoothstep(.955,1.05,d));
-     ring+=vec3(.8,.92,1.)*day*(exp(-abs(d-.683)*79.)+1.6*exp(-abs(d-.925)*65.));
+     vec3 ring=(.72*scene+silver)*(.052+.62*smoothstep(.71,.91,d))*(.36+.64*smoothstep(-.30,.42,-p.y+.3*p.x))*(1.-.78*smoothstep(.955,1.05,d));
+     ring+=vec3(.8,.92,1.)*day*(.30*exp(-abs(d-.683)*95.)+.49*exp(-abs(d-.925)*108.));
      outgoingLight=mix(bulb,ring,smoothstep(.63,.65,d));
     }else{
      // The folds of the high beam mirror catch strips of sky and road.
@@ -153,12 +162,12 @@ const look={key:'a4-b6-xenon',reflector:`
      outgoingLight=mix(cone,bulb*day*(.24+.78*smoothstep(-.16,.19,p.y))+.21*scene,1.-smoothstep(.17,.22,d));
      outgoingLight+=silver*(exp(-abs(d-.23)*64.)+exp(-abs(d-.93)*80.));
      if(k>1.1&&k<1.3)outgoingLight=outgoingLight*.19+scene*.074;
-     if(k>1.3)outgoingLight*=.45+.32*smoothstep(-.4,.42,-p.y);
-     if(k<1.1)outgoingLight=outgoingLight*.74+vec3(.91,.96,1.)*beam*.30*exp(-d*d*2.);
+     if(k>1.3)outgoingLight*=.23+.46*smoothstep(-.4,.42,-p.y);
+     if(k<1.1)outgoingLight=outgoingLight*(.37+.21*shield)+vec3(.91,.96,1.)*beam*.30*exp(-d*d*2.);
     }
 `,floor:`
     // Graphite surround above a narrow fluted parking lamp at the bottom.
-    float x=p.x,y=p.y,ledge=.628+.058*smoothstep(.53,1.04,x);
+    float x=p.x,y=p.y,ledge=.634+.049*smoothstep(.50,1.00,x);
     float base=1.-smoothstep(ledge,ledge+.004,y);
     float shade=1.-smoothstep(.739,.786,y);
     vec3 graphite=vec3(.003,.006,.009)*day+.028*scene+.025*silver;
@@ -167,12 +176,15 @@ const look={key:'a4-b6-xenon',reflector:`
     float seam=exp(-abs(y-ledge)*685.);
     float facet=.5+.5*cos(x*156.+.89*sin(y*190.));
     float inner=1.-smoothstep(.455,.495,x-.18*(y-.62));
-    vec3 corner=silver*(.074+.37*rib)+.09*scene;
-    vec3 mask=mix(graphite,corner,max(inner,smoothstep(.782,.937,x)));
-    vec3 lower=(.185*silver+.15*scene)*(.25+.51*facet+.22*rib);
+    vec3 corner=silver*(.054+.34*rib)+.09*scene;
+    // Polished return beside the high beam and a clear, ribbed indicator end.
+    vec3 mask=mix(graphite,corner,max(inner,smoothstep(.79,.927,x)));
+    float brow=exp(-abs(y-.742-.064*(x-.455))*390.);
+    mask+=silver*(.41*brow+.57*exp(-abs(x-.501-.18*(y-.66))*310.));
+    vec3 lower=(.11*silver+.058*scene)*(.25+.51*facet+.22*rib);
     lower+=vec3(.9,.91,1.)*day*(.008+.045*rib)*exp(-abs(y-ledge+.018)*44.);
-    float lip=exp(-abs(y-ledge+.028)*515.);
-    outgoingLight=mix(mask,lower,base)*(.32+.68*shade)*(1.-.89*seam)+silver*.49*lip;
+    float lip=exp(-abs(y-ledge+.012)*460.);
+    outgoingLight=mix(mask,lower,base)*(.32+.68*shade)*(1.-.89*seam)+silver*1.04*lip;
 `,tail:`
     // Raised rim and a stepped prismatic window, all measured from the hatch.
     float fw=max(.0006,max(fwidth(p.x),fwidth(p.y))),rim=(k-3.)*.05;
@@ -216,21 +228,32 @@ function*lamps(parts,mats,body,lights){
  const {chrome,dark,black,paint}=mats,{F}=ruler(body),o=openings(body);
  const {form,bar,cover,clear,at,low}=lampKit(parts,body),lens=optics(lights,look);
  const grille=form(o.grille,1),mouth=form(o.mouth,1);
- grille([[-.008,-4],[-.006,2],[-.004,6],[.002,6],[.006,0],[.009,-12]],chrome);
+ grille([[-.005,-4],[-.004,2],[-.002,6],[.002,6],[.005,0],[.007,-12]],chrome);
  grille([[.005,-4],[.012,-22],[1,-25]],dark);
+ // The number plate sits in a separate body-coloured carrier with a narrow joint.
+ const mount=form(o.mount,1);
+ mount([[-.002,-4],[-.001,1],[.003,1],[.005,-4]],dark);
+ mount([[.001,0],[.004,4],[.009,5],[1,5]],paint);
+ if(!low){
+  const tow=form(rounded([[.443,.476],[.513,.48],[.505,.433],[.437,.427]],.008),1);
+  tow([[-.001,0],[0,1.2],[.002,1]],dark);
+  tow([[.001,.8],[.005,1.5],[1,1.5]],paint);
+ }
  mouth([[-.006,-4],[-.003,3],[.001,4],[.004,0]],chrome);
  mouth([[.002,0],[.009,-9],[.016,-30],[1,-34]],black);
  for(let i=0;i<6;i++){
   const w=.38+i*.0039;
   bar(black,-w,w,.598+i*.028,.0034,.002,.013);
   bar(mats.steel,-w,w,.60+i*.028,.00085,.003,.003);
-  if(i<4)bar(mats.trim,-w+.043,w-.043,.266+i*.026,.0037,.001,.014);
+  if(i<4)bar(mats.trim,-w+.043,w-.043,.265+i*.026,.0032,.001,.014);
  }
- if(!low)for(let i=-6;i<=6;i++){
-  const post=d=>[.591,.673,.75].map(y=>at(i*.057+d,y,-.007));
-  parts.strip(mats.trim,post(-.0016),post(.0016));
+ if(!low)for(let i=-5;i<=5;i++){
+  const post=d=>[.591,.673,.75].map(y=>at(i*.065+d,y,-.006));
+  parts.strip(mats.trim,post(-.0022),post(.0022));
+  const rib=d=>[.264,.312,.354].map(y=>at(i*.059+d,y,-.009));
+  parts.strip(mats.trim,rib(-.0016),rib(.0016));
  }
- rings(parts,chrome,body,.669,.046,.0048,.013,false,.341);
+ rings(parts,chrome,body,.669,.045,.0056,.016,false,.226);
  const pocket=form(o.plate,1,true);
  pocket([[-.004,-3],[0,1],[.008,-8],[.018,-24],[1,-25]],paint);
  const lip=(y,d)=>Array.from({length:35},(_,i)=>at((i-17)*.018,y,d,true));
@@ -243,32 +266,39 @@ function*lamps(parts,mats,body,lights){
   lamp([[.002,-3],[.004,-2],[.006,-5]],mats.frame);
   lamp([[.004,-4],[.009,-10],[.016,-23],[.030,-48],[1,-56]],lens,2);
   yield;
-  reflector(parts,lens,at,sign,.553,.699,.068,.054,low);
+  reflector(parts,lens,at,sign,.562,.697,.059,.051,low);
   projector(parts,lens,at,sign,low);
-  reflector(parts,lens,at,sign,.827,.723,.051,.040,low,true);
+  reflector(parts,lens,at,sign,.833,.718,.042,.035,low,true);
   lamp([[0,2],[.009,4],[.032,6],[1,8]],clear);
-  // Flush washer covers on the painted face below the xenon lamps.
-  const washer=form(rounded([[F(.610),.577],[F(.697),.589],[F(.703),.538],[F(.612),.524]],.01),sign);
-  washer([[-.001,-.5],[0,.8],[.001,.8]],mats.dark);
-  washer([[.0008,.5],[.003,1.3],[.011,1.35],[.019,1.4],[1,1.4]],paint);
   yield;
   const duct=form(o.duct,sign);
   duct([[-.006,-5],[0,6],[.008,3],[.014,-29],[1,-32]],black);
+  // The slats slope up around the outer corners and end at the fog bezel.
+  const fx=.668,fy=.317;
   for(let i=0;i<4;i++){
-   const y=.262+.028*i,end=.658-Math.sqrt(Math.max(0,.053**2-(y-.304)**2));
-   bar(mats.trim,sign*F(.376+.006*i),sign*F(end),y,.003,.003,.015);
-   bar(mats.trim,sign*F(1.316-end),sign*F(.73+.006*i),y,.003,.003,.015);
+   const y=.259+.027*i,reach=Math.sqrt(Math.max(0,.049**2-(y+.021-fy)**2));
+   const slat=(from,to)=>{
+    const start=F(from),end=F(to);
+    const row=(dy,d)=>Array.from({length:low?5:10},(_,k)=>{
+     const s=T.MathUtils.lerp(start,end,k/(low?4:9));
+     return at(sign*s,y+dy+.032*((s-.37)/.45)**2,d);
+    });
+    parts.strip(mats.trim,row(.003,.002),row(-.003,.002));
+    parts.strip(mats.trim,row(.003,-.012),row(.003,.002));
+   };
+   slat(.377+.006*i,fx-reach);
+   slat(fx+reach,.745+.007*i);
   }
-  const fog=at(sign*F(.658),.304,.002);
-  parts.add(new T.TorusGeometry(.046,.008,low?4:8,low?16:32),black,fog,[0,-sign*.38,0]);
+  const fog=at(sign*F(fx),fy,.002);
+  parts.add(new T.TorusGeometry(.042,.008,low?4:8,low?16:32),black,fog,[0,-sign*.38,0]);
   // Keep the whole reflector within the 32 mm deep recess.
   const n=low?14:28;
   const cup=loft([[0,.021],[.4,.018],[.93,.003],[1,0]].map(([r,d])=>Array.from({length:n},(_,i)=>{
    const a=i*2*Math.PI/n,u=r*Math.cos(a),v=r*Math.sin(a);
-   return [.042*u,.042*v,d,u,v];
+   return [.037*u,.037*v,d,u,v];
   })),1.15);
   parts.add(cup,lens,fog,[0,-sign*.38,0]);
-  parts.add(new T.SphereGeometry(.041,low?12:24,low?6:12).scale(1,1,.29),clear,fog,[0,-sign*.38,0]);
+  parts.add(new T.SphereGeometry(.037,low?12:24,low?6:12).scale(1,1,.29),clear,fog,[0,-sign*.38,0]);
   yield;
   const tail=form(o.tail,sign,true);
   tail([[-.003,-6],[-.001,2],[.002,2],[.004,-9]],dark);
@@ -301,7 +331,7 @@ export function*a4Trim(args){
   parts.add(new T.TorusGeometry(.034,.003,low?4:8,sides(32)),mats.chrome,[x,.263,2.215]);
   parts.add(new T.CircleGeometry(.033,sides(28)),mats.floor,[x,.263,2.21]);
  }
- decal(mats.dark,false,0,.452,.545,.126,.008);decal(plate,false,0,.452,.52,.112,.013);
+ decal(mats.dark,false,0,.442,.53,.119,.009);decal(plate,false,0,.442,.52,.112,.012);
  decal(mats.dark,true,0,.757,.54,.125,-.021);decal(plate,true,0,.757,.52,.112,-.016);
  mats.emblem.userData.old=[.62,.54,.88,.96];
  decal(mats.emblem,true,-.427,.703,.098,.043,.005,mats.emblem.userData.old);

@@ -217,6 +217,12 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
    for(const c of cells)lay(look.skin||'paint',c);
   }
  }
+ // The replacement bumper covers the stock washer caps.
+ if(look.washers&&fine)for(const side of [-1,1]){
+  const loop=rounded([[.608,.552],[.697,.559],[.697,.517],[.608,.510]],.008,4);
+  const border=d=>[...loop,loop[0]].map(([x,y])=>at(side*(.652+(x-.652)*(1-d/.045)),.534+(y-.534)*(1-d/.021),.0025));
+  out.loft(mat('black'),[border(0),border(.002)]);
+ }
  for(const h of holes){
   yield;
   // The rim: a narrow rounded edge in paint or trim, then a dark wall down to the bottom of the opening.
@@ -383,19 +389,19 @@ const looks={
  s4:{rs:{...rs,roof:{long:.07},badge:['red','RS4']}},
  a4:{
   sline:{
-   front:{gain:.009,drop:-.006,holes:[
+   front:{washers:true,gain:.009,drop:-.006,holes:[
     {one:true,shape:middle(.342,.11,1,-.022),fill:'dark',deep:.036,round:.021,slats:4,slat:'gloss',slatWide:.004,frame:'satin',frameWide:.004},
     {shape:corner(.393,.744,.08,1.04,-.013),round:.023,fill:'dark',deep:.032,slats:3,slatWide:.005}],
     lamps:[{at:[.608,.506],r:.039,deep:.009,projector:true}],lip:{out:.023,high:.024,mat:'paint',up:.008}},
    sills:{out:.020},rear:{gain:.01,holes:[diffuser(.69,.111,{posts:null})],pipes:[{at:[.49,.053],r:.037}],lines:[{mat:'gloss',wide:.004,below:.211}]},badge:['text','S line']},
   sport:{
-   front:{gain:.014,drop:-.007,holes:[
+   front:{washers:true,gain:.014,drop:-.007,holes:[
     {one:true,shape:middle(.342,.03,1.01,-.014),fill:'dark',deep:.041,round:.020,slats:4,slat:'gloss',slatWide:.006},
     {shape:corner(.404,.759,.057,1.20,-.009),round:.026,fill:'dark',deep:.045,slats:4,slat:'gloss',slatWide:.006}],
     lamps:[{at:[.607,.52],r:.043,deep:.01,projector:true}],lip:{out:.022,high:.019,mat:'paint',corners:true}},
    rear:{gain:.016,holes:[diffuser(.705,.127,{posts:null})],pipes:twin(.431,.061,.038),lines:[{mat:'black',wide:.005,below:.219}]},
    sills:{out:.022},roof:{long:.061},badge:['red','S4']},
-  rs:{...rs,front:{...rs.front,holes:comb3(.347,{shape:corner(.423,.772,.016,1.36),cell:27},{cell:28}),lip:{out:.026,high:.021,mat:'carbon'}},
+  rs:{...rs,front:{...rs.front,washers:true,holes:comb3(.347,{shape:corner(.423,.772,.016,1.36),cell:27},{cell:28}),lip:{out:.026,high:.021,mat:'carbon'}},
    rear:{...rs.rear,holes:[diffuser(.706,.137,{fill:'carbon',posts:[.166,.315]})],pipes:[{at:[.518,.066],r:.064,ry:.042}]},
    roof:{long:.088},sills:{trim:'black'},badge:['red','RS']}},
  tt:{sline:{...rline,front:{...rline.front,holes:comb3(.40),lamps:[],lip:{out:.022,high:.014,mat:'satin'}},sills:{trim:'satin'},rear:{...rline.rear,holes:[diffuser(.50,.11)],pipes:[{at:[.30,.10],r:.040}]},badge:['text','S line']},

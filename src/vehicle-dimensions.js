@@ -8,7 +8,7 @@ function shape(front,rear,half,height,head,tail){
  return {front,rear,half,height,head,tail,offsets};
 }
 export const dimensions={
- a4:shape(2.253,2.291,.883,1.428,[.66,.71,2.13],[.65,.80,2.15]),
+ a4:shape(2.253,2.291,.883,1.428,[.65,.71,2.12],[.65,.80,2.15]),
  getz:shape(1.93,1.95,.83,1.495,[.53,.64,1.80],[.65,.76,1.90]),
  xc60:shape(2.34,2.44,.94,1.73,[.72,.83,2.24],[.79,1.13,2.13]),
  g63:shape(2.33,2.50,.97,1.95,[.69,.93,2.18],[.80,.85,2.30]),
