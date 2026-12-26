@@ -1,4 +1,5 @@
 import {shops} from './places.js';
+import {MISSIONS} from './missions.js';
 // The guide of a new game: Marta, the navigator, says what to do and shows where things are. Only what she
 // says and what has to be done, without any drawing; tour-mode.js shows it, tour-voices.js speaks it.
 // Every line is recorded. A changed one needs a new recording, see tour-voices.js.
@@ -13,6 +14,9 @@ export const tips={
   keys:[['Gāze','W','rt','↑'],['Bremze','S','lt','↓'],['Stūre','A D','','‹ ›'],['Atpakaļ uz ceļa','R','down','Pauze']]},
  van:{id:'van',text:'Par to grāvi es klusēšu. Brauc uz zilgano punktu mazajā kartē. Pie veikala apstājies aplī un pagaidi, kamēr izkrauj alu.',keys:[]}
 };
+
+/** Told only while there are errands, see missions.js. The recording waits for them. */
+const errands={id:'missions',text:'Te ir misijas. Aizved Veltai olas, un viņa samaksās. Tikai brauc maigi!',keys:[['Misijas','U','','Pauze']],light:'pause'};
 
 /**
  * The steps in their order. `keys` are [what, the usual key, the usual gamepad button, touch button].
@@ -45,13 +49,13 @@ export const steps=[
   gatis:'Brauc uz zilgano punktu mazajā kartē. Tur ir Gata darbnīca. Apstājies aplī un nospied pogu ekrānā.',
   turbo:'Brauc uz zilgano punktu mazajā kartē. Tur ir “Svilpe”. Apstājies aplī un nospied pogu ekrānā.'}},
  {id:'shop',inside:'shop',text:'Lūk, šeit par naudu auto kļūst ātrāks. Apskaties cenas un brauc tālāk.',until:'close',panel:'shop',keys:[['Aizvērt','E','b','×']]},
- {id:'missions',text:'Te ir misijas. Aizved Veltai olas, un viņa samaksās. Tikai brauc maigi!',keys:[['Misijas','U','','Pauze']],light:'pause'},
+ ...MISSIONS?[errands]:[],
  {id:'cars',text:'Un te tu tiec uz garāžām. Tur maini auto un gadalaiku. Ziemā naudu dod arī par driftu.',keys:[['Garāža','K','','Pauze']],light:'pause'},
  {id:'end',text:'Tas arī viss! Sāc ar Pirmo izaicinājumu. Ja kaut kas aizmirstas, mani atradīsi pauzes izvēlnē. Laimīgu ceļu!'}
 ];
 
 /** Every spoken line: [id, text]. The file of a recording has the name of its id. */
-export const lines=[...Object.values(tips),...steps].flatMap(s=>typeof s.text==='string'?[[s.id,s.text]]:Object.entries(s.text).map(([shop,text])=>[s.id+shop,text]));
+export const lines=[...Object.values(tips),...steps,...MISSIONS?[]:[errands]].flatMap(s=>typeof s.text==='string'?[[s.id,s.text]]:Object.entries(s.text).map(([shop,text])=>[s.id+shop,text]));
 
 /**
  * Where the guide is. `lasts(id)` tells the seconds a line takes. `from` is what the last game kept.

@@ -5,16 +5,19 @@ import {grid,joker} from './ligo.js';
 import {clamp} from './height.js';
 import {extent} from './extent.js';
 import {calm} from './device.js';
-import {drawSign} from './race-kinds.js';
+import {drawSign,signSVG} from './race-kinds.js';
+import {wayTo} from './routes.js';
 const $=id=>document.getElementById(id);
 // At zoom 1 the map shows the town, at ALL also the country round it.
 const [X0,Z0,X1,Z1]=extent,ALL=Math.min(4200/(X1-X0+200),4050/(Z1-Z0+200));
-const amber='#ffc05b';
+const amber='#ffe45c',ink='#160d2e',land='#1f1540',far='#110a26';
+// The main streets glow like a sunset, from pink in the west to orange in the east.
+let glow=null;const sunset=c=>{if(!glow){glow=c.createLinearGradient(-900,0,1900,0);glow.addColorStop(0,'#ff2e88');glow.addColorStop(.5,'#ff5c6c');glow.addColorStop(1,'#ffa24a')}return glow};
 const zones=town.zones.map(([k,p])=>({k,p,box:aabb(p)}));
 const water=town.streams.map(([p,w])=>({p,w,box:aabb(p)}));
 const airfield={box:airfieldBox};
 const [strip,...aprons]=airfieldPads;
-const colors={forest:'#23483e',wood:'#23483e',scrub:'#233f3a',park:'#2e5548',water:'#34779b',grass:'#2b4b42',industrial:'#32404a',residential:'#2c4048',pitch:'#375e50'};
+const colors={forest:'#143f48',wood:'#143f48',scrub:'#1b3850',park:'#1a5a58',water:'#1fb4d8',grass:'#223556',industrial:'#38235c',residential:'#2b1e54',pitch:'#1f6e64'};
 function path(c,p){
  c.beginPath();for(const [x,z] of p)c.lineTo(x,z);
 }
@@ -26,16 +29,16 @@ function stroke(c,p,col,width){
 function airfieldPlan(c,scale){
  for(const p of aprons){
    path(c,p);c.closePath();
-   c.strokeStyle='#91b6be';c.lineWidth=1.35/scale;c.stroke();
-   c.fillStyle='#587681';c.fill();
+   c.strokeStyle='#afafb2';c.lineWidth=1.35/scale;c.stroke();
+   c.fillStyle='#707073';c.fill();
  }
  path(c,strip);c.closePath();
- c.strokeStyle='#c0dfe5';c.lineWidth=2.2/scale;c.stroke();
- c.fillStyle='#517181';c.fill();
+ c.strokeStyle='#d9d9db';c.lineWidth=2.2/scale;c.stroke();
+ c.fillStyle='#6b6b6e';c.fill();
  const [[x,z],[u,v]]=runway;
  const w=runwayWidth*scale,l=runwayLength*scale;
  c.save();c.translate(x,z);c.rotate(Math.atan2(v-z,u-x));c.scale(1/scale,1/scale);
- const white='#eaf6f7',end=Math.max(1.6,w*.34);
+ const white='#f4f4f6',end=Math.max(1.6,w*.34);
  c.fillStyle=white;
  if(w<13){
    for(const u of [0,l-2])c.fillRect(u,-end,2,2*end);
@@ -57,26 +60,36 @@ function roads(c,x,z,w,h,scale,all){
  c.lineJoin=c.lineCap='round';
  const fill=(p,col)=>{path(c,p);c.fillStyle=col;c.fill()};
  for(const a of zones)if(colors[a.k]&&near(a))fill(a.p,colors[a.k]);
- for(const a of water)if(near(a))stroke(c,a.p,a.w?'#4384a3':'#62717a',Math.max(1.7/scale,a.w*1.25));
+ for(const a of water)if(near(a))stroke(c,a.p,a.w?'#1fa6cc':'#584a80',Math.max(1.7/scale,a.w*1.25));
  if(near(airfield))airfieldPlan(c,scale);
- if(scale>.38)for(const b of town.buildings)if(near(b))fill(b.p,'#536268');
- if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#f3d9ac42',1/scale);c.setLineDash([])}
+ if(scale>.38){
+   // Near by the houses stand up: a dark wall below each roof.
+   const roofs=new Path2D;for(const b of town.buildings)if(near(b)){b.p.forEach(([u,v],i)=>i?roofs.lineTo(u,v):roofs.moveTo(u,v));roofs.closePath()}
+   const up=all?Math.min(7,3.5/scale):0;
+   if(up){c.fillStyle='#0c0620';for(const k of [1,.5]){c.save();c.translate(up*.7*k,up*k);c.fill(roofs);c.restore()}}
+   c.fillStyle='#6a4fae';c.fill(roofs);
+ }
+ if(all){c.setLineDash([6/scale,6/scale]);stroke(c,town.border,'#ff9fd04d',1/scale);c.setLineDash([])}
  for(let i=0;i<3;i++)for(const r of town.roads)if(near(r)&&r.w>2&&(r.real>=6?2:r.real>=4.5?1:0)===i){
    const line=Math.max([1.2,2.4,3.8][i]/scale,r.w);
-   stroke(c,r.p,r.dirt?'#ab8669':['#819299','#becbd0','#f0f3f5'][i],line);
+   if(i===2&&!r.dirt&&all)stroke(c,r.p,'#ff3d812e',line+9/scale);
+   stroke(c,r.p,r.dirt?'#a0707c':['#7966ab','#c3aceb',sunset(c)][i],line);
  }
- if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#ab8669':r.real>=6?'#f0f3f5':r.real>=4.5?'#becbd0':'#819299')}
+ if(scale>1.2)for(const o of town.corners)if(near(o)){const r=o.roads[o.roads[0].real>o.roads[1].real?1:0];fill(o.shape,o.dirt?'#a0707c':r.real>=6?sunset(c):r.real>=4.5?'#c3aceb':'#7966ab')}
  stroke(c,route,amber,Math.max(4/scale,10));
  stroke(c,grid,amber,Math.max(4/scale,14));
  stroke(c,joker,'#65dbec',Math.max(3/scale,9));
 }
 function player(c,x,z,ang){
  c.save();c.translate(x,z);c.rotate(ang);
- c.fillStyle='#ffbb48';c.strokeStyle='#132530';c.lineWidth=2.8;c.lineJoin='round';
+ c.fillStyle='#fff';c.strokeStyle='#ff2e7e';c.lineWidth=4;c.lineJoin='round';
  path(c,[[0,-14],[10,10],[0,6],[-10,10]]);c.closePath();
  c.stroke();c.fill();c.restore();
 }
-export function cartography(go){
+/** What the panel beside the big map covers of it, in pixels. */
+const covered=()=>{const s=document.querySelector('.stops');return s.offsetWidth&&getComputedStyle(s).position==='absolute'?s.offsetWidth+14:0};
+/** `host`: {aim(place): makes it the goal, there(name): he has come to the goal he chose, focus(button): the mark of the pad goes there}. */
+export function cartography(go,host){
  const mini=$('mini'),big=$('full'),base=document.createElement('canvas');
  base.width=base.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
@@ -86,15 +99,17 @@ export function cartography(go){
  const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. One that is still `shut` is grey, with a padlock. */
  function shopPin(c,x,z,r,kind,turn=0,shut=false){
-   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=shut?'#8d979f':signs[kind];c.strokeStyle='#101e2a';c.lineWidth=r*.16;
+   c.save();c.translate(x,z);c.rotate(turn);c.fillStyle=shut?'#959598':signs[kind];c.strokeStyle='#1c1c1f';c.lineWidth=r*.16;
    c.beginPath();c.roundRect(-r,-r,2*r,2*r,r*.45);c.fill();c.stroke();
-   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#10212d';
-   if(shut){c.strokeStyle='#10212d';c.lineWidth=2.6;c.beginPath();c.moveTo(7.8,12);c.lineTo(7.8,8);c.arc(12,8,4.2,Math.PI,0);c.lineTo(16.2,12);c.stroke();c.fillRect(4.8,11,14.4,10)}
+   c.scale(r*.066,r*.066);c.translate(-12,-12);c.fillStyle='#1e1e21';
+   if(shut){c.strokeStyle='#1e1e21';c.lineWidth=2.6;c.beginPath();c.moveTo(7.8,12);c.lineTo(7.8,8);c.arc(12,8,4.2,Math.PI,0);c.lineTo(16.2,12);c.stroke();c.fillRect(4.8,11,14.4,10)}
    else c.fill(picture(kind),'evenodd');
    c.restore();
  }
  // The races to be driven from here, their signs on both maps, and the one whose card is open.
- let races=[],chosen=null,signsAt=[];const pop=$('racePop'),raceList=$('races');let told=null;
+ let races=[],chosen=null,signsAt=[];const pop=$('racePop'),card=$('mapCard');let told=null;
+ // What he has picked on the map, {kind,name,what,x,z,spot,run}, and the way there from the car.
+ let picked=null,preview=null;
  /** Where their signs stand on the big map: beside each other, and clear of the workshops and the places in `fixed`. */
  function beside(fixed,gap){
    const at=races.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
@@ -108,25 +123,40 @@ export function cartography(go){
    }
    return at;
  }
- /** Opens the card of a race on the map, or closes it with null. */
- function choose(spot){
-   chosen=spot;pop.hidden=!spot;raceList.value=spot?.id||'';
-   if(spot)told(spot,pop);
-   // Along the lower edge the card would cover the sign, so the map moves up.
-   if(spot&&w<=520&&(spot.z-z)*scale>-h*.2){fly=null;z=clamp(spot.z+h*.29/scale,Z0,Z1)}
+/** What there is to pick, by the lines of the legend. */
+ const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
+ const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
+   :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
+   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>go(near(p))}));
+ const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+ const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+ /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
+ function pick(t,come=false){
+   picked=t;chosen=t?.spot||null;card.hidden=pop.hidden=!t;preview=t?wayTo(car,t):null;
+   if(t){
+     if(t.spot)told(t.spot,pop);else tell(t);
+     const list=t.kind?byWay(items(t.kind)):[],i=list.findIndex(o=>o.name===t.name&&o.x===t.x);
+     $('mapStep').hidden=list.length<2;$('mapStep').children[1].textContent=titles[t.kind]+' '+(i+1)+' no '+list.length;
+     $('stepBack').onclick=()=>pick(list[(i+list.length-1)%list.length],true);$('stepOn').onclick=()=>pick(list[(i+1)%list.length],true);
+     const low=card.classList.toggle('low',big.clientWidth<=520);
+     if(come||low){
+       const to=Math.max(zoom,3),v=aside({x:t.x,z:t.z,zoom:to}),one=to*Math.min(big.clientWidth/4200,big.clientHeight/4050)||1;
+       fly={...v,x:clamp(v.x-(low?0:120/one),X0-900,X1+900),z:clamp(t.z+(low?big.clientHeight*.07/one:0),Z0-900,Z1+900)};
+     }
+   }
    paint();
  }
- raceList.onchange=()=>{
-   const s=races.find(s=>s.id===raceList.value)||null;
-   if(s){followed=null;zoom=Math.max(zoom,3);scale=zoom*Math.min(w/4200,h/4050);({x,z}=s)}
-   choose(s);
- };
- /** Beside its sign, and inside the map. On a narrow map it lies along the lower edge. */
- function placePop(a,b){
-   const wide=w>520;pop.classList.toggle('low',!wide);
-   if(!wide)return void(pop.style.transform='');
-   const W=pop.offsetWidth,Z=pop.offsetHeight,u=w/2+a,v=h/2+b,left=u+34+W<w-60?u+34:u-34-W;
-   pop.style.transform='translate('+Math.round(clamp(left,10,w-W-10))+'px,'+Math.round(clamp(v-Z/2,10,h-Z-10))+'px)';
+ /** The card of a place that is no race. */
+ function tell(t){
+   const el=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e};
+   const head=el('div','','raceHead'),words=el('div',''),d=preview&&long(preview),dl=document.createElement('dl');
+   head.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)head.firstChild.style.background=signs[t.type];
+   words.append(el('b',t.name),el('small',t.what||titles[t.kind]));head.append(words);dl.append(el('dt',d?'Pa ceļu':'Taisnā līnijā'),el('dd',metres(d||far2(t))));pop.replaceChildren(head,dl);
+   if(t.shut)pop.append(el('p','Vēl slēgts. Atvērsies karjerā.'));
+   const button=(text,run,cls)=>{const b=el('button',text,cls);b.onclick=run;pop.append(b)};
+   if(goal?.mine&&goal.x===t.x&&goal.z===t.z)button('Noņemt mērķi',()=>{mark(null);pick(null)},'gold');
+   else button('Atzīmēt kā mērķi',()=>host.aim({x:t.x,z:t.z,r:t.r||12,name:t.name}),'gold');
+   button('Braukt uzreiz',t.run);
  }
  /** Where the pins stand on the big map, in pixels: neighbours move aside until none covers another. */
  function apart(gap){
@@ -141,14 +171,29 @@ export function cartography(go){
    }
    return at;
  }
- const line=(c,scale)=>{if(course){stroke(c,course,'#0c1926',Math.max(9/scale,8));stroke(c,course,'#ff7a4d',Math.max(5/scale,5))}};
+ const line=(c,scale)=>{if(course){stroke(c,course,'#17171a',Math.max(9/scale,8));stroke(c,course,'#fff04a',Math.max(5/scale,5))}};
+ let trace=null,tried=0;
+ /** The way to the goal: shorter as he drives, and looked for again when he has left it. */
+ function lead(){
+   if(!goal||course)return trace=null;
+   if(goal.mine&&Math.hypot(goal.x-car.x,goal.z-car.z)<22){const {address}=goal;mark(null);host.there(address);return}
+   if(trace){
+     let best=0,least=Infinity,at=null;
+     for(let i=1;i<Math.min(trace.length,14);i++){
+       const [a,b]=trace[i-1],u=trace[i][0]-a,v=trace[i][1]-b,t=clamp(((car.x-a)*u+(car.z-b)*v)/(u*u+v*v||1),0,1),d=Math.hypot(a+u*t-car.x,b+v*t-car.z);
+       if(d<least-.01){least=d;best=i;at=[a+u*t,b+v*t]}
+     }
+     if(least<30){trace=[at,...trace.slice(best)];return}
+   }
+   const now=performance.now();if(trace===null||now-tried>1500){tried=now;trace=wayTo(car,goal)||[]}
+ }
  function mark(b){
-   goal=b||null;
+   goal=b||null;trace=null;
    marked=-1;
  }
  function pin(c,x,z,r){
    c.beginPath();c.arc(x,z,r,0,Math.PI*2);c.fillStyle='#24dcc9';c.fill();
-   c.strokeStyle='#092632';c.lineWidth=r*.21;c.stroke();
+   c.strokeStyle='#212124';c.lineWidth=r*.21;c.stroke();
  }
  // The places the guide speaks of: the picture flies there and rings stand round them, see follow().
  let followed=null,fly=null;const rings=$('rings');
@@ -159,13 +204,15 @@ export function cartography(go){
    marked=next;angle=dir;lastX=x;lastZ=z;
    if(shift>75){
      mx=x;mz=z;
-     const c=base.getContext('2d');c.fillStyle='#223641';c.fillRect(0,0,832,832);
+     const c=base.getContext('2d');c.fillStyle=land;c.fillRect(0,0,832,832);
      c.save();c.translate(416,416);c.scale(scale,scale);c.translate(-x,-z);
      roads(c,x,z,230,230,scale,false);line(c,scale);c.restore();
    }
    const c=mini.getContext('2d');
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
+   if(!next)lead();
+   if(trace?.length>1&&!next){const p=trace.map(([u,v])=>[(u-x)*scale,(v-z)*scale]);c.lineJoin=c.lineCap='round';stroke(c,p,ink,13);stroke(c,p,'#fff04a',7)}
    for(const p of pins){
     const dx=(p.x-x)*scale,dz=(p.z-z)*scale;
     if(Math.hypot(dx,dz)<192)shopPin(c,dx,dz,21,p.type,dir,p.shut);
@@ -188,15 +235,25 @@ export function cartography(go){
    }
    for(const o of others){
     const dx=(o.x-x)*scale,dz=(o.z-z)*scale,k=Math.min(1,186/Math.max(1,Math.hypot(dx,dz)));
-    c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle=DOING[o.doing]?.color||'#57c7ff';c.fill();c.strokeStyle='#0b2230';c.lineWidth=3;c.stroke();
+    c.beginPath();c.arc(dx*k,dz*k,k<1?8:11,0,Math.PI*2);c.fillStyle=DOING[o.doing]?.color||'#57c7ff';c.fill();c.strokeStyle='#1e1e21';c.lineWidth=3;c.stroke();
    }
-   c.translate(0,-176);c.rotate(dir);c.fillStyle='#0c1926cc';c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();
+   c.translate(0,-176);c.rotate(dir);c.fillStyle='#17171acc';c.beginPath();c.arc(0,0,23,0,Math.PI*2);c.fill();
    c.textAlign='center';c.font='bold 24px Segoe UI';c.fillStyle='#fff';c.fillText('Z',0,8);c.restore();
    c.save();c.scale(2,2);player(c,106,106,0);c.restore();
  }
  let x=500,z=-575,zoom=1,scale=1,w=0,h=0,drag=null;
+ // What the big map shows: everything, or only the kind that is open in the legend.
+ let only=null,standAt=[],pinsNow=[],racesNow=[];
  function paint(){
    if($('map').hidden)return;
+   const all=[pins,races];
+   if(only&&!followed){pins=pins.filter(p=>(groups[p.type]||p.type)===only);if(only!=='races')races=chosen?[chosen]:[]}
+   try{draw();pinsNow=pins;racesNow=races}finally{[pins,races]=all}
+   if(picked)cross((picked.x-x)*scale+w/2,(picked.z-z)*scale+h/2);else cross();
+ }
+ /** Thin lines across the whole map that meet at this point of it. */
+ function cross(u,v){const a=$('aimX'),b=$('aimY');a.hidden=b.hidden=u===undefined;if(u!==undefined){a.style.transform='translateX('+u.toFixed(1)+'px)';b.style.transform='translateY('+v.toFixed(1)+'px)'}}
+ function draw(){
    const dpr=Math.min(devicePixelRatio,2);
    w=big.clientWidth;h=big.clientHeight;
    big.width=Math.round(w*dpr);big.height=Math.round(h*dpr);
@@ -204,33 +261,43 @@ export function cartography(go){
    const c=big.getContext('2d');
    c.scale(dpr,dpr);c.translate(w/2,h/2);
    c.save();c.scale(scale,scale);c.translate(-x,-z);
-   c.fillStyle='#233843';c.fillRect(X0,Z0,X1-X0,Z1-Z0);
-   roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);c.restore();
+   c.fillStyle=far;c.fillRect(x-w/scale,z-h/scale,2*w/scale,2*h/scale);c.fillStyle=land;c.fillRect(X0,Z0,X1-X0,Z1-Z0);
+   {const g=scale>.6?100:500,a=x-w/2/scale,b=z-h/2/scale;c.fillStyle='#ff8fd012';for(let q=Math.ceil(a/g)*g;q<a+w/scale;q+=g)c.fillRect(q,b,1/scale,h/scale);for(let q=Math.ceil(b/g)*g;q<b+h/scale;q+=g)c.fillRect(a,q,w/scale,1/scale)}
+   roads(c,x,z,w/(2*scale),h/(2*scale),scale,true);line(c,scale);
+   if(trace?.length>1&&!course){stroke(c,trace,ink,9/scale);stroke(c,trace,'#fff04a',5/scale)}
+   if(preview&&picked){c.setLineDash([2/scale,11/scale]);stroke(c,preview,'#fff',5/scale);c.setLineDash([])}
+   // Where the land ends it sinks into the dark, without an edge.
+   for(const [a,b,A,B] of [[X0,0,X0+500,0],[X1,0,X1-500,0],[0,Z0,0,Z0+500],[0,Z1,0,Z1-500]]){
+     const g=c.createLinearGradient(a,b,A,B);g.addColorStop(0,far);g.addColorStop(1,far+'00');c.fillStyle=g;
+     c.fillRect(Math.min(a||X0,A||X0)-1,Math.min(b||Z0,B||Z0)-1,A===a?X1-X0+2:502,B===b?Z1-Z0+2:502);
+   }
+   c.restore();
    c.textAlign='center';
    // Keep the map legible by limiting the number of labels in a neighbourhood.
    const taken=places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]);
-   const size=zoom<1.6?12:15,stand=apart(size*2.2);taken.push(...stand);
+   const size=zoom<1.6?12:15,stand=standAt=apart(size*2.2);taken.push(...stand);
    const around=followed?[]:signsAt=beside(taken.slice(),size*2.35);if(followed)signsAt=[];taken.push(...around);
    if(zoom>1.3){
      const named=new Set();
-     c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
+     c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle=ink;c.fillStyle='#fff';
      for(const r of town.roads)if(r.name&&r.w>4&&!named.has(r.name)){
        const [a,b]=r.p[Math.floor(r.p.length/2)],u=(a-x)*scale,v=(b-z)*scale;
        if(Math.abs(u)>w/2||Math.abs(v)>h/2||taken.some(([a,b])=>Math.abs(a-u)<105&&Math.abs(v-b)<35))continue;
        c.strokeText(r.name,u,v);c.fillText(r.name,u,v);named.add(r.name);taken.push([u,v]);
      }
    }
-   for(let i=0;i<places.length;i++){
+   if(!only||only==='places'||followed)for(let i=0;i<places.length;i++){
      const [a,b]=taken[i];
      c.beginPath();c.arc(a,b,zoom<1.6?9:11,0,Math.PI*2);
-     c.fillStyle=amber;c.strokeStyle='#101e2a';c.lineWidth=2;c.fill();c.stroke();
-     c.fillStyle='#10212d';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
+     c.fillStyle='#ff2e7e';c.strokeStyle='#fff';c.lineWidth=2;c.fill();c.stroke();
+     c.fillStyle='#fff';c.font='bold 12px Segoe UI';c.fillText(i+1,a,b+4);
    }
    pins.forEach((p,i)=>shopPin(c,...stand[i],size,p.type,0,p.shut));
    around.forEach(([u,v],i)=>{if(races[i]!==chosen)drawSign(c,u,v,size*1.22,races[i].kind,races[i])});
-   {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true});placePop(...around[i])}}
+   {const i=around.length?races.indexOf(chosen):-1;if(i>=0){drawSign(c,...around[i],size*1.75,chosen.kind,{...chosen,chosen:true})}}
+   if(picked&&!chosen){const u=(picked.x-x)*scale,v=(picked.z-z)*scale;c.beginPath();c.arc(u,v,20,0,7);c.strokeStyle=ink;c.lineWidth=7;c.stroke();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();if(!picked.kind){c.beginPath();c.arc(u,v,6,0,7);c.fillStyle='#fff';c.fill()}}
    if(zoom>1.5&&!followed){
-     c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle='#172632';c.fillStyle='#fff';
+     c.textAlign='center';c.font='600 12px Segoe UI';c.lineWidth=3.5;c.strokeStyle=ink;c.fillStyle='#fff';
      // A name that would run over another name or a pin waits until the map is nearer.
      const written=[];
      pins.forEach((p,i)=>{
@@ -242,12 +309,12 @@ export function cartography(go){
      if(zoom>3)races.forEach((p,i)=>{
        const [u,v]=[around[i][0],around[i][1]+size+17],half=c.measureText(p.event.name).width/2;
        if(p===chosen||written.some(([a,b,w])=>Math.abs(a-u)<w+half+6&&Math.abs(b-v)<15)||taken.some(([a,b])=>b!==around[i][1]&&Math.abs(a-u)<half+size&&Math.abs(b-v+4)<size+7))return;
-       c.strokeText(p.event.name,u,v);c.fillStyle='#d5e0e6';c.fillText(p.event.name,u,v);written.push([u,v,half]);
+       c.strokeText(p.event.name,u,v);c.fillStyle='#dedee0';c.fillText(p.event.name,u,v);written.push([u,v,half]);
      });
    }
    if(goal){
      const u=(goal.x-x)*scale,v=(goal.z-z)*scale;
-     pin(c,u,v,6);c.fillStyle='#aafff7';c.lineWidth=4;c.strokeStyle='#152a36';
+     pin(c,u,v,6);c.fillStyle='#aafff7';c.lineWidth=4;c.strokeStyle='#262629';
      c.font='bold 13px Segoe UI';c.strokeText(goal.address,u,v-14);c.fillText(goal.address,u,v-14);
    }
    player(c,(car.x-x)*scale,(car.z-z)*scale,car.dir);
@@ -255,8 +322,8 @@ export function cartography(go){
    const length=metres*scale,span=Math.max(58,length+16);
    // Keep the scale clear of the airfield pin on narrow screens.
    const crowded=taken.some(([a,b])=>a>=-w/2&&a<-w/2+span+21&&b>h/2-60&&b<=h/2);
-   c.translate(crowded?w/2-span-2:18-w/2,h/2-21);
-   c.fillStyle='#101e2ace';c.fillRect(-8,-28,span,39);
+   c.translate(crowded?w/2-span-62-covered():18-w/2,h/2-21);
+   c.fillStyle='#160d2ed0';c.fillRect(-8,-28,span,39);
    c.strokeStyle=c.fillStyle='#f0f3f5';c.lineWidth=2;
    path(c,[[0,-5],[0,0],[length,0],[length,-5]]);c.stroke();
    c.font='600 12px Segoe UI';c.textAlign='left';c.fillText(metres===1000?'1 km':metres+' m',0,-11);
@@ -266,33 +333,80 @@ export function cartography(go){
   fly=null;
   const n=clamp(zoom*f,ALL,18);
   x=clamp(x+u/scale*(1-zoom/n),X0,X1);z=clamp(z+v/scale*(1-zoom/n),Z0,Z1);
-  zoom=n;if(n===ALL){x=(X0+X1)/2;z=(Z0+Z1)/2}paint();
+  zoom=n;if(n===ALL)({x,z}=aside({x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:n}));paint();
  }
  $('plus').onclick=()=>enlarge(1.6);$('minus').onclick=()=>enlarge(1/1.6);
  big.onwheel=e=>{e.preventDefault();enlarge(e.deltaY<0?1.32:1/1.32,e.offsetX-w/2,e.offsetY-h/2)};
- big.onpointerdown=e=>{if(e.button)return;big.setPointerCapture(e.pointerId);drag={u:e.offsetX,v:e.offsetY,x,z}};
+ // One finger moves the map, two bring it nearer. `drag.pan`: this was no click.
+ const fingers=new Map(),tip=$('mapTip');let pinch=null;
+ const spread=()=>{const [a,b]=[...fingers.values()];return {d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,u:(a[0]+b[0])/2,v:(a[1]+b[1])/2}};
+ big.onpointerdown=e=>{
+   if(e.button)return;big.setPointerCapture(e.pointerId);tip.hidden=true;
+   fingers.set(e.pointerId,[e.offsetX,e.offsetY]);drag={u:e.offsetX,v:e.offsetY,x,z,pan:fingers.size>1};
+   pinch=fingers.size===2?spread():null;
+ };
  big.onpointermove=e=>{
-   if(!drag)return;
+   if(!drag)return hover(e);
+   if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.offsetX,e.offsetY]);
+   if(pinch){
+     const now=spread();x=clamp(x-(now.u-pinch.u)/scale,X0,X1);z=clamp(z-(now.v-pinch.v)/scale,Z0,Z1);
+     enlarge(now.d/pinch.d,now.u-w/2,now.v-h/2);pinch=now;return;
+   }
    const du=e.offsetX-drag.u,dv=e.offsetY-drag.v;
    if(Math.hypot(du,dv)>4)drag.pan=true;
    if(drag.pan){fly=null;x=clamp(drag.x-du/scale,X0,X1);z=clamp(drag.z-dv/scale,Z0,Z1);paint()}
  };
- big.onpointercancel=()=>drag=null;
+ /** The finger that stays goes on moving the map from where it is. */
+ const lift=e=>{fingers.delete(e.pointerId);pinch=null;const rest=[...fingers.values()][0];if(rest)drag={u:rest[0],v:rest[1],x,z,pan:true};return !!rest};
+ big.onpointercancel=e=>{if(!lift(e))drag=null};
+ big.onpointerleave=()=>{tip.hidden=true;if(picked)paint();else cross()};
+ /** What lies at this point of the map, as an item for pick(), or null. */
+ function under(a,b,finger){
+   const best=(list,far)=>{let i=-1;list.forEach(([u,v],k)=>{const d=Math.hypot(u-a,v-b);if(d<far){far=d;i=k}});return i},more=finger?7:0;
+   const r=best(signsAt,18+more),p=best(standAt,16+more),q=!only||only==='places'?best(places.map(p=>[(p.x-x)*scale,(p.z-z)*scale]),12+more):-1,u=x+a/scale,v=z+b/scale;
+   if(r>=0)return items('races').find(t=>t.spot===racesNow[r]);
+   if(p>=0){const o=pinsNow[p];return items(groups[o.type]||o.type).find(t=>t.x===o.x&&t.z===o.z)}
+   if(q>=0)return items('places')[q];
+   if(onAirfield(u,v))return {name:airfieldStart.name,what:'Lidlauks',x:u,z:v,run:()=>go({x:u,z:v,name:airfieldStart.name})};
+   const c=closest(u,v,true);
+   return c.d*scale<(finger?26:16)?{name:c.s?.r?.name||'Ceļš',what:'Vieta uz ceļa',x:c.x,z:c.z,run:()=>go({x:c.x,z:c.z})}:null;
+ }
+ /** Its name beside the mouse. */
+ function hover(e){
+   if(e.pointerType==='touch')return;
+   const t=under(e.offsetX-w/2,e.offsetY-h/2);cross(e.offsetX,e.offsetY);
+   tip.hidden=!t;big.style.cursor=t?'pointer':'';if(!t)return;
+   tip.innerHTML='<b></b><small></small>';tip.firstChild.textContent=t.name;tip.lastChild.textContent=(t.what||titles[t.kind])+(t.shut?', vēl slēgta':'');
+   tip.style.transform='translate('+Math.round(clamp(e.offsetX+16,6,w-tip.offsetWidth-6))+'px,'+Math.round(clamp(e.offsetY+18,6,h-tip.offsetHeight-6))+'px)';
+ }
+ // The legend: one kind open at a time, then the map shows only that one and all of it.
+ const legend=[...$('legend').children],kinds=legend.filter(d=>d.dataset.kind);
+ function fold(){for(const d of legend)d.open=false;only=null}
+ function fill(d){
+   const kind=d.dataset.kind,list=items(kind),box=d.lastElementChild,order=byWay(list),free=list.filter(t=>!t.shut).length;
+   d.hidden=!list.length;d.querySelector('em').textContent=free<list.length?free+' / '+list.length:list.length;
+   box.replaceChildren(...list.map(t=>{
+     const b=document.createElement('button'),n=document.createElement('b'),m=document.createElement('em');n.textContent=t.name;m.textContent=metres(far2(t));
+     if(t.spot){b.innerHTML=signSVG(t.spot.kind,{shut:t.shut,night:t.spot.night,won:t.spot.won});b.dataset.id=t.spot.id}
+     else{b.innerHTML='<i class="tile"><svg><use href="#'+(t.shut?'lock':t.type||'spot')+'-icon"/></svg></i>';if(t.type&&!t.shut)b.firstChild.style.background=signs[t.type]}
+     b.classList.toggle('shut',!!t.shut);b.style.order=order.indexOf(t);b.append(n,m);b.onclick=()=>{pick(t,true);host.focus(pop.querySelector('button')||$('stepOn'))};return b;
+   }));
+ }
+ for(const d of legend)d.ontoggle=()=>{
+   if(d.open){for(const o of legend)if(o!==d)o.open=false;only=d.dataset.kind||null}else if(only===d.dataset.kind)only=null;else return;
+   if(picked&&picked.kind!==only)pick(null);
+   if(d.open&&only&&!picked){const [a,b,A,B]=aabb(items(only).map(p=>[p.x,p.z])),W=big.clientWidth-covered(),H=big.clientHeight,one=Math.min(big.clientWidth/4200,H/4050);if(one)fly=aside({x:(a+A)/2,z:(b+B)/2,zoom:clamp(Math.min(W*.8/(A-a+1),(H-150)*.85/(B-b+1))/one,ALL,4)})}
+   paint();
+ };
+ $('locate').onclick=()=>{fly=null;x=clamp(car.x,X0,X1);z=clamp(car.z,Z0,Z1);zoom=Math.max(zoom,4);paint()};
+ let tapped=0,tapAt=[0,0];
  big.onpointerup=e=>{
-   if(!drag)return;
+   if(!drag||lift(e))return;
    const pan=drag.pan;drag=null;if(pan)return;
-   // The nearest sign under the finger. With a card open a click elsewhere only closes it.
-   {
-     const a=e.offsetX-w/2,b=e.offsetY-h/2;let near=null,least=e.pointerType==='touch'?24:18;
-     signsAt.forEach(([u,v],i)=>{const d=Math.hypot(u-a,v-b);if(d<least){least=d;near=races[i]}});
-     if(near||chosen)return choose(near===chosen?null:near);
-   }
-   const u=x+(e.offsetX-w/2)/scale,v=z+(e.offsetY-h/2)/scale;
-   const spot=places.find(p=>Math.hypot(p.x-u,p.z-v)<11/scale);
-   if(spot)return go(spot);
-   if(onAirfield(u,v))return go({x:u,z:v,name:airfieldStart.name});
-   const q=closest(u,v,true);
-   if(q.d*scale<28)go({x:q.x,z:q.z});else enlarge(1.65,e.offsetX-w/2,e.offsetY-h/2);
+   // One click picks, two take him there at once.
+   const now=performance.now(),twice=picked&&now-tapped<380&&Math.hypot(e.offsetX-tapAt[0],e.offsetY-tapAt[1])<24;tapped=now;tapAt=[e.offsetX,e.offsetY];
+   if(twice){tapped=0;return void(pop.querySelectorAll('button')[1]||pop).click()}
+   pick(under(e.offsetX-w/2,e.offsetY-h/2,e.pointerType==='touch'));
  };
  const names=Object.keys(streetLengths);
  const select=$('streets');
@@ -309,36 +423,52 @@ export function cartography(go){
  for(const name of [...addresses.keys()].sort(sort.compare)){
    $('houses').append(new Option(name,name));namesByKey.set(normalize(name),name);
  }
- address.oninput=()=>address.setCustomValidity('');
+ // One box for everything there is on the map. Names that begin with the words come first.
+ const hits=$('hits'),near=p=>{const q=closest(p.x,p.z,true);return {x:q.x,z:q.z}};
+ function search(text){
+   const want=normalize(text);if(!want)return [];
+   const found=[],add=(t,run)=>{const n=normalize(t.name),i=n.indexOf(want);if(i>=0)found.push({name:t.name,kind:(t.what||titles[t.kind])+(t.shut?', slēgta':''),run:run||(()=>pick(t,true)),rank:i===0?0:n[i-1]===' '?1:2})};
+   for(const kind of Object.keys(titles))for(const t of items(kind))add(t);
+   for(const name of names)if(streetStart(name)){const p=streetStart(name);add({name,what:'Iela',x:p.x,z:p.z,run:()=>go(p)})}
+   found.sort((a,b)=>a.rank-b.rank);
+   if(/\d/.test(want)||found.length<7)for(const [n,name] of namesByKey)if(n.startsWith(want)&&found.length<40)found.push({name,kind:'Adrese',run:()=>drive(name)});
+   return found.slice(0,7);
+ }
+ function list(){
+   const found=search(address.value);hits.hidden=!found.length;
+   hits.replaceChildren(...found.map(f=>{const b=document.createElement('button'),n=document.createElement('b'),k=document.createElement('small');b.type='button';n.textContent=f.name;k.textContent=f.kind;b.append(n,k);b.onclick=()=>{address.value='';hits.hidden=true;f.run()};return b}));
+ }
+ address.oninput=()=>{address.setCustomValidity('');list()};
  $('find').onsubmit=e=>{
    e.preventDefault();
-   const name=namesByKey.get(normalize(address.value));
+   const name=namesByKey.get(normalize(address.value)),first=name?null:search(address.value)[0];
+   if(first){address.value='';hits.hidden=true;address.blur();return first.run()}
+   drive(name);
+ };
+ function drive(name){
    const spot=addressStart(name);
    if(!spot){
-     address.setCustomValidity(name?'Tuvumā nav drošas starta vietas.':'Izvēlies adresi no saraksta, piemēram, Aizputes iela 16.');
+     address.setCustomValidity(name?'Tuvumā nav drošas starta vietas.':'Tāda nav. Pamēģini, piemēram, Aizputes iela 16.');
      address.reportValidity();return;
    }
-   address.value='';go(spot);
- };
- places.forEach((p,i)=>{
-   const b=document.createElement('button');
-   b.innerHTML='<span>'+(i+1)+'</span>'+p.name;
-   b.onclick=()=>go(p);$('destinations').append(b);
- });
+   address.value='';hits.hidden=true;address.blur();pick({name,what:'Adrese',x:spot.x,z:spot.z,run:()=>go(spot)},true);
+ }
  /** A small picture of a race course that fills the canvas, or of the streets round a single point. `start` is for an outline, which has no ends. */
  function sketch(canvas,p,start=null){
    const c=canvas.getContext('2d'),W=canvas.width,Z=canvas.height,[a,b,A,B]=p.length>1?aabb(p):[p[0][0]-420,p[0][1]-420,p[0][0]+420,p[0][1]+420],scale=Math.min((W-70)/(A-a),(Z-70)/(B-b),1.6);
-   c.setTransform(1,0,0,1,0,0);c.fillStyle='#233843';c.fillRect(0,0,W,Z);
+   c.setTransform(1,0,0,1,0,0);c.fillStyle=land;c.fillRect(0,0,W,Z);
    c.save();c.translate(W/2,Z/2);c.scale(scale,scale);c.translate(-(a+A)/2,-(b+B)/2);
-   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#0c1926',11/scale);stroke(c,p,'#ff7a4d',6/scale);c.restore();
+   roads(c,(a+A)/2,(b+B)/2,W/2/scale,Z/2/scale,scale,false);stroke(c,p,'#17171a',11/scale);stroke(c,p,'#fff04a',6/scale);c.restore();
    const at=([x,z])=>[W/2+(x-(a+A)/2)*scale,Z/2+(z-(b+B)/2)*scale];
-   for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#101e2a';c.lineWidth=3;c.stroke()}
+   for(const [q,colour] of start?[[start,'#ffbf56']]:[[p.at(-1),'#fff'],[p[0],'#ffbf56']]){const [u,v]=at(q);c.beginPath();c.arc(u,v,9,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#1c1c1f';c.lineWidth=3;c.stroke()}
  }
  /** The whole town, or both the car and the goal. */
  function whole(){
-   if(!goal)return car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:1}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL};
-   return {x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)};
+   if(!goal)return aside(car.z>-2500&&car.x>-1500?{x:500,z:-575,zoom:.9}:{x:(X0+X1)/2,z:(Z0+Z1)/2,zoom:ALL});
+   return aside({x:(goal.x+car.x)/2,z:(goal.z+car.z)/2,zoom:clamp(Math.min(4200/(Math.abs(goal.x-car.x)*1.35+1),4050/(Math.abs(goal.z-car.z)*1.35+1)),ALL,7)});
  }
+ /** The same view, in the middle of what the panel leaves free. */
+ function aside(v){const one=v.zoom*Math.min(big.clientWidth/4200,big.clientHeight/4050);return one?{...v,x:v.x+covered()/2/one,z:v.z-($('map').querySelector('.head').offsetHeight*.2)/one}:v}
  /** Where all these places are in view, their names beside them. Two next to each other are looked at from nearer. */
  function sight(list){
    const [a,b,A,B]=aabb(list.map(p=>[p.x,p.z])),one=Math.min(w/4200,h/4050),name=42+8*Math.max(...list.map(p=>p.short.length));
@@ -358,13 +488,13 @@ export function cartography(go){
    if(Math.hypot(fly.x-x,fly.z-z)*zoom*Math.min(w/4200,h/4050)<.5&&Math.abs(Math.log(fly.zoom/zoom))<.004){({x,z,zoom}=fly);fly=null}
    paint();
  }
- return {radar,paint,mark,sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
+ return {radar,paint,mark,/** Closes the card if one is open. */back(){if(!picked)return false;const {kind}=picked;pick(null);host.focus(kinds.find(d=>d.dataset.kind===kind&&d.open)?.querySelector('.items button')||legend[0].firstElementChild);return true},sketch,follow,get goal(){return goal},pins(list){pins=list;marked=-1},
  /** The races, spots of race-spots.js with {shut,won}, and `tell(spot,box)`, which fills the card of one. */
  races(list,tell){
    races=list;told=tell;marked=-1;
-   raceList.hidden=!list.length;raceList.replaceChildren(new Option('Sacīkstes · '+list.filter(s=>!s.shut).length+' no '+list.length+' vaļā',''),...list.map(s=>new Option(s.event.name+(s.shut?' · slēgta':s.won?' · uzvarēta':''),s.id)));
  },course(p){course=p;mx=Infinity;marked=-1},open(){
-   ({x,z,zoom}=whole());followed=fly=chosen=null;pop.hidden=true;raceList.value='';rings.replaceChildren();
+   ({x,z,zoom}=whole());followed=fly=chosen=picked=preview=drag=pinch=null;fingers.clear();fold();for(const d of kinds)fill(d);address.value='';address.setCustomValidity('');hits.hidden=tip.hidden=true;
+   card.hidden=pop.hidden=true;rings.replaceChildren();
    paint();
  }};
 }

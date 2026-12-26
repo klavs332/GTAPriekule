@@ -1,7 +1,7 @@
 // Race routes on the real streets. Only the corner points are chosen by hand; the
 // way between them is searched on the road map. The last leg runs past the finish,
 // so that everyone has room to brake.
-import {town,blocked} from './town.js';
+import {town,blocked,closest} from './town.js';
 import {route as oval,trials,tracks} from './ligo.js';
 const BEND=1.25; // points for a km/h at a radar after a bend
 const STEP=2,OUT=80; // metres between points, and from the finish to the end of the road used
@@ -46,10 +46,10 @@ export const plans=[
 
 const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10);
 /** Junctions and bends of every paved street a race may use, with `gravel` the main gravel roads too. */
-function graph(gravel){
+function graph(gravel,any){
  const nodes=new Map(),at=p=>{const k=key(p);if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
  for(const r of town.roads){
-  if(r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
+  if(any?r.w<2:r.w<4.7||r.dirt&&!(gravel&&r.k==='secondary')||r.k==='raceway')continue;
   for(let i=1;i<r.p.length;i++){
    const a=at(r.p[i-1]),b=at(r.p[i]),d=Math.hypot(a.p[0]-b.p[0],a.p[1]-b.p[1]);
    // Wide streets first: a slightly longer way on them beats a narrow yard.
@@ -57,7 +57,7 @@ function graph(gravel){
    a.to.push([b,cost,r.w]);if(!r.one)b.to.push([a,cost,r.w]);
   }
  }
- return [...nodes.values()];
+ return any?nodes:[...nodes.values()];
 }
 function nearest(nodes,[x,z]){
  let best,d=Infinity;for(const n of nodes){const q=(n.p[0]-x)**2+(n.p[1]-z)**2;if(q<d){d=q;best=n}}
@@ -128,6 +128,19 @@ function lay(plan,list){
 }
 /** The paved streets as junctions and bends {p:[x,z],to:[[the next one,cost,width],…]}, for whoever finds his own way, see leader.js. */
 export const streets=graph();
+let every=null;
+/** The way by road from one place to another, on any road there is: points [x,z], or null. For the map. */
+export function wayTo(from,to){
+ every??=graph(true,true);
+ const known=r=>r.w>=2&&every.has(key(r.p[0])),snap=(p,out)=>{
+  const q=closest(p.x,p.z,true,known);if(!q.s)return null;
+  const n={p:[q.x,q.z],to:[],s:q.s},ends=[every.get(key(q.s.a)),every.get(key(q.s.b))].filter(Boolean);
+  for(const e of ends){const d=Math.hypot(e.p[0]-q.x,e.p[1]-q.z);if(out)n.to.push([e,d,5]);else e.to.push([n,d,5])}
+  n.ends=ends;return n;
+ };
+ const a=snap(from,true),b=snap(to,false);if(!a||!b)return null;
+ try{return a.s===b.s?[a.p,b.p]:[a.p,...way(a,b).map(([n])=>n.p)]}catch{return null}finally{for(const e of b.ends)e.to.pop()}
+}
 const nodes=streets,lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
 /** `laps` rounds of the track at Līgo, from its grid. `lapAt` tells which one it is with `left` metres to the finish. Not among the routes of the town, as the story's is not: it runs on gravel. */
 export const ligoRoute=(laps=>{

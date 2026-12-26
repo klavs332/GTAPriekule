@@ -58,7 +58,7 @@ function test(){
        check(el(id).getAttribute('aria-pressed')===String(id==='december'),'December view '+id);
      press('KeyK');check(el('stalls').hidden&&el('overlay').hidden&&!el('hud').classList.contains('scene'),'back on the road');
      for(const [name,street] of [['Raiņa 3/5','Raiņa iela'],['Galvenā 1','Galvenā iela'],['Aizputes 14A','Aizputes iela']]){
-       press('KeyM');el('address').value=name;el('find').requestSubmit();captured(1);
+       press('KeyM');el('address').value=name;el('find').requestSubmit();el('racePop').lastChild.click();captured(1);
        check(el('overlay').hidden&&el('street').textContent===street,'December address '+name);
      }
      key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');
@@ -68,7 +68,7 @@ function test(){
    if(mode==='map'){press('KeyM');return}
    if(mode==='driver'){press('KeyC');captured(1);el('toast').hidden=true;return}
    if(mode.startsWith('place')){
-     press('KeyM');el('destinations').children[Number(mode[5])].click();
+     press('KeyM');el('destinations').children[Number(mode[5])].click();el('racePop').lastChild.click();
      if(mode.endsWith('c'))press('KeyC');
      captured(1);el('toast').hidden=true;return;
    }
@@ -84,34 +84,34 @@ function test(){
      run(19);
      check(el('drift').hidden&&Number(el('speed').textContent)<before,'Līgo tyre wall ends the slide');
      release('KeyW');release('KeyD');press('KeyC');run(3);
-     press('KeyM');el('destinations').children[7].click();run(1);
+     press('KeyM');el('destinations').children[7].click();el('racePop').lastChild.click();run(1);
      check(el('street').textContent==='Priekules lidlauks','winter runway');
      finish('PASSED');return;
    }
    if(mode==='misija'){
-     // Both errands, moved to one spot a short drive from the start.
+     // The errands are out of the menu for now (MISSIONS in src/missions.js), but they still work. Both, moved to one spot a short drive from the start.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},info=()=>el('missionInfo').textContent;
-     run(1);press('KeyU');check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
+     run(1);el('goErrands').click();check(!el('missions').hidden&&el('errands').children.length===3,'errand list');
      el('allMissions').click();run(1);check(!el('mission').hidden&&el('missionName').textContent==='Klusuma brīdis','first errand');
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');check(info()==='Apstājies aplī','arrive');
      key('Space');run(40);release('Space');check(!el('action').hidden&&el('actionText').textContent==='Uzpīpē','action');
      run(120);check(el('missionName').textContent==='Vakars pie Gata','second errand');
      check(Number(localStorage.getItem('priekule.misija.0'))>0,'errand record');
      run(170);check(el('mission').hidden&&el('action').hidden&&!el('haze').hidden&&el('toast').textContent.includes('abas kopā'),'round finished');
-     press('KeyU');check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');press('KeyU');
+     el('goErrands').click();check(el('stopMission').hidden&&el('roundBest').textContent.length>9,'round record');el('goErrands').click();
      run(480);check(el('haze').hidden,'haze clears');
-     press('KeyU');el('errands').children[1].click();run(1);check(el('missionName').textContent==='Vakars pie Gata','single errand');
-     press('KeyU');el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
+     el('goErrands').click();el('errands').children[1].click();run(1);check(el('missionName').textContent==='Vakars pie Gata','single errand');
+     el('goErrands').click();el('stopMission').click();run(1);check(el('mission').hidden,'stop errand');
      // Eggs for Velta: load them, brake hard on the way back, and what is left is kept and paid.
      const eggs=()=>Number(el('eggsLeft').textContent),purse=()=>JSON.parse(localStorage.getItem('priekule.karjera')).money;
-     press('KeyU');el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
+     el('goErrands').click();el('errands').children[2].click();run(1);check(el('missionName').textContent==='Kiwi Market'&&el('cargo').hidden&&el('missionTime').textContent==='2:20','to the shop '+el('missionTime').textContent);
      key('KeyW');for(let i=0;i<120&&info()!=='Apstājies aplī';i++)run(1);release('KeyW');key('Space');run(130);release('Space');
      check(!el('cargo').hidden&&eggs()===30&&el('missionName').textContent==='Piegāde Veltai','thirty eggs '+eggs());
      key('KeyS');for(let i=0;i<200&&info()!=='Apstājies aplī';i++)run(1);release('KeyS');key('Space');run(20);press('KeyR');run(1);release('Space');key('Space');
      const before=purse();for(let i=0;i<200&&!el('mission').hidden;i++)run(1);release('Space');
      const kept=/^(\\d+) [\\d.]+$/.exec(localStorage.getItem('priekule.misija.olas'));
      check(el('mission').hidden&&kept&&+kept[1]>0&&+kept[1]<=30&&purse()>before,'eggs delivered '+localStorage.getItem('priekule.misija.olas')+' '+before+' '+purse());
-     press('KeyU');check(/ola/.test(el('errands').children[2].querySelector('em').textContent),'the eggs are remembered');press('KeyU');
+     el('goErrands').click();check(/ola/.test(el('errands').children[2].querySelector('em').textContent),'the eggs are remembered');el('goErrands').click();
      finish('PASSED');return;
    }
    if(mode==='sakums'){
@@ -148,8 +148,8 @@ function test(){
      press('KeyM');reach('career');press('KeyO');reach('next');for(const [id,lit] of [['next','nextBoss'],['bosses','blacklist'],['races','events'],['shops','shopList']]){reach(id);check(el(lit).classList.contains('lit')&&document.querySelectorAll('.lit').length===1,'lights '+lit)}
      reach('careerEnd');press('KeyO');reach('go');check(/^\\d.* k?m$/.test(text('tourAway'))&&text('tourText').includes('Svilpe'),'how far it is: '+text('tourAway')+text('tourText'));
      // The street of the workshop, whose ring is wider here. The dot must be there again after the jump.
-     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
-     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('missions');check(el('pause').classList.contains('lit'),'the missions');reach('cars');reach('end');
+     press('KeyM');el('address').value='Vaiņodes iela 15A';el('find').requestSubmit();el('racePop').lastChild.click();reach('go');key('KeyW');for(let i=0;i<150&&(el('prompt').hidden||!el('promptText').textContent.includes('Svilpe'));i++)look();release('KeyW');key('Space');for(let i=0;i<99&&text('speed')!=='0';i++)look();release('Space');look();
+     press('KeyE');look();check(!el('shop').hidden&&step()==='shop','at the workshop '+step()+text('tourAway')+' '+text('promptText'));press('KeyE');reach('cars');reach('end');
      for(let i=0;i<150&&!el('tour').hidden;i++)look();check(el('tour').hidden&&guide()==='ja'&&!document.querySelector('.lit'),'all is told '+guide());
      check(told.join()===${JSON.stringify(steps.map(s=>s.id).join())},'every step in its order: '+told.join());
      // Once more out of the pause menu, only as far as the button "Tālāk" goes: whoever closes the map early goes on to the career.
@@ -193,7 +193,7 @@ function test(){
      check(saved().money===purse+15000&&text('toast').includes('HESOYAM')&&el('hud').classList.contains('clean')===clean&&el('career').hidden&&el('overlay').hidden,'the cheat word and nothing else: '+saved().money);
      press('Escape');word();check(saved().money===purse+30000&&!el('menu').hidden,'also in the menu');press('Escape');
      // The same race from the free drive: its card on the map, the goal, the jump to its ring and E.
-     const pickRace=id=>{press('KeyM');run(1);el('races').value=id;el('races').dispatchEvent(new Event('change'))},pop=()=>[...el('racePop').querySelectorAll('button')];
+     const pickRace=id=>{press('KeyM');run(1);document.querySelector('#legend [data-id='+id+']').click()},pop=()=>[...el('racePop').querySelectorAll('button')];
      pickRace('drags2');check(!el('racePop').hidden&&!pop().length&&el('racePop').textContent.includes('Atvērsies pēc 1 uzvarēta bosa'),'a race that is still shut');press('KeyM');
      pickRace('diena1');check(pop().length===2&&el('racePop').textContent.includes('Pirmais izaicinājums'),'card of a race');pop()[0].click();run(2);check(el('overlay').hidden&&el('race').hidden,'marked as the goal');
      pickRace('diena1');pop()[1].click();run(2);check(!el('prompt').hidden&&text('promptText')==='Pirmais izaicinājums'&&el('race').hidden,'in the ring: '+text('promptText'));
@@ -411,11 +411,11 @@ function test(){
      hit('b','down');check(aim()===el('goCareer'),'back to the pause menu and down');hit('down');check(aim()===el('goGarage'),'the garage is next');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
-     hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
-     for(let i=0;i<9&&aim()!==el('streets');i++)hit('up');check(aim()===el('streets'),'list of streets');
+     hit('view');check(!el('map').hidden&&aim()?.matches('#legend summary'),'map');
+     el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)hit('down');check(aim()===el('streets'),'list of streets');
      hit('a','down','down');check(el('streets').selectedIndex===2,'chooses in a list');hit('b');check(el('streets').selectedIndex===0&&!el('map').hidden,'gives it up');
      hit('a','down','a');check(el('overlay').hidden,'drives to the street');
-     hit('view','a');set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
+     hit('view');el('destinations').children[0].click();run(1);check(el('racePop').contains(aim())&&!el('map').hidden,'the mark goes to the card');hit('b');check(el('racePop').hidden&&!el('map').hidden,'B closes the card first');el('destinations').children[0].click();el('racePop').lastChild.click();run(1);set('rt',.6);pad.axes[0]=.3;run(50);const fast=Number(text('speed'));check(fast>5,'drives on part of the throttle '+fast);
      plugged=false;run(1);check(!el('menu').hidden&&!el('padLost').hidden&&!document.body.classList.contains('pad'),'unplugged: pause');
      press('Escape');run(60);check(Number(text('speed'))<fast,'nothing stays pressed');
      // On that drive from Zviedru vārti lies the first cap: its card stops the game, and the golden button goes on.
@@ -429,10 +429,10 @@ function test(){
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='golf3','the list of cars');
      keysTo('Backspace');check(el('garage').hidden&&!el('stalls').hidden,'Backspace goes one step back');keysTo('Backspace');check(el('stalls').hidden,'and out');keysTo('Escape');
-     el('goSettings').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
+     el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();run(1);for(let i=0;i<13&&aim()!==el('motionBlur');i++)keysTo('ArrowDown');
      const blurred=el('motionBlur').valueAsNumber;keysTo('ArrowLeft');check(aim()===el('motionBlur')&&el('motionBlur').valueAsNumber===blurred-5,'arrows change a slider, the mark is on '+(aim()?.id||aim()?.textContent));keysTo('ArrowRight');
      keysTo('Escape','Escape');check(el('overlay').hidden,'Escape closes');
-     keysTo('KeyM');for(let i=0;i<9&&aim()!==el('streets');i++)keysTo('ArrowUp');
+     keysTo('KeyM');el('mapMore').open=true;run(1);for(let i=0;i<14&&aim()!==el('streets');i++)keysTo('ArrowDown');
      keysTo('Enter','ArrowDown','ArrowDown');check(el('streets').selectedIndex===2,'arrows choose in a list');
      keysTo('Escape');check(el('streets').selectedIndex===0&&!el('map').hidden,'Escape gives the list up');keysTo('KeyM');
      window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyO'}));run(1);const kept=aim();
@@ -486,7 +486,8 @@ function test(){
    press('KeyI');check(el('overlay').hidden,'resume with I');
    // Steer into the yield sign on the right of Vaiņodes iela. Check
    // the impact before reaching the pedestrian railing just behind it.
-   captured(1);key('KeyW');captured(501);key('KeyD');captured(1051);
+   // Steered for 0.55 s the car only just reached it; around 0.68 s it hits it with room on both sides.
+   captured(1);key('KeyW');captured(501);key('KeyD');captured(1181);
    release('KeyD');captured(1701);captured(2301);release('KeyW');
    check(Number(el('speed').textContent)>0,'drive after sign impact');
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
@@ -517,7 +518,7 @@ function test(){
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
      }
    }
-   press('KeyM');el('destinations').children[0].click();captured(2401);
+   press('KeyM');el('destinations').children[0].click();el('racePop').lastChild.click();captured(2401);
    let link='',pano='';
    window.open=url=>link=url;
    Object.defineProperty(el('photo'),'src',{set(url){pano=url}});
@@ -536,10 +537,11 @@ function test(){
    check(el('overlay').hidden&&el('street').textContent==='Galvenā iela','start driving at fire station');
    press('KeyM');check(!el('map').hidden,'map');
    check(el('destinations').children.length===11,'landmarks');
-   el('destinations').children[7].click();captured(.6);
+   el('destinations').children[7].click();el('racePop').lastChild.click();captured(.6);
    check(el('overlay').hidden&&el('street').textContent==='Priekules lidlauks','start on the runway');
    checkBlur();
    press('KeyM');
+   el('destinations').children[1].click();check(!el('mapCard').hidden&&/km|m$/.test(el('racePop').querySelector('dd').textContent),'the card of a place');el('racePop').querySelector('button').click();check(el('overlay').hidden&&el('toast').textContent.includes('Mērķis'),'a goal of his own');press('KeyM');
    check(el('sections').length===14,'route list');
    for(const [id,street] of [['0','Baznīcas iela'],['7','Aizputes iela']]){
      el('sections').value=id;el('sections').dispatchEvent(new Event('change'));captured(.65);
@@ -547,18 +549,20 @@ function test(){
      press('KeyM');
    }
    check(el('houses').options.length===520,'address count');
-   el('address').value='Aizputes 16';el('find').requestSubmit();captured(.75);
+   el('address').value='Aizputes 16';el('find').requestSubmit();el('racePop').lastChild.click();captured(.75);
    check(el('overlay').hidden&&el('street').textContent==='Aizputes iela'&&el('toast').textContent.includes('Aizputes iela 16'),'address start');
    press('KeyM');
    check(el('streets').length===44,'street list');
    check(el('streets').textContent.includes('Vaiņodes iela · 851 m'),'registered length');
    check(el('full').width>300,'canvas');el('plus').click();el('minus').click();
-   el('destinations').children[1].click();check(el('overlay').hidden,'go to church');
+   el('destinations').children[1].click();el('racePop').lastChild.click();check(el('overlay').hidden,'go to church');
    press('KeyC');captured(1);key('KeyW');captured(600);release('KeyW'); // the clutch takes a moment
    check(Number(el('speed').textContent)>0,'accelerate');
    check(el('street').textContent!=='Vaiņodes iela'&&el('street').textContent!=='Ārpus ceļa','on church approach');
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
+   el('goStory').click();check(!el('story').hidden&&el('storyList').children.length>14&&/ no /.test(el('storyCount').textContent),'the story '+el('storyList').children.length+' '+el('storyCount').textContent);press('Escape');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
+   {const loop=captured;for(const b of document.querySelectorAll('#settingsTabs button')){b.click();check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab)}captured=loop} // the driver's view asks for a picture of its own
    {
      const volume=el('volume'),to=v=>{volume.value=v;volume.dispatchEvent(new Event('input'));volume.dispatchEvent(new Event('change'))},icon=()=>el('speaker').querySelector('use').getAttribute('href');
      check(volume.value==='100','full volume at first');to(40);
@@ -646,7 +650,7 @@ function checkBlur(){
    // Resuming with zero elapsed time gives two views of the same frame.
    const gl=el('scene').getContext('webgl2');
    function sample(value){
-     press('Escape');el('goSettings').click();
+     press('Escape');el('goSettings').click();document.querySelector('#settingsTabs [data-tab=grafika]').click();
      check(slider.getClientRects().length>0,'blur in settings');
      slider.value=value;slider.dispatchEvent(new Event('input'));
      check(localStorage.getItem('priekule.motionBlur')===String(value),'save blur setting');

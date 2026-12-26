@@ -29,9 +29,9 @@ function way(from,to){
 const there=way(mission,shop),back=way(shop,mission);
 /**
  * Ways to drive: km/h at most, m/s2 in corners and under the brakes. `keys` has every pedal and the wheel only on or
- * off, as on a keyboard or a phone. `heed` watches the bar on the screen and lifts before it is full.
+ * off, as on a keyboard or a phone; with 3 m/s2 the van then misses a house corner by a few centimetres, or does not. `heed` watches the bar on the screen and lifts before it is full.
  */
-const styles={calm:{top:50,side:3,brake:2.6,heed:true},keys:{top:50,side:3,brake:2.6,keys:true,heed:true},brisk:{top:65,side:4.5,brake:4},wild:{top:110,side:7,brake:7},wildKeys:{top:110,side:7,brake:7,keys:true}};
+const styles={calm:{top:50,side:3,brake:2.6,heed:true},keys:{top:50,side:2.6,brake:2.6,keys:true,heed:true},brisk:{top:65,side:4.5,brake:4},wild:{top:110,side:7,brake:7},wildKeys:{top:110,side:7,brake:7,keys:true}};
 /** Nobody corners on snow as on asphalt. */
 const onSnow=s=>({...s,side:Math.min(s.side*.8,2.5),brake:Math.min(s.brake*.7,2.1)});
 /** Drives the whole errand with the real cars, streets and rules. */

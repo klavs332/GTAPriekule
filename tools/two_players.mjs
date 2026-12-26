@@ -69,7 +69,7 @@ try{
   await phone.until(count(many?12:2));if(!many)assert.deepEqual(room.map(p=>p[1]),['Jānis','Līga']);
   if(many){
     await sleep(4000);await phone.shot('6-divpadsmit');say('fps',await phone.fps());
-    await phone.js("document.getElementById('goMissions').click()");await sleep(300);await phone.shot('7-misijas');
+    await phone.js("document.getElementById('goErrands').click()");await sleep(300);await phone.shot('7-misijas');
     await phone.js("document.getElementById('allMissions').click()");await sleep(1500);await phone.shot('8-misija-gulus');
     await phone.size(390,760);await sleep(900);await phone.shot('9-misija-stavus');
     // An iPhone web app may keep telling the old window size after a turn.
@@ -79,7 +79,7 @@ try{
     await phone.size(390,760);await phone.until(fits.replace('c.clientWidth>c','c.clientWidth<c'),3000);
     assert.equal(await phone.js("getComputedStyle(document.querySelector('#touch button')).webkitUserSelect"),'none');
     assert.ok(await phone.js("document.querySelector('style').textContent.includes('-webkit-user-select:none')"));
-    await phone.js("document.getElementById('goMissions').click()");await sleep(300);await phone.shot('10-misijas-stavus');
+    await phone.js("document.getElementById('goErrands').click()");await sleep(300);await phone.shot('10-misijas-stavus');
     await phone.js("document.getElementById('stopMission').click();document.getElementById('goLobby').click()");
     host.send(JSON.stringify({t:'m',i:0,s:83.4}));
     await phone.until("document.getElementById('players').textContent.includes('misijas 1/2')",5000);

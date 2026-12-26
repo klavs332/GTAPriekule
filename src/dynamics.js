@@ -319,8 +319,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   }
   if(cap<1)p.lock=false;
   // Closed, engine and wheels turn as one. Slipping, the clutch passes its friction
-  // torque to both sides until their speeds meet.
-  const joint=p.lock?net:Math.sign(we-line/RPM)*cap;
+  // torque to both sides until their speeds meet, see below.
+  let joint=p.lock?net:Math.sign(we-line/RPM)*cap;
 
   // --- loads: weight moves with the accelerations the body has felt
   const shift=m*p.ax*h/L,Nf=Math.max(m*G*.08,m*G*b/L-shift),Nr=Math.max(m*G*.08,m*G*a/L+shift);
@@ -349,7 +349,15 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   // A closed clutch ties the engine's inertia to both axles, to each by its share, so they are solved together.
   const mass=p.lock?E.inertia*ratio*ratio:0,both=mass*ahead*behind;
   const Jf=W.inertia*2+mass*ahead*ahead+s*f.stiff*W.radius,Jr=W.inertia*2+mass*behind*behind+s*q.stiff*W.radius,det=Jf*Jr-both*both;
-  const turnF=(tf,tr)=>s*(Jr*tf-both*tr)/det,turnR=(tf,tr)=>s*(Jf*tr-both*tf)/det,given=passes(joint);
+  const turnF=(tf,tr)=>s*(Jr*tf-both*tr)/det,turnR=(tf,tr)=>s*(Jf*tr-both*tf)/det;
+  // Friction only brings the two sides together. All of it for a whole step would throw the light wheels past the engine and
+  // tear them back in the next one, and a car would pull away by luck: it gives no more than makes them meet in this step.
+  let met=false;
+  if(!p.lock&&cap&&!(e.shift>0)){
+   const meets=(tf,tr)=>ratio*(ahead*turnF(tf,tr)+behind*turnR(tf,tr)),gap=we+s*net/E.inertia-line/RPM-meets(-f.fx*W.radius,-q.fx*W.radius),way=Math.sign(gap);
+   joint=clamp(gap/(meets(ahead,behind)*passes(way)*way+s/E.inertia),-cap,cap);met=Math.abs(joint)<cap;
+  }
+  const given=passes(joint);
   // ABS, one channel an axle: it lets pressure out as soon as a wheel slows down more than the tyre
   // can use and builds it up again when the wheel is back. In a bend the tyre needs part of its grip
   // to steer, so there it lets go earlier. Below walking pace it leaves the brakes alone.
@@ -401,7 +409,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    if((soft||!p.fuel)&&rise)we+=span*s/LAUNCH.up;else we=Math.max(E.idle/RPM,we-span*s/LAUNCH.down);
   }else if(!p.lock&&!(e.shift>0)){
    const before=we-line;we+=s*(net-joint)/E.inertia;
-   if(cap>=1&&(we-line)*before<=0){we=line;p.lock=true}
+   if(cap>=1&&((we-line)*before<=0||met)){we=line;p.lock=true}
   }
   e.rpm=clamp(we*RPM,E.idle*.6,E.limiter.cut+350);
 

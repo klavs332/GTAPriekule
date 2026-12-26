@@ -25,15 +25,15 @@ function ink(g,mark,number,frame,unit,{chosen=false,bare=false}={}){
  g.save();g.lineJoin=g.lineCap='round';
  if(point){g.beginPath();g.arc(...line[0],unit*6,0,7)}else trace(g,line);
  if(!point&&!bare&&mark.kind==='laukums'){g.globalAlpha=chosen?.2:.11;g.fillStyle=color;g.fill();g.globalAlpha=1}
- for(const [paint,width] of [['#0b1b26',2.9],['#fff',2.1],[color,1.15]]){g.strokeStyle=paint;g.lineWidth=unit*width;g.stroke()}
+ for(const [paint,width] of [['#15161b',2.9],['#fff',2.1],[color,1.15]]){g.strokeStyle=paint;g.lineWidth=unit*width;g.stroke()}
  if(point){g.fillStyle=color;g.beginPath();g.arc(...line[0],unit*.9,0,7);g.fill()}
  const {width:wide,height:tall}=g.canvas,shown=line.some(([x,y])=>x>=0&&y>=0&&x<=wide&&y<=tall);
  if(number&&!bare&&shown){
   // The number stands above the mark, but always inside the picture.
   const r=unit*(chosen?5:4.3),top=line.reduce((a,b)=>b[1]<a[1]?b:a);
   const x=Math.min(wide-r*1.2,Math.max(r*1.2,top[0]+(point?unit*8:0))),y=Math.min(tall-r*1.2,Math.max(r*1.2,top[1]-(point?unit*8:r*1.3)));
-  g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill();g.strokeStyle='#0b1b26';g.lineWidth=unit*.8;g.stroke();
-  g.fillStyle='#0b1b26';g.font='700 '+r*1.35+'px "Segoe UI",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(number,x,y+r*.06);
+  g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=color;g.fill();g.strokeStyle='#15161b';g.lineWidth=unit*.8;g.stroke();
+  g.fillStyle='#15161b';g.font='700 '+r*1.35+'px "Segoe UI",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(number,x,y+r*.06);
  }
  g.restore();
 }
@@ -62,13 +62,13 @@ export function sheet(shot,marks,{title,lines,captions,link},note,close=()=>null
  const size=Math.round(Math.max(w/46,Math.min(w,h)/26,13)),pad=size,font=(weight,px)=>weight+' '+px+'px "Segoe UI",system-ui,sans-serif';
  const set=(parts,width)=>parts.flatMap(([text,face,color,step])=>{g.font=face;return rows(g,text,width).map(text=>({text,face,color,step:step*size}))});
  const tall=list=>list.reduce((s,r)=>s+r.step,0);
- const words=set([[title,font(700,Math.round(size*1.25)),'#ffbf56',1.65],...note?[['“'+note+'”',font(600,Math.round(size*1.1)),'#fff',1.5]]:[],...[...lines,link.slice(link.indexOf('#'))].map(l=>[l,font(400,size),'#d4dde2',1.36])],w-2*pad);
+ const words=set([[title,font(700,Math.round(size*1.25)),'#ff6570',1.65],...note?[['“'+note+'”',font(600,Math.round(size*1.1)),'#fff',1.5]]:[],...[...lines,link.slice(link.indexOf('#'))].map(l=>[l,font(400,size),'#dbdbdf',1.36])],w-2*pad);
  // Close-ups stand side by side, each with its number and what was written about it.
  const views=marks.map((mark,i)=>({mark,i,view:close(mark)})).filter(v=>v.view),across=w<h?3:views.length<2?1:2,cw=Math.floor((w-pad*(across+1))/across),ch=Math.round(cw*h/w);
  for(const v of views)v.words=set([[captions[v.i],font(700,size),colors[v.mark.color][0],1.5],...v.mark.note&&marks.length>1?[[v.mark.note,font(400,size),'#fff',1.36]]:[]],cw);
  const lots=[];for(let i=0;i<views.length;i+=across){const row=views.slice(i,i+across);lots.push({row,step:ch+Math.max(...row.map(v=>tall(v.words)))+pad*.6})}
  canvas.width=w;canvas.height=Math.ceil(h+2*pad*.8+(lots.length?pad*.2:0)+tall(lots)+tall(words));
- g.fillStyle='#0f1e28';g.fillRect(0,0,canvas.width,canvas.height);
+ g.fillStyle='#1b1c20';g.fillRect(0,0,canvas.width,canvas.height);
  const write=(list,x,y)=>{g.textBaseline='middle';g.textAlign='left';for(const r of list){g.font=r.face;g.fillStyle=r.color;g.fillText(r.text,x,y+r.step/2);y+=r.step}};
  g.drawImage(shot,0,0,w,h);
  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();

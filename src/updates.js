@@ -5,6 +5,32 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.216',date:'26.12.2026.',title:'Karte no jauna vasaras nakts krāsās, jauni iestatījumi, Stāsts misiju vietā',changes:[
+  ['Jauni iestatījumi, karte un stāsts',
+   'Iestatījumi ir sadalīti piecās daļās: Spēle, Vadība, Grafika, Skats un Skaņa',
+   'Karte ir pavisam jauna: pa visu ekrānu, neona krāsās kā vasaras naktī, arī mazā karte stūrī',
+   'Kartē vienā laukā var atrast ielu, adresi, darbnīcu vai sacīksti',
+   'Kartē var paslēpt sacīkstes, darbnīcas vai vietas, un telefonā to tuvina ar diviem pirkstiem',
+   'Misiju vietā izvēlnē ir Stāsts: ainas pēc kārtas, un redzētās var noskatīties vēlreiz',
+   'Misijas pagaidām atpūšas']
+ ],tip:'atver karti un ieraksti savu ielu.'},
+ {version:'1.215',date:'26.12.2026.',title:'Sajūgs izkustoties vairs neraustās, Stage 2 vienmēr ir ātrāks',changes:[
+  ['Vienmērīgāka izkustēšanās',
+   'Izkustoties sajūgs vairs neraustās, un riteņi satver vienmērīgāk',
+   'BMW M4 ar Stage 2 tagad vienmēr ir ātrāks nekā no rūpnīcas']
+ ],numbers:[['BMW M4 ar Stage 2, 0-100 km/h','4,5 līdz 4,9 s','4,6 s']]},
+ {version:'1.214',date:'26.12.2026.',title:'Kopīgās sacīkstes: visi startē reizē',changes:[
+  ['Kopīgās sacīkstes',
+   'Sacenties ar īstiem spēlētājiem: 2 līdz 8 auto, un visi startē reizē',
+   'Brauc uz jauno rozā zīmi Uzvaras ielā vai atver “Spēlēt kopā”, izvēlies vienu no sešām trasēm un aicini visus',
+   'Kad kāds aicina, augšā parādās “Piedalīties”. Pieteikties var 20 sekundes',
+   'Pēc finiša tabulā redzi visu laikus']
+ ],tip:'atver “Spēlēt kopā” un spied “Kopīgās sacīkstes: aicini visus”.'},
+ {version:'1.213',date:'26.12.2026.',title:'Visi logi tumši ar sarkanu, kā pauzes izvēlne',changes:[
+  ['Visi logi vienā stilā',
+   'Karte, garāža, misijas, spēlēt kopā un pārējie logi tagad ir tumši ar sarkanu, kā pauzes izvēlne',
+   'Tāds pats izskats ir arī spidometram, mazajai kartei un citiem rādītājiem braucot']
+ ]},
  {version:'1.212',date:'26.12.2026.',title:'Martai jauna balss, braucieniem nopietnāki nosaukumi',changes:[
   ['Martai jauna balss, braucieniem jauni nosaukumi',
    'Marta pamācībā, zvanos un balss ziņās runā citā balsī',
