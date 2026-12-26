@@ -11,6 +11,7 @@ import {streetStyle} from './neighbourhoods.js';
 import {pick,ultra} from './device.js';
 import {relief,slopes} from './road-relief.js';
 import {yardAt} from './liepajas-map.js';
+import {once} from './once.js';
 
 // Sewer covers also lie on the paved streets without kerbs and drains.
 function sewered(road){
@@ -71,7 +72,7 @@ const DUST=[146,135,117],TAR=[38,35,33];
 
 // Everything flat that lies on the asphalt, drawn on one sheet: ironwork,
 // cracks, tarred joints and what the wind and the rain leave at the edges.
-function detailsAtlas(){
+export const detailsAtlas=once(()=>{
   const c=document.createElement('canvas');
   [c.width,c.height]=SHEET.map(n=>n*FINE);
   const g=c.getContext('2d',{willReadFrequently:true});
@@ -287,7 +288,7 @@ function detailsAtlas(){
   const map=new T.Texture(image);
   map.needsUpdate=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(2,4,8,16);
   return map;
-}
+});
 // Iron, cracks and stones are drawn dark where they are deep. Tar is the other way round: a bead that lies
 // on top and shines. Oil has only the shine.
 function detailsRelief({image:{data,width,height}}){

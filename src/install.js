@@ -1,5 +1,5 @@
 // Spēle sākuma ekrānā: atveras bez pārlūka joslām. Pirmajā reizē telefonā parāda, kā to izdarīt.
-import {touch} from './device.js';
+import {touch} from './graphics-choice.js';
 let offer=globalThis.installOffer||null; // Android Chrome piedāvā savu uzstādīšanas logu
 export const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement;
 /** Which steps fit this browser. iPads call themselves Macs. */
@@ -9,7 +9,7 @@ export function platform(ua=navigator.userAgent,points=navigator.maxTouchPoints)
  if(/FBAN|FBAV|Instagram|Messenger|TikTok|musical_ly|Snapchat|Line\/|; wv\)/i.test(ua))return apple?'apple-inside':'android-inside';
  return apple?'apple':'android';
 }
-const steps={
+export const steps={
  apple:['Nospied <b>Kopīgot</b> <svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>. Ja pogas nav, vispirms nospied <b>•••</b>.','Paritini uz leju un izvēlies <b>Pievienot sākuma ekrānam</b> (Add to Home Screen).','Nospied <b>Pievienot</b> un turpmāk atver spēli no ikonas.'],
  android:['Augšā labajā stūrī nospied <b>⋮</b>.','Izvēlies <b>Pievienot sākuma ekrānam</b> vai <b>Instalēt lietotni</b>.','Apstiprini un turpmāk atver spēli no ikonas.'],
  'apple-inside':['Šī lapa ir atvērta citā lietotnē. Nospied <b>•••</b> un izvēlies <b>Atvērt pārlūkā</b> vai Safari.','Safari nospied <b>Kopīgot</b> <svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>.','Izvēlies <b>Pievienot sākuma ekrānam</b> (Add to Home Screen).'],

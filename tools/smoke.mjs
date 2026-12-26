@@ -19,7 +19,7 @@ localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
 // They count as seen, so that what comes after them is tested; the scenes have tools/film_test.mjs.
-{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':'null'));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
+{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':opened?'null':'{"version":${VERSION},"story":2}'));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -44,14 +44,38 @@ const el=id=>document.getElementById(id);
 const boss=i=>{press('KeyO');el('blacklist').children[i].click();el('bossGo').click()};
 function check(ok,id){if(!ok)throw new Error('test failed: '+id)}
 function test(){
+  // Without a link the page begins with the start page: type a name there, choose and play, see src/start-page.js.
+  if(window.startPage&&!el('front').hidden){
+   if(!el('startHow').textContent.includes('Gatavs')){setTimeout(test,100);return}
+   try{
+    el('startName').value='Lapa';el('startName').dispatchEvent(new Event('input',{bubbles:true}));
+    for(const b of el('startTabs').children){b.click();check(el('startBody').textContent.length>20,'start page '+b.textContent)}
+    el('startTabs').children[7].click();document.querySelector('#startBody [data-value=gruti]').click();
+    el('startTabs').children[0].click();check(el('startName').value==='Lapa'&&el('load').hidden,'the name stays');el('startGo').click();
+   }catch(e){return finish(String(e))}
+   setTimeout(test,100);return;
+  }
   if(!captured||!el('load').hidden){
    if(el('status').textContent.includes('Neizdevās'))return finish(el('status').textContent);
    setTimeout(test,100);return;
   }
+  // The sale of his own car needs the Golf 3, which comes after the first frame. Nothing can arrive during the test, as it never lets go of the page.
+  if(opened==='#garazas'&&!test.golf3){
+   const id=document.querySelector('.dati[data-files*="cars/golf3.bin"]').dataset.id;
+   test.golf3=performance.getEntriesByName(location.origin+'/d/'+id).some(e=>e.responseEnd>0);setTimeout(test,100);return;
+  }
+  // The frames below leave no time for a download, so the cars for sale are fetched first.
+  if(opened==='#placis'&&!test.fetched){test.fetched=true;window.loadBackground().then(test,e=>finish('Error: '+e.message));return}
   try{
    const mode=opened.slice(1);
    if(!['karjera','izputejs','kompresors','stage2','krasotava','pults','boss','placis','garazas','riepas','sakums'].includes(mode))check(el('road').textContent==='P135'&&el('speed').textContent==='0','initial road');
    if(mode!=='test')check(el('updates').hidden,'no repeat for the same version');
+   if(!mode){
+     check(window.startPage&&localStorage.getItem('priekule.name')==='Lapa'&&localStorage.getItem('priekule.grutiba')==='gruti','what was set on the start page');
+     check(el('overlay').hidden,'nothing is asked twice');
+     key('KeyW');for(let i=1;i<=21;i++)captured(i*48);release('KeyW');check(+el('speed').textContent>0,'drive from the start page');
+     finish('PASSED');return;
+   }
    if(mode==='december'){
      garages();check(!el('stalls').hidden&&!el('garage').hidden,'the garages and the seasons');
      for(const id of ['summer','december','winter'])

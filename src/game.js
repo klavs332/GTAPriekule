@@ -3,12 +3,13 @@ import {town,car,lineUp,places,drive,surface,wheelGround,ICE,onPond,blocked,carB
 import {plunge,sink,sinking,TOW} from './sink.js';
 import {ligoStart,trials} from './ligo.js';
 import {dimensions} from './vehicle-dimensions.js';
-import {Sound,ahead} from './audio.js';
+import {Sound,ahead as waves} from './audio.js';
 import {write} from './text.js';
 import {Music} from './music.js';
 import {mixer} from './mixer.js';
 import {cartography} from './map.js';
 import {makeWorld} from './world.js';
+import {ahead} from './ahead.js';
 import {advanceImpacts,inMotion,onlyFresh,restoreObjects,takeHits} from './impacts.js';
 import {betweenSteps,simulationClock} from './timing.js';
 import {CALM,FAST,evenPace,screenWatch} from './quality.js';
@@ -16,6 +17,7 @@ import {BACK,CURVES,FIELD,UP,degreesAcross,savedFit} from './view-fit.js';
 import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,rememberRain,seasonLink} from './season.js';
 import {touch,level,poor,ultra,graphicsChoice,phoneChoice,below,nameOf,slept,stepDown,phoneFallback,takeFall,sceneWatch} from './device.js';
+import {graphicsKinds,graphicsNames,graphicsSays} from './graphics-choice.js';
 import {frameMeter,framePanel} from './fps.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
@@ -84,7 +86,9 @@ let storage=null;try{storage=localStorage}catch{}
 const store=saves(storage),{read,save}=store;
 // Before anything is stored by this page: a newer progress from another device is taken while the game still loads.
 let flushCareer=()=>{},accountPanel=null;
-const konts=account({storage,close:store.close,flush:()=>flushCareer(),reload(){location.hash='';location.reload()},changed:()=>accountPanel?.draw(),say:s=>tell(s,7000)});
+const ofAccount={close:store.close,flush:()=>flushCareer(),reload(){straight();location.hash='';location.reload()},changed:()=>accountPanel?.draw(),say:s=>tell(s,7000)};
+// The start page (start-page.js) has an account already and hands it over with the click on its button.
+const front=globalThis.startPage,konts=front?.konts||account({storage,...ofAccount});
 let message=0;
 const waiting=[];
 let loading=true;
@@ -103,9 +107,10 @@ function tooHeavy(){
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
   :`Šī grafika ${what} ir par smagu. Nākamreiz spēle sāksies ar vieglāku un ies gludāk`,7000);
 }
-const graphicsNames={atra:'Ātra',viegla:'Viegla',videja:'Vidēja',pilna:'Parasta',ultra:'Ultra'};
 /** Loads the game anew. run() puts in one that also keeps the place and the room. */
-let restart=()=>location.reload();
+let restart=()=>{straight();location.reload()};
+/** The next loading is the game's own: it goes past the start page. */
+function straight(){globalThis.skipStart?.()}
 // A failed createShader can reach fail() before Safari dispatches webglcontextlost.
 let recovering=false;
 function pictureLost(){
@@ -167,6 +172,9 @@ async function run(){
    teamView(()=>{history.replaceState(null,'',location.pathname+location.search);location.reload()},params.get('komanda'));
    return;
  }
+ // While the start page is open, only what is not heavy is made ready. The town is built after the click, behind the loading screen.
+ if(front){await front.opened(ahead([...new Set(['golf','bmw',read('car')||FIRST])]));front.handOver(ofAccount)}
+ const began=front?performance.now():0; // the time on the loading screen, without the start page
  const finish=params.get('bmw');
  const preview=bmwPaints.find(p=>p.id===finish);
  const model=garage.find(g=>g.id===params.get('auto'));
@@ -219,16 +227,12 @@ async function run(){
      :'Svarīgāks ir kadru skaits. Ja videokarte netiks līdzi, attēls būs mazāk ass',6000);
  };
  // The graphics of a computer or a phone. Everything in the town is made for one level, so a new one starts with the next loading.
- // The middle level is too much for the memory that Safari gives a page, so an iPhone is not offered it.
  const chosen=touch?phoneChoice:graphicsChoice,drawn=nameOf({level,poor,ultra}),drawnFor=chosen.value;
- const kinds=['',...Object.keys(graphicsNames)].filter(k=>!touch||!['pilna','ultra'].includes(k)&&(k!=='videja'||/Android/.test(navigator.userAgent)||drawn===k));
- const says={'':touch?'Telefons izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.':'Dators izvēlas pats. Ja spēle bremzē, nākamreiz tā sāksies ar vieglāku.',
-   atra:`Vienkāršākais attēls un vismazākā slodze. Vājam ${touch?'telefonam':'datoram vai ja spēle nokrīt'}.`,viegla:'Mazāk detaļu, vienkāršākas ēnas un tuvāks skats.',videja:'Pilnie auto un mājas, bet bez zāles stiebriem un smagākajiem efektiem.',
-   pilna:'Viss, kas pilsētā ir: zāle, ēnas un atspīdumi.',ultra:'Attēls ekrāna pilnajā asumā, smalkākas virsmas un ēnas. Vajag jaudīgu videokarti.'};
+ const kinds=graphicsKinds(drawn);
  function looksLike(){
    const now=chosen.value;
    for(const b of $('graphics').children)b.setAttribute('aria-pressed',String(b.dataset.kind===now));
-   $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=says[now]||'';
+   $('graphicsState').textContent='tagad '+graphicsNames[drawn];$('graphicsNote').textContent=graphicsSays[now]||'';
    $('graphicsNow').hidden=now?now===drawn:now===drawnFor;
  }
  for(const kind of kinds){
@@ -832,7 +836,7 @@ async function run(){
  }
  function reload(snow,room,morning=false,rain=false,choice=false){
    if(!loading)save('resume',JSON.stringify([car.x,car.z,car.dir]));
-   const url=new URL(seasonLink(snow,'',morning,rain),location.href);
+   straight();const url=new URL(seasonLink(snow,'',morning,rain),location.href);
    if(choice)for(const key of ['atrs','viegls','videjs','ultra','pilns'])url.searchParams.delete(key); // or the address would decide instead of the player
    if(room)url.searchParams.set('istaba',room);else url.searchParams.delete('istaba');
    location.assign(url);
@@ -860,6 +864,7 @@ async function run(){
    spawn(){spawn(places[0]);world.reset(true)},
    chosen(id){save('car',id);net.car(id);showGarage()},
    tip:id=>guide.tip(id),ended:()=>guide.first()});
+ const occupied=()=>loading||story.active||film.active||race||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked;
  // Marta, who shows a new player round. She is silent while anything else goes on.
  let views=0;
  const guide=tourMode({map,steer:()=>ways.find(w=>w.id===steer.way)?.sign,sound,read,save,notify,metres,story:()=>story,button:n=>{const a=padActions.find(a=>a.keys[0]===n);return a?padBinds.label(a.id):labels(pad.id)[n]},key:letter=>binds.label(actions.find(a=>a.keys[0]==='Key'+letter).id),lead:id=>mode.lead(id),reveal:e=>mode.reveal(e),
@@ -867,12 +872,12 @@ async function run(){
     tuned:life.cars.some(k=>{const t=life.car(k);return t.ecu||t.stage2||t.turbo||t.sprauslas||t.konuss}),fuel:own?own.fuel/tanks[car.kind]:1,shape:own?own.shape/100:1,heat:mode.heat,winter}},
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
-    busy:loading||story.active||film.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
+    busy:occupied()||errand.i>=0||!!net.room})});
  setHour(mode.life.state.hour);
  // The saved games. Opening the game once with #testi adds starts further on in the career.
  if(params.has('testi'))save('testi','ja');
  const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
-   reload(){location.hash='';location.reload()}}); // a link to a car or a place is done with
+   reload(){straight();location.hash='';location.reload()}}); // a link to a car or a place is done with
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
@@ -1180,7 +1185,7 @@ async function run(){
    if(recovering)return;
    readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
-   if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
+   if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
    if(idleSince&&now-idleSince>1900){
     // At rest keep steps and wingbeats smooth without redrawing an entire
@@ -1269,6 +1274,7 @@ async function run(){
    }
    meters(s,sound);driftMeter();timed();
    $('load').hidden=true;
+   world.rest(Math.abs(car.speed)<.2&&!car.gas&&!occupied());
    requestAnimationFrame(frame);
  }
  dial(car.kind);
@@ -1311,22 +1317,26 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
    for(const name of reels)await film.prepare(name);
  }
- ahead();await world.warm();
- const home=()=>{location.hash='';location.reload()};
+ await world.warm();
+ const home=()=>{straight();location.hash='';location.reload()};
+ // The click on the start page counts as the tap that lets a page play sounds.
+ if(front)wakeSound();
  if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
- loading=false;$('hud').inert=false;frame(0);simulation.reset();
- globalThis.loadBackground?.();
+ loading=false;$('hud').inert=false;frame(0);simulation.reset();$('loadTime').textContent='. Ielāde: '+Math.round((performance.now()-began)/1000)+' s';
+ globalThis.loadBackground?.();front?.done();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());
  if(!story.active&&mode.life.waiting.length)tell('Garāžas ir pilnas. '+mode.life.waiting.length+' auto gaida vietu: '+(touch?'atver garāžas un izlem':'spied K un izlem')+', vai izbūvēt jaunu garāžu vai kādu pārdot',6500);
  // First draw the street. An invitation comes before the news, the installation can wait.
+ if(front)save('versija',updates[0].version); // the start page has shown them
  newsPending=!film.active&&hasNews(read,save);
  function opening(){
    // The guide goes on after a reload, but not in a room or where a link has led to.
    if(!story.active&&!film.active&&!invited&&location.hash.length<=1)guide.resume();
    if(invited&&net.available){
      if(read('name'))enter(invited);else panel('lobby');
-   }else if(newsPending)panel('updates');
+   }else if(front?.lobby&&!story.active)panel('lobby');
+   else if(newsPending)panel('updates');
    else if(!story.active&&!guide.on&&installable&&read('ekrans')===null){
      setTimeout(()=>{if(!paused){save('ekrans','redzets');panel('install')}},200);
    }

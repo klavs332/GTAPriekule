@@ -2,13 +2,24 @@
 
 **Faili**
 - Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
-- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`
-- Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`
+- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks iestatījumos pie FPS slēdža (`loadTime`)
+- Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`, sākuma lapa `src/start-page.js`, `src/start.css` un `src/ahead.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `ground_painter`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
+
+## Sākuma lapa
+
+Atverot spēli bez saites uz vietu vai istabu, vispirms ir sākuma lapa (`#front`). Kamēr spēlētājs raksta vārdu un iestata, fonā notiek vieglais darbs: lejupielāde, spēles koda palaišana un soļi no `src/ahead.js` (auto modeļi, zemes attēli, lapotnes, koku formas, māju virsmas, ievērojamās ēkas). Pēc **Spēlēt** parādās ielādes ekrāns, un tikai tad `makeWorld` būvē pilsētu.
+
+- Lapa nāk kopā ar HTML pirms spēles, tāpēc `src/start-page.js` nedrīkst importēt `three`, `town.js`, `career.js`, `cars.js` vai `device.js`. Auto nosaukumus un jaunumus ieliek `tools/start-facts.mjs`.
+- Iestatījumi ir tie paši, kas spēlē, ar tām pašām atslēgām. Ja pieliec jaunu, kas jāzina pirms braukšanas, pieliec arī te. `run()` tos lasa tikai pēc klikšķa.
+- Gadalaiks, grafika un saglabātās spēles vieta ir fiksēta, kad spēles kods ir palaists. Pēc tam `renew()` lapu ielādē no jauna no pārlūka krātuves, un sadaļa un vārds paliek.
+- Solis failā `src/ahead.js` nedrīkst prasīt ainu vai videokarti un nedrīkst paļauties uz to, ko vēl var mainīt. Katrs sākas tikai tad, kad spēlētājs 0,7 s neko nedara. Ja solis nepaspēj, pilsēta to izdara pati (`once`).
+- Ja spēle pati pārlādē lapu, vispirms izsauc `straight()`, citādi spēlētājs atkal nonāk sākuma lapā.
+- Fona karti `data/start-map.webp` un `data/start-houses.webp` taisa `node tools/start_map.mjs`.
 
 ## Pakāpeniska ielāde
 
@@ -18,7 +29,9 @@ Attēlus, ko rāda tikai daži grafikas līmeņi (`levelled` failā `src/stream.
 
 Ielādes solis `progress()` (`src/loading.js`) pārlūkam atdod vārdu ne biežāk kā ik pēc 60 ms. Ciklā, kas gaida videokarti, tam vajag `wait`.
 
-Pēc pirmā kadra `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
+Auto garāžās un plačos ielādes laikā nebūvē. Tos taisa, kad spēlētājs ir tuvu, vai pa vienam, kamēr atvērts “Kas jauns” vai pauzes izvēlne, un retāk, kad auto vienkārši stāv (`rest()` un `errands()` failā `src/world.js`). Arī dienasgaismu salonā pabeidz pēc starta, pa 2 ms kadrā, vai uzreiz, ja iekāpj salonā. Pilsētas būvēšanā nemeklē cauri visai pilsētai katrai mājai vai krūmam: tuvāko dod `near()` (`src/corners.js`).
+
+Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()` brīvā brīdī pieprasa pa vienai daļai ar zemu prioritāti. Slēptā cilnē jaunus fona pieprasījumus nesāk. Datu taupīšanas režīmā (`saveData`) fona rinda izpaliek. Ja auto vai ainu vajag ātrāk, spēle to pieprasa uzreiz vai sagaida jau iesākto pieprasījumu. Fona rinda glabā tikai baitus. Modeļus un attēlus sagatavo tad, kad tos lietos. Dziesmas izvēlas mūzikas atskaņotājs.
 
 `tools/build.mjs` iepako centra reljefa rindu starpības un HDR debesis (`tools/sky-pack.mjs`). `src/map-data.js` atjauno sākotnējos augstumus un pikseļus. Debesīm zem apvāršņa rindas neglabā, jo tur šeideris rāda tikai miglu (`HORIZON`). Mērot sākuma apjomu, pieskaita lapu, vienu ielādes attēlu, kodu un saspiestās daļas līdz pirmajam kadram. Pēc servera pārstartēšanas sākumā lieto Brotli 5, vēlāk 11. Aptuveno apjomu ar Golf 3 var izmērīt pēc `node tools/build.mjs` ar `node tools/ielade.mjs 5` un `node tools/ielade.mjs 11` (galā var pielikt `viegla`, `pilna` vai `ultra`).
 
@@ -26,7 +39,7 @@ Pēc pirmā kadra `library.background()` brīvā brīdī pieprasa pa vienai daļ
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
 - Zemes flīzes krāso cits procesora pavediens (`src/ground-painter.js`). Spēle tikai pieraksta, ko zīmēt (`making()` failā `src/ground.js`, ap 2,5 ms kadrā), pavediens to uzzīmē, un gatavo attēlu videokarte saņem joslās, ne vairāk kā 1 MB kadrā, tekstūrā, kas jau ir (`groundSheets`). Pildspalvai var tikai pavēlēt, neko nevar prasīt (`measureText`, `getImageData`), un vienīgais attēls ir ēnas zīmogs. Ja pavediena nav vai tas kļūdās, spēle krāso pati: audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli.
-- Videokartes draiveris šeideri pabeidz tikai tad, kad ar to pirmoreiz zīmē. Tāpēc datorā un vidējā līmenī `firstDraws()` (`src/world.js`) ielādē ar katru šeideri uzzīmē vienu mazu lietu neredzamā attēlā. Arī ēnu kartes (`src/light.js`) un garāmbraucēju daļas (`src/life-models.js`) top ielādē.
+- Videokartes draiveris šeideri pabeidz tikai tad, kad ar to pirmoreiz zīmē. Tāpēc datorā un vidējā līmenī `firstDraws()` (`src/world.js`) ielādē ar katru šeideri uzzīmē vienu mazu lietu neredzamā attēlā. Citu auto šeiderus tā uzzīmē pēc starta, `errands()`. Arī ēnu kartes (`src/light.js`) un garāmbraucēju daļas (`src/life-models.js`) top ielādē.
 - Ēnu ēnotājus ielādē sagatavo `update.prime()` failā `src/light.js` (tie jāzīmē īstā kadrā, jo three.js atslēgā ir arī gaismu skaits). Jaunam priekšmetu veidam, kas parādās tikai braucot, jābūt ainā jau ielādē, citādi tā pirmais kadrs iestrēgst. To rāda `GL=1 node tools/fps.mjs`. `quietShaders()` (`src/shader-work.js`) neļauj three.js prasīt videokartei žurnālus, kurus neviens nelasa.
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).

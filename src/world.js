@@ -17,7 +17,7 @@ import {lights,radiance} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd,sight} from './haze.js';
 import {bladeView} from './in-view.js';
-import {landmark} from './landmarks.js';
+import {landmarkOf} from './ahead.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
@@ -150,7 +150,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let tagged=0;
  const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';return made};
  for(const b of town.buildings){
-  const m=landmark(b.i,b.measure);
+  const m=landmarkOf(b);
   if(!m)continue;
   m.position.y=H(m.position.x,m.position.z);
   m.userData.building=b.i;scene.add(m);sites.push(m);excluded.add(b.i);
@@ -266,7 +266,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   neon(look.neon);auto.rims(look.rims);
  }
  let mirrorTime=Infinity;
- setCar(car.kind);cabinWork();
+ let unveiled=false; // the first picture from the driver's place, behind the loading screen, does not wait for the daylight in there
+ setCar(car.kind);
  await texturesReady(car.kind);await fineReady();
  await step(.68);
  let yaw=0,orbit=0,lift=0,mode=0,acc=0,impact=0,drag=null;
@@ -544,7 +545,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     slant*=Math.exp(-dt*2);
   }
   if(spare?.ready?.())spare.ready=null;
-  cabinWork(inside?Infinity:2);
+  cabinWork(inside&&unveiled?Infinity:2);
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
   errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf);fire(dt,smoking,camera,tall,sky.night,id=>id==='me'?auto.chassis:company.shape(id)?.chassis,pipesOf);
@@ -691,19 +692,48 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
+ /** What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame. A weak phone has no memory for cars nobody sees. */
+ let chores=null,quiet=0,last=0;
+ function*errands(){
+  if(light)return;
+  const kinds=level==='full'?Object.keys(specs).filter(kind=>available(kind)):[];
+  // His own, so that the garages open at once.
+  for(const _ of services.boxes.ahead()){yield;while(!services.boxes.finish())yield true}
+  // The shaders of the others: they stay, the cars themselves have then done their part.
+  for(const kind of kinds){
+   const auto=makeCar(kind,{remote:true,plate:'BEMBIS'}),ready=prepare(auto.group);
+   yield;while(!ready())yield true;
+   firstDraws([auto]);auto.dispose();yield;
+  }
+ }
+ /**
+  * Call it in every frame: a car takes a part of a second to build, and the picture stops for it. `behind` a menu nobody sees that,
+  * while he only stands (`resting`) it is done seldom, and never while he looks round.
+  */
+ function rest(resting,behind=false){
+  if(!chores)return;
+  const now=performance.now();
+  if(!resting||drag){quiet=now+4000;return}
+  if(behind)quiet=Math.min(quiet,last+400);
+  if(now<quiet)return;
+  const {done,value}=chores.next();if(done)chores=null;else if(!value){last=performance.now();quiet=last+4000}
+ }
  /**
   * Draws one small thing with every shader there is, onto a picture nobody sees. A graphics driver finishes a shader only when
-  * something is drawn with it, on any computer, and that would stop the game the first time such a thing comes into sight.
+  * something is drawn with it, on any computer, and that would stop the game the first time such a thing comes into sight. Each shader has its turn once.
   */
- function firstDraws(cars){
+ const drawn=new WeakSet();
+ function firstDraws(cars=[]){
   const best=new Map(),weight=o=>{const g=o.geometry;return (g.index||g.attributes.position)?.count??Infinity},lamps=[];
   const see=o=>{
    if(o.isLight)lamps.push(o);
    // Whatever has a task of its own before it is drawn is left alone.
    if(!(o.isMesh||o.isPoints||o.isLine)||o.isInstancedMesh&&!o.count||Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
-   for(const m of [].concat(o.material)){const p=m&&renderer.properties.get(m).currentProgram;if(p?.isReady()&&!(weight(best.get(p)??o)<weight(o)))best.set(p,o)}
+   for(const m of [].concat(o.material)){const p=m&&renderer.properties.get(m).currentProgram;if(p?.isReady()&&!drawn.has(p)&&!(weight(best.get(p)??o)<weight(o)))best.set(p,o)}
   };
   scene.traverse(see);for(const auto of cars)auto.group.traverse(see);
+  if(!best.size)return;
+  for(const p of best.keys())drawn.add(p);
   const list=[...new Set(best.values())],stage=new T.Scene(),before=list.map(o=>[o.visible,o.frustumCulled,o.children]);
   // As in post.js: the very programs of the screen.
   const target=new T.WebGLRenderTarget(64,64,{samples:Math.min(4,renderer.capabilities.maxSamples),colorSpace:T.SRGBColorSpace});
@@ -726,16 +756,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   scene.updateMatrixWorld(true);
   // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.
   track.build();track(2100,-1300);await step(.68);
-  // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
-  if(!light)for(const _ of services.boxes.ahead())await step(.68);
-  // On a computer warm the cars already here. The other models
-  // use the driving shader budget when a lot or another player needs them.
-  const fleet=[];
-  if(level==='full'){
-   for(const _ of services.ahead())await step(.68);
-   for(const kind of Object.keys(specs)){if(!available(kind))continue;const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});fleet.push(auto);renderer.compile(auto.group,camera,scene);await step(.68)}
-  }
-  saloons.finish(car.x,car.z,level==='full');
+  // Cars in garages and lots are not needed for the first picture: they come when he is near, or in rest().
+  chores=errands();quiet=performance.now()+4000;
+  saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   if(touch)await warmPhone(renderer,scene,camera,step);
   else renderer.compile(scene,camera);
@@ -750,13 +773,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
-  if(!light)firstDraws(fleet);
-  // The shaders of those cars stay, the cars themselves have done their part.
-  prepare.keep();for(const auto of fleet)auto.dispose();
+  if(!light)firstDraws();
+  prepare.keep();
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
-  for(let i=0;i<200&&!services.boxes.finish();i++);
-  await sitInside();
+  await sitInside();unveiled=true;
   // From here on somebody is driving: a jump to the start of a race must not stop the picture.
   land.gently(gentle=true);
  }
@@ -789,5 +810,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

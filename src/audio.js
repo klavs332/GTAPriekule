@@ -250,7 +250,8 @@ export class Sound {
     if (!Audio || this.failed) return;
     try {
       if (!this.ctx) {
-        const ctx = new Audio({latencyHint: 'interactive'});
+        // The start page has opened one with the click on its button, see start-page.js.
+        const ctx = globalThis.startAudio || new Audio({latencyHint: 'interactive'});
         const limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -13;
         limiter.knee.value = 8;

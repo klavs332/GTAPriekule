@@ -7,6 +7,7 @@
 import * as T from 'three';
 import {festive} from './season.js';
 import {pick,ultra} from './device.js';
+import {once} from './once.js';
 
 const TAU=Math.PI*2,{sin,cos,hypot,sqrt,min,max}=Math;
 export function seeded(state=918273){
@@ -320,7 +321,7 @@ function skeleton(type){
  return {kind:{...kind,leafless},half,wood,cards,glow:light(cards,half,leafless?.13:.31)};
 }
 /** The shapes of one tree, near and simpler. */
-export function treeShapes(type){const tree=skeleton(type);return [0,1].map(lod=>shape(type,lod,tree))}
+export const treeShapes=once(type=>{const tree=skeleton(type);return [0,1].map(lod=>shape(type,lod,tree))});
 function shape(type,lod,{kind,half,wood,cards,glow}){
  const p=[],n=[],uv=[],look=[],lit=[],index=[],pick2=seeded(5+type);
  let solid=0; // where in the index the trunk and the limbs end
