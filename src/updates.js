@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.172',date:'26.12.2026.',title:'Golf 3 no paša sākuma ir tirkīzzaļš',changes:[
+  ['Tirkīzzaļš Golf 3 jau no sākuma',
+   'Tavs pirmais auto, VW Golf 3, tagad ir tirkīzzaļš, nevis tumši zaļš',
+   'Arī iesāktā spēlē krāsa nomainās pati. Ja auto jau pārkrāsoji, tava krāsa paliek']
+ ],tip:'garāžā apskati savu Golf 3.'},
  {version:'1.171',date:'26.12.2026.',title:'Līkumu zīmes un paziņojums par nākamo līkumu',changes:[
   ['Līkumi sacīkstēs',
    'Līkuma ārmalā stāv bultu zīmes: sarkanas asam līkumam, dzeltenas pārējiem',

@@ -941,7 +941,7 @@ test('Golf 3 has the factory size, lamps that answer the pedals and a cockpit of
     car.update(.01,0,0,false);assert.deepEqual(v.toArray(),[.22,.1,0]);
   }
 });
-test('The turquoise Golf 3 has the factory size, its own lamps and the running gear of the green one',()=>{
+test('The turquoise Golf 3 has the factory size, its own lamps and the running gear of the first one',()=>{
   assert.deepEqual({...specs.golf3t,id:'golf3'},specs.golf3);
   for(const [car,remoteCar] of [[fleet.find(([id])=>id==='golf3t')[1],false],[remote.find(([id])=>id==='golf3t')[1],true]]){
     const hull=car.group.getObjectByName('Golf 3 turquoise body').geometry;hull.computeBoundingBox();

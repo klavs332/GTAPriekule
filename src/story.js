@@ -1,5 +1,5 @@
 // How the game begins: a race in a yellow Getz that ends on its roof in the ditch, where it
-// still lies, and one load of beer in the van, paid for with a green Golf 3. Only the order of things
+// still lies, and one load of beer in the van, paid for with a turquoise green Golf 3. Only the order of things
 // and what is said; story-mode.js shows it. How far it got is `story` in career.js.
 
 export const ACTS=['getz','t5']; // the car of each act, then the player's own
@@ -28,7 +28,7 @@ export const talk={
 };
 export const steps={
  race:'Apdzen Gati',van:'Aizved alu uz Gaismu',stop:'Apstājies aplī',unload:'Izkrauj alu',
- end:'Tavs pirmais auto: zaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
+ end:'Tavs pirmais auto: tirkīzzaļais Golf 3. Nopelni, uztūnē un tiec melnajā sarakstā!'};
 
 /**
  * Where the story is, without any drawing. `act` 0 is the race, 1 the van, 2 the end.
