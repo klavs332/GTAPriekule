@@ -332,7 +332,7 @@ async function run(){
  function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const slideRun={...chain(),best:Number(read('drift'))||0};
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
- // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
+ // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
  const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
@@ -1133,7 +1133,13 @@ async function run(){
    if(paused||away||!rig.on)letGo();
    if(paused){if(screen.see(now)){save('ekrans',String(screen.rate));if(rate==='140')frames()}fps?.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
-   if(idleSince&&now-idleSince>1900&&now-lastPaint<120){fps?.rest();requestAnimationFrame(frame);return}
+   if(idleSince&&now-idleSince>1900){
+    // At rest keep steps and wingbeats smooth without redrawing an entire
+    // stationary town at the refresh rate of a gaming monitor.
+    const birds=!calm&&!poor&&sky.night<.91&&sky.rain<.88;
+    const interval=passing.walking(car)?32:birds?(touch?60:40):120;
+    if(now-lastPaint<interval){fps?.rest();requestAnimationFrame(frame);return}
+   }
    if(rate==='30'){if(now<due-2){requestAnimationFrame(frame);return}due=Math.max(due+1000/CALM,now)}
    lastPaint=now;fps?.frame(now);
    if(refit){refit=false;world.resize()}
@@ -1188,13 +1194,13 @@ async function run(){
    if(hints&&car.km>.007){hints=false;$('controls').style.opacity=0}
    const rivals=mode.others(),others=company().concat(rivals);
    world.caps.show(roaming()?mode.life.state.korki:null);
-   if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
+   if(world.caps.near(car.x,car.z)||others.length||passing.driving(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
    music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
-   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
+   sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car),film.active||mode.parked||mode.testing?null:sky);
    sound.others(dt,car,film.active?[]:calmTown()?others.concat(passing.cars):others);
    world.services.setGatis(errand.i!==1&&!mode.away);
    const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);

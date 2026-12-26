@@ -77,12 +77,14 @@ function finish(seed){
 }
 /** The Getz that is driven: `lamps` (brake, headlights, reverse) and `into`, the way from the world into its body. */
 export const getzFinish=car=>coat(yellow,car);
-function coat(seed,car){
+/** Moving traffic has independent bulbs even when two cars have identical paint. */
+export const trafficFinish=(seed,bulbs)=>coat(seed,null,bulbs);
+function coat(seed,car,bulbs){
  const home=seed===HOME,getz=seed===yellow;
  atlas??=registrations();
  const m=new T.MeshPhongMaterial({color:home?0xffffff:seed===yellow?0xffce04:paints[seed%paints.length],vertexColors:true,side:T.DoubleSide,shininess:175,specular:0x313439});
  if(getz)m.userData.wear={value:car?0:3};
- m.customProgramCacheKey=()=>car?'parked car':getz?'wreck':home?'parked at home':'parked';
+ m.customProgramCacheKey=()=>bulbs?'traffic':car?'parked car':getz?'wreck':home?'parked at home':'parked';
  m.onBeforeCompile=shader=>{
   const index=seeds.indexOf(seed),row=home?0:index<0?seed%seeds.length:index;
   const plateRow=new T.Vector2(1-(row+.97)/seeds.length,.94/seeds.length);
@@ -92,6 +94,10 @@ function coat(seed,car){
   if(car){
    Object.assign(shader.uniforms,{lamps:car.lamps,into:car.into});
    pass+='varying float vRear;\n';vertex='vec3 fitted=(into*modelMatrix*vec4(position,1.)).xyz;vHeight=fitted.y;vRear=fitted.z;';
+  }
+  if(bulbs){
+   shader.uniforms.bulbs=bulbs;
+   pass+='varying vec2 vEnd;\n';vertex+='vEnd=position.xz;';
   }
   if(getz){
    Object.assign(shader.uniforms,{wear:m.userData.wear,scars:{value:wreckMarks()}});
@@ -116,7 +122,7 @@ function coat(seed,car){
     mat4 stand=modelMatrix;
    #endif
    vInto=((stand*vec4(position,1.)).xyz-cameraPosition)*mat3(stand);`);
-  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+(getz?'uniform float wear;uniform sampler2D scars;\n':'')+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':'')+shader.fragmentShader
+  shader.fragmentShader=(ultra?'varying vec3 vBody,vInto;\n':'')+pass+(getz?'uniform float wear;uniform sampler2D scars;\n':'')+directionUV+(home?'varying float vPlate;\n':'')+'uniform sampler2D roadside,plates; uniform vec2 plateRow;\n'+(car?'uniform vec3 lamps;\n':bulbs?'uniform vec4 bulbs;\n':'')+shader.fragmentShader
    .replace('#include <color_fragment>',`
     float role=vSurface.x;
     if(abs(role-1.)>.4)diffuseColor.rgb=vec3(1.);
@@ -220,6 +226,20 @@ function coat(seed,car){
       float core=.25+.9*exp(-6.*dot(vSurface.yz,vSurface.yz));
       if(diffuseColor.r<diffuseColor.b*2.)outgoingLight+=vRear>1.5?vec3(1.,.97,.9)*lamps.z*.8*core:vec3(1.,.95,.84)*lamps.y*core;
       else if(diffuseColor.r>diffuseColor.g*3.)outgoingLight+=vec3(1.,.05,.03)*lamps.x*core;
+    }
+    `:''}
+    ${bulbs?`
+    // x is left in the forward-facing (+Z) body. The coloured outer chamber
+    // flashes on its own. The distant body only has the larger lenses.
+    if(vHeight>.48&&abs(vEnd.y)>1.5&&abs(vEnd.x)>.28&&(abs(role-4.)<.4||role>5.5)){
+     float blink=vEnd.x>0.?bulbs.z:bulbs.w;
+     float core=role>5.5?.6+1.6*exp(-5.*dot(vSurface.yz,vSurface.yz)):.36;
+     if(abs(vEnd.x)>.68&&abs(vHeight-(vEnd.y>0.?.63:.73))<.047&&blink>.0)
+      outgoingLight+=vec3(2.4,.53,.012)*blink;
+     else if(vEnd.y>0.&&diffuseColor.r<diffuseColor.b*2.)
+      outgoingLight+=vec3(1.,.945,.81)*bulbs.y*core;
+     else if(vEnd.y<0.&&diffuseColor.r>diffuseColor.g*3.)
+      outgoingLight+=vec3(1.,.019,.008)*bulbs.x*core;
     }
     `:''}
     ${getz?wreckFinish:''}
