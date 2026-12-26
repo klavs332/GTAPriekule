@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.180',date:'26.12.2026.',title:'Grāvis: Gatis un Tomass sataisa, ka tu brauci pilnā',changes:[
+  ['Ko viņi izdarīja grāvī',
+   'Aina pēc kūleņa ir garāka: Tomass un Gatis izdomā, kā tevi padarīt par vainīgo',
+   'Tagad saprotams, kāpēc visa Priekule domā, ka tu brauci pilnā']
+ ],tip:'pauzes izvēlnē atver “Saglabātās spēles” un noskaties ainu “Grāvis”.'},
  {version:'1.179',date:'26.12.2026.',title:'Golf 3 precīzāks: īsta virsbūve abiem',changes:[
   ['Golf 3 izskatās kā īsts',
    'Abiem Golf 3 ir jauna virsbūve ar pareizu formu, lukturiem, resti un bamperiem',
