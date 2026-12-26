@@ -22,9 +22,9 @@ export const GRADE=LENS+`
   vec2 h=1./vec2(textureSize(image,0));h*=clamp(.007/(-p.z*2.*lensPlate.y*h.y),1.,14.);vec3 r=filmAt(at+vec2(h.x,0.))-p,l=p-filmAt(at-vec2(h.x,0.)),u=filmAt(at+vec2(0.,h.y))-p,d=p-filmAt(at-vec2(0.,h.y));
   vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));float lit=dot(n,lensSun.xyz);if(lit<.02)return 0.;
   float off=filmDice(gl_FragCoord.xy+.5),z=-p.z,dark=0.;p+=n*.0012*z;
-  for(int i=0;i<22;i++){
-   float s=(float(i)+off)/22.;s=.0015*z+s*s*.24;vec3 q=p+lensSun.xyz*s;vec2 b=q.xy/(lensPlate*-q.z)*.5+.5;
-   float under=-q.z-filmFar(b);dark=max(dark,smoothstep(.0004,.0022+.02*s,under)*(1.-smoothstep(.17,.26,under))*(1.-smoothstep(.13,.24,s)));
+  for(int i=0;i<30;i++){
+   float s=(float(i)+.25+.5*off)/30.;s=.0015*z+s*s*.24;vec3 q=p+lensSun.xyz*s;vec2 b=q.xy/(lensPlate*-q.z)*.5+.5;
+   float under=-q.z-filmFar(b);dark=max(dark,smoothstep(-.0006,.0030+.03*s,under)*(1.-smoothstep(.17,.26,under))*(1.-smoothstep(.13,.24,s)));
   }
   return dark*smoothstep(.02,.45,lit)*(1.-smoothstep(lensSun.w*.7,lensSun.w,z));
  }
