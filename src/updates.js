@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.187',date:'26.12.2026.',title:'Līdzvērtīgi pretinieki: slēpts auto reitings',changes:[
+  ['Līdzvērtīgi pretinieki',
+   'Parastajās sacīkstēs pretinieki atbrauc ar auto, kas ir apmēram tikpat ātrs kā tavējais',
+   'Uztaisi savu auto, un arī viņi būs uztaisījuši savējos. Vājāku auto neviens netaisa',
+   'Pēc katras uzvaras viņi var atbraukt ar citu auto',
+   'Pirms starta redzi, ar ko kurš brauc un cik tur zirgspēku',
+   'Tas pats attiecas uz dueli “Seko līderim”',
+   'Bosi paliek tādi paši kā līdz šim']
+ ],numbers:[['Drags pret Laumu ar 90 ZS Golf 3','viņa priekšā par 2,9 s','vienādi'],['Pusnakts pa centru ar 324 ZS BMW E46','pretinieks aizmugurē par 5 s','aizmugurē par 0,7 s']],
+ tip:'nomaini auto garāžā un paskaties, ar ko pretinieki atbrauks tagad.'},
  {version:'1.186',date:'26.12.2026.',title:'Taisnais izpūtējs dod +8 ZS',changes:[
   ['Taisnais izpūtējs dod zirgus',
    'Taisnais izpūtējs tagad ir ne tikai skaļāks, bet dod arī +8 ZS jebkuram auto',
