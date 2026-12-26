@@ -9,7 +9,7 @@
 - Ielas drags: cilvēki un balvas `src/street-racers.js`, kur viņi stāv `src/street-stand.js`, zīmē `src/street-folk.js`
 - Kopīgās sacīkstes un drags pret citiem spēlētājiem: `src/together.js`, servera puse `begin()`, `challenge()` un `racing()` failā `server/server.mjs`
 - Bultas un līkumu norādes `src/guide.js`, `src/bend-note.js`, spoks `src/ghost.js`. Lēnais darbs (brauciena līnija, bultas, zīmes) iet pa gabaliem starp kadriem: `prepare()` to sāk, kamēr vaļā sacīkstes kartīte vai cilvēks pieteicies kopīgajām sacīkstēm, pārējo pabeidz `update()`. Jaunu lēnu aprēķinu tur raksti tāpat, kā ģeneratoru ar vārdu uz `-Bits`
-- Trašu zīmētājs `tools/trases.html`: viens fails, atver pārlūkā bez servera. Uz Priekules kartes uzzīmē trasi, startu vai punktus un ar "Kopēt trasi" iegūst kodu, ko ielīmē sarunā ar AI. Ielu karte, spēles trases (`EXTRA`) un starti (`STARTS`) tajā ir iekopēti, tāpēc no spēles paši neatjaunojas
+- Trašu zīmētājs `tools/trases.html`: viens fails, atver pārlūkā bez servera. Uz Priekules kartes uzzīmē trasi, startu vai punktus un ar "Kopēt trasi" iegūst kodu, ko ielīmē sarunā ar AI. Ielu karte, spēles trases (`EXTRA`) un starti (`STARTS`) tajā ir iekopēti, tāpēc no spēles paši neatjaunojas. Izvēlne "Boss" blakus režīmam rāda plānoto melno sarakstu (`BOSSES` turpat): katra bosa sacīkstes un cīņu ar viņu, un katrai ir savs zīmējums. Tas ir tikai plāns, spēle to nelasa
 
 Jaunam sacīkšu veidam vajag arī vietu brīvajā braukšanā, skaties CLAUDE.md "Noteikumi".
 
