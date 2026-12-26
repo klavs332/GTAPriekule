@@ -12,7 +12,11 @@
 
 ## Spēlēt kopā un no telefona
 
-Kopā var spēlēt, kad spēle atvērta no servera. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Priekulē (`roam()` failā `src/net.js`, `townOf()` failā `server/server.mjs`). Vasarai un ziemai ir sava, vienā ir līdz 16 spēlētājiem, un, kad tā pilna, atveras nākamā. Karjera, satiksme un misijas tur iet kā vienatnē (`net.room` ir tukšs, `net.town` patiess). Sacīkstēs, ainās un garāžās citus nerāda. Zīmē tikai tuvākos līdz 290 m: datorā 15, telefonā 6, ātrajā grafikā 3 (`nearby()`), mazajā kartē visus. Ja serveris neatbild, spēle turpinās bez paziņojuma. Iestatījumos “Braukt vienam” to izslēdz.
+
+Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās.
+
+Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 

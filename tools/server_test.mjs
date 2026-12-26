@@ -232,6 +232,24 @@ test('Open rooms are listed for everyone, the others stay a secret',async()=>{
   assert.equal(cleanTitle('x'.repeat(50)).length,24);assert.equal(cleanTitle(null),'');
   s.ws.close();c.ws.close();old.ws.close();
 });
+test('Everyone without a room meets in the common town',async()=>{
+  const come=async(name,snow=false)=>{const p=player({town:true,name,kind:'bmw',snow});p.hi=await p.get(is('hi'));return p};
+  const a=await come('Anna'),b=await come('Jānis'),w=await come('Ziema',true);
+  assert.equal(a.hi.town,true);assert.equal(b.hi.players.length,2);assert.equal(w.hi.players.length,1,'winter is another town');
+  // What someone is busy with reaches the others, and those who come later.
+  b.send({t:'d',d:1});assert.deepEqual(await a.get(is('d')),{t:'d',id:b.hi.id,d:1});
+  for(const d of [-1,1.5,10,'2',null])b.send({t:'d',d});b.send({t:'d',d:0});assert.equal((await a.get(is('d'))).d,0);
+  b.send({t:'d',d:3});await a.get(is('d'));
+  a.send({t:'season',snow:true}); // nobody owns the town
+  const more=[];for(let i=0;i<14;i++)more.push(await come('S'+i));
+  assert.deepEqual(more[0].hi.players.find(p=>p[0]===b.hi.id),[b.hi.id,'Jānis','bmw',[null,0],3]);
+  assert.equal(more[13].hi.players.length,16);
+  const next=await come('Septiņpadsmitais');assert.equal(next.hi.players.length,1,'a full town is followed by another');assert.notEqual(next.hi.room,a.hi.room);
+  assert.equal(b.log.filter(is('season')).length,0);
+  assert.ok(!(await (await fetch('http://'+host+'/api/istabas')).text()).includes('pilseta'));
+  const typed=player({room:a.hi.room,name:'X',kind:'bmw',snow:false});assert.ok((await typed.get(is('no'))).why);
+  for(const p of [a,b,w,next,...more])p.ws.close();await Promise.all(more.map(p=>p.closed));
+});
 test('A guest with the other season is told, a full room refuses',async()=>{
   const all=Array.from({length:16},(_,i)=>player({room:'PILNA',name:'S'+i,kind:'bmw',snow:false}));
   await Promise.all(all.map(p=>p.get(is('hi'))));

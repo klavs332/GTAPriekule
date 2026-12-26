@@ -49,7 +49,7 @@ const bundle=await build({
     export {garage,makeCar,bmwPaints} from './cars.js';
     export {terrainShadow} from './car.js';
     export {winter} from './season.js';
-    export {between,roomCode} from './net.js';
+    export {between,nearby,roomCode} from './net.js';
     export {missions,errands,from,NEAR} from './missions.js';
     export {markers} from './marker.js';
     export {seat} from './garages.js';export {shops as services,baysOf,row,inRow,atRow,kings,nearShop,lotAt,spot,lampsOf} from './places.js';
@@ -76,7 +76,7 @@ const {
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
-  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,levels,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
+  nightSky,specs,move,routes,race,races,rivals,bump,warning,racingLine,pushOf,levels,contest,score,nearness,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth
 }=await import('data:text/javascript;base64,'+source);
 
 const excluded=new Set([...Object.keys(sites).map(Number),...shops.keys(),...blocks.keys(),...designs.keys(),kings.canopy,kings.store]);
@@ -1467,6 +1467,9 @@ test('Other cars move smoothly between received poses and never sweep across tow
   assert.ok(Math.abs(mid[1]-.5)<1e-9&&Math.abs(wrap(mid[3]-Math.PI))<.01,'short way round');
   const late=between([a,b],5000);assert.ok(Math.hypot(late[1]-1,late[2])<2.6,'limited prediction');
   assert.equal(between([a,[100,900,0,0,0,0,0,0]],20)[1],0);
+  const o=(id,x)=>({id,x,z:0}),shown=new Set(),ids=l=>nearby(l,0,0,2,shown).map(p=>p.id);
+  assert.deepEqual(ids([o(1,50),o(2,10),o(3,60),o(4,900)]),[2,1],'the nearest ones');assert.deepEqual(ids([o(1,65),o(2,10),o(3,60)]),[2,1],'no taking turns');
+  assert.deepEqual(ids([o(1,120),o(2,10),o(3,60)]),[2,3]);
   assert.equal(between([],0),null);assert.equal(roomCode(' ab-c1! '),'ABC1');
 });
 // Hold the car over one level spot, as in the summer speed test, and use the
