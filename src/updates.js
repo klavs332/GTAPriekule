@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.193',date:'26.12.2026.',title:'Katram bosam savs zīmējums uz auto',changes:[
+  ['Bosiem savi auto zīmējumi',
+   'Katram melnā saraksta bosam uz auto tagad ir savs zīmējums',
+   'Arvīdam retro svītras, Veltai rozes, Eduardam egļu mežs, Andai ķiršu ziedi',
+   'Ērikam un Tomasam viens raksts divās krāsās, lai redz, ka viņi ir komanda',
+   'Gatim vara celiņi kā čipam, Klāvam līkumu karte, Baronam zelta līnija un kronis',
+   'E.Z Audi paliek tāds, kāds bija']
+ ],tip:'atver melno sarakstu un izaicini Andu, lai redzētu ķiršu ziedus.'},
  {version:'1.192',date:'26.12.2026.',title:'Paziņojums uz ekrāna, ja spēlē vecāku versiju',changes:[
   ['Paziņojums par jaunāku versiju',
    'Ja spēlē vecāku versiju, uz ekrāna visu laiku ir paziņojums ar pogu “Atjaunot”',
