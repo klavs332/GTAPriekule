@@ -9,6 +9,7 @@
 // NODRAW=1 leaves out the drawing itself: only the processor's part, fast also without a graphics card. It counts what would have been drawn.
 // SPEED=34 drives faster than the usual 14 m/s. NODRAW=1 PROFILE=1 also takes the ten longest frames apart: what they did.
 // GL=1 lists what goes to the graphics card in the middle of the drive: new shaders, and pictures of 256 x 256 or more.
+// Not together with PLAYERS.
 // STATE='{"hour":23}' is put into the kept game of the player before it starts, WAIT=2 leaves out the first seconds of the drive.
 // ALONE=0 does not wait for other tests, for several runs without drawing at the same time.
 // It measures the sources of the current folder, so another checkout can be compared with the same script.
