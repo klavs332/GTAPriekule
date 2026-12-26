@@ -193,7 +193,7 @@ const ASPHALT=`
       float gritTone=grain*.34+mottling*.23+patina*.085+granules*.41;
       float exposed=1.-.42*trodden;
       color+=asphaltMask*((gritTone+chips*${ultra?'.025':'.12'})*exposed
-             -color*(vec3(.089,.107,.126)+trodden*.062)*dryLight);
+             -color*(vec3(.135,.152,.170)+trodden*.062)*dryLight);
     }
 `;
 const FINE_ROAD=`
