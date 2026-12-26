@@ -9,7 +9,7 @@ import {bounds,colors,facing} from './place-marks.js';
 const LIMIT=6000,near=12;
 const n=(v,d=2)=>Number.isFinite(v)?String(+v.toFixed(d)):'?';
 const at=(...p)=>p.map(v=>n(v)).join(', ');
-const ground=['asfalts','grants','ārpus ceļa','aizsalis dīķis'];
+const ground=['asfalts','grants','ārpus ceļa','aizsalis dīķis','māls'];
 const cameras=['aiz auto','vadītāja vieta','no augšas'];
 const kinds={tree:'koks',fence:'žogs',hedge:'dzīvžogs',sign:'zīme vai stabiņš',lamp:'laterna vai stabs',rail:'margas'};
 const clock=h=>{if(!Number.isFinite(h))return '?';const m=Math.round(h*60)%1440;return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
