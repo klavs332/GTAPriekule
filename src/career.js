@@ -1,6 +1,8 @@
+import {styleOf} from './rim-styles.js';
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row} from './places.js';
 import {specs} from './specs.js';
+import {costOf,live,mend,remapRange,restored,stage2Range,strike,systems,worn} from './condition.js';
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,missing,covered,program,lighter,rides,brakeParts,INCHES} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {paintOf,neonOf} from './paints.js';
@@ -78,6 +80,7 @@ const seconds={arvids:['drags',200,80,25],velta:['drags',250,90,30],eduards:['dr
  gatis:['drags',750,250,60],klavs:['drifts',1500,400,75],barons:['drags',2500,550,100]};
 // A drift pays, on snow and on a dry road, one euro for this many points, `DRIFT.most` at the best. What was
 // earned today counts against it, so a whole day of sliding stays below `DRIFT.day`.
+const KNOCK=.4; // seconds in which one crash counts once, by its hardest blow
 const GIFT=12; // per cent of the remap that comes as a prize
 export const DRIFT={points:70,most:30,day:150};
 // Favours: what the best result so far has brought in all, by grade 1 to 3, and what is paid for doing it again.
@@ -179,7 +182,7 @@ export function fresh(from=0){
 }
 
 /** Euros that everything put into a car costs new. */
-const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
+const workIn=(t,kind)=>Object.entries({...parts,...tyres}).reduce((sum,[id,{price}])=>sum+(t[id]===true?price:0),0)+(t.stage2?stage2.price:t.ecu?remap.price:0)+(t.neons?NEON:0)+(t.gaiss?AIR:0)+(t.diski||t.dizains?WHEELS:0)+t.buferiir.reduce((sum,id)=>sum+kitOf(kind,id).price,0);
 
 /** `saved` is the text from storage, `save` stores a new one, `driving` is the car he sits in, `random` is for the tests.
  *  `later` puts off what is stored now and then while he drives, so that no frame waits for it. The first of a new game is stored at once. */
@@ -199,7 +202,8 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   drift:number(old.drift,0,DRIFT.day,0), // euros earned by drifting today
   korki:known(old.korki), // the caps he has collected, see caps.js
   favours:{}, // the best grade of each errand that pays
-  busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true
+  busy:number(old.busy,0,300,0),mood:number(old.mood,0,1,random()),refused:old.refused===true,
+  remonts:old.remonts===true // he has been told once where faults are repaired
  };
  for(const e of all){
   s.wins[e.id]=Math.floor(number(old.wins?.[e.id],0,1e6,0));
@@ -219,10 +223,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   // `buferi`: the kit from kits.js that is on, null with the factory bumpers. `buferiir`: all that are paid for.
   // `diski`: inches the wheels are bigger or smaller than the factory ones.
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
-  const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const air=o.gaiss===true,body={buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
   const t={turbo:o.turbo===true,sprauslas:o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&o.pilnpiedzina===true&&o.blokets===true,
-   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
+   fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
    raksturs:characters(specs[id]).includes(o.raksturs)?o.raksturs:null};
   for(const p of [...lighter,...rides,...brakeParts])t[p]=fits(id,p)&&o[p]===true;
   // Only a summer set that is his can be on the car.
@@ -251,6 +255,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
  if(golf)deliver('golf',ladder.find(e=>e.id==='gatis').tuned);
  // Also when his car came into the game only after he was beaten.
  for(const e of ladder.slice(0,s.beaten))if(e.wins&&!old.cars?.[e.wins])deliver(e.wins,e.tuned);
+ let knock={left:0,worst:0};const felt=new WeakSet();
  let since=0,changed=false,kept=!!saved; // kept: something is stored already
  /** Seconds pass for the cars whose rust comes back. Those of the player's that are rotten through again just now. */
  function age(dt){
@@ -265,9 +270,9 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   store(){since=0;changed=false;kept=true;save(JSON.stringify(s))},
   /** This car, or null for one that takes no part in the career. */
   car:kind=>s.cars[kind]||null,
-  spec(kind){const t=s.cars[kind];return t?tuned(specs[kind],t,t.fuel<=0):null},
+  spec(kind){const t=s.cars[kind];return t?worn(tuned(specs[kind],t,t.fuel<=0),t.stavoklis):null},
   /** Colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa);return {...(p?{color:p.color}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -296,10 +301,13 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    return level;
   },
   /** Wheels of another size, in inches over the factory ones. The factory set waits at the shop and goes back on for nothing. */
-  rims(kind,level){
+  rims(kind,level,style=null){
    const t=c.car(kind);if(!t||!Number.isInteger(level)||Math.abs(level)>INCHES)return 'none';
-   if(t.diski===level)return 'have';if(level&&s.money<WHEELS)return 'money';
-   if(level)s.money-=WHEELS;t.diski=level;c.store();return 'ok';
+   if(style!==null&&!styleOf(style))return 'none';
+   if(t.diski===level&&t.dizains===style)return 'have';
+   const price=level||style?WHEELS:0;
+   if(s.money<price)return 'money';
+   s.money-=price;t.diski=level;t.dizains=style;c.store();return 'ok';
   },
   /** Euros for these bumpers on this car: nothing for the factory ones and for a kit he has already paid for. */
   kitPrice:(kind,id)=>c.car(kind)?.buferiir.includes(id)?0:kitOf(kind,id)?.price||0,
@@ -343,7 +351,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Euros for this car as it is now: half of its price, some of what the parts cost, less the work it needs. */
   resale(kind){
    const t=c.car(kind);if(!t)return 0;
-   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t,kind)*RESALE.part-c.rustCost(kind)-c.repairCost(kind))/10)*10);
+   return Math.max(RESALE.least,Math.round((valueOf(kind)*RESALE.car+workIn(t,kind)*RESALE.part-c.rustCost(kind)-c.repairCost(kind)-c.mendCost(kind))/10)*10);
   },
   /** The last car stays. */
   get sellable(){return every().length>1},
@@ -396,11 +404,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   get done(){return s.beaten===ladder.length},
   next:()=>ladder[s.beaten]||null,
   /** Time, fuel and wear while driving. Returns the cars that have just rusted through again. */
-  step(dt,kind,engine){
+  step(dt,kind,engine,speed=0){
    s.hour+=dt*24/DAY;if(s.hour>=24){s.hour%=24;s.drift=0}
    s.busy=Math.max(0,s.busy-dt);changed=true;
    const t=s.cars[kind];
-   if(t&&engine)t.fuel=Math.max(0,t.fuel-burn(dt,engine,c.spec(kind),t));
+   if(t&&engine){const now=c.spec(kind);t.fuel=Math.max(0,t.fuel-burn(dt,engine,now,t));live(t.stavoklis,dt,engine,specs[kind],now,speed)}
+   knock.left-=dt;
    const through=age(dt);if(through.length||!kept&&since+dt>8)c.store();else if((since+=dt)>8){since=0;later(()=>{if(changed)c.store()})}
    return through;
   },
@@ -408,6 +417,27 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   wait(hour){const through=age((hour-s.hour+24)%24/24*DAY);s.hour=hour;c.store();return through},
   /** A collision of this strength, as reported by drive(). */
   hit(kind,strength){const t=s.cars[kind];if(t&&strength>1.4)t.shape=Math.max(0,t.shape-Math.min(6,strength*.35))},
+  /** The blows of this step in the space of the car, see condition.js. The list is emptied by the picture later, so each is remembered. */
+  hurt(kind,blows){
+   const t=s.cars[kind];if(!t||!blows?.length)return false;
+   let any=false;
+   for(const b of blows){
+    if(felt.has(b))continue;felt.add(b);
+    if(knock.left>0&&b.speed<=knock.worst)continue;
+    if(strike(t.stavoklis,b)){any=true;knock={left:KNOCK,worst:b.speed}}
+   }
+   return any;
+  },
+  /** Euros for one system of condition.js, or for all of them. */
+  mendCost:(kind,id)=>s.cars[kind]?(id?[id]:Object.keys(systems)).reduce((sum,x)=>sum+costOf(s.cars[kind].stavoklis,x),0):0,
+  /** What Svilpe takes for it: the full price, or half of the money from a driver who has less than that. */
+  mendPrice(kind,id){const cost=c.mendCost(kind,id);return cost<=s.money?cost:Math.floor(s.money/2)},
+  /** Repairs as much as is paid for: 'ok', 'part', 'have' or 'money'. */
+  mend(kind,id){
+   const cost=c.mendCost(kind,id),paid=c.mendPrice(kind,id);if(cost<=0)return 'have';if(paid<1)return 'money';
+   s.money-=paid;for(const x of id?[id]:Object.keys(systems))mend(s.cars[kind].stavoklis,x,paid/cost);
+   c.store();return paid<cost?'part':'ok';
+  },
   flush(){if(changed)c.store()},
   /** `time` is the seconds of a race, or the points of a drift contest or of the radars. */
   finish(id,won,time){
@@ -473,19 +503,22 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   /**
    * Gatis decides. Sometimes he has no time and takes no money; that never happens twice
-   * in a row. The result depends on luck, his mood and the car, and replaces the last one.
+   * in a row. The result depends on luck, his mood and the car, and replaces the last one. The state of
+   * the engine sets the most he can get, and a sick one he sends away before any of that.
    */
   remap(kind){
    const t=s.cars[kind];
    if(!t)return {result:'none'};
+   if(!remapRange(t.stavoklis))return {result:'sick',say:pick(gatis.sick,random)};
    if(s.busy>0)return {result:'busy',say:pick(gatis.still,random)};
    if(s.money<remap.price)return {result:'money'};
    if(!s.refused&&random()<.25){
     s.refused=true;s.busy=45+random()*45;s.mood=random();c.store();
     return {result:'busy',say:pick(gatis.busy,random)};
    }
+   const range=remapRange(t.stavoklis);
    const luck=clamp(random()*.7+s.mood*.36+t.shape/100*.1-.1,0,1);
-   const n=remap.low+Math.min(remap.high-remap.low,Math.floor(luck*(remap.high-remap.low+1))),before=program(t);
+   const n=range.low+Math.min(range.high-range.low,Math.floor(luck*(range.high-range.low+1))),before=program(t);
    s.money-=remap.price;t.ecu=n;t.stage2=0;s.refused=false;s.mood=random();c.store();
    return {result:'ok',n,before,say:gatis.remap(n)};
   },
@@ -496,9 +529,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   stage2(kind){
    const t=s.cars[kind];
    if(!t||missing(kind,t).length)return {result:'none'};
+   const range=stage2Range(t.stavoklis);if(!range)return {result:'sick',say:pick(gatis.sick,random)};
    if(s.busy>0)return {result:'busy',say:pick(gatis.still,random)};
    if(s.money<stage2.price)return {result:'money'};
-   const n=Math.min(stage2.high,stage2.low+Math.floor(random()*(stage2.high-stage2.low+1))),before=program(t);
+   const n=Math.min(range.high,range.low+Math.floor(random()*(range.high-range.low+1))),before=program(t);
    s.money-=stage2.price;t.stage2=n;t.ecu=0;c.store();
    return {result:'ok',n,before,say:pick(gatis.stage2(n),random)};
   },

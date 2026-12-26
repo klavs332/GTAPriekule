@@ -49,6 +49,8 @@ Ik pēc 2 braukšanas minūtēm un aizverot lapu tas aizsūta summas uz `/api/ra
 
 Iemesli: faila vai daļas nosaukums ir spēles kods, `, jauns attēls` nozīmē, ka videokarte tajā kadrā saņēma jaunu tekstūru, `jauns šeideris` ir šeidera būvēšana, `cits darbs pārlūkā` ir kas cits galvenajā pavedienā (arī atmiņas tīrīšana starp kadriem), `ārpus koda` ir videokarte, draiveris vai cita programma.
 
+Pie videokartēm redz arī bildi: `asums` (izšķirtspējas daļa), `tālums` (redzamības daļa), `katrs otrais` (cik bieži rāda tikai katru otro kadru) un `spēles kods` (cik no laika strādā pati spēle). Ja asums un tālums jau ir zemākie un spēles koda ir maz, bremzē videokarte.
+
 ## Pakāpeniska ielāde
 
 Pārlūkam ar Brotli atbalstu serveris no `Priekule.html` izdala kodu un failus ar satura atslēgām `/d/`. Pirmajā reizē vajag pilsētu, darbnīcas un pagalma auto, spēlētāja auto un ievadā arī tēlus. Pārlūks var izmantot iepriekš saņemtos failus arī pēc spēles atjauninājuma. Atsevišķi atvērtajā `Priekule.html` viss joprojām ir iekšā.
@@ -93,6 +95,8 @@ Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, k
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
 - Pilsētas ēnu karti pārzīmē ik pēc 7-9 m un tālo ik pēc 30 m. Visos līmeņos to dara fonā, pa vienai no 4 daļām kadrā (`PARTS` failā `src/light.js`, dalījums pēc trijstūriem `src/shadow-parts.js`), un gatavo apmaina ar redzamo. Tāpēc katrai ir divas tekstūras.
 - Telefonā ar 120 Hz ekrānu, kas netiek līdzi, `evenPace()` (`src/quality.js`) rāda katru otro kadru: vienmērīgi 60 ir gludāki nekā 60-120 pamīšus. Vieglajā un vidējā līmenī telefons tiecas uz 60 kadriem un tāpēc izšķirtspēju drīkst samazināt līdz 70 %. Ātrajā arī mērķis ir 60, un zemākā izšķirtspēja ir 55 %.
+- Daudziem Samsung ekrāns rāda 90 kadrus. Agrāk tur 70 nevienmērīgi kadri skaitījās labi, un katrs ceturtais kavējās. Tagad telefons vispirms mazina izšķirtspēju līdz 70 %, lai būtu visi 90, un, ja nepietiek, rāda katru otro (45), asu un vienmērīgu. Vai ekrāns šobrīd rāda 90 vai 60, `evenPace()` nosaka no pašiem kadriem, jo telefons to maina pats. Katram solim ir sava izšķirtspēja un tālums (`pace()` failā `src/world.js`).
+- Ātrajā grafikā gaisa dūmaku rēķina virsotnēs (`vAir` failā `src/light.js`), jo tur bremzē tieši pikseļi. Ja maini dūmaku, maini abus variantus. Darbs, kas visai bildei ir vienāds, šeiderī jāraksta tā, lai tajā nav nekā no pikseļa: tad videokarte to izdara vienreiz.
 - Ja ar mazāko izšķirtspēju nepietiek, `viewShare()` (`src/quality.js`) pa solim pievelk miglu un ar to redzamības tālumu līdz 68 %. Migla kustas lēni (`sight` failā `src/haze.js`), tāpēc lēcienu neredz. Ja tas kadrus nepaātrina, vaina ir citur un tālums atgriežas.
 
 No vadītāja vietas auto aizsedz vairāk nekā pusi bildes, tāpēc pilsētu aiz tā nezīmē. Telefonā auto zīmē pirmo (`early()` failā `src/speed-view.js`), tāpēc tur salonā nav kustības izplūduma. Datorā vispirms uzzīmē tikai salona siluetu (`src/cabin-mask.js`), jo kontaktēnas un izplūdums nāk pirms auto. Slēptu grupu matricas nerēķina (`scene.updateMatrixWorld` failā `src/world.js`): kas vajag slēpta priekšmeta vietu, pats sauc `updateWorldMatrix`.

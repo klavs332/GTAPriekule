@@ -11,8 +11,12 @@ export const pictureSettings={
 export const FAST=140;
 /** The choice of a computer that should work less: every other picture of an ordinary screen. */
 export const CALM=30;
-export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false){
+/** A screen of about 90 frames, as many phones of Samsung have. */
+export const brisk=screen=>screen>75&&screen<=100;
+/** `every`: a phone with such a screen shows every frame, coarser if it must, or every second one, see evenPace(). Each pace has its own size. */
+export function pictureFor(level,screen=0,ultra=false,computer=level==='full',plus=false,every=1){
  const known=pictureSettings[level==='full'&&ultra?'ultra':level];
+ if(!computer&&brisk(screen))return every>1?{...known,key:known.key+'.45',rate:screen/2}:{...known,key:known.key+'.90',lowest:.7,rate:screen};
  // A computer may go coarser than a phone: its picture is larger.
  const own=plus?{...known,key:known.key+'.plus'}:computer&&level!=='full'?{key:known.key+'.dators',lowest:.55,rate:60}:known;
  if(computer&&screen===CALM)return {...own,key:own.key+'.30',rate:CALM};
@@ -36,21 +40,32 @@ export function screenWatch(){
  };
 }
 /**
- * Even frames on a phone with a screen of 120 or 144. When it cannot keep up, some frames stay on the screen for one
+ * Even frames on a phone with a screen of 90, 120 or 144. When it cannot keep up, some frames stay on the screen for one
  * tick and some for two, and that trembles more than half as many frames that all stay for two. The phone gets less hot as well.
+ * Half of 90 is a good deal less than half of 120, so there fewer pixels are tried first (`spent`) and a little more is let pass.
  */
 export function evenPace(){
  let every=1,last=null,times=0,late=0;
+ // Such a phone changes between 90 and 60 by itself, to save power or for a menu, so the frames tell: null until they have.
+ let called=null,full=0,longer=0,ninety=null;
+ const is90=screen=>ninety??brisk(screen);
  let held=0,wait=10; // seconds since the last change, and how long to stay with half as many
  const turn=n=>{every=n;held=times=late=0};
  return {
   get every(){return every},
+  /** How many frames a second the screen of `screen` shows just now. */
+  shows:screen=>screen>100?screen:is90(screen)?90:60,
   /** The next frame does not follow on the last one: there was a menu, or the car stood still. */
-  rest(){last=null},
-  /** Whether to draw now. `screen` is how many frames a second the screen shows. */
-  due(now,screen){
-   if(!(screen>100))return true;
-   const tick=1000/screen,gone=last===null?Infinity:now-last;
+  rest(){last=called=null},
+  /** Whether to draw now. `screen` is how many frames a second the screen shows, `spent` whether fewer pixels are of no more use. */
+  due(now,screen,spent=true){
+   const fast=screen>100,tick=1000/(fast?screen:90),gone=last===null?Infinity:now-last;
+   if(!fast){
+    const ticks=called===null?0:(now-called)/tick;called=now;
+    if(ticks>.85&&ticks<1.25)full++;else if(ticks>1.35&&ticks<1.65)longer++;
+    if(full+longer>=90){const was=is90(screen);ninety=full>longer;if(ninety!==was)turn(1);full=longer=0}
+    if(!is90(screen))return true;
+   }
    if(gone<(every-.5)*tick)return false;
    last=now;if(gone>100)return true;
    held+=gone/1000;times++;if(gone>(every+.5)*tick)late++;
@@ -58,7 +73,7 @@ export function evenPace(){
     if(held>wait){if(late<times*.03)turn(1);else held=times=late=0}
    }else if(times===90){
     // Every try that does not last puts the next one off for longer.
-    if(late>times*.12){wait=held<10?Math.min(320,wait*2):20;turn(2)}else times=late=0;
+    if(late>times*(fast?.12:.2)&&(fast||spent)){wait=held<10?Math.min(320,wait*2):20;turn(2)}else times=late=0;
    }
    return true;
   }
