@@ -496,15 +496,20 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   /** Euros for a litre of what this car drinks. */
   price:kind=>specs[kind]?.engine.fuel==='petrol'?PETROL:DIESEL,
   /** Fills up, or as far as the money goes. An empty purse and tank get a little on tick. */
-  refuel(kind,litres=Infinity){
+  fuelOffer(kind,litres=Infinity){
    const t=s.cars[kind];if(!t)return {result:'none'};
    const each=c.price(kind),room=tanks[kind]-t.fuel;if(room<.05)return {result:'have'};
    if(s.money<each){
     if(t.fuel>=CREDIT)return {result:'money'};
-    const got=Math.min(room,CREDIT);t.fuel+=got;c.store();return {result:'credit',litres:got,cost:0};
+    const got=Math.min(room,CREDIT);return {result:'credit',litres:got,cost:0};
    }
    const got=Math.min(room,litres,s.money/each),cost=Math.min(s.money,Math.round(got*each));
-   t.fuel+=got;s.money-=cost;c.store();return {result:'ok',litres:got,cost};
+   return {result:'ok',litres:got,cost};
+  },
+  refuel(kind,litres){
+   const offer=c.fuelOffer(kind,litres);
+   if(offer.litres){s.cars[kind].fuel+=offer.litres;s.money-=offer.cost;c.store()}
+   return offer;
   },
   /** Keeps a completed dyno run of this car for the next comparison. */
   measured(kind,run){
