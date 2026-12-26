@@ -364,12 +364,13 @@ export function bump(a,b){
  return hit;
 }
 
-// A gate that was missed counts from this many metres off the leg before it, up to `beyond` points of the road past it.
-const CUT={away:22,beyond:60};
-/** Position of one car along the route. Checkpoints count only in their order. */
+// Whoever is this many metres off the leg before his gate and back on the road past it has missed it. He is looked for on so many points of that road.
+const MISS={away:22,beyond:200};
+/** Position of one car along the route. Checkpoints count only in their order. `over`: the point of the route past
+ * the gate where he is while that gate is missed and still waits for him, or null. */
 function tracker(route){
  const T=route.track,gates=route.gates;
- const s={i:route.first,gate:0,time:null,away:0,
+ const s={i:route.first,gate:0,time:null,away:0,over:null,
   update(x,z){
    if(s.gate>=gates.length)return '';
    const g=gates[s.gate],from=s.gate?gates[s.gate-1].i:0,to=Math.min(T.length-1,g.i+12);
@@ -379,21 +380,23 @@ function tracker(route){
    for(let k=a;k<=b;k++){const d=(T[k][0]-x)**2+(T[k][1]-z)**2;if(d<best){best=d;at=k}}
    s.i=at;s.away=Math.sqrt(best);
    const along=(x-g.x)*Math.sin(g.dir)-(z-g.z)*Math.cos(g.dir),side=Math.abs((x-g.x)*Math.cos(g.dir)+(z-g.z)*Math.sin(g.dir));
-   if(along>=0&&along<14&&side<g.half+10){s.gate++;return s.gate===gates.length?'finish':'gate'}
-   if(s.away>CUT.away&&s.gate<gates.length-1&&!route.loose){
-    // He has cut the bend at the gate: once he is back on the road beyond it the race goes on from there, and the arrows with it.
-    // Anywhere near the leg before the gate he has yet to pass it.
-    let near=(g.half+3)**2,on=-1;
-    for(let k=g.i;k<=Math.min(gates[s.gate+1].i,g.i+CUT.beyond);k++){const d=(T[k][0]-x)**2+(T[k][1]-z)**2;if(d<near){near=d;on=k}}
-    for(let k=from;on>=0&&k<=g.i;k++)if((T[k][0]-x)**2+(T[k][1]-z)**2<CUT.away**2)on=-1;
-    if(on>=0){s.i=on;s.away=Math.sqrt(near);s.gate++;return 'gate'}
-   }
+   if(along>=0&&along<14&&side<g.half+10){s.gate++;s.over=null;return s.gate===gates.length?'finish':'gate'}
+   if(s.over!==null&&s.i<g.i&&s.away<=MISS.away)s.over=null;
+   else if(s.over!==null||s.away>MISS.away)look(g,from,x,z);
    return '';
   },
   get metres(){
    const next=gates[s.gate];if(!next)return route.length;
    return clamp((Math.min(s.i,next.i)-route.first)*STEP,s.gate?(gates[s.gate-1].i-route.first)*STEP:0,route.length);
   }};
+ function look(g,from,x,z){
+  const fresh=s.over===null,a=fresh?g.i:Math.max(g.i,s.over-25),b=Math.min(T.length-1,fresh?g.i+MISS.beyond:s.over+25,g.i+MISS.beyond);
+  let near=fresh?(g.half+3)**2:Infinity,on=null;
+  for(let k=a;k<=b;k++){const d=(T[k][0]-x)**2+(T[k][1]-z)**2;if(d<near){near=d;on=k}}
+  // Near the leg before the gate he has yet to come to it, also where the route runs back beside itself.
+  if(fresh&&on!==null)for(let k=from;k<=g.i;k++)if((T[k][0]-x)**2+(T[k][1]-z)**2<MISS.away**2)return;
+  s.over=on;
+ }
  return s;
 }
 /** Opponents keep to the route by themselves, so their place on it is enough. */
@@ -491,6 +494,8 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
   get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];return g?{at:[g.x,g.z],dir:g.dir,last:me.gate===road.gates.length-1,radar:g.radar}:null},
   get left(){return road.length-me.metres},
+  /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
+  get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},
   /** Everyone, the leader first. */
   get field(){return knock?ranks().filter(o=>knock.all.find(q=>q.name===o.name).out===null):ranks()},
   /** In a knock-out: {last,grace,just,left,list}, or null. `last`: the player is the last one still in and half of the lap is behind him, `just` who
@@ -565,7 +570,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,snow=winter,
     if(k>=0)s.flash={no:k+1,speed:mine.hits[k],worth:road.radars[k].worth,points:Math.round(mine.hits[k]*road.radars[k].worth),others:cars.map(c=>({name:c.name,speed:traps.get(c).hits[k]})).filter(o=>o.speed!==null)};
    }
    const [vx,vz]=world(player),a=road.heading(me.i);
-   wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25?wrongFor+dt:0;s.wrong=wrongFor>1.2;
+   wrongFor=vx*vx+vz*vz>9&&vx*Math.sin(a)-vz*Math.cos(a)<-.35*Math.hypot(vx,vz)&&me.away<25&&me.over===null?wrongFor+dt:0;s.wrong=wrongFor>1.2;
    // Whoever crosses into the other lane of a drag right in front of the other car has lost.
    // Sliding over with nobody behind harms no one.
    if(drag&&me.away<8){const [u,v]=road.track[me.i];if((player.x-u)*Math.cos(a)+(player.z-v)*Math.sin(a)<-.9&&cars.some(c=>me.metres>c.track.metres&&me.metres-c.track.metres<40)){s.foul='lane';finish();return hit}}

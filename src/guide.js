@@ -48,9 +48,26 @@ export function progress(path,x,z,from,to){
  }
  return at;
 }
+// The way back to a gate that was missed: down the middle of the road from far behind the gate to a little past its flags.
+const backs=new WeakMap();
+function backPath(route,gate){
+ if(!backs.has(route))backs.set(route,new Map());
+ const known=backs.get(route),end=Math.max(0,gate-8);
+ if(!known.has(gate)){
+  const list=route.track.slice(end,gate+201).map(([x,z])=>[x,z]).reverse();
+  known.set(gate,smooth(list));
+ }
+ return known.get(gate);
+}
 /** The arrows of a running race(), or null when there is none and after the finish. */
 export function raceCourse(race){
  if(!race||race.state==='done'||race.state==='home')return null;
+ const lost=race.missed;
+ if(lost){
+  // `plain`: no bends are told on the way back. `back`: so many metres of it also lie on the far side of the car, for whoever still drives away.
+  const path=backPath(race.route,lost.gate),at=path.at(-1)[2]-(lost.at-Math.max(0,lost.gate-8))*STEP;
+  return {path,from:at-30,to:at+30,plain:true,back:70};
+ }
  const at=race.route.length-race.left;return {path:racePath(race.route),from:at-24,to:at+12};
 }
 /** The arrows of the time trial: along the track, the car between two checkpoints. */
@@ -245,7 +262,12 @@ export function guide(scene){
    mesh.geometry.setAttribute('pace',new T.BufferAttribute(pace,2));
   }
   speed.value=Math.max(0,car.speed);
-  const at=progress(path,car.x,car.z,course.from,course.to),far=course.far||reach(car.speed);
+  let at=progress(path,car.x,car.z,course.from,course.to),far=course.far||reach(car.speed);
+  if(course.back){
+   // Driving away from the gate: red arrows come towards him.
+   const i=Math.max(1,path.findIndex(p=>p[2]>=at)),[u,v]=path[i-1],[s,t]=path[i];
+   if((s-u)*Math.sin(car.dir)-(t-v)*Math.cos(car.dir)<0){at-=course.back;far+=course.back;speed.value=TOP*2}
+  }
   view.value.set(at,far);
   // Only the visible stretch goes to the graphics card.
   let a=0,b=path.length-1;while(a<b&&path[a][2]<at)a++;while(b>a&&path[b][2]>at+far)b--;
