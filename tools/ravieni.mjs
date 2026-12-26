@@ -1,5 +1,5 @@
 // Ko rāvienu skaitītājs (src/hitch-count.js) savācis no visiem spēlētājiem: kur un kāpēc spēle raustās, un vai jaunākā versija ir gludāka.
-//   node tools/ravieni.mjs                       no dzīvā servera: PRIEKULE_ADRESE vai SSH uz git remote "origin"
+//   node tools/ravieni.mjs                       no dzīvā servera: PRIEKULE_ADRESE, SSH uz git remote "origin" vai spēles publiskā adrese
 //   node tools/ravieni.mjs https://spele.lv      no šīs adreses
 //   node tools/ravieni.mjs fails.json            no saglabāta faila
 //   ... --dienas=3 --no=1.276 --grafika=full     tikai pēdējās dienas, versijas no šīs un jaunākas, viens grafikas līmenis
@@ -53,19 +53,27 @@ export function report(rows,{least=600}={}){
   say(table(['','zudis laiks','rāvieni/min','braukts'],[...all.k].filter(([,v])=>v[0]>=Math.min(least,all.s/20)).sort((a,b)=>b[1][2]/b[1][0]-a[1][2]/a[1][0]).slice(0,12).map(([k,[s,n,lost]])=>[k,n1(lost/s/10)+' %',n1(n/s*60),long(s)])));
   return out.join('\n');
 }
+const GAME='https://priekule.autobums.lv';
+/** With curl, because it finds the proxy of a cloud session by itself and fetch() does not. */
+export function web(address){
+  const url=new URL('/api/ravieni',address).href;let text;
+  try{text=execFileSync('curl',['-sS','--fail','--max-time','30','--',url],{encoding:'utf8',maxBuffer:64<<20,stdio:['ignore','pipe','pipe']})}
+  catch(e){const why=String(e.stderr||e.message).trim();throw Error(why+(/CONNECT|resolve/.test(why)?'. Mākoņa vides tīklā jāatļauj '+new URL(url).host:''))}
+  return JSON.parse(text).rows;
+}
 /** The rows from an address, a file or, without either, the server itself. */
-async function read(from){
+function read(from){
   if(from&&!/^https?:/.test(from))return JSON.parse(fs.readFileSync(from,'utf8')).rows;
-  if(from){const r=await fetch(new URL('/api/ravieni',from));if(!r.ok)throw Error('serveris atbild '+r.status);return (await r.json()).rows}
+  if(from)return web(from);
   const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),url=execFileSync('git',['remote','get-url','origin'],{cwd:root,encoding:'utf8'}).trim();
   const [,host,port]=/^ssh:\/\/([^/:]+)(?::(\d+))?\//.exec(url)||/^([^/:\\]{2,}):(?!\/\/)/.exec(url)||[];
-  if(!host||host.startsWith('-')||/(^|@)github\.com$/i.test(host))throw Error('nav adreses. Pieliec to galā vai mainīgajā PRIEKULE_ADRESE');
+  if(!host||host.startsWith('-')||/(^|@)github\.com$/i.test(host))return web(GAME);
   return JSON.parse(execFileSync('ssh',[...port?['-p',port]:[],host,'curl -s http://127.0.0.1:3090/api/ravieni'],{encoding:'utf8',maxBuffer:64<<20})).rows;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const args=process.argv.slice(2),flag=name=>args.find(a=>a.startsWith('--'+name+'='))?.split('=')[1],from=args.find(a=>!a.startsWith('--'))||process.env.PRIEKULE_ADRESE;
   try{
-    let rows=await read(from);const days=Number(flag('dienas')),since=flag('no'),level=flag('grafika');
+    let rows=read(from);const days=Number(flag('dienas')),since=flag('no'),level=flag('grafika');
     if(days)rows=rows.filter(r=>Date.now()-Date.parse(r.diena)<days*864e5);
     if(since)rows=rows.filter(r=>newer(r.versija,since)>=0);
     if(level)rows=rows.filter(r=>r.grafika===level);

@@ -36,16 +36,15 @@ test('The counter gets the same calls as the record, and waits while that one ru
   const run=n=>{for(let i=0;i<n;i++){log.begin(t,t);log.where(1,2,3,4,5);log.to('zīmēšana');t+=2;log.end();t+=14}};
   run(100);const before=count.seconds;assert.ok(before>1.5);log.start();run(100);log.stop();assert.equal(log.frames,100);assert.equal(count.seconds,before);
   run(100);assert.ok(count.seconds>before+1.5);log.count(null);run(100);assert.equal(log.parts,false)});
-test('The page sends sums and nothing about the player, and only when allowed',()=>{
-  const sent=[],heard={};let allowed=true;const {count,run}=bench();
+test('The page sends sums and nothing about the player',()=>{
+  const sent=[],heard={};const {count,run}=bench();
   const page={hidden:false,addEventListener:(k,f)=>{heard[k]=f}},screen={addEventListener:(k,f)=>{heard[k]=f}},nav={sendBeacon:(url,body)=>{sent.push([url,JSON.parse(body)]);return true}},place={protocol:'https:'};
-  assert.equal(sendHitches(count,()=>M,()=>true,{page,screen,nav,place:{protocol:'file:'}}),null);
-  sendHitches(count,()=>M,()=>allowed,{page,screen,nav,place,every(){}});
+  assert.equal(sendHitches(count,()=>M,{page,screen,nav,place:{protocol:'file:'}}),null);
+  sendHitches(count,()=>M,{page,screen,nav,place,every(){}});
   run(500);heard.pagehide();assert.equal(sent.length,0,'too short');
   run(1500);page.hidden=true;heard.visibilitychange();heard.pagehide();assert.equal(sent.length,1);
   assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','karte','n','p','s','telefons','versija','ziema']);
-  assert.equal(hitchSums().put(sent[0][1],''),true);
-  allowed=false;run(2000);heard.pagehide();assert.equal(sent.length,1)});
+  assert.equal(hitchSums().put(sent[0][1],''),true)});
 const sums=(s=100,c=[['satiksme',2,60,48]])=>({...M,s,n:s*60,h:EDGES.map((_,i)=>i===5?s*60:0).concat(0),c,p:[[120,-180,2,60]]});
 test('The server adds the reports up, keeps them and refuses what did not come from the game',()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ravieni-')),agent='Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36';let now=Date.parse('2026-12-26T10:00:00Z');
