@@ -220,10 +220,11 @@ if(process.argv[1].endsWith('sound_check.mjs')){
   const beat=q=>{const s=spectrum(run(q,3,{rpm:4000,load:1}),16);return 10*Math.log10(band(s,98,102)/band(s,198,202))},v6=cars.s4,even={...v6,sound:{...v6.sound,uneven:{force:[1],time:[0],cycle:.06}}};
   check(beat(v6)>beat(even)+8,`the beat of the two banks: ${f1(beat(v6))} dB, ${f1(beat(even))} dB with even pulses`);
  }
- // --- against recordings: how loud each order is under the firing note, dB. The M4 as BMW straight sixes, the Audi 80 as
+ // --- against recordings: how loud each order is under the firing note, dB. The M4 and the E36 as BMW straight sixes, the E36 without the limp of two turbos, the Audi 80 as
  // the Audi fives (Sport quattro, 80 Turbo): there the third firing overtone, order 7.5, and the limp below the note tell a five.
  console.log('\nThe straight six and the five against recordings');
  for(const [kind,main,want] of [['m4',3,{2400:{1.5:-16,4.5:-21,6:-1,9:-12,12:-16},4200:{1.5:-17,4.5:-19,6:-12,9:-17,12:-21},6000:{1.5:-14,4.5:-15,6:-12,9:-16,12:-18}}],
+  ['e36',3,{2400:{1.5:-21,4.5:-25,6:-1,9:-12,12:-16},4200:{1.5:-22,4.5:-23,6:-12,9:-17,12:-21},6000:{1.5:-19,4.5:-19,6:-12,9:-16,12:-18}}],
   ['audi80',2.5,{2400:{2:-18,3:-18,5:-2,7.5:-8,10:-14},4200:{2:-17,3:-17,5:-7,7.5:-6,10:-16},6000:{2:-16,3:-16,5:-6,7.5:-9,10:-14}}]])
   for(const [name,x] of [['stock',cars[kind]],['straight pipe',straight(cars[kind])]])for(const [rpm,orders] of Object.entries(want)){
    const s=spectrum(run(x,2,{rpm:+rpm,load:1,boost:x.sound.turbo.full}),15),f=rpm/60,at=k=>10*Math.log10(band(s,k*f-6,k*f+6)),own=at(main),row=Object.entries(orders).map(([k,v])=>[k,at(+k)-own,v]);
