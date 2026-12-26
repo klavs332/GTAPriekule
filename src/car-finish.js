@@ -170,6 +170,25 @@ const coating={
   `,
  mirror:'outgoingLight=env*.72;',
  alloy:'outgoingLight=outgoingLight*.46+env*(.28+.32*fresnel);',
+ rim:`
+   // The hub and spokes are painted, the turned lip and brake rotor are bare metal.
+   float radius=length(carPoint.yz),depth=-carPoint.x;
+   float up=dot(normal,viewMatrix[1].xyz);
+   vec3 tint=sqrt(diffuseColor.rgb);
+   float shine=.25+.52*fresnel;
+   vec3 metal=outgoingLight*.82+env*(tint*shine+vec3(.035));
+   metal*=mix(.48,1.15,smoothstep(-.8,.65,up));
+   if(depth>.415){
+    vec2 radial=vec2(dFdx(radius),dFdy(radius));
+    float streak=pow(abs(dot(normalize(radial+vec2(.000001)),vec2(.46,.888))),6.);
+    float grain=sin(radius*690.)*(1.-smoothstep(.001,.005,fwidth(radius)));
+    metal=(outgoingLight*.75+env*tint*.21)*(.48+1.48*streak+.10*grain);
+   }else if(radius>.93){
+    float glint=pow(abs(dot(normalize(vec2(dFdx(radius),dFdy(radius))+vec2(.000001)),vec2(.33,.944))),6.);
+    metal+=tint*(.48*env+glint*.52*nightState[0].w);
+   }
+   outgoingLight=metal;
+  `,
  wheel:`
    // Cast silver under a clear coat. rimDeep and the axes come from src/cast-wheels.js.
    float deep=rimDeep(carPoint),radius=length(carPoint.yz),day=nightState[0].w;
@@ -251,7 +270,7 @@ if(ultra){
   black:coating.black+dusty()
  });
 }
-const blur={bright:.8,gloss:.5,glass:.3,chrome:1.,mirror:.25,alloy:2.5,wheel:2.6,rubber:5.7,hardware:3.9,plastic:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
+const blur={bright:.8,gloss:.5,glass:.3,chrome:1.,mirror:.25,alloy:2.5,rim:2.2,wheel:2.6,rubber:5.7,hardware:3.9,plastic:3.9,rotor:3.8,black:4.,clear:1.,tail:1.75,blinker:1.7};
 
 /** For materials with a shader of their own (bodywork.js): the same surfaces and light, null unless the graphics are ultra. */
 export const ultraSurface=ultra?{

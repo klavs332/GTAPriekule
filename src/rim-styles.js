@@ -1,11 +1,11 @@
 // Each spoke runs from the hub to the barrel. Widths and offset are fractions of the rim radius.
 export const styles=[
- {id:'siets',name:'Siets',color:'#e4ae59',count:14,split:.175,root:.038,tip:.026,lip:.17,depth:.19,bolts:28},
- {id:'stars',name:'Stars',color:'#b37a4d',count:6,root:.21,tip:.13,lip:.09,depth:.13},
- {id:'duets',name:'Duets',color:'#d7dce5',count:6,split:.105,root:.065,tip:.065,lip:.08,depth:.07},
- {id:'muskulis',name:'Muskulis',color:'#868991',count:5,root:.29,tip:.16,lip:.18,depth:.21},
- {id:'daksa',name:'Dakša',color:'#656d7b',count:5,split:.32,fork:true,root:.115,tip:.061,lip:.09,depth:.12},
- {id:'turbina',name:'Turbīna',color:'#efeee5',count:11,sweep:.19,root:.12,tip:.075,lip:.12,depth:.1,bolts:22}
+ {id:'siets',name:'Siets',color:'#e4ae59',count:16,split:.245,root:.056,tip:.033,lip:.17,depth:.19,bolts:28},
+ {id:'stars',name:'Stars',color:'#b37a4d',count:6,root:.205,tip:.155,lip:.09,depth:.13},
+ {id:'duets',name:'Duets',color:'#d7dce5',count:6,split:.125,root:.084,tip:.059,lip:.08,depth:.07},
+ {id:'muskulis',name:'Muskulis',color:'#868991',count:5,root:.27,tip:.21,lip:.18,depth:.21},
+ {id:'daksa',name:'Dakša',color:'#656d7b',count:5,split:.34,fork:true,root:.154,tip:.082,lip:.09,depth:.12},
+ {id:'turbina',name:'Turbīna',color:'#efeee5',count:11,sweep:.29,root:.108,tip:.22,lip:.12,depth:.1,bolts:22}
 ];
 export const styleOf=id=>styles.find(s=>s.id===id);
 export function spokes(s,draw){
@@ -14,7 +14,7 @@ export function spokes(s,draw){
   if(s.fork)draw(a,.15,0,.51,0,s.root,.09);
   for(const sign of s.split?[-1,1]:[1]){
    const offset=sign*(s.split||0);
-   draw(a,s.fork?.46:.16,s.fork?0:offset*(s.id==='siets'?-.49:.52),end,offset+(s.sweep||0),s.fork?.075:s.root,s.tip);
+   draw(a,s.fork?.46:.16,s.fork?0:offset*(s.id==='siets'?-.32:.42),end,offset+(s.sweep||0),s.fork?.075:s.root,s.tip);
   }
  }
 }

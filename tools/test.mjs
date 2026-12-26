@@ -1399,6 +1399,8 @@ test('Bigger rims get thinner tyres in every car, and the wheel stays as tall',(
       car.wheels.forEach((w,i)=>assert.ok(Math.abs(Math.abs(w.pivot.position.x)-Math.abs(centers[i])-cm/100)<1e-8,id+' offset '+cm));
     }
     for(const w of car.wheels){
+      const brake=w.pivot.getObjectByName('Pulveris caliper');
+      assert.ok(brake&&brake.parent===w.pivot&&!w.rolling.getObjectByName(brake.name),id+' caliper steers but does not spin');
       const rim=w.rolling.getObjectByName('Pulveris');
       assert.ok(rim&&rim.position.x*w.pivot.position.x>0&&rim.scale.x>0,id+' has outward facing custom rims');
     }
