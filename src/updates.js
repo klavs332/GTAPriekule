@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.246',date:'26.12.2026.',title:'Drifta punkti arī vasarā',changes:[
+  ['Drifta punkti arī vasarā',
+   'Par driftu brīvajā braukšanā punktus un naudu tagad dod visos gadalaikos, ne tikai ziemā',
+   'Vasarai ir savs drifta rekords, ziemas rekords paliek',
+   'Par parastu līkumu bez slīdes punktu nav']
+ ],tip:'vasarā lidlaukā ieskrienies, pagriez stūri un parauj rokasbremzi.'},
  {version:'1.245',date:'26.12.2026.',title:'Gludāka braukšana telefonā un datorā',changes:[
   ['Gludāka braukšana telefonā un datorā',
    'Ātri braucot pa pilsētu, kadri nāk vienmērīgāk, jo ēnas vairs netiek pārzīmētas vienā rāvienā',
