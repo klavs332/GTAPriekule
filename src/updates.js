@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.311',date:'27.12.2026.',title:'Kartē poga saucas “Teleportēties”',changes:[
+  ['Karte',
+   'Izvēloties vietu kartē, poga “Braukt uzreiz” tagad saucas “Teleportēties”']
+ ]},
  {version:'1.310',date:'27.12.2026.',title:'Atkal redzami punkti slīdes laikā drifta sacensībās',changes:[
   ['Drifta punkti slīdes laikā',
    'Drifta sacensībās blakus ieskaitītajiem punktiem zaļā krāsā redzi, cik punktu krājas pašreizējā slīdē un kāds ir reizinātājs',
