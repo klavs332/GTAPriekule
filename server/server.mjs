@@ -131,6 +131,59 @@ export function leaderboards(folder){
   };
 }
 
+/** The long frames of all players, added up by day, version and kind of computer (src/hitch-count.js). Nothing in it says whose page it was.
+ * `columns`: of the frame times, as in EDGES there; `posts`: reports a minute from one address; `days` and `rows`: how much is kept;
+ * `names`, `places`, `cards`: how many of them one row holds, the rest go together. Anybody can read and send them, so every word is checked. */
+export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:80,places:60,cards:40,seconds:1200};
+/** The graphics card without the driver around it. Only what is known by its name gets into the file. */
+export function cardFamily(name){
+  if(typeof name!=='string')return 'nav zināma';
+  if(/SwiftShader|llvmpipe|Basic Render/i.test(name))return 'bez videokartes';
+  const m=/(?:RTX|GTX|GT|MX) ?\d{3,4}(?: ?(?:Ti|Super|Laptop))*|Radeon(?:\(TM\)|\(R\))? ?(?:RX |Pro |R\d |HD |Vega |\d{3}M)[ \w]{0,12}|Radeon|Arc(?:\(TM\))? \w{4,5}|(?:Iris|UHD|HD)[ \w()]{0,6} Graphics(?: \d{3,4})?|Apple (?:M\d+(?: (?:Pro|Max|Ultra))?|GPU)|Adreno(?: \(TM\))? \d{3,4}|Mali-\w{2,6}|Xclipse \d{3,4}|PowerVR \w[ \w]{0,12}/i.exec(name.slice(0,300).replace(/Direct3D.*|OpenGL.*|\(0x.*|\/PCI.*/i,''));
+  return m?m[0].replace(/\((?:TM|R)\)/gi,'').replace(/\s+/g,' ').trim():'cita';
+}
+export const browserOf=agent=>[[/iPhone|iPad|CriOS|FxiOS/,'iOS'],[/Edg/,'Edge'],[/OPR\//,'Opera'],[/SamsungBrowser/,'Samsung'],[/Firefox\//,'Firefox'],[/Chrome\//,'Chrome'],[/Safari\//,'Safari']].find(([like])=>like.test(agent||''))?.[1]||'cits';
+export function hitchSums(folder,{clock=()=>Date.now()}={}){
+  const file=folder&&path.join(folder,'ravieni.json'),rows=new Map();let timer=null;
+  const day=()=>new Date(clock()).toISOString().slice(0,10),keyOf=r=>[r.diena,r.versija,r.grafika,r.telefons,r.ziema,r.parluks].join('|');
+  if(file)try{for(const r of JSON.parse(fs.readFileSync(file,'utf8')).rows)rows.set(keyOf(r),{...r,c:new Map(r.c),p:new Map(r.p),k:new Map(r.k)})}
+  catch(e){if(e.code!=='ENOENT'){console.error('Rāvienu skaitītāju nevar nolasīt: '+e.message);rows.clear()}}
+  const show=()=>[...rows.values()].map(r=>({...r,c:[...r.c],p:[...r.p],k:[...r.k]}));
+  function flush(){
+    if(!timer)return;clearTimeout(timer);timer=null;
+    try{fs.writeFileSync(file+'.jauns',JSON.stringify({rows:show()}));fs.renameSync(file+'.jauns',file)}catch(e){console.error('Rāvienu skaitītāju nevar saglabāt: '+e.message)}
+  }
+  const whole=(v,most)=>Number.isInteger(v)&&v>=0&&v<=most;
+  /** The last number of a row is the largest one, all others are added. */
+  function add(map,key,most,values,largest=false){
+    if(!map.has(key)&&map.size>=most)key='pārējais';
+    const old=map.get(key);
+    map.set(key,old?values.map((v,i)=>largest&&i===values.length-1?Math.max(old[i],v):Math.round((old[i]+v)*10)/10):values);
+  }
+  return {
+    flush,show,
+    /** False if it did not come from the game. */
+    put(m,agent){
+      if(!m||typeof m!=='object'||!/^\d{1,3}\.\d{1,5}$/.test(m.versija)||!['poor','light','medium','full','ultra'].includes(m.grafika))return false;
+      const {s,n,h,c,p}=m,ms=s*1000;
+      if(!Number.isFinite(s)||s<1||s>HITCH.seconds||!whole(n,s*400)||!Array.isArray(h)||h.length!==HITCH.columns||!h.every(v=>whole(v,n))||h.reduce((a,b)=>a+b,0)!==n)return false;
+      if(!Array.isArray(c)||c.length>24||!c.every(r=>Array.isArray(r)&&r.length===4&&typeof r[0]==='string'&&/^[\p{Ll}\p{Lu}\d .,-]{1,40}$/u.test(r[0])&&whole(r[1],n)&&whole(r[2],ms)&&whole(r[3],ms)))return false;
+      if(!Array.isArray(p)||p.length>12||!p.every(r=>Array.isArray(r)&&r.length===4&&r.slice(0,2).every(v=>Number.isInteger(v)&&Math.abs(v)<=6000)&&whole(r[2],n)&&whole(r[3],ms)))return false;
+      const row={diena:day(),versija:m.versija,grafika:m.grafika,telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
+      const old=rows.get(key)||row;
+      old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
+      for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
+      for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,c.reduce((a,r)=>a+r[1],0),c.reduce((a,r)=>a+r[2],0)]);
+      rows.delete(key);rows.set(key,old); // the oldest are the first to go
+      const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
+      for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);
+      if(file){timer??=setTimeout(flush,30000);timer.unref?.()}
+      return true;
+    }
+  };
+}
+
 /** Accounts that carry the progress from one device to another (src/account.js). Nobody checks whose the e-mail is and nothing is
  * ever sent to it: it is only the name of the account. The file does not hold it either, just its digest and that of the password.
  * `tries`: how often a minute one address may sign in or up; `fresh`: how many accounts it may open in an hour;
@@ -397,7 +450,7 @@ function muzika(game){
 
 export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),music=muzika(game);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // For /health, only asked on the server itself: seconds since the start, memory in MB, and of the last whole minute the share of one processor core and the longest delay of an answer in ms.
@@ -425,6 +478,22 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     });
   }
 
+  function hitch(req,res){
+    const answer=(code,body)=>{if(!res.headersSent)res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...(code>=400?{Connection:'close'}:{})}).end(JSON.stringify(body))};
+    if(req.method==='GET')return answer(200,{rows:felt.show()});
+    if(req.method!=='POST')return answer(405,{});
+    const address=addressOf(req),used=(reports.get(address)||0)+1;reports.set(address,used);
+    if(!sameSite(req))return answer(403,{});
+    if(used>HITCH.posts)return answer(429,{});
+    let text='';req.setEncoding('utf8');
+    req.on('data',s=>{if(text.length<=HITCH.body)text+=s;if(text.length>HITCH.body)answer(413,{})});
+    req.on('end',()=>{
+      if(text.length>HITCH.body)return;
+      let m;try{m=JSON.parse(text)}catch{}
+      answer(felt.put(m,req.headers['user-agent'])?200:400,{});
+    });
+  }
+
   function account(req,res){
     const answer=(code,body)=>{if(!res.headersSent)res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...(code===413?{Connection:'close'}:{})}).end(JSON.stringify(body))};
     if(req.method!=='POST')return answer(405,{});
@@ -446,6 +515,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     if(url==='/api/tabula')return table(req,res);
     if(url==='/api/konts')return account(req,res);
+    if(url==='/api/ravieni')return hitch(req,res);
     if(url==='/api/klat'){
       const answer=(code,body)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(body));
       if(req.method!=='POST')return answer(405,{});
@@ -741,7 +811,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
   const watch=setInterval(()=>{
     const now=Date.now();beat++;
     if(beat%30===0){
-      posts.clear();konti.minute();
+      posts.clear();reports.clear();konti.minute();
       const {user,system}=process.cpuUsage(used);used=process.cpuUsage();minute={cpu:Math.round((user+system)/600000),aizture:Math.round(late.max/1e6)};late.reset();
     }
     if(beat%300===0)konti.tenMinutes();
@@ -755,7 +825,7 @@ export function createServer({game,data='',trustProxy=false,tick=66,meet=MEET}){
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);
   },2000);
   server.on('close',()=>{clearInterval(relay);clearInterval(watch);late.disable();page.files?.stop()});
-  server.stop=()=>{leaders.flush();for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
+  server.stop=()=>{leaders.flush();felt.flush();for(const c of clients)c.socket.destroy();server.closeAllConnections?.();return new Promise(r=>server.close(r))};
   return server;
 }
 

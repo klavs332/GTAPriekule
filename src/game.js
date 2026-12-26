@@ -22,6 +22,7 @@ import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
 import {perf} from './perf-log.js';
 import {perfPanel} from './perf-panel.js';
+import {hitchCount,sendHitches} from './hitch-count.js';
 import {missions,errands,from,baked,delivery,better,MISSIONS} from './missions.js';
 import {eggs,pick} from './dialogue.js';
 import {updates} from './updates.js';
@@ -323,6 +324,9 @@ async function run(){
  // Where the time of every frame goes, saved as a file for those who work on it.
  const recorder=perfPanel({find:$,read,save,address:location.href,say:notify,info:()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,ziema:winter,telefons:touch,ekranaHz:hertz,kadruIzvele:rate,videokarte:cardName(),
    parluks:navigator.userAgent,kodoli:navigator.hardwareConcurrency||0,atminaGB:navigator.deviceMemory||0,ekrans:[globalThis.screen.width,globalThis.screen.height,devicePixelRatio],attels:[$('scene').width,$('scene').height]})});
+ // Why the frames of all players are uneven, in sums without a name. Everybody can say no.
+ {const counter=hitchCount(),sends=()=>read('ravieni')!=='nē',show=()=>{const yes=sends();perf.count(yes?counter:null);$('hitchState').textContent=yes?'Sūta':'Nesūta';$('hitchSend').setAttribute('aria-pressed',String(yes))};
+  if(sendHitches(counter,()=>({versija:updates[0].version,grafika:ultra?'ultra':poor?'poor':level,telefons:touch,ziema:winter,karte:counter.card}),sends)){$('hitchSend').hidden=false;$('hitchSend').onclick=()=>{save('ravieni',sends()?'nē':'ja');show()};show()}}
  // How strong the opponents of the career are, see difficulty.js. A race that is on keeps what it began with.
  let difficulty=Object.hasOwn(levels,read('grutiba'))?read('grutiba'):NORMAL;
  function showLevel(){
@@ -1221,7 +1225,7 @@ async function run(){
  resume=()=>requestAnimationFrame(frame);
  function turn(now){
    if(recovering)return;
-   const came=perf.on?performance.now():0;readPad(now);guide.step(now);mode.prepare();
+   const came=performance.now();readPad(now);guide.step(now);mode.prepare();
    if(paused||away||!rig.on)letGo();
    if(paused){world.rest((paused==='updates'||paused==='menu')&&!occupied(),true);if(screen.see(now)){save('ekrans',String(screen.rate));hertz=screen.rate;world.screen(hertz);if(rate==='140')frames()}fps?.rest();perf.rest();steady.rest();backdrop(now);requestAnimationFrame(frame);return}
    screen.rest();
@@ -1305,7 +1309,7 @@ async function run(){
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
-   if(perf.on)perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
+   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
      {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null);
