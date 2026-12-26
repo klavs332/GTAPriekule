@@ -5,6 +5,18 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.318',date:'27.12.2026.',title:'iOS 17 un iPadOS 17 atbalsts spēles palaišanai un vēl 2 jaunumi',changes:[
+  ['iOS 17 un iPadOS 17',
+   'Ja Safari atsaka sākotnējos 3D iestatījumus, spēle pati izmēģina citus',
+   'Lai taupītu atmiņu, papildu auto un ainas ielādējas tad, kad tās vajag'],
+  ['Īsā Xbox saite',
+   'Xbox pārlūkā ieraksti priekule.autobums.lv/x, lai atvērtu spēli ar pults vadību un grafiku “Ātra”'],
+  ['Policijas rācija un netrafarētās ekipāžas',
+   'Rācijā dzirdēsi 10 ziņojumus latviski. Zem policijas rādītāja redzēsi arī tekstu',
+   'Otrajā līmenī pievienojas netrafarēts BMW E91, trešajā brīvajā braukšanā arī VW Bora. Meklē zibšņus priekšējā restē un aizmugurē',
+   'No trešā līmeņa policija var taranēt tava auto aizmugurējo stūri',
+   'Brīvajā braukšanā no trešā līmeņa policija uz platām ielām var aizšķērsot vienu joslu. Rācijā redzēsi, kura josla ir bloķēta']
+ ],tip:'rācijas skaļumu regulē ar policijas slīdni.'},
  {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Arvīda četras trases',changes:[
   ['Melnais saraksts un Arvīda trases',
    'Izvēlies bosu, un vienā ekrānā redzi cīņu ar viņu, viņa sacīkstes un cik no tām jau uzvarētas',
