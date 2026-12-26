@@ -120,7 +120,7 @@ function dial(kind){
     if(major)svg+='<text x="'+(110+105*Math.sin(a))+'" y="'+(110-105*Math.cos(a))+'" fill="'+color+'">'+n/1000+'</text>';
  }
  const arc=(from,to)=>'M'+xy(angle(from),81)+' A81 81 0 '+(angle(to)-angle(from)>Math.PI?1:0)+' 1 '+xy(angle(to),81);
- $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/><path id="rev" pathLength="100" stroke="#ffbf56" stroke-width="4" d="'+arc(0,top)+'"/>';
+ $('dial').innerHTML=svg+'<path stroke="#ffffff40" stroke-width="4" d="'+arc(0,red)+'"/><path stroke="#ff785f99" stroke-width="4" d="'+arc(red,top)+'"/><path id="rev" pathLength="100" stroke="#fff" stroke-width="4" d="'+arc(0,top)+'"/>';
 }
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;

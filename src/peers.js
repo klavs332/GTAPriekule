@@ -12,7 +12,7 @@ export function label(name){
  const c=document.createElement('canvas'),g=c.getContext('2d'),font='600 52px "Segoe UI",Roboto,sans-serif';
  g.font=font;const w=Math.ceil(g.measureText(name).width+48);
  c.width=w;c.height=80;g.font=font;g.textAlign='center';g.textBaseline='middle';
- g.fillStyle='#0b1b26c8';g.beginPath();g.roundRect(0,0,w,80,24);g.fill();
+ g.fillStyle='#15161bc8';g.beginPath();g.roundRect(0,0,w,80,24);g.fill();
  g.fillStyle='#fff';g.fillText(name,w/2,43);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));
