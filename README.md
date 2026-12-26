@@ -76,6 +76,7 @@ Taustiņus var mainīt: **Vadība un iestatījumi** → **Tastatūra un pele**, 
 | N | Ieslēgt vai izslēgt skaņu (skaņu pults ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
 | Tab | Kas tagad spēlē: īsi nospiežot, saraksts paliek, turot tas redzams, kamēr tur |
+| Enter | Raksti čatā visiem, kas spēlē, arī citās istabās. Enter nosūta, Esc aizver |
 | Esc vai P | Pauze un vadības izvēlne |
 | HESOYAM | Uzraksti spēles laikā: makā +15 000 € (`src/cheat.js`) |
 
@@ -267,6 +268,8 @@ BMW, Golfs, Volvo, Mercedes un T5 brauc pēc dzinēja griezes momenta, turbīnas
 Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+
+Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
 
 Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
 
