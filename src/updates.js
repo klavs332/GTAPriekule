@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.183',date:'26.12.2026.',title:'Kopējs čats visiem spēlētājiem',changes:[
+  ['Kopējs čats',
+   'Raksti visiem, kas tagad spēlē, arī ja esat dažādās istabās vai brauc viens',
+   'Datorā spied Enter, telefonā pieskaries čata pogai pie naudas',
+   'Jaunās ziņas redzamas virs mazās kartes, un tās var izslēgt čata logā']
+ ],tip:'nospied Enter un pasveicini pārējos.'},
  {version:'1.182',date:'26.12.2026.',title:'Seko līderim: jauns duelis bez trases',changes:[
   ['Seko līderim',
    'Jauns duelis bez trases: kurš priekšā, tas izvēlas ceļu',
