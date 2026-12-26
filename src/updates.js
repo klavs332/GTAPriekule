@@ -5,6 +5,17 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.317',date:'27.12.2026.',title:'Melnā saraksta jaunais ekrāns un Arvīda četras trases',changes:[
+  ['Melnais saraksts un Arvīda trases',
+   'Izvēlies bosu, un vienā ekrānā redzi cīņu ar viņu, viņa sacīkstes un cik no tām jau uzvarētas',
+   'Arvīdam ir savas četras sacīkstes: Drags 1, Drags 3 naktī, Drags 4 pret Raiti un Dzirnavu līkumi',
+   'Uzvari jebkuras divas, un Arvīds tevi pieņems',
+   'Pārējās sacīkstes ir turpat zem bosu saraksta, pogā Citas sacīkstes',
+   'Pats Arvīds tagad brauc Dzirnavu līkumus pretējā virzienā un Drags 1',
+   'Sprints un Apļi ir divi atsevišķi sacīkšu veidi, katram sava zīme',
+   'Ziemā Arvīds ir vieglāks']
+ ],numbers:[['Pirms Arvīda jāuzvar','1 parasta','2 no viņa 4'],['Arvīda trase','1,3 km','2,3 km']],
+ tip:'atver melno sarakstu un izvēlies Arvīdu.'},
  {version:'1.316',date:'27.12.2026.',title:'Disku krāsas, iznesums un smalkākas detaļas pie Pulvera',changes:[
   ['Diski pie Pulvera',
    'Seši disku dizaini ar pulētām malām, izteiktākiem spieķiem, skrūvēm un perforētiem bremžu diskiem',
