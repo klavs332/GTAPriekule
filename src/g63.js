@@ -136,7 +136,7 @@ export function buildG63({remote,phone,low,color,number,tucked}){
    parts.add(new T.CircleGeometry(.045,low?14:28),mats.floor,[at[0]+s*.015,at[1],at[2]],[0,s*pi/2,0]);
   }
   // The glass of the mirrors.
-  over.add(new T.PlaneGeometry(.150,.112),mats.mirror,[s*1.030,1.340,-.4835],[0,s*.10,0]);
+  over.add(new T.PlaneGeometry(.122,.098),mats.mirror,[s*1.016,1.338,-.4835],[0,s*.10,0]);
  }
  // The carbon bar over the windscreen with four lamps, and the spoiler at the back with its raised middle and fins.
  slab(over,mats.carbon,[0,1.868,-.535],[1.40,.066,.17],.022,[.20,0,0]);
