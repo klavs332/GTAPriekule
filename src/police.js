@@ -1,5 +1,5 @@
 import {roadblock,passingLane} from './roadblock.js';
-import {blocked,drive,wrap} from './town.js';
+import {blocked,drive,wrap,specs} from './town.js';
 import {clamp} from './height.js';
 import {winter} from './season.js';
 import {bmw} from './spec-bmw.js';
@@ -94,6 +94,9 @@ export const units=[patrolCar,
  {kind:'e91',color:'#26303b',plate:'NK-3726',police:true,unmarked:true},
  {kind:'bora',color:'#a7abad',plate:'HL-8541',police:true,unmarked:true}
 ];
+const barrier={...patrolCar,kind:'t5vp',plate:'VP-0210'};
+// Long-wheelbase T5 without the Doka's load. Estimated mass and inertia with police equipment.
+const van={...specs.t5,id:barrier.kind,mass:{...specs.t5.mass,kg:2250,length:3.4,a:1.55,b:1.85,height:.73,yaw:5650}};
 const parked={hand:true,forward:false,back:false,left:0,right:0,patrol:true};
 function vehicle({x,z,dir},kind,snow){
  return {x,z,dir,speed:0,steer:0,slip:0,braking:false,gas:0,km:0,turn:0,spin:0,scrub:0,locked:false,kind,spec:snow?studded:eager,phys:null,engine:null,body:null};
@@ -128,7 +131,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   finish(){p.race=null;p.heat=cars.length?Math.min(p.heat,LEVELS[0]):0;if(cars.length)calls=cars.length},
   end(){clear();p.race=null;p.heat=0},
   others(){
-   return cars.map((c,i)=>pose(c.car,c.look,'police-'+i,c.car===p.block?'Blokāde':'Policija'));
+   return cars.map((c,i)=>pose(c.car,c.look,c.look===barrier?'police-block':'police-'+i,c.car===p.block?'Blokāde':'Policija'));
   },
   /**
    * `struck` is what the player hit in this step, `felled` whether something fell by it,
@@ -220,21 +223,24 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   // Already rolling: he was on patrol, not parked.
   car.speed=8;cars.push({car,look,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
  }
- // The roadblock is a reassignment, never a fourth car. Keep the same
- // model, number plate and peer id. Only divert an outlying patrol behind us.
+ // The van takes the place of a distant patrol behind the player. Once
+ // dispatched it stays in the chase and is the only van that can block again.
  function setBlock(player,near){
   nextBlock=p.time+.75;
+  const activeVan=cars.find(c=>c.look===barrier);
   let unit=null,far=90;
   for(const c of cars){
+   if(activeVan&&c!==activeVan)continue;
    const dx=c.car.x-player.x,dz=c.car.z-player.z,d=Math.hypot(dx,dz);
    if(d>far&&dx*Math.sin(player.dir)-dz*Math.cos(player.dir)<0){unit=c;far=d}
   }
   if(!unit)return;
   const occupied=near.concat(cars.map(c=>c.car));
-  const spot=roadblock(player,occupied,side)||roadblock(player,occupied,-side);
+  const spot=roadblock(player,occupied,side,barrier.kind)||roadblock(player,occupied,-side,barrier.kind);
   if(!spot)return;
+  unit.look=barrier;
   p.block=unit.car;
-  Object.assign(p.block,vehicle(spot,unit.look.kind,snow),{braking:true,locked:true,air:null});
+  Object.assign(p.block,vehicle(spot,unit.look.kind,snow),{spec:van,braking:true,locked:true,air:null});
   blockade={unit,spot,until:p.time+14};
   dispatch('block',spot);
   side=-spot.side;nextBlock=p.time+20-2*p.level;nextRam=Math.max(nextRam,p.time+4);
@@ -263,7 +269,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
    nextPass=p.time+.5;
    for(const unit of cars){
     const c=unit.car,x=c.x-player.x,z=c.z-player.z,behind=-x*f-z*g,across=-x*g+z*f;
-    if(behind<5||behind>22||Math.abs(across)>3||c.speed<player.speed-1||Math.abs(wrap(c.dir-player.dir))>.24)continue;
+    if(unit.look===barrier||behind<5||behind>22||Math.abs(across)>3||c.speed<player.speed-1||Math.abs(wrap(c.dir-player.dir))>.24)continue;
     const occupied=near.concat(cars.map(o=>o.car)),first=across>.4?2.65:-2.65;
     const lane=[first,-first].find(s=>passingLane(player,c,occupied,s));
     if(!lane)continue;
@@ -301,7 +307,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
   const f=Math.sin(player.dir),g=-Math.cos(player.dir);
   for(const unit of cars){
    const c=unit.car,x=player.x-c.x,z=player.z-c.z,behind=x*f+z*g,across=x*g-z*f;
-   if(c===p.block||behind<5||behind>16||Math.abs(across)>2.4||Math.abs(wrap(c.dir-player.dir))>.35||c.speed<player.speed-2)continue;
+   if(unit.look===barrier||behind<5||behind>16||Math.abs(across)>2.4||Math.abs(wrap(c.dir-player.dir))>.35||c.speed<player.speed-2)continue;
    ram={unit,offset:across<0?-.98:.98,until:p.time+2.6};
    nextRam=p.time+(p.level===5?7:11);
    dispatch('ram');break;
@@ -309,7 +315,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
  }
  function chase(c,dt,player,near){
   const {car,pilot}=c,mild=chaser(player.kind,p.level),attack=ram?.unit===c?ram.offset:0,aim=pass?.unit===c?pass.aim:null;
-  car.spec=p.seen&&!attack&&!aim?mild:snow?studded:eager;
+  car.spec=c.look===barrier?van:p.seen&&!attack&&!aim?mild:snow?studded:eager;
   const input=pilot.step(dt,(snow?ICE:PACE)[p.seen?'chase':'hurry']+(p.seen?BOLDER*(p.level-1):0),player,attack?0:5.5,attack,aim);
   drive(dt,input,undefined,snow,car);
   // Wedged somewhere: back on the trail, but only where the player does not see it.

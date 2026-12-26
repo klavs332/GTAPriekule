@@ -1,8 +1,9 @@
 import * as T from 'three';
 import {H} from './height.js';
 import {blueLights} from './night.js';
+import {vanBar} from './t5-police.js';
 import {roofBar} from './superb.js';
-/** What makes the bar on the roof of a patrol Superb flash: a bright cover over the blue end (the car's right)
+/** What makes the bar on the roof of a marked police car flash: a bright cover over the blue end (the car's right)
  * and one over the red end, each with a halo. The bar itself belongs to the car. At night every blue flash
  * also runs over the road and the houses (night.js). */
 export function policeLights(scene){
@@ -13,7 +14,7 @@ export function policeLights(scene){
   fade.addColorStop(0,'#fff');fade.addColorStop(.2,mid);fade.addColorStop(1,edge);g.fillStyle=fade;g.fillRect(0,0,64,64);
   return new T.CanvasTexture(c);
  };
- const {x:out,y:up,z:back,size}=roofBar,box=new T.BoxGeometry(...size.map(v=>v+.012));
+ const cover=bar=>new T.BoxGeometry(...bar.size.map(v=>v+.012)),box=cover(roofBar),extra=cover(vanBar.rear);
  const ends=[{side:-1,tint:0xffb0a4,map:halo('#ff3b28','#ff100000')},{side:1,tint:0xbcd0ff,map:halo('#5f8dff','#0030ff00')}];
  // Civilian bodies have two little strobes in the grille and a pair at the rear.
  const strobe=new T.BoxGeometry(.145,.044,.035);
@@ -34,11 +35,13 @@ export function policeLights(scene){
    group.visible=true;group.position.set(o.x,H(o.x,o.z),o.z);
    group.rotation.set(Math.atan((H(o.x+f*1.35,o.z+k*1.35)-H(o.x-f*1.35,o.z-k*1.35))/2.7),-o.dir,0);
    // Two short flashes on the left, then two on the right.
+   const bar=o.kind==='t5vp'?vanBar:roofBar;
    const mount=o.unmarked&&mounts[o.kind];
    lamps.forEach(({side,rear,lens,glow})=>{
-    if(rear&&!mount){lens.visible=glow.visible=false;return}
-    const [y,z]=mount?mount[rear]:[up,back],s=side*(mount?.24:out);
-    lens.geometry=mount?strobe:box;
+    if(rear&&!mount&&!bar.rear){lens.visible=glow.visible=false;return}
+    const lamp=rear?bar.rear:bar;
+    const [y,z]=mount?mount[rear]:[lamp.y,lamp.z],s=side*(mount?.24:lamp.x);
+    lens.geometry=mount?strobe:rear?extra:box;
     lens.position.set(s,y,z);glow.position.set(s,y+(mount?0:.05),z);
     const t=(clock*1.9+(side>0?.5:0))%1,on=t<.11||t>.2&&t<.31;
     lens.visible=glow.visible=on;glow.scale.setScalar((mount?1.05:1.6)*(1+night));

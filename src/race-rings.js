@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
 import {roadQuad} from './road-quad.js';
-import {kinds,SHUT,drawGlyph,drawShape} from './race-kinds.js';
+import {kinds,SHUT,drawSign,drawGlyph,drawShape} from './race-kinds.js';
 import {RING} from './race-spots.js';
 import {winter} from './season.js';
 import {light,medium,calm} from './device.js';
@@ -52,6 +52,17 @@ export function raceRings(scene,glance,allocate){
  };
  function*painted(kind,sign){
   const key=kind+(sign?'+':'');if(sheets.has(key))return;
+  if(!allocate){
+   if(sign)return;
+   // Without shaders the ring and its sign are one transparent decal.
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+   const pen=canvas.getContext('2d');
+   pen.beginPath();pen.arc(128,128,128*RING/REACH,0,Math.PI*2);
+   pen.strokeStyle=kinds[kind].line;pen.lineWidth=4;pen.stroke();
+   drawSign(pen,128,128,42,kind);
+   const map=new T.CanvasTexture(canvas);map.offset.set(.5,.5);map.repeat.set(.5,.5);
+   sheets.set(key,map);return;
+  }
   const work=drawing(kind,sign?fine:size,sign);let step;
   while(!(step=work.next()).done){glance(step.value);yield}
   // Finish the upload on the approach. Otherwise both canvases go to the card on the first visible frame.
@@ -81,6 +92,11 @@ export function raceRings(scene,glance,allocate){
   const own={level:{value:0},night:{value:0},sign:{value:0},ring:{value:1},map:sheet(s.kind),glyph:sheet(s.kind,true)},long=PAINT,half=Math.min(PAINT*.81,s.wide*.5);
   // --- the light. It ignores the haze and the dusk, see night.js.
   const beam=new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12,premultipliedAlpha:true});
+  if(!allocate){
+   beam.map=own.map;
+   own.light=mesh(flat(s,REACH,REACH,.05),beam,1,'gaisma');own.beam=beam;
+   return own;
+  }
   beam.customProgramCacheKey=()=>'race-ring';
   beam.onBeforeCompile=p=>{
    Object.assign(p.uniforms,{level:own.level,night:own.night,sign:own.sign,ring:own.ring,sheet:{value:own.map},glyph:{value:own.glyph},halfs:{value:new T.Vector2(REACH/half,REACH/long)}});
@@ -160,6 +176,7 @@ export function raceRings(scene,glance,allocate){
     const awake=s.shut?0:s.night?.3+.7*night:1;
     colour.set(s.shut?SHUT.line:kinds[s.kind].line);o.beam.color.copy(colour);
     o.level.value=far*(calm||here?1:.93+.07*Math.sin(clock*2))*(here?1.25:1)*(s.shut?.3:awake)*(1-.5*night);
+    if(!allocate){o.beam.opacity=Math.min(1,o.level.value);o.beam.color.set(0xffffff)}
     o.night.value=night;o.ring.value=s.shut?0:1;o.sign.value=o.paint?0:.62;
     o.light.visible=!s.shut||!o.paint;
     if(o.paint){o.paint.visible=true;o.ink.value.copy(colour);o.seen.value=far*(s.shut?.34:.72)}

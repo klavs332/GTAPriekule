@@ -187,7 +187,9 @@ function dial(kind){
 const trip=km=>(Math.floor(km*10+1e-6)/10).toFixed(1).replace('.',',')+' km';
 function meters(s,sound){
  const speed=Math.abs(car.speed)*3.6;
- const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':'Priekule');
+ const locality=car.x>=4428.7?'Vaiņode':'Priekule';
+ setText('locality',locality);
+ const label=s.r?.k==='raceway'?'Autotrase “Līgo”':sinking(car)?'Dīķis':s.type===ICE?'Dīķa ledus':s.type===2?'Ārpus ceļa':s.r?.name||((s.type===1)?'Grants ceļš':locality);
  const ref=s.type<2&&s.r?.ref;
  setText('street',label);$('road').hidden=!ref;setText('road',ref||'');
  setText('speed',Math.round(speed));setText('gear',car.engine?.manual?car.engine.free?'N':car.engine.gear<0?'R':String(car.engine.gear+1):speed<.3?'N':car.speed<0?'R':String(sound.gear+1));
@@ -235,7 +237,7 @@ async function run(){
  async function build(){
   // On the start page one part of the work waits until the player rests, behind the loading screen it only lets that be drawn.
   const step=(part,wait)=>front?.open?front.pace(Math.max(0,part-.4),wait):progress(part,wait);
-  $('scene').addEventListener('webglcontextlost',pictureLost);
+  $('scene').addEventListener('webglcontextlost',e=>{if(e.target.isConnected)pictureLost()});
   world=await makeWorld($('scene'),preview?.color,step,{reducedMotion:calm,look:kind=>preview||model?{}:looks(kind),
    onHeavy:tooHeavy,onGlass:(speed,windscreen)=>sound?.glass(speed,windscreen)});
   sits=car.kind;
@@ -446,7 +448,8 @@ async function run(){
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
  const cover=loadingAgain($);
- const film=films({cover,world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
+ const noFilms=poor||world.basicView;
+ const film=films({cover,world,sound,$,read,save,fits:!noFilms,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
   put(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:p.speed||0,steer:0,slip:0,turn:0,spin:0,spinRear:0,gas:0,braking:false,locked:false,phys:null})}});
  /**
@@ -455,16 +458,16 @@ async function run(){
   */
  function acted(names,then,again=false){
   const list=names.filter(n=>again||!mode.life.seen(n));
-  if(!list.length||poor||film.active||touch&&!filmed.begin())return false;
+  if(!list.length||noFilms||film.active||touch&&!filmed.begin())return false;
   release();panel('');film.act(list,(skipped,shown)=>{for(const n of list)mode.life.saw(n);release();then?.(skipped,shown)});return true;
  }
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
- titles();$('subtitles').hidden=poor;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
+ titles();$('subtitles').hidden=noFilms;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
  $('filmSkip').onclick=()=>film.skip();
  // The order is already saved. Leaving the counter while the actor loads cancels only the picture.
  let fitting=null;
  async function shopFilm(name){
-   if(poor||calm||fitting)return sound.wrench();
+   if(noFilms||calm||fitting)return sound.wrench();
    const job=fitting={cancelled:false},say=$('shopSay'),after=say.textContent;
    const waiting='Meistars jau meklē pareizo atslēgu…';say.textContent=waiting;
    cover.wait('Sagatavo ainu…',()=>false,true);await new Promise(ok=>setTimeout(ok,40));
@@ -480,7 +483,7 @@ async function run(){
  let farewell=null,building=false;
  const outfit=()=>JSON.stringify([car.kind,looks(car.kind)]);
  function shopFarewell(name){
-   sound.wrench();if(poor||calm)return;
+   sound.wrench();if(noFilms||calm)return;
    farewell??={name,built:''};farewell.leaving=false;setUp(name);
  }
  async function setUp(name){
@@ -977,13 +980,13 @@ async function run(){
    if(paused==='story')return panel('');
    let seen=0,next=false;
    for(const [id,b] of reels){
-     const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||poor||story.active;
+     const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||noFilms||story.active;
      const now=!had&&!next;if(now)next=true;
      b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
      b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Kad pēc remonta vai uzlabojuma izej no Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
-   $('storySay').hidden=!poor;$('storySay').textContent='Ar grafiku “Ātra” ainas nerāda, bet stāsts iet uz priekšu tāpat.';
+   $('storySay').hidden=!noFilms;$('storySay').textContent=world.basicView?'Bez WebGL 2 stāsts turpinās bez filmām.':'Ar grafiku “Ātra” ainas nerāda, bet stāsts iet uz priekšu tāpat.';
    panel('story');
  }
  $('openTeam').onclick=()=>panel('team');

@@ -134,7 +134,9 @@ test('Vaiņodes iela: unmarked backup, room to pass the roadblock, a physical re
   p.step(.01,me,{free:true});hit=Math.max(hit,p.hit);
  }
  assert.deepEqual(calls.map(c=>c.key),['block','ram']);
- const b=p.block;
+ const b=p.block,van=p.others().find(o=>o.id==='police-block');
+ assert.equal(van.kind,'t5vp');assert.equal(van.real,b);assert.ok(van.police&&!van.unmarked);
+ assert.equal(b.spec.mass.length,3.4);assert.equal(b.spec.engine,specs.t5.engine);
  assert.equal(p.others().length,3);
  assert.equal(p.others().filter(c=>c.real===b&&c.name==='Blokāde').length,1);
  assert.equal(calls[0].spot.street,'Vaiņodes iela');

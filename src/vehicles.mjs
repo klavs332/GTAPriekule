@@ -1,8 +1,11 @@
+import {vanBody} from './t5-police.js';
+
 const vehicle={key:'vw-transporter-t5-doka',title:'Volkswagen Transporter T5',type:'Baltā dubultkabīne ar paletēm un lielmaisiem',paint:'#e8e9e9',plate:'TP-505',cabSource:'Volkswagen Transporter MK5 T5 2003-2015 by Merc_TV (szymonpasterczyk734)',license:'https://creativecommons.org/licenses/by/4.0/',source:'https://sketchfab.com/3d-models/volkswagen-transporter-mk5-t5-2003-2015-4607a5419ce24474a1471350162337ea',changes:'Adapted from a van. Modified bonnet, grille, optics, mirrors, rear doors, axles, materials and interior. Custom platform, wheels, lighting and cargo.'};
 const vehicles=[
  {key:'volvo-xc60',title:'Volvo XC60 D4',type:'Pirmā paaudze · atjauninātais modelis',paint:'#716460',plate:'XC-60',wheelbase:2.774},
  {key:'mercedes-cls-500',title:'Mercedes-Benz CLS 500',type:'C219 · 5,0 l V8 · benzīns',paint:'#10151c',plate:'CL-500',wheelbase:2.854,engine:{layout:'V8',fuel:'petrol',displacementCC:4966}},
- {...vehicle,wheelbase:3.7,cabExtension:.30}
+ {...vehicle,wheelbase:3.7,cabExtension:.30},
+ {...vehicle,key:'vw-transporter-t5-vp',type:'Valsts policijas furgons',wheelbase:3.4,plate:'VP-0210',paint:'#f2f4f5'}
 ];
 const TAU=Math.PI*2,{sin,cos,abs,min,max,sqrt,pow,exp,PI,sign,hypot}=Math,
  add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,b)=>a.map(v=>v*b),
@@ -24,7 +27,7 @@ function curve(rows) {
  };
 }
 function*carModel(id,lod=0){
- if(id===2)return yield*transporter(2,lod);
+ if(id===2||id===3)return yield*transporter(id,lod);
  if(id!==0&&id!==1)throw new RangeError('Nezināms auto');
  const lite=lod>0;
  const V=id===0,M=id===1,T=id===2, parts=new Map(),origins={}, paint=V?'#716460':M?'#10151c':'#e8e9e9';
@@ -1603,9 +1606,9 @@ function*clsTrim({front,rear,box,ball,tube,grid,poly,plate,write,beam}){
   across(rear,'black',(a,v)=>[a*.508,.24+.025*a*a+.004*v,.011],26,1);
 }
 
-function*transporter(id,lod,extra=.30){
- const lite=lod>0;
- const V=id===0,M=id===1,T=id===2, parts=new Map(),origins={}, paint=V?'#716460':M?'#10151c':'#e8e9e9';
+function*transporter(id,lod){
+ const lite=lod>0,van=id===3;
+ const V=id===0,M=id===1,T=id>=2,parts=new Map(),origins={},paint=vehicles[id].paint;
  let current='Body';
  function part(name,origin=[0,0,0]){current=name;origins[name]=origin}
  part('Body');
@@ -1743,7 +1746,7 @@ function*transporter(id,lod,extra=.30){
 
  const radi=.337,aw=.215,track=.816,ax=[-1.725,1.675];
  yield;yield*transporterCab(get,part,lod);yield;
- plate(-1,[0,.444,-2.62],'TP-505');
+ if(!van)plate(-1,[0,.444,-2.62],'TP-505');
  const cabOutline=curve([[-3.2,2.452],[-3,2.453],[-2.63,2.512],[-2,2.61],[-1.28,2.725],[-1.15,2.766],[-.81,2.83],[-.627,2.851],[-.42,2.916],[-.26,2.95],[.391,2.97],[.92,2.95],[1.08,2.942],[1.431,2.977],[1.81,2.947],[1.922,2.93]]);
  const roofLine=curve([[0,-3.583],[1.69,-3.577],[1.93,-3.54],[2.12,-3.492],[2.25,-3.43],[2.36,-3.34],[2.455,-3.19]]);
  const cut=2.37;
@@ -1774,15 +1777,17 @@ function*transporter(id,lod,extra=.30){
    grid('paint',7,36,(u,v)=>door(s,mix(-3.188,-1.249,v),mix(1.857,cut,u)-.096*pow(abs(2*v-1),9),.012));
    tube('black',seq(18,t=>door(s,mix(-3.013,-1.265,t),1.85-.096*pow(abs(2*t-1),9),.012)),.006);
    tube('shade',slit(2.064,.022),.0035,6);
-   grid('paint',6,42,(u,v)=>{
-     let z=cut-.028+.209*sin(.5*PI*u),y=mix(-3.2,1.922,v);
-     return door(s,y,z,.014-.176*(1-cos(u*PI*.5)))});
-   grid('paint',18,1,(u,v)=>{
-     let p=door(s,mix(-3.2,1.922,u),cut+.181,-.162);
-     return [p[0]*v,p[1],p[2]]
-   });
-   grid('paint',26,5,(u,v)=>vwP(s*(2.455-.165*(1-cos(v*PI*.5)))*u,roofLine(2.455*u)-.007+.141*(1-cos(v*PI*.5)),cut-.039+.22*sin(v*PI*.5)));
-   grid('paint',23,2,(u,v)=>vwP(s*2.29*u,mix(roofLine(2.455*u)+.134,-3.15,v),cut+.181));
+   if(!van){
+    grid('paint',6,42,(u,v)=>{
+      let z=cut-.028+.209*sin(.5*PI*u),y=mix(-3.2,1.922,v);
+      return door(s,y,z,.014-.176*(1-cos(u*PI*.5)))});
+    grid('paint',18,1,(u,v)=>{
+      let p=door(s,mix(-3.2,1.922,u),cut+.181,-.162);
+      return [p[0]*v,p[1],p[2]]
+    });
+    grid('paint',26,5,(u,v)=>vwP(s*(2.455-.165*(1-cos(v*PI*.5)))*u,roofLine(2.455*u)-.007+.141*(1-cos(v*PI*.5)),cut-.039+.22*sin(v*PI*.5)));
+    grid('paint',23,2,(u,v)=>vwP(s*2.29*u,mix(roofLine(2.455*u)+.134,-3.15,v),cut+.181));
+   }
    ball('liner',[s*.414,1.284,-.886],[.239,.327,.122],18,12);
    ball('fabric',[s*.414,1.66,-.907],[.157,.112,.095],18,11);
    box('black',[s*.619,.571,-1.73],[.041,.46,.91]);
@@ -1812,11 +1817,13 @@ function*transporter(id,lod,extra=.30){
    convex('dark',o,[.102,.146,.069],.454);
    convex('black',add(o,[-s*.009,0,.026]),[.105,.149,.052],.425);
    convex('mirror',add(o,[-s*.016,0,.07]),[.092,.133,.012],.433);
-   beam('dark',[s*.723,1.853,-.664],[s*.715,1.99,-.65],.033,.049);
-   const beacon=[s*.584,2.043,-.65];box('amber',beacon,[.21,.06,.113]);box('black',add(beacon,[0,.032,0]),[.216,.017,.119]);
+   if(!van){
+    beam('dark',[s*.723,1.853,-.664],[s*.715,1.99,-.65],.033,.049);
+    const beacon=[s*.584,2.043,-.65];box('amber',beacon,[.21,.06,.113]);box('black',add(beacon,[0,.032,0]),[.216,.017,.119]);
+   }
   yield;
  }
- box('dark',[0,2.007,-.65],[1.513,.037,.139]);
+ if(!van)box('dark',[0,2.007,-.65],[1.513,.037,.139]);
  box('black',[0,.344,-.794],[1.24,.088,2.1]);
  part('Cabin');
  if(lite){
@@ -1854,7 +1861,8 @@ function*transporter(id,lod,extra=.30){
    }
   yield;
  }
- yield*t5Bed({box,ball,tube,grid,poly,plate,write,beam,part});
+ if(van)yield*vanBody({box,ball,tube,grid,beam,curve});
+ else yield*t5Bed({box,ball,tube,grid,poly,plate,write,beam,part});
 
  for(let s of signs)for(let [n,z] of ax.entries()){
   let O=[s*track,radi,z];part('Wheel_'+(n?'R':'F')+(s<0?'L':'R'),O);
@@ -1912,7 +1920,8 @@ function*transporter(id,lod,extra=.30){
  part('Body');
 
 
- return lengthenCab({id,paint,origins,batches:[...parts.values()],ax,radi,track},extra)
+ const model={id,paint,origins,batches:[...parts.values()],ax,radi,track};
+ return van?model:lengthenCab(model)
 }
 function*t5Bed({box,ball,tube,grid,poly,plate,write,beam,part}){
  const pi=Math.PI,sides=[-1,1],mix=(a,b,t)=>a+(b-a)*t;
@@ -2622,7 +2631,7 @@ function*group(id,lod){
  for(let b of car.batches){
   let {rgb,metal,rough}=material(b.mat,car.paint);
   let name=b.name,token=simplified[b.mat]||'satin';
-  if(token==='projector'&&id===2)token='opticGlass';
+  if(token==='projector'&&id>=2)token='opticGlass';
   if(name.startsWith('Wheel_'))token=['chrome','alloy'].includes(token)?'alloy':'rubber';
   if(name==='Cabin') token='upholstery';
   if(name==='Cargo') token='cargo';

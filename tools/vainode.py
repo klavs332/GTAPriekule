@@ -1,0 +1,84 @@
+"""Vaiņodes ielas, ūdeņi un apkaimes. © OpenStreetMap contributors, ODbL 1.0.
+Run from the root with pyproj, shapely, numpy and pillow. The village uses
+LKS-92 metres, translated west and north to shorten the route to Priekule.
+"""
+import json
+from pathlib import Path
+import urllib.request
+from xml.etree import ElementTree
+
+from north import parts, rings, line, WIDTH, DIRT
+from pyproj import Transformer
+import shapely as s
+import numpy as np
+
+WORK = Path('.work/vainode')
+AREA = s.box(3800, -1800, 7800, 2200)
+URL = 'https://api.openstreetmap.org/api/0.6/map?bbox=21.800,56.397,21.898,56.440'
+
+
+def extract():
+    WORK.mkdir(exist_ok=True, parents=True)
+    file = WORK / 'map.osm'
+    if not file.exists():
+        urllib.request.urlretrieve(URL, file)
+    osm = ElementTree.parse(file)
+    project = Transformer.from_crs(4326, 3059, always_xy=True).transform
+    nodes = {}
+    for node in osm.findall('node'):
+        e, n = project(float(node.get('lon')), float(node.get('lat')))
+        nodes[node.get('id')] = (e - 362200, 255200 - n)
+    for way in osm.findall('way'):
+        tags = {t.get('k'): t.get('v') for t in way.findall('tag')}
+        p = [nodes[n.get('ref')] for n in way.findall('nd')]
+        yield int(way.get('id')), tags, p
+
+
+def calibration():
+    # Same six-term approximation as tools/addresses.py, over the eastern sheet.
+    X, Z = np.meshgrid(np.linspace(3.8, 7.8, 29), np.linspace(-1.8, 2.2, 29))
+    x, z = X.ravel(), Z.ravel()
+    project = Transformer.from_crs(3059, 4326, always_xy=True).transform
+    lon, lat = project(362200 + 1000*x, 255200 - 1000*z)
+    m = np.stack([np.ones_like(x), x, z, x*x, x*z, z*z], axis=1)
+    target = np.stack([lat, lon], axis=1)
+    p = np.linalg.lstsq(m, target, rcond=None)[0]
+    assert np.linalg.norm((m@p - target)*[111300, 61700], axis=1).max() < .01
+    return p.tolist()
+
+
+def make():
+    roads, zones, streams = [], [], []
+    for i, t, p in extract():
+        kind = t.get('highway')
+        if kind:
+            for g in parts(s.line_merge(AREA.intersection(s.LineString(p))), 'LineString'):
+                if g.length < .5:
+                    continue
+                surface = t.get('surface')
+                dirt = surface in DIRT or not surface and kind in ('track', 'service')
+                w = 6.6 if kind == 'tertiary' else WIDTH.get(kind, 1.55)
+                # The narrow school drives pass 1.57 and 1.87 m from the surveyed walls.
+                if i in (997730874, 1001438130):
+                    kind, w = 'service', 2.8 if i == 997730874 else 3.3
+                roads.append(dict(i=i, k=kind, p=line(g), w=w, name=t.get('name', ''), ref=t.get('ref', ''),
+                                  outside=True, dirt=dirt, circle=False, bridge=t.get('bridge') == 'yes', one=False))
+        elif t.get('waterway') == 'stream' or t.get('railway') in ('abandoned', 'disused'):
+            for g in parts(AREA.intersection(s.LineString(p)), 'LineString'):
+                if g.length > 1:
+                    streams.append([line(g), 1.5 if t.get('waterway') else 0])
+        elif len(p) > 3 and p[0] == p[-1]:
+            k = 'parking' if t.get('amenity') == 'parking' else t.get('natural') or t.get('landuse') or t.get('leisure')
+            if k in ('grass', 'grassland', 'forest', 'wood', 'park', 'pitch', 'residential', 'industrial', 'water', 'parking'):
+                for q in rings(AREA.intersection(s.make_valid(s.Polygon(p))), 12):
+                    zones.append([k, q])
+    def save(name, value):
+        Path(name).write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
+    save(WORK / 'roads.json', roads)
+    save(WORK / 'zones.json', zones)
+    save('data/vainode.json', dict(roads=roads, zones=zones, streams=streams, geo=calibration()))
+    print(len(roads), 'roads,', len(zones), 'zones,', len(streams), 'streams and railways')
+
+
+if __name__ == '__main__':
+    make()

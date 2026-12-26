@@ -1,6 +1,6 @@
 # NFS Priekule
 
-Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Visa spēle un tās dati ir vienā failā, tāpēc pēc atvēršanas var braukt arī bez interneta. Vajadzīgs WebGL 2 un grafikas paātrinājums.
+Atver **Priekule.html** ar Chrome vai Edge. Ielāde var ilgt dažas sekundes. Visa spēle un tās dati ir vienā failā, tāpēc pēc atvēršanas var braukt arī bez interneta. Datorā un telefonā vajadzīgs WebGL 2 un grafikas paātrinājums. Xbox pārlūkā Edge atver [priekule.autobums.lv/x](https://priekule.autobums.lv/x). Tur ir arī vienkāršāks 3D skats bez WebGL 2.
 
 ![Spēles skats pie Zviedru vārtiem](bildes/Priekule_skats.png)
 

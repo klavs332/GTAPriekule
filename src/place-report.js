@@ -47,7 +47,7 @@ export function parsePlace(hash){
  const m=/^#skats=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(String(hash??'').replace(/%2C/gi,','));
  if(!m)return null;
  const [x,z,dir]=m.slice(1).map(Number);
- return Math.abs(x)<=LIMIT&&Math.abs(z)<=LIMIT&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
+ return x>=-LIMIT&&x<=7800&&Math.abs(z)<=LIMIT&&Number.isFinite(dir)?[x,z,wrap(dir)]:null;
 }
 const building=house=>'- b.i '+house.b.i+' (town.buildings['+house.index+']), '+(label(house.b)||'bez adreses')+', '+(house.d?n(house.d,1)+' m':'punkts ir ēkas kontūrā')+', centrs '+at(house.b.x,house.b.z)+', '+n(house.b.l,1)+' x '+n(house.b.w,1)+' m';
 /** Where on the walls of the building: which side, how far along it and how high. */

@@ -19,7 +19,7 @@ export function unpack(text,length){
  const last=[0,0,0,0,0],poses=[];
  for(let k=0;k<count;k++){
   const p=last.map((v,i)=>(last[i]=v+o.n[k*5+i])/SCALE[i]);
-  if(Math.abs(p[0])>6000||Math.abs(p[1])>6000||Math.abs(p[3])>120)return null;
+  if(p[0]< -6000||p[0]>7800||Math.abs(p[1])>6000||Math.abs(p[3])>120)return null;
   poses.push(p);
  }
  return {time:o.time,length,poses};
