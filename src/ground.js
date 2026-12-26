@@ -173,7 +173,21 @@ const SNOW=(ultra?SNOWFIELD:'')+groundSnow(FROZEN?'if(wet>.004){vec3 around=text
 const STONE=1/CHIPPINGS;
 // The same paint, but the mean of almost two metres: what is darker or lighter than that is a wheel track.
 const WIDE='vec3 wide=texture2DGradEXT(map,vMapUv,vec2(.011,0.),vec2(0.,.011)).rgb;';
-const FINE_ROAD=`
+// Close by the lawn ends blade by blade and not in a blend.
+const TUFTS=`
+    float away=length(vViewPosition),close_=1.-smoothstep(14.,45.,away);
+    if(grass>.004&&grass<.996&&close_>0.){
+      float blade=dot(texture2DGradEXT(lawn,world*.83,gx*.83,gy*.83).rgb,vec3(.83,1.43,.5))-1.;
+      grass=mix(grass,smoothstep(.12,.88,(grass-.5)*1.7+.5+blade*1.5),close_);
+    }
+    // Halfway from gravel to grass the paint has the colour of red paving. With gravel at hand it is gravel.
+    if(stone>.004){
+      vec4 redder=vec4(0.);const float P=.17/${W}.;
+      for(int i=0;i<4;i++){vec3 c=texture2DGradEXT(map,vMapUv+aside*.5/${W}.+vec2(i<2?P:-P,i%2==0?P:-P),dFdx(vMapUv),dFdy(vMapUv)).rgb;redder[i]=c.r-c.g;}
+      float gravelly=smoothstep(.055,.080,max(max(redder.x,redder.y),max(redder.z,redder.w)));
+      sand=max(sand,stone*gravelly);stone*=1.-gravelly;
+    }
+`,FINE_ROAD=`
     vec2 slope=vec2(0.);
     ${WIDE}
     float trodden=0.,damp=0.,coarse=0.;
@@ -191,9 +205,10 @@ const FINE_ROAD=`
       // Streets of the same town, but not of the same year: here the stones lie bare, there the binder still covers them.
       coarse=smoothstep(-.10,.12,batch+(paint.r-.54)*.9);
       float hollow=1.-smoothstep(.02,.42,chip.a);
-      color*=mix(1.,(1.+chips*(.33+.33*coarse))*(1.03-.18*hollow),road);
+      // Pale stones stand out of the dark binder, least of all where the tyres have rubbed them.
+      color*=mix(1.,(1.+chips*(.33+.33*coarse)+.13*smoothstep(.60,.82,chip.r)*(1.-.6*trodden))*(1.045-.27*hollow),road);
       // Rubber and oil where the wheels run, dry pale dust between them.
-      color*=1.-.05*trodden;
+      color*=1.-.085*trodden;
       // Here and there the damp stays longer.
       damp=road*smoothstep(.70,.92,texture2D(clumps,world*.071).r*.68+texture2D(clumps,world.yx*.37).g*.42+granules*.5);
       color*=1.-.11*damp;
@@ -209,10 +224,10 @@ const FINE_ROAD=`
           // Wheels press the stones in and polish the dust. Loose ones roll to the middle and to the edges.
           float packed=smoothstep(-.006,.030,paint.r-wide.r)*smoothstep(.075,.11,wide.r-wide.g)*(.45+.55*smoothstep(.30,.62,texture2D(clumps,world*.061).r+mottling));
           float loose=clamp(.52-.46*packed+mottling*.9+(texture2D(clumps,world*.19).r-.5)*.62,0.,1.);
-          float shown=smoothstep(.56-.42*loose,.80-.42*loose,pebble.z);
+          float shown=smoothstep(${ultra?'.61-.42*loose,.75':'.56-.42*loose,.80'}-.42*loose,pebble.z);
           vec3 stone1=mix(vec3(.43,.415,.39),vec3(.79,.755,.695),pebble.w);
-          vec3 road1=mix(dust*mix(.96,1.03,packed),stone1,shown*.64);
-          road1*=.86+.14*smoothstep(0.,.34,pebble.z+(1.-loose)*.3);
+          vec3 road1=mix(dust*mix(.96,1.03,packed),stone1,shown*${ultra?'.76':'.64'});
+          road1*=${ultra?'.77+.23':'.86+.14'}*smoothstep(0.,.34,pebble.z+(1.-loose)*.3);${ultra?'\n          road1=strewn(road1,world,gx,gy,tufts,smoothstep(.55,.85,loose),lean);':''}
           dust=mix(road1,dust,track);
           ${ultra?`const float ASIDE=.24;
           vec2 rut=paint.r-vec2(texture2D(map,vMapUv+vec2(ASIDE/${W}.,0.)).r,texture2D(map,vMapUv-vec2(0.,ASIDE/${W}.)).r);
@@ -222,16 +237,32 @@ const FINE_ROAD=`
         ${ultra?'slope+=tilt;':''}
 `,VERGE=`
       vec2 lean1;vec4 heap=pebbles(world,gx,gy,lean1);
-      float shown1=smoothstep(.22,.52,heap.z+ragged*.35);
-      bed=mix(bed,mix(vec3(.37,.355,.33),vec3(.76,.725,.66),heap.w),shown1*.66)*(.80+.20*smoothstep(0.,.3,heap.z));
+      float shown1=smoothstep(.36,.50,heap.z+ragged*.42);
+      bed=mix(bed,mix(vec3(.33,.315,.29),vec3(.78,.745,.68),heap.w),shown1*.74)*(.80+.20*smoothstep(0.,.34,heap.z));
+      bed=strewn(bed+.03,world,gx,gy,tufts,smoothstep(.70,.98,bank),lean1);
+      // The stones lie on the asphalt one by one, and it ends in a line.
+      bank=mix(bank,smoothstep(.15,.85,(bank-.5)*1.5+.5+(heap.z-.4)*.9),close_);
       // The broken edge of the asphalt stands over it and throws a thin shade.
       color*=1.-.30*smoothstep(.05,.45,bank)*(1.-smoothstep(.45,.95,bank));
       slope=mix(slope,lean1*(.35+.8*shown1),bank);
 `,CRUMBS=`
       vec4 crumb=texture2DGradEXT(grit,world*.23,gx*.23,gy*.23);
       earth*=1.+(crumb.r-.5)*.62;
+      // The soil has its own small stones, more in one place than in another.
+      if(worn>.15){
+        vec2 lean3;vec4 pebble=pebbles(world*.81+3.,gx*.81,gy*.81,lean3);
+        float pebbly=smoothstep(.54,.66,pebble.z+(texture2D(clumps,world*.21).r-.5)*.62);
+        earth=mix(earth*(.88+.16*smoothstep(.0,.4,pebble.z)),mix(vec3(.35,.335,.30),vec3(.73,.70,.63),pebble.w),pebbly*.72);
+        slope+=grass*smoothstep(.3,.8,worn)*pebbly*lean3*.7;
+      }
       slope+=grass*smoothstep(.3,.8,worn)*((crumb.gb-.5)*.75+(texture2D(clumps,world*.41).rg-.5)*.10);
-`,PAVING=winter?'':`
+`,PATCHY=`// Tens of metres of one lawn have dried out and others stay lush, with ragged borders.
+      float moist=texture2D(clumps,world*.0137+.21).g*.64+texture2D(clumps,world.yx*.058).r*.36+height*.16;
+      meadow*=mix(vec3(1.),vec3(.80,.90,.78),.8*smoothstep(.48,.25,moist));
+      meadow=mix(meadow,vec3(.580,.562,.415)*(1.+height*.8),.30*smoothstep(.52,.78,moist));
+      // Tufts end sharply on bare earth. From afar it is an even mixture.
+      float edge=mix(.16,.07,close_);
+      `,PAVING=winter?'':`
  // Block paving, see blocks(). One block is browner than the next. Sand lies in the joints, and moss where few people walk.
  vec3 pavers(vec2 p,vec2 gx,vec2 gy,float clay,float chips,float mottling,out vec2 lean){
   vec4 slab=texture2DGradEXT(cobble,p*.41,gx*.41,gy*.41);
@@ -242,6 +273,17 @@ const FINE_ROAD=`
   vec3 seam=mix(vec3(.385,.362,.318),vec3(.295,.305,.20),moss)*(.86+chips*.9);
   lean=(slab.gb-.5)*1.15+(texture2D(clumps,p*.21).rg-.5)*.028;
   return mix(c,seam,joint*.86);
+ }
+ // Fine grit, a few larger stones on top of it, and grass and weeds that come up where no wheel gets to (rest is 1).
+ vec3 strewn(vec3 c,vec2 p,vec2 gx,vec2 gy,vec4 tufts,float rest,inout vec2 lean){
+  vec2 lie;vec4 big=pebbles(p*.46+9.,gx*.46,gy*.46,lie);
+  float high=big.z+(tufts.r-.5)*.42,few=smoothstep(.83,.93,high);
+  c*=.98+(texture2DGradEXT(grit,p*.71,gx*.71,gy*.71).r-.5)*.62;
+  c=mix(c*(1.-.14*smoothstep(.60,.85,high)),mix(vec3(.40,.385,.355),vec3(.68,.655,.60),big.w)*(.86+.28*texture2DGradEXT(asphalt,p*2.3,gx*2.3,gy*2.3).g/.312-.14),few*.8);
+  lean=mix(lean,lie,few*.8);
+  vec3 weed=texture2DGradEXT(lawn,p*.61,gx*.61,gy*.61).rgb;
+  float blade=dot(weed,vec3(.83,1.43,.5))-1.,sprout=smoothstep(.0,.16,texture2D(clumps,p*.77).g*.50+tufts.g*.62-.75+blade*.75-.25*(1.-rest));
+  return mix(c,weed*vec3(1.12,.91,1.1)*(.86+blade*.9),sprout*rest*.8);
  }
 `,PEBBLES=winter?'':`
  // Stones of the gravel, see gravelStones: slope, height and shade. A turned, larger copy hides the repeat.
@@ -257,7 +299,7 @@ const FINE_ROAD=`
 // mipmaps right inside the branches.
 const SUMMER=`
     float patina=(texture2D(dirt,world*.064).g-.345)*2.;
-    vec2 gx=dFdx(world),gy=dFdy(world);
+    vec2 gx=dFdx(world),gy=dFdy(world);${ultra?TUFTS:''}
     // Stone chips in the binder are much smaller than the broad bands
     // left by tyres. Filter both in world space even at a grazing angle.
     float road=(1.-grass)*(1.-field)*(1.-wet)*(1.-stone)*(1.-sand);
@@ -334,7 +376,7 @@ const SUMMER=`
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
       vec3 earth=vec3(.435,.41,.335)+patina*.4+grain*.6+height*.10;
       ${ultra?CRUMBS:''}
-      meadow=mix(meadow,earth,smoothstep(-.16,.16,worn-.5-height*.5+(texture2D(clumps,world*.063).g-.5)*.45)*.78);
+      ${ultra?PATCHY:''}meadow=mix(meadow,earth,smoothstep(-${ultra?'edge,edge,worn-.5-height*.85':'.16,.16,worn-.5-height*.5'}+(texture2D(clumps,world*.063).g-.5)*.45)*${ultra?'.86':'.78'});
       color=mix(color,meadow,grass);
      }
      // Ocher fields have a different hue than pale paving, even when their
@@ -528,7 +570,7 @@ function surfaceShader(shader){
     ${detail?asphaltDetail:''}
     ${december?DAMP:winter?'':`// Cool the sunlit asphalt without darkening chalk, kerbs or the night road.
     float binder=road*(1.-smoothstep(.56,.74,color.g))*(1.-nightState[0].x);
-    color*=1.-vec3(.105,.078,.050)*binder;`}
+    color*=1.-vec3(${ultra?'.096,.081,.060':'.105,.078,.050'})*binder;`}
     diffuseColor.rgb*=pow(max(color,vec3(.02)),vec3(2.2));
  `);
  if(winter&&groundSnowNormal)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n'+groundSnowNormal);
@@ -545,7 +587,9 @@ function surfaceShader(shader){
     ${winter?iceGloss+(FROZEN?iceShine:''):`
     float angle=1.-clamp(dot(geometryNormal,geometryViewDir),0.,1.);
     float sheen=angle*angle*angle;
-    reflectedLight.indirectDiffuse*=1.+sheen*road*vec3(.14,.20,.27);
+    reflectedLight.indirectDiffuse*=1.+sheen*road*vec3(${ultra&&!december?'.17,.17,.16':'.14,.20,.27'});${ultra&&!december?`
+    // Grey stone keeps its own colour better than the blue of the sky: only a little of it is left in the shade.
+    reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.07,1.,.89),road);`:''}
     #ifdef USE_FOG
       ${hollow?'':'reflectedLight.indirectDiffuse+=fogColor*wet*cover*sheen*clamp(.17+1.6*ripple,.01,.46);'}
     #endif
