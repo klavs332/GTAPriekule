@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.257',date:'26.12.2026.',title:'iPhone un citi telefoni pēc WebGL kļūmes mēģina palaist spēli ar ātro…',changes:[
+  ['Stabilāka spēles palaišana telefonā',
+   'Telefons sagatavo pilsētas 3D skatu mazākās daļās',
+   'Ja pazūd 3D skats, spēle mēģina atsākt darbu ar grafiku “Ātra”']
+ ]},
  {version:'1.256',date:'26.12.2026.',title:'Detalizēts FPS: zemākie un kadru laika grafiks',changes:[
   ['Detalizēts FPS rādītājs',
    'Rāda FPS, 10 % un 1 % zemākos un garāko kadru pēdējās 30 sekundēs',
