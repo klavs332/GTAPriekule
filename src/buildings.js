@@ -1338,8 +1338,8 @@ export function architecture(scene,town,excluded=new Set()){
     scene.add(cell.mesh);cells.push(cell);
   }
   return function update(x,z){
-    for(const {mesh,counts,center,radius} of cells){
-      const d=Math.hypot(center.x-x,center.z-z)-radius;
+    for(let i=0;i<cells.length;i++){
+      const {mesh,counts,center,radius}=cells[i],dx=center.x-x,dz=center.z-z,d=Math.sqrt(dx*dx+dz*dz)-radius;
       mesh.visible=d<425;
       if(!mesh.visible)continue;
       mesh.castShadow=d<110;

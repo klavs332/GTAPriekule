@@ -224,9 +224,9 @@ export function hedges(scene){
    if(!dirty&&(x-px)**2+(z-pz)**2<MOVED**2)return;
    px=x;pz=z;dirty=false;
    for(const l of layers)l.n=0;
-   for(const o of pieces){
-    const d=(o.x-x)**2+(o.z-z)**2;
-    for(const l of layers)if(d>=l.from**2&&d<l.to**2&&l.n<most){l.buffer.array.set(o.data,STRIDE*l.n++);break}
+   for(let i=0;i<pieces.length;i++){
+    const o=pieces[i],dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;
+    for(let k=0;k<layers.length;k++){const l=layers[k];if(d>=l.from*l.from&&d<l.to*l.to&&l.n<most){l.buffer.array.set(o.data,STRIDE*l.n++);break}}
    }
    for(const {mesh,buffer,n} of layers){
     mesh.geometry.instanceCount=n;mesh.visible=n>0;

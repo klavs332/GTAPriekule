@@ -157,6 +157,15 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  await step(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  const land=from('ground',ground(scene));
+ {
+  // One corner pixel of a canvas goes to the graphics card, so that what was drawn on it is carried out now, see step() in ground.js.
+  const gl=renderer.getContext(),speck=gl.createTexture();let ready=false;
+  land.glance=canvas=>{
+   renderer.state.activeTexture(gl.TEXTURE0);renderer.state.bindTexture(gl.TEXTURE_2D,speck);
+   if(!ready){ready=true;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)}
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+  };
+ }
  const track=from('ligo-scene',ligoScene(scene)),updates=[from('light',lights(scene,renderer)),land,track];
  let bays,heaps,saloons;
  // In parts, so that the loading bar moves and the page keeps answering.
@@ -186,7 +195,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const seat={field:1,up:0,back:0,curve:0},shown=onScreen(1,1),lens={uniforms:{lensBend:{value:shown.bend}},glsl:LENS},neck=headMovement();
  let shape=1,tall=0;
  const airLife=outdoors(scene,town,trunks,reducedMotion);
- const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
+ const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare),starts=raceRings(scene,land.glance),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
  const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. */

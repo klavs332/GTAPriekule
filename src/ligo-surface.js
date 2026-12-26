@@ -50,7 +50,8 @@ const lanes=tracks.map(({p,w})=>{
  }
  return {p,w,driven:line(0),passes,heaps,ripples,holes};
 });
-export function paintLigo(c,path,stroke,high,winter){
+/** A generator: the track is painted a part at a time, see painting() in ground.js. */
+export function*paintLigo(c,path,stroke,high,winter){
  c.save();c.lineJoin=c.lineCap='round';
  for(const [color,pad] of winter?[['#c4cbd0',2.2],['#d8dcdd',.45],['#bdc5cc',-.9]]:[['#9c6136',2.1],['#c98a5a',.6],['#bd7e50',-1.3]]){
   for(const {p,w} of lanes){path(p);stroke(color,w+pad)}
@@ -63,7 +64,7 @@ export function paintLigo(c,path,stroke,high,winter){
    path(line);stroke(pale+'38',.95);
    if(high){path(line);stroke(pale+'50',.4)}
   }
-  c.setLineDash([]);
+  c.setLineDash([]);yield;
  }
  for(const {passes,ripples,holes} of lanes){
   for(const {j,rut,ridges} of passes){
@@ -73,7 +74,7 @@ export function paintLigo(c,path,stroke,high,winter){
    for(const line of ridges){path(line);stroke(pale+'48',.2)}
    path(rut);stroke(dark+'38',.34);path(rut);stroke(dark+'48',.17);
   }
-  c.setLineDash([]);c.lineDashOffset=0;
+  c.setLineDash([]);c.lineDashOffset=0;yield;
   if(!high)continue;
   for(const line of ripples){path(line);stroke(dark+'30',.24)}
   for(const [x,z,r,m] of holes){

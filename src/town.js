@@ -249,9 +249,10 @@ export {route,points};
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function inside(x,z,p){
  let b=false;
+ // Runs thousands of times while driving: without taking the pairs apart it leaves nothing for the garbage collector.
  for(let i=0,j=p.length-1;i<p.length;j=i++){
-   const [u,v]=p[i],[a,c]=p[j];
-   if((v>z)!=(c>z) && x<(a-u)*(z-v)/(c-v)+u) b=!b;
+   const m=p[i],n=p[j],v=m[1],c=n[1];
+   if((v>z)!=(c>z)){const u=m[0];if(x<(n[0]-u)*(z-v)/(c-v)+u) b=!b}
  }
  return b;
 }
@@ -408,13 +409,13 @@ function dist2(x,z,s){
 }
 let away=Infinity; // how far the last lane was that nearest() found
 function nearest(list,x,z,filter){
- let best=null,score=Infinity;away=Infinity;
- for(const s of list){
-  if(filter&&!filter(s.r))continue;
-  const d=Math.sqrt(dist2(x,z,s)),rank=d-s.r.w*.35;
-  if(rank<score){score=rank;away=d;best=s}
+ let best=null,score=Infinity,least=Infinity;
+ for(let i=0;i<list.length;i++){
+  const s=list[i];if(filter&&!filter(s.r))continue;
+  const t=clamp(((x-s.a[0])*s.dx+(z-s.a[1])*s.dz)*s.inv,0,1),u=s.a[0]+s.dx*t-x,v=s.a[1]+s.dz*t-z,d=Math.sqrt(u*u+v*v),rank=d-s.r.w*.35;
+  if(rank<score){score=rank;least=d;best=s}
  }
- return best;
+ away=least;return best;
 }
 export function closest(x,z,all=false,filter=null){
  const best=nearest(all?segments:lanes.at(x,z),x,z,filter),dist=away;
