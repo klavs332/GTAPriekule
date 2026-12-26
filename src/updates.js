@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.238',date:'26.12.2026.',title:'Gludāka spēle kopā un mazāk darba katrā kadrā',changes:[
+  ['Gludāka spēle kopā',
+   'Citi auto brauc vienmērīgi un neraustās, arī ar vājāku internetu',
+   'Kad apkārt daudz spēlētāju, spēle iet vieglāk',
+   'Jauna spēlētāja parādīšanās mazāk aptur attēlu',
+   'Arī vienatnē spēlei mazāk darba']
+ ],numbers:[['Citu auto raustīšanās telefona tīklā','21 %','2,5 %'],['Zīmējumi kadrā ar 15 citiem auto','632','291']]},
  {version:'1.237',date:'26.12.2026.',title:'M4 skan kā rindas sešinieks',changes:[
   ['BMW M4 skaņa',
    'M4 tagad skan kā īsts rindas sešinieks: metāliski un asi, nevis dūc',
