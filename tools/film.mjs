@@ -80,7 +80,7 @@ const had=opt['bez-turetas']?null:await keptTown(place);let browser,close;
 if(had){
  const {page}=had,free=await turn(place);browser=had.browser;listen(page);
  await page.setViewportSize({width:W,height:H});
- await page.evaluate(await sceneBundle(scenes[name].file));
+ await page.evaluate(await sceneBundle(name,scenes[name]));
  await page.evaluate(async()=>{await window.filmReady.swap(window.filmScene);window.filmDraw(0)});
  console.log('iemainīta '+secs());close=async()=>{free();await browser.close()}; // only lets go of it
  await work(page,true);

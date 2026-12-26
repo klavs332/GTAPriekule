@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import {options,sceneFiles} from './film-lib.mjs';
 const opt=options(),what=process.argv[2],fail=s=>{console.error(s);process.exit(1)},scenes=sceneFiles();
-if(what==='saraksts'){for(const [id,{file,length}] of Object.entries(scenes))console.log(`${id}  ${length} s  ${file}  ${/\btitle='([^']*)'/.exec(fs.readFileSync(file,'utf8'))?.[1]}`);process.exit(0)}
+if(what==='saraksts'){for(const [id,{file,length,title}] of Object.entries(scenes))console.log(`${id}  ${length} s  ${file}  ${title}`);process.exit(0)}
 if(what!=='jauna')fail(fs.readFileSync(new URL(import.meta.url),'utf8').split('\nimport')[0]);
 const {id}=opt,title=String(opt.nosaukums||''),who=String(opt.kas||'gatis,tomass').split(','),place=String(opt.vieta||'-182.4,-799').split(',').map(Number),length=Number(opt.ilgi||12),turn=Number(opt.pagrieziens||0);
 if(!/^[a-z0-9-]+$/.test(id||''))fail('Vajag --id=mazie-burti-ar-svitrinam');if(scenes[id])fail('Aina '+id+' jau ir: '+scenes[id].file);
