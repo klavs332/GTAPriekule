@@ -8,7 +8,7 @@ import {winter,festive} from './season.js';
 import {pick,light,poor} from './device.js';
 import {RAIN} from './gloom.js';
 import {gusts,windTime,blow} from './wind.js';
-import {kinds,POLLARD,seeded,treeShapes} from './tree-shapes.js';
+import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
 // beyond the end of the haze in light.js. Over BLEND metres one dissolves into the next.
@@ -420,24 +420,33 @@ export function vegetation(scene, trees, trunks, renderer=null) {
     }
     // Both sides of Galvenā are lined with deciduous trees. The open
     // lawns by the ponds have a mix of birches and lower spreading crowns.
-    if(avenue)type=birchRow?14:sample>.13?13:12;
-    if(z> -690&&z< -450&&x> -208&&x< -172)type=sample>.78&&x!==-185.2?14:12;
-    if(x> -201&&x< -190&&z> -840&&z< -807)type=sample>.32?12:14;
+    const pond=z> -690&&z< -450&&x> -208&&x< -172;
+    if(avenue)type=birchRow?14:sample>.13?13:ROUND;
+    if(pond)type=sample>.78&&x!==-185.2?14:ROUND;
+    if(x> -201&&x< -190&&z> -840&&z< -807)type=sample>.32?ROUND:14;
     const grove=(x+307)**2+(z-77)**2<63**2;
     // Low trees with a round crown in the yards are apples and cherries.
     if(measured&&height<7.5&&type<12&&type!==6&&sample<.6||!measured&&height<6&&type<4&&sample<.3)type=11;
     if(grove&&height>10){
       // Narrow, high branches around the brick tower. Broader, lower
       // spreading crowns opposite the school, interspersed with birch.
-      type=z<51?13:z>111&&z<119?14:sample<.85?12:14;
+      type=z<51?13:z>111&&z<119?14:sample<.85?ROUND:14;
     }
     if(treePoint.pollard)type=POLLARD;
     if(treePoint.spruce)type=6;
-    if(treePoint.kind>=0)type=treePoint.kind;
-    counts[type]++;
+    const preset=treePoint.kind>=0;
+    if(preset)type=treePoint.kind;
     const fallback=(.77 + .38*random()) * height*(columnar?.49:avenue||treePoint.pollard?.82:type===6?.80:1);
+    // Choose the outline from the available width. Use the same estimate
+    // where there is no survey, without rerolling the rest of the town.
+    let diameter=measured?.[0];
+    if(!preset&&(type===AIRY||type===LEANING||pond&&type===ROUND)){
+      diameter??=fallback*(pond?kinds[ROUND].across:.757);
+      type=diameter<.64*height?LEANING:diameter<.75*height?AIRY:ROUND;
+    }
+    counts[type]++;
     const proportion=kinds[type].across;
-    const width=measured?THREE.MathUtils.clamp(measured[0]/proportion,height*.44,height*1.6):fallback;
+    const width=diameter!=null?THREE.MathUtils.clamp(diameter/proportion,height*.44,height*1.6):fallback;
     matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
     matrix.setPosition(x,H(x,z)-.06,z);
     const early=random()<.012&&type%8<6;

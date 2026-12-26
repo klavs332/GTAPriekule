@@ -29,12 +29,16 @@ const apple={...linden,leaf:APPLE,tint:[.19,.172,.150],from:.16,wide:.50,foot:.6
 const pine={leaf:PINE,bark:PLATES,tint:[.23,.185,.155],from:.48,wide:.68,foot:.69,tip:3,rise:.23,arch:-.06,uneven:.49,side:.40,girth:.0135,limbs:15,kink:.045,card:.078,bare:true};
 const spruce={leaf:SPRUCE,bark:SCALES,tint:[.20,.165,.135],girth:.0135,cone:true};
 /** `across` is the width of the crown when the tree is as wide as it is tall. */
+const airy={...linden,across:.86,from:.19,wide:.40,foot:.60,tip:2.3,rise:.51,arch:.046,limbs:20,card:.084,girth:.017,uneven:.33,kink:.035,side:.60,leaders:5,seed:15606};
+const leaning={...linden,across:.85,from:.17,wide:.48,foot:.39,tip:2.45,rise:.66,arch:.005,limbs:23,card:.098,girth:.020,uneven:.30,kink:.037,side:.58,leaders:5,seed:15229,lean:[.24,-.1488]};
+const round={...linden,across:.89,from:.14,wide:.44,foot:.60,tip:2.15,rise:.64,arch:.034,limbs:32,uneven:.15,card:.106,girth:.021,kink:.026,side:.54,leaders:6,seed:14931};
+// Reuse the three linden slots so all four views of each tree still fit in the atlas.
+export const AIRY=0,LEANING=8,ROUND=12;
 export const kinds=[
- {...linden,across:.757},{...maple,across:.877},{...oak,across:.652},{...ash,across:.81},
+ airy,{...maple,across:.877},{...oak,across:.652},{...ash,across:.81},
  {...birch,across:.54},{...birch,across:.607,strands:.135,arch:.12,from:.24},{...spruce,across:.585},{...pine,across:.465},
- {...linden,across:.757,from:.055,limbs:27},{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
- // Open-grown lime by the ponds. Six leaders carry a broad, rounded crown.
- {...linden,across:.89,from:.14,wide:.44,foot:.60,tip:2.15,rise:.64,arch:.034,limbs:32,uneven:.15,card:.106,girth:.021,kink:.026,side:.54,leaders:6,seed:14931},
+ leaning,{...maple,across:.877,from:.07,limbs:26},{...oak,across:.652,from:.08,limbs:24},{...apple,across:.81},
+ round,
  {...linden,across:.59,from:.28,wide:.50,foot:.50,uneven:.28,limbs:25,girth:.0135,card:.088},
  {...birch,across:.63,strands:.17,arch:.13,limbs:20},{...linden,across:.46,girth:.031,card:.16,shoots:19}
 ];
@@ -66,9 +70,12 @@ function grow(kind,seed){
  const R=seeded(seed),wood=[],cards=[],some=()=>[R()*2-1,R()*2-1,R()*2-1];
  for(let i=0;i<4;i++)R();
  const lean=[(R()-.5)*.09,(R()-.5)*.09],turn=R()*TAU,bow=(.012+.012*R())*(kind.cone?.27:kind.bare?.65:1);
+ if(kind.lean){lean[0]+=kind.lean[0];lean[1]+=kind.lean[1]}
  const trunk=y=>[lean[0]*y+bow*sin(y*9+turn)*min(1,y*4),y,lean[1]*y+bow*cos(y*7+turn)*min(1,y*4)];
  const girth=y=>kind.girth*max(.10,(1.03-y)**(kind.cone?1:.85));
- const spine=[-.04,-.004,.007,.02,.04,.075,.15,.25,.37,.50,.63,.76,.88,.97];
+ const leafyTip=kind.leaf===LINDEN&&kind.leaders&&!kind.leafless;
+ const spine=[-.04,-.004,.007,.02,.04,.075,.15,.25,.37,.50,.63,.76,.88];
+ if(!leafyTip)spine.push(.97);
  wood.push({p:spine.map(trunk),r:spine.map(y=>girth(y)*(kind.leafless?1-.75*max(0,y-.55)/.42:1)),main:true});
  const half=kind.across/2;
  if(kind.cone){
@@ -196,7 +203,9 @@ function grow(kind,seed){
    if(count){
     // Clip only the highest shoots to the rounded shoulder of the
     // crown. Spread surplus growth sideways along that surface.
-    const ceiling=.958-.21*(hypot(tip[0],tip[2])/half)**2;
+    // Measure the shoulder from the inclined axis of a windswept tree.
+    const offset=kind.lean?tip[1]:0;
+    const ceiling=.958-.21*(hypot(tip[0]-lean[0]*offset,tip[2]-lean[1]*offset)/half)**2;
     const excess=max(0,tip[1]-.035*f-ceiling);
     tip[0]+=side[0]*sign*excess*.48;tip[2]+=side[2]*sign*excess*.48;
     tip[1]=max(kind.from+.01,tip[1]-.035*f-excess*.79);
@@ -240,6 +249,14 @@ function grow(kind,seed){
  }
  // The leader ends in twigs as well.
  if(kind.leafless)for(const [y,s] of [[.97,1.1],[.95,1],[.91,1],[.87,1],[.82,1]]){const a=turn+y*70;spray(trunk(y),unit([cos(a)*(y>.96?.1:.7),1,sin(a)*(y>.96?.1:.7)]),kind.card*twigs.size*s,1)}
+ else if(leafyTip){
+  // The last length of the central stem is a fan of leafy shoots.
+  // It would otherwise stick out bare above the leaning crown.
+  for(let i=0;i<6;i++){
+   const a=turn+i*2.39996;
+   spray(stem(spine.at(-1)-i*.011),unit([cos(a),1.2,sin(a)]),kind.card*1.12,1,true);
+  }
+ }
  return {wood,cards};
 }
 
