@@ -786,13 +786,13 @@ def own_edges(who, faces, uv, q, w, moves, heads):
         for j, a in enumerate(rows): m = np.zeros_like(a); np.add.at(m, one[:, 0], a[one[:, 1]]); a = a.copy(); a[on] = .5 * a[on] + .25 * m[on]; rows[j] = a
     if MEN[who]['clothes'] in SHORT + ('male_casualsuit02',):   # the neckline lies on the neck, not in it
         d = (rows[0] - n) * [1, 0, 1]; r = np.linalg.norm(d, axis=1); rows[0] = rows[0] + d / np.maximum(r, .01)[:, None] * (.0045 * on * (r < .11) * (rows[0][:, 1] > n[1] - .10))[:, None]
-    if who == 'domis': uv, faces, rows = own_collar(uv, faces, rows, np.nonzero(on & (np.linalg.norm((rows[0] - n) * [1, 0, 1], axis=1) < .12) & (rows[0][:, 1] > n[1] - .10))[0], n)
+    if who == 'domis': uv, faces, rows = own_collar(uv, faces, rows, np.nonzero(on & (np.linalg.norm((rows[0] - n) * [1, 0, 1], axis=1) < .16) & (rows[0][:, 1] > n[1] - .17))[0], n)
     return rows[0], uv, faces, rows[1], dict(zip(names, rows[2:]))
 def own_collar(uv, faces, rows, rim, n):
     """A collar that stands up from the neckline and folds back inside."""
-    q = rows[0]; mid = q[rim].mean(0); rim = rim[np.argsort(np.arctan2(q[rim, 0] - mid[0], q[rim, 2] - mid[2]))]; k, base = len(rim), len(q); d = unit((q[rim] - mid) * [1, 0, 1]); front = smooth(.2, .9, d[:, 2]); top = q[rim, 1].max()
+    q = rows[0]; mid = q[rim].mean(0); rim = rim[np.argsort(np.arctan2(q[rim, 0] - mid[0], q[rim, 2] - mid[2]))]; k, base = len(rim), len(q); d = unit((q[rim] - mid) * [1, 0, 1]); ys = q[rim]; ys = [ys := (ys * 2 + np.roll(ys, 1, 0) + np.roll(ys, -1, 0)) / 4 for _ in range(6)][-1]; front = smooth(.2, .9, d[:, 2]); top = q[rim, 1].max()
     def level(up):   # in front it closes: higher, and back towards the neck
-        k_ = min(1, up / .026); rise = (top - q[rim, 1]) * .80 * k_; return np.stack([q[rim, 0], q[rim, 1] + up + rise, q[rim, 2] - rise * .30], 1)
+        k_ = min(1, up / .026); e = mix(q[rim], ys, k_); rise = (top - e[:, 1]) * .88 * k_; return np.stack([e[:, 0] * (1 - .8 * rise), e[:, 1] + up + rise, e[:, 2] - rise * .42], 1)
     rings = [level(.012) + d * .002, level(.026) + d * .0005, level(.038) - d * (.002 + .002 * front)[:, None], level(.040) - d * (.005 + .002 * front)[:, None], level(.026) - d * .007]
     rows = [np.concatenate([a, *([np.concatenate(rings)] if j == 0 else [a[rim]] * len(rings))]) for j, a in enumerate(rows)]
     at = len(uv); t = np.linspace(0, 1, k + 1); uv = np.concatenate([uv, np.stack([np.tile(.16 + .07 * t, 6), np.repeat(.80 + .004 * np.arange(6), k + 1)], 1)]); ids = lambda r, i: rim[i % k] if r == 0 else base + (r - 1) * k + i % k
