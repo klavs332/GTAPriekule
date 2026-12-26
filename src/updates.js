@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.227',date:'26.12.2026.',title:'Svilpem kuplāka bārda un dzīvāka mīmika Hades Garage',changes:[
+  ['Svilpe darbnīcā “Hades Garage”',
+   'Svilpem ir savi sejas vaibsti, zilas acis un kuplāka bārda. Jauno bārdu redzēsi arī pie darbnīcas vārtiem',
+   'Pievelkot skrūvi, viņš ciešāk satver atslēgu. Kad darbs galā, Svilpe paskatās uz tevi, pasmaida un pamāj ar galvu']
+ ],tip:'pauzes izvēlnē atver “Stāsts” un izvēlies “Svilpe · Hades Garage”.'},
  {version:'1.226',date:'26.12.2026.',title:'Pakāpeniska spēles ielāde un vēl 2 jaunumi',changes:[
   ['Ātrāks spēles sākums',
    'Spēle vispirms ielādē pilsētu un pirmajam braucienam vajadzīgos auto. Pārējie auto, tēli un skaņas ielādējas fonā',
