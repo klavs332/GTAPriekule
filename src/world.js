@@ -22,7 +22,7 @@ import {landmarkOf} from './ahead.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {quietShaders,shaderWork,warmPhone} from './shader-work.js';
+import {quietShaders,shaderWork,compileParts} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -758,6 +758,25 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
+ /**
+  * While the start page is open: hands the shaders of the town to the graphics card, a part at a time, and waits for them. On a
+  * computer that is most of the whole loading, and the card does it by itself. `at` is where he will begin. `step` as for makeWorld, 0..1; true from `enough()` ends it.
+  */
+ async function shadersAhead(at,step,enough){
+  land.grass(quality.value);
+  // What warm() makes for the place where he will stand has shaders of its own.
+  track.build();track(2100,-1300);await step(.02);
+  for(const [i,f] of updates.entries()){if(enough())return;f(at.x,at.z);await step(.02+.13*(i+1)/updates.length)}
+  scene.updateMatrixWorld(true);
+  await compileParts(renderer,scene,camera,part=>step(.15+.2*part));
+  if(enough())return;
+  post.compile();
+  const {programs}=renderer.info;
+  while(!enough()){
+   const done=programs.filter(p=>p.isReady()).length;if(done===programs.length)return;
+   await step(.35+.65*done/programs.length,true);
+  }
+ }
  /** Gets everything ready for the first drive. Tells how long its parts took, in milliseconds: the wait for the shaders and the first drawing with each. */
  async function warm(){
   const took={began:performance.now(),shaders:0,first:0,ready:0,all:0};
@@ -770,7 +789,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   saloons.finish(car.x,car.z);
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   const handing=performance.now(); // the shaders begin here
-  if(touch)await warmPhone(renderer,scene,camera,step);
+  if(touch)await compileParts(renderer,scene,camera,part=>step(.76+.02*part,true));
   else renderer.compile(scene,camera);
   post.compile();updates[0].prime(scene);
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -822,5 +841,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,ahead,finished,visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,inspect,show,stage,turnStage,turnTo,setCar,neon,tryOn,screen(rate){shows=rate},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen){aim(screen);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

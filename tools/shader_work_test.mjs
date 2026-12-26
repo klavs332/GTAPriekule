@@ -1,7 +1,7 @@
 // Šeideri braukšanas laikā: pa vienam kadrā, nekad negaidot, un gatavie paliek.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shaderWork,warmPhone} from '../src/shader-work.js';
+import {shaderWork,compileParts} from '../src/shader-work.js';
 function rig({tells=true,driving=true,build=300}={}){
  let now=0,early=0;const programs=[],of=new Map(),sent=[];
  const renderer={extensions:{has:()=>tells},info:{programs},properties:{get:m=>({programs:of.get(m)})},compile(what){
@@ -32,9 +32,9 @@ test('Phone prepares the whole town in batches with the original lights and stop
   assert.equal(view,camera);assert.equal(target,scene);
   let count=0;batch.traverse(o=>{seen.add(o);count++});sizes.push(count);
  }};
- await warmPhone(renderer,scene,camera,()=>{});
+ await compileParts(renderer,scene,camera,()=>{});
  assert.deepEqual(sizes,[128,128,14]);assert.equal(seen.size,270);
  sizes.length=0;
- await assert.rejects(warmPhone(renderer,scene,camera,()=>{lost=true}),/WebGL context lost/);
+ await assert.rejects(compileParts(renderer,scene,camera,()=>{lost=true}),/WebGL context lost/);
  assert.deepEqual(sizes,[128]);
 });
