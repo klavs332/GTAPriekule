@@ -491,11 +491,10 @@ export function careerMode(host){
  }
  /** Centimetres of a level of the coilovers on this car, in words. */
  const height=level=>{const cm=Math.round(world.rideOf(level)*100);return cm?(cm>0?'+':'−')+Math.abs(cm)+' cm':'kā no rūpnīcas'};
- // Only completed work gets a scene. The new state and the reply at the
- // counter are already in place if the player skips the film.
+ // Only completed work gets a scene, one for all of it, when the player leaves the counter.
  function serviced(reply){
   counter(reply);
-  if(shop.id==='turbo')host.shopFilm('hades-garage');else sound.wrench();
+  if(shop.id==='turbo')host.shopFarewell('hades-garage');else sound.wrench();
  }
  /** Coilovers, in the turbo workshop: bought once for a car, then set with a slider there and nowhere else. */
  function coilShop(box,rows){

@@ -383,6 +383,31 @@ async function run(){
    film.play(name,{done(){mode.life.saw(name);panel('shop')}});
    panel('');
  }
+ // Svilpe's scene comes once, when he drives away from the counter, however much was fitted. It is built while he still
+ // chooses, and again if the car has changed since. In a hurry a second Esc leaves without it.
+ let farewell=null,building=false;
+ const outfit=()=>JSON.stringify([car.kind,looks(car.kind)]);
+ function shopFarewell(name){
+   sound.wrench();if(poor||calm)return;
+   farewell??={name,built:''};farewell.leaving=false;setUp(name);
+ }
+ async function setUp(name){
+   if(building)return;building=true;
+   while(farewell&&farewell.built!==outfit()){
+     const made=outfit(),ok=await film.prepare(name);
+     if(farewell&&ok)farewell.built=made;
+     if(!ok){building=false;const left=farewell?.leaving;farewell=null;if(left)panel('');return}
+   }
+   building=false;
+   if(!farewell)film.drop(name);else if(farewell.leaving)panel('');
+ }
+ /** He leaves the counter for `next`. True: not yet, the scene is still being built. */
+ function partingScene(next){
+   const {name,built,leaving}=farewell;
+   if(next||leaving&&building){farewell=null;if(!building)film.drop(name);return false}
+   if(building||built!==outfit()){farewell.leaving=true;$('shopSay').textContent='Brīdi, vēl pievelku pēdējo skrūvi…';setUp(name);return true}
+   farewell=null;film.play(name,{done(){mode.life.saw(name);release()}});return false;
+ }
  // The volume: one slider in the settings, one under the loudspeaker. Zero is silence, and then
  // `loud` remembers where the N key returns to.
  const volumes=[$('volume'),$('volumeQuick')],storedLevel=Number(read('skalums')||100);
@@ -513,6 +538,7 @@ async function run(){
    else if(nameless&&paused==='account'&&!name)name='named';
    else if(nameless&&name!=='named'&&name!=='account'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
+   if(farewell&&paused==='shop'&&name!=='shop'&&partingScene(name))return;
    if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz darbu darbnīcā vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
    if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
@@ -793,7 +819,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({online:/^https?:$/.test(location.protocol),meet:()=>meets.open(),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
@@ -838,7 +864,7 @@ async function run(){
      const had=mode.life.seen(id)||mode.told(id),boss=mode.reelOf(id);seen+=had;b.disabled=!had||poor||story.active;
      const now=!had&&!next;if(now)next=true;
      b.className=had?'seen':now?'now':'';b.querySelector('use').setAttribute('href',had?'#play-icon':'#lock-icon');
-     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Pēc remonta vai uzlabojuma Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
+     b.querySelector('span').textContent=had?'Noskatīties vēlreiz':id==='asas-riepas'?'Kad pirmo reizi maini riepas':id==='hades-garage'?'Kad pēc remonta vai uzlabojuma izej no Hades Garage':boss?(now?'Nākamā aina · ':'')+boss:'Spēles sākumā';
    }
    $('storyNext').textContent=mode.lines[0];$('storyBar').style.transform='scaleX('+seen/reels.length+')';$('storyCount').textContent=seen+' no '+reels.length+' ainām';
    $('storySay').hidden=!poor;$('storySay').textContent='Šajā telefonā ainas nerāda, bet stāsts iet uz priekšu tāpat.';
