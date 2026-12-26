@@ -68,7 +68,7 @@ const heap=async()=>{await c('HeapProfiler.collectGarbage');const {usedSize,back
 let ready;
 if(process.env.PROFILE){ready=await heap();await c('Profiler.enable');await c('Profiler.setSamplingInterval',{interval:500});await c('Profiler.start');
  await c('HeapProfiler.startSampling',{samplingInterval:4096,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true})}
-const r=await js(`new Promise(done=>{window.__go=true;window.__hold=false;window.__c0=window.__calls;window.__t0=window.__tri;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();${process.env.RACE?"dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}));":''}
+const r=await js(`new Promise(done=>{window.__go=true;window.__hold=false;window.__c0=window.__calls;window.__t0=window.__tri;document.getElementById('install')?.hidden===false&&document.querySelector('[data-close]').click();${process.env.RACE?"document.getElementById('start').click();":''}
  const t=[],size=[],scene=document.getElementById('scene');const f=now=>{t.push(now);size[Math.floor((now-t[0])/1000)]=scene.width;if(now-t[0]<${seconds*1000})requestAnimationFrame(f);else{const c=document.getElementById('scene');done({t,size,w:c.width,h:c.height,paused:!document.getElementById('overlay').hidden})}};requestAnimationFrame(f)})`);
 if(process.env.NODRAW)console.log('  kadrā '+await js(`Math.round((__calls-__c0)/${r.t.length})+' zīmējumi, '+Math.round((__tri-__t0)/${r.t.length}/1000)+' tūkst. trijstūru'`));
 const show=(name,t)=>{const d=t.slice(1).map((x,i)=>x-t[i]).sort((a,b)=>a-b),all=d.reduce((a,b)=>a+b,0);

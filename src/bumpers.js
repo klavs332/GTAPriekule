@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Distance to each end of the skin, then height of its seam below the lamps, in metres.
-const seams={
+export const seams={
  bmw:[2.09,2.34,.53,.62],e46t:[2.09,2.40,.53,.64],golf:[2.17,1.98,.59,.645],
  golf3:[2.06,1.97,.524,.562],golf3t:[2.06,1.97,.524,.562],bora:[2.14,2.25,.505,.58],
  s4:[2.21,2.28,.565,.575],audi80:[2.20,2.28,.549,.556],audi80r:[2.20,2.28,.555,.600],passat:[2.30,2.41,.585,.665],b6:[2.28,2.45,.60,.57],superb:[2.325,2.544,.60,.75],tt:[2.08,1.94,.55,.605],
@@ -14,7 +14,7 @@ export const bumperEnds=(kind,axles)=>[...axles.map(z=>Math.abs(z)+.30),...seams
 
 // Split triangles at the seam for a clean edge along the boot lid.
 // Both pieces get the same UVs, shading and bent positions along the new edge.
-function split(g,rest,distance){
+export function split(g,rest,distance){
  const keep=[],loose=[],extra=[],index=g.index?.array,count=index?.length??distance.length;
  function cross(a,b){
   const t=distance[a]/(distance[a]-distance[b]);

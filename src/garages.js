@@ -85,7 +85,7 @@ export function park(group){group.traverse(o=>{o.castShadow=o.userData.moves=fal
  * `prepare(group)` starts building the shaders of a model and returns a function that tells whether they are there.
  * A finished model stays for as long as the car is his, out of the scene while nobody can see it: built anew
  * with its shaders at every visit, it stopped the picture each time.
- * set(list,labels): for each door null or {kind,nose,away,color,rust,neon,height,rims}; `away` while its car is out driving.
+ * set(list,labels): for each door null or {kind,nose,away,color,rust,neon,height,rims,kit}; `away` while its car is out driving.
  * `here` belongs to an `away` car that stands inside after all: the player's own, while he looks round.
  * `labels` has for each door the number on its plate, `no`, and what it says without a car, `free`.
  * now(i) builds the car of garage `i` at once, ahead() all of them one by one. wait(o) puts one more car beside the row, null takes it away. `hold` is an array of doors wanted open (1) or shut (0),
@@ -118,13 +118,13 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  for(let i=0;i<count;i++)pose(i);
  const models=new Map(); // kind -> {auto,key,ready,at}
  let extra=null,outside=null;
- const keyOf=o=>o.kind+','+o.color+','+o.neon+','+(o.height||0)+','+(o.rims||0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
+ const keyOf=o=>o.kind+','+o.color+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||''),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
  function drop(kind){const m=models.get(kind);group.remove(m.auto.group);m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none. */
  function build(o){
   if(fresh(o)||!available(o.kind,true))return;
   if(models.has(o.kind))drop(o.kind);
-  const auto=makeCar(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims});
+  const auto=makeCar(o.kind,{remote:true,ages:true,color:o.color,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims,kit:o.kit});
   models.set(o.kind,{auto,key:keyOf(o),ready:prepare(auto.group),at:''});
   for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!list.some(q=>q?.kind===kind))drop(kind);
  }

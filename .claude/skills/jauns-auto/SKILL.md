@@ -71,6 +71,7 @@ Pārbaude, vai nekas nav aizmirsts: `grep -rln "e90" src server tools` un `grep 
 - `src/imported.js` (failu importi), `src/cars.js` (garāža, `whole`), `src/specs.js`
 - `src/lots.js` (placis un cena), `src/tuning.js` (degvielas tvertne)
 - `src/beam-light.js`, `src/broken-glass.js`, `src/bumpers.js`, `src/smoke.js`, `src/police.js`; benzīnam arī `src/flames.js`
+- `src/kits.js` un `looks` failā `src/bodykits.js`: vismaz viens buferu komplekts krāsotavai, ja īstajam auto tāds bija
 - `server/server.mjs` (`KINDS`): bez tā draugi auto neredz
 - `src/index.html`: modeļa autors un licence. Obligāti, to prasa CC BY
 - saraksti `kinds` failos `tools/balance.mjs` un `tools/drift_par.mjs`

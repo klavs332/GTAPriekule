@@ -10,10 +10,10 @@ export function exhaust(scene){
  const limit=pick(110,180,300,420),owed=new Map(),how={drag:2.1,lift:.18,grow:.75,fade:1.5,soon:18,rise:0,largest:260};
  const soot=puffCloud(scene,{name:'Priekule · izplūdes dūmi',limit,tint:[.085,.08,.077],dark:[.014,.014,.014],...how});
  const breath=festive?puffCloud(scene,{name:'Priekule · izplūdes tvaiks',limit:pick(50,90,160,240),tint:[.88,.905,.94],dark:[.10,.11,.135],solid:.35,...how,largest:320}):null;
- /** `cars`: [{id,kind,x,z,dir,speed,soot}], soot from tuning.js. */
- return (dt,cars,camera,height)=>{
+ /** `cars`: [{id,kind,x,z,dir,speed,soot}], soot from tuning.js. `pipesOf(id)`: the tailpipes of a body kit, if there is one. */
+ return (dt,cars,camera,height,pipesOf=()=>null)=>{
   for(const c of cars){
-   const at=pipes[c.kind],near=at&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<NEAR;
+   const at=pipesOf(c.id)?.[0]||pipes[c.kind],near=at&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<NEAR;
    if(!near||!(c.soot>.02||festive)){owed.delete(c.id);continue}
    const f=Math.sin(c.dir),g=-Math.cos(c.dir),back=at[2],much=light?.45:1;
    if(festive&&dt>0){

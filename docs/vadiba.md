@@ -42,8 +42,6 @@ Taustiņus var mainīt: **Iestatījumi** → **Vadība** → **Tastatūra un pel
 | R | Atgriezties uz ceļa vai atsākt apli |
 | B | Atjaunot nogāztos objektus |
 | J | Atiestatīt brauciena skaitītāju |
-| T | Līgo pamatbrauciens (930 m) |
-| Shift + T | Līgo ar Džokera loku (1020 m) |
 | N | Ieslēgt vai izslēgt skaņu (skaņu pults ir pie skaļruņa ikonas un iestatījumos) |
 | F2 | Ziņot par vietu, kas nav labi |
 | Tab | Kas tagad spēlē: īsi nospiežot, saraksts paliek, turot tas redzams, kamēr tur |

@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.253',date:'26.12.2026.',title:'Drags pret īstu spēlētāju un T vairs neaizmet uz Līgo trasi',changes:[
+  ['Drags pret īstu spēlētāju',
+   'Apstājies blakus citam spēlētājam un izaicini viņu uz 402 metriem',
+   'Jo jaudīgāks viņa auto, jo vairāk naudas par uzvaru: pret 204 ZS 510 €, pret 432 ZS 960 €',
+   'Izaicināt var arī logā “Kopīgās sacīkstes”, tur redzami visi brīvie spēlētāji',
+   'Pie spēlētāja vārda tagad redzama viņa auto jauda, un pēc finiša var prasīt revanšu'],
+  ['Taustiņš T vairs neaizmet uz trasi',
+   'Nejauši nospiests T vairs nepārceļ auto uz Līgo trasi',
+   'Līgo apli sāc kartē: spied M un atver “Vairāk”']
+ ],tip:'piebrauc pie cita spēlētāja, apstājies un spied E, telefonā uzspied pogu augšā.'},
+ {version:'1.252',date:'26.12.2026.',title:'Kartes sacīkšu saraksts rāda balvu un pabeigto',changes:[
+  ['Sacīkšu balvas kartē',
+   'Kartes sarakstā “Sacīkstes” uzreiz redz, cik naudas dos uzvara',
+   'Pie uzvarētajām ir zaļš “Pabeigta” un summa par nākamo uzvaru']
+ ],tip:'atver karti ar M un spied Sacīkstes.'},
  {version:'1.251',date:'26.12.2026.',title:'Audi TT un Passat 1.8T skan pēc motora, nevis šņākoņas',changes:[
   ['Audi TT un Passat 1.8T skan pēc motora',
    'Šņākoņas vietā aizsmacis četrcilindru rūciens ar burbuļošanu',

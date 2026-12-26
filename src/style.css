@@ -464,8 +464,8 @@ body.filming #tour{display:none}
 #count.go{color:var(--gold);font-size:clamp(44px,8vw,110px)}
 #prompt{position:absolute;left:50%;bottom:31%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 20px;font-size:17px;background:var(--glass);box-shadow:inset 0 0 0 1px #ff7a45aa;border-radius:4px;white-space:nowrap}
 #meetCall{position:absolute;left:50%;top:calc(var(--pad) + 64px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:min(92vw,680px);padding:8px 8px 8px 16px;border-radius:6px;background:#221f1df2;box-shadow:inset 0 0 0 1px #f0b7d299,0 6px 24px #0106;pointer-events:auto}
-#meetCall b{font-weight:600;font-size:15px;line-height:1.3}#meetGo{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#meetGo:disabled{opacity:1;background:none;color:#d0d0d2}#meetGo.keyless kbd{display:none}
-#meet{width:min(92vw,560px)}#meet p{margin:0 0 12px;line-height:1.5;color:#dcdcde}#meetCourses{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin-bottom:12px}#meetMap{display:block;width:100%;height:auto;border-radius:4px;background:#181615}#goMeet{width:100%;min-height:46px;font-weight:600;margin:0 0 14px}
+#meetCall b{font-weight:600;font-size:15px;line-height:1.3}#meetGo{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}#meetNo{min-height:44px;padding:0 14px;margin-left:-6px}#meetGo:disabled{opacity:1;background:none;color:#d0d0d2}#meetGo.keyless kbd{display:none}
+#meet{width:min(92vw,560px)}#meet p{margin:0 0 12px;line-height:1.5;color:#dcdcde}#meetCourses{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin-bottom:12px}#meetMap{display:block;width:100%;height:auto;border-radius:4px;background:#181615}#meet h2{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:17px}#duelSign svg{display:block;width:30px;height:30px}#duelRows{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin-bottom:18px}#duelRows:empty{display:none}#goMeet{width:100%;min-height:46px;font-weight:600;margin:0 0 14px}
 #meet .actions{position:sticky;bottom:-26px;margin:0 -26px -26px;padding:14px 26px 26px;background:#201d1c}
 @media(max-height:480px) and (min-width:661px){#meetCall{top:var(--pad);left:auto;right:76px;transform:none;max-width:calc(100vw - 326px)}}
 @media(max-width:660px){#meetCall{top:108px;padding-left:12px;gap:8px}#meetCall b{font-size:14px}}
@@ -535,6 +535,31 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
 #offers .height{display:block;margin:10px 0}#offers .height input{display:block;width:100%;height:38px;margin:4px 0 0;accent-color:var(--gold);cursor:pointer;touch-action:pan-y}
 #offers .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin:4px 0}
 #offers .swatches button{display:block;text-align:center;min-height:44px;padding:0;border:2px solid #ffffff30;border-radius:4px;font:600 11px "Segoe UI",sans-serif}
+#shopTabs svg{display:block;width:20px;height:20px;margin:0 auto 2px}#shopTabs button:has(svg){position:relative;display:block;min-height:54px;padding:6px 2px;font-size:14px}
+/* A dot on the tab: something in it is picked and not paid for yet, or, in grey, there is something to repair. */
+#shopTabs :is(.due,.changed)::after{content:"";position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#c9c9cd}#shopTabs .changed::after{background:var(--gold)}
+/* The tabs stay where they are, however long the list under them is. */
+@media(min-aspect-ratio:1/1){#overlay.stage>#shop:has(#shopTabs svg){align-self:start;margin-top:max(calc(env(safe-area-inset-top,0px) + 10px),min(9vh,70px));max-height:calc(100dvh - max(20px,min(9vh,70px)) - 10px)}}
+#offers .big{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}#offers .big button{min-height:52px}
+#offers .note{margin:2px 0 0;font-size:14px;line-height:1.45;color:#d0d0d2}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#offers .ways button{display:block;min-height:38px;padding:4px;text-align:center;font:600 14px Bahnschrift,"Segoe UI",sans-serif}
+.kits{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+#offers .kits button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:96px;padding:11px 13px}
+.kits b{font-size:22px!important;font-style:italic!important}.kits span{flex:1;line-height:1.35}#offers .kits em{font-size:17px}
+#offers .kits [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20;box-shadow:inset 0 0 0 1px var(--gold)}
+#shopBuy:not([hidden]){position:sticky;bottom:-26px;margin:14px -26px -26px;padding:10px 26px 22px;background:#1f1b1a;border-top:1px solid #ffffff22}
+#shopBill{list-style:none;margin:0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}#shopBill li{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:#dbdbdd}#shopBill b{color:#fff;white-space:nowrap}
+#shopBuy .actions{margin-top:9px}#shopPay{flex:2!important}#shopPay:disabled{opacity:.55;cursor:default}
+@media(max-width:620px){#shopBuy:not([hidden]){bottom:-16px;margin:12px -16px -16px;padding:8px 16px 14px}#shopTabs button:has(svg){font-size:12.5px;letter-spacing:-.01em}}
+/* On a phone the head of the paint shop is small, so that the list under the tabs has room. */
+@media(max-aspect-ratio:1/1),(max-height:560px){
+ #shop:has(#shopTabs svg) .city{display:none}#shop:has(#shopTabs svg) h1{font-size:20px;margin:0}#shop:has(#shopTabs svg) .head{margin-bottom:8px;align-items:center}
+ #shop:has(#shopTabs svg) blockquote{font-size:14px;line-height:1.35;margin-bottom:8px;padding:0 0 0 10px}
+ #shop:has(#shopTabs svg) dl{grid-template-columns:auto auto auto auto;justify-content:space-between;gap:0 8px;margin-bottom:8px;font-size:13px}#shop:has(#shopTabs svg) :is(dt,dd){border:0;padding:0}
+ #shopTabs button:has(svg){min-height:48px;padding:4px 2px}#shopTabs:not([hidden]){margin-bottom:8px}
+ #shopBuy:not([hidden]){padding-top:7px}#shopBill{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13px}#shopBill li{gap:5px;padding:0}#shopBuy .actions{margin-top:6px}
+ #offers .kits button{min-height:84px;padding:8px 11px}.kits b{font-size:19px!important}
+}
 #offers .sizes{grid-template-columns:repeat(5,1fr)}#offers .sizes button{font-size:14px}
 #offers .swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}
@@ -736,7 +761,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #legend summary::before{content:none}#legend summary svg{width:21px;height:21px;color:#ff7a45;flex:none}#legend summary span{flex:1}#legend summary em,.items em{font:600 13px Bahnschrift,"Segoe UI",sans-serif;color:#b7b7ba;font-variant-numeric:tabular-nums}
 #legend summary::after{content:"›";font-size:21px;line-height:1;color:#ffffff80;transition:transform .15s}#legend [open]>summary::after{transform:rotate(90deg)}
 #legend summary:hover{background:#ffffff12}#legend [open]>summary{background:var(--sun);color:#fff}#legend [open]>summary :is(svg,em){color:#fff}
-.items{display:grid;gap:2px;padding:6px 0 8px}.items button{display:flex;justify-content:flex-start;gap:11px;width:100%;min-height:44px;padding:4px 10px;text-align:left;font-size:14px;border-radius:4px;background:none}.items button:hover{background:#d9460a38}.items b{flex:1;min-width:0;font-weight:600;line-height:1.2}.items em{color:#ff9468}.items .sign{width:30px;height:30px;flex:none}.items .shut{color:#8d8d93}.items .shut em{color:#8d8d93}.items .shut .tile{background:#7b7b80}
+.items{display:grid;gap:2px;padding:6px 0 8px}.items button{display:flex;justify-content:flex-start;gap:11px;width:100%;min-height:44px;padding:4px 10px;text-align:left;font-size:14px;border-radius:4px;background:none}.items button:hover{background:#d9460a38}.items b{flex:1;min-width:0;font-weight:600;line-height:1.2}.items em{color:#ff9468}.items small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#b7b7ba}#raceItems em{font-size:15px;color:var(--gold)}#raceItems .won :is(em,small){color:#9fd6ae}.items .sign{width:30px;height:30px;flex:none}.items .shut{color:#8d8d93}#legend .items .shut :is(em,small){color:#8d8d93}.items .shut .tile{background:#7b7b80}
 .more{display:grid;gap:8px;padding:8px 0}
 #map footer{position:absolute;z-index:2;left:calc(env(safe-area-inset-left,0px) + 190px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);max-width:calc(100% - 600px);margin:0;font-size:11px;color:#b7b7ba;text-shadow:0 1px 3px #151312}#map footer details[open]{padding:10px 14px;background:#1d1a19fa;border-radius:4px}
 @media(max-width:850px),(max-height:590px){

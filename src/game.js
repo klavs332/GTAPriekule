@@ -831,13 +831,16 @@ async function run(){
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
+   turn(way){world.turnTo(way);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
    quietGoal(){if(errand.i>=0)stopErrand()},
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.powerOf(kind),mode.life.car(kind)?.buferi??null];
+ // Whatever a workshop has done to the car, the others hear of it.
+ let lookSent='';const tellLook=()=>{const now=car.kind+shownLook(car.kind);if(now!==lookSent){lookSent=now;net.car(car.kind,shownLook(car.kind))}};
  const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
@@ -928,7 +931,8 @@ async function run(){
  singleState();$('single').hidden=!net.available;
  $('single').onclick=()=>{save('viens',single()?'ne':'ja');singleState();if(single()){if(!net.room){net.leave();$('townSay').hidden=true}}else wander()};
  // Races with the others: whoever drives about freely is asked.
- const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o)});
+ const meets=meeting({$,net,notify,panel,paused:()=>paused,map,metres,clock,sound,free:()=>roaming()&&!mode.chasing&&!film.active,busy:()=>!!mode.shop||!!mode.races?.active,start:o=>film.active||story.active?null:mode.together(o),
+   car,carName:kind=>garage.find(g=>g.id===kind)?.name||'',pay:(ps,won,before)=>mode.life.duel(ps,won,before)});
  $('goMeet').onclick=()=>meets.open();
  function enter(code,made){
    const name=$('playerName').value.trim();
@@ -1035,8 +1039,7 @@ async function run(){
            save(bestKey(trial),lap);save(bestKey(trial)+'.auto',car.kind);const board=bestKey(trial);
            leaders.sync(true).then(t=>{const b=t?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
          }
-         const key=binds.label('trial')&&(trial===trials[1]?'Shift+':'')+binds.label('trial');
-         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap)+(key?' · '+key+' vēlreiz':''),6000);return;
+         stopRace();sound.win();notify((record?'Jauns rekords! ':'Finišs! ')+clock(lap),6000);return;
        }
      }else next++;
    }
@@ -1127,7 +1130,6 @@ async function run(){
     if(act==='career')return mode.toggle();
     if(act==='news')return toggleUpdates();
    if(act==='mute')return mute();
-   if(act==='trial')return start(trials[e.shiftKey&&!k.startsWith('Shift')?1:0]);
    if(act==='reset')return reset();
    if(!paused||paused==='menu'||paused==='settings'){
      if(act==='rebuild')return rebuild();
@@ -1325,7 +1327,7 @@ const startSection=/^#posms=(\d+)$/.exec(location.hash);
    if(!$('who').hidden)askOften?.(true);
  }
  // Whoever is still at the question does not play yet, so the list of players waits as well.
- const begin=()=>{opening();if(!invited)wander();setInterval(()=>{net.doing(doing());meets.paint()},400);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
+ const begin=()=>{opening();if(!invited)wander();setInterval(()=>{net.doing(doing());meets.paint()},400);setInterval(tellLook,2000);watchWho()},meet=()=>{if(nameless)askName(begin);else begin()};
  if(!unsteered)meet();else if(steer.way)holdSteer(meet);else askSteer(meet);
  watchRelease(()=>{
    $('pause').classList.add('news');

@@ -8,7 +8,7 @@
 
 **Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. `PLAYERS=15` pieliek 15 citus auto, `NODRAW=1` izlaiž zīmēšanu un saskaita zīmējumus un trijstūrus, ar to var salīdzināt arī bez videokartes. Serverim `npm run test:server` (vajag Node 22), tīkla vienmērīgumam `node tools/testi.mjs net_test`.
 
-**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`, `stream`, `ground_painter`, `start`. Sākuma lapu pārlūkā pārbauda `node tools/smoke_run.mjs "?sakumlapa"`.
 
 ## Sākuma lapa
 
@@ -36,7 +36,8 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, `library.background()
 ## Vienmērīgi kadri
 
 Raustīšanos rada nevis vidējais kadrs, bet atsevišķi gari. Tāpēc darbu, kas rodas braucot, dala pa kadriem:
-- Zemes flīzes krāso un ceļ `making()` failā `src/ground.js`, ap 2,5 ms kadrā. Audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli. Citādi viss zīmējums izpildās vienā kadrā.
+- Zemes flīzes krāso cits procesora pavediens (`src/ground-painter.js`). Spēle tikai pieraksta, ko zīmēt (`making()` failā `src/ground.js`, ap 2,5 ms kadrā), pavediens to uzzīmē, un gatavo attēlu videokarte saņem joslās, ne vairāk kā 1 MB kadrā, tekstūrā, kas jau ir (`groundSheets`). Pildspalvai var tikai pavēlēt, neko nevar prasīt (`measureText`, `getImageData`), un vienīgais attēls ir ēnas zīmogs. Ja pavediena nav vai tas kļūdās, spēle krāso pati: audekls (canvas) zīmējumu izpilda tikai tad, kad kāds to lasa, tāpēc pēc katras daļas `land.glance` (`src/world.js`) aizsūta videokartei vienu pikseli.
+- Videokartes draiveris šeideri pabeidz tikai tad, kad ar to pirmoreiz zīmē. Tāpēc datorā un vidējā līmenī `firstDraws()` (`src/world.js`) ielādē ar katru šeideri uzzīmē vienu mazu lietu neredzamā attēlā. Arī ēnu kartes (`src/light.js`) un garāmbraucēju daļas (`src/life-models.js`) top ielādē.
 - Sacīkšu apli sāk zīmēt 80 m, pirms to redz (`src/race-rings.js`), un tā šeiderus sagatavo ielādē.
 - Mazo karti zīmē līdz 30 reizēm sekundē, un ielas tālāk uz priekšu krāso otrā audeklā (`renew()` failā `src/map.js`).
 - `src/instances.js` katram lietu veidam ir savs pārkārtošanas attālums, lai visi nepārkārtotos vienā kadrā.
@@ -55,7 +56,7 @@ Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs
 
 Tālāk par 50 m (telefonā 30 vai 38 m, Ultra 75 m, `FAR` failā `src/far-car.js`) cita spēlētāja vai pretinieka auto zīmē vienkāršoti: krāsa, stikli un lukturi paliek, viss pārējais ir viens priekšmets bez attēliem. Vienkāršoto auto ģeometriju (`detail.grid<1`: riteņi, virsbūve, modeļa daļas, ēna) taisa vienu reizi katram modelim un pārējiem kopē, lai jauna spēlētāja parādīšanās neraustītu kadrus. Kopīgo daļu nemaina un neizmet, maina tikai kopiju.
 
-Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās.
+Virs vārda un kartes punkta krāsā redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās. Pie vārda ir viņa auto jauda, un viņu var izaicināt uz dragu ([sacikstes.md](sacikstes.md)).
 
 Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
