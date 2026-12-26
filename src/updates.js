@@ -5,6 +5,27 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.171',date:'26.12.2026.',title:'Līkumu zīmes un paziņojums par nākamo līkumu',changes:[
+  ['Līkumi sacīkstēs',
+   'Līkuma ārmalā stāv bultu zīmes: sarkanas asam līkumam, dzeltenas pārējiem',
+   'Ekrānā redzams, uz kuru pusi ir nākamais līkums, cik tas ass un cik metru līdz tam',
+   'Zaļā līnija uz ceļa redzama tālāk un agrāk kļūst dzeltena']
+ ],numbers:[['Līnija redzama, 100 km/h','168 m','203 m'],['Dzeltens pirms līkuma, 100 km/h','63 m','80 m']],
+ tip:'ja zīmes ir sarkanas, bremzē laikus.'},
+ {version:'1.170',date:'26.12.2026.',title:'Tomasa lēciens no airBaltic lidmašīnas pie ALKO LATS',changes:[
+  ['Tomasa lēciens',
+   'Pašā spēles sākumā Tomass izlec no airBaltic lidmašīnas un ar izpletni nolaižas pie veikala ALKO LATS',
+   'Viņš aiziet līdz dzeltenajam Hyundai Getz, iesēžas pie stūres un aizbrauc',
+   'Jauno 17 sekunžu ainu vari izlaist vai noskatīties vēlreiz izvēlnē “Saglabātās spēles”']
+ ]},
+ {version:'1.169',date:'26.12.2026.',title:'Ziemā kupenas sabremzē auto',changes:[
+  ['Kupenas ziemā bremzē',
+   'Iebraucot sniega kupenā, auto jūtami zaudē ātrumu, jo sniegs jāstumj pa priekšu',
+   'Ja kupenā iebrauc tikai ar vienu pusi, auto velk uz to pusi',
+   'Kur sniegs jau iebraukts, tas vairs netraucē',
+   'Kupenas bremzē arī pretiniekus un policiju']
+ ],numbers:[['Golf 4 pēc kupenas, iebraucot ar 50 km/h bez gāzes','42 km/h','28 km/h']],
+ tip:'ziemā sacīkstēs turies tālāk no ceļa malas.'},
  {version:'1.168',date:'26.12.2026.',title:'Bez vārda spēlēt nevar',changes:[
   ['Spēlē ar savu vārdu',
    'Pirms braukšanas jāieraksta savs vārds, bez tā spēlēt vairs nevar',

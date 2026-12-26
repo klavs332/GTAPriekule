@@ -118,11 +118,12 @@ function test(){
      const acted=()=>document.body.classList.contains('filming');
      run(2);check(acted()&&!el('film').hidden&&el('talk').hidden,'the story begins with the scene');key('KeyW');run(30);check(acted()&&text('speed')==='0','nobody drives during the scene');release('KeyW');
      press('KeyO');check(el('career').hidden,'no career yet');press('Escape');check(!el('menu').hidden,'the scene can be paused');press('Escape');run(20);press('Enter');run(2);
-     check(acted()&&saved().films.join()==='pie-gaismas','the next scene follows');run(20);press('Enter');run(2);
-     check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='pie-gaismas,getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
+     check(acted()&&saved().films.join()==='tomasa-leciens','from the jump to Gaisma');run(20);press('Enter');run(2);
+     check(acted()&&saved().films.join()==='tomasa-leciens,pie-gaismas','the next scene follows');run(20);press('Enter');run(2);
+     check(!acted()&&el('film').hidden&&el('scene').style.filter===''&&el('talk').hidden&&saved().films.join()==='tomasa-leciens,pie-gaismas,getza-logs'&&saved().story===0,'skipped and remembered, the story stands');check(!el('race').hidden,'the race');run(80);
      press('Escape');el('goGarage').click();check(el('garage').hidden&&el('stalls').hidden,'no other car during the story');
      key('KeyW');until(acted,900,'ends in the ditch');release('KeyW');check(saved().story===1&&el('talk').hidden,'kept after the crash');
-     press('KeyC');press('KeyR');run(20);check(acted(),'he hangs in his belt');press('Enter');run(1);check(!acted()&&saved().films.length===3&&Number(el('curtain').style.opacity)>.98,'black after the ditch '+el('curtain').style.opacity);until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');
+     press('KeyC');press('KeyR');run(20);check(acted(),'he hangs in his belt');press('Enter');run(1);check(!acted()&&saved().films.length===4&&Number(el('curtain').style.opacity)>.98,'black after the ditch '+el('curtain').style.opacity);until(()=>!el('talk').hidden,90,'the van');hear();check(!el('mission').hidden&&text('missionName').includes('Gaismu'),'the load');
      key('Space');until(()=>!el('talk').hidden,200,'unloaded');release('Space');check(text('talkName').includes('Vija'),'the shop');hear();
      until(()=>!el('talk').hidden,90,'the Golf 3');hear();run(3);check(el('talk').hidden&&el('mission').hidden&&saved().story===2&&localStorage.getItem('priekule.car')==='golf3','the own car');
      garages();const open=[...el('cars').children].filter(b=>!b.disabled).map(b=>b.dataset.car).join();check(open==='golf3','only the Golf 3 '+open);press('KeyK');
@@ -230,7 +231,7 @@ function test(){
      // That was the fourth: the next one has to be paid for with one of them, and what it brings counts.
      check(!offers()[0].disabled,'dearer than the purse, but not with a car in part payment');offers()[0].click();
      check(offers().length===6&&offers()[0].disabled&&offers()[0].textContent.includes('Izbūvēt 5. garāžu')&&el('shopSay').textContent.includes('Kuru atdosi')&&saved().money===600,'which one: '+el('offers').textContent);
-     offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the green Golf 3 for the turquoise one '+saved().money);
+     offers()[1].click();arrives('golf3t');check(saved().money>0&&saved().money<600&&saved().boxes.map(b=>b.kind).join()==='golf3t,t5,xc60,bora'&&saved().sold.join()==='golf3'&&localStorage.getItem('priekule.car')==='golf3t','the first Golf 3 for the one with black arches '+saved().money);
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'and drives off '+top);
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.match(/Uzvari|Placis/),'the way to the next car');press('KeyK');
      press('KeyO');const list=[...el('shopList').children];check(list.length===9&&!list[8].disabled&&list[8].textContent.includes('Ašās riepas')&&!list[7].disabled&&list[7].textContent.includes('Garāžas')&&!list[6].disabled&&list[6].textContent.includes('Pulveris')&&!list[3].disabled&&list[4].disabled&&list[4].textContent.includes('Eduardu'),'the other lots are shut');press('KeyO');
@@ -304,7 +305,7 @@ function test(){
      finish('PASSED');return;
    }
    if(mode==='garazas'){
-     // The T5 stands in the first garage: look round from there, take the green Golf, then swap back.
+     // The T5 stands in the first garage: look round from there, take the Golf 3, then swap back.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),here=()=>el('stalls').dataset.car,
       boxes=()=>saved().boxes.map(b=>b?b.kind+(b.nose?'+':''):'-').join(' ');
      run(3);check(el('promptText').textContent==='Atstāt auto · 1. garāža','the prompt inside: '+el('promptText').textContent);

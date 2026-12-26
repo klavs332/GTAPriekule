@@ -41,10 +41,11 @@ import {chain,slip} from './drift.js';
 import {careerMode} from './career-mode.js';
 import {levels,NORMAL} from './difficulty.js';
 import {trialCourse} from './guide.js';
+import {bendNote} from './bend-note.js';
 import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
-import {storyMode} from './story-mode.js';
+import {storyMode,OPENING,DITCH} from './story-mode.js';
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
@@ -240,6 +241,7 @@ async function run(){
  }
  showLevel();
  const keys=new Set(),map=cartography(go),pair=comparison(world,go);
+ const bend=bendNote($);
  const simulation=simulationClock(),smooth=betweenSteps(),freshHits=onlyFresh();
  let newsPending=false;
  let paused='',race=false,next=0,lap=0,running=false;
@@ -1054,13 +1056,14 @@ async function run(){
    // The full driving model knows how hard the tyres slide.
    sound.update(dt,car,rub*(winter?.16:1),winter?s.look!==0&&s.look!==ICE:s.look,false,story.rolling||!!sinking(car));
    world.services.setGatis(errand.i!==1&&!mode.away);
-   const target=mode.gate||(next&&trial.gates[next]);
+   const target=mode.gate||(next&&trial.gates[next]),course=mode.course||(race?trialCourse(trial.path,trial.marks,next):null);
+   bend.paint(film.active||mode.scene?null:course,car);
    // The accident moves the car while it is drawn, so there the car must not be put back.
    const putBack=smooth.show(simulation.share,story.rolling?[]:[car],passing.cars,rivals);
    try{
    map.radar(target,others);
    world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),mode.course||(race?trialCourse(trial.path,trial.marks,next):null),mode.driftTrack,calmTown()?passing:null);
+     {i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others),course,mode.driftTrack,calmTown()?passing:null);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
@@ -1095,7 +1098,7 @@ async function run(){
    }else{spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  }
  else if(act<TOLD)story.begin(act);
- else if(reel==='gravis'){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
+ else if(reel===DITCH){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
  else if(reel)mode.tale();
  else {
    spawn(places[0]);
@@ -1115,8 +1118,8 @@ async function run(){
  nameless=net.available&&!reel&&!isName(read('name'));unsteered=touch&&(!steer.way||steer.way==='svere');
  if((act===0||reel)&&location.hash.length<=1){
    world.draw(0,surface().type,null,0,0,mode.others()); // the Golf stands on the grid
-   // Every scene keeps its people and cars in memory until its turn comes, so a phone gets one: the talk stands in for the others.
-   const reels=reel?[reel]:!touch?['pie-gaismas','getza-logs','gravis']:filmed.begin()?['getza-logs']:[];
+   // The jump shares Tomass's meshes and textures with the starting grid. Phones still omit the yard and the ditch.
+   const reels=reel?[reel]:!touch?[...OPENING,DITCH]:filmed.begin()?['tomasa-leciens','getza-logs']:[];
    for(const name of reels)await film.prepare(name);
  }
  await world.warm();

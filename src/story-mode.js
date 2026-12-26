@@ -7,7 +7,8 @@ import {storyRoute} from './routes.js';
 import {tanks} from './tuning.js';
 // The beginning of the game on the screen. What happens when is in story.js, the race itself is
 // one of career-mode.js. game.js calls step() while driving, paint() with every frame.
-const $=id=>document.getElementById(id),OPENING=['pie-gaismas','getza-logs'],DITCH='gravis'; // acted instead of the talk, see film/
+const $=id=>document.getElementById(id);
+export const OPENING=['tomasa-leciens','pie-gaismas','getza-logs'],DITCH='gravis'; // acted instead of the talk, see film/
 const ditch=(()=>{let best=Infinity,at=0;storyRoute.track.forEach(([x,z],i)=>{const d=(x-getz.x)**2+(z-getz.z)**2;if(d<best){best=d;at=i}});return storyRoute.length-(at-storyRoute.first)*2})(); // metres from it to the finish
 const ring={x:drop.x,z:drop.z,address:drop.name,p:Array.from({length:20},(_,k)=>[drop.x+drop.r*Math.sin(k*.31416),drop.z-drop.r*Math.cos(k*.31416)])};
 

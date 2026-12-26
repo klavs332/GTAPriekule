@@ -8,11 +8,12 @@ import {LENS} from '../view-fit.js';
 import {receipt} from './stamp.js';
 import {decode,schedule} from './mix.js';
 import {skyTime} from '../light.js';
+import * as scene00 from './scene00.js';
 import * as scene01 from './scene01.js';
 import * as scene02 from './scene02.js';
 import * as scene03 from './scene03.js';
 
-const all=Object.fromEntries([scene01,scene02,scene03].map(s=>[s.id,s]));
+const all=Object.fromEntries([scene00,scene01,scene02,scene03].map(s=>[s.id,s]));
 export {all as scenes};
 export const FPS=24,WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
@@ -133,7 +134,7 @@ export function films(host){
   const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
   skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
   $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmPhone').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
-  stage.leave();stages.delete(was.id);gone.push({stage,at:at0});stage=null;
+  stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
   tell?.(skipped,was.id);
  }
  const film={lens,FPS,
@@ -152,7 +153,8 @@ export function films(host){
    try{
     stages.get(name)?.dispose();stages.delete(name);const made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),renderer,scene});made.name=name;scene.add(made.set);
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
-    made.fix(world.seat().group.matrixWorld);if(s.waits)made.set.visible=false;stages.set(name,made);return true;
+    // The flight looks down onto the other sets. Show each only on its own turn.
+    made.fix(world.seat().group.matrixWorld);made.set.visible=false;stages.set(name,made);return true;
    }catch(e){console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
   /** Those that will not be shown any more. */
