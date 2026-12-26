@@ -560,7 +560,7 @@ function test(){
    press('Escape');check(!el('menu').hidden&&el('menu').scrollHeight===el('menu').clientHeight,'pause without scrolling');
    el('goStory').click();check(!el('story').hidden&&el('storyList').children.length>14&&/ no /.test(el('storyCount').textContent),'the story '+el('storyList').children.length+' '+el('storyCount').textContent);press('Escape');
    el('goSettings').click();check(!el('settings').hidden&&!el('keyHelp').open,'settings');
-   for(const b of document.querySelectorAll('#settingsTabs button')){b.click();check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab)}
+   {const loop=captured;for(const b of document.querySelectorAll('#settingsTabs button')){b.click();check([...el('settingsBody').children].filter(s=>s.getClientRects().length).every(s=>s.dataset.on===b.dataset.tab)&&el('settingsBody').clientHeight>200,'part of the settings '+b.dataset.tab)}captured=loop} // the driver's view asks for a picture of its own
    {
      const volume=el('volume'),to=v=>{volume.value=v;volume.dispatchEvent(new Event('input'));volume.dispatchEvent(new Event('change'))},icon=()=>el('speaker').querySelector('use').getAttribute('href');
      check(volume.value==='100','full volume at first');to(40);
