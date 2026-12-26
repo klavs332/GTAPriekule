@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.216',date:'26.12.2026.',title:'Karte no jauna vasaras nakts krāsās, jauni iestatījumi, Stāsts misiju vietā',changes:[
+  ['Jauni iestatījumi, karte un stāsts',
+   'Iestatījumi ir sadalīti piecās daļās: Spēle, Vadība, Grafika, Skats un Skaņa',
+   'Karte ir pavisam jauna: pa visu ekrānu, neona krāsās kā vasaras naktī, arī mazā karte stūrī',
+   'Kartē vienā laukā var atrast ielu, adresi, darbnīcu vai sacīksti',
+   'Kartē var paslēpt sacīkstes, darbnīcas vai vietas, un telefonā to tuvina ar diviem pirkstiem',
+   'Misiju vietā izvēlnē ir Stāsts: ainas pēc kārtas, un redzētās var noskatīties vēlreiz',
+   'Misijas pagaidām atpūšas']
+ ],tip:'atver karti un ieraksti savu ielu.'},
  {version:'1.215',date:'26.12.2026.',title:'Sajūgs izkustoties vairs neraustās, Stage 2 vienmēr ir ātrāks',changes:[
   ['Vienmērīgāka izkustēšanās',
    'Izkustoties sajūgs vairs neraustās, un riteņi satver vienmērīgāk',
