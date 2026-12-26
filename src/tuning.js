@@ -54,9 +54,11 @@ export const tyres={
 /** Does this part go on this car? The workshops show nothing else. */
 // `diesel` parts go on every turbo engine, the petrol S4, TT and Passat as well: only the V8s have no turbo to change.
 export const fits=(kind,part)=>kind in tanks&&(!parts[part].only||parts[part].only.includes(kind))&&!(parts[part].diesel&&['cls500','e39'].includes(kind));
-export const remap={price:450,low:4,high:15};
-/** Stage 2 at Gatis': the figure is pure luck, and it takes the place of the Stage 1 remap. */
-export const stage2={price:1200,low:30,high:45};
+// `high` is the most there is, in the cars of the bosses. Gatis himself gives a `whole` engine a sure and good figure; the
+// sicker it is, the lower and wider the range, down to `worst`. See remapRange() in condition.js.
+export const remap={price:450,low:1,high:15,whole:[8,14],worst:[1,10]};
+/** Stage 2 at Gatis': the figure within the range is pure luck, and it takes the place of the Stage 1 remap. */
+export const stage2={price:1200,low:30,high:45,whole:[38,44],worst:[30,40]};
 /** What this car still needs before Gatis writes a Stage 2; an empty list means it is ready. */
 export const missing=(kind,t)=>[fits(kind,'kompresors')?'kompresors':'hibrids','lielsprauslas'].filter(p=>!t?.[p]);
 /** Is there no point in this part, as it or a bigger one in its place is fitted? */

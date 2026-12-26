@@ -84,6 +84,8 @@ export function gamepad(list=()=>navigator.getGamepads?.()||[],keys=id=>usual.ge
    if(Math.max(Math.abs(x),Math.abs(y))<.55)return '';
    return Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down';
   },
+  /** Whether a button of the action is held down now. */
+  holds:id=>!!pad&&keys(id).some(n=>down.has(n)&&!muted.has(n)),
   get scroll(){const y=pad?.axes[3]||0;return steering(y,.2)},
   /** The pedals and the wheel, on top of the keys. Any key that drives has the last word. */
   drive(typed,speed=0,manual=false){

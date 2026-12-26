@@ -587,7 +587,7 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
   assert.ok(tuned(specs[id],{...set(stiff),trases:true,riepas:'trases'}).tyre.on.dry[0]>1.16,'on top of the tyres');
  }
 });
-test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and never stacks',()=>{
+test('Stage 2 needs both big parts, gives a whole engine 38 to 44 per cent by luck alone and never stacks',()=>{
  // The luck is given here, so each run is the same: the worst Stage 2 first, then the best in its place.
  let text=null,luck=0;
  for(const id of collection){
@@ -596,19 +596,19 @@ test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and ne
   const other=rich();other.buy(id,'lielsprauslas');assert.equal(other.stage2(id).result,'none');
   c.buy(id,'lielsprauslas');assert.deepEqual(missing(id,t),[]);
   t.ecu=12;const money=c.state.money,mood=c.state.mood,r=c.stage2(id),own=parts[big(id)].gain+parts.lielsprauslas.gain;
-  assert.ok(r.result==='ok'&&r.n===stage2.low&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-stage2.price&&c.state.mood===mood,id);
+  assert.ok(r.result==='ok'&&r.n===stage2.whole[0]&&r.before===12&&t.ecu===0&&t.stage2===r.n&&c.state.money===money-stage2.price&&c.state.mood===mood,id);
   assert.ok(Math.abs(gain(t)-own-r.n/100)<1e-9,'the Stage 1 is gone');
   const back=career({saved:text});assert.equal(back.car(id).stage2,r.n);assert.ok(Object.keys(tanks).every(k=>k===id||!back.car(k).stage2),'only this car');
   assert.ok(Math.abs(peak(c.spec(id)).ps/peak(specs[id]).ps-1-own-r.n/100)<.002,'the engine has it');
   assert.ok(sprint(c.spec(id))<sprint(specs[id]),id+' is quicker');
-  luck=1-1e-9;const again=c.stage2(id);assert.ok(again.n===stage2.high&&again.before===r.n&&Math.abs(gain(t)-own-again.n/100)<1e-9,'a new one replaces it');
+  luck=1-1e-9;const again=c.stage2(id);assert.ok(again.n===stage2.whole[1]&&again.before===r.n&&Math.abs(gain(t)-own-again.n/100)<1e-9,'a new one replaces it');
   // A Stage 1 afterwards replaces it too, and is what it always was.
   let one;do{c.state.busy=0;one=c.remap(id)}while(one.result!=='ok');
-  assert.ok(one.n>=4&&one.n<=15&&one.before===again.n&&t.stage2===0&&t.ecu===one.n);
+  assert.ok(one.n>=8&&one.n<=14&&one.before===again.n&&t.stage2===0&&t.ecu===one.n);
  }
  const c=rich(),count={};c.buy('bmw','hibrids');c.buy('bmw','lielsprauslas');
  for(let i=0;i<16000;i++){c.state.money=1e5;c.state.mood=i%2;c.car('bmw').shape=i%100;const r=c.stage2('bmw');count[r.n]=(count[r.n]||0)+1;assert.ok(gatis.stage2(r.n).includes(r.say)&&r.say.length>9)}
- assert.deepEqual(Object.keys(count).map(Number),Array.from({length:16},(_,i)=>30+i));assert.ok(Object.values(count).every(n=>n>800&&n<1200),'all as likely '+JSON.stringify(count));
+ assert.deepEqual(Object.keys(count).map(Number),Array.from({length:7},(_,i)=>38+i));assert.ok(Object.values(count).every(n=>n>2000&&n<2600),'all as likely '+JSON.stringify(count));
  c.state.money=stage2.price-1;const n=c.car('bmw').stage2;assert.equal(c.stage2('bmw').result,'money');c.state.money=1e5;c.state.busy=20;assert.ok(c.stage2('bmw').result==='busy'&&c.state.money===1e5&&c.car('bmw').stage2===n);
  // A tampered or half-equipped save.
  const load=o=>career({saved:JSON.stringify({cars:{bmw:o}})}).car('bmw');
@@ -629,7 +629,7 @@ test('The prizes of the bosses never undo a Stage 2',()=>{
  const before=cars.map(k=>c.car(k).stage2);for(const e of ladder){prove(c);beat(c,e.id);c.choose(0);c.choose(1)}
  assert.deepEqual(cars.map(k=>c.car(k).stage2),before);assert.ok(cars.every(k=>c.car(k).ecu===0));
 });
-test('Gatis rolls 4 to 15 per cent, replaces the old map and is sometimes busy',()=>{
+test('Gatis gives a whole engine 8 to 14 per cent, replaces the old map and is sometimes busy',()=>{
  const c=rich(),seen=new Set();let busy=0,total=0,last='';
  for(let i=0;i<20000;i++){
   const money=c.state.money=1000,before=c.car('bmw').ecu,r=c.remap('bmw');total++;
@@ -642,11 +642,11 @@ test('Gatis rolls 4 to 15 per cent, replaces the old map and is sometimes busy',
   }
   last=r.result;
  }
- assert.deepEqual([...seen].sort((a,b)=>a-b),Array.from({length:12},(_,i)=>i+4));
+ assert.deepEqual([...seen].sort((a,b)=>a-b),Array.from({length:7},(_,i)=>i+8));
  assert.ok(busy/total>.1&&busy/total<.3,'busy '+busy/total);
  const mean=shape=>{const c=rich();let sum=0,n=0;for(let i=0;i<4000;i++){c.state.money=1000;c.state.busy=0;c.car('golf').shape=shape;const r=c.remap('golf');if(r.n){sum+=r.n;n++}}return sum/n};
- assert.ok(mean(100)>mean(0)+.7,'a car in good shape does better');
- assert.deepEqual([4,7,8,11,12,14,15].map(n=>gatis.remap(n).slice(0,12)),['Šodien kaut ','Šodien kaut ','Nu tagad jau','Nu tagad jau','Šodien man l','Šodien man l','Bļāviens, ši']);
+ assert.ok(mean(100)>mean(0)+.4,'a car in good shape does better');
+ assert.deepEqual([1,7,8,10,11,12,13,14].map(n=>gatis.remap(n).slice(0,12)),['Šodien kaut ','Šodien kaut ','Nu tagad jau','Nu tagad jau','Šodien man l','Šodien man l','Bļāviens, ši','Bļāviens, ši']);
 });
 test('Fuel is burnt by driving, faster with a keen remap, and can always be had',()=>{
  for(const id in tanks){
