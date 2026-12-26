@@ -37,6 +37,7 @@ export async function render(q){
   }
   for(const c of caps.splice(0))world.debug.scene.remove(c);
   world.debug.post.enable(q.get('post')!=='0'); // post=0 is without contact shadows and glow
+  world.services.setShut((q.get('shut')||'').split(',')); // shut=placis2,placis3 are car lots whose boss is not beaten yet
   const n=(key,fallback)=>q.has(key)?Number(q.get(key)):fallback;
   if(q.has('view')){
     const shot=document.createElement('canvas');

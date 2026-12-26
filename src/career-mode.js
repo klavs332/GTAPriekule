@@ -1,4 +1,4 @@
-import {car,surface,spawn} from './town.js';
+import {car,surface,spawn,lotFences} from './town.js';
 import {career,DAY,RESPRAY,NEON,AIR,LEVELS as HEIGHTS,events,ladder,lots,lotOf,lotWith,rank,keeper,rounds,bossOf,typeName,byPoints} from './career.js';
 import {parts,tyres,remap,stage2,tanks,gain,peak,soot,piped,fits,missing,covered,program,characters,characterOf,shed,ride} from './tuning.js';
 import {backfire} from './backfire.js';
@@ -7,7 +7,7 @@ import {dyno} from './dyno.js';
 import {bosses,gatis,shops as talk,police as radio,pick,suits} from './dialogue.js';
 import {police,patrolCar,LEVELS} from './police.js';
 import {damageCount,treesDown} from './impacts.js';
-import {shops,nearShop} from './places.js';
+import {shops,nearShop,lotAt as placeAt} from './places.js';
 import {routes,storyRoute,ligoRoute} from './routes.js';
 import {raceCourse,racePath} from './guide.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
@@ -39,7 +39,7 @@ const percent=n=>'+'+Math.round(n*100)+' %';
 const DYNO=30;
 export const DARK=.5;
 const jobs={turbo:['Turbīnas un sprauslas',''],gatis:['Čipošana un jaudas stends',''],degviela:['Degvielas uzpilde',''],placis:['Auto placis',''],krasotava:['Krāsošana un rūsas labošana',''],garazas:['Garāžas taviem auto',''],riepas:['Riepu montāža','']};
-const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id);
+const type=shop=>shop.id.replace(/\d+$/,''),lotAt=shop=>lots.find(l=>l.id===shop.id),placeOf=lot=>shops.find(p=>p.id===lot.id),whoOpens=shop=>ladder.find(e=>e.id===lotAt(shop).boss).whom;
 
 /** `host`: {panel,paused,notify,clock,sound,map,world,read,save,leave,place,choose,busy,level}. */
 const TALE={id:'sakums',name:'Pirmā gonka',story:true}; // the race of story-mode.js
@@ -56,7 +56,20 @@ export function careerMode(host){
  fit();
  let popped=-1e9;const lit=new Set(); // when the own exhaust last went off, and who else's is alight
  const ghost=ghosts(host);let talkers=null,hardest=0,bubble=0;
- map.pins(shops.map(p=>({...p,type:type(p)})));
+
+ // --- a car lot is fenced off until its boss is beaten: on the ground, for the car and on the map
+ let shutAt=-1;
+ function lock(){
+  if(shutAt!==s.beaten){
+   shutAt=s.beaten;const shut=lots.filter(l=>!life.lotOpen(l)).map(l=>l.id);
+   for(const f of lotFences)f.shut=shut.includes(f.shop.id);
+   world.services.setShut(shut);map.pins(shops.map(p=>({...p,type:type(p),shut:shut.includes(p.id)})));
+  }
+  for(const f of lotFences)f.step(car.x,car.z);
+ }
+ lock();
+ /** The shut lot at whose fence the car stands. */
+ const barred=()=>{const p=placeAt(car.x,car.z,3);return p&&lotFences.some(f=>f.shop===p&&f.shut)?p:null};
 
  // --- the ordinary races also wait where they start, on the map and as a ring on the road
  const spots=raceSpots();let ring=null,aimed=null,known='',street=false; // the ring he stands in, {id,goal} of the one marked on the map, and whether the card was opened from a ring
@@ -311,7 +324,7 @@ export function careerMode(host){
   const k=type(shop),kind=car.kind,lot=lotAt(shop);
   if(k==='garazas')return boxes.enter();
   if(lot){
-   if(!life.lotOpen(lot))return notify(pick(talk.placis.closed)+' Vispirms uzvari '+ladder.find(e=>e.id===lot.boss).whom+'.',3600);
+   if(!life.lotOpen(lot))return notify(pick(talk.placis.closed)+' Vispirms uzvari '+whoOpens(shop)+'.',3600);
    sale(lot,pick(talk.placis.hello));return panel('shop');
   }
   if(!own())return notify(player()+' iztiek bez darbnīcas un bez uzpildes. Atbrauc ar citu auto',3600);
@@ -599,7 +612,7 @@ export function careerMode(host){
   }
   for(const p of shops){
    const k=type(p),lot=lotAt(p),shut=lot&&!life.lotOpen(lot);
-   choice($('shopList'),{icon:shut?'lock-icon':k+'-icon',title:p.name,text:shut?'Atver: uzvari '+ladder.find(e=>e.id===lot.boss).whom:lot?[...new Set(lot.cars.map(c=>nameOf(c.kind)))].join(', ')+' · rādīt kartē':jobs[k][0]+' · rādīt kartē',
+   choice($('shopList'),{icon:shut?'lock-icon':k+'-icon',title:p.name,text:shut?'Atver: uzvari '+whoOpens(p):lot?[...new Set(lot.cars.map(c=>nameOf(c.kind)))].join(', ')+' · rādīt kartē':jobs[k][0]+' · rādīt kartē',
     side:host.metres(Math.hypot(p.x-car.x,p.z-car.z)),disabled:shut,act(){panel('');if(!race)lead(p)}});
   }
   panel('career');$('career').scrollTop=0;
@@ -751,12 +764,12 @@ export function careerMode(host){
    if(host.told()&&s.prize&&!scene&&!race&&!test&&!patrol.chasing)handOver();
    const busy=!host.told()||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
-   shop=busy?null:box?.shop||nearShop(car.x,car.z)||null;
+   lock();shop=busy?null:box?.shop||nearShop(car.x,car.z)||!nearRace(car.x,car.z)&&barred()||null;
    const ok=ready();
    openRaces();ring=known&&!shop?nearRace(car.x,car.z)||null:null;
    const home=race?.state==='home';$('prompt').hidden=!home&&!ring&&(!shop||!!test);
    if(home){$('prompt').classList.remove('far');$('promptText').textContent='Negaidīt pārējos'}
-   if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=(ok?'':'Apstājies · ')+(box?.text||shop.name)}
+   if(shop&&!test){$('prompt').classList.toggle('far',!ok);$('promptText').textContent=(ok?'':'Apstājies · ')+(box?.text||shop.name+(barred()?' · slēgts: uzvari '+whoOpens(shop):''))}
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);$('promptText').textContent=shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+e.name}
    $('money').textContent=euro(s.money);
    $('time').textContent=String(Math.floor(s.hour)).padStart(2,'0')+':'+String(Math.floor(s.hour%1*6)*10).padStart(2,'0');

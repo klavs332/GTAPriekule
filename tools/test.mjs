@@ -71,7 +71,7 @@ const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell,
-  ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
+  lotFences,ligoEdges,stance,dimensions,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,
@@ -2157,6 +2157,19 @@ test('Workshops and filling stations are open, solid and reachable by car',()=>{
     for(const o of cars)assert.ok(blocked(...spot(s,o.position.x,-o.position.z),1)&&!blocked(...spot(s,o.position.x,-o.position.z-4),.9),s.name);
   }
   yard.setDyno(true,30);yard.update(.1,services[1].x,services[1].z,1,'gatis');yard.setDyno(false);yard.setGatis(false);yard.hide();
+});
+test('A car lot is fenced off with its cars covered until its boss is beaten',t=>{
+  const s=services.find(s=>s.id==='placis2'),site=yard.sites.find(x=>x.shop===s),lamps=()=>site.lights.material,lit=lamps(),fence=lotFences.find(f=>f.shop===s);
+  const has=n=>{globalThis.document={createElement:()=>({getContext:()=>context})};try{for(let i=0;i<60;i++)yard.update(.1,s.x,s.z,0,'')}finally{delete globalThis.document}return site.cars.length===n};
+  yard.setShut(['placis2']);assert.ok(site.barred&&lamps()!==lit&&has(0)&&!site.ring.visible,'covered, dark and without a ring');
+  let triangles=0;for(const {geometry:g} of site.barred){assert.ok(g.attributes.position.array.every(Number.isFinite));triangles+=(g.index?.count??g.attributes.position.count)/3}
+  t.diagnostic('fence and covers '+triangles);assert.ok(triangles<30000);
+  // From every side the fence stops a car; whoever is put down inside may leave, and then it is shut behind him.
+  const at=(u,v)=>spot(s,u,v),line=[[0,-11],[8,-11],[11.6,0],[-11.6,-5],[0,11.75]];
+  assert.ok(!blocked(...at(0,-11),.9));fence.shut=true;fence.step(...at(0,-16));for(const p of line)assert.ok(blocked(...at(...p),.9),p.join());
+  fence.step(...at(0,0));assert.ok(!blocked(...at(0,-11),.9));fence.step(...at(0,-12));assert.ok(!blocked(...at(0,-11),.9));fence.step(...at(0,-15));assert.ok(blocked(...at(0,-11),.9));
+  fence.shut=false;fence.step(...at(0,-15));for(const p of line.slice(0,4))assert.ok(!blocked(...at(...p),.9),'open again');
+  yard.setShut([]);assert.ok(!site.barred&&lamps()===lit&&has(7),'the cars stand there');yard.hide();
 });
 test('The four garages let every car in and stop one that is taken',()=>{
   const s=services.find(s=>s.id==='garazas');
