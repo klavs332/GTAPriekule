@@ -1,15 +1,16 @@
 // The way of a race painted on the road ahead: a soft band with arrows along the
 // line the opponents drive. It lies on the triangles of the ground, a few centimetres up.
+// Boards with arrows stand on the outside of every bend, seen long before the bend itself.
 import * as T from 'three';
-import {roadHeight} from './height.js';
+import {roadHeight,H} from './height.js';
 import {racingLine} from './rivals.js';
-import {surface} from './town.js';
+import {surface,blocked} from './town.js';
 import {winter} from './season.js';
 import {gripOn} from './dynamics.js';
 import {specs} from './specs.js';
 const STEP=2,HALF=.75,ACROSS=3;
 /** Metres of road that carry arrows: a little more at speed. */
-export const reach=speed=>115+Math.min(45,Math.abs(speed))*1.9;
+export const reach=speed=>150+Math.min(45,Math.abs(speed))*1.9;
 
 // Points a metre apart on a smooth curve through `list`, the first at `from` metres.
 function smooth(list,from=0){
@@ -100,7 +101,7 @@ function groundOf(path){
 export function paces(path,spec=specs.bmw,snow=winter,ground=groundOf(path)){
  const n=path.length,out=new Float32Array(n*2);
  // The share of the grip in bends and under braking. A second of reaction makes up most of the difference.
- for(const [k,corner,slow] of [[0,.80,.46],[1,.92,.80]]){
+ for(const [k,corner,slow] of [[0,.80,.36],[1,.92,.80]]){
   let next=TOP;
   for(let i=n-1;i>=0;i--){
    const {type,climb,bend}=ground[i],mu=gripOn(spec.tyre,type,snow),far=i<n-1?Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]):0;
@@ -110,6 +111,75 @@ export function paces(path,spec=specs.bmw,snow=winter,ground=groundOf(path)){
   }
  }
  return out;
+}
+
+const bendsOf=new WeakMap();
+/**
+ * The bends of a path a driver has to know about: {from,apex,to} in metres, way 1 to the right and -1 to the left,
+ * angle in degrees, radius at the tightest place, and level 1 (gentle), 2 or 3 (sharp).
+ */
+export function bends(path){
+ if(bendsOf.has(path))return bendsOf.get(path);
+ const n=path.length,turn=path.map(([x,z],i)=>{
+  const p=path[Math.max(0,i-5)],q=path[Math.min(n-1,i+5)],a=x-p[0],b=z-p[1],c=q[0]-x,d=q[1]-z,l=Math.hypot(a,b)+Math.hypot(c,d);
+  return l>6?Math.atan2(a*d-b*c,a*c+b*d)/(l/2):0;
+ });
+ const found=[];let now=null;
+ for(let i=0;i<n;i++){
+  if(Math.abs(turn[i])<1/80)continue;
+  const way=Math.sign(turn[i]);
+  // A short breath in the middle does not make two bends of one.
+  if(now&&now.way===way&&i-now.b<9)now.b=i;else found.push(now={way,a:i,b:i,top:i});
+  if(Math.abs(turn[i])>Math.abs(turn[now.top]))now.top=i;
+ }
+ const list=[];
+ for(const {way,a,b,top} of found){
+  let sum=0;for(let i=a;i<=b;i++)sum+=turn[i]*(i?Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]):0);
+  const angle=Math.abs(sum)*180/Math.PI,radius=1/Math.abs(turn[top]);
+  if(angle<20||radius>55)continue;
+  list.push({way,angle,radius,level:radius<22.5&&angle>70?3:radius<34&&angle>30?2:1,a,b,from:path[a][2],apex:path[top][2],to:path[b][2]});
+ }
+ bendsOf.set(path,list);return list;
+}
+/** The bend that comes next, with the metres to it, or null when none is near or in a drift. It counts until its tightest place. */
+export function nextBend(course,car){
+ if(!course||course.plain)return null;
+ const at=progress(course.path,car.x,car.z,course.from,course.to),next=bends(course.path).find(b=>b.apex>at);
+ if(!next)return null;
+ const left=Math.max(0,next.from-at);
+ return left<Math.min(220,Math.max(90,Math.abs(car.speed)*7))?{...next,left}:null;
+}
+const WIDE=3.2,TALL=1.7,FOOT=.8,CLEAR=3.6;
+/** Where the boards of the sharper bends stand: {x,z,face,bend}. Nobody can hit them, but they never stand on the line itself. */
+export function boards(path){
+ const list=[];
+ for(const bend of bends(path)){
+  if(bend.level<2)continue;
+  const {a,b,way}=bend,count=Math.max(3,Math.min(6,Math.round((bend.to-bend.from)/6)));let last=null;
+  for(let k=0;k<count;k++){
+   const i=Math.round(a+(b-a)*(.3+.7*k/(count-1))),[x,z]=path[i],p=path[Math.max(0,i-2)],q=path[Math.min(path.length-1,i+2)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;
+   // To the outside of the bend, just past the edge of the road. Straight on at a junction ten metres are enough.
+   const ox=way*(q[1]-p[1])/l,oz=-way*(q[0]-p[0])/l;let d=CLEAR;
+   while(d<10&&surface({x:x+ox*d,z:z+oz*d}).type!==2)d+=.5;
+   d+=.7;while(d>CLEAR&&blocked(x+ox*d,z+oz*d,1))d-=.5;
+   const u=x+ox*d,v=z+oz*d;
+   if(blocked(u,v,1)||last&&Math.hypot(u-last.x,v-last.z)<WIDE+.4||path.some(([s,t])=>(s-u)**2+(t-v)**2<(CLEAR-.4)**2))continue;
+   // Turned to whoever is coming towards the bend.
+   const [s,t]=path[Math.max(0,Math.min(i-14,a-8))];
+   list.push(last={x:u,z:v,face:Math.atan2(s-u,t-v),bend});
+  }
+ }
+ return list;
+}
+function boardShape(path){
+ const pos=[],flat=[],when=[],index=[];
+ for(const {x,z,face,bend} of boards(path)){
+  const c=Math.cos(face),s=Math.sin(face),y=H(x,z)+FOOT,n=pos.length/3;
+  for(const [u,v] of [[-1,0],[1,0],[1,1],[-1,1]]){pos.push(x+c*u*WIDE/2,y+v*TALL,z-s*u*WIDE/2);flat.push(u*bend.way,v);when.push(bend.from,bend.to,bend.level)}
+  index.push(n,n+1,n+2,n,n+2,n+3);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos.length?pos:[0,0,0],3));
+ g.setAttribute('flat2',new T.Float32BufferAttribute(flat.length?flat:[0,0],2));g.setAttribute('bend',new T.Float32BufferAttribute(when.length?when:[0,0,0],3));g.setIndex(index);return g;
 }
 
 export function guide(scene){
@@ -123,7 +193,7 @@ export function guide(scene){
    float side=abs(way.y),ahead=way.x-view.x;
    // Arrows every five metres. Far away they melt into the band instead of flickering.
    float p=way.x+side*1.1,blur=fwidth(p),phase=abs(fract(p/5.)-.5)*5.;
-   float arrow=mix(1.-smoothstep(.62-blur*.5,.62+blur*.5,phase),.62,smoothstep(1.2,3.5,blur));
+   float arrow=mix(1.-smoothstep(.62-blur*.5,.62+blur*.5,phase),.80,smoothstep(1.2,3.5,blur));
    float rim=1.-smoothstep(1.-max(.06,fwidth(way.y)*1.5),1.,side);
    float shown=smoothstep(2.5,8.,ahead)*(1.-smoothstep(view.y*.7,view.y,ahead));
    // Green: carry on. Yellow: get ready. Red: too fast to be here, brake.
@@ -135,17 +205,36 @@ export function guide(scene){
  const mesh=new T.Mesh(new T.BufferGeometry(),material);
  mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));mesh.geometry.setAttribute('along',new T.BufferAttribute(new Float32Array(6),2));mesh.geometry.setAttribute('pace',new T.BufferAttribute(new Float32Array(6),2));
  mesh.frustumCulled=false;mesh.renderOrder=1;mesh.visible=false;mesh.name='guide';scene.add(mesh);
+ const paint=new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false});
+ paint.defines={GLOW:1};paint.customProgramCacheKey=()=>'guide-boards';
+ paint.onBeforeCompile=s=>{
+  s.uniforms.view=view;
+  s.vertexShader='attribute vec2 flat2;attribute vec3 bend;varying vec2 spot;varying vec3 part;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n spot=flat2;part=bend;');
+  s.fragmentShader='uniform vec2 view;varying vec2 spot;varying vec3 part;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+   // Two arrows that point into the bend: white on red in a sharp one, black on yellow in the others.
+   float up=abs(spot.y-.5)*2.,q=(spot.x+up*.42)*1.25+.02,wave=abs(fract(q)-.5)*2.,soft=fwidth(q)*2.;
+   float mark=1.-smoothstep(.52-soft*.5,.52+soft*.5,wave);
+   float edge=max(abs(spot.x)*.95+.05,up*.90+.10),fine=fwidth(edge);
+   float sharp=step(2.5,part.z),frame=smoothstep(.90-fine,.90+fine,edge);
+   vec3 ground=mix(vec3(1.,.60,.0),vec3(.80,.012,.010),sharp),ink=mix(vec3(.012),vec3(.95),sharp);
+   diffuseColor.rgb*=mix(mix(ground,ink,mark),ink,frame)*mix(1.,.86,nightState[0].x);
+   float near=1.-smoothstep(170.,200.,part.x-view.x),past=1.-smoothstep(part.y,part.y+4.,view.x);
+   diffuseColor.a=.94*near*past;
+   if(diffuseColor.a<.01)discard;`);
+ };
+ const signs=new T.Mesh(boardShape([]),paint);signs.frustumCulled=false;signs.renderOrder=2;signs.visible=false;signs.name='guide-boards';scene.add(signs);
  let shown=null,drawn=false,tyres=null;
  /** `course`: {path,from,to}, the car is somewhere between those metres. Null hides the arrows. */
  return {update(course,car){
   // The very first frame, still behind the loading screen, draws an empty triangle: the
   // shader is then ready and the start of a race does not freeze.
-  mesh.visible=!!course||!drawn;drawn=true;if(!course)return;
+  mesh.visible=!!course||!drawn;signs.visible=course?!course.plain:!drawn;drawn=true;if(!course)return;
   const {path,plain=false}=course;
   if(path!==shown){
    shown=path;tyres=null;mesh.geometry.dispose();
    const {pos,along,index}=ribbon(path),geo=mesh.geometry=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('along',new T.BufferAttribute(along,2));geo.setIndex(index);
+   signs.geometry.dispose();signs.geometry=boardShape(plain?[]:path);
   }
   // Another car stops and corners differently. The colours themselves are worked out on the graphics card.
   const spec=car.spec||specs[car.kind]||specs.bmw;
@@ -161,5 +250,5 @@ export function guide(scene){
   // Only the visible stretch goes to the graphics card.
   let a=0,b=path.length-1;while(a<b&&path[a][2]<at)a++;while(b>a&&path[b][2]>at+far)b--;
   const row=(ACROSS-1)*6;mesh.geometry.setDrawRange(a*row,(b-a)*row);
- },hide(){mesh.visible=false}};
+ },hide(){mesh.visible=signs.visible=false}};
 }

@@ -380,7 +380,13 @@ body.pad :is(.menuGrid,.settingsGrid) kbd{display:none}
 #trap>i{position:fixed;inset:-100vh -100vw;background:#fff;opacity:0;pointer-events:none;animation:trap .32s ease-out}
 @keyframes trap{0%{opacity:0}18%{opacity:.42}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#trap>i{animation:none}}
-#race:not([hidden])~#trap:not([hidden])~#drift{top:calc(var(--pad) + 166px)}
+#bend{position:absolute;top:calc(var(--pad) + 96px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 18px 7px 9px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0003;font-family:Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#bend[hidden],#count:not([hidden])~#bend,#trap:not([hidden])~#bend{display:none}
+#bend svg{width:54px;height:54px;flex:none;border-radius:8px;background:#ffb800;color:#10181d}#bend[data-level="1"] svg{background:#e8eef1}#bend[data-level="3"] svg{background:#d8321f;color:#fff}
+#bend path{fill:none;stroke:currentColor;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
+#bend strong{display:block;font-size:30px;font-weight:600;line-height:1}#bend span{font-size:15px;color:#d4dde2}
+#clock:not([hidden])~#bend:not([hidden])~#drift{top:calc(var(--pad) + 166px)}
+#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:calc(var(--pad) + 166px)}
 /* The points of the radars, under the buttons and beside the pin. */
 #board{position:absolute;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);list-style:none;margin:0;padding:8px 14px;border-radius:12px;background:var(--glass);box-shadow:0 3px 14px #0001,inset 0 0 0 1px #ffffff18;font-size:15px;line-height:1.5;color:#c3d3db;font-variant-numeric:tabular-nums}
 #board li{display:flex;justify-content:space-between;gap:18px;white-space:nowrap}#board .me{color:var(--gold);font-weight:600}
@@ -631,13 +637,13 @@ body{--rim:min(170px,44vw,46vh)}#rim svg{display:block;width:100%;height:100%;st
  #speed{font-size:min(10vw,9vh)}
  #toast{bottom:40%}
 }
-@media(max-width:1060px){#trap{top:162px}#race:not([hidden])~#trap:not([hidden])~#drift{top:262px}#clock,#mission,#race{top:74px}#race:not([hidden])~#drift{top:162px}}
-@media(max-height:590px),(max-width:660px){#trap{gap:7px;padding:4px 9px 4px 5px;border-radius:8px}#trap>svg{width:38px}#trap strong{font-size:11px}#trap strong b{font-size:20px}#trap span{font-size:11px}#trapMore{display:none}#board{padding:4px 9px;font-size:12px;line-height:1.35;border-radius:9px}#board li{gap:10px}}
+@media(max-width:1060px){#trap,#bend{top:162px}#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:262px}#clock,#mission,#race{top:74px}#race:not([hidden])~#drift{top:162px}}
+@media(max-height:590px),(max-width:660px){#trap{gap:7px;padding:4px 9px 4px 5px;border-radius:8px}#bend{gap:7px;padding:4px 11px 4px 6px;border-radius:8px}#bend svg{width:34px;height:34px}#bend strong{font-size:20px}#bend span{font-size:12px}#trap>svg{width:38px}#trap strong{font-size:11px}#trap strong b{font-size:20px}#trap span{font-size:11px}#trapMore{display:none}#board{padding:4px 9px;font-size:12px;line-height:1.35;border-radius:9px}#board li{gap:10px}}
 @media(max-width:850px),(max-height:590px){#board{top:calc(var(--pad) + 48px);right:calc(var(--pad) + 50px)}}
-@media(max-height:590px){#trap{top:136px}#race:not([hidden])~#drift{top:140px}#race:not([hidden])~#trap:not([hidden])~#drift{top:200px}}
-@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& #trap{top:198px}& #chat{top:198px}&:has(#trap:not([hidden])) #chat{top:252px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
+@media(max-height:590px){#trap,#bend{top:136px}#race:not([hidden])~#drift{top:140px}#race:not([hidden])~:is(#trap,#bend):not([hidden])~#drift{top:200px}}
+@media(max-width:660px){#dyno{left:12px;right:12px;width:auto}#race{top:104px}#trap,#bend{top:166px}#hud:has(#board:not([hidden])){& #race{top:142px}& :is(#trap,#bend){top:198px}& #chat{top:198px}&:has(:is(#trap,#bend):not([hidden])) #chat{top:252px}}#race:not([hidden])~#drift{top:170px}#chat{top:170px;max-width:70vw}}
 /* On a phone lying down the bar would hide the signs over the flags. */
-@media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& #trap{top:calc(var(--pad) + 54px)}& #chat{top:calc(var(--pad) + 134px)}}}
+@media(max-height:590px) and (min-width:661px){#hud:has(#board:not([hidden])){& #race{left:var(--pad);top:calc(var(--pad) + 80px);transform:none}& :is(#trap,#bend){top:calc(var(--pad) + 54px)}& #chat{top:calc(var(--pad) + 134px)}}}
 /* A knock-out: place, lap, time and everybody in one card under the buttons. The last one is warned at the foot of it. */
 #race.knock{left:auto;right:calc(var(--pad) + 54px);top:calc(var(--pad) + 60px);transform:none;display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;gap:0 18px;padding:8px 14px;min-width:206px;
  & div,& b:has(#raceTimer){display:contents}& #racePlace{font-size:28px;line-height:1.15}& #raceLap,& #raceTimer{font-size:17px;justify-self:end}& #raceTimer{font-family:Bahnschrift,"Segoe UI",sans-serif;font-weight:600;color:#fff;order:2}& #raceInfo{order:1}
@@ -840,7 +846,7 @@ body{--beside:320px}
  #tour.mute{--said:"text text"}.tourWho{align-self:center}#tourText{font-size:15px}.tourDo button{min-height:34px;padding:0 12px;font-size:13px}#tourNext kbd{display:none}
  body[data-tour=van] #tour{top:calc(env(safe-area-inset-top,0px) + 128px)}
  body[data-tour=race] #tour{top:calc(env(safe-area-inset-top,0px) + 160px)}
- body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}
+ body[data-tour=race] #count{top:44%}body[data-tour=race] #chat{display:none}body[data-tour=race]:not(:has(#tour[hidden])) #bend{display:none}
  body[data-tour=drive] :is(#drift,#police,#capGot){top:290px}
  body[data-step=missions] #missionButton{display:grid}body[data-step=missions] #lobbyButton{display:none}
  /* Her card lies under the panel here. */
@@ -872,3 +878,4 @@ body{--beside:320px}
  body[data-steer=sture]:not(.pad) #radar{left:var(--pad);bottom:calc(var(--rim) + 32px)}
  body[data-steer=sture]:not(.pad) #shifts{bottom:calc(var(--rim) + 28vw + 48px)}
 }
+@media(max-width:660px){#hud:has(#race:not([hidden])):has(#bend:not([hidden])):not(:has(#board:not([hidden]))) #chat{top:222px}}
