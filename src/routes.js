@@ -27,6 +27,7 @@ export const plans=[
  {id:'arvids2',name:'Aizputes ielas taisne',about:'402 metri uz ziemeļiem',via:[[-184,-900],[-166,-1680]],length:402},
  {id:'velta2',name:'P135 taisne uz apli',about:'402 metri pilsētas virzienā',via:[[1349,156],[508,195]],length:402},
  {id:'anda2',name:'Aizputes šoseja no pilsētas',about:'402 metri uz ziemeļiem',skip:40,via:[[-167,-1681],[-152,-2500]],length:402},
+ {id:'ligo2',name:'Durbes ceļš uz pilsētu',about:'402 metri Priekules virzienā',skip:20,via:[[-1021,-1764],[-633,-1336]],length:402},
  {id:'gatis2',name:'P135 taisne no apļa',about:'402 metri uz Vaiņodes pusi',via:[[508,195],[1349,156]],length:402},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'drags1',name:'Durbes ceļš',about:'402 metri prom no pilsētas',skip:40,via:[[-633,-1336],[-1021,-1764]],length:402},

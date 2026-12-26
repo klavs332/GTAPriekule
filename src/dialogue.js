@@ -69,6 +69,10 @@ export const bosses={
   intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Trīs apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],
   lose:['Pēc putekļiem redzēji, kur es braucu?','Mazgātava ir pilsētā. Tev tagad noderēs.','Brauc vēlreiz. Man dubļusargi vēl sausi.']},
+ ligoDrags:{
+  intro:['Uz asfalta braucu ar parasto astoņdesmitnieku. Pat to tev pietiks.','Četrsimt metri bez neviena akmens. Garlaicīgi, bet ātri.','Grants riepas atstāju mājās. Quattro gan paņēmu līdzi.'],
+  win:['Asfalts! Es taču teicu, ka tas nav priekš cilvēkiem.','Labi, taisni tu māki. Balva tava.'],
+  lose:['Visi četri riteņi velk, visi četri smejas.','Taisni braukt ir viegli. Redzi, kā to dara?']},
  nakts:{
   intro:['Gaismas ieslēgtas, telefoni izslēgti. Kas pirmais, tam nauda.','Pa kluso, ja? Cik nu kluss tas dīzelis ir.','Ja kāds prasa, mēs braucam pēc piena.'],
   win:['Turi savu naudu un pazūdi, kamēr kaimiņi neceļas.','Kas tu tāds esi? Labi, nesaki.'],
