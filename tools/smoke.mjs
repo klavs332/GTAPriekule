@@ -416,7 +416,7 @@ function test(){
      // The same panels with the keys alone.
      const keysTo=(...l)=>{for(const k of l){press(k);run(1)}};
      keysTo('Escape');check(aim()?.matches('#menu [data-close]'),'the keyboard marks resume');
-     keysTo('ArrowDown','ArrowRight');check(aim()===el('goGarage'),'arrows move the mark');
+     keysTo('ArrowDown','ArrowDown');check(aim()===el('goGarage'),'arrows move the mark');
      keysTo('Enter');check(!el('stalls').hidden&&el('overlay').hidden,'Enter opens the garages');
      keysTo('KeyG');check(!el('garage').hidden&&aim()?.dataset.car==='golf3','the list of cars');
      keysTo('Backspace');check(el('garage').hidden&&!el('stalls').hidden,'Backspace goes one step back');keysTo('Backspace');check(el('stalls').hidden,'and out');keysTo('Escape');
