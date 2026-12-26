@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.213',date:'26.12.2026.',title:'Visi logi tumši ar sarkanu, kā pauzes izvēlne',changes:[
+  ['Visi logi vienā stilā',
+   'Karte, garāža, misijas, spēlēt kopā un pārējie logi tagad ir tumši ar sarkanu, kā pauzes izvēlne',
+   'Tāds pats izskats ir arī spidometram, mazajai kartei un citiem rādītājiem braucot']
+ ]},
  {version:'1.212',date:'26.12.2026.',title:'Martai jauna balss, braucieniem nopietnāki nosaukumi',changes:[
   ['Martai jauna balss, braucieniem jauni nosaukumi',
    'Marta pamācībā, zvanos un balss ziņās runā citā balsī',
