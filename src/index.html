@@ -322,11 +322,14 @@
    <div id="online">
     <div id="joinRoom">
      <label>Tavs vārds<input id="playerName" maxlength="16" autocomplete="nickname" placeholder="Vārds virs auto"></label>
-     <button id="createRoom" class="gold">Izveidot jaunu istabu</button>
+     <h2>Atvērtās istabas</h2>
+     <ul id="rooms"></ul><p id="roomsSay">Meklēju…</p>
+     <form id="makeForm"><label>Izveido savu istabu<input id="roomTitleInput" maxlength="24" autocomplete="off" placeholder="Nosaukums"></label><button id="createRoom" type="submit" class="gold">Izveidot</button></form>
+     <label class="roomOpen"><input type="checkbox" id="roomOpen" checked> Redzama visiem sarakstā</label>
      <form id="joinForm"><label>Vai pievienojies ar kodu<input id="roomInput" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Istabas kods"></label><button type="submit">Pievienoties</button></form>
     </div>
     <div id="inRoom" hidden>
-     <p>Istaba <strong id="roomName"></strong></p>
+     <p><span id="roomTitle">Istaba</span> <strong id="roomName"></strong></p>
      <ul id="players"></ul>
      <div class="actions"><button id="leaveRoom">Iziet</button><button id="invite" class="gold">Uzaicināt draugus</button></div>
     </div>
