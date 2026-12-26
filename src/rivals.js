@@ -271,7 +271,7 @@ export function pushOf(lead,left){
  return (lead<-a?clamp((-lead-a)/(b-a),0,1):-clamp((lead-c)/(d-c),0,1))*clamp(left/home,0,1);
 }
 /** His own spec with the engine and the tyres of that moment. Every opponent has his own copy, see tune(). */
-function strengthen(spec){
+export function strengthen(spec){
  const E=spec.engine,T=spec.tyre,torque=E.torque.map(q=>q[1]),{clutch}=E,{grip}=T;let was=[1,1];
  return (power,hold)=>{
   if(Math.abs(power-was[0])<.002&&Math.abs(hold-was[1])<.001)return;was=[power,hold];
