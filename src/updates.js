@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.210',date:'26.12.2026.',title:'Kopīgā Priekule: visi uzreiz spēlē kopā',changes:[
+  ['Kopīgā Priekule',
+   'Atver spēli, un pārējie spēlētāji jau brauc tepat pa pilsētu',
+   'Karjera un misijas strādā kā līdz šim, sacīkstēs citi netraucē',
+   'Ja gribi mieru, iestatījumos ieslēdz “Braukt vienam”'],
+  ['Kurš ko dara',
+   'Virs auto redzi, vai spēlētājs ir misijā, sacīkstēs, bēg no policijas vai skatās ainu',
+   'Tajā pašā krāsā ir viņa punkts mazajā kartē']
+ ],tip:'spied L un redzi, cik spēlētāju ir tavā Priekulē.'},
  {version:'1.209',date:'26.12.2026.',title:'BMW M4 F82 ar savu skaņu un prasme jauniem auto',changes:[
   ['BMW M4',
    'Zils BMW M4 ar 431 ZS: 0-100 km/h 4,8 sekundēs, maksimālais ātrums 303 km/h',
