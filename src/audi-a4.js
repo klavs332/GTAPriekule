@@ -32,12 +32,12 @@ function openings(body){
  return {
   // The cut line is almost straight. The inner edge follows the slant of the
   // grille and the far tip runs up and back into the wing.
-  head:[[F(.369),.610],[F(.376),.64],[F(.403),.736],[F(.413),.748],[F(.433),.752],[F(.589),.758],[F(.695),.766],[Z(-2.030),.774],[Z(-1.912),.785],[Z(-1.894),.782],[Z(-1.895),.765],[Z(-1.931),.630],[Z(-1.94),.623],[F(.703),.610],[F(.568),.603],[F(.39),.603],[F(.37),.605]],
+  head:[[F(.346),.613],[F(.351),.634],[F(.387),.733],[F(.399),.746],[F(.415),.749],[F(.589),.752],[F(.695),.756],[Z(-2.030),.760],[Z(-1.891),.766],[Z(-1.874),.761],[Z(-1.877),.743],[Z(-1.932),.633],[Z(-1.940),.629],[F(.703),.619],[F(.568),.612],[F(.36),.608],[F(.348),.609]],
   grille:rounded([[-.353,.76],[.353,.76],[.314,.59],[-.314,.59]],.027),
   mouth:rounded([[-.313,.368],[.313,.368],[.28,.206],[-.28,.206]],.022),
   duct:rounded([[F(.36),.37],[F(.692),.367],[F(.656),.225],[F(.335),.207]],.028),
   // The diagonal of the tailgate starts at the top of the clear chamber.
-  tail:[[R(.544),.646],[R(.548),.744],[R(.555),.843],[R(.568),.864],[R(.627),.934],[R(.64),.94],[R(.733),.935],[B(2.025),.92],[B(2.012),.917],[B(2.010),.898],[B(2.027),.656],[B(2.031),.646],[B(2.049),.643],[R(.69),.640],[R(.551),.64]],
+  tail:[[R(.535),.642],[R(.54),.742],[R(.55),.842],[R(.565),.866],[R(.614),.925],[R(.63),.937],[R(.723),.933],[B(2.011),.917],[B(1.995),.910],[B(1.994),.887],[B(2.049),.657],[B(2.052),.641],[B(2.069),.638],[R(.69),.632],[R(.544),.634]],
   plate:rounded([[-.324,.845],[.324,.845],[.306,.642],[-.306,.642]],.027)
  };
 }
@@ -47,9 +47,9 @@ export function a4Wall(body){
  const A=artwork(4096,1024,0,L,...wallY,spec.color),gap=seams(A),side=list=>list.map(([z,y])=>[Z(z),y]);
  A.ctx.fillStyle=A.gradient(0,.18,0,1,[[0,'#00000085'],[.25,'#00000022'],[.74,'#ffffff00'],[.84,'#ffffff15'],[1,'#ffffff03']]);A.ctx.fillRect(0,.1,L,1);
  gap([[0,.569],[F(.36),.569],[F(.64),.573],[Z(-1.93),.606],[Z(-1.56),.607]]);
- gap([[L,.59],[L-R(.49),.59],[L-R(.534),.604],[L-R(.545),.635],[L-R(.689),.635],[Z(2.031),.64],[Z(2.016),.563],[Z(2.001),.34],[Z(1.945),.318],[Z(1.67),.312]]);
- gap([[L,.844],[L-R(.32),.843],[L-R(.555),.843]],false);
- gap([[L,.605],[L-R(.48),.605],[L-R(.53),.612],...open.tail.slice(0,6).map(([s,y])=>[L-s+.004,y+.003]),[L-R(.70),.976],[Z(2.080),.996]]);
+ gap([[L,.59],[L-R(.49),.59],[L-R(.525),.604],[L-R(.535),.630],[L-R(.689),.628],[Z(2.052),.638],[Z(2.018),.563],[Z(2.001),.34],[Z(1.945),.318],[Z(1.67),.312]]);
+ gap([[L,.844],[L-R(.32),.843],[L-R(.550),.843]],false);
+ gap([[L,.605],[L-R(.48),.605],[L-R(.52),.612],...open.tail.slice(0,6).map(([s,y])=>[L-s+.004,y+.003]),[L-R(.70),.976],[Z(2.080),.996]]);
  gap(side([[-.719,.94],[-.755,.82],[-.747,.51],[-.71,.277],[-.632,.235]]));
  gap(side([[.273,.961],[.267,.64],[.252,.31],[.218,.235]]));
  gap(side([[1.123,.98],[1.16,.832],[1.152,.716],[1.032,.581],[.944,.436],[.918,.235]]));
@@ -65,7 +65,7 @@ export function a4Wall(body){
 }
 export function a4Deck(body){
  const A=artwork(1024,2048,-1,1,...deckZ,body.spec.color),gap=seams(A);
- for(const sign of [-1,1])gap([[.69,-2.046],[.723,-1.88],[.76,-1.52],[.774,-1.15],[.762,-.86]].map(([x,z])=>[sign*x,z]));
+ for(const sign of [-1,1])gap([[.681,-2.052],[.736,-1.88],[.76,-1.52],[.774,-1.15],[.762,-.86]].map(([x,z])=>[sign*x,z]));
  A.fill([[-.8,-.81],[0,-1.073],[.8,-.81],[.80,-.55],[-.8,-.55]],'#0a0b0d',.12);
  A.fill([[-1,2.074],[1,2.074],[1,2.151],[-1,2.151]],'#0b0d10',.2);
  return A.textures();
@@ -90,7 +90,7 @@ export function a4Side(body){
 // Dark xenon housing. The dipped beam has a convex glass lens, the high beam
 // a broad segmented bowl. The indicator sits in a smaller cup around the bend.
 function reflector(parts,lens,at,sign,s,y,w,h,low,indicator=false){
- const n=low?16:36,power=indicator?.94:.72,sq=v=>Math.sign(v)*Math.abs(v)**power;
+ const n=low?16:36,power=indicator?.99:.86,sq=v=>Math.sign(v)*Math.abs(v)**power;
  const profile=low?[[0,57],[.75,28],[.95,9],[1,8],[1.055,65]]:
   [[0,58],[.18,54],[.28,56],[.52,46],[.78,28],[.95,10],[.98,7],[1,7],[1.04,13],[1.045,68]];
  parts.add(loft(profile.map(([r,d])=>Array.from({length:n},(_,i)=>{
@@ -103,65 +103,74 @@ function reflector(parts,lens,at,sign,s,y,w,h,low,indicator=false){
 
 const look={key:'a4-b6-xenon',reflector:`
     if(k<.5){
-     // Cobalt anti-reflection coating under the polished retaining ring.
-     float glass=1.-smoothstep(.48,.57,d);
-     float glint=exp(-100.*dot(p-vec2(.13,.22),p-vec2(.13,.22)));
-     vec3 bulb=day*vec3(.008,.025,.060)+scene*.24+vec3(.40,.64,1.)*(glint+.15*exp(-16.*d*d))*day;
-     bulb+=vec3(.74,.87,1.)*beam*3.1*exp(-d*d*3.);
-     outgoingLight=mix(surface,bulb,glass)+silver*.65*exp(-abs(d-.83)*38.);
+     // Polished chrome, dark gasket, inner retaining ring and coated glass.
+     float glint=exp(-174.*dot(p-vec2(.21,.32),p-vec2(.21,.32)));
+     vec3 bulb=day*vec3(.003,.010,.023)+scene*.098;
+     bulb+=vec3(.35,.64,1.)*day*(glint*3.+.24*exp(-abs(p.y+.42)*13.)+.23*exp(-abs(d-.606)*46.));
+     bulb+=vec3(.76,.88,1.)*beam*3.1*exp(-d*d*3.);
+     vec3 ring=(.88*scene+silver)*(.075+.54*smoothstep(.72,.91,d))*(1.-.78*smoothstep(.955,1.05,d));
+     ring+=vec3(.8,.92,1.)*day*(exp(-abs(d-.683)*79.)+1.6*exp(-abs(d-.925)*65.));
+     outgoingLight=mix(bulb,ring,smoothstep(.63,.65,d));
     }else{
-     float cell=floor(p.x*7.)+floor(p.y*4.)*31.;
-     float facet=fract(sin(cell*56.1)*352.44);
-     vec3 bend=incident(normalize(ray+vec3(.72*facet-.35,-.84*p.y,.24)),2.);
-     vec3 mirror=.40*bend+day*vec3(.91,.97,1.)*(.06+.51*facet)*(.32+.68*smoothstep(-.8,.72,-p.y));
-     float edge=smoothstep(.87,.98,d);
-     vec3 cone=mix(mirror,silver*1.35,edge);
-     float centre=1.-smoothstep(.17,.24,d);
-     vec3 bulb=k>1.2?vec3(.97,.28,.022):vec3(.65,.73,.77);
-     outgoingLight=mix(cone,bulb*day*(.32+.51*facet)+.24*scene,centre);
-     outgoingLight+=silver*exp(-abs(d-.245)*50.)+vec3(.91,.96,1.)*beam*(k>1.2?0.:.30)*exp(-d*d*2.);
+     // The folds of the high beam mirror catch strips of sky and road.
+     float row=floor(p.y*5.5);
+     float slope=(fract(p.y*5.5)-.5)*.84;
+     float fluting=.19*cos(p.x*39.+row);
+     vec3 bend=incident(normalize(ray+vec3(fluting,slope-.71*p.y,.23)),.8);
+     float streak=abs(slope+.32*sin(row*2.+p.x*2.7));
+     float flash=exp(-streak*11.)*(.46+.33*sin(row*16.+5.*p.x))+.33*exp(-abs(p.x+.32)*29.);
+     vec3 mirror=.66*bend+day*vec3(.87,.94,1.)*(.018+1.14*flash);
+     vec3 cone=mix(mirror,silver*.86+.17*scene,smoothstep(.91,.97,d));
+     vec3 bulb=k>1.2?vec3(.87,.18,.008):vec3(.14,.16,.18);
+     outgoingLight=mix(cone,bulb*day*(.24+.78*smoothstep(-.16,.19,p.y))+.21*scene,1.-smoothstep(.17,.22,d));
+     outgoingLight+=silver*exp(-abs(d-.23)*64.)+vec3(.91,.96,1.)*beam*(k>1.2?0.:.30)*exp(-d*d*2.);
     }
 `,floor:`
-    float ledge=.617+.045*max(0.,p.x-.56);
-    float base=1.-smoothstep(ledge,ledge+.007,p.y);
-    float flank=1.-smoothstep(.397,.441,p.x-.22*(p.y-.62));
-    vec3 graphite=vec3(.008,.011,.016)*day+.065*scene+.045*silver;
+    float ledge=.625+.044*max(0.,p.x-.56);
+    float base=1.-smoothstep(ledge,ledge+.006,p.y);
+    float flank=1.-smoothstep(.388,.413,p.x-.33*(p.y-.62));
+    vec3 graphite=vec3(.003,.005,.009)*day+.043*scene+.032*silver;
     float rib=pow(.5+.5*cos(p.x*490.),3.)*(1.-smoothstep(.002,.006,fwidth(p.x)));
-    float turn=smoothstep(.727,.749,p.x)*(1.-smoothstep(.053,.070,abs(p.y-.694)));
-    vec3 bezel=silver*(.060+.26*rib)+.055*scene;
-    outgoingLight=mix(mix(graphite,bezel,turn),.36*silver+.11*scene,max(base,flank));
+    float turn=smoothstep(.722,.93,p.x);
+    vec3 bezel=silver*(.19+.65*rib)+.19*scene;
+    float scallop=.5+.5*sin(p.x*125.+sin(p.x*34.)*4.);
+    vec3 trim=(.61*silver+.54*scene)*(.62+.40*scallop);
+    outgoingLight=mix(mix(graphite,bezel,turn),trim,max(base,flank));
 `,tail:`
-    // The full height red return and the two red chambers meet a clear
-    // window with two banks of flutes. Coordinates in metres from the hatch.
+    // Raised rim and a stepped prismatic window, all measured from the hatch.
     float fw=max(.0006,max(fwidth(p.x),fwidth(p.y))),rim=(k-3.)*.05;
-    float x=p.x-.056*(p.y-.64),y=p.y-.008*p.x;
+    float x=p.x-.091*(p.y-.64),y=p.y+.017*p.x;
+    float fade=1.-smoothstep(.002,.008,fw);
     float side=smoothstep(.226-fw,.230+fw,x);
-    float left=.008+.48*max(0.,y-.84);
-    float clearPane=smoothstep(left-fw,left+fw,x)*(1.-side)
-      *smoothstep(.744-fw,.744+fw,y)*(1.-smoothstep(.841-fw,.841+fw,y));
+    float clearDist=min(min(x-.011,.220-x),min(y-.744,.842-y));
+    float clearPane=smoothstep(-fw,fw,clearDist);
     float upper=smoothstep(.84-fw,.84+fw,y);
-    vec2 uv=vec2(x,y)*mix(vec2(81.,135.),vec2(57.,106.),clearPane);
-    vec2 tile=floor(uv),q=abs(fract(uv)-.5)*2.;
-    float rnd=fract(sin(dot(tile,vec2(17.37,58.17)))*633.51);
-    float focus=1.-smoothstep(.002,.007,fw);
-    float prism=mix(.50,(.47+.40*rnd)*(1.-.49*q.y*q.y)*(1.-.39*q.x*q.x),focus);
-    float ribs=focus*cos(uv.x*6.2832);
     float band=cos((y-.793)*135.);
-    vec3 reflected=incident(normalize(ray+vec3(.35*ribs,.32*q.y,.12)*focus),2.6);
-    float arc=length((vec2(x,y)-vec2(.125,.885))*vec2(8.7,22.));
-    float cup=exp(-arc*arc),lower=exp(-pow(abs(y-.690)*30.,2.));
-    float seam=max(exp(-abs(x-.230)*465.),max(exp(-abs(y-.742)*450.),exp(-abs(y-.843)*450.))*(1.-side));
-    float radial=exp(-abs(arc-.76)*9.);
-    float back=mix(.12+.30*lower,.30+.46*cup+.13*radial,upper)+.12*prism;
-    back+=.095*band+.10*exp(-abs(y-.917)*210.);
-    vec3 ruby=vec3(.66,.002,.014)*day*mix(back,.37+.19*prism+.11*ribs*smoothstep(.76,.87,y),side);
-    ruby+=vec3(1.,.017,.009)*(.56+.66*prism)*(beam*(.07+.45*lower+.12*side)+brake*(.09+1.95*cup+.18*side));
-    float centre=exp(-abs(y-.795)*355.);
-    float streak=(.36+.32*prism+.125*ribs)*(.65+.41*exp(-abs(x-.109)*9.)+.25*centre-.29*band);
-    vec3 clearLamp=day*vec3(.75,.85,1.)*streak+reflected*(.15+.21*prism)+vec3(1.,.96,.89)*s4Lights.z*(.36+1.43*prism);
-    vec3 inner=mix(ruby,clearLamp,clearPane)*(1.-.62*seam);
-    float border=smoothstep(.003,.009,rim);
-    outgoingLight=mix(vec3(.096,.001,.005)*day,inner,border)+scene*(.068+.32*pow(max(0.,1.-abs(dot(normal,geometryViewDir))),3.));
+    float ribs=cos(496.*x)*fade;
+    float prisms=cos(728.*y+.59*ribs)*fade;
+    float focus=exp(-abs(x-.112)*9.);
+    float fillet=exp(-abs(clearDist)*300.);
+    float top=exp(-abs(y-.89)*39.);
+    float bottom=exp(-abs(y-.686)*43.);
+    float ridges=exp(-abs(y-.913)*450.)+exp(-abs(y-.666)*450.);
+    float seam=max(exp(-abs(x-.229)*480.),fillet);
+    // Red reflectors under the moulded cap.
+    float shelf=exp(-abs(y-.885)*120.)+exp(-abs(y-.683)*140.)+.52*exp(-abs(y-.714)*165.);
+    float returns=(.13+.12*ribs+.046*prisms)*smoothstep(.755,.90,y);
+    float reflector=mix(.09+focus*(.54*top+.67*bottom+.28*shelf)+.062*ridges,.32+returns,side);
+    vec3 ruby=vec3(.90,.0009,.006)*day*reflector;
+    ruby+=vec3(1.,.017,.009)*(beam*(.055+.42*bottom+.14*side)+brake*(.1+2.7*top*focus+.21*side));
+    // Two rows of clear diffusers separated by a narrow bright lip.
+    float centre=exp(-abs(y-.793)*380.);
+    float striation=(.44+.114*ribs+.082*prisms)*(.96-.31*band);
+    vec3 sparkle=incident(normalize(ray+vec3(.37*ribs,.26*prisms,.16)),1.8);
+    vec3 clearLamp=day*vec3(.72,.85,1.)*(striation+.46*centre+.77*fillet)+sparkle*(.10+.35*striation);
+    clearLamp+=vec3(1.,.96,.89)*s4Lights.z*(.20+1.74*striation);
+    vec3 inner=mix(ruby,clearLamp,clearPane)*(1.-.75*seam);
+    float fresnel=pow(max(0.,1.-abs(dot(normal,geometryViewDir))),3.);
+    vec3 glass=incident(ray,.6)*(.042+.28*fresnel+.10*smoothstep(.822,.918,y));
+    glass+=day*vec3(.81,.22,.21)*(.12*exp(-abs(rim-.012)*500.)+.16*exp(-abs(y-.924)*210.));
+    outgoingLight=mix(vec3(.053,.0005,.002)*day,inner,smoothstep(.002,.008,rim))+glass;
 `};
 
 function*lamps(parts,mats,body,lights){
@@ -190,10 +199,12 @@ function*lamps(parts,mats,body,lights){
   lamp([[.002,-3],[.004,-2],[.006,-5]],mats.frame);
   lamp([[.004,-6],[.009,-20],[.016,-50],[.030,-74],[1,-78]],lens,2);
   yield;
-  reflector(parts,lens,at,sign,.503,.687,.069,.057,low);
-  bowl(lens,sign,0,.646,.689,.059,.055);
-  reflector(parts,lens,at,sign,.813,.695,.055,.041,low,true);
+  reflector(parts,lens,at,sign,.472,.687,.066,.056,low);
+  bowl(lens,sign,0,.610,.689,.056,.055);
+  reflector(parts,lens,at,sign,.837,.695,.053,.041,low,true);
   lamp([[0,2],[.009,6],[.032,10],[1,11]],clear);
+  // Flush washer covers on the painted face below the xenon lamps.
+  parts.box(paint,at(sign*F(.587),.526,.001),[.088,.041,.009],.004,[0,-sign*.407,0]);
   yield;
   const duct=form(o.duct,sign);
   duct([[-.006,-5],[0,3],[.008,0],[.014,-29],[1,-32]],black);
