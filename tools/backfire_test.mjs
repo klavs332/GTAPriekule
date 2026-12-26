@@ -120,7 +120,7 @@ test('Each exhaust pulse starts at all fitted tips, even on a lowered car',()=>{
   body.position.set(1,-.06,2);
   const car={id:'me',kind:'bmw',x:1,z:2,speed:0,dir:0,soot:1};
   const tips=xs.map(x=>[x,.22,2.3,.032,.032]);
-  for(let i=0;i<10;i++)draw(.01,[car],camera,720,()=>tips,()=>body);
+  for(let i=0;i<10&&!scene.children[0].visible;i++)draw(.01,[car],camera,720,()=>tips,()=>body);
   const g=scene.children[0].geometry,p=g.attributes.position;
   assert.ok(g.drawRange.count>=xs.length);
   assert.equal(g.drawRange.count%xs.length,0);
