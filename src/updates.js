@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.247',date:'26.12.2026.',title:'Darbnīcā kamera riņķo ap auto un izmaiņas redz uzreiz',changes:[
+  ['Darbnīcā redzi, kā mainās auto',
+   'Kamera lēni riņķo ap tavu auto, un darbnīcas saraksts stāv malā',
+   'Krāsotavā izvēlies krāsu, diskus vai neonu, un tie uzreiz ir uz auto. Maksā tikai tad, ja patīk',
+   'Pēc pirkuma darbnīca paliek vaļā, un vari mainīt tālāk',
+   'Auto vari pagriezt pats ar peli vai pirkstu']
+ ],tip:'aizbrauc uz krāsotavu “Pulveris” un pielaiko krāsas.'},
  {version:'1.246',date:'26.12.2026.',title:'Drifta punkti arī vasarā',changes:[
   ['Drifta punkti arī vasarā',
    'Par driftu brīvajā braukšanā punktus un naudu tagad dod visos gadalaikos, ne tikai ziemā',
