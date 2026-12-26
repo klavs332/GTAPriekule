@@ -215,11 +215,16 @@ test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits th
   frame(5.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(5.45).eye))<.43);
   frame(6.31);const start=stage.cap.quaternion.clone();
   frame(6.75);const nod=stage.cap.quaternion.clone();
-  assert.ok(start.angleTo(nod)>.10,'Gatis turns and nods');
+  assert.ok(start.angleTo(nod)>.10,'Klāvs turns and nods');
   frame(7.14);frame(6.75);assert.ok(nod.angleTo(stage.cap.quaternion)<1e-6,'same gesture after seeking');
   assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
   assert.deepEqual(frame(2.42),before);
  }
+ assert.equal(tyres.speech[0].who,'klavs');
+ assert.equal(tyres.stamp.to,tyres.sign.from);
+ assert.equal(tyres.sign.to,tyres.length);
+ assert.equal(tyres.sign.text,'Āšākās riepas Priekulē');
+ assert.equal(tyres.view(tyres.sign.from).veil,1);
  const clips=await decode({createBuffer:(_,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}},decodeAudioData:b=>b},tyres.clips);
  for(const c of [...tyres.cues,...tyres.speech])assert.ok(c.t>=0&&c.t<tyres.length&&clips[c.clip]);
  assert.ok(clips.airGun.getChannelData(0).some(x=>Math.abs(x)>.05));

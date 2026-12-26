@@ -3,7 +3,9 @@
 import * as T from 'three';
 import {shops,spot} from '../places.js';
 import {makeCar} from '../cars.js';
-import {castActor} from './actors.js';
+import {portraitActor} from './team/actor.js';
+import {team} from './team/profiles.js';
+import {groom} from './team/groom.js';
 import {clamp,during,keyed,mix,puppet,rise,turned} from './puppet.js';
 import {shade} from './props.js';
 import {mouths} from './voice.js';
@@ -14,11 +16,12 @@ import slam from './voices/cirtiens.mp3';
 import cloth from './voices/drebes.mp3';
 import glass from './voices/stikls.mp3';
 
-export const id='asas-riepas',title='Ašās riepas',length=8.75,shop=shops.find(s=>s.id==='riepas');
+export const id='asas-riepas',title='Ašās riepas',length=10.5,shop=shops.find(s=>s.id==='riepas');
 const PI=Math.PI,v=(...a)=>new T.Vector3(...a),HIT=5.5,GROUND=5.875,STOP=7.25;
-export const stamp={from:STOP,to:length,name:'RIEPAS',trade:'UZLIKTAS',deed:'OPERATORS NOGĀZTS',firm:'SERVISS “AŠĀS RIEPAS”',number:'0018',
+export const sign={from:8.75,to:length,text:'Āšākās riepas Priekulē'};
+export const stamp={from:STOP,to:sign.from,name:'RIEPAS',trade:'UZLIKTAS',deed:'OPERATORS NOGĀZTS',firm:'SERVISS “AŠĀS RIEPAS”',number:'0018',
  lines:[['Riepu montāža','4 gab.'],['Kameras remonts','1 gab.']]};
-export const speech=[{t:6.42,end:7.08,who:'gatis',text:'Dzīvs.',clip:'dzivs'}];
+export const speech=[{t:6.42,end:7.08,who:'klavs',text:'Dzīvs.',clip:'dzivs'}];
 const mouth=mouths(speech,{dzivs:[.8,'d.08 z.14 ī.26 v.44 s.52 _.68']});
 const bolts=[1.25,1.50,1.75,3.83,4.04,4.25];
 // The hammer and its run-down, triggered on the same frames as the kick of the socket.
@@ -82,7 +85,7 @@ export function view(t){
   return {...base,eye:[lens[0]-.45*u,.31+.24*Math.sin(PI*u)-.18*u,lens[2]+.43*u],at:[0,1.2+5*u,-1],fov:61,roll:-1.12*u,veil:1-rise(t,HIT+.04,HIT+.16)};
  }
  const lean=rise(t,GROUND,6.36);
- return {...base,eye:[-1.5,.105,1.45],at:[-1.04,.96,.51],fov:50-20*lean,roll:-.32+.065*Math.sin((t-GROUND)*35)*(1-lean),focus:1.16,open:.48};
+ return {...base,eye:[-1.5,.105,1.45],at:[-1.04,.96,.51],fov:50-20*lean,roll:-.32+.065*Math.sin((t-GROUND)*35)*(1-lean),focus:1.16,open:.48,veil:t>=sign.from?1:0};
 }
 
 // A yellow impact wrench with a long steel socket, and the disc left behind the wheel.
@@ -126,7 +129,10 @@ function equipment(radius){
 }
 
 export async function build({vehicle,services,floor}){
- const {kind,look}=vehicle(),actor=await castActor('gatis'),rig=puppet(actor);
+ const index=team.findIndex(p=>p.name==='Klāvs'),profile=team[index];
+ const {actor}=await portraitActor(index,profile,{groom:(...args)=>groom(index,...args),badge:'KLĀVS'});
+ actor.group.name=profile.name;
+ const {kind,look}=vehicle(),rig=puppet(actor);
  const set=new T.Group(),car=makeCar(kind,{remote:true,...look});
  const {pivot,rolling}=car.wheels.find(w=>w.front&&w.pivot.position.x<0),p=pivot.position,tools=equipment(p.y);
  car.group.rotation.y=PI/2;car.group.position.set(-p.z,0,p.x);
@@ -214,7 +220,7 @@ export function pose(time,stage){
  gun.visible=!fallen;gun.position.copy(rig.grip('Left',.081,.032));gun.rotation.set(-.83*back,0,.052*fire);
  cap.position.copy(rig.eyes());cap.quaternion.copy(rig.skull());
  actor.look(...rig.towards(fallen?v(-1.5,.105,1.45):look?v(wx,wy,wz):v(0,h,0)));
- actor.face({...mouth('gatis',t),squint:.3-.3*look+.35*nod,blink:during(t,5.5,5.55,5.61,5.74)+during(t,6.19,6.23,6.28,6.35),
+ actor.face({...mouth('klavs',t),squint:.3-.3*look+.35*nod,blink:during(t,5.5,5.55,5.61,5.74)+during(t,6.19,6.23,6.28,6.35),
   browUp:fallen?.42:.72*look,smile:.58*rise(t,6.94,7.24),browDown:.3*(1-look)});
  feet.position.set(x,floor(x,z)+.023,z);
 }
