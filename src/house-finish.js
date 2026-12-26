@@ -335,7 +335,7 @@ export function houseFinish(sheet){
       float grey=dot(col,vec3(.36,.52,.12)),bleach=clamp(.18+.38*age+.45*(spread-.5)+.22*(own-.5),0.,.7);
       col=mix(col,vec3(grey)*vec3(1.10,1.,.93),painted*bleach);
       col*=1.+(wavy?.19:.11)*(batch-.5);
-      if(wavy&&swap>.94)col=mix(col,painted>.5?col*vec3(.74,.72,.72):vec3(.44,.44,.43),.75);
+      if(wavy&&swap>.95)col=painted>.5?col*vec3(.80,.79,.79):min(vec3(.42,.42,.41),col*1.3);
       // Rain carries dirt down the troughs. It stays where it dries: above the lap of the next sheet and on the lowest rows.
       float run2=townNoise(vec2(lay.x*(wavy?6.67:9.),lay.y*.55)+home*40.),low=wavy?1.-smoothstep(.0,.30,lap):1.-smoothstep(.0,.16,lap);
       float eaves=laid?exp(-max(0.,-houseUv.y*4.)*1.1):0.;
