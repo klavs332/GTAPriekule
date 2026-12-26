@@ -292,7 +292,7 @@ test('The straight pipe goes on every car, costs once, adds no power and can be 
  assert.ok(!career({saved:'{"cars":{"golf":{"turbo":true}}}'}).car('golf').izputejs,'an older save has none');
  assert.ok(!career({saved:'{"cars":{"golf":{"izputejs":1}}}'}).car('golf').izputejs,'only a real yes counts');
  // Each car has its own.
- for(const id of Object.keys(tanks)){
+ for(const id of collection){
   const one=rich({save:s=>text=s});assert.ok(!piped(one.car(id)),id+' starts quiet');assert.equal(one.buy(id,'izputejs'),'ok');
   const back=career({saved:text});assert.deepEqual(Object.keys(tanks).filter(k=>piped(back.car(k))),[id]);
   assert.equal(one.swapPipe(id),false);assert.ok(!piped(career({saved:text}).car(id))&&career({saved:text}).car(id).izputejs);
@@ -306,7 +306,7 @@ test('Each car is offered only what goes on it',()=>{
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
- for(const id of Object.keys(tanks)){
+ for(const id of collection){
   let text=null;const c=rich({save:s=>text=s}),own=peak(specs[id]).ps;
   assert.equal(c.buy(id,'konuss'),'ok');assert.equal(c.buy(id,'konuss'),'have');
   assert.ok(Math.abs(peak(c.spec(id)).ps-own-parts.konuss.ps)<.05,id+' '+own+' '+peak(c.spec(id)).ps);
@@ -539,7 +539,7 @@ test('Weight and suspension: lighter is quicker, stiffer corners harder, and bot
 });
 test('Stage 2 needs both big parts, gives 30 to 45 per cent by luck alone and never stacks',()=>{
  let text=null;
- for(const id of Object.keys(tanks)){
+ for(const id of collection){
   const c=rich({save:s=>text=s}),t=c.car(id);
   assert.equal(c.stage2(id).result,'none');c.buy(id,big(id));assert.equal(c.stage2(id).result,'none');
   const other=rich();other.buy(id,'lielsprauslas');assert.equal(other.stage2(id).result,'none');
@@ -688,39 +688,39 @@ test('Better tyres stop sooner and corner faster on asphalt, studs do it only in
  }
 });
 test('The paint shop: rust grows with the road, is cut out for money, and a colour belongs to one car',()=>{
- let text='';const c=career({saved:'{"money":2000}',save:t=>text=t}),t=c.car('golf3');
- assert.equal(t.rusa,25);assert.equal(c.car('golf').rusa,45);assert.equal(c.look('golf3').color,undefined);
- c.corrode('golf3',10000,false);const dry=t.rusa-25;c.corrode('golf3',10000,true);assert.ok(Math.abs(dry-4)<1e-9&&Math.abs(t.rusa-41)<1e-9);
- assert.equal(c.rustCost('golf3'),41*6);assert.equal(c.derust('golf3'),'ok');assert.equal(c.state.money,2000-246);assert.equal(c.derust('golf3'),'have');assert.equal(c.look('golf3').rust,0);
- assert.equal(c.respray('golf3','roza'),'ok');assert.equal(c.respray('golf3','roza'),'have');assert.equal(c.respray('golf3','nav'),'none');assert.equal(c.state.money,2000-546);
- assert.match(c.look('golf3').color,/^#/);assert.equal(c.look('golf').color,undefined);assert.equal(c.respray('bmw','zelts'),'ok');
- assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('golf3',null),'ok');assert.equal(c.look('golf3').color,undefined);
+ let text='';const c=career({saved:'{"money":2000}',save:t=>text=t}),t=c.car('golf3t');
+ assert.equal(t.rusa,25);assert.equal(c.car('golf').rusa,45);assert.equal(c.look('golf3t').color,undefined);
+ c.corrode('golf3t',10000,false);const dry=t.rusa-25;c.corrode('golf3t',10000,true);assert.ok(Math.abs(dry-4)<1e-9&&Math.abs(t.rusa-41)<1e-9);
+ assert.equal(c.rustCost('golf3t'),41*6);assert.equal(c.derust('golf3t'),'ok');assert.equal(c.state.money,2000-246);assert.equal(c.derust('golf3t'),'have');assert.equal(c.look('golf3t').rust,0);
+ assert.equal(c.respray('golf3t','roza'),'ok');assert.equal(c.respray('golf3t','roza'),'have');assert.equal(c.respray('golf3t','nav'),'none');assert.equal(c.state.money,2000-546);
+ assert.match(c.look('golf3t').color,/^#/);assert.equal(c.look('golf').color,undefined);assert.equal(c.respray('bmw','zelts'),'ok');
+ assert.deepEqual(career({saved:text}).state,c.state);assert.equal(c.respray('golf3t',null),'ok');assert.equal(c.look('golf3t').color,undefined);
  // Once repaired it stays so, also after loading and in winter. Another car goes on rusting.
- c.corrode('golf3',1e9,true);assert.equal(t.rusa,0);assert.equal(c.rustCost('golf3'),0);
- const later=career({saved:text});later.corrode('golf3',1e9,true);assert.equal(later.look('golf3').rust,0);
- const repaired=career({saved:'{"cars":{"golf3":{"rusa":12},"golf":{"rusa":60}}}'});assert.equal(repaired.look('golf3').rust,0,'repaired before that was remembered');assert.equal(repaired.look('golf').rust,.6);
+ c.corrode('golf3t',1e9,true);assert.equal(t.rusa,0);assert.equal(c.rustCost('golf3t'),0);
+ const later=career({saved:text});later.corrode('golf3t',1e9,true);assert.equal(later.look('golf3t').rust,0);
+ const repaired=career({saved:'{"cars":{"golf3t":{"rusa":12},"golf":{"rusa":60}}}'});assert.equal(repaired.look('golf3t').rust,0,'repaired before that was remembered');assert.equal(repaired.look('golf').rust,.6);
  c.corrode('golf',1e9,true);assert.equal(c.car('golf').rusa,100);c.state.money=10;assert.equal(c.derust('golf'),'money');assert.equal(c.respray('golf','melns'),'money');
- const bad=career({saved:'{"cars":{"golf3":{"krasa":"<b>","rusa":900}}}'}).car('golf3');assert.ok(bad.krasa===null&&bad.rusa===100);
+ const bad=career({saved:'{"cars":{"golf3t":{"krasa":"<b>","rusa":900}}}'}).car('golf3t');assert.ok(bad.krasa===null&&bad.rusa===100);
 });
 
 test('The rotten Passat: repaired today, rusted through again after one day, whichever car is driven',()=>{
  let text='';const c=career({saved:'{"version":4,"money":9000,"story":2,"beaten":1,"owned":["b6"]}',save:t=>text=t}),t=c.car('b6'),near=(a,b)=>assert.ok(Math.abs(a-b)<.01,a+' '+b);
  const drive=(c,kind,seconds)=>{const through=[];for(let i=0;i<seconds*20;i++)through.push(...c.step(.05,kind,null));return through};
- assert.ok(c.owns('b6')&&c.rustsBack('b6')&&!c.rustsBack('golf3'));assert.equal(t.rusa,100);assert.equal(c.look('b6').rust,1);assert.equal(c.rustCost('b6'),600);
+ assert.ok(c.owns('b6')&&c.rustsBack('b6')&&!c.rustsBack('golf3t'));assert.equal(t.rusa,100);assert.equal(c.look('b6').rust,1);assert.equal(c.rustCost('b6'),600);
  assert.deepEqual(drive(c,'b6',30),[],'it was through already');
- assert.equal(c.derust('golf3'),'ok');assert.equal(c.derust('b6'),'ok');assert.ok(t.rusa===0&&t.bezrusas===false);assert.equal(c.look('b6').rust,0);assert.equal(c.derust('b6'),'have');
+ assert.equal(c.derust('golf3t'),'ok');assert.equal(c.derust('b6'),'ok');assert.ok(t.rusa===0&&t.bezrusas===false);assert.equal(c.look('b6').rust,0);assert.equal(c.derust('b6'),'have');
  // Stored right after the repair it is clean, but goes on rusting.
  assert.deepEqual(career({saved:text}).state,c.state);const fresh=career({saved:text});assert.equal(fresh.look('b6').rust,0);assert.deepEqual(drive(fresh,'b6',DAY),['b6']);assert.equal(fresh.car('b6').rusa,100);
  c.corrode('b6',1e9,true);assert.equal(t.rusa,0,'the kilometres add nothing, only the time');
  assert.deepEqual(drive(c,'golf3',DAY/2),[]);near(t.rusa,50);c.flush();
  const later=career({saved:text});near(later.car('b6').rusa,50);assert.equal(later.car('b6').bezrusas,false);
  assert.deepEqual(drive(later,'b6',DAY/2-5),[]);assert.ok(later.car('b6').rusa<100);assert.deepEqual(drive(later,'b6',10),['b6'],'told once');assert.equal(later.car('b6').rusa,100);assert.deepEqual(drive(later,'b6',DAY),[]);
- later.corrode('golf3',1e9,true);assert.equal(later.car('golf3').rusa,0,'the others stay repaired');
+ later.corrode('golf3t',1e9,true);assert.equal(later.car('golf3t').rusa,0,'the others stay repaired');
  // Waiting for the night is time as well. The old marks of a save cannot stop it either.
  later.derust('b6');later.state.hour=10;assert.deepEqual(later.wait(22),[]);near(later.car('b6').rusa,50);assert.equal(later.state.hour,22);
  assert.equal(career({saved:'{"cars":{"b6":{"rusa":12,"bezrusas":true}}}'}).car('b6').rusa,12);assert.equal(career({saved:'{"cars":{"b6":{"rusa":"x"}}}'}).car('b6').rusa,100);
  // Nobody hears about one that is not his.
- assert.deepEqual(drive(career({saved:'{"cars":{"b6":{"rusa":99.9}}}'}),'golf3',10),[]);
+ assert.deepEqual(drive(career({saved:'{"cars":{"b6":{"rusa":99.9}}}'}),'golf3t',10),[]);
  for(const list of ['rotten','again','back'])assert.ok(shops.krasotava[list].length>1&&shops.krasotava[list].every(l=>l.length<80));
 });
 
@@ -771,7 +771,7 @@ test('The guide knows the way to every car at every moment of the career',()=>{
  c.finish('arvids',true,100);assert.match(nextStep(c,name).text,/^Uzvari dragā, un atveras/,'only what is left');
  c.finish('arvids2',true,100);assert.equal(at(c,'bora').state,'buy');
  c.state.money=1000;assert.match(at(c,'bora').text,/Vēl vajag 400/);c.state.money=1400;assert.match(at(c,'bora').text,/Naudas pietiek/);
- c.sell('golf3');assert.equal(at(c,'golf3').state,'back');
+ assert.equal(c.buyCar(lots[0],lots[0].cars.find(x=>x.kind==='bora')),'ok');c.sell('golf3');assert.equal(at(c,'golf3').state,'back');
  for(const e of ladder.slice(1)){assert.match(nextStep(c,name).text,new RegExp(e.whom));prove(c);beat(c,e.id)}
  assert.equal(nextStep(c,name).go,null);assert.ok(waysTo(c).every(w=>['own','back','buy'].includes(w.state)));
 });
