@@ -29,26 +29,27 @@ export const audi80={
  suspension:{roll:.0070,pitch:.0044,hz:1.65,damp:.40,delay:.080,frontRoll:.55},
  // Cd 0.30 on 1.99 square metres and the drag of the quattro underneath.
  aero:{area:.625,roll:.0120,soil:.053},
- // Five cylinders fire every 144 degrees: no beat of a V, but a warble of two and a half
- // pulses a turn. A hoarse growl low down that opens into a hollow howl.
+ // Fitted to recordings of Audi fives (Sport quattro, 80 Turbo), order by order. Two and a half firings a turn are the note.
+ // What tells a five from anything else: its third overtone, order 7.5, stands only 5 to 10 dB under the note, and the uneven
+ // cylinders limp below and above it, orders 2 and 3. A hoarse growl low down that opens into a hollow howl.
  sound:{
   ...s4.sound,
-  level:.58,exhaust:.70,even:.24,idleFuel:.17,dark:3000,drive:[1.05,2.2],rasp:.30,air:460,intake:.16,release:.26,
-  pulse:{fall:[54,86],rise:[18,11],pump:.32},
-  uneven:{force:[1,.82,.96,.78,.90],time:[0,.012,-.006,.014,-.008],cycle:.06},
-  pipe:{length:4.2,speed:560,closed:.45,open:.60,dull:820,turbo:820,lowcut:54,steepen:.42},
-  formants:[[82,1.3,1.1],[145,1.5,1.6],[260,1.5,1.55],[500,1.8,1.3],[980,2.1,.70]],
+  level:.58,exhaust:.70,even:.24,idleFuel:.17,dark:9000,body:1.1,drive:[1.05,1.58],rasp:.347,air:460,intake:.16,release:.26,
+  pulse:{fall:[54,36.6],rise:[18,2],pump:.32},
+  uneven:{force:[1,1,.644,.6,.513],time:[0,.00763,-.0145,.00285,-.0228],cycle:.06},
+  pipe:{length:2.33,speed:560,closed:.412,open:.41,dull:3280,turbo:2800,lowcut:51.7,steepen:.907},
+  formants:[[64,1.84,1.05],[146,4,1.62],[546,1.62,1.59],[784,2.87,1.27],[1490,1.16,.721]],
   // Nothing to whistle and nothing to blow off.
   turbo:{...s4.sound.turbo,level:0,air:0},valve:{...s4.sound.valve,level:0},
   // Nothing between the filter and the valves: of all of them this one howls the most.
   konuss:{cone:{level:.42,light:.07,top:6000,rise:1.05,gulp:[62,20],modes:[[185,1.7,1],[370,2.4,1.3],[750,2.8,.9],[1500,3,.35]],hiss:[2200,.5]}},
   straight:{
    ...s4.sound.straight,
-   level:.50,exhaust:1,even:.14,idleFuel:.2,dark:5400,drive:[1.05,2.3],rasp:.40,release:.45,
-   pulse:{fall:[46,74],rise:[11,6],pump:.34},
-   uneven:{force:[1,.75,.95,.70,.88],cycle:.08},
-   pipe:{closed:.5,open:.74,dull:1900,turbo:1900,lowcut:44,steepen:.95},
-   formants:[[78,1.2,2.0],[140,1.4,2.5],[255,1.5,1.9],[480,1.7,1.8],[960,1.9,1.4],[1800,2.2,.65]],
+   level:.571,exhaust:1.06,even:.14,idleFuel:.15,dark:9000,body:1.1,drive:[1.64,2.39],rasp:.341,release:.45,
+   pulse:{fall:[59.2,32.3],rise:[18,2.21],pump:.219},
+   uneven:{force:[1,1,.686,.6,.5],time:[0,.00354,-.00845,0,-.03],cycle:.06},
+   pipe:{length:2.33,speed:560,closed:.499,open:.371,dull:2240,turbo:2450,lowcut:46.3,steepen:1},
+   formants:[[63.4,1.93,1.06],[146,4,1.59],[595,1.63,1.59],[779,2.75,1.28],[1100,1.48,.698]],
    turbo:{level:0},valve:{level:0}
   }
  }

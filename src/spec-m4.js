@@ -27,28 +27,28 @@ export const m4={
  suspension:{roll:.0046,pitch:.0032,hz:2.05,damp:.48,delay:.060,frontRoll:.57},
  // Cd 0.34 on 2.24 square metres.
  aero:{area:.76,roll:.0118,soil:.056},
- // An even straight six: the third order (three firings a turn) carries the note, but the sixth, ninth and twelfth stand
- // close behind it. Those overtones are the metallic howl; with the third alone it hums like an organ pipe. So the pulses
- // are short, little is choked in the pipe and the resonances sit high, at 2-3 kHz, not on the firing frequency.
- // Cylinders 1-3 and 4-6 blow into a turbo each and answer in turn, 1-5-3-6-2-4: every other beat is a little weaker
- // and later, a faint growl (orders 1.5 and 4.5) well below that of a V6. No clatter.
+ // Fitted to recordings of BMW straight sixes, order by order. The third order (three firings a turn) carries the note. The
+ // sixth is almost as loud at 2400-3000 rpm, where it falls on the 270 Hz note of the exhaust, and 10 dB weaker above
+ // 4000: that change with the revs is what a real six sounds like, a fixed row of overtones is a synthesizer.
+ // Cylinders 1-3 and 4-6 blow into a turbo each and answer in turn, 1-5-3-6-2-4: every other beat is weaker and later,
+ // the growl (orders 1.5 and 4.5, some 16 dB under the note). No clatter.
  sound:{
   ...s4.sound,
-  level:.90,exhaust:.66,even:.06,idleFuel:.155,dark:7000,body:.23,drive:[1.4,2.2],rasp:.40,air:340,intake:.09,release:.30,wind:.5,
-  pulse:{fall:[40,14],rise:[5.2,3.9],pump:.22},
-  uneven:{force:[1,.77,.96,.74,.98,.79],time:[0,.031,-.003,.033,-.004,.029],cycle:.05},
-  pipe:{length:2.72,speed:565,closed:.15,open:.51,dull:3000,turbo:4900,lowcut:176,steepen:.55},
-  formants:[[95,1.1,1.5],[560,1.1,.3],[1150,1.4,.5],[2100,1.8,3],[3100,2.4,.22]],
+  level:.76,exhaust:.66,even:.06,idleFuel:.155,dark:8570,body:.219,drive:[1.4,1.2],rasp:.496,air:340,intake:.09,release:.30,wind:.5,
+  pulse:{fall:[40,20.9],rise:[5.2,4.67],pump:.22},
+  uneven:{force:[1,.6,.96,.6,.98,.842],time:[0,.024,-.003,.04,-.004,.0293],cycle:.05},
+  pipe:{length:3.58,speed:565,closed:.226,open:.395,dull:3230,turbo:3590,lowcut:180,steepen:.873},
+  formants:[[72.9,2.6,1.47],[108,1.48,.982],[264,1.42,2.21],[563,1.47,.674],[2270,.943,.935],[3610,1.27,1.2]],
   turbo:{full:1.2,hz:[1100,5200],level:.15,air:.28,tone:.05,width:.16,wake:[2000,2800],rush:.45,inertia:190,revs:7.4},
   valve:{...s4.sound.valve,level:.34,fall:.45,hold:.6,hz:[2600,5600]},
   // This exhaust is fuller than the S4's, so the open filter has to breathe louder to be heard over it.
-  konuss:{...s4.sound.konuss,cone:{...s4.sound.konuss.cone,level:.54}},
+  konuss:{...s4.sound.konuss,cone:{...s4.sound.konuss.cone,level:.45}},
   straight:{
-   level:.68,exhaust:1.04,even:.03,idleFuel:.17,dark:9000,body:.5,drive:[1.4,2.3],rasp:.50,release:.5,
-   pulse:{fall:[40,18],rise:[4.6,3.4],pump:.27},
-   uneven:{force:[1,.72,.95,.69,.97,.74],cycle:.07},
-   pipe:{closed:.24,open:.62,dull:3600,turbo:5600,lowcut:110,steepen:.75},
-   formants:[[90,1.1,2.4],[180,1.2,.6],[560,1.2,.6],[1150,1.5,.9],[2100,1.8,3],[3100,2.4,.4]],
+   level:.685,exhaust:1.16,even:.03,idleFuel:.248,dark:9000,body:.256,drive:[1.8,1.54],rasp:.431,release:.5,
+   pulse:{fall:[30,20.9],rise:[5.2,5.53],pump:.245},
+   uneven:{force:[1,.6,.96,.6,.98,.842],time:[0,.0369,-.003,.0353,-.004,.0268],cycle:.05},
+   pipe:{length:3.58,speed:565,closed:.125,open:.35,dull:2390,turbo:2310,lowcut:180,steepen:1},
+   formants:[[74.1,3.83,1.43],[101,1.33,.996],[266,1.3,2.21],[611,1.49,.686],[3290,1.04,.934],[4470,.937,1.2]],
    turbo:{level:.28},valve:{level:.62}
   }
  }
