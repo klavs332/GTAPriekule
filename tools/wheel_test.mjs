@@ -63,6 +63,23 @@ test('Paddles go one gear at a time, the H lever stands in a gear or between the
 const none={forward:0,back:0,left:0,right:0,hand:false};
 const fresh=()=>({speed:0,slip:0,steer:0,turn:0,spin:0,dir:0});
 const go=(c,k,input,seconds)=>{for(let t=0;t<seconds;t+=.01)c.dir+=move(c,.01,{...none,...(typeof input==='function'?input(c):input)},0,0,specs[k]);return c};
+test('MOZA clutch takes over on its own and lets the engine rev with automatic shifts',()=>{
+ const {w,base}=taught();w.rest();w.poll(0);
+ base.axes[6]=0;assert.ok(w.poll(16).took);near(w.drive(0,false).clutch,.5);
+ base.axes[6]=base.axes[2]=1;w.poll(32);
+ const c=go(fresh(),'golf',w.drive(0,false),2);
+ assert.ok(Math.abs(c.speed)<.1&&c.engine.rpm>3000);
+ base.axes[6]=-1;w.poll(48);go(c,'golf',w.drive(0,false),2);assert.ok(c.speed>3);
+ base.axes[6]=1;w.poll(64);go(c,'golf',w.drive(c.speed,false),4);
+ assert.equal(c.engine.gear,0);
+});
+test('Unplugging a separate clutch while driving pauses wheel input',()=>{
+ const pedal=device('MOZA Pedals',[1]);
+ const {w,list}=rig({saved:JSON.stringify({clutch:{d:pedal.id,a:0,rest:1,full:-1}})});
+ list.push(pedal);w.poll(0);pedal.axes[0]=-1;w.poll(16);
+ assert.equal(w.drive(0,true).clutch,1);
+ list.pop();assert.ok(w.poll(32).lost);assert.ok(!w.on);
+});
 test('With the manual gearbox every car stays in its gear, revs in neutral, reverses and coasts',()=>{
  for(const k in specs){
   const cut=specs[k].engine.limiter.cut,c=go(fresh(),k,{forward:1,gear:1},9),top=c.speed;

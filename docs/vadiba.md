@@ -93,6 +93,8 @@ Der MOZA R3 un citas USB stūres, pedāļi, lāpstiņas un kulises (secīgās un
 2. Atver pauzi (**Esc**) → **Iestatījumi** → **Vadība** → **Stūre, pedāļi un kulise** → **Iestatīt visu pēc kārtas**.
 3. Izpildi, ko prasa ekrāns. Ko tev nav, to izlaid. Iestatījumi paliek šajā pārlūkā, un katru daļu var mainīt atsevišķi. Josliņas uzreiz rāda, vai pedāļi darbojas.
 
+**Sajūgs** darbojas arī ar automātisko kārbu. Iestati to tāpat kā pārējos pedāļus. Nospied sajūgu līdz galam, lai uzgāzētu, un pakāpeniski atlaid, lai sāktu braukt. Kamēr sajūgs ir izspiests, automāts nepārslēdz pārnesumus.
+
 Stūres leņķis tieši nosaka priekšējo riteņu leņķi. Griešanās leņķi iestati ražotāja programmā (MOZA Pit House), der 900°. Izvēlnēs lieto peli, taustiņus vai pulti.
 
 **Spēks stūrē** (force feedback) strādā Chrome un Edge pārlūkā datorā, caur WebHID. Tajā pašā panelī spied **Ieslēgt spēku**, izvēlies stūri un atlaid to: tā nedaudz pakustas, lai spēle zinātu, uz kuru pusi stumt. Ja stūrei vēlāk iemāca citu asi, spēks izslēdzas, līdz to ieslēdz no jauna; ja tā pati ass skaita uz otru pusi, virziens apgriežas pats. Stūre velk taisni, kļūst viegla, kad priekšējās riepas slīd, kratās ārpus asfalta un rauj triecienā. Der stūres ar USB standarta spēku (PID), arī MOZA. Pauzē, citā logā un pēc 2 sekundēm bez ziņas no spēles spēks pazūd. Spēka protokols ir `src/ffb.js`, sajūta `src/feel.js`. Ar īstu stūri tas vēl nav pārbaudīts.

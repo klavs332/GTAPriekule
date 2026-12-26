@@ -144,6 +144,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const {length:L,a,b,height:h}=M,m=M.kg;
  // With his own gear lever (input.gear) the player has a brake that only brakes, and may use both
  // pedals at once. Otherwise the gearbox shifts by itself and the brake is also the way back.
+ const clutch=clamp(((input.clutch||0)-.25)/.5,0,1);
  const manual=input.gear!=null;e.manual=manual;
  c.braking=!!(input.hand||(manual?input.back:(input.forward&&u<-.4&&!p.flung)||(input.back&&u>.4)));
  const wants=manual?!!input.forward:!c.braking&&(input.forward||input.back);c.gas=wants&&!(manual&&!input.gear)?1:0;
@@ -247,7 +248,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    if(!e.shift){e.gear=p.next;p.wait=.35;p.limit=p.cuts=0}
   }else{
    p.close=poised?0:Math.min(1,p.close+s/B.bite);p.wait=Math.max(0,p.wait-s);
-   if(!manual&&e.gear>=0&&!p.wait&&(u>1||p.flung)){
+   if(!manual&&!clutch&&e.gear>=0&&!p.wait&&(u>1||p.flung)){
     const road=u/W.radius*B.final*RPM; // times a ratio: rpm without wheelspin
     // Flat out the driver runs into the fuel cut and holds it for a moment. While
     // drifting he stays in gear much longer. Otherwise he changes up early.
@@ -283,7 +284,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const ease=wild?1:1-D.ease*clamp((Math.abs(spinning)-free)/(free*.5+.9),0,1);
   p.ease+=(ease-p.ease)*(1-Math.exp(-s/.03));
   // Pulling away he holds the revs and lets the clutch in, he does not let it scream.
-  const apart=revving?1:manual?p.free?1:clamp(((input.clutch||0)-.25)/.5,0,1):0;
+  const apart=revving||(manual&&p.free)?1:clutch;
   const launching=!wild&&!p.flung&&apart<1&&e.gear<1&&(line<E.launch[0]||start?.how==='green');
   const rise=e.rpm<E.idle+(E.limiter.cut+(soft?0:60)-E.idle)*p.throttle;
   const pull=p.fuel&&!soft||e.shift?0:poised?p.throttle*clamp(((E.launch[1]+E.limiter.cut)/2-e.rpm)/400,0,1):revving?(rise?.25:.05)*Math.min(1,p.throttle*3):p.throttle*p.ease*(held?soft:1)*(launching?clamp((E.launch[1]+(start?.how==='green'?900:450)-e.rpm)/400,.3,1):1);
