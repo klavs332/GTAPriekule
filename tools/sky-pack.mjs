@@ -1,7 +1,8 @@
 // The Radiance panorama has long horizontal gradients. The file's RLE
 // hides those from HTTP compression. Retain every RGBE byte, including
 // the exponent, and encode the small differences in four bits.
-export function packSky(input){
+// `rows`: below these the last one is repeated, which takes no room.
+export function packSky(input,rows=Infinity){
  const header=input.toString('latin1',0,1024).match(/^#\?RADIANCE\n[\s\S]*?\n-Y (\d+) \+X (\d+)\n/);
  if(!header)throw Error('Unsupported HDR header');
  const h=Number(header[1]),w=Number(header[2]),n=h*w;
@@ -23,6 +24,7 @@ export function packSky(input){
   }
  }
  if(at!==input.length)throw Error('Wrong HDR length');
+ for(let k=0;k<4;k++)for(let y=rows;y<h;y++)planes.copyWithin(k*n+y*w,k*n+(rows-1)*w,k*n+rows*w);
  // HDRLoader detects an uncompressed stream by its first pixel.
  if(planes[0]===2&&planes[n]===2&&planes[2*n]<128)throw Error('Ambiguous first HDR pixel');
  const packed=Buffer.alloc(8+6*n);

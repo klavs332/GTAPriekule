@@ -643,7 +643,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   try{draw(0,0,0,0,0)}finally{[mode,inspecting]=before;mirrorTime=Infinity}
   // The card works on by itself. The bar stays until it is done, but never for long.
   const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),from=performance.now();gl.flush();
-  do await step(.98);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
+  do await step(.98,true);while(gl.getSyncParameter(done,gl.SYNC_STATUS)!==gl.SIGNALED&&!gl.isContextLost()&&performance.now()-from<15000);
   gl.deleteSync(done);
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
@@ -667,7 +667,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const from=performance.now(),{programs}=renderer.info;
   for(;;){
    const done=programs.filter(p=>p.isReady()).length;
-   await step(.78+.2*done/programs.length);
+   await step(.78+.2*done/programs.length,true);
    if(done===programs.length||performance.now()-from>60000)break;
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
