@@ -118,7 +118,7 @@ function materials(paint){
 function bumperOf(out,mat,end,look,plateAt,fine){
  const {sign,centre,length:L,low,top}=end,under=low+(look.drop||0),k=clamp(L/1.18,.94,1.22),both=list=>(list||[]).flatMap(o=>o.one?[o]:[o,{...o,flip:true}]);
  const turnTo=(s,y)=>{const f=end.turn(s),q=f/36*pi/2,u=Math.abs(s)/L;return [f,q-smooth(u,.72,1)*Math.asin(clamp(end.gap(y)/.85,0,.5))]};
- const highest=s=>top(Math.min(.9,Math.abs(s)));
+ const highest=s=>look.seam?look.seam(Math.abs(s)):top(Math.min(.9,Math.abs(s)));
  /** Radius of the new skin. It meets the body at the seam above and at the edge of the arch. */
  function radius(s,y,f){
   if(look.keep)return end.at(end.foot,f);
@@ -127,7 +127,11 @@ function bumperOf(out,mat,end,look,plateAt,fine){
   const foot=clamp((under+.10-y)/.10,0,1.3);r-=.034*foot*foot;
   r+=.010*smooth(y,under+.08,under+.16)*(1-smooth(y,up-.10,up-.045)); // the full middle of the bumper
   r=mix(r,Math.max(end.flank(clamp(y,.24,up)),.7)+.004-.02*foot*foot,smooth(u,.84,.995)*.92);
-  return mix(r,end.at(end.edge,f)+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
+  // The E36 nose rolls back sharply just above its rub strip. Fit the
+  // shoulder to the panel at the seam, not the widest point below it.
+  const edge=end.at(end.edge,f);
+  const shoulder=look.seam?mix(edge,clamp(end.body(f,up),edge-.060,edge),1-smooth(u,.76,.93)):edge;
+  return mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
  }
  function at(s,y,off=0){
   const [f,q]=turnTo(s,y),r=radius(s,y,f)+off,m=s<0?-1:1;return [m*r*Math.sin(q),y,sign*(centre+r*Math.cos(q))];
@@ -259,7 +263,7 @@ function bumperOf(out,mat,end,look,plateAt,fine){
    const row=(dy,d)=>sweep(a,b,s=>pull(s,under+dy,d));
    out.loft(mat('dark'),[row(0,0),row(.012,.05),row(.03,.34)]);
   }
-  out.loft(mat(look.skin||'paint'),[sweep(-L,L,s=>at(s,highest(s))),sweep(-L,L,s=>pull(s,highest(s)+.002,.018))]);
+  out.loft(mat(look.skin||'paint'),[sweep(-L,L,s=>at(s,highest(s))),sweep(-L,L,s=>pull(s,highest(s)+.002,look.returnDepth??.018))]);
   for(const m of [-1,1]){const col=d=>Array.from({length:9},(_,i)=>{const p=at(m*L,mix(under,highest(L),i/8));return [p[0]-m*d,p[1],p[2]]});out.loft(mat('dark'),[col(0),col(.10)])}
  }
  const {lip}=look;
@@ -349,7 +353,8 @@ const rline={front:{gain:.012,drop:-.012,holes:[{one:true,shape:middle(.385,0,1)
 const rs={front:{gain:.018,drop:-.014,holes:comb3(.42,{shape:corner(.50,.80,-.05,1.55),cell:26},{cell:26}),lip:{out:.020,high:.012,mat:'paint'}},
  rear:{gain:.016,holes:[diffuser(.66,.135,{posts:[.10,.20,.30]})],pipes:[{at:[.47,.066],r:.060,ry:.044}],marks:reflex(.225)},sills:{}};
 const looks={
- e36:{m:{...m3,front:{...m3.front,holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.006,below:.030}]},
+ e36:{m:{...m3,front:{...m3.front,seam:s=>.498+.022*smooth(s,.26,.45)+.004*smooth(s,.55,.80),returnDepth:.060,
+  holes:[{one:true,shape:middle(.47,.0,1,.03),fill:'dark',deep:.036,slats:3},{shape:box(.54,.735,.12,.95,.01),fill:'comb',deep:.03}],lip:{out:.034,high:.018,mat:'black'},lines:[{mat:'black',wide:.032,out:.009,below:.058}]},
   rear:{...m3.rear,holes:[diffuser(.50,.105)],pipes:[{one:true,at:[-.41,.055],r:.036},{one:true,at:[-.325,.055],r:.036}],lines:[{mat:'black',wide:.034,out:.006,below:.034}]},boot:{high:.026}}},
  bmw:{m:{...m3,front:{...m3.front,holes:comb3(.40,{shape:corner(.475,.765,.0,1.18)}),lamps:[{at:[.62,.62],r:.036}]},boot:{high:.020}},
   csl:{...m3,front:{...m3.front,holes:[{one:true,shape:middle(.44,-.05,1.04),fill:'comb',deep:.036},{one:true,shape:({A,H,k})=>Array.from({length:14},(_,i)=>{const a=i/14*2*pi;return [-.625*k+.046*Math.cos(a),A+H*.62+.046*Math.sin(a)]}),round:.001,fill:'dark',deep:.05}],lip:{out:.045,high:.014,mat:'carbon',corners:true}},
