@@ -21,6 +21,27 @@ function drive(route,v,drivers,pause=0){
  }
  return {s,told,t};
 }
+test('At Līgo everybody takes the Joker once, in whichever of the five laps he likes, and cannot finish without it',()=>{
+ const base=G.courses.find(r=>r.id==='ligo5'),all=base.joker.routes;
+ assert.ok(base.solid&&base.laps===5&&all.length===5&&all.every(r=>r.length===base.length&&r.gates.length===base.gates.length));
+ for(const r of all){assert.equal(r.gates.at(-1).x,base.gates.at(-1).x);for(const g of r.gates)assert.ok(g.i>r.first&&g.i<=r.last)}
+ /** Along these points of the ground; `loops`: the laps by the outer loop. */
+ const go=(loops,most=9e5)=>{
+  let t=0;const s=G.groupRace({route:base,slot:0,drivers:[],startAt:0,tell(){},now:()=>t}),ends=[base.first],car={x:s.grid.x,z:s.grid.z,dir:0,speed:25,slip:0},line=[];
+  for(let k=1;k<=5;k++){const r=all[loops.includes(k)?k-1:k===5?0:4],per=r.gates.length/5,from=k>1?r.gates[per*(k-1)-1].i:r.first;line.push(...r.track.slice(from,r.gates[per*k-1].i))}
+  line.push(...all[0].track.slice(all[0].last,all[0].last+15));
+  let wrong=0,missed=0,seen=new Set(),low=Infinity;
+  for(let way=0;s.state!=='done'&&way/2<line.length-1&&t<most;way+=.25){
+   t+=10;const i=Math.floor(way/2),f=way/2%1,[p,q]=[line[i],line[i+1]];Object.assign(car,{x:p[0]+(q[0]-p[0])*f,z:p[1]+(q[1]-p[1])*f,dir:Math.atan2(q[0]-p[0],p[1]-q[1])});
+   s.step(.01,car,0,false);if(s.wrong)wrong++;if(s.missed)missed++;seen.add(s.route.lapAt(s.left));assert.ok(s.route.length-s.left>=0&&s.left<low+60);low=Math.min(low,s.left);
+  }
+  return {s,wrong,missed,laps:seen.size,car};
+ };
+ for(let k=1;k<=5;k++){const {s,wrong,missed,laps}=go([k]);assert.equal(s.state,'done','Joker in lap '+k);assert.equal(s.route.joker.lap,k);assert.ok(s.joker.done&&s.result.time>177&&s.result.time<181,s.result.time+' s');assert.deepEqual([wrong,missed,laps],[0,0,5],'lap '+k)}
+ const two=go([2,4]);assert.ok(two.s.state==='done'&&!two.wrong&&!two.missed,'a second time it only takes longer');assert.ok(two.s.result.time>181);
+ const none=go([]);assert.ok(none.s.state==='run'&&!none.s.result&&none.missed>0&&none.s.joker.now,'nobody is home without the Joker');
+ const [x,z]=none.s.back(none.car);assert.ok(all[4].joker.on(x,z)||Math.hypot(x-2174,z+1224)<60,'back to the fork: '+x+' '+z);
+});
 test('Nobody starts before the common moment, and a pause does not stop the clock',()=>{
  const r=G.courses[0],plain=drive(r,25,[]),held=drive(r,25,[],7000);
  assert.ok(plain.s.result.time>r.length/25-2&&plain.s.result.time<r.length/25+3,plain.s.result.time+' s');
@@ -69,8 +90,8 @@ function table(others){
  const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{x:0,z:0,speed:0}};
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
-  net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others},
-  start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
+  net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
+  finished:(r,s)=>t.done=[r.id,s],start:o=>{t.race=o;t.panel='';return ()=>{}},money:()=>t.euros,bet:n=>{const d=Math.max(-t.euros,n);t.euros+=d;return d}});
  t.type=v=>{$('betEuro').value=v;$('betEuro').oninput()};
  return t;
 }
@@ -110,5 +131,22 @@ test('From the challenge beside another car over the stake to the money and anot
   m.hear({t:'rx',no:0,why:'aiznemts'});assert.match(t.said.at(-1),/aizņemts/);
   // The list in the card, without horsepower.
   m.open();assert.equal(t.panel,'meet');assert.equal($('duelRows').all,'Jānis M4');$('duelRows').kids[0].onclick();assert.equal(t.panel,'bet');
+ }finally{performance.now=real}
+});
+test('The race at Līgo: its card, the cars that are in the way, and the time for the leaderboard',()=>{
+ const real=performance.now,at={t:1000};performance.now=()=>at.t;
+ try{
+  const he={id:2,name:'Jānis',kind:'m4',x:0,z:0,dir:0,speed:0,slip:0,doing:0},t=table([he]),{m,$}=t;
+  m.open('ligo5');assert.match($('meetSay').textContent,/saduras.*Džokers/);$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'ligo5'});
+  m.hear({t:'rs',no:3,r:'ligo5',left:5000,n:6000,in:[[1,'Es','golf'],[2,'Jānis','m4']]});m.paint();assert.deepEqual(t.ahead,[2]);
+  const s=t.race.race,g=s.grid,me={kind:'golf',x:g.x,z:g.z,dir:g.dir,speed:0,slip:0,turn:0};
+  // He stands three metres and a half beside me, sets off with me and then comes over.
+  const side=[Math.cos(g.dir),Math.sin(g.dir)],go=[Math.sin(g.dir),-Math.cos(g.dir)];let hit=0,way=0,off=3.5,back=null;
+  const step=v=>{at.t+=10;way+=v*.01;Object.assign(he,{x:g.x+go[0]*way-side[0]*off,z:g.z+go[1]*way-side[1]*off,dir:g.dir,speed:v});hit=Math.max(hit,s.step(.01,me,0,false))};
+  while(at.t<6500)step(0);assert.equal(s.state,'run');
+  const drive=(n,over)=>{for(let k=0;k<n;k++){off-=over*.01;me.x+=Math.sin(me.dir+me.slip)*me.speed*.01;me.z-=Math.cos(me.dir+me.slip)*me.speed*.01;step(5);if(hit&&back===null)back=me.slip}};
+  me.speed=5;me.dir=g.dir;drive(40,0);assert.equal(hit,0);he.slip=.35;drive(120,1.8);assert.ok(hit>.5,'touched at '+hit+' m/s');
+  // Whoever is home is not in the way any more, and I do not collide after the finish.
+  s.state='done';s.result={time:201.5};t.race.over();m.paint();assert.deepEqual(t.done,['ligo5',201.5]);assert.equal(t.ahead,null);
  }finally{performance.now=real}
 });
