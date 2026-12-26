@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {winter,festive} from './season.js';
 import {pick} from './device.js';
+import {once} from './once.js';
 
 const names=['pienene','celmallapa','abolins','dadzis','natre','burkskis','biskresins','usne',
  'gara zale','skarene','margrietina','cigorins','ugunspuke','skabene','vibotne','pelaskis',
@@ -17,7 +18,7 @@ export const BUSH=24,GARDEN=36,ROWS=6;
 export const U0=.002,V0=1-1/ROWS+.002,DU=.121,DV=1/ROWS-.004;
 const S=256,TAU=Math.PI*2;
 
-export function plantAtlas(){
+export const plantAtlas=once(()=>{
  const c=document.createElement('canvas'),size=pick(.5,.75,1);
  c.width=8*S*size;c.height=ROWS*S*size;
  const g=c.getContext('2d');g.scale(size,size);g.lineCap='round';
@@ -347,4 +348,4 @@ export function plantAtlas(){
  // Colour times cover, so that the small copies for the distance can be divided back without dark rims.
  map.premultiplyAlpha=true;map.colorSpace=T.SRGBColorSpace;map.anisotropy=pick(1,2,4);
  return map;
-}
+});

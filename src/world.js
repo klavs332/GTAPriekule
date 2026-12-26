@@ -17,7 +17,7 @@ import {lights,radiance} from './light.js';
 import {packNormals,packSky,standStill} from './memory.js';
 import {hazeEnd} from './haze.js';
 import {bladeView} from './in-view.js';
-import {landmark} from './landmarks.js';
+import {landmarkOf} from './ahead.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
@@ -149,7 +149,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let tagged=0;
  const from=(file,made)=>{for(;tagged<scene.children.length;tagged++)scene.children[tagged].userData.source='src/'+file+'.js';return made};
  for(const b of town.buildings){
-  const m=landmark(b.i,b.measure);
+  const m=landmarkOf(b);
   if(!m)continue;
   m.position.y=H(m.position.x,m.position.z);
   m.userData.building=b.i;scene.add(m);sites.push(m);excluded.add(b.i);

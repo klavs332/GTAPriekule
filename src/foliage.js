@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {winter,festive} from './season.js';
 import {pick} from './device.js';
+import {once} from './once.js';
 
 /** Metres that one repeat of a wall covers. */
 export const WALL=1.25;
@@ -11,7 +12,7 @@ export const WALL=1.25;
 export const HORNBEAM=0,SPRUCE=1,LILAC=2,STEMS=3,TIPS=4;
 const S=512,TAU=Math.PI*2,LAYERS=7;
 
-export function foliage(){
+export const foliage=once(()=>{
  const size=pick(128,256,512),k=size/S,c=document.createElement('canvas');c.width=c.height=size;
  const g=c.getContext('2d',{willReadFrequently:true}),data=new Uint8Array(size*size*4*LAYERS);
  let seed=90533;
@@ -154,4 +155,4 @@ export function foliage(){
  map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
  map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=pick(1,2,4,8);map.needsUpdate=true;
  return map;
-}
+});

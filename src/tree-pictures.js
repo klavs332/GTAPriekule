@@ -6,6 +6,7 @@ import {winter,festive} from './season.js';
 import {pick} from './device.js';
 import {seeded} from './tree-shapes.js';
 import photo from '../data/materials/miza.jpg';
+import {once} from './once.js';
 
 const TAU=Math.PI*2,{sin,cos,min,max}=Math,byte=v=>Math.round(255*min(1,max(0,v)));
 // The right half of every leaf from its stalk to its tip, one unit long.
@@ -20,7 +21,7 @@ const outlines=[
 ];
 const WOOD=.98;
 
-export function leafAtlas(){
+export const leafAtlas=once(()=>{
  const S=pick(192,256,384,512),c=document.createElement('canvas');c.width=S*8;c.height=S*2;
  const g=c.getContext('2d'),R=seeded(918273);
  const ink=(lum,hue,tilt=.5)=>`rgb(${byte(lum*.8)},${byte(hue)},${byte(tilt)})`;
@@ -235,12 +236,12 @@ export function leafAtlas(){
  }
  const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=pick(2,4,8,16);
  return map;
-}
+});
 
 // Bark, repeating: brightness in red, its slopes in green and blue, lichen in alpha. Four kinds in layers:
 // furrows, birch, the small scales of a spruce and the plates of a pine. All but the birch come from one
 // picture (left bark_brown_02, right pine_bark, Poly Haven, CC0) and are even until it has arrived.
-export function barkPictures(){
+export const barkPictures=once(()=>{
  const W=pick(64,128,256,256),H=W*2,data=new Uint8Array(W*H*4*4),R=seeded(60113),ease=t=>t*t*(3-2*t),clamp=v=>min(1,max(0,v)),step=(a,b,x)=>ease(clamp((x-a)/(b-a)));
  const layer=(n,m)=>{
   const a=Float32Array.from({length:n*m},R);
@@ -288,4 +289,4 @@ export function barkPictures(){
   map.needsUpdate=true;
  });
  return map;
-}
+});

@@ -1,0 +1,101 @@
+/* The first page, see start-page.js. A computer has the parts on the left, a phone has them at the bottom next to the button. */
+#front{--line:#ffffff24;--panel:#262120f2;--deep:#151211;--soft:#cfc9c6;--slant:italic 700 17px/1.25 Arial,"Segoe UI",sans-serif;position:fixed;inset:0;background:#1e1b1a;font:15px/1.45 "Segoe UI",Arial,sans-serif}
+#front>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#startHouses{transition:clip-path .6s linear}
+#startScroll{position:absolute;inset:0;overflow:auto;touch-action:pan-y;padding:clamp(14px,4vh,48px) 16px}
+#startFrame{max-width:1120px;margin:auto;display:grid;grid-template-columns:236px minmax(0,1fr);gap:16px}
+#front :is(h1,h2,h3,h4,p,ul,ol){margin:0}
+#front :is(h1,h2,h3){font:var(--slant)}
+#front :is(small,p){color:var(--soft);font-size:14px}
+#front small{display:block;font-weight:400}
+#front button{min-height:40px;padding:0 14px;border-radius:6px;font-size:15px}
+#front button:disabled{opacity:.5;cursor:default}
+#front .edge{border:1px solid var(--line);background:var(--deep)}
+#front .edge:hover{background:#352e2b}
+#front .sure{color:#fff;background:#c62828}
+#front .gold{background:var(--gold);color:#241008;font-weight:700}
+#front .gold:hover{background:#ff8d5e}
+#front :is(input,button):focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#front .two{display:flex;flex-wrap:wrap;gap:8px}
+#startFrame>header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:8px;padding:16px 20px;border-bottom:3px solid var(--gold)}
+#front h1{font:italic 900 28px/1.1 "Arial Black",Arial,sans-serif}
+#startTabs{background:var(--panel);border-radius:8px;padding:8px;display:grid;gap:2px;align-content:start}
+#startTabs button{font:var(--slant);justify-items:start;background:none;color:var(--soft);min-height:42px}
+#startTabs button:hover{background:#ffffff12;color:#fff}
+#startTabs [aria-selected=true],#startTabs button[aria-selected=true]:hover{background:#ff7a4529;color:var(--gold)}
+#startBody{background:var(--panel);border-radius:8px;padding:22px;min-height:470px;display:grid;gap:16px;align-content:start;user-select:text}
+#startBody>*{max-width:620px}
+#startBody>#startPlay{max-width:none}
+#startBody h2{font-size:26px;color:var(--gold)}
+#startBody .back{display:none}
+#startPlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+#startPlay>div{display:grid;gap:14px;align-content:start}
+#startPlay>div+div{border-left:1px solid var(--line);padding-left:24px}
+#startPlay>div+div h2{font-size:18px;display:flex;justify-content:space-between;align-items:baseline}
+#startPlay>div+div>button{justify-self:start}
+#startHow{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+#startBar{height:5px;background:#ffffff24;border-radius:3px;overflow:hidden}
+#startBar i{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:0;transition:transform .3s}
+#startBody form{display:grid;gap:10px}
+#startBody label{font-weight:600}
+#startBody input:not([type=range]){display:block;width:100%;height:44px;margin-top:5px;padding:0 12px;font:16px "Segoe UI",Arial,sans-serif;color:#fff;background:var(--deep);border:1px solid #ffffff52;border-radius:6px}
+#startBody input[type=range]{display:block;width:100%;height:34px;margin:0;accent-color:var(--gold);touch-action:pan-y}
+#startBody output{float:right;font-weight:400;color:var(--soft)}
+#startSay{color:#ffb38f!important}#startSay:empty{display:none!important}
+#front #startGo{min-height:54px;font-size:19px;grid-auto-flow:column;justify-content:center;gap:12px}
+#startGo kbd{background:#24100824;box-shadow:none}
+#front .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin:6px 0}
+#front .picks button{padding:0 6px;background:var(--deep);border:1px solid var(--line)}
+#front .picks [aria-pressed=true]{border-color:var(--gold);background:#ff7a4529}
+#front .box{background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+#front .mine{border-color:var(--gold)}
+#front .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#front .row>span:first-child{min-width:0;overflow-wrap:anywhere}
+#startRooms{display:grid;gap:12px}
+#startCrowd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#front #startCrowd .box{display:grid;justify-items:start;padding:12px 14px;font-size:inherit}
+#startCrowd b{display:block;font:var(--slant);font-size:22px;color:var(--gold)}
+#front .news{display:grid;gap:12px}
+#front .news h4{margin-top:8px;font-size:15px}
+#front .news ul{padding-left:18px;color:var(--soft);font-size:14px}
+#startBoard ol{list-style:none;padding:0}
+#startBoard li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#startBoard :is(i,em){font-style:normal;font-variant-numeric:tabular-nums}
+#front .keys{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:8px 0 12px}
+#front .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#front .tiles button{min-height:60px}
+#front .how{display:grid;gap:10px;padding-left:20px}
+#front .how svg{width:18px;height:18px;vertical-align:-3px}
+#startDock,#startMenu{display:none}
+@media(prefers-reduced-motion:reduce){#startHouses,#startBar i{transition:none}}
+@media(max-width:820px),(max-height:500px){
+ #startScroll{padding:calc(8px + env(safe-area-inset-top,0px)) 12px 16px;bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+ #startFrame{grid-template-columns:minmax(0,1fr);gap:10px}
+ #startFrame>header{padding:10px 14px}
+ #front h1{font-size:23px}
+ #startFrame>header small,#front .wide,#startTabs,#startHow,#startBar,#front #startGo{display:none}
+ #startBody{padding:16px;min-height:0}
+ #startBody .back{display:grid;justify-self:start}
+ #front button{min-height:46px}
+ #startPlay{grid-template-columns:minmax(0,1fr)}
+ #startPlay>div+div{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px}
+ #startDock{display:block;position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));padding:10px 12px;background:#1b1817f5;border-top:1px solid var(--line)}
+ #startDock h1{display:none}
+ #front #startDockGo{width:100%;min-height:58px;border-radius:8px;font-size:20px;line-height:1.15;position:relative;overflow:hidden;align-content:center}
+ #startDockGo small{color:inherit;font-size:13px;font-weight:600}
+ #startDockGo i{position:absolute;left:0;bottom:0;width:100%;height:5px;background:#241008;transform-origin:0;transform:scaleX(0);transition:transform .3s}
+ #startMenu{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);background:#151211}
+ #front #startMenu button{min-height:58px;padding:0;background:none;border-radius:0;font-size:12.5px;align-content:center;gap:3px;color:var(--soft)}
+ #front #startMenu [aria-selected=true]{color:var(--gold);box-shadow:inset 0 2px var(--gold)}
+}
+@media(max-width:480px){#front .picks:has(>:nth-child(4):last-child){grid-template-columns:repeat(4,1fr)}#front .picks button{font-size:14px;line-height:1.15}}
+@media(max-height:500px) and (orientation:landscape){
+ #startScroll{left:calc(84px + env(safe-area-inset-left,0px));right:calc(232px + env(safe-area-inset-right,0px));bottom:0;padding:10px 12px}
+ #startFrame{display:block}
+ #startFrame>header{display:none}
+ #startMenu{top:0;right:auto;width:calc(84px + env(safe-area-inset-left,0px));grid-template-columns:1fr;padding:0 0 0 env(safe-area-inset-left,0px)}
+ #startDock{left:auto;top:0;bottom:0;width:calc(232px + env(safe-area-inset-right,0px));border:0;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:16px calc(12px + env(safe-area-inset-right,0px)) 12px 12px}
+ #startDock h1{display:block;font-size:26px;line-height:1}
+ #front #startDockGo{min-height:96px}
+}
+.failed #front{display:none} /* the message is on the loading screen */
