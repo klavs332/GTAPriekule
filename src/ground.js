@@ -393,7 +393,7 @@ const SUMMER=`
       vec3 loose=texture2DGradEXT(dirt,world*.31,gx*.31,gy*.31).rgb,sod=texture2DGradEXT(lawn,world*.417,gx*.417,gy*.417).rgb/vec3(.36,.42,.20);
       float above=vBank-1.+(texture2D(clumps,world*.19).r-.5)*.13+(loose.g-.345)*.22;
       water=mix(vec3(.300,.262,.196),vec3(.455,.405,.315),smoothstep(.0,.20,above))+(loose.g-.345)*.95+mottling*.22;
-      water=mix(water,vec3(${december?'.345,.325,.215':'.338,.385,.186'})*sod+mottling*.10,smoothstep(.10,.24,above));`:''}
+      water=mix(water,grassTint(vec3(${december?'.345,.325,.215':'.338,.385,.186'}))*sod+mottling*.10,smoothstep(.10,.24,above));`:''}
       color=mix(color,water,wet);
     }
 `;
@@ -435,7 +435,7 @@ const PLAIN=`
       vec3 meadow=mix(vec3(.372,.408,.232),local*vec3(.95,.90,.89),.45);
       meadow=mix(meadow,vec3(.545,.505,.345),clamp(tufts.r*1.4-.72,0.,.38));
       meadow=mix(meadow,vec3(.272,.338,.188),clamp(.62-tufts.r*1.5,0.,.38));
-      meadow=(meadow*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
+      meadow=(grassTint(meadow)*.87+.30*(paint-vec3(.62,.72,.36)))*mix(vec3(1.),sward,.9);
       float worn=max(lawnBare(aerial)*.55,1.-smoothstep(.022,.082,paint.g-paint.r));
       meadow=mix(meadow,vec3(.435,.41,.335),smoothstep(-.16,.16,worn-.5)*.78);
       color=mix(color,meadow,grass);

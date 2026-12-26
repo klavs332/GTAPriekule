@@ -117,8 +117,8 @@ export const plantAtlas=once(()=>{
     for(let k=0;k<3;k++){const u=x+(k-1)*r(12,18),v=y+Math.abs(k-1)*17;line([x,y+34,u,v],2.2,hsl(92,18,34));dot(u,v+4,7,hsl(100,17,31),1.2);for(let j=0;j<18;j++)line([u,v,u+r(-10,10),v-r(9,17)],1.7,hsl(306,32,r(42,62)))}
    });
   },
-  'gara zale'(){blades(100,80,36,36);heads(7,200,6,90,(x,y,f)=>{const p=stem(f,x,y,1.4,hsl(64,30,45));for(let t=.76;t<=1;t+=.018){const [u,v]=at(p,t);dot(u+r(-2.6,2.6),v,2.5,hsl(r(46,70),30,r(43,60)),1.5)}})},
-  skarene(){blades(80,70,32,40,1.6,60);heads(8,210,4,90,(x,y,f)=>{const p=stem(f,x,y,1.2,hsl(52,34,50));for(let t=.68;t<=1;t+=.045)for(const s of [-1,1]){const [u,v]=at(p,t),l=27*(1.12-t);line([u,v,u+s*l,v-l*.5],.8,hsl(48,34,52));for(let k=.3;k<=1;k+=.2)dot(u+s*l*k+r(-2,2),v-l*k*.5+r(-2,2),1.7,hsl(r(28,52),32,r(48,64)))}})},
+  'gara zale'(){blades(100,84,66,44);heads(7,200,6,90,(x,y,f)=>{const p=stem(f,x,y,1.4,hsl(64,30,45));for(let t=.76;t<=1;t+=.018){const [u,v]=at(p,t);dot(u+r(-2.6,2.6),v,2.5,hsl(r(46,70),30,r(43,60)),1.5)}})},
+  skarene(){blades(80,78,59,48,1.6,60);heads(8,210,4,90,(x,y,f)=>{const p=stem(f,x,y,1.2,hsl(52,34,50));for(let t=.68;t<=1;t+=.045)for(const s of [-1,1]){const [u,v]=at(p,t),l=27*(1.12-t);line([u,v,u+s*l,v-l*.5],.8,hsl(48,34,52));for(let k=.3;k<=1;k+=.2)dot(u+s*l*k+r(-2,2),v-l*k*.5+r(-2,2),1.7,hsl(r(28,52),32,r(48,64)))}})},
   margrietina(){
    blades(60,86,38,33,1.7,120);
    heads(7,206,20,130,(x,y,f)=>{stem(f,x,y,2,hsl(88,30,35));const q=r(.55,1);for(let k=0;k<16;k++)leaf(x,y,17,3.6,k/16*TAU,60,10,r(84,95));g.save();dot(x,y+1,6.2,hsl(46,90,50),q);g.restore()});
