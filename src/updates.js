@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.167',date:'26.12.2026.',title:'Gata balss arī ainās “Pie veikala Gaisma” un “Grāvis”',changes:[
+  ['Gata īstā balss visās ainās',
+   'Arī ainās “Pie veikala Gaisma” un “Grāvis” Gatis tagad runā pats']
+ ]},
  {version:'1.166',date:'26.12.2026.',title:'Dzīvā cīņa, un Izteiksmīgākas Gata, Tomasa un skatītāju sejas',changes:[
   ['Dzīvā cīņa sacīkstēs',
    'Pretinieki pielāgojas tam, kā tu brauc: atpalikuši viņi spiež stiprāk un mazāk kļūdās',
