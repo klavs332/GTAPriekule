@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.299',date:'26.12.2026.',title:'Vecpils autokross tikai karjeras un kopīgajās sacīkstēs',changes:[
+  ['Vecpils autokross',
+   'Izbrauc trīs apļus pa granti ar pauguriem, riepu sienām un zemes vaļņiem',
+   'Karjerā sacenties ar trim pretiniekiem vai kopīgajās sacīkstēs brauc ar draugiem. Trasē ir vieta 2 līdz 8 spēlētājiem, un auto saduras',
+   'Vecpilī var nokļūt tikai sacīkstēs. Pēc finiša vai izstāšanās atgriezīsies vietā, no kuras devies uz startu']
+ ],tip:'atver “Melnais saraksts”, izvēlies nākamo bosu un sadaļā “Sacīkstes” atrodi “Vecpils autokross”. Ar draugiem izvēlies šo pašu trasi kopīgajās sacīkstēs.'},
  {version:'1.298',date:'26.12.2026.',title:'Mazāks drifta panelis telefonā un brīvs skats sacīkstēs',changes:[
   ['Mazāk uzrakstu braucot',
    'Sacīkstēs un misijās vairs neparādās brīvās braukšanas drifta punkti un prēmijas',
