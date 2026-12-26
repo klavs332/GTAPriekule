@@ -1,5 +1,5 @@
 // VW Golf Mk3 1.9 TDI, five doors, turquoise green: black plastic arches and strips, clear twin headlamps,
-// five-spoke wheels, a sunroof and a small roof spoiler. It drives like the green one of golf3.js but shares no
+// five-spoke wheels, a sunroof and a small roof spoiler. It drives like the first car, golf3.js, but shares no
 // panel with it: here the glass and the rear pillar run into the tail without a ledge. Original geometry on the
 // body tools of bodywork.js. Factory size 4.020 x 1.695 x 1.425, wheelbase 2.475 m.
 import * as T from 'three';
