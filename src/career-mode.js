@@ -662,7 +662,7 @@ export function careerMode(host){
   },
   /** The new car is being shown: nothing else goes on. */
   get scene(){return !!scene},
-  get chasing(){return patrol.chasing},
+  get chasing(){return patrol.chasing},get heat(){return patrol.heat},
   /** The way to the shop with this id, for the guide of tour-mode.js. */
   lead(id){lead(shops.find(p=>p.id===id),true)},
   /** The word has been typed, see cheat.js. An open counter shows at once what he can pay for now. */
