@@ -11,10 +11,13 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const KINDS=new Set(['bmw','golf','bora','golf3','golf3t','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','tt','superb','e39','e90']);
-const LIMIT={room:16,rooms:200,sockets:400,address:24,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
+const LIMIT={room:16,rooms:200,sockets:800,address:48,message:1024,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
 /** Every leaderboard, by the key under which the page keeps the player's own record (src/leaders.js). A result outside from..to
  * did not come from the game. `more`: the bigger result is the better one, otherwise it is a time and the smaller one is. */
 export const BOARDS=Object.fromEntries(['ligo.main','ligo.joker'].flatMap(k=>[k,k+'.ziema']).map(k=>[k,{from:25,to:3600}]));
+/** The chat everyone hears, whatever room they are in (src/world-chat.js). The last messages wait in memory for those who come later.
+ * `each` and `address`: how many messages one page and one address may send in ten seconds. */
+export const CHAT={length:160,keep:40,age:3600000,each:5,address:20};
 const TOP=20,SHOWN=100,BODY=4096,PLAYERS=5000,POSTS=30;
 const round=(v,n)=>Math.round(v*n)/n;
 
@@ -31,10 +34,12 @@ const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
 /** After it the height of the air suspension, -10 to 10. What is as from the factory is left out. */
 const cleanTail=(neon,height)=>Number.isInteger(height)&&height&&Math.abs(height)<=10?[neon,height]:neon?[neon]:[];
 export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),l[3])]:[null,0];
+/** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
+export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
 
 /** Who has the game open right now. A page repeats its id every 20 seconds (src/live.js); one that has gone silent is forgotten. */
-export function presence({quiet=50000,most=5000,perAddress=LIMIT.address,clock=()=>performance.now()}={}){
+export function presence({quiet=50000,most=5000,perAddress=24,clock=()=>performance.now()}={}){
   const seen=new Map();
   const sweep=()=>{const now=clock();for(const [id,p] of seen)if(now-p.at>quiet)seen.delete(id)};
   return {
@@ -217,7 +222,7 @@ function muzika(game){
 export function createServer({game,data='',trustProxy=false,tick=66}){
   const page=load(game),leaders=leaderboards(data),live=presence(),posts=new Map(),music=muzika(game);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
-  let nextId=1;
+  let nextId=1,said=[],spoken=new Map();
 
   const addressOf=req=>trustProxy&&req.headers['x-forwarded-for']?.split(',').pop().trim()||req.socket.remoteAddress;
   // Only pages from this same site.
@@ -333,6 +338,23 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
     }
+    // One chat for the whole server. The page listens on a connection of its own, so it works in a room and alone.
+    else if(m.t==='cats'&&!c.chat){
+      c.chat=true;const since=Date.now()-CHAT.age;said=said.filter(s=>s[0]>since);
+      send(c,{t:'cats',s:said});
+    }
+    else if(m.t==='c'&&c.chat){
+      const text=cleanText(m.s);if(!text)return;
+      const used=spoken.get(c.address)||0;
+      if(c.said>=CHAT.each||used>=CHAT.address)return send(c,{t:'lenak'});
+      c.said++;spoken.set(c.address,used+1);
+      // The time is also the message's own number, so no two are the same.
+      const line=[Math.max(Date.now(),(said.at(-1)?.[0]||0)+1),cleanName(m.name),text];
+      said.push(line);if(said.length>CHAT.keep)said.shift();
+      const data=frame(JSON.stringify({t:'c',s:line}));
+      for(const o of clients)if(o.chat&&o!==c)write(o,data);
+      send(c,{t:'c',s:line,me:1});
+    }
     else if(m.t==='season'&&c.room&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}
   }
 
@@ -374,7 +396,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
     socket.setNoDelay(true);socket.setTimeout(0);
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+
       createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
-    const c={id:nextId++,socket,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,mission:-Infinity};
+    const c={id:nextId++,socket,address,chat:false,said:0,buffer:Buffer.alloc(0),heard:Date.now(),count:0,room:null,pose:null,fresh:false,mission:-Infinity};
     clients.add(c);
     socket.on('data',chunk=>read(c,chunk));
     socket.on('end',()=>socket.end());
@@ -398,6 +420,7 @@ export function createServer({game,data='',trustProxy=false,tick=66}){
   const watch=setInterval(()=>{
     const now=Date.now();beat++;
     if(beat%30===0)posts.clear();
+    if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
       if(now-c.heard>LIMIT.quiet)c.socket.destroy();

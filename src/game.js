@@ -57,6 +57,7 @@ import {saves} from './saves.js';
 import {savesMenu} from './saves-menu.js';
 import {leaderPanel} from './leaders.js';
 import {watchPlayers} from './live.js';
+import {worldChat} from './world-chat.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
 import {life} from './life.js';
@@ -454,7 +455,7 @@ async function run(){
    else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
    if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
-   if(name)showWho(false);
+   if(name){showWho(false);cats.close()}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
    adjust(name==='settings'&&$('seat').open);
@@ -779,6 +780,8 @@ async function run(){
  }
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);$('menuLive').onclick=()=>{panel('');if(!paused)showWho(true)};
+ // One chat for everyone who plays, in any room or alone. It does not stop the car either.
+ const cats=worldChat({$,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);
@@ -965,7 +968,7 @@ async function run(){
    }
    if(act==='enter'&&paused==='shop')return panel('');
    if(paused)return;
-   if((k==='Enter'||k==='NumpadEnter')&&guide.enter())return e.preventDefault();
+   if((k==='Enter'||k==='NumpadEnter')&&(guide.enter()||!e.target.closest?.('#tour')&&cats.open()))return e.preventDefault();
    if(act==='enter')return mode.enter();
    if(act==='camera')return camera();
    if((box.manual||mode.drag)&&(act==='up'||act==='down'))return void(shift=act==='up'?1:-1);
@@ -1144,6 +1147,7 @@ async function run(){
    }
  }
  function watchWho(){
+   cats.start();
    askOften=watchPlayers(()=>({name:read('name')||'',kind:car.kind}),(n,who)=>{playing=[n,who];for(const e of [$('live'),$('menuLive')]){e.hidden=!n;e.textContent=n+' spēlē'}if(!$('who').hidden)drawWho()});
    if(!$('who').hidden)askOften?.(true);
  }
