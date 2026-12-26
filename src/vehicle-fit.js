@@ -66,7 +66,10 @@ export function*fitVehicle(kind,remote,phone,color,number){
  }
  return {group,chassis,cabin,dash,spec,cockpit,street,illuminate,paint:materials.paint.color,rearView:rear+.08,
   wheels:wheels.map((wheel,i)=>{
-   wheel.rotation.order='YXZ';
-   return {front:i<2,pivot:wheel,rolling:wheel};
+   // Steering and spin need separate axes so the brake caliper can stay upright.
+   const pivot=new T.Group();
+   pivot.position.copy(wheel.position);wheel.position.set(0,0,0);
+   wheel.parent.add(pivot);pivot.add(wheel);
+   return {front:i<2,pivot,rolling:wheel};
   })};
 }
