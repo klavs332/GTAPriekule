@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.212',date:'26.12.2026.',title:'Martai jauna balss, braucieniem nopietnāki nosaukumi',changes:[
+  ['Martai jauna balss, braucieniem jauni nosaukumi',
+   'Marta pamācībā, zvanos un balss ziņās runā citā balsī',
+   '19 braucieniem un 3 misijām ir jauni, nopietnāki nosaukumi',
+   'Uzvaras un rekordi paliek']
+ ],numbers:[['Sacīkste dienā','Maizes brauciens','Pirmais izaicinājums'],['Nakts sacīkste','Klusā iela vairs nav klusa','Komandantstunda'],['Drags','Rīgas numuri','Galvaspilsētas izaicinājums'],['Drifts','Pusnakts astotnieks','Melnais astotnieks'],['Duelis','Seko līderim','Līdera duelis']],
+ tip:'Martu vari noklausīties pauzē, spied “Zvanīt Martai”.'},
  {version:'1.211',date:'26.12.2026.',title:'Konts ar e-pastu un paroli: progress līdzi uz citu ierīci',changes:[
   ['Konts: progress līdzi uz citu ierīci',
    'Izveido kontu ar e-pastu un paroli un turpini savu karjeru citā datorā vai telefonā',
