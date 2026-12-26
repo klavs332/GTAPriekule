@@ -158,7 +158,7 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  const near=()=>scene.getObjectByName('BMW E46 pagalmā'),far=()=>scene.children.filter(o=>o.name==='BMW E46 tālumā');
  show(cars[1].x-500,cars[1].z);assert.ok(!near()&&far().every(m=>!m.visible));
  show(cars[1].x-120,cars[1].z);assert.ok(!near()&&far().every(m=>m.visible));
- for(let i=0;i<9;i++)show(cars[1].x-10,cars[1].z);
+ for(let i=0;i<60;i++)show(cars[1].x-10,cars[1].z); // a small piece in each frame, within a second
  const shown=near();assert.ok(shown.visible&&far().every(m=>!m.visible));
  assert.deepEqual(shown.children.map(g=>[g.name,g.userData.color]),cars.map(c=>[c.kind==='bmw'?'BMW E46':'BMW E46 Touring',c.color]));
  const weigh=()=>{let calls=0,triangles=0;shown.traverseVisible(o=>{if(o.isMesh){calls++;triangles+=o.geometry.index.count/3}});return {calls,triangles}},close=weigh();
@@ -172,4 +172,31 @@ test('Three BMW E46 stand in the drive of Baznīcas iela 16, clear of everything
  t.diagnostic(`blakus ${close.calls} izsaukumi un ${close.triangles} trijstūri, 50 m ${away.calls} un ${away.triangles}, tālumā ${far().length} un ${distant}`);
  assert.ok(close.calls<165&&close.triangles<100000&&away.calls<110&&far().length===2);
  show(cars[1].x-90,cars[1].z);assert.ok(!near().visible&&far().every(m=>m.visible));
+});
+test('The stripped E46 stands behind Baznīcas iela 16 and the old tractor spot is clear',()=>{
+ const [show]=updates,tractors=G.kinds.find(k=>k.name==='traktoriņš').items;
+ assert.ok(!tractors.some(o=>Math.hypot(o.x-57.11,o.z+355.27)<6));
+ assert.ok(!G.blocked(57.11,-355.27,1),'old tractor collision');
+ assert.ok(tractors.some(o=>Math.hypot(o.x-33.8,o.z+349)<.2),'neighbour at No. 14');
+ const x=60.68,z=-355.58;
+ show.finish(x,z);show(x,z);
+ const shell=scene.getObjectByName('BMW E46 uz klučiem'),m=shell.matrixWorld.elements;
+ assert.ok(shell.visible&&Math.hypot(m[12]-x,m[14]-z)<.1);
+ assert.ok(G.carBlocked(x,z,-.54,'golf3'));
+ const paint=shell.children.find(o=>o.material.name==='paint');
+ assert.ok(paint.material.color.r>5*Math.max(paint.material.color.g,paint.material.color.b));
+ assert.ok(paint.position.y>.15&&paint.geometry.index.count>0);
+ // Only the four stacks under the sills may touch the ground. Both axles must be clear.
+ const feet=new Set();
+ for(const o of shell.children){
+  if(o.userData.contactShadow)continue;
+  const p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++)if(p.getY(i)+o.position.y<.1){
+   assert.ok(Math.abs(p.getZ(i))<1.1&&Math.abs(p.getX(i))>.45,'outside a jacking point');
+   feet.add(Math.sign(p.getX(i))+','+Math.sign(p.getZ(i)));
+  }
+ }
+ assert.equal(feet.size,4);
+ assert.ok(!shell.children.some(o=>/tyre|wheel|tread|glass/i.test(o.material.name)));
+ show(x+300,z);assert.ok(!shell.visible);
 });

@@ -3,9 +3,24 @@
 Braukšanas spēle pārlūkā (three.js), viens HTML fails un mazs Node serveris. Ar lietotāju runā latviski, īsi un vienkārši. Viss, ko redz spēlētāji, ir latviski.
 
 ## Kur kas ir
-- `src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana. Pārējo apraksta README.md.
-- Ainas (cut scene) un to cilvēki: `src/film/`. Pirms taisi vai pārtaisi ainu, izlasi `.claude/skills/aina/SKILL.md` (`/aina`).
-- Auto: `src/dynamics.js` (fizika), `src/spec-golf.js` un `src/spec-bmw.js` (visi katra auto skaitļi, arī skaņa), `src/engine-*.js` (skaņa), `src/cars.js` un `src/bodywork.js` (izskats).
+`src/` spēle, `server/` serveris, `tools/` pārbaudes un izlaišana, `data/` karte un materiāli, `bildes/` attēli README un galerijām, `docs/parskati/` rīku izveidotas tabulas, `draudziba/` Draudzības lapa. Bildes un tabulas galvenajā mapē neliek.
+
+Pirms labojuma izlasi tikai tās sadaļas failu, kuru maini. Tur ir vajadzīgie faili, noteikumi un testi. Visus nelasi.
+
+| Ja maini | Lasi |
+|---|---|
+| taustiņus, pulti, stūri, kameru, izvēlnes, "Ziņot par vietu" | `docs/vadiba.md` |
+| auto: fiziku, izskatu, salonu, sadursmes, pēdas, sniegu zem riteņiem | `docs/auto.md` |
+| naudu, bosus, plačus, darbnīcas, garāžas, policiju, saglabāšanu | `docs/karjera.md` |
+| trases, pretiniekus, dragu, driftu, radarus, Līgo, līderu tabulu | `docs/sacikstes.md` |
+| ainas, dialogus, Martu, videozvanus, misijas | `docs/stasts.md`, ainām un to cilvēkiem vēl `.claude/skills/aina/SKILL.md` (`/aina`) |
+| motoru skaņu, mūziku, skaņu pulti | `docs/skana.md` |
+| ēkas, ielas, kokus, ūdeni, laiku, gaismu, karti | `docs/pilseta.md` |
+| kopīgu spēli, čatu, telefonu, grafikas līmeņus, FPS, serveri | `docs/kopa.md` |
+| avotus un licences | `docs/avoti.md` |
+| pašus kartes datus (Python rīki) | `docs/dati.md` |
+
+- Ja labojums maina to, kas tur rakstīts, tajā pašā PR izlabo arī to failu. README.md paliek īss, sīkumus tur neraksta.
 - Dzīvā spēle ir `/opt/priekule` (systemd `priekule`, ports 3090 aiz nginx). Ar roku to nemaina.
 
 ## Viss notiek pats
@@ -14,7 +29,7 @@ Kad lietotājs palūdz uzlabojumu, izdari visu līdz galam bez jautāšanas: zar
 Testi vienam darbam iet vienu reizi, mākonī pie PR. Datorā tos pirms tam nelaiž un pēc savienošanas vai izlaižot neatkārto.
 
 ## Darba gaita
-Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
+Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Eduarda, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
 
 1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR.
    - Zaru sauc īsi pēc darba, bez `claude/` priekšā: `bosu-riepas`, nevis `claude/friendly-dirac-4zjzns`. GitHub ir zars `claude`, tāpēc `claude/...` nevar aizsūtīt (`directory file conflict`). Ja mākoņa sesijai iedots `claude/...` vārds, tā bez jautāšanas uztaisa savu: `git switch --no-track -c <zars> origin/main`. Lietotājs to ir atļāvis.
@@ -52,8 +67,13 @@ GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) nevie
 - Jauns darbs, mapē `priekule`: `git fetch github`, tad `git worktree add --no-track -b <zars> ../priekule-<zars> github/main` un tur `npm ci`. Kad PR savienots, mapi noņem ar `git worktree remove`.
 - `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Ja tajā jau kāds strādā, taisi savu mapi kā jaunam darbam. Cita rīka vai sesijas mapi nemaini.
 
-## Cits dators (Gatis)
-`git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks. Izlaist no turienes nevar, to dara Klavs.
+## Cits dators vai mākonis (Gatis, Eduards)
+Katrs strādā ar savu GitHub un AI kontu. Pamācība cilvēkiem ir `docs/komanda.md`.
+- Datorā: `git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. Mākonī repozitorijs jau ir, vajag tikai `npm ci`.
+- GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Zaru sūti šajā repozitorijā, nevis savā kopijā (fork): no kopijas PR nesavienojas.
+- Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks.
+- Izlaišana arī no šejienes notiek pati, tiklīdz PR ir zaļš. Ar roku izlaist un serverim piekļūt var tikai Klavs, tāpēc servera komandas te nemēģini.
+- Ja no šīs vides nevar atvērt PR, atbildē iedod gatavu PR nosaukumu un aprakstu ar `## Kas jauns` un pasaki, kur lietotājam jāspiež.
 
 ## Izlaišana (notiek pati)
 Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/workflows/izlaist.yml` no PR aprakstiem uztaisa "Kas jauns", uzbūvē lapu un versijas komitu aizsūta uz `main`. Serverī `tools/serveris.mjs` (serviss `priekule-sargs`, uzstāda `server/sargs.sh`) ik pēc 10 s to paņem, pārbūvē, salīdzina un izlaiž.

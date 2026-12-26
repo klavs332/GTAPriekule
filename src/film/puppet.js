@@ -142,7 +142,7 @@ export function puppet(actor){
   return A.bend.slerp(B.bend,k).multiply(new T.Quaternion().setFromAxisAngle(axis,mix(A.angle,B.angle,k))).multiply(fore);
  }
  const missed={};
- const BENT=[.44,.76],WOUND=[.22,.6],unturned=new T.Quaternion();
+ const WRIST=2.05,BENT=[.44,.76],WOUND=[.22,.6],unturned=new T.Quaternion();
  /** The way from one turn to another, its bend and its twist about the spine apart from each other: (bend 0..1, twist 0..1) => turn. */
  function split(from,to){
   const r=from.clone().invert().multiply(to);if(r.w<0)r.set(-r.x,-r.y,-r.z,-r.w);
@@ -214,7 +214,7 @@ export function puppet(actor){
   const local=hipsUp?at.clone().applyMatrix4(hipsUp):at;B.Hips.position.copy(local);
   feet.forEach((f,i)=>{
    const side=i?'Right':'Left',s=i?-1:1,q=turned(f.yaw,f.roll||0),up=place(side+'UpLeg'),{goal}=f;
-   const out=f.yaw+s*(o.knees??.12),pole=up.clone().add(goal).multiplyScalar(.5).add(new T.Vector3(Math.sin(out),0,Math.cos(out)));
+   const out=f.yaw+s*(o.knees??.12),pole=up.clone().add(goal).multiplyScalar(.5).add(new T.Vector3(Math.sin(out),.45,Math.cos(out))); // up counts only when he squats low
    missed[side+'Leg']=limb(limbs[side+'Leg'],goal,pole).short;by(side+'Foot',q);
    if(B[side+'ToeBase'])by(side+'ToeBase',f.roll>0?turned(f.yaw,f.roll*.55*clamp(f.lift/.04)):q); // flat while they carry him
   });
@@ -230,7 +230,8 @@ export function puppet(actor){
    const fore=now[side+'ForeArm'].q.clone().multiply(rest[side+'ForeArm'].q.clone().invert()),axis=v.clone().normalize(),q=h.turns?.[0].f&&h.turns[1].f?handBetween(side,h.turns,fore,axis):facing(side,h.f||axis.toArray(),h.palm),twist=q.clone().multiply(fore.clone().invert());
    const along=new T.Vector3(twist.x,twist.y,twist.z).dot(axis);let angle=2*Math.atan2(along,twist.w);if(angle>Math.PI)angle-=2*Math.PI;if(angle<-Math.PI)angle+=2*Math.PI;api.twist[side]=[angle];
    const most=Math.abs(angle);if(most>2.2)angle*=1-ease((most-2.2)/(Math.PI-2.2)); // past what a wrist can do: no flip of the forearm
-   by(side+'ForeArm',new T.Quaternion().setFromAxisAngle(axis,angle*.5).multiply(fore));
+   const bent=new T.Quaternion().setFromAxisAngle(axis,angle*.5).multiply(fore);by(side+'ForeArm',bent);
+   const off=bent.angleTo(q);if(off>WRIST)q.copy(bent.clone().slerp(q,WRIST/off)); // a hand is not turned farther than a wrist lets it
    hand(side,q,h.curl??.25,h.spread,h.thumb);h.q=q;
   }
  }

@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import {updates} from '../src/updates.js';
 import {steps} from '../src/tour.js';
+const VERSION=+/const VERSION=(\d+)/.exec(fs.readFileSync('src/career.js','utf8'))[1];
+/** The names of the acted scenes between the races. */
+const ACTED=[1,2,3].flatMap(n=>[...fs.readFileSync('src/film/career'+n+'.js','utf8').matchAll(/^ id:'([a-z-]+)'/gm)].map(m=>m[1]));
+if(ACTED.length!==14)throw Error('Career scenes changed: update tools/smoke.mjs, found '+ACTED.length);
 // Test the built, offline HTML in a headless browser, one frame at a time.
 const html=fs.readFileSync('Priekule.html','utf8');
 const prep=`<script>
@@ -13,6 +17,9 @@ if(location.hash!=='#sakums')localStorage.setItem('priekule.name','Tests');
 if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","bmw","tt","superb","e39","e90"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
+// The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
+// They count as seen, so that what comes after them is tested; the scenes have tools/film_test.mjs.
+{const k='priekule.karjera',old=JSON.parse(localStorage.getItem(k)||(opened==='#sakums'?'{"version":${VERSION},"story":0}':'null'));if(old)localStorage.setItem(k,JSON.stringify({...old,films:${JSON.stringify(ACTED)}}))}
 // Nobody unexpected in the way.
  localStorage.setItem('priekule.satiksme','ne');
  window.requestAnimationFrame=f=>{captured=f;return 1};
@@ -109,7 +116,7 @@ function test(){
    }
    if(mode==='sakums'){
      // A new game: the race, the ditch, the van, and the Golf 3 as the pay.
-     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')||'{}');
+     let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent,saved=()=>{const o=JSON.parse(localStorage.getItem('priekule.karjera')||'{}');return {...o,films:(o.films||[]).filter(f=>!${JSON.stringify(ACTED)}.includes(f))}};
      const until=(f,n,what)=>{for(let i=0;i<n&&!f();i++)run(1);check(f(),what+' '+text('distance')+' '+text('missionInfo')+' '+text('talkText'))},hear=()=>{for(let i=0;i<9&&!el('talk').hidden;i++){press('Enter');run(1)}};
      // Nobody plays without a name, and no key leads past the question. This server has no leaderboard at all.
      const asked=()=>!el('overlay').hidden&&!el('named').hidden,answer=name=>{el('nameInput').value=name;el('nameForm').requestSubmit()};

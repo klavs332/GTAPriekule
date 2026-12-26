@@ -1,0 +1,25 @@
+# Kopīga spēle, telefons, grafikas līmeņi, serveris
+
+**Faili**
+- Istabas `src/net.js` un `src/peers.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
+- Grafikas līmeņi `src/device.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`
+- Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielāde `src/loading.js`
+- Telefona stūrēšana ir [vadiba.md](vadiba.md)
+
+**Pārbaude:** ātrdarbībai `node tools/fps.mjs` un `node tools/fps.mjs telefons`, pamīšus ar veco versiju. Serverim `npm run test:server` (vajag Node 22).
+
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `device`, `quality`, `ultra`, `fps`, `shader_work`.
+
+## Spēlēt kopā un no telefona
+
+Kopā var spēlēt, kad spēle atvērta no servera. Spied **L**, ieraksti vārdu, izveido istabu un nosūti saiti draugiem. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+
+Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+
+Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
+
+Telefonā spēle pirms pirmā brauciena jautā, kā stūrēt: ar divām pogām, ar ekrānā zīmētu stūri vai sverot telefonu. To var mainīt iestatījumos pie “Stūrēšana”. Sverot spēle katrā palaišanas reizē lūdz parādīt, kā telefonu tur, jo iPhone sensoru atļauj tikai pēc pieskāriena; braucot vidu nostāda ar pogu “Vidus”. Sensors strādā tikai https lapā. Kods ir `src/touch-steer.js`, pārbaude `node tools/testi.mjs touch_steer`.
+
+Grafikai ir četri līmeņi. Vājākie Android telefoni (lēta videokarte, piemēram, PowerVR GE8320, Mali-G31 vai Adreno 505, līdz 2 GB atmiņas vai četri kodoli) saņem ātro, iPhone, iPad un daži Android vieglo, pārējie Android telefoni vidējo, datori pilno, bet datori ar vecu videokarti (Intel HD, GeForce GT un tamlīdzīgi, `oldCard`) vidējo. Ātrā ir vieglā ar vienkāršāku zemi un ēnām, mazāk pikseļiem un tuvāku miglu (kodā `poor`, un `light` tad arī ir patiess). Ja telefons pusminūti rāda mazāk par apmēram 27 kadriem sekundē, spēle to pasaka un uz nedēļu pāriet uz nākamo vieglāko. Telefonā iestatījumu pogai “Grafika” ir Auto, Ātra, Viegla un Vidēja (iPhone bez vidējās). Adresē līmeni uzspiež `?atrs`, `?viegls`, `?videjs`, `?pilns` un `?ultra`. Dators ar spēcīgu videokarti (NVIDIA RTX, GTX 16 un 1060 vai jaudīgāka, AMD RX 5600 vai jaunāka, Intel Arc, Apple Pro un Max) saņem pilno līmeni ar Ultra: bilde ir ekrāna asumā (līdz 8,4 miljoniem pikseļu, citādi līdz 2,35), virsmas, mājas un ēnas smalkākas. Ja Ultra pusminūti rāda mazāk par apmēram 42 kadriem sekundē, spēle uz nedēļu atgriežas pie parastās grafikas. Datorā iestatījumos pie “Grafika” ir Auto, Ātra, Viegla, Vidēja, Parasta un Ultra, un “Kadri sekundē” var ierobežot līdz 30. Ja dators ar Auto pusminūti rāda mazāk par 27 kadriem sekundē, tas uz nedēļu pāriet uz vidējo un pēc tam uz vieglo. Ja spēle datorā nokrīt vai pazūd videokarte, nākamreiz tā pati izvēlas par vienu līmeni vieglāku grafiku un to pasaka: kamēr lapa ir redzama, tā pārlūkā tur atzīmi, ko aizverot noņem (`watchCrash` failā `src/device.js`). Turpat ir “Vadītāja vieta un ekrāns”: redzeslauks, sēdekļa augstums un attālums, kā arī ekrāna liekums (1800R, 1500R, 1000R). Aprēķins ir `src/view-fit.js`, pārbauda `node tools/view_test.mjs`. Koda pusē to dod `ultra` un `pick()` failā `src/device.js`. Līmeni var uzspiest ar `?viegls`, `?videjs`, `?pilns` vai `?ultra` adresē.
+
+Serveris ir `server/server.mjs`, uzstādīšana aprakstīta failā [server/UZSTADISANA.md](../server/UZSTADISANA.md). Datorā to palaiž ar `node server/server.mjs` un atver `http://localhost:8080`. Pārbaudes: `node tools/server_test.mjs` un `node tools/two_players.mjs .work/two` (ar `season` beigās pārbauda gadalaika maiņu, ar `many` divpadsmit spēlētājus un misijas telefonā). Failus serverim savāc `node tools/pack.mjs`.

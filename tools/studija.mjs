@@ -23,7 +23,7 @@ function source(ref){
 }
 async function open(browser,src){
  const code=(await build({...common(),stdin:{contents:fs.readFileSync('tools/studija-lapa.js','utf8'),resolveDir:src},plugins:[{name:'var-but',setup(b){ // an older source has no kit yet
-  b.onResolve({filter:/film\/(kit|grade)\.js$/},a=>fs.existsSync(path.resolve(a.resolveDir,a.path))?null:{path:a.path,namespace:'nav'});b.onLoad({filter:/.*/,namespace:'nav'},()=>({contents:'export {}'}));
+  b.onResolve({filter:/film\/(kit|grade)\.js$/},a=>fs.existsSync(path.resolve(a.resolveDir,a.path))?null:{path:a.path,namespace:'nav'});b.onLoad({filter:/.*/,namespace:'nav'},a=>/grade/.test(a.path)?{contents:fs.readFileSync('src/film/grade.js','utf8'),resolveDir:path.join(src,'film')}:{contents:'export {}'});
  }}]})).outputFiles[0].text,html='<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id=c></canvas><script>'+safe(code)+'</script>';
  const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(html)});await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  const page=await browser.newPage({viewport:{width:W,height:H},deviceScaleFactor:1});let broken='';

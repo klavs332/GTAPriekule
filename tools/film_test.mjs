@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as kit from './film/kit.js';export {all} from './film/scenes.js';export * as T from 'three';
- export {career,fresh,TOLD} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
+ export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export * as kit from './film/kit.js';export {all} from './film/scenes.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async id=>globalThis.castFor?.(id)??null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
 
@@ -30,18 +30,29 @@ test('The view moves without jumps and ends as the view of the driver',()=>{
 test('A foot on the ground stands still',()=>{
  for(const s of [1,-1])for(let t=.5;t<27;t+=.02){const a=scene.feet(s,t),b=scene.feet(s,t+.02);if(!a.lift&&!b.lift)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.02,'slides at '+t.toFixed(2))}
 });
-for(const [s,cuts] of [[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
+for(const [s,cuts] of [...M.scenes.map(s=>[s,s.cuts]),[yard,[yard.AGAIN,yard.HAND,yard.OUT,yard.KEY]],[ditch,[]]]){
  test('“'+s.title+'” keeps its times, and nobody slides or jumps',()=>{
   let last=0;for(const l of s.speech){assert.ok(l.t>=last&&l.end>l.t&&l.end<=s.length&&s.clips[l.clip]&&l.text,l.clip);last=l.end}
   last=0;for(const c of s.cues){assert.ok(c.t>=last&&c.t<s.length&&s.clips[c.clip]?.length>200&&(!c.at||c.at in s.where),c.clip);last=c.t}
   let a=s.view(0);for(let t=1/60;t<=s.length;t+=1/60){const b=s.view(t);
    if(a.eye&&b.eye&&!cuts.some(c=>Math.abs(c-t)<.02)){for(const k of ['eye','at'])assert.ok(Math.hypot(...a[k].map((v,i)=>v-b[k][i]))<.5,k+' jumps at '+t.toFixed(2));assert.ok(Math.abs(a.fov-b.fov)<2&&Math.abs(a.roll-b.roll)<.1,'jump at '+t.toFixed(2))}a=b}
-  for(const side of [1,-1])for(let t=.5;t<s.length;t+=.02){const p=s.feet(side,t),q=s.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2))}
+  for(const side of [1,-1])for(let t=.5;t<s.length;t+=.02){if(cuts.some(c=>Math.abs(c-t-.01)<.025))continue;const p=s.feet(side,t),q=s.feet(side,t+.02);if(!p.lift&&!q.lift)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.03,'slides at '+t.toFixed(2))}
   for(const {who} of s.speech)if(s.mouth)assert.ok(s.mouth(who,s.length-.01));
   assert.deepEqual(s.view(7.3),s.view(7.3));
  });
 }
-test('The ditch ends in black under the title',()=>{assert.equal(ditch.view(ditch.sign.from).veil,1);assert.equal(ditch.view(ditch.length).veil,1);assert.ok(ditch.sign.text&&ditch.sign.to<=ditch.length)});
+test('The ditch ends in black, without a word on it',()=>{assert.equal(ditch.view(ditch.length).veil,1);assert.equal(ditch.sign,undefined)});
+test('Every boss with a scene has it, and each of them can be seen again',()=>{
+ const ids=M.scenes.map(s=>s.id),wired=[...Object.values(M.AFTER).flat(),...Object.values(M.BEFORE).flat().map(([id])=>id),'atlikums','atlikums-golfs','pirma-vizite'];
+ assert.deepEqual([...new Set(wired)].sort(),[...ids].sort());assert.equal(new Set(ids).size,ids.length);
+ for(const id of [...Object.keys(M.AFTER),...Object.keys(M.BEFORE).map(k=>k.replace(/2$/,''))])assert.ok(M.ladder.some(e=>e.id===id),id);
+ const first=s=>M.BEFORE.barons.filter(([,when])=>when(s)).length;assert.equal(first({wins:{}}),0);assert.equal(first({wins:{barons2:1}}),1);
+});
+test('The calls of a race: his face at the start, a laugh when he passes, and Tomass does not give himself away too early',()=>{
+ const g=M.script('gatis');assert.equal(g({what:'start'}),'g_iet');assert.deepEqual([1,2,3].map(()=>g({what:'passing',who:'Gatis'})),['g_garam1','g_garam2','g_garam1']);assert.equal(g({what:'side',who:'Gatis'}),null);
+ assert.equal(M.script('velta'),null);const d=M.script('dubults');assert.equal(d({what:'passed',who:'Ēriks'}),null);for(let i=0;i<3;i++)assert.equal(d({what:'passed',who:'Tomass'}),'t_aiz2');
+ assert.equal(M.script('barons')({what:'passed',who:'Barons'}),'t_aiz1');for(const [clip,[who,text,,reply]] of Object.entries(M.said))assert.ok(text&&/^(Gatis|Tomass)$/.test(who)&&(!reply||M.said[reply]),clip);
+});
 /** A skeleton with the names of actors.js. */
 function bones(){
  const J={Hips:[null,0,1,0],Spine:['Hips',0,1.1,0],Spine1:['Spine',0,1.22,0],Spine2:['Spine1',0,1.34,0],Neck:['Spine2',0,1.52,0],Head:['Neck',0,1.62,0]};
@@ -99,6 +110,33 @@ test('The jump has a synthesized flyby and timed sound cues',async()=>{
  for(const c of jump.cues)assert.ok(c.t>=0&&c.t<jump.length&&clips[c.clip]&&c.at in jump.where);
 });
 
+test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits the camera',async()=>{
+ const {tyres}=M,actor={...bones(),face(){},look(){}},group=()=>new T.Group();
+ const stage={actor,rig:M.puppet(actor),car:{group:group()},shadow:{position:new T.Vector3(),material:{}},gun:group(),hub:group(),lift:group(),
+  cap:group(),stripes:group(),feet:group(),patch:{position:new T.Vector3(),material:{}},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
+ const frame=t=>{
+  const {eye,at,fov,away}=tyres.view(t);
+  tyres.pose(t,stage);
+  const a=[...eye,...at,fov,...stage.rig.eyes().toArray(),...stage.gun.position.toArray(),...stage.loose.position.toArray()];
+  assert.ok(away&&a.every(Number.isFinite),'pose at '+t);
+  assert.notEqual(stage.pivot.visible,stage.hub.visible);
+  if(!stage.pivot.visible)assert.ok(stage.loose.visible&&stage.car.group.position.y>.25);
+  return a;
+ };
+ for(const r of [.29,.36]){
+  stage.radius=r;
+  const before=frame(2.42);assert.ok(stage.hub.visible&&stage.loose.position.z>.35);
+  for(let i=0;i<tyres.length*24;i++)frame(i/24);
+  frame(4);assert.ok(stage.pivot.visible&&!stage.loose.visible);
+  frame(5.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(5.45).eye))<.43);
+  assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
+  assert.deepEqual(frame(2.42),before);
+ }
+ const clips=await decode({createBuffer:(_,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}},decodeAudioData:b=>b},tyres.clips);
+ for(const c of [...tyres.cues,...tyres.speech])assert.ok(c.t>=0&&c.t<tyres.length&&clips[c.clip]);
+ assert.ok(clips.airGun.getChannelData(0).some(x=>Math.abs(x)>.05));
+});
+
 test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{
  const group=()=>new T.Group(),person=()=>{
   const actor={...bones(),face(){},look(){}};
@@ -153,10 +191,10 @@ function watch(title,length,at,men,{cuts=[],plan}={}){
    }
    if(plan&&!k)for(const side of [1,-1]){ // what the sole stands on does not move, neither under the toes nor under the heel
     const f=plan(side,t),g=plan(side,t-1/24),n=(side>0?'Left':'Right')+'ToeBase';
-    if(!f.lift&&!g.lift&&f.roll>=0&&g.roll>=0&&s[n].p.y<.06)need(s[n].p.distanceTo(b[k][n].p)<.012,n+' slides '+(s[n].p.distanceTo(b[k][n].p)*1000).toFixed(0)+' mm, '+who);
+    if(!f.lift&&!g.lift&&!f.drag&&f.roll>=0&&g.roll>=0&&s[n].p.y<.06)need(s[n].p.distanceTo(b[k][n].p)<.012,n+' slides '+(s[n].p.distanceTo(b[k][n].p)*1000).toFixed(0)+' mm, '+who);
    }
   });
-  if(i%97===50)keep.push([t,now.map(s=>s&&JOINTS.map(n=>[...s[n].p.toArray(),...s[n].q.toArray()])),men.map(m=>m.mien)]);
+  if(i%97===50)keep.push([t,now.map(s=>s&&JOINTS.map(n=>[...s[n].p.toArray(),...s[n].q.toArray()])),men.map(m=>m.group.visible===false?null:m.mien)]);
   a=b;b=now;
  }
  assert.equal(wrong.slice(0,+process.env.FAULTS||12).join('\n'),'',wrong.length+' faults');
@@ -164,6 +202,7 @@ function watch(title,length,at,men,{cuts=[],plan}={}){
 }
 /** A page without a canvas: whatever is drawn, nothing happens. */
 async function blind(work){
+ globalThis.Image??=class{set src(_){this.width=this.height=8;queueMicrotask(()=>this.onload?.())}decode(){return Promise.resolve()}};
  const had=globalThis.document,any=()=>new Proxy(function(){},{get:(_,k)=>k===Symbol.toPrimitive?()=>0:k==='data'?new Uint8ClampedArray(4<<22):k==='width'?100:any(),apply:()=>any(),set:()=>true});
  globalThis.document={createElement:()=>({width:0,height:0,style:{},getContext:any,toDataURL:()=>''}),fonts:{load:async()=>{}}};
  try{await work()}finally{globalThis.document=had}
@@ -171,7 +210,7 @@ async function blind(work){
 for(const s of Object.values(M.all))test('In “'+s.title+'” nobody jerks, slides, breaks a joint or depends on the frame before',()=>blind(async()=>{
  const men=[],place={group:new T.Group()};globalThis.castFor=id=>{const m=man(id);men.push(m);return m};
  try{
-  const stage=await s.build({seat:()=>place,golf:()=>null,floor:()=>0,renderer:null,scene:new T.Scene()});stage.fix?.(new T.Matrix4());
+  const stage=await s.build({vehicle:()=>({kind:'golf3',look:{}}),services:{hide(){}},seat:()=>place,golf:()=>null,floor:()=>0,renderer:null,scene:new T.Scene()});stage.fix?.(new T.Matrix4());
   assert.ok(men.length,'somebody plays');
   watch(s.title,s.length,t=>s.pose(t,stage,s.view(t)),men,{cuts:s.cuts,plan:s.feet&&((side,t)=>s.feet(side,s.shown?s.shown(t):t))});
  }finally{globalThis.castFor=null}

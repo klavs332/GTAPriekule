@@ -8,7 +8,7 @@ const refs={
   '-64150080012001':'https://commons.wikimedia.org/wiki/File:Priekules_slimn%C4%ABca.jpg',
   663984062:'https://commons.wikimedia.org/wiki/File:Priekules_maizes_ceptuve.jpg'
 };
-const files=['Baznicas-majas.png','Aizputes-majas.png'];
+const files=['bildes/Baznicas-majas.png','bildes/Aizputes-majas.png'];
 const records=all.filter(a=>!a.extra);
 const sort=(a,b)=>a.name.localeCompare(b.name,'lv',{numeric:true});
 const rows=[['Adrese','Skats no ielas','Spēles modelis','Jauns galvenā jumta aprēķins','Papildu jumta daļas','Piebūves, lieveņi vai pakāpieni','Neatkarīgs foto avots']];
@@ -49,9 +49,9 @@ aside{padding:16px 21px;border-left:3px solid #b9742b;margin:24px 0 54px;backgro
 <p>Šie ir spēles skati. Apbraucot abas ielas, salīdzināju modeļus ar Google Street View panorāmām. Ēku izmēri balstās uz VZD, LĢIA un OpenStreetMap datiem. Logu vietas, krāsojums un dažas jumtu daļas ir aptuvenas.</p>
 <p>Dažām mājām priekšā ir koki vai citas ēkas. Uz attēla var redzēt tikai pagalma pusi vai pat blakus māju. Izvēloties attēlu, spēle novietos auto uz tuvākā pieejamā ceļa.</p>
 ${section(0)}<aside><strong>Baznīcas iela 3</strong> · ${notes.B3}<br><strong>Baznīcas iela 26A</strong> · ${notes.B26A}</aside>${section(1)}
-<aside>Posms no Galvenās ielas krustojuma līdz aplim. Torni un Zviedru vārtus var apskatīt arī <a href="Skati.html">brauciena galerijā</a>. <a href="Maju_parbaude.csv">Lejupielādēt adrešu pārskatu</a></aside></main></html>`;
+<aside>Posms no Galvenās ielas krustojuma līdz aplim. Torni un Zviedru vārtus var apskatīt arī <a href="Skati.html">brauciena galerijā</a>. <a href="docs/parskati/Maju_parbaude.csv">Lejupielādēt adrešu pārskatu</a></aside></main></html>`;
 fs.writeFileSync('Majas.html',html);
 rows.push(['Baznīcas iela 3',limits.B3,notes.B3,'','','','']);
 rows.push(['Baznīcas iela 26A','Būve nav droši identificēta',notes.B26A,'','','','']);
-fs.writeFileSync('Maju_parbaude.csv','\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')+'\r\n');
+fs.writeFileSync('docs/parskati/Maju_parbaude.csv','\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n')+'\r\n');
 console.log(records.length,'addresses',records.filter(v=>roofs[v.id]).length,'new roof fits',records.filter(v=>dormers[v.id]).length,'with dormers');

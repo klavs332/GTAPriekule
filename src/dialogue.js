@@ -17,9 +17,9 @@ export const bosses={
   win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
   lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
  barons:{
-  intro:['Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezina.'],
-  win:['Neticami. Ņem atslēgas. Benzīnu gan pērc pats, tur sākas īstās sāpes.','Labi. Priekule tagad ir tava. Es braucu uz Liepāju ar autobusu.'],
-  lose:['Es pat gaisa kondicionētāju neizslēdzu.','Nāc, kad būs vēl četri cilindri.']},
+  intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],
+  win:['Tomass: Neticami. Uzvalks netīrs, mersis tavs.','Tomass: Labi. Priekule tagad ir tava. Es braucu uz Liepāju ar autobusu.'],
+  lose:['Tomass: Es pat gaisa kondicionētāju neizslēdzu.','Tomass: Nāc, kad būs vēl četri cilindri. Alus paliek pie manis.']},
  diena:{
   intro:['Brauciens godīgs, balva maza, prieks liels.','Kas pēdējais, tas visiem pērk kafiju.'],
   win:['Labi, labi, nauda tava. Kafiju gan mēs paši.','Tu to pa īstam? Dienas laikā?'],
@@ -34,15 +34,15 @@ export const bosses={
   win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
   lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
-  intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Es braucu pa priekšu, Ēriks brauc pa vidu, tu brauc mājās.'],
-  win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Es tev? Tu pats man!','Tomass: Vairs nekad nebraukšu ar Ēriku vienā komandā.'],
+  intro:['Ēriks: Mēs esam divi, tu viens. Rēķināt proti?','Tomass: Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.'],
+  win:['Ēriks: Tomass man aizšķērsoja ceļu! Tomass: Tu biji man ceļā.','Tomass: Ņem to universāli. Man ir cits.'],
   lose:['Ēriks: Vajag abus apdzīt. Abus! Viens neskaitās.','Tomass: Mēs jau alu atvērām, kamēr tevi gaidījām.']},
  klavs:{
   intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
-  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.',S4?'Drags ar S4 ir iesildīšanās. No Golfa gan jābaidās, to programmu es nevienam nerādu.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
+  intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.',S4?'Drags ar S4 ir iesildīšanās. No Golfa gan jābaidās, to programmu es nevienam nerādu.':'1.9 TDI. Vairāk tev nekas nav jāzina.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
   win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  dragi:{

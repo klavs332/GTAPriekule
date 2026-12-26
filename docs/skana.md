@@ -1,0 +1,15 @@
+# Skaņa: motori, mūzika, pults
+
+**Faili**
+- Motors: `src/engine-core.js` (sintēze), `src/engine-layers.js`, `src/engine-sound.js`. Katra auto skaņas skaitļi ir viņa `src/spec-*.js`
+- Izpūtēja šāvieni: `src/backfire.js`, `src/bang.js`
+- Citi auto `src/nearby.js`, visas spēles skaņas `src/audio.js`, slīdņi `src/mixer.js`, mūzika `src/music.js` un `src/music/`
+- Balsis apraksta [stasts.md](stasts.md)
+
+**Testi:** `node tools/testi.mjs <vārds>`, vārdi `sound` (motori un karjeras skaņas), `nearby`, `music`, `backfire`.
+
+BMW, Golfa, Volvo, Mercedes un T5 dzinēju skaņu sintezē `src/engine-core.js`. Ierakstus tās vietā var norādīt auto failā ar `sound.samples`, formāts aprakstīts `src/engine-layers.js`. Rūpnīcas izpūtējs ir klusināts (`sound.exhaust`), taisnā izpūtēja balss ir katra auto `sound.straight`, bet Mercedes kompresora gaudoņa `sound.kompresors`. Skaņu pārbauda `node tools/sound_check.mjs`.
+
+- **Mūzika:** fonā visu laiku jauktā secībā skan sešas oriģinālas roka dziesmas, četras ar vokālu un divas bez (saraksts `songs` failā `src/music.js`, faili `src/music/`, stereo MP3 ar 128 kb/s, izveidotas ar ElevenLabs Music). Lapa tās ielādē pa vienai, kad spēle jau iet. Svešas dziesmas neliek, jo repozitorijs ir publisks. Pārbaude: `node tools/testi.mjs music`.
+- **Skaņu pults:** pie skaļruņa ikonas un iestatījumos (`src/mixer.js`). Atsevišķi slīdņi ir mūzikai, motoram, riepām un ceļam, efektiem, policijai un radariem un balsīm, līdz 150 %. Jaunu skaņu `src/audio.js` pieslēdz savam kanālam (`events`, `tools`, `police`, `actors`, `guide`), nevis tieši `bus` vai `ui`. N izslēdz visu.
+- **Citi auto:** pretinieku, draugu, policijas un garāmbraucēju motori (`src/nearby.js`) skan līdz 120 m, katrs no savas puses. Jo tuvāk, jo skaļāk un skaidrāk, no muguras vēl par pusi skaļāk. Vienlaikus skan 2 līdz 5 tuvākie, slīdnis ir "Motors". Pārbaude: `node tools/testi.mjs nearby`.

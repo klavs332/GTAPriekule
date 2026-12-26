@@ -364,7 +364,7 @@ def table(streets, official, game, named, reference_data, border):
             "Pie VZD ass atrastie OSM ID": nearest,
             "Piezīme": text
         })
-    with Path("Ielu_attalumi.csv").open("w",encoding="utf-8-sig",newline="") as file:
+    with Path("docs/parskati/Ielu_attalumi.csv").open("w",encoding="utf-8-sig",newline="") as file:
         out = csv.DictWriter(file,fieldnames=rows[0].keys(),delimiter=";")
         out.writeheader()
         out.writerows(rows)
@@ -485,7 +485,7 @@ No projekta mapes palaid `python tools/street_audit.py`. Skripts saglabā ielu m
 
 Kartes dati © [OpenStreetMap autori](https://www.openstreetmap.org/copyright), ODbL 1.0. VZD dati pārveidoti vietējās koordinātās un izmantoti attālumu aprēķiniem saskaņā ar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 """
-    Path("Ielu_parbaude.md").write_text(text, encoding="utf-8")
+    Path("docs/parskati/Ielu_parbaude.md").write_text(text, encoding="utf-8")
 
 
 def main():

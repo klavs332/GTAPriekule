@@ -4,7 +4,7 @@ import {LENS} from '../view-fit.js';
 /** The colours of 2005: warm light, cool shadows, fine grain, and a lens that is sharp in one place. */
 export const GRADE=LENS+`
  #define FILM
- uniform float lensGrade,lensTime,lensStop;uniform vec4 lensFocus,lensSight;uniform highp sampler2D lensDepth;uniform sampler2D lensCut; // lensFocus: metres, how shallow, height of the picture 0..1, width
+ uniform float lensGrade,lensTime,lensStop,lensLift;uniform vec4 lensFocus,lensSight;uniform highp sampler2D lensDepth;uniform sampler2D lensCut; // lensFocus: metres, how shallow, height of the picture 0..1, width
  float filmDice(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  float filmFar(vec2 at){return lensSight.x*lensSight.y/(lensSight.y-texture2D(lensDepth,at).r*(lensSight.y-lensSight.x));}
  float filmSoft(float z){return clamp((abs(1./max(z,.12)-1./lensFocus.x)-.055)*.012*lensFocus.y*lensFocus.z,0.,.019);}
@@ -27,6 +27,7 @@ export const GRADE=LENS+`
    }
    c=mix(c,sum/weight,min(1.,lensGrade*4.));
   }
+  c=mix(c,pow(max(c,0.),vec3(1./(1.+lensLift))),lensGrade); // more light for faces in the shade
   float l=dot(c,vec3(.3,.59,.11));vec3 g=mix(vec3(l),c,.90);
   g*=mix(vec3(.85,.96,1.03),vec3(1.055,1.01,.92),smoothstep(.08,.70,l));
   // Keep the detail on the lit cheek and in the dark folds of the overalls.

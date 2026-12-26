@@ -1,4 +1,4 @@
-// The two men of the film scenes, built by tools/film_actors.py (sources and licences: src/film/actors/LICENSE.txt).
+// The people of the film scenes, built by tools/film_actors.py (sources and licences: src/film/actors/LICENSE.txt).
 //
 // Rest pose: standing, feet on y=0, face to +Z, arms hanging about 40 degrees out from the body with the palms in, elbows a little bent.
 // Every bone keeps that pose in userData.rest (local quaternion) and userData.at (local position).
@@ -9,11 +9,13 @@
 import * as T from 'three';
 import {light} from '../device.js';
 
-const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin')};
+const load={gatis:()=>import('./actors/gatis.bin'),tomass:()=>import('./actors/tomass.bin'),
+ vija:()=>import('./actors/vija.bin'),velta:()=>import('./actors/velta.bin'),arvids:()=>import('./actors/arvids.bin'),eduards:()=>import('./actors/eduards.bin'),eriks:()=>import('./actors/eriks.bin'),klavs:()=>import('./actors/klavs.bin')};
 /** What face() understands, 0..1 each. Left is his own left. */
 const FACE=['jaw','closed','round','wide','bite','tongue','smile','smileLeft','smileRight','press','lipIn','frown','chin','puff','sneer','browDown','browUp','browLeft','browRight','browInner','eyeWide','cheek','squint','blink'];
 // Nobody smiles or lifts his brows alike on both sides: [left, right] of what a scene asks for.
-const CROOKED={gatis:{smile:[1.16,.86],brow:[.72,1.22]},tomass:{smile:[.88,1.12],brow:[1.16,.82]}};
+const CROOKED={gatis:{smile:[1.16,.86],brow:[.72,1.22]},tomass:{smile:[.88,1.12],brow:[1.16,.82]},vija:{smile:[1.08,.94],brow:[1.1,.92]},velta:{smile:[.9,1.06],brow:[.84,1.14]},
+ arvids:{smile:[1.14,.84],brow:[1.2,.8]},eduards:{smile:[.86,1.12],brow:[.9,1.1]},eriks:{smile:[1.18,.86],brow:[.86,1.16]},klavs:{smile:[.82,1.14],brow:[1.2,.76]}};
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
 
 // --- the file ------------------------------------------------------------------
@@ -180,6 +182,7 @@ function materials(pic,info,face){
   hair:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,alphaTest:.5,roughness:.6,envMapIntensity:.6},'hair',bothSides),
   // the soft ends of the hair, blended over the solid part; lashes are all soft
   lash:std({map:pic.hair,vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthFunc:T.LessDepth,alphaTest:.02,roughness:.6,envMapIntensity:.6},'lash',s=>{bothSides(s);s.uniforms.shut=face.shut;lidded(s,face,'.044+.07*shut');s.vertexShader='uniform float shut;\n'+s.vertexShader}),
+  ...(pic.wig?{wig:std({map:pic.wig,side:T.DoubleSide,alphaTest:.42,roughness:.62,envMapIntensity:.6},'hair',bothSides)}:{}),
   // What light gets in here has come through lips and cheeks, not straight from a blue sky.
   mouth:std({map:pic.mouth,vertexColors:true,side:T.DoubleSide,roughness:.26,color:0xd8d0cc,envMapIntensity:.35},'mouth',s=>chunk(s,'lights_fragment_end',c=>c+'\n reflectedLight.directSpecular*=.6*vColor.r*vColor.r;reflectedLight.indirectSpecular*=.45*vColor.r*vColor.r;reflectedLight.indirectDiffuse*=vec3(1.24,1.,.80);')),
   cloth:std({map:pic.cloth,normalMap:pic.clothn,roughness:1,side:T.DoubleSide,normalScale:new T.Vector2(1.2,1.2)},'cloth',seam),

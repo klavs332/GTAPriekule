@@ -43,12 +43,13 @@ const lid=t=>during(t,0,.07,.095,.235);
 /**
  * The face of one man through a scene. feelings [[from,name|weights,strength]]; mouth and who as from mouths() of voice.js; blinks: the seconds of
  * his blinks, without them he blinks by himself. `own`: t => weights that a scene has worked out itself, on top of the feelings. `stare` [[from,to]] holds the lids open. `jaw`: the widest he opens for a word.
+ * `cuts`: seconds of cuts, a feeling that begins with one is there at once.
  * Returns (t,{gaze}) => weights, with .nod(t) and .beat(t): how he stresses his words with the head and with a hand, and .talks(t) 0..1.
  */
-export function acting({feelings=[[0,'miers']],own:base,blinks,seed=0,mouth,who,stare=[],jaw=.48,micro=1,until=90}={}){
+export function acting({feelings=[[0,'miers']],own:base,blinks,seed=0,mouth,who,stare=[],jaw=.48,micro=1,until=90,cuts=[]}={}){
  const keys=feelings.map(([t,name,strength=1])=>{
   const w=typeof name==='string'?feeling(name):name;if(!w)throw Error('Nezināma izjūta: '+name);
-  return {t,w,strength,pace:SPEED[name]||1,hard:plain(name)==='dusmas'&&strength>.7};
+  return {t,w,strength,cut:cuts.some(c=>Math.abs(c-t)<.02),pace:SPEED[name]||1,hard:plain(name)==='dusmas'&&strength>.7};
  }),names=[...new Set(keys.flatMap(k=>Object.keys(k.w)))],group=names.map(n=>EYES.has(n)?0:BROWS.has(n)?1:2);
  const DELAY=[-.04,0,.15],TAKES=[.24,.32,.46];
  let track=null;
@@ -89,12 +90,12 @@ export function acting({feelings=[[0,'miers']],own:base,blinks,seed=0,mouth,who,
   for(let n=0;n<names.length;n++){
    const name=names[n],g=group[n];let x=0,from=0;
    // Begin with the last feeling that has fully arrived.
-   for(let i=keys.length-1;i>0;i--)if(t>=keys[i].t+DELAY[g]+TAKES[g]*keys[i].pace){from=i;break}
+   for(let i=keys.length-1;i>0;i--)if(t>=keys[i].t+(keys[i].cut?0:DELAY[g]+TAKES[g]*keys[i].pace)){from=i;break}
    for(let i=from;i<keys.length;i++){
-    const {t:at,w:to,strength,pace}=keys[i],begins=at+DELAY[g],takes=TAKES[g]*pace;if(i&&t<begins)break;
+    const {t:at,w:to,strength,pace,cut}=keys[i],begins=at+DELAY[g],takes=TAKES[g]*pace;if(i&&t<(cut?at:begins))break;
     // It comes a little stronger than it stays.
-    const since=t-begins-takes,fresh=i?1+.12*during(since,-takes*.5,0,.1,1.4):1;
-    x=mix(x,(to[name]||0)*strength*fresh,i?ease((t-begins)/takes):1);
+    const since=t-begins-takes,fresh=i&&!cut?1+.12*during(since,-takes*.5,0,.1,1.4):1;
+    x=mix(x,(to[name]||0)*strength*fresh,i&&!cut?ease((t-begins)/takes):1);
    }
    w[name]=x;
   }
@@ -140,8 +141,8 @@ export function acting({feelings=[[0,'miers']],own:base,blinks,seed=0,mouth,who,
  * (t,ctx) => {head(from,yaw): [turn,pitch] for the body to turn the head by, look(rig): [left,up,distance] for actor.look() once the body stands,
  *  chest: the same as head but later and for the chest, leap, since: how far and how long ago the eyes jumped}
  */
-export function glances(list,{seed=0,head=1,restless=1}={}){
- const EYE=.055;
+export function glances(list,{seed=0,head=1,restless=1,cuts=[]}={}){
+ const EYE=.055,cut=list.map(([t])=>cuts.some(c=>Math.abs(c-t)<.02));
  // Behind his back there is no nearer side: the head goes back to the middle.
  const reach=(a,most)=>{const b=Math.abs(a);return Math.sign(a)*Math.min(b,most)*(1-ease((b-2.1)/(PI-2.1)))};
  const share=(a,free)=>a*Math.abs(a)/(Math.abs(a)+free);
@@ -150,13 +151,13 @@ export function glances(list,{seed=0,head=1,restless=1}={}){
   const known={},place=i=>known[i]||=(p=>{p=typeof p==='function'?p(t,ctx):p;return p.isVector3?p:v(...p)})(list[i][1]);
   /** Folds the jumps still under way into one value, each begun from wherever the one before it had come. */
   const fold=(late,takes,of)=>{
-   let i=last;while(i>0&&t<list[i][0]+late+takes)i--;const x=of(i).slice();
+   let i=last;while(i>0&&!cut[i]&&t<list[i][0]+late+takes)i--;const x=of(i).slice();
    for(i++;i<=last;i++){const k=soft((t-list[i][0]-late)/takes);if(k<=0)continue;const to=of(i);for(let j=0;j<x.length;j++)x[j]=mix(x[j],to[j],k)}
    return x;
   };
   const turnTo=(from,yaw,free)=>i=>{const p=place(i),dx=p.x-from.x,dz=p.z-from.z,k=(list[i][2]?.head??1)*head;
    return [share(reach(half(Math.atan2(dx,dz)-yaw),1.3),free)*k,share(clamp(-Math.atan2(p.y-from.y,Math.hypot(dx,dz)),-.6,.8),.12)*.92*k]};
-  const g={leap:0,since:t-list[last][0],
+  const g={leap:0,since:cut[last]?9:t-list[last][0],
    head(from,yaw){
     // How far the last jump is decides how long the head needs for it.
     const of=turnTo(from,yaw,.10);let far=0;if(last){const a=of(last),b=of(last-1);far=Math.hypot(a[0]-b[0],a[1]-b[1])}

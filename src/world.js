@@ -6,7 +6,7 @@ import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
-import {car,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
+import {car,specs,town,wrap,wheelGround,blocked,points,route,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
 import {ground,ready} from './ground.js';
@@ -18,6 +18,7 @@ import {landmark} from './landmarks.js';
 import {makeCar} from './cars.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
+import {shaderWork} from './shader-work.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
 import {sizeOf,wade} from './contact.js';
@@ -132,28 +133,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const pictures=new Set(materials.flatMap(m=>[m.map,...Object.values(renderer.properties.get(m).uniforms||{}).map(u=>u?.value)]));
   for(const t of pictures)if(t?.isTexture&&t.image&&t.image.complete!==false&&!t.isRenderTargetTexture&&!t.isDepthTexture){renderer.initTexture(t);yield}
  }
- /** Starts building the shaders of something that is not in the scene yet. The function returned tells whether they are done. */
- function prepare(group){
-  const materials=[...renderer.compile(group,camera,scene)],from=performance.now();
-  let work=null;
-  // What three asks about a shader at first use and every picture for the graphics card: now, not all in the frame that shows the car.
-  function*finish(programs){
-   for(const p of programs){p.getUniforms();yield}
-   yield*upload(materials);
-  }
-  return ()=>{
-   const now=performance.now();
-   if(!work){
-    const programs=new Set(materials.map(m=>renderer.properties.get(m).currentProgram).filter(Boolean));
-    // Never waits for long: better one slow frame than a car that nobody sees.
-    if(now-from<2500&&![...programs].every(p=>p.isReady()))return false;
-    work=finish(programs);
-   }
-   // A few milliseconds at a time, the rest in the next frames.
-   do if(work.next().done)return true;while(performance.now()-now<4);
-   return false;
-  };
- }
+ // False behind the loading screen, true once somebody is driving.
+ let gentle=false;
+ const prepare=shaderWork({renderer,scene,camera,upload,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
  // Most of the town is merged into nameless meshes. Remember which module made each, for look().
  let tagged=0;
@@ -477,7 +459,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The wheels keep the same clock as the tumble. Once airborne the Getz
   // stops throwing snow and casting a pair of upright beams on the road.
   const rolling=fall&&!fall.upright;
-  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
+  auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
@@ -544,7 +526,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     // Both side mirrors use different parts of a wide, mirrored rear view.
     // Update at most 15 times a second and reuse the shadow pass, a strong card 30 times.
     mirrorTime+=dt;
-    if(body.visible&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
+    if(body.visible&&!reel?.outside&&mirrorTime>=(ultra?.03:1/15)&&(v>.01||ultra||reel||!Number.isFinite(mirrorTime))){
       mirrorTime=0;mirrors();
     }
   }else{
@@ -588,7 +570,6 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   mask(false);
   if(mirrored)mirrored(body,dt,inside);else if(inspecting&&!staged)reflectStreet();
  }
- let gentle=false;
  function picture(target,x,z,dir,pitch=0,zoom=1,hour=13,life=null,lift=2.45){
    const now=sky.hour;setHour(hour); // compared with photographs taken by day
    // A second view of our own geometry. The Google iframe stays completely separate.
@@ -649,7 +630,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(!light){track.build();await step(.68)}
   // His cars too, so that the garages open at once. A weak phone has no memory for cars nobody sees.
   if(!light)for(const _ of services.boxes.ahead())await step(.68);
-  saloons.finish(car.x,car.z);
+  // On a computer also whatever else would be built in the middle of a drive: the cars for sale, those in the yard, and one
+  // of every car another player or an opponent may come in.
+  const fleet=[];
+  if(level==='full'){
+   for(const _ of services.ahead())await step(.68);
+   for(const kind of Object.keys(specs)){const auto=makeCar(kind,{remote:true,plate:'BEMBIS'});fleet.push(auto);renderer.compile(auto.group,camera,scene);await step(.68)}
+  }
+  saloons.finish(car.x,car.z,level==='full');
   for(const [i,f] of updates.entries()){f(car.x,car.z);await step(.68+.08*(i+1)/updates.length)}
   renderer.compile(scene,camera);post.compile();
   // The browser builds the shaders in the background. Where it cannot, all of them count as ready at once.
@@ -661,6 +649,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   // What three asks about each of them at first use, also for those that are not in sight yet.
   for(const [i,p] of [...programs].entries()){if(p.isReady())p.getUniforms();if(i%20===19)await step(.98)}
+  // The shaders of those cars stay, the cars themselves have done their part.
+  prepare.keep();for(const auto of fleet)auto.dispose();
   // The first look at a wood or a workshop would otherwise wait for its pictures.
   if(!light){const all=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[],o.customDepthMaterial||[]))all.add(m)});let n=0;for(const _ of upload([...all]))if(n++%12===11)await step(.98)}
   for(let i=0;i<200&&!services.boxes.finish();i++);

@@ -46,6 +46,7 @@ import {placePanel,inbox} from './place-panel.js';
 import {parsePlace} from './place-report.js';
 import {carsIn,lookIn,storyIn,FIRST,TOLD,collection} from './career.js';
 import {storyMode,OPENING,DITCH} from './story-mode.js';
+const BEGINNING=new Set([...OPENING,DITCH]); // these have the Getz and the place of the first race around them
 import {films,scenes} from './film/player.js';
 import {H as groundHeight} from './height.js';
 import {ACTS} from './story.js';
@@ -146,7 +147,7 @@ async function run(){
  const act=again?0:location.hash.length>1||roomCode(new URLSearchParams(location.search).get('istaba'))?TOLD:storyIn(read('karjera'));
  // #aina=getza-logs shows one acted scene again and changes nothing in the game that is saved.
  const reel=Object.hasOwn(scenes,params.get('aina')||'')?params.get('aina'):'';if(reel)history.replaceState(null,'',location.pathname+location.search);
- if(act<TOLD)car.kind=ACTS[act];else if(reel)car.kind='getz';
+ if(act<TOLD)car.kind=ACTS[act];else if(BEGINNING.has(reel))car.kind='getz';
  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
  // How the player's car is painted and how rusty it is, first from the save.
  let looks=kind=>lookIn(read('karjera'),kind);
@@ -309,7 +310,7 @@ async function run(){
  const showers=weather();let hints=true,idleSince=0,lastPaint=-1;
  // The rare car or walker of the town. Nothing of it while anything is raced, timed or played together,
  // or in the scripted tests, which must go the same way every time (tools/smoke.mjs).
- const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!mode.chasing;
+ const passing=life(),empty=read('satiksme')==='ne',calmTown=()=>!empty&&!race&&errand.i<0&&!net.room&&!mode.racing&&!mode.testing&&!mode.scene&&!film.active&&!mode.chasing;
  const errand=errands(winter),errandKey=key=>'misija.'+key+(winter?'.ziema':'');
  let mood=0,sipAt=0,whole=0;
  // The music in the background goes on through panels and races. It has a slider of its own, and the volume of the game turns it down too.
@@ -323,10 +324,34 @@ async function run(){
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
- const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis')});
+ const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
+  at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
+  put(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:p.speed||0,steer:0,slip:0,turn:0,spin:0,spinRear:0,gas:0,braking:false,locked:false,phys:null})}});
+ /**
+  * The scenes between the races, see career-mode.js. Those he has seen stay away, unless `again`. False when there is nothing to show,
+  * otherwise `then` comes after the last one, whether he saw it all or not, and what has been shown never comes by itself again.
+  */
+ function acted(names,then,again=false){
+  const list=names.filter(n=>again||!mode.life.seen(n));
+  if(!list.length||poor||film.active||touch&&!filmed.begin())return false;
+  release();panel('');film.act(list,(skipped,shown)=>{for(const n of list)mode.life.saw(n);release();then?.(skipped,shown)});return true;
+ }
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
  titles();$('subtitles').hidden=poor;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
  $('filmSkip').onclick=()=>film.skip();
+ // The order is already saved. Leaving the counter while the actor loads cancels only the picture.
+ let fitting=null;
+ async function tyreFilm(){
+   if(poor||calm||fitting)return sound.wrench();
+   const job=fitting={cancelled:false},name='asas-riepas',say=$('shopSay'),after=say.textContent;
+   const waiting='Meistars jau meklē pareizo atslēgu…';say.textContent=waiting;
+   const ready=await film.prepare(name);fitting=null;
+   if(job.cancelled){if(ready)film.drop(name);return}
+   if(say.textContent===waiting)say.textContent=after;
+   if(!ready)return sound.wrench();
+   film.play(name,{done(){mode.life.saw(name);panel('shop')}});
+   panel('');
+ }
  // The volume: one slider in the settings, one under the loudspeaker. Zero is silence, and then
  // `loud` remembers where the N key returns to.
  const volumes=[$('volume'),$('volumeQuick')],storedLevel=Number(read('skalums')||100);
@@ -455,7 +480,8 @@ async function run(){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
    else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
-   if((story.active||film.active)&&!DURING.has(name)){name='';notify('Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
@@ -731,8 +757,8 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
+ const mode=careerMode({panel,tyreFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+   choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
@@ -741,7 +767,7 @@ async function run(){
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)}});
  looks=kind=>mode.life.look(kind);
  const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0];
- const story=storyMode({mode,world,map,sound,film,notify,metres,panel,
+ const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
    place(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false)},
    spawn(){spawn(places[0]);world.reset(true)},
    chosen(id){save('car',id);net.car(id);showGarage()},
@@ -753,7 +779,7 @@ async function run(){
     tuned:life.cars.some(k=>{const t=life.car(k);return t.ecu||t.stage2||t.turbo||t.sprauslas||t.konuss}),fuel:own?own.fuel/tanks[car.kind]:1,shape:own?own.shape/100:1,heat:mode.heat,winter}},
    open:name=>name==='career'?mode.toggle():panel(name),
    now:()=>({speed:car.speed,x:car.x,z:car.z,panel:paused,shop:mode.shop,view:views,
-    busy:loading||story.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
+    busy:loading||story.active||film.active||race||errand.i>=0||!!net.room||mode.racing||mode.testing||mode.scene||mode.chasing||mode.choosing||mode.parked})});
  setHour(mode.life.state.hour);
  // The saved games. Opening the game once with #testi adds starts further on in the career.
  if(params.has('testi'))save('testi','ja');
@@ -762,8 +788,9 @@ async function run(){
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
  $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
  // From the spot where he is now into the scene and back again.
- const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>{save('resume',JSON.stringify([car.x,car.z,car.dir]));location.hash='aina='+id;location.reload()};$('replayFilms').append(b);return [id,b]});
- $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&mode.life.state.story<TOLD;showSaves();panel('saves')};
+ const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(save('resume',JSON.stringify([car.x,car.z,car.dir])),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
+ const reels=Object.values(scenes).map(({id,title})=>{const b=document.createElement('button');b.textContent='Noskatīties ainu “'+title.replace(/[“”]/g,'')+'”';b.onclick=()=>rerun(id);$('replayFilms').append(b);return [id,b]});
+ $('goSaves').onclick=()=>{for(const [id,b] of reels)b.hidden=poor||story.active||!mode.life.seen(id)&&!mode.told(id);showSaves();panel('saves')};
  // Playing together. The address of the page doubles as the invitation.
  let invited=roomCode(new URLSearchParams(location.search).get('istaba'));
  const net=network({
@@ -1042,7 +1069,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
-     if(film.active){drive(t,{...braked,rev:film.rev});s=surface();return}
+     if(film.active){if(!film.scene?.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
      smooth.before([car],passing.cars,mode.others());
      let struck=0;
      if(mode.parked||story.rolling||gone);
@@ -1087,7 +1114,7 @@ async function run(){
    world.caps.show(roaming()?mode.life.state.korki:null);
    if(world.caps.near(car.x,car.z)||others.length||passing.lively(car)||mood||errand.hold||mode.parked||mode.scene||story.held||film.active||sinking(car)||falling())idleSince=0;
    if(film.active)film.step(dt);else{filmed.end();film.tidy(car.x,car.z)}
-   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.active?film.hour:mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
+   music.setActed(film.active);if(!paused&&!film.active){showers(dt,mode.life.state.hour);sound.falling=falling();sound.wet=sky.wet}setHour(film.hour??mode.life.state.hour);errandPaint(dt);mode.paint(dt);if(!film.active)story.step(dt);story.paint();
    if(tin>=0&&!paused&&roaming())capTaken(tin);
    if(paused){requestAnimationFrame(frame);return} // the finish opened the results
    // The full driving model knows how hard the tyres slide.
@@ -1137,7 +1164,8 @@ async function run(){
  }
  else if(act<TOLD)story.begin(act);
  else if(reel===DITCH){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
- else if(reel)mode.tale();
+ else if(scenes[reel]?.shop){const {x,z,dir}=scenes[reel].shop;spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
+ else if(BEGINNING.has(reel))mode.tale();
  else {
    spawn(places[0]);
    let at=null;
@@ -1162,7 +1190,7 @@ async function run(){
  }
  await world.warm();
  const home=()=>{location.hash='';location.reload()};
- if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>world.draw(1/24,surface().type,null,0,0,mode.others()))}else story.open();
+ if(reel){if(!film.play(reel,{done:home}))return home();globalThis.filmTool?.(film,()=>{setHour(film.hour);world.draw(1/24,surface().type,null,0,0,mode.others())})}else story.open();
  loading=false;$('hud').inert=false;frame(0);simulation.reset();
  const fell=graphicsNames[takeFall()];if(fell)waiting.unshift([`Spēle iepriekš nokrita, tāpēc grafika tagad ir “${fell}”. Mainīt var iestatījumos`,8000]);
  if(waiting.length)notify(...waiting.shift());

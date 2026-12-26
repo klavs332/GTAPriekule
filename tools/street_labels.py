@@ -144,4 +144,4 @@ for name in sorted(lengths):
 rows.extend(["","[Valsts zemes dienesta Valsts adrešu reģistrs](https://data.gov.lv/dati/dataset/varis-atvertie-dati), CC BY 4.0. "
              "[OpenStreetMap līdzautori](https://www.openstreetmap.org/copyright), ODbL 1.0. "
              "[LĢIA ortofoto](https://www.lgia.gov.lv/lv/atvertie-dati), CC BY 4.0."])
-Path("Ielu_garumi.md").write_text("\n".join(rows)+"\n","utf-8")
+Path("docs/parskati/Ielu_garumi.md").write_text("\n".join(rows)+"\n","utf-8")
