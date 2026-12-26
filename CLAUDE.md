@@ -29,7 +29,7 @@ Kad lietotājs palūdz uzlabojumu, izdari visu līdz galam bez jautāšanas: zar
 Testi vienam darbam iet vienu reizi, mākonī pie PR. Datorā tos pirms tam nelaiž un pēc savienošanas vai izlaižot neatkārto.
 
 ## Darba gaita
-Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
+Kopīgais `main` ir GitHub (klavs332/GTAPriekule). Tur nonāk viss pārbaudītais no visiem: Klava, Gata, Eduarda, Claude Code un Codex. Spēlētāji to redz tikai pēc izlaišanas. Servera `main` ir tas, kas ir dzīvajā.
 
 1. Katrai lietai savs zars no jaunākā GitHub `main`, savā mapē. Viena lieta, viens PR.
    - Zaru sauc īsi pēc darba, bez `claude/` priekšā: `bosu-riepas`, nevis `claude/friendly-dirac-4zjzns`. GitHub ir zars `claude`, tāpēc `claude/...` nevar aizsūtīt (`directory file conflict`). Ja mākoņa sesijai iedots `claude/...` vārds, tā bez jautāšanas uztaisa savu: `git switch --no-track -c <zars> origin/main`. Lietotājs to ir atļāvis.
@@ -67,8 +67,13 @@ GitHub remote ir `github`, serveris ir `origin`. Mapē `priekule` (`main`) nevie
 - Jauns darbs, mapē `priekule`: `git fetch github`, tad `git worktree add --no-track -b <zars> ../priekule-<zars> github/main` un tur `npm ci`. Kad PR savienots, mapi noņem ar `git worktree remove`.
 - `priekule-claude` un `priekule-codex` ir pastāvīgās mapes. Tās drīkst lietot viena sesija reizē. Ja tajā jau kāds strādā, taisi savu mapi kā jaunam darbam. Cita rīka vai sesijas mapi nemaini.
 
-## Cits dators (Gatis)
-`git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks. Izlaist no turienes nevar, to dara Klavs.
+## Cits dators vai mākonis (Gatis, Eduards)
+Katrs strādā ar savu GitHub un AI kontu. Pamācība cilvēkiem ir `docs/komanda.md`.
+- Datorā: `git clone https://github.com/klavs332/GTAPriekule.git`, tad `npm ci`. Vajag Node 22 vai jaunāku. Mākonī repozitorijs jau ir, vajag tikai `npm ci`.
+- GitHub remote te ir `origin`. Jauns darbs: `git fetch origin` un `git switch --no-track -c <zars> origin/main`. Zaru sūti šajā repozitorijā, nevis savā kopijā (fork): no kopijas PR nesavienojas.
+- Komitē ar savu vārdu un GitHub noreply adresi, jo repozitorijs ir publisks.
+- Izlaišana arī no šejienes notiek pati, tiklīdz PR ir zaļš. Ar roku izlaist un serverim piekļūt var tikai Klavs, tāpēc servera komandas te nemēģini.
+- Ja no šīs vides nevar atvērt PR, atbildē iedod gatavu PR nosaukumu un aprakstu ar `## Kas jauns` un pasaki, kur lietotājam jāspiež.
 
 ## Izlaišana (notiek pati)
 Neviens dators un neviena sesija nav vajadzīga. Pēc zaļiem testiem `.github/workflows/izlaist.yml` no PR aprakstiem uztaisa "Kas jauns", uzbūvē lapu un versijas komitu aizsūta uz `main`. Serverī `tools/serveris.mjs` (serviss `priekule-sargs`, uzstāda `server/sargs.sh`) ik pēc 10 s to paņem, pārbūvē, salīdzina un izlaiž.
