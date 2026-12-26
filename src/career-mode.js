@@ -442,7 +442,12 @@ export function careerMode(host){
  /** The tyre workshop: three sets to buy. The summer ones can be changed for one another later, free of charge. */
  function tyreShop(box,rows){
   const t=own(),kind=car.kind,on=set=>{const [road,gravel]=tyres[set].dry;return 'Vasarai. Saķere uz asfalta '+percent(road-1)+(gravel>1?', uz grants '+percent(gravel-1):', uz grants kā rūpnīcas riepām')};
-  const done=lines=>{fit();sound.wrench();counter(pick(lines))};
+  // A set bought for the other season goes on the shelf.
+  const done=(lines,snow=false)=>{
+   fit();
+   if(snow!==winter){sound.wrench();return counter(snow?'Radzes plauktā. Uzlikšu, kad uzsnigs.':'Vasaras komplektu noliku plauktā. Ziemenes atstāju virsū.')}
+   counter(pick(lines));host.tyreFilm();
+  };
   const summer=(set,title,text)=>{
    const has=!set||t[set],worn=t.riepas===set,price=set?tyres[set].price:0;
    choice(box,{title,text:worn?'Uzliktas. '+text:has?'Stāv plauktā, uzlikt neko nemaksā. '+text:text,side:worn?'✓':euro(has?0:price),disabled:worn||!has&&s.money<price,act(){
@@ -452,7 +457,7 @@ export function careerMode(host){
   summer('trases',rubber.trases+' (semi-slick)',on('trases')+'. Gandrīz bez protektora');
   const {price,snow}=tyres.radzes;
   choice(box,{title:'Radžotās ziemas riepas',text:(t.radzes?'Ir. Ziemā uzliekas pašas':'Ziemai, tad uzliekas pašas')+'. Saķere sniegā '+percent(snow[0]-1)+', uz ledus '+percent(snow[3]-1),side:t.radzes?'✓':euro(price),disabled:t.radzes||s.money<price,
-   act(){if(life.buyTyres(kind,'radzes')==='ok')done(talk.riepas.snow)}});
+   act(){if(life.buyTyres(kind,'radzes')==='ok')done(talk.riepas.snow,true)}});
   if(t.sporta||t.trases)summer(null,'Rūpnīcas riepas','Tās, ar kurām auto atnāca. Vieglāk slīd driftā');
   rows.push(['Tagad uzliktas',winter?t.radzes?'radžotās ziemas':'parastās ziemas':t.riepas?rubber[t.riepas].toLowerCase():'rūpnīcas riepas']);
   const hold=(winter?t.radzes&&snow[0]:tyres[t.riepas]?.dry[0])||1;rows.push([winter?'Saķere sniegā':'Saķere uz asfalta',hold>1?percent(hold-1):'kā no rūpnīcas']);
@@ -712,7 +717,7 @@ export function careerMode(host){
    if(host.paused()==='shop'&&shop)type(shop)==='placis'?sale(lotAt(shop),pick(talk.placis.hello)):counter(words);
   },
   /** Whether he is far enough to see this scene again, also in a career older than the scenes. */
-  told:id=>id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
+  told:id=>id==='asas-riepas'?false:id in REELS?ladder.findIndex(x=>x.id===REELS[id])<s.beaten:s.story>=2,
   prepare,rescue,fit,quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
   get choosing(){return boxes.choosing},leaveGarages:boxes.leave,garageKey:boxes.key,garagePad:boxes.pad,

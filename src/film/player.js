@@ -12,9 +12,10 @@ import * as scene00 from './scene00.js';
 import * as scene01 from './scene01.js';
 import * as scene02 from './scene02.js';
 import * as scene03 from './scene03.js';
+import * as scene04 from './scene04.js';
 import {career} from './scenes-career.js';
 
-const all=Object.fromEntries([scene00,scene01,scene02,scene03,...career].map(s=>[s.id,s]));
+const all=Object.fromEntries([scene00,scene01,scene02,scene03,scene04,...career].map(s=>[s.id,s]));
 export {all as scenes};
 export const FPS=24,WIDE=16/9;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
@@ -158,12 +159,17 @@ export function films(host){
   /** Builds it. The caller adds nothing: the figures hang in the world from now on. */
   async prepare(name){
    const s=scenes[name];if(!s||!host.fits)return false;
+   let made;
    try{
-    stages.get(name)?.dispose();stages.delete(name);const made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),renderer,scene});made.name=name;scene.add(made.set);
+    stages.get(name)?.dispose();stages.delete(name);
+    made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),vehicle:host.vehicle,services:world.services,renderer,scene});
+    // A workshop runs after the town has warmed up. Compile its actor before starting the sound clock.
+    if(s.shop)await renderer.compileAsync(made.set,camera,scene);
+    made.name=name;scene.add(made.set);
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
     // The flight looks down onto the other sets. Show each only on its own turn.
     made.fix(world.seat().group.matrixWorld);made.set.visible=false;stages.set(name,made);return true;
-   }catch(e){console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
+   }catch(e){made?.dispose();console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
   /**
    * Builds the scenes one after the other behind a black picture and plays them, in the middle of the game. `then(skipped,shown)` comes
@@ -180,7 +186,7 @@ export function films(host){
    }finally{pending=false;veil.opacity=0;then?.(skipped,shown)}
   },
   /** Those that will not be shown any more. */
-  drop(){for(const [name,s] of stages)if(s!==stage){s.dispose();stages.delete(name)}},
+  drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name)}},
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
    now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;

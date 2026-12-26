@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {decode} from '../src/film/mix.js';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
+ export * as tyres from './film/scene04.js';export * as jump from './film/scene00.js';export * as scene from './film/scene02.js';export * as yard from './film/scene01.js';export * as ditch from './film/scene03.js';export {films} from './film/player.js';export * from './film/puppet.js';export {career as scenes} from './film/scenes-career.js';export {AFTER,BEFORE} from './career-mode.js';export {script,said} from './calls.js';export * as T from 'three';
  export {career,fresh,TOLD,ladder} from './career.js'`},bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl','.png':'dataurl','.webp':'dataurl','.mp3':'binary','.glb':'binary'},
  plugins:[{name:'nobody',setup(b){b.onLoad({filter:/film[\\/]actors\.js$/},()=>({contents:'export const castActor=async()=>null'}));b.onResolve({filter:/\/actors\.js$/},()=>({path:'/film/actors.js'}))}}]});
 const M=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64')),{scene,films,T,yard,ditch,jump}=M;
@@ -107,6 +107,33 @@ test('The jump has a synthesized flyby and timed sound cues',async()=>{
  const samples=clips.air.getChannelData(0);
  assert.ok(samples.every(Number.isFinite)&&samples.some(x=>Math.abs(x)>.05));
  for(const c of jump.cues)assert.ok(c.t>=0&&c.t<jump.length&&clips[c.clip]&&c.at in jump.where);
+});
+
+test('Ašās riepas: the wheel comes off, a new one goes on, the old one hits the camera',async()=>{
+ const {tyres}=M,actor={...bones(),face(){},look(){}},group=()=>new T.Group();
+ const stage={actor,rig:M.puppet(actor),car:{group:group()},shadow:{position:new T.Vector3(),material:{}},gun:group(),hub:group(),lift:group(),
+  cap:group(),stripes:group(),feet:group(),patch:{position:new T.Vector3(),material:{}},loose:group(),pivot:group(),floor:()=>0,services:{hide(){}}};
+ const frame=t=>{
+  const {eye,at,fov,away}=tyres.view(t);
+  tyres.pose(t,stage);
+  const a=[...eye,...at,fov,...stage.rig.eyes().toArray(),...stage.gun.position.toArray(),...stage.loose.position.toArray()];
+  assert.ok(away&&a.every(Number.isFinite),'pose at '+t);
+  assert.notEqual(stage.pivot.visible,stage.hub.visible);
+  if(!stage.pivot.visible)assert.ok(stage.loose.visible&&stage.car.group.position.y>.25);
+  return a;
+ };
+ for(const r of [.29,.36]){
+  stage.radius=r;
+  const before=frame(2.42);assert.ok(stage.hub.visible&&stage.loose.position.z>.35);
+  for(let i=0;i<tyres.length*24;i++)frame(i/24);
+  frame(4);assert.ok(stage.pivot.visible&&!stage.loose.visible);
+  frame(5.45);assert.ok(stage.loose.visible&&stage.loose.position.distanceTo(new T.Vector3(...tyres.view(5.45).eye))<.43);
+  assert.deepEqual(frame(tyres.stamp.from),frame(tyres.length-.01));
+  assert.deepEqual(frame(2.42),before);
+ }
+ const clips=await decode({createBuffer:(_,n)=>{const a=new Float32Array(n);return {getChannelData:()=>a}},decodeAudioData:b=>b},tyres.clips);
+ for(const c of [...tyres.cues,...tyres.speech])assert.ok(c.t>=0&&c.t<tyres.length&&clips[c.clip]);
+ assert.ok(clips.airGun.getChannelData(0).some(x=>Math.abs(x)>.05));
 });
 
 test('Turning away, looking back and passing the bottle never flip a head or a wrist',()=>{

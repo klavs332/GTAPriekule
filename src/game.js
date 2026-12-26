@@ -324,7 +324,7 @@ async function run(){
  window.addEventListener('click',wakeSound,{capture:true});
  // The acted scenes, see film/player.js. A weak phone keeps the talk instead.
  const filmed=sceneWatch(storage,document);
- const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis'),
+ const film=films({world,sound,$,read,save,fits:!poor,floor:groundHeight,golf:()=>world.peer('rival-spainis'),vehicle:()=>({kind:car.kind,look:looks(car.kind)}),
   at:()=>({x:car.x,z:car.z,dir:car.dir,speed:0}),
   put(p){Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:p.speed||0,steer:0,slip:0,turn:0,spin:0,spinRear:0,gas:0,braking:false,locked:false,phys:null})}});
  /**
@@ -339,6 +339,19 @@ async function run(){
  const titles=()=>{$('subtitlesState').textContent=film.subtitles?'Rāda':'Nerāda';$('subtitles').setAttribute('aria-pressed',String(film.subtitles))};
  titles();$('subtitles').hidden=poor;$('subtitles').onclick=()=>{film.subtitles=!film.subtitles;titles()};
  $('filmSkip').onclick=()=>film.skip();
+ // The order is already saved. Leaving the counter while the actor loads cancels only the picture.
+ let fitting=null;
+ async function tyreFilm(){
+   if(poor||calm||fitting)return sound.wrench();
+   const job=fitting={cancelled:false},name='asas-riepas',say=$('shopSay'),after=say.textContent;
+   const waiting='Meistars jau meklē pareizo atslēgu…';say.textContent=waiting;
+   const ready=await film.prepare(name);fitting=null;
+   if(job.cancelled){if(ready)film.drop(name);return}
+   if(say.textContent===waiting)say.textContent=after;
+   if(!ready)return sound.wrench();
+   film.play(name,{done(){mode.life.saw(name);panel('shop')}});
+   panel('');
+ }
  // The volume: one slider in the settings, one under the loudspeaker. Zero is silence, and then
  // `loud` remembers where the N key returns to.
  const volumes=[$('volume'),$('volumeQuick')],storedLevel=Number(read('skalums')||100);
@@ -467,7 +480,8 @@ async function run(){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
    else if(nameless&&name!=='named'){$('nameSay').textContent='Vispirms ieraksti savu vārdu.';return $('nameInput').focus()}
    if(!name&&newsPending)name='updates';
-   if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if((story.active||film.active)&&!DURING.has(name)){name='';notify(film.scene?.shop?'Vispirms pabeidz riepu maiņu vai izlaid ainu':film.active&&!story.active?'Vispirms noskaties ainu. To var izlaist ar pogu':'Vispirms izbrauc sākumu. To var izlaist pauzes izvēlnē',3600)}
+   if(fitting&&name!=='shop')fitting.cancelled=true;
    if(name){showWho(false);cats.close()}
    if(paused==='compare'&&name!=='compare')pair.close();
    keyList.stop();volumeBox(false);paused=name;film.hold(!!name);release();simulation.reset();smooth.clear();idleSince=0;
@@ -743,7 +757,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({panel,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({panel,tyreFilm,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),garage:()=>toggleGarage(),season(){showGarage();panel('garage')},key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind));world.reset();panel('');world.inspect()},
    lit(){const look=looks(car.kind);world.neon(look.neon);net.car(car.kind,shownLook(car.kind));panel('');world.reset(false);world.inspect()},
@@ -1055,7 +1069,7 @@ async function run(){
    let material;
    const dt=simulation.tick(now,t=>{
      // While a scene is acted the car stands on its brakes and nothing else in the town goes on.
-     if(film.active){drive(t,{...braked,rev:film.rev});s=surface();return}
+     if(film.active){if(!film.scene.shop)drive(t,{...braked,rev:film.rev});s=surface();return}
      smooth.before([car],passing.cars,mode.others());
      let struck=0;
      if(mode.parked||story.rolling||gone);
@@ -1150,6 +1164,7 @@ async function run(){
  }
  else if(act<TOLD)story.begin(act);
  else if(reel===DITCH){spawn(places[0]);Object.assign(car,{x:getz.x,z:getz.z,dir:getz.dir});world.wreck(false);world.reset(false);world.overturn()}
+ else if(scenes[reel]?.shop){const {x,z,dir}=scenes[reel].shop;spawn(places[0]);Object.assign(car,{x,z,dir});world.reset(false)}
  else if(BEGINNING.has(reel))mode.tale();
  else {
    spawn(places[0]);
