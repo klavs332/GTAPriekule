@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="lv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFS Priekule · Telefona skati</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111214;color:#f6f6f7;font:15px Arial,sans-serif}
+main{width:min(844px,100%);margin:0 auto;padding:24px 0}
+header,footer,nav,.choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header,footer,nav,.choices,p{margin:12px}
+h1{font-size:clamp(20px,4vw,27px);font-style:italic;margin:0}
+small,footer,p{color:#bfc0c6}
+nav button{flex:auto}
+button{color:inherit;background:#26282b;border:1px solid #ffffff20;border-radius:6px;min-height:44px;padding:0 12px;font:600 14px Arial;cursor:pointer}
+button[aria-pressed=true]{background:#ff804c;color:#231408}
+button:hover{border-color:#ff804c}
+button:focus-visible{outline:2px solid white;outline-offset:2px}
+.choices button{min-width:50px}
+output{color:white;font-weight:700;letter-spacing:1px}
+#window{width:100%;aspect-ratio:844/390;overflow:hidden}
+#screen{position:relative;width:844px;height:390px;transform-origin:top left;overflow:hidden;isolation:isolate;color:white;font:14px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums}
+#frame{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.box{display:flex;align-items:center;gap:9px;background:rgba(21,21,23,.91);box-shadow:0 2px 6px #0002,inset 0 0 0 1px #ffffff19;border-radius:8px;padding:6px 11px;min-height:34px}
+#screen>div{position:absolute}
+.top{top:10px;left:50%;transform:translateX(-50%)}
+.left{left:12px;top:48px}
+.right{right:74px;top:12px}
+.map{left:12px;bottom:199px}
+.bottom{left:198px;bottom:18px;width:353px}
+svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.orange,.flag svg,.pin svg{color:#ff915d}
+.call{padding:5px 6px 5px 13px;gap:8px}
+.stack{display:grid;gap:3px}
+.stack small{font-size:12px;color:#dfdfe2}
+.call .stack{min-width:104px}
+.round,.tag{display:grid;place-items:center;background:#ffffff20;border-radius:50%;width:40px;height:40px;flex:none}
+.yes{background:#108553}
+.no{background:#c0363e}
+.tag{background:#ff7f47;color:#23140f;border-radius:6px;font-weight:bold;width:auto;padding:0 12px}
+.flag{min-height:42px}
+.flag b{color:#ffc19d}
+.pin{font-size:13px;font-weight:bold}
+.group{display:grid;gap:0;padding:0 10px}
+.group>div{display:flex;align-items:center;gap:9px;min-height:40px}
+.group>div+div{border-top:1px solid #ffffff26}
+.group .call{padding:6px 0}
+.group .flag b{margin-left:auto}
+.group .pin{min-height:34px}
+.bar{margin-left:auto;display:flex;align-items:center;gap:8px}
+.message{line-height:1.32;padding:10px 12px}
+.message .stack{gap:6px}
+.message .heading{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:bold}
+.heading small{margin-left:auto}
+.caption{justify-content:center;text-align:center;padding:7px 12px;line-height:1.3}
+.read{font-size:12px;font-weight:bold;color:#ffab83}
+.clock{font-size:13px}
+.clock b{font-size:17px}
+.divider{height:26px;width:1px;background:#ffffff3d}
+.turn{background:#ffbf26;color:#201707;display:grid;place-items:center;padding:5px;border-radius:5px}
+.turn svg{width:29px;height:29px;stroke-width:2.7}
+.bend{padding:6px 11px 6px 6px;font-weight:bold}
+.bend strong{font-size:21px}
+.bend small{color:#ffd172;font-size:13px}
+.marker{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;color:#ffcc40;filter:drop-shadow(0 1px 2px #151000);-webkit-text-stroke:3px #241909;paint-order:stroke fill}
+.marker svg{width:47px;height:47px;stroke-width:4;filter:drop-shadow(0 0 1px #16120d)}
+.marker small{display:block;color:white;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+@media(max-height:500px) and (orientation:landscape){
+ main{display:flow-root;padding:0;width:min(100%,calc((100dvh - 55px)*844/390))}
+ header,footer,p{display:none}
+ nav,.choices{margin:5px 0;gap:4px}nav{float:left;width:53%}.choices{justify-content:flex-end}
+ button{padding:0 7px;font-size:12px}.choices button{min-width:32px}
+ #window{clear:both}
+}
+</style>
+<main>
+<header><h1>NFS PRIEKULE</h1><small>Telefona skati · 844 × 390</small></header>
+<nav aria-label="Situācija"></nav>
+<div class="choices" aria-label="Varianti"></div>
+<div id="window"><div id="screen"><img id="frame" alt="Braukšanas skats"></div></div>
+<p id="note"></p>
+<footer>Mana izvēle <output></output></footer>
+</main>
+<script>
+// Šie ir izkārtojumu paraugi vienam apturētam kadram. Spēles vadība paliek pašā spēlē.
+const images = {iela:'iela.png',trase:'trase.png',kopa:'kopa.png',teksts:'teksts.png',likums:'likums.png'};
+const paths={
+ phone:'M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4q0 2-3 2C10 20 4 14 3 6q0-3 2-3Z',
+ hang:'M3 16v-3Q12 4 21 13v3l-5 1-1-4a12 12 0 0 0-6 0l-1 4Z',
+ flag:'M5 21V4m0 1c5-5 8 4 15-1v10c-7 5-10-4-15 1',
+ pin:'M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ turn:'M5 21v-7q0-6 6-6h10m-5-5 5 5-5 5',
+ next:'M9 5l7 7-7 7',close:'M6 6l12 12M6 18 18 6',
+ text:'M4 4h16v13H9l-5 4ZM8 9h8m-8 4h5'
+};
+const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[id]+'"/></svg>';
+const box=(classes,html)=>'<div class="box '+classes+'">'+html+'</div>';
+const reply='<span class="bar"><span class="round no">'+icon('hang')+'</span><span class="round yes">'+icon('phone')+'</span></span>';
+const who='<div class="stack"><b>Marta</b><small>Kā pelnīt naudu</small></div>';
+const flag=box('flag right',icon('flag')+'<b>20 s</b>');
+const pin=box('pin map',icon('pin')+'Hades Garage');
+const race=box('flag top',icon('flag')+'<strong>Parka loks</strong> · Jānis <b>20 s</b>');
+const heading='<div class="heading"><b class="orange">Marta</b><small>0:18</small>'+icon('close')+'</div>';
+const clock='<b>0:02,15</b><span>1 / 12</span>';
+const turn='<span class="turn">'+icon('turn')+'</span>';
+const variants=[
+ [
+  ['kopa','Pašreizējais skats ar zvanu, uzaicinājumu un mērķi.'],
+  ['iela','Zvans augšā, ielūgums zem karodziņa un mērķis pie kartes.',box('call top',who+reply)+flag+pin],
+  ['iela','Visi trīs paziņojumi vienā blokā kreisajā malā.',box('group left',
+    '<div class="call">'+who+reply+'</div><div class="flag">'+icon('flag')+'Parka loks <b>20 s</b>'+icon('next')+'</div><div class="pin">'+icon('pin')+'Hades Garage</div>')],
+  ['iela','Zvans starp vadības pogām, augšā redzams arī uzaicinātājs.',race+pin+box('call bottom',who+'<span class="bar"><span class="round no">'+icon('hang')+'</span><span class="tag">Atbildēt</span></span>')]
+ ],
+ [
+  ['teksts','Pašreizējais skats pēc atbildēšanas ar izslēgtu skaņu.'],
+  ['iela','Subtitri mainās divās rindās starp vadības pogām.',flag+pin+box('caption bottom','<div><b class="orange">Marta</b>　Čau, te Marta! Īsumā par naudu.<br>Vislabāk maksā sacīkstes.</div>'+icon('close'))],
+  ['iela','Īsas teksta lappuses virs kartes. Tālāk pāršķir pats.',flag+box('pin top',icon('pin')+'Hades Garage')+
+   box('message left','<div class="stack">'+heading+'<div>Čau, te Marta! Īsumā par naudu.<br>Vislabāk maksā sacīkstes.</div><div class="read">1 / 4　 Tālāk ›</div></div>')],
+  ['iela','Braucot parādās tikai tēma. Visu ziņu var izlasīt pauzē.',race+pin+box('message left',icon('text')+'<div class="stack"><b>Marta · Kā pelnīt naudu</b><span class="read">Lasīt pauzē</span></div>'+icon('close'))]
+ ],
+ [
+  ['likums','Pašreizējais skats ar laiku un bremzēšanas norādi.'],
+  ['trase','Bremzēšanas norāde un laiks apvienoti vienā joslā augšā.',box('bend top',turn+'<span class="stack"><small>Bremzē pēc</small><strong>30 m</strong></span><i class="divider"></i><div class="stack clock">'+clock+'</div>')],
+  ['trase','Pagrieziens un attālums virs kartes. Laiks paliek augšā.',box('clock top',clock)+box('bend map',turn+'<span class="stack"><small>Bremzē pēc</small><strong>30 m</strong></span>')],
+  ['trase','Bulta bez fona. Laiks un kontrolpunkts zem naudas rādītāja.',box('clock left',clock)+'<div class="marker top">'+icon('turn')+'<span><small>Bremzē pēc</small>30 m</span></div>']
+ ]
+];
+const screenBox=document.querySelector('#screen'),frame=document.querySelector('#frame');
+const selected=[1,1,1];
+let scene=0;
+function show(){
+ const [image,note,overlay='']=variants[scene][selected[scene]];
+ frame.src=images[image];
+ screenBox.replaceChildren(frame);
+ screenBox.insertAdjacentHTML('beforeend',overlay);
+ document.querySelector('#note').textContent=note;
+ document.querySelector('output').textContent=selected.map((v,i)=>(i+1)+[' tagad','A','B','C'][v]).join('  ·  ');
+ for(const [selector,current] of [['nav',scene],['.choices',selected[scene]]]){
+  document.querySelectorAll(selector+' button').forEach((b,i)=>b.setAttribute('aria-pressed',i===current));
+ }
+}
+function controls(selector,names,select){
+ names.forEach((name,i)=>{
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>{select(i);show()};
+  document.querySelector(selector).append(button);
+ });
+}
+controls('nav',['1. Zvans','2. Teksts','3. Līkums'],i=>scene=i);
+controls('.choices',['Tagad','A','B','C'],i=>selected[scene]=i);
+new ResizeObserver(([e])=>screenBox.style.transform='scale('+e.contentRect.width/844+')').observe(document.querySelector('#window'));
+show();
+</script>
+</html>
