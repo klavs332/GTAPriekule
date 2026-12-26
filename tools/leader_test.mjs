@@ -37,6 +37,17 @@ test('Whoever overtakes in the first run stops the points, and may get away hims
  assert.ok(kept<=n+3&&r.duel.points===kept);
  put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.time>0);
 });
+test('Whoever overtakes the leader and stays in front for ten seconds has won, in either run',()=>{
+ const pass=(r,me,his,seconds)=>{for(let i=0;i<60;i++){put(me,his,-12,1);on(r,me)}for(let i=60;i<seconds*100&&r.state==='run';i++){put(me,his,-30);on(r,me)}};
+ {const [r,me,his]=begin();for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
+  pass(r,me,his,6);assert.ok(r.state==='run'&&r.duel.hold>3&&r.duel.hold<6,'still time: '+r.duel.hold);
+  // He gets back in front: the seconds begin anew.
+  for(let i=0;i<100;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
+  pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
+ {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
+ {const [r,me,his]=begin(5,false,'me');for(let i=0;i<300;i++){put(me,his,-20);on(r,me)}
+  for(let i=0;i<1200&&r.state==='run';i++){put(me,his,i<60?12:30,i<60?-1:0);on(r,me)}assert.ok(!r.result.won&&r.result.why==='passed','and so does the opponent')}
+});
 /** The first run to its end, so many metres behind him, and the second one ready to go. */
 const first=(gap,seed)=>{
  const [r,me,his]=begin(seed);assert.equal(r.duel.mine,false);while(r.state==='run'){put(me,his,gap);on(r,me)}
@@ -56,7 +67,7 @@ test('Points that are left when the second run ends win for the opponent',()=>{
 });
 test('In the second run, too, a leader who gets away wins at once',()=>{
  {const [r,me,his]=first(60);put(me,his,-230);on(r,me);assert.ok(r.state==='done'&&r.result.won&&r.result.why==='far'&&r.result.points>0)}
- {const [r,me]=first(60);while(r.state==='run')on(r,me);assert.ok(!r.result.won&&r.result.why==='far','he drives past a player who stands: '+r.result.why+' '+r.time.toFixed(0)+' s')}
+ {const [r,me]=first(60);while(r.state==='run')on(r,me);assert.ok(!r.result.won&&['far','passed'].includes(r.result.why),'he drives past a player who stands: '+r.result.why+' '+r.time.toFixed(0)+' s')}
 });
 test('The lot gives the first run to either of them about as often',()=>{
  let n=0;for(let i=1;i<=400;i++)n+=G.leader({id:'lideris1',snow:false,seed:i*7919}).duel.mine;assert.ok(n>160&&n<240,n+' of 400');
@@ -84,7 +95,7 @@ test('In summer and on snow he leads through the town on his own and does not st
 });
 test('Behind a slow player he follows him wherever he goes and at last overtakes him',()=>{
  for(const seed of [2,9]){
-  const [r,me,his]=begin(seed),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20,most=0,led=0,passed=false;
+  const [r,me,his]=begin(seed,false,'me'),w=G.roam(r.grid.x,r.grid.z,r.grid.dir,dice(seed*991)).grow(3000).points;let at=20,most=0,led=0,passed=false;
   while(r.state==='run'&&r.time<100&&!passed){at+=9*.01/2;const i=Math.floor(at),[x,z]=w[i],[u,v]=w[i+1];Object.assign(me,{x:x+(u-x)*(at-i),z:z+(v-z)*(at-i),dir:Math.atan2(u-x,z-v),speed:9});on(r,me);if(r.duel.leads){led+=.01;if(led>12)most=Math.max(most,r.duel.gap)}else if(led>1)passed=true}
   assert.ok(passed&&led>3&&most<120&&!r.result,seed+': '+most.toFixed(0)+' m, '+r.time.toFixed(0)+' s '+JSON.stringify(r.result));
  }
