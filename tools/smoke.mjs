@@ -271,7 +271,7 @@ function test(){
      el('spotIn').click();check(el('spotScale').textContent==='1,6×','closer '+el('spotScale').textContent);
      press('Escape');check(el('overlay').hidden&&!el('hud').hidden,'the panel closes');
      key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
-     press('KeyO');check(el('careerCar').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerCar').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
+     press('KeyO');check(el('careerParts').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerParts').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.includes('4Motion'),'4Motion in the garage');
      finish('PASSED');return;
    }
@@ -282,7 +282,7 @@ function test(){
      offer('Stage 2').click();const n=saved().cars.golf3.stage2;check(n>=30&&n<=45&&saved().money===3800&&saved().cars.golf3.ecu===0,'Stage 2 '+n);
      check(el('shopFacts').textContent.includes('Stage 2 · +'+n+' %')&&el('toast').textContent.includes('bija +7 %')&&el('shopSay').textContent.length>9,'what Gatis says');
      offer('Jaudas stends').click();run(250);const ps=Number(/(\\d+) ZS/.exec(el('dynoPower').textContent)[1]);check(Math.abs(ps-90*(1.21+n/100))<4,'the rolling road '+ps);el('dynoClose').click();run(1);
-     press('KeyO');check(el('careerCar').textContent.includes('Stage 2 +'+n)&&el('careerCar').textContent.includes('hibrīdturbīna ✓'),'in the career menu');press('KeyO');
+     press('KeyO');check(el('careerParts').textContent.includes('Stage 2 +'+n)&&el('careerParts').textContent.includes('hibrīdturbīna ✓'),'in the career menu');press('KeyO');
      finish('PASSED');return;
    }
    if(mode==='krasotava'){
@@ -308,7 +308,7 @@ function test(){
      offer('Rūpnīcas riepas').click();check(saved().money===2600&&saved().cars.golf3.riepas===null&&saved().cars.golf3.trases,'the factory set again');
      offer('Sporta riepas').click();offer('Radžotās ziemas riepas').click();check(saved().money===1700&&saved().cars.golf3.riepas==='sporta'&&saved().cars.golf3.radzes,'swapped for free, studs bought '+saved().money);
      check(!el('offers').querySelector('.height')&&![...el('offers').children].some(b=>/koilas|piekare/i.test(b.textContent)),'no coilovers here');press('KeyE');run(1);
-     press('KeyO');check(el('careerCar').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
+     press('KeyO');check(el('careerParts').textContent.includes('sporta riepas · radžotās ziemas riepas'),'in the career menu');press('KeyO');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }
@@ -355,7 +355,7 @@ function test(){
      check(names()==='Rūpnīcas kompresors|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Mercedes: '+names());
      el('offers').children[0].click();check(saved().money===4000&&saved().cars.cls500.kompresors===true&&!saved().cars.golf.kompresors&&el('offers').children[0].textContent.includes('Uzlikts'),'supercharger bought');
      last().click();check(saved().money===3500&&saved().cars.cls500.izputejs===true&&!saved().cars.golf.izputejs,'pipe for the Mercedes alone');
-     press('Escape');press('KeyO');check(el('careerCar').textContent.includes('kompresors ✓')&&!el('careerCar').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
+     press('Escape');press('KeyO');check(el('careerParts').textContent.includes('kompresors ✓')&&!el('careerParts').textContent.includes('turbīna'),'supercharger in the career menu');press('KeyO');
      // Another car from the garage is served at once as well.
      garages();[...el('cars').children].find(b=>b.dataset.car==='golf').click();check(!el('stalls').hidden&&el('stalls').dataset.car==='golf','the list leads to its garage');
      press('Enter');run(4);press('KeyE');run(2);check(localStorage.getItem('priekule.car')==='golf'&&el('stalls').hidden,'in the Golf');
@@ -390,7 +390,7 @@ function test(){
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
      hit('menu');check(!el('menu').hidden&&aim().matches('[data-close]'),'pause on resume');
-     hit('down','down','down','down');for(let i=0;i<3&&aim()!==el('goSettings');i++)hit('left');check(aim()===el('goSettings'),'settings with the pad');
+     for(let i=0;i<6&&aim()!==el('goSettings');i++)hit('down');check(aim()===el('goSettings'),'settings with the pad');
      hit('a');check(!el('settings').hidden&&el('padHelp').open&&el('padHelp').getClientRects().length>0,'pad help is open');
      const slot=(id,n=0)=>el('padList').querySelector('[data-action='+id+']').querySelectorAll('button')[n];
      for(let i=0;i<40&&aim()!==slot('camera');i++)hit(aim().closest('#padList')?'left':'down','down');check(aim()===slot('camera'),'the list of buttons can be reached '+aim()?.textContent);
@@ -399,7 +399,7 @@ function test(){
      hit('menu');check(el('overlay').hidden,'on the road');hit('x');check(text('toast')==='Vadītāja vieta'&&el('shop').hidden,'the camera is on X '+text('toast'));hit('x','x');
      hit('a');check(!el('map').hidden,'A opens the map');hit('b');check(el('map').hidden,'and B closes it');
      hit('menu');el('goSettings').click();run(1);el('padReset').click();check(slot('camera').textContent==='Y'&&slot('map').textContent==='View'&&el('padReset').hidden,'the usual buttons again');
-     hit('b','down');check(aim()===el('goGarage'),'back to the pause menu and down');
+     hit('b','down');check(aim()===el('goCareer'),'back to the pause menu and down');hit('down');check(aim()===el('goGarage'),'the garage is next');
      hit('a');check(el('overlay').hidden&&!el('stalls').hidden&&el('stalls').dataset.car==='golf3','the garages, first the own car');hit('right');const next=el('stalls').dataset.car;hit('left');check(next!=='golf3'&&el('stalls').dataset.car==='golf3','to the next car and back');
      hit('y');check(!el('garage').hidden&&aim().dataset.car==='golf3','the seasons and the list, at the own car');hit('b');check(el('overlay').hidden&&!el('stalls').hidden,'back to the garages');hit('b');check(el('stalls').hidden&&el('overlay').hidden,'resume');
      hit('view');check(!el('map').hidden&&aim()===el('destinations').children[0],'map');
