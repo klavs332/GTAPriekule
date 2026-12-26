@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'1.201',date:'26.12.2026.',title:'Baznīcas ielā 16 sarkans BMW E46 sedans uz klučiem',changes:[
+  ['BMW E46 uz klučiem',
+   'Baznīcas ielas 16 pagalmā vairs nav traktora. Pie veļas auklas uz klučiem stāv sarkans E46 sedans bez riteņiem, priekšējām durvīm un motora']
+ ]},
  {version:'1.200',date:'26.12.2026.',title:'Spēle vairs neiesalst, kad tuvumā parādās jauns auto',changes:[
   ['Mazāk pēkšņu iesalumu',
    'Spēle vairs tik ļoti neiesalst, kad tuvumā parādās cits spēlētājs vai jauns auto',
